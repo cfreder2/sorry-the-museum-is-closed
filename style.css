@@ -561,3 +561,7 @@ body:not(.touch) #arcade .pad, body:not(.touch) #arcA, body:not(.touch) #arcB { 
 #title.first .startrow .big:first-child { min-width: 300px; padding: 16px 34px; }
 #title.first .startrow .big:first-child b { font-size: 28px; }
 @media (max-height: 520px) { #title.first .lede { margin: 4px 0 10px; } #title.first .startrow .big:first-child { min-width: 0; padding: 10px 26px; } #title.first .startrow .big:first-child b { font-size: 20px; } }
+
+/* A note or log being read in the world (src/probe.js, story.js, tuxportal.js, nests.js, welcome.js, racespots.js) is put
+   away while a menu or the map is up, and comes back when it closes. */
+body.menu #keeperCard, body.menu #storyCard, body.menu #portalCard, body.menu #nestCard, body.menu #partyCard, body.menu #raceCard { visibility: hidden !important; }

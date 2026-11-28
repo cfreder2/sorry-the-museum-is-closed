@@ -180,7 +180,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.11.25.49';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.11.25.50';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
@@ -667,6 +667,7 @@ let shown = 'title';
 function show(name) {
   for (const id of ['title', 'pause', 'notebook', 'settings', 'controls', 'about', 'bigmap']) $(id).hidden = id !== name;
   shown = name;
+  document.body.classList.toggle('menu', !!name);      // (a note being read stays under the menu, not over it: style.css)
   sound.quiet(!!name);      // (a menu is up: the train, the traffic and every other sound that goes on in the world wait in silence, src/audio.js)
   if (name === 'title') $('titleMoon').hidden = !voyageFinished();      // a small Moon by the title once the museum on the Moon has opened
   // Keyboard and switch users land on the first control of whatever just opened.

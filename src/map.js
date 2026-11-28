@@ -148,6 +148,13 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
       adj[a].push([b, Math.abs(x - e) * 0.85, 'jump']);
       jumps.set(a + ':' + b, { U, D: Dn, ax, dir, c, bot, theta, gap, v: Math.max(need * 1.12, 5) });
     }
+    // The hops back from the harbour light: the floes' launch ramps face the light, so the way home is a hop over each gap
+    // (harbourplan.js L.hops), one way only, and taken at the speed it asks for.
+    for (const h of (p.lakefront && p.lakefront.hops) || []) {
+      const a = node(h.x0, h.y0, h.z0, 'OUT'), b = node(h.x1, h.y1, h.z1, 'OUT');
+      adj[a].push([b, Math.hypot(h.x1 - h.x0, h.z1 - h.z0) * 0.85, 'jump']);
+      jumps.set(a + ':' + b, { hop: h, v: h.v });
+    }
     const byPlace = new Map();
     nodes.forEach((n, i) => { if (!byPlace.has(n.place)) byPlace.set(n.place, []); byPlace.get(n.place).push(i); });
     // Where each way stands on the land: the cell or the spot (landway.js) it is reached from and left by, and how far off that is.
@@ -277,6 +284,12 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
   // is `path.runs`: one unbroken line of points for each stretch between lifts.
   const STEP = 0.25, TURN = 0.9;
   function jumpLine(J, from, to) {
+    if (J.hop) {      // a hop over a gap: straight across, up and down in an arc that clears the ramp on the far side
+      const h = J.hop, out = [], d = Math.hypot(h.x1 - h.x0, h.z1 - h.z0), n = Math.max(2, Math.round(d / STEP));
+      for (let i = 0; i <= n; i++) { const t = i / n; out.push({ x: h.x0 + (h.x1 - h.x0) * t, y: h.y0 + (h.y1 - h.y0) * t + 0.45 * 4 * t * (1 - t), z: h.z0 + (h.z1 - h.z0) * t, rigid: true, air: i > 0 && i < n }); }
+      out[0].y = h.y0; out[out.length - 1].rigid = false;
+      return out;
+    }
     // Up the kicker, through the air, and down the landing: stepped out along the piece's own axis.
     const { U, D, ax, dir, c, bot } = J, out = [], P = a => (ax === 'x' ? { x: a, z: c } : { x: c, z: a });
     const a0 = ax === 'x' ? from.x : from.z, a1 = ax === 'x' ? to.x : to.z, uLo = ax === 'x' ? U.x0 : U.z0, uHi = ax === 'x' ? U.x1 : U.z1, dLo = ax === 'x' ? D.x0 : D.z0, dHi = ax === 'x' ? D.x1 : D.z1;
@@ -315,8 +328,8 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
     path.jumpIn = null;
     { let s = 0; outer: for (const r of path.runs) for (let i = 0; i < r.length; i++) { if (r[i].air) { path.jumpIn = s; break outer; } s += STEP; } }
     // Every place the way leaves the ground (a jump over a pair of ramps, a leap off one): where the take-off is, and how fast it has to be taken.
-    const speeds = path.pts.filter(a => (a.how === 'jump' && a.jump) || a.leap).map(a => (a.leap ? a.leap : a.jump.v)); path.airs = [];
-    for (const r of path.runs) for (let i = 1; i < r.length; i++) if (r[i].air && !r[i - 1].air) path.airs.push({ x: r[i - 1].x, y: r[i - 1].y, z: r[i - 1].z, v: speeds[path.airs.length] || 5 });
+    const takes = path.pts.filter(a => (a.how === 'jump' && a.jump) || a.leap), speeds = takes.map(a => (a.leap ? a.leap : a.jump.v)), hops = takes.map(a => !!(a.jump && a.jump.hop)); path.airs = [];
+    for (const r of path.runs) for (let i = 1; i < r.length; i++) if (r[i].air && !r[i - 1].air) { const k = path.airs.length; path.airs.push({ x: r[i - 1].x, y: r[i - 1].y, z: r[i - 1].z, v: speeds[k] || 5, hop: hops[k] }); }
     return path;
   }
   // Out of doors the way lies on the ground: each point of it is set on whatever is under it there (snow, a hill, a
@@ -980,7 +993,7 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
       c.beginPath(); if (c.roundRect) c.roundRect(px, py, pw, ph, ph / 2); else c.rect(px, py, pw, ph); c.fill(); c.stroke();
       c.fillStyle = '#14120c'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, R, py + ph / 2 + 1); }
     // A jump on the way, coming up: said once, as it is when the way starts with one.
-    if (state.path && state.path.airs) for (const a of state.path.airs) if (!a.told && Math.hypot(a.x - v.pos.x, a.z - v.pos.z) < 12 && Math.abs(a.y - v.pos.y) < 2.5) { a.told = true; if (say && v.kind === 'car') say('Jump ahead: the arrows leave the floor. Take it at speed.'); }
+    if (state.path && state.path.airs) for (const a of state.path.airs) if (!a.told && Math.hypot(a.x - v.pos.x, a.z - v.pos.z) < 12 && Math.abs(a.y - v.pos.y) < 2.5) { a.told = true; if (say && v.kind === 'car') say(a.hop ? 'Hop ahead: tap jump at the gap, at a good speed.' : 'Jump ahead: the arrows leave the floor. Take it at speed.'); }
     if (state.target && Math.hypot(state.target.x - v.pos.x, state.target.z - v.pos.z) < 2.6 && Math.abs(state.target.y - v.pos.y) < 1.6) { say(`You are here: ${state.target.label}.`); clear(); }
   }
 
@@ -1065,7 +1078,7 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
     const v = G.vehicle;
     state.path = state.target ? route({ x: v.pos.x, y: v.pos.y, z: v.pos.z }, state.target) : null;
     layRibbon();
-    if (state.path && state.path.jumpIn != null && state.path.jumpIn < 15 && say) { say('Jump ahead: the arrows leave the floor. Take it at speed.'); if (state.path.airs[0]) state.path.airs[0].told = true; }
+    if (state.path && state.path.jumpIn != null && state.path.jumpIn < 15 && say) { say(state.path.airs[0] && state.path.airs[0].hop ? 'Hop ahead: tap jump at the gap, at a good speed.' : 'Jump ahead: the arrows leave the floor. Take it at speed.'); if (state.path.airs[0]) state.path.airs[0].told = true; }
   }
   function clear() { state.target = null; state.path = null; layRibbon(); }
   // Set a destination from anywhere in the game: { x, y, z, label }.
@@ -1096,7 +1109,7 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
     const d = p.decks.find(q => near(q.y, ly) && inside(q) && shown(p.byId[q.room]));
     if (d) { const r = p.byId[d.room]; return { room: r, target: { x, y: d.y, z, place: 'D' + d.id, label: r.kind === 'hall' ? 'Griffin Court' : r.gallery } }; }
     // (Not the thickness of a wall between two rooms: that is not outdoors.)
-    if (near(ly, 0) && !p.rooms.some(q => q.y < 1 && q.top > 0.5 && inside(q)) && !(p.masses || []).some(m => m.top > 0.5 && inside(m))) return { room: null, target: { x, y: landOf().street(x, z) ?? 0, z, place: 'OUT', label: 'that spot outdoors' } };      // (on the ground there, however high it lies)
+    if (near(ly, 0) && !p.rooms.some(q => q.y < 1 && q.top > 0.5 && inside(q)) && !(p.masses || []).some(m => m.top > 0.5 && inside(m))) { const W = landOf(), Lf = p.lakefront, wet = Lf && Lf.wet && Lf.wet(x, z), st = wet ? null : W.street(x, z); return { room: null, target: { x, y: st ?? W.groundUnder(x, z, 3, null, 3), z, place: 'OUT', label: Lf && Lf.breakwater && x >= Lf.breakwater.x0 - 1 && x <= Lf.breakwater.x1 + 1 && z >= Lf.breakwater.z0 - 1 && z <= Lf.breakwater.z1 + 1 ? 'the breakwater' : 'that spot outdoors' } }; }      // (out past the edge of the ice the field knows only the water: the breakwater, or a floe, is what is there)      // (on the ground there, however high it lies)
     return null;
   }
   function pick(ev) {

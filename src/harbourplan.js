@@ -96,6 +96,11 @@ export function harbourEdge(plan, L) {
   // 20 cm over 1.2 m towards the next gap. (Added to L.slabs below, once that list exists.)
   const LIFT = 0.2, launch = [[RX - 1.25, RX - 0.05, 62.6, 65.8, 0]];
   for (let i = 0; i < 3; i++) { const [, xb, , , zc] = route[i]; launch.push([xb - 1.25, xb - 0.05, zc - 1.5, zc + 1.5, FLOE_TOP]); }
+  // The way back, for whoever lights a way off the breakwater (map.js): the launch ramps face the light, so coming back
+  // the gaps are hopped, a tap of the jump button at a fair speed from the near side of each floe to the next, down the
+  // slab and across to the ice (measured, tools: a tap at 5 to 7 m/s clears every gap and lands dry). [from x, z, to x, z, height].
+  L.hops = [[RX + 15.9, 63.6, RX + 12.0, 64.4], [RX + 11.4, 64.4, RX + 7.6, 63.6], [RX + 6.9, 63.6, RX + 3.1, 64.2], [RX + 2.3, 64.2, RX - 1.7, 64.2]]
+    .map(([x0, z0, x1, z1], i) => ({ x0, z0, y0: FLOE_TOP, x1, z1, y1: i === 3 ? 0 : FLOE_TOP, v: 6 }));
   // The way, for the line of lights along it (harbour.js): the middle of each floe and ramp, from the ice to the top.
   L.way = [[RX - 3, 64.2], ...route.flatMap(([xa, xb, , , zc]) => [[xa + 0.2, zc], [xb - 0.2, zc]]), [L.ramp.x0 + 0.3, 63.7], [bw.x0 + 1.2, 63.7]];
   // Loose floes, big enough to hold a toy, turning slowly about where they are; and the bits too small to, low in the
