@@ -107,7 +107,10 @@ export class Cinema {
         if (ea < 2) ends[0]++; if (ea > L - 2) ends[1]++;
         if (ea < 1.2) gaps[0].push([b0, b1]); if (ea > L - 1.2) gaps[1].push([b0, b1]);
       }
-      // The quiet end if the screen can hang there clear of any doorway; failing that the other end; failing that, above the door.
+      // The quiet end, which the seats face (src/furnish.js, auditorium and lectureRoom): full width if it can hang there clear
+      // of any doorway, else a smaller one in the widest stretch of that wall beside a doorway (it used to go up over the door,
+      // and overlapped the top of it). Only if neither fits there, the other end. (A doorway at the Rubloff Auditorium's quiet
+      // end sent its screen to the back wall, behind the seats: the whole room sat facing away from the film.)
       const quiet = ends[1] < ends[0] ? 1 : ends[0] < ends[1] ? 0 : hash(r.id) & 1;
       let end = quiet, bottom = aud ? 1.0 : 0.95, w = 0, mid = W / 2, found = false;
       const size = bt => Math.min(W - (aud ? 1.6 : 0.5), (H - bt - 0.25) * 16 / 9, aud ? 8.5 : 3.4);
@@ -115,15 +118,11 @@ export class Cinema {
         w = size(bottom);
         for (const off of [0, -1, 1, -2, 2, -3, 3, -4, 4]) { const m = W / 2 + off; if (m - w / 2 < 0.25 || m + w / 2 > W - 0.25) continue; if (gaps[e].some(([b0, b1]) => m + w / 2 > b0 - 0.3 && m - w / 2 < b1 + 0.3)) continue; end = e; mid = m; found = true; break; }
         if (found) break;
+        let best = null, p = 0.25;
+        for (const [b0, b1] of [...gaps[e]].sort((u, v) => u[0] - v[0]).concat([[W - 0.25 + 0.3, W]])) { const q = b0 - 0.3; if (q - p > (best ? best.len : 1.5)) best = { lo: p, len: q - p }; p = Math.max(p, b1 + 0.3); }
+        if (best) { end = e; w = Math.min(size(bottom), best.len); mid = best.lo + best.len / 2; found = true; break; }
       }
-      // No room for a full-width screen clear of the doors at either end: hang a smaller one in the widest stretch of wall
-      // beside a doorway. (It used to go up over the door, and overlapped the top of it.)
-      if (!found) {
-        let best = null;
-        for (const e of [quiet, 1 - quiet]) { let p = 0.25; for (const [b0, b1] of [...gaps[e]].sort((u, v) => u[0] - v[0]).concat([[W - 0.25 + 0.3, W]])) { const q = b0 - 0.3; if (q - p > (best ? best.len : 1.5)) best = { e, lo: p, len: q - p }; p = Math.max(p, b1 + 0.3); } }
-        if (!best) continue;
-        end = best.e; w = Math.min(size(bottom), best.len); mid = best.lo + best.len / 2;
-      }
+      if (!found) continue;
       const s = end ? -1 : 1, h = w * 9 / 16;      // s: which way the screen faces along the room
       if (w < 1.4) continue;
       const a = end ? L - 0.16 : 0.16, cx = longX ? r.x0 + a : r.x0 + mid, cz = longX ? r.z0 + mid : r.z0 + a, nx = longX ? s : 0, nz = longX ? 0 : s;
