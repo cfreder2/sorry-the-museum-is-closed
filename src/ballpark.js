@@ -11,7 +11,9 @@
 // phone, A on a pad): the car hops and whips round and the bat meets the ball. Timing sets how far out in front
 // (early) or behind (late) it is met; the ring under the ball pops it up, over it chops it into the ground, on the
 // button drives it; early pulls it to third, late pushes it to first. A home run sets the wall's lights going, the
-// fans cheer and throw their hats, and fireworks go up.
+// fans cheer and throw their hats, and fireworks go up. A blue ring shows where each pitch will cross before the wind-up:
+// put the bat there, then it is all in the timing. Five in a round and the field answers (fieldcall.js); and the grounds
+// crew's note is pinned to the backstop (fieldcall.js too).
 //
 // Everything is merged or instanced. Nothing runs, and nothing new is drawn, while the toy is far away; nothing is
 // allocated frame to frame.
@@ -20,6 +22,7 @@ import { feature, tonight } from './features.js';
 import { heightOf, landable } from './plan.js';
 import { TAU, Wire, canvasTex, lit, mergeAll } from './glowkit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { fieldNote, FieldShow } from './fieldcall.js';      // the grounds crew's note on the backstop, and what five home runs set off
 
 const S2 = Math.SQRT1_2, DEG = Math.PI / 180, GRAV = 9.8, BR = 0.088;  // (BR: the pitched snowball's radius, a size no flake comes near)
 const BL = 12;                                                               // the base paths, as butlerfield.js has them
@@ -46,7 +49,7 @@ const PIV = { y: 0.19, z: -0.2 }, RS = 0.62;
 // Contact. Timing: how far the ball may be from the plate as the sweet spot comes past it, out in front (early) or
 // behind (late). Aim: how far the ball's middle may be from the reticle's, across and up and down (the ring's half
 // size and the ball's radius: the ball has to touch the ring).
-const EARLY = 1.1, LATE = 0.55, AX = RX + BR + 0.012, AY = RY + BR + 0.007;
+const TE = 0.1, TL = 0.08, AX = RX + BR + 0.012, AY = RY + BR + 0.007;
 const SPIN = 0.44, COCK = 110 * DEG, UP = 55 * DEG;          // the swing: a whole turn in SPIN seconds, from cocked back COCK with the bat held up UP
 const SW = SPIN * (1 - Math.cbrt(1 - COCK / TAU));            // from the press to the sweet spot coming past the plate
 const clampI = (q, n) => Math.max(0, Math.min(n - 1, q));
@@ -95,6 +98,7 @@ feature({
     this.lamps = new THREE.Group(); g.add(this.lamps);
     this._ground(k); yield; this._backstop(k); yield; this._dugouts(k); yield; this._wall(k); yield; this._towers(k); yield; this._scoreboard(k); yield;
     this._pitcher(k); yield; this._balls(k); yield; this._fans(k); yield;
+    this._crewNote(); this.show = new FieldShow(this, k); this.showLook = null; this.showMix = 0; this.showAt = new THREE.Vector3();
     this.crowd = k.loop({ type: 'noise', lp: 2300, hp: 450 }); this.cheer = 0;
     try { this.best = parseInt(localStorage.getItem('after-hours.derby.best'), 10) || 0; } catch { this.best = 0; }
     this._board();
@@ -208,6 +212,12 @@ feature({
     this.steelM = lit(0x8c949c, { metalness: 0.7, roughness: 0.35 });
     this.padM = lit(0x1f4a33, { roughness: 0.8 });
     this.g.add(new THREE.Mesh(mergeAll(panels), this.chainM), new THREE.Mesh(mergeAll(steel), this.steelM), new THREE.Mesh(mergeAll(pads), this.padM));
+  },
+
+  // The grounds crew's note (fieldcall.js), pinned to the padding behind the plate, on the third-base side, facing the field.
+  _crewNote() {
+    const H = this.H, n = 12, a = (155 + (140 / n) * 4.5) * DEG, r = 4.4 - 0.1, x = H.x + Math.cos(a) * r, z = H.z + Math.sin(a) * r;
+    this.note = fieldNote(this.g, { x, y: 0.52, z, face: Math.atan2(H.x - x, H.z - z) });
   },
 
   // Two dugouts, open to the field, roofed (the roof can be landed on and the car drives in under it), with a bench;
@@ -871,7 +881,8 @@ feature({
   near(v, k) {
     if (!this.P) return null;
     if (this.on) return { verb: 'LEAVE', hint: 'Aim the bat with the stick, swing as the ball arrives: Space, or SWING.', act: () => this._stop(k, true) };
-    const b = this.box, p = v.pos;
+    const b = this.box, p = v.pos, N = this.note;
+    if (N && Math.hypot(p.x - N.spot.x, p.z - N.spot.z) < 0.85 && Math.abs(p.y) < 0.5) return { verb: 'READ', hint: N.read ? null : 'A note pinned to the backstop. E to read it.', act: () => { if (N.showing) { N.show(false); return; } N.show(true, p, this.t); if (!N.read) { N.read = true; k.say('The grounds crew. Five notes, hummed out in centre field.', 0.6, 5); } } };
     if ((p.x - b.x) ** 2 + (p.z - b.z) ** 2 > 1.1 * 1.1 || Math.abs(p.y) > 0.4) return null;
     if (v.kind !== 'car') return { verb: 'BAT', hint: 'The snowman pitches to cars: the drone can only watch.', act: () => k.say('The snowman pitches to cars. Come back in one.', 3) };
     return { verb: 'BAT', hint: 'Home Run Derby. E to step up to the plate.', act: () => this._start(k) };
@@ -882,7 +893,7 @@ feature({
     const mix = a => { for (let i = a.length - 1; i > 1; i--) { const j = 1 + Math.floor(Math.random() * i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     this.order = mix(ORDER.slice()); this.locs = mix(LOCS.slice());      // (the first pitch is always a straight one down the middle)
     this.swingT = -9; this.pending = null; this._press = false; this.freeze = 0; this.hopY = 0; this.hopV = 0; this.swinging = false;
-    this.ret = { w: 0, y: 0.3 }; this.carW = 0; this.retHold = 0; this.log = [];
+    this.ret = { w: 0, y: 0.3 }; this.carW = 0; this.retHold = 0; this.log = []; this.prep = -1;
     // where the car's tail points when it is waiting, cocked back towards the catcher (see _yawFor)
     this.psiC = Math.atan2(-this.s.z, -this.s.x); this.psi = this.psiC + COCK;
     const at = this.zp(-RS, 0, this.tmp);
@@ -894,7 +905,7 @@ feature({
     for (const [id, txt] of [['stickL', 'aim'], ['stickR', 'space: swing']]) { const el = document.getElementById(id); const sp = el && el.lastElementChild; if (sp) { this._labels.push([sp, sp.textContent]); sp.textContent = txt; } }
     if (k.museum && k.museum.winter) k.museum.winter.hush = true;
     const touch = k.G.input && k.G.input.usedTouch;
-    k.say(touch ? 'Ten pitches. Left thumb aims the bat. SWING as the ball arrives.' : 'Ten pitches. Arrows or WASD aim the bat. Space swings.', 4);
+    k.say(touch ? 'Ten pitches. The blue ring shows where each will cross: put the bat on it with your left thumb, then SWING as the ball arrives.' : 'Ten pitches. The blue ring shows where each will cross: put the bat on it (arrows or WASD), then Space as the ball arrives.', 5);
     this._hud(); this._board();
     k.synth.chime([392, 523, 659], { gap: 0.12, dur: 0.5, vol: 0.04 });
   },
@@ -903,6 +914,7 @@ feature({
     this.on = false; this.phase = 'off'; this.ball.visible = false; this.shadow.visible = false; this.trail.visible = false; this.mark.visible = false;
     this.zone.visible = false; if (this.batKit.parent) this.batKit.parent.remove(this.batKit);
     k.hold(null);
+    if (this.show) this.show.stop(); this.showPending = false;
     const v = k.v; if (v && this.groundY !== undefined && this.hopY > 0) { v.pos.y = this.groundY; v.sync(0); } this.hopY = this.hopV = 0;
     const jb = document.getElementById('bJump'); if (jb && this._jumpLabel) { jb.textContent = this._jumpLabel; jb.setAttribute('aria-label', 'Jump'); }
     for (const [sp, txt] of this._labels || []) sp.textContent = txt; this._labels = null;
@@ -947,6 +959,7 @@ feature({
       if (k.close(this.H, 7, 1.2) && !this.on) k.once('derby-intro', 'A snowman on the mound, a ball in his hand. Pull into the batter’s box beside the plate.', 6);
     }
     if (this.callT && t > this.callT) this._call(null);
+    if (this.note && this.note.cardAt) this.note.tick(k.pos, t);
     // the crowd, the fans, the flash, the fireworks, the powder
     this.cheer = Math.max(0, this.cheer - dt * 0.28);
     if (this.crowd) this.crowd.set(this.on ? 0.012 + this.cheer * 0.13 : this.cheer * 0.13 > 0.002 ? this.cheer * 0.13 : 0, this.cheer > 0.5 ? 0.12 : 0.5);
@@ -1017,25 +1030,29 @@ feature({
     this.retG.position.set(this.ret.w, this.ret.y, 0.012);
     let lined = false;
     const ph = this.phase;
-    if (ph === 'flight' && !this.hitType) {
-      const rem = this.tArr - t, AH = 0.45;
-      if (rem < AH && rem > -0.08) {
-        const f = Math.max(0, rem / AH);
-        this.mark.visible = true; this.mark.position.set(this.bw + this.markOff[0] * f, this.by + this.markOff[1] * f, 0.01);
-        this.mark.scale.setScalar(BR * 1.05 + 0.1 * f); this.markM.opacity = 0.55 + 0.4 * (1 - f);
-        lined = Math.abs(this.bw - this.ret.w) < AX * 0.45 && Math.abs(this.by - this.ret.y) < AY * 0.3;
-      } else this.mark.visible = false;
+    // The mark: where the next pitch will cross, shown from before the wind-up (put the bat there first, then just time the
+    // swing), pulsing while it waits and closing in to the ball's own size as the ball arrives.
+    if (ph === 'ready' && this.prep !== this.pitchN && this.on) {
+      this.prep = this.pitchN;
+      this.nextKind = this.pitchN === 0 ? 'straight' : this.order[this.pitchN] || 'straight';
+      this.nextLoc = this.pitchN === 0 ? 'mid' : this.locs[this.pitchN] || 'mid';
+      [this.bw, this.by] = this._loc(this.nextLoc);
+    }
+    const waiting = (ph === 'ready' && this.prep === this.pitchN) || ph === 'windup';
+    if (waiting || (ph === 'flight' && !this.hitType && this.tArr - t > -0.08)) {
+      const f = ph === 'flight' ? Math.max(0, Math.min(1, (this.tArr - t) / 0.45)) : 1, pulse = waiting ? 0.5 + 0.5 * Math.sin(t * 7) : 0;
+      this.mark.visible = true; this.mark.position.set(this.bw, this.by, 0.01);
+      this.mark.scale.setScalar(BR * 1.05 + 0.05 * f + 0.012 * pulse); this.markM.opacity = 0.6 + 0.35 * (1 - f) + 0.05 * pulse;
+      lined = Math.abs(this.bw - this.ret.w) < AX * 0.45 && Math.abs(this.by - this.ret.y) < AY * 0.3;
     } else this.mark.visible = false;
     this.retM.color.setRGB(lined ? 2.6 : 1.8, lined ? 2.1 : 0.9, lined ? 0.9 : 0.25); this.retG.scale.setScalar(lined ? 1.12 : 1);
 
     if (ph === 'ready') {
       this._pose(0.3, 0.6, 0); this.pHead.rotation.y *= 0.9;
       if (t >= this.tNext) {
-        this.kindName = this.pitchN === 0 ? 'straight' : this.order[this.pitchN] || 'straight'; this.kind = KINDS[this.kindName];
-        this.locName = this.pitchN === 0 ? 'mid' : this.locs[this.pitchN] || 'mid';
-        [this.bw, this.by] = this._loc(this.locName); this.zp(this.bw, this.by, this.tgt);
+        this.kindName = this.nextKind || 'straight'; this.kind = KINDS[this.kindName];
+        this.locName = this.nextLoc || 'mid'; this.zp(this.bw, this.by, this.tgt);      // (chosen as the ready began, and shown since: the mark)
         this.inZone = Math.abs(this.bw) <= ZW + BR * 0.5 && this.by >= ZY0 - BR * 0.5 && this.by <= ZY1 + BR * 0.5;
-        this.markOff = [(Math.random() * 2 - 1) * 0.08, (Math.random() * 2 - 1) * 0.07];
         this.phase = 'windup'; this.t0 = t; this.pitchN++; this.ball.scale.setScalar(1); this.result = ''; this.hitType = null; this.swung = false; this.pending = null; this._hud(); this._board();
         // the wind-up: a rising whirr as the arm goes round
         for (let i = 0; i < 6; i++) k.synth.note(180 + i * 70, 0.16, { type: 'triangle', vol: 0.018, at: this.kind.wind * (0.25 + 0.13 * i) });
@@ -1067,9 +1084,11 @@ feature({
       }
       if (this.phase === 'flight') this._trail();
     } else if (ph === 'hit') { if (this.freeze <= 0) this._fly(dt, k); }
+    else if (ph === 'show') { this._pose(0.3, 0.6, 0); if (!this.show.update(dt)) { this.phase = 'after'; this.tNext = t + 0.8; } }
     else if (ph === 'after') {
       this._pose(0.3, 0.6, 0);
-      if (t >= this.tNext) {
+      if (this.showPending && t >= this.tNext - 0.6) { this.showPending = false; if (this.show && this.show.start()) { this.phase = 'show'; this._hud(); } }
+      else if (t >= this.tNext) {
         if (this.pitchN >= PITCHES) { this._end(k); return; }
         this.phase = 'ready'; this.tNext = t + 0.5;
       }
@@ -1127,7 +1146,7 @@ feature({
     k.synth.noise(0.16, { vol: 0.05, lp: 1300 });
     if (this.phase !== 'flight' || this.swung || this.hitType) return;        // before the pitch: a practice swing, and free
     this.swung = true;
-    const tS = this.t + SW, e = tS - this.tArr, d = Math.abs(e) * this.vPlate, tq = d / (e < 0 ? EARLY : LATE);
+    const tS = this.t + SW, e = tS - this.tArr, d = Math.abs(e) * this.vPlate, tq = e < 0 ? -e / TE : e / TL;      // (timing in time, the same for every pitch: a tenth of a second early, or 80 ms late, and the bat is past it)
     const ax = (this.bw - this.ret.w) / AX, ay = (this.by - this.ret.y) / AY;
     let call = null;
     if (tq > 1) call = e < 0 ? 'EARLY' : 'LATE';
@@ -1144,9 +1163,9 @@ feature({
     const b = this.ball.position, s = (P.at - this.tRel) / (this.tArr - this.tRel);
     if (s <= 1) this._pathAt(s, b);
     const { tq, te, ax, ay } = P;
-    const pw = (1 - 0.62 * tq ** 1.4) * (1 - 0.75 * Math.abs(ay) ** 1.4) * (1 - 0.5 * ax * ax);
-    const sp = 34 * pw + (Math.random() - 0.5) * 1.2, el = Math.max(-18, Math.min(78, 25 + 50 * ay + (Math.random() - 0.5) * 5));
-    const th = (45 + 44 * te + 24 * ax + (Math.random() - 0.5) * 10) * DEG;
+    const pw = (1 - 0.4 * tq * tq) * (1 - 0.75 * Math.abs(ay) ** 1.4) * (1 - 0.5 * ax * ax);      // (forgiving of timing: the mark shows where it will cross before the pitch, so a ball met square and near on time goes out. tools: five in a round is to be had)
+    const sp = 34 * pw + (Math.random() - 0.5) * 1.2, el = Math.max(-18, Math.min(78, 28 + 46 * ay + (Math.random() - 0.5) * 4));
+    const th = (45 + 38 * te + 24 * ax + (Math.random() - 0.5) * 8) * DEG;
     const type = el < 4 ? 'ground' : el < 16 ? 'line' : el < 50 ? 'fly' : 'pop';
     this.hitType = type;
     const h = sp * Math.cos(el * DEG); this.bv.set(h * Math.cos(th), sp * Math.sin(el * DEG), h * Math.sin(th));
@@ -1210,6 +1229,7 @@ feature({
     this.cheer = 1; this.hatsOff();
     const first = k.find('derbyhr');
     if (this.hr === 5 && k.find('derby5')) k.callout('FIVE HOMERS'); else k.callout(first ? 'FIRST HOME RUN' : 'HOME RUN');
+    if (this.hr === 5) this.showPending = true;      // the field answers, once this one has landed (fieldcall.js)
     // the organ: da-da-da-DAH, da-DAAH
     [[392, 0], [523, 0.14], [659, 0.28], [784, 0.42], [659, 0.7], [784, 0.84]].forEach(([f, at], i) => k.synth.note(f, i === 5 ? 0.9 : i === 3 ? 0.3 : 0.14, { type: 'square', vol: 0.022, at: at + 0.15 }));
     const r = this.wallR(th) + 2;
@@ -1239,7 +1259,12 @@ feature({
     const lx = H.x + c.x * 6 - s.x * 0.08, ly = -0.1, lz = H.z + c.z * 6 - s.z * 0.08;
     if (follow && this.phase === 'hit') this.look.lerp(b, Math.min(1, dt * 6)); else if (!follow) this.look.set(lx, ly, lz);
     cam.look.x = lx + (this.look.x - lx) * m; cam.look.y = ly + (this.look.y - ly) * m; cam.look.z = lz + (this.look.z - lz) * m;
-    cam.fov = (innerHeight < 520 ? 42 : 50) + 14 * mp;          // (a phone on its side: closer in, so the zone is big enough to aim in)
+    // the field's answer (fieldcall.js): up at the rays, then round at the snowman and the saucer
+    this.showMix += ((this.showLook ? 1 : 0) - this.showMix) * Math.min(1, dt * 1.6);
+    if (this.showLook) { if (this.showMix < 0.02) this.showAt.copy(cam.look); this.showAt.lerp(this.showLook, Math.min(1, dt * 2.5)); }
+    const sm = this.showMix;
+    if (sm > 0.001) { cam.look.x += (this.showAt.x - cam.look.x) * sm; cam.look.y += (this.showAt.y - cam.look.y) * sm; cam.look.z += (this.showAt.z - cam.look.z) * sm; cam.at.y += sm * 0.9; cam.at.x -= c.x * sm * 1.5; cam.at.z -= c.z * sm * 1.5; }
+    cam.fov = (innerHeight < 520 ? 42 : 50) + 14 * mp + 16 * sm;          // (a phone on its side: closer in, so the zone is big enough to aim in)
   },
 
   spots() {
@@ -1248,7 +1273,7 @@ feature({
   },
   reset(k) {
     if (!this.P) return;
-    this._stop(k, true); this.phase = 'off'; this.cheer = 0; this.fw.length = 0; if (this.bu) this.bu.uB.value = 0;
+    this._stop(k, true); this.phase = 'off'; this.cheer = 0; if (this.note) this.note.show(false); this.fw.length = 0; if (this.bu) this.bu.uB.value = 0;
     if (this.crowd) this.crowd.set(0);      // (the crowd goes quiet with it: its noise carried on over the title screen, and into the next game until the toy came near the field)
   },
 });

@@ -564,4 +564,4 @@ body:not(.touch) #arcade .pad, body:not(.touch) #arcA, body:not(.touch) #arcB { 
 
 /* A note or log being read in the world (src/probe.js, story.js, tuxportal.js, nests.js, welcome.js, racespots.js) is put
    away while a menu or the map is up, and comes back when it closes. */
-body.menu #keeperCard, body.menu #storyCard, body.menu #portalCard, body.menu #nestCard, body.menu #partyCard, body.menu #raceCard { visibility: hidden !important; }
+body.menu #keeperCard, body.menu #storyCard, body.menu #portalCard, body.menu #nestCard, body.menu #partyCard, body.menu #raceCard, body.menu #crewCard { visibility: hidden !important; }

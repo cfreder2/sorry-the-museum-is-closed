@@ -120,12 +120,17 @@ feature({
       const x0 = side === 'w' ? sq.x0 : sq.x0 + half, x1 = x0 + half, z0 = sq.z0, z1 = sq.z1;
       // Built where it lies shut, its top at y 0; the group is moved as it opens.
       // (its top is the outfield's checker, laid to the outfield's own lines, so the square cannot be told from the field round it)
-      top.quad([x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1], [0, 1, 0], [OF.uv(x0, z0), OF.uv(x1, z0), OF.uv(x1, z1), OF.uv(x0, z1)]);
+      // (Level with the outfield's own snow (ballpark.js lays it at 1 cm), and a few centimetres over its cut edge and over the other
+      // half: the same checker at the same place, so the overlap cannot be seen, and there is no crack round the square or down
+      // the middle for the steel under it to show through at a low angle. Shut, there is no outline to see.)
+      const TY = 0.01, o = 0.04, a0 = x0 - o, a1 = x1 + o, b0 = z0 - o, b1 = z1 + o;
+      top.quad([a0, TY, b0], [a1, TY, b0], [a1, TY, b1], [a0, TY, b1], [0, 1, 0], [OF.uv(a0, b0), OF.uv(a1, b0), OF.uv(a1, b1), OF.uv(a0, b1)]);
       sides.box(x0, x1, -D, -0.03, z0, z1);      // (3 cm under the snow top, so the two never flicker from afar)
       for (let z = z0 + 2; z < z1 - 1; z += 4) sides.box(x0 + 0.3, x1 - 0.3, -D - 0.35, -D, z - 0.15, z + 0.15);        // the ribs under it
       for (const x of [x0 + 1, x1 - 1]) sides.box(x - 0.15, x + 0.15, -D - 0.35, -D, z0 + 0.3, z1 - 0.3);
-      const e = side === 'w' ? x1 : x0; seam.box(e - 0.012, e + 0.012, -0.004, 0.006, z0, z1);      // where the halves meet: a hairline in the snow
-      grp.add(top.mesh(OF.mat), sides.mesh(this.M.steelD), seam.mesh(this.M.black));
+      const e = side === 'w' ? x1 : x0; seam.box(e - 0.012, e + 0.012, -0.06, -0.002, z0, z1);      // where the halves meet: under the snow while they are shut, seen only as they part
+      const tm = top.mesh(OF.mat); tm.receiveShadow = true;      // (as the outfield does: the same light on both, where they overlap)
+      grp.add(tm, sides.mesh(this.M.steelD), seam.mesh(this.M.black));
       for (const m of grp.children) m.matrixAutoUpdate = false, m.updateMatrix();
       g.add(grp); grp.userData.side = side;
       return grp;
