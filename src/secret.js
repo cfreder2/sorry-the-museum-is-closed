@@ -76,7 +76,7 @@ export class Secret {
   _choose() {
     const site = this.site, m = this.museum;
     if (!site || !this.door || !this.plan.byId[site.room]) return null;
-    const hung = m.arts.filter(a => !a.obj && !a.mini && a.work && !a.work.lent);      // a picture lent to another room is not in its own, and is not chosen
+    const hung = m.arts.filter(a => !a.obj && !a.mini && a.work && !a.work.lent && !a.store);      // a picture lent to another room (or brought up from the stores) is not in its own, and is not chosen
     const make = (art, c) => ({ art, work: art.work, part: c.part, rect: c.rect, short: c.short || art.work.t, gallery: this.plan.byId[art.room].gallery, listed: c !== CORNER });
     // The one on the piece of wall that turns (src/plan.js chose it the same way, and hung it there).
     const on = this.pan && this.pan.art != null ? hung.find(a => a.work.id === this.pan.art && a.room === site.room) : null;

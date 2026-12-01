@@ -6,18 +6,28 @@
 //   node tools/fetch_collection.mjs --images   and an offline copy of every image (about 35 MB,
 //                                              kept out of git; for a kiosk, or a network that
 //                                              cannot reach artic.edu)
+//   node tools/fetch_collection.mjs --stores   only the paintings from the stores (src/reserve.js) asked for again;
+//                                              what the saved copy has on view is kept as it is
 //
 // It asks the API the same questions the game asks at start-up, keeps only the
-// works the rooms can hold, and writes data/collection.json.
+// works the rooms can hold, and writes data/collection.json. The paintings from the stores
+// are among them: the museum has them but does not show them; each is hung where a room
+// would otherwise have no painting (src/reserve.js says which, and why).
 
-import { writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { writeFileSync, readFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { fetchLive, trim, curate, remoteUrl, AGENT } from '../src/collection.js';
+import { fetchLive, fetchStores, trim, curate, remoteUrl, AGENT } from '../src/collection.js';
+import { RESERVE_IDS } from '../src/reserve.js';
 import { buildPlan, hang } from '../src/plan.js';
 
 // The saved copy holds public-domain works only. Works in copyright are shown live from the museum or not at all.
-const raw = trim(await fetchLive(undefined, { inCopyright: false }));
 const out = fileURLToPath(new URL('../data/collection.json', import.meta.url));
+let raw;
+if (process.argv.includes('--stores')) {
+  const saved = JSON.parse(readFileSync(out, 'utf8')), keep = saved.works.filter(w => w.g), have = new Set(keep.map(w => w.id));
+  const stores = (await fetchStores()).filter(w => !have.has(w.id) && w.k === 'Painting' && !w.c).sort((a, b) => RESERVE_IDS.indexOf(a.id) - RESERVE_IDS.indexOf(b.id));      // (in a steady order: the API's changes)
+  raw = { fetched: saved.fetched, works: [...keep, ...stores] };
+} else raw = trim(await fetchLive(undefined, { inCopyright: false }));
 writeFileSync(out, JSON.stringify(raw));
 
 const c = curate(raw);
@@ -27,6 +37,9 @@ console.log(`${raw.works.length} works saved; ${count('painting')} hung, ${count
 const rows = Object.entries(c.rooms).map(([id, r]) => `${id.replace(/^G/, '')}:${placed.filter(p => p.room === id && p.kind !== 'object').length}/${r.wall.length}+${placed.filter(p => p.room === id && p.kind === 'object').length}`);
 console.log('  room: hung/offered + cases   ' + rows.join('  '));
 console.log(`  raised to clear a ramp: ${placed.filter(p => p.high).length}`);
+const kept = placed.filter(p => p.store), wanted = Object.values(c.rooms).reduce((n, r) => n + (r.store ? r.store.length : 0), 0);
+console.log(`  from the stores: ${kept.length} hung of ${wanted} found (${RESERVE_IDS.length} asked for), in ${new Set(kept.map(p => p.room)).size} rooms`);
+for (const [id, r] of Object.entries(c.rooms)) for (const w of r.store || []) if (!kept.some(p => p.work.id === w.id)) console.log(`    no wall in ${id} for ${w.a}, ${w.t}`);
 
 if (process.argv.includes('--images')) {
   const dir = fileURLToPath(new URL('../data/img/', import.meta.url));

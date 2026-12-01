@@ -24,10 +24,11 @@ function clear(P, room, x, z, rad, door = 1.6) {
   for (const d of P.doorsOf(room.id)) { const cx = Math.max(d.x0, Math.min(d.x1, x)), cz = Math.max(d.z0, Math.min(d.z1, z)); if (Math.hypot(x - cx, z - cz) < door) return false; }
   return true;
 }
-// Is a stretch of wall free of hung works?
+// Is a stretch of wall free of hung works? (A painting from the stores on a stretch of its own is hung round what is here, after
+// it: plan.js, fromStore and KEEP.)
 function bareWall(museum, room, x, z, nx, nz, half = 0.5) {
   for (const a of museum.arts) {
-    if (a.room !== room.id) continue;
+    if (a.room !== room.id || (a.store && !a.took)) continue;
     if (Math.abs((a.x - x) * nx + (a.z - z) * nz) > 0.6) continue;
     const lat = Math.abs((a.x - x) * nz - (a.z - z) * nx);
     if (lat < (a.w || 1) / 2 + half) return false;

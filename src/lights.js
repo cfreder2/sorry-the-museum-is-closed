@@ -235,11 +235,13 @@ export class Lights {
       // The obstacles near this room, picked out once: a plate's zone that lies inside this box can only be in the way of those.
       const nearR = { x0: r.x0 - 2, x1: r.x1 + 2, z0: r.z0 - 2, z1: r.z1 + 2 }, nearObs = plan.obstacles.filter(b => lap(nearR, b));
       const obsFor = z => (z.x0 >= nearR.x0 && z.x1 <= nearR.x1 && z.z0 >= nearR.z0 && z.z1 <= nearR.z1 ? nearObs : plan.obstacles);
-      // Every picture on a wall, with its frame, its lamp and its label, as a stretch of that wall.
+      // Every picture on a wall, with its frame, its lamp and its label, as a stretch of that wall. (Not a painting from the stores
+      // hung on a stretch of its own: those are hung round the switches, clear of the bit beside every jamb and corner where one
+      // may go (plan.js, fromStore), and the switches stay where they were before the stores came up.)
       const hungOn = w => {
         if (hungBy.has(w)) return hungBy.get(w);
         const tu = w.horiz ? Math.cos(w.rot) : -Math.sin(w.rot);      // which way along the wall is the viewer's right
-        const out = [...st.arts, ...this.extra.filter(a => a.room === r.id)].filter(a => !a.obj && a.nx === w.nx && a.nz === w.nz && Math.abs((w.horiz ? a.z : a.x) - w.fixed) < 0.3).map(a => {
+        const out = [...st.arts, ...this.extra.filter(a => a.room === r.id)].filter(a => !a.obj && !(a.store && !a.took) && a.nx === w.nx && a.nz === w.nz && Math.abs((w.horiz ? a.z : a.x) - w.fixed) < 0.3).map(a => {
           const u = w.horiz ? a.x : a.z, fr = a.frame || 0.12, e = a.w / 2 + fr * 1.45 + 0.08;
           return { lo: Math.min(u - e, u + tu * (a.w / 2 + fr + 0.36)), hi: Math.max(u + e, u + tu * (a.w / 2 + fr + 0.36)), y0: (a.fy || 0), y1: a.y + a.h / 2 + 1 };
         });

@@ -7,10 +7,13 @@
 //   node tools/dev/queue.mjs release <id>    hand one back (a helper that never finished)
 //   node tools/dev/queue.mjs skip <id> <why> leave one without a show, with the reason
 // A work is done when src/life/<id>-*.js exists. tools/dev/paintings.json is every hung public-domain painting
-// (tools/dev/hung.mjs makes the list from the running game); tools/dev/queue-state.json is what is in flight or skipped.
+// (tools/dev/hung.mjs <port> --queue makes the list from the running game); tools/dev/queue-state.json is what is in flight or skipped.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '../..');
-const all = JSON.parse(fs.readFileSync(path.join(here, 'paintings.json'), 'utf8'));
+// Only a public-domain painting is ever given a life (one still in copyright would be made into a derivative): whatever the list
+// says, a work that is not a public-domain painting in the saved copy (which holds nothing else: src/collection.js) is left off.
+const pd = new Set(JSON.parse(fs.readFileSync(path.join(root, 'data/collection.json'), 'utf8')).works.filter(w => w.k === 'Painting' && !w.c).map(w => w.id));
+const all = JSON.parse(fs.readFileSync(path.join(here, 'paintings.json'), 'utf8')).filter(w => pd.has(w.id));
 const statePath = path.join(here, 'queue-state.json');
 const state = fs.existsSync(statePath) ? JSON.parse(fs.readFileSync(statePath, 'utf8')) : { assigned: {}, skipped: {}, port: 8920 };
 const save = () => fs.writeFileSync(statePath, JSON.stringify(state, null, 1));

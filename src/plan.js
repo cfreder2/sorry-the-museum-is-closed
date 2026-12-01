@@ -23,6 +23,7 @@ import { shapeHill } from './hillshape.js';      // the hills' shapes (kit helpe
 import { dressGrounds } from './groundsplan.js';   // what grows and stands in the grounds: trees by kind, shrubs, hedges, the park's furniture
 import { SHUT_ROOMS } from './shut.js';      // the rooms whose doors do not open
 import { CLUES, isClue } from './secretclue.js';      // which picture turns with its piece of wall (secretPicture)
+import { KEEP } from './reserve.js';      // where a painting from the stores must leave room for something built after the hang (fromStore)
 
 export const T = 1;            // wall thickness, for the outside of a building
 export const HW = HALL_HW();    // Griffin Court's half-width
@@ -2205,7 +2206,95 @@ export function hang(plan, collection) {
   entryPicture(plan, placements);
   secretPicture(plan, placements);
   placements.push(...stand(plan, collection, placements));
+  placements.push(...fromStore(plan, collection, placements, frameFor));
   return placements;
+}
+
+// The paintings from the stores (src/reserve.js) are hung last, each on a stretch of wall nothing else has claimed, so that
+// not one work, case, mouse, note or light switch moves to make room for them. A stretch is clear of every picture and its
+// label, of cases and anything else that stands against the wall, and of the bit beside each doorway where a light switch
+// may go (src/lights.js puts one within 0.55 m of a jamb, or 0.47 m of a corner with a doorway just round it, and does not
+// move for these): there the frame keeps 0.65 m from the end of its stretch, and its label 0.95 m; at a plain corner, the
+// 0.55 m the hang keeps. Among the Thorne Miniature Rooms the gaps between the windows are narrow, and a picture hangs a
+// hand's breadth from a window (its label a little more). Nor does one hang behind a ramp or run up under a balcony
+// (clearance), or come lower than 0.85 m, where a note may be tucked against the wall (src/notes.js); and where something built
+// after the hang needs a wall, or the space in front of one, KEEP (src/reserve.js) says so. Each takes the longest
+// clear stretch left in its room, in the middle of it; a room's second and third take what is left. One that finds no stretch
+// it fits is not hung.
+function fromStore(plan, collection, placed, frameFor) {
+  const out = [], GAP = 0.5, BARE = 0.65, CARD = 0.95, CORNER = 0.55, LOW = 0.85;
+  for (const r of plan.rooms) {
+    const set = collection.rooms[r.id]; if (!set || !set.store || !set.store.length) continue;
+    const free = [], { bare = [], low = LOW } = KEEP[r.id] || {};
+    for (const w of plan.walls.filter(q => q.room === r && q.side !== r.glass && !bare.includes(q.side))) {
+      const along = p => (w.horiz ? p.x : p.z), off = (x0, x1, z0, z1) => (w.horiz ? (w.nz > 0 ? z0 - w.fixed : w.fixed - z1) : (w.nx > 0 ? x0 - w.fixed : w.fixed - x1));
+      const tu = w.horiz ? Math.cos(w.rot) : -Math.sin(w.rot);      // which way along the wall the label is, beside the frame
+      const taken = [];
+      for (const p of placed) {
+        if (p.room !== r.id || p.kind === 'object' || p.nx !== w.nx || p.nz !== w.nz || Math.abs((w.horiz ? p.z : p.x) - w.fixed) > 0.3) continue;
+        const half = p.w / 2 + p.frame, mini = p.kind === 'miniature';
+        taken.push([along(p) - half - (mini ? (tu > 0 ? 0.37 : 0.2) : GAP), along(p) + half + (mini ? (tu < 0 ? 0.37 : 0.2) : GAP)]);
+      }
+      // A case within two metres of the wall stands in front of whatever hangs behind it; anything else only if it is up against it.
+      for (const o of plan.obstacles) {
+        if (o.y1 < r.y + 0.05 || o.y0 > r.y + 3) continue;
+        const d = off(o.x0, o.x1, o.z0, o.z1); if (d < -0.3 || d > (o.case ? 2.2 : 1.0)) continue;
+        const pad = o.case ? 0.9 : 0.3; taken.push(w.horiz ? [o.x0 - pad, o.x1 + pad] : [o.z0 - pad, o.z1 + pad]);
+      }
+      for (const m of plan.marks || []) if (m.room === r.id && m.x != null && Math.abs((w.horiz ? m.z : m.x) - w.fixed) < 0.8) taken.push([along(m) - (m.w || 1) / 2 - 0.4, along(m) + (m.w || 1) / 2 + 0.4]);
+      // How far to keep from the end of a stretch at u: a jamb, or a corner with a doorway within 0.6 m of it round the corner, may have a switch.
+      const keep = (u, label) => {
+        const corner = Math.abs(u - w.lo) < 0.02 || Math.abs(u - w.hi) < 0.02;
+        const round = corner && plan.walls.some(q => q.room === r && q.horiz !== w.horiz && Math.abs(q.fixed - u) < 0.02 && q.openings.some(o => !o.door.vent && Math.min(Math.abs(o.lo - w.fixed), Math.abs(o.hi - w.fixed)) < 0.61));
+        return corner && !round ? CORNER : label ? CARD : BARE;
+      };
+      for (const seg of w.segs) {
+        // What is left of the stretch, each end kept back from its jamb or corner (an end against a picture or a case need not be).
+        let left = [{ lo: seg.lo + keep(seg.lo, tu < 0), hi: seg.hi - keep(seg.hi, tu > 0) }];
+        for (const [a, b] of taken) left = left.flatMap(q => (b <= q.lo || a >= q.hi ? [q] : [{ lo: q.lo, hi: Math.min(q.hi, a) }, { lo: Math.max(q.lo, b), hi: q.hi }]));
+        for (const q of left) if (q.hi - q.lo >= 0.6) free.push({ w, ...q });
+      }
+    }
+    // The work hung in the middle of [lo, hi] along wall w, as big as it may be there: the placement, or null if it does not fit.
+    const fit = (work, w, lo, hi) => {
+      const len = hi - lo, { cap: roof } = clearance(plan, w, lo, hi);
+      // The frame is found from the picture's size, and the size from what the frame leaves: two goes settle it.
+      let size = realSize(work, Math.min(r.h - 2.4, roof - low - 0.45), len - 0.12), frame = frameFor({ _size: size });
+      size = realSize(work, Math.min(r.h - 2.4, roof - low - 2 * frame - 0.05), len - 2 * frame); frame = frameFor({ _size: size });
+      const full = size.w + 2 * frame;
+      if (full > len + 1e-6 || Math.max(size.w, size.h) < 0.45) return null;
+      const u = (lo + hi) / 2, { need, cap } = clearance(plan, w, u - full / 2, u + full / 2);
+      const cy = Math.max(1.62, low + frame + size.h / 2, need + frame + size.h / 2);
+      if (cy + size.h / 2 + frame > cap) return null;
+      const pos = wallPoint(w, u, r.y + cy, 0.04);
+      return { work: { ...work, _size: size }, room: r.id, fy: r.y, x: pos.x, y: pos.y, z: pos.z, rot: w.rot, nx: w.nx, nz: w.nz, w: size.w, h: size.h, frame, kind: 'painting', high: need > 0, store: true, u, full };
+    };
+    let hung = 0;
+    for (const work of set.store) {
+      free.sort((a, b) => (b.hi - b.lo) - (a.hi - a.lo));
+      for (let i = 0; i < free.length; i++) {
+        const f = free[i], p = fit(work, f.w, f.lo, f.hi); if (!p) continue;
+        out.push(p); hung++;
+        free.splice(i, 1, { w: f.w, lo: f.lo, hi: p.u - p.full / 2 - GAP }, { w: f.w, lo: p.u + p.full / 2 + GAP, hi: f.hi });
+        break;
+      }
+    }
+    // A room whose walls are full of works still in copyright (shown live from the museum when SHOW_IN_COPYRIGHT allows) gives
+    // the place of one of them, the one whose frame leaves the biggest picture, to its first painting from the stores: so the room
+    // has a public-domain painting whichever way that switch is set. Nothing else moves; with the switch off this never happens.
+    // (`took`: what hung there, so that the light switches and the rest keep clear of it as they did of that.)
+    if (!hung) {
+      let best = null;
+      placed.forEach((q, i) => {
+        if (q.room !== r.id || q.kind !== 'painting' || !q.work.c || q.panel || q.entry) return;
+        const w = plan.walls.find(v => v.room === r && v.nx === q.nx && v.nz === q.nz && Math.abs((v.horiz ? q.z : q.x) - v.fixed) < 0.3); if (!w) return;
+        const u = w.horiz ? q.x : q.z, p = fit(set.store[0], w, u - q.w / 2 - q.frame, u + q.w / 2 + q.frame);
+        if (p && (!best || p.w * p.h > best.p.w * best.p.h)) best = { i, p };
+      });
+      if (best) placed[best.i] = { ...best.p, took: placed[best.i].work.id };
+    }
+  }
+  return out;
 }
 
 // The piece of wall that turns (src/secret.js) is the stretch over the hidden doorway and on past it, picture and all. The

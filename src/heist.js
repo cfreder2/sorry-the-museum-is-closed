@@ -263,7 +263,7 @@ export class Heist {
     const G = this.G, plan = this.plan;
     if (c.pool) return c.pool;
     if (!this.nav) this.nav = way(plan);
-    if (!this.rooms) this.rooms = targets(plan).filter(r => { const st = G.museum.rooms[r.id]; return st && st.arts.some(a => !a.mini); });
+    if (!this.rooms) this.rooms = targets(plan).filter(r => { const st = G.museum.rooms[r.id]; return st && st.arts.some(a => !a.mini && !a.store); });      // (not for a painting from the stores: the jobs are dealt as they were before those came up)
     const from = { x: c.sx, z: c.sz, y: c.y, room: c.room }, list = [];
     for (const r of this.rooms) {
       const first = lasers(plan, r, 0); if (!first) continue;
@@ -291,7 +291,7 @@ export class Heist {
   }
   // The job in one of a button's rooms (`q`, from routes()): which picture, how hard, and the clock.
   _job(q, rnd = dice(hash('heist') + this.attempts * 7919), lv = this.level) {
-    const arts = this.G.museum.rooms[q.r.id].arts.filter(a => !a.mini), flat = arts.filter(a => !a.obj);
+    const arts = this.G.museum.rooms[q.r.id].arts.filter(a => !a.mini && !a.store), flat = arts.filter(a => !a.obj);
     const art = (flat.length ? flat : arts)[Math.floor(rnd() * (flat.length || arts.length)) % (flat.length || arts.length)];
     const rings = lasers(this.plan, q.r, 0, false, { level: lv }).rings.length;
     return { ...q, art, level: lv, par: pars(q.rt, rings, this.completed) };
