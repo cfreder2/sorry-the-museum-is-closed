@@ -1,9 +1,12 @@
-// Gallery 240: Seurat's A Sunday on La Grande Jatte comes to life while you stand and look at it. Not on the canvas:
-// nothing is ever drawn on or over a painting here (the user's rule: beside it, below it or in the room, never on it).
-// Little strollers of my own, made of coloured dots, dance on the gallery floor in front of it, knee-high to a person:
-// three couples waltzing round, the ladies' parasols twirling, a child spinning on her own and a little dog trotting
-// round them all. A waltz plays, quietly (Johann Strauss II, The Blue Danube, 1866: the first strain, made up here,
-// not recorded). They come up dot by dot as you look, and go the same way when you stop.
+// Georges Seurat, A Sunday on La Grande Jatte — 1884 (1884–86), Gallery 240. The word: waltz.
+//
+// The first painting that came alive, and the way down to where the light that wakes them came from. It comes to life
+// while you stand and look at it, as every living work does (the kit, src/paintlife.js: the look wakes it, the label's
+// green ring and the frame's band mark it, and nothing is ever drawn on or over the canvas: the guard is on everything
+// here). Little strollers of my own, made of coloured dots, dance on the gallery floor in front of it, knee-high to a
+// person: three couples waltzing round, the ladies' parasols twirling, a child spinning on her own and a little dog
+// trotting round them all. A waltz plays, quietly (Johann Strauss II, The Blue Danube, 1866: the first strain, made up
+// here, not recorded). They come up dot by dot as you look, and go the same way when you stop.
 //
 // And the monkey on the lead is out of the picture again (the guard's note by the door says so: src/notes.js). A
 // small monkey of my own sits under the bench in here (src/plan.js puts the bench there for it) from the start of
@@ -11,23 +14,32 @@
 // a little ahead, stopping to look back and chatter when you fall behind, to the Director's whiteboard (the one with
 // the clue on it: src/secret.js). Find it there and it runs home; the next time you come into 240 it is sitting on
 // the bench, and it runs to the picture, waits at the foot of the wall until you are looking its way, and jumps to
-// the foot of the frame, under where the painted one sits, and is gone: back on its lead. Lose it for long enough and it goes back under the bench, to be chased again. It goes by
-// the robots' own floor plan (src/guardplan.js), so never through a wall, a case or a bench; and like the dancers it
-// is never seen in front of the canvas. The painted monkey is still the clue to the Director's passage, and still
-// there to be tapped (src/secret.js, src/secretclue.js). The dancers are not solid, and only there while you look.
+// the foot of the frame, under where the painted one sits, and is gone: back on its lead. Lose it for long enough and
+// it goes back under the bench, to be chased again. It goes by the robots' own floor plan (src/guardplan.js), so never
+// through a wall, a case or a bench; and like the dancers it is never seen in front of the canvas. It lives on in the
+// building between looks (tend, below), and while it is out the kit keeps all this built (away).
+//
+// The painted monkey is the clue to the Director's passage (src/secret.js, src/secretclue.js). Touch it and this floor
+// is where the monkey's show is put on (play, below; the timing is src/secretgame.js's): the figures out of the picture
+// in a line, the monkey on its lead among them; and when that is done the wall turns, and a goods lift goes down
+// (src/secretlift.js). The dancers are not solid, and only there while you look.
 import * as THREE from 'three';
-import { feature } from './features.js';
-import { grid, path, nearestOpen } from './guardplan.js';
-import { MOTIF } from './motif.js';
+import { lifeFor } from '../paintlife.js';
+import { grid, path, nearestOpen } from '../guardplan.js';
+import { MOTIF } from '../motif.js';
 
-const rnd = (s => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646)(240);
 const PAL = { navy: '#2b2f5e', orange: '#d8823a', cream: '#ecdfb4', pink: '#d77c7a', green: '#2f6b45', black: '#1e1b22', violet: '#6a4f8f', red: '#c2413a', white: '#f3eedf', ochre: '#c9a14a', brown: '#5a3a24' };
 const COMP = { navy: '#d8a24a', orange: '#3b6bb5', cream: '#9a8fd0', pink: '#5f9a6a', green: '#d06a5a', black: '#3b3f7a', violet: '#c8b34a', red: '#3f9a8a', white: '#e0c87a', ochre: '#5a6fc0', brown: '#3b6bb5' };
 const TAU = Math.PI * 2;
+// The dots' own seeded stream, the gallery's number: the same figures, dot for dot, every time they are built.
+const seeded = s => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
 // The floor they dance on, in front of the picture: an ellipse this far along the wall and out from it (metres).
 const ALONG = 1.15, OUT0 = 0.38, OUT1 = 1.2, DOT = 0.036;
 const GATHER = 0.3, ease = q => (q <= 0 ? 0 : q >= 1 ? 1 : q * q * (3 - 2 * q));
 const RIGID = 0, LEG_L = 1, LEG_R = 2, PARASOL = 3, TILT_C = Math.cos(0.45), TILT_S = Math.sin(0.45);
+// The timeline: the look comes to rest (SETTLE seconds) before a dot moves (seen swinging past at a slant, a dot in front
+// of the frame could seem to cross the canvas); then all out of the picture over WAKE seconds, and all back in over RET.
+const SETTLE = 1.6, WAKE = 3.4, RET = 1.8;
 // The monkey: it bolts when the toy comes within BOLT metres; runs RUN m/s, or a third as fast again as the toy if
 // that is more (so it is seen running, and is never caught), a HOP at a time, and stops to look back; goes home at
 // DASH; goes on again when the toy is within NEAR; and gives the toy up after LOST seconds of it being
@@ -39,10 +51,14 @@ const BOLT = 1.5, NEAR = 3.4, AWAY = 18, HOP = 8, RUN = 9, DASH = 15, LOST = 45,
 const swing = (a, b, f) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * Math.min(1, f);
 // Off the bench seat (h above the floor) and down beside it, f from 0 to 1: level until it is clear of the seat's edge.
 const hopDown = (h, f) => h * (1 - f * f * f) + Math.sin(f * Math.PI) * 0.15;
+// Where the monkey has got to tonight, kept here and not on the show: a show not seen for a while is let go and built
+// again (src/paintlife.js, release), and the monkey is not to be back under its bench for that. (night: L.night, the
+// kit's count of new nights; a record from another night is stale.)
+const KEPT = { night: -1, state: 'bench' };
 
 // A figure as dots: [x, y, z, colour, part] in metres, feet at y = 0, facing +z. Dots are scattered over each
 // part's surface, as many as its area wants, so a figure reads from every side.
-function figure(kind, col, H) {
+function figure(rnd, kind, col, H) {
   const out = [], sp = 0.0105 / H;                     // one dot to about a centimetre square of surface
   const put = (x, y, z, c, part = RIGID) => out.push([x * H, y * H, z * H, rnd() < 0.18 ? COMP[c] : PAL[c], part]);
   // A surface of revolution about the y axis, r(y) from y0 to y1 (bulge(a, y) adds to it towards angle a).
@@ -76,7 +92,7 @@ function figure(kind, col, H) {
   return out;
 }
 // A parasol, in its own frame: the canopy round the y axis, its gores in two colours; the shaft down to the hand.
-function parasol(cols, R) {
+function parasol(rnd, cols, R) {
   const out = [], n = 150;
   for (let i = 0; i < n; i++) {
     const rr = Math.sqrt(rnd()), a = rnd() * TAU, gore = Math.floor((a / TAU) * 8) % 2;
@@ -92,32 +108,42 @@ function dotTexture() {
   g.fillStyle = gr; g.beginPath(); g.arc(16, 16, 16, 0, TAU); g.fill();
   const t = new THREE.CanvasTexture(c); return t;
 }
+// Where the monkey lives while it is out: under the bench the plan put in this room for it, a little to the room's side
+// of the middle of the seat, in its shadow; and, later, on the seat. (No bench: the corner away from the Director's door.)
+function lair(plan, room) {
+  const b = plan.benches.find(q => q.room === room.id) || null, mx = (room.x0 + room.x1) / 2, mz = (room.z0 + room.z1) / 2;
+  const home = b ? { x: b.x + (b.alongX ? 0 : Math.sign(mx - b.x) * 0.1), y: room.y, z: b.z + (b.alongX ? Math.sign(mz - b.z) * 0.1 : 0) } : { x: room.x1 - 0.35, y: room.y, z: room.z0 + 0.35 };
+  return { bench: b, home, seat: b ? { x: b.x, y: room.y + 0.5, z: b.z } : home };
+}
 
-feature({
-  id: 'l2-grande-jatte',
+lifeFor(27992, {
+  title: /^A Sunday on La Grande Jatte/,
+  word: 'waltz',
+  // The floor in front of it, framed with the picture while you look (main.js, studyCam): the wide view of the whole
+  // wall, as it has always been looked at (and the clue on it must be in view to be touched: src/secret.js).
+  stage: { out: OUT1 + 0.15, half: ALONG + 0.25, cam: false },
+  settle: SETTLE, wake: WAKE, ret: RET,
   secrets: [['monkey', 'The monkey off its lead']],
-  init(k) {
-    this.k = k;
-    const art = this.art = k.museum.arts.find(a => a.work.id === 27992) || k.museum.arts.find(a => /^A Sunday on La Grande Jatte/.test(a.work.t || ''));
-    if (!art || art.work.c || art.nx == null) { this.art = null; return; }
-    this.roomId = art.room; const room = k.plan.byId[art.room];
-    this.y = room.y;
-    // The floor in front of it, framed with the picture while you look (main.js, studyCam).
-    art.floorFrame = { y: room.y, out: OUT1 + 0.15, half: ALONG + 0.25 };
+
+  build(L) {
+    const k = this.k = L.k, art = this.art = L.art, room = L.room, rnd = seeded(240);
+    this.roomId = art.room; this.y = room.y;
     // Along the wall (t) and out from it (n): the dance floor's middle.
     this.tx = Math.cos(art.rot); this.tz = -Math.sin(art.rot);
     this.cx = art.x + art.nx * (OUT0 + OUT1) / 2; this.cz = art.z + art.nz * (OUT0 + OUT1) / 2; this.B = (OUT1 - OUT0) / 2;
     // The dancers: three couples, a child, the dog. Each a figure index into this.figs.
     this.figs = []; const pts = [];
-    const add = (kind, col, H, extra = {}) => { const i = this.figs.length; this.figs.push({ kind, H, x: 0, z: 0, yaw: 0, bob: 0, leg: 0, spin: rnd() * TAU, ...extra }); for (const d of figure(kind, col, H)) pts.push([...d, i]); return i; };
+    const add = (kind, col, H, extra = {}) => { const i = this.figs.length; this.figs.push({ kind, H, x: 0, z: 0, yaw: 0, bob: 0, leg: 0, spin: rnd() * TAU, ...extra }); for (const d of figure(rnd, kind, col, H)) pts.push([...d, i]); return i; };
     const COUPLES = [['navy', 'black', ['orange', 'cream']], ['pink', 'navy', ['white', 'red']], ['violet', 'black', ['cream', 'green']]];
     this.couples = COUPLES.map(([lc, mc, pc], c) => {
       const lady = add('lady', lc, 0.34 + rnd() * 0.03), man = add('man', mc, 0.38 + rnd() * 0.03);
-      for (const d of parasol(pc, 0.11)) pts.push([...d, lady]);
+      for (const d of parasol(rnd, pc, 0.11)) pts.push([...d, lady]);
       return { lady, man, th: c * TAU / 3 + 0.4, turn: rnd() * TAU, dir: 1 };
     });
     this.child = add('child', 'white', 0.24);
     this.dog = add('dog', 'black', 0.26);
+    // (Where each started, so a new night, or a check, can begin the dance from the same place: reset.)
+    this.from0 = { couples: this.couples.map(C => [C.th, C.turn]), spins: this.figs.map(f => f.spin) };
     // Shuffled, so that they come up (and go) a dot at a time all over, as a pointillist would lay them on.
     for (let i = pts.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pts[i], pts[j]] = [pts[j], pts[i]]; }
     const N = this.N = pts.length, col = new Float32Array(N * 3), c = new THREE.Color();
@@ -126,13 +152,14 @@ feature({
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage));
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setDrawRange(0, 0);
-    const pm = new THREE.Points(geo, new THREE.PointsMaterial({ size: DOT, sizeAttenuation: true, vertexColors: true, map: dotTexture(), alphaTest: 0.5, transparent: false }));
-    pm.frustumCulled = false; pm.visible = false; pm.name = 'grande-jatte-dancers'; k.group.add(pm); this.dots = pm;
+    const pm = new THREE.Points(geo, L.mat(new THREE.PointsMaterial({ size: DOT, sizeAttenuation: true, vertexColors: true, map: dotTexture(), alphaTest: 0.5, transparent: false }), { soft: 0 }));      // (the guard, hard-edged: a dot is there whole or not at all)
+    pm.visible = false; pm.name = 'grande-jatte-dancers'; L.add(pm); this.dots = pm;
     // Out of the picture, never across it. Each dot gathers from the frame (in front of its bottom rail, or of the foot
     // of a side rail, then down that rail), and they make up the figures in a row in the air just under the frame,
     // heads below the rail; then the figures hop down to the floor. Stop looking and it all runs backwards.
     // Every point on the way is below the canvas or outside its sides, and nearer the room than the frame, so
-    // seen from the eye height of a look (above them all) nothing ever crosses the picture.
+    // seen from the eye height of a look (above them all) nothing ever crosses the picture; from anywhere else the guard
+    // sees to it.
     const cb = art.y - art.h / 2, fw = Math.max(0.05, art.frame || 0.1), rail = cb - fw;      // the foot of the canvas; the bottom of the frame's rail
     this.src = new Float32Array(N * 3); this.via = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) {
@@ -151,42 +178,59 @@ feature({
       f.delay = 0.05 * i / all.length;
     });
     // The monkey of my own: brown, a red collar, a curl of a tail. (Its own glow, as the robots have: no lamp is added for it.)
-    const mk = this.monkey = new THREE.Group(), fur = new THREE.MeshLambertMaterial({ color: 0x6b4426, emissive: 0x3a2412 }), face = new THREE.MeshLambertMaterial({ color: 0xd6b48a, emissive: 0x6a5238 });
+    // It stays out while no show is on (L.fixed), under the guard like everything else, and hides itself whole as well
+    // (over, below) rather than be cut.
+    const mk = this.monkey = new THREE.Group(), fur = L.mat(new THREE.MeshLambertMaterial({ color: 0x6b4426, emissive: 0x3a2412 }), { soft: 0 }), face = L.mat(new THREE.MeshLambertMaterial({ color: 0xd6b48a, emissive: 0x6a5238 }), { soft: 0 });
     const ball = (r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), mat); b.position.set(x, y, z); b.scale.set(sx, sy, sz); mk.add(b); return b; };
     ball(0.06, fur, 0, 0.07, 0, 1, 1.2, 0.9); ball(0.045, fur, 0, 0.16, 0.01); ball(0.03, face, 0, 0.155, 0.04, 1, 0.8, 0.6);
     for (const sx of [-1, 1]) { ball(0.016, face, sx * 0.042, 0.175, 0.005); ball(0.018, fur, sx * 0.05, 0.03, 0.02, 0.8, 1.4, 0.8); }
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 6, 14), new THREE.MeshLambertMaterial({ color: 0xc0392b, emissive: 0x5a1010 })); collar.position.set(0, 0.12, 0.005); collar.rotation.x = Math.PI / 2; mk.add(collar);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 6, 14), L.mat(new THREE.MeshLambertMaterial({ color: 0xc0392b, emissive: 0x5a1010 }), { soft: 0 })); collar.position.set(0, 0.12, 0.005); collar.rotation.x = Math.PI / 2; mk.add(collar);
     const tail = this.tail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.04, -0.05), new THREE.Vector3(0, 0.02, -0.13), new THREE.Vector3(0, 0.1, -0.17), new THREE.Vector3(0, 0.14, -0.12)]), 12, 0.008, 5), fur);
     // always: it leaves the room, so the streamer (src/stream.js, on a phone) must not go by where it was built.
     // Without this it was hidden for the far end of the chase, from 85 m off its bench: the whiteboard is 105 m off.
-    mk.add(tail); mk.rotation.order = 'YXZ'; mk.name = 'grande-jatte-monkey'; mk.userData.always = true; k.group.add(mk);
-    // Where it lives while it is out: under the bench the plan put in this room for it, a little to the room's side of
-    // the middle of the seat, in its shadow; and, later, on the seat. (No bench: the corner away from the Director's door.)
-    const b = this.bench = k.plan.benches.find(q => q.room === room.id) || null, mx = (room.x0 + room.x1) / 2, mz = (room.z0 + room.z1) / 2;
-    this.home = b ? { x: b.x + (b.alongX ? 0 : Math.sign(mx - b.x) * 0.1), y: room.y, z: b.z + (b.alongX ? Math.sign(mz - b.z) * 0.1 : 0) } : { x: room.x1 - 0.35, y: room.y, z: room.z0 + 0.35 };
-    this.seat = b ? { x: b.x, y: room.y + 0.5, z: b.z } : this.home;
+    mk.add(tail); mk.rotation.order = 'YXZ'; mk.name = 'grande-jatte-monkey'; mk.userData.always = true; L.add(mk, L.fixed);
+    Object.assign(this, lair(k.plan, room));
     this.buf = new Float32Array(512); this.K = new Float32Array(12); this.q = new THREE.Vector3(); this.fade = 0; this.t = 0;
     this.trail = null; this.charted = false; this.grid = null; this.clock = 0;
-    this.hide();
     this.wz = null;    // the waltz
+    // Under the bench; or, if it was built before tonight and let go since, wherever it had got to.
+    this.hide();
+    if (KEPT.night === L.night && KEPT.state === 'back') { this.state = 'back'; mk.visible = false; }
+    else if (KEPT.night === L.night && KEPT.state === 'seat') { this.state = 'seat'; this.seen = 0; mk.position.set(this.seat.x, this.seat.y, this.seat.z); }
   },
-  // (The monkey may be anywhere between here and the Director's office: it is moved wherever the toy is.)
-  active(k) { return !!this.art && (k.inRoom(this.roomId, 2) || this.fade > 0.001 || (this.state !== 'bench' && this.state !== 'seat' && this.state !== 'back')); },
-  update(dt, k) {
-    const looking = k.looking === this.art, g = this.game;
-    if (!looking) this.gone = false;
-    // How far out of the picture they are: 0 not at all, 0.3 every dot gathered, 0.45 the figures made, 0.75 all on the floor.
-    // (They wait for the camera to come to rest in front of the picture: seen swinging past at a slant, a dot in front of
-    // the frame could seem to cross the canvas.) In the monkey's show (src/secretgame.js) they come out quicker, and go back
-    // into the picture at the end of it; and stay there while the wall turns.
-    const settled = looking && k.G.study && k.G.study.t > 1.6;
-    if (g) this.fade = Math.max(0, Math.min(1, this.fade + (g.phase === 'home' ? -dt / (0.8 * g.slow) : settled || this.fade > 0 ? dt / (1.4 * g.slow) : 0)));
-    else this.fade = Math.max(0, Math.min(1, this.fade + (settled && !this.gone ? dt / 3.4 : looking && !this.gone ? 0 : -dt / 1.8)));
+  // The show: the dancers. How far out of the picture they are: 0 not at all, 0.3 every dot gathered, 0.45 the figures
+  // made, 0.75 all on the floor. In the monkey's show (play, below) they come out quicker, and go back into the picture at
+  // the end of it; and stay there while the wall turns (gone).
+  update(L, dt) {
+    const g = this.game;
+    if (g) this.fade = Math.max(0, Math.min(1, this.fade + (g.phase === 'home' ? -dt / (0.8 * g.slow) : dt / (1.4 * g.slow))));
+    else this.fade = Math.max(0, Math.min(1, this.fade + (L.state === 'show' && !this.gone ? dt / WAKE : -dt / RET)));
     const show = Math.min(this.N, Math.ceil(this.N * this.fade / GATHER));
     this.dots.visible = show > 0; this.dots.geometry.setDrawRange(0, show);
-    if (show > 0) { this.t += dt; this.dance(dt, k, show); }
+    if (show > 0) { this.t += dt; this.dance(dt, this.k, show); }
+  },
+  // The look has ended: back into the picture from as far out as they had come, at the same pace (all the way out: RET).
+  back(L) { L.retDur = Math.max(0.05, this.fade * RET); },
+  // Every frame, show or no show: the waltz, and the monkey.
+  tend(L, dt) {
+    const k = this.k, looking = k.looking === this.art;
+    if (!looking) this.gone = false;
     this.waltz(k, looking && !this.gone);
-    if (g || this.gstate) this.apeShow(dt, k); else this.ape(dt, k);
+    if (!(k.inRoom(this.roomId, 2) || this.fade > 0.001 || this.abroad())) return;      // (it may be anywhere between here and the Director's office: it is moved wherever the toy is)
+    if (this.game || this.gstate) this.apeShow(dt, k); else this.ape(dt, k);
+    KEPT.night = L.night; KEPT.state = this.state;
+  },
+  // Out of its room, or on its way somewhere: the kit keeps it built meanwhile.
+  away() { return this.abroad(); },
+  abroad() { return this.state !== 'bench' && this.state !== 'seat' && this.state !== 'back'; },
+  spot(L) { const h = lair(L.k.plan, L.room).home; return { x: h.x, y: h.y, z: h.z }; },
+  reset(L) {
+    // A new night (and a check's fresh start, src/paintlife.js pose): it is out again, and under the bench; the dancers
+    // start their round from where they first stood.
+    this.fade = 0; this.t = 0; this.gone = false; this.dots.visible = false; this.dots.geometry.setDrawRange(0, 0);
+    this.couples.forEach((C, i) => { [C.th, C.turn] = this.from0.couples[i]; });
+    this.figs.forEach((f, i) => { f.spin = this.from0.spins[i]; f.tilt = f.roll = 0; f.hide = false; });
+    this.hide(); KEPT.night = L.night; KEPT.state = this.state;
   },
 
   // ---------------------------------------------------------------- the monkey
@@ -380,11 +424,11 @@ feature({
     if (q.distanceTo(cam.position) > 14) return false;
     q.project(cam); return Math.abs(q.x) < 0.85 && Math.abs(q.y) < 0.85 && q.z < 1;
   },
-  // The dancers' guarantee, for the monkey. Would any of it be seen in front of the canvas from where the camera is just
+  // The guarantee, for the monkey, whole. Would any of it be seen in front of the canvas from where the camera is just
   // now? Three balls hold all of it (its body and feet; its head; its tail, wherever that has swung to; all bigger when
   // it leans): is any inside the pyramid from the eye to the canvas's four corners (and a little to spare)? If so it
-  // is not drawn this frame. Its way to the frame keeps
-  // below the rail in any case; this is for a camera down on the floor, looking up past it.
+  // is not drawn this frame (rather than be drawn cut, as the guard on its materials would cut it). Its way to the frame
+  // keeps below the rail in any case; this is for a camera down on the floor, looking up past it.
   over(k) {
     const G = k.G, a = this.art, m = this.monkey, c = G.camera && G.camera.position; if (!c) return false;
     // (The eye is where this frame will be drawn from: the camera is in place by now, but a test's eye or a film's is put there later, src/main.js.)
@@ -405,6 +449,8 @@ feature({
     }
     return false;
   },
+
+  // ---------------------------------------------------------------- the dancers
   // Where everyone is this frame, and then the dots that are showing, moved to match.
   dance(dt, k, show) {
     if (this.game) { this.poses(dt, k); this.place(k, show); return; }
@@ -428,10 +474,10 @@ feature({
     this.place(k, show);
   },
   // Each figure from its place in the row under the frame down to the floor: a hop out and down; then the dots that are
-  // showing, moved to match.
+  // showing, moved to match. (Nothing here keeps them off the canvas: the guard on their material does that, for every
+  // camera and the floor's reflection, dot by dot. From the look they never come near it.)
   place(k, show) {
-    const F = this.figs, tx = this.tx, tz = this.tz, nx = this.art.nx, nz = this.art.nz;
-    const E = this.fade, y0 = this.y + 0.004;
+    const F = this.figs, E = this.fade, y0 = this.y + 0.004;
     for (const f of F) {
       const h = Math.max(0, Math.min(1, (E - 0.45 - f.delay) / 0.25)), eh = h * h * (3 - 2 * h), Q = f.form;
       f.x = Q.x + (f.x - Q.x) * eh; f.z = Q.z + (f.z - Q.z) * eh; f.y = Q.y + (y0 - Q.y) * h * h;
@@ -440,10 +486,6 @@ feature({
       f.tc = Math.cos(f.tilt || 0); f.ts = Math.sin(f.tilt || 0); f.rc = Math.cos(f.roll || 0); f.rs = Math.sin(f.roll || 0);      // (a bow, a stumble: about the feet)
     }
     const P = this.dots.geometry.attributes.position, a = P.array, l = this.local, S = this.src, V = this.via;
-    // And the guarantee: a dot that, from wherever the camera is just now, would be seen in front of the canvas (with a
-    // little to spare) is not drawn this frame. However the camera swings, nothing is ever seen on the picture.
-    const art = this.art, cam = k.G.camera, cp = cam && cam.position, ax = art.x, ay = art.y, az = art.z;
-    const cN = cp ? (cp.x - ax) * nx + (cp.z - az) * nz : 0, hw = art.w / 2 + 0.03, hh = art.h / 2 + 0.03;
     for (let i = 0; i < show; i++) {
       const f = F[this.fig[i]], pt = this.part[i];
       let x = l[i * 3], y = l[i * 3 + 1], zz = l[i * 3 + 2];
@@ -465,13 +507,6 @@ feature({
         else { const q = ease(g * 2 - 1); px = V[j] + (px - V[j]) * q; py = V[j + 1] + (py - V[j + 1]) * q; pz = V[j + 2] + (pz - V[j + 2]) * q; }
       }
       if (f.hide) py = -1e4;
-      if (cp) {
-        const pN = (px - ax) * nx + (pz - az) * nz;
-        if (cN > pN && pN > 0) {
-          const q = cN / (cN - pN), hx = cp.x + (px - cp.x) * q, hz = cp.z + (pz - cp.z) * q, hy = cp.y + (py - cp.y) * q;
-          if (Math.abs((hx - ax) * tx + (hz - az) * tz) < hw && Math.abs(hy - ay) < hh) py = -1e4;
-        }
-      }
       a[i * 3] = px; a[i * 3 + 1] = py; a[i * 3 + 2] = pz;
     }
     P.needsUpdate = true;
@@ -501,6 +536,7 @@ feature({
     g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + 0.015); g.gain.setTargetAtTime(0, at + dur * 0.6, dur * 0.35);
     o.connect(g); g.connect(out); o.start(at); o.stop(at + dur + 0.4);
   },
+
   // ---------------------------------------------------------------- the monkey's show (src/secretgame.js runs it)
   // Touch the monkey in the picture (src/secret.js) and it puts on a show on this floor: the figures out of the picture form a
   // line, the other two couples stand back at the ends to watch, and the five in the line (the lady with the parasol, her
@@ -508,28 +544,31 @@ feature({
   // is turning, how far round, and how it went (g.i, g.spin, g.phase, g.done); everyone is put where that says. A figure that
   // has held its pose stands on a ring of its own note's colour (src/motif.js). The monkey wears its lead, which runs back up
   // to the foot of the frame, under where the painted one sits: below the picture, never across it.
-  promenade(g, won) {
+  play(L, g, won) {
     const k = this.k;
     if (g) {
-      if (!this.lead) this._showKit(k);
+      if (!this.lead) this._showKit(L);
       this.game = g; this.was = this.state; this.gstate = 'show'; this.from = this.perch(k);
       for (const r of this.rings) r.visible = false;
       this.cast = [this.couples[0].lady, this.couples[0].man, this.child, this.dog];
       k.synth.chime([1568, 1976, 2349], { gap: 0.07, dur: 0.3, vol: 0.04 }); this.chatter(k, 0.03);
       return;
     }
-    this.game = null; this.gstate = null; this.lead.visible = false; for (const r of this.rings) r.visible = false;
+    this.game = null; this.gstate = null; if (this.lead) this.lead.visible = false; for (const r of this.rings || []) r.visible = false;
     for (const f of this.figs) { f.tilt = f.roll = 0; f.hide = false; }
     if (won) this.gone = true;
     // The monkey goes back to wherever it was before the show: on its lead, or under its bench (wary, so that it does not bolt from a toy left beside it).
     if (this.was === 'back') { this.state = 'back'; this.monkey.visible = false; } else this.hide(true);
   },
-  // Known already (src/secret.js): one chatter, and the wall turns.
-  tug() { if (this.k) this.chatter(this.k, 0.03); },
-  _showKit(k) {
-    const lead = this.lead = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 1, 5, 1, true).translate(0, 0.5, 0).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x3b2416, emissive: 0x24140a }));
-    lead.name = 'grande-jatte-lead'; lead.visible = false; lead.userData.always = true; k.group.add(lead);
-    this.rings = MOTIF.map(n => { const r = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.135, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(n.colour), transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); r.visible = false; r.renderOrder = 3; k.group.add(r); return r; });
+  // A moment in the show for the monkey to answer: a stumble (it chatters), or, the way known already (src/secret.js),
+  // one chatter as the wall turns.
+  cue(L, what) { this.chatter(this.k, what === 'miss' ? 0.035 : 0.03); },
+  // The lead and the rings: there while the show is (L.fixed: the monkey's show begins at the touch, before the dancers'
+  // show has woken), and under the guard like the rest.
+  _showKit(L) {
+    const lead = this.lead = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 1, 5, 1, true).translate(0, 0.5, 0).rotateX(Math.PI / 2), L.mat(new THREE.MeshLambertMaterial({ color: 0x3b2416, emissive: 0x24140a }), { soft: 0 }));
+    lead.name = 'grande-jatte-lead'; lead.visible = false; lead.userData.always = true; L.add(lead, L.fixed);
+    this.rings = MOTIF.map(n => { const r = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.135, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(n.colour), transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); r.visible = false; r.renderOrder = 3; L.add(r, L.fixed); return r; });
   },
   // Where everyone is this moment of the show.
   poses(dt, k) {
@@ -576,7 +615,6 @@ feature({
     const ph = g.phase, pt = g.pt, mark = P(0.95, 0.62), front = P(0.6, 0.98), foot = { x: F.x + a.nx * 0.18, z: F.z + a.nz * 0.18 };
     let x = mark.x, z = mark.z, y = y0, yaw = face, lean = 0, roll = 0, sc = MK;
     m.visible = true; this.tail.rotation.y = Math.sin(tt * (calm ? 2 : 4)) * 0.5;
-    const toward = (p) => Math.atan2(p.x - x, p.z - z);
     if (ph === 'intro') {
       const s = g.slow, q = pt / s;
       if (q < 0.5) { x = F.x; z = F.z; y = F.y; sc = MK * Math.max(0.02, q / 0.5); yaw = face; }                       // out of the foot of the frame, under the painted one
@@ -618,8 +656,6 @@ feature({
     m.visible = !this.over(k);
     if (L.visible && !m.visible) L.visible = false;
   },
-  spots() { return this.art ? [{ kind: 'secret', id: 'monkey', name: 'The monkey off its lead', x: this.home.x, y: this.home.y, z: this.home.z }] : []; },
-  reset() { if (this.art) this.hide(); },      // a new night: it is out again, and under the bench
 });
 
 // The Blue Danube, the first strain: [beat, midi note, beats long]. Three beats to the bar.

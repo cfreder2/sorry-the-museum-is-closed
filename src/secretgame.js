@@ -1,5 +1,6 @@
 // The monkey's show: what touching the part of the picture starts, the first time (src/secret.js asks for it; the figures
-// are the living picture's own, put through it by src/l2-grandejatte.js, on the floor in front of the picture, never on it).
+// are the living picture's own, put through it by its show, src/life/27992-la-grande-jatte.js, on the floor in front of the
+// picture, never on it: the kit hands the game to the show, src/paintlife.js, play and cue).
 //
 // The monkey jumps down out of the frame and five figures stand in a line: the lady with the parasol, her gentleman, the girl
 // in white, the little dog and, last, the monkey itself. One at a time each steps forward and turns once round on its toes,
@@ -41,13 +42,13 @@ const CSS = `
 `;
 
 export class Promenade {
-  // S: the secret (src/secret.js). stage: the living picture (src/l2-grandejatte.js), which draws everyone.
+  // S: the secret (src/secret.js). stage: the living picture's show (a Life, src/paintlife.js), which draws everyone.
   constructor(S, stage) {
     this.S = S; this.stage = stage; this.G = S.G; this.calm = !!(this.G.set && this.G.set.reduce);
     this.i = 0; this.phase = 'intro'; this.pt = 0; this.spin = 0; this.top = TOP; this.done = [false, false, false, false, false]; this.wide = [1, 1, 1, 1, 1];
     this.misses = 0; this.log = []; this.said = ''; this.pressed = false; this.cast = CAST;
     this._ui();
-    stage.promenade(this);
+    stage.play(this);
     this.log.push(['start', +S.t.toFixed(2)]);
   }
   get slow() { return this.calm ? CALM : 1; }
@@ -92,14 +93,14 @@ export class Promenade {
   _miss(why, m) {
     this.misses++; this.wide[this.i] = Math.min(1.8, this.wide[this.i] * WIDEN); this.log.push(['miss', this.i, why, +m.toFixed(3), +this.S.t.toFixed(2)]);
     this._go('miss'); this.said = why === 'soon' ? 'Too soon. Again.' : 'Too late. Again.';
-    this._bwoop(); if (this.stage.chatter) this.stage.chatter(this.stage.k, 0.035);
+    this._bwoop(); this.stage.cue('miss');
   }
   // Over. Won: the wall turns (find). Not: everybody back into the picture, and it can be started again.
   end(won) {
     if (this.over) return; this.over = true;
     this.log.push([won ? 'won' : 'left', +this.S.t.toFixed(2)]);
     if (this.el) this.el.hidden = true;
-    this.stage.promenade(null, won);
+    this.stage.play(null, won);
     this.S.game = null; this.S.lastGame = this;
     if (won) this.S.find();
   }

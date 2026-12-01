@@ -1194,7 +1194,7 @@ function studyCam(dt) {
   // but stay square to the wall.
   const side = (a.w * 0.2 + 0.1) * (1 - wide) / 0.28, tx = Math.cos(a.rot), tz = -Math.sin(a.rot);
   // A work with something happening on the floor in front of it (a.floorFrame = { y, out, half, above? }: the floor, how
-  // far out from the wall and how far either side, and room to leave over the work; src/l2-grandejatte.js, src/paintlife.js) is framed with that floor below it, from a
+  // far out from the wall and how far either side, and room to leave over the work; src/paintlife.js) is framed with that floor below it, from a
   // person's eye height, looking a little down. (Never by drawing on the work: the floor is the stage.)
   const fl = a.floorFrame;
   let eyeY = a.y, lookY = a.y;

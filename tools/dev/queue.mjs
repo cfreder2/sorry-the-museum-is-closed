@@ -16,7 +16,7 @@ const state = fs.existsSync(statePath) ? JSON.parse(fs.readFileSync(statePath, '
 const save = () => fs.writeFileSync(statePath, JSON.stringify(state, null, 1));
 const lives = fs.readdirSync(path.join(root, 'src/life')).filter(f => /^\d+-.*\.js$/.test(f));
 const fileOf = new Map(lives.map(f => [Number(f.split('-')[0]), f]));
-const done = w => fileOf.has(w.id) || w.id === 27992;      // (27992: Seurat's Grande Jatte, the first, in src/l2-grandejatte.js)
+const done = w => fileOf.has(w.id);
 for (const id of Object.keys(state.assigned)) if (fileOf.has(Number(id))) delete state.assigned[id];
 const todo = all.filter(w => !done(w) && !state.skipped[w.id]);
 const [cmd, a1, ...rest] = process.argv.slice(2);
@@ -36,7 +36,7 @@ else if (cmd === 'next') {
     if (out.length >= Number(a1 || 1)) break; if (busy.has(w.room)) continue; busy.add(w.room);
     const port = state.port = state.port >= 8959 ? 8920 : state.port + 1;
     state.assigned[w.id] = { room: w.room, port, at: new Date().toISOString().slice(0, 16) };
-    const near = all.filter(o => o.room === w.room && o.id !== w.id && done(o)).map(o => `${o.a}, ${o.t}${fileOf.has(o.id) ? ` (src/life/${fileOf.get(o.id)})` : ' (src/l2-grandejatte.js)'}`);
+    const near = all.filter(o => o.room === w.room && o.id !== w.id && done(o)).map(o => `${o.a}, ${o.t} (src/life/${fileOf.get(o.id)})`);
     const prompt = `Read your brief first and follow it exactly, including its Care rules: \`docs/PAINTING-HELPER-BRIEF.md\` in the repo you are in (a git worktree of "Sorry, the Museum is Closed"). Check your tree is current as the brief's first section says (\`git merge --ff-only main\` if \`tools/dev/queue.mjs\` is missing).
 
 Your work: ${w.a}, ${w.t} (${w.d}), collection id ${w.id}. Medium: ${w.m || 'not given'}. Style or period: ${w.s || 'not given'}. Tonight it hangs in ${w.gallery} (room id \`${w.room}\`${w.floor ? ', floor ' + w.floor : ''}); the canvas is about ${w.w} m wide by ${w.h} m high and its bottom edge is about ${w.bottom} m above the floor. Your port: ${port}.

@@ -298,3 +298,18 @@ posed and the music stops when the look does (tunes, notes, noise hits for drums
 `inked(g)`, a lithograph's bold outline as an inverted hull in the same draw call; `Bones`, parent-child matrices for
 figures in a rig. The Degas dancers (`18951-yellow-dancers.js`) show how to draw a figure in a painter's own marks:
 camera-facing pastel strokes on bones, one instanced draw.
+
+**Something that lives on between looks, and the secret's show.** Seurat's *A Sunday on La Grande Jatte*
+(`src/life/27992-la-grande-jatte.js`), the first work that came alive, was a feature of its own until 2026-12-01 and is
+now on the kit like the rest: the look wakes the waltzing strollers, the label and the frame are marked, and the guard is
+on every dot. Two things it has that no other show has are hooks of the kit now, for any work that needs them:
+
+- **A creature out of its picture.** The monkey on the lead sits under the bench in 240 from the start of the night,
+  bolts when the toy comes near, and leads it to the Director's whiteboard and back. `tend(L, dt)` runs every frame once
+  the show is built, look or no look (put such things in `L.fixed`); `away(L)` returning true keeps the show built (never
+  let go by `release()`) while it is out in the building; `spot(L)` says where its secret is on the debug map. What must
+  outlast a release (the monkey back on its lead stays there all night) is kept outside the spec, by night (`L.night`).
+- **The game the touch starts.** When the work is the Director's clue (`src/secret.js`), touching the part starts a
+  timing game (`src/secretgame.js`) put on by the show: `play(L, g, won)` is handed the game as it starts (each frame it
+  says who does what) and `null` when it is over; `cue(L, what)` answers a moment in it (`'miss'`, `'tug'`). The secret asks
+  the kit for the clue's Life and uses it if it `hosts` one; without such a show the touch turns the wall at once.

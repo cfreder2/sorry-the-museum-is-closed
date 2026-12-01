@@ -1443,7 +1443,7 @@ function addStunts(plan) {
       S.push({ skin: 'bench', x0: bx - hxx, x1: bx + hxx, z0: bz - hzz, z1: bz + hzz, axis: null, h0: r.y + 0.5, h1: r.y + 0.5, thick: 0.1, base: r.y });
     }
     // Gallery 240 is too narrow for that bench, and has a door in the middle of every wall, so its middle is all doorway.
-    // But it must have one: the monkey out of Seurat's picture hides under it (src/l2-grandejatte.js; the guard's note
+    // But it must have one: the monkey out of Seurat's picture hides under it (src/life/27992-la-grande-jatte.js; the guard's note
     // by the door, src/notes.js). A short one (half: half its length) along the east wall, north of the east door:
     // the one patch of floor that is in no doorway's path, away from the Director's hidden door and the wall that
     // turns, and out of sight when the Seurat and its dancers are looked at (the Seurat hangs on the piece of the north

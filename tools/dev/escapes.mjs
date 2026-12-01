@@ -6,7 +6,7 @@
 // For each of the four (Homer's keg float, Degas's hats, Goya's lambs and the boy who fetches them, Monet's parasol)
 // it lets the thing out the way a player would (the toy watches the show, then drives off; if that does not happen it
 // says so and lets it out by the test hook), and records strips of stills of
-// (Seurat's monkey is not one of them: it is the chase in src/l2-grandejatte.js, which has its own test.)
+// (Seurat's monkey is not one of them: it is the chase in src/life/27992-la-grande-jatte.js, which has its own test.)
 //   loose   it out of its painting and about the rooms (and the show it left, playing without it)
 //   lamp    a robot's lamp finding it, going from its search colour to warm white, and sending it home in strokes
 //   herd    the toy behind it as a sheepdog, and it going home by itself

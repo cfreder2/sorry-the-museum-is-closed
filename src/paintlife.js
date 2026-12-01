@@ -21,6 +21,7 @@
 //              cam: { dist, side, height, fov, lookOut, lookH } }  // the look camera: low, near, off to one side
 //                                           // (defaults 2.2 m out, 0.4 along, 0.8 up, 48 degrees)
 //     wake: 2, ret: 1.5,                    // the timeline (seconds): Wake/Emerge, then Play; Return when the look ends
+//     settle: 1.3,                          // optional: seconds into a look before the show starts (the camera swinging in)
 //     linger: { near: 3.5, max: 25 },       // optional: stay out after the look while the toy is this near (to push things)
 //     secrets: [['rain', 'Rain indoors']],  // optional, as features have them; spot: { id, name } for the debug map
 //     build(L) { ... L.add(mesh) ... },     // once, the first time the toy comes near the room (never at load)
@@ -30,6 +31,18 @@
 //     end(L) { },                           // all back in the frame
 //     keep(L) { return false },             // optional: keep update() running after end (puddles drying)
 //     reset(L) { },                         // a new night
+//
+//   And, for a work with something of it that lives on in the building between looks (the Seurat's monkey, out of its
+//   picture and under the bench in 240, src/life/27992-la-grande-jatte.js):
+//     tend(L, dt) { },                      // every frame once built, show or no show (keep it cheap when nothing is going on)
+//     away(L) { return false },             // true while something of it is out and about: it is not let go (release) meanwhile
+//     spot(L) { return { x, y, z } },       // optional: where its secrets are on the debug map (else in front of the work)
+//   And for the work that is the Director's clue (src/secret.js), a show that can host the game the touch starts
+//   (src/secretgame.js: the figures do as it says, on the floor in front of the work):
+//     play(L, g, won) { },                  // g, the game, as it starts (each frame it says who does what); null, and won,
+//                                           // when it is over
+//     cue(L, what) { },                     // a moment in it for the show to answer: 'miss' (a stumble), 'tug' (the way is
+//                                           // known already: the wall turns at the touch)
 //   });
 //
 // L, handed to every hook (a Life):
@@ -48,7 +61,10 @@
 //   L.floor(u, out, into?)  a point on the floor; L.local(x, z) -> { u, out }
 //   L.quiet                 true while a check or a test poses it: find no secrets, say nothing
 //   L.phase                 'wake' | 'play' | 'return' | 'linger' | 'after'; L.t seconds of show, L.wake 0..1 (eased)
-//                           over the Wake, L.ret 0..1 over the Return, L.looking
+//                           over the Wake, L.ret 0..1 over the Return, L.looking; back() may set L.retDur (a Return
+//                           that starts with things only half out need not take as long)
+//   L.night                 which night this is (counted by reset): a record kept outside the spec, which release()
+//                           clears, can tell when it is stale
 //   L.hides(x, y, z, r)     the guard's test on the CPU, from the camera now (true: it would be in front of the canvas)
 //   L.rig(n, verts)         many rigid parts, one draw call (a BatchedMesh): legs, wings, apples, a cloth's panels
 //   L.rollers(n, opts)      balls on the floor the toy can push about: apples, croquet balls, yarn (never solid)
@@ -200,9 +216,12 @@ export function protectArt(mat, art, { soft = 0 } = {}) {
     if (prev) prev.call(mat, sh, r);
     Object.assign(sh.uniforms, { uLifeR: g.uLifeR, uLifeN: g.uLifeN, uLifeOff: g.uLifeOff, uLifePx: g.uLifePx, uLifeSoft: { value: soft } });
     // Every vertex: where it is, in the camera's space (from gl_Position, so it works whatever the shader did).
-    // A point sprite is hidden whole if any of it could be over the canvas.
+    // A point sprite is hidden whole if any of it could be over the canvas. (Its size in metres from the pixels per metre
+    // of the target it is drawn into, uLifePx: three's `scale` is the canvas's, and a sprite in a smaller target, the
+    // floor's reflection or a check's, covers more of the room than it does on the screen. Off, uLifeOff, for the check's
+    // count of what the guard cut, as the pixel test is.)
     let tail = '\n  { vec4 lq = inverse(projectionMatrix) * gl_Position; vLifeV = lq.xyz / lq.w; }\n';
-    if (points) tail += '  { float lr = gl_PointSize * 0.5 * max(-vLifeV.z, 0.0) / (projectionMatrix[1][1] * scale); if (lifeOut(cameraPosition, lifeWorld(vLifeV), lr) < 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }\n';
+    if (points) tail += '  { float lr = gl_PointSize * 0.5 * max(-vLifeV.z, 0.0) / uLifePx; if (uLifeOff < 0.5 && lifeOut(cameraPosition, lifeWorld(vLifeV), lr) < 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }\n';
     sh.vertexShader = GUARD_COMMON + sh.vertexShader.replace(/\}\s*$/, tail + '}\n');
     // Every pixel: thrown away if it lies in front of the canvas, seen from this camera.
     sh.fragmentShader = GUARD_COMMON + 'uniform float uLifeSoft;\nfloat lifeK = 1.0;\nvec3 lifeP;\n' +
@@ -510,7 +529,7 @@ class Life {
     this.spec = spec; this.id = spec.id; this.word = spec.word || ''; this.art = art; this.k = k; this.THREE = THREE;
     this.room = k.plan.byId[art.room]; this.y = this.room ? this.room.y : art.fy || 0;
     this.rand = rng(spec.id * 7 + 13);
-    this.state = 'off'; this.made = false; this.t = 0; this.r = 0; this.wake = 0; this.ret = 0; this.phase = 'off'; this.looking = false; this.lingerT = 0;
+    this.state = 'off'; this.made = false; this.t = 0; this.r = 0; this.wake = 0; this.ret = 0; this.phase = 'off'; this.looking = false; this.lingerT = 0; this.night = 0;
     this.wakeDur = spec.wake || 2; this.retDur = spec.ret || 1.5; this.settle = spec.settle || SETTLE;
     this.measure();
     // The look frames the work with its floor in front (main.js, studyCam): set now, so the very first look has it.
@@ -658,7 +677,7 @@ class Life {
       try { this.spec.build(this); this.made = true; this.usedAt = performance.now(); } catch (e) { console.error('paintlife ' + this.id + ': ' + (e && e.stack || e)); this.made = 'broken'; return; }
       // Compile its shaders now, off the main thread where the browser can, so the first show does not stutter.
       const G = this.k.G, r = G.renderer;
-      if (r && r.compileAsync && G.camera) { const v = this.group.visible; this.group.visible = true; const done = () => { this._compiling = 0; }; this._compiling = performance.now(); (G.warm ? G.warm(this.group) : r.compileAsync(this.group, G.camera, G.scene)).then(done, done); this.group.visible = v; }
+      if (r && r.compileAsync && G.camera) { const v = this.group.visible; this.group.visible = true; const done = () => { this._compiling = 0; }; this._compiling = performance.now(); const warm = o => (G.warm ? G.warm(o) : r.compileAsync(o, G.camera, G.scene)); Promise.all([warm(this.group), this.fixed.children.length ? warm(this.fixed) : null]).then(done, done); this.group.visible = v; }      // (and what stays out, L.fixed: the Seurat's monkey is seen before any show)
     })();
     return this._ready;
   }
@@ -706,10 +725,24 @@ class Life {
     this.ms = this.ms * 0.9 + (performance.now() - t0) * 0.1;
   }
   get running() { return this.state !== 'off'; }
+  // Every frame once built, whatever the show is doing (spec.tend: what of it lives on in the building between looks).
+  tended(dt) {
+    if (this.made !== true || !this.spec.tend) return;
+    if (FREEZE || this.frozen) dt = 0;
+    try { this.spec.tend(this, dt); } catch (e) { console.error('paintlife ' + this.id + ': ' + (e && e.stack || e)); this.made = 'broken'; this.group.visible = false; this.fixed.visible = false; }
+  }
+  // Something of it is out and about in the building (spec.away): not to be let go.
+  get abroad() { if (this.made !== true || !this.spec.away) return false; try { return !!this.spec.away(this); } catch { return false; } }
+  // A game on its floor (src/secretgame.js, started by src/secret.js): hosts, whether this show can put it on just now;
+  // play(g) as it starts, play(null, won) when it is over; cue(what), a moment in it to answer. (A show that breaks in the
+  // middle of one is let go of it quietly: the game goes on without the figures.)
+  get hosts() { return this.made === true && !!this.spec.play; }
+  play(g, won) { if (this.made !== true || !this.spec.play) return; try { this.spec.play(this, g, won); } catch (e) { console.error('paintlife ' + this.id + ': ' + (e && e.stack || e)); this.made = 'broken'; this.group.visible = false; this.fixed.visible = false; } }
+  cue(what) { if (this.made !== true || !this.spec.cue) return; try { this.spec.cue(this, what); } catch (e) { console.error('paintlife ' + this.id + ': ' + (e && e.stack || e)); } }
   // Let it all go (meshes, materials, textures, and whatever the spec kept from its build): it is built again, the same
   // way, the next time the toy comes near. Only while nothing of it is out (off).
   release() {
-    if (this.made !== true || this.state !== 'off' || this.force != null) return false;
+    if (this.made !== true || this.state !== 'off' || this.force != null || this.abroad) return false;
     if (this._compiling && performance.now() - this._compiling < 15000) return false;      // (its shaders are still being compiled: a material let go now is one the renderer comes back to ask after, and that is a page error)
     for (const grp of [this.group, this.fixed]) {
       if (!grp) continue;
@@ -725,6 +758,7 @@ class Life {
     return true;
   }
   reset() {
+    this.night++;
     if (this.made !== true) return;
     this.state = 'off'; this.phase = 'off'; this.group.visible = false; this.force = null; this.frozen = false;
     if (this.spec.reset) try { this.spec.reset(this); } catch (e) { console.error('paintlife ' + this.id + ': ' + (e && e.stack || e)); }
@@ -829,10 +863,7 @@ feature({
       LIVES.push(new Life(s, art, k));
     }
     this.byArt = new Map(LIVES.map(L => [L.art, L]));
-    // (La Grande Jatte comes alive by a feature of its own, src/l2-grandejatte.js, not through this kit. It is marked the
-    // same all the same: it was touched by the same light, and its show is the way down to where that light came from.)
-    const jatte = k.museum.arts.find(a => a.work.id === 27992 && !a.work.c && !a.obj && !a.mini && a.nx != null);
-    this.exposed = exposedCards(k.museum, LIVES.map(L => L.art).concat(jatte && !this.byArt.has(jatte) ? [jatte] : []));
+    this.exposed = exposedCards(k.museum, LIVES.map(L => L.art));
     this.byRoom = new Map(); for (const L of LIVES) { if (!this.byRoom.has(L.art.room)) this.byRoom.set(L.art.room, []); this.byRoom.get(L.art.room).push(L); }
     this.rid = undefined;
     if (typeof window !== 'undefined') window.__life = debugApi(k);
@@ -844,7 +875,9 @@ feature({
     const rid = k.G.roomId;
     if (rid !== this.rid) {
       this.rid = rid;
-      if (rid) { const near = [rid, ...k.plan.doorsOf(rid).map(d => (d.a === rid ? d.b : d.a))]; for (const r of near) for (const L of this.byRoom.get(r) || []) if (!L.made) L.prepare(); }
+      const near = rid ? [rid, ...k.plan.doorsOf(rid).map(d => (d.a === rid ? d.b : d.a))] : [];
+      for (const r of near) for (const L of this.byRoom.get(r) || []) if (!L.made) L.prepare();
+      this.around = new Set(near);      // (not this.near: that is a feature's hook, features.js)
     }
     const look = k.looking, seen = look && this.byArt.get(look);
     if (seen && !seen.made) seen.prepare();
@@ -855,6 +888,7 @@ feature({
       if (seen && seen.art.floorFrame) { const S = k.G.secret, clue = !!(S && S.enabled && !S.open && S.clue && S.clue.art === seen.art); if (seen.cam === undefined) seen.cam = seen.art.floorFrame.cam || null; seen.art.floorFrame.cam = clue ? null : seen.cam; }
     }
     for (const L of LIVES) if (L.state !== 'off' || L === seen || L.force != null) L.step(dt, L === seen);
+    for (const L of LIVES) if (L.made === true && L.spec.tend) L.tended(dt);
     // And the other way: a work's animation not seen for a while, far off or on another floor, is let go (built again
     // when you come back); and only a few are kept built at once, the ones you were near most recently.
     if ((this.relT = (this.relT || 0) + dt) > 2) {
@@ -863,12 +897,16 @@ feature({
       for (const L of LIVES) {
         if (L.made !== true) continue;
         const far = Math.hypot(p.x - L.cx, p.z - L.cz) > 45 || Math.abs(p.y - L.y) > 3;
-        if (!far || L.state !== 'off') L.usedAt = now;
+        if (!far || L.state !== 'off' || L.abroad) L.usedAt = now;      // (abroad: something of it is out in the building, far from home)
         else if (LOWMEM && now - (L.usedAt || 0) > 20000) { L.release(); continue; }      // (only where memory is short: on a computer a show stays built, so coming back to it does not stall)
         built.push(L);
       }
       const CAP = LOWMEM ? 4 : 1e9;
-      if (built.length > CAP) for (const L of built.sort((a, b) => a.usedAt - b.usedAt).slice(0, built.length - CAP)) if (L !== seen) L.release();
+      // (Never one in the toy's room or the next one through a door: those are the ones just built for it, and are not built
+      // again until it comes into a room afresh. A work with something of it out in the room between looks, the Seurat's
+      // monkey under its bench, was let go with the toy beside it, being first on the list where every show near by was used
+      // the same moment.)
+      if (built.length > CAP) for (const L of built.filter(q => q !== seen && !(this.around && this.around.has(q.art.room))).sort((a, b) => a.usedAt - b.usedAt).slice(0, built.length - CAP)) L.release();
     }
     if (this.exposed) {
       this.glowT = (this.glowT || 0) + dt; this.exposed.material.opacity = k.museum.calm ? GLOW : GLOW * (0.8 + 0.2 * Math.sin(this.glowT * 1.1));
@@ -888,7 +926,7 @@ feature({
   // flutter(art, on): the label of a work whose thing is out. (The glow is the label's alone: never the work.)
   flutter(art, on) { if (on) this.fluttering.add(art); else this.fluttering.delete(art); },
   spots(k) {
-    return LIVES.flatMap(L => (L.spec.secrets || []).map(([id, name]) => ({ kind: 'secret', id, name, x: L.cx + L.nx * 1.4, y: L.y, z: L.cz + L.nz * 1.4 })));
+    return LIVES.flatMap(L => (L.spec.secrets || []).map(([id, name]) => { const p = L.spec.spot ? L.spec.spot(L) : null; return { kind: 'secret', id, name, x: p ? p.x : L.cx + L.nx * 1.4, y: p ? p.y : L.y, z: p ? p.z : L.cz + L.nz * 1.4 }; }));
   },
   reset() { for (const L of LIVES) L.reset(); },
   // For src/entry.js (the saucer that scans the work in the entrance hall).

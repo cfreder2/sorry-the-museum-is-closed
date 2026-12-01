@@ -17,7 +17,8 @@
 // Which picture: the one on the piece of wall, if plan.js could hang it there; else the first on the list in
 // src/secretclue.js that is hung tonight, in its own room, else one in the room the passage is behind (and the piece turns bare,
 // the way it opened before: a door behind you); if that room has no picture at all, the whole thing is left out and the wall
-// stays a wall. Without the living picture's figures (src/l2-grandejatte.js) there is no show: the touch turns the wall at once.
+// stays a wall. Without a living picture whose show can put it on (src/paintlife.js, a Life that hosts: the Seurat's,
+// src/life/27992-la-grande-jatte.js) there is no show: the touch turns the wall at once.
 //
 // The wall turns back when nobody needs it: the toy away from it in the room for a few seconds, or out of the room, and never
 // on top of the toy. Once found it turns again for whoever comes up in the lift, or touches the monkey again.
@@ -128,9 +129,9 @@ export class Secret {
   // The part has been touched. The first time, the show; after that, or with no show to put on, the wall turns.
   touch() {
     if (!this.enabled || this.busy || this.game) return false;
-    const stage = this.clue.art === this.panelArt ? features.find(f => f.id === 'l2-grande-jatte' && !f._broken && !f._pending && f.art === this.clue.art && f.promenade) : null;
+    const pl = this.clue.art === this.panelArt ? features.find(f => f.id === 'paintlife' && !f._broken && !f._pending) : null, L = pl && pl.lifeOf(this.clue.art), stage = L && L.hosts ? L : null;
     if (!this.found) { if (stage) { this.game = new Promenade(this, stage); return true; } return this.find(); }
-    if (stage && stage.tug) stage.tug();      // (known already: the monkey gives its lead one tug, and the wall turns)
+    if (stage) stage.cue('tug');      // (known already: the monkey gives its lead one tug, and the wall turns)
     this.turnWall(true); return true;
   }
   _down(e) {

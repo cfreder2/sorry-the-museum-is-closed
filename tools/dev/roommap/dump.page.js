@@ -333,10 +333,11 @@ let LIFE_WHAT = {};
 
 // ---- the monkey's dash
 {
-  const f = fb['l2-grande-jatte'];
+  const JL = window.__life && window.__life.life(27992); if (JL) await window.__life.ready(27992);      // (the Seurat's show, on the kit: src/life/27992-la-grande-jatte.js)
+  const f = JL && JL.made === true ? JL.spec : null;
   let Wy = null; try { Wy = f && kit ? f.chart(kit) : null; } catch (e) { warn('the monkey’s dash could not be charted: ' + e); }
   if (Wy && Wy.p) { const pts = []; for (let i = 0; i + 1 < Wy.p.length; i += 2) pts.push([r1(Wy.p[i]), r1(Wy.p[i + 1])]); paths.push({ id: 'monkey-dash', kind: 'monkey-dash', name: 'The monkey’s dash to the Director’s whiteboard', level: levelOfY(f.y), pts }); areas.push({ id: 'monkey-dash', kind: 'monkey-dash', name: 'The rooms the monkey runs through', rooms: (Wy.rooms || []).slice() }); }
-  else notFound.push('path: the monkey’s dash (src/l2-grandejatte.js chart) gave no route');
+  else notFound.push('path: the monkey’s dash (src/life/27992-la-grande-jatte.js chart) gave no route');
   if (f && f.bench) add({ id: 'bench-monkey', kind: 'bench', name: 'The monkey’s bench', room: f.roomId, x: f.bench.x, z: f.bench.z, y: f.y, what: 'The short bench the monkey sits under at the start of every night, and on when it has come back from the Director’s whiteboard.', text: [] });
 }
 
