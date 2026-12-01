@@ -56,7 +56,9 @@ last after a look ends, and the robots have a job other than you.
 3. **It carries a little of its world.** The ram walks on a moving patch of Goya's sandy path; the duck leaves wet
    prints; the skaters freeze a ribbon of ice ahead of them that melts behind. That patch is what "fades away" when the
    escapee is sent home, and it is how you find one: follow the yarn, the wet prints, the hoof-marks, the hiccups.
-4. **How it gets out.** Not every look releases something. A painting lets its escapee go when the saucer's light has
+4. **How it gets out.** (As built: the toy watches a woken work's show for a few seconds, by a look or by the green lamp's
+   wake with the toy near it, and then drives off; a work still asleep plays no show, so nothing gets out of it. See
+   `src/escapes.js` and `src/greenlamp.js`.) Not every look releases something. A painting lets its escapee go when the saucer's light has
    passed over it that night, or when the toy lingers and plays with the show for a while. At most a few are out at once
    (see Budget). Nothing escapes while a race or a heist is on.
 5. **What it does when a robot comes.** Each escapee has one of five answers, written for it from the picture:

@@ -130,6 +130,9 @@ export class Secret {
   touch() {
     if (!this.enabled || this.busy || this.game) return false;
     const pl = this.clue.art === this.panelArt ? features.find(f => f.id === 'paintlife' && !f._broken && !f._pending) : null, L = pl && pl.lifeOf(this.clue.art), stage = L && L.hosts ? L : null;
+    // (The touch works whether or not the green lamp has woken the picture (src/greenlamp.js): if it was asleep, the touch
+    // wakes it, for good, and its figures are there to put the show on.)
+    if (stage && pl.awaken) pl.awaken(this.clue.art, 'touch');
     if (!this.found) { if (stage) { this.game = new Promenade(this, stage); return true; } return this.find(); }
     if (stage) stage.cue('tug');      // (known already: the monkey gives its lead one tug, and the wall turns)
     this.turnWall(true); return true;

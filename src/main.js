@@ -92,6 +92,7 @@ import './escapes.js';           // what gets out of a living painting and wande
 import './systems.js';           // the building's systems, for the control room: sprinklers, the fire test, lights, lifts, doors, the PA (after guards.js: it takes robots over)
 import './hydrants.js';         // fire hydrants that shear off when hit hard, and the jet that freezes into a fountain over the stub
 import './entry.js';             // the first time in: a saucer found scanning the picture in the entrance hall, and the robot that sees it off (after guards.js, probe.js and the paintings: it uses all three)
+import './greenlamp.js';         // the living works asleep, sparkling: the saucer gives the headlamp its green, and the lamp wakes them (after the paintings and the probe)
 import './look.js';              // the look pass over the finished world: the snow's drifts, soft shadows under what moves (last: src/finish.js)
 
 const $ = id => document.getElementById(id);
@@ -1123,6 +1124,7 @@ function beginStudy(art) {
   el.querySelector('.alt').textContent = w.alt || '';
   el.querySelector('.g').textContent = [art.store ? 'Not on view at the museum; shown here so this room has a painting' : w.lent ? `Hangs in ${w.g}; shown here because this room had nothing on view` : w.g, art.mini ? 'one inch to the foot' : art.obj ? `${Math.round(art.h * 100)} cm tall` : `${Math.round(art.w * 100)} × ${Math.round(art.h * 100)} cm on the wall`].filter(Boolean).join(' · ');
   el.querySelector('.c').textContent = w.c ? `${w.c}. Image: Art Institute of Chicago, shown for non-commercial use.` : '';
+  el.querySelector('.z').textContent = G.greenlamp ? G.greenlamp.hint(art) : '';      // a living work still asleep says so (src/greenlamp.js)
   el.querySelector('a').href = pageUrl(w);
   el.hidden = false;
   $('placard').hidden = true;
@@ -1142,7 +1144,7 @@ function lookAtEasel(art) {
   G.state = 'study';
   G.vehicle.group.visible = false; G.car.shadow.visible = G.drone.shadow.visible = false; G.museum.kit.visible = false; G.props.group.visible = false;
   const el = $('label'), put = (q, text) => { const n = el.querySelector(q); if (n) n.textContent = text; };
-  put('.v', ''); put('.t', w.t); put('.a', `${w.a}, ${w.d}`); put('.m', w.m); put('.alt', w.alt); put('.g', w.g); put('.c', w.note);
+  put('.v', ''); put('.z', ''); put('.t', w.t); put('.a', `${w.a}, ${w.d}`); put('.m', w.m); put('.alt', w.alt); put('.g', w.g); put('.c', w.note);
   el.querySelector('a').href = w.url || '#'; el.querySelector('a').textContent = w.url ? 'Read about it \u2197' : ''; put('.a', [w.a, w.d].filter(Boolean).join(', '));
   el.hidden = false; $('placard').hidden = true; $('hud').classList.add('studying');
   sound.bell(293.66, 0, 0.05, 3.5);
@@ -1808,6 +1810,8 @@ function tick(now) {
       // seen alive, the mystery's pages, the secrets
       op: tm.opening || null, drove: !!tm.drove, lit: G.museum.litCount, looks: tm.looks || 0, lookSecs: Math.round(tm.lookSecs || 0),
       lifeLooks: tm.lifeLooks || 0, lifeSecs: Math.round(tm.lifeSecs || 0), lifeSeen: tm.lifeSeen ? tm.lifeSeen.size : 0,
+      // the green lamp (src/greenlamp.js): given yet, at how many seconds of play, and how many living works are awake
+      lamp: G.greenlamp && G.greenlamp.given ? 1 : 0, lampAt: G.greenlamp ? G.greenlamp.at : null, woken: G.greenlamp ? G.greenlamp.woken : 0,
       story: G.story ? G.story.count : 0, secrets: secrets.count };
   }
   if (G.state === 'title') {

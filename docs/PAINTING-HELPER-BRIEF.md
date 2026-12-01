@@ -147,6 +147,13 @@ The game is played by children, classrooms and people of every background and fa
   Do NOT push, bump the build, or edit prompts.md, `src/paintlife.js` or `src/museum.js` (if the kit needs a change,
   say so in your report).
 - A living work's label glows faint green automatically, and its sounds are picked up by the sound book: nothing to do.
+- **Every living work starts the game asleep** (since 2026-12-01; `docs/PAINTING-ANIMATIONS.md`, "What it is"): green
+  motes rise round its frame, and a look shows it still until the player's green lamp has woken it (`src/greenlamp.js`,
+  which draws the motes and the waking: nothing for you to do; your file is called exactly as before). To watch your show
+  by looking at it in the running game, open it with `?awake` in the address (every work awake, not kept) or call
+  `__life.awaken(<id>)` in the console; `tools/lifesheet.mjs` and `__life.pose`/`check` already do. Your show may also be
+  started by the lamp with nobody looking, from wherever the toy is, and let go after 14 s: it must look right from the
+  toy's own chase camera too (the "toy" and "wide" frames of the contact sheet), not only from the look camera.
 
 ## Report back (short)
 What comes out and why (2 to 4 sentences), anything where you followed the picture against the task message, the

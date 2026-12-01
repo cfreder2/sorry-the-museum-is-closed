@@ -17,6 +17,18 @@ flowers; for anything flat and patterned on the floor).
 
 ## What it is
 
+> **Decided 2026-12-01: the wake comes from the lamp** (the owner: "E still views a painting, but lighting it up
+> animates it like the first cut scene"). Every living work starts the game **asleep**: faint green motes rise round its
+> frame, and a look (E) shows it still, its label saying "It is asleep. Light it up with the green lamp." The first time
+> the toy comes near a sparkling work, the saucer of the opening comes in, takes the toy up in its beam and gives its
+> headlamp the green (a 9 s scene, skippable). From then on, the green lamp held on a sparkling work for 1.5 s (in its
+> beam, within about 4 m) wakes it the way the Turner is woken in the entrance hall: the green climbs round the frame,
+> the label's ring comes up bright, the motes swirl and go out, and the show plays into the room, seen from wherever the
+> player is. After that the work is **awake** for the rest of the game, and E plays its show exactly as before. The
+> Seurat can also be woken by touching the monkey on the lead (the secret way). It is all in `src/greenlamp.js`; the
+> kit keeps the awake and asleep (`L.awake`, `__life.awaken(id)`, `?awake` for every work). **A show file needs nothing
+> new**: it is called exactly as before. Read "the look" below as "a look at a work that is awake".
+>
 > **Decided 2026-11-24: there is no blaster.** The owner dropped the weapon described in this section and in "In the
 > game" below. A work wakes by being looked at (the LOOK trigger, as built). What gets loose afterwards, and how the
 > security robots send it home with light, is in `docs/ESCAPES.md`. Read every "blast" below as "look".
@@ -222,10 +234,13 @@ lifeFor(111436, {                         // the museum's id; title: /^The Baske
 });
 ```
 
-**The trigger and the timeline.** A show starts 1.3 s into a look at the work (the camera has come round) and runs
-while the player keeps looking: **Wake/Emerge** (0 to `wake`, about 2 s; `L.wake` eases 0 to 1) has things gathering out
-of the frame's edges; **Play** (from 2 s; make 2 to 8 s the main moment, then loop gently); **Return** (`ret`, about
-1.5 s; `L.ret` runs 0 to 1) takes everything back into the frame when the look ends. `linger` keeps a show out after
+**The trigger and the timeline.** A show starts 1.3 s into a look at the work, once it is awake (the camera has come
+round), and runs while the player keeps looking; the green lamp's wake starts it with nobody looking, and lets it go
+after 14 s (or when the toy goes, or a look takes over), as the end of a look does. While it is asleep, a look shows
+the picture as any picture is shown: the floor in front is not framed and the low look camera is not used. In order:
+**Wake/Emerge** (0 to `wake`, about 2 s; `L.wake` eases 0 to 1) has things gathering out of the frame's edges;
+**Play** (from 2 s; make 2 to 8 s the main moment, then loop gently); **Return** (`ret`, about 1.5 s; `L.ret` runs 0
+to 1) takes everything back into the frame when the look ends. `linger` keeps a show out after
 the look while the toy is near, so the toy can play with it; `keep(L)` keeps `update` running after Return (puddles
 drying). A second look during Return or linger simply carries on. Work everything out from `L.t` where you can (not by
 adding up `dt`), so any moment can be posed for the checks; use `L.rand()` (seeded), never `Math.random()`.
@@ -274,7 +289,8 @@ room through a door), and its shaders are compiled then, off the main thread whe
 
     node tools/lifesheet.mjs <id> --video --phone
 
-It boots the game headless, drives the toy into the room, looks at the work, and
+It boots the game headless (with `?awake`, so the look plays the show), drives the toy into the room, looks at the
+work, and
 
 - runs the guarantee check: the animation drawn alone from the look camera and eight others (the toy's eye looking up,
   low and to the side, slanted, close under the frame, grazing along the wall, high, across the room) at eight moments
@@ -301,8 +317,8 @@ camera-facing pastel strokes on bones, one instanced draw.
 
 **Something that lives on between looks, and the secret's show.** Seurat's *A Sunday on La Grande Jatte*
 (`src/life/27992-la-grande-jatte.js`), the first work that came alive, was a feature of its own until 2026-12-01 and is
-now on the kit like the rest: the look wakes the waltzing strollers, the label and the frame are marked, and the guard is
-on every dot. Two things it has that no other show has are hooks of the kit now, for any work that needs them:
+now on the kit like the rest: once woken, the look plays the waltzing strollers, the label and the frame are marked, and
+the guard is on every dot. Touching the monkey on the lead wakes it if the lamp has not (the secret way works either way). Two things it has that no other show has are hooks of the kit now, for any work that needs them:
 
 - **A creature out of its picture.** The monkey on the lead sits under the bench in 240 from the start of the night,
   bolts when the toy comes near, and leads it to the Director's whiteboard and back. `tend(L, dt)` runs every frame once

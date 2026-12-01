@@ -168,15 +168,15 @@ feature({
     this.openTones();
   },
 
-  // The craft carries twenty pictures, and wakes only for the living works you have looked at (src/finale.js choice()):
-  // until there are enough, the console says how many more.
+  // The craft carries twenty pictures, and wakes only for the living works you have woken with the green lamp (src/finale.js
+  // choice(), src/greenlamp.js): until there are enough, the console says how many more.
   _room() {
     const k = this.k, c = this.fin.choice(), n = c.looked, more = c.want - n;
     if (more <= 0) return true;
     this._screen([`PICTURES ${n} / ${c.want}`, 'LIVING WORKS ONLY']);
-    const room = c.want < 20 ? `Tonight there are ${c.living} living ones hung, and you have looked at ${n}: ${WORDS[more] || more} more.` : n ? `You have looked at ${n} of the living ones: ${WORDS[more] || more} more.` : `You have looked at none of the living ones yet: ${WORDS[more] || more}.`;
+    const room = c.want < 20 ? `Tonight there are ${c.living} living ones hung, and you have woken ${n}: ${WORDS[more] || more} more.` : n ? `You have woken ${n} of the living ones: ${WORDS[more] || more} more.` : `You have woken none of the living ones yet: ${WORDS[more] || more}.`;
     k.say('The craft has room for twenty pictures. ' + room, 0, 7);
-    if (!this.toldLiving) { this.toldLiving = true; k.say('The living ones are the paintings that come alive: their labels glow green.', 7.4, 6); }
+    if (!this.toldLiving) { this.toldLiving = true; k.say('The living ones are the paintings that come alive: their labels glow green, and green motes rise round the ones still asleep. Your green lamp wakes them.', 7.4, 7); }
     k.sound.tick && k.sound.tick(0.05, 520, 0.04);
     return false;
   },

@@ -130,7 +130,9 @@ export function beamMaterial(U, o) {
   }));
 }
 
-function buildProbe() {
+// (Exported for src/greenlamp.js, whose saucer is one of these: the same craft, the same green, come to give the toy's
+// headlamp its light.)
+export function buildProbe() {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body); g.name = 'probe';
   const env = night();
   const cols = MOTIF_COLOURS.map(c => new THREE.Color(c));

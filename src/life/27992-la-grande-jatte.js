@@ -1,9 +1,9 @@
 // Georges Seurat, A Sunday on La Grande Jatte — 1884 (1884–86), Gallery 240. The word: waltz.
 //
-// The first painting that came alive, and the way down to where the light that wakes them came from. It comes to life
-// while you stand and look at it, as every living work does (the kit, src/paintlife.js: the look wakes it, the label's
-// green ring and the frame's band mark it, and nothing is ever drawn on or over the canvas: the guard is on everything
-// here). Little strollers of my own, made of coloured dots, dance on the gallery floor in front of it, knee-high to a
+// The first painting that came alive, and the way down to where the light that wakes them came from. Once woken (the
+// green lamp, src/greenlamp.js, or a touch of the monkey on the lead, src/secret.js) it comes to life while you stand
+// and look at it, as every living work does (the kit, src/paintlife.js: the label's green ring and the frame's band
+// mark it, and nothing is ever drawn on or over the canvas: the guard is on everything here). Little strollers of my own, made of coloured dots, dance on the gallery floor in front of it, knee-high to a
 // person: three couples waltzing round, the ladies' parasols twirling, a child spinning on her own and a little dog
 // trotting round them all. A waltz plays, quietly (Johann Strauss II, The Blue Danube, 1866: the first strain, made up
 // here, not recorded). They come up dot by dot as you look, and go the same way when you stop.

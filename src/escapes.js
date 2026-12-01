@@ -396,12 +396,13 @@ const F = {
     const p = G.vehicle.pos, eye = G.camera.position, play = G.state === 'play'; this._front.length = 0;
     // (a sheepdog works by moving: a toy that is parked herds nothing, and nothing loose comes up to it)
     if (this.px != null && Math.hypot(p.x - this.px, p.z - this.pz) > 0.4 * dt) this.still = 0; else this.still = (this.still || 0) + dt; this.px = p.x; this.pz = p.z;
-    // How an escape begins: the toy has watched a living work's show for a few seconds, and drives off.
+    // How an escape begins: the toy has watched a living work's show for a few seconds, and drives off. Watched: looked at
+    // (E), or, a show the green lamp has just woken (src/greenlamp.js, L.lampShow), played out with the toy near it.
     for (const E of this.list0) {
       if (E.state !== 'home') continue;
       if (E.spec.watch) { if (E.spec.watch(E, dt, k) === true) this.release(E); continue; }
       const L = E.L || (E.L = lifeOf(E.id)); if (!L) continue;
-      if (L.state === 'show' && k.looking === E.art) { E.watch += dt; if (E.watch >= TUNE.linger) E.armed = true; }
+      if (L.state === 'show' && (k.looking === E.art || (L.lampShow && Math.hypot(p.x - E.art.x, p.z - E.art.z) < TUNE.off && Math.abs(p.y - E.y) < 2))) { E.watch += dt; if (E.watch >= TUNE.linger) E.armed = true; }
       else if (E.armed && play) { const d = Math.hypot(p.x - E.art.x, p.z - E.art.z); if (d > TUNE.off && d < 40) { if (this.release(E) !== true) E.armed = false; } else if (d >= 40) E.armed = false; }
       else if (!E.armed && L.state === 'off') E.watch = 0;
     }

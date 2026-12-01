@@ -111,6 +111,22 @@ console.log('\nThe art');
     for (const [ref, n] of tally(alive, e => e.ref).slice(0, 10)) line(`    ${((alive.find(e => e.ref === ref).data || {}).t || ref).slice(0, 30)}`, `${n}, median alive ${mins(median(alive.filter(e => e.ref === ref).map(e => e.data.alive)))}`);
   } else line('look lengths', '(not recorded yet)');
 }
+// ---- the green lamp (src/greenlamp.js): the living works start asleep; the saucer gives the headlamp its green, and the lamp wakes them
+console.log('\nThe green lamp');
+{
+  const given = events.filter(e => e.kind === 'greenlamp'), wakes = events.filter(e => e.kind === 'wake'), withStats = sessions.filter(s => s.stats && s.stats.woken != null);
+  if (!given.length && !wakes.length && !withStats.length) line('the green lamp', '(not recorded yet)');
+  else {
+    line('given the green (players)', `${pct(new Set(given.map(e => e.user_id)).size, players.size)}, median ${mins(median(given.map(e => (e.data && e.data.play) ?? e.secs)))} of play in`);
+    const lamp = wakes.filter(e => e.data && e.data.how === 'lamp'), touch = wakes.filter(e => e.data && e.data.how === 'touch'), wp = new Set(wakes.map(e => e.user_id));
+    line('works woken', `${wakes.length} (${lamp.length} by the lamp, ${touch.length} by the monkey's touch), by ${wp.size} players`);
+    line('  woken, median session', withStats.length ? median(withStats.map(s => s.stats.woken)) : '-');
+    line('  most woken in one session', withStats.length ? Math.max(0, ...withStats.map(s => s.stats.woken)) : '-');
+    const gave = new Set(given.map(e => e.session_id)), woke = new Set(lamp.map(e => e.session_id));
+    line('  given it, and woke one', pct([...gave].filter(s => woke.has(s)).length, gave.size));
+    for (const [ref, n] of tally(lamp, e => e.ref).slice(0, 10)) line(`    ${((lamp.find(e => e.ref === ref).data || {}).t || ref).slice(0, 30)}`, `${n}`);
+  }
+}
 console.log('\nThe mystery, the secrets, the side games');
 { const sp = sessions.filter(s => s.stats && s.stats.story != null); line('the mystery: pages found', sp.length ? `${new Set(sp.filter(s => s.stats.story > 0).map(s => s.user_id)).size} players found one, most ${Math.max(0, ...sp.map(s => s.stats.story))}` : '(not recorded yet)'); }
 {
@@ -119,7 +135,7 @@ console.log('\nThe mystery, the secrets, the side games');
   for (const [ref, n] of tally(sec, e => e.ref).slice(0, 15)) line(`  ${ref}`, `${new Set(sec.filter(e => e.ref === ref).map(e => e.user_id)).size} players`);
   const pages = events.filter(e => e.kind === 'story');
   for (const [ref, n] of tally(pages, e => e.ref)) line(`  page: ${ref}`, `${new Set(pages.filter(e => e.ref === ref).map(e => e.user_id)).size} players`);
-  const other = tally(events.filter(e => !['start', 'room', 'look', 'lookend', 'stunt', 'secret', 'trophy', 'in', 'opening', 'drive', 'story'].includes(e.kind)), e => e.kind);
+  const other = tally(events.filter(e => !['start', 'room', 'look', 'lookend', 'stunt', 'secret', 'trophy', 'in', 'opening', 'drive', 'story', 'greenlamp', 'wake'].includes(e.kind)), e => e.kind);
   line('other things done (events)', other.map(([k, n]) => `${k} ${n}`).join(', ') || '-');
   line('trophies', tally(events.filter(e => e.kind === 'trophy'), e => e.ref).map(([k, n]) => `${k} ${n}`).join(', ') || '-');
 }

@@ -177,11 +177,12 @@ card flips from *Sorry, the Museum is Closed* to *The Museum is Open*.
 
 After the owner finished the game:
 
-- **The cargo is yours.** The craft carries twenty pictures: the living works (`src/paintlife.js`) the player has looked
-  at most (`src/score.js` views), most looked at first. The archive has twenty easels showing the choice so far
-  (`src/finale.js choice()`, hung again whenever the base comes into view). The console will not wake the craft until
-  twenty living works have been looked at: "The craft has room for twenty pictures. You have looked at 14 of the living
-  ones: six more." (If fewer than twenty living works are hung, it wants all of them.) A game already past the console is
+- **The cargo is yours.** The craft carries twenty pictures: the living works (`src/paintlife.js`) the player has woken
+  with the green lamp (`src/greenlamp.js`; since 2026-12-01, when the works began asleep: before that it was the ones
+  looked at, and a game from then has those awake), the most looked at first (`src/score.js` views). The archive has
+  twenty easels showing the choice so far (`src/finale.js choice()`, hung again whenever the base comes into view). The
+  console will not wake the craft until twenty living works have been woken: "The craft has room for twenty pictures.
+  You have woken 14 of the living ones: six more." (If fewer than twenty living works are hung, it wants all of them.) A game already past the console is
   made up to twenty from the other works looked at, then the archive's old pool. Saves past the launch keep their cargo.
 - **One craft.** `src/craft.js buildCraftBody` is the hangar's craft; the voyage and the Moon use it too
   (`buildCraft`), with the cabin fitted in the well under the dome: the dome is the window, the five pads are on the

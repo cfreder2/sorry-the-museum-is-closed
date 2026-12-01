@@ -10,7 +10,7 @@ const b = await puppeteer.launch({ headless: 'new', args: ['--use-angle=metal', 
 const p = await b.newPage(); await p.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 p.on('pageerror', e => console.log('ERR', String(e).slice(0, 160)));
 await p.evaluateOnNewDocument(() => { window.__ft = []; window.__fc = []; window.__fq = []; const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => raf(t => { const t0 = performance.now(); cb(t); const G = window.__ah, r = G && G.renderer; if (r && window.__ftOn) { r.getContext().finish(); window.__ft.push(performance.now() - t0); window.__fc.push(r.info.render.calls); window.__fq.push(r.info.render.triangles); } }); });
-await p.goto(`http://127.0.0.1:${port}/?mode=explore&saved&noopen`, { waitUntil: 'domcontentloaded' });
+await p.goto(`http://127.0.0.1:${port}/?mode=explore&saved&noopen&awake`, { waitUntil: 'domcontentloaded' });      // (?awake: every living work awake, so a look plays its show and no saucer comes to give the lamp its green: src/greenlamp.js)
 await p.waitForFunction('window.__ah && window.__ah.state === "play"', { timeout: 300000, polling: 500 });
 if (+thr > 1) { const c = await p.createCDPSession(); await c.send('Emulation.setCPUThrottlingRate', { rate: +thr }); }
 await p.evaluate(() => { window.__ah.set.guards = false; });

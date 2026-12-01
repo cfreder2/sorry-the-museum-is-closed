@@ -541,9 +541,10 @@ feature({
   },
 
   // ---- the archive: easels, and the pictures on them
-  // The pictures are the player's own: the living works (src/paintlife.js) they have looked at, the most looked at first, up
-  // to the twenty the craft carries (choice(), below; src/finalelaunch.js will not wake the craft for fewer). Hung again
-  // each time the base comes into view, so the easels fill as more are looked at upstairs.
+  // The pictures are the player's own: the living works (src/paintlife.js) they have woken with the green lamp
+  // (src/greenlamp.js), the most looked at first, up to the twenty the craft carries (choice(), below; src/finalelaunch.js
+  // will not wake the craft for fewer). Hung again each time the base comes into view, so the easels fill as more are
+  // woken upstairs.
   _archive(k) {
     const F = this.F, g = this.baseG, list = F.easels || [];
     if (!list.length) return;
@@ -581,14 +582,16 @@ feature({
     }).catch(() => { /* none: the living works will do */ });
   },
   // Which pictures go, as { list: [{ work, w, h, living }], looked, want, living }. `looked` is how many living works have
-  // been looked at; `want` how many the console waits for (twenty, or every living work hung tonight if there are fewer).
+  // been woken this game (src/greenlamp.js; before the works slept, it was how many had been looked at, and a game from
+  // then has those awake); `want` how many the console waits for (twenty, or every living work hung tonight if there are
+  // fewer).
   // Past the console (or with all it wants), the rest of the twenty are made up: the other works most looked at, then the pool.
   choice() {
     const k = this.k, pl = features.find(f => f.id === 'paintlife'), sc = k.G.score, views = id => (sc ? sc.viewsOf(id) : 0);
     const pic = a => a && a.work && !a.work.c && a.work.img && !a.obj && !a.mini && a.w > 0.2 && a.h > 0.2;      // public domain, and a picture
     const rank = (a, b) => (views(b.work.id) - views(a.work.id)) || (a.work.id - b.work.id);
     const living = pl && pl.byArt ? [...pl.byArt.keys()].filter(pic) : [];
-    const seen = living.filter(a => views(a.work.id) > 0).sort(rank), want = Math.min(ROOM, living.length);
+    const seen = living.filter(a => pl.isAwake(a)).sort(rank), want = Math.min(ROOM, living.length);
     const list = seen.slice(0, ROOM).map(a => ({ work: a.work, w: a.w, h: a.h, living: true }));
     const past = STATES.indexOf(this.save.state) >= STATES.indexOf('played');
     if (list.length < ROOM && (past || seen.length >= want)) {
@@ -699,8 +702,8 @@ feature({
 
   _archiveLine() {
     const c = this.choice(), n = c.list.filter(q => q.living).length;
-    if (STATES.indexOf(this.save.state) >= STATES.indexOf('played') || n >= c.want) return 'Pictures from upstairs, on easels: the living ones you looked at most. RECOVERED, say the crates.';
-    return n ? `Twenty easels. On ${n} of them, living pictures you looked at upstairs. RECOVERED, say the crates.` : 'Twenty easels, all empty. RECOVERED, say the crates.';
+    if (STATES.indexOf(this.save.state) >= STATES.indexOf('played') || n >= c.want) return 'Pictures from upstairs, on easels: the living ones you woke. RECOVERED, say the crates.';
+    return n ? `Twenty easels. On ${n} of them, living pictures you woke upstairs. RECOVERED, say the crates.` : 'Twenty easels, all empty. RECOVERED, say the crates.';
   },
   spots() {
     const out = [], F = this.F; if (!F) return out;

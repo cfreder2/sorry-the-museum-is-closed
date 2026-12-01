@@ -105,13 +105,25 @@ export class FinishPass extends Pass {
 // ------------------------------------------------------------ works kept true --
 
 // A work of art: written with alpha 0, which FinishPass reads as "show exactly as it is".
+// And the headlamp (the only spot light in the building: src/vehicles.js) lights it in its own white whatever colour the
+// lamp has been given: since the visitors gave it their green (src/greenlamp.js), it lights the walls, the floor and the
+// frames green, and a picture as it always did. ART_LAMP is what the lamp's colour is multiplied by on a work (white over
+// the lamp's colour, channel by channel; (1, 1, 1) while the lamp is white), set by src/greenlamp.js.
+export const ART_LAMP = { value: new THREE.Color(1, 1, 1) };
+const SPOT = '\t\tgetSpotLightInfo( spotLight, geometryPosition, directLight );';
+const ARTSPOT = THREE.ShaderChunk.lights_fragment_begin.includes(SPOT) ? THREE.ShaderChunk.lights_fragment_begin.replace(SPOT, SPOT + '\n\t\tdirectLight.color *= uArtLamp;') : null;
+if (!ARTSPOT) console.error('finish.js keepTrue: the spot light\'s line is not in this three.js: the headlamp\'s colour will reach the pictures');
 export function keepTrue(mat) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r);
     sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n\tgl_FragColor.a = 0.0;');
+    if (ARTSPOT && sh.fragmentShader.includes('#include <lights_fragment_begin>')) {
+      sh.uniforms.uArtLamp = ART_LAMP;
+      sh.fragmentShader = 'uniform vec3 uArtLamp;\n' + sh.fragmentShader.replace('#include <lights_fragment_begin>', ARTSPOT);
+    }
   };
-  const key = 'art-true|' + (prev ? prev.toString() : '');
+  const key = 'art-true|lamp|' + (prev ? prev.toString() : '');
   mat.customProgramCacheKey = () => key;
   return mat;
 }

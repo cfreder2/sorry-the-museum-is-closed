@@ -1,6 +1,16 @@
 // Paintings that come alive: the shared kit. One work's animation is one small file in src/life/ that calls
 // lifeFor(); everything else (finding the work, waiting for the look, the timeline, building lazily, the guarantee
 // that nothing is ever drawn on the picture, palette, paths, pushable things, floor water, sound, the checks) is here.
+//
+// THE WAKE (since 2026-12-01): every living work starts the game ASLEEP. It sparkles faintly round its frame, and a look
+// (E) shows it as any picture is shown, still, its label saying it is asleep. It is woken by light: the toy's headlamp,
+// once the saucer has given it the green, held on the work for a second and a half (src/greenlamp.js, which also draws
+// the sparkles, the charge and the waking); or, for the Seurat, by touching the monkey on the lead (src/secret.js). The
+// wake plays its show into the room with nobody looking (wake(), below: the same step() a look drives). From then on it
+// is awake (`L.awake`, kept with the game) and a look plays its show exactly as below. A show file does not need to know
+// any of this: build, start, update, back and end are called as they always were. To see a show by looking at it in the
+// running game, put ?awake in the address (every work awake, not kept) or call __life.awaken(id); the checks
+// (__life.pose, __life.check, tools/lifesheet.mjs) pose a show whether it is awake or not.
 // The worked examples, start to finish: src/life/20684-paris-street.js (rain, wet paving, strollers),
 // src/life/111436-basket-of-apples.js (things that roll and the toy can push), src/life/94841-song-of-the-lark.js
 // (a bird in flight, light on the floor and wall). How to make one, the budget and the checks:
@@ -519,6 +529,27 @@ class Voice {
   bell(freq, at = 0, vol = 0.04, decay = 3) { const s = this.L.k.sound, c = this.ctx; if (c && s.bell) s.bell(freq, c.currentTime + at, vol, decay); }
 }
 
+// ------------------------------------------------------------------ awake or asleep --
+// A living work starts the game asleep: it sparkles faintly round its frame (src/greenlamp.js), and a look shows it as
+// any picture is shown, still. It is woken by light: the toy's headlamp, once the visitors have given it their green
+// (src/greenlamp.js), held on it for a moment; or, for the Seurat, by touching the monkey on the lead (src/secret.js).
+// Once woken it is awake for the rest of the game: a look plays its show, as every look did before. Kept with the game
+// ('after-hours.woken', the works' ids); a new game puts them all to sleep again. The Turner in the entrance hall is
+// woken by the saucer itself (src/entry.js), and is never asleep. ?awake in the address: every work awake, not kept (for
+// the helpers who make the shows, and for tests).
+const WOKEN_KEY = 'after-hours.woken';
+const WOKEN = new Set();
+const ALL_AWAKE = typeof location !== 'undefined' && /[?&]awake\b/.test(location.search);
+function loadWoken(score, lives) {
+  WOKEN.clear();
+  let got = null; try { got = JSON.parse(localStorage.getItem(WOKEN_KEY) || 'null'); } catch { got = null; }
+  if (Array.isArray(got)) { for (const id of got) if (Number.isFinite(id)) WOKEN.add(id); return; }
+  // A game from before the works slept: every living work it had looked at had already been seen alive, so it is awake.
+  if (score && score.viewsOf) for (const L of lives) if (score.viewsOf(L.id) > 0) WOKEN.add(L.id);
+  saveWoken();
+}
+function saveWoken() { try { localStorage.setItem(WOKEN_KEY, JSON.stringify([...WOKEN])); } catch { /* a private window: it lasts the visit */ } }
+
 // ------------------------------------------------------------------ a life --
 const LIVES = [], SPECS = [];
 let FREEZE = false;
@@ -725,6 +756,8 @@ class Life {
     this.ms = this.ms * 0.9 + (performance.now() - t0) * 0.1;
   }
   get running() { return this.state !== 'off'; }
+  // Woken (by the green lamp, a touch, the saucer): a look plays its show. Asleep, a look shows the picture, still.
+  get awake() { return ALL_AWAKE || !!this.art.entry || WOKEN.has(this.id); }
   // Every frame once built, whatever the show is doing (spec.tend: what of it lives on in the building between looks).
   tended(dt) {
     if (this.made !== true || !this.spec.tend) return;
@@ -865,6 +898,8 @@ feature({
     this.byArt = new Map(LIVES.map(L => [L.art, L]));
     this.exposed = exposedCards(k.museum, LIVES.map(L => L.art));
     this.byRoom = new Map(); for (const L of LIVES) { if (!this.byRoom.has(L.art.room)) this.byRoom.set(L.art.room, []); this.byRoom.get(L.art.room).push(L); }
+    this.lives = LIVES;
+    loadWoken(k.G.score, LIVES);
     this.rid = undefined;
     if (typeof window !== 'undefined') window.__life = debugApi(k);
     if (typeof location !== 'undefined' && /[?&]lifecheck\b/.test(location.search)) autoCheck(k);
@@ -885,9 +920,13 @@ feature({
     // the part to touch must be on the screen, so then the look keeps the whole work in view.
     if (look !== this.lookArt) {
       this.lookArt = look;
-      if (seen && seen.art.floorFrame) { const S = k.G.secret, clue = !!(S && S.enabled && !S.open && S.clue && S.clue.art === seen.art); if (seen.cam === undefined) seen.cam = seen.art.floorFrame.cam || null; seen.art.floorFrame.cam = clue ? null : seen.cam; }
+      this.unstage();
+      if (seen) this.stage(seen, k);
     }
-    for (const L of LIVES) if (L.state !== 'off' || L === seen || L.force != null) L.step(dt, L === seen);
+    // (A work asleep is looked at as any picture is: its show does not begin. Woken in the middle of a look, by the
+    // monkey's touch, it begins then.)
+    if (seen && this.staged === seen && seen.awake) { this.unstage(); this.stage(seen, k); }
+    for (const L of LIVES) if (L.state !== 'off' || L === seen || L.force != null) L.step(dt, L === seen && L.awake);
     for (const L of LIVES) if (L.made === true && L.spec.tend) L.tended(dt);
     // And the other way: a work's animation not seen for a while, far off or on another floor, is let go (built again
     // when you come back); and only a few are kept built at once, the ones you were near most recently.
@@ -912,17 +951,49 @@ feature({
       this.glowT = (this.glowT || 0) + dt; this.exposed.material.opacity = k.museum.calm ? GLOW : GLOW * (0.8 + 0.2 * Math.sin(this.glowT * 1.1));
       const ol = this.exposed.userData.outline; if (ol) { const U = ol.userData.U; U.uTime.value = k.museum.calm ? 0 : this.glowT; U.uK.value = k.museum.calm ? 0.9 : 0.75 + 0.25 * Math.sin(this.glowT * 1.1); }
       // A work with something out of it (src/escapes.js): its label's glow flutters, paler and unsteady, till the thing is home.
-      if (this.fluttering.size || this.fluttered) {
-        const t = this.glowT; this.fluttered = this.fluttering.size > 0;
+      // A work just woken (flare, below): its label's glow comes up bright, and settles back over a few seconds (Reduce
+      // motion: less bright, and slower to come up).
+      for (const [a, f] of this.flares) { const v = f - dt / 2.6; if (v <= 0) this.flares.delete(a); else this.flares.set(a, v); }
+      if (this.fluttering.size || this.fluttered || this.flares.size || this.flared) {
+        const t = this.glowT; this.fluttered = this.fluttering.size > 0; this.flared = this.flares.size > 0;
         for (const L of LIVES) { const i = L.art.glowI; if (i == null) continue;
-          if (!this.fluttering.has(L.art)) { this.exposed.setColorAt(i, WHITE); continue; }
+          if (!this.fluttering.has(L.art)) { const f = this.flares.get(L.art) || 0; this.exposed.setColorAt(i, f > 0 ? FLUT.setScalar(1 + (k.museum.calm ? 0.8 : 2.4) * Math.min(1, (1 - f) / (k.museum.calm ? 0.4 : 0.12)) * Math.pow(f, 1.2)) : WHITE); continue; }
           const f = k.museum.calm ? 0.5 : 0.5 + 0.5 * Math.sin(t * 9 + i) * Math.sin(t * 5.3 + i * 2) * (0.6 + 0.4 * Math.sin(t * 23 + i));
           this.exposed.setColorAt(i, FLUT.setRGB(1 + 2.6 * f, 1, 1 + 1.4 * f)); }
         this.exposed.instanceColor.needsUpdate = true;
       }
     }
   },
-  fluttering: new Set(), fluttered: false,
+  fluttering: new Set(), fluttered: false, flares: new Map(), flared: false,
+  // flare(art): its label's green ring comes up bright and settles (the work has just been woken).
+  flare(art) { if (art && art.glowI != null) this.flares.set(art, 1); },
+  // The look, framed for the work as it is just now. A work awake is framed with its floor in front (the stage its show
+  // comes out onto), from the near, low look camera; the Director's clue (src/secret.js) keeps the whole work in view, so
+  // the part to touch is on the screen. A work asleep has nothing coming out of it: it is looked at as any picture is, the
+  // floor set aside for as long as the look lasts (the clue keeps its floor: the monkey's show is put on there, and wakes it).
+  stage(L, k) {
+    const ff = L.art.floorFrame; if (!ff) return;
+    const S = k.G.secret, clue = !!(S && S.enabled && !S.open && S.clue && S.clue.art === L.art);
+    if (L.cam === undefined) L.cam = ff.cam || null;
+    if (!L.awake && !clue) { this.staged = L; L.ffAside = ff; L.art.floorFrame = null; return; }
+    ff.cam = clue ? null : L.cam;
+    if (!L.awake) this.staged = L;      // (the clue, asleep: watched, so that its floor's own look camera is not given back early)
+  },
+  unstage() { const L = this.staged; this.staged = null; if (L && L.ffAside) { L.art.floorFrame = L.ffAside; L.ffAside = null; } },
+  // (as the look begins: before the first frame of it is framed)
+  onLook(art, k) { const L = this.byArt && this.byArt.get(art); if (!L || this.lookArt === art) return; this.lookArt = art; this.unstage(); this.stage(L, k); },
+  // Awake or asleep (src/greenlamp.js, src/secret.js, src/finale.js). awaken(art, how): woken for good, this game ('lamp',
+  // 'touch', 'saucer'); true the first time. onAwake(L, how), if set, is told (src/greenlamp.js: the sparkles, the count).
+  isAwake(art) { const L = this.lifeOf(art); return !!L && L.awake; },
+  awaken(art, how = 'lamp') {
+    const L = this.lifeOf(art); if (!L || L.awake) return false;
+    WOKEN.add(L.id); saveWoken();
+    if (this.onAwake) try { this.onAwake(L, how); } catch (e) { console.error('paintlife awaken', e); }
+    return true;
+  },
+  get wokenCount() { return LIVES.filter(L => L.awake).length; },
+  // A new game: every living work asleep again.
+  fresh() { WOKEN.clear(); saveWoken(); },
   // flutter(art, on): the label of a work whose thing is out. (The glow is the label's alone: never the work.)
   flutter(art, on) { if (on) this.fluttering.add(art); else this.fluttering.delete(art); },
   spots(k) {
@@ -1053,7 +1124,12 @@ function lookCam(L, k) {
 }
 function debugApi(k) {
   return {
-    list: () => LIVES.map(L => ({ id: L.id, title: L.art.work.t, room: L.art.room, word: L.word, state: L.state, made: L.made })),
+    list: () => LIVES.map(L => ({ id: L.id, title: L.art.work.t, room: L.art.room, word: L.word, state: L.state, made: L.made, awake: L.awake })),
+    // Awake or asleep (a look plays the show only of a work awake): awaken(id) wakes it for good this game, as the green
+    // lamp does, but quietly (no sparkles' swirl, no telemetry); sleep(id) puts it back to sleep. ?awake: all of them.
+    awaken: id => { const L = lifeOf(id); if (!L || L.awake) return false; WOKEN.add(L.id); saveWoken(); return true; },
+    sleep: id => { const L = lifeOf(id); if (!L || !WOKEN.has(L.id)) return false; WOKEN.delete(L.id); saveWoken(); return true; },
+    awake: id => { const L = lifeOf(id); return !!L && L.awake; },
     life: lifeOf,
     ready: async id => { const L = lifeOf(id); if (L) await L.prepare(); return !!L && L.made === true; },
     pose, cams: id => { const L = lifeOf(id); if (!L) return null; const c = cameras(L, k); c.look = lookCam(L, k); return c; },

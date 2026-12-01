@@ -37,7 +37,7 @@ try {
   await page.setViewport({ width: 1280, height: 720 });
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error' && !/artic\.edu|Failed to load resource/.test(m.text())) errors.push(m.text()); });      // (the museum's server refuses headless Chrome: not ours)
-  await page.goto(`http://127.0.0.1:${port}/?mode=explore&saved&noopen`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`http://127.0.0.1:${port}/?mode=explore&saved&noopen&awake`, { waitUntil: 'domcontentloaded' });      // (?awake: every living work awake, so a look plays its show and no saucer comes to give the lamp its green: src/greenlamp.js)
   await page.waitForFunction('window.__ah && window.__ah.state === "play" && window.__life', { timeout: 120000, polling: 500 });
   // Nothing on the screen but the world.
   await page.addStyleTag({ content: 'body > *:not(#view) { visibility: hidden !important; }' });
@@ -109,7 +109,7 @@ try {
     // triangles drawn per frame (the whole game's, every pass), without the show and with it; and the show's own update.
     // (in a page of its own, fresh: the checks and poses above leave the game in a state no player sees)
     const pp = await browser.newPage(); await pp.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
-    await pp.goto(`http://127.0.0.1:${port}/?mode=explore&saved&noopen`, { waitUntil: 'domcontentloaded' });
+    await pp.goto(`http://127.0.0.1:${port}/?mode=explore&saved&noopen&awake`, { waitUntil: 'domcontentloaded' });
     await pp.waitForFunction('window.__ah && window.__ah.state === "play" && window.__life', { timeout: 120000, polling: 500 });
     await pp.evaluate(async id => { const G = window.__ah, L = window.__life.life(id), q = L.floor(0.6, 2.2); G.vehicle.pos.set(q.x, L.y + 0.05, q.z); G.vehicle.vel.set(0, 0, 0); await new Promise(r => setTimeout(r, 1200)); await window.__life.ready(id); G.shell.look(L.art); await new Promise(r => setTimeout(r, 2500)); for (let i = 0; i < 80 && (!G.study || G.study.t < 2.2); i++) await new Promise(r => setTimeout(r, 250)); }, id);
     const cdp = await pp.createCDPSession(); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
