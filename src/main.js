@@ -86,6 +86,7 @@ import './story.js';             // the Green Cheese file: the hooks that lead t
 import './racespots.js';         // rival toys waiting about the building and the grounds, each with a course to race them round
 import './probe.js';             // the little saucer, back in the entrance hall: herded out and away to the harbour light, and the keeper's log there
 import './secdesk.js';           // the computers in the security control rooms: a terminal, the robot tracker, a donut game
+import { lifeOf } from './paintlife.js';      // (telemetry: was a look at a living work long enough to see it come alive)
 import './life/index.js';        // paintings that come alive while you look at them (src/paintlife.js, docs/PAINTING-ANIMATIONS.md)
 import './escapes.js';           // what gets out of a living painting and wanders the building till it is sent or led home (docs/ESCAPES.md)
 import './systems.js';           // the building's systems, for the control room: sprinklers, the fire test, lights, lifts, doors, the PA (after guards.js: it takes robots over)
@@ -180,7 +181,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.11.25.51';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.11.25.52';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
@@ -1091,10 +1092,11 @@ function flight(v, real, racing) {
 function beginStudy(art) {
   if (G.features) G.features.look(art);
   tm.event('look', art.work.id, { t: String(art.work.t || '').slice(0, 80), room: art.room });
+  tm.looks = (tm.looks || 0) + 1;
   endFlyby();
   // On a phone the label would sit on the work, so it says its piece and fades; INFO brings it back.
   const brief = input.usedTouch || innerHeight <= 520;
-  G.study = { art, t: 0, from: camera.position.clone(), look: camLook.clone(), fov: camera.fov, label: true, wide: innerWidth > 720 ? 0.72 : 1, brief, hideAt: brief ? 6 : Infinity };
+  G.study = { art, t: 0, at: performance.now(), life: lifeOf(art.work.id) || null, played: 0, from: camera.position.clone(), look: camLook.clone(), fov: camera.fov, label: true, wide: innerWidth > 720 ? 0.72 : 1, brief, hideAt: brief ? 6 : Infinity };
   setLabel(true);
   G.lamp.intensity = G.lampOn ? 14 : 0;                  // dip the headlamp while you look
   toastUntil = 0; toasts.length = 0;
@@ -1162,6 +1164,12 @@ function setLabel(on) {
 
 function endStudy() {
   if (!G.study) return;
+  if (G.study.at) { // How long the look was, and for a living work how long it was seen alive (its show past the wake: src/paintlife.js). (Not the dogs' easel: lookAtEasel.)
+    const S = G.study, secs = Math.round((performance.now() - S.at) / 100) / 10, w = S.art.work;
+    tm.lookSecs = (tm.lookSecs || 0) + secs;
+    if (S.life) { tm.lifeLooks = (tm.lifeLooks || 0) + 1; tm.lifeSecs = (tm.lifeSecs || 0) + S.played; if (S.played >= 4) (tm.lifeSeen || (tm.lifeSeen = new Set())).add(w.id); }
+    tm.event('lookend', w.id, { t: String(w.t || '').slice(0, 80), s: secs, life: S.life ? 1 : 0, alive: Math.round(S.played * 10) / 10 });
+  }
   G.wayOffer = null; $('bWay').hidden = true;
   G.study.art.focus = false;
   G.study = null;
@@ -1264,6 +1272,9 @@ if (params.has('secrets')) setTimeout(function mark() { if (!G.museum || !G.plan
 // The secrets you have found, where they are, for the big map (a gold star on each, as it is found; never the ones still to find).
 G.foundSpots = () => { try { return G.spots().filter(q => q.kind === 'secret' && secrets.has(q.id)); } catch { return []; } };
 const opening = G.opening = new Opening(G, { THREE, scene, camera, sound });
+// Where in the opening a player is (telemetry): each card, the night, the flight, and the hand-over or the skip. (The
+// first card comes before the session row exists, so each is sent a moment later, once it does.)
+opening.onStage = (stage, data = {}) => { tm.opening = stage; queueMicrotask(() => tm.event('opening', stage, data)); };
 const loop = G.loop = new LoopHud(G, { secrets, score, say });
 G.nav = nav;                                         // G.nav.goTo({ x, y, z, label }) lights the way to a spot; G.mapMarks = [{ x, y, z, colour, ring }] puts marks on it
 
@@ -1786,11 +1797,18 @@ function tick(now) {
   if (G.state === 'voyage' && G.voyage) { voyageFrame(dt); input.endFrame(); return; }      // the voyage draws its own frame (src/voyage.js)
   // What the telemetry will say next time it reports: brought up to date once a second.
   if (G.state === 'play' || G.state === 'study' || G.state === 'poker' || G.state === 'arcade') tm.play += dt;
+  if (G.study && G.study.life && G.study.life.phase === 'play') G.study.played += dt;      // (seen alive, not just waking)
+  if (G.state === 'play' && !tm.drove && G.vehicle && Math.hypot(G.vehicle.vel.x, G.vehicle.vel.z) > 0.6) { tm.drove = true; tm.event('drive', G.vehicle.kind, { touch: input.usedTouch ? 1 : 0 }); }
   if (frame % 30 === 0 && (G.state === 'play' || G.state === 'study' || G.state === 'poker' || G.state === 'arcade')) progress();
   if (G.museum && G.vehicle && frame % 60 === 0) {
     tm.seen = G.museum.seenCount; tm.toy = G.vehicle.kind; tm.input = input.usedTouch ? 'touch' : 'keys';
     tm.stats = { hoops: G.museum.hoopsDone, high: G.perched.size, snowmen: G.props.busted, roof: !!G.roofed, poker: G.poker.game ? G.poker.game.hand : 0, hockey: [G.hockey.you, G.hockey.bot],
-      fps: Math.round(G.fps), q: quality.step, at: G.roomId || 'out', x: Math.round(G.vehicle.pos.x), z: Math.round(G.vehicle.pos.z) };
+      fps: Math.round(G.fps), q: quality.step, at: G.roomId || 'out', x: Math.round(G.vehicle.pos.x), z: Math.round(G.vehicle.pos.z),
+      // engagement (tools/telemetry.mjs): how far into the opening, whether they drove, works lit and looked at, living works
+      // seen alive, the mystery's pages, the secrets
+      op: tm.opening || null, drove: !!tm.drove, lit: G.museum.litCount, looks: tm.looks || 0, lookSecs: Math.round(tm.lookSecs || 0),
+      lifeLooks: tm.lifeLooks || 0, lifeSecs: Math.round(tm.lifeSecs || 0), lifeSeen: tm.lifeSeen ? tm.lifeSeen.size : 0,
+      story: G.story ? G.story.count : 0, secrets: secrets.count };
   }
   if (G.state === 'title') {
     attract(dt);

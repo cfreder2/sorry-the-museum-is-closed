@@ -280,6 +280,7 @@ export class Opening {
 
   _card(i) {
     const c = CARDS[i];
+    if (this.onStage) this.onStage('card' + i);      // (telemetry, main.js: which card a player got to before leaving)
     this.ci = i; this.li = -1; this.typing = false; this.waiting = false; this.n = 0;
     this.pre = this.calm ? Math.min(c.pre || 0.3, 1.2) : (c.pre || 0.3); this.view = c.view;
     this._hush();
@@ -463,7 +464,7 @@ export class Opening {
   }
 
   _night() {
-    this.phase = 'night'; this.tB = 0; this._hush(); this.snd.tvLevel(1);
+    this.phase = 'night'; this.tB = 0; if (this.onStage) this.onStage('night'); this._hush(); this.snd.tvLevel(1);
     // Where she goes, from where she stands now: [seconds, where her eyes are (the room's metres), which way she
     // faces (0: the back of the room; a quarter turn: the bookcase; a half: the window), up or down, how wide].
     const set = this.set, K = this.keys = [], w = this._w;
@@ -659,7 +660,7 @@ export class Opening {
   }
   _fly() {
     const THREE = this.THREE, h = this.home, cam = this.camera;
-    this.phase = 'fly'; this.tF = 0; this.len = this.calm ? CALM_FLY : FLY; this.fov0 = cam.fov; this.w = 0;
+    this.phase = 'fly'; this.tF = 0; if (this.onStage) this.onStage('fly'); this.len = this.calm ? CALM_FLY : FLY; this.fov0 = cam.fov; this.w = 0;
     this.from = cam.position.clone();
     const pts = this._flyPts(), V = (x, y, z) => new THREE.Vector3(x, y, z);
     this.curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
@@ -788,6 +789,7 @@ export class Opening {
     this.curve = null; this.keys = null; this.pulses = [];
     this.el.hidden = true; this._hush(true); this._fade(false, true);
     this.skipped = skipped;
+    if (this.onStage) this.onStage(skipped ? 'skip' : 'done', { card: this.ci, phase: this.phase, secs: Math.round(this.t) });
     const took = this.t, done = this.done; this.done = null;
     if (done) done(took);
   }

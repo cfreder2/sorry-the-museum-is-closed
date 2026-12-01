@@ -4,6 +4,7 @@
 //   node tools/telemetry.mjs                 everything, people only
 //   node tools/telemetry.mjs --days 7        only the last week
 //   node tools/telemetry.mjs --synthetic     the test rows instead (headless, the test handle, ?mode and friends)
+//   node tools/telemetry.mjs --not e68fa7,054849   leave out these devices (the start of their user id: your own)
 //
 // The rows live in the VECTRENCH Supabase project (supabase/001-telemetry.sql) and are closed to
 // clients, so this needs that project's service-role key, the same one the other games' tools read:
@@ -34,7 +35,8 @@ async function table(name, col) {
     if (rows.length < 1000) return out;
   }
 }
-const keep = r => (synthetic ? r.synthetic != null : r.synthetic == null);
+const not = (args[args.indexOf('--not') + 1] && args.includes('--not') ? args[args.indexOf('--not') + 1].split(',') : []).filter(Boolean);
+const keep = r => (synthetic ? r.synthetic != null : r.synthetic == null) && !(r.user_id && not.some(p => r.user_id.startsWith(p)));
 const sessions = (await table('museum_sessions', 'started_at')).filter(keep), events = (await table('museum_events', 'created_at')).filter(keep);
 const median = a => { const s = a.filter(v => v != null).sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
 const tally = (rows, f) => { const m = new Map(); for (const r of rows) { const k = f(r); if (k != null) m.set(k, (m.get(k) || 0) + 1); } return [...m].sort((a, b) => b[1] - a[1]); };
@@ -74,6 +76,53 @@ for (const [room, set] of [...byRoom].sort((a, b) => b[1].size - a[1].size).slic
 console.log('\nWorks looked at closely');
 const looks = events.filter(e => e.kind === 'look');
 for (const [ref, n] of tally(looks, e => e.ref).slice(0, 12)) line(`  ${((looks.find(e => e.ref === ref).data || {}).t || ref).slice(0, 32)}`, n);
+// ---- engagement (from build 2026.11.25.52 on: the opening's stages, the first drive, how long each look, living works seen alive)
+const pct = (n, of) => `${n} of ${of}${of ? ` (${Math.round(100 * n / of)}%)` : ''}`;
+const users = kind => new Set(events.filter(e => e.kind === kind).map(e => e.session_id));
+console.log('\nThe opening (new games; sessions since the stages were recorded)');
+{
+  const op = events.filter(e => e.kind === 'opening'), withOp = new Set(op.map(e => e.session_id));
+  if (!withOp.size) line('stages', '(none recorded yet)');
+  else {
+    const reached = st => new Set(op.filter(e => e.ref === st).map(e => e.session_id)).size;
+    const cards = [...new Set(op.map(e => e.ref).filter(r => /^card\d+$/.test(r)))].sort((a, b) => +a.slice(4) - +b.slice(4));
+    for (const c of cards) line(`  reached ${c}`, pct(reached(c), withOp.size));
+    for (const st of ['night', 'fly']) line(`  reached the ${st === 'fly' ? 'flight' : 'night'}`, pct(reached(st), withOp.size));
+    line('  skipped', `${reached('skip')} (on ${tally(op.filter(e => e.ref === 'skip'), e => e.data && e.data.phase === 'room' ? 'card' + e.data.card : e.data && e.data.phase).map(([k, n]) => `${k} ${n}`).join(', ') || '-'})`);
+    line('  watched to the end', reached('done'));
+    const drove = users('drive');
+    line('  drove the car', pct([...withOp].filter(s => drove.has(s)).length, withOp.size));
+    line('  left during it (last stage)', tally(sessions.filter(s => withOp.has(s.id) && !drove.has(s.id) && s.stats && s.stats.op && !['done', 'skip'].includes(s.stats.op)), s => s.stats.op).map(([k, n]) => `${k} ${n}`).join(', ') || '-');
+  }
+}
+console.log('\nThe art');
+{
+  const st = sessions.filter(s => s.stats && s.stats.lit != null);
+  line('works lit, median session', st.length ? median(st.map(s => s.stats.lit)) : '(not recorded yet)');
+  line('works first seen, total', sessions.reduce((a, s) => a + (s.works_new || 0), 0));
+  const ends = events.filter(e => e.kind === 'lookend'), lookP = new Set(events.filter(e => e.kind === 'look').map(e => e.user_id));
+  line('stopped to look (players)', pct(lookP.size, players.size));
+  if (ends.length) {
+    line('looks, how long (median)', mins(median(ends.map(e => e.data && e.data.s))));
+    const life = ends.filter(e => e.data && e.data.life), alive = life.filter(e => (e.data.alive || 0) >= 4);
+    line('looks at living works', `${life.length}, median ${mins(median(life.map(e => e.data.s)))}`);
+    line('  seen come alive (4 s or more)', `${alive.length} looks, ${new Set(alive.map(e => e.ref)).size} works, ${new Set(alive.map(e => e.user_id)).size} players`);
+    line('  backed out before it woke', life.filter(e => !(e.data.alive > 0)).length);
+    for (const [ref, n] of tally(alive, e => e.ref).slice(0, 10)) line(`    ${((alive.find(e => e.ref === ref).data || {}).t || ref).slice(0, 30)}`, `${n}, median alive ${mins(median(alive.filter(e => e.ref === ref).map(e => e.data.alive)))}`);
+  } else line('look lengths', '(not recorded yet)');
+}
+console.log('\nThe mystery, the secrets, the side games');
+{ const sp = sessions.filter(s => s.stats && s.stats.story != null); line('the mystery: pages found', sp.length ? `${new Set(sp.filter(s => s.stats.story > 0).map(s => s.user_id)).size} players found one, most ${Math.max(0, ...sp.map(s => s.stats.story))}` : '(not recorded yet)'); }
+{
+  const sec = events.filter(e => e.kind === 'secret'), sp = new Set(sec.map(e => e.user_id));
+  line('found a secret (players)', pct(sp.size, players.size));
+  for (const [ref, n] of tally(sec, e => e.ref).slice(0, 15)) line(`  ${ref}`, `${new Set(sec.filter(e => e.ref === ref).map(e => e.user_id)).size} players`);
+  const pages = events.filter(e => e.kind === 'story');
+  for (const [ref, n] of tally(pages, e => e.ref)) line(`  page: ${ref}`, `${new Set(pages.filter(e => e.ref === ref).map(e => e.user_id)).size} players`);
+  const other = tally(events.filter(e => !['start', 'room', 'look', 'lookend', 'stunt', 'secret', 'trophy', 'in', 'opening', 'drive', 'story'].includes(e.kind)), e => e.kind);
+  line('other things done (events)', other.map(([k, n]) => `${k} ${n}`).join(', ') || '-');
+  line('trophies', tally(events.filter(e => e.kind === 'trophy'), e => e.ref).map(([k, n]) => `${k} ${n}`).join(', ') || '-');
+}
 console.log('\nThe rest');
 line('got onto a roof', `${new Set(events.filter(e => e.kind === 'roof').map(e => e.user_id)).size} players (${tally(events.filter(e => e.kind === 'roof'), e => e.ref).map(([k, n]) => `${k} ${n}`).join(', ') || '-'})`);
 line('sat down at the card table', `${new Set(events.filter(e => e.kind === 'poker').map(e => e.user_id)).size} players, median ${median(events.filter(e => e.kind === 'poker').map(e => e.data && e.data.hands)) ?? '-'} hands`);

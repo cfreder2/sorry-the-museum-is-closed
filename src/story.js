@@ -72,6 +72,7 @@ export const story = {
   add(id, o = {}) {
     if (!BY[id] || st.got.includes(id)) return false;
     st.got.push(id); if (BY[id].optional) live.add(id); save();
+    { const tm = me && me.k && me.k.G.tm; if (tm) tm.event('story', id, { n: st.got.length }); }      // (telemetry: how far into the mystery)
     if (me && me.k) me._found(id, o.quiet); else pending.push(id);
     return true;
   },
