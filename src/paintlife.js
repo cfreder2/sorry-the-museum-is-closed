@@ -829,7 +829,10 @@ feature({
       LIVES.push(new Life(s, art, k));
     }
     this.byArt = new Map(LIVES.map(L => [L.art, L]));
-    this.exposed = exposedCards(k.museum, LIVES.map(L => L.art));
+    // (La Grande Jatte comes alive by a feature of its own, src/l2-grandejatte.js, not through this kit. It is marked the
+    // same all the same: it was touched by the same light, and its show is the way down to where that light came from.)
+    const jatte = k.museum.arts.find(a => a.work.id === 27992 && !a.work.c && !a.obj && !a.mini && a.nx != null);
+    this.exposed = exposedCards(k.museum, LIVES.map(L => L.art).concat(jatte && !this.byArt.has(jatte) ? [jatte] : []));
     this.byRoom = new Map(); for (const L of LIVES) { if (!this.byRoom.has(L.art.room)) this.byRoom.set(L.art.room, []); this.byRoom.get(L.art.room).push(L); }
     this.rid = undefined;
     if (typeof window !== 'undefined') window.__life = debugApi(k);
