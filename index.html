@@ -67,6 +67,7 @@
     <div class="c"></div>
     <div class="v"></div>
     <div class="z"></div>
+    <div class="no" hidden></div>
     <div class="foot"><a target="_blank" rel="noopener">See it at artic.edu ↗</a><span id="touchKey" hidden><kbd data-key="E" data-pad="X">E</kbd> <i></i></span><span id="backKey"><kbd data-key="E" data-pad="X">E</kbd> step back</span></div>
   </div>
 
@@ -188,18 +189,18 @@
 <section id="pause" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="pauseH">
   <div class="panel small">
     <h2 id="pauseH">Paused</h2>
-    <div id="pauseStats" aria-live="polite"></div>
     <div class="col">
       <button data-act="resume">Carry on</button>
       <button data-act="leaveRace" id="pLeave" hidden>Leave the race</button>
       <button data-act="abandonHeist" id="pAbandon" hidden>Abandon the heist</button>
+      <button data-act="greenfile" id="pFile" hidden><span>The Green Cheese file</span><span id="pTw" hidden></span></button>
       <button data-act="notebook">Field-trip notebook</button>
-      <button data-act="greenfile" id="pFile" hidden>The Green Cheese file</button>
       <button data-act="trophies">Trophies</button>
       <button data-act="secrets">Secrets</button>
       <button data-act="settings">Settings</button>
       <button data-act="quit">Back to the front door</button>
     </div>
+    <div id="pauseStats" aria-live="polite"></div>
   </div>
 </section>
 
@@ -283,7 +284,7 @@
         <button id="bmGo">Show the way</button>
       </div>
     </div>
-    <div class="mapfoot"><span id="bmNote"></span><span class="key"><i class="k0"></i>not visited <i class="k1"></i>more to see <i class="k2"></i>all seen <i class="k3"></i>stairs and lifts <b class="kst">★</b>secret found</span></div>
+    <div class="mapfoot"><span id="bmNote"></span><span class="key"><i class="k0"></i>not visited <i class="k1"></i>more to see <i class="k2"></i>all seen <i class="k3"></i>stairs and lifts <b class="kst">★</b>secret found<b class="kgr" id="bmLive" hidden>✦</b><span id="bmLiveT" hidden>asleep</span></span></div>
   </div>
 </section>
 <!-- trophies: a screen that lies over the menu that opened it, and the card that slides in when one is earned -->

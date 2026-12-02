@@ -7,6 +7,7 @@ import { heightOf, groundAt, GRAVITY } from './plan.js';
 import { features } from './features.js';
 import { createLandway, VB } from './landway.js';
 import { LOWMEM } from './budget.js';
+import { sprite } from './glyphs.js';
 
 const TAU = Math.PI * 2;
 const near = (a, b, e = 0.7) => Math.abs(a - b) < e;
@@ -792,6 +793,23 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
       c.restore();
     }
   }
+  // The twenty (src/twenty.js), once the saucer has given the lamp its green: each woken work's numeral at its wall, upright,
+  // `size` pixels across; a living work still asleep, a small green spark that twinkles. near: only those within that many
+  // metres of (cx, cz) (the radar's own reach).
+  function drawLiving(c, ly, px, t, rot, size, near, cx, cz) {
+    const list = G.twenty ? G.twenty.marks() : []; if (!list.length) return;
+    for (const m of list) {
+      if (Math.abs(m.y - ly) > 2.4 || (near && Math.abs(m.x - cx) + Math.abs(m.z - cz) > near) || !shown(G.plan.byId[m.room])) continue;
+      c.save(); c.translate(m.x, m.z); c.rotate(-rot); c.scale(px, px);
+      if (m.n) { const sp = sprite(m.n, size); c.drawImage(sp, -sp.width / 2, -sp.height / 2); }
+      else {
+        const r = size * 0.3 * (0.8 + 0.2 * Math.sin(t * 3 + m.x * 1.7)), w = r * 0.28;
+        c.fillStyle = 'rgba(2,10,5,.8)'; c.beginPath(); c.arc(0, 0, r * 0.55, 0, TAU); c.fill();
+        c.fillStyle = '#7dffa0'; c.beginPath(); c.moveTo(0, -r); c.lineTo(w, -w); c.lineTo(r, 0); c.lineTo(w, w); c.lineTo(0, r); c.lineTo(-w, w); c.lineTo(-r, 0); c.lineTo(-w, -w); c.closePath(); c.fill();
+      }
+      c.restore();
+    }
+  }
   // Marks other parts of the game ask for (G.mapMarks: [{ x, y, z, colour, ring }]).
   function drawMarks(c, ly, px, t, rot = 0) {
     for (const m of G.mapMarks || []) {
@@ -955,6 +973,7 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
       for (const b of Rc.bots) { c.fillStyle = '#' + b.colour.toString(16).padStart(6, '0'); c.beginPath(); c.arc(b.x, b.z, 5 / s, 0, TAU); c.fill(); }
     }
     drawPath(c, ly, 1 / s, t);
+    drawLiving(c, ly, 1 / s, t, v.yaw - Math.PI, 11 * W / Math.max(1, radarEl.clientWidth || W), 46, v.pos.x, v.pos.z);      // (11 pixels on the screen, whatever the radar's size)
     drawMarks(c, ly, 1 / s, t, v.yaw - Math.PI);
     drawRaces(c, ly, 1 / s, false);
     c.restore();
@@ -1030,6 +1049,7 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
     drawPath(c, ly, 1 / s, t);
     drawMarks(c, ly, 1 / s, t);
     drawFound(c, ly, dpr / s);
+    drawLiving(c, ly, 1 / s, t, 0, 18 * dpr);      // (over the secrets' stars: a numeral is not to be lost under one)
     drawRaces(c, ly, dpr / s, true);
     if (here) drawYou(c, v.pos.x, v.pos.z, v.yaw, dpr / s);
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -1057,6 +1077,7 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
       ? (state.path ? `To ${state.target.label}${tg.name !== you.name ? ` (${levelText(tg.name)})` : ''}: about ${Math.round(state.path.length)} m.${state.path.jumpIn != null ? ' There is a jump on the way.' : ''}` : `No way found to ${state.target.label}.`)
       : 'Tap a room for its card.';
     document.getElementById('bmClear').hidden = !state.target;
+    { const on = !!(G.twenty && G.twenty.given); document.getElementById('bmLive').hidden = !on; document.getElementById('bmLiveT').hidden = !on; }      // (the sparks in the key, once there are any)
     if (state.card && state.card.room && !onLevel(state.card.room, state.level.y)) card(null);
   }
   // Show the level you are on, with you in the middle of it if the plan is zoomed in far enough to lose you.

@@ -33,6 +33,15 @@ flowers; for anything flat and patterned on the floor).
 > kit keeps the awake and asleep (`L.awake`, `__life.awaken(id)`, `?awake` for every work). **A show file needs nothing
 > new**: it is called exactly as before. Read "the look" below as "a look at a work that is awake".
 >
+> **The twenty (2026-12-01).** The goal is given at the power-up, without words: as the lamp turns green the saucer (the
+> one the robot shot in the entrance hall, its scorch on its rim) projects a row of twenty slots in its light, in the
+> visitors' numerals (`src/glyphs.js`: a ring, a spoke for each five, a dot for each one), the first lit for the Turner.
+> The same row then lives on the HUD in place of the secrets count ("7 / 20"; the secrets are on the pause screen), and
+> each work woken takes the next numeral: on the wall under its label, in its look label ("No. 7"), on the map and the
+> radar (sleeping ones a green spark), at the top of the pause screen. Twenty is what the craft in the base takes
+> (`src/finale.js` ROOM); the count is the console's, the Turner included. `src/twenty.js`; the Green Cheese file has a
+> page for it ('greenlamp', `src/story.js`), and the night guard's incident log a line (03:25, `src/secfiles.js`).
+>
 > **Decided 2026-11-24: there is no blaster.** The owner dropped the weapon described in this section and in "In the
 > game" below. A work wakes by being looked at (the LOOK trigger, as built). What gets loose afterwards, and how the
 > security robots send it home with light, is in `docs/ESCAPES.md`. Read every "blast" below as "look".

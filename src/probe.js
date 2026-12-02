@@ -131,13 +131,15 @@ export function beamMaterial(U, o) {
 }
 
 // (Exported for src/greenlamp.js, whose saucer is one of these: the same craft, the same green, come to give the toy's
-// headlamp its light.)
+// headlamp its light.) U.uScar, 0 to 1: where the lobby robot's bolt hit it in the entrance hall (src/entry.js), a burn
+// on its rim to one side of its front (+z, a little round towards +x), the metal round it heat-tinted, the band dark there,
+// and the lamp beside it out, but for a flicker now and then. Off on a new craft; src/entry.js puts it on as the bolt lands, and it stays.
 export function buildProbe() {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body); g.name = 'probe';
   const env = night();
   const cols = MOTIF_COLOURS.map(c => new THREE.Color(c));
   // shared by the hull and the glows: the time, the call's colours, and a flash in one of them when a note sounds
-  const U = { uTime: { value: 0 }, uCols: { value: cols }, uFlash: { value: 0 }, uFlashI: { value: 0 }, uFlashC: { value: GREEN.clone() }, uGlow: { value: GREEN.clone() } };
+  const U = { uTime: { value: 0 }, uCols: { value: cols }, uFlash: { value: 0 }, uFlashI: { value: 0 }, uFlashC: { value: GREEN.clone() }, uGlow: { value: GREEN.clone() }, uScar: { value: 0 } };
 
   // the hull: one lathed mesh, every detail on it drawn by its own shader
   const prof = PROFILE.map(([r, y]) => new THREE.Vector2(r * S, y * S));
@@ -148,9 +150,10 @@ export function buildProbe() {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHp;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvHp = position * ${(1 / S).toFixed(5)};`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vHp; uniform float uTime; uniform float uFlash; uniform float uFlashI; uniform vec3 uFlashC; uniform vec3 uGlow;
+      varying vec3 vHp; uniform float uTime; uniform float uFlash; uniform float uFlashI; uniform vec3 uFlashC; uniform vec3 uGlow; uniform float uScar;
       ${PAL}
       float hHash(float n) { return fract(sin(n * 91.345) * 47453.21); }
+      float hN2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = hHash(i.x + i.y * 57.0), b = hHash(i.x + 1.0 + i.y * 57.0), c = hHash(i.x + (i.y + 1.0) * 57.0), d = hHash(i.x + 1.0 + (i.y + 1.0) * 57.0); return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }
       float hLine(float d, float w) { float fw = fwidth(d) + 1e-5; return 1.0 - smoothstep(w, w + fw * 1.5, abs(d)); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       float hr = length(vHp.xz), hy = vHp.y, ha = atan(vHp.z, abs(vHp.x) < 1e-5 ? 1e-5 : vHp.x), TAU = 6.2831853;
@@ -167,16 +170,27 @@ export function buildProbe() {
       float ph = hHash(pid);
       diffuseColor.rgb *= (0.93 + 0.1 * ph) * (1.0 - 0.6 * seam);
       // inside the dome: dark
-      diffuseColor.rgb *= 1.0 - 0.85 * step(hr, 0.13) * step(0.098, hy);`)
+      diffuseColor.rgb *= 1.0 - 0.85 * step(hr, 0.13) * step(0.098, hy);
+      // the bolt's scorch (uScar): a burn on the rim where it was hit, ragged, the metal round it blued and gilded by the
+      // heat, streaks of bright metal thrown out from it
+      vec2 scQ = vHp.xz - vec2(0.155, 0.32); float scD = length(scQ), scG = atan(scQ.y, scQ.x), scN = hN2(vec2(ha * 9.0, hr * 30.0));
+      float scR = scD + (hN2(vec2(scG * 2.5 + 7.0, 3.0)) - 0.5) * 0.06 + (scN - 0.5) * 0.025;
+      float scSoot = uScar * (1.0 - smoothstep(0.045, 0.095, scR));
+      float scEdge = uScar * smoothstep(0.05, 0.095, scR) * (1.0 - smoothstep(0.11, 0.175, scR));
+      float scCut = uScar * pow(hN2(vec2(scG * 16.0, scD * 2.0)), 14.0) * step(0.07, scD) * (1.0 - smoothstep(0.09, 0.26, scD));
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.66, 0.46, 0.2), vec3(0.28, 0.32, 0.66), smoothstep(0.35, 0.65, scN)), scEdge * 0.8);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.027, 0.025), scSoot * 0.96) + scCut * 0.5;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-      roughnessFactor = clamp(roughnessFactor * (0.8 + 0.45 * ph) + seam * 0.3, 0.05, 1.0);`)
+      roughnessFactor = clamp(roughnessFactor * (0.8 + 0.45 * ph) + seam * 0.3 + scSoot * 0.7, 0.05, 1.0);`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+      metalnessFactor *= 1.0 - 0.85 * smoothstep(0.35, 0.9, scSoot);      // soot: no shine left in it`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       // the night's colours in it, but mostly silver: a hint of the city, not a rainbow
       reflectedLight.indirectSpecular = mix(vec3(dot(reflectedLight.indirectSpecular, vec3(0.3, 0.55, 0.15))), reflectedLight.indirectSpecular, 0.45);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       {
         vec3 glowC = mix(uGlow, uFlashC, uFlash);
-        totalEmissiveRadiance *= 1.0 - seam;
+        totalEmissiveRadiance *= (1.0 - seam) * (1.0 - 0.75 * scSoot);
         // a rim of its own light where the hull turns away from you
         float fres = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 4.0);
         totalEmissiveRadiance += glowC * fres * 0.3;
@@ -193,10 +207,11 @@ export function buildProbe() {
         float head = pow(fract((li + 10.0) / 10.0 + uTime * 0.45), 5.0);
         float hit = 1.0 - step(0.5, abs(idx - uFlashI));
         float lk = 1.6 + 4.0 * head + uFlash * (0.8 + 3.5 * hit);
+        lk *= 1.0 - uScar * step(abs(li - 1.0), 0.5) * (1.0 - 0.8 * step(0.93, hHash(floor(uTime * 9.0))));      // the lamp by the scorch: out, but for a flicker
         totalEmissiveRadiance += lc * (lamp * lk * (1.0 - 0.35 * smoothstep(0.0, 0.012, ld)) + spill * 0.2 * lk);
         // the lit band under the lip, light flowing slowly round it
         float lb = smoothstep(-0.0195, -0.0175, hy) * (1.0 - smoothstep(-0.0115, -0.0095, hy)) * step(0.38, hr);
-        totalEmissiveRadiance += mix(glowC, vec3(1.0), 0.35) * lb * (0.75 + 0.45 * sin(ha * 3.0 - uTime * 1.8));
+        totalEmissiveRadiance += mix(glowC, vec3(1.0), 0.35) * lb * (0.75 + 0.45 * sin(ha * 3.0 - uTime * 1.8)) * (1.0 - scSoot);
         // and the collar the dome sits in
         float cb = step(0.14, hr) * step(hr, 0.1458) * step(0.088, hy) * step(hy, 0.0985);
         totalEmissiveRadiance += glowC * cb * 0.9;

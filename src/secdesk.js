@@ -152,7 +152,7 @@ feature({
     this.R = dressRooms(this.rooms, { cam17: this._cam17(), clock: this.clock(true) });
     k.group.add(this.R.group);
     // the files, the prompt
-    this.fs = new VFS({ store: { get: p => this.save.files[p], set: (p, t) => { this.save.files[p] = t; this._keep(); } }, env: () => ({ desk: this.cur ? this.cur.n + 1 : 1, clock: this.clock(), cam17: this._cam17(), best: this.save.best, clearance: this.fs.clearance, bots: this.tracker.bots().map(b => ({ id: b.id, level: b.level, beat: b.beat })) }) });
+    this.fs = new VFS({ store: { get: p => this.save.files[p], set: (p, t) => { this.save.files[p] = t; this._keep(); } }, env: () => ({ desk: this.cur ? this.cur.n + 1 : 1, clock: this.clock(), cam17: this._cam17(), best: this.save.best, clearance: this.fs.clearance, green: !!(this.k.G.greenlamp && this.k.G.greenlamp.given), bots: this.tracker.bots().map(b => ({ id: b.id, level: b.level, beat: b.beat })) }) });
     this.fs.clearance = !!this.save.clearance;
     this.term = new Term(this.fs, {
       systems: () => k.G.systems || SYS.systems || null,

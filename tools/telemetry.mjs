@@ -126,6 +126,8 @@ console.log('\nThe green lamp');
     line('  most woken in one session', withStats.length ? Math.max(0, ...withStats.map(s => s.stats.woken)) : '-');
     const gave = new Set(given.map(e => e.session_id)), woke = new Set(lamp.map(e => e.session_id));
     line('  given it, and woke one', pct([...gave].filter(s => woke.has(s)).length, gave.size));
+    const tw = events.filter(e => e.kind === 'twenty');      // (the twenty reached: src/twenty.js, the play seconds when)
+    line('  reached the twenty (players)', tw.length ? `${new Set(tw.map(e => e.user_id)).size}, median ${mins(median(tw.map(e => (e.data && e.data.play) ?? e.secs)))} of play in` : '-');
     for (const [ref, n] of tally(lamp, e => e.ref).slice(0, 10)) line(`    ${((lamp.find(e => e.ref === ref).data || {}).t || ref).slice(0, 30)}`, `${n}`);
   }
 }
@@ -137,7 +139,7 @@ console.log('\nThe mystery, the secrets, the side games');
   for (const [ref, n] of tally(sec, e => e.ref).slice(0, 15)) line(`  ${ref}`, `${new Set(sec.filter(e => e.ref === ref).map(e => e.user_id)).size} players`);
   const pages = events.filter(e => e.kind === 'story');
   for (const [ref, n] of tally(pages, e => e.ref)) line(`  page: ${ref}`, `${new Set(pages.filter(e => e.ref === ref).map(e => e.user_id)).size} players`);
-  const other = tally(events.filter(e => !['start', 'room', 'look', 'lookend', 'stunt', 'secret', 'trophy', 'in', 'opening', 'drive', 'story', 'greenlamp', 'wake', 'scan', 'scan-cancel'].includes(e.kind)), e => e.kind);
+  const other = tally(events.filter(e => !['start', 'room', 'look', 'lookend', 'stunt', 'secret', 'trophy', 'in', 'opening', 'drive', 'story', 'greenlamp', 'wake', 'scan', 'scan-cancel', 'twenty'].includes(e.kind)), e => e.kind);
   line('other things done (events)', other.map(([k, n]) => `${k} ${n}`).join(', ') || '-');
   line('trophies', tally(events.filter(e => e.kind === 'trophy'), e => e.ref).map(([k, n]) => `${k} ${n}`).join(', ') || '-');
 }

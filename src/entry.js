@@ -127,6 +127,7 @@ feature({
     const dz = d => (d.z0 + d.z1) / 2 - art.z, fz = (front.z0 + front.z1) / 2, vz = (vent.z0 + vent.z1) / 2, side = Math.sign(fz - vz) || 1;
     const door = this.door = P.doors.filter(d => !d.out && !d.vent && !d.hidden && d.along === 'x' && (d.a === L.id || d.b === L.id) && Math.abs(d.x0 - L.x1) < 0.7 && d.h >= 1.3 && dz(d) * side > 1.2).sort((a, b) => Math.abs(dz(a)) - Math.abs(dz(b)))[0];
     if (!door || Math.abs(art.nx + 1) > 0.01) { this.off = true; return; }
+    probe.m.U.uScar.value = st.stage === 'wait' ? 0 : 1;      // (the bolt's scorch on its rim, once it has been hit: src/probe.js; the saucer at the power-up has it too, src/greenlamp.js)
     // Where things stand. u: along the wall from the middle of the picture, towards the front doors' side; out: into the room from the canvas.
     const y = this.y = L.y, at = (u, out, h) => new THREE.Vector3(art.x - out, y + h, art.z + u * side), du = dz(door) * side;
     this.at = at; this.side = side; this.xOut = front.x0;
@@ -373,6 +374,7 @@ feature({
           gd.sparkFloor = this.y;
           if (calm) gd.sfx.crack(false); else { gd.bolt.fire(e, hit, T.zapEnd - T.zap); gd.sparks.burst(hit.x, hit.y, hit.z, 14, 1.2); gd.sfx.crack(true); gd.sfx.buzz(T.zapEnd - T.zap); }
           P._whoosh(false, 0.03);
+          P.m.U.uScar.value = 1;      // the scorch where it hit (src/probe.js): it carries it from here on, to the power-up and the harbour
         });
         if (calm) {
           const d = this.v3.subVectors(hit, e), len = d.length(), q = span(t, T.zap, T.zapEnd);
@@ -423,6 +425,7 @@ feature({
     const G = k.G, b = this.bot, gd = this.gd, said = this.run && this.run.said;
     if (G.lamp && this.lampWas != null) { G.lamp.intensity = G.lampOn ? this.lampWas : 0; this.lampWas = null; }      // (the headlamp, as it was)
     this.run = null; G.cineEye = null; G.cutscene = null;
+    if (!quiet) this.probe.m.U.uScar.value = 1;      // (skipped before the bolt: it was hit all the same)
     if (this.held) { k.hold(null); this.held = null; }
     document.body.classList.remove('ecine'); if (this.skipEl) this.skipEl.hidden = true; if (this.fadeEl) this.fadeEl.style.opacity = '0';
     this._hideAll(); this._hush(); this.ray.visible = false;
@@ -454,7 +457,7 @@ feature({
     if (this.off) { st = { stage: 'wait' }; save(); return; }      // (not on tonight, but it has still not been seen: a new game begun on such a night kept 'done', and no later night played it)
     if (this.run) this._end(k, true);
     st = { stage: 'wait' }; save();
-    this._hideAll(); this.pl.expose(this.art, false); this._park();
+    this._hideAll(); this.pl.expose(this.art, false); this._park(); this.probe.m.U.uScar.value = 0;
   },
 
   // ---------------------------------------------------------------- the proofs (test aids)

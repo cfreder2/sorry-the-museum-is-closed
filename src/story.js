@@ -8,6 +8,8 @@
 //   * out of doors, now and then, a green light falling over the lake towards Butler Field;
 //   * where it comes down, rings melted into the snow over the silo, five marks round them in the call's colours, and the
 //     call again, from under your wheels;
+//   * the saucer from the entrance hall, scorched by the robot's bolt, come back to give the toy's lamp its green and show
+//     it twenty slots to fill (src/greenlamp.js, the page 'greenlamp': why it wants the pictures awake);
 //   * the little saucer from the entrance hall, back again once you have seen some art, which you herd out of the building; it
 //     flies to the harbour light, where the keeper's log says what she saw (src/probe.js, the page 'lighthouse');
 //   * in the base, a last note from the Director, "— D.", on the floor of the office: why any of it matters;
@@ -33,6 +35,7 @@ import { mice } from './mice.js';
 import { nextNest } from './nests.js';
 import { MOTIF, MOTIF_COLOURS, motifVoice } from './motif.js';
 import { toast } from './trophies.js';
+import { ROOM, rowSVG } from './glyphs.js';
 import * as TX from './textures.js';
 
 const KEY = 'after-hours.story';
@@ -40,7 +43,10 @@ const GREEN = new THREE.Color(0.32, 1, 0.42);
 
 
 // The pages of the file, in the order a player usually meets them. `hint` is shown (dimly) for the first page not yet found.
+// A page is kept by its id, not its place: a page put in (as the green lamp's was, first, making twelve thirteen) leaves a
+// returning player's pages as they were, numbered afresh where they now stand.
 export const ENTRIES = [
+  { id: 'greenlamp', title: 'The lamp’s green', line: 'The saucer from the entrance hall came back, still scorched from the bolt, and gave the toy’s lamp its green. It wants the pictures awake. It cannot wake them all itself. It showed twenty.', hint: 'Green motes rise round some of the frames. Go near one.' },      // (src/greenlamp.js, at the power-up)
   { id: 'lighthouse', title: 'Clarice’s log', line: 'The harbour keeper watched the museum at night. Crates going down. Five notes off the water. Then she was gone.', hint: 'Look at a few pictures, then go back to the entrance hall. Follow what comes in.' },
   { id: 'lights', title: 'Lights over the lake', line: 'A green light fell towards the park. Not a sound.', hint: 'Watch the sky over the lake.' },
   { id: 'party', optional: true, title: 'The welcome party', line: 'A party on the roof for guests from the stars. “They’re coming back tonight. Keep the fireworks ready.”  — D.', hint: 'Somebody is expecting visitors on the roof.' },
@@ -280,6 +286,7 @@ feature({
     const N = this._feat('nests'), S = this.k.G.secret, F = this._feat('finale');
     const ns = N && N.state, read = ns ? Object.keys(ns.read || {}).filter(w => ns.read[w]).length : 0;
     const add = id => story.add(id, { quiet });
+    { const g = this.k.G.greenlamp; if (g && g.given && !g.busy) add('greenlamp'); }      // (a game given the green before the page was written; the scene itself adds it as it ends)
     if (read) add('nests');
     if (ns && ns.desk) add('desk');
     if (S && S.open) add('passage');
@@ -348,6 +355,8 @@ feature({
 #greenFile .box { width: min(620px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 10px; }
 #greenFile h2 { margin: 0; font-size: 22px; letter-spacing: .14em; text-transform: uppercase; color: #9dffb0; }
 #greenFile .n { font: 600 13px var(--mono, ui-monospace, monospace); letter-spacing: .08em; color: #9dffb0; opacity: .8; }
+#greenFile .tw { display: flex; align-items: center; gap: 8px; font: 600 13px var(--mono, ui-monospace, monospace); color: #9dffb0; }
+#greenFile .tw[hidden] { display: none; }
 #greenFile ol { list-style: none; margin: 0; padding: 0; overflow: auto; display: flex; flex-direction: column; gap: 2px; }
 #greenFile li { display: grid; grid-template-columns: 1.6em 1fr; gap: 2px 8px; padding: 6px 0; border-bottom: 1px solid rgba(157,255,176,.14); }
 #greenFile li i { font-style: normal; color: #9dffb0; font: 600 13px var(--mono, ui-monospace, monospace); padding-top: 3px; }
@@ -358,7 +367,7 @@ feature({
 #greenFile button { height: 44px; border-radius: 8px; border: 1px solid rgba(157,255,176,.5); background: rgba(8,14,10,.66); color: #9dffb0; font: 700 12px var(--mono, ui-monospace, monospace); letter-spacing: .12em; }`;
       document.head.append(css);
       const el = this.el = document.createElement('section'); el.id = 'greenFile'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'The Green Cheese file');
-      el.innerHTML = '<div class="box"><h2>The Green Cheese file</h2><div class="n"></div><ol></ol><button>Close</button></div>';
+      el.innerHTML = '<div class="box"><h2>The Green Cheese file</h2><div class="n"></div><div class="tw" hidden></div><ol></ol><button>Close</button></div>';
       document.body.append(el);
       el.querySelector('button').addEventListener('click', () => this._closeFile());
       addEventListener('keydown', e => { if (!this.el.hidden && e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); this._closeFile(); } }, true);
@@ -373,6 +382,8 @@ feature({
       li.append(num, b); if (sp.textContent) li.append(sp); ol.append(li);
     });
     this.el.querySelector('.n').textContent = `${story.count} OF ${story.total} FOUND`;
+    // the twenty, as the HUD has it (src/twenty.js)
+    { const T = this.k.G.twenty, tw = this.el.querySelector('.tw'); tw.hidden = !(T && T.given); if (!tw.hidden) tw.innerHTML = `<span class="tw20">${rowSVG(T.count)}</span><span>${T.count} / ${ROOM}</span>`; }
     this.back = document.activeElement; this.el.hidden = false; this.el.querySelector('button').focus({ preventScroll: true });
   },
   _closeFile() { if (!this.el || this.el.hidden) return; this.el.hidden = true; if (this.back && this.back.focus) this.back.focus({ preventScroll: true }); },

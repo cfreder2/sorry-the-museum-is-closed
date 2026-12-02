@@ -17,7 +17,8 @@
 //
 // A file: { text: string | (E) => string, edit?: true (may be changed and saved), page?: story page id,
 // hidden?: true (a dot file) }. E is what the desk knows tonight: { desk (1 or 2), clock, bots: [{ id,
-// level, beat }], cam17 (the room CAM 17 was in), best (the donut game's best score), clearance }.
+// level, beat }], cam17 (the room CAM 17 was in), best (the donut game's best score), clearance, green (the saucer has
+// given the toy's lamp its green, src/greenlamp.js: the incident log has a line about it) }.
 
 export const HOME = '/home/nightshift';
 export const LOCKED = '/sublevel9';
@@ -210,7 +211,7 @@ Do not look at the label.
 ` },
 
   // ------------------------------------------------------------ incidents
-  '/incidents/incident_log.txt': { text: `INCIDENT LOG · nights · this week
+  '/incidents/incident_log.txt': { text: E => `INCIDENT LOG · nights · this week
 ------------------------------------------
 01:15 Mouse, galleries. Green. Went into
       a vent in the wall.
@@ -225,7 +226,12 @@ Do not look at the label.
       > rebooted CAM 14
 03:11 CAM 14: toy car still there.
       > rebooted myself. Coffee.
-03:40 Lift called to 3. By nobody.
+${E.green ? `03:25 CAM 09: the round thing from the lobby
+      again. It picked the toy car up and
+      put it down again. The car's lights
+      are green now.
+      > did not reboot. Watched.
+` : ''}03:40 Lift called to 3. By nobody.
       > logged (0340)
 04:19 2nd floor: "the pictures are moving"
       > colleague sent home (0419)

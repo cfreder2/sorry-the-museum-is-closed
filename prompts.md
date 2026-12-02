@@ -1039,3 +1039,11 @@ Prompts 68 to 128 come from the summary of a session whose full transcript was n
 ## 243
 
 > I don't want the modern wing to be empty. If we disable the copyrighted work with the old art, this field should be filled in. Every room must have at least one animated painting.
+
+## 244
+
+> some type of alien numbering from 1 to 20 in an alien font, and as we scan paintings they get labelled, and we can see them fill in, like somehow it's clear you must get 20
+
+## 245
+
+> the numbered paintings glyphs are on the map too. story on top, yup. do it together

@@ -10,6 +10,12 @@
 //     probe's own make, src/probe.js buildProbe: the same craft, the same green), takes the toy up in its beam, and gives
 //     its headlamp the green. Nine seconds, skippable as the entrance hall's is (the button; Esc or P; a pad's B or Menu),
 //     with one caption that teaches the hold. Kept with the game ('after-hours.greenlamp'); a new game takes it away again.
+//     It is the saucer the robot shot at in the entrance hall: the bolt's scorch on its rim, a lamp out (src/probe.js
+//     uScar), turned to the camera as it hovers. And as the lamp turns green it says what it wants, without a word: it
+//     projects a row of twenty slots in its light, over the toy, in the visitors' numerals (src/glyphs.js), the first lit
+//     for the Turner it woke itself; as the scene ends the same row is drawn out in the corner of the screen, where it
+//     stays (src/hud.js settle(), src/twenty.js). The craft in the base takes twenty pictures. The Green Cheese file gets
+//     its page ('greenlamp', src/story.js), saying why.
 //   * From then on, at a sparkling work, the look button does two things (main.js hands the press here: press()). Tapped
 //     (let go within HOLD seconds), a look, as ever: it opens as the key comes up, the length of a tap later than it used
 //     to. Held: the scan. The toy brakes to a stop and turns to the picture, its headlamp throws the visitors' green on it
@@ -49,6 +55,8 @@ import { protectArt, roamGuard, placeRoam, guardBlock, GUARD_MAX } from './paint
 import { ART_LAMP } from './finish.js';
 import { LOWMEM } from './budget.js';
 import { VIEW } from './visible.js';
+import { ROOM, rowCanvas } from './glyphs.js';
+import { story } from './story.js';
 import * as TX from './textures.js';
 
 const KEY = 'after-hours.greenlamp';
@@ -60,7 +68,9 @@ const BEAM = 0.35;
 const SHOW = 14;             // seconds a show woken by the lamp plays with nobody looking (then it goes back as after a look)
 const MOTES = LOWMEM ? 30 : 40;      // motes round each sleeping work's frame
 // The power-up, in seconds from the moment it has you.
-const T = { come: 2.6, beam: 2.5, lift: 3.0, up: 5.0, green: 5.1, say: 5.6, turn: 5.2, faced: 6.6, down: 6.7, set: 7.8, off: 7.6, leave: 7.9, gone: 9.4, end: 9.6 };
+const T = { come: 2.6, beam: 2.5, lift: 3.0, up: 5.0, green: 5.1, say: 5.6, turn: 5.2, faced: 6.6, down: 6.7, set: 7.8, off: 7.6, leave: 7.9, gone: 9.4, end: 9.6,
+  row: 5.25, rowIn: 0.9, lit: 6.45 };      // the projected row: begins, takes this long to draw itself out, its first slot lit
+const SLOT = 0.07;           // a slot of the projected row, in metres
 const ease = q => { q = q < 0 ? 0 : q > 1 ? 1 : q; return q * q * (3 - 2 * q); };
 const span = (t, a, b) => (t <= a ? 0 : t >= b ? 1 : (t - a) / (b - a));
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -181,6 +191,24 @@ function beamMaterial() {
         float along = clamp(vUv.y, 0.0, 1.0), edge = pow(abs(dot(normalize(vN), normalize(vV))), 2.0);
         float a = pow(1.0 - along, 1.6) * smoothstep(0.0, 0.08, along) * edge;
         gl_FragColor = vec4(uCol * a * uK, 1.0);
+      }`,
+    side: THREE.DoubleSide,
+  }));
+}
+
+// The row the saucer projects (rowCanvas: twenty slots; uLit brings in the filled ones' numerals): drawn out from the
+// left (uP), lines of light running through it, brightest at the edge being drawn.
+function rowMaterial(empty, full) {
+  return artSafe(new THREE.ShaderMaterial({
+    uniforms: { uA: { value: empty }, uB: { value: full }, uP: { value: 0 }, uK: { value: 0 }, uLit: { value: 0 }, uTime: { value: 0 }, uCol: { value: GREEN.clone() } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: /* glsl */`
+      uniform sampler2D uA; uniform sampler2D uB; uniform float uP; uniform float uK; uniform float uLit; uniform float uTime; uniform vec3 uCol; varying vec2 vUv;
+      void main() {
+        float a = mix(texture2D(uA, vUv).a, texture2D(uB, vUv).a, uLit);
+        float drawn = 1.0 - smoothstep(uP - 0.03, uP, vUv.x), edge = exp(-pow((vUv.x - uP) / 0.025, 2.0)) * step(uP, 1.02);
+        float lines = 0.78 + 0.22 * sin(vUv.y * 90.0 - uTime * 7.0);
+        gl_FragColor = vec4(uCol * (a * drawn * lines * 1.6 + edge * (0.25 + a)) * uK, 1.0);
       }`,
     side: THREE.DoubleSide,
   }));
@@ -333,6 +361,9 @@ feature({
   _build(k) {
     if (this.m) return;
     const M = this.m = buildProbe(); M.group.visible = false; M.group.name = 'greenlamp-saucer'; M.group.userData.always = true; k.group.add(M.group);
+    M.U.uScar.value = 1;      // the one the robot shot at in the entrance hall (src/entry.js): its scorch, a lamp out
+    // The row of twenty it projects: one quad, its two pictures (empty slots; the filled ones) made when it begins.
+    this.proj = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), rowMaterial(null, null)); this.proj.visible = false; this.proj.renderOrder = 5; this.proj.frustumCulled = false; this.proj.userData.always = true; this.proj.layers.set(VIEW); k.group.add(this.proj);
     // Its hull and glass are things in the room, and might be seen in front of a picture from the scene's camera: the guard
     // throws away any pixel of them that would be (the roaming key is given the room's canvases as the scene begins).
     this.key = roamGuard(); const gb = guardBlock(this.key), vp = new THREE.Vector4();
@@ -344,7 +375,7 @@ feature({
     this.pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), artSafe(new THREE.MeshBasicMaterial({ map: TX.radial(0, 1.4), color: GREEN.clone() })));
     this.pool.renderOrder = 3; this.pool.visible = false; this.pool.userData.always = true; k.group.add(this.pool);
     const G = k.G, r = G.renderer;
-    if (r && G.camera) for (const o of [M.group, this.pool, this.ring, this.beam]) { const was = o.visible; o.visible = true; (G.warm ? G.warm(o) : r.compileAsync(o, G.camera, G.scene)).catch(() => {}); o.visible = was; }
+    if (r && G.camera) for (const o of [M.group, this.pool, this.ring, this.beam, this.proj]) { const was = o.visible; o.visible = true; (G.warm ? G.warm(o) : r.compileAsync(o, G.camera, G.scene)).catch(() => {}); o.visible = was; }
   },
   // The saucer drawn at pos, facing `face`; beam: how strong the light under it is (0.15 idling, 1 lifting).
   _saucer(dt, pos, face, floor, beam, tilt = 0) {
@@ -414,11 +445,15 @@ feature({
     const cam = G.camera, l0 = cam.getWorldDirection(new THREE.Vector3()).multiplyScalar(4).add(cam.position);
     // Which way the toy ends up facing: the sparkling work.
     const tx = a.x - p.x, tz = a.z - p.z;
+    // As it hovers it turns its front (and the bolt's scorch, src/probe.js uScar) to the camera.
+    const ex = eye.x - p.x, ez = eye.z - p.z, el = Math.hypot(ex, ez) || 1;
     this.run = {
       T: 0, beat: 'come', calm, L, fired: {}, skip: null, path, H, y0, lift, py: p.y, yaw0: v.yaw, yaw1: Math.atan2(tx, tz), drone,
       c0: cam.position.clone(), l0, fov0: cam.fov, eye, look, white: G.lamp ? G.lamp.color.clone() : new THREE.Color(1, 1, 1),
-      lampOn: !!G.lampOn, pos: way[0].clone(), face: new THREE.Vector3(p.x, 0, p.z), eyeObj: { at: new THREE.Vector3(), look: new THREE.Vector3(), fov: cam.fov },
+      lampOn: !!G.lampOn, pos: way[0].clone(), face: new THREE.Vector3(p.x + ex / el * 4, 0, p.z + ez / el * 4), eyeObj: { at: new THREE.Vector3(), look: new THREE.Vector3(), fov: cam.fov },
+      row: null,
     };
+    this._row(k, p, eye, lift);
     this.held = k.hold(() => {});
     v.vel.set(0, 0, 0);
     G.cutscene = inp => { if (this.run && this.run.T > 0.5 && (inp.took('pause') || inp.took('back'))) this.skip(); inp.queue.clear(); };
@@ -427,6 +462,29 @@ feature({
     this.ring.visible = false; this.beam.visible = false;
     if (this.probe && this.probe._whoosh) this.probe._whoosh(false, 0.02);
     return true;
+  },
+  // The row of twenty slots: over the toy in the saucer's light, a little towards the camera, square to it; the numerals of
+  // the works already awake (the Turner, woken by the saucer itself) lit in it a moment after it is drawn out.
+  _row(k, p, eye, lift) {
+    const P = this.proj, U = P.material.uniforms, G = k.G, n = Math.min(ROOM, G.twenty ? G.twenty.count : 0);
+    for (const t of [U.uA.value, U.uB.value]) if (t) t.dispose();
+    const A = rowCanvas(0), B = rowCanvas(n);
+    U.uA.value = new THREE.CanvasTexture(A.canvas); U.uB.value = new THREE.CanvasTexture(B.canvas);
+    const W = A.canvas.width, H = A.canvas.height, h = SLOT * H / A.cell, w = h * W / H;
+    const dx = eye.x - p.x, dz = eye.z - p.z, d = Math.hypot(dx, dz) || 1;
+    P.position.set(p.x + dx / d * 0.3, lift + 0.42, p.z + dz / d * 0.3); P.rotation.set(0, Math.atan2(dx, dz), 0); P.scale.set(w, h, 1); P.updateMatrixWorld();
+    this.run.row = { n, drawn: false };
+    U.uP.value = 0; U.uK.value = 0; U.uLit.value = 0;
+  },
+  // The row this frame: drawn out, its numerals lit, faded with the scene.
+  _rowStep(k, t) {
+    const r = this.run, R = r.row, P = this.proj, U = P.material.uniforms; if (!R) return;
+    const K = ease(span(t, T.row, T.row + 0.25)) * (1 - 0.7 * span(t, T.gone, T.end));
+    P.visible = K > 0.001; U.uK.value = K; U.uTime.value = this.t;
+    U.uP.value = r.calm ? (t >= T.row ? 1.05 : 0) : span(t, T.row, T.row + T.rowIn) * 1.05;
+    U.uLit.value = ease(span(t, T.lit, T.lit + 0.35));
+    this._once('lit', T.lit, () => { if (R.n) { const Pr = this.probe; if (Pr && Pr._note) Pr._note(4, { gain: 0.03, dur: 0.8 }); } });
+    if (t >= T.row + T.rowIn) R.drawn = true;
   },
   // Is the straight line from the toy to the camera clear of walls (sampled every 0.3 m)?
   _clear(k, p, at, y) {
@@ -492,6 +550,7 @@ feature({
     this._once('green', T.green, () => { this.flash = 1; const P = this.probe; if (P && P._call) P._call(0.16, 0.026, 12); else k.synth.chime([1568, 1976, 2349], { gap: 0.07, dur: 0.3, vol: 0.04 }); });
     this._once('say', T.say, () => { if (this.capEl) { const key = this._key(); this.capEl.textContent = `It has given your lamp its light. Hold ${key} at a picture that glitters, and scan the anomaly.`; this.capEl.classList.add('on'); } });
     this._once('leave', T.leave, () => { const P = this.probe; if (P && P._whoosh) P._whoosh(true, 0.03); });
+    this._rowStep(k, t);
     this._camera(dt, k, t);
     if (G.greenlamp.onFrame) G.greenlamp.onFrame(t);
     if (t >= T.end) this._end(k);
@@ -522,6 +581,7 @@ feature({
     document.body.classList.remove('gcine'); if (this.skipEl) this.skipEl.hidden = true; if (this.fadeEl) this.fadeEl.style.opacity = '0';
     if (this.capEl) this.capEl.classList.remove('on');
     this._hideSaucer(); this.hum.set(0, 0.1);
+    const row = r.row; if (this.proj) this.proj.visible = false;
     // the toy: down where it was, facing the work; its headlamp its own white again, on or off as it was (the green is
     // the scan's: it comes back while E is held at a sparkling work)
     v.pos.y = r.py; v.vel.set(0, 0, 0); v.yaw = r.yaw1; if (v.speed !== undefined) v.speed = 0;
@@ -532,6 +592,9 @@ feature({
     if (this.gd) { this.gd.grace = G.t + (quiet ? 20 : 8); this.gd = null; }
     if (quiet) return;
     if (G.renderer && G.renderer.domElement) G.renderer.domElement.focus({ preventScroll: true });
+    // the row drawn out again in the corner of the screen, where it stays (src/hud.js); and the file has its page
+    if (G.loop && G.loop.settle) G.loop.settle(!!row && row.drawn && r.skip == null);
+    story.add('greenlamp');
     const key = this._key();
     k.say(`Tap ${key} to look closer, as ever. Hold ${key} at a picture that glitters to scan it.`, 0.6, 7);
   },
@@ -654,7 +717,9 @@ feature({
   awoke(L, how) {
     this._mark(L, this.clock);
     this.pl.flare(L.art);
-    const S = this.k.G.study; if (S && S.art === L.art) { const z = document.querySelector('#label .z'); if (z) z.textContent = ''; }      // (woken in the middle of a look, by the monkey's touch: no longer asleep)
+    // its slot in the twenty fills (src/hud.js) to the call's last note (the lamp's own waking, _wake, has it already)
+    if (how !== 'lamp' && st.given) { const P = this.probe; if (P && P._note) P._note(4, { gain: 0.03, dur: 0.9 }); }
+    const S = this.k.G.study; if (S && S.art === L.art) { const z = document.querySelector('#label .z'); if (z) z.textContent = ''; if (this.k.G.numberLabel) this.k.G.numberLabel(L.art); }      // (woken in the middle of a look, by the monkey's touch: no longer asleep, and numbered)
     const tm = this.k.G.tm; if (tm) { tm.event('wake', L.id, { t: String(L.art.work.t || '').slice(0, 80), how, n: this.pl.wokenCount }); }
     // (the trophies: main.js keeps the most woken in one game, src/trophies.js)
     try { window.dispatchEvent(new CustomEvent('museum:wake', { detail: { id: L.id, how, n: this.pl.wokenOwn } })); } catch { /* fine */ }

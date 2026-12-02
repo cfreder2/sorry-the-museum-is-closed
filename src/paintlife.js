@@ -994,6 +994,8 @@ feature({
   get wokenCount() { return LIVES.filter(L => L.awake).length; },
   // (and of those, the ones the player woke: not the Turner, which the saucer wakes, nor every work under ?awake)
   get wokenOwn() { return LIVES.filter(L => WOKEN.has(L.id)).length; },
+  // The Lives woken, in the order they were woken this game (the order kept with it; src/twenty.js numbers them so).
+  get wokenOrder() { const out = []; for (const id of WOKEN) { const L = lifeOf(id); if (L) out.push(L); } return out; },
   // A new game: every living work asleep again.
   fresh() { WOKEN.clear(); saveWoken(); },
   // flutter(art, on): the label of a work whose thing is out. (The glow is the label's alone: never the work.)

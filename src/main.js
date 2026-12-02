@@ -93,6 +93,8 @@ import './systems.js';           // the building's systems, for the control room
 import './hydrants.js';         // fire hydrants that shear off when hit hard, and the jet that freezes into a fountain over the stub
 import './entry.js';             // the first time in: a saucer found scanning the picture in the entrance hall, and the robot that sees it off (after guards.js, probe.js and the paintings: it uses all three)
 import './greenlamp.js';         // the living works asleep, sparkling: the saucer gives the headlamp its green, and the lamp wakes them (after the paintings and the probe)
+import './twenty.js';            // the twenty the craft takes, in the visitors' numerals: the HUD's row, the walls, the map (after the green lamp)
+import { ROOM, rowSVG } from './glyphs.js';
 import './look.js';              // the look pass over the finished world: the snow's drifts, soft shadows under what moves (last: src/finish.js)
 
 const $ = id => document.getElementById(id);
@@ -816,7 +818,14 @@ function act(a) {
   }
 }
 
-function pause() { G.state = 'paused'; $('pauseStats').innerHTML = $('tally').innerHTML; $('pFile').hidden = !(G.story && G.story.count); show('pause'); }      // (the Green Cheese file is offered once it has a page)      // the counts are kept off the screen while you drive, and read here
+// The counts are kept off the screen while you drive, and read here. The story first: the Green Cheese file (offered once
+// it has a page), and in it the twenty (src/twenty.js), under Carry on; the counts of the rest below the buttons.
+function pause() {
+  G.state = 'paused'; $('pauseStats').innerHTML = $('tally').innerHTML; $('pFile').hidden = !(G.story && G.story.count);
+  const T = G.twenty, tw = $('pTw'); tw.hidden = !(T && T.given);
+  if (!tw.hidden) { tw.innerHTML = `<span class="tw20">${rowSVG(T.count)}</span><b>${T.count}</b> / ${ROOM}`; tw.setAttribute('aria-label', `${T.count} of ${ROOM} pictures woken`); }
+  show('pause');
+}
 
 function openNotebook() {
   const grid = $('nbGrid');
@@ -1127,6 +1136,7 @@ function beginStudy(art) {
   el.querySelector('.g').textContent = [art.store ? 'Not on view at the museum; shown here so this room has a painting' : w.lent ? `Hangs in ${w.g}; shown here because this room had nothing on view` : w.g, art.mini ? 'one inch to the foot' : art.obj ? `${Math.round(art.h * 100)} cm tall` : `${Math.round(art.w * 100)} × ${Math.round(art.h * 100)} cm on the wall`].filter(Boolean).join(' · ');
   el.querySelector('.c').textContent = w.c ? `${w.c}. Image: Art Institute of Chicago, shown for non-commercial use.` : '';
   el.querySelector('.z').textContent = G.greenlamp ? G.greenlamp.hint(art) : '';      // a living work still asleep says so (src/greenlamp.js)
+  numberLabel(art);
   el.querySelector('a').href = pageUrl(w);
   el.hidden = false;
   $('placard').hidden = true;
@@ -1146,11 +1156,19 @@ function lookAtEasel(art) {
   G.state = 'study';
   G.vehicle.group.visible = false; G.car.shadow.visible = G.drone.shadow.visible = false; G.museum.kit.visible = false; G.props.group.visible = false;
   const el = $('label'), put = (q, text) => { const n = el.querySelector(q); if (n) n.textContent = text; };
-  put('.v', ''); put('.z', ''); put('.t', w.t); put('.a', `${w.a}, ${w.d}`); put('.m', w.m); put('.alt', w.alt); put('.g', w.g); put('.c', w.note);
+  put('.v', ''); put('.z', ''); $('label').querySelector('.no').hidden = true; put('.t', w.t); put('.a', `${w.a}, ${w.d}`); put('.m', w.m); put('.alt', w.alt); put('.g', w.g); put('.c', w.note);
   el.querySelector('a').href = w.url || '#'; el.querySelector('a').textContent = w.url ? 'Read about it \u2197' : ''; put('.a', [w.a, w.d].filter(Boolean).join(', '));
   el.hidden = false; $('placard').hidden = true; $('hud').classList.add('studying');
   sound.bell(293.66, 0, 0.05, 3.5);
 }
+
+// A woken work's number among the twenty, in the visitors' numerals, on its label ("No. 7": src/twenty.js).
+function numberLabel(art) {
+  const el = $('label').querySelector('.no'), n = G.twenty ? G.twenty.numberOf(art) : 0;
+  el.hidden = !n; el.innerHTML = n ? `${G.twenty.glyph(n)}No. ${n}` : '';
+  if (n) el.setAttribute('aria-label', `Number ${n} of the ${ROOM} woken`);
+}
+G.numberLabel = numberLabel;
 
 function setLabel(on) {
   const s = G.study;

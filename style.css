@@ -360,12 +360,24 @@ legend { font: 11px var(--mono); letter-spacing: .2em; text-transform: uppercase
 .mapfoot i { display: inline-block; width: 9px; height: 9px; margin: 0 4px 0 9px; vertical-align: -1px; border: 1px solid rgba(226,205,148,.6); }
 .mapfoot .k0 { background: #1e2230; } .mapfoot .k1 { background: #3e4662; } .mapfoot .k2 { background: #e2be6e; } .mapfoot .k3 { background: #7fe9f5; border-color: #7fe9f5; }
 .mapfoot .kst { color: #ffd25e; font-weight: 700; margin: 0 3px 0 10px; text-shadow: 0 0 2px #000; }
+.mapfoot .kgr { color: #7dffa0; font-weight: 700; margin: 0 3px 0 10px; text-shadow: 0 0 2px #000; }      /* a living work still asleep (src/map.js drawLiving) */
 /* ---- trophies, the garage, Stunt Looks and view counts ---- */
 #tally .pts { margin-left: 12px; font-size: 12px; letter-spacing: .1em; color: var(--gilt-dim); white-space: nowrap; } #tally .pts b { font-size: 15px; }
 .bigtext #tally .pts { font-size: 15px; color: #fff; }
 #label .v { font: 11px var(--mono); letter-spacing: .04em; color: #6a655a; margin-top: 8px; } #label .v:empty { display: none; }
 #label .z { font-size: 13px; font-style: italic; color: #2c6a3c; margin-top: 8px; line-height: 1.35; } #label .z:empty { display: none; }      /* a living work still asleep (src/greenlamp.js) */
 .bigtext #label .z { font-size: 16px; color: #1d4f2b; }
+/* a woken work's number among the twenty, in the visitors' numerals (src/twenty.js, src/glyphs.js) */
+#label .no { display: inline-flex; align-items: center; gap: 6px; margin-top: 9px; padding: 3px 10px 3px 4px; border-radius: 12px; background: #0d1a12; color: #8dffab; font: 600 12px var(--mono); letter-spacing: .08em; }
+#label .no[hidden] { display: none; }
+#label .no .gl { width: 16px; height: 16px; display: block; }
+.bigtext #label .no { font-size: 15px; } .bigtext #label .no .gl { width: 20px; height: 20px; }
+/* the pause screen: the twenty inside the Green Cheese file's button, the story first */
+#pFile { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#pTw { display: flex; align-items: center; gap: 8px; font: 12px var(--mono); letter-spacing: .06em; color: #9dffb0; white-space: nowrap; }
+#pTw[hidden] { display: none; }
+#pTw b { color: #c8ffd4; font-weight: 600; }
+@media (max-height: 460px) { #pFile { gap: 3px; } #pTw { font-size: 10.5px; gap: 6px; } #pTw .tw20 { grid-template-columns: repeat(20, 9px); gap: 1.5px; } #pTw .tw20 .gl { width: 9px; height: 9px; } }
 .bigtext #label .v { font-size: 13px; color: #1b1a17; }
 #nbGrid figcaption small { display: block; font: 10px var(--mono); font-style: normal; letter-spacing: .04em; color: var(--gilt-dim); margin-top: 2px; }
 
@@ -572,3 +584,6 @@ body:not(.touch) #arcade .pad, body:not(.touch) #arcA, body:not(.touch) #arcB { 
 /* A note or log being read in the world (src/probe.js, story.js, tuxportal.js, nests.js, welcome.js, racespots.js) is put
    away while a menu or the map is up, and comes back when it closes. */
 body.menu #keeperCard, body.menu #storyCard, body.menu #portalCard, body.menu #nestCard, body.menu #partyCard, body.menu #raceCard, body.menu #crewCard { visibility: hidden !important; }
+/* (the counts under the buttons now: the story first, src/main.js pause()) */
+#pauseStats { margin: 14px 0 0; }
+@media (max-height: 460px) { #pauseStats { margin-top: 6px; } }
