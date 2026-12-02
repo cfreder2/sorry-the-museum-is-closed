@@ -8,12 +8,12 @@
 import LAYOUT from './layout.js';
 import { RESERVE, RESERVE_IDS } from './reserve.js';
 
-// Works still in copyright (most of the Modern Wing). The museum's terms allow its data to be used
-// "for noncommercial educational and personal use and for fair use", keeping every copyright notice
-// and citing author and source. So these are shown only live from the museum's own server, at the
-// modest size it serves, each with its notice on its label; they are never saved with the game.
-// Set this to false and none of them is asked for or shown.
-export const SHOW_IN_COPYRIGHT = true;
+// Works still in copyright (most of the Modern Wing). The museum's terms allow its data to be used only
+// "for noncommercial educational and personal use and for fair use", so the game shows none of them: only
+// works the museum has put in the public domain, which may be used freely (the owner, 2026-12-02). The rooms
+// they hung in have paintings from the museum's stores instead (src/reserve.js). Set this to true to ask for
+// them again, live from the museum, each with its notice on its label (never saved with the game).
+export const SHOW_IN_COPYRIGHT = false;
 
 const API = 'https://api.artic.edu/api/v1/artworks/search';
 export const IIIF = 'https://www.artic.edu/iiif/2';
@@ -114,6 +114,8 @@ const rank = (a, b) => (b.b - a.b) || (a.q - b.q) || (area(b) - area(a));
 
 // Sort the raw list into the rooms of the real floor plan, by gallery.
 export function curate(raw) {
+  // (Whatever the answer: the live one, one kept in this browser from before the switch above, or the saved copy.)
+  if (!SHOW_IN_COPYRIGHT) raw = { ...raw, works: raw.works.filter(w => !w.c) };
   // The paintings from the stores that are not on view tonight (one the museum has put on view hangs in its own gallery).
   const listed = new Set(RESERVE_IDS), stored = new Set(raw.works.filter(w => listed.has(w.id) && !w.g).map(w => w.id));
   const byGallery = new Map();
