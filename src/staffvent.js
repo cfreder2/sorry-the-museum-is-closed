@@ -73,7 +73,7 @@ feature({
     const g = this.group = new THREE.Group(); g.name = 'staff vent'; k.group.add(g);
     const { H, HOOD } = VENT, { x0, xf, x1, z0, z1, zc, hood, apron, screen, leaf, plates } = V, y = V.y, fl = V.floorAt, hy = fl(hood.x0);
     const mat = selfLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.25 }), 0.4);
-    const P = [];
+    const P = [], Y = [];      // (Y: what lies flat on the apron and must show over it: drawn pulled towards the eye, below)
     // ---- the hood: a kerb, three sheet sides (the two long ones louvred), a lid with ribs and the snow on it
     const kx0 = hood.x0 - 0.2, kz0 = hood.z0 - 0.08, kz1 = hood.z1 + 0.08;
     P.push(box(kx0, x1, 0, 0.13, kz0, hood.z0 + 0.02, CONC), box(kx0, x1, 0, 0.13, hood.z1 - 0.02, kz1, CONC), box(kx0, hood.x0 - 0.04, 0, 0.13, kz0, kz1, CONC));
@@ -103,9 +103,9 @@ feature({
       P.push(lump((leaf.x0 + leaf.x1) / 2 - 0.2, 0, leaf.z1 + 0.1, 0.22, 0.22, BERM)); }
     // ---- the cover plates over the duct, across the apron to the wall: their frames, lifting eyes and bolts (the plates themselves are textured, below)
     const np = 3, pw = (plates.x1 - plates.x0) / np;
-    for (let i = 0; i <= np; i++) { const xx = plates.x0 + pw * i; P.push(box(xx - 0.025, xx + 0.025, 0.012, 0.03, plates.z0 - 0.03, plates.z1 + 0.03, DARK)); }
-    for (const zz of [plates.z0, plates.z1]) P.push(box(plates.x0 - 0.025, plates.x1 + 0.025, 0.012, 0.03, zz - 0.03, zz + 0.03, DARK));
-    for (let i = 0; i < np; i++) for (const zz of [plates.z0 + 0.14, plates.z1 - 0.14]) { const e = new THREE.TorusGeometry(0.035, 0.008, 6, 14); e.rotateX(Math.PI / 2); e.translate(plates.x0 + pw * (i + 0.5), 0.034, zz); P.push(paint(e, IRON)); }
+    for (let i = 0; i <= np; i++) { const xx = plates.x0 + pw * i; Y.push(box(xx - 0.025, xx + 0.025, 0.012, 0.03, plates.z0 - 0.03, plates.z1 + 0.03, DARK)); }
+    for (const zz of [plates.z0, plates.z1]) Y.push(box(plates.x0 - 0.025, plates.x1 + 0.025, 0.012, 0.03, zz - 0.03, zz + 0.03, DARK));
+    for (let i = 0; i < np; i++) for (const zz of [plates.z0 + 0.14, plates.z1 - 0.14]) { const e = new THREE.TorusGeometry(0.035, 0.008, 6, 14); e.rotateX(Math.PI / 2); e.translate(plates.x0 + pw * (i + 0.5), 0.034, zz); Y.push(paint(e, IRON)); }
     // ---- the screen: steel posts with caps, six boards between, snow along the top
     const SC = VENT.SCREEN, posts = new Set();
     for (const q of screen) {
@@ -156,10 +156,11 @@ feature({
     { const b = new THREE.CylinderGeometry(0.05, 0.05, 0.02, 12); b.translate(lp.x - 0.6, lp.y - 0.12, lp.z - 0.3); GL.push(b); }                  // the yard lamp's
     g.add(new THREE.Mesh(mergeGeometries(GL), glow));
     const halo = TX.radial(0, 1.2), add = (col, o = {}) => new THREE.MeshBasicMaterial({ map: halo, color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, ...o });
-    const flatPool = (x, yy, z, sx, sz, col) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), add(col, { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.position.set(x, yy, z); m.scale.set(sx, 1, sz); m.renderOrder = 3; g.add(m); return m; };
-    flatPool(x1 + 0.7, 0.022, zc, 2.8, 2.0, new THREE.Color(0.34, 0.22, 0.09));                   // out of the mouth, onto the apron
-    flatPool(x0 - 0.8, y + 0.012, zc, 2.6, 1.9, new THREE.Color(0.34, 0.24, 0.11));               // and out of the foot of it, onto the staff entrance's floor
-    flatPool(lp.x - 0.9, 0.024, lp.z - 0.9, 6.5, 6.5, new THREE.Color(0.15, 0.115, 0.065));       // under the yard lamp
+    // (the pools in one place drawn as one: each its own colour, in its corners)
+    const flatPools = (...L) => { const m = new THREE.Mesh(mergeGeometries(L.map(([x, yy, z, sx, sz, col]) => { const q = new THREE.PlaneGeometry(sx, sz).rotateX(-Math.PI / 2).translate(x, yy, z), a = new Float32Array(q.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) col.toArray(a, i); q.setAttribute('color', new THREE.BufferAttribute(a, 3)); return q; })), add(new THREE.Color(1, 1, 1), { vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.renderOrder = 3; g.add(m); return m; };
+    flatPools([x1 + 0.7, 0.022, zc, 2.8, 2.0, new THREE.Color(0.34, 0.22, 0.09)],                   // out of the mouth, onto the apron
+      [lp.x - 0.9, 0.024, lp.z - 0.9, 6.5, 6.5, new THREE.Color(0.15, 0.115, 0.065)]);             // and under the yard lamp
+    flatPools([x0 - 0.8, y + 0.012, zc, 2.6, 1.9, new THREE.Color(0.34, 0.24, 0.11)]);              // out of the foot of it, onto the staff entrance's floor (indoors: a mesh of its own)
     // the warm of it through the louvres: a lit sheet a little way behind each
     for (const zz of [hood.z0 + 0.075, hood.z1 - 0.075]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - hood.x0 - 0.14, HOOD - 0.3), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.95, 0.56, 0.2), side: THREE.DoubleSide })); m.position.set((hood.x0 + x1) / 2 - 0.03, 0.13 + (HOOD - 0.19) / 2, zz); g.add(m); }
     for (const [x, yy, z, s] of [[x1 + 0.1, HOOD - 0.14, zc, 0.7], [lp.x - 0.6, lp.y - 0.14, lp.z - 0.3, 1.1]]) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: new THREE.Color(0.9, 0.62, 0.3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); sp.position.set(x, yy, z); sp.scale.set(s, s, 1); g.add(sp); }
@@ -174,11 +175,16 @@ feature({
       const E = [], R = TX.rng(7);
       const edge = (xa, za, xb, zb, nx, nz) => { const n = Math.ceil(Math.hypot(xb - xa, zb - za) / 0.34); for (let i = 0; i <= n; i++) { const t = i / n, r = 0.2 + R() * R() * 0.5, o = 0.1 + R() * 0.35; const gg = new THREE.SphereGeometry(r, 10, 6); gg.scale(1 + R() * 0.8, 0.22 + R() * 0.2, 1 + R() * 0.5); gg.rotateY(R() * 3); gg.translate(xa + (xb - xa) * t + nx * o, 0, za + (zb - za) * t + nz * o); E.push(paint(gg, BERM)); } };
       edge(apron.x0 + 0.5, apron.z0, apron.x1, apron.z0, 0, -1); edge(apron.x1, apron.z0, apron.x1, apron.z1, 1, 0); edge(apron.x0 + 0.5, apron.z1, apron.x1, apron.z1, 0, 1);
-      // the box: KEEP CLEAR, in lines
-      const bx0 = x1 + 0.25, bx1 = x1 + 2.6, bz0 = hood.z0 - 0.25, bz1 = hood.z1 + 0.25, t = 0.07, yy = 0.0125;
-      for (const [a, b, c, d] of [[bx0, bx1, bz0, bz0 + t], [bx0, bx1, bz1 - t, bz1], [bx0, bx0 + t, bz0, bz1], [bx1 - t, bx1, bz0, bz1]]) E.push(box(a, b, yy, yy + 0.004, c, d, YELLOW));
-      for (const sg of [-1, 1]) { const s = new THREE.BoxGeometry(Math.hypot(bx1 - bx0, bz1 - bz0) - 0.1, 0.004, t); s.rotateY(sg * Math.atan2(bz1 - bz0, bx1 - bx0)); s.translate((bx0 + bx1) / 2, yy + 0.002, (bz0 + bz1) / 2); E.push(paint(s, YELLOW)); }      // and a cross corner to corner
       const em = new THREE.Mesh(mergeGeometries(E), mat); em.matrixAutoUpdate = false; g.add(em);
+      // the box: KEEP CLEAR, in lines. (Drawn pulled towards the eye a step further than the concrete under it, with the
+      // plates' frames, as the plates are. The concrete is pulled two steps, to lie over the snow; the paint, a few
+      // millimetres proud of it but not pulled at all, lost to that pull from anywhere but nearly overhead, and showed only
+      // from the drone. The frames were lost the same way under the plates.)
+      const bx0 = x1 + 0.25, bx1 = x1 + 2.6, bz0 = hood.z0 - 0.25, bz1 = hood.z1 + 0.25, t = 0.07, yy = 0.0125;
+      for (const [a, b, c, d] of [[bx0, bx1, bz0, bz0 + t], [bx0, bx1, bz1 - t, bz1], [bx0, bx0 + t, bz0, bz1], [bx1 - t, bx1, bz0, bz1]]) Y.push(box(a, b, yy, yy + 0.004, c, d, YELLOW));
+      for (const sg of [-1, 1]) { const s = new THREE.BoxGeometry(Math.hypot(bx1 - bx0, bz1 - bz0) - 0.1, 0.004, t); s.rotateY(sg * Math.atan2(bz1 - bz0, bx1 - bx0)); s.translate((bx0 + bx1) / 2, yy + 0.002, (bz0 + bz1) / 2); Y.push(paint(s, YELLOW)); }      // and a cross corner to corner
+      const ym = new THREE.Mesh(mergeGeometries(Y), selfLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.25, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 0.4));
+      ym.matrixAutoUpdate = false; g.add(ym);
       const pm = new THREE.Mesh(new THREE.PlaneGeometry(plates.x1 - plates.x0, plates.z1 - plates.z0).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: (() => { const c = TX.chequer(); c.repeat.set((plates.x1 - plates.x0) / 0.6, (plates.z1 - plates.z0) / 0.6); return c; })(), color: 0xc4c9d0, roughness: 0.5, metalness: 0.3, emissive: 0x3c4048, emissiveIntensity: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
       pm.position.set((plates.x0 + plates.x1) / 2, 0.02, (plates.z0 + plates.z1) / 2); g.add(pm); }
     // ---- lettering: stencilled on the hood's back, and a notice over the hole indoors
