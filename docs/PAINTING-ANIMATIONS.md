@@ -42,6 +42,13 @@ flowers; for anything flat and patterned on the floor).
 > (`src/finale.js` ROOM); the count is the console's, the Turner included. `src/twenty.js`; the Green Cheese file has a
 > page for it ('greenlamp', `src/story.js`), and the night guard's incident log a line (03:25, `src/secfiles.js`).
 >
+> **Refined again, 2026-12-01: one light for every waking.** The scan's light is the entrance hall's own (the saucer
+> waking the Turner, `src/entry.js`): both are drawn by `src/wakelight.js`, on the same times (the beam on the bottom
+> rail, the green climbing round the frame for 1.7 s, the label, the call). The power-up waits while the player is on
+> any story errand (a mouse's tail, the visitor to the vent, the monkey, an escapee led home, a robot's chase, something
+> carried) and reads as a gift: the saucer comes down in front of the toy, its light pours into the headlamps, the lamp
+> flares green, it shows the twenty (No. 1 lit: the Turner), and a card says THE GREEN LAMP.
+>
 > **Decided 2026-11-24: there is no blaster.** The owner dropped the weapon described in this section and in "In the
 > game" below. A work wakes by being looked at (the LOOK trigger, as built). What gets loose afterwards, and how the
 > security robots send it home with light, is in `docs/ESCAPES.md`. Read every "blast" below as "look".

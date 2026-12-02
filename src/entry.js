@@ -7,9 +7,11 @@
 //
 // Come in through the vent and it plays out as a cutscene, sixteen seconds:
 //   * the camera leaves your toy and crosses the hall to it;
-//   * it scans the picture: a thin green beam plays along the bottom rail of the frame, and light climbs round the frame
+//   * it scans the picture (src/wakelight.js: the waking's own look, which every waking the player does later with the
+//     green lamp shares, src/greenlamp.js): a thin green beam plays along the bottom rail of the frame, and light climbs round the frame
 //     on the wall behind it, closes over the top and runs down to the label. The picture's lamp comes on, its label takes
-//     the green light every living work's has (src/paintlife.js expose), and its show begins, with nobody looking
+//     the green light every living work's has (src/paintlife.js expose), flaring, and under it appears the visitors'
+//     numeral 1 (src/twenty.js: the first of the twenty, before the player knows there are twenty), and its show begins, with nobody looking
 //     (paintlife's wake: the same step() a look drives);
 //   * the lobby's security robot comes in fast from the Grand Staircase (src/guards.js: its own robot, body, searchlight,
 //     voice and bolt; none of them fly, so it rolls in at the speed it chases at), warms its prong and puts a bolt into it
@@ -42,8 +44,8 @@ import * as THREE from 'three';
 import { feature, features } from './features.js';
 import { confine, groundAt, ENTRY_WORK } from './plan.js';
 import { BOT, clearAt } from './guardplan.js';
-import { GREEN, artSafe, beamMaterial } from './probe.js';
-import * as TX from './textures.js';
+import { beamMaterial } from './probe.js';
+import { WakeLight, BEAM, WAKE } from './wakelight.js';
 
 const KEY = 'after-hours.entry';
 const R = 0.4;                // the saucer's radius (src/probe.js)
@@ -82,29 +84,6 @@ body.ecine #hud > :not(#eskip) { display: none !important; }
 .reduce #efade { transition: opacity .2s linear !important; }      /* (Reduce motion: style.css turns every transition off, which made this a cut to black and back) */
 `;
 
-// The light that climbs round the frame: a sheet on the wall behind the picture, bigger than the frame all round. Each
-// point of it knows how far it is outside the frame (a soft band hugging it) and how far round from the bottom middle
-// to the top middle (uP: how far the light has got). And a spot where the label is (uLab), for when it gets there.
-function surroundMaterial(hw, hh) {
-  return artSafe(new THREE.ShaderMaterial({
-    uniforms: { uHalf: { value: new THREE.Vector2(hw, hh) }, uP: { value: 0 }, uK: { value: 0 }, uLab: { value: new THREE.Vector3() }, uLabK: { value: 0 }, uTime: { value: 0 }, uCol: { value: GREEN.clone() } },
-    vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: /* glsl */`
-      uniform vec2 uHalf; uniform float uP; uniform float uK; uniform vec3 uLab; uniform float uLabK; uniform float uTime; uniform vec3 uCol; varying vec2 vP;
-      void main() {
-        vec2 q = abs(vP) - uHalf; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);       // metres outside the frame (less than 0: behind it)
-        float band = exp(-d * d / 0.0065) * smoothstep(-0.06, 0.0, d);
-        float s = atan(abs(vP.x) / uHalf.x, -vP.y / uHalf.y) / 3.14159265;                     // 0 at the bottom middle, 1 at the top middle
-        float lit = 1.0 - smoothstep(uP - 0.035, uP + 0.01, s);
-        float head = exp(-pow((s - uP) / 0.05, 2.0)) * step(0.001, uP) * (1.0 - step(1.04, uP));
-        float shimmer = 0.85 + 0.15 * sin(s * 40.0 - uTime * 5.0);
-        vec2 l = vP - uLab.xy; float lab = exp(-dot(l, l) / (uLab.z * uLab.z)) * uLabK;
-        gl_FragColor = vec4(uCol * (band * (lit * 0.42 * shimmer + head * 0.9) * uK + lab), 1.0);
-      }`,
-    polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
-  }));
-}
-
 feature({
   id: 'entry',
 
@@ -116,6 +95,8 @@ feature({
       get T() { return me.run ? me.run.T : -1; }, get beat() { return me.run ? me.run.beat : null; },
       begin: () => (me.off || me.run ? false : (me._ready(k), me._begin(k), true)), skip: () => me.skip(),
       sample: () => me.sample(), check: o => me.check(o), onFrame: null, rate: 0,
+      // the Turner woken by the saucer: past the scan's wake, or the scene missed (src/twenty.js shows its numeral 1 from then)
+      get woke() { return st.stage === 'missed' || (st.stage === 'done' && !(me.run && me.run.T < T.label)); },
     };
     const L = this.L = P.byId[P.front && P.front.a], vent = this.vent = P.vent, front = P.front;
     const art = this.art = k.museum.arts.find(a => a.work.id === ENTRY_WORK && a.entry) || null;
@@ -156,20 +137,11 @@ feature({
     this.eye = { at: new THREE.Vector3(), look: new THREE.Vector3(), fov: 50 };
     // What this draws of its own (the saucer and the robot are theirs): the beam, where it lands, the light round the frame.
     const g = this.group = new THREE.Group(); g.name = 'entry'; g.visible = false; g.userData.always = true; k.group.add(g);      // (always: src/stream.js leaves it alone)
+    // The beam, the light that climbs round the frame and the spot at the label: the waking's own look (src/wakelight.js),
+    // which every waking the player does later with the green lamp shares (src/greenlamp.js).
+    this.wl = new WakeLight(probe.m.U); g.add(this.wl.group); this.wl.place(art, k.museum.cards);
     const cone = new THREE.CylinderGeometry(0.035, 0.012, 1, 20, 1, true).translate(0, 0.5, 0);
-    this.beam = new THREE.Mesh(cone, beamMaterial(probe.m.U, { up: true, n: 8, m: 3, speed: 2.2, rings: 5, ringSpeed: 1.6, fall: 0.35 })); this.beam.renderOrder = 4; this.beam.frustumCulled = false; g.add(this.beam);
-    this.ray = new THREE.Mesh(cone, beamMaterial(probe.m.U, { up: true, n: 8, m: 3, speed: 3.0, rings: 4, ringSpeed: 2.2, fall: 0.2 })); this.ray.renderOrder = 4; this.ray.frustumCulled = false; this.ray.visible = false; g.add(this.ray);      // (reduce motion: the robot's bolt, as a steady ray)
-    this.spot = new THREE.Sprite(artSafe(new THREE.SpriteMaterial({ map: TX.radial(0, 1.4), color: GREEN.clone() }))); this.spot.scale.setScalar(0.09); this.spot.renderOrder = 4; g.add(this.spot);
-    const m = 0.36, fw = Math.max(0.05, art.frame || 0.1), hw = art.w / 2 + fw, hh = art.h / 2 + fw;
-    this.fr = { hw, hh, fw, bottom: art.y - art.h / 2 };
-    this.wall = new THREE.Mesh(new THREE.PlaneGeometry(2 * (hw + m), 2 * (hh + m)), surroundMaterial(hw, hh));
-    this.wall.position.set(art.x - art.nx * 0.028, art.y, art.z); this.wall.rotation.y = Math.atan2(art.nx, art.nz); this.wall.renderOrder = 4; g.add(this.wall);      // (a centimetre off the wall: the canvas hangs four off it)
-    { // the label: where its card is, in the sheet's own terms (x: to the viewer's right, y: up)
-      const M = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
-      if (k.museum.cards) { k.museum.cards.getMatrixAt(art.i, M); M.decompose(p, q, s); this.lab.copy(p); }
-      this.wall.updateMatrixWorld(); const l = this.wall.worldToLocal(this.lab.clone());
-      this.wall.material.uniforms.uLab.value.set(l.x, l.y, 0.11);
-    }
+    this.ray = new THREE.Mesh(cone, beamMaterial(probe.m.U, { ...BEAM, speed: 3.0, rings: 4, ringSpeed: 2.2, fall: 0.2 })); this.ray.renderOrder = 4; this.ray.frustumCulled = false; this.ray.visible = false; g.add(this.ray);      // (reduce motion: the robot's bolt, as a steady ray)
     this.hum = k.loop({ type: 'sine', freq: 146.8 });      // D (the call is in D)
     this.v1 = new THREE.Vector3(); this.v2 = new THREE.Vector3(); this.v3 = new THREE.Vector3(); this.up = new THREE.Vector3(0, 1, 0);
     if (st.stage === 'wait') pl.expose(art, false);         // not touched yet: its label is like any other
@@ -212,7 +184,7 @@ feature({
     this.warmed = true; this.probe._warm(k); this.life.prepare();
     const v = this.group.visible; this.group.visible = true; (G.warm ? G.warm(this.group) : r.compileAsync(this.group, G.camera, G.scene)).catch(() => {}); this.group.visible = v;
   },
-  _hideAll() { if (this.shown) this.probe._hide(); this.shown = false; this.group.visible = false; this.hum.set(0); },      // (only if it is this that has it out: later it is the probe's own)
+  _hideAll() { if (this.shown) this.probe._hide(); this.shown = false; this.group.visible = false; if (this.wl) this.wl.hide(); this.hum.set(0); },      // (only if it is this that has it out: later it is the probe's own)
   _hush() { this.hum.set(0, 0.1); setTimeout(() => this.hum.stop(), 900); },      // (its hum, let go for good: nothing will be here to turn it down again)
   _miss(k) {
     st = { stage: 'missed' }; save();
@@ -285,30 +257,22 @@ feature({
     if (t >= T.end) this._end(k);
   },
 
-  // The scan: the beam on the bottom rail, the light up round the frame, the label, the show.
+  // The scan: the beam on the bottom rail, the light up round the frame, the label, the show (src/wakelight.js: the look
+  // every waking has, on the times it has here).
   _scan(dt, k, t) {
-    const r = this.run, P = this.probe, F = this.fr, W = this.wall.material.uniforms, calm = r.calm;
-    const on = ease(span(t, T.beam, T.beam + 0.35)) * (1 - ease(span(t, T.wake, T.wake + 0.35)));
-    this.beam.visible = this.spot.visible = on > 0.002;
-    if (this.beam.visible) {
-      // from the lens in its dome to a point that plays along the rail, a little under the canvas
-      const a = this.v1.copy(P.pos); a.y += 0.158;
-      const u = (F.hw - 0.06) * Math.sin((t - T.beam) * (calm ? 1.6 : 3.4)), b = this.v2.set(this.art.x - 0.05, F.bottom - F.fw * 0.6, this.art.z + u * this.side);
-      const d = this.v3.subVectors(b, a), len = d.length();
-      this.beam.position.copy(a); this.beam.quaternion.setFromUnitVectors(this.up, d.divideScalar(len)); this.beam.scale.set(1, len, 1);
-      const U = this.beam.material.uniforms; U.uCol.value.copy(GREEN); U.uK.value = 1.5 * on;
-      this.spot.position.copy(b); this.spot.material.color.copy(GREEN).multiplyScalar(0.9 * on);
-    }
+    const r = this.run, P = this.probe, wl = this.wl, calm = r.calm;
+    const on = ease(span(t, T.beam, T.beam + WAKE.beamIn)) * (1 - ease(span(t, T.wake, T.wake + WAKE.beamIn)));
+    // from the lens in its dome to a point that plays along the rail, a little under the canvas
+    if (on > 0.002) { const a = this.v1.copy(P.pos); a.y += 0.158; wl.aim(a, wl.rail(t - T.beam, calm, this.v2), on); } else wl.aim(null, null, 0);
     // the light round the frame, and the spot of it that reaches the label; then it sinks back into the wall
-    const fade = 1 - ease(span(t, T.wake + 0.2, T.wake + 2.0));
-    this.wall.visible = t > T.climb && fade > 0.002;
-    W.uTime.value = t; W.uP.value = t < T.climb ? 0 : 1.08 * ease(span(t, T.climb, T.top)); W.uK.value = fade;
-    W.uLabK.value = 0.7 * ease(span(t, T.top - 0.1, T.label)) * (1 - ease(span(t, T.label, T.label + 0.9)));
-    // heard: a tick as the light climbs, then the label's note
-    if (t > T.climb && t < T.top && (r.tick = (r.tick || 0) - dt) <= 0) { r.tick = 0.17; k.synth.note(880 + 900 * span(t, T.climb, T.top), 0.05, { type: 'sine', vol: 0.012 }); }
+    const climbed = t < T.climb ? 0 : span(t, T.climb, T.top);
+    wl.frame(climbed, t < T.top ? null : t - T.top, t);
+    wl.tick(k.synth, dt, climbed);
     this._once('lamp', T.top, () => k.museum.spotlight(this.art, 0));                  // the picture's own lamp comes on (no brighter than any other's)
-    this._once('label', T.label, () => { this.pl.expose(this.art, true); P._note(4, { gain: 0.035, dur: 0.9 }); });
-    this._once('wake', T.wake, () => { this.pl.wake(this.art, true); P._call(0.2, 0.022, 12); });
+    // its label takes the green, and under it the visitors' numeral 1 (src/twenty.js): the first of their twenty, flaring
+    // as every waking's does
+    this._once('label', T.label, () => { this.pl.expose(this.art, true); this.pl.flare(this.art); wl.labelNote(P); if (k.G.twenty && k.G.twenty.poke) k.G.twenty.poke(); });
+    this._once('wake', T.wake, () => { this.pl.wake(this.art, true); wl.wakeCall(P); });
   },
 
   // The saucer: at work; drawn back; struck; away.

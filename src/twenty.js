@@ -8,7 +8,9 @@
 //     and a line says something is ready (once a game; telemetry 'twenty', with the play seconds);
 //   * on the wall under each woken work's label, its numeral, in the green ring's light (one draw call for all of them;
 //     never on the picture: on the wall, behind the canvas's plane, so the canvas hides it from any camera that has the
-//     picture in front of it);
+//     picture in front of it). A numeral that has just appeared flares, brighter and a little bigger for a second (Reduce
+//     motion: only a little brighter), the waking's beat. The Turner's 1 appears as the saucer wakes it in the entrance
+//     hall (src/entry.js, G.entry.woke), before anything else of the twenty is shown: the first of them, seen as it happens;
 //   * in the look's label ("No. 7"), on the map and the radar (src/map.js: each woken work's numeral at its wall, a
 //     sleeping one a green spark), and at the top of the pause screen.
 // The count is the console's: every living work awake that the craft would take, which is the ones woken this game and
@@ -35,19 +37,22 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {
 const takes = a => a && a.work && !a.work.c && a.work.img && !a.obj && !a.mini && a.w > 0.2 && a.h > 0.2;
 
 // The numerals on the walls: one quad each, its numeral picked out of the atlas (aG), green over a dark rim.
+// aT: when it appeared (on uTime's clock): for a second after, it flares (uCalm: only a little brighter, no growing).
 function wallMaterial(tex) {
   return new THREE.ShaderMaterial({
-    uniforms: { uMap: { value: tex }, uK: { value: 1 }, uCol: { value: new THREE.Color(0.3, 1.0, 0.45) }, uRim: { value: new THREE.Color(0.012, 0.045, 0.025) } },
+    uniforms: { uMap: { value: tex }, uK: { value: 1 }, uTime: { value: 0 }, uCalm: { value: 0 }, uCol: { value: new THREE.Color(0.3, 1.0, 0.45) }, uRim: { value: new THREE.Color(0.012, 0.045, 0.025) } },
     vertexShader: /* glsl */`
-      attribute float aG; varying vec2 vUv;
+      attribute float aG; attribute float aT; uniform float uTime; uniform float uCalm; varying vec2 vUv; varying float vF;
       void main() {
         float c = mod(aG, ${ATLAS.cols.toFixed(1)}), r = floor(aG / ${ATLAS.cols.toFixed(1)});
         vUv = vec2((c + uv.x) / ${ATLAS.cols.toFixed(1)}, 1.0 - (r + 1.0 - uv.y) / ${ATLAS.rows.toFixed(1)});
-        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+        float q = clamp((uTime - aT) / 1.1, 0.0, 1.0); vF = (1.0 - q) * (1.0 - q) * min(1.0, (uTime - aT) / 0.08 + 0.2);
+        vec3 p = position * (1.0 + (1.0 - uCalm) * 0.45 * vF);
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(p, 1.0);
       }`,
     fragmentShader: /* glsl */`
-      uniform sampler2D uMap; uniform float uK; uniform vec3 uCol; uniform vec3 uRim; varying vec2 vUv;
-      void main() { vec4 t = texture2D(uMap, vUv); if (t.a < 0.02) discard; gl_FragColor = vec4(mix(uRim, uCol * 1.25, t.r), t.a * mix(0.85, 1.0, uK)); }`,
+      uniform sampler2D uMap; uniform float uK; uniform float uCalm; uniform vec3 uCol; uniform vec3 uRim; varying vec2 vUv; varying float vF;
+      void main() { vec4 t = texture2D(uMap, vUv); if (t.a < 0.02) discard; gl_FragColor = vec4(mix(uRim, uCol * (1.25 + mix(2.2, 0.6, uCalm) * vF), t.r), t.a * mix(0.85, 1.0, max(uK, vF))); }`,
     transparent: true, depthWrite: false, toneMapped: false,
     polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5,
   });
@@ -70,12 +75,15 @@ feature({
       marks: () => this.marks(),
       glyph: (n, cls) => glyphSVG(n, cls),
       get mesh() { return me.mesh; },
+      poke: () => { me.checkT = 0; },      // (something has woken: look again now, not in a third of a second)
     };
     if (!pl || !pl.lives || !pl.lives.length) { this.off = true; return; }
     // The walls' numerals: as many quads as there are living works, laid out as they wake.
     const tex = new THREE.CanvasTexture(atlas(96)); tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 4; tex.generateMipmaps = true;
     const geo = new THREE.PlaneGeometry(1, 1);
     geo.setAttribute('aG', new THREE.InstancedBufferAttribute(new Float32Array(pl.lives.length), 1));
+    geo.setAttribute('aT', new THREE.InstancedBufferAttribute(new Float32Array(pl.lives.length).fill(-100), 1));
+    this.born = new Map();      // work id -> when its numeral appeared (twenty's clock); none flare on the first laying out
     const m = this.mesh = new THREE.InstancedMesh(geo, wallMaterial(tex), pl.lives.length);
     m.count = 0; m.visible = false; m.frustumCulled = false; m.renderOrder = 6; m.name = 'twenty-numerals'; m.userData.always = true;
     m.layers.set(VIEW);      // (the view's alone: not drawn again in the floor's reflection)
@@ -107,14 +115,18 @@ feature({
     const G = k.G, on = G.twenty.given;
     if (this.mesh) {
       // (in step with the labels' own green: src/paintlife.js breathes it)
-      const ex = this.pl.exposed; this.mesh.material.uniforms.uK.value = ex ? Math.min(1, ex.material.opacity / 0.9) : 1;
+      const ex = this.pl.exposed, U = this.mesh.material.uniforms; U.uK.value = ex ? Math.min(1, ex.material.opacity / 0.9) : 1;
+      U.uTime.value = this.t; U.uCalm.value = k.museum.calm ? 1 : 0;
     }
     if ((this.checkT -= dt) > 0) return;
     this.checkT = 0.3;
-    const list = on ? this.list() : [], key = on ? list.map(L => L.id).join(',') : '';
+    // (before the power-up, only the Turner's 1, once the saucer has woken it: src/entry.js)
+    const early = !on && !!(G.entry && G.entry.woke);
+    const list = on ? this.list() : early ? this.list().filter(L => L.art.entry) : [], key = (on ? 'on:' : 'early:') + list.map(L => L.id).join(',');
     if (key === this.key) return;
     this.key = key;
     this._walls(k, list);
+    if (!on) return;
     const n = list.length, was = this.last; this.last = n;
     // Twenty: said once a game, and told to the statistics. (A game that was already there when it was loaded is not told again.)
     if (n >= ROOM && st.at == null) {
@@ -141,11 +153,14 @@ feature({
       P.set(P.x + a.nx * 0.011, y, P.z + a.nz * 0.011);
       Q.setFromEuler(E.set(0, Math.atan2(a.nx, a.nz), 0));
       m.setMatrixAt(i, M.compose(P, Q, S.set(D, D, 1)));
-      A.setX(i, n - 1); i++;
+      A.setX(i, n - 1);
+      if (!this.born.has(L.id)) this.born.set(L.id, this.laid ? this.t : -100);      // (new since the last laying out: it flares)
+      m.geometry.attributes.aT.setX(i, this.born.get(L.id)); i++;
     }
-    m.count = i; m.visible = i > 0; m.instanceMatrix.needsUpdate = true; A.needsUpdate = true;
+    this.laid = true;
+    m.count = i; m.visible = i > 0; m.instanceMatrix.needsUpdate = true; A.needsUpdate = true; m.geometry.attributes.aT.needsUpdate = true;
   },
 
   reset() { },
-  fresh() { st = { at: null }; save(); this.key = null; this.last = -1; if (this.mesh) { this.mesh.count = 0; this.mesh.visible = false; } },
+  fresh() { st = { at: null }; save(); this.key = null; this.last = -1; this.born && this.born.clear(); if (this.mesh) { this.mesh.count = 0; this.mesh.visible = false; } },
 });
