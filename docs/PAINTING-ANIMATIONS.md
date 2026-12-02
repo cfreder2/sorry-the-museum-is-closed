@@ -17,14 +17,18 @@ flowers; for anything flat and patterned on the floor).
 
 ## What it is
 
-> **Decided 2026-12-01: the wake comes from the lamp** (the owner: "E still views a painting, but lighting it up
-> animates it like the first cut scene"). Every living work starts the game **asleep**: faint green motes rise round its
-> frame, and a look (E) shows it still, its label saying "It is asleep. Light it up with the green lamp." The first time
-> the toy comes near a sparkling work, the saucer of the opening comes in, takes the toy up in its beam and gives its
-> headlamp the green (a 9 s scene, skippable). From then on, the green lamp held on a sparkling work for 1.5 s (in its
-> beam, within about 4 m) wakes it the way the Turner is woken in the entrance hall: the green climbs round the frame,
-> the label's ring comes up bright, the motes swirl and go out, and the show plays into the room, seen from wherever the
-> player is. After that the work is **awake** for the rest of the game, and E plays its show exactly as before. The
+> **Decided 2026-12-01: the wake comes from the lamp; refined the same day: the scan** (the owner: "E still views a
+> painting, but lighting it up animates it like the first cut scene"; then "you will press and hold and it will stop the
+> car and aim at the painting and your beams will light the painting, then it will come alive"). Every living work starts
+> the game **asleep**: green motes rise round its frame, plain across a room, and a tap of the look button (E, a pad's X,
+> LOOK on glass) shows it still, its label saying it is asleep. The first time the toy comes near a sparkling work, the
+> saucer of the opening comes in, takes the toy up in its beam and gives its headlamp the green (a 9.6 s scene,
+> skippable). From then on the placard says "hold E scan the anomaly": the look button **held** (past 0.22 s) at the
+> sparkling work is the **scan**. The toy brakes and turns to the picture, its headlamp turns green and throws its light
+> on it, and the green climbs round the frame over 1.5 s; let go early and nothing wakes. Full, the work wakes the way the
+> Turner is woken in the entrance hall: the label's ring comes up bright, the motes swirl and go out, and the show plays
+> into the room, seen from wherever the player is. The headlamp is otherwise the toy's own white one (L). After that the
+> work is **awake** for the rest of the game, and E plays its show exactly as before. The
 > Seurat can also be woken by touching the monkey on the lead (the secret way). It is all in `src/greenlamp.js`; the
 > kit keeps the awake and asleep (`L.awake`, `__life.awaken(id)`, `?awake` for every work). **A show file needs nothing
 > new**: it is called exactly as before. Read "the look" below as "a look at a work that is awake".
@@ -235,7 +239,7 @@ lifeFor(111436, {                         // the museum's id; title: /^The Baske
 ```
 
 **The trigger and the timeline.** A show starts 1.3 s into a look at the work, once it is awake (the camera has come
-round), and runs while the player keeps looking; the green lamp's wake starts it with nobody looking, and lets it go
+round), and runs while the player keeps looking; the scan's wake (src/greenlamp.js) starts it with nobody looking, and lets it go
 after 14 s (or when the toy goes, or a look takes over), as the end of a look does. While it is asleep, a look shows
 the picture as any picture is shown: the floor in front is not framed and the low look camera is not used. In order:
 **Wake/Emerge** (0 to `wake`, about 2 s; `L.wake` eases 0 to 1) has things gathering out of the frame's edges;

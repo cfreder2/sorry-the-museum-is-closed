@@ -39,10 +39,10 @@ export class Input {
     this.hold = false;               // 'hold my speed' setting
     this.latched = false;
     this.autogo = false;             // 'drive for me' setting: on glass, a thumb on the stick is the throttle
-    this.btn = { jump: false, up: false, down: false, brake: false };     // on-screen buttons being held
-    this._ids = { jump: new Set(), up: new Set(), down: new Set(), brake: new Set() };
-    this._btnAt = { jump: 0, up: 0, down: 0, brake: 0 };                  // when each was pressed (UP and DOWN both held: the later wins)
-    this._mouse = { jump: false, up: false, down: false, brake: false };  // held with a mouse, not a finger
+    this.btn = { jump: false, up: false, down: false, brake: false, look: false };     // on-screen buttons being held (look: LOOK on glass, held to scan, src/greenlamp.js)
+    this._ids = { jump: new Set(), up: new Set(), down: new Set(), brake: new Set(), look: new Set() };
+    this._btnAt = { jump: 0, up: 0, down: 0, brake: 0, look: 0 };                  // when each was pressed (UP and DOWN both held: the later wins)
+    this._mouse = { jump: false, up: false, down: false, brake: false, look: false };  // held with a mouse, not a finger
     this._live = {};                 // gamepad axes seen at rest, and so to be believed (see read)
     this.thumb = { x: 0, y: 0, ox: 0, oy: 0, on: false };                // where the thumbstick is, for drawing it
     this._jump = false;
@@ -159,6 +159,13 @@ export class Input {
   }
 
   press(action) { this.queue.add(action); }
+  // Whether an action's key, pad button or on-screen button is held down just now (LOOK held at a sleeping picture is the
+  // scan: src/greenlamp.js).
+  held(action) {
+    for (const c of KEYS[action] || []) if (this.down.has(c)) return true;
+    for (const i in PAD) if (PAD[i].includes(action) && this._pad[i]) return true;
+    return !!this.btn[action];
+  }
   took(action) { const had = this.queue.has(action); this.queue.delete(action); return had; }
   endFrame() { this.queue.clear(); }
 

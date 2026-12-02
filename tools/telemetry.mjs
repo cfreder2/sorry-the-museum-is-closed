@@ -120,6 +120,8 @@ console.log('\nThe green lamp');
     line('given the green (players)', `${pct(new Set(given.map(e => e.user_id)).size, players.size)}, median ${mins(median(given.map(e => (e.data && e.data.play) ?? e.secs)))} of play in`);
     const lamp = wakes.filter(e => e.data && e.data.how === 'lamp'), touch = wakes.filter(e => e.data && e.data.how === 'touch'), wp = new Set(wakes.map(e => e.user_id));
     line('works woken', `${wakes.length} (${lamp.length} by the lamp, ${touch.length} by the monkey's touch), by ${wp.size} players`);
+    const scans = events.filter(e => e.kind === 'scan'), cancels = events.filter(e => e.kind === 'scan-cancel');
+    line('scans (E held at a sleeping work)', `${scans.length} begun, ${cancels.length} let go before it woke (median charge ${median(cancels.map(e => e.data && e.data.charge)) ?? '-'}), by ${new Set(scans.map(e => e.user_id)).size} players`);
     line('  woken, median session', withStats.length ? median(withStats.map(s => s.stats.woken)) : '-');
     line('  most woken in one session', withStats.length ? Math.max(0, ...withStats.map(s => s.stats.woken)) : '-');
     const gave = new Set(given.map(e => e.session_id)), woke = new Set(lamp.map(e => e.session_id));
@@ -135,7 +137,7 @@ console.log('\nThe mystery, the secrets, the side games');
   for (const [ref, n] of tally(sec, e => e.ref).slice(0, 15)) line(`  ${ref}`, `${new Set(sec.filter(e => e.ref === ref).map(e => e.user_id)).size} players`);
   const pages = events.filter(e => e.kind === 'story');
   for (const [ref, n] of tally(pages, e => e.ref)) line(`  page: ${ref}`, `${new Set(pages.filter(e => e.ref === ref).map(e => e.user_id)).size} players`);
-  const other = tally(events.filter(e => !['start', 'room', 'look', 'lookend', 'stunt', 'secret', 'trophy', 'in', 'opening', 'drive', 'story', 'greenlamp', 'wake'].includes(e.kind)), e => e.kind);
+  const other = tally(events.filter(e => !['start', 'room', 'look', 'lookend', 'stunt', 'secret', 'trophy', 'in', 'opening', 'drive', 'story', 'greenlamp', 'wake', 'scan', 'scan-cancel'].includes(e.kind)), e => e.kind);
   line('other things done (events)', other.map(([k, n]) => `${k} ${n}`).join(', ') || '-');
   line('trophies', tally(events.filter(e => e.kind === 'trophy'), e => e.ref).map(([k, n]) => `${k} ${n}`).join(', ') || '-');
 }

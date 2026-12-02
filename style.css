@@ -66,6 +66,9 @@ kbd { font: 600 11px var(--mono); border: 1px solid var(--gilt-dim); border-radi
 #placard .a, #label .a { font-size: 14px; margin-top: 4px; color: #44413a; }
 #placard .hint { margin-top: 9px; font: 11px var(--mono); color: #6a655a; letter-spacing: .05em; }
 #placard kbd, #label kbd { color: #1b1a17; border-color: #9a9484; background: #fff; }
+#placard .scan { grid-column: 1 / -1; margin-top: 7px; font: 11px var(--mono); letter-spacing: .05em; color: #2c6a3c; }      /* a sleeping living work, once the saucer has been: hold to scan it (src/greenlamp.js) */
+#placard .scan[hidden] { display: none; }
+.bigtext #placard .scan { font-size: 14px; color: #1d4f2b; }
 #label { bottom: auto; top: 50%; left: max(28px, env(safe-area-inset-left)); transform: translateY(-50%); width: min(340px, 40vw); pointer-events: auto; }
 #label .t { font-size: 24px; }
 #label .m, #label .g { font-size: 13px; color: #55524a; margin-top: 8px; line-height: 1.4; }
@@ -112,6 +115,8 @@ kbd { font: 600 11px var(--mono); border: 1px solid var(--gilt-dim); border-radi
 #bJump { width: 104px; height: 104px; right: max(24px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); background: rgba(127,233,245,.3) !important; border-color: #7fe9f5 !important; font-size: 17px !important; }
 #drive #bLook { width: 92px; height: 92px; right: calc(max(24px, env(safe-area-inset-right)) + 122px); bottom: max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: rgba(226,205,148,.92); border-color: #fff; color: #14120c; font-size: 13px; animation: lookin .25s ease-out; box-shadow: 0 0 22px rgba(226,205,148,.55); }
 #drive #bLook[hidden] { display: none; }
+#drive #bLook .scantag { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); white-space: nowrap; font: 700 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #9cf5b0; text-shadow: 0 1px 6px #000, 0 0 2px #000; pointer-events: none; font-style: normal; }      /* hold LOOK at a sleeping living work: the scan (src/greenlamp.js) */
+#drive #bLook .scantag[hidden] { display: none; }
 #drive #bLook svg { width: 44px; height: 27px; }
 #drive #bLook svg.lock, #drive #bLook.locked svg:not(.lock) { display: none; }      /* (a locked thing to open: a padlock, not the eye) */
 #drive #bLook.locked svg.lock { display: block; }

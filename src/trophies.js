@@ -30,6 +30,8 @@ export const TROPHIES = [
   { id: 'thorne', tier: 'bronze', name: 'One Inch to the Foot', desc: 'See one of the Thorne Miniature Rooms.', needs: m => m.arts.filter(a => a.mini), test: seenAny('thorne') },
   { id: 'chagall', tier: 'bronze', name: 'America Windows', desc: 'Find the gallery of the Chagall windows.', test: s => inRoom(/chagall/i)(s) || seenAny('chagall')(s), needs: m => title(/america windows/i)(m), always: true },
   { id: 'stunt', tier: 'bronze', name: 'Stunt Look', desc: 'Look at a work of art from mid-air.', test: s => s.stunts >= 1 },
+  // (the green lamp, src/greenlamp.js: a sleeping painting scanned awake; flags.woken is the most woken in one game, main.js)
+  { id: 'rise', tier: 'bronze', name: 'Rise and Shine', desc: 'Wake a sleeping painting: hold the look button at one that glitters.', test: s => (s.flags.woken || 0) >= 1 },
   { id: 'studio', tier: 'bronze', hidden: true, name: 'Under the Lamp', desc: 'Find a conservation studio.', test: inRoom(/conservation/i) },
   { id: 'dock', tier: 'bronze', hidden: true, name: 'Tradesman’s Entrance', desc: 'Find the loading dock.', test: inRoom(/loading dock/i) },
   { id: 'boiler', tier: 'bronze', hidden: true, name: 'Below Stairs', desc: 'Find the boiler room.', test: inRoom(/boiler/i) },
@@ -47,6 +49,7 @@ export const TROPHIES = [
   { id: 'hawks', tier: 'silver', name: 'Night Owls', desc: 'See Hopper’s Nighthawks.', needs: title(/nighthawks/i), test: seenAny('hawks') },
   { id: 'gothic', tier: 'silver', name: 'Pitchfork', desc: 'See Grant Wood’s American Gothic.', needs: title(/american gothic/i), test: seenAny('gothic') },
   { id: 'bullet', tier: 'silver', name: 'Bullet Time', desc: 'Land a Stunt Look in slow motion.', test: s => s.bullet >= 1 },
+  { id: 'watch', tier: 'silver', name: 'The Night Watch', desc: 'Wake twenty sleeping paintings in one game.', goal: 20, count: s => Math.min(20, s.flags.woken || 0), test: s => (s.flags.woken || 0) >= 20, needs: m => (m.arts.filter(a => a.glowI != null).length >= 20 ? [1] : []) },
   { id: 'combo', tier: 'silver', name: 'Diptych', desc: 'Stunt Look two different works in one jump.', test: s => s.combo >= 2 },
   { id: 'snow', tier: 'silver', name: 'No Snowman Left Standing', desc: 'Knock down every snowman in the grounds in one visit.', goal: 0, count: s => s.snowmen, total: s => s.snowmenAll, test: s => s.snowmenAll > 0 && s.snowmen >= s.snowmenAll },
   { id: 'pond', tier: 'silver', hidden: true, name: 'Pond Champion', desc: 'Beat the blue car at pond hockey.', test: s => s.flags.pond },

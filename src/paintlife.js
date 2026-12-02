@@ -3,9 +3,9 @@
 // that nothing is ever drawn on the picture, palette, paths, pushable things, floor water, sound, the checks) is here.
 //
 // THE WAKE (since 2026-12-01): every living work starts the game ASLEEP. It sparkles faintly round its frame, and a look
-// (E) shows it as any picture is shown, still, its label saying it is asleep. It is woken by light: the toy's headlamp,
-// once the saucer has given it the green, held on the work for a second and a half (src/greenlamp.js, which also draws
-// the sparkles, the charge and the waking); or, for the Seurat, by touching the monkey on the lead (src/secret.js). The
+// (E) shows it as any picture is shown, still, its label saying it is asleep. It is woken by light: the scan, the look
+// button held at it once the saucer has given the headlamp its green, the lamp's green on it for a second and a half
+// (src/greenlamp.js, which also draws the sparkles, the charge and the waking); or, for the Seurat, by touching the monkey on the lead (src/secret.js). The
 // wake plays its show into the room with nobody looking (wake(), below: the same step() a look drives). From then on it
 // is awake (`L.awake`, kept with the game) and a look plays its show exactly as below. A show file does not need to know
 // any of this: build, start, update, back and end are called as they always were. To see a show by looking at it in the
@@ -531,8 +531,8 @@ class Voice {
 
 // ------------------------------------------------------------------ awake or asleep --
 // A living work starts the game asleep: it sparkles faintly round its frame (src/greenlamp.js), and a look shows it as
-// any picture is shown, still. It is woken by light: the toy's headlamp, once the visitors have given it their green
-// (src/greenlamp.js), held on it for a moment; or, for the Seurat, by touching the monkey on the lead (src/secret.js).
+// any picture is shown, still. It is woken by light: the scan, the look button held at it once the visitors have given
+// the headlamp their green (src/greenlamp.js); or, for the Seurat, by touching the monkey on the lead (src/secret.js).
 // Once woken it is awake for the rest of the game: a look plays its show, as every look did before. Kept with the game
 // ('after-hours.woken', the works' ids); a new game puts them all to sleep again. The Turner in the entrance hall is
 // woken by the saucer itself (src/entry.js), and is never asleep. ?awake in the address: every work awake, not kept (for
@@ -992,6 +992,8 @@ feature({
     return true;
   },
   get wokenCount() { return LIVES.filter(L => L.awake).length; },
+  // (and of those, the ones the player woke: not the Turner, which the saucer wakes, nor every work under ?awake)
+  get wokenOwn() { return LIVES.filter(L => WOKEN.has(L.id)).length; },
   // A new game: every living work asleep again.
   fresh() { WOKEN.clear(); saveWoken(); },
   // flutter(art, on): the label of a work whose thing is out. (The glow is the label's alone: never the work.)

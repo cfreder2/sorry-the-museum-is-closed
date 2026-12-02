@@ -386,6 +386,8 @@ async function boot() {
   if (G.repair.at) secrets.add('repair', 'The conservation line');
   addEventListener('museum:repair', e => { const d = e.detail || {}; if (d.event !== 'end') return; tm.event('repair', null, { repaired: d.repaired, accuracy: Math.round(d.accuracy * 100), sent: !!d.sent }); if (d.repaired >= 50) trophies.flag('steady'); if (d.sent && d.repaired < 15) trophies.flag('remedial'); });
   addEventListener('museum:heist', e => { const d = e.detail || {}; if (d.event === 'win') { trophies.flag('heist'); if (d.ghost) trophies.flag('ghost'); } });
+  // A sleeping painting woken (src/greenlamp.js): the most woken in one game is kept for the trophies (a new game puts them all to sleep again; the trophies stay).
+  addEventListener('museum:wake', e => { const n = (e.detail && e.detail.n) || 0, f = trophies.flags; if (n > (f.woken || 0)) { f.woken = n; trophies.save(); } });
   G.props.onHit = (p, sp) => {
     if (p.def.type !== 'snowman') { sound.knock(sp, p.def.type === 'sign'); return; }
     sound.poof(sp);
@@ -718,7 +720,7 @@ addEventListener('keydown', e => {
   input.queue.delete('pause');      // (Esc shut that screen and is not also Carry on: it landed on the pause menu or back in the game, by whether a slider or a button had the focus)
 });
 // The buttons under the right thumb are held, not tapped.
-input.bind($('bJump'), 'jump'); input.bind($('bUp'), 'up'); input.bind($('bDown'), 'down');
+input.bind($('bJump'), 'jump'); input.bind($('bUp'), 'up'); input.bind($('bDown'), 'down'); input.bind($('bLook'), 'look');      // (LOOK is pressed as it is touched, as ever; held, it scans: src/greenlamp.js)
 // A phone held upright is asked to turn; the game waits while it does.
 const upright = matchMedia('(orientation: portrait) and (pointer: coarse) and (max-width: 820px)');
 upright.addEventListener('change', () => { if (upright.matches && (G.state === 'play' || G.state === 'study') && !document.body.classList.contains('sd-open')) pause(); });      // (not at the security desk's computer, which works either way up, and is easier to type at upright: src/secdesk.js)
@@ -1550,7 +1552,9 @@ function play(dt, real) {
     if (G.boardNear) once('board', `A whiteboard somebody has left written on. ${input.usedTouch ? 'READ' : E()} to read it.`, 6);
     if (G.ufoNear) once('ufo', `${input.usedTouch ? 'TAKE' : E()} to take it. Nobody is looking.`, 6);
     $('bLook').hidden = !(G.facing || busy || G.ufoNear || G.boardNear); $('bLook').classList.remove('locked'); $('bLook').lastElementChild.textContent = G.pokerNear || G.arcadeNear ? 'PLAY' : G.heistNear ? 'HEIST' : G.ufoNear ? 'TAKE' : G.boardNear ? 'READ' : 'LOOK';
-    if (input.took('look')) { if (G.pokerNear) beginPoker(); else if (G.arcadeNear) beginArcade(G.arcadeNear); else if (G.heistNear) beginHeist(G.heistNear); else if (G.facing) beginStudy(G.facing); }
+    // (At a sleeping living work, once the saucer has been, the press is the green lamp's to judge: let go at once, a look;
+    // held, the scan. src/greenlamp.js press.)
+    if (input.took('look')) { if (G.pokerNear) beginPoker(); else if (G.arcadeNear) beginArcade(G.arcadeNear); else if (G.heistNear) beginHeist(G.heistNear); else if (G.facing && !(G.greenlamp && G.greenlamp.press(G.facing))) beginStudy(G.facing); }
     if (ufoTap) G.secret.take(); else if (boardTap) beginBoard(G.boardNear);
     G.heist.update(dt, v);
     // The toy stall on the roof.
