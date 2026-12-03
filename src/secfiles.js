@@ -131,7 +131,8 @@ donut
   [HOME + '/.donut_scores']: { hidden: true, text: E => `LAST DONUT · house record
 best: ${E.best || 0}
 (the day shift's best: 0. they have a
-canteen.)
+canteen. Dave says he set a high score.
+the machine says Dave's score is 0.)
 ` },
 
   // ------------------------------------------------------------ mail
@@ -233,6 +234,11 @@ ${E.green ? `03:25 CAM 09: the round thing from the lobby
       > did not reboot. Watched.
 ` : ''}03:40 Lift called to 3. By nobody.
       > logged (0340)
+03:52 Unit 7 not reporting. 2nd floor,
+      Gallery 227. Its camera shows a
+      ceiling, and then a mouse's face,
+      very close.
+      > not going up there. Logged.
 04:19 2nd floor: "the pictures are moving"
       > colleague sent home (0419)
 04:20 Labels beside the same pictures lit
@@ -247,7 +253,10 @@ ${E.green ? `03:25 CAM 09: the round thing from the lobby
       > groundskeeper's problem
 05:30 Nothing. Suspicious.
       > logged
-` },
+${E.dark ? `05:41 All units offline. All of them,
+      at once, where they stood.
+      > that wasn't me. Coffee.
+` : ''}` },
   '/incidents/0210_lake_light.txt': { text: `INCIDENT 0210 · LIGHT OVER THE LAKE
 ------------------------------------------
 Seen from: staff door, east side. Also

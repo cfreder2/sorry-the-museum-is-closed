@@ -19,6 +19,7 @@ import { buildLand, landAt, FLAT as LIE_FLAT } from './land.js';
 import { harbourEdge } from './harbourplan.js';
 import { addFinale } from './finaleplan.js';
 import { addStaffVent } from './ventplan.js';
+import { planScavengers } from './scavplan.js';      // the duct from Gallery 227 down to the vent over Sub-level 9, on paper
 import { shapeHill } from './hillshape.js';      // the hills' shapes (kit helper): off-centre summits, spurs, a sled chute
 import { dressGrounds } from './groundsplan.js';   // what grows and stands in the grounds: trees by kind, shrubs, hedges, the park's furniture
 import { SHUT_ROOMS } from './shut.js';      // the rooms whose doors do not open
@@ -276,6 +277,7 @@ export function buildPlan() {
   addNests(plan);
   dressGrounds(plan, groundOpenings(plan));          // the planting and the park's furniture, wherever everything above has left room (src/groundsplan.js)
   addLie(plan);            // last: the land rolls only where nothing above needs it flat
+  planScavengers(plan);    // (and after that: the scavengers' duct, worked out and kept in plan.scav. Nothing above is asked about it, and it is made solid later: src/scavplan.js)
   plan.shutRooms = rooms.filter(r => r.shut);      // (kept when they have gone from plan.rooms: the map draws them as blocks, and a saved game may be standing in one)
   Object.defineProperty(plan, 'grid', { value: newGrid(plan), writable: true, configurable: true });      // the lists above, sorted into squares for confine() and groundAt() (see the grid, below). Not listed with the plan's own things: it is nobody's to copy or save
   return plan;
@@ -723,6 +725,7 @@ export function groundOpenings(plan) {
   if (plan.lakefront && plan.lakefront.water) out.push({ ...plan.lakefront.water });      // the open harbour, below the ice (harbourplan.js)
   if (plan.grounds && plan.grounds.silo && plan.finale) { const q = plan.grounds.silo; out.push({ x0: q.x0, x1: q.x1, z0: q.z0, z1: q.z1 }); }      // the silo in the ballfield: its doors lie over it (src/finaleplan.js)
   if (plan.staffVent) out.push({ ...plan.staffVent.hole });                                // the mouth of the staff vent, under its hood (src/ventplan.js)
+  if (plan.scav) for (const k of plan.scav.wells) if (Math.abs(k.y) < 0.2) out.push(grow(k, 0.04));      // where the scavengers' duct goes down through street level, inside the building (src/scavplan.js)
   // overlapping holes do not triangulate: run any that touch into one
   for (let again = true; again;) {
     again = false;

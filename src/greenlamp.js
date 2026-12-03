@@ -308,6 +308,7 @@ feature({
   },
   // What story errand the player is in, or null. Everything that has them going somewhere with something, or after it:
   //   'entry'    the saucer's scene in the entrance hall is still to come or playing (src/entry.js)
+  //   'scavengers'  in Gallery 227 with the mice's scene there still to play, or playing (src/scavengers.js)
   //   'visitor'  the little saucer back in the hall, being herded out to the vent, or flying off (src/probe.js)
   //   'mouse'    on a glowing mouse's tail, or it waiting for the toy, or going in at its grille with the toy there (src/mice.js)
   //   'monkey'   the Seurat's monkey out of its picture, leading the toy to the whiteboard or home (src/life/27992-*.js)
@@ -317,6 +318,7 @@ feature({
   _errand(k) {
     const G = k.G, P = G.probe, E = G.entry;
     if (E && E.busy) return 'entry';
+    if (G.scav && (G.scav.due || G.scav.busy)) return 'scavengers';      // (the mice at the wreck in Gallery 227, still to be seen or being seen: src/scavengers.js goes first)
     if (P && ['rise', 'come', 'pass', 'look', 'herd', 'takeoff', 'fly', 'finale'].includes(P.phase)) return 'visitor';
     for (const m of (mice && mice.list) || []) if ((m.state === 'run' || m.state === 'sit' || m.state === 'wait' || m.state === 'duck' || m.state === 'home') && !m.alone) return 'mouse';      // (gone on alone: given up)
     for (const L of this.lives) if (L.abroad) return 'monkey';

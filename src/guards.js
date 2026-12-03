@@ -12,10 +12,19 @@
 //
 // Explore only, never in a race, not during a heist; they stand still while you look at a work. Settings
 // has a switch (`guards`). The patrols, the grid they drive on and what they can see are in src/guardplan.js.
+//
+// They can be switched off, all of them, from Security Control on Sub-level 1 (src/robotctl.js: SHUT DOWN ROBOTS).
+// shutdown() does it: every one goes dark where it stands, lamp out, mid-stride, and stays there, a dark statue to be
+// driven round, for the rest of that game ('after-hours.robots'; a new game switches them on again). Dark, they see
+// nothing, chase nothing and send nothing home to its painting (src/escapes.js), and the building's systems have no hold
+// on them (src/systems.js). The Settings switch is another thing: that takes them out of the building altogether.
+// G.robots = { dark, on, count, shutdown(), zap(from, o) } is what the rest of the game asks. zap: a robot that is not
+// one of these (the detail round the saucer on Sub-level 9, src/vaultguard.js) has caught the toy: the same bolt, the
+// same dumpster.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { feature } from './features.js';
+import { feature, features } from './features.js';
 import * as TX from './textures.js';
 import { confine, groundAt, roomAt } from './plan.js';
 import { BOT, ROOM, patrols, beat, cellAt, lineClear, sight, reach, path } from './guardplan.js';
@@ -32,6 +41,7 @@ const CHARGE = 1.5;                     // the tell before the bolt: "Warning, w
 const ALERT = 1.4;                      // how long it stares, saying nothing yet, before it gives chase
 const EVADE = 5;                        // chases shaken off, for the trophy
 const FINE = 50;                        // chips it keeps
+const KEY = 'after-hours.robots';       // kept with the game: { off, at } once they have been shut down
 const TAU = Math.PI * 2;
 const wrap = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
 const turn = (a, b, max) => { const d = wrap(b - a); return a + Math.max(-max, Math.min(max, d)); };
@@ -373,6 +383,9 @@ feature({
   init(k) {
     this.k = k; this.v3 = new THREE.Vector3(); this.v3b = new THREE.Vector3(); this.sparkFloor = 0;
     this.seq = null; this.grace = 0; this.wasOn = false; this.blipT = 0; this.prevState = 'play';
+    this.dark = false; this.darkK = 0;
+    try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.off) { this.dark = true; this.darkK = 1; } } catch { /* no storage */ }
+    const me = this; k.G.robots = { get dark() { return me.dark; }, get count() { return (me.bots || []).length; }, get on() { return k.G.mode === 'explore' && k.G.set.guards !== false && !me.dark; }, shutdown: () => me.shutdown(k), zap: (from, o) => me.zap(from, o) };
     this.root = new THREE.Group(); this.root.name = 'security robots'; k.group.add(this.root);
     this.root.userData.always = true;      // (they move about: not for src/stream.js, which would go by where each stood when it was counted and hide it on a phone)
     this.sfx = voices(k);
@@ -398,11 +411,12 @@ feature({
       const beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: MOOD.calm.clone(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); beacon.position.set(0, 1.07, -0.03); beacon.scale.set(0.4, 0.4, 1);
       const spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: new THREE.Color(0.6, 0.8, 2.0), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); spark.position.copy(EMIT); spark.scale.set(0.22, 0.22, 1);
       head.add(hm, glow, lens, lensHalo, beacon, spark); g.add(body, head);
+      lensHalo.userData.c = lensHalo.material.color.clone();
       const mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.marks['?'], transparent: true, depthTest: false })); mark.position.set(0, 1.55, 0); mark.scale.set(0.42, 0.42, 1); mark.visible = false; mark.renderOrder = 9; g.add(mark);
       const pool = poolMesh(); this.root.add(g, pool); g.visible = false; pool.visible = false;
       for (const m of [body, hm, glow, lens]) m.matrixAutoUpdate = true;
       const b = {
-        i, P: p, g: p.grid, fy: p.fy, group: g, head, glowMat, beacon, spark, mark, pool, markOn: '', markT: 0,
+        i, P: p, g: p.grid, fy: p.fy, group: g, head, glowMat, beacon, lensHalo, spark, mark, pool, markOn: '', markT: 0,
         x: 0, z: 0, yaw: 0, look: 0, v: 0, k: 0, mode: 'patrol', mt: 0, dur: 0, sus: 0, seenAt: -99, seen: false, lx: 0, lz: 0, lost: 0, chaseT: 0, cool: 0,
         path: new Float32Array(512), pn: 0, pk: 0, replan: 0, chk: i * 0.017, poolT: 0, slow: 0, phase: i * 1.7, near: false, far: false,
       };
@@ -485,6 +499,29 @@ feature({
     this.grace = k.G.t + 20;            // a moment to get your bearings on a new night
   },
 
+  // A new game: they are switched on again.
+  fresh() { this.dark = false; this.darkK = 0; try { localStorage.removeItem(KEY); } catch { /* fine */ } if (this.lensMat) this.lensMat.color.setRGB(2.2, 2.3, 2.1); for (const b of this.bots || []) { b.head.rotation.z = 0; if (b.lensHalo) b.lensHalo.material.color.copy(b.lensHalo.userData.c); } },
+  // Switched off from Security Control (src/robotctl.js). Each stops where it stands; whatever it was doing is over, and
+  // whatever had a hold of it lets go (something it was sending home to its painting, the building's systems).
+  shutdown(k = this.k) {
+    if (this.dark) return false;
+    const G = k.G; this.dark = true; this.darkK = 0;
+    try { localStorage.setItem(KEY, JSON.stringify({ off: true, at: Math.round((G.tm && G.tm.play) || 0) })); } catch { /* it lasts the visit */ }
+    for (const b of this.bots || []) {
+      if (b.tend && G.escapes && G.escapes._untend) { try { G.escapes._untend(b, this, false); } catch { b.tend = null; } }
+      if (b.sys) { const sf = features.find(q => q.id === 'systems'); try { if (sf && sf._free) sf._free(b); else b.sys = null; } catch { b.sys = null; } }
+      if (b.cut) continue;
+      b.mode = 'patrol'; b.mt = 0; b.v = 0; b.sus = 0; b.seen = false; b.lost = 0; b.pn = 0; b.heard = null;
+    }
+    // the sound of it: every motor in the building winding down at once
+    const S = k.sound, ok = S && S.ctx && S.ctx.state === 'running' && S.master;
+    if (ok) { const c = S.ctx, t = c.currentTime; for (const [f0, f1, vol, type] of [[190, 28, 0.07, 'sawtooth'], [95, 20, 0.08, 'sine'], [760, 60, 0.02, 'square']]) { const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + 1.7); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8); o.connect(g); g.connect(S.master); o.start(t); o.stop(t + 1.9); } }
+    k.synth.noise(0.3, { vol: 0.05, lp: 500, at: 1.5 });
+    try { if (G.tm && G.tm.event) G.tm.event('robots-off', null, { play: Math.round((G.tm && G.tm.play) || 0), units: (this.bots || []).length }); } catch { /* fine */ }
+    try { window.dispatchEvent(new CustomEvent('museum:robots', { detail: { event: 'off' } })); } catch { /* fine */ }
+    return true;
+  },
+
   spots() {
     const out = (this.bots || []).map(b => ({ kind: 'thing', id: b.P.id, name: 'Security robot (' + b.P.rooms.join(', ') + ')', x: b.x, y: b.fy, z: b.z }));
     if (this.bin) out.push({ kind: 'thing', id: 'dumpster', name: 'The dumpster', x: this.bin.x, y: 0, z: this.bin.z });
@@ -505,6 +542,7 @@ feature({
     // Built on the first frame rather than at the start, so the coat-check counter (src/lobby.js) is on its plan as somewhere to hide.
     this._lobby(k);
     const v = k.v, p = v.pos, now = G.t, cam = G.camera ? G.camera.position : p;
+    if (this.dark) return this._dark(dt, k, v, p, cam);
     // Back from something else (a look, a game, the pause menu): a moment before anybody can see you.
     if (G.state !== this.prevState) { if (G.state === 'play') this.grace = Math.max(this.grace, now + 1.5); this.prevState = G.state; }
     if (this.seq) this._sequence(dt, k);
@@ -522,11 +560,13 @@ feature({
     const watch = !frozen && !G.held && !G.study && !tailing && !G.racing && now > this.grace && !(G.heist && G.heist.active);      // (and not in a race: src/racespots.js)
     const lamp = !!G.lampOn, drone = v.kind === 'drone';
     let nearest = 1e9;
+    const eye = G.cineEye && G.cineEye.at && G.robotctl && G.robotctl.busy ? G.cineEye.at : null;      // (robot patrol control's scene, src/robotctl.js, looks at one a long way from the toy)
     for (const b of this.bots) {
       if (b.cut) continue;      // (somebody else has this one for now, and draws it: the lobby's robot until the saucer has been seen off, src/entry.js)
       const dx = p.x - b.x, dz = p.z - b.z, d2 = dx * dx + dz * dz, dy = p.y - b.fy;
       const sameLevel = dy > -1.5 && dy < 4;
       b.near = sameLevel && d2 < 45 * 45; b.far = !sameLevel || d2 > 60 * 60;
+      if (eye && Math.abs(eye.y - b.fy - 1) < 3 && (eye.x - b.x) ** 2 + (eye.z - b.z) ** 2 < 45 * 45) { b.near = true; b.far = false; }
       if ((b.rt = (b.rt || 0) - dt) <= 0) { b.rt = 0.3; const r = roomAt(k.plan, b.x, b.z, b.fy + 0.5); b.room = r ? r.id : null; }
       if (!frozen) {
         if (b.far) { b.slow += dt; if (b.slow >= 0.25) { this._step(b, Math.min(b.slow, 0.5), k, false, lamp, drone, now); b.slow = 0; } }
@@ -562,6 +602,38 @@ feature({
     this.calm = this.bolt.calm = !!(G.set && G.set.reduce);
     this.bolt.update(dt, cam);
     this.sparks.update(dt, this.sparkFloor);
+  },
+
+  // Shut down (shutdown, above): nobody steps, looks or speaks. Each is drawn where it stopped, its lights dying over a
+  // second and a half and then out; it is still in the way, and shoves a toy aside as it always did.
+  _dark(dt, k, v, p, cam) {
+    const G = k.G, drone = v.kind === 'drone', K = this.darkK = Math.min(1, this.darkK + dt / 1.5), e = K * K * (3 - 2 * K);
+    if (this.seq) this._sequence(dt, k);            // (a heist's cage still has the toy carried out: carryOut)
+    this.lensMat.color.setRGB(2.2 - 2.16 * e, 2.3 - 2.25 * e, 2.1 - 2.04 * e);
+    for (const b of this.bots) {
+      if (b.cut) continue;
+      const dx = p.x - b.x, dz = p.z - b.z, d2 = dx * dx + dz * dz, dy = p.y - b.fy, sameLevel = dy > -1.5 && dy < 4;
+      b.near = sameLevel && d2 < 45 * 45; b.far = !b.near; b.v = 0;
+      { const eye = G.cineEye && G.cineEye.at && G.robotctl && G.robotctl.busy ? G.cineEye.at : null; if (eye && Math.abs(eye.y - b.fy - 1) < 3 && (eye.x - b.x) ** 2 + (eye.z - b.z) ** 2 < 45 * 45) { b.near = true; b.far = false; } }
+      b.group.visible = b.near; b.pool.visible = b.near && K < 1;
+      if (b.near) {
+        const g = b.group, inside = (cam.x - b.x) ** 2 + (cam.z - b.z) ** 2 < 0.8 * 0.8 && cam.y < b.fy + 1.45;
+        g.children[0].visible = b.head.visible = !inside;
+        g.position.set(b.x, b.fy, b.z); g.rotation.y = b.yaw; b.head.rotation.y = wrap(b.look - b.yaw); b.head.rotation.z = 0.05 * e;      // (its head a little to one side, as it was left)
+        b.glowMat.color.copy(MOOD.calm).multiplyScalar(1 - e).addScalar(0.012 * e);
+        b.beacon.material.color.copy(MOOD.calm).multiplyScalar(0.5 * (1 - e)); b.spark.material.opacity = 0;
+        if (b.lensHalo) b.lensHalo.material.color.copy(b.lensHalo.userData.c).multiplyScalar(1 - e);
+        if (b.mark.visible) { b.mark.visible = false; b.markOn = ''; }
+        if (K < 1) b.pool.material.uniforms.uK.value = 0.42 * (1 - e);
+        const edge = b.pool.userData.edge; if (edge) edge.visible = false;
+      }
+      if (!G.held && sameLevel && dy < 0.9) {
+        const d = Math.sqrt(d2), r = BOT.r + (v.radius || 0.19);
+        if (d < r && d > 1e-4) { const nx = dx / d, nz = dz / d, into = v.vel.x * nx + v.vel.z * nz; p.x = b.x + nx * r; p.z = b.z + nz * r; if (into < 0) { v.vel.x -= nx * into * 1.3; v.vel.z -= nz * into * 1.3; } confine(k.plan, p, v.radius || 0.19, drone); }
+      }
+    }
+    this.calm = this.bolt.calm = !!(G.set && G.set.reduce);
+    this.bolt.update(dt, cam); this.sparks.update(dt, this.sparkFloor);
   },
 
   // ---------------------------------------------------------------- a robot's mind
@@ -736,6 +808,21 @@ feature({
     this._fx(k.G.set.reduce ? 0.35 : 0.85, k.G.set.reduce ? '#1a2540' : '#cfe0ff');
     for (const q of this.bots) { if (q !== b && (q.mode === 'chase' || q.mode === 'charge' || q.mode === 'alert')) this._return(q); q.sus = 0; }
   },
+  // A robot that is not one of these has caught the toy (the detail round the saucer on Sub-level 9, src/vaultguard.js):
+  // the same bolt, from where its prong is, and the same way out. `o.why`: 'vault'. False if it cannot be done.
+  zap(from, o = {}) {
+    const k = this.k, G = k.G, v = k.v;
+    if (!this.bin || this.seq || G.held || G.mode !== 'explore' || this.dark) return false;
+    G.held = true; v.vel.set(0, 0, 0); if (v.kind === 'car') { v.air = false; v.airT = 0; v.vy = 0; v.rail = null; v.flip = v.spin = 0; }
+    this.seq = { t: 0, b: null, hx: v.pos.x, hy: v.pos.y, hz: v.pos.z, yaw: v.yaw, stage: 'zap', popT: -1, spark: 0, why: o.why || '', fine: o.fine };
+    this.sparkFloor = groundAt(k.plan, v.pos.x, v.pos.z, v.pos.y + 0.3);
+    this.bolt.fire(this.v3.copy(from), this.v3b.set(v.pos.x, v.pos.y + 0.1, v.pos.z), 1.05);
+    this.sparks.burst(v.pos.x, v.pos.y + 0.12, v.pos.z, 26, 2.4);
+    this.sfx.crack(true); this.sfx.buzz(1.05);
+    this._fx(G.set.reduce ? 0.35 : 0.85, G.set.reduce ? '#1a2540' : '#cfe0ff');
+    for (const q of this.bots || []) { if (q.mode === 'chase' || q.mode === 'charge' || q.mode === 'alert') this._return(q); q.sus = 0; }
+    return true;
+  },
   // Somebody else has caught the toy (the heist's cage, src/heist.js): it is carried out the same way, to the same
   // dumpster. `o.fine`: the chips kept (a robot keeps FINE; a cage keeps none). `o.why`: 'heist'. Returns false if it
   // cannot be done (nowhere to put it, or it is being carried already).
@@ -837,11 +924,21 @@ feature({
         if (S.why === 'heist') {
           // Out of the heist's cage: it costs nothing but the heist, and the way back to the button is right in front.
           if (!G.told.has('binned-heist')) k.once('binned-heist', `Caged, carried out and binned. It cost you nothing but the heist, and the room is waiting as you left it.${vent ? ' The vent hood in front of you goes straight back down to security.' : ''}`, 8, true);
+        } else if (S.why === 'vault') {
+          // Out of Sub-level 9, by the detail that guards the saucer (src/vaultguard.js): why, and where to go about it.
+          if (!G.told.has('binned-vault')) k.once('binned-vault', `Thrown out of Sub-level 9.${fined ? ` (They kept ${fine} chips.)` : ''} They never leave it. Something must switch them off: the robots are run from Security Control, on Sub-level 1.${vent ? ' The vent hood in front of you goes down to it.' : ''}`, 10, true);
+          else k.say(`They never leave it. The robots are run from Security Control, on Sub-level 1.${fined ? ` (−${fine} chips.)` : ''}`, 0.6, 6);
+          if (G.trophies) G.trophies.flag('binned');
+          try { if (G.tm && G.tm.event) G.tm.event('vault-caught', null, { play: Math.round((G.tm && G.tm.play) || 0) }); } catch { /* fine */ }
+          try { window.dispatchEvent(new CustomEvent('museum:robots', { detail: { event: 'thrown', why: 'vault' } })); } catch { /* fine */ }
         } else {
           // The first time, a line to say what that was: a light setback. You keep everything, and there is a way back in.
-          if (!G.told.has('binned')) k.once('binned', `Dumped. The bots don\u2019t like visitors.${fined ? ` (They kept ${fine} chips.)` : ''} Everything you found is still yours.${vent ? ' The vent hood in front of you is a way back in.' : ''}`, 7, true);      // (at once, ahead of anything queued)
-          else if (fined) k.say(`−${fine} chips`, 0.6, 3);
+          // (And every time, where the robots are run from: the way to be rid of them, src/robotctl.js.)
+          const ctl = vent ? ' The robots are run from Security Control, down there on Sub-level 1.' : ' The robots are run from Security Control, on Sub-level 1.';
+          if (!G.told.has('binned')) k.once('binned', `Dumped. The bots don\u2019t like visitors.${fined ? ` (They kept ${fine} chips.)` : ''} Everything you found is still yours.${vent ? ' The vent hood in front of you is a way back in.' : ''}${ctl}`, 9, true);      // (at once, ahead of anything queued)
+          else k.say(`${fined ? `−${fine} chips. ` : ''}The robots are run from Security Control, on Sub-level 1${vent ? ': down the vent hood' : ''}.`, 0.6, 5);
           if (G.trophies) G.trophies.flag('binned');
+          try { window.dispatchEvent(new CustomEvent('museum:robots', { detail: { event: 'thrown' } })); } catch { /* fine */ }
         }
       }
       return;

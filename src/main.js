@@ -11,6 +11,7 @@ import { LOWMEM, keepOnCard, watch, settle, settled } from './budget.js';
 import { Streamer } from './stream.js';
 import { Baker } from './bake.js';
 import { buildPlan, roomAt, confine, onRoof, groundAt, stepLifts, wallAt, outsideShut, stripShut } from './plan.js';
+import { outsideScav, ductAt } from './scavplan.js';
 import { loadCollection, loadLocalImages, pageUrl, imageUrl } from './collection.js';
 import { createMap } from './map.js';
 import { Shop } from './shop.js';
@@ -94,6 +95,10 @@ import './hydrants.js';         // fire hydrants that shear off when hit hard, a
 import './entry.js';             // the first time in: a saucer found scanning the picture in the entrance hall, and the robot that sees it off (after guards.js, probe.js and the paintings: it uses all three)
 import './greenlamp.js';         // the living works asleep, sparkling: the saucer gives the headlamp its green, and the lamp wakes them (after the paintings and the probe)
 import './twenty.js';            // the twenty the craft takes, in the visitors' numerals: the HUD's row, the walls, the map (after the green lamp)
+import './scavengers.js';        // a wrecked robot in Gallery 227, three mice at it, and the duct they leave by, down to a vent over Sub-level 9 (src/scavplan.js; after guards.js, mice.js and the story)
+import './vaultguard.js';        // the three robots that march round the saucer on Sub-level 9, and take whoever comes for it (after guards.js)
+import './robotctl.js';          // robot patrol control, in the security control rooms: SHUT DOWN ROBOTS (after guards.js, secdesk.js and vaultguard.js)
+import './staffnotes.js';        // Jim the Janitor's note and Dave's, about the robots and their off switch (after scavengers.js and robotctl.js: it stands them beside both)
 import { ROOM, rowSVG } from './glyphs.js';
 import './look.js';              // the look pass over the finished world: the snow's drifts, soft shadows under what moves (last: src/finish.js)
 
@@ -425,7 +430,7 @@ async function boot() {
     const P = G.plan, inRoom = (x, z, y) => { const r = roomAt(P, x, z, y + 0.3); return !!r; };
     G.stream = new Streamer(renderer, G.museum.group, { near: LOWMEM ? 70 : 170, far: LOWMEM ? 85 : 195, out: LOWMEM ? 220 : 900, skip: o => art.has(o),
       inside: b => inRoom((b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, b.min.y) && b.max.x - b.min.x < 40 && b.max.z - b.min.z < 40,
-      indoors: p => inRoom(p.x, p.z, p.y) || (p === camera.position && !!G.roomId) });
+      indoors: p => inRoom(p.x, p.z, p.y) || (p === camera.position && (!!G.roomId || !!G.ducted)) });      // (in the scavengers' duct, src/scavengers.js, the camera is in no room and is indoors all the same)
     G.stream.register(); watch(scene, true); }
 
   // (?cull) The table of what can be seen from where. Not with the streamer (a phone): the two would each have to know of the other.
@@ -583,7 +588,7 @@ function saved() {
     // (A place kept from an older plan of the building is no use: the rooms have moved.)
     // (And one left standing in a room whose doors have since been shut, src/shut.js, is put down just outside its door: the plan
     // is the same plan, so nobody's place is thrown away for it.)
-    if (sv && isFinite(sv.x) && isFinite(sv.z) && isFinite(sv.yaw) && sv.plan === G.plan.made) { const out = outsideShut(G.plan, sv); return out ? { ...sv, ...out } : sv; }
+    if (sv && isFinite(sv.x) && isFinite(sv.z) && isFinite(sv.yaw) && sv.plan === G.plan.made) { const out = outsideScav(G.plan, sv) || outsideShut(G.plan, sv); return out ? { ...sv, ...out } : sv; }      // (nor is one left in the scavengers' duct, src/scavplan.js: outside its grille)
   } catch { /* no storage */ }
   return null;
 }
@@ -947,7 +952,7 @@ function chase(dt, snap) {
     // (A toy riding a lift: the landing it is on its way up to, or has just left, is not the camera's floor. Looked for from
     // 0.3 m under it, the landing threw the camera up over itself, half a metre in one frame, with the toy still below; and
     // on the way down it held the camera there while the toy sank metres under it. On a lift no floor above the toy counts.)
-    const out = !G.roomId, lifted = out && onLift(v);
+    const out = !G.roomId && !G.ducted, lifted = out && onLift(v);      // (in the scavengers' duct, src/scavengers.js, there is no room and no open ground either: the camera is where that file stands it)
     { const top = lifted ? v.pos.y + 0.05 : Math.max(want.y, v.pos.y) + 0.3, gy = out ? groundRound(want, 0.4, top) : groundAt(G.plan, want.x, want.z, top, 0), up = out ? 0.26 : 0.1; if (want.y < gy + up) want.y = gy + up; }
     { const cc = G.features && G.features.kit.camClose; if (cc) { want.set(cc.at.x, cc.at.y, cc.at.z); tmp.set(cc.look.x, cc.look.y, cc.look.z); rate = 6; } }      // a feature can stand the camera somewhere (features.js k.camClose)
     camera.position.lerp(want, snap ? 1 : 1 - Math.exp(-dt * rate));
@@ -1488,16 +1493,19 @@ function play(dt, real) {
   // On a roof you are over a room, not in it.
   // (Under a room's own ceiling you are in that room, whatever lower roof happens to lie beneath it. And in the thickness
   // of a wall or a doorway between two rooms you are still indoors: you stay in the room you were last in.)
-  let room = roomAt(G.plan, v.pos.x, v.pos.z, v.pos.y);
-  const aloft = room && v.pos.y < room.top - 0.3 ? null : onRoof(G.plan, v.pos.x, v.pos.z, v.pos.y);
+  // (In the scavengers' duct, src/scavplan.js, the toy is in no room, whatever room the duct is passing under, over or through
+  // the floor of; and it is not out of doors: nothing is announced, no snow falls, and nothing below takes it for outside.)
+  const ducted = G.ducted = ductAt(G.plan, v.pos);
+  let room = ducted ? null : roomAt(G.plan, v.pos.x, v.pos.z, v.pos.y);
+  const aloft = ducted || (room && v.pos.y < room.top - 0.3) ? null : onRoof(G.plan, v.pos.x, v.pos.z, v.pos.y);
   if (aloft) room = null;
-  else if (!room) {
+  else if (!room && !ducted) {
     // A doorway through a thick wall can be four metres long. In it you are in the room you came from (or, failing that, one of the two it joins).
     const x = v.pos.x, z = v.pos.z, y = v.pos.y;
     const d = G.plan.doors.find(q => !q.out && x >= q.x0 - 0.2 && x <= q.x1 + 0.2 && z >= q.z0 - 0.2 && z <= q.z1 + 0.2 && y >= q.y - 0.3 && y <= q.y + Math.max(q.h, 2.6) + 0.3);
     if (d) room = (G.roomId === d.a || G.roomId === d.b ? G.plan.byId[G.roomId] : null) || G.plan.byId[d.a] || G.plan.byId[d.b] || null;
   }
-  if (!aloft && !room && G.roomId) {
+  if (!aloft && !room && G.roomId && !ducted) {
     const was = G.plan.byId[G.roomId], x = v.pos.x, z = v.pos.z, y = v.pos.y;
     if (was && x > was.x0 - 1.2 && x < was.x1 + 1.2 && z > was.z0 - 1.2 && z < was.z1 + 1.2 && y > was.y - 0.4 && y < was.top + 0.3
       && G.plan.masses.some(m => x > m.x0 - 0.3 && x < m.x1 + 0.3 && z > m.z0 - 0.3 && z < m.z1 + 0.3 && y < m.top - 0.3)) room = was;
@@ -1507,8 +1515,8 @@ function play(dt, real) {
   if ((room ? room.id : null) !== G.roomId) {
     const before = G.plan.byId[G.roomId];
     G.roomId = room ? room.id : null;
-    G.museum.playerIndoors = !!room;      // no snow falls where the toy is indoors, wherever the camera has got to
-    if (!racing && G.t - G.startedAt > 2 && !(before && room && before.gallery === room.gallery)) {      // (not for a room of the same name: the goods lift's two cars, src/secretlift.js)
+    G.museum.playerIndoors = !!room || ducted;      // no snow falls where the toy is indoors, wherever the camera has got to
+    if (!racing && !ducted && G.t - G.startedAt > 2 && !(before && room && before.gallery === room.gallery)) {      // (not for a room of the same name: the goods lift's two cars, src/secretlift.js)
       announce(room); if (room) tm.room(room.id);
       if (room && room.kind === 'corridor') once('thorne', 'The Thorne Miniature Rooms. Built at one inch to the foot: about your size.', 7);
     }
@@ -1516,7 +1524,7 @@ function play(dt, real) {
   G.museum.update(dt, v.pos, G.roomId, camera.position);
   G.lights.update(real, camera.position);
   if (room && G.plan.locked) letIn();
-  hints(v, room);
+  if (!ducted) hints(v, room);
 
   if (!racing) {
     const calm = Math.hypot(v.vel.x, v.vel.z) < 5 && !v.air && !v.rail && !G.held;
@@ -1933,7 +1941,8 @@ function tick(now) {
   try {
     // (Not while the opening is in her bedroom: the floors it mirrors are the museum's own, and none is in sight from her window. It was
     // half of that frame, the whole scene drawn a second time for nothing: 30 frames a second at the window where the close-ups ran at 100.)
-    const was = mirror.enabled; if (G.state === 'opening' && opening.phase !== 'fly') mirror.enabled = false;
+    // (Nor deep in the scavengers' duct, src/scavengers.js: sheet steel all round, and no floor of the museum's in sight.)
+    const was = mirror.enabled; if ((G.state === 'opening' && opening.phase !== 'fly') || (G.scav && G.scav.sealed)) mirror.enabled = false;
     try { mirror.render(renderer, scene, camera, G.museum.floors, G.state === 'title' ? 0 : G.floorY || 0); } finally { mirror.enabled = was; }
     for (const o of selfMoved) o.updateWorldMatrix(false, false);
     composer.render();
@@ -1993,7 +2002,7 @@ function fitNear() {
     const p = camera.position; let clear = 0;
     for (const m of [1.0, 0.6, 0.35]) { _np.copy(p); confine(G.plan, _np, m, true, null, true); if (_np.distanceToSquared(p) < 1e-6) { clear = m; break; } }
     n = Math.min(clear / 2.5, 0.3 * p.distanceTo(G.vehicle.pos));
-    if (!G.roomId) n = Math.min(n, 0.4 * (p.y - groundRound(p, 0.45, p.y + 0.3)));      // (and no further off than the ground it is skimming: the near plane must not slice a drift)
+    if (!G.roomId && !G.ducted) n = Math.min(n, 0.4 * (p.y - groundRound(p, 0.45, p.y + 0.3)));      // (and no further off than the ground it is skimming: the near plane must not slice a drift)
   } else if (G.state === 'title') n = 0.4;
   n = Math.max(0.03, Math.min(0.4, n));
   if (Math.abs(camera.near - n) > 0.003) { camera.near = n; camera.updateProjectionMatrix(); }

@@ -183,6 +183,34 @@ if (!process.argv[2]) {
     if (!lap(n.mouth, host) || !lap(n.mouth, n.duct || n.cham) || (n.duct && !lap(n.duct, n.cham))) problems.push(`${n.id}: its way in does not join its room to its nest`);
   }
   if (P.nests) console.log(`  nests: ${P.nests.length} (${P.nests.map(n => n.wing + ' ' + n.room).join(', ')}), each in a wall, none in a room`);
+  // The scavengers' duct (src/scavplan.js): from the grille in Gallery 227 down to the vent over Sub-level 9, and out by the
+  // service corridor. It must be planned (planScavengers leaves it out, and says why, if any piece of it would be in a room);
+  // and on a plan of its own, made solid as the game makes it, a car's circle and a drone's must go along the whole middle
+  // of it, every way there is, without being pushed and with its own floor under it: the way in is the way out. Nothing
+  // may lead on from the vent, and no place beside it may be somewhere to be.
+  {
+    const { openScavengers, inScav } = await import(new URL('../src/scavplan.js', import.meta.url)), { stripShut } = await import(new URL('../src/plan.js', import.meta.url));
+    if (!P.scav) problems.push(`the scavengers' duct is left out: ${P.scavWhy || 'no reason given'} (src/scavplan.js)`);
+    else {
+      const Q = buildPlan(); stripShut(Q); openScavengers(Q); const S = Q.scav; for (const m of S.mouths) m.gate.off = true;
+      let bad = 0, len = 0;
+      for (const e of S.edges) {
+        const a = S.nodes[e.a], b = S.nodes[e.b], n = Math.ceil(e.len / 0.05); len += e.len;
+        for (const [r, fly] of [[0.19, false], [0.24, true]]) for (let i = 0; i <= n; i++) {
+          const t = i / n, fy = a.y + (b.y - a.y) * t, p = { x: a.x + (b.x - a.x) * t, y: fy + (fly ? 0.35 : 0), z: a.z + (b.z - a.z) * t }, q = { ...p };
+          confine(Q, q, r, fly, null);
+          if (Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) > 0.02 || Math.abs(groundAt(Q, p.x, p.z, fy + 0.05) - fy) > 0.03) { if (!bad++) problems.push(`the scavengers' duct cannot be ${fly ? 'flown' : 'driven'} at (${p.x.toFixed(1)}, ${fy.toFixed(1)}, ${p.z.toFixed(1)})`); }
+        }
+      }
+      for (const q of S.pieces) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const p = { x: dx ? (dx > 0 ? q.x1 + 0.9 : q.x0 - 0.9) : (q.x0 + q.x1) / 2, z: dz ? (dz > 0 ? q.z1 + 0.9 : q.z0 - 0.9) : (q.z0 + q.z1) / 2, y: (q.h0 + q.h1) / 2 + 0.2 }, was = { ...p };
+        confine(Q, p, 0.19, false, null, true);
+        if (Math.hypot(p.x - was.x, p.z - was.z) < 0.01 && !inScav(Q, was, 0) && !Q.rooms.some(r => was.x > r.x0 && was.x < r.x1 && was.z > r.z0 && was.z < r.z1 && was.y > r.y - 0.3 && was.y < r.top)) problems.push(`the scavengers' duct leaks beside its ${q.id}, at (${was.x.toFixed(1)}, ${was.y.toFixed(1)}, ${was.z.toFixed(1)})`);
+      }
+      { const V = S.vent, p = { x: V.x, y: V.y + 0.3, z: V.z + 0.2 }, was = { ...p }; confine(Q, p, 0.19, true, null, true); if (Math.hypot(p.x - was.x, p.y - was.y, p.z - was.z) < 0.05) problems.push(`the scavengers' vent can be gone through: the thickness of the wall is somewhere to be`); }
+      console.log(`  scavengers' duct: ${S.pieces.length} pieces, ${Math.round(len)} m of it, every way along it driven and flown; in at ${S.mouths[0].room}, out at ${S.mouths[1].room}, a barred vent over ${S.vent.room}; in no room but ${S.hosts.join(' and ')}, which are shut`);
+    }
+  }
   // The races found about the building (src/racecourses.js): each course laid as the game lays it, against the plan with
   // the start arches standing in it, then walked every 10 cm with the car's own probes (course.js checkCourse): never
   // pushed by a wall, a jamb or anything fixed, never a step up or a drop, and indoors always in a room or a doorway. The

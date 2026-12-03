@@ -851,6 +851,7 @@ function finish(R, recipe) {
     const nests = (plan.nests || []).filter(n => n.room === r.id && n.side === side).map(n => [n.u - n.VW / 2 - 0.05, n.u + n.VW / 2 + 0.05, n.VH + 0.04]);
     for (const [a, b, h] of nests) { if (recipe === 'restroom') { B(a, b, h, 1.1, 0.045, 0xdfe6e4); B(a, b, 1.1, 1.24, 0.05, 0x5f8794); B(a, b, 1.24, 2.1, 0.045, 0xdfe6e4); B(a, b, 2.1, 2.14, 0.06, 0xb7b2a6); } else { B(a, b, h, low, 0.045, dado); B(a, b, low, low + 0.045, 0.065, 0xb7b2a6); } }
     { const V = plan.staffVent; if (V && V.room === r.id && V.side === side) nests.push([V.z0 - 0.05, V.z1 + 0.05, V.H + 0.04]); }      // and the same where the staff vent comes out (src/ventplan.js)
+    for (const q of (plan.scav && plan.scav.mouths) || []) if (q.room === r.id && q.side === side) nests.push([q.lo - 0.05, q.hi + 0.05, q.h + 0.04]);      // and at a grille of the scavengers' duct (src/scavplan.js)
     spans.push(...nests.map(([a, b]) => [a, b]));
     for (const [a, b] of runs(lo, hi, spans)) { B(a, b, 0, 0.11, 0.07, 0x3c3f45);
       if (recipe === 'restroom') { B(a, b, 0.11, 1.1, 0.045, 0xdfe6e4); B(a, b, 1.1, 1.24, 0.05, 0x5f8794); B(a, b, 1.24, 2.1, 0.045, 0xdfe6e4); B(a, b, 2.1, 2.14, 0.06, 0xb7b2a6); }      // tiled to the height of the doors, with a darker band

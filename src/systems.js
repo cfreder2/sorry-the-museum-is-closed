@@ -747,7 +747,7 @@ const S = feature({
     this.pa = { until: this.t + 4.5, text }; this.live = true;
     const snd = this.k.sound; if (snd && snd.bell) [0, 0.32, 0.64].forEach((at, i) => snd.bell([783.99, 659.25, 523.25][i], (snd.ctx ? snd.ctx.currentTime : 0) + at, 0.05, 1.6, 0.9));
     this.k.say(`♪  “${text}”`, 5);
-    const gf = this._guards(), bots = gf && G.set.guards !== false ? gf.bots || [] : [];
+    const gf = this._guards(), bots = gf && !gf.dark && G.set.guards !== false ? gf.bots || [] : [];      // (dark: shut down from Security Control, src/guards.js)
     for (const b of bots) if (!b.sys) { b.sys = { kind: 'pa', until: this.t + 4.5 }; this.busy.add(b); }
     const lines = [`Announced in all zones: “${text}”`, bots.length ? `${bots.length} patrol units acknowledged.` : 'No patrol units acknowledged.'];
     if (/\bdo(ugh)?nuts?\b/i.test(text) && bots.length) {

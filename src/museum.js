@@ -628,8 +628,9 @@ export class Museum {
           // Each moulding stops a centimetre inside the stone surround of a doorway it runs up to (0.3 m of jamb, 0.38 m of
           // lintel either side): ending on the surround's own face, the two flickered against each other.
           const by = (u, top) => { let n = 0; for (const o of w.openings) if (!o.door.hidden && !o.door.nest && (Math.abs(o.lo - u) < 0.03 || Math.abs(o.hi - u) < 0.03) && (top == null || o.y + o.h + 0.37 > top)) n = Math.max(n, top == null ? 0.29 : 0.37); return n; };
-          const run = (y0, y1, dep, top) => { const a = sg.lo + by(sg.lo, top), b = sg.hi - by(sg.hi, top); if (b - a < 0.02) return; trim.wallBox(wallPoint(w, (a + b) / 2, 0), w.nx, w.nz, -(b - a) / 2, (b - a) / 2, y0, y1, 0, dep); };
-          run(0, 0.24, 0.035, null);
+          const run = (y0, y1, dep, top, lo = sg.lo, hi = sg.hi) => { const a = lo + (lo === sg.lo ? by(sg.lo, top) : 0), b = hi - (hi === sg.hi ? by(sg.hi, top) : 0); if (b - a < 0.02) return; trim.wallBox(wallPoint(w, (a + b) / 2, 0), w.nx, w.nz, -(b - a) / 2, (b - a) / 2, y0, y1, 0, dep); };
+          // (the skirting stops either side of the scavengers' grille, low in this wall: src/scavplan.js. Nothing else of the wall is changed for it.)
+          { let u = sg.lo; for (const o of w.openings) if (o.door.scav && o.y < 0.2 && o.hi > sg.lo && o.lo < sg.hi) { run(0, 0.24, 0.035, null, u, o.lo - 0.04); u = o.hi + 0.04; } run(0, 0.24, 0.035, null, u, sg.hi); }
           run(r.h - 0.34, r.h, 0.14, r.h - 0.46);
           run(r.h - 0.46, r.h - 0.34, 0.06, r.h - 0.46);
         }
@@ -674,7 +675,7 @@ export class Museum {
 
       // Floors: wood upstairs, stone on the ground floor and in the great rooms, slate below.
       // A floor has a hole in it where a stair or a lift goes down through it.
-      const w = r.x1 - r.x0, d = r.z1 - r.z0, boards = carve(r, plan.wells.filter(k => Math.abs(k.y - r.y) < 0.02 && over(k, r)));
+      const w = r.x1 - r.x0, d = r.z1 - r.z0, boards = carve(r, [...plan.wells, ...((plan.scav && plan.scav.wells) || [])].filter(k => Math.abs(k.y - r.y) < 0.02 && over(k, r)));      // (plan.scav.wells: where the scavengers' duct goes down through a floor, src/scavplan.js)
       if (r.use === 'wc' || /^Restroom/i.test(r.gallery || '')) {
         // A restroom has its own floor: small non-slip mosaic, with a darker course along the walls.
         for (const c of boards) fq(wcTile, c.x0, c.x1, c.z0, c.z1, 0.8, r.y);

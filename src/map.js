@@ -28,6 +28,7 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
   // so a drone hovering high in a tall hall is still on the level it took off from. Outdoors, and on the roofs, it is the street.
   function youY() {
     const v = G.vehicle, r = G.roomId && G.plan.byId[G.roomId];
+    if (!r && G.ducted) { let best = 0, bd = 1e9; for (const l of levels()) { if (l.name === 'X' || l.name === 'B') continue; const d = Math.abs(l.y - v.pos.y); if (d < bd) { bd = d; best = l.y; } } return best; }      // (in the scavengers' duct, src/scavplan.js: the storey it is nearest, which is where its pieces are drawn)
     if (!r) return G.roomId ? v.pos.y : 0;
     let y = r.y;
     for (const d of G.plan.decks) if (d.room === r.id && d.y > y && d.y < v.pos.y + 0.6 && v.pos.x >= d.x0 - 0.3 && v.pos.x <= d.x1 + 0.3 && v.pos.z >= d.z0 - 0.3 && v.pos.z <= d.z1 + 0.3) y = d.y;
@@ -92,7 +93,7 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
     // A way through a wall that is not a doorway (the staff vent's duct, a mouse's run): it is driven, not crossed, so
     // all that is wanted here is the foot of it in the room. Where it leads is found by driving (landway.js).
     for (const w of p.walls || []) for (const o of w.openings || []) {
-      if (p.locked || !o.door || !o.door.vent || p.doors.includes(o.door) || !w.room || !shown(w.room) || (w.room.secret && !found())) continue;
+      if (p.locked || !o.door || !o.door.vent || o.door.scav || p.doors.includes(o.door) || !w.room || !shown(w.room) || (w.room.secret && !found())) continue;      // (scav: the scavengers' duct is a way to nowhere a route should go, src/scavplan.js)
       const r = w.room, mid = (o.lo + o.hi) / 2, y = r.y + (o.y || 0), ew = w.side === 'e' || w.side === 'w', sg = w.side === 'e' || w.side === 's' ? 1 : -1, edge = w.side === 'e' ? r.x1 : w.side === 'w' ? r.x0 : w.side === 's' ? r.z1 : r.z0;
       const at = d => (ew ? { x: edge + sg * d, z: mid } : { x: mid, z: edge + sg * d });
       const a = L.nodeAt(at(0.45).x, at(0.45).z, y, false); if (a < 0) continue;
@@ -731,6 +732,20 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
       c.stroke();
     }
     for (const l of p.lifts) if (l.stops[0] < ly + 1.6 && l.stops[l.stops.length - 1] > ly - 1.6) c.fillRect(l.x0, l.z0, l.x1 - l.x0, l.z1 - l.z0);
+    // The scavengers' duct (src/scavplan.js), once it has been found: its mouth as soon as the mice have left by it, the
+    // rest of it once the toy has been in. Each piece is drawn on the storey it is nearest (a slide is hatched, as a
+    // stair is); where it ends, over Sub-level 9, a small barred square.
+    { const S = p.scav, st = S && G.scav ? G.scav.state : null;
+      if (st && st.seen) {
+        const L = levels(), own = q => { const y = (q.h0 + q.h1) / 2; let best = null; for (const l of L) { if (l.name === 'X' || l.name === 'B') continue; if (!best || Math.abs(l.y - y) < Math.abs(best.y - y)) best = l; } return best ? best.y : 0; };
+        c.lineWidth = px;
+        for (const q of S.pieces) {
+          if (!(st.in || q.id === 'mouth' || (st.out && q.id === 'out')) || Math.abs(own(q) - ly) > 0.5) continue;
+          c.fillStyle = 'rgba(196,226,240,.95)'; c.fillRect(q.x0 - px * 0.5, q.z0 - px * 0.5, q.x1 - q.x0 + px, q.z1 - q.z0 + px); c.strokeStyle = 'rgba(12,18,24,.9)'; c.lineWidth = px * 0.6; c.strokeRect(q.x0, q.z0, q.x1 - q.x0, q.z1 - q.z0);      // (a pixel wider than it is: a duct 1.2 m across is a hair on the whole building's plan)
+          if (q.axis) { c.beginPath(); if (q.axis === 'x') for (let x = q.x0 + 0.6; x < q.x1; x += 0.6) { c.moveTo(x, q.z0); c.lineTo(x, q.z1); } else for (let z = q.z0 + 0.6; z < q.z1; z += 0.6) { c.moveTo(q.x0, z); c.lineTo(q.x1, z); } c.stroke(); }
+          if (q.id === 'chamber' && st.look) { const V = S.vent; c.fillStyle = 'rgba(125,255,160,.95)'; c.fillRect(V.lo, q.z0 - 0.5, V.hi - V.lo, 0.5); c.strokeRect(V.lo, q.z0 - 0.5, V.hi - V.lo, 0.5); }
+        }
+      } }
   }
   // The route: bright where it runs on this level, faint where it is on another, with an arrow
   // wherever it goes up or down.
@@ -933,7 +948,7 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
   const pics = new Map(); let pic = null;
   function levelPicture(y) {
     const ly = levelOf(y).y; pic = pics.get(ly) || null;
-    const m = G.museum, key = `${Math.round(ly * 10)}|${m.visited.size}|${m.seenCount}|${G.plan.rooms.length}|${G.secret && G.secret.open ? 1 : 0}|${G.finale && G.finale.found ? 1 : 0}${G.finale && G.finale.doorOpen ? 1 : 0}`, now = performance.now();
+    const m = G.museum, key = `${Math.round(ly * 10)}|${m.visited.size}|${m.seenCount}|${G.plan.rooms.length}|${G.secret && G.secret.open ? 1 : 0}|${G.finale && G.finale.found ? 1 : 0}${G.finale && G.finale.doorOpen ? 1 : 0}|${G.scav ? Object.values(G.scav.state).map(v => (v ? 1 : 0)).join('') : ''}`, now = performance.now();
     if (pic && (pic.key === key || now - pic.at < 500) && pic.ly === Math.round(ly * 10)) return pic;
     const B = G.plan.rooms.filter(r => !/^B-/.test(r.id) || shown(r)).reduce((b, r) => ({ x0: Math.min(b.x0, r.x0), x1: Math.max(b.x1, r.x1), z0: Math.min(b.z0, r.z0), z1: Math.max(b.z1, r.z1) }), { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 });
     const pad = 4, ppm = 4, cv = (pic && pic.canvas) || document.createElement('canvas');
@@ -958,7 +973,7 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, W);
     c.save();
     c.beginPath(); c.arc(R, R, R - 2, 0, TAU); c.clip();
-    c.fillStyle = Math.abs(ly) < 1 && !G.roomId ? 'rgba(10,12,18,.93)' : 'rgba(8,10,16,.72)'; c.fillRect(0, 0, W, W);      // (out of doors the ground is drawn: past its edge, the city, dark)
+    c.fillStyle = Math.abs(ly) < 1 && !G.roomId && !G.ducted ? 'rgba(10,12,18,.93)' : 'rgba(8,10,16,.72)'; c.fillRect(0, 0, W, W);      // (out of doors the ground is drawn: past its edge, the city, dark)
     c.translate(R, R); c.rotate(v.yaw - Math.PI); c.scale(s, s); c.translate(-v.pos.x, -v.pos.z);
     c.textAlign = 'center'; c.textBaseline = 'middle';
     if (Math.abs(ly) < 1) layOutdoors(c);                // the streets and the grounds, under the street level's rooms
@@ -977,7 +992,7 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
     drawMarks(c, ly, 1 / s, t, v.yaw - Math.PI);
     drawRaces(c, ly, 1 / s, false);
     c.restore();
-    if (!G.roomId && Math.abs(ly) < 1) { c.save(); c.beginPath(); c.arc(R, R, R - 2, 0, TAU); c.clip(); radarNames(c, v, R, s); c.restore(); }      // out of doors, the streets' names
+    if (!G.roomId && !G.ducted && Math.abs(ly) < 1) { c.save(); c.beginPath(); c.arc(R, R, R - 2, 0, TAU); c.clip(); radarNames(c, v, R, s); c.restore(); }      // out of doors, the streets' names
     // Whatever is off the edge is pinned to the rim: the next turn of the route, the race's next gate.
     const rim = (x, z, colour) => {
       const dx = x - v.pos.x, dz = z - v.pos.z, a = v.yaw - Math.PI, rx = (dx * Math.cos(a) - dz * Math.sin(a)) * s, ry = (dx * Math.sin(a) + dz * Math.cos(a)) * s, d = Math.hypot(rx, ry);

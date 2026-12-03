@@ -342,7 +342,7 @@ export class Secret {
   // Is this toy close enough to the pedestal to take what is on it?
   nearUfo(v) {
     const u = this.ufoAt;
-    if (!u || !this.open || this.taken || this.G.racing) return false;
+    if (!u || !this.open || this.taken || this.G.racing || (this.G.vault && this.G.vault.watching)) return false;      // (watching: the robots that go round it, src/vaultguard.js, until they are shut down)
     return Math.hypot(v.pos.x - u.x, v.pos.z - u.z) < 2.3 && v.pos.y > this.centre.y - 0.5 && v.pos.y < this.centre.y + 3.2;
   }
   take() {
@@ -423,7 +423,7 @@ export class Secret {
       s.group.position.y = u.y + 0.62 + up + Math.sin(t * 1.3) * 0.05;
       s.group.rotation.y = t * 0.5 + (this.rise && this.rise < 1 ? ease(this.rise) * Math.PI * 2 : 0);
       this.ring.material.opacity = this.taken ? 0.12 : 0.35 + 0.25 * Math.sin(t * 3);
-      if (!this.taken && !this.told && Math.hypot(v.pos.x - u.x, v.pos.z - u.z) < 7 && room && room.id === 'X-vault') { this.told = true; this.ui.say('On the pedestal, turning by itself: a flying saucer, about the size of a dustbin lid. Go up to it.', 0, 8); }
+      if (!this.taken && !this.told && !(this.G.vault && this.G.vault.watching) && Math.hypot(v.pos.x - u.x, v.pos.z - u.z) < 7 && room && room.id === 'X-vault') { this.told = true; this.ui.say('On the pedestal, turning by itself: a flying saucer, about the size of a dustbin lid. Go up to it.', 0, 8); }
     }
   }
 }

@@ -139,7 +139,16 @@ console.log('\nThe mystery, the secrets, the side games');
   for (const [ref, n] of tally(sec, e => e.ref).slice(0, 15)) line(`  ${ref}`, `${new Set(sec.filter(e => e.ref === ref).map(e => e.user_id)).size} players`);
   const pages = events.filter(e => e.kind === 'story');
   for (const [ref, n] of tally(pages, e => e.ref)) line(`  page: ${ref}`, `${new Set(pages.filter(e => e.ref === ref).map(e => e.user_id)).size} players`);
-  const other = tally(events.filter(e => !['start', 'room', 'look', 'lookend', 'stunt', 'secret', 'trophy', 'in', 'opening', 'drive', 'story', 'greenlamp', 'wake', 'scan', 'scan-cancel', 'twenty'].includes(e.kind)), e => e.kind);
+  // The scavengers and the robots' off switch (src/scavengers.js, src/robotctl.js, src/vaultguard.js): who saw the mice at the wreck,
+  // who got to the vent over Sub-level 9 (and when), who was caught at the saucer, who shut the robots down (and when).
+  { const who = kind => new Set(events.filter(e => e.kind === kind).map(e => e.user_id)).size, med = kind => { const a = events.filter(e => e.kind === kind && e.data && e.data.play != null).map(e => +e.data.play).sort((p, q) => p - q); return a.length ? Math.round(a[Math.floor(a.length / 2)] / 60) + ' min in (median)' : ''; };
+    line('saw the mice at the wreck (players)', pct(who('scavengers'), players.size));
+    line('reached the vent over Sub-level 9', `${pct(who('overlook'), players.size)}  ${med('overlook')}`);
+    line('  left by the short way out', `${who('scav-out')} players`);
+    line('caught at the saucer by its guards', `${who('vault-caught')} players, ${events.filter(e => e.kind === 'vault-caught').length} times`);
+    line('shut the robots down', `${pct(who('robots-off'), players.size)}  ${med('robots-off')}`);
+    line('read a staff note', tally(events.filter(e => e.kind === 'staffnote'), e => e.ref).map(([k, n]) => `${k} ${n}`).join(', ') || '-'); }
+  const other = tally(events.filter(e => !['start', 'room', 'look', 'lookend', 'stunt', 'secret', 'trophy', 'in', 'opening', 'drive', 'story', 'greenlamp', 'wake', 'scan', 'scan-cancel', 'twenty', 'scavengers', 'overlook', 'scav-out', 'robots-off', 'vault-caught', 'staffnote'].includes(e.kind)), e => e.kind);
   line('other things done (events)', other.map(([k, n]) => `${k} ${n}`).join(', ') || '-');
   line('trophies', tally(events.filter(e => e.kind === 'trophy'), e => e.ref).map(([k, n]) => `${k} ${n}`).join(', ') || '-');
 }

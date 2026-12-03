@@ -437,7 +437,7 @@ export class Traffic {
     if (!this.reg && secrets) { this.reg = true; secrets.add('traffic', 'Stopped the traffic on Michigan Avenue'); }
     dt = Math.min(dt, 0.1); this.t += dt; this._lights();
     const toy = G.vehicle, px = toy ? toy.pos.x : 0, pz = toy ? toy.pos.z : 0, py = toy ? toy.pos.y : 0;
-    const live = toy && (G.state === 'play' || G.state === 'study') && !G.roomId;
+    const live = toy && (G.state === 'play' || G.state === 'study') && !G.roomId && !G.ducted;      // (ducted: in the scavengers' duct, src/scavplan.js, which is in no room and not in the street either)
     // Arrivals.
     if (!this.warm) { this.warm = true; for (let i = 0; i < 40 && this.list.length < 10; i++) this.spawn(px, pz, true); }
     this.spawnIn -= dt; if (this.spawnIn <= 0) { this.spawnIn = this.list.length < WANT ? 1.6 + this.rnd() * 2.5 : 5; if (this.list.length < WANT) this.spawn(px, pz, false); }

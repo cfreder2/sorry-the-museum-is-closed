@@ -1053,3 +1053,21 @@ Prompts 68 to 128 come from the summary of a session whose full transcript was n
 > Rooms shouldn't feel sparse ... I am looking to make sure that every room is "interesting".
 
 > start, yes
+
+## 247
+
+> In one of the african rooms, when you enter, a short cut scene, can we have a robot that has been defeated, broken on the ground. Some broken display cases, with some debris, and then on top of the robot, three glowing mice on it, when you enter the room, one of the mice is wearing a space communicator eyepiece, with targeting reticle. They are scavenging the robot, then when they see you, they scurry off into a nearby duct. You can follow and the duct will lead you through a network of duct work that overlooks the flying saucer inside the locked room, you can't get through the final vent, but you can see it in there. So you can see the saucer being kept down there, and robots guarding it marching around.
+
+## 248
+
+> Heads up, you will have to turn off the marching guards to get to the saucer. There should be unmissable clues that tell you where you can turn them off (the security office has a monitor that lets you control the robots, and a 'shutdown robots' button. Then they are all dark, where they stand.
+
+## 249
+
+> Leave a note like, 'These robots keep scuffing up all my floors. I'm so frustrated. I should go to the security office, log in, and press the stop button. That would really show them, Jim the Janitor.'
+
+> Like a note left that says, 'Hey, make sure you turn on the robots before you leave for the day. Remember, the controls are in the security room, the security office. Did you see the high score I set on Donut Run? - [name] security officer'
+
+## 250
+
+> no login, just make it work.

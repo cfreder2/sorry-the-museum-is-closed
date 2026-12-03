@@ -50,6 +50,7 @@ export const ENTRIES = [
   { id: 'lighthouse', title: 'Clarice’s log', line: 'The harbour keeper watched the museum at night. Crates going down. Five notes off the water. Then she was gone.', hint: 'Look at a few pictures, then go back to the entrance hall. Follow what comes in.' },
   { id: 'lights', title: 'Lights over the lake', line: 'A green light fell towards the park. Not a sound.', hint: 'Watch the sky over the lake.' },
   { id: 'party', optional: true, title: 'The welcome party', line: 'A party on the roof for guests from the stars. “They’re coming back tonight. Keep the fireworks ready.”  — D.', hint: 'Somebody is expecting visitors on the roof.' },
+  { id: 'overlook', title: 'Through the vent', line: 'Three mice took a security robot to pieces and left by a duct. It ends at a vent that does not open, over a store twelve metres down: a flying saucer on a pedestal, and robots going round it that never leave. Robots are switched off at Security Control, on Sub-level 1.', hint: 'Something has happened to a security robot, in a gallery on the second floor.' },      // (src/scavengers.js, at the vent)
   { id: 'ring', title: 'Rings in the snow', line: 'Rings melted into Butler Field, five marks round them, five colours. The call again, under the snow.', hint: 'Where did the light come down?' },
   { id: 'portal', optional: true, title: 'The groundskeeper’s note', line: 'Pinned beside a hole in the air at the back of the Tuxedo Shop: “I don’t know what to do about these penguins.”  — G.', hint: 'Where do the penguins come from?' },      // (src/tuxportal.js)
   { id: 'nightlog', optional: true, title: 'The first night', line: 'Security’s own log of the night it came down. It sang, five notes. The Director hummed them back, and it stopped.', hint: 'The night shift keeps a log. Some of it needs clearance.' },      // (src/secdesk.js: the locked folder on the security desk's computer)
@@ -309,6 +310,8 @@ feature({
       // from the third minute until it had been herded out and followed to the harbour, the chain had none).
       const on = story.count || (!G.plan.locked && !(G.entry && G.entry.busy)), q = on ? this._next() : null, p = on && G.probe ? G.probe.where() : null;
       if (q) out.push(q);
+      // (and, from when the robots round the saucer have been seen or have thrown the toy out until they are switched off, the board that does it: src/robotctl.js)
+      { const rc = on && G.robotctl && G.robotctl.goal ? G.robotctl.where : null; if (rc) out.push(rc); }
       if (p && !(q && Math.hypot(p.x - q.x, p.z - q.z) < 1 && Math.abs(p.y - q.y) < 1)) out.push(p);      // (the saucer back in the hall, while it is to be followed, and then the keeper's log: src/probe.js)
     }
     const key = out.map(q => `${q.x.toFixed(1)},${q.z.toFixed(1)}`).join('|');

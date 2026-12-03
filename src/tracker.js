@@ -39,7 +39,8 @@ export class Tracker {
   // ---- who is where (also what the terminal's `bots` and `mice` print)
   bots() {
     const g = feat('guards'), P = this.G.plan; if (!g || !g.bots || !this.guardsOn) return [];
-    return g.bots.map((b, i) => ({ id: b.lobby ? 'LOBBY' : 'BOT-' + String(i).padStart(2, '0'), x: b.x, z: b.z, y: b.fy, look: b.look, mode: b.mode, mood: MOOD[b.mode] || 0, level: this.levelOf(b.fy).id, room: roomName(P, b.room), state: STATE[b.mode] || String(b.mode).toUpperCase(), warm: MOOD[b.mode] === 1, hot: MOOD[b.mode] === 2, beat: b.lobby ? 'lobby, past the coat check' : b.P.rooms.map(beatName).join(' > ') }));
+    const off = !!g.dark;      // (shut down from Security Control, src/guards.js: each where it stopped, and nothing to say for itself)
+    return g.bots.map((b, i) => ({ id: b.lobby ? 'LOBBY' : 'BOT-' + String(i).padStart(2, '0'), x: b.x, z: b.z, y: b.fy, look: b.look, off, mode: off ? 'off' : b.mode, mood: off ? 0 : MOOD[b.mode] || 0, level: this.levelOf(b.fy).id, room: roomName(P, b.room), state: off ? 'OFFLINE' : STATE[b.mode] || String(b.mode).toUpperCase(), warm: !off && MOOD[b.mode] === 1, hot: !off && MOOD[b.mode] === 2, beat: b.lobby ? 'lobby, past the coat check' : b.P.rooms.map(beatName).join(' > ') }));
   }
   mice() {
     const m = feat('mice'); if (!m || !m.list) return [];
@@ -99,6 +100,7 @@ export class Tracker {
     // the robots: the light each throws, then the robot
     const bots = this.bots().filter(b => b.level === level.id), r0 = small ? 2.6 : Math.max(4.5, Math.min(8, s * 0.6)), reach = Math.max(REACH * s, r0 * (small ? 4 : 5.5));
     for (const b of bots) {                               // (every light first, so that no robot is under another's)
+      if (b.off) continue;      // (no lamp)
       const x = X(b.x), z = Z(b.z), a = Math.PI / 2 - b.look;
       c.fillStyle = b.mood === 2 ? 'rgba(255,70,54,.34)' : b.mood === 1 ? 'rgba(255,194,58,.3)' : 'rgba(170,255,200,.24)';
       c.beginPath(); c.moveTo(x, z); c.arc(x, z, reach, a - HALF, a + HALF); c.closePath(); c.fill();
@@ -107,10 +109,10 @@ export class Tracker {
     const S = G.systems, wet = S && typeof S.wetAt === 'function' ? (x, z, y) => { try { return !!S.wetAt(x, z, y); } catch { return false; } } : null;      // (src/systems.js: the sprinklers)
     const damp = (x, z, r) => { c.strokeStyle = '#6fc3ff'; c.lineWidth = 1.5; c.setLineDash([3, 3]); c.beginPath(); c.arc(x, z, r, 0, TAU); c.stroke(); c.setLineDash([]); };
     for (const b of bots) {
-      const x = X(b.x), z = Z(b.z), col = TINT[b.mood];
+      const x = X(b.x), z = Z(b.z), col = b.off ? '#4d5a53' : TINT[b.mood];
       if (wet && wet(b.x, b.z, b.y)) damp(x, z, r0 * 2.6);
       if (b.mood) { c.strokeStyle = col; c.lineWidth = 1.5; c.globalAlpha = 0.5 + 0.5 * Math.sin(t * 9); c.beginPath(); c.arc(x, z, r0 * 2.1, 0, TAU); c.stroke(); c.globalAlpha = 1; }
-      c.fillStyle = '#020a06'; c.beginPath(); c.arc(x, z, r0 + 2, 0, TAU); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(x, z, r0, 0, TAU); c.fill(); c.fillStyle = '#f4fff6'; c.beginPath(); c.arc(x, z, r0 * 0.4, 0, TAU); c.fill();
+      c.fillStyle = '#020a06'; c.beginPath(); c.arc(x, z, r0 + 2, 0, TAU); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(x, z, r0, 0, TAU); c.fill(); c.fillStyle = b.off ? '#1c2420' : '#f4fff6'; c.beginPath(); c.arc(x, z, r0 * 0.4, 0, TAU); c.fill();
       if (!small && (zoom > 1.6 || W > 620)) { c.font = mono(10, 700); c.textAlign = 'left'; c.lineWidth = 3; c.strokeStyle = '#020a06'; const id = b.id.replace('BOT-', ''); c.strokeText(id, x + r0 + 4, z - r0 - 3); c.fillStyle = b.mood ? col : '#d6ffd9'; c.fillText(id, x + r0 + 4, z - r0 - 3); }
     }
     // the mice: a blip, and a ring going out from it

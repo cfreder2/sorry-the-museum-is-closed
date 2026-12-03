@@ -13,6 +13,8 @@
 //                 RESTRICTED. The same picture runs on the big screen on the room's wall.
 //   Last Donut    a game (src/donut.js).
 //   Incident Log  a shortcut to /incidents/incident_log.txt, in the editor.
+//   Robot Control the plan with every unit on it, and one button: SHUT DOWN ROBOTS. It is the board on this room's
+//                 wall, on the screen (src/robotctl.js does the switching off, and shows that it worked).
 //
 // One folder wants CLEARANCE 9. The password is in two halves, on sticky notes: one on this room's monitor, one
 // on the other room's (they are on the screen's edge here, and on the monitors in the building). In the folder
@@ -24,7 +26,7 @@
 // Nothing is done per frame unless the toy is in or beside a control room (active): then the wall's screens
 // (src/secroom.js) get their clock, and the tracker is redrawn three times a second.
 
-import { feature } from './features.js';
+import { feature, features } from './features.js';
 import { story } from './story.js';
 import { MOTIF, hz } from './motif.js';
 import { VFS, HALVES } from './secfiles.js';
@@ -43,9 +45,10 @@ const ICON = {
   term: '<rect x="5" y="8" width="38" height="30" rx="3" fill="#04110a" stroke="#c9c3b2" stroke-width="3"/><path d="M12 18l7 5-7 5" fill="none" stroke="#9fe6a0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M23 29h11" stroke="#9fe6a0" stroke-width="3" stroke-linecap="round"/>',
   tracker: '<circle cx="24" cy="24" r="18" fill="#04110a" stroke="#c9c3b2" stroke-width="3"/><circle cx="24" cy="24" r="10" fill="none" stroke="#2f6a45" stroke-width="2"/><path d="M24 24L37 14" stroke="#9fe6a0" stroke-width="2.5" stroke-linecap="round"/><circle cx="17" cy="29" r="2.6" fill="#ff4636"/><circle cx="30" cy="31" r="2.2" fill="#9fe6a0"/>',
   donut: '<circle cx="24" cy="24" r="17" fill="#d9a35c"/><circle cx="24" cy="24" r="14.5" fill="#f08fb4"/><circle cx="24" cy="24" r="5.5" fill="#12333b"/><path d="M14 18l3 1M30 13l1 3M34 26l-3 1M17 31l2-2M27 34l1-3" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
+  robots: '<rect x="4" y="8" width="40" height="32" rx="3" fill="#e2ad1b" stroke="#111" stroke-width="3"/><circle cx="24" cy="24" r="9" fill="none" stroke="#111" stroke-width="3.5"/><path d="M24 12v11" stroke="#111" stroke-width="3.5" stroke-linecap="round"/>',
   log: '<path d="M11 5h19l8 8v30H11z" fill="#efe8d8" stroke="#8f8876" stroke-width="2"/><path d="M30 5v8h8" fill="#cfc6b0" stroke="#8f8876" stroke-width="2"/><path d="M16 20h16M16 26h16M16 32h10" stroke="#a02c22" stroke-width="2.4" stroke-linecap="round"/>',
 };
-const APPS = [['term', 'Terminal'], ['tracker', 'Tracker'], ['donut', 'Last Donut'], ['log', 'Incident Log']];
+const APPS = [['term', 'Terminal'], ['tracker', 'Tracker'], ['donut', 'Last Donut'], ['log', 'Incident Log'], ['robots', 'Robot Control']];
 
 const CSS = `
 #secdesk { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 35; display: flex; align-items: center; justify-content: center; background: rgba(3,5,8,.8); color: #d9d4c4; --fs: 13px; font: var(--fs)/1.35 var(--mono, ui-monospace, Menlo, Consolas, monospace); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
@@ -105,6 +108,12 @@ body.bigtext #secdesk { --fs: 16px; }
 #secdesk .sd-tabs .lock { border-color: #7a2a22; color: #ff9a80; }
 #secdesk .sd-stage { position: relative; flex: 1; min-height: 0; background: #020a06; }
 #secdesk .sd-stage canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#secdesk .sd-rc { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 12px; background: #10161c; border-top: 2px solid #e2ad1b; }
+#secdesk .sd-rc span { color: #7dffa0; font-weight: 700; letter-spacing: .08em; }
+#secdesk .sd-rc span.off { color: #8d949b; }
+#secdesk .sd-rc button { flex: none; min-height: 48px; padding: 8px 22px; background: #e2ad1b; color: #111; font: 900 clamp(15px, 3.2vmin, 24px) "Arial Black", Impact, Arial, sans-serif; letter-spacing: .06em; border: 4px solid #111; outline: 3px solid #e2ad1b; border-radius: 4px; }
+#secdesk .sd-rc button:active { transform: translateY(2px); }
+#secdesk .sd-rc button:disabled { background: #22262b; color: #6d747c; outline-color: #3a3d42; cursor: default; }
 #secdesk .sd-key { flex: none; display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 5px 10px; background: #0a1a12; border-top: 1px solid #1d3a28; color: #8fd4a0; font-size: 11px; }
 #secdesk .sd-key i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 #secdesk .sd-push { position: absolute; right: 16px; bottom: 16px; width: 92px; height: 92px; border-radius: 50%; border: 2px solid rgba(255,255,255,.4); background: rgba(240,143,180,.28); color: #fff; font-weight: 700; font-size: 13px; letter-spacing: .08em; touch-action: none; display: none; }
@@ -152,7 +161,7 @@ feature({
     this.R = dressRooms(this.rooms, { cam17: this._cam17(), clock: this.clock(true) });
     k.group.add(this.R.group);
     // the files, the prompt
-    this.fs = new VFS({ store: { get: p => this.save.files[p], set: (p, t) => { this.save.files[p] = t; this._keep(); } }, env: () => ({ desk: this.cur ? this.cur.n + 1 : 1, clock: this.clock(), cam17: this._cam17(), best: this.save.best, clearance: this.fs.clearance, green: !!(this.k.G.greenlamp && this.k.G.greenlamp.given), bots: this.tracker.bots().map(b => ({ id: b.id, level: b.level, beat: b.beat })) }) });
+    this.fs = new VFS({ store: { get: p => this.save.files[p], set: (p, t) => { this.save.files[p] = t; this._keep(); } }, env: () => ({ desk: this.cur ? this.cur.n + 1 : 1, clock: this.clock(), cam17: this._cam17(), best: this.save.best, clearance: this.fs.clearance, green: !!(this.k.G.greenlamp && this.k.G.greenlamp.given), dark: !!(this.k.G.robots && this.k.G.robots.dark), bots: this.tracker.bots().map(b => ({ id: b.id, level: b.level, beat: b.beat })) }) });
     this.fs.clearance = !!this.save.clearance;
     this.term = new Term(this.fs, {
       systems: () => k.G.systems || SYS.systems || null,
@@ -250,6 +259,7 @@ feature({
     if (id === 'term') { this._boot(); this._chips(); this._focusLine(); this.out.scrollTop = this.out.scrollHeight; }
     if (id === 'tracker') { this.view = null; if (!this.level) this.level = this.tracker.levels().find(l => l.id === '1') || this.tracker.levels()[1]; this._tabs(); this.trT = 1; }
     if (id === 'donut') { this._newGame(); }
+    if (id === 'robots') { this.trT = 1; this._robots(); }
   },
   _shut(id) {
     if (id === 'edit') this._saveEdit(true);
@@ -269,6 +279,7 @@ feature({
     const c = this.clock(); if (c !== this.clockEl.textContent) this.clockEl.textContent = c;
     if (this.top === 'donut') this._donut(dt);
     else if (this.top === 'tracker' && (this.trT += dt) > 0.2) { this.trT = 0; this._tracker(); }
+    else if (this.top === 'robots' && (this.trT += dt) > 0.2) { this.trT = 0; this._robots(); }
   },
   // The phone's keyboard, when it comes up, takes the bottom of the screen: the computer keeps to what is left.
   _fit() { const vv = window.visualViewport; if (!vv || !this.root) return; const full = Math.abs(vv.height - innerHeight) < 2 && vv.offsetTop < 1; this.root.style.height = full ? '' : vv.height + 'px'; this.root.style.top = full ? '' : vv.offsetTop + 'px'; if (this.out) this.out.scrollTop = this.out.scrollHeight; },
@@ -301,7 +312,8 @@ feature({
       if (L[to]) { e.preventDefault(); this.level = L[to]; this.view = null; this._tabs(); this.trT = 1; }
       return;
     }
-    if (!top && /^Digit[1-4]$/.test(e.code)) { e.preventDefault(); this._show(APPS[+e.code.slice(5) - 1][0]); }
+    if (top === 'robots') { if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space' || e.code === 'KeyE') { e.preventDefault(); if (!e.repeat) this._robotsOff(); } return; }
+    if (!top && /^Digit[1-5]$/.test(e.code)) { e.preventDefault(); this._show(APPS[+e.code.slice(5) - 1][0]); }
   },
 
   // The building's systems say things later, by themselves (a valve timing out, a fire test ending): G.systems.onEvent
@@ -388,6 +400,20 @@ feature({
     const cv = this.T.cv, { w, h, dpr } = this._size(cv); if (!w || !h) return;
     this.tracker.draw(cv.getContext('2d'), w, h, { level: this.level, t: performance.now() / 1000, view: this.view, clearance: this.fs.clearance, dpr });
     if (Math.floor(this.t) !== this.tabT) { this.tabT = Math.floor(this.t); this._tabs(); }
+  },
+
+  // ---------------------------------------------------------------- robot control: the plan, the count, the button
+  _robots() {
+    const R = this.RC, cv = R.cv, { w, h, dpr } = this._size(cv), G = this.k.G, dark = !!(G.robots && G.robots.dark), L = this.tracker.levels(), level = L.find(l => l.id === (Math.floor(this.t / 6) % 2 ? '2' : '1')) || L[1];
+    if (w && h) this.tracker.draw(cv.getContext('2d'), w, h, { level, t: performance.now() / 1000, clearance: false, dpr });
+    const n = this.tracker.bots().length, text = dark ? 'ALL UNITS OFFLINE' : n ? `${n} UNITS ONLINE · ${level.name}` : 'NO UNITS ON PATROL';
+    if (R.stat.textContent !== text) R.stat.textContent = text; R.stat.classList.toggle('off', dark || !n);
+    const no = dark || !n, label = dark ? 'ROBOTS OFFLINE' : 'SHUT DOWN ROBOTS'; if (R.btn.disabled !== no) R.btn.disabled = no; if (R.btn.textContent !== label) R.btn.textContent = label;
+  },
+  // The button: the desk is left (the scene that follows is out in the building), and the board on the wall does the rest.
+  _robotsOff() {
+    const G = this.k.G, rc = features.find(f => f.id === 'robotctl'); if (!rc || !G.robots || G.robots.dark) return;
+    this._blip('key'); this.close(); rc.press(this.k);
   },
 
   // ---------------------------------------------------------------- the donut game
@@ -482,6 +508,10 @@ feature({
       key.append(el('span', '', '◇ unknown contact'), el('span', '', '◌ on a wet floor'), el('span', '', 'tap the plan to look closer'));
       cv.addEventListener('click', e => { const r = cv.getBoundingClientRect(), p = this.tracker.at(e.clientX - r.left, e.clientY - r.top); this.view = this.view || !p || this.level.restricted ? null : { cx: p.x, cz: p.z, zoom: 2.6 }; this.trT = 1; });
       stage.append(cv); b.append(tabs, stage, key); this.T = { tabs, cv }; }
+    // robot control
+    { const b = win('robots', 'Robot Control · all units'), stage = el('div', 'sd-stage'), cv = el('canvas'), foot = el('div', 'sd-rc'), stat = el('span', '', ''), btn = el('button', '', 'SHUT DOWN ROBOTS'); btn.type = 'button';
+      btn.addEventListener('click', () => this._robotsOff());
+      stage.append(cv); foot.append(stat, btn); b.append(stage, foot); this.RC = { cv, stat, btn }; }
     // the game
     { const b = win('donut', 'Last Donut'), stage = el('div', 'sd-stage'), cv = el('canvas'), push = el('button', 'sd-push', 'PUSH OFF'); push.type = 'button'; stage.style.background = '#090b10';
       let id = null, ox = 0, oy = 0;
