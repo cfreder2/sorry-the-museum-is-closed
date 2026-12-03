@@ -139,9 +139,9 @@ export const FILL = {
   // Mexican Major
   'MW1-aisle': [138, 663, 20535, 27138, 16622, 81552, 74967, 97912],
   G188: [7503],                      // Hitchcock, The Annunciation
-  // Pissarro, Haymaking at Éragny; Sisley, Street in Moret; Harnett, Just Dessert; Blakelock, Ghost Dance; Peto, Lights of Other
-  // Days
-  G283: [87000, 81561, 44065, 90062, 2156],
+  // Pissarro, Haymaking at Éragny; Sisley, Street in Moret; Harnett, Just Dessert; Hassam, Bailey's Beach, Newport, R.I.; Peto,
+  // Lights of Other Days
+  G283: [87000, 81561, 44065, 107862, 2156],
   G284: [73054, 8971],               // Sisley, The Loire; Homer, Coast of Maine
   G285: [97909, 53058],              // Remington, Historians of the Tribe; Morisot, Forêt de Compiègne
   // Sargent, Mrs. Charles Gifford Dyer; Bates, Autumn River Scene, The Brook; Chase, Wind-Swept Sands; Eakins, Riter Fitzgerald

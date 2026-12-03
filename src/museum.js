@@ -18,6 +18,7 @@ import { furnish, MATERIALS } from './furnish.js';
 import { withDetail } from './fitdetail.js';
 import { buildSetPieces } from './setpieces.js';
 import { keepTrue, roomShade, relief, ShadeSet, shadeMaterial } from './finish.js';
+import { LOWMEM } from './budget.js';      // (a phone: the works from the stores at the smaller size, _stream)
 const AUDIT = typeof location !== 'undefined' && /[?&]audit\b/.test(location.search);      // a test switch: keep geometry readable so openings can be checked by ray (tools/audit_openings.md)
 
 // ---------------------------------------------------------------- geometry --
@@ -479,6 +480,13 @@ function cutPixels(px, w, h) {
   return true;
 }
 
+// A picture no wider than `wide` (0: as it is), for the page's own loading as the worker does it.
+function narrow(img, wide) {
+  if (!wide || img.naturalWidth <= wide) return img;
+  const k = wide / img.naturalWidth, c = document.createElement('canvas'); c.width = wide; c.height = Math.max(2, Math.round(img.naturalHeight * k));
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height); return c;
+}
+
 // The same, on the page itself: used only where a worker cannot do it.
 function cutOut(img) {
   const k = Math.min(1, 512 / Math.max(img.naturalWidth, img.naturalHeight));
@@ -496,7 +504,7 @@ function cutOut(img) {
 // can hold up a frame. What comes back is ready to hand straight to the graphics card.
 const LOADER = `${cutPixels.toString()}
 onmessage = async e => {
-  const { id, url, obj } = e.data;
+  const { id, url, obj } = e.data, wide = +((/#w(\\d+)$/.exec(url) || [])[1] || 0);      // (#w400: no wider than that, whatever size the file is)
   // (A request that never answers, or a picture that stalls half way, is given up after half a minute: it must not keep one of the six places for good.)
   const ac = typeof AbortController === 'function' ? new AbortController() : null, late = ac ? setTimeout(() => ac.abort(), 30000) : 0;
   try {
@@ -513,6 +521,9 @@ onmessage = async e => {
       const d = g.getImageData(0, 0, w, h);
       if (cutPixels(d.data, w, h)) g.putImageData(d, 0, 0);
       bmp = await createImageBitmap(c, { imageOrientation: 'flipY', premultiplyAlpha: 'none' });
+    } else if (wide) {
+      const src = await createImageBitmap(blob), k = Math.min(1, wide / src.width);
+      bmp = await createImageBitmap(src, { imageOrientation: 'flipY', resizeWidth: Math.max(2, Math.round(src.width * k)), resizeHeight: Math.max(2, Math.round(src.height * k)), resizeQuality: 'high' }); src.close();
     } else bmp = await createImageBitmap(blob, { imageOrientation: 'flipY' });
     postMessage({ id, bmp }, [bmp]);
   } catch (err) {
@@ -2175,6 +2186,7 @@ export class Museum {
         if (want && d < near && !a.obj) want = 2;
       }
       if (a.obj && want > 1 && !a.focus) want = 1;      // a cut-out is made at one size: a bigger photograph adds nothing
+      if (LOWMEM && a.store && want > 1 && !a.focus) want = 1;      // and on a phone a work from the stores (src/reserve.js) is shown at the smaller size, 400 px, but when it is looked at closely: they doubled what the pictures held on the graphics card there
       if (!want && a.tier > 0 && keep) want = Math.min(a.tier, 1);
       a.want = want;
       if (want > a.tier && !a.busy) queue.push([d - want * 4, a]);
@@ -2245,7 +2257,9 @@ export class Museum {
 
   _load(a, tier) {
     const px = [0, 400, 843, 1686][tier];
-    const url = imageUrl(a.work, px);
+    // On a phone a work from the stores is held at the small size (_stream), and made that size here whatever the file is (the
+    // offline copy has only the 843 px one): '#w400' on its address says so, and makes it another picture from the full-size one.
+    const url = imageUrl(a.work, px) + (LOWMEM && a.store && !a.obj && tier === 1 ? '#w400' : '');
     if (url === a.url) { a.tier = tier; return; }       // an offline copy serves several tiers
     a.busy = true; this.loading++;
     this._ready = this._ready || [];
@@ -2282,7 +2296,7 @@ export class Museum {
     img.crossOrigin = 'anonymous';
     img.referrerPolicy = 'no-referrer';
     const late = setTimeout(() => { img.onload = img.onerror = null; img.src = ''; this._failed(a); }, 30000);      // (no answer in half a minute: given up, as the worker does)
-    img.onload = () => { clearTimeout(late); this._ready.push({ a, tier, url, source: a.obj ? cutOut(img) : img, flip: true }); };
+    img.onload = () => { clearTimeout(late); this._ready.push({ a, tier, url, source: a.obj ? cutOut(img) : narrow(img, +((/#w(\d+)$/.exec(url) || [])[1] || 0)), flip: true }); };
     img.onerror = () => { clearTimeout(late); this._failed(a); };
     img.src = url;
   }
