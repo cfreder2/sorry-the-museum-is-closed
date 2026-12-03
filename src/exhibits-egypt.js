@@ -600,7 +600,7 @@ exhibit({
   label: 'Nobody recorded how obelisks were raised. One idea: into a pit of sand, then pull.',
   how: 'Sit on the plate. Then pull the rope.',
   done: 'It stands.',
-  text: 'An obelisk is one single piece of stone: the tallest stand about 30 metres high and weigh hundreds of tons. Nobody wrote down how they were stood up. One idea is to haul the obelisk up a ramp and let its foot down into a pit of sand, a little sand at a time, then pull it upright with ropes: in 1999 a team stood up a 25-ton obelisk that way. Roman emperors later shipped obelisks to Rome, where thirteen still stand.',
+  text: 'An obelisk is one single piece of stone: the tallest stand about 30 metres high and weigh hundreds of tons. Nobody wrote down how they were stood up. One idea is to haul the obelisk up a ramp and let its foot down into a pit of sand, a little sand at a time, then pull it upright with ropes: in 1999 a team stood up a 25-ton obelisk that way. Roman emperors later shipped obelisks to Rome, where thirteen ancient ones still stand.',
   build(E) {
     const S = E.S, s = this.s = { q: 0, r: 0, hitched: false, slack: 0, done: false, rest: 0, told: 0 };
     E.mat('#3a2630', '#e58fb0');

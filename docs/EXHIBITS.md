@@ -246,7 +246,7 @@ The rules the texts were written to:
 - Said at the end, the first time: “In your notebook: Stand an obelisk up.” Every time after: “It stands.”
 - Kept in the Field-trip notebook:
 
-> An obelisk is one single piece of stone: the tallest stand about 30 metres high and weigh hundreds of tons. Nobody wrote down how they were stood up. One idea is to haul the obelisk up a ramp and let its foot down into a pit of sand, a little sand at a time, then pull it upright with ropes: in 1999 a team stood up a 25-ton obelisk that way. Roman emperors later shipped obelisks to Rome, where thirteen still stand.
+> An obelisk is one single piece of stone: the tallest stand about 30 metres high and weigh hundreds of tons. Nobody wrote down how they were stood up. One idea is to haul the obelisk up a ramp and let its foot down into a pit of sand, a little sand at a time, then pull it upright with ropes: in 1999 a team stood up a 25-ton obelisk that way. Roman emperors later shipped obelisks to Rome, where thirteen ancient ones still stand.
 
 **The facts, and where to check them.**
 
@@ -255,7 +255,7 @@ The rules the texts were written to:
 | One piece of stone; about 30 metres; hundreds of tons | Opened: PBS NOVA, <https://www.pbs.org/wgbh/nova/transcripts/27poobelisk.html> ("Carved from a single piece of granite, an obelisk could rise over 100 feet, and weigh up to 500 tons"). The Lateran obelisk, 105.6 feet and 455 tons: opened, <https://www.pbs.org/wgbh/nova/egypt/raising/rome.html> |
 | No record of how they were raised | Opened: the same NOVA transcript ("All physical evidence of how they were raised has disappeared") |
 | The 1999 raising of a 25-ton obelisk with a sand pit and ropes | Opened: PBS NOVA dispatches, <https://www.pbs.org/wgbh/nova/egypt/dispatches/990827.html> and <https://www.pbs.org/wgbh/nova/egypt/dispatches/99091202.html> ("brought the obelisk upright on the first try ... using a sandpit and ropes") |
-| Thirteen in Rome, shipped there in Roman times | Opened: PBS NOVA, <https://www.pbs.org/wgbh/nova/egypt/raising/world.html> ("Rome boasts 13, all snatched from the Land of the Pharaohs in Roman times"). Opened: National Geographic, <https://www.nationalgeographic.com/history/article/ancient-egypt-obelisks-monuments> |
+| Thirteen ancient obelisks in Rome (worded so as not to say all thirteen were pharaohs' own: by the usual count eight are ancient Egyptian and five were made for Roman emperors) | Opened: PBS NOVA, <https://www.pbs.org/wgbh/nova/egypt/raising/world.html> ("Rome boasts 13, all snatched from the Land of the Pharaohs in Roman times"). Opened: National Geographic, <https://www.nationalgeographic.com/history/article/ancient-egypt-obelisks-monuments> |
 
 **To know.** The 1999 raising was in a quarry in Massachusetts, not in Egypt, and the text does not say where. It proves the method can work, not that the Egyptians used it: hence "one idea". The idea is usually credited to Engelbach (1922); he is not named because that could not be confirmed on an opened page.
 
