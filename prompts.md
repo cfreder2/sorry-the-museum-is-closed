@@ -1047,3 +1047,9 @@ Prompts 68 to 128 come from the summary of a session whose full transcript was n
 ## 245
 
 > the numbered paintings glyphs are on the map too. story on top, yup. do it together
+
+## 246
+
+> Rooms shouldn't feel sparse ... I am looking to make sure that every room is "interesting".
+
+> start, yes

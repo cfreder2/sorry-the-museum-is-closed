@@ -6,7 +6,7 @@
 // the game falls back to when the API cannot be reached).
 
 import LAYOUT from './layout.js';
-import { RESERVE, RESERVE_IDS } from './reserve.js';
+import { RESERVE, FILL, CASES, RESERVE_IDS } from './reserve.js';
 
 // Works still in copyright (most of the Modern Wing). The museum's terms allow its data to be used only
 // "for noncommercial educational and personal use and for fair use", so the game shows none of them: only
@@ -87,7 +87,7 @@ function slim(d) {
 
 // What hangs on a wall, and what stands in a glass case.
 const WALL = ['Painting', 'Print', 'Textile', 'Drawing and Watercolor'];
-const CASE = ['Sculpture', 'Armor', 'Vessel', 'Mask', 'Funerary Object', 'Ceramics', 'Metalwork', 'Glass', 'Arms', 'Architectural fragment', 'Decorative Arts', 'Religious/Ritual Object', 'Furniture'];
+export const CASE = ['Sculpture', 'Armor', 'Vessel', 'Mask', 'Funerary Object', 'Ceramics', 'Metalwork', 'Glass', 'Arms', 'Architectural fragment', 'Decorative Arts', 'Religious/Ritual Object', 'Furniture'];
 
 export async function fetchLive(signal, { inCopyright = SHOW_IN_COPYRIGHT } = {}) {
   const base = [{ term: { is_public_domain: true } }, { term: { is_on_view: true } }, { exists: { field: 'image_id' } }];
@@ -105,8 +105,9 @@ export async function fetchLive(signal, { inCopyright = SHOW_IN_COPYRIGHT } = {}
   return { fetched: new Date().toISOString(), works };
 }
 
-// The paintings from the stores (src/reserve.js), by id: public domain only, on view or not.
-const stores = signal => all([{ term: { is_public_domain: true } }, { exists: { field: 'image_id' } }, { terms: { id: RESERVE_IDS } }], signal, 2);
+// The works from the stores (src/reserve.js), by id: public domain only, on view or not. Asked for a hundred at a time, a page
+// each: the museum refuses a question longer than about two thousand characters, and the ids of them all would be more.
+const stores = signal => Promise.all(Array.from({ length: Math.ceil(RESERVE_IDS.length / 100) }, (_, i) => all([{ term: { is_public_domain: true } }, { exists: { field: 'image_id' } }, { terms: { id: RESERVE_IDS.slice(i * 100, i * 100 + 100) } }], signal, 1))).then(p => p.flat());
 export async function fetchStores(signal) { return (await stores(signal)).filter(d => d.image_id && d.thumbnail && d.thumbnail.width).map(slim); }
 
 const area = w => (w.w && w.h ? w.w * w.h : 4000);
@@ -116,7 +117,7 @@ const rank = (a, b) => (b.b - a.b) || (a.q - b.q) || (area(b) - area(a));
 export function curate(raw) {
   // (Whatever the answer: the live one, one kept in this browser from before the switch above, or the saved copy.)
   if (!SHOW_IN_COPYRIGHT) raw = { ...raw, works: raw.works.filter(w => !w.c) };
-  // The paintings from the stores that are not on view tonight (one the museum has put on view hangs in its own gallery).
+  // The works from the stores that are not on view tonight (one the museum has put on view hangs in its own gallery).
   const listed = new Set(RESERVE_IDS), stored = new Set(raw.works.filter(w => listed.has(w.id) && !w.g).map(w => w.id));
   const byGallery = new Map();
   for (const w of raw.works) {
@@ -169,17 +170,23 @@ export function curate(raw) {
   }
   // A room the museum shows no painting in is given one or more from the stores, each hung where nothing else is (plan.js,
   // fromStore). Public domain only, whatever SHOW_IN_COPYRIGHT says; its label says it is not on view at the museum.
+  const byId = new Map(raw.works.map(w => [w.id, w]));
+  const take = (ids, kinds) => ids.filter(n => stored.has(n)).map(n => byId.get(n)).filter(w => kinds.includes(w.k) && !w.c && w.iw && w.ih).map(w => ({ ...w, store: 1, fill: 1 }));
   {
-    const byId = new Map(raw.works.map(w => [w.id, w]));
     for (const [id, ids] of Object.entries(RESERVE)) {
       if (!rooms[id]) continue;
       rooms[id].store = ids.filter(n => stored.has(n)).map(n => byId.get(n)).filter(w => w.k === 'Painting' && !w.c && w.iw && w.ih).map(w => ({ ...w, store: 1 }));
     }
+    // And more, so that no room's walls or floor are bare (FILL and CASES): the paintings after the room's first, each on wall
+    // nothing else has claimed; the sculpture, pots and the rest on plinths in cases out on the floor (plan.js, storeCases).
+    for (const [id, ids] of Object.entries(FILL)) if (rooms[id]) rooms[id].store = [...(rooms[id].store || []), ...take(ids, ['Painting'])];
+    for (const [id, ids] of Object.entries(CASES)) if (rooms[id]) rooms[id].cases = take(ids, CASE);
   }
   // Griffin Court takes the biggest canvases that did not find a wall.
   const spare = raw.works.filter(w => w.k === 'Painting' && !used.has(w.id) && !stored.has(w.id) && w.w && w.h && w.h >= 120 && w.h <= 600 && w.w <= 900)
     .sort((a, b) => (b.b - a.b) * 2e4 + (area(b) - area(a))).slice(0, 26);
   rooms.hall = { gallery: 'Griffin Court', names: [], wall: spare, objects: [] };
+  if (CASES.hall) rooms.hall.cases = take(CASES.hall, CASE);      // (cases from the stores round its edges)
   return { fetched: raw.fetched, live: !!raw.live, stale: !!raw.stale, why: raw.why || '', rooms };
 }
 
@@ -201,7 +208,7 @@ function lastName(artist) {
 export function trim(raw) {
   const c = curate(raw);
   const keep = new Map();
-  for (const r of Object.values(c.rooms)) for (const w of [...r.wall, ...r.objects, ...(r.store || [])]) { const { store, ...work } = w; keep.set(w.id, work); }      // (whether a work is from the stores is worked out again)
+  for (const r of Object.values(c.rooms)) for (const w of [...r.wall, ...r.objects, ...(r.store || []), ...(r.cases || [])]) { const { store, fill, ...work } = w; keep.set(w.id, work); }      // (whether a work is from the stores is worked out again)
   return { fetched: raw.fetched, works: [...keep.values()] };
 }
 

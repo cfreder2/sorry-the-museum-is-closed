@@ -124,7 +124,124 @@ export const RESERVE = {
   'MW3-midA': [212300, 100476],      // Sérusier, The Beach of Les Grands Sables at Le Pouldu; Cross, Beach at Cabasson
 };
 
-export const RESERVE_IDS = [...new Set(Object.values(RESERVE).flat())];
+// More paintings from the stores, so that a room's walls are not bare: one picture to every eight metres or so of the wall
+// the hang leaves free (plan.js, fromStore: after the room's own from RESERVE, each in the middle of the longest clear stretch
+// left). Chosen as RESERVE is, to suit the room; the Modern Wing takes the most modern public-domain paintings in the stores,
+// about 1880-1930. A room whose walls are full, or whose subject the stores have no painting for, has none (the Egyptian and
+// African galleries: the stores hold no painting from either but those already hung).
+export const FILL = {
+  // Eakins, Portrait of Mary Adeline Williams; Monet, Arrival of the Normandy Train…; Whistler, Nocturne: Blue and…; Remington,
+  // The Advance-Guard, or The…; Bierstadt, Mountain Brook; Degas, Portrait of Mme Lisle and Mme…
+  G200: [31285, 16571, 56905, 97910, 146701, 79586],
+  G161: [30709, 120163, 57163, 97873], // Mount, Bar-room Scene; Birch, Capture of the Tripoli by the…; Cole, New England Scenery; Quidor, Rip Van Winkle
+  // Hitchcock, Flower Girl in Holland; Chase, Alice; Monet, Étretat: The Beach and the…; Hicks, A Friendly Warning; Renoir,
+  // Madame Léon Clapisson; Pissarro, Woman and Child at the Well; Vedder, The Fates Gathering in the Stars; Remington, The
+  // Mexican Major
+  'MW1-aisle': [138, 663, 20535, 27138, 16622, 81552, 74967, 97912],
+  G188: [7503],                      // Hitchcock, The Annunciation
+  // Pissarro, Haymaking at Éragny; Sisley, Street in Moret; Harnett, Just Dessert; Blakelock, Ghost Dance; Peto, Lights of Other
+  // Days
+  G283: [87000, 81561, 44065, 90062, 2156],
+  G284: [73054, 8971],               // Sisley, The Loire; Homer, Coast of Maine
+  G285: [97909, 53058],              // Remington, Historians of the Tribe; Morisot, Forêt de Compiègne
+  // Sargent, Mrs. Charles Gifford Dyer; Bates, Autumn River Scene, The Brook; Chase, Wind-Swept Sands; Eakins, Riter Fitzgerald
+  G286: [110879, 65845, 120296, 72864],
+  G289: [159722, 69844],             // Sargent, Mrs. Charles Deering; Inness, The Lonely Farm, Nantucket
+  G295: [64740],                     // Inness, Landscape, Sunset
+  G291: [111746],                    // Lhermitte, The Harvesters
+  G292: [59823],                     // Boudin, La Touques near Deauville
+  G293: [47153],                     // Israëls, Mother and Child on a Seashore
+  G294: [64476],                     // Symons, The Winter Sun
+  G395: [104106],                    // Rafaëlli, Two Washerwomen Crossing a Small…
+  G393: [39652, 56464, 16502],       // Zorn, Maria Sheldon Scammon; Bonnat, Portrait of Henry Field; Guillaumin, Mill of Pont Maupuit
+  // Whistler, Grey and Silver: Old Battersea…; Inness, The Old Mill; Doughty, Coming Squall; Bradford, The Coast of Labrador;
+  // Roesen, An Abundance of Fruit; Mayer, Love's Melancholy; Fisher, The Prairie on Fire
+  G10: [81574, 30701, 185185, 100489, 182381, 131884, 196282],
+  G24: [65709, 131407],              // Whistler, The Artist in His Studio; Francis, Wine, Cheese, and Fruit
+  // Lu Zhi, Pulling Oars under Clearing…; Ni Zan, Poetic Thoughts in a Forest…; Guo Xi, Water Pavilion by Twin Pines; Flight of
+  // Geese
+  G1: [79310, 145677, 105786, 79716],
+  G2: [185001, 187050],              // Korea, A Pair of Carp; Kim Eung-won, Orchids
+  G3: [76267],                       // Xiang Shengmo, Landscape
+  G58: [15698, 49068],               // Follower of Rubens, Portrait of Isabella of Bourbon; van der Neer, Lady Playing with a Dog
+  // Bazille, Landscape at Chailly; Guigou, The Banks of the River Durance at…; Courbet, Wooded Landscape; Renoir, Near the Lake;
+  // Sisley, Landscape along the Seine with…; Lévy, The Death of Orpheus; Blythe, Old Virginia Home
+  'F1-fullerton': [44017, 109693, 29401, 95654, 58984, 93782, 55380],
+  G127B: [86298],                    // de Lummen, Study of a Cow
+  G101: [144918, 103305, 32640],     // Tibet, Bodhisattva Maitreya Surrounded…; Tibet, Vajrapani Chitta Mandala; Puxian, the Bodhisattva of…
+  G101A: [282030],                   // Tibet or China, Birth Stories of the Hare…
+  // Copley, Mrs. Daniel Hubbard; Smibert, Richard Bill; van der Pluym, An Old Man in a Fur Cap; Preti, Portrait of a Grand
+  // Master of the…; British, Double Portrait: Two Women
+  'F1-library': [59787, 49702, 72190, 30365, 111657],
+  G134: [28430],                     // The Four Accomplishments: Painting
+  G130: [41426, 212492],             // Gao Yang, Strange Rocks; Shen Kai, Geese on a Riverbank
+  G131: [60503],                     // Flowers of the Four Seasons
+  G132: [154057],                    // Zhenwu with the Eight Trigrams…
+  G134e: [47089],                    // Xugu, Plum Blossoms, Crane, and Spring
+  // Imitator of Titian, Allegory of Venus and Cupid; Tintoretto, Venus and Mars with Cupid and the…; Workshop of Veronese, Saint
+  // Jerome in the Wilderness; North Netherlandish, Christ Presented to the People; Italian, Sinan Reis and Hayreddin…;
+  // Netherlandish, Liberation of Saint Peter from…; da Santacroce, Virgin and Child Enthroned; Workshop of van Oostsanen, Saint
+  // Matthias and a Donor; Saint…; Alejo, Saints Apollonia, Barbara, and…; Rubens, The Capture of Samson
+  'F1-regenstein': [46314, 4089, 59974, 16293, 90060, 36495, 16147, 22862, 80570, 8953],
+  G141: [76816],                     // Basawan, The Young Emperor Akbar Arrests…
+  G142: [142517],                    // Nepal, Double-Sided Painted Banner with…
+  // Rottmayr, Venus and Cupid at the Forge of…; Rottmayr, Jove Casts His Thunderbolts at…; Follower of Rubens, The Apotheosis of
+  // the Hero; Both, Italian Landscape with Travelers
+  G150: [12879, 12883, 100356, 69041],
+  G151: [227532, 227534, 57148, 110782], // Tischbein, Paris; Tischbein, Helen; West, The Death of Procris; Bassano, Diana and Actaeon
+  // Regnault, Cupid and Psyche; de la Peña, Education of Cupid; Rottmayr, Mercury Rescues the Disguised Io…; Boucher, Bathing
+  // Nymph
+  G152: [39070, 35155, 12875, 10287],
+  G153: [22871],                     // Follower of Veronica, Christ on the Living Cross
+  G154: [81510],                     // Corot, Souvenir of Italy
+  // British School, The Birth of Bacchus; Corot, Nymphs Leaving the Bath; Gargiuli, Landscape with Rock and Fortress; Dughet,
+  // Landscape with a Herdsman and…
+  G160: [87637, 35149, 8097, 45829],
+  G230: [20598, 111041],             // Guardi, Interior: A Sultana taking Coffee…; French School, Still Life with Eggs and a Leg of…
+  G231_233: [80539, 60627, 15714],   // Moreelse, Portrait of a Young Lady; Longhi, Lady at Her Toilette; van Soest, Portrait of Thomas Bulwer
+  G235: [22475, 88372, 110873],      // Labruzzi, Portrait of the Architect…; Mengs, Portrait of the Artist's Father…; Santerre, Portrait of a Sculptor
+  G239: [48776],                     // Puga, Man in Armour
+  G244: [60867],                     // Regnault, General Juan Prim
+  G262: [183293],                    // Shaw, Solitude
+  G264: [55692, 111295],             // New England Country Seat; Jones, Conflagration of the Masonic…
+  G272: [57209, 5349],               // Richards, The August Moon; Hassam, New England Headlands
+};
+
+// Sculpture, pots, metalwork and the rest from the stores, on plinths in glass cases on the floor of the big rooms that have few:
+// about one case or other freestanding work to every 60 square metres (plan.js, storeCases, says where one may stand and where
+// not). Suited to the room as the paintings are; a cut-out of the museum's photograph stands in each, as for any case.
+export const CASES = {
+  hall: [11143, 10022],              // Lemoyne, The Fear of Love; Maragliano, Virgin of the Immaculate…
+  G200: [13600],                     // Rodin, Sorrow
+  G161: [149776, 104094, 153, 566],  // Ward, The Freedman; Rush, General Andrew Jackson; Rogers, The Lost Pleiade; Volk, Life Cast of the Hands and…
+  G184: [102622, 107051],            // MacMonnies, Bacchante with Infant Faun; MacMonnies, Diana
+  G283: [94544, 70377],              // Meunier, The Reaper; von Stuck, The Amazon
+  G391: [102106],                    // Barye, Python and a Gnu
+  G392: [149709, 157021],            // Ashbee, Decanter; Thomas Webb & Sons, "Rock Crystal" Vase
+  G393: [158983, 145216],            // Dresser, Grotesque Vase; Benson, Fire Screen
+  G10: [100827, 107303],             // Bull Terrier; Dominick and Haff, Centerpiece
+  G1: [70003],                       // China, Funerary Urn
+  // Degas, Horse with Jockey; Horse…; Watts, Clytie; Meissonier, Cuirassier with Drawn Sword; Barye, Equestrienne in
+  // Renaissance…; Carpeaux, Ugolino and his Children
+  'F1-fullerton': [191567, 186048, 70991, 74048, 35688],
+  // Lemoyne, Bust of a Man; Fioriti, Bust of Giovanni Battista de…; Hewetson, Bust of Martha Baker Swinburne; Worcester
+  // Porcelain Factory, Covered Vase
+  'F1-library': [13947, 27182, 17165, 6533],
+  // Italian, Heraldic Lion; French, Archangel Michael Overcoming…; Follower of Algardi, Posthumous Bust of Pope Pius V; da
+  // Bologna, Woman Bathing; Rossellino, Madonna and Child; Ammanati, Allegorical Figure
+  'F1-regenstein': [60743, 147876, 21189, 25329, 14675, 28491],
+  // Roman, Portrait Head of a Woman; de Angelis, Bust of Seleucus Nicator of…; Greek, Figure of a Youth from a…; Greek, Pelike;
+  // Greek, Column-Krater
+  G150: [286, 671, 11625, 158, 164],
+  G160: [84553, 50203],              // Greek, Amphora; Greek, Pyxis
+  G227: [180750],                    // Edo, Head
+  G235: [10637],                     // Creil Pottery, Tureen
+  G246: [89145, 127343],             // Marin, Shepherd and Shepherdess; Jaquet, Mascarade
+  G273: [191184],                    // Saint-Gaudens, Bust from the Adams Memorial
+  G272: [158980, 195530],            // Mount Washington Glass Works, Royal Flemish Vase; Kendrick, Vase
+};
+
+export const RESERVE_IDS = [...new Set([RESERVE, FILL, CASES].flatMap(t => Object.values(t).flat()))];
 
 // Rooms where something made after the hang needs a wall, or the space in front of one, that a painting from the stores would
 // otherwise take (src/plan.js, fromStore): `bare`, the walls (n, s, w or e) to leave alone; `low`, how low the bottom of a frame

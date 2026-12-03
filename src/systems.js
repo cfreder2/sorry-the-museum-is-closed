@@ -476,7 +476,8 @@ const S = feature({
     this.cls = new Map(); this.struck = [];
     const zones = new Map();
     // A work's ends along its wall (or, for something on a plinth, its footprint), to measure from.
-    const pts = arts.map(a => { const tx = Math.cos(a.rot || 0), tz = -Math.sin(a.rot || 0), h = a.obj ? (a.half || 0.3) : a.w / 2; return { a, y: a.fy || 0, p: [-1, -0.5, 0, 0.5, 1].map(u => [a.x + tx * h * u, a.z + tz * h * u]) }; });
+    // (Not the works brought up from the stores to fill a room, src/reserve.js FILL and CASES: the zones are as they were before those came up. None is within spray reach of a zone's doorway: plan.js, sprayed.)
+    const pts = arts.filter(a => !a.fill).map(a => { const tx = Math.cos(a.rot || 0), tz = -Math.sin(a.rot || 0), h = a.obj ? (a.half || 0.3) : a.w / 2; return { a, y: a.fy || 0, p: [-1, -0.5, 0, 0.5, 1].map(u => [a.x + tx * h * u, a.z + tz * h * u]) }; });
     // (A picture is reached only from in front: one hung on the far face of the doorway's own wall has its back to the water.)
     const near = (q, y, m) => { for (const o of pts) { if (Math.abs(o.y - y) > 3.5) continue; const a = o.a; if (m > 0 && !a.obj && ((q.x0 + q.x1) / 2 - a.x) * a.nx + ((q.z0 + q.z1) / 2 - a.z) * a.nz < 0.1) continue; for (const [x, z] of o.p) if (x > q.x0 - m && x < q.x1 + m && z > q.z0 - m && z < q.z1 + m) return a; } return null; };
     for (const r of P.rooms) {

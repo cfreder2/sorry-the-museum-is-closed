@@ -24,6 +24,7 @@ import { dressGrounds } from './groundsplan.js';   // what grows and stands in t
 import { SHUT_ROOMS } from './shut.js';      // the rooms whose doors do not open
 import { CLUES, isClue } from './secretclue.js';      // which picture turns with its piece of wall (secretPicture)
 import { KEEP } from './reserve.js';      // where a painting from the stores must leave room for something built after the hang (fromStore)
+import { SPOTS } from './racecourses.js';      // the races, whose lines a case from the stores keeps clear of (storeCases)
 
 export const T = 1;            // wall thickness, for the outside of a building
 export const HW = HALL_HW();    // Griffin Court's half-width
@@ -2207,7 +2208,45 @@ export function hang(plan, collection) {
   secretPicture(plan, placements);
   placements.push(...stand(plan, collection, placements));
   placements.push(...fromStore(plan, collection, placements, frameFor));
+  placements.push(...storeCases(plan, collection, placements));
   return placements;
+}
+
+// The stretches of wall in room r that nothing in `placed` has claimed, as fromStore finds them (see below): each { w, lo, hi }
+// along wall w, kept back from its ends, from every picture and its label, from cases and what stands against the wall.
+export function freeWall(plan, r, placed) {
+  const GAP = 0.5, BARE = 0.65, CARD = 0.95, CORNER = 0.55;
+  const free = [], { bare = [] } = KEEP[r.id] || {};
+  for (const w of plan.walls.filter(q => q.room === r && q.side !== r.glass && !bare.includes(q.side))) {
+    const along = p => (w.horiz ? p.x : p.z), off = (x0, x1, z0, z1) => (w.horiz ? (w.nz > 0 ? z0 - w.fixed : w.fixed - z1) : (w.nx > 0 ? x0 - w.fixed : w.fixed - x1));
+    const tu = w.horiz ? Math.cos(w.rot) : -Math.sin(w.rot);      // which way along the wall the label is, beside the frame
+    const taken = [];
+    for (const p of placed) {
+      if (p.room !== r.id || p.kind === 'object' || p.nx !== w.nx || p.nz !== w.nz || Math.abs((w.horiz ? p.z : p.x) - w.fixed) > 0.3) continue;
+      const half = p.w / 2 + p.frame, mini = p.kind === 'miniature';
+      taken.push([along(p) - half - (mini ? (tu > 0 ? 0.37 : 0.2) : GAP), along(p) + half + (mini ? (tu < 0 ? 0.37 : 0.2) : GAP)]);
+    }
+    // A case within two metres of the wall stands in front of whatever hangs behind it; anything else only if it is up against it.
+    for (const o of plan.obstacles) {
+      if (o.y1 < r.y + 0.05 || o.y0 > r.y + 3) continue;
+      const d = off(o.x0, o.x1, o.z0, o.z1); if (d < -0.3 || d > (o.case ? 2.2 : 1.0)) continue;
+      const pad = o.case ? 0.9 : 0.3; taken.push(w.horiz ? [o.x0 - pad, o.x1 + pad] : [o.z0 - pad, o.z1 + pad]);
+    }
+    for (const m of plan.marks || []) if (m.room === r.id && m.x != null && Math.abs((w.horiz ? m.z : m.x) - w.fixed) < 0.8) taken.push([along(m) - (m.w || 1) / 2 - 0.4, along(m) + (m.w || 1) / 2 + 0.4]);
+    // How far to keep from the end of a stretch at u: a jamb, or a corner with a doorway within 0.6 m of it round the corner, may have a switch.
+    const keep = (u, label) => {
+      const corner = Math.abs(u - w.lo) < 0.02 || Math.abs(u - w.hi) < 0.02;
+      const round = corner && plan.walls.some(q => q.room === r && q.horiz !== w.horiz && Math.abs(q.fixed - u) < 0.02 && q.openings.some(o => !o.door.vent && Math.min(Math.abs(o.lo - w.fixed), Math.abs(o.hi - w.fixed)) < 0.61));
+      return corner && !round ? CORNER : label ? CARD : BARE;
+    };
+    for (const seg of w.segs) {
+      // What is left of the stretch, each end kept back from its jamb or corner (an end against a picture or a case need not be).
+      let left = [{ lo: seg.lo + keep(seg.lo, tu < 0), hi: seg.hi - keep(seg.hi, tu > 0) }];
+      for (const [a, b] of taken) left = left.flatMap(q => (b <= q.lo || a >= q.hi ? [q] : [{ lo: q.lo, hi: Math.min(q.hi, a) }, { lo: Math.max(q.lo, b), hi: q.hi }]));
+      for (const q of left) if (q.hi - q.lo >= 0.6) free.push({ w, ...q });
+    }
+  }
+  return free;
 }
 
 // The paintings from the stores (src/reserve.js) are hung last, each on a stretch of wall nothing else has claimed, so that
@@ -2220,41 +2259,14 @@ export function hang(plan, collection) {
 // (clearance), or come lower than 0.85 m, where a note may be tucked against the wall (src/notes.js); and where something built
 // after the hang needs a wall, or the space in front of one, KEEP (src/reserve.js) says so. Each takes the longest
 // clear stretch left in its room, in the middle of it; a room's second and third take what is left. One that finds no stretch
-// it fits is not hung.
+// it fits is not hung. After a room's own from RESERVE come those from FILL, hung the same way, so that its walls are not bare:
+// these say `fill`, as the cases from the stores do (storeCases), and what was dealt before they came up (the security systems'
+// zones, src/systems.js) does not count them.
 function fromStore(plan, collection, placed, frameFor) {
-  const out = [], GAP = 0.5, BARE = 0.65, CARD = 0.95, CORNER = 0.55, LOW = 0.85;
+  const out = [], GAP = 0.5, LOW = 0.85;
   for (const r of plan.rooms) {
     const set = collection.rooms[r.id]; if (!set || !set.store || !set.store.length) continue;
-    const free = [], { bare = [], low = LOW } = KEEP[r.id] || {};
-    for (const w of plan.walls.filter(q => q.room === r && q.side !== r.glass && !bare.includes(q.side))) {
-      const along = p => (w.horiz ? p.x : p.z), off = (x0, x1, z0, z1) => (w.horiz ? (w.nz > 0 ? z0 - w.fixed : w.fixed - z1) : (w.nx > 0 ? x0 - w.fixed : w.fixed - x1));
-      const tu = w.horiz ? Math.cos(w.rot) : -Math.sin(w.rot);      // which way along the wall the label is, beside the frame
-      const taken = [];
-      for (const p of placed) {
-        if (p.room !== r.id || p.kind === 'object' || p.nx !== w.nx || p.nz !== w.nz || Math.abs((w.horiz ? p.z : p.x) - w.fixed) > 0.3) continue;
-        const half = p.w / 2 + p.frame, mini = p.kind === 'miniature';
-        taken.push([along(p) - half - (mini ? (tu > 0 ? 0.37 : 0.2) : GAP), along(p) + half + (mini ? (tu < 0 ? 0.37 : 0.2) : GAP)]);
-      }
-      // A case within two metres of the wall stands in front of whatever hangs behind it; anything else only if it is up against it.
-      for (const o of plan.obstacles) {
-        if (o.y1 < r.y + 0.05 || o.y0 > r.y + 3) continue;
-        const d = off(o.x0, o.x1, o.z0, o.z1); if (d < -0.3 || d > (o.case ? 2.2 : 1.0)) continue;
-        const pad = o.case ? 0.9 : 0.3; taken.push(w.horiz ? [o.x0 - pad, o.x1 + pad] : [o.z0 - pad, o.z1 + pad]);
-      }
-      for (const m of plan.marks || []) if (m.room === r.id && m.x != null && Math.abs((w.horiz ? m.z : m.x) - w.fixed) < 0.8) taken.push([along(m) - (m.w || 1) / 2 - 0.4, along(m) + (m.w || 1) / 2 + 0.4]);
-      // How far to keep from the end of a stretch at u: a jamb, or a corner with a doorway within 0.6 m of it round the corner, may have a switch.
-      const keep = (u, label) => {
-        const corner = Math.abs(u - w.lo) < 0.02 || Math.abs(u - w.hi) < 0.02;
-        const round = corner && plan.walls.some(q => q.room === r && q.horiz !== w.horiz && Math.abs(q.fixed - u) < 0.02 && q.openings.some(o => !o.door.vent && Math.min(Math.abs(o.lo - w.fixed), Math.abs(o.hi - w.fixed)) < 0.61));
-        return corner && !round ? CORNER : label ? CARD : BARE;
-      };
-      for (const seg of w.segs) {
-        // What is left of the stretch, each end kept back from its jamb or corner (an end against a picture or a case need not be).
-        let left = [{ lo: seg.lo + keep(seg.lo, tu < 0), hi: seg.hi - keep(seg.hi, tu > 0) }];
-        for (const [a, b] of taken) left = left.flatMap(q => (b <= q.lo || a >= q.hi ? [q] : [{ lo: q.lo, hi: Math.min(q.hi, a) }, { lo: Math.max(q.lo, b), hi: q.hi }]));
-        for (const q of left) if (q.hi - q.lo >= 0.6) free.push({ w, ...q });
-      }
-    }
+    const free = freeWall(plan, r, placed), { low = LOW } = KEEP[r.id] || {};
     // The work hung in the middle of [lo, hi] along wall w, as big as it may be there: the placement, or null if it does not fit.
     const fit = (work, w, lo, hi) => {
       const len = hi - lo, { cap: roof } = clearance(plan, w, lo, hi);
@@ -2267,7 +2279,8 @@ function fromStore(plan, collection, placed, frameFor) {
       const cy = Math.max(1.62, low + frame + size.h / 2, need + frame + size.h / 2);
       if (cy + size.h / 2 + frame > cap) return null;
       const pos = wallPoint(w, u, r.y + cy, 0.04);
-      return { work: { ...work, _size: size }, room: r.id, fy: r.y, x: pos.x, y: pos.y, z: pos.z, rot: w.rot, nx: w.nx, nz: w.nz, w: size.w, h: size.h, frame, kind: 'painting', high: need > 0, store: true, u, full };
+      if (work.fill && sprayed(plan, r, [-1, -0.5, 0, 0.5, 1].map(k => wallPoint(w, u + k * size.w / 2, 0, 0)))) return null;      // (see sprayed)
+      return { work: { ...work, _size: size }, room: r.id, fy: r.y, x: pos.x, y: pos.y, z: pos.z, rot: w.rot, nx: w.nx, nz: w.nz, w: size.w, h: size.h, frame, kind: 'painting', high: need > 0, store: true, fill: !!work.fill, u, full };
     };
     let hung = 0;
     for (const work of set.store) {
@@ -2292,6 +2305,112 @@ function fromStore(plan, collection, placed, frameFor) {
         if (p && (!best || p.w * p.h > best.p.w * best.p.h)) best = { i, p };
       });
       if (best) placed[best.i] = { ...best.p, took: placed[best.i].work.id };
+    }
+  }
+  return out;
+}
+
+// Is any of these points within spray reach of a doorway into a room that is not a gallery (a shop, a cloakroom, a corridor),
+// where the security systems may run the sprinklers (src/systems.js: a work this near a doorway strikes the room behind it off,
+// DOOR_REACH, 2.2 m)? A work brought up from the stores is not hung or stood there: the zones are dealt as they were before those
+// came up, and do not count them, so none may be where it would have counted.
+const SPRAY = 2.4;
+function sprayed(plan, r, pts) {
+  for (const d of plan.doorsOf(r.id)) {
+    const o = plan.byId[d.a === r.id ? d.b : d.a]; if (!o || o.kind !== 'room' || d.vent || d.out) continue;
+    if (pts.some(p => p.x > d.x0 - SPRAY && p.x < d.x1 + SPRAY && p.z > d.z0 - SPRAY && p.z < d.z1 + SPRAY)) return true;
+  }
+  return false;
+}
+
+// Sculpture, pots and the rest from the stores (src/reserve.js, CASES), on plinths in glass cases out on the floor of a big room
+// that has few: set down last of all, where nothing else is or will be, so that not one work, case, note, lost thing, mouse,
+// robot, hoop, ramp or race moves for them. A case from the stores keeps
+//   out of spray reach of a doorway into a room that is not a gallery (sprayed);
+//   0.8 m off every wall, where a note, a whiteboard or a light switch may be put against it (src/placing.js, wallSpots), and
+//     the gap is one a toy drives along;
+//   out of the straight way from each doorway to every other (1.4 m either side), which a toy drives, a mouse runs home by
+//     (src/mice.js, which does not see these cases) and a robot keeps to on its beat;
+//   out of the middle of the room, where a robot stops to look about and something lost is dropped (src/guardplan.js,
+//     scanSpot; src/lostfound.js), and well out of every doorway and the way between them (lanesOpen: 2.6 m wide, or as wide
+//     as the stunt kit already leaves it);
+//   out of the space in front of every picture in the room, as far out as a toy needs to see it whole (three metres);
+//   2 m from the stunt kit, a lift, a well, a puddle and the race lines (the ring's and each course in src/racecourses.js), 1.4 m
+//     from a bench, 1.2 m from anything else that stands on the floor, 2.5 m from a hoop and 9 m from a loop's middle; 1.8 m
+//     from any other case.
+// The spots tried are a band round the walls, and in a very big room a ring of the floor between that band and the middle;
+// each case takes the one furthest from every other case in the room. One that finds no spot is not shown.
+const PANE = 0.8, VIEW = 3, CASE_GAP = 1.8;
+function storeCases(plan, collection, placed) {
+  const out = [];
+  for (const r of plan.rooms) {
+    const set = collection.rooms[r.id]; if (!set || !set.cases || !set.cases.length || (r.kind !== 'gallery' && r.kind !== 'hall')) continue;
+    const W = r.x1 - r.x0, D = r.z1 - r.z0, ry = r.y;
+    const lap = (b, q, m) => b.x0 < q.x1 + m && b.x1 > q.x0 - m && b.z0 < q.z1 + m && b.z1 > q.z0 - m;
+    // Where nothing may stand.
+    const no = [];
+    const mid = { x0: r.x0 + W * 0.3 - 1.2, x1: r.x0 + W * 0.7 + 1.2, z0: r.z0 + D * 0.3 - 1.2, z1: r.z0 + D * 0.7 + 1.2 };
+    no.push([mid, 0]);
+    for (const d of plan.doorsOf(r.id)) {
+      if (Math.abs(d.y - ry) > 1.2) continue;
+      const into = 4, w = 1;
+      if (d.along === 'z') { const south = d.z0 >= r.z1 - 0.01; no.push([{ x0: d.x0 - w, x1: d.x1 + w, z0: south ? r.z1 - into : r.z0, z1: south ? r.z1 : r.z0 + into }, 0]); }
+      else { const east = d.x0 >= r.x1 - 0.01; no.push([{ x0: east ? r.x1 - into : r.x0, x1: east ? r.x1 : r.x0 + into, z0: d.z0 - w, z1: d.z1 + w }, 0]); }
+    }
+    for (const n of plan.nests || []) if (n.room === r.id) no.push([n.keep, 0.6]);
+    for (const p of placed) {
+      if (p.room !== r.id) continue;
+      if (p.kind === 'object') { no.push([{ x0: p.x - p.half, x1: p.x + p.half, z0: p.z - p.half, z1: p.z + p.half }, CASE_GAP]); continue; }
+      const tx = Math.abs(Math.cos(p.rot)), half = p.w / 2 + p.frame + 0.8, ax = p.x + p.nx * VIEW, az = p.z + p.nz * VIEW;
+      no.push([{ x0: Math.min(p.x, ax) - tx * half, x1: Math.max(p.x, ax) + tx * half, z0: Math.min(p.z, az) - (1 - tx) * half, z1: Math.max(p.z, az) + (1 - tx) * half }, 0]);
+    }
+    for (const s of plan.surfaces) if (onLevel(s, ry) && !(s.fixed && bottom(s, Math.min(s.h0, s.h1)) > ry + 2.6)) no.push([foot(s, ry), s.skin === 'bench' ? 1.4 : 2]);
+    for (const o of plan.obstacles) if (o.y1 > ry + 0.05 && o.y0 < ry + 2.5) no.push([o, o.case ? CASE_GAP : 1.2]);
+    for (const b of plan.benches || []) if (same(b.y || 0, ry)) { const L = b.half || 1.4; no.push([{ x0: b.x - (b.alongX ? L : 0.4), x1: b.x + (b.alongX ? L : 0.4), z0: b.z - (b.alongX ? 0.4 : L), z1: b.z + (b.alongX ? 0.4 : L) }, 1.4]); }
+    for (const l of plan.lifts) if (l.stops[0] < r.top && l.stops[l.stops.length - 1] > ry - 0.1) no.push([l, 2]);
+    for (const w of plan.wells || []) if (Math.abs((w.y || 0) - ry) < 3) no.push([w, 2]);
+    const dots = [...plan.puddles.filter(p => same(p.y || 0, ry)).map(p => [p.x, p.z, p.r + 2]), ...(plan.hoops || []).filter(h => Math.abs(h.y - ry) < 6).map(h => [h.x, h.z, (h.r || 0.8) + 2.5]),
+      ...(plan.loops || []).map(q => [q.x, q.z, 9]), ...(plan.props || []).map(q => [q.x, q.z, 2]), ...(plan.lions || []).map(q => [q.x, q.z, 3])];
+    if (same(ry, plan.lineY)) for (const p of plan.line) dots.push([p.x, p.z, 2.2]);
+    // The straight way across the room from each doorway to every other, which is the way a toy drives through, and a mouse
+    // runs home (src/mice.js), and a robot goes on its beat (src/guardplan.js).
+    { const ds = plan.doorsOf(r.id).filter(d => Math.abs(d.y - ry) < 1.2).map(d => [(d.x0 + d.x1) / 2, (d.z0 + d.z1) / 2]);
+      for (let i = 0; i < ds.length; i++) for (let j = i + 1; j < ds.length; j++) { const [ax, az] = ds[i], [bx, bz] = ds[j], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5); for (let k = 0; k <= n; k++) dots.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n, 1.4]); } }
+    for (const S of SPOTS) if (same(S.fy, ry)) {
+      const pts = S.way.map(q => [q[0], q[1]]);
+      for (let i = 0; i < pts.length; i++) { const [ax, az] = pts[i], [bx, bz] = pts[(i + 1) % pts.length], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5); for (let k = 0; k <= n; k++) dots.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n, S.arch / 2 + 2.5]); }
+    }
+    const clear = b => !sprayed(plan, r, [{ x: b.x0, z: b.z0 }, { x: b.x1, z: b.z0 }, { x: b.x0, z: b.z1 }, { x: b.x1, z: b.z1 }]) && b.x0 >= r.x0 + PANE && b.x1 <= r.x1 - PANE && b.z0 >= r.z0 + PANE && b.z1 <= r.z1 - PANE && !no.some(([q, m]) => q && lap(b, q, m))
+      && !dots.some(([x, z, d]) => Math.max(b.x0 - x, x - b.x1, 0) ** 2 + Math.max(b.z0 - z, z - b.z1, 0) ** 2 < d * d);
+    // The spots: round the walls (the middle of each case PANE plus a half metre in), then a ring further in.
+    const spots = [];
+    for (let x = r.x0 + PANE + 0.5; x <= r.x1 - PANE - 0.5 + 1e-6; x += 0.5) spots.push({ x, z: r.z0 + PANE + 0.5 }, { x, z: r.z1 - PANE - 0.5 });
+    for (let z = r.z0 + PANE + 1; z <= r.z1 - PANE - 1 + 1e-6; z += 0.5) spots.push({ x: r.x0 + PANE + 0.5, z }, { x: r.x1 - PANE - 0.5, z });
+    if (Math.min(W, D) > 16) for (let x = r.x0 + 4.5; x <= r.x1 - 4.5; x += 1) for (let z = r.z0 + 4.5; z <= r.z1 - 4.5; z += 1) spots.push({ x, z, inner: true });
+    const mine = placed.filter(p => p.room === r.id && p.kind === 'object').map(p => ({ x: p.x, z: p.z })), here = [];
+    const want = Math.min(set.cases.length, Math.max(0, Math.floor(W * D / 60) - mine.length));
+    const lane = [2.6, 2.2, 1.8, 1.4].find(w => lanesOpen(plan, r, w, []));      // (the way between the doorways stays as wide as it is: where the stunt kit already narrows it, as wide as the kit leaves it)
+    for (const wk of set.cases) {
+      if (here.length >= want) break;
+      // Its size, as the hang stands one against a wall: no taller than 1.9 m, no wider than 1.1.
+      const aspect = wk.iw && wk.ih ? wk.iw / wk.ih : 0.7;
+      let h = Math.max(0.28, Math.min(1.9, wk.h > 0 ? wk.h / 100 : 0.6)), w = h * aspect;
+      if (w > 1.1) { w = 1.1; h = w / aspect; }
+      const plinth = h > 1.4 ? 0.22 : h > 0.7 ? 0.42 : 0.62, half = Math.max(0.32, Math.min(0.62, w / 2 + 0.14));
+      let best = null, bd = -1;
+      for (const s of spots) {
+        const box = { x0: s.x - half, x1: s.x + half, z0: s.z - half, z1: s.z + half };
+        if (!clear(box)) continue;
+        let d = 40; for (const c of [...mine, ...here]) d = Math.min(d, Math.hypot(c.x - s.x, c.z - s.z));
+        if (s.inner) d -= 1.5;      // (round the walls first, out of the toy's way)
+        if (d > bd + 1e-9) { bd = d; best = { s, box }; }
+      }
+      if (!best || (lane && !lanesOpen(plan, r, lane, [...here.map(c => c.box), best.box]))) continue;
+      const { s, box } = best;
+      here.push({ x: s.x, z: s.z, box });
+      no.push([box, CASE_GAP]);
+      plan.obstacles.push({ ...box, y0: ry, y1: ry + plinth + h + 0.2, case: true, fill: true });
+      out.push({ work: wk, room: r.id, fy: ry, x: s.x, y: ry + plinth + h / 2 + 0.02, z: s.z, rot: 0, nx: 0, nz: 1, w, h, frame: 0, kind: 'object', plinth, half, store: true, fill: true });
     }
   }
   return out;

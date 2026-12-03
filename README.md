@@ -1084,7 +1084,11 @@ the public domain, which may be used freely. Works still in copyright (most of
 the Modern Wing) are not shown: the museum's API terms allow those only "for
 noncommercial educational and personal use and for fair use". The rooms they
 hang in have public-domain paintings from the museum's stores instead
-(`src/reserve.js`), each labelled as not on view at the museum.
+(`src/reserve.js`), each labelled as not on view at the museum. More from the
+stores fill rooms whose walls or floors were bare (`FILL`: about a painting to
+every eight metres of free wall; `CASES`: sculpture and objects in cases, about
+one to every 60 m² of a big room), hung and stood last, where nothing dealt
+before them moves (`fromStore` and `storeCases` in `src/plan.js`).
 `SHOW_IN_COPYRIGHT` at the top of `src/collection.js` is off; with it on, they
 would be loaded live from the museum's own server, never saved, each with its
 copyright notice.
