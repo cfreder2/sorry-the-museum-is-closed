@@ -100,6 +100,9 @@ import './vaultguard.js';        // the three robots that march round the saucer
 import './robotctl.js';          // robot patrol control, in the security control rooms: SHUT DOWN ROBOTS (after guards.js, secdesk.js and vaultguard.js)
 import './staffnotes.js';        // Jim the Janitor's note and Dave's, about the robots and their off switch (after scavengers.js and robotctl.js: it stands them beside both)
 import { ROOM, rowSVG } from './glyphs.js';
+import './exhibits-egypt.js';      // the hands-on exhibits in the Egyptian rooms (src/exhibits.js, docs/EXHIBITS.md): after everything dealt, which they must not move
+import './exhibits-africa.js';     // and those in Gallery 227: brass casting, the talking drum, kente (clear of the scavengers' corner: after scavengers.js)
+import { lessons } from './learned.js';      // what was learned at them, for the notebook
 import './look.js';              // the look pass over the finished world: the snow's drifts, soft shadows under what moves (last: src/finish.js)
 
 const $ = id => document.getElementById(id);
@@ -836,7 +839,13 @@ function openNotebook() {
   const grid = $('nbGrid');
   grid.textContent = '';
   $('nbCount').textContent = `${G.museum.seenCount} of ${G.museum.arts.length} works seen`;
-  if (!G.seen.length) {
+  // What was learned at the hands-on exhibits (src/exhibits.js), a line each, above the works seen.
+  const learnt = lessons();
+  for (const e of learnt) {
+    const d = document.createElement('div'), b = document.createElement('b'), w = document.createElement('small'), p = document.createElement('p');
+    d.className = 'lesson'; b.textContent = e.title; w.textContent = e.where || ''; p.textContent = e.text; d.append(b, w, p); grid.append(d);
+  }
+  if (!G.seen.length && !learnt.length) {
     const d = document.createElement('div'); d.className = 'empty';
     d.textContent = 'Pull up to a work and look closer. It will be kept here.';
     grid.append(d);

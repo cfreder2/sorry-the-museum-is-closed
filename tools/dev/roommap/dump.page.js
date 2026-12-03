@@ -485,6 +485,11 @@ if (!GOODS.length) warn('giftshop.js: what the till sells was not found');
 const LIONART = fb.lionhunt && fb.lionhunt.art;
 if (LIONART) add({ id: 'lionhunt-painting', kind: PZ, name: workName(LIONART.work) + ' (starts the lion hunt)', room: LIONART.room, x: LIONART.x, z: LIONART.z, y: LIONART.fy, what: 'Look at this painting and the lion hunt begins: twelve lions are loose about the building, ten indoors and the two on the front steps.', text: W('lionhunt') });
 else notFound.push('painting-puzzle: the painting that starts the lion hunt is not hung tonight');
+// ---- the hands-on exhibits (src/exhibits.js): what each is called, what to do at it, and what it says when played to its end
+{
+  for (const E of (fb.exhibits && fb.exhibits.list) || []) { const p = E.at(0, E.deep / 2); add({ id: 'exhibit-' + E.id, kind: 'other', name: 'Hands-on exhibit: ' + E.def.title, room: E.room, x: p.x, z: p.z, y: E.fy, what: E.def.how + ' Played to its end, it says what it teaches and keeps a line in the Field-trip notebook (docs/EXHIBITS.md has every word and its sources).', text: [E.def.title, E.def.how, E.def.text] }); }
+  for (const s of spots) if (/^exhibit-/.test(s.id)) done.add(s);
+}
 const secretOf = id => F.find(f => (f.secrets || []).some(s => s[0] === id) && BLOCK[f.id]);
 const featOf = s => { const f = F.find(q => BLOCK[q.id] && q.id === s.id) || secretOf(s.id) || secretOf(s.id.split(':')[0]) || F.find(q => BLOCK[q.id] && s.id.startsWith(q.id)); return f ? f.id : null; };
 const seenSpot = {}, many = {}; for (const s of spots) many[s.id] = (many[s.id] || 0) + 1;

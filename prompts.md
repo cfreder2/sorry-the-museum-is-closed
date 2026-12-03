@@ -1071,3 +1071,7 @@ Prompts 68 to 128 come from the summary of a session whose full transcript was n
 ## 250
 
 > no login, just make it work.
+
+## 251
+
+> The Egyptian and African rooms can have some educational exhibits that are interactive, made [so] that [they] will tell you things, like how the pyramids are built, etc. So you can learn. These should be interactive exhibits that might be in a science center, fun stuff, engaging.
