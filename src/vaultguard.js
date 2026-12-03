@@ -8,9 +8,10 @@
 //   * while they are running they see what their lamps fall on (the pool of light on the floor ahead of each is what
 //     it sees, _sees), and whatever comes close enough to touch. A toy in a lamp: INTRUDER ALERT, the nearest comes for
 //     it, a second's warning, and the bolt. It is carried out as the robots upstairs carry a toy out (guards.js zap:
-//     the same dumpster, but these keep no chips: the owner, 2026-12-03, "just be kind"), and told how it is done: slip
-//     between them, or switch them off from Security Control on Sub-level 1 (src/robotctl.js). Get five metres clear
-//     of all three, or out of the store's door, inside the warning and they let it go.
+//     the same dumpster, but these keep no chips: the owner, 2026-12-03, "just be kind"), and told only that it has
+//     been thrown out (the owner again: no rambling). How it is done is for the player to see: the lamps on the floor,
+//     the plate by the door, the notes. Get five metres clear of all three, or out of the store's door, inside the
+//     warning and they let it go.
 //   * so the saucer can be taken with them running, by whoever slips through the gap behind one and ahead of the
 //     next's lamp (about a metre and a half of it, going round at a walk): harder, and the owner's wish. Inside the
 //     circuit, at the pedestal, no lamp falls. Shutting them down is the easy way.
@@ -114,7 +115,6 @@ feature({
       this.cool = Math.max(0, this.cool - dt);
       // ---- a toy in the store: seen, warned, and taken
       if (taken && this.state === 'spot') { if (gd.sfx) gd.sfx.giveUp(); this._calm(); }      // (it went up off the pedestal under their noses: there is nothing left to guard)
-      if (inside && !taken && this.state === 'march' && G.state === 'play') k.once('vault-lamps', 'Three robots, going round it. They see what their lamps fall on. Slip between them, or switch them off: Security Control, on Sub-level 1.', 9);
       if (this.state === 'march' && inside && !taken && G.state === 'play' && !G.study && !G.cutscene && !G.racing && this.cool <= 0 && !(gd.seq) && this.units.some(q => this._sees(q, p))) {
         this.state = 'spot'; this.spotT = 0; let best = null, bd = 1e9; for (const q of this.units) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; best = q; } } this.hunter = best; best.off = true;
         k.callout('INTRUDER ALERT'); if (gd.sfx) { gd.sfx.spotted(); gd.sfx.speak('intruder-alert'); }
@@ -161,8 +161,6 @@ feature({
       if (!G.held && Math.abs(p.y - y) < 0.9) { const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz), rr = BOT.r + (v.radius || 0.19); if (d < rr && d > 1e-4) { const nx = dx / d, nz = dz / d, into = v.vel.x * nx + v.vel.z * nz; p.x = q.x + nx * rr; p.z = q.z + nz * rr; if (into < 0) { v.vel.x -= nx * into * 1.3; v.vel.z -= nz * into * 1.3; } confine(k.plan, p, v.radius || 0.19, v.kind === 'drone'); } }
     }
     const hq = this.state === 'spot' ? this.hunter : null; this.mark.visible = !!hq; if (hq) this.mark.position.set(hq.x, y + 1.55 + Math.sin(this.t * 5) * 0.02, hq.z);
-    // ---- the first sight of them from the lobby, for whoever came down in the lift
-    if (!dark && G.state === 'play' && G.roomId && G.roomId !== r.id && k.plan.byId[G.roomId] && k.plan.byId[G.roomId].secret && Math.abs(p.y - y) < 1 && Math.hypot(p.x - (r.x0 + r.x1) / 2, p.z - r.z1) < 9) k.once('vault-detail', 'Robots, through that door, going round and round something. The plate by the door says where they are run from.', 7);
   },
   _calm() { this.state = 'march'; this.spotT = 0; this.warned = false; this.lostT = 0; this.hunter = null; if (this.mark) this.mark.visible = false; },
 

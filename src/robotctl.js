@@ -172,7 +172,7 @@ feature({
       const dy = v.pos.y - p.y; if (dy < -0.3 || dy > 1.6) continue;
       const dx = v.pos.x - p.x, dz = v.pos.z - p.z, out = dx * p.nx + dz * p.nz, along = dx * p.tx + dz * p.tz;
       if (out < 0.1 || out > 1.7 || Math.abs(along) > 1.0 || Math.hypot(v.vel.x, v.vel.z) > 3) continue;
-      if (G.robots && G.robots.dark) { k.once('robotctl-off', 'Robot patrol control. Every unit offline, and the button dark.', 4); return null; }
+      if (G.robots && G.robots.dark) { k.once('robotctl-off', 'Every unit offline.', 3); return null; }
       if (!G.robots || G.mode !== 'explore' || G.set.guards === false) return null;
       return { verb: 'PRESS', hint: 'Robot patrol control. E to press SHUT DOWN ROBOTS.', card: ['Robot patrol control', 'One big yellow button: SHUT DOWN ROBOTS.', 'press it'], act: () => this.press(k) };
     }
@@ -244,6 +244,6 @@ feature({
     if (quiet) return;
     if (G.renderer && G.renderer.domElement) G.renderer.domElement.focus({ preventScroll: true });
     k.callout('ROBOTS OFFLINE');
-    k.say('Every robot in the building has stopped where it stood, its lamp out. Nothing is watching anything now.', 0.4, 8, true);
+    k.say('Every robot in the building has stopped.', 0.4, 5, true);
   },
 });

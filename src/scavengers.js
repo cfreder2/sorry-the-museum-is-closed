@@ -610,20 +610,19 @@ feature({
     if (this.gdHold) { this.gdHold.grace = G.t + (quiet ? 20 : 6); this.gdHold = null; }
     if (quiet) return;
     if (G.renderer && G.renderer.domElement) G.renderer.domElement.focus({ preventScroll: true });
-    k.say('Three mice, taking a security robot to pieces. One of them had you in its sights. They have gone into the duct, and left the grille on the floor.', 0.3, 9, true);
+    k.say('They went into the duct.', 0.3, 4, true);
   },
   _spark(k, n = 5) { const p = this.panel; if (!p) return; this.sparks.emit(p.x, p.y, p.z, n, { spread: 0.05, up: 0.9, life: 0.5, out: 0.7 }); if (k.close({ x: p.x, y: p.y, z: p.z }, 14, 3)) { k.synth.noise(0.04, { vol: 0.03, lp: 8000 }); k.synth.note(2100, 0.03, { type: 'square', vol: 0.012 }); } },
 
   // ---------------------------------------------------------------- what is said at the vent
   _lookWords(k, again = false) {
     const G = k.G, been = !!(G.secret && G.secret.arrived), taken = !!(G.secret && G.secret.taken), dark = !!(G.robots && G.robots.dark), none = G.set.guards === false || G.mode !== 'explore';
-    let a, b = null;
-    if (taken) { a = 'The pedestal is empty. The saucer hangs over it, where you left it'; a += dark || none ? ', and nothing down there moves.' : ', and the robots go round and round under it. They cannot reach it either.'; }
-    else if (dark) { a = been ? 'Sub-level 9, from above. The robots stand dark round the saucer, where they stopped. Nobody is looking now.' : 'So that is where they keep it: a flying saucer, on a pedestal, and the robots dark round it, where they stopped.'; b = been ? 'This vent does not open. The goods lift is still the way down.' : 'This vent does not open. The way down is somewhere else.'; }
-    else if (none) { a = been ? 'Sub-level 9, from above: the store the goods lift goes down to, and the saucer on its pedestal.' : 'So that is where they keep it: a flying saucer, on a pedestal, under the work lights. This vent does not open. There must be another way down.'; }
-    else if (been) { a = 'Sub-level 9, from above: the saucer, and the robots that go round it. They never leave it.'; b = 'Something must switch them off. Robots are run from Security Control, on Sub-level 1.'; }
-    else { a = 'So that is where they keep it: a flying saucer, on a pedestal, and robots marching round it. This vent does not open. There must be another way down.'; b = 'And they never leave it. Something must switch them off: robots are run from Security Control, on Sub-level 1.'; }
-    void again; if (b) k.say(b, 0.5, 9, true); k.say(a, 0, 9, true);      // (both at once, the first first: a line that waits its turn would wait behind whatever was said on the way down, and be said when it was no longer so)
+    let a; const b = null;      // (one short line: the owner, 2026-12-03, "the unnecessary, rambling sentences detract from the game")
+    if (taken) a = 'The pedestal is empty.';
+    else if (dark) a = 'The saucer, and the robots dark round it.';
+    else if (none) a = been ? 'Sub-level 9, from above.' : 'So that is where they keep it.';
+    else a = been ? 'Sub-level 9, from above. The robots are still going round it.' : 'So that is where they keep it. This vent does not open.';
+    void again; k.say(a, 0, 6, true);      // (both at once, the first first: a line that waits its turn would wait behind whatever was said on the way down, and be said when it was no longer so)
     return [a, b];
   },
 
@@ -659,7 +658,7 @@ feature({
     }
     // ---- the service plate, read from beside it
     { const pl = this.plate, near = !this.run && G.state === 'play' && inRoom && pl && Math.hypot(p.x - pl.x, p.z - pl.z) < 1.5 && (p.x - pl.x) * this.plateN.x + (p.z - pl.z) * this.plateN.z > 0.15 && Math.hypot(v.vel.x, v.vel.z) < 2.5;
-      if (near !== !!this.plateOn) { this.plateOn = near; this._ui(); if (near && !this.plateImg) { this.plateImg = this.textTex.image.toDataURL(); this.plateEl.style.backgroundImage = `url(${this.plateImg})`; } this.plateEl.classList.toggle('on', near); if (near) k.once('scav-plate', 'Its service plate: UNIT 7. Run from, and switched off at, Security Control, on Sub-level 1.', 7); } }
+      if (near !== !!this.plateOn) { this.plateOn = near; this._ui(); if (near && !this.plateImg) { this.plateImg = this.textTex.image.toDataURL(); this.plateEl.style.backgroundImage = `url(${this.plateImg})`; } this.plateEl.classList.toggle('on', near); if (near) k.once('scav-plate', 'UNIT 7. Switched off at Security Control, Sub-level 1.', 5); } }
     // ---- in the duct
     this._inside(dt, k);
     if (this.rotor && this.rotor.visible !== false) this.rotor.rotation.y += dt * (G.set.reduce ? 2 : 17);
@@ -670,7 +669,7 @@ feature({
     const deep = !G.held && ductAt(k.plan, p), pr = deep ? this._project(p) : null;
     if (deep !== !!this.inDuct) {
       this.inDuct = deep;
-      if (deep) { if (this.far0 == null) this.far0 = cam.far; if (!st.in) { st.in = true; save(); } k.once('scav-in', 'Sheet steel, and the hum of the building. The mice came this way.', 5); }
+      if (deep) { if (this.far0 == null) this.far0 = cam.far; if (!st.in) { st.in = true; save(); } k.once('scav-in', 'The mice came this way.', 4); }
       else if (this.far0 != null) { cam.far = this.far0; cam.updateProjectionMatrix(); }
       this.fwd = 0; this.atLook = false; this.sealed = false;
     }
@@ -722,12 +721,12 @@ feature({
     // ---- the fan: what crosses it is lifted
     { const F = S.fan, d = Math.hypot(p.x - F.x, p.z - F.z);
       if (d < F.r + 0.12 && Math.abs(p.y - F.y) < 0.5) {
-        if (!this.onFan) { this.onFan = true; k.synth.noise(0.4, { vol: 0.05, lp: 900 }); if (v.kind === 'car' && !v.air) { v.vy = 2.3; v.air = true; v.airT = 0; v.pos.y += 0.02; } else if (v.kind === 'drone') v.vel.y = Math.max(v.vel.y, 1.6); k.once('scav-fan', 'A fan, set in the floor. It will not hold a toy down.', 4); }
+        if (!this.onFan) { this.onFan = true; k.synth.noise(0.4, { vol: 0.05, lp: 900 }); if (v.kind === 'car' && !v.air) { v.vy = 2.3; v.air = true; v.airT = 0; v.pos.y += 0.02; } else if (v.kind === 'drone') v.vel.y = Math.max(v.vel.y, 1.6); }
       } else if (d > F.r + 0.5) this.onFan = false; }
     // ---- the stash
-    if (!st.stash && this.stashAt && Math.hypot(p.x - this.stashAt.x, p.z - this.stashAt.z) < 1.5) { st.stash = true; save(); k.say('A mouse’s stash: bolts, three small wheels, an aerial, a robot’s visor still lit. They have been at this for a while.', 0.2, 8, true); k.synth.chime([1175, 1568], { gap: 0.1, dur: 0.6, vol: 0.03 }); }
+    if (!st.stash && this.stashAt && Math.hypot(p.x - this.stashAt.x, p.z - this.stashAt.z) < 1.5) { st.stash = true; save(); k.say('A mouse’s stash.', 0.2, 4, true); k.synth.chime([1175, 1568], { gap: 0.1, dur: 0.6, vol: 0.03 }); }
     // ---- the grille at the far end gives, from inside
-    if (!st.out) { const m = S.mouths[1]; if (Math.abs(p.z - m.z) < 0.7 && p.x < m.x + 1.5 && Math.abs(p.y - k.plan.byId[m.room].y) < 0.5) { st.out = true; save(); this._grilleSet(1, true); k.synth.noise(0.16, { vol: 0.07, lp: 2600 }); k.synth.note(170, 0.3, { type: 'triangle', vol: 0.04 }); k.say('The grille gives: it was only pushed to. The service corridor on Sub-level 1: the short way out, and the short way back in.', 0.3, 8, true); if (G.tm && G.tm.event) G.tm.event('scav-out', null, { play: Math.round((G.tm && G.tm.play) || 0) }); } }
+    if (!st.out) { const m = S.mouths[1]; if (Math.abs(p.z - m.z) < 0.7 && p.x < m.x + 1.5 && Math.abs(p.y - k.plan.byId[m.room].y) < 0.5) { st.out = true; save(); this._grilleSet(1, true); k.synth.noise(0.16, { vol: 0.07, lp: 2600 }); k.synth.note(170, 0.3, { type: 'triangle', vol: 0.04 }); k.say('The grille gives. A short way out.', 0.3, 4, true); if (G.tm && G.tm.event) G.tm.event('scav-out', null, { play: Math.round((G.tm && G.tm.play) || 0) }); } }
     // ---- the hum of the building
     if ((this.humT = (this.humT || 0) - dt) <= 0) { this.humT = 2.3; k.synth.note(55, 2.9, { type: 'sine', vol: 0.03, attack: 0.9 }); k.synth.note(82.4, 2.9, { type: 'sine', vol: 0.012, attack: 1.1 }); }
     // ---- the mice, ahead
@@ -753,7 +752,7 @@ feature({
       this._pose(m, dt);
     }
     if (this.cell) this.cell.visible = true;
-    if (Ld.through && Ld.s >= L + 1.5) { for (const m of t3) { m.show = false; this._pose(m, 0); } this.lead = null; st.led = true; save(); k.say('Between the bars and gone, down into the store. The bars are a mouse wide.', 0.2, 6); void G; }
+    if (Ld.through && Ld.s >= L + 1.5) { for (const m of t3) { m.show = false; this._pose(m, 0); } this.lead = null; st.led = true; save(); k.say('Between the bars and gone.', 0.2, 4); void G; }
   },
 
   // (Not while the things dealt across the building are finding their places, src/placing.js: they keep clear of every

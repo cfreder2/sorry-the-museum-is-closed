@@ -189,7 +189,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.11.25.64';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.11.25.65';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
@@ -1576,7 +1576,7 @@ function play(dt, real) {
     // The headlamp is dipped while you are pulled up at a board, or the glare off it is all you would see.
     { const dip = !!G.boardNear; if (dip || G.dipped) { const to = G.lampOn ? (dip ? 14 : 70) : 0, at = G.lamp.intensity === G.lampSet ? (G.lampRaw ?? G.lamp.intensity) : G.lamp.intensity; G.lampRaw = at + (to - at) * Math.min(1, real * 6); G.dipped = dip || Math.abs(G.lampRaw - to) > 0.5; if (!G.dipped) G.lampRaw = to; G.lamp.intensity = G.lampSet = G.lampRaw * (G.lampK ?? 1); } }      // (on its own strength, G.lampRaw: lampNear turns it down by a wall)
     if (G.boardNear) once('board', `A whiteboard somebody has left written on. ${input.usedTouch ? 'READ' : E()} to read it.`, 6);
-    if (G.ufoNear) once('ufo', `${input.usedTouch ? 'TAKE' : E()} to take it. ${G.vault && G.vault.watching ? 'Now, while their lamps are the other way.' : 'Nobody is looking.'}`, 6);      // (watching: the robots round it are running, src/vaultguard.js)
+    if (G.ufoNear) once('ufo', `${input.usedTouch ? 'TAKE' : E()} to take it. ${G.vault && G.vault.watching ? '' : 'Nobody is looking.'}`.trim(), 6);      // (watching: the robots round it are running, src/vaultguard.js)
     $('bLook').hidden = !(G.facing || busy || G.ufoNear || G.boardNear); $('bLook').classList.remove('locked'); $('bLook').lastElementChild.textContent = G.pokerNear || G.arcadeNear ? 'PLAY' : G.heistNear ? 'HEIST' : G.ufoNear ? 'TAKE' : G.boardNear ? 'READ' : 'LOOK';
     // (At a sleeping living work, once the saucer has been, the press is the green lamp's to judge: let go at once, a look;
     // held, the scan. src/greenlamp.js press.)

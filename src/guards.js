@@ -925,18 +925,16 @@ feature({
           // Out of the heist's cage: it costs nothing but the heist, and the way back to the button is right in front.
           if (!G.told.has('binned-heist')) k.once('binned-heist', `Caged, carried out and binned. It cost you nothing but the heist, and the room is waiting as you left it.${vent ? ' The vent hood in front of you goes straight back down to security.' : ''}`, 8, true);
         } else if (S.why === 'vault') {
-          // Out of Sub-level 9, by the detail that guards the saucer (src/vaultguard.js): why, and where to go about it.
-          if (!G.told.has('binned-vault')) k.once('binned-vault', `Thrown out of Sub-level 9.${fined ? ` (They kept ${fine} chips.)` : ''} They see what their lamps fall on. Slip between them, or switch them all off: the robots are run from Security Control, on Sub-level 1.${vent ? ' The vent hood in front of you goes down to it.' : ''}`, 10, true);
-          else k.say(`Stay out of their lamps, or switch them off: Security Control, on Sub-level 1.${fined ? ` (−${fine} chips.)` : ''}`, 0.6, 6);
+          // Out of Sub-level 9, by the detail that guards the saucer (src/vaultguard.js). It says so and no more (the owner,
+          // 2026-12-03: "It should simply say, You're thrown out. The unnecessary, rambling sentences detract from the game.").
+          k.say('You\u2019re thrown out.', 0.6, 4);
           if (G.trophies) G.trophies.flag('binned');
           try { if (G.tm && G.tm.event) G.tm.event('vault-caught', null, { play: Math.round((G.tm && G.tm.play) || 0) }); } catch { /* fine */ }
           try { window.dispatchEvent(new CustomEvent('museum:robots', { detail: { event: 'thrown', why: 'vault' } })); } catch { /* fine */ }
         } else {
-          // The first time, a line to say what that was: a light setback. You keep everything, and there is a way back in.
-          // (And every time, where the robots are run from: the way to be rid of them, src/robotctl.js.)
-          const ctl = vent ? ' The robots are run from Security Control, down there on Sub-level 1.' : ' The robots are run from Security Control, on Sub-level 1.';
-          if (!G.told.has('binned')) k.once('binned', `Dumped. The bots don\u2019t like visitors.${fined ? ` (They kept ${fine} chips.)` : ''} Everything you found is still yours.${vent ? ' The vent hood in front of you is a way back in.' : ''}${ctl}`, 9, true);      // (at once, ahead of anything queued)
-          else k.say(`${fined ? `−${fine} chips. ` : ''}The robots are run from Security Control, on Sub-level 1${vent ? ': down the vent hood' : ''}.`, 0.6, 5);
+          // It says so and no more (the owner, 2026-12-03: no rambling). The first time, the way back in, which is right in front.
+          if (!G.told.has('binned')) k.once('binned', `You\u2019re thrown out.${fined ? ` \u2212${fine} chips.` : ''}${vent ? ' The vent hood is a way back in.' : ''}`, 6, true);      // (at once, ahead of anything queued)
+          else k.say(`You\u2019re thrown out.${fined ? ` \u2212${fine} chips.` : ''}`, 0.6, 4);
           if (G.trophies) G.trophies.flag('binned');
           try { window.dispatchEvent(new CustomEvent('museum:robots', { detail: { event: 'thrown' } })); } catch { /* fine */ }
         }
