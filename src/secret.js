@@ -342,7 +342,7 @@ export class Secret {
   // Is this toy close enough to the pedestal to take what is on it?
   nearUfo(v) {
     const u = this.ufoAt;
-    if (!u || !this.open || this.taken || this.G.racing || (this.G.vault && this.G.vault.watching)) return false;      // (watching: the robots that go round it, src/vaultguard.js, until they are shut down)
+    if (!u || !this.open || this.taken || this.G.racing) return false;      // (the robots that go round it, src/vaultguard.js, do not stop it being taken: they stop whoever they see)
     return Math.hypot(v.pos.x - u.x, v.pos.z - u.z) < 2.3 && v.pos.y > this.centre.y - 0.5 && v.pos.y < this.centre.y + 3.2;
   }
   take() {

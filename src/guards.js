@@ -926,8 +926,8 @@ feature({
           if (!G.told.has('binned-heist')) k.once('binned-heist', `Caged, carried out and binned. It cost you nothing but the heist, and the room is waiting as you left it.${vent ? ' The vent hood in front of you goes straight back down to security.' : ''}`, 8, true);
         } else if (S.why === 'vault') {
           // Out of Sub-level 9, by the detail that guards the saucer (src/vaultguard.js): why, and where to go about it.
-          if (!G.told.has('binned-vault')) k.once('binned-vault', `Thrown out of Sub-level 9.${fined ? ` (They kept ${fine} chips.)` : ''} They never leave it. Something must switch them off: the robots are run from Security Control, on Sub-level 1.${vent ? ' The vent hood in front of you goes down to it.' : ''}`, 10, true);
-          else k.say(`They never leave it. The robots are run from Security Control, on Sub-level 1.${fined ? ` (−${fine} chips.)` : ''}`, 0.6, 6);
+          if (!G.told.has('binned-vault')) k.once('binned-vault', `Thrown out of Sub-level 9.${fined ? ` (They kept ${fine} chips.)` : ''} They see what their lamps fall on. Slip between them, or switch them all off: the robots are run from Security Control, on Sub-level 1.${vent ? ' The vent hood in front of you goes down to it.' : ''}`, 10, true);
+          else k.say(`Stay out of their lamps, or switch them off: Security Control, on Sub-level 1.${fined ? ` (−${fine} chips.)` : ''}`, 0.6, 6);
           if (G.trophies) G.trophies.flag('binned');
           try { if (G.tm && G.tm.event) G.tm.event('vault-caught', null, { play: Math.round((G.tm && G.tm.play) || 0) }); } catch { /* fine */ }
           try { window.dispatchEvent(new CustomEvent('museum:robots', { detail: { event: 'thrown', why: 'vault' } })); } catch { /* fine */ }

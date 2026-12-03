@@ -5,15 +5,20 @@
 // patrol upstairs shares: round and round the pedestal, a third of the circuit apart, lamps on the floor ahead of
 // them. They are what is seen from the vent at the end of the mice's duct (src/scavengers.js), and they are why the
 // saucer cannot simply be taken:
-//   * while they are running, nothing can be taken off the pedestal (src/secret.js asks G.vault.watching), and a toy
-//     that comes into the store is seen at once: INTRUDER ALERT, the nearest comes for it, a second's warning, and the
-//     bolt. It is carried out as the robots upstairs carry a toy out (guards.js zap: the same dumpster), and told why:
-//     they never leave it, and they are switched off from Security Control on Sub-level 1 (src/robotctl.js). Back out
-//     of the store's door inside the warning and they let it go.
+//   * while they are running they see what their lamps fall on (the pool of light on the floor ahead of each is what
+//     it sees, _sees), and whatever comes close enough to touch. A toy in a lamp: INTRUDER ALERT, the nearest comes for
+//     it, a second's warning, and the bolt. It is carried out as the robots upstairs carry a toy out (guards.js zap:
+//     the same dumpster, but these keep no chips: the owner, 2026-12-03, "just be kind"), and told how it is done: slip
+//     between them, or switch them off from Security Control on Sub-level 1 (src/robotctl.js). Get five metres clear
+//     of all three, or out of the store's door, inside the warning and they let it go.
+//   * so the saucer can be taken with them running, by whoever slips through the gap behind one and ahead of the
+//     next's lamp (about a metre and a half of it, going round at a walk): harder, and the owner's wish. Inside the
+//     circuit, at the pedestal, no lamp falls. Shutting them down is the easy way.
 //   * shut down (G.robots.dark), they stand dark where they stopped, in mid-circuit, to be driven round; and then
 //     nobody is looking.
-//   * with the saucer already taken (it hangs over its pedestal from then on, src/secret.js) and the robots running
-//     again (a new game), they go round faster, lamps amber, heads up at it: they cannot reach it either.
+//   * with the saucer already taken (it hangs over its pedestal from then on, src/secret.js) and the robots still
+//     running, they go round faster, lamps amber, heads up at it: they cannot reach it either, and they have no eyes
+//     for a toy any more.
 //   * the Settings switch that takes the robots out of the building takes these out too.
 // A plate beside the store's door in the lift lobby says where they are controlled from.
 //
@@ -32,6 +37,9 @@ import * as TX from './textures.js';
 const CALM = new THREE.Color(0.25, 1.1, 1.6), WARY = new THREE.Color(2.0, 1.15, 0.15), HUNT = new THREE.Color(2.4, 0.18, 0.12);
 const POOL = { calm: new THREE.Color(0.2, 0.27, 0.32), wary: new THREE.Color(0.36, 0.24, 0.07), hunt: new THREE.Color(0.42, 0.08, 0.05) };
 const WARN = 1.25;                    // seconds from being seen to the bolt
+const LAMP = { at: 2.6, f: 2.1, l: 1.0 };      // what a lamp falls on: an ellipse on the floor ahead (the pool as drawn is 0.4 to 4.8 m ahead and 2.4 m wide, fading at its rim)
+const TOUCH = BOT.r + 0.4;            // and close enough to touch, wherever it is looking
+const CLEAR = 5;                      // once seen: this far from all three (or out of the door) and it is let go
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const turn = (a, b, max) => a + Math.max(-max, Math.min(max, wrap(b - a)));
 
@@ -87,6 +95,8 @@ feature({
     const a = P[i - 1], b = P[i % n], f = (s - C[i - 1]) / (C[i] - C[i - 1] || 1);
     q.s = s; q.x = a.x + (b.x - a.x) * f; q.z = a.z + (b.z - a.z) * f; q.want = Math.atan2(b.x - a.x, b.z - a.z);
   },
+  // Does this one see a toy at p? In its lamp, or close enough to touch.
+  _sees(q, p) { const dx = p.x - q.x, dz = p.z - q.z; if (dx * dx + dz * dz < TOUCH * TOUCH) return true; const s = Math.sin(q.look), c = Math.cos(q.look), a = (dx * s + dz * c - LAMP.at) / LAMP.f, b = (dx * c - dz * s) / LAMP.l; return a * a + b * b < 1; },
   _emitter(q, out) { const c = Math.cos(q.look), s = Math.sin(q.look); return out.set(q.x + 0.12 * c + 0.14 * s, this.y + BOT.emitter, q.z - 0.12 * s + 0.14 * c); },
 
   update(dt, k) {
@@ -96,22 +106,26 @@ feature({
     if (this.group.visible !== deep) this.group.visible = deep;
     if (!deep) { if (this.state === 'spot') this._calm(); return; }
     this.t += dt; const dark = !!gd.dark, taken = !!(G.secret && G.secret.taken), calm = !!(G.set && G.set.reduce);
+    if (taken && this.wasTaken === false && !dark) { try { if (G.tm && G.tm.event) G.tm.event('saucer-sneaked', null, { play: Math.round((G.tm && G.tm.play) || 0), seen: this.state === 'spot' }); } catch { /* fine */ } }      // (taken from under them, robots running: how many do it that way)
+    this.wasTaken = taken;
     const K = this.darkK = dark ? Math.min(1, this.darkK + dt / 1.5) : 0, e = K * K * (3 - 2 * K);
     const inside = !G.held && p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1 && p.y > y - 0.5 && p.y < y + r.h;
     if (!dark) {
       this.cool = Math.max(0, this.cool - dt);
       // ---- a toy in the store: seen, warned, and taken
-      if (this.state === 'march' && inside && G.state === 'play' && !G.study && !G.cutscene && !G.racing && this.cool <= 0 && !(gd.seq)) {
+      if (taken && this.state === 'spot') { if (gd.sfx) gd.sfx.giveUp(); this._calm(); }      // (it went up off the pedestal under their noses: there is nothing left to guard)
+      if (inside && !taken && this.state === 'march' && G.state === 'play') k.once('vault-lamps', 'Three robots, going round it. They see what their lamps fall on. Slip between them, or switch them off: Security Control, on Sub-level 1.', 9);
+      if (this.state === 'march' && inside && !taken && G.state === 'play' && !G.study && !G.cutscene && !G.racing && this.cool <= 0 && !(gd.seq) && this.units.some(q => this._sees(q, p))) {
         this.state = 'spot'; this.spotT = 0; let best = null, bd = 1e9; for (const q of this.units) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; best = q; } } this.hunter = best; best.off = true;
         k.callout('INTRUDER ALERT'); if (gd.sfx) { gd.sfx.spotted(); gd.sfx.speak('intruder-alert'); }
       }
       if (this.state === 'spot') {
         this.spotT += dt; const hq = this.hunter;
-        if (!inside) { if ((this.lostT = (this.lostT || 0) + dt) > 0.9) { if (gd.sfx) gd.sfx.giveUp(); this._calm(); this.cool = 1.5; } }
+        if (!inside || !this.units.some(q => this._sees(q, p) || Math.hypot(q.x - p.x, q.z - p.z) < CLEAR)) { if ((this.lostT = (this.lostT || 0) + dt) > 0.9) { if (gd.sfx) gd.sfx.giveUp(); this._calm(); this.cool = 1.5; } }
         else {
           this.lostT = 0;
           if (this.spotT >= WARN - 0.9 && !this.warned) { this.warned = true; k.callout('WARNING! WARNING!'); if (gd.sfx) { gd.sfx.charge(); if (!gd.sfx.talking()) gd.sfx.speak('warning'); } }
-          if (this.spotT >= WARN + 0.6 && G.robots && G.robots.zap(this._emitter(hq, this.v1), { why: 'vault' })) { this._calm(); this.cool = 3; }
+          if (this.spotT >= WARN + 0.6 && G.robots && G.robots.zap(this._emitter(hq, this.v1), { why: 'vault', fine: 0 })) { this._calm(); this.cool = 3; }
         }
         if (this.state === 'spot') {
           // the one that is coming: straight at it, inside the store, and stopping a reach short
@@ -129,7 +143,7 @@ feature({
             if (d < 0.06) q.off = false; else { const st = Math.min(d, 2.6 * dt); q.x = was.x + dx / d * st; q.z = was.z + dz / d * st; q.yaw = turn(q.yaw, Math.atan2(dx, dz), 5 * dt); q.look = q.yaw; continue; }
           }
           this._on(q, q.s + sp); q.yaw = turn(q.yaw, q.want, 3.2 * dt); q.ph += dt * 1.1;
-          q.look = turn(q.look, q.yaw + Math.sin(q.ph) * (taken ? 0.9 : 0.4), 2.5 * dt);
+          q.look = turn(q.look, q.yaw + Math.sin(q.ph) * (taken ? 0.9 : 0.2), 2.5 * dt);      // (0.2: its lamp stays on its own road, so that the middle of the circuit, by the pedestal, is out of every lamp)
         }
       }
     }
