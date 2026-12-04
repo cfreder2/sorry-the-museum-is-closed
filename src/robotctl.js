@@ -172,6 +172,8 @@ feature({
       const dy = v.pos.y - p.y; if (dy < -0.3 || dy > 1.6) continue;
       const dx = v.pos.x - p.x, dz = v.pos.z - p.z, out = dx * p.nx + dz * p.nz, along = dx * p.tx + dz * p.tz;
       if (out < 0.1 || out > 1.7 || Math.abs(along) > 1.0 || Math.hypot(v.vel.x, v.vel.z) > 3) continue;
+      // Dave's pink sticky is on this board (src/staffnotes.js): when the toy's nose is nearer it than the button, the button is its
+      { const sn = G.staffnotes && G.staffnotes.facing && G.staffnotes.facing(v); if (sn) { const fx = v.pos.x + Math.sin(v.yaw) * 0.25, fz = v.pos.z + Math.cos(v.yaw) * 0.25; if (Math.hypot(fx - sn.x, fz - sn.z) < Math.hypot(fx - p.x, fz - p.z)) return null; } }
       if (G.robots && G.robots.dark) { k.once('robotctl-off', 'Every unit offline.', 3); return null; }
       if (!G.robots || G.mode !== 'explore' || G.set.guards === false) return null;
       return { verb: 'PRESS', hint: 'Robot patrol control. E to press SHUT DOWN ROBOTS.', card: ['Robot patrol control', 'One big yellow button: SHUT DOWN ROBOTS.', 'press it'], act: () => this.press(k) };
