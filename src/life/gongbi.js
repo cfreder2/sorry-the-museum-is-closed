@@ -11,7 +11,8 @@
 //
 //   atlas()                 the one texture: CELL.covert, flight, tail, down (feathers), reed, leaf, flower, web, blot, clump
 //   inkPaint()              the material; m.userData.u = { uGone (0..1: it comes apart), uDraw (0..1: how much of what
-//                           has a `birth` is drawn yet), uShow (0..1: how far the geese are drawn in: wash, feathers, line) }
+//                           has a `birth` is drawn yet), uShow (0..1: how far the geese are drawn in: wash, feathers, line),
+//                           uOver (0..1: a goose drawn two ways, twoWay(), goes from its upright self to its upended one) }
 //   new Ink()               gathers triangles; loft(), ribbon(), stroke(), tube() add to it; g.geo() is the geometry
 //   gooseGeos(c)            a goose in parts (body, two wings, tail, five lengths of neck, head, thigh, shank, foot)
 //   gooseParts(rig, ids)    one goose's parts in a rig (L.rig or the escape kit's batch)
@@ -112,7 +113,7 @@ export function atlas() {
     // a short tail feather of the goose that is over: grey-brown with two pale bars and a white tip, a soft line
     cell(CELL.tailBar, () => {
       const path = () => { g.beginPath(); g.moveTo(42, 252); g.bezierCurveTo(22, 172, 20, 72, 38, 22); g.quadraticCurveTo(64, 2, 90, 22); g.bezierCurveTo(108, 72, 106, 172, 86, 252); g.closePath(); };
-      path(); g.fillStyle = up(0, 252, 0, 8, [[0, '#5e5854'], [0.3, '#6c6560'], [0.36, '#cbc3b5'], [0.44, '#66605a'], [0.58, '#6f6862'], [0.64, '#cfc7b9'], [0.72, '#6f6862'], [0.84, '#7a726a'], [0.9, '#d6cec0'], [1, '#ddd6c8']]); g.fill();
+      path(); g.fillStyle = up(0, 252, 0, 8, [[0, '#6a635d'], [0.2, '#7b736c'], [0.31, '#aea597'], [0.42, '#78706a'], [0.54, '#847b73'], [0.65, '#b3aa9c'], [0.76, '#7f766e'], [0.88, '#9e9589'], [1, '#bdb4a6']]); g.fill();
       g.strokeStyle = 'rgba(42,35,28,0.4)'; g.lineWidth = 2; g.beginPath(); g.moveTo(64, 252); g.lineTo(64, 40); g.stroke();
       path(); g.strokeStyle = 'rgba(42,35,28,0.75)'; g.lineWidth = 3; g.stroke();
     });
@@ -140,13 +141,13 @@ const SOLID = cellUV(CELL.solid, 0.5, 0.5, [0, 0]);
 // aInk: x the kind (0 a wash, 1 a line, 2 a card, 3 ground), y its birth (0..1: drawn once uDraw has passed it; -1
 // always), z 1 for what uShow draws in (a goose: the wash of its form, then its feathers, then its line).
 export function inkPaint({ glow = 0.5, edge = 0.6 } = {}) {
-  const u = { uGone: { value: 0 }, uDraw: { value: 1 }, uEdge: { value: edge }, uShow: { value: 1 } };
+  const u = { uGone: { value: 0 }, uDraw: { value: 1 }, uEdge: { value: edge }, uShow: { value: 1 }, uOver: { value: 0 } };
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: atlas(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1, metalness: 0, emissive: 0xffffff, emissiveIntensity: glow });
   m.userData.u = u;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = 'attribute vec3 aInk; varying vec3 vInk; varying vec3 vObj;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vInk = aInk; vObj = position;');
-    sh.fragmentShader = 'uniform float uGone, uDraw, uEdge, uShow; varying vec3 vInk; varying vec3 vObj;\n' + sh.fragmentShader
+    sh.fragmentShader = 'uniform float uGone, uDraw, uEdge, uShow, uOver; varying vec3 vInk; varying vec3 vObj;\n' + sh.fragmentShader
       .replace('#include <alphatest_fragment>', /* glsl */`#include <alphatest_fragment>
   if (vInk.x > 0.5 && vInk.x < 1.5 && !gl_FrontFacing) discard;            // the line: a shell, seen only from inside it
   if (vInk.y > uDraw) discard;                                               // not drawn yet
@@ -163,6 +164,15 @@ export function inkPaint({ glow = 0.5, edge = 0.6 } = {}) {
     oh = 0.7 * oh + 0.3 * (0.5 + 0.5 * sin(q.z * 2.9 + 2.0 * sin(q.x * 2.3)) * sin(q.x * 3.1 + q.y * 2.7));
     float os = inkLine ? (uShow - 0.62) * 3.0 : inkCard ? (uShow - 0.3) * 2.6 : uShow * 2.6;
     if (oh * 0.8 + 0.1 > os) discard;
+  }
+  if (vInk.z > 1.5) {
+    // a goose drawn two ways (2: as it is when it is over, 3: as it is upright), the one soaking into the other in
+    // pools of wash as uOver goes from 0 (upright) to 1 (over)
+    vec3 q = vObj * 40.0;
+    float oh = 0.5 + 0.5 * sin(q.x + 1.7 * sin(q.y * 0.83 + 0.6) + 0.9 * sin(q.z * 1.21)) * sin(q.y * 1.13 + 1.5 * sin(q.z * 0.71 + 2.1) + 0.8 * sin(q.x * 0.93));
+    oh = 0.7 * oh + 0.3 * (0.5 + 0.5 * sin(q.z * 2.9 + 2.0 * sin(q.x * 2.3)) * sin(q.x * 3.1 + q.y * 2.7));
+    float gone = vInk.z > 2.5 ? uOver : 1.0 - uOver;
+    if (oh * 0.8 + 0.1 < gone * 1.02) discard;
   }`)
       .replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
   if (vInk.x < 0.5 || vInk.x > 2.5) {
@@ -198,6 +208,8 @@ export class Ink {
     return g;
   }
 }
+// The same geometry marked as one of a goose drawn two ways (2: over, 3: upright; see uOver), on a copy.
+export function twoWay(geo, which) { const g = geo.clone(), a = g.attributes.aInk; for (let i = 0; i < a.count; i++) a.setZ(i, which); a.needsUpdate = true; return g; }
 // how wide the line is just here: it swells, thins and now and then gives out
 const lineW = (p, seed) => clamp(0.4 + 0.72 * Math.sin(p.x * 83 + p.z * 61 + seed) + 0.5 * Math.sin(p.y * 97 - p.z * 71 + seed * 2.3), 0, 1.6);
 
@@ -319,9 +331,14 @@ export function gooseGeos(c, { seed = 5, light = 1, upend = false } = {}) {
       mix(K.white, K.shade, 0.5 * under + 0.35 * rear * (1 - under * 0.5), into); if (back > 0) into.lerp(K.slate, back * 0.85); return into;
     };
     if (upend) {
-      const W = c('#ddd4c3', 0.05), Wd = c('#c6bcaa', 0.05);
-      const col = (P, N, into) => { const under = sm((-N.y + 0.2) / 0.9), back = sm((N.y - 0.55) / 0.35) * sm((P.z + 0.06) / 0.08); mix(W, Wd, 0.3 * under, into); if (back > 0) into.lerp(K.slateLt, back * 0.6); return into; };
-      loft(G, BODY_OVER, 18, col, { hull: LINE * 1.15, ink: K.ink, seed: 1.7, gap: 0.42 });
+      // (his white is a warm, chalky one, not a bright one: lightest on the round of it behind, going down softly and
+      // warmer towards the water at the breast and under it)
+      const W = c('#b9a894', 0.04), Wm = c('#a8967f', 0.04), Wd = c('#8b7a67', 0.04);
+      const col = (P, N, into) => {
+        const low = sm((P.z + 0.07) / 0.2), under = sm((-N.y + 0.1) / 0.9), back = sm((N.y - 0.55) / 0.35) * sm((P.z + 0.06) / 0.08), rear = sm((-P.z - 0.12) / 0.09);
+        mix(W, Wm, 0.7 * low + 0.25 * under, into).lerp(Wd, 0.55 * low * low + 0.2 * under * low); into.lerp(W, 0.3 * rear); if (back > 0) into.lerp(K.slateLt, back * 0.45); return into;
+      };
+      loft(G, BODY_OVER, 18, col, { hull: LINE * 1.1, ink: K.ink, seed: 1.7, gap: 0.62 });
       out.body = G.drawnIn().geo();
     } else {
     loft(G, BODY, 16, bodyCol, { hull: LINE, ink: K.ink, seed: 1.3 });
@@ -350,6 +367,21 @@ export function gooseGeos(c, { seed = 5, light = 1, upend = false } = {}) {
   // ---- a wing: a slate pad close on the body, and his feathers over it, row on row, each with its white edge
   const wing = side => {
     const G = new Ink(), S = V(side * GOOSE.wingAt[0], GOOSE.wingAt[1], GOOSE.wingAt[2]);
+    if (upend) {
+      // over, as he painted it: the folded wing's long feathers stand up its flank in a loose column, slate with white
+      // edges, each its own length and set, and a few short ones fan out low by the water; the rest of the wing is
+      // lost in the white
+      const F = [[0.065, 1.25, 0.058, 0.02, 0.95], [0.055, 1.05, 0.064, 0.02, 1.05], [0.045, 0.88, 0.058, 0.019, 1.15],
+        [0.025, 1.12, 0.11, 0.024, 0.6], [0.005, 0.98, 0.132, 0.025, 0.52], [-0.015, 0.88, 0.142, 0.025, 0.44], [-0.035, 0.78, 0.126, 0.023, 0.38], [-0.055, 0.7, 0.1, 0.021, 0.32]];
+      for (let i = 0; i < F.length; i++) {
+        const [z, ph, len, hw, out] = F[i]; skin(z, side * ph, p, n);
+        const root = V(p.x + n.x * 0.006 - S.x, p.y + n.y * 0.006 - S.y, p.z + n.z * 0.006 - S.z);
+        d.set(side * (0.1 + 0.1 * R()), 0.08 + 0.08 * R(), -1).normalize().addScaledVector(n, out).normalize();
+        const tip = root.clone().addScaledVector(d, len), mid = V().lerpVectors(root, tip, 0.55).addScaledVector(n, 0.01 * (R() - 0.3)), tone = 0.86 + 0.12 * R();
+        ribbon(G, [root, mid, tip], [hw * 0.6, hw * 0.82, hw * 0.7], V(side * 0.55, -0.85, 0).addScaledVector(n, 0.4).normalize(), CELL.covert, new THREE.Color(tone * 0.98, tone * 0.93, tone * 0.87));      // (their faces turned from the back towards the belly side, as a folded wing's feathers lie)
+      }
+      return G.drawnIn().geo();
+    }
     const at = (z, phi, lift) => { skin(z, side * phi, p, n); return V(p.x + n.x * lift - S.x, p.y + n.y * lift - S.y, p.z + n.z * lift - S.z); };
     // the pad
     const NZ = 9, NP = 6, grid = [];
@@ -361,29 +393,19 @@ export function gooseGeos(c, { seed = 5, light = 1, upend = false } = {}) {
     }
     // the feathers: [phi, z0, z1, how many, long, half wide, which, how far it droops]
     const rows = [[0.38, 0.1, -0.08, 8, 0.04, 0.016, CELL.covert, 0.1], [0.66, 0.112, -0.095, 9, 0.042, 0.017, CELL.covert, 0.12], [0.94, 0.118, -0.105, 9, 0.045, 0.018, CELL.covert, 0.13],
-      [1.22, 0.118, -0.115, 9, 0.05, 0.019, CELL.covert, 0.13], [1.5, 0.11, -0.12, 8, 0.062, 0.02, CELL.covert, 0.1], upend ? [1.7, 0.08, -0.1, 6, 0.052, 0.017, CELL.covert, 0.08] : [1.78, 0.085, -0.12, 7, 0.098, 0.0175, CELL.flight, -0.04]];
+      [1.22, 0.118, -0.115, 9, 0.05, 0.019, CELL.covert, 0.13], [1.5, 0.11, -0.12, 8, 0.062, 0.02, CELL.covert, 0.1], [1.78, 0.085, -0.12, 7, 0.098, 0.0175, CELL.flight, -0.04]];
     rows.forEach(([phi, z0, z1, cnt, len, hw, cell, droop], ri) => {
       for (let i = 0; i < cnt; i++) {
         const z = z0 + (z1 - z0) * (i + (R() - 0.5) * 0.25) / (cnt - 1), ph = phi + (R() - 0.5) * 0.07, grow = 1 + 0.28 * i / cnt;
         skin(z, side * ph, p, n); skin(z - 0.01, side * ph, q, null); tz.subVectors(q, p).normalize(); skin(z, side * (ph + 0.08), q, null); tp.subVectors(q, p).normalize();
-        d.copy(tz).multiplyScalar(Math.cos(droop)).addScaledVector(tp, Math.sin(droop)).addScaledVector(n, upend ? 0.06 : 0.2).normalize();
+        d.copy(tz).multiplyScalar(Math.cos(droop)).addScaledVector(tp, Math.sin(droop)).addScaledVector(n, 0.2).normalize();
         const root = V(p.x + n.x * 0.005 - S.x, p.y + n.y * 0.005 - S.y, p.z + n.z * 0.005 - S.z), tip = root.clone().addScaledVector(d, len * grow);
-        if (upend && tip.z + S.z < -0.14) { if (root.z + S.z < -0.12) continue; tip.lerpVectors(root, tip, (root.z + S.z + 0.14) / (root.z - tip.z)); }      // (over, its round behind is white: no wing feather reaches it)
         const tone = 0.9 + 0.14 * R();
         ribbon(G, [root, tip], hw * grow, n.clone(), cell, new THREE.Color(tone, tone, tone * (0.98 + 0.04 * R())));
       }
     });
     // the long flight feathers, laid back past the tail and in towards the other wing's
-    for (let i = 0; i < (upend ? 3 : 4); i++) {
-      if (upend) {
-        // (two a side, from the back of its white, crossing over the spine towards the tail: a small dark X)
-        if (i > 1) continue;
-        const z = -0.12 - i * 0.016, ph = 0.5 - i * 0.12; skin(z, side * ph, p, n);
-        const root = V(p.x + n.x * (0.026 + i * 0.002) - S.x, p.y + n.y * (0.026 + i * 0.002) - S.y, p.z + n.z * 0.026 - S.z);
-        d.set(-side * (0.42 + 0.08 * i), 0.04 - 0.02 * i, -1).normalize();
-        const tip = root.clone().addScaledVector(d, 0.058 - i * 0.01), mid = V().lerpVectors(root, tip, 0.5).addScaledVector(n, 0.004), tone = 0.42 + 0.1 * R();
-        ribbon(G, [root, mid, tip], [0.006, 0.0085, 0.004], n.clone(), CELL.flight, new THREE.Color(tone, tone, tone)); continue;
-      }
+    for (let i = 0; i < 4; i++) {
       const z = -0.105 - i * 0.014, ph = 1.3 - i * 0.2; skin(z, side * ph, p, n);
       const root = V(p.x + n.x * (0.007 + i * 0.0015) - S.x, p.y + n.y * (0.007 + i * 0.0015) - S.y, p.z + n.z * 0.007 - S.z);
       d.set(-side * (0.26 + 0.06 * i), 0.1 + 0.07 * i, -1).normalize();
@@ -396,10 +418,10 @@ export function gooseGeos(c, { seed = 5, light = 1, upend = false } = {}) {
 
   // ---- the tail: a short fan
   { const G = new Ink();
-    const nt = upend ? 5 : 7, tl = upend ? 0.066 : 0.095;
+    const nt = 7, tl = upend ? 0.072 : 0.095;
     for (let i = 0; i < nt; i++) {
-      const m = (nt - 1) / 2, a = (i - m) * (upend ? 0.24 : 0.2), root = V(Math.sin(a) * 0.012, 0.002 - Math.abs(i - m) * 0.002, 0.012), tip = V(Math.sin(a) * tl * 0.95, 0.012 - Math.abs(i - m) * 0.0032, -tl * Math.cos(a) - 0.004);
-      const tone = 0.88 + 0.12 * R(); ribbon(G, [root, tip], upend ? 0.014 : 0.02, V(0, 1, 0.05), upend ? CELL.tailBar : CELL.tail, new THREE.Color(tone, tone, tone));
+      const m = (nt - 1) / 2, a = (i - m) * (upend ? 0.2 : 0.2), root = V(Math.sin(a) * 0.012, 0.002 - Math.abs(i - m) * 0.002, 0.012), tip = V(Math.sin(a) * tl * 0.95, 0.012 - Math.abs(i - m) * 0.0032, -tl * Math.cos(a) - 0.004);
+      const tone = 0.88 + 0.12 * R(); ribbon(G, [root, tip], upend ? 0.0105 : 0.02, V(0, 1, 0.05), upend ? CELL.tailBar : CELL.tail, new THREE.Color(tone, tone, tone));
     }
     out.tail = G.drawnIn().geo(); }
 
