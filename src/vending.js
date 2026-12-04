@@ -123,6 +123,8 @@ export class Vending {
   }
 
   update(dt, t = 0) {
+    // The machines a room did not want (src/furnish.js, def('vending')) kept their floor until the night was dealt: free it now.
+    if (!this.freed && this.plan.stripped) { this.freed = true; const o = this.plan.obstacles; let n = 0; for (let i = 0; i < o.length; i++) if (o[i].drop !== 'vending') o[n++] = o[i]; o.length = n; }
     const G = this.G, v = G.vehicle;
     // coins: turning where they lie, and picked up by driving over them
     if (this.coinMesh && v) {
