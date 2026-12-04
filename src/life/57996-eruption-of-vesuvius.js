@@ -30,8 +30,8 @@
 // other light arrives: the bay goes from black to pale, the cloud on the wall takes a silver edge, a road of
 // moonlight unrolls across the water, and everything dark takes a second, cold edge. Then the main moment: the
 // watchers turn round to it. The second gentleman turns right round and points up at the painted moon; the first
-// looks over his shoulder, drops his arm and turns too; the one who sits looks round; on the headland three turn,
-// one pointing; the near cheeks that were dark take the moon. While you keep looking the fountain breathes, the
+// looks over his shoulder, drops his arm and turns too; the one who sits looks round; on the headland five turn,
+// two pointing; the near cheeks that were dark take the moon. While you keep looking the fountain breathes, the
 // lava creeps and the moon's road glitters. When you stop, the fire dies down, the lava cools through red to black,
 // the moon goes in, the land and the people go back into the dark, and the night draws back under the picture.
 //
@@ -50,10 +50,12 @@
 // his touch, soft marks that face you, in one instanced mesh: the fountain's strokes and sparks (each lies along
 // the way it is going), the smoke, the steam along the lava, the bush against the lava, and the people. Each
 // person is built as the brief asks: proportion first (seven and a half heads, a neck, sloping shoulders, a frock
-// coat with its skirts flaring to the knee, a cocked hat), a dark core, and over it a few broad, smooth, tapering
-// strokes of his, overlapping, so each figure is a smooth dark shape; each stroke takes an edge of the fire and of
-// the moon on the side that faces it, from any camera, so the outline is lit and lost by turns; the face is planes,
-// the dark hair and far side, and the near cheek, which takes each light as much as it faces it.
+// coat flowing from the shoulders to the knee, the arms coming out of it, the legs going into the shadow at his feet,
+// a small low cocked hat), a dark core that never shows, and over it overlapping soft touches of his, broad and small,
+// one tone each, so they fuse into one dark painted shape with a soft broken outline; the fire's rim and the moon's
+// are laid only on the touches on the side of him that faces each light, so they catch his outline and not the joins
+// inside it; the face is planes, the dark hair and far side, and the near cheek, which takes each light as much as
+// it faces it.
 //
 // Where it reaches. Nothing is solid and nothing stays out after the look. The ground lies from about 2.2 m left
 // of the picture's middle to 2.1 m right of it and comes 1.8 m out from the wall. The sky on the wall has his
@@ -62,9 +64,10 @@
 // frame (the Loutherbourg's, 0.89 m); its left end stops 1.9 m from the middle, short of Milton's label. (As a guard
 // it is also cut away round every label on this wall, its green ring and its numeral; along this wall that cut never
 // touches it.) So nothing of the show is ever on a label, a numeral or a frame. The mountain is 0.5 m high and 0.33 m from the wall; its sparks top out at about 0.8 m, and
-// the smoke stays under 0.7 m and no further left than 1.6 m from the middle. The gentlemen on the rock are 27 cm
-// tall, the crowd on the headland 16 to 18 cm (larger than his, so that their turn to the moon reads from the look
-// camera; the mountain is still twice the tallest of them). From the look camera nothing comes in front of any canvas.
+// the smoke stays under 0.7 m and no further left than 1.6 m from the middle. The gentlemen on the rock are 17 cm
+// tall and the crowd on the headland 12 to 13 cm: his scale, small against the mountain, so no camera gets them large;
+// the turn to the moon reads by the crowd's movement against the pale bay (five of six turn, two point) and by the
+// gentleman who points. From the look camera nothing comes in front of any canvas.
 //
 // The sounds are the mountain's and one other: a low rumble and a hiss that rise and fall with the fountain
 // (they swell, they do not bang), and, when the moon comes, three soft clear notes one after another, D, A and
@@ -157,8 +160,8 @@ const TOPF = 0.3;                                      // how high the fountain'
 // the fire (towards a neighbour), when he turns to the moon (0: he does not), an arm (1: up at the fountain, 2: up at the
 // moon, 3: on his hip), and a lean to his side
 const CROWD = [
-  [-0.15, 0.015, 0.168, 0.35, 0, 1, 0.0], [-0.085, 0.045, 0.160, -1.1, 0, 3, 0.04], [-0.04, -0.01, 0.172, 0.9, 0.55, 0, -0.03],
-  [0.27, 0.06, 0.165, -0.5, 0.15, 0, 0.03], [0.33, 0.02, 0.177, 0.2, 0.05, 2, 0.0], [0.385, 0.075, 0.158, 1.3, 0.4, 0, -0.04],
+  [-0.15, 0.015, 0.126, 0.35, 0.7, 1, 0.0], [-0.085, 0.045, 0.120, -1.1, 0.35, 2, 0.04], [-0.04, -0.01, 0.129, 0.9, 0.55, 0, -0.03],
+  [0.27, 0.06, 0.124, -0.5, 0.15, 0, 0.03], [0.33, 0.02, 0.133, 0.2, 0.05, 2, 0.0], [0.385, 0.075, 0.118, 1.3, 0.4, 0, -0.04],
 ];
 const SIDES = [-1, 1];
 // the three on the rock: the one who points at the fountain, the one who turns to the moon, the one who sits
@@ -546,13 +549,18 @@ ${GLSL_LAVA}`)
       });
       // 3: a spark: a hot middle and a little halo
       cell(3, 0, () => { blob(64, 64, 58, 0.6); blob(64, 64, 36, 1); });
-      // 4: a stroke, tapering at both ends; 5: a broad loaded touch; 6: a limb's stroke, fuller at its upper end
-      brushCell(0, 1, v => 0.82 * Math.pow(Math.sin(Math.PI * clamp01(v)), 0.25), 1.3);
-      // 5: a cocked hat, as it looks from any side: a low crown, the brim turned up into three corners
+      // 4: a soft touch of his: a lozenge of paint, a little irregular, its edge soft (neither a clean line nor a fringe),
+      // one tone inside it, so touches of one colour laid over each other fuse into one shape
+      cell(0, 1, () => {
+        g.filter = 'blur(4.5px)'; g.fillStyle = 'rgb(212,212,212)'; g.beginPath();
+        for (let i = 0; i <= 48; i++) { const a = i / 48 * TAU, c = Math.cos(a), sn = Math.sin(a), w = 33 * (1 + 0.1 * Math.sin(3 * a + 1.3) + 0.06 * Math.sin(5 * a + 0.4)) * Math.pow(Math.abs(c), 0.85) * Math.sign(c), hgt = 50 * (1 + 0.05 * Math.sin(4 * a)) * sn; i ? g.lineTo(64 + w, 64 + hgt) : g.moveTo(64 + w, 64 + hgt); }
+        g.fill(); g.filter = 'none';
+      });
+      // 5: a small low cocked hat, as it looks from any side: a dark wedge of brim under a low crown
       cell(1, 1, () => {
-        g.filter = 'blur(1.2px)'; const gr = g.createLinearGradient(0, 30, 0, 92); gr.addColorStop(0, 'rgb(250,250,250)'); gr.addColorStop(1, 'rgb(190,190,190)'); g.fillStyle = gr;
-        g.beginPath(); g.moveTo(6, 54); g.quadraticCurveTo(20, 78, 46, 84); g.quadraticCurveTo(64, 92, 82, 84); g.quadraticCurveTo(108, 78, 122, 54);
-        g.quadraticCurveTo(110, 62, 96, 64); g.quadraticCurveTo(92, 40, 64, 36); g.quadraticCurveTo(36, 40, 32, 64); g.quadraticCurveTo(18, 62, 6, 54); g.fill(); g.filter = 'none';
+        g.filter = 'blur(1.4px)'; const gr = g.createLinearGradient(0, 40, 0, 84); gr.addColorStop(0, 'rgb(240,240,240)'); gr.addColorStop(1, 'rgb(190,190,190)'); g.fillStyle = gr;
+        g.beginPath(); g.moveTo(12, 72); g.quadraticCurveTo(30, 60, 42, 56); g.quadraticCurveTo(50, 42, 64, 40); g.quadraticCurveTo(78, 42, 86, 56); g.quadraticCurveTo(98, 60, 116, 72);
+        g.quadraticCurveTo(64, 86, 12, 72); g.fill(); g.filter = 'none';
       });
       brushCell(2, 1, v => 0.88 * (0.62 + 0.38 * v) * Math.pow(Math.sin(Math.PI * clamp01(v)), 0.16), 4.1);
       // 7: his bush: thin stems that fork, and small leaves along them (you see the lava through it)
@@ -629,12 +637,12 @@ ${GLSL_LAVA}`)
     c = vCol.rgb * (kd > 7.5 ? 0.75 + 0.45 * tx.r : 1.0); a = (kd > 7.5 ? smoothstep(0.2, 0.75, tx.a) : tx.a) * vInfo.y; fAdd = vCol.a;
   } else {
     // a dark mark: its own colour, and an edge of each light on the side that faces it
-    a = (kd > 6.5 ? smoothstep(0.08, 0.75, tx.a) : smoothstep(0.25, 0.65, tx.a)) * vInfo.y;
+    a = (kd > 6.5 ? smoothstep(0.08, 0.75, tx.a) : kd > 3.5 && kd < 4.5 ? smoothstep(0.06, 0.6, tx.a) : smoothstep(0.25, 0.65, tx.a)) * vInfo.y;
     float ro = kd > 3.5 && kd < 4.5 ? 0.05 : 0.07, aF = texture2D(tAtlas, clamp(uv + vF * sc * ro, lo, hi)).a, aM = texture2D(tAtlas, clamp(uv + vM * sc * ro, lo, hi)).a;
     // (the rims are taken from the stroke's softer, wider footprint, so a ragged bristle end is not a fringe of light)
     float aS = texture2D(tAtlas, uv, 1.5).a; aF = texture2D(tAtlas, clamp(uv + vF * sc * ro, lo, hi), 1.5).a; aM = texture2D(tAtlas, clamp(uv + vM * sc * ro, lo, hi), 1.5).a;
     float rimF = clamp((aS - aF) * 1.6, 0.0, 1.0) * step(0.5, tx.a), rimM = clamp((aS - aM) * 1.6, 0.0, 1.0) * step(0.5, tx.a);
-    c = vCol.rgb * (0.7 + 0.25 * tx.r) + cFireL * rimF * vInfo.w * (0.3 + 0.7 * uFire) * 0.55 + cMoonL * rimM * uMoon * vCol.a * 0.4;
+    c = vCol.rgb * (kd > 3.5 && kd < 4.5 ? 0.9 : 0.7 + 0.25 * tx.r) + cFireL * rimF * vInfo.w * (0.3 + 0.7 * uFire) * 0.55 + cMoonL * rimM * uMoon * vCol.a * 0.4;
   }
   if (a < 0.01) discard;
   diffuseColor = vec4(c, a);
@@ -914,39 +922,51 @@ ${GLSL_LAVA}`)
         el.lerp(J.a, raise); wr.lerp(J.b, raise); el.y += Math.sin(Math.PI * raise) * 0.04 * S; wr.y += Math.sin(Math.PI * raise) * 0.06 * S;
       }
     }
-    // ---- the marks, back to front as the sort will have them
-    const lit = 1, cA = cc[0], cB = cc[1];
-    // the dark core, a little smaller than what is laid over it
-    this.limb(J.neck, J.waist, 0.15 * SW, K_LIMB, a, 0.2, this.cCore, moon * 0.3, 1.05);
-    // the frock coat: the back one broad stroke from the shoulders to the waist, the skirts flaring from there to the
-    // knee in two strokes and one between them
-    J.c.copy(J.shL).lerp(J.shR, 0.5); J.c.y = J.neck.y - 0.02 * S; J.d.copy(J.waist); J.d.y -= 0.02 * S;
-    this.limb(J.c, J.d, 0.21 * SW, K_LIMB, a, lit, cB, moon, 1.2);
-    for (const sd of SIDES) { J.e.copy(J.hem).lerp(sd > 0 ? J.hemR : J.hemL, 1.15); J.c.copy(J.waist); J.c.y += 0.03 * S; this.limb(J.c, J.e, 0.15 * SW, K_LIMB, a, lit, sd > 0 ? cA : cB, moon, 1.1); }
-    this.limb(J.waist, J.hem, 0.15 * SW, K_STROKE, a, lit, cA, moon, 1.12);
-    // legs: one clean stroke each (two when he sits, bent at the knee), and a dark shoe
-    for (const sd of SIDES) {
-      const hp = sd > 0 ? J.hipR : J.hipL, kn = sd > 0 ? J.knR : J.knL, an = sd > 0 ? J.anR : J.anL;
-      if (f.sit) { this.limb(hp, kn, 0.075 * SW, K_LIMB, a, 0.6, this.cLeg[1], moon, 1.1); this.limb(kn, an, 0.06 * SW, K_LIMB, a, 0.8, this.cLeg[0], moon, 1.1); }
-      else this.limb(hp, an, 0.078 * SW, K_LIMB, a, 0.7, this.cLeg[1], moon, 1.1);
-      if (fine) { J.d.copy(an); J.d.y = an.y - 0.01 * S; this.put(J.d.x + this.L.tx * cy * 0.02 * S + this.L.nx * sy * 0.02 * S, J.d.y, J.d.z + this.L.tz * cy * 0.02 * S + this.L.nz * sy * 0.02 * S, 0.075 * S, 0.045 * S, K_DAB, a, 0, 0.5, this.cHat, moon, 0, 0, 0); }
+    // ---- the marks (the sort lays them far to near)
+    const lit = 1, cA = cc[0], cB = this.kc4 || (this.kc4 = new THREE.Color()), dk = this.kc3 || (this.kc3 = new THREE.Color());
+    cB.copy(cc[1]).lerp(cA, 0.55); dk.copy(cA).lerp(this.cCore, 0.15);
+    // the dark core, a little smaller than what is laid over it, so it never shows
+    this.limb(J.neck, J.waist, 0.13 * SW, K_LIMB, a, 0.1, this.cCore, moon * 0.2, 1.0);
+    // a soft touch from (fw, up, rt) to another, in his paint
+    // (the fire's rim and the moon's are laid only on the touches on the side of him that faces each light, so they
+    // catch his outline and not the joins between touches inside it)
+    const fdu = VENT.u - f.u, fdo = VENT.o - f.o, fl = Math.hypot(fdu, fdo) || 1, fireSide = (ru * fdu + ro * fdo) / fl, moonSide = (ru * MOON_S[0] + ro * MOON_S[2]) / Math.hypot(MOON_S[0], MOON_S[2]);
+    const rimFor = rt => rt === 0 ? [0.12, 0.15] : [clamp01(0.15 + 1.2 * Math.sign(rt) * fireSide), clamp01(0.15 + 1.2 * Math.sign(rt) * moonSide)];
+    const T = (f0, u0, r0, f1, u1, r1, w, c) => { const [lf2, lm] = Math.max(Math.abs(r0), Math.abs(r1)) < 0.095 ? [0.1, 0.12] : rimFor(r0 + r1); P(f0 * S, u0 * S, r0 * S, J.c); P(f1 * S, u1 * S, r1 * S, J.d); this.limb(J.c, J.d, w * SW, K_STROKE, a, lf2, c, moon * lm, 1.25); };
+    if (!f.sit) {
+      // the coat: one flowing dark mass from the shoulders to the knee, laid in overlapping touches, broad and small,
+      // the skirts flaring; the back's middle darker; the shoulders across
+      T(0, 0.86, -0.075, 0, 0.6, -0.065, 0.16, cB); T(0, 0.86, 0.075, 0, 0.6, 0.065, 0.16, cA);
+      T(0, 0.83, -0.12, 0, 0.82, 0.12, 0.08, cB);
+      T(-0.01, 0.68, 0, -0.01, 0.4, 0, 0.17, dk);
+      T(-0.01, 0.54, -0.065, -0.02, 0.24, -0.11, 0.16, cA); T(-0.01, 0.54, 0.065, -0.02, 0.24, 0.11, 0.16, cB);
+      T(-0.02, 0.5, 0.0, -0.03, 0.23, 0.0, 0.17, dk);
+      // legs: from under the skirts, tapering away into the ground's own shadow at his feet
+      for (const sd of SIDES) { const an = sd > 0 ? J.anR : J.anL, hp = sd > 0 ? J.hipR : J.hipL, [rf, rm] = rimFor(sd); J.c.copy(hp).lerp(an, 0.38); J.d.copy(an); J.d.y -= 0.02 * S; this.limb(J.c, J.d, 0.085 * SW, K_STROKE, a, rf * 0.5, this.cLeg[1], moon * rm, 1.15); }
+      P(0, 0.012 * S, 0, J.e); this.put(J.e.x, J.e.y, J.e.z, 0.34 * S, 0.09 * S, K_STROKE, a * 0.95, Math.PI / 2, 0.0, this.cCore, 0, 0, 0, 0);
+    } else {
+      // seated: the coat over the thighs and down the back, the shins hanging over the edge into shadow
+      T(-0.09, 0.36, -0.07, -0.05, 0.12, -0.06, 0.13, cB); T(-0.09, 0.36, 0.07, -0.05, 0.12, 0.06, 0.13, cA); T(-0.09, 0.33, -0.12, -0.09, 0.32, 0.12, 0.07, cB);
+      T(-0.04, 0.08, -0.06, 0.2, 0.05, -0.065, 0.1, dk); T(-0.04, 0.08, 0.06, 0.2, 0.05, 0.06, 0.1, cB);
+      for (const sd of SIDES) { const kn = sd > 0 ? J.knR : J.knL, an = sd > 0 ? J.anR : J.anL; this.limb(kn, an, 0.065 * SW, K_LIMB, a, 0.55, this.cLeg[1], moon, 1.1); }
     }
-    // arms: sleeve to the elbow, sleeve to the cuff, a hand
+    // arms: out of the coat at the shoulder, a sleeve's touch or two, and a small warm-dark hand
     for (const sd of SIDES) {
       const sh = sd > 0 ? J.shR : J.shL, el = sd > 0 ? J.elR : J.elL, wr = sd > 0 ? J.wrR : J.wrL;
-      this.limb(sh, el, 0.065 * SW, K_LIMB, a, lit, sd > 0 ? cB : cA, moon, 1.12);
-      this.limb(el, wr, 0.055 * SW, K_LIMB, a, lit, sd > 0 ? cA : cB, moon, 1.1);
-      if (fine) this.put(wr.x, wr.y - 0.012 * S, wr.z, 0.045 * S, 0.05 * S, K_DAB, a, 0, 0.6, this.face(wr, f.yaw, 0.25), moon, 0, 0, 0);
+      J.e.copy(sh).lerp(el, 0.15);
+      const up = sd > 0 && (f.arm || 0) > 0.3, bent = (sd < 0 && (f.hip || f.sit));
+      const [rf, rm] = up ? [1, 1] : rimFor(sd);
+      if (up || bent) { this.limb(J.e, el, 0.07 * SW, K_STROKE, a, rf, sd > 0 ? cA : cB, moon * rm, 1.25); this.limb(el, wr, 0.06 * SW, K_STROKE, a, rf, sd > 0 ? cA : cB, moon * rm, 1.2); }
+      else this.limb(J.e, wr, 0.07 * SW, K_STROKE, a, rf, sd > 0 ? cA : cB, moon * rm, 1.1);
+      if (fine) this.put(wr.x, wr.y - 0.01 * S, wr.z, 0.04 * S, 0.045 * S, K_DAB, a, 0, 0.5, this.face(wr, f.yaw, 0.25), moon * 0.5, 0, 0, 0);
     }
-    // the head: the hair, tied back; the near cheek, a plane the lights find as he turns; the cocked hat over it all
+    // the head: the hair, tied back; the face in planes, the near cheek taking each light as much as it faces it; the hat
     const hy = f.yaw + (f.hy || 0), hcy = Math.cos(hy), hsy = Math.sin(hy), Lx = this.L;
     const hx = (Lx.tx * hcy + Lx.nx * hsy) * S, hz = (Lx.tz * hcy + Lx.nz * hsy) * S;
-    // (the neck under it)
-    J.c.copy(J.head); J.c.y -= 0.03 * S; this.limb(J.c, J.neck, 0.06 * SW, K_LIMB, a, 0.5, this.cCore, moon, 1.2);
-    this.put(J.head.x - hx * 0.012, J.head.y, J.head.z - hz * 0.012, 0.15 * S, 0.165 * S, K_DAB, a, 0.1, 0.8, this.cHair, moon, 0, 0, 0);
-    this.put(J.head.x + hx * 0.034, J.head.y - 0.012 * S, J.head.z + hz * 0.034, 0.095 * S, 0.13 * S, K_DAB, a, -0.1, 0.4, this.face(J.head, hy, 1), moon * 0.5, 0, 0, 0);
-    if (fine) { J.c.set(J.head.x - hx * 0.05, J.head.y - 0.02 * S, J.head.z - hz * 0.05); J.d.set(J.head.x - hx * 0.06, J.head.y - 0.085 * S, J.head.z - hz * 0.06); this.limb(J.c, J.d, 0.022 * S, K_STROKE, a, 0.5, this.cHat, moon, 1.1); }
-    this.put(J.head.x - hx * 0.01, J.head.y + 0.055 * S, J.head.z - hz * 0.01, 0.27 * S, 0.135 * S, K_TOUCH, a, 0.04 * Math.sin(f.u * 31), 0.9, this.cHat, moon, 0, 0, 0);
+    J.c.copy(J.head); J.c.y -= 0.03 * S; this.limb(J.c, J.neck, 0.06 * SW, K_LIMB, a, 0.4, this.cCore, moon, 1.2);
+    this.put(J.head.x - hx * 0.012, J.head.y, J.head.z - hz * 0.012, 0.14 * S, 0.15 * S, K_DAB, a, 0.1, 0.35, this.cHair, moon * 0.4, 0, 0, 0);
+    this.put(J.head.x + hx * 0.032, J.head.y - 0.012 * S, J.head.z + hz * 0.032, 0.09 * S, 0.12 * S, K_DAB, a, -0.1, 0.4, this.face(J.head, hy, 1), moon * 0.5, 0, 0, 0);
+    this.put(J.head.x - hx * 0.01, J.head.y + 0.05 * S, J.head.z - hz * 0.01, 0.22 * S, 0.12 * S, K_TOUCH, a, 0.03 * Math.sin(f.u * 31), 0.7, this.cHat, moon, 0, 0, 0);
   },
   // a face or a hand that faces (yaw): his warm dark, and each light on it as much as it faces that light
   face(p, yaw, k) {
@@ -960,7 +980,7 @@ ${GLSL_LAVA}`)
   },
 
   people(L, t, showing, back, ret, rockUp, hillUp, F, calm) {
-    const S = 0.27, fade = back ? 1 - sm(ret, 0.15, 0.5) : 1;
+    const S = 0.17, fade = back ? 1 - sm(ret, 0.15, 0.5) : 1;
     this.pt = t; this.pcalm = calm;
     const tw = showing ? L.t : back ? this.bT : 0, cz = calm ? 0.5 : 1;
     const yawTo = (u, o, tu, to) => Math.atan2(to - o, tu - u);
@@ -973,7 +993,7 @@ ${GLSL_LAVA}`)
       const q = CROWD[i], u = HILL.u + q[0], o = HILL.o + q[1], h0 = landH(HILL, q[0], q[1]) - 0.004;
       const turn = q[4] && showing ? ease.inOut(ramp(L.t, T_TURN + q[4], T_TURN + q[4] + 1.0)) : q[4] && back ? 1 : 0;
       const y0 = yawTo(u, o, VENT.u, VENT.o + 0.4) + q[3], y1 = toMoon(u, o), yaw = turnTo(y0, y1, turn);
-      const up = q[5] === 1 ? (showing ? ease.inOut(ramp(L.t, T_POINT + 0.3, T_POINT + 0.95)) * (1 - sm(L.t, 6.4, 7.3)) : 0) : q[5] === 2 ? (showing ? ease.inOut(ramp(L.t, T_TURN + 0.6, T_TURN + 1.3)) : back ? 1 - sm(ret, 0, 0.3) : 0) : 0;
+      const up = q[5] === 1 ? (showing ? ease.inOut(ramp(L.t, T_POINT + 0.3, T_POINT + 0.95)) * (1 - sm(L.t, 6.4, 7.3)) : 0) : q[5] === 2 ? (showing ? ease.inOut(ramp(L.t, T_TURN + q[4] + 0.5, T_TURN + q[4] + 1.2)) : back ? 1 - sm(ret, 0, 0.3) : 0) : 0;
       const tu = q[5] === 2 ? MOON_U - u : VENT.u - u, th = q[5] === 2 ? MOON_H - h0 + 0.5 : VENT.h + 0.2 - h0, to = q[5] === 2 ? -0.6 - o : VENT.o - o;
       const sway = 0.03 * Math.sin(t * 0.7 * cz + i * 1.9);
       this.man({ S: q[2], u, o, h0, yaw, hy: 0.25 * Math.sin(t * 0.33 * cz + i * 2.3) * (1 - turn) + (q[3] > 0.6 && !turn ? -0.4 : 0), lf: 0.05 + sway * 0.5, ls: q[6] + sway * 0.3, arm: up, tu, th, to, hip: q[5] === 3, coat: i % 4, a: ka, moon: 0.95, fine: false, weight: 0.01 * q[2] * Math.sin(i * 3.1) });
