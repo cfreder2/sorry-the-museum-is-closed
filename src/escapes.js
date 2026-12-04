@@ -60,8 +60,9 @@ const SAVE = 'after-hours.escapes';
 // And 101, which opens off Bonheur's study in 124A: the Buddha, the bodhisattvas and the mandala hang there (devotional
 // works, though none of them is alive), and no loose horse walks in among them.
 const QUIET = new Set(['G202', 'G209', 'G211', 'G218', 'G222', 'G223', 'G241', 'G247', 'G101']);
-// And one quiet work in a room that is another escapee's own (226, the Millinery Shop's): Degas's uncle and niece, in mourning.
-const QUIET_WORKS = [14574];
+// And quiet works in rooms a loose thing may pass through: Degas's uncle and niece, in mourning (226, the Millinery Shop's
+// room); and Carpeaux's Ugolino and his Children (F1-fullerton, near Bonheur's study), a father among his starving sons.
+const QUIET_WORKS = [14574, 35688];
 
 const _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _col = new THREE.Color(), _vp = new THREE.Vector4();
 const UP = new THREE.Vector3(0, 1, 0);

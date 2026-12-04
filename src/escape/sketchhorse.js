@@ -10,7 +10,7 @@
 // One draw call: the show's own drawn horse (src/life/linehorse.js), 27 cards.
 import * as THREE from 'three';
 import { escapeFor, col, CELL } from './kit.js';
-import { cards, horse, HH, STRIDE_M, WALK_M } from '../life/linehorse.js';
+import { cards, horse, atlasReady, HH, STRIDE_M, WALK_M } from '../life/linehorse.js';
 
 const S = 1.2;                                     // a little bigger than in the show, out on the floor (0.53 m at the withers)
 const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
@@ -30,10 +30,11 @@ escapeFor(93781, {
 
   async build(E, L, { group, pal }) {
     const B = E.build, c = (h, k = 0.35) => col(pal, h, k);
-    const M = B.M = cards(34, { ground: c('#b0945a', 0.5), ink: c('#4a2812', 0.15), white: c('#ece2c8', 0.3), bright: 0.68 });
+    await atlasReady();
+    const M = B.M = cards(34, { ground: c('#ac9462', 0.5), ink: c('#4c2c16', 0.15), white: c('#e6dcc4', 0.3), bright: 0.62, low: 0.74, grey: 0.16, tint: '#f4f3f6' });
     group.add(M.mesh);
-    B.h = horse({ wash: c('#96562f', 0.3), k: 0.95, ink: 1, tail: 'tail' });
-    B.st = { x: E.x, y: E.y, z: E.z, yaw: E.yaw, phi: 0, go: 0, rear: 0, paw: 0, nod: 0, toss: 0, look: 0, ear: 1, tail: 0.2, lean: 0, sink: 0, gather: 0, walk: 1, sc: S, al: 1, shadow: 1 };
+    B.h = horse({ wash: c('#8a5a32', 0.3), k: 0.8, ink: 1, tail: 'tail' });
+    B.st = { x: E.x, y: E.y, z: E.z, yaw: E.yaw, phi: 0, go: 0, rear: 0, nod: 0, toss: 0, look: 0, ear: 1, tail: 0.2, lean: 0, sink: 0, gather: 0, walk: 1, sc: S, al: 1, shadow: 1 };
     B.yaw = E.yaw; B.phi = 0; B.go = 0; B.walk = 1; B.look = 0; B.nod = 0; B.seed = Math.random() * 10;
   },
 
@@ -54,7 +55,7 @@ escapeFor(93781, {
     st.x = E.x; st.y = E.y; st.z = E.z; st.yaw = B.yaw; st.phi = B.phi; st.go = B.go; st.walk = B.walk; st.look = B.look; st.nod = B.nod; st.ear = ear;
     st.tail = 0.12 + 0.3 * trot * B.go + (calm ? 0 : 0.12 * idle * Math.max(0, Math.sin(t * 1.7)) * Math.max(0, Math.sin(t * 0.23)));       // (a swish, standing)
     st.toss = 0; st.shadow = going ? 1 - sm(E.gone * 1.5) : 1;
-    M.begin(k.G.camera); B.h.pose(M, st); M.end();
+    M.U.uFloor.value = E.y; M.begin(k.G.camera); B.h.pose(M, st); M.end();
   },
 
   // The show, while it is out: the ring goes round without the chestnut.
