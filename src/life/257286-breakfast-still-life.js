@@ -675,7 +675,7 @@ varying vec3 vK, vOP, vLP, vN; varying vec2 vUv2;${NOISE}${LIGHT}${HISKEY(C)}`)
       float tsh = 1.0 - smoothstep(-0.03, 0.12, length(max(e, 0.0)) + min(max(e.x, e.y), 0.0));
       float pool = (1.0 - smoothstep(0.3, 1.0, length(vec2((x + 0.15) / 1.7, (z - 0.9) / 1.15)) + 0.1 * n1));
       float day = lit(vec3(x - 0.45 + 0.35 * z, ${f3(TH)}, 0.35)) * pool * (1.0 - 0.8 * tsh);
-      gCol += ${C('#9d927a', 0.02)} * 0.2 * day * (0.92 + 0.16 * n2);
+      gCol += ${C('#a39a82', 0.02)} * 0.42 * day * (0.92 + 0.16 * n2);
       // (and right under the table, the shade it stands in)
       vec2 e2 = abs(vec2(x, z) - vec2(${f3((XL + XR) / 2)}, ${f3((Z1 - wall) / 2)})) - vec2(${f3((XR - XL) / 2 - 0.02)}, ${f3((Z1 + wall) / 2 - 0.02)});
       float under = (1.0 - smoothstep(-0.02, 0.1, length(max(e2, 0.0)) + min(max(e2.x, e2.y), 0.0))) * 0.6 * uOut;
