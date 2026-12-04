@@ -85,3 +85,4 @@ import './16151-portrait-of-a-gentleman.js'; // 205  Ghirlandaio, Portrait of a 
 import './59891-young-artist.js';     // 207  German, Portrait of a Young Artist: quill
 import './58984-landscape-along-the-seine.js'; // lobby Sisley, Landscape along the Seine with the Institut de France and the Pont des Arts: tow
 import './127644-autumn-maples.js'; // 109  Tosa Mitsuoki, Autumn Maples with Poem Slips: tied
+import './16571-arrival-normandy-train.js'; // 200  Monet, Arrival of the Normandy Train, Gare Saint-Lazare: steam
