@@ -17,25 +17,25 @@
 // slack line to an iron ring with a red knot and tassel at the picture's edge. It hangs loose everywhere.
 //
 // Look, and his ground comes out over the floor to the left under the picture, sage toward the wall and grass along
-// the front, its edge breaking into dots, and on toward the ring only a scatter of them; his plants stand in it. He comes as he was made, in dots, the pale face first and
-// the tail last: more than twice the painted size, his back as high as the toy, and flat, in his own plane beside the
-// wall, in profile as he is painted. He stands exactly as in the picture. His eye closes and opens; the tip of his
-// tail tightens on the cord; his weight comes back a little. Then the lifted hand comes away under his belly, its
-// fingers tipping forward, passes behind the near arm and comes on ahead of the near hand, and is laid down there:
-// the step is finished, a soft pat in the grass. He walks on: a hand and a foot of
-// the same side nearly together, as the picture has them, each put where it will stand and left there until it is
-// lifted; a hand hanging from the wrist as it comes forward, the shoulder lifting so the elbow opens; his forehand
-// rising over the hand he stands on and sinking onto the next; the head carried level; the tail high and swaying; what
-// hangs at his collar swinging. The cord goes with him: from the collar up to the tail's curl, slack; from the curl it
-// hangs as a cord hangs, down behind his head to the grass ahead of him; and along the grass in loose turns to its
-// ring, which lies beyond his ground as it sits at the edge of his picture. Each part keeps its length, so the nearer
-// he comes to the ring the wider the cord wanders, and at no moment is any of it straight. A stride and a third,
-// three quarters of a metre, and he stands at the foot of his picture with his head up, the whole of his tail clear of
-// the frame to its left (so that from the toy's own low eye, in front of the picture, nothing of him is in front of the
-// canvas or its label). While you keep looking he stays: he blinks, his weight shifts, the tail swings slowly and its
-// tip tightens and loosens on the cord, now and then he looks down at the grass ahead and up again, and now and then
-// the near hand is lifted and turned up, as the far one is in the picture, and put down again. When you stop he
-// goes as he came, in dots, the tail first and the face last, and his ground after him.
+// the front, its edge breaking into dots, and on toward the ring only a scatter of them; his plants stand in it. He
+// comes as he was made, in dots, the pale face first and the tail last, in the light by his picture: more than twice
+// the painted size, his back as high as the toy, and flat, in his own plane beside the wall, in profile as he is
+// painted. He stands exactly as in the picture. His eye closes and opens; the tip of his tail tightens on the cord; his
+// weight comes back a little. Then the lifted hand comes away low under his belly, its fingers tipping forward (never
+// up behind the belly, so it is always a hand), passes behind the near arm, comes on over the near hand a little raised,
+// and is laid down just ahead of it: a soft pat in the grass. He walks on, one stride: a hand and a foot of the same
+// side nearly together, as the picture has them, each put where it will stand and left there until it is lifted; a hand
+// hanging from the wrist as it comes forward, the shoulder lifting so the elbow opens; his forehand rising over the hand
+// he stands on and sinking onto the next; the head carried level; the tail high and swaying; what hangs at his collar
+// swinging. And he ends as he began, in the painted pose, the near hand far ahead and the far hand lifted again and
+// turned up at the wrist, his head at the foot of his picture and the whole of his tail clear of the frame, to its left.
+// The cord goes with him as he paints it: from the collar up to the tail's curl, slack; from the curl away at about the
+// curl's height in a loose loop, well ahead of and above his head, and down to the grass; and along the grass in loose
+// turns to its ring, which lies beyond his ground as it sits at the edge of his picture. Each part keeps its length, so
+// the nearer he comes to the ring the wider the cord wanders, and at no moment is any of it straight. While you keep
+// looking he stays: he blinks, his weight shifts, the tail swings slowly and its tip tightens and loosens on the cord,
+// now and then he looks down at the grass ahead and up again, and now and then the lifted hand flexes at the wrist and
+// is held up again. When you stop he goes as he came, in dots, the tail first and the face last, and his ground after.
 //
 // The other monkey in this museum is Seurat's (27992-la-grande-jatte.js): a small round creature of its own that
 // bolts from under a bench and is chased through the building. This one is nothing like it, on purpose: he is a
@@ -50,24 +50,29 @@
 // the reach, which is how he gets his long stride); the hands are cut out finger by finger, and each wrist is round, so
 // the hand turns on it without a notch. The paint is his: flat opaque colour inside a fine brown line, and the
 // turning of a form done in stipple, a thin wash of the dark and then round dots of it, each a little off its place,
-// more and larger until they close (the dark back, the glow of tan on the flank, the belly going to pink,
-// the white chest, the beard a grey ruff from the ear round the jaw, the hands and feet pale, the eye small and pale
-// grey under a hooded lid, rose all round it). Nothing takes the
-// room's light and nothing casts a shadow, as nothing does in the picture. The cord is a thin round line, the ring a
-// ring, the plants small flat sprays. The ground is one flat mesh with one shader. The same dots bring him in and
-// take him out: each grows from a point where it will lie. Seen from the front he keeps to his plane; from round to
-// the side the plane turns part of the way to the eye, and a little more as the eye goes on round behind him, so from
-// anywhere in front of him or along the wall, at any distance out, he is never a line. A plane that turns must be
-// edge-on to some eye; here that is only straight behind him, between him and the wall within about half a metre of
-// him, and while the eye is there he goes to his dots (the cord on the grass, the ring and the plants stay).
+// more and larger until they close (the dark back, the glow of tan on the flank, the belly going to pink, the white
+// chest, the beard a grey ruff from the ear round the jaw, the hands and feet pale, the eye small and pale grey under a
+// hooded lid, rose all round it). Nothing takes the room's light and nothing casts a shadow, as nothing does in the
+// picture. The cord is a thin round line, the ring a ring, the plants small flat sprays. The ground is one flat mesh
+// with one shader. The same dots bring him in and take him out: each grows from a point where it will lie.
 //
-// How far it reaches (measured over the whole run): he, his cord and his plants keep between 1.16 m left of the
-// picture's middle and 1.46 m right of it, 0.69 to 1.23 m out from the wall, and under 0.83 m from the floor, which
-// is 0.55 m below the picture; he walks in a plane 0.86 m out. His ground, with its wandering edge, lies within
-// 1.5 m left and 1.7 m right, 0.4 to 1.45 m out. Nothing climbs the wall. Nothing else hangs within ten metres along this
-// wall; the sculptures of the gods in this room stand more than three metres off and nothing of this goes near them.
-// With motion reduced the sway of the tail, the cord and the head is halved and the footfalls are softer; at any
-// setting nothing flashes, spins or sounds suddenly.
+// Seen from the front he keeps to his plane. Round to the side the plane turns part of the way to the eye (none within
+// 20 degrees of square on, then up to 45 degrees with the eye along his plane, never faster than the eye goes round
+// him), about the hands and feet he stands on, which stay where they are on the grass; so from in front of him and
+// from anywhere along the wall he is never a line, and nothing he stands on slides. A plane that turns must be edge-on
+// to some eye and must turn back somewhere behind: both happen in the wedge behind him, between him and the wall (more
+// than about 105 degrees round from his front), and there he is all dots. And whatever of him the eye would see in
+// front of the canvas or its label (from a toy's low eye, say, his tail's curl) goes to its dots there, so the frame's
+// guard never has to cut him.
+//
+// How far it reaches (measured over the whole run): he, his cord and his plants keep between 1.59 m left of the
+// picture's middle and 0.95 m right of it, 0.68 to 1.18 m out from the wall, and under 0.85 m from the floor, which is
+// 0.53 m below the picture; he walks in a plane 0.86 m out. His ground, with its wandering edge, lies within 1.95 m left
+// and 0.92 m right, 0.4 to 1.3 m out. Nothing climbs the wall. Nothing else hangs within ten metres along this wall; the
+// nearest of the gods in this room, the Dancing Ganesha in its case, is more than three metres from the ring, the cord
+// and the last of the ground's dots, and nothing of this goes near the others. With motion reduced the sway of the
+// tail, the cord and the head is halved and the footfalls are softer; at any setting nothing flashes, spins or sounds
+// suddenly.
 //
 // The only sound is his hands and feet on the grass. There is no music and no instrument: nothing is put here to say
 // where the picture is from. His name is in the museum's note and is not put on the screen (it is also a name people
@@ -85,10 +90,11 @@ const TAU = Math.PI * 2;
 // over twice the painted size, so the back is as high as the toy.
 const SC = 0.0014, GY = 606, X0 = 410;
 const P = (x, y) => [x, GY - y];                       // a point as measured on the picture (y down), made y up
-const U0 = -1.19, OUT0 = 0.86;                         // where the middle of him stands as the show begins (along the wall, out from it): he ends with the whole of his tail clear of the frame, to its left
+const U0 = -0.99, OUT0 = 0.86;                         // where the middle of him stands as the show begins (along the wall, out from it): in the light by his picture; one stride on, the whole of his tail is clear of the frame, to its left
 const LIFT = 0.02;                                     // his ground line above the floor (the patch of ground lies under it)
-// ---- the walk: STRIDE pixels to a cycle, S_END cycles in all; it begins T_GO seconds in, at RATE cycles a second
-const STRIDE = 380, S_END = 1.37, T_GO = 2.3, RATE = 0.3, RAMP = 0.6;
+// ---- the walk: STRIDE pixels to a cycle, S_END cycles in all (one: he ends as he began, in the painted pose, the far
+// hand lifted again); it begins T_GO seconds in, at RATE cycles a second
+const STRIDE = 380, S_END = 1, T_GO = 2.3, RATE = 0.3, RAMP = 0.6;
 const CRUISE = (S_END - RATE * RAMP) / RATE, T_ARR = T_GO + CRUISE + 2 * RAMP;
 function cycles(T) {
   const x = T - T_GO; if (x <= 0) return 0;
@@ -107,10 +113,11 @@ const NAPE = P(549, 366), NECK = P(586, 420), THROAT = P(601, 459), TAILROOT = P
 // goes; len: the hand or foot; flat/peel: how the hand lies, and how far it tips up on its fingers before it leaves;
 // part: how much of its time on the ground that tipping takes; h0: the wrist or ankle above the ground; lift: how high it
 // is carried; glide: how far the shoulder goes with the reach; z: how far in front of the trunk's plane it lies (metres);
-// k: its size (the far limbs are a little smaller); plant0: where it stands in the picture (lift0: where it has just left).
+// k: its size (the far limbs are a little smaller); plant0: where it stands in the picture, and a stride on (lift0: where
+// it has just left; plant1: where it is laid down, just ahead of the near hand).
 const LIMB = {
   nf: { root: SH_N, a: 78, b: 92, glide: 38, ph: 0.14, duty: 0.6, reach: 166, bend: -1, len: 72, flat: -0.1, peel: -0.55, part: 0.2, h0: 13, lift: 20, z: 0.016, strip: 'arm', k: 1, plant0: 715, fore: true },
-  ff: { root: SH_F, a: 74, b: 87, glide: 36, ph: 0.64, duty: 0.6, reach: 166, bend: -1, len: 70, flat: -0.1, peel: -0.55, part: 0.2, h0: 13, lift: 20, z: -0.012, strip: 'arm', k: 0.95, lift0: 379.2, fore: true },
+  ff: { root: SH_F, a: 74, b: 87, glide: 36, ph: 0.64, duty: 0.6, reach: 166, bend: -1, len: 70, flat: -0.1, peel: -0.55, part: 0.2, h0: 13, lift: 20, z: -0.012, strip: 'arm', k: 0.95, lift0: 379.2, plant1: 800, fore: true },
   nh: { root: HIP_N, a: 128, b: 120, ph: 0.2, duty: 0.74, reach: 68, bend: 1, len: 100, flat: -0.17, peel: -1.25, part: 0.35, h0: 22, lift: 20, z: 0.012, strip: 'leg', k: 1, plant0: 258 },
   fh: { root: HIP_F, a: 126, b: 122, ph: 0.7, duty: 0.74, reach: 68, bend: 1, len: 100, flat: -0.17, peel: -1.25, part: 0.35, h0: 22, lift: 20, z: -0.016, strip: 'leg', k: 0.95, plant0: 31 },
 };
@@ -131,17 +138,24 @@ const BEARD = [[598, 381], [611, 384], [626, 394], [641, 406], [652, 419], [658,
 const HAND = [[0, 12.5], [13, 13.2], [25, 14], [40, 15.8], [54, 17.4], [61, 17.6], [63.5, 16], [61, 14.2], [52, 13], [40, 11.6], [28, 9.6],
   [42, 9.9], [56, 9.6], [64, 9], [67.5, 7.2], [65, 5.2], [56, 5], [42, 4.6], [28.5, 3.6], [42, 2.8], [55, 1], [63, -1.2], [66, -3.4], [63, -5], [54, -3.8], [42, -2.6], [28, -2.6],
   [40, -5], [50, -8.2], [56, -11.5], [57.5, -14], [54.5, -15], [47, -13], [37, -10.5], [25, -9.5], [13, -11.5], [0, -12.5]];
-// ---- the cord. From the collar up to the curl of the tail it is LA long; from the curl it hangs LB of itself (metres) as a
-// cord hangs, down behind his head to the grass ahead of him, where it lies (TZ: how far it comes down behind his plane);
-// the rest lies on the grass in loose turns to the ring.
-const LA = 0.52, LB = 1.43, TZ = -0.11, RING_U = 0.92, RING_Z = 0.23, CORD_Y = 0.0195;
-const GROW_U = -0.75;                                  // his ground comes out from here
+// ---- the cord. From the collar up to the curl of the tail it is LA long (metres). From the curl it goes on as he
+// paints it: away at about the curl's height in a loose loop, well ahead of and above his head, and down to the grass
+// LOOP_X ahead of the curl (LOOP_Z out from his plane); the rest lies on the grass in loose turns to the ring. LOOP: how
+// far along that way (0..1) and how high, as a share of the curl's height.
+const LA = 0.52, LOOP_LEN = 1.47, LOOP_X = 1.06, LOOP_Z = 0.1, RING_U = 0.92, RING_Z = 0.23, CORD_Y = 0.0195;
+const LOOP = [[0, 1], [0.15, 0.91], [0.32, 0.87], [0.5, 0.9], [0.66, 0.84], [0.8, 0.56], [0.92, 0.2], [1, 0]];
+// ---- the lower line of his trunk (picture pixels: along, and up from the ground), for keeping the far hand below it
+const BELLY = [[400, 143], [425, 128], [450, 114], [475, 98], [495, 86], [514, 75], [533, 68], [550, 69], [566, 78], [590, 120]];
+const GROW_U = -0.65;                                  // his ground comes out from here
 const NA = 18, NB = 30, NG = 44, SIDES = 5, CORD_R = 0.0027;
 const KNUCKLE = 0.41, TOES = 0.5;                       // how much of a hand is palm; how far the fingers stay behind as the palm tips up
 const HIPS = P(250, 348), PITCH = 0.14, RISE0 = 0.5 - 0.5 * Math.cos(TAU * -0.82);      // the trunk turns about the hips; how far (radians) between the low and the high of a stride
 const TONE = 0.72;                                     // his paint is opaque and takes no light from the room: this much of it, so he sits in the dark gallery as the picture does on its wall
 const GTONE = 0.56;                                    // and his ground's, lower: it lies on the floor, under him, and is not to be the brightest thing there
 const LIMBS = ['fh', 'ff', 'nh', 'nf'];                 // the order they are placed in
+// ---- how his plane turns to an eye round to his side (radians round from his front): up to TURN, between TURN0 and
+// TURN1; back to none, from BACK0 to straight behind; and all dots from DOTS0 to DOTS1 round and beyond
+const D2R = Math.PI / 180, TURN = 45 * D2R, TURN0 = 20 * D2R, TURN1 = 90 * D2R, BACK0 = 120 * D2R, DOTS0 = 98 * D2R, DOTS1 = 110 * D2R;
 const LID = [[-8.5, 5.2, 0], [8.8, 5.2, 0], [8.8, 5.2, 1], [-8.5, 5.2, 1]];      // the eyelid's corners from the eye (and which come down with a blink)
 const ORN = [[-8, 3], [11, 3], [11, -22], [-8, -22]];  // what hangs at the throat, from where it hangs
 const NW = 10, CW = [], SW = []; for (let q = 0; q < NW; q++) { CW.push(Math.cos(TAU * q / NW)); SW.push(Math.sin(TAU * q / NW)); }      // a wrist's round
@@ -353,6 +367,13 @@ function edges(g, c, col, from) {
   g.save(); g.globalAlpha = 0.8; g.fillStyle = from > 0 ? gr : col; g.fillRect(c.x, c.y, c.w, 3.2); g.fillRect(c.x, c.y + c.h - 3.2, c.w, 3.2); g.restore();
 }
 
+// A smooth run through a table of [x, y] (Catmull-Rom), at x.
+function table(Tb, x) {
+  let i = 1; while (i < Tb.length - 1 && Tb[i][0] < x) i++;
+  const e = clamp01((x - Tb[i - 1][0]) / (Tb[i][0] - Tb[i - 1][0])), a = Tb[Math.max(0, i - 2)][1], b = Tb[i - 1][1], c = Tb[i][1], d = Tb[Math.min(Tb.length - 1, i + 1)][1];
+  return 0.5 * (2 * b + (c - a) * e + (2 * a - 5 * b + 4 * c - d) * e * e + (3 * b - a - 3 * c + d) * e * e * e);
+}
+
 // The slack cord on the ground: a line that turns left and right as it goes (its heading swings W either way, n times
 // along it), so it keeps its length however near its two ends are. Where one unit of it ends, for a swing of W: [x, z].
 function meander(W, n, N, out) {
@@ -364,7 +385,7 @@ function meander(W, n, N, out) {
 lifeFor(210511, {
   title: /^A Monumental Portrait of a Monkey/,
   word: 'stride',
-  stage: { out: 1.5, half: 1.45, cam: { dist: 2.75, side: -0.28, height: 0.55, fov: 54, lookU: -0.36, lookOut: 0.7, lookH: 0.76, floorOut: 1.36 } },
+  stage: { out: 1.5, half: 1.45, cam: { dist: 2.75, side: -0.2, height: 0.55, fov: 54, lookU: -0.28, lookOut: 0.7, lookH: 0.76, floorOut: 1.36 } },
   wake: 2, ret: 2.2,
 
   build(L) {
@@ -443,7 +464,7 @@ lifeFor(210511, {
     parts.tassel = quad(CELL.tassel, 1, 0.36);
     const SPRIGS = this.sprigs = [], r = rng(210511);
     for (let i = 0; i < 17; i++) {
-      const u = lerp(-1.85, 0.42, (i + 0.15 + 0.7 * r()) / 17), back = i % 4 === 2, out = back ? -(0.07 + 0.1 * r()) : 0.06 + 0.27 * r(), w = 0.07 + 0.045 * r();
+      const u = lerp(-1.6, 0.42, (i + 0.15 + 0.7 * r()) / 17), back = i % 4 === 2, out = back ? -(0.07 + 0.1 * r()) : 0.06 + 0.27 * r(), w = 0.07 + 0.045 * r();
       SPRIGS.push({ u, out, w, h: w * (0.75 + 0.2 * r()), yaw: (r() - 0.5) * 0.9, q: quad(CELL.sprig[i % 4], 0.9 + 0.2 * r(), 0.06 + 0.2 * Math.abs(u - GROW_U) / 1.3) });
     }
 
@@ -455,15 +476,27 @@ lifeFor(210511, {
     geo.setAttribute('aBody', new THREE.BufferAttribute(new Float32Array(body), 1));
     geo.setIndex(idx);
     this.dyn = dyn;
-    const U = this.U = { uK: { value: 0 }, uVis: { value: 1 } };
+    // (where the wall is, and on it the canvas and its label: anything of his that the eye would see in front of either
+    // goes to its dots, so from a low eye nothing of him is cut by the frame's guard)
+    const W0 = L.floor(0, 0), A = L.art, lab = new THREE.Vector4(0, 0, 0, 0);
+    try { const G = L.k.G, M = new THREE.Matrix4(); G.museum.cards.getMatrixAt(A.i, M); const q = L.local(M.elements[12], M.elements[14]); lab.set(q.u, M.elements[13], 0.08, 0.055); } catch (e) { /* no card: only the canvas */ }
+    const U = this.U = { uK: { value: 0 }, uVis: { value: 1 }, uWall: { value: new THREE.Vector4(W0.x, W0.z, L.nx, L.nz) }, uTan: { value: new THREE.Vector2(L.tx, L.tz) },
+      uCanvas: { value: new THREE.Vector4(L.local(A.x, A.z).u, A.y, A.w / 2, A.h / 2) }, uLabel: { value: lab }, uEye: { value: new THREE.Vector3() } };
     const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(TONE, TONE, TONE), vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, fog: false });
     // (he comes and goes as he was made: in dots, each where it will stay, each growing from a point until it closes)
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aWhen, aBody; varying float vWhen, vBody;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWhen = aWhen; vBody = aBody;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uK, uVis; varying float vWhen, vBody;')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aWhen, aBody; varying float vWhen, vBody; varying vec3 vW;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWhen = aWhen; vBody = aBody; vW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uK, uVis; uniform vec4 uWall, uCanvas, uLabel; uniform vec2 uTan; uniform vec3 uEye; varying float vWhen, vBody; varying vec3 vW;')
         .replace('#include <map_fragment>', `#include <map_fragment>
-  { float ap = clamp((uK * mix(1.0, uVis, vBody) - vWhen) / 0.3, 0.0, 1.0);
+  { float cut = 0.0, eo = dot(uEye.xz - uWall.xy, uWall.zw), fo = dot(vW.xz - uWall.xy, uWall.zw);
+    if (eo > fo + 0.001) {
+      vec3 hp = uEye + (vW - uEye) * (eo / (eo - fo)); float hu = dot(hp.xz - uWall.xy, uTan);
+      float dc = max(abs(hu - uCanvas.x) - uCanvas.z, abs(hp.y - uCanvas.y) - uCanvas.w), dl = max(abs(hu - uLabel.x) - uLabel.z, abs(hp.y - uLabel.y) - uLabel.w);
+      cut = max(smoothstep(0.09, 0.025, dc), uLabel.z > 0.0 ? smoothstep(0.045, 0.01, dl) : 0.0);
+    }
+    float ap = clamp((uK * mix(1.0, uVis, vBody) * (1.0 - cut) - vWhen) / 0.3, 0.0, 1.0);
     vec2 gq = vMapUv * 380.0, cq = floor(gq);
     float hh = fract(sin(dot(cq, vec2(127.1, 311.7))) * 43758.5453), p = clamp((ap - hh * 0.75) / 0.25, 0.0, 1.0);
     vec2 jit = vec2(fract(hh * 17.31), fract(hh * 41.97)) - 0.5;
@@ -473,10 +506,12 @@ lifeFor(210511, {
     const mesh = this.mesh = new THREE.Mesh(geo, mat); mesh.name = 'portrait-of-a-monkey';
     mesh.position.copy(L.floor(0, OUT0)); mesh.rotation.y = L.yawOut; mesh.visible = false;
     L.add(mesh);
+    // (the eye he is drawn for, whichever camera that is: after the kit's own hook, which L.add put there)
+    { const kit = mesh.onBeforeRender; mesh.onBeforeRender = function (r, sc, cam, ...rest) { kit.call(this, r, sc, cam, ...rest); U.uEye.value.setFromMatrixPosition(cam.matrixWorld); }; }
 
     // ---- his ground: the flat sage of the picture, and along the front of it the strip of grass he walks on. Its edge
     // is broken into dots, and it is no wider than the walk.
-    { const F = (u, o) => { const p = L.floor(u, o); return [p.x, p.y, p.z]; }, a = F(-2.25, 0.3), b = F(0.95, 0.3), c = F(0.95, 1.6), d = F(-2.25, 1.6);
+    { const F = (u, o) => { const p = L.floor(u, o); return [p.x, p.y, p.z]; }, a = F(-2.0, 0.3), b = F(0.95, 0.3), c = F(0.95, 1.6), d = F(-2.0, 1.6);
       const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3));
       const gu = this.gu = { uSpread: { value: 0 }, uO: { value: L.floor(0, 0).clone() }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) },
         uSage: { value: new THREE.Color(C.sage) }, uGrass: { value: new THREE.Color(C.grass) }, uLo: { value: new THREE.Color(C.grassLo) } };
@@ -494,7 +529,7 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   // a long strip with round ends where he walks, its edge wandering; how far inside it this point is. Beyond it, where
   // only the cord and the ring lie, the ground is no more than a scatter of dots.
   float wob = (vn(vec2(su, so) * 2.3 + 1.7) - 0.5) * 0.3 + (vn(vec2(su, so) * 8.0 + 3.1) - 0.5) * 0.08;
-  vec2 dd = abs(vec2(su + 0.82, so - 0.92)) - vec2(1.08, 0.35) + 0.3; float sd = length(max(dd, 0.0)) + min(max(dd.x, dd.y), 0.0) - 0.3 + wob;
+  vec2 dd = abs(vec2(su + 0.72, so - 0.92)) - vec2(0.98, 0.35) + 0.3; float sd = length(max(dd, 0.0)) + min(max(dd.x, dd.y), 0.0) - 0.3 + wob;
   vec2 de = abs(vec2(su - 0.5, so - 0.97)) - vec2(0.5, 0.3) + 0.25; float se = length(max(de, 0.0)) + min(max(de.x, de.y), 0.0) - 0.25 + wob;
   float dens = max(smoothstep(0.02, -0.17, sd), 0.2 * smoothstep(0.02, -0.12, se) * (1.0 - 0.6 * smoothstep(0.2, 1.0, su)));
   dens *= smoothstep(0.92, 0.84, su) * smoothstep(1.3, 1.22, so);      // (and none of it within three metres of the Dancing Ganesha's case)
@@ -522,14 +557,13 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
 
     // ---- scratch, and what is worked out once
-    this.f = { x: 0, y: 0, a: 0, b: 0, down: true };
+    this.ft = {}; for (const key of LIMBS) this.ft[key] = { x: 0, y: 0, a: 0, b: 0, up: 0, pl: 1, down: true };
     this.cp = new Float32Array((NB + NG + 2) * 3); this.ca = new Float32Array(NA * 3); this.mz = new Float32Array((NG + 1) * 2);
     // (how far apart the two ends of a unit of the ground cord are, for each swing of its heading)
     this.mW = []; for (let w = 0; w <= 2.3001; w += 0.05) { meander(w, 2.25, NG, this.mz); this.mW.push(Math.hypot(this.mz[NG * 2], this.mz[NG * 2 + 1])); }
     this.ringAt = [RING_U, 0.015, RING_Z];
     // (as long as the grass part must be when he starts, furthest from the ring, and a little more)
-    { const H = LIFT + (GY - 85) * SC - CORD_Y, ac = (LB * LB - H * H) / (2 * H), X = ac * Math.asinh(LB / ac);
-      this.gLen = Math.hypot(RING_U - 0.02 - (U0 + X), RING_Z - TZ) * 1.12; }
+    this.gLen = Math.hypot(RING_U - 0.02 - (U0 + LOOP_X), RING_Z - LOOP_Z) * 1.12;
     this.lay();
     this.kBack = 0; this.told = false; this.downs = {};
   },
@@ -560,25 +594,33 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   reset(L) { if (this.mesh) this.end(L); this.told = false; },
 
   // Where a hand or foot is at s cycles into the walk: o.x, o.y its wrist or ankle, o.a how the hand lies, o.down whether
-  // it is on the ground, o.up how far through a fore limb's swing (its shoulder lifts with it, so the elbow opens).
+  // it is on the ground, o.pl how firmly it stands there (1: planted, it stays where it is on the grass whichever way his
+  // plane is turned), o.up how far through a fore limb's swing (its shoulder lifts with it, so the elbow opens).
   foot(lm, s, o) {
     const q = lm.ph + s, c = Math.floor(q + 1e-9), ph = q - c;
     o.up = 0;
-    if (ph < lm.duty) { this.stand(lm, c, clamp01((ph - lm.duty * (1 - lm.part)) / (lm.duty * lm.part)), o); o.down = true; return o; }
+    if (ph < lm.duty) { const late = clamp01((ph - lm.duty * (1 - lm.part)) / (lm.duty * lm.part)); this.stand(lm, c, late, o); o.down = true; o.pl = 1 - sstep(0.85, 1, late); return o; }
     const g = (ph - lm.duty) / (1 - lm.duty), x1 = this.plantAt(lm, c + 1);
-    o.down = false;
-    if (c === 0 && lm.lift0 != null) {
+    o.down = false; o.pl = sstep(0.9, 1, g);
+    if (lm.lift0 != null && c === 0) {
       // The hand of the picture. It has just left the grass, turned up at the wrist. It comes away low under his belly,
-      // the fingers tipping forward as it goes, passes behind the near arm, and comes on ahead of the near hand a little
-      // raised, flat now, and is laid down there.
+      // the fingers tipping forward as it goes (never up behind the belly), passes behind the near arm, and comes on over
+      // the near hand a little raised, flat now, and is laid down just ahead of it.
       const u = clamp01((g - 0.1) / 0.9), ex = sstep(0.06, 0.94, u), y0 = lm.h0 + 2;
       o.x = lerp(lm.lift0, x1, ex);
-      o.y = lerp(y0, lm.h0, ex) + (10 * sstep(0, 0.22, u) + 26 * sstep(0.42, 0.74, u)) * (1 - sstep(0.76, 1, u));
-      o.a = lerp(1.66, lm.flat, sstep(0, 0.58, ex)); o.b = 0; o.up = Math.sin(Math.PI * u);
+      o.y = lerp(y0, lm.h0, ex) + (10 * sstep(0, 0.22, u) + 26 * sstep(0.42, 0.74, u)) * (1 - sstep(0.8, 1, u));
+      o.a = Math.min(lerp(1.66, lm.flat, sstep(0, 0.58, ex)), this.underBelly(o.x - STRIDE * s, o.y, lm.len));
+      o.b = 0; o.up = Math.sin(Math.PI * u); o.pl = sstep(0.9, 1, u);
       return o;
     }
     this.stand(lm, c, 1, o);
     const x0 = o.x, y0 = o.y, a0 = o.a, b0 = o.b;
+    if (lm.lift0 != null) {
+      // (a stride on, the walk ends as the picture does: the far hand lifted again and turned up at the wrist)
+      const k = sstep(0, 0.1, g);
+      o.x = x0 - 6 * k; o.y = lerp(y0, lm.h0 + 2, k); o.a = Math.min(lerp(a0, 1.66, k), this.underBelly(o.x - STRIDE * s, o.y, lm.len)); o.b = b0 * (1 - k);
+      return o;
+    }
     if (lm.fore) {
       // a hand goes forward early (so it is soon out from under the shoulder) and hangs from the wrist as it comes
       const t = Math.pow(g, 0.75), ex = t * t * (3 - 2 * t);
@@ -593,8 +635,15 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     o.b = b0 * (1 - sstep(0, 0.35, g));
     return o;
   },
-  // The n-th place a hand or foot stands (its wrist or ankle, along).
-  plantAt(lm, n) { return n === 0 && lm.plant0 != null ? lm.plant0 : lm.root[0] + STRIDE * (n - lm.ph) + lm.reach; },
+  // The n-th place a hand or foot stands (its wrist or ankle, along): the picture's, and a stride on from it.
+  plantAt(lm, n) { return lm.plant0 != null ? lm.plant0 + STRIDE * n : n === 1 && lm.plant1 != null ? lm.plant1 : lm.root[0] + STRIDE * (n - lm.ph) + lm.reach; },
+  // The most a far hand at (x, y) on the trunk (picture pixels) may be turned up and still have its fingers below his belly.
+  underBelly(x, y, len) {
+    if (x <= BELLY[0][0]) return 9; if (x >= BELLY[BELLY.length - 1][0]) return 9;
+    let i = 1; while (BELLY[i][0] < x) i++;
+    const h = lerp(BELLY[i - 1][1], BELLY[i][1], (x - BELLY[i - 1][0]) / (BELLY[i][0] - BELLY[i - 1][0])) - 12 - y;
+    return Math.asin(Math.max(-1, Math.min(1, h / len)));
+  },
   // On the ground at its n-th place; late: 0..1 through the tipping up. (It rolls up over its fingers: they stay nearer
   // the ground than the palm does.)
   stand(lm, n, late, o) {
@@ -615,6 +664,16 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const s = cycles(T), v = pace(T), ti = T - T_ARR, sway = calm ? 0.5 : 1, rest = 1 - v;
     const adv = STRIDE * s;
     this.cxw = X0 + adv; this.uc = U0 + adv * SC;
+    // ---- where each hand and foot is. He turns (below) about the ones he stands on, and they stay where they are on
+    // the grass however he turns: so his weight is where they are, and nothing he stands on slides.
+    let pw = 0, px0 = 0;
+    for (const key of LIMBS) {
+      const f = this.ft[key]; this.foot(LIMB[key], s, f);
+      // (arrived: now and then the lifted hand, turned up as in the picture, flexes at the wrist and is held up again)
+      if (key === 'ff' && ti > 2.6) { const u = (ti - 2.6) % 9.5, fl = sstep(0, 0.9, u) * (1 - sstep(2.2, 3.4, u)); f.a -= 0.4 * fl; f.y += 5 * fl; }
+      pw += f.pl; px0 += f.pl * f.x;
+    }
+    this.pvx = pw > 0.01 ? px0 / pw : this.cxw; this.pvu = this.uc + (this.pvx - this.cxw) * SC;
     this.facing(L);
 
     // ---- the trunk. His forehand rises as it passes over the hand it stands on and sinks onto the next (the whole
@@ -643,11 +702,8 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       for (let i = 0; i < 4; i++) this.rput(o + i, hx, hy, c, sn, ORN[i][0], ORN[i][1], 0.0095); }
 
     // ---- the limbs: each hand and foot is put where it will stand, and stays there until it is lifted
-    const f = this.f;
     for (const key of LIMBS) {
-      const lm = LIMB[key], part = pa[key]; this.foot(lm, s, f);
-      // (arrived: now and then the near hand is lifted and turned up, as the far one is in the picture, and put down again)
-      if (key === 'nf' && ti > 0) { const u = ((ti - 2.6) % 9.5 + 9.5) % 9.5, lift = ti > 2.6 ? sstep(0, 0.7, u) * (1 - sstep(2.5, 3.2, u)) : 0; f.x += 26 * lift; f.y += 30 * lift; f.a = lerp(f.a, 1.5, lift); f.b *= 1 - lift; if (lift > 0.02) f.down = false; }
+      const lm = LIMB[key], part = pa[key], f = this.ft[key], pl = f.pl;
       if (!L.quiet && dt > 0 && f.down && this.downs[key] === false) this.step(L, key, calm);
       this.downs[key] = f.down;
       let rx = this.TX(lm.root[0], lm.root[1]), ry = this.TY(lm.root[0], lm.root[1]) + (lm.fore ? 24 * f.up : 0);      // (a fore limb's shoulder lifts as it swings, so the elbow opens)
@@ -674,19 +730,20 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       for (let j = 0; j < n; j++) {
         const sg = j / (n - 1), a = th1 + (th2 - th1) * sstep(sj - BLEND, sj + BLEND, sg), hw = prof(W, sg) * lm.k, nx = -Math.sin(a), ny = Math.cos(a);
         const px = x + fx * sg, py = y + fy * sg;
-        this.put(ro + j * 2, px + nx * hw, py + ny * hw, lm.z); this.put(ro + j * 2 + 1, px - nx * hw, py - ny * hw, lm.z);
+        const w = 1 - pl * Math.pow(sg, 1.5);      // (down the limb, less and less turned with him: what stands on the grass stays put)
+        this.putW(ro + j * 2, px + nx * hw, py + ny * hw, lm.z, w); this.putW(ro + j * 2 + 1, px - nx * hw, py - ny * hw, lm.z, w);
         if (j < n - 1) { const am = th1 + (th2 - th1) * sstep(sj - BLEND, sj + BLEND, (j + 0.5) / (n - 1)); x += Math.cos(am) * ds; y += Math.sin(am) * ds; }
       }
       // the hand or foot
-      { const hd = part.hand, c = Math.cos(f.a), sn = Math.sin(f.a), c2 = Math.cos(f.a + f.b), s2 = Math.sin(f.a + f.b), kx = lm.len / 64.5, ky = lm.k * (lm.fore ? 1 : 1.24), kn = 64.5 * KNUCKLE * kx, hz = lm.z + (lm.z > 0 ? 0.0006 : -0.0006);
+      { const hd = part.hand, c = Math.cos(f.a), sn = Math.sin(f.a), c2 = Math.cos(f.a + f.b), s2 = Math.sin(f.a + f.b), kx = lm.len / 64.5, ky = lm.k * (lm.fore ? 1 : 1.24), kn = 64.5 * KNUCKLE * kx, hz = lm.z + 0.0006;      // (a hand lies just in front of its own arm, so turned back over it, it shows)
         for (let i = 0; i < hd.n; i++) {
           const hx = HAND[i][0] * kx, hy = HAND[i][1] * ky;
-          if (hx <= kn) this.put(hd.o + i, wx + hx * c - hy * sn, wy + hx * sn + hy * c, hz);
-          else this.put(hd.o + i, wx + kn * c + (hx - kn) * c2 - hy * s2, wy + kn * sn + (hx - kn) * s2 + hy * c2, hz);      // (the fingers, from the knuckles)
+          if (hx <= kn) this.putW(hd.o + i, wx + hx * c - hy * sn, wy + hx * sn + hy * c, hz, 1 - pl);
+          else this.putW(hd.o + i, wx + kn * c + (hx - kn) * c2 - hy * s2, wy + kn * sn + (hx - kn) * s2 + hy * c2, hz, 1 - pl);      // (the fingers, from the knuckles)
         } }
       // the wrist or ankle: round, just behind the limb and the hand, so however the hand is turned there is no notch
-      { const o = part.wr.o, r = prof(W, 1) * lm.k, wz = lm.z - Math.sign(lm.z) * 0.0003;
-        this.put(o, wx, wy, wz); for (let q = 0; q < NW; q++) this.put(o + 1 + q, wx + r * CW[q], wy + r * SW[q], wz); }
+      { const o = part.wr.o, r = prof(W, 1) * lm.k, wz = lm.z - 0.0003;
+        this.putW(o, wx, wy, wz, 1 - pl); for (let q = 0; q < NW; q++) this.putW(o + 1 + q, wx + r * CW[q], wy + r * SW[q], wz, 1 - pl); }
     }
 
     // ---- the tail: carried high, swaying from the root, its tip curled round the cord. Standing, it swings slowly
@@ -711,9 +768,9 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       curlX /= cn; curlY /= cn;
     }
 
-    // ---- the cord. From the collar up to the curl of the tail, slack; from the curl it hangs down behind his head to
-    // the grass ahead of him; and along the grass it lies in the loose turns of a cord nobody is pulling, to its ring.
-    // Each part keeps its length, so none of it is ever drawn straight.
+    // ---- the cord. From the collar up to the curl of the tail, slack; from the curl on, as he paints it, in a loose loop
+    // well ahead of and above his head, and down to the grass; and along the grass it lies in the loose turns of a cord
+    // nobody is pulling, to its ring. Each part keeps its length, so none of it is ever drawn straight.
     { const ca = this.ca, x0 = this.TX(NAPE[0], NAPE[1]), y0 = this.TY(NAPE[0], NAPE[1]), ddx = curlX - x0, ddy = curlY - y0, D = Math.hypot(ddx, ddy) || 1;
       // (the shorter the way from the collar to the curl, the more it hangs: a bow of the depth that keeps its length LA,
       // down to a depth that keeps it clear of his back; past that the slack bows it out toward us instead)
@@ -721,17 +778,23 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       let nx = -ddy / D, ny = ddx / D; if (ny > 0) { nx = -nx; ny = -ny; }       // (it hangs on the lower side)
       for (let j = 0; j < NA; j++) {
         const q = j / (NA - 1), bow = Math.sin(Math.PI * q), x = x0 + ddx * q + nx * sag * bow, y = y0 + ddy * q + ny * sag * bow;
-        const dx = (x - this.cxw) * SC, z = 0.0085 + (0.004 + sw + out) * bow; ca[j * 3] = this.uc + dx * this.cT + z * this.sT; ca[j * 3 + 1] = LIFT + y * SC; ca[j * 3 + 2] = z * this.cT - dx * this.sT;
+        const dx = (x - this.pvx) * SC, z = 0.0085 + (0.004 + sw + out) * bow; ca[j * 3] = this.pvu + dx * this.cT + z * this.sT; ca[j * 3 + 1] = LIFT + y * SC; ca[j * 3 + 2] = z * this.cT - dx * this.sT;
       }
       this.tubeAt(pa.cordA, ca, NA);
-      // (from the curl: LB of it hangs as a cord hangs, its lowest point where it comes to the grass, X ahead)
-      const cp = this.cp, dcx = (curlX - this.cxw) * SC, cx0 = this.uc + dcx * this.cT + 0.009 * this.sT, cz0 = 0.009 * this.cT - dcx * this.sT;
-      const H = LIFT + curlY * SC - CORD_Y, ac = (LB * LB - H * H) / (2 * H), X = ac * Math.asinh(LB / ac);
-      const gz = TZ, gx = cx0 + Math.sqrt(Math.max(1e-4, X * X - (gz - cz0) * (gz - cz0)));
-      const sw2 = sway * (0.012 * Math.sin(T * 0.9 + 1) + 0.016 * v * Math.sin(TAU * 2 * s - 1.7));
-      for (let j = 0; j < NB; j++) {
-        const sig = LB * (1 - j / (NB - 1)), xc = ac * Math.asinh(sig / ac), q = 1 - xc / X, bow = Math.sin(Math.PI * q) * (1 - q);
-        cp[j * 3] = lerp(cx0, gx, q) + sw2 * bow; cp[j * 3 + 1] = CORD_Y + Math.sqrt(ac * ac + sig * sig) - ac; cp[j * 3 + 2] = lerp(cz0, gz, q) - 0.6 * sw2 * bow;
+      // (from the curl: the loop, LOOP_X along to where it comes to the grass; it sways a little, and its dip breathes)
+      const cp = this.cp, dcx = (curlX - this.pvx) * SC, cx0 = this.pvu + dcx * this.cT + 0.009 * this.sT, cz0 = 0.009 * this.cT - dcx * this.sT;
+      const H = LIFT + curlY * SC - CORD_Y, gz = LOOP_Z;
+      const sw2 = sway * (0.012 * Math.sin(T * 0.9 + 1) + 0.016 * v * Math.sin(TAU * 2 * s - 1.7)), dip = sway * 0.022 * Math.sin(T * 0.8);
+      // (its length kept: laid once at LOOP_X, measured, and laid again as far along as makes it LOOP_LEN)
+      let gx = cx0 + LOOP_X;
+      for (let pass = 0; pass < 2; pass++) {
+        let len = 0;
+        for (let j = 0; j < NB; j++) {
+          const q = j / (NB - 1), bow = Math.sin(Math.PI * q) * (1 - q), o = j * 3;
+          cp[o] = lerp(cx0, gx, q) + sw2 * bow; cp[o + 1] = CORD_Y + H * table(LOOP, q) - dip * Math.sin(Math.PI * Math.min(1, q / 0.7)); cp[o + 2] = lerp(cz0, gz, q) - 0.6 * sw2 * bow;
+          if (j) len += Math.hypot(cp[o] - cp[o - 3], cp[o + 1] - cp[o - 2], cp[o + 2] - cp[o - 1]);
+        }
+        if (!pass) gx += (LOOP_LEN - len) * 1.25;
       }
       // (the part on the grass keeps its length too: the nearer he comes to the ring, the wider it wanders)
       const R = this.ringAt, ex = R[0] - 0.02 - gx, ez = R[2] - gz, Dg = Math.hypot(ex, ez), want = clamp01(Dg / this.gLen), mW = this.mW;
@@ -749,20 +812,24 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const v0 = L.voice(); v0.level = calm ? 0.6 : 1; v0.place();
   },
 
-  // He keeps to his own flat plane, as he is painted. Seen from round to the side the plane turns part of the way to the
-  // eye, and a little more as the eye goes on round behind him, so from in front of him and from anywhere along the wall
-  // he is never a line. A plane that turns must be edge-on to some eye: here that is only straight behind him, between
-  // him and the wall, and while the eye is there he goes to his dots and comes back from them as it leaves.
+  // He keeps to his own flat plane, as he is painted. Seen from round to the side, the plane turns part of the way to
+  // the eye: none of the way within 20 degrees of square on, then more, to 45 degrees when the eye is along his plane,
+  // and never faster than the eye goes round him. So from in front of him and from anywhere along the wall he is never a
+  // line. A plane that turns must be edge-on to some eye, and must turn back somewhere behind him: both are in the wedge
+  // behind him, between him and the wall (more than about 105 degrees round from his front), and there he is all dots.
   facing(L) {
     const G = L.k.G, te = G.testEye, cx = te ? te.at[0] : G.camera.position.x, cz = te ? te.at[2] : G.camera.position.z;      // (a test's eye is put in place after this: src/main.js)
     const lx = cx - L.cx, lz = cz - L.cz, du = lx * L.tx + lz * L.tz - this.uc, dq = lx * L.nx + lz * L.nz - OUT0;
     const th = Math.atan2(Math.abs(du), dq);                         // 0: straight in front of him; PI/2: along his plane; PI: straight behind
-    const turn = (0.95 * sstep(0.62, 1.45, th) + 0.3 * sstep(1.6, 2.6, th)) * (1 - sstep(2.85, 3.1, th));
+    const turn = TURN * sstep(TURN0, TURN1, th) * (1 - (th - BACK0) / (Math.PI - BACK0) * (th > BACK0 ? 1 : 0));
     this.cT = Math.cos(turn); this.sT = (du < 0 ? -1 : 1) * Math.sin(turn);
-    this.U.uVis.value = sstep(0.08, 0.4, Math.abs(Math.cos(th - turn)));
+    this.U.uVis.value = 1 - sstep(DOTS0, DOTS1, th);
   },
-  // A point of him, in the picture's pixels (x along, y up) and z out of his plane in metres, into the mesh.
-  put(i, x, y, z) { const dx = (x - this.cxw) * SC, o = i * 3, pos = this.pos; pos[o] = this.uc + dx * this.cT + z * this.sT; pos[o + 1] = LIFT + y * SC; pos[o + 2] = z * this.cT - dx * this.sT; },
+  // A point of him, in the picture's pixels (x along, y up) and z out of his plane in metres, into the mesh, his plane
+  // turned about where he stands.
+  put(i, x, y, z) { const dx = (x - this.pvx) * SC, o = i * 3, pos = this.pos; pos[o] = this.pvu + dx * this.cT + z * this.sT; pos[o + 1] = LIFT + y * SC; pos[o + 2] = z * this.cT - dx * this.sT; },
+  // The same, turned only w of the way (0: where it would be were his plane not turned at all).
+  putW(i, x, y, z, w) { const dx = (x - this.pvx) * SC, o = i * 3, pos = this.pos; pos[o] = this.pvu + dx + w * (dx * (this.cT - 1) + z * this.sT); pos[o + 1] = LIFT + y * SC; pos[o + 2] = z + w * (z * (this.cT - 1) - dx * this.sT); },
   // The same, for a point (x, y) of a part turned by (c, sn) about (bx, by).
   rput(i, bx, by, c, sn, x, y, z) { this.put(i, bx + x * c - y * sn, by + x * sn + y * c, z); },
   // A point of the trunk as the trunk is carried (turned about the hips, and moved on).
