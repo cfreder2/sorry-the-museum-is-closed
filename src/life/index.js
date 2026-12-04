@@ -90,3 +90,4 @@ import './57996-eruption-of-vesuvius.js'; // 219  Volaire, The Eruption of Vesuv
 import './127644-autumn-maples.js'; // 109  Tosa Mitsuoki, Autumn Maples with Poem Slips: tied
 import './16571-arrival-normandy-train.js'; // 200  Monet, Arrival of the Normandy Train, Gare Saint-Lazare: steam
 import './212492-geese-on-a-riverbank.js'; // 130  Shen Kai, Geese on a Riverbank: upend
+import './93781-study-for-horse-fair.js'; // 124A Bonheur, Study for The Horse Fair: trot
