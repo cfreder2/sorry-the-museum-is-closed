@@ -23,6 +23,6 @@ cur=$(grep -o "^const BUILD = '[^']*'" src/main.js | grep -o "[0-9.]*[0-9]"); n=
 sed -i '' "s/^const BUILD = '$cur'/const BUILD = '$next'/" src/main.js
 git commit -qam "Bump build $next: $3
 
-Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 git push -q origin main 2>/dev/null || git push -q origin main
 echo "live: $(git ls-remote origin main | cut -c1-8)  head: $(git rev-parse --short HEAD)  build $next  alive $(ls src/life | grep -c '^[0-9]')"
