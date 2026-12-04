@@ -4,7 +4,7 @@
 // lit cloud of smoke, and a river of lava comes down its left flank and spreads over the plain in orange sheets
 // with dark crust on them; on the right, over the Bay of Naples, a cold moon looks through a hole in the cloud
 // and lays a pale road on the water, with a far island on the horizon. Between the two lights and in front of
-// them it is all dark ground, and on that ground stand the people the picture is really about: three gentlemen in
+// them it is all dark ground, and on that ground stand the people the picture is really about: gentlemen in
 // cocked hats on a rock, one with his arm up, a pale dog beside them, one sitting with his legs over the edge; a
 // crowd on the headland in the middle, which is ochre on the side of the fire and dark on the side of the moon.
 // The museum's own words for what they are doing are that they "observe the spectacle"; it says their small size
@@ -12,73 +12,82 @@
 // see it. So the word is spectacle: a thing watched from a safe place, by people who came to watch.
 // (Church's Cotopaxi in Gallery 161 has the word erupt and a column of smoke that goes up over its frame on a
 // chord; Turner's Aosta has the avalanche and the thunder. This show's moment is neither a burst nor a bang: it
-// is the second light. Munch's Girl by the Window in Gallery 245 has moonlight too, the only light in a private
-// room, which a cloud takes away and gives back; here the moon is the second of two lights, it lies on water, a
-// crowd turns to look at it, and once it is out no cloud crosses it.)
+// is the people turning from one light to the other. Munch's Girl by the Window in Gallery 245 has moonlight too,
+// the only light in a private room, which a cloud takes away and gives back; here the moon is the second of two
+// lights, it lies on water, nobody's room is dark for it, and what you watch is the watchers turning round to it.)
 //
-// Look at it and his night comes out under the picture: his sky on the wall beneath the frames, his dark ground
-// over the floor, and the mountain heaving up out of it against the wall, on the left, under his mountain. A glow
-// starts at its top, then the fountain: a spray of long strokes of fire, slow sparks thrown up and arching over,
-// lit smoke rolling up and away to the left. The lava comes down the left flank, reaches the floor and creeps
-// along the mountain's foot, crusting as it goes, rafts of dark drifting on it. Near you his rock has come up
-// with a man sitting on its end; two gentlemen and their dog walk onto it out of the dark and stop, black against
-// the lava with an orange edge; on the headland to the right his crowd stands small against the bay. The
-// fountain sinks; for a moment the mountain holds its breath. Then it goes up as high as it can go under the
-// picture, the smoke goes gold, clots of fire fall on the flank and lie there glowing, and the first gentleman
-// puts his arm up at it. And while everyone is looking at that, the other light arrives: on the right the bay
-// goes from black to pale, cloud on the wall takes a silver edge, a road of moonlight unrolls across the water
-// from the wall towards you, straight under the painted moon, and everything dark gets a second edge, a cold one,
-// on the side away from the fire. The second gentleman turns round and points up at the moon in the picture; so
-// does one of the crowd; the dog's head goes round after its master's. While you keep looking the fountain
-// breathes, the lava creeps and the moon's road glitters. When you stop, the fire dies down, the lava
-// cools through red to black, the moon goes in, the land sinks and the night draws back under the picture.
+// Look at it and his night comes out under the picture: his sky on the wall under the frames and his dark ground
+// over the floor, laid in his brush, whose strokes run out one by one at their ends. Nothing rises out of the
+// floor: the land is there in the dark, and the fire's light finds it, stroke by stroke, the high parts first. A
+// glow starts in the crater, and the mountain is a dark mass against its own lit smoke, red down the flank the
+// lava comes down. The fountain is a column of his strokes, red at its edges and gold inside, never white, with
+// sparks thrown up and arching over and lit smoke rolling away to the left. The lava reaches the plain and creeps
+// across it, crusting as it goes. On the rock near you three of his tourists are found by the light: one stands
+// watching, one is turned to him, talking, his hand on his hip, one sits on the end of the rock; on the headland
+// two knots of the crowd stand on the slope, leaning and turning to each other. The fountain sinks; for a moment the
+// mountain holds its breath; then it goes up as high as it can go under the picture, the smoke goes gold, clots of
+// fire fall on the flank, and the first gentleman puts his arm up at it. And while everyone is looking at that, the
+// other light arrives: the bay goes from black to pale, the cloud on the wall takes a silver edge, a road of
+// moonlight unrolls across the water, and everything dark takes a second, cold edge. Then the main moment: the
+// watchers turn round to it. The second gentleman turns right round and points up at the painted moon; the first
+// looks over his shoulder, drops his arm and turns too; the one who sits looks round; on the headland three turn,
+// one pointing; the near cheeks that were dark take the moon. While you keep looking the fountain breathes, the
+// lava creeps and the moon's road glitters. When you stop, the fire dies down, the lava cools through red to black,
+// the moon goes in, the land and the people go back into the dark, and the night draws back under the picture.
 //
 // How it is made: three draw calls. The ground and the sky are one mesh with one shader: on the floor his dark
-// earth with a ragged edge, the lava (a river along a line, its crust in rafts that drift down it, bright along
-// the rafts' edges, its light on the ground beside it) and the bay with the shoals and the moon's road; on the
-// wall under the frames his sky, with the ragged edge of the brush: night, the smoke with the fire in it on the
-// left, the pale horizon and the moonlit cloud on the right. The land is a second: the mountain, the headland,
-// the two rocks, a crag at the far left and the far island, all smooth height fields with their own clefts and
-// gullies (nothing is faceted), painted in the shader: dark earth, lit warm from where the fire and the lava
-// are, edged cold along the crests from where the moon is; the lava on the flank and the cinders are painted
-// there too. (It is drawn after the gallery's own pool of light on the floor, so that light does not land along
-// its foot.) Everything else is his touch, soft marks that face you, in one instanced mesh: the fountain's
-// strokes and sparks (each lies along the way it is going), the smoke, the steam along the lava, the bush
-// against the lava, and the people and the dog, each a few dark touches on a small frame of joints (a coat, a
-// cocked hat, limbs that lie along their own direction), as he made them. Every dark mark takes an edge of each
-// light on the side that faces it, from any camera. (The rule about a smooth body under a shell of dabs: there
-// were dabs on the land, and on forms this dark and this small they read as things stuck on; the land is paint
-// in the shader instead, and its outlines are broken by its own clefts.)
+// earth in long dragged strokes of his browns, with an edge made of whole strokes laid along it; the lava (a river
+// along a line, its crust in rafts that drift down it, bright along the rafts' edges, its light on the ground beside
+// it) and the bay with the shoals and the moon's road; on the wall under the frames his sky, its top and its ends
+// made of whole strokes dragged along the wall: night, the smoke with the fire in it on the left, the pale horizon
+// and the moonlit cloud on the right. The land is a second: the mountain, the headland, the two rocks, a crag at
+// the far left and the far island, smooth height fields broken by small ledges and notches (nothing is faceted),
+// painted in the shader: dark earth in his touches, which the light picks out one from the next; lit warm only
+// where the fire and the lava reach, edged cold along the crests from where the moon is; the lava down the flank,
+// the flank's red and the cinders are painted there too. It is found by the light by throwing its pixels away
+// stroke by stroke until it is all there. (It is drawn after the gallery's own pool of light on the floor, so
+// that light does not land along its foot, and its foot breaks up into the ground's strokes.) Everything else is
+// his touch, soft marks that face you, in one instanced mesh: the fountain's strokes and sparks (each lies along
+// the way it is going), the smoke, the steam along the lava, the bush against the lava, and the people. Each
+// person is built as the brief asks: proportion first (seven and a half heads, a neck, sloping shoulders, a frock
+// coat fitted to the waist with its skirts to the knee, a cocked hat), a dark core, and over it everything you
+// see in overlapping strokes and touches of his brush, ragged at their ends, so the outline is broken; each stroke
+// takes an edge of the fire and of the moon on the side that faces it, from any camera; the face is planes, the
+// dark hair and far side, and the near cheek, which takes each light as much as it faces it.
 //
-// Where it reaches. Nothing is solid and nothing stays out after the look. The ground lies from about 2.3 m left
-// of the picture's middle to 2.2 m right of it and comes 1.9 m out from the wall; the sky on the wall is as wide
-// and 0.88 m high. Nothing stands higher than that: the frame's rail is at 0.92 m and the canvas at 1.04 m, the
-// Fuseli to the left comes down to 1.02 m and the Loutherbourg to the right to 0.99 m. The mountain is 0.43 m
-// high and 0.33 m from the wall; its sparks top out at about 0.8 m, and the smoke runs along under the rails.
-// The gentlemen on the rock are 19 cm tall, the crowd on the headland 11 to 12 cm, the dog 10 cm long. From the
-// look camera nothing comes in front of any canvas.
+// Where it reaches. Nothing is solid and nothing stays out after the look. The ground lies from about 2.2 m left
+// of the picture's middle to 2.1 m right of it and comes 1.8 m out from the wall. The sky on the wall reaches up
+// to about 0.66 m, the last strokes of its top to 0.75 m: 14 cm under the lowest frame on the wall (the
+// Loutherbourg's, 0.89 m), 17 cm under this work's own. It is cut away, with clear wall to spare, round every
+// label on this wall, the label's green ring and the numeral a woken work is given under its label (this work's
+// label and numeral, and Milton's label, which its left end comes near), so nothing of the show is ever on a label,
+// a numeral or a frame. The mountain is 0.5 m high and 0.33 m from the wall; its sparks top out at about 0.8 m, and
+// the smoke stays under 0.7 m and no further left than 1.6 m from the middle. The gentlemen on the rock are 27 cm
+// tall, the crowd on the headland 16 to 18 cm (larger than his, so that their turn to the moon reads from the look
+// camera; the mountain is still twice the tallest of them). From the look camera nothing comes in front of any canvas.
 //
 // The sounds are the mountain's and one other: a low rumble and a hiss that rise and fall with the fountain
 // (they swell, they do not bang), and, when the moon comes, three soft clear notes one after another, D, A and
-// F sharp, ours and not a tune. With "Reduce motion and flashing" on (read as the show runs) the great fountain
-// rises more slowly and not as high, the glow in the smoke follows it more slowly still, nothing flickers, the
-// moon's road does not twinkle, the crust drifts at half speed and every sound is quieter and eased in. Nothing
-// flashes at any setting.
+// F sharp, ours and not a tune. The one line, when the great fountain goes up, says what is happening. With
+// "Reduce motion and flashing" on (read as the show runs) the great fountain rises more slowly and not as high, its
+// held breath is shallower and slower, the glow in the smoke follows it more slowly still, nothing flickers, fewer
+// sparks come and each comes and goes softly, the clots of fire come in softly, the moon's road does not twinkle,
+// the crust drifts at half speed and every sound is quieter and eased in. Nothing flashes at any setting.
 //
-// The people are his tourists: clothed, grown, at their ease, seen from behind as he shows them, doing what
-// they do in the picture, which is look. Nobody runs and nobody is in danger; the fire stays on its mountain and
-// the lava goes by behind the rock. The crowd on the headland is in the picture; that one of them points at the
-// moon is the show's.
+// The people are his tourists: clothed, grown, at their ease, seen from behind as he shows them, doing what they do
+// in the picture, which is look. Nobody runs and nobody is in danger; the fire stays on its mountain and the lava
+// goes by below the rock. That they turn to the moon, and point at it, is the show's.
 //
-// What it does not do: the couple hurrying hand in hand across the lower middle of the picture stay in it, since
-// brought out they would be two people running from a fire; nothing burns, nothing is thrown at the toy or the
-// camera, no spark, ash or smoke leaves the mountain's own corner of the floor or comes near a canvas, no light
-// is laid on the room, and nothing of it gets out into the building.
+// What it does not do: the dog stays in the picture (brought out at this size it did not read as a dog, and a
+// thing that is not quite a dog is worse than none), and so do the couple picking their way over the rough ground
+// in the lower middle; nothing burns, nothing is thrown at the toy or the camera, no spark, ash or smoke leaves the
+// mountain's own corner of the floor or comes near a canvas or a label, no light is laid on the room, and nothing
+// of it gets out into the building.
 
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp, canvasTexture } from '../paintlife.js';
 import { strokes } from './brush.js';
-import { score } from './stagecraft.js';
+import { score, turnTo } from './stagecraft.js';
 
 const TAU = Math.PI * 2;
 const sm = (x, a, b) => ease.smooth(ramp(x, a, b));
@@ -86,14 +95,14 @@ const hash = (a, b) => { const q = Math.sin(a * 12.9898 + b * 78.233) * 43758.54
 
 // ---------------------------------------------------------------- the place (u along the wall, h up, o out from it)
 // the land: middle (u, o), reach left/right and back/front, height, the grid (rings, spokes), and how its outline wanders
-const MT = { k: 0, u: -0.6, o: 0.32, ax: [0.7, 0.98], az: [0.3, 0.36], H: 0.43, nr: 22, ns: 72, th0: 2.62, wob: [0.05, 1.0, 0.04, 2.2, 0.03, 0.4] };
-const HILL = { k: 1, u: 0.44, o: 1.4, ax: [0.34, 0.56], az: [0.18, 0.19], H: 0.17, nr: 12, ns: 48, th0: 0, wob: [0.1, 0.4, 0.08, 1.9, 0.05, 3.0], gr: [0.05, 4, 0.7, 0.03, 9, 2.0] };
-const ROCK = { k: 2, u: -1.0, o: 1.52, ax: [0.33, 0.3], az: [0.15, 0.17], H: 0.17, nr: 12, ns: 56, th0: 0, wob: [0.1, 2.0, 0.08, 0.3, 0.05, 1.1], gr: [0.12, 3.5, 0.4, 0.07, 8, 1.3] };
-const STONE = { k: 3, u: -0.4, o: 1.58, ax: [0.2, 0.17], az: [0.1, 0.1], H: 0.08, nr: 8, ns: 36, th0: 0, wob: [0.14, 0.7, 0.1, 2.5, 0.06, 4.0], gr: [0.1, 3, 1.0, 0.06, 7, 0.2] };
-const CRAG = { k: 4, u: -1.78, o: 1.04, ax: [0.26, 0.3], az: [0.22, 0.24], H: 0.46, nr: 16, ns: 56, th0: 0, wob: [0.1, 1.3, 0.08, 3.3, 0.06, 0.2], gr: [0.14, 3, 0.2, 0.08, 7, 2.2] };
+const MT = { k: 0, u: -0.6, o: 0.32, ax: [0.7, 0.98], az: [0.3, 0.36], H: 0.5, nr: 26, ns: 96, th0: 2.62, wob: [0.05, 1.0, 0.04, 2.2, 0.03, 0.4] };
+const HILL = { k: 1, u: 0.44, o: 1.4, ax: [0.34, 0.56], az: [0.18, 0.19], H: 0.17, nr: 22, ns: 96, th0: 0, wob: [0.1, 0.4, 0.08, 1.9, 0.05, 3.0], gr: [0.05, 4, 0.7, 0.03, 9, 2.0] };
+const ROCK = { k: 2, u: -0.9, o: 1.6, ax: [0.33, 0.3], az: [0.15, 0.17], H: 0.17, nr: 20, ns: 96, th0: 0, wob: [0.1, 2.0, 0.08, 0.3, 0.05, 1.1], gr: [0.12, 3.5, 0.4, 0.07, 8, 1.3] };
+const STONE = { k: 3, u: -0.3, o: 1.6, ax: [0.2, 0.17], az: [0.1, 0.1], H: 0.08, nr: 12, ns: 56, th0: 0, wob: [0.14, 0.7, 0.1, 2.5, 0.06, 4.0], gr: [0.1, 3, 1.0, 0.06, 7, 0.2] };
+const CRAG = { k: 4, u: -1.78, o: 1.04, ax: [0.26, 0.3], az: [0.22, 0.24], H: 0.46, nr: 22, ns: 80, th0: 0, wob: [0.1, 1.3, 0.08, 3.3, 0.06, 0.2], gr: [0.14, 3, 0.2, 0.08, 7, 2.2] };
 const ISLE = { k: 5, u: 0.72, o: 0.035, ax: [0.36, 0.24], az: [0.07, 0.06], H: 0.09, nr: 5, ns: 24, th0: 0, wob: [0.05, 0, 0.04, 1, 0.02, 2] };
 const LAND = [MT, HILL, ROCK, STONE, CRAG, ISLE];
-const RISE = [[0.3, 1.55], [0.85, 1.7], [0.8, 1.6], [0.95, 1.65], [0.6, 1.65], [0.3, 1.2]];      // when each comes up
+const FOUND = [[0.35, 1.7], [0.95, 2.3], [0.6, 1.85], [0.85, 2.1], [0.45, 1.9], [0.3, 1.5]];      // when the light finds each
 // (a rock's outline has corners in it: buttresses and clefts, where a sine is folded)
 const fold = v => 1 - Math.abs(Math.sin(v));
 const wobble = (m, th) => 1 + m.wob[0] * Math.sin(2 * th + m.wob[1]) + m.wob[2] * Math.sin(3 * th + m.wob[3]) + m.wob[4] * Math.sin(5 * th + m.wob[5]) + (m.gr ? m.gr[0] * (fold(m.gr[1] * th / 2 + m.gr[2]) - 0.5) + m.gr[3] * (fold(m.gr[4] * th / 2 + m.gr[5]) - 0.5) : 0);
@@ -124,6 +133,9 @@ function landH(m, x, z) {
   if (m.k === 1) f += 0.06 * (fold(x * 11 + z * 6 + 0.4) - 0.5) * Math.min(1, r * 2.2) * (1 - Math.pow(r, 5));
   if (m.k === 2 || m.k === 3 || m.k === 4) f += (0.07 * (fold(x * 17 + z * 8 + m.k) - 0.5) + 0.05 * (fold(x * 9 - z * 26 + 2 * m.k) - 0.5)) * Math.min(1, r * 2.2) * (1 - Math.pow(r, 5)) * (m.k === 2 ? 0.6 : 1);
   f += (0.04 * Math.sin(x * 29 + z * 17 + m.k * 2.1) + 0.035 * Math.sin(x * 13 - z * 27 + m.k * 1.3) + 0.02 * Math.sin(x * 53 + z * 47 + m.k)) * (1 - Math.pow(r, 5)) * lump;
+  // and broken: small sharp ledges and notches, so no outline of it is a smooth loaf (the mountain's only along its crater rim)
+  if (m.k >= 1 && m.k <= 4) f += (m.k === 1 ? 0.45 : 1) * (0.075 * (fold(x * 38 + z * 21 + m.k * 1.7) - 0.5) + 0.05 * (fold(x * 71 - z * 43 + m.k) - 0.5) + 0.03 * (fold(x * 113 + z * 89 + 2 * m.k) - 0.5)) * Math.min(1, r * 3) * (1 - Math.pow(r, 6));
+  if (m.k === 0) f += 0.05 * (fold(x * 47 + z * 31) - 0.5) * Math.exp(-Math.pow(Math.hypot(x - VX, z - VZ) / 0.12, 2));
   return m.H * Math.max(0, f);
 }
 const VENT = { u: MT.u + VX, o: MT.o + VZ, h: 0 };
@@ -132,22 +144,27 @@ VENT.h = landH(MT, VX, VZ) + 0.014;
 // to the right and towards you, to the headland's foot (it leaves the mountain: it is a river, not a ring round it)
 const RIV = [[-1.21, 0.5], [-1.32, 0.8], [-1.0, 1.0], [-0.5, 1.07], [-0.08, 1.15], [0.16, 1.3]];
 const rivAt = s => { const q = clamp01(s) * 5, i = Math.min(4, Math.floor(q)), f = q - i; return [lerp(RIV[i][0], RIV[i + 1][0], f), lerp(RIV[i][1], RIV[i + 1][1], f)]; };
-const MOON_U = 0.82, MOON_H = 1.87;                    // the painted moon: along the wall, and above the floor
+const MOON_U = 0.81, MOON_H = 1.65;                    // the painted moon: along the wall, and above the floor
 const GRAV = 1.2;                                      // the sparks fall slowly: it is a mountain, seen from far off
 // the lights, as the land and the marks on it take them: over the crater; two low over the lava; the moon's way
 const FIRE_S = [VENT.u, VENT.h + 0.22, VENT.o], LAVA_S = [[-1.1, 0.04, 0.9], [-0.3, 0.04, 1.08]], MOON_S = [0.52, 0.58, -0.62].map(v => v / Math.hypot(0.52, 0.58, 0.62));
 // ---------------------------------------------------------------- the clock
 const T_FIRE = 0.9, T_STREAM = 1.3, T_FLOW = 2.2, T_HUSH = 2.75, T_SWELL = 3.55, T_POINT = 4.0, T_MOON = 6.0, T_TURN = 6.8;
-const N_SP = 130, N_SPRAY = 14, N_BOMB = 6, N_JET = 4, N_SM = 60, SM_LIFE = 7, N_ST = 12, N_BUSH = 4, N_HAZE = 4;
-const NC = N_SP + N_SPRAY + N_BOMB + N_JET + N_SM + N_ST + N_BUSH + N_HAZE + 3 * 6 + 14 + 5 * 6 + 6;
-// the crowd on the headland: where each stands on it (from its middle), how tall, when he turns to the moon (0: he does
-// not), a turn of his own, and an arm (1: up at the fountain, 2: up at the moon)
-const CROWD = [[-0.15, 0.0, 0.118, 0, 0.2, 1], [-0.085, 0.025, 0.125, 0.5, -0.1, 0], [-0.02, -0.01, 0.112, 0, 0.05, 0], [0.05, 0.02, 0.122, 0.2, -0.2, 2], [0.13, -0.005, 0.11, 0, 0.3, 0]];
+const N_SP = 80, N_SPRAY = 26, N_BOMB = 6, N_SM = 48, SM_LIFE = 7, N_ST = 12, N_BUSH = 4, N_HAZE = 4;
+const NC = 420;                                        // (the marks are counted as they are laid; about 360 at the most)
+const TOPF = 0.3;                                      // how high the fountain's column goes at its greatest
+// the crowd on the headland, in two knots: where each stands on it (from its middle), how tall, a turn of his own from
+// the fire (towards a neighbour), when he turns to the moon (0: he does not), an arm (1: up at the fountain, 2: up at the
+// moon, 3: on his hip), and a lean to his side
+const CROWD = [
+  [-0.15, 0.015, 0.168, 0.35, 0, 1, 0.0], [-0.085, 0.045, 0.160, -1.1, 0, 3, 0.04], [-0.04, -0.01, 0.172, 0.9, 0.55, 0, -0.03],
+  [0.27, 0.06, 0.165, -0.5, 0.15, 0, 0.03], [0.33, 0.02, 0.177, 0.2, 0.05, 2, 0.0], [0.385, 0.075, 0.158, 1.3, 0.4, 0, -0.04],
+];
 const SIDES = [-1, 1];
-// where the two gentlemen stop on the rock
-const A1 = [ROCK.u - 0.14, ROCK.o + 0.0], B1 = [ROCK.u - 0.025, ROCK.o + 0.04];
-// kinds of mark (cells of the atlas)
-const K_SMOKE = 0, K_SOFT = 1, K_DAB = 2, K_SPARK = 3, K_COAT = 4, K_HEAD = 5, K_LIMB = 6, K_BUSH = 7;
+// the three on the rock: the one who points at the fountain, the one who turns to the moon, the one who sits
+const A1 = [ROCK.u - 0.09, ROCK.o - 0.02], B1 = [ROCK.u + 0.03, ROCK.o + 0.035], C1 = [ROCK.u + 0.2, ROCK.o + 0.03];
+// kinds of mark (cells of the atlas); a kind + 8 is the same mark lit by itself (fire)
+const K_SMOKE = 0, K_SOFT = 1, K_DAB = 2, K_SPARK = 3, K_STROKE = 4, K_TOUCH = 5, K_LIMB = 6, K_BUSH = 7, K_FIRE = 12;
 const GLSL_LAVA = `vec3 lavaCol(float T) {
   vec3 c = mix(cCrust, cRed, smoothstep(0.12, 0.42, T));
   c = mix(c, cOrange, smoothstep(0.38, 0.66, T));
@@ -201,20 +218,47 @@ lifeFor(57996, {
   },
 
   // ---------------------------------------------------------------- the ground, and his sky on the wall under the frames
+  // Where the wall's labels are, and the numeral a woken work is given under its label (src/twenty.js), on this wall:
+  // the sky is cut away round each, with room for the label's green ring, so nothing of the show is ever on one.
+  labelRects(L) {
+    const out = [], mu = L.k && L.k.museum, cards = mu && mu.cards, M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
+    const rel = (x, y, z) => [(x - L.cx) * L.tx + (z - L.cz) * L.tz, y - L.y, (x - L.cx) * L.nx + (z - L.cz) * L.nz];
+    const GAP = 0.06 + 0.03;                    // the label's green ring (0.06), and clear wall beyond it
+    for (const a of (mu && mu.arts) || []) {
+      if (a.room !== L.art.room || a.nx == null || Math.abs(a.nx - L.nx) + Math.abs(a.nz - L.nz) > 0.01) continue;
+      const [au, , ao] = rel(a.x, a.y, a.z); if (Math.abs(ao) > 0.3 || Math.abs(au) > 3.2) continue;
+      let lu = au, lh = a.y - a.h / 2 - (a.frame || 0.1) - 0.2 - L.y, hw = 0.08, hh = 0.055;
+      if (cards && a.i != null) { cards.getMatrixAt(a.i, M); M.decompose(P, Q, S); if (S.x > 0.01) { const r = rel(P.x, P.y, P.z); lu = r[0]; lh = r[1]; hw = S.x / 2; hh = S.y / 2; } }
+      // the numeral under it (0.1 m, 2.2 cm below), or over it if the label is low on the wall: one rect holds both
+      const nb = lh - hh - 0.022 - 0.1, nt = lh + hh + 0.022 + 0.1, low = nb < 0.3;
+      const b = (low ? lh - hh : nb) - GAP, t = (low ? nt : lh + hh) + GAP;
+      out.push(new THREE.Vector4(lu, (b + t) / 2, Math.max(hw, 0.05) + GAP, (t - b) / 2));
+    }
+    while (out.length < 4) out.push(new THREE.Vector4(99, 99, 0, 0));
+    return out.slice(0, 4);
+  },
   buildGround(L, col) {
     const pos = [], kind = [];
     const quad = (a, b, c, d, k) => { for (const p of [a, b, c, a, c, d]) { pos.push(p.x, p.y, p.z); kind.push(k); } };
-    // (the wall's sheet hangs just behind the canvas's plane: in front of the skirting, and of the lamps' wash on the wall)
+    // (the wall's sheet hangs just behind the canvas's plane: in front of the skirting, and of the lamps' wash on the wall;
+    // it is cut away round the labels in its shader, and it stops well under the frames)
     const F = (u, o) => L.floor(u, o, new THREE.Vector3()).setY(L.y + 0.015), Wp = (u, h) => L.at(u, h - (L.cy - L.y), -0.004, new THREE.Vector3());
-    quad(F(-2.6, -0.004), F(2.45, -0.004), F(2.45, 2.05), F(-2.6, 2.05), 0);
-    quad(Wp(-2.6, 0), Wp(2.45, 0), Wp(2.45, 0.9), Wp(-2.6, 0.9), 1);
+    quad(F(-2.45, -0.004), F(2.35, -0.004), F(2.35, 1.95), F(-2.45, 1.95), 0);
+    quad(Wp(-2.1, 0), Wp(2.25, 0), Wp(2.25, 0.8), Wp(-2.1, 0.8), 1);
+    this.cuts = this.labelRects(L);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aKind', new THREE.Float32BufferAttribute(kind, 1));
+    // his brush, dragged: long strokes, a little curved, in the browns of his ground (their alpha numbers each stroke)
+    this.dragTex = strokes({
+      size: 256, seed: 1771, n: 900, len: [26, 64], width: [5, 10], bend: 0.35, lift: 0.14, base: col('#1a130f', 0.2).getStyle(),
+      colors: [['#1d1510', 4], ['#2a1e15', 3], ['#3a2a1c', 2], ['#4c3622', 1], ['#15100d', 2.5], ['#5a3a1e', 0.6]].map(([c, w]) => [col(c, 0.2).getStyle(), w]),
+      angle: (x, y, r) => (r() - 0.5) * 0.5,
+    });
     const u = this.gu = {
-      uO: { value: L.floor(0, 0) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) },
+      uO: { value: L.floor(0, 0) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) }, uCut: { value: this.cuts },
       uRiv: { value: RIV.map(p => new THREE.Vector2(p[0], p[1])) }, uVent: { value: new THREE.Vector3(VENT.u, VENT.h, VENT.o) }, uMoonU: { value: MOON_U },
       uTime: { value: 0 }, uSpread: { value: 0 }, uFlow: { value: 0 }, uHeat: { value: 0 }, uFire: { value: 0 }, uSmoke: { value: 0 }, uMoon: { value: 0 }, uPath: { value: 0 }, uVeil: { value: 0 }, uTwinkle: { value: 1 },
-      tNoise: { value: this.noise }, tGround: { value: this.rockTex },
+      tNoise: { value: this.noise }, tGround: { value: this.rockTex }, tDrag: { value: this.dragTex },
       cCrust: { value: col('#200e09', 0.15) }, cRed: { value: col('#a82410', 0.12, 0.6) }, cOrange: { value: col('#f2601a', 0.12, 0.62) }, cYellow: { value: col('#ffbe52', 0.1, 0.85) }, cWhite: { value: col('#fff0b8', 0.05, 1.25) },
       cG0: { value: col('#130f0c', 0.15) }, cG1: { value: col('#2a1e16', 0.2) }, cGlowG: { value: col('#d2641c', 0.15) },
       cBay0: { value: col('#161b1b', 0.2) }, cBay1: { value: col('#7d8475', 0.25, 0.72) }, cShoal: { value: col('#1f2526', 0.2) }, cMoonL: { value: col('#e9ead6', 0.12, 0.85) },
@@ -227,8 +271,8 @@ lifeFor(57996, {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aKind; varying float vKind;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vKind = aKind;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-uniform vec3 uO, uVent; uniform vec4 uAx; uniform vec2 uRiv[6]; uniform float uMoonU, uTime, uSpread, uFlow, uHeat, uFire, uSmoke, uMoon, uPath, uVeil, uTwinkle;
-uniform sampler2D tNoise, tGround; uniform vec3 cCrust, cRed, cOrange, cYellow, cWhite, cG0, cG1, cGlowG, cBay0, cBay1, cShoal, cMoonL, cNight0, cNight1, cCloud, cHorizon, cSmShade, cSmMid, cGlowRed, cGlowGold;
+uniform vec3 uO, uVent; uniform vec4 uAx; uniform vec4 uCut[4]; uniform vec2 uRiv[6]; uniform float uMoonU, uTime, uSpread, uFlow, uHeat, uFire, uSmoke, uMoon, uPath, uVeil, uTwinkle;
+uniform sampler2D tNoise, tGround, tDrag; uniform vec3 cCrust, cRed, cOrange, cYellow, cWhite, cG0, cG1, cGlowG, cBay0, cBay1, cShoal, cMoonL, cNight0, cNight1, cCloud, cHorizon, cSmShade, cSmMid, cGlowRed, cGlowGold;
 varying float vKind; vec3 fCol; float fA;
 ${GLSL_LAVA}
 // the lava's line: how far from it, how far along it (0..1), and which side
@@ -244,40 +288,57 @@ vec3 river(vec2 p) {
 vec2 lq = lifeP.xz - uO.xz; float su = dot(lq, uAx.xy), so = dot(lq, uAx.zw);
 if (vKind > 0.5) {
   // the wall under the frames: his sky. Night; on the left the smoke with the fire in it; on the right the pale
-  // horizon under the moon, and cloud that takes its light. Its edge is the ragged end of the brush.
+  // horizon under the moon, and cloud that takes its light. Its edges are his brush, dragged along the wall: each
+  // stroke ends where it ends, so the top and the two ends are made of whole strokes.
   float wh = lifeP.y - uO.y;
-  vec4 ts = texture2D(tGround, vec2(su, wh * 1.15) / 0.8);
+  vec4 dr = texture2D(tDrag, vec2(su, wh * 1.1) / 0.62), dr2 = texture2D(tDrag, vec2(su * 0.8 + 0.37, wh * 1.6 + 0.21) / 0.62);
+  float id = dr.a;
   float n = texture2D(tNoise, vec2(su * 0.2 + uTime * 0.004, wh * 0.4)).r, n2 = texture2D(tNoise, vec2(su * 0.5 - uTime * 0.007, wh * 0.95 + 0.3)).g, n3 = texture2D(tNoise, vec2(su * 1.3, wh * 2.2)).b;
-  float ex = 1.0 - smoothstep(1.7, 2.3, abs(su + 0.08) + (n2 - 0.5) * 0.3), ey = 1.0 - smoothstep(0.6, 0.875, wh + (n - 0.5) * 0.12);
-  float skyA = smoothstep(0.08, 0.55, ex * ey + (ts.a - 0.62) * 0.55 * (1.0 - ex * ey)) * smoothstep(0.0, 0.5, uVeil * 1.7 - 0.5 * (1.0 - ey) - 0.2 * abs(su) / 2.3);
-  vec3 c = mix(cNight1, cNight0, smoothstep(0.0, 0.75, wh));
+  float topL = 0.64 + 0.035 * sin(su * 2.3 + 0.6) + 0.05 * (n - 0.5) + 0.1 * (id - 0.65);
+  float reach = abs(su - 0.07) - (1.95 + 0.12 * (n2 - 0.5) + 0.34 * (id - 0.65));
+  float skyA = (1.0 - smoothstep(-0.004, 0.004, wh - topL)) * (1.0 - smoothstep(-0.006, 0.006, reach));
+  // (the last strokes out are thinner paint: the brush running dry)
+  skyA *= 1.0 - 0.35 * smoothstep(-0.07, 0.0, max(wh - topL, reach * 0.4)) * (1.0 - id);
+  // it comes stroke by stroke, from low in the middle outwards and up
+  skyA *= smoothstep(0.0, 0.06, uVeil * 1.7 - 0.28 * abs(su) / 2.0 - 0.35 * wh - 0.45 * id);
+  // and never on a label, its ring or its numeral
+  for (int i = 0; i < 4; i++) { vec4 r = uCut[i]; vec2 dd = max(abs(vec2(su, wh) - r.xy) - r.zw, 0.0); skyA *= smoothstep(0.0, 0.02, length(dd) + 0.03 * (id - 0.65)); }
+  vec3 c = mix(cNight1, cNight0, smoothstep(0.0, 0.7, wh));
   float mx = exp(-pow((su - uMoonU) / 0.95, 2.0));
   c = mix(c, cHorizon, uMoon * mx * exp(-wh / 0.15) * 0.75);
-  float cl = smoothstep(0.42, 0.72, n * 0.55 + n2 * 0.3 + n3 * 0.15 + 0.3 * smoothstep(0.25, 0.8, wh) - 0.12) * smoothstep(0.1, 1.2, su);
+  float cl = smoothstep(0.42, 0.72, n * 0.55 + n2 * 0.3 + n3 * 0.15 + 0.3 * smoothstep(0.2, 0.65, wh) - 0.12) * smoothstep(0.1, 1.2, su);
   c = mix(c, cCloud * (0.7 + 0.6 * n3) * (0.55 + 0.75 * smoothstep(0.45, 0.8, n2)), cl * (0.1 + 0.75 * uMoon * (0.35 + 0.65 * mx)));
   // the smoke: thick on the left, where the wind takes it; gold where the fountain is behind it
-  float dvx = su - uVent.x + 0.05, dvy = wh - uVent.y - 0.12;
+  float dvx = su - uVent.x + 0.05, dvy = wh - uVent.y - 0.08;
   float bil = n * 0.5 + n2 * 0.32 + n3 * 0.18;
-  float env = (dvx < 0.0 ? 0.5 + 0.3 * exp(-pow(dvx / 1.2, 2.0)) : 0.8 * exp(-pow(dvx / 0.55, 2.0))) * (0.72 + 0.28 * smoothstep(0.15, 0.6, wh));
+  float env = (dvx < 0.0 ? 0.5 + 0.3 * exp(-pow(dvx / 1.1, 2.0)) : 0.8 * exp(-pow(dvx / 0.55, 2.0))) * (0.72 + 0.28 * smoothstep(0.15, 0.55, wh));
   float smk = smoothstep(0.2, 0.78, env + (bil - 0.5) * 0.85) * uSmoke;
-  float glow = exp(-(dvx * dvx / 0.3 + dvy * dvy / 0.16)), lee = exp(-pow(max(-dvx, 0.0) / 1.1, 2.0)) * step(dvx, 0.0) + exp(-dvx * dvx / 0.3) * step(0.0, dvx);
+  float glow = exp(-(dvx * dvx / 0.3 + dvy * dvy / 0.12)), lee = exp(-pow(max(-dvx, 0.0) / 1.1, 2.0)) * step(dvx, 0.0) + exp(-dvx * dvx / 0.3) * step(0.0, dvx);
   // (lit from under and from the fountain's side: the billows' lower, nearer faces are the warm ones)
-  float face = smoothstep(0.35, 0.8, n2 * 0.55 + n3 * 0.45 - (wh - 0.4) * 0.25);
+  float face = smoothstep(0.35, 0.8, n2 * 0.55 + n3 * 0.45 - (wh - 0.35) * 0.25);
   vec3 smc = mix(cSmShade, cSmMid, face * lee * (0.15 + 0.85 * uFire));
-  smc = mix(smc, cGlowGold * (0.8 + 0.4 * n3), clamp(glow * uFire * 1.25, 0.0, 1.0) * (0.35 + 0.65 * face));
+  smc = mix(smc, cGlowGold * (0.8 + 0.4 * n3), clamp(glow * uFire * 1.2, 0.0, 1.0) * (0.35 + 0.65 * face));
   c = mix(c, smc, smk);
-  c += cGlowRed * uFire * 0.5 * exp(-(dvx * dvx / 0.55 + dvy * dvy / 0.35)) * (0.5 + 0.7 * n2) * (1.0 - 0.6 * smk);
-  c *= 0.86 + 0.32 * (ts.a - 0.5);
+  c += cGlowRed * uFire * 0.5 * exp(-(dvx * dvx / 0.55 + dvy * dvy / 0.3)) * (0.5 + 0.7 * n2) * (1.0 - 0.6 * smk);
+  // his strokes in it: each one a little lighter or darker than its neighbour, along the way the brush went
+  c *= 0.84 + 0.36 * (dr2.a - 0.6) + 0.18 * (dot(dr.rgb, vec3(0.33)) / max(dot(cG1, vec3(0.33)), 0.01) - 1.0) * 0.25;
   fCol = c; fA = skyA;
 } else {
   vec2 st = vec2(su, so);
-  vec4 gk = texture2D(tGround, st * vec2(0.9, 1.7));
   float n1 = texture2D(tNoise, st * 0.33 + 0.17).r, n2 = texture2D(tNoise, st * 0.62 + 0.5).g, n3 = texture2D(tNoise, st * 1.7).b;
-  // the ground's own ragged edge, coming out from under the picture
-  float sa = 0.35 + 0.65 * uSpread, e = pow(pow(abs(su + 0.08) / (2.28 * sa), 3.0) + pow(max(so, 0.0) / (1.86 * uSpread + 0.001), 3.0), 1.0 / 3.0) - 1.0;
-  e = e * 1.3 + (n1 - 0.5) * 0.34 + (gk.a - 0.6) * 0.17;
-  float inG = step(0.001, uSpread) * (1.0 - smoothstep(-0.1, 0.03, e));
-  vec3 c = mix(cG0, cG1, smoothstep(0.2, 0.8, n1 * 0.6 + n3 * 0.4)) * (0.85 + 0.4 * (gk.a - 0.5));
+  // the ground's edge, coming out from under the picture: his brush again, each stroke laid along the edge
+  float sa = 0.35 + 0.65 * uSpread, A = 2.15 * sa, B = 1.8 * uSpread + 0.001, x = su + 0.05;
+  float e = pow(pow(abs(x) / A, 3.0) + pow(max(so, 0.0) / B, 3.0), 1.0 / 3.0) - 1.0;
+  vec2 nv = normalize(vec2(sign(x) * pow(abs(x) / A, 2.0) / A, pow(max(so, 0.0) / B, 2.0) / B) + 1.0e-4), tv = vec2(nv.y, -nv.x);
+  vec4 de = texture2D(tDrag, vec2(dot(st, tv), dot(st, nv)) / 0.62);
+  float em = e * 1.9 - 0.2 * (de.a - 0.62) - 0.05 * (n1 - 0.5);
+  float inG = step(0.001, uSpread) * (1.0 - smoothstep(-0.004, 0.004, em));
+  // (the last strokes, thinner)
+  inG *= 1.0 - 0.3 * smoothstep(-0.12, 0.0, em) * (1.0 - de.a);
+  // its paint: his browns in long strokes laid across, darker away from the fires
+  vec4 gk = texture2D(tDrag, st * vec2(1.0, 1.9) / 0.62 + 0.3);
+  vec3 c = mix(cG0, cG1, smoothstep(0.2, 0.8, n1 * 0.6 + n3 * 0.4));
+  c = mix(c, gk.rgb, 0.55) * (0.9 + 0.3 * (gk.a - 0.6));
   // the lava: sheets of orange with rafts of dark crust drifting down them, bright along the rafts' edges and down the middle
   vec3 rv = river(st); float d = rv.x, s = rv.y, lat = d * rv.z;
   float w = mix(0.1, 0.34, smoothstep(0.0, 0.28, s)) * (1.0 - 0.45 * smoothstep(0.55, 1.0, s));
@@ -293,9 +354,9 @@ if (vKind > 0.5) {
   float T = 0.44 + 0.14 * core - 0.34 * crust + 0.26 * seam + 0.26 * (streak - 0.5) + 0.2 * chan + 0.14 * (1.0 - s) + 0.16 * smoothstep(uFlow - 0.1, uFlow, s);
   T *= (0.5 + 0.5 * smoothstep(0.0, 0.12, core)) * uHeat;
   vec3 lc = lavaCol(T);
-  // its light on the ground beside it, and the fire's own at the mountain's foot
-  float gl = uHeat * exp(-max(le, 0.0) / 0.13) * front * step(0.001, uFlow);
-  c += cGlowG * gl * (0.45 + 0.5 * gk.a + 0.5 * n3) * 0.4;
+  // its light on the ground beside it, caught by his strokes (the ones standing proud take more), and the fire's at the mountain's foot
+  float gl = uHeat * exp(-max(le, 0.0) / 0.15) * front * step(0.001, uFlow);
+  c += cGlowG * gl * (0.45 + 0.5 * smoothstep(0.55, 0.9, gk.a) + 0.4 * n3) * 0.42;
   c += cGlowG * uFire * 0.08 * exp(-length(st - uVent.xz) / 0.5) * (0.4 + gk.a);
   // the bay: black till the moon comes, then pale, with the moon's road on it and the dark shoals
   float bay = smoothstep(0.0, 0.04, su - (0.5 + 0.16 * so + 0.14 * (n1 - 0.5))) * smoothstep(0.0, 0.05, 1.2 + 0.36 * smoothstep(0.85, 1.25, su) + 0.06 * sin(su * 2.6 + 1.0) - so);
@@ -307,7 +368,7 @@ if (vKind > 0.5) {
   float d1 = texture2D(tNoise, vec2(su * 0.42 + so * 0.05, so * 2.1 - uTime * 0.012 * uTwinkle)).a, d2 = texture2D(tNoise, vec2(su * 0.5 + 0.4, so * 1.7 + uTime * 0.017 * uTwinkle)).a;
   float sp = smoothstep(0.5, 0.68, d1) * (0.35 + 1.3 * d2);
   wc += cMoonL * gp * reveal * uMoon * (0.24 + 1.5 * sp) * (1.0 - 0.6 * sh);
-    c = mix(c, wc, bay);
+  c = mix(c, wc, bay);
   c += cMoonL * 0.03 * uMoon * smoothstep(-0.2, 1.4, su) * (0.4 + gk.a) * (1.0 - bay);
   fCol = mix(c, lc, lava);
   fA = inG * 0.985;
@@ -318,7 +379,6 @@ if (vKind > 0.5) {
     this.ground = new THREE.Mesh(g, m); this.ground.renderOrder = 5;
     L.add(this.ground);
   },
-
   // ---------------------------------------------------------------- the land: smooth height fields, painted in the shader
   buildLand(L, col) {
     const pos = [], nor = [], loc = [], idx = [];
@@ -343,15 +403,16 @@ if (vKind > 0.5) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aLoc', new THREE.Float32BufferAttribute(loc, 3));
     g.setIndex(idx);
     const S = a => new THREE.Vector3(a[0], a[1], a[2]);
-    this.rocks = { c0: col('#17110e', 0.15), c1: col('#2e2118', 0.2), ochre: col('#6e5a30', 0.25), far: col('#1d2327', 0.25), warm: col('#b8843c', 0.2) };
+    this.rocks = { c0: col('#140f0c', 0.15), c1: col('#2a1e16', 0.2), ochre: col('#6e5a30', 0.25), far: col('#1d2327', 0.25), warm: col('#b8843c', 0.2) };
     const u = this.lu = {
       uO: { value: L.floor(0, 0) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) }, uY: { value: L.y },
       uRise: { value: LAND.map(() => 0) }, uVent: { value: new THREE.Vector3(VENT.u, VENT.h, VENT.o) }, uFireS: { value: S(FIRE_S) },
       uLavaS: { value: LAVA_S.map(S) }, uLavaI: { value: new THREE.Vector2(0, 0) }, uMoonS: { value: S(MOON_S) },
       uTime: { value: 0 }, uFire: { value: 0 }, uHeat: { value: 0 }, uStream: { value: 0 }, uMoon: { value: 0 }, uCinder: { value: 0 },
-      tNoise: { value: this.noise }, tRock: { value: this.rockTex },
+      tNoise: { value: this.noise }, tRock: { value: this.rockTex }, tDrag: { value: this.dragTex },
       cCrust: { value: col('#200e09', 0.15) }, cRed: { value: col('#a82410', 0.12, 0.6) }, cOrange: { value: col('#f2601a', 0.12, 0.62) }, cYellow: { value: col('#ffbe52', 0.1, 0.85) }, cWhite: { value: col('#fff0b8', 0.05, 1.25) },
       cFireL: { value: this.lights.fire }, cMoonL: { value: this.lights.moon }, cRock0: { value: this.rocks.c0 }, cRock1: { value: this.rocks.c1 }, cOchre: { value: this.rocks.ochre }, cFar: { value: this.rocks.far }, cWarm: { value: this.rocks.warm },
+      cLavaRed: { value: col('#c23a12', 0.12, 0.62) },
     };
     // (drawn with the things you see through, though you cannot see through it: the gallery lays a pool of light on the
     // floor under every picture, a hair in front of the floor, and it lands on the lowest row of anything solid drawn
@@ -360,38 +421,46 @@ if (vKind > 0.5) {
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', `#include <common>\nattribute vec3 aLoc; uniform float uRise[${LAND.length}]; uniform float uY; varying vec3 vLoc; varying vec3 vNw; varying float vUp;`)
-        .replace('#include <begin_vertex>', `float lr = uRise[int(aLoc.z + 0.5)];
-  vec3 transformed = vec3(position.x, uY + (position.y - uY) * lr, position.z);
-  vLoc = aLoc; vUp = lr; vNw = normalize(vec3(normal.x * lr, normal.y, normal.z * lr));`);
+        .replace('#include <common>', `#include <common>\nattribute vec3 aLoc; uniform float uRise[${LAND.length}]; varying vec3 vLoc; varying vec3 vNw; varying float vUp;`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+  vLoc = aLoc; vUp = uRise[int(aLoc.z + 0.5)]; vNw = normal;`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
 uniform vec3 uO, uVent, uFireS, uLavaS[2], uMoonS; uniform vec4 uAx; uniform vec2 uLavaI; uniform float uTime, uFire, uHeat, uStream, uMoon, uCinder;
-uniform sampler2D tNoise, tRock; uniform vec3 cCrust, cRed, cOrange, cYellow, cWhite, cFireL, cMoonL, cRock0, cRock1, cOchre, cFar, cWarm;
+uniform sampler2D tNoise, tRock, tDrag; uniform vec3 cCrust, cRed, cOrange, cYellow, cWhite, cFireL, cMoonL, cRock0, cRock1, cOchre, cFar, cWarm, cLavaRed;
 varying vec3 vLoc; varying vec3 vNw; varying float vUp; vec3 fCol;
 ${GLSL_LAVA}`)
         .replace('#include <map_fragment>', `#include <map_fragment>
 {
+  if (vUp < 0.01) discard;
   vec2 lq = lifeP.xz - uO.xz; vec3 Ps = vec3(dot(lq, uAx.xy), lifeP.y - uO.y, dot(lq, uAx.zw));
   vec3 Nw = normalize(vNw); vec3 Ns = vec3(dot(Nw.xz, uAx.xy), Nw.y, dot(Nw.xz, uAx.zw));
   vec2 cq = cameraPosition.xz - uO.xz; vec3 Vs = normalize(vec3(dot(cq, uAx.xy), cameraPosition.y - uO.y, dot(cq, uAx.zw)) - Ps);
   if (dot(Ns, Vs) < 0.0) Ns = -Ns;
   float part = vLoc.z, ph = vLoc.x, r = vLoc.y;
+  // his touches on it: the light picks out some and not their neighbours
   vec2 tuv = vec2(Ps.x + Ps.y * 0.6, Ps.z + Ps.y * 0.45);
-  vec4 tk = texture2D(tRock, tuv / 0.7);
+  vec4 tk = texture2D(tRock, tuv / 0.9 + 0.1 * part);
+  float q = clamp((tk.a - 0.31) / 0.69, 0.0, 1.0), proud = smoothstep(0.35, 0.85, q);
+  // found by the light: stroke by stroke, the high parts first, the foot last; it is never lifted out of the floor
+  if (vUp * 1.3 - q * 0.9 - 0.3 * (1.0 - smoothstep(0.0, 0.1, Ps.y)) < 0.0) discard;
+  // its foot breaks up into the ground's own strokes
+  if (part < 4.5 && Ps.y < 0.02 * (q + 0.15)) discard;
   float n1 = texture2D(tNoise, tuv * 0.9).r, n3 = texture2D(tNoise, tuv * 2.3 + 0.4).b;
-  // its own colour: dark earth, in soft touches
-  vec3 alb = mix(cRock0, cRock1, smoothstep(0.2, 0.8, n1 * 0.6 + n3 * 0.4)) * (0.85 + 0.4 * (tk.a - 0.5));
-  float tex = 0.55 + 0.9 * n3 * (0.5 + tk.a);
-  if (part < 0.5) { float gy = texture2D(tNoise, vec2(ph * 1.9, r * 0.2)).r, gz = texture2D(tNoise, vec2(ph * 4.3, r * 0.35 + 0.5)).g; alb *= 0.45 + 0.4 * gy + 0.25 * gz; tex *= 0.4 + 0.8 * gy + 0.6 * gz; }      // gullies, running down it
-  if (part > 0.5 && part < 1.5) alb = mix(alb, cOchre * (0.55 + 0.7 * n1), 0.12);      // the headland: pale earth
+  // its own colour: dark earth, in his touches
+  vec3 alb = mix(cRock0, cRock1, smoothstep(0.2, 0.8, n1 * 0.6 + n3 * 0.4)) * (0.8 + 0.45 * (tk.a - 0.5));
+  float tex = 0.5 + 0.9 * n3 * (0.5 + tk.a);
+  tex *= 0.6 + 0.8 * proud;
+  if (part < 0.5) { float gy = texture2D(tNoise, vec2(ph * 1.9, r * 0.2)).r, gz = texture2D(tNoise, vec2(ph * 4.3, r * 0.35 + 0.5)).g; alb *= 0.5 + 0.35 * gy + 0.2 * gz; tex *= 0.4 + 0.8 * gy + 0.6 * gz; }      // gullies, running down it
+  if (part > 0.5 && part < 1.5) alb = mix(alb, cOchre * (0.55 + 0.7 * n1), 0.12) * (0.7 + 0.6 * proud);      // the headland: pale earth, in his touches
   if (part > 4.5) alb = mix(alb, cFar, 0.85);                                          // the far island: the night's own blue
   float farK = part > 4.5 ? 0.1 : 1.0;
-  vec3 c = alb * (0.5 + 0.55 * Ns.y);
-  // the fire: a light over the crater. The lava: two low lights along the plain, and the crests against them glow
+  // (the mountain is a dark mass against its own lit smoke: very little of it takes the night's light)
+  vec3 c = alb * (part < 0.5 ? 0.28 + 0.22 * Ns.y : 0.45 + 0.5 * Ns.y);
+  // the fire: a light just over the crater, which reaches its rim and little else. The lava: two low lights along the plain
   vec3 Lf = uFireS - Ps; float df = length(Lf); Lf /= df;
-  float wrapF = part < 0.5 ? 0.3 : 0.1;
-  float lamF = max(dot(Ns, Lf) + wrapF, 0.0) / (1.0 + wrapF) / (1.0 + df * df / 0.07) * uFire;
+  float wrapF = part < 0.5 ? 0.25 : 0.1;
+  float lamF = max(dot(Ns, Lf) + wrapF, 0.0) / (1.0 + wrapF) / (1.0 + df * df / (part < 0.5 ? 0.012 : 0.07)) * uFire;
   float lamL = 0.0, rimL = 0.0, fres = pow(1.0 - max(dot(Ns, Vs), 0.0), 3.0);
   for (int i = 0; i < 2; i++) {
     vec3 Ll = uLavaS[i] - Ps; float dl = length(Ll); Ll /= dl; float I = (i == 0 ? uLavaI.x : uLavaI.y) / (1.0 + dl * dl / 0.14);
@@ -401,14 +470,12 @@ ${GLSL_LAVA}`)
   // (the headland is lit as he lit it: from the lava, on its left, on the face you see)
   if (hillK > 0.5) { float gy = texture2D(tNoise, vec2(ph * 1.3, r * 0.3)).g; lamL = pow(max(dot(Ns, normalize(vec3(-0.88, 0.16, 0.36))), 0.0), 1.6) * uLavaI.y * 0.15 * (0.25 + 0.7 * n1 + 0.9 * gy) * smoothstep(-0.02, 0.1, Ps.y); rimL *= 0.4; }
   vec3 warm = mix(cFireL * 0.8, cWarm, hillK * 0.75);
-  c += warm * (lamF * 0.7 + lamL * (part < 0.5 ? 0.13 : 0.3 + 0.9 * hillK)) * tex * farK + cFireL * rimL * 0.9 * farK;
-  // the lit smoke overhead: a little warmth on whatever faces up towards it
-  c += cFireL * uFire * 0.085 * max(dot(Ns, normalize(vec3(-0.3, 0.8, -0.5))), 0.0) * tex * farK * smoothstep(1.2, -0.6, Ps.x);
+  c += warm * (lamF * (part < 0.5 ? 0.9 : 0.7) + lamL * (part < 0.5 ? 0.05 : 0.3 + 0.9 * hillK)) * tex * farK + cFireL * rimL * (part < 0.5 ? 0.35 : 0.9) * farK * (0.5 + 0.8 * proud);
   // the moon: on what faces up and away to the right, and brightest along the crests against it
   float rim = fres * max(dot(Ns, uMoonS) + 0.45, 0.0), top = max(dot(Ns, uMoonS), 0.0);
-  c += cMoonL * (top * 0.1 * tex + rim * 0.55) * uMoon * smoothstep(-1.5, 0.5, Ps.x);
+  c += cMoonL * (top * 0.08 * tex + rim * (hillK > 0.5 ? 0.22 : 0.5) * (0.4 + 0.9 * proud)) * uMoon * smoothstep(-1.5, 0.5, Ps.x);
   if (part < 0.5) {
-    // the lava down the flank, from the crater to the foot; the crater's own heat; cinders lying on the slope
+    // the lava down the flank, from the crater to the foot; its red on the flank beside it; the crater's own heat; cinders
     float pc = 0.2 * sin(r * 4.2) * r, d = abs(ph - pc) * r * 0.5, w = 0.016 + 0.055 * r;
     float nz = texture2D(tNoise, vec2(ph * 0.9, r * 1.6)).g;
     float le = d - w * (0.6 + 0.8 * nz), reach = 1.0 - smoothstep(uStream - 0.08, uStream, r);
@@ -418,18 +485,21 @@ ${GLSL_LAVA}`)
     float T = 0.56 + 0.26 * clamp(-le / w, 0.0, 1.0) - 0.3 * smoothstep(0.52, 0.62, raft) + 0.22 * (1.0 - smoothstep(0.0, 0.06, abs(raft - 0.52))) + 0.22 * (1.0 - r);
     T *= uHeat;
     c = mix(c, lavaCol(T), on);
-    c += cFireL * exp(-max(le, 0.0) / 0.04) * (1.0 - on) * reach * step(0.001, uStream) * uHeat * 0.32 * tex;
-    c += cFireL * exp(-Ps.y / 0.035) * mix(uLavaI.x, uLavaI.y, smoothstep(-1.0, -0.2, Ps.x)) * smoothstep(-0.25, 0.1, Ns.z + 0.8 * max(-Ns.x, 0.0)) * smoothstep(-0.25, -0.75, Ps.x) * 0.3 * tex;
+    // (the flank the river runs down takes its red: in strokes, down the slope)
+    float flank = exp(-max(le, 0.0) / 0.09) * (1.0 - on) * reach * step(0.001, uStream) * uHeat;
+    c += cLavaRed * flank * (0.25 + 0.75 * proud) * 0.55 * (0.5 + 0.5 * tex);
+    c += cLavaRed * exp(-Ps.y / 0.05) * mix(uLavaI.x, uLavaI.y, smoothstep(-1.0, -0.2, Ps.x)) * smoothstep(-0.25, 0.1, Ns.z + 0.8 * max(-Ns.x, 0.0)) * smoothstep(-0.2, -0.75, Ps.x) * 0.45 * (0.4 + 0.8 * proud);
     float dv = length(Ps.xz - uVent.xz);
-    c += lavaCol(0.45 + 0.55 * uFire) * exp(-pow(dv / 0.05, 2.0)) * uFire;
+    c += lavaCol(0.4 + 0.4 * uFire) * exp(-pow(dv / 0.045, 2.0)) * uFire;
     float cz = texture2D(tNoise, vec2(Ps.x * 5.3 + Ps.y * 3.0, Ps.z * 5.1 + Ps.y * 4.0)).a;
     c += cOrange * smoothstep(0.82, 0.88, cz) * exp(-dv / 0.3) * uCinder * step(Ps.x - uVent.x, 0.15) * 1.6;
   }
+  // dark first: the light finds it
+  c *= smoothstep(0.0, 0.7, vUp);
   // its foot stands in the ground's own dark (the mountain's stands in the lava's light)
   fCol = mix(mix(cRock0, cRock1, 0.4) * 0.8, c, part < 0.5 ? 1.0 : smoothstep(0.0, 0.012 + 0.016 * n3, Ps.y));
-  if (vUp < 0.02) discard;
 }`)
-        .replace('#include <opaque_fragment>', '  outgoingLight = fCol; diffuseColor.a = smoothstep(0.02, 0.2, vUp);\n#include <opaque_fragment>');
+        .replace('#include <opaque_fragment>', '  outgoingLight = fCol; diffuseColor.a = 1.0;\n#include <opaque_fragment>');
     };
     mat.customProgramCacheKey = () => 'vesuvius-land';
     this.land = new THREE.Mesh(g, mat); this.land.renderOrder = 5.5;
@@ -443,6 +513,22 @@ ${GLSL_LAVA}`)
       g.clearRect(0, 0, w, h);
       const blob = (x, y, r, a, lum = 255) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${lum},${lum},${lum},${a})`); gr.addColorStop(0.6, `rgba(${lum},${lum},${lum},${a * 0.6})`); gr.addColorStop(1, `rgba(${lum},${lum},${lum},0)`); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
       const cell = (cx, cy, draw) => { g.save(); g.beginPath(); g.rect(cx * 128, cy * 128, 128, 128); g.clip(); g.translate(cx * 128, cy * 128); draw(); g.restore(); };
+      // (a stroke of his brush, laid pixel by pixel: its bristles run out one by one at each end, its sides are ragged,
+      // its grooves lighter and darker; prof(v) is its width along it, from its thin end, v 0, to its full end, v 1)
+      const brushCell = (cx, cy, prof, seed) => {
+        const N = 128, img = g.createImageData(N, N), d = img.data, NB = 22, head = [], tail = [], groove = [];
+        for (let k = 0; k < NB; k++) { head.push(0.02 + 0.06 * R()); tail.push(0.9 + 0.08 * R()); groove.push(0.74 + 0.26 * R()); }
+        for (let y = 0; y < N; y++) {
+          const v = 1 - (y + 0.5) / N, wob = 0.07 * Math.sin(y * 0.1 + seed) + 0.04 * Math.sin(y * 0.27 + 2.3 * seed), wv = Math.max(0.04, prof(v));
+          for (let x = 0; x < N; x++) {
+            const xn = ((x + 0.5) / N - 0.5) * 2 + wob, k = Math.max(0, Math.min(NB - 1, Math.floor((xn / wv * 0.5 + 0.5) * NB)));
+            const a = clamp01(Math.min((wv - Math.abs(xn)) * 7, (v - head[k]) / 0.07, (tail[k] - v) / 0.07) + (R() - 0.5) * 0.2);
+            const lum = groove[k] * (0.72 + 0.28 * clamp01(1 - Math.abs(xn) / wv));
+            const i = (y * N + x) * 4; d[i] = d[i + 1] = d[i + 2] = Math.round(255 * clamp01(lum)); d[i + 3] = Math.round(255 * a);
+          }
+        }
+        g.putImageData(img, cx * 128, cy * 128);
+      };
       // 0: smoke, a heap of soft lumps (its red is how far each lump stands out)
       cell(0, 0, () => { blob(64, 66, 40, 0.42, 150); for (let i = 0; i < 30; i++) { const a = R() * TAU, rr = Math.sqrt(R()) * 33, y = 64 + Math.sin(a) * rr * 0.85; blob(64 + Math.cos(a) * rr * 1.05, y, 10 + R() * 16, 0.3, 120 + Math.floor(R() * 135)); } });
       // 1: a soft glow
@@ -458,23 +544,10 @@ ${GLSL_LAVA}`)
       });
       // 3: a spark: a hot middle and a little halo
       cell(3, 0, () => { blob(64, 64, 58, 0.6); blob(64, 64, 36, 1); });
-      // 4: a coat: square shoulders, a waist, long skirts a little full (a frock coat, to the knee)
-      cell(0, 1, () => {
-        g.filter = 'blur(1.5px)'; g.fillStyle = 'rgb(205,205,205)';
-        g.beginPath(); g.moveTo(18, 16); g.quadraticCurveTo(64, 2, 110, 16); g.quadraticCurveTo(110, 36, 100, 56); g.quadraticCurveTo(110, 88, 116, 116); g.quadraticCurveTo(64, 124, 12, 116); g.quadraticCurveTo(18, 88, 28, 56); g.quadraticCurveTo(18, 36, 18, 16); g.fill();
-        g.filter = 'none'; g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 5; g.lineCap = 'round';
-        for (let i = 0; i < 6; i++) { const x = 34 + R() * 60; g.beginPath(); g.moveTo(x, 22 + R() * 20); g.quadraticCurveTo(x + (x - 64) * 0.1, 70, x + (x - 64) * 0.25, 108); g.stroke(); }
-      });
-      // 5: a head in a cocked hat, from behind: the brim wider than the head, its corners turned up; a queue
-      cell(1, 1, () => {
-        g.filter = 'blur(1.3px)'; g.fillStyle = 'rgb(215,215,215)';
-        g.beginPath(); g.ellipse(64, 80, 20, 24, 0, 0, TAU); g.fill();
-        g.beginPath(); g.moveTo(24, 56); g.quadraticCurveTo(34, 40, 50, 48); g.quadraticCurveTo(64, 28, 78, 48); g.quadraticCurveTo(94, 40, 104, 56); g.quadraticCurveTo(64, 72, 24, 56); g.fill();
-        g.beginPath(); g.ellipse(64, 108, 6, 11, 0, 0, TAU); g.fill();
-        g.filter = 'none';
-      });
-      // 6: a limb: one tapered touch, fuller at the top
-      cell(2, 1, () => { g.filter = 'blur(1.6px)'; g.fillStyle = 'rgb(210,210,210)'; g.beginPath(); g.moveTo(16, 18); g.quadraticCurveTo(64, 0, 112, 18); g.quadraticCurveTo(106, 70, 92, 114); g.quadraticCurveTo(64, 126, 36, 114); g.quadraticCurveTo(22, 70, 16, 18); g.fill(); g.filter = 'none'; });
+      // 4: a stroke, tapering at both ends; 5: a broad loaded touch; 6: a limb's stroke, fuller at its upper end
+      brushCell(0, 1, v => 0.78 * Math.pow(Math.sin(Math.PI * clamp01(v)), 0.45), 1.3);
+      brushCell(1, 1, v => 0.9 * Math.pow(Math.sin(Math.PI * clamp01(v)), 0.2), 2.9);
+      brushCell(2, 1, v => 0.88 * (0.45 + 0.55 * v) * Math.pow(Math.sin(Math.PI * clamp01(v)), 0.3), 4.1);
       // 7: his bush: thin stems that fork, and small leaves along them (you see the lava through it)
       cell(3, 1, () => {
         g.lineCap = 'round';
@@ -528,7 +601,7 @@ ${GLSL_LAVA}`)
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform sampler2D tAtlas; uniform float uFire, uMoon; uniform vec3 cFireL, cMoonL, cSmShade, cSmMid, cSmLit, cSmHot; varying vec4 vInfo; varying vec4 vCol; varying vec2 vQ; varying vec2 vF; varying vec2 vM; varying vec3 vLv; float fAdd = 0.0;')
         .replace('#include <map_fragment>', `{
-  float kd = vInfo.x; vec2 cell = vec2(mod(kd, 4.0), kd < 3.5 ? 1.0 : 0.0), sc = vec2(0.25, 0.5);
+  float kd = vInfo.x, kc = kd > 7.5 ? kd - 8.0 : kd; vec2 cell = vec2(mod(kc, 4.0), kc < 3.5 ? 1.0 : 0.0), sc = vec2(0.25, 0.5);
   vec2 lo = (cell + 0.03) * sc, hi = (cell + 0.97) * sc, uv = clamp((vQ + cell) * sc, lo, hi);
   vec4 tx = texture2D(tAtlas, uv);
   vec3 c; float a;
@@ -542,13 +615,17 @@ ${GLSL_LAVA}`)
     c = mix(c, cSmHot, smoothstep(0.5, 1.0, lam) * smoothstep(0.55, 1.0, heat));
     c *= vCol.rgb;
     a = smoothstep(0.03, 0.85, tx.a) * vInfo.y;
-  } else if (kd < 1.5 || (kd > 2.5 && kd < 3.5)) { c = vCol.rgb; a = tx.a * vInfo.y; fAdd = vCol.a; }
-  else {
+  } else if (kd < 1.5 || (kd > 2.5 && kd < 3.5) || kd > 7.5) {
+    // what gives its own light: glows, sparks, and the fire's strokes (these in his touch, their grooves hotter and cooler)
+    c = vCol.rgb * (kd > 7.5 ? 0.75 + 0.45 * tx.r : 1.0); a = (kd > 7.5 ? smoothstep(0.2, 0.75, tx.a) : tx.a) * vInfo.y; fAdd = vCol.a;
+  } else {
     // a dark mark: its own colour, and an edge of each light on the side that faces it
     a = smoothstep(0.3, 0.6, tx.a) * vInfo.y;
-    float ro = kd > 3.5 && kd < 4.5 ? 0.04 : 0.07, aF = texture2D(tAtlas, clamp(uv + vF * sc * ro, lo, hi)).a, aM = texture2D(tAtlas, clamp(uv + vM * sc * ro, lo, hi)).a;
-    float rimF = clamp((tx.a - aF) * 2.0, 0.0, 1.0), rimM = clamp((tx.a - aM) * 2.0, 0.0, 1.0);
-    c = vCol.rgb * (0.7 + 0.5 * tx.r) + cFireL * rimF * vInfo.w * (0.3 + 0.7 * uFire) * 0.36 + cMoonL * rimM * uMoon * vCol.a * 0.2;
+    float ro = kd > 3.5 && kd < 4.5 ? 0.05 : 0.07, aF = texture2D(tAtlas, clamp(uv + vF * sc * ro, lo, hi)).a, aM = texture2D(tAtlas, clamp(uv + vM * sc * ro, lo, hi)).a;
+    // (the rims are taken from the stroke's softer, wider footprint, so a ragged bristle end is not a fringe of light)
+    float aS = texture2D(tAtlas, uv, 1.5).a; aF = texture2D(tAtlas, clamp(uv + vF * sc * ro, lo, hi), 1.5).a; aM = texture2D(tAtlas, clamp(uv + vM * sc * ro, lo, hi), 1.5).a;
+    float rimF = clamp((aS - aF) * 1.6, 0.0, 1.0) * step(0.5, tx.a), rimM = clamp((aS - aM) * 1.6, 0.0, 1.0) * step(0.5, tx.a);
+    c = vCol.rgb * (0.66 + 0.55 * tx.r) + cFireL * rimF * vInfo.w * (0.3 + 0.7 * uFire) * 0.55 + cMoonL * rimM * uMoon * vCol.a * 0.4;
   }
   if (a < 0.01) discard;
   diffuseColor = vec4(c, a);
@@ -566,24 +643,29 @@ ${GLSL_LAVA}`)
     this.order = []; this.byDepth = (a, b) => this.q.dep[b] - this.q.dep[a]; this.n = 0;
     // each mark's own numbers
     this.SP = Array.from({ length: N_SP }, (_, i) => ({ i, P: 1.9 + 0.8 * R(), ph: R() }));
-    this.SY = Array.from({ length: N_SPRAY }, (_, i) => ({ an: -0.1 + (i / (N_SPRAY - 1) - 0.5) * 0.62 + (R() - 0.5) * 0.06, len: 0.55 + 0.45 * R(), w: 0.6 + 0.6 * R(), om: 2.2 + 2.2 * R(), ph: R() * TAU, dz: (R() - 0.5) * 0.3 }));
+    // the column's strokes: packed close, fanning a little, the long ones in the middle
+    this.SY = Array.from({ length: N_SPRAY }, (_, i) => { const x = i / (N_SPRAY - 1) - 0.5; return { an: -0.08 + x * 0.5 + (R() - 0.5) * 0.08, len: (0.55 + 0.45 * R()) * (1 - 0.5 * Math.abs(x)), w: 0.6 + 0.6 * R(), om: 1.6 + 1.6 * R(), ph: R() * TAU, dz: (R() - 0.5) * 0.3, hot: R() }; });
     this.SM = Array.from({ length: N_SM }, (_, i) => ({ j: i / N_SM, a: R(), b: R(), c: R(), d: R() }));
     this.ST = Array.from({ length: N_ST }, (_, i) => { const s = 0.06 + 0.9 * (i + R() * 0.8) / N_ST, [ru, ro] = rivAt(s); return { s, ru, ro, a: R(), b: R(), c: R(), P: 2.6 + 1.4 * R() }; });
     this.HZ = Array.from({ length: N_HAZE }, (_, i) => { const s = 0.14 + 0.25 * i, [ru, ro] = rivAt(s); return { s, ru, ro }; });
     // the clots of fire: thrown at the great fountain, to land on the flank on our side and lie there
     this.BM = Array.from({ length: N_BOMB }, (_, i) => {
-      const b = { t0: T_SWELL + 0.45 + 0.17 * i + 0.1 * R(), vu: -0.2 - 0.26 * R() + (i % 3 === 2 ? 0.36 : 0), vh: 0.6 + 0.2 * R(), vo: 0.1 + 0.14 * R() };
+      const b = { t0: T_SWELL + 0.45 + 0.17 * i + 0.1 * R(), vu: -0.2 - 0.26 * R() + (i % 3 === 2 ? 0.36 : 0), vh: 0.5 + 0.18 * R(), vo: 0.1 + 0.14 * R() };
       for (let tau = 0.05; tau < 4; tau += 0.02) { const u = VENT.u + b.vu * tau, o = VENT.o + b.vo * tau, h = VENT.h + b.vh * tau - 0.5 * GRAV * tau * tau; if (tau > 0.3 && h <= landH(MT, u - MT.u, o - MT.o) + 0.008) { b.T = tau; b.lu = u; b.lo = o; b.lh = Math.max(0, h); break; } }
       if (b.T == null) { b.T = 1.5; b.lu = VENT.u - 0.3; b.lo = VENT.o + 0.2; b.lh = landH(MT, b.lu - MT.u, b.lo - MT.o); }
       return b;
     });
     this.cBush = col('#1a1410', 0.2);
-    this.cCoat = [col('#1d1512', 0.15), col('#17181c', 0.15), col('#22150f', 0.15)]; this.cHat = col('#100c0b', 0.1); this.cLeg = col('#2c231c', 0.15);
-    this.cDog = col('#a08458', 0.25, 0.17); this.cDogD = col('#70593c', 0.25, 0.17);
+    // his tourists' colours: coats in dark umber, slate and a dull red, waistcoats and stockings paler, hats black;
+    // faces and hands a warm dark that the lights find
+    this.cCore = col('#0c0908', 0.1, 0.5);
+    this.cCoat = [[col('#2a1d15', 0.15), col('#3a281b', 0.15)], [col('#1e2026', 0.15), col('#2c2e36', 0.15)], [col('#3a1e14', 0.15), col('#4c2a1a', 0.15)], [col('#26221c', 0.15), col('#363026', 0.15)]];
+    this.cLeg = [col('#463e32', 0.2, 0.45), col('#2a241e', 0.15)]; this.cHat = col('#0e0b0a', 0.1); this.cHair = col('#2c2724', 0.15, 0.5); this.cSkin = col('#6a4632', 0.2, 0.5);
     this.cSpark = [col('#fff4c8', 0.05, 1.3), col('#ffc85a', 0.08, 1.0), col('#ff7a22', 0.1, 0.8), col('#c0300f', 0.12, 0.55), col('#3a120a', 0.15, 0.4)];
-    this.cSteam = col('#dc9a54', 0.15); this.cHaze = col('#e2601c', 0.12); this.cWhite = new THREE.Color(1, 1, 1); this.kc = new THREE.Color();
-    this.J = { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), d: new THREE.Vector3(), e: new THREE.Vector3(), f: new THREE.Vector3(), g: new THREE.Vector3() };
-    this.dg = { u: 0, o: 0, fu: 1, fo: 0, h0: 0, D: 0.125, bob: 0 }; this.pt = 0; this.pcalm = false;
+    this.cFire = [col('#ffb648', 0.08, 0.95), col('#f26a1e', 0.1, 0.8), col('#c8340f', 0.12, 0.62), col('#7a180a', 0.15, 0.5)];
+    this.cSteam = col('#dc9a54', 0.15); this.cHaze = col('#e2601c', 0.12); this.cWhite = new THREE.Color(1, 1, 1); this.kc = new THREE.Color(); this.kc2 = new THREE.Color();
+    this.J = {}; for (const k of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'hipL', 'hipR', 'knL', 'knR', 'anL', 'anR', 'shL', 'shR', 'elL', 'elR', 'wrL', 'wrR', 'neck', 'waist', 'head', 'hemL', 'hemR', 'hem']) this.J[k] = new THREE.Vector3();
+    this.pt = 0; this.pcalm = false;
   },
 
   makeScore(L, calm) {
@@ -616,11 +698,11 @@ ${GLSL_LAVA}`)
   reset(L) { this.hideAll(); this.rumble.set(0); this.hiss.set(0); this.told = false; },
 
   // how high the fountain stands at show-time t (0..1): it comes up, breathes, holds its breath, goes up as high as it
-  // can, and then breathes for as long as you look
+  // can, and then breathes for as long as you look (with Reduce motion on, the held breath is shallower and slower)
   fount(t, calm) {
     const a = 0.7 * sm(t, T_FIRE, 2.0) * (1 + 0.1 * Math.sin(t * 2.3) * sm(t, 1.6, 2.4) * (1 - sm(t, 2.5, 2.9)));
-    const hush = sm(t, T_HUSH, T_HUSH + 0.45) * (1 - sm(t, T_SWELL - 0.05, T_SWELL + 0.5));
-    const f1 = a * (1 - 0.62 * hush);
+    const hush = calm ? sm(t, T_HUSH - 0.4, T_HUSH + 0.8) * (1 - sm(t, T_SWELL - 0.3, T_SWELL + 1.0)) : sm(t, T_HUSH, T_HUSH + 0.45) * (1 - sm(t, T_SWELL - 0.05, T_SWELL + 0.5));
+    const f1 = a * (1 - (calm ? 0.3 : 0.62) * hush);
     const big = calm ? 0.75 * sm(t, T_SWELL - 0.15, T_SWELL + 1.35) * (1 - sm(t, 5.6, 7.0)) : sm(t, T_SWELL, T_SWELL + 0.85) * (1 - sm(t, 5.4, 6.8));
     const f = f1 + (1 - f1) * big;
     return clamp01(f * (1 + 0.24 * Math.sin((t - 6.9) * 1.2) * sm(t, 6.9, 8.6)));
@@ -651,7 +733,7 @@ ${GLSL_LAVA}`)
     const F = (showing || back ? this.fount(t, calm) : 0) * dying;
     // ---- what the ground and the land are told
     const spread = showing ? ease.out(ramp(L.t, 0.0, 1.5)) : back ? b0.spread * (1 - ease.inOut(ramp(ret, 0.62, 1))) : 0;
-    const veil = showing ? sm(L.t, 0, 1.5) : back ? b0.veil * (1 - sm(ret, 0.55, 0.97)) : 0;
+    const veil = showing ? sm(L.t, 0, calm ? 2.8 : 1.5) : back ? b0.veil * (1 - sm(ret, 0.55, 0.97)) : 0;
     const heat = showing ? 1 : back ? b0.heat * (1 - sm(ret, 0.08, 0.62)) : 0;
     const stream = showing ? ease.inOut(ramp(L.t, T_STREAM, T_FLOW + 0.25)) * 1.02 : back ? b0.stream : 0;
     const flow = showing ? 1.06 * (0.5 * ramp(L.t, T_FLOW, T_SWELL + 0.6) + 0.5 * ease.inOut(ramp(L.t, T_FLOW, T_MOON))) : back ? b0.flow : 0;
@@ -672,63 +754,75 @@ ${GLSL_LAVA}`)
     const lavA = heat * sm(flow, 0.05, 0.4), lavB = heat * sm(flow, 0.45, 0.85);
     lu.uLavaI.value.set(lavA, lavB);
     cu.uFire.value = fireL; cu.uMoon.value = moon;
+    this.fireK = fireL; this.moonK = moon;
+    // the land is not lifted out of the floor: it is there in the dark, and the light finds it, stroke by stroke
     const rise = lu.uRise.value;
-    for (let i = 0; i < LAND.length; i++) rise[i] = showing ? ease.out(ramp(L.t, RISE[i][0], RISE[i][1])) : back ? b0.rise[i] * (1 - ease.inOut(ramp(ret, 0.36, 0.74))) : 0;
+    for (let i = 0; i < LAND.length; i++) rise[i] = showing ? ease.inOut(ramp(L.t, FOUND[i][0], FOUND[i][1])) : back ? b0.rise[i] * (1 - ease.inOut(ramp(ret, 0.3, 0.8))) : 0;
 
     // ---- the marks
     this.n = 0;
-    const v = this.v, sC = this.cSpark, kc = this.kc;
-    // the fountain's sparks: thrown up, slowly, arching over to the left; each a short streak along the way it goes
+    const v = this.v, sC = this.cSpark, fC = this.cFire, kc = this.kc;
+    // the fountain's sparks: thrown up, slowly, arching over to the left; each a short streak along the way it goes,
+    // gold when it leaves and red as it falls (with Reduce motion on, fewer, and each comes and goes softly)
     if (F > 0.02 || back) for (const s of this.SP) {
       const cyc = t / s.P + s.ph, k = Math.floor(cyc), age = (cyc - k) * s.P, tb = t - age;
       if (tb < T_FIRE || (back && tb > this.bT + 0.25)) continue;
       const Fb = this.fount(tb, calm), r1 = hash(s.i, k), r2 = hash(s.i + 31.7, k), r3 = hash(s.i + 57.1, k), r4 = hash(s.i + 83.3, k);
-      if (Fb < 0.04 || r1 > 0.35 + Fb) continue;
-      const vh = (0.45 + 0.58 * Math.pow(r2, 0.6)) * Math.sqrt(Fb), vu = -0.09 + (r3 - 0.5) * 0.38 * (0.5 + 0.5 * r2), vo = 0.01 + (r4 - 0.5) * 0.14;
+      if (Fb < 0.04 || r1 > (0.3 + Fb) * (calm ? 0.55 : 1)) continue;
+      const vh = (0.4 + 0.5 * Math.pow(r2, 0.6)) * Math.sqrt(Fb), vu = -0.09 + (r3 - 0.5) * 0.34 * (0.5 + 0.5 * r2), vo = 0.01 + (r4 - 0.5) * 0.14;
       const u = VENT.u + (r4 - 0.5) * 0.03 + vu * age, o = VENT.o + vo * age, h = VENT.h + 0.01 + vh * age - 0.5 * GRAV * age * age;
-      if (h < landH(MT, u - MT.u, o - MT.o) + 0.004) continue;
+      const gnd = landH(MT, u - MT.u, o - MT.o);
+      if (h < gnd + 0.004) continue;
       const life = 2 * vh / GRAV + 0.2, qa = age / life, vy = vh - GRAV * age, sp = Math.hypot(vu, vy, vo) || 1e-4;
-      const ci = Math.min(3.999, qa * 4.4), c0 = sC[Math.floor(ci)], c1 = sC[Math.floor(ci) + 1]; kc.copy(c0).lerp(c1, ci - Math.floor(ci));
-      const sz = (0.034 - 0.01 * qa) * (0.7 + 0.6 * r1), young = 1 - sm(age, 0.05, 0.4);
+      const ci = Math.min(3.999, 1 + qa * 3.2), c0 = sC[Math.floor(ci)], c1 = sC[Math.min(4, Math.floor(ci) + 1)]; kc.copy(c0).lerp(c1, ci - Math.floor(ci));
+      const sz = (0.03 - 0.01 * qa) * (0.7 + 0.6 * r1), young = 1 - sm(age, 0.05, 0.4);
+      const fadeIn = sm(age, 0, calm ? 0.45 : 0.08), fadeOut = 1 - sm(h - gnd, 0.03, 0.004) * sm(qa, 0.5, 1);
       this.W(u, h, o, v);
-      this.put(v.x, v.y, v.z, sz * (0.6 + 0.3 * young), sz * (1.4 + 3.6 * sp) * (1 + 1.4 * young), K_SPARK, (1 - 0.5 * sm(qa, 0.6, 1.05)) * sm(age, 0, 0.08), 0, 0, kc, 0.9, (L.tx * vu + L.nx * vo) / sp, vy / sp, (L.tz * vu + L.nz * vo) / sp);
+      this.put(v.x, v.y, v.z, sz * (0.6 + 0.3 * young), sz * (1.4 + 3.2 * sp) * (1 + 1.2 * young), K_SPARK, (1 - 0.5 * sm(qa, 0.6, 1.05)) * fadeIn * fadeOut * (calm ? 0.7 : 1), 0, 0, kc, 0.8, (L.tx * vu + L.nx * vo) / sp, vy / sp, (L.tz * vu + L.nz * vo) / sp);
     }
-    // the fountain itself: its glow in the air, a sheath of red fire, the yellow column in it, the white of the crater,
-    // and the spray: long strokes fanned up out of the crater, leaning a little the way the wind goes, as he painted it
-    { const on = sm(t, T_FIRE, T_FIRE + 0.5) * heat, fk = calm ? 1 : 1 + 0.06 * Math.sin(t * 15), top = 0.44 * F, ws = calm ? 0.5 : 1;
-      this.W(VENT.u, VENT.h + 0.1, VENT.o - 0.02, v); this.put(v.x, v.y, v.z, 0.42 + 0.3 * F, 0.36 + 0.3 * F, K_SOFT, 0.07 * (0.25 + 0.75 * F) * on, 0, 0, sC[2], 1, 0, 0, 0);
-      this.W(VENT.u - 0.014, VENT.h + 0.02 + top * 0.5, VENT.o, v); this.put(v.x, v.y, v.z, 0.12 + 0.07 * F, top * 1.15 + 0.07, K_SOFT, 0.34 * (0.3 + 0.7 * F) * on * fk, 0, 0, sC[2], 0.9, 0, 0, 0);
-      this.W(VENT.u - 0.006, VENT.h + 0.015 + top * 0.36, VENT.o, v); this.put(v.x, v.y, v.z, 0.05 + 0.035 * F, top * 0.95 + 0.05, K_SOFT, 0.5 * (0.3 + 0.7 * F) * on * fk, 0, 0, sC[1], 1, 0, 0, 0);
-      this.W(VENT.u, VENT.h + 0.02, VENT.o, v); this.put(v.x, v.y, v.z, 0.07 + 0.04 * F, 0.06 + 0.08 * F, K_SOFT, 0.7 * (0.35 + 0.65 * F) * on, 0, 0, sC[0], 1, 0, 0, 0);
+    // the fountain itself, as he painted it: a column of fire with weight, red at its edges and gold inside (never white),
+    // made of his strokes, packed close, fanned a little and leaning the way the wind goes; a low red glow round it
+    { const on = sm(t, T_FIRE, T_FIRE + 0.5) * heat, fk = calm ? 1 : 1 + 0.05 * Math.sin(t * 11), top = TOPF * F, ws = calm ? 0.45 : 1;
+      this.W(VENT.u, VENT.h + 0.08, VENT.o - 0.02, v); this.put(v.x, v.y, v.z, 0.34 + 0.22 * F, 0.3 + 0.26 * F, K_SOFT, 0.08 * (0.25 + 0.75 * F) * on, 0, 0, sC[3], 1, 0, 0, 0);
+      this.W(VENT.u - 0.012, VENT.h + 0.02 + top * 0.45, VENT.o, v); this.put(v.x, v.y, v.z, 0.13 + 0.07 * F, top * 1.1 + 0.06, K_SOFT, 0.26 * (0.3 + 0.7 * F) * on * fk, 0, 0, fC[2], 0.85, 0, 0, 0);
+      this.W(VENT.u - 0.006, VENT.h + 0.015 + top * 0.32, VENT.o, v); this.put(v.x, v.y, v.z, 0.045 + 0.025 * F, top * 0.7 + 0.04, K_SOFT, 0.3 * (0.3 + 0.7 * F) * on * fk, 0, 0, fC[1], 0.85, 0, 0, 0);
       for (const y of this.SY) {
-        const ln = 0.86 * top * y.len * (0.8 + 0.2 * Math.sin(t * y.om * ws + y.ph)) * (1 - 0.5 * Math.abs(y.an + 0.1) / 0.36), du = Math.sin(y.an), dh = Math.cos(y.an);
-        if (ln < 0.02) continue;
-        kc.copy(sC[1]).lerp(sC[2], clamp01(Math.abs(y.an + 0.1) * 2.6 + 0.15));
-        this.W(VENT.u + du * (0.02 + ln * 0.55), VENT.h + 0.01 + dh * (0.02 + ln * 0.55), VENT.o + y.dz * 0.05, v);
-        this.put(v.x, v.y, v.z, 0.026 * y.w * (0.6 + 0.4 * F), ln * 1.25, K_SPARK, 0.7 * on * (0.4 + 0.6 * F), 0, 0, kc, 0.9, L.tx * du + L.nx * y.dz * 0.2, dh, L.tz * du + L.nz * y.dz * 0.2);
-      } }
-    // clots of fire: over and down onto the flank, where they lie and cool
+        const ln = 0.86 * top * y.len * (0.82 + 0.18 * Math.sin(t * y.om * ws + y.ph)), du = Math.sin(y.an), dh = Math.cos(y.an);
+        if (ln < 0.015) continue;
+        // (hot in the middle and low down, red at the edges and at the tips; it covers, as paint does, more than it adds)
+        const edge = clamp01(Math.abs(y.an + 0.08) * 3.2);
+        kc.copy(fC[0]).lerp(fC[1], clamp01(edge * 0.9 + 0.35 * y.hot)).lerp(fC[2], clamp01(edge - 0.35) * 0.9);
+        this.W(VENT.u + du * (0.012 + ln * 0.5), VENT.h + 0.008 + dh * (0.012 + ln * 0.5), VENT.o + y.dz * 0.04, v);
+        this.put(v.x, v.y, v.z, 0.046 * y.w * (0.65 + 0.35 * F), ln * 1.1, K_FIRE, 0.85 * on * (0.45 + 0.55 * F), 0, 0, kc, 0.3, L.tx * du + L.nx * y.dz * 0.2, dh, L.tz * du + L.nz * y.dz * 0.2);
+        // and where it turns over at the top, a darker red touch falling away to the left
+        if (y.len > 0.75 && ln > 0.08) { this.W(VENT.u + du * (0.02 + ln * 1.02) - 0.02, VENT.h + dh * (0.02 + ln * 1.02) - 0.01, VENT.o + y.dz * 0.04, v); this.put(v.x, v.y, v.z, 0.024 * y.w, ln * 0.3, K_FIRE, 0.6 * on * F, 0, 0, fC[3], 0.25, -L.tx * 0.7, -0.7, -L.tz * 0.7); }
+      }
+      this.W(VENT.u, VENT.h + 0.012, VENT.o, v); this.put(v.x, v.y, v.z, 0.05 + 0.02 * F, 0.04 + 0.03 * F, K_SOFT, 0.45 * (0.35 + 0.65 * F) * on, 0, 0, fC[1], 0.9, 0, 0, 0);
+    }
+    // clots of fire: over and down onto the flank, where they lie and cool (each comes in softly, and its streak
+    // shortens to a dot as it lands, with no jump)
     for (const b of this.BM) {
       const tau = t - b.t0; if (tau < 0 || tau > b.T + 4.5 || (back && b.t0 > this.bT)) continue;
       if (tau < b.T) {
         const vy = b.vh - GRAV * tau, sp = Math.hypot(b.vu, vy, b.vo);
         this.W(VENT.u + b.vu * tau, VENT.h + b.vh * tau - 0.5 * GRAV * tau * tau, VENT.o + b.vo * tau, v);
-        this.put(v.x, v.y, v.z, 0.04, 0.04 * (1.2 + 1.6 * sp), K_SPARK, 1, 0, 0, sC[1], 0.85, (L.tx * b.vu + L.nx * b.vo) / sp, vy / sp, (L.tz * b.vu + L.nz * b.vo) / sp);
+        this.put(v.x, v.y, v.z, 0.036, 0.036 * (1.2 + 1.6 * sp * (1 - sm(tau, b.T - 0.3, b.T))), K_SPARK, sm(tau, 0, calm ? 0.5 : 0.15), 0, 0, sC[1], 0.8, (L.tx * b.vu + L.nx * b.vo) / sp, vy / sp, (L.tz * b.vu + L.nz * b.vo) / sp);
       } else {
         const q = (tau - b.T) / 4.5; kc.copy(sC[1]).lerp(sC[3], sm(q, 0, 0.5));
         this.W(b.lu, b.lh + 0.012, b.lo, v);
-        this.put(v.x, v.y, v.z, 0.04, 0.04, K_SPARK, (1 - sm(q, 0.45, 1)) * heat, 0, 0, kc, 0.8, 0, 0, 0);
+        this.put(v.x, v.y, v.z, 0.036, 0.036 * 1.2, K_SPARK, (1 - sm(q, 0.45, 1)) * heat, 0, 0, kc, 0.8, 0, 0, 0);
       }
     }
-    // the smoke: up out of the crater, lit from under, and away to the left under the frames
+    // the smoke: up out of the crater, lit from under, and away to the left under the frames (never as far as the
+    // next label, and never higher than the sky on the wall)
     for (const p of this.SM) {
       const cyc = (t - T_FIRE) / SM_LIFE - p.j; if (cyc < 0) continue;
       const tau = (cyc - Math.floor(cyc)) * SM_LIFE, tb = t - tau;
       if (tb < T_FIRE || (back && tb > this.bT)) continue;
       const E = 0.35 + 0.65 * this.fount(tb, calm);
-      const r = Math.min(0.22, (0.065 + 0.036 * tau) * (0.85 + 0.3 * p.c));
-      const u = VENT.u + (p.a - 0.5) * 0.06 - 0.27 * (tau - 1.3 * (1 - Math.exp(-tau / 1.3))) + 0.03 * Math.sin(t * 0.5 + 6 * p.d);
-      const h = Math.min(0.83 - r * 0.7 - 0.13 * p.d, VENT.h + 0.06 + (0.3 + 0.14 * p.c) * (1 - Math.exp(-tau / 1.5)) * (0.75 + 0.25 * E) + 0.015 * Math.sin(t * 0.7 + 7 * p.a));
+      const r = Math.min(0.2, (0.06 + 0.033 * tau) * (0.85 + 0.3 * p.c));
+      const u = Math.max(-1.62 + r, VENT.u + (p.a - 0.5) * 0.06 - 0.2 * (tau - 1.3 * (1 - Math.exp(-tau / 1.3))) + 0.03 * Math.sin(t * 0.5 + 6 * p.d));
+      const h = Math.min(0.7 - r * 0.8 - 0.1 * p.d, VENT.h + 0.06 + (0.2 + 0.1 * p.c) * (1 - Math.exp(-tau / 1.5)) * (0.75 + 0.25 * E) + 0.015 * Math.sin(t * 0.7 + 7 * p.a));
       const o = VENT.o - 0.05 + (p.b - 0.5) * 0.1 - 0.08 * (1 - Math.exp(-tau / 2));
       const a = sm(tau, 0, 0.4) * (0.6 - 0.3 * ramp(tau, 1.2, 6)) * (1 - ramp(tau, 5.0, SM_LIFE)) * E * (back ? 1 - sm(ret, 0.1, 0.8) : 1);
       const hot = (Math.exp(-tau / 1.6) * 0.95 + 0.12) * (0.25 + 0.75 * F) * heat + 0.04;
@@ -748,9 +842,9 @@ ${GLSL_LAVA}`)
     }
     // his bush, against the lava
     { const k = rise[STONE.k]; if (k > 0.03) for (let i = 0; i < N_BUSH; i++) {
-      const s = (0.24 + 0.05 * (i % 2)) * (1 - 0.14 * i) * k, sway = (calm ? 0.5 : 1) * 0.03 * Math.sin(t * 1.3 + i);
+      const s = (0.24 + 0.05 * (i % 2)) * (1 - 0.14 * i), sway = (calm ? 0.5 : 1) * 0.03 * Math.sin(t * 1.3 + i);
       this.W(STONE.u - 0.15 + 0.08 * i, s * 0.5 + 0.005, STONE.o - 0.04 + 0.03 * (i % 2), v);
-      this.put(v.x, v.y, v.z, s, s, K_BUSH, Math.min(1, k * 1.5), (i % 2 ? -0.12 : 0.1) + sway, 0.35, this.cBush, 0.12, 0, 0, 0);
+      this.put(v.x, v.y, v.z, s, s, K_BUSH, sm(k, 0.3, 0.9), (i % 2 ? -0.12 : 0.1) + sway, 0.35, this.cBush, 0.12, 0, 0, 0);
     } }
     this.people(L, t, showing, back, ret, rise[ROCK.k], rise[HILL.k], F, calm);
     this.flush(cam);
@@ -759,106 +853,160 @@ ${GLSL_LAVA}`)
     if (showing) this.band.play(L.t);
     const near = Math.max(0, 1 - Math.hypot(cam.position.x - L.cx, cam.position.z - L.cz) / 12), q = L.quiet ? 0 : (calm ? 0.6 : 1) * near;
     this.rumble.set(0.05 * F * q, calm ? 0.6 : 0.3); this.hiss.set(0.011 * F * F * q, calm ? 0.6 : 0.3);
-    if (showing && !this.told && !L.quiet && L.t > T_MOON + 0.5) { this.told = true; L.k.say('The moon comes out.', 3); }
+    if (showing && !this.told && !L.quiet && L.t > T_SWELL + 0.6) { this.told = true; L.k.say('Vesuvius is erupting.', 3); }
   },
 
-  // ---------------------------------------------------------------- the people on the rock, and the dog
-  // Each is a few dark touches on a small frame of joints: a coat, a head in a cocked hat, two legs, two arms.
-  // a standing man, S tall: where his feet are (and how high), the way he faces (fu, fo), how far through a step, an arm
-  // up (0..1) at (tu, th, to)
-  man(S, u, o, h0, fu, fo, walk, step, raise, tu, th, to, coat, a, moon) {
-    const L = this.L, J = this.J, t = this.pt, calm = this.pcalm;
-    if (a < 0.01) return;
-    const fl = Math.hypot(fu, fo) || 1; fu /= fl; fo /= fl; const su = -fo, so = fu;
-    const st = Math.sin(step) * 0.085 * S * walk, lift = Math.max(0, Math.cos(step)) * 0.03 * S * walk, bob = Math.abs(Math.cos(step)) * 0.012 * S * walk;
-    const lean = 0.02 * Math.sin(t * 0.9 + u * 7) * (calm ? 0.5 : 1) + 0.03 * walk;
-    this.W(u - su * 0.055 * S + fu * st, h0 + lift, o - so * 0.055 * S + fo * st, J.b); this.W(u - su * 0.05 * S + fu * lean * S, h0 + 0.46 * S + bob, o - so * 0.05 * S + fo * lean * S, J.c); this.limb(J.c, J.b, 0.13 * S, K_LIMB, a, 0.5, this.cLeg, moon);
-    this.W(u + su * 0.055 * S - fu * st, h0 + Math.max(0, -Math.cos(step)) * 0.03 * S * walk, o + so * 0.055 * S - fo * st, J.b); this.W(u + su * 0.05 * S + fu * lean * S, h0 + 0.46 * S + bob, o + so * 0.05 * S + fo * lean * S, J.c); this.limb(J.c, J.b, 0.13 * S, K_LIMB, a, 0.5, this.cLeg, moon);
-    this.W(u + fu * lean * 2.2 * S, h0 + 0.86 * S + bob, o + fo * lean * 2.2 * S, J.d);                          // shoulders
-    this.W(u + fu * lean * 0.6 * S, h0 + 0.3 * S + bob, o + fo * lean * 0.6 * S, J.e); this.limb(J.d, J.e, 0.3 * S, K_COAT, a, 1, coat, moon, 1.05);
-    // the arms: one hangs; the other goes up at what he is looking at
-    for (const sd of SIDES) {
-      this.W(u + su * sd * 0.115 * S + fu * lean * 2 * S, h0 + 0.8 * S + bob, o + so * sd * 0.115 * S + fo * lean * 2 * S, J.f);
-      const up = sd > 0 ? raise : 0, sw = Math.sin(step) * 0.05 * S * walk * sd, du = (su * sd * 0.04 + fu * 0.02) * S + fu * sw, dq = (so * sd * 0.04 + fo * 0.02) * S + fo * sw;
-      J.g.set(J.f.x + L.tx * du + L.nx * dq, J.f.y - 0.32 * S, J.f.z + L.tz * du + L.nz * dq);
-      if (up > 0.001) { const tl = Math.hypot(tu, th, to) || 1, R = 0.34 * S / tl; J.b.set(J.f.x + (L.tx * tu + L.nx * to) * R, J.f.y + th * R, J.f.z + (L.tz * tu + L.nz * to) * R); J.g.lerp(J.b, up); J.g.y += Math.sin(Math.PI * up) * 0.06 * S; }
-      this.limb(J.f, J.g, 0.085 * S, K_LIMB, a, 0.5, coat, moon);
+  // ---------------------------------------------------------------- his tourists
+  // A man of his, built as he built them: proportion first (about seven and a half heads; a neck; sloping shoulders; a
+  // frock coat to the knee; a cocked hat), a dark core, and over it everything the eye sees laid in his strokes and
+  // touches, so the outline is broken and lost and found, and each stroke takes an edge of the fire, and of the moon, on
+  // the side that faces it. The face is two planes: the hair and the far side, dark, and the near cheek, which the lights
+  // find when he turns to them. f: { S: height, u, o, h0: where his feet are; yaw: the way he faces, in the stage's
+  // (along, out); hy: his head turned further; lf, ls: his lean forward and to his right; arm: 0..1 up at (tu, th, to),
+  // a direction; hip: his other hand on his hip; sit: on an edge, legs over it, leaning back on a hand; coat; a: how much
+  // of him; moon: how much of the moon his edges take; fine: the small touches (hands, shoes, the hat's corners) }
+  man(f) {
+    const a = f.a; if (a < 0.01) return;
+    const J = this.J, S = f.S, cy = Math.cos(f.yaw), sy = Math.sin(f.yaw), ru = -sy, ro = cy;
+    const lf = f.lf || 0, ls = f.ls || 0, moon = f.moon, cc = this.cCoat[f.coat], fine = f.fine, SW = S * 1.45;      // (SW: a stroke shows about two thirds of its card)
+    const P = (fw, up, rt, out) => { const fw2 = fw + lf * up, rt2 = rt + ls * up; return this.W(f.u + cy * fw2 + ru * rt2, f.h0 + up, f.o + sy * fw2 + ro * rt2, out); };
+    // ---- the joints
+    if (f.sit) {
+      P(0, 0.03 * S, -0.055 * S, J.hipL); P(0, 0.03 * S, 0.055 * S, J.hipR);
+      P(0.22 * S, 0.04 * S, -0.065 * S, J.knL); P(0.22 * S, 0.04 * S, 0.06 * S, J.knR);
+      const kick = f.kick || 0;
+      P((0.27 + kick) * S, -0.19 * S, -0.07 * S, J.anL); P((0.26 - kick) * S, -0.2 * S, 0.065 * S, J.anR);
+      P(-0.06 * S, 0.12 * S, 0, J.waist); P(-0.1 * S, 0.36 * S, 0, J.neck);
+      P(-0.09 * S, 0.32 * S, -0.11 * S, J.shL); P(-0.09 * S, 0.32 * S, 0.11 * S, J.shR);
+      P(-0.12 * S, 0.43 * S, 0, J.head);
+      P(0.1 * S, 0.02 * S, -0.1 * S, J.hemL); P(0.1 * S, 0.02 * S, 0.1 * S, J.hemR); P(-0.02 * S, 0.0, 0, J.hem);
+    } else {
+      const st = f.step || 0, wt = f.weight || 0;
+      P(0, 0.49 * S, -0.055 * S, J.hipL); P(0, 0.49 * S, 0.055 * S, J.hipR);
+      P(0.02 * S - st, 0.27 * S, -0.06 * S - wt, J.knL); P(0.02 * S + st, 0.27 * S, 0.06 * S - wt, J.knR);
+      P(-st * 1.3, 0.035 * S, -0.07 * S - wt * 1.4, J.anL); P(st * 1.3, 0.035 * S, 0.07 * S - wt * 1.4, J.anR);
+      P(0, 0.57 * S, 0, J.waist); P(0.012 * S, 0.865 * S, 0, J.neck);
+      P(0, 0.815 * S, -0.11 * S, J.shL); P(0, 0.815 * S, 0.11 * S, J.shR);
+      P(0.018 * S, 0.925 * S, 0, J.head);
+      P(-0.01 * S, 0.24 * S, -0.1 * S, J.hemL); P(-0.01 * S, 0.24 * S, 0.1 * S, J.hemR); P(-0.025 * S, 0.23 * S, 0, J.hem);
     }
-    this.W(u + fu * lean * 2.6 * S, h0 + 0.945 * S + bob, o + fo * lean * 2.6 * S, J.b);
-    this.put(J.b.x, J.b.y, J.b.z, 0.29 * S, 0.29 * S, K_HEAD, a, 0.06 * Math.sin(t * 0.7 + o * 9), 1, this.cHat, moon, 0, 0, 0);
+    // the arms: his right goes up at what he points at, or hangs; his left hangs, or is on his hip, or props him up
+    const raise = f.arm || 0, du = f.tu || 0, dh = f.th || 0, dq = f.to || 0, dl = Math.hypot(du, dh, dq) || 1;
+    for (const sd of SIDES) {
+      const sh = sd > 0 ? J.shR : J.shL, el = sd > 0 ? J.elR : J.elL, wr = sd > 0 ? J.wrR : J.wrL;
+      if (f.sit && sd < 0) { P(-0.2 * S, 0.17 * S, -0.16 * S, el); P(-0.27 * S, 0.01 * S, -0.15 * S, wr); continue; }
+      if (sd < 0 && f.hip) { P(-0.03 * S, (f.sit ? 0.2 : 0.66) * S, -0.2 * S, el); P(0.01 * S, (f.sit ? 0.1 : 0.55) * S, -0.12 * S, wr); continue; }
+      const sw = (f.swing || 0) * sd;
+      P(-0.012 * S + sw, sh.y - this.L.y - f.h0 - 0.15 * S, sd * 0.112 * S, el); P(0.012 * S + sw * 1.6, sh.y - this.L.y - f.h0 - 0.285 * S, sd * 0.1 * S, wr);
+      if (sd > 0 && raise > 0.001) {
+        // (a straight arm, along the way he points)
+        const L = this.L, ex = (L.tx * du + L.nx * dq) / dl, ez = (L.tz * du + L.nz * dq) / dl, ey = dh / dl;
+        J.a.set(sh.x + ex * 0.155 * S, sh.y + ey * 0.155 * S, sh.z + ez * 0.155 * S); J.b.set(sh.x + ex * 0.31 * S, sh.y + ey * 0.31 * S, sh.z + ez * 0.31 * S);
+        el.lerp(J.a, raise); wr.lerp(J.b, raise); el.y += Math.sin(Math.PI * raise) * 0.04 * S; wr.y += Math.sin(Math.PI * raise) * 0.06 * S;
+      }
+    }
+    // ---- the marks, back to front as the sort will have them
+    const lit = 1, cA = cc[0], cB = cc[1];
+    // the dark core, a little smaller than what is laid over it
+    this.limb(J.neck, J.waist, 0.15 * SW, K_LIMB, a, 0.2, this.cCore, moon * 0.3, 1.05);
+    // the frock coat: fitted to the waist (two strokes down the back), its skirts flaring from there to the knee (two,
+    // and one between them), the shoulders across
+    for (const sd of SIDES) {
+      const sh = sd > 0 ? J.shR : J.shL, hm = sd > 0 ? J.hemR : J.hemL;
+      J.c.copy(sh).lerp(J.neck, 0.28); J.d.copy(J.waist).lerp(sh, 0.12); J.d.y = J.waist.y;
+      this.limb(J.c, J.d, 0.12 * SW, K_STROKE, a, lit, sd > 0 ? cB : cA, moon, 1.12);
+      J.c.copy(J.d); J.c.y += 0.04 * S; J.e.copy(J.hem).lerp(hm, 0.85);
+      this.limb(J.c, J.e, 0.11 * SW, K_STROKE, a, lit, sd > 0 ? cA : cB, moon, 1.1);
+    }
+    this.limb(J.waist, J.hem, 0.12 * SW, K_TOUCH, a, lit, cA, moon, 1.12);
+    this.limb(J.shL, J.shR, 0.08 * SW, K_STROKE, a, lit, cB, moon, 1.2);
+    // legs: breeches to the knee, pale stockings, a dark shoe
+    for (const sd of SIDES) {
+      const hp = sd > 0 ? J.hipR : J.hipL, kn = sd > 0 ? J.knR : J.knL, an = sd > 0 ? J.anR : J.anL;
+      this.limb(hp, kn, 0.08 * SW, K_LIMB, a, 0.6, this.cLeg[1], moon, 1.12);
+      this.limb(kn, an, 0.062 * SW, K_LIMB, a, 0.8, this.cLeg[0], moon, 1.12);
+      if (fine) { J.d.copy(an); J.d.y = an.y - 0.01 * S; this.put(J.d.x + this.L.tx * cy * 0.02 * S + this.L.nx * sy * 0.02 * S, J.d.y, J.d.z + this.L.tz * cy * 0.02 * S + this.L.nz * sy * 0.02 * S, 0.075 * S, 0.045 * S, K_DAB, a, 0, 0.5, this.cHat, moon, 0, 0, 0); }
+    }
+    // arms: sleeve to the elbow, sleeve to the cuff, a hand
+    for (const sd of SIDES) {
+      const sh = sd > 0 ? J.shR : J.shL, el = sd > 0 ? J.elR : J.elL, wr = sd > 0 ? J.wrR : J.wrL;
+      this.limb(sh, el, 0.065 * SW, K_LIMB, a, lit, sd > 0 ? cB : cA, moon, 1.12);
+      this.limb(el, wr, 0.055 * SW, K_LIMB, a, lit, sd > 0 ? cA : cB, moon, 1.1);
+      if (fine) this.put(wr.x, wr.y - 0.012 * S, wr.z, 0.045 * S, 0.05 * S, K_DAB, a, 0, 0.6, this.face(wr, f.yaw, 0.25), moon, 0, 0, 0);
+    }
+    // the head: the hair, tied back; the near cheek, a plane the lights find as he turns; the cocked hat over it all
+    const hy = f.yaw + (f.hy || 0), hcy = Math.cos(hy), hsy = Math.sin(hy), Lx = this.L;
+    const hx = (Lx.tx * hcy + Lx.nx * hsy) * S, hz = (Lx.tz * hcy + Lx.nz * hsy) * S;
+    // (the neck under it)
+    J.c.copy(J.head); J.c.y -= 0.03 * S; this.limb(J.c, J.neck, 0.06 * SW, K_LIMB, a, 0.5, this.cCore, moon, 1.2);
+    this.put(J.head.x - hx * 0.012, J.head.y, J.head.z - hz * 0.012, 0.15 * S, 0.165 * S, K_DAB, a, 0.1, 0.8, this.cHair, moon, 0, 0, 0);
+    this.put(J.head.x + hx * 0.034, J.head.y - 0.012 * S, J.head.z + hz * 0.034, 0.095 * S, 0.13 * S, K_DAB, a, -0.1, 0.4, this.face(J.head, hy, 1), moon * 0.5, 0, 0, 0);
+    if (fine) { J.c.set(J.head.x - hx * 0.05, J.head.y - 0.02 * S, J.head.z - hz * 0.05); J.d.set(J.head.x - hx * 0.06, J.head.y - 0.085 * S, J.head.z - hz * 0.06); this.limb(J.c, J.d, 0.022 * S, K_STROKE, a, 0.5, this.cHat, moon, 1.1); }
+    this.put(J.head.x - hx * 0.01, J.head.y + 0.05 * S, J.head.z - hz * 0.01, 0.12 * S, 0.06 * S, K_TOUCH, a, 0, 0.8, this.cHat, moon, 0, 0, 0);
+    // (the brim: wider than the head, across it)
+    const bx = (Lx.tx * -hsy + Lx.nx * hcy) * S, bz = (Lx.tz * -hsy + Lx.nz * hcy) * S, bh = J.head.y + 0.035 * S;
+    J.c.set(J.head.x + bx * 0.12, bh, J.head.z + bz * 0.12); J.d.set(J.head.x - bx * 0.12, bh + 0.008 * S, J.head.z - bz * 0.12);
+    this.limb(J.c, J.d, 0.05 * S, K_STROKE, a, 0.9, this.cHat, moon, 1.15);
   },
-  // a point of the dog: forward, up, to its side (from where it is, this.dg)
-  dp(f, h, sd, out) { const g = this.dg; return this.W(g.u + g.fu * f * g.D - g.fo * sd * g.D, g.h0 + h * g.D + g.bob, g.o + g.fo * f * g.D + g.fu * sd * g.D, out); },
+  // a face or a hand that faces (yaw): his warm dark, and each light on it as much as it faces that light
+  face(p, yaw, k) {
+    const L = this.L, u = (p.x - L.cx) * L.tx + (p.z - L.cz) * L.tz, o = (p.x - L.cx) * L.nx + (p.z - L.cz) * L.nz;
+    const fx = Math.cos(yaw), fz = Math.sin(yaw);
+    let du = VENT.u - u, dq = VENT.o - o, dl = Math.hypot(du, dq) || 1; const toF = Math.max(0, (fx * du + fz * dq) / dl);
+    const mu = MOON_S[0], mq = MOON_S[2], ml = Math.hypot(mu, mq), toM = Math.max(0, (fx * mu + fz * mq) / ml);
+    const c = this.kc2.copy(this.cSkin).multiplyScalar(0.55), cf = this.cu.cFireL.value, cm = this.cu.cMoonL.value, kf = 0.42 * k * toF * this.fireK, km = 0.5 * k * toM * this.moonK;
+    c.r += cf.r * kf + cm.r * km; c.g += cf.g * kf + cm.g * km; c.b += cf.b * kf + cm.b * km;
+    return c;
+  },
 
   people(L, t, showing, back, ret, rockUp, hillUp, F, calm) {
-    const J = this.J, S = 0.19, fade = back ? 1 - sm(ret, 0.2, 0.55) : 1;
+    const S = 0.27, fade = back ? 1 - sm(ret, 0.15, 0.5) : 1;
     this.pt = t; this.pcalm = calm;
-    const tw = showing ? L.t : 99;
-    // the crowd on the headland, as he has them: small against the bay, the fire on one side of them and the moon on
-    // the other. They came up with it. One has an arm up at the fountain; when the moon comes two of them turn to it.
-    if (hillUp > 0.05) for (let i = 0; i < CROWD.length; i++) {
-      const q = CROWD[i], u = HILL.u + q[0], o = HILL.o + q[1], h0 = landH(HILL, q[0], q[1]) * hillUp + 0.003;
-      const turn = q[3] && showing ? ease.inOut(ramp(L.t, T_TURN + q[3], T_TURN + q[3] + 0.9)) : q[3] && back ? 1 : 0;
-      const a0 = Math.atan2(VENT.o + 0.5 - o, VENT.u - u) + q[4], a1 = Math.atan2(-o, MOON_U - u), an = a0 + Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)) * turn;
-      const up = q[5] === 1 ? (showing ? ease.inOut(ramp(L.t, T_POINT + 0.3, T_POINT + 0.9)) * (1 - sm(L.t, 6.2, 7.2)) : 0) : q[5] === 2 ? (showing ? ease.inOut(ramp(L.t, T_TURN + q[3] + 0.5, T_TURN + q[3] + 1.2)) : back ? 1 - sm(ret, 0, 0.3) : 0) : 0;
-      const tu = q[5] === 2 ? MOON_U - u : VENT.u - u, th = q[5] === 2 ? MOON_H - 0.3 : VENT.h + 0.1, to = q[5] === 2 ? -o : VENT.o - o;
-      this.man(q[2], u, o, h0, Math.cos(an), Math.sin(an), turn > 0 && turn < 1 ? 0.4 : 0, t * 8 + i, up, tu, th, to, this.cCoat[i % 3], Math.min(1, hillUp * 1.4) * fade, 0.9);
+    const tw = showing ? L.t : back ? this.bT : 0, cz = calm ? 0.5 : 1;
+    const yawTo = (u, o, tu, to) => Math.atan2(to - o, tu - u);
+    const toMoon = (u, o) => Math.atan2(MOON_S[2], MOON_S[0]) * 0.55 + Math.atan2(-0.6 - o, MOON_U - u) * 0.45;
+    // the crowd on the headland, as he has them: two knots on its slope, small against the bay, the fire on one side of
+    // them and the moon on the other. They lean and turn to each other; one points at the fountain; when the moon comes
+    // three of them turn to it and one points up at it.
+    const ka = sm(hillUp, 0.55, 1) * fade;
+    if (ka > 0.01) for (let i = 0; i < CROWD.length; i++) {
+      const q = CROWD[i], u = HILL.u + q[0], o = HILL.o + q[1], h0 = landH(HILL, q[0], q[1]) - 0.004;
+      const turn = q[4] && showing ? ease.inOut(ramp(L.t, T_TURN + q[4], T_TURN + q[4] + 1.0)) : q[4] && back ? 1 : 0;
+      const y0 = yawTo(u, o, VENT.u, VENT.o + 0.4) + q[3], y1 = toMoon(u, o), yaw = turnTo(y0, y1, turn);
+      const up = q[5] === 1 ? (showing ? ease.inOut(ramp(L.t, T_POINT + 0.3, T_POINT + 0.95)) * (1 - sm(L.t, 6.4, 7.3)) : 0) : q[5] === 2 ? (showing ? ease.inOut(ramp(L.t, T_TURN + 0.6, T_TURN + 1.3)) : back ? 1 - sm(ret, 0, 0.3) : 0) : 0;
+      const tu = q[5] === 2 ? MOON_U - u : VENT.u - u, th = q[5] === 2 ? MOON_H - h0 + 0.5 : VENT.h + 0.2 - h0, to = q[5] === 2 ? -0.6 - o : VENT.o - o;
+      const sway = 0.03 * Math.sin(t * 0.7 * cz + i * 1.9);
+      this.man({ S: q[2], u, o, h0, yaw, hy: 0.25 * Math.sin(t * 0.33 * cz + i * 2.3) * (1 - turn) + (q[3] > 0.6 && !turn ? -0.4 : 0), lf: 0.05 + sway * 0.5, ls: q[6] + sway * 0.3, arm: up, tu, th, to, hip: q[5] === 3, coat: i % 4, a: ka, moon: 0.95, fine: false, weight: 0.01 * q[2] * Math.sin(i * 3.1) });
     }
-    if (rockUp < 0.05) return;
-    // the first gentleman: walks on, stops, and puts his arm up at the fountain when it goes up
+    if (rockUp < 0.35) return;
+    const ra = sm(rockUp, 0.55, 1) * fade;
+    // the first gentleman: watching the fire; when the great fountain goes up he puts his arm up at it, and leaves it
+    // there; when his friend turns to the moon, he looks round too, and then turns
     {
-      const k = ease.inOut(ramp(tw, 1.6, 3.0)), u = lerp(-1.5, A1[0], k), o = lerp(1.3, A1[1], k), moving = k > 0 && k < 1 ? Math.min(1, k * 6, (1 - k) * 6) : 0;
-      const fu = lerp(0.36, VENT.u - u, sm(k, 0.7, 1)), fo = lerp(0.22, VENT.o - o, sm(k, 0.7, 1));
-      const raise = showing ? ease.inOut(ramp(L.t, T_POINT, T_POINT + 0.55)) * (0.9 + 0.1 * Math.sin(t * 1.1)) : back ? 1 - sm(ret, 0, 0.3) : 0;
-      this.man(S, u, o, landH(ROCK, u - ROCK.u, o - ROCK.o) * rockUp + 0.004, fu, fo, moving, tw * 9.5, raise, VENT.u - u, VENT.h + 0.3 - 0.25, VENT.o - o, this.cCoat[0], sm(tw, 1.6, 2.0) * fade, 0.55);
+      const u = A1[0], o = A1[1], h0 = landH(ROCK, u - ROCK.u, o - ROCK.o) - 0.004;
+      const look = showing ? ease.inOut(ramp(L.t, T_TURN + 0.7, T_TURN + 1.4)) : back ? 1 : 0, turn = showing ? ease.inOut(ramp(L.t, T_TURN + 1.3, T_TURN + 2.4)) * 0.75 : back ? 0.75 : 0;
+      const yaw = turnTo(yawTo(u, o, VENT.u, VENT.o + 0.25), toMoon(u, o), turn);
+      const raise = showing ? ease.inOut(ramp(L.t, T_POINT, T_POINT + 0.6)) * (1 - 0.85 * ease.inOut(ramp(L.t, T_TURN + 0.9, T_TURN + 1.6))) : 0;
+      const sway = 0.02 * Math.sin(t * 0.8 * cz);
+      this.man({ S, u, o, h0, yaw, hy: (toMoon(u, o) - yaw) * look * 0.6 - 0.15 * (1 - look), lf: 0.04 + sway + 0.04 * raise, ls: 0.01, arm: raise, tu: VENT.u - u, th: VENT.h + 0.25 - h0 - 0.18, to: VENT.o - o, coat: 2, a: ra, moon: 0.6, fine: true, weight: 0.006 });
     }
-    // the second: a step behind him; when the moon comes out he turns round to it and points up at it, in the picture
+    // the second: turned to his friend, talking, his hand on his hip; when the moon comes out he turns right round to it
+    // and points up at it, in the picture
     {
-      const k = ease.inOut(ramp(tw, 1.85, 3.25)), u = lerp(-1.56, B1[0], k), o = lerp(1.36, B1[1], k), moving = k > 0 && k < 1 ? Math.min(1, k * 6, (1 - k) * 6) : 0;
-      const turn = showing ? ease.inOut(ramp(L.t, T_TURN, T_TURN + 0.8)) : back ? 1 : 0, mu = MOON_U - u, mo = -o;
-      const a0 = Math.atan2(lerp(0.2, VENT.o - o, sm(k, 0.7, 1)), lerp(0.53, VENT.u - u, sm(k, 0.7, 1))), a1 = Math.atan2(mo, mu), an = a0 + Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)) * turn;
-      const raise = showing ? ease.inOut(ramp(L.t, T_TURN + 0.5, T_TURN + 1.15)) : back ? 1 - sm(ret, 0, 0.3) : 0;
-      this.man(S, u, o, landH(ROCK, u - ROCK.u, o - ROCK.o) * rockUp + 0.004, Math.cos(an), Math.sin(an), Math.max(moving, turn > 0 && turn < 1 ? 0.5 : 0), tw * 9.1 + 1.3, raise, mu, MOON_H - 0.35, mo, this.cCoat[1], sm(tw, 1.85, 2.25) * fade, 0.7);
+      const u = B1[0], o = B1[1], h0 = landH(ROCK, u - ROCK.u, o - ROCK.o) - 0.004;
+      const turn = showing ? ease.inOut(ramp(L.t, T_TURN, T_TURN + 0.9)) : back ? 1 : 0;
+      const y0 = yawTo(u, o, VENT.u - 0.15, VENT.o + 0.3) + 0.35 * (1 - sm(t, T_POINT, T_POINT + 0.8));
+      const yaw = turnTo(y0, toMoon(u, o), turn);
+      const raise = showing ? ease.inOut(ramp(L.t, T_TURN + 0.55, T_TURN + 1.2)) : back ? 1 - sm(ret, 0, 0.3) : 0;
+      const sway = 0.02 * Math.sin(t * 0.7 * cz + 1.7);
+      this.man({ S: S * 0.98, u, o, h0, yaw, hy: -0.5 * (1 - sm(t, T_POINT, T_POINT + 0.8)) * (1 - turn), lf: 0.03 + sway - 0.04 * raise, ls: -0.015, arm: raise, tu: MOON_U - u, th: MOON_H - h0 + 0.5, to: -0.6 - o, hip: raise < 0.5, coat: 1, a: ra, moon: 0.8, fine: true, swing: 0.4 * turn * (1 - turn) * S, weight: -0.008 });
     }
-    // the one who sits on the end of the rock, legs over the edge, leaning back on a hand: he came up with it
+    // the one who sits on the end of the rock, legs over the edge, leaning back on a hand
     {
-      const u = ROCK.u + 0.2, o = ROCK.o + 0.02, h0 = landH(ROCK, u - ROCK.u, o - ROCK.o) * rockUp + 0.006, a = Math.min(1, rockUp * 1.5) * fade, c = this.cCoat[2], moon = 0.75;
-      const fu = 0.86, fo = -0.5, sway = 0.012 * Math.sin(t * 0.8) * (calm ? 0.5 : 1), kick = 0.03 * Math.sin(t * 1.7) * (calm ? 0.4 : 1);
-      this.W(u, h0 + 0.02 * S, o, J.a); this.W(u - fu * (0.1 + sway) * S, h0 + 0.42 * S, o - fo * (0.1 + sway) * S, J.d);
-      this.limb(J.d, J.a, 0.32 * S, K_COAT, a, 1, c, moon, 1.05);
-      for (const sd of SIDES) {
-        this.W(u + fu * 0.24 * S - fo * sd * 0.05 * S, h0 + 0.03 * S, o + fo * 0.24 * S + fu * sd * 0.05 * S, J.b); J.c.copy(J.a); this.limb(J.c, J.b, 0.1 * S, K_LIMB, a, 0.5, this.cLeg, moon);
-        this.W(u + fu * (0.27 + kick * sd) * S - fo * sd * 0.05 * S, h0 - 0.2 * S, o + fo * (0.27 + kick * sd) * S + fu * sd * 0.05 * S, J.c); this.limb(J.b, J.c, 0.085 * S, K_LIMB, a, 0.5, this.cLeg, moon);
-      }
-      this.W(u - fu * 0.12 * S + fo * 0.1 * S, h0 + 0.37 * S, o - fo * 0.12 * S - fu * 0.1 * S, J.f); this.W(u - fu * 0.27 * S + fo * 0.12 * S, h0 + 0.015 * S, o - fo * 0.27 * S - fu * 0.12 * S, J.g);
-      this.limb(J.f, J.g, 0.07 * S, K_LIMB, a, 0.5, c, moon);
-      this.W(u - fu * (0.12 + sway) * S, h0 + 0.52 * S, o - fo * (0.12 + sway) * S, J.b);
-      this.put(J.b.x, J.b.y, J.b.z, 0.29 * S, 0.29 * S, K_HEAD, a, 0.08, 1, this.cHat, moon, 0, 0, 0);
-    }
-    // their dog: trots on ahead of them, sits down between them and the one who sits, and watches too
-    {
-      const k = ease.inOut(ramp(tw, 1.35, 2.7)), u = lerp(-1.42, ROCK.u + 0.09, k), o = lerp(1.42, ROCK.o + 0.07, k), moving = k > 0 && k < 1 ? Math.min(1, k * 6, (1 - k) * 6) : 0;
-      const sit = sm(tw, 2.85, 3.35), a = sm(tw, 1.35, 1.7) * fade, h0 = landH(ROCK, u - ROCK.u, o - ROCK.o) * rockUp + 0.004, D = 0.105, c = this.cDog, cd = this.cDogD, moon = 0.6;
-      let fu = lerp(0.51, VENT.u - u, sm(k, 0.75, 1)), fo = lerp(0.17, VENT.o - o, sm(k, 0.75, 1)); const fl = Math.hypot(fu, fo); fu /= fl; fo /= fl;
-      const trot = tw * 15, bob = Math.abs(Math.sin(trot)) * 0.035 * D * moving;
-      const dg = this.dg; dg.u = u; dg.o = o; dg.fu = fu; dg.fo = fo; dg.h0 = h0; dg.D = D; dg.bob = bob;
-      // its body is one touch: trotting, a long one from chest to rump; sitting, one that is narrow at the shoulders
-      // and full at the haunches, leaning forward over its forelegs (so it is a sitting dog from behind as well)
-      if (sit < 0.98) { this.dp(-0.36, 0.5, 0, J.a); this.dp(0.3, 0.54, 0, J.b); this.limb(J.b, J.a, 0.36 * D, K_LIMB, a * (1 - sit), 0.5, c, moon, 1.3); }
-      this.dp(lerp(0.3, 0.14, sit), lerp(0.54, 0.6, sit), 0, J.b); this.dp(lerp(-0.36, -0.14, sit), lerp(0.5, 0, sit), 0, J.a);
-      if (sit > 0.02) this.limb(J.b, J.a, 0.6 * D, K_COAT, a * sit, 0.5, c, moon, 1.08);
-      for (const sd of SIDES) {
-        const sw = Math.sin(trot + (sd > 0 ? 0 : Math.PI)) * 0.2 * moving;
-        this.dp(lerp(0.3, 0.2, sit) + sw, 0, sd * 0.08, J.c); this.limb(J.b, J.c, 0.11 * D, K_LIMB, a, 0.4, cd, moon);                          // forelegs
-        if (sit < 0.95) { this.dp(-0.36, 0.5, 0, J.d); this.dp(-0.38 - sw, 0, sd * 0.08, J.c); this.limb(J.d, J.c, 0.13 * D, K_LIMB, a * (1 - sit), 0.4, cd, moon); }      // hind legs, folded under when it sits
-      }
-      // the neck and the head: a long muzzle, towards the fire, and round to the moon after its master's; ears; the tail
-      const look = showing ? sm(L.t, T_TURN + 0.3, T_TURN + 1.0) : 0, mx = lerp(1, 0.4, look), ms = lerp(0, 0.6, look), hx = lerp(0.46, 0.2, sit), hy = lerp(0.76, 0.84, sit);
-      this.dp(hx, hy, 0, J.c); this.limb(J.b, J.c, 0.24 * D, K_LIMB, a, 0.4, c, moon, 1.15);
-      this.dp(hx - 0.08, hy + 0.03, 0, J.c); this.dp(hx + 0.3 * mx, hy - 0.07, 0.3 * ms, J.d); this.limb(J.c, J.d, 0.26 * D, K_LIMB, a, 0.5, c, moon, 1.1);
-      for (const sd of SIDES) { this.dp(hx - 0.04, hy + 0.05, sd * 0.07, J.c); this.dp(hx - 0.1, hy + 0.2, sd * 0.1, J.d); this.limb(J.c, J.d, 0.1 * D, K_LIMB, a, 0.3, cd, moon, 1.2); }
-      const wag = Math.sin(t * (calm ? 3 : 7)) * 0.1 * (0.3 + 0.7 * sit);
-      this.dp(lerp(-0.36, -0.2, sit), lerp(0.52, 0.06, sit), 0, J.c); this.dp(lerp(-0.68, -0.52, sit), lerp(0.68, 0.04, sit), wag, J.d); this.limb(J.c, J.d, 0.09 * D, K_LIMB, a, 0.3, c, moon);
+      const u = C1[0], o = C1[1], h0 = landH(ROCK, u - ROCK.u, o - ROCK.o) - 0.004;
+      const look = showing ? ease.inOut(ramp(L.t, T_TURN + 0.4, T_TURN + 1.3)) : back ? 1 : 0;
+      const yaw = yawTo(u, o, VENT.u + 0.5, VENT.o + 0.2);
+      this.man({ S: S * 0.97, u, o, h0, yaw, hy: (toMoon(u, o) - yaw) * 0.7 * look, lf: -0.04 + 0.012 * Math.sin(t * 0.6 * cz), ls: 0.02, sit: true, kick: 0.04 * Math.sin(t * 1.1 * cz), hip: false, coat: 3, a: ra, moon: 0.7, fine: true });
     }
   },
 
