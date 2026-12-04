@@ -21,8 +21,9 @@
 // and spin down to the floor: five, then seven, then five. It drops. Then the breath itself: it runs down the bough
 // from the wall to the tip, and each slip as it comes to it is carried out on its string and wrung, its own way and in
 // its own time, so that face and dark back show together all along the bough, no two alike; and seven leaves go
-// streaming off. And as it dies, the beat: every slip comes round square to you, all the faces at once, and hangs so
-// for a breath, while the last seven leaves come down straight. Thirty-one leaves in five phrases of five, seven,
+// streaming off. And as it dies, the beat: the faces come round to you, one slip after another along the bough as the
+// air went, each keeping its own fold or twist and its curl, and hang so for a breath, while the last seven leaves come
+// down straight. Thirty-one leaves in five phrases of five, seven,
 // five, seven and seven: the measure of a court poem, kept by the leaves and not by any word of ours. All of it is
 // over by eight seconds. Then it is still: the slips ease back to their own ways of hanging, the leaves lie on the
 // floor and creep towards the corner when a light air comes, and every slip is still on its string. Look up: they are
@@ -75,7 +76,7 @@ const BREATHS = [
   { t: 5.85, s: -0.14, d: 1.0, n: 7, gap: 0.125, eddy: true },
 ];
 const BIG = BREATHS[3];
-const T_FACES = BIG.t + 1.2;                      // the beat: every slip comes round square to you
+const T_FACES = BIG.t + 1.2;                      // the beat: the faces come round, one after another along the bough (+ S.fl)
 const AIR0 = 10.5, AIR = 6.5, AIR_D = 1.6;        // afterwards: a light air every so often
 const env = x => (x <= 0 || x >= 1 ? 0 : x < 0.25 ? ease.smooth(x / 0.25) : 1 - ease.smooth((x - 0.25) / 0.75));
 const env2 = x => (x <= 0 || x >= 1 ? 0 : x < 0.2 ? ease.smooth(x / 0.2) : x < 0.5 ? 1 : 1 - ease.smooth((x - 0.5) / 0.5));
@@ -221,7 +222,7 @@ lifeFor(127644, {
     // sways a little in the air, so it is stood again each frame. (u, h, out)
     const rail = L.rail - L.y;
     // (straight runs of uneven length, and at each knuckle it goes off at a new angle, up or down: never a wave)
-    const MAIN = [[-0.7, rail + 0.045, -0.012], [-0.715, rail - 0.05, 0.05], [-0.65, 0.7, 0.18], [-0.52, 0.64, 0.31], [-0.4, 0.6, 0.45], [-0.27, 0.612, 0.55], [-0.1, 0.535, 0.62], [0.07, 0.528, 0.66], [0.2, 0.562, 0.7], [0.44, 0.474, 0.66], [0.63, 0.468, 0.6], [0.79, 0.496, 0.55], [1.0, 0.43, 0.49], [1.24, 0.424, 0.4]];
+    const MAIN = [[-0.7, rail + 0.045, -0.012], [-0.715, rail - 0.05, 0.05], [-0.65, 0.7, 0.18], [-0.52, 0.64, 0.31], [-0.4, 0.6, 0.45], [-0.27, 0.612, 0.55], [-0.1, 0.535, 0.62], [0.07, 0.528, 0.66], [0.2, 0.562, 0.7], [0.44, 0.474, 0.66], [0.63, 0.468, 0.6], [0.79, 0.496, 0.55], [0.98, 0.462, 0.49], [1.12, 0.5, 0.44], [1.26, 0.555, 0.38]];
     const FORK = [MAIN[4], [-0.3, 0.53, 0.64], [-0.17, 0.47, 0.78], [0.0, 0.463, 0.88], [0.13, 0.49, 0.93], [0.3, 0.43, 0.98], [0.46, 0.42, 1.0]];
     const line = (pts, n, widths, seed) => {
       const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]));
@@ -272,14 +273,15 @@ lifeFor(127644, {
     // ---- the sprays of leaves: a twig off the bough, and a flat fan of leaves at its end, as he lays them: fans, with
     // the ground showing between; red below, and orange, gold and a yellow green among it where the fan catches the light
     // (each: which limb, how far along, how many leaves, the fan's reach, how far the twig stands up, and forward)
-    const TW = [[0, 0.16, 3, 0.04, 0.03, 0.03], [0, 0.24, 9, 0.078, 0.05, -0.035], [0, 0.3, 3, 0.04, 0.03, 0.04], [0, 0.37, 13, 0.1, 0.018, 0.075], [0, 0.45, 3, 0.04, 0.04, -0.03], [0, 0.52, 13, 0.1, 0.05, -0.04], [0, 0.6, 3, 0.04, 0.035, 0.04], [0, 0.66, 10, 0.085, 0.015, 0.07],
-      [0, 0.72, 2, 0.035, 0.035, -0.03], [0, 0.79, 12, 0.095, 0.045, -0.035], [0, 0.86, 3, 0.04, 0.03, 0.04], [0, 0.91, 8, 0.072, 0.018, 0.06], [0, 1, 9, 0.08, 0.016, 0.03], [1, 0.18, 3, 0.04, 0.03, -0.03], [1, 0.4, 10, 0.085, 0.03, 0.04], [1, 0.72, 11, 0.09, 0.03, -0.03], [1, 1, 9, 0.08, 0.014, 0.03]];
+    // (a fan stands up clear of the limb, or hangs under it, or sits on it; with the gold ground between one fan and the next)
+    const TW = [[0, 0.16, 3, 0.04, 0.03, 0.03], [0, 0.25, 9, 0.08, 0.045, -0.06], [0, 0.37, 12, 0.095, -0.1, 0.08], [0, 0.45, 3, 0.04, 0.04, -0.03], [0, 0.53, 12, 0.095, 0.08, -0.14], [0, 0.65, 9, 0.08, -0.09, 0.07],
+      [0, 0.72, 2, 0.035, 0.035, -0.03], [0, 0.8, 11, 0.09, 0.085, -0.12], [0, 0.9, 7, 0.07, -0.07, 0.06], [0, 1, 10, 0.085, 0.005, -0.02], [1, 0.18, 3, 0.04, 0.03, -0.03], [1, 0.42, 10, 0.085, -0.07, 0.04], [1, 0.72, 10, 0.085, -0.08, -0.03], [1, 1, 9, 0.08, 0.02, -0.03]];
     const fam = FAMILIES.map(h => [col(h[0], 0.2), col(h[1], 0.2)]);
     const pick = top => { const w = [1.3 - 0.9 * top, 0.9 - 0.7 * top, 0.9 - 0.3 * top, 0.75, 0.2 + 0.5 * top, 0.06 + 0.75 * top, 0.03 + 0.45 * top]; let sum = 0; for (const x of w) sum += x; let q = R() * sum; for (let i = 0; i < w.length; i++) if ((q -= w[i]) <= 0) return fam[i]; return fam[0]; };
     this.twigs = []; this.leaves = [];
     TW.forEach(([br, s, n, rad, up, fwd], k) => {
       const B = br ? fork : main, tip = s >= 1;
-      const vec = [(R() - 0.4) * 0.06 + (tip ? 0.07 : 0), up + 0.012 * R(), fwd + 0.02 * (R() - 0.5)];
+      const vec = [(R() - 0.4) * 0.06 + (tip ? 0.07 : 0) + (up > 0.07 ? 0.06 : 0), up + 0.012 * R(), fwd + 0.02 * (R() - 0.5)];      // (one that stands up leans on towards the tip)
       const base = at(B, s, [0, 0, 0], B.rest), tw = { br, s, vec, n, t0: tAt(gOf(br, s)), u: base[0] + vec[0], rest: [base[0] + vec[0], base[1] + vec[1], base[2] + vec[2]], c: [0, 0, 0], k, pts: new Float32Array(12), kink: (R() - 0.5) * 0.03, w: 0, w2: 0, on: 0 };
       tw.v0 = strip(3, inkCell(0.84, 0.98), () => ink1, false, true);
       this.twigs.push(tw);
@@ -309,27 +311,27 @@ lifeFor(127644, {
     // (0..1) it is turned over, so that its tail shows its dark back as a band; or twist: how much further its tail is
     // turned than its head. curl: its long S.
     const SL = [
-      { br: 0, s: 0.135, cell: 6, len: 0.44, str: 0.03, face: 0.2, fold: 0.6, curl: 0.75 },
+      { br: 0, s: 0.135, cell: 6, len: 0.5, str: 0.03, face: 0.2, fold: 0.6, curl: 0.75 },
       { br: 0, s: 0.215, cell: LOOSE_FACE, len: 0.3, str: 0.22, face: -0.35, twist: 0.9, curl: -0.7, loose: true },      // the white one with the band of blue: the one that gets out
-      { br: 0, s: 0.355, cell: 2, len: 0.36, str: 0.06, face: 0.5, fold: 0.55, curl: 0.6 },
-      { br: 0, s: 0.47, cell: 1, len: 0.22, str: 0.15, face: -0.15, twist: -0.8, curl: -0.8 },
-      { br: 0, s: 0.53, cell: 0, len: 0.38, str: 0.02, face: 0.4, twist: 0.7, curl: 0.6 },
-      { br: 0, s: 0.69, cell: 1, len: 0.3, str: 0.1, face: -0.3, fold: 0.58, curl: 0.75 },
-      { br: 0, s: 0.815, cell: 6, len: 0.2, str: 0.17, face: 0.35, twist: 0.9, curl: 0.6 },
-      { br: 0, s: 0.93, cell: 5, len: 0.3, str: 0.04, face: 0.25, twist: -0.6, curl: -0.7 },
-      { br: 1, s: 0.3, cell: 4, len: 0.26, str: 0.16, face: -0.45, twist: 0.8, curl: 0.7 },
-      { br: 1, s: 0.62, cell: 3, len: 0.36, str: 0.03, face: 0.3, fold: 0.6, curl: -0.75 },
-      { br: 1, s: 0.95, cell: 0, len: 0.24, str: 0.08, face: -0.2, twist: 0.6, curl: 0.6 },
+      { br: 0, s: 0.355, cell: 2, len: 0.44, str: 0.1, face: 0.5, fold: 0.55, curl: 0.6 },
+      { br: 0, s: 0.47, cell: 1, len: 0.2, str: 0.05, face: -0.15, twist: -0.8, curl: -0.8 },
+      { br: 0, s: 0.53, cell: 0, len: 0.46, str: 0.02, face: 0.4, twist: 0.7, curl: 0.6 },
+      { br: 0, s: 0.69, cell: 1, len: 0.22, str: 0.2, face: -0.3, fold: 0.58, curl: 0.75 },
+      { br: 0, s: 0.815, cell: 6, len: 0.18, str: 0.04, face: 0.35, twist: 0.9, curl: 0.6 },
+      { br: 0, s: 0.93, cell: 5, len: 0.5, str: 0.06, face: 0.25, twist: -0.6, curl: -0.7 },
+      { br: 1, s: 0.3, cell: 4, len: 0.3, str: 0.05, face: -0.45, twist: 0.8, curl: 0.7 },
+      { br: 1, s: 0.62, cell: 3, len: 0.42, str: 0.03, face: 0.3, fold: 0.6, curl: -0.75 },
+      { br: 1, s: 0.95, cell: 0, len: 0.2, str: 0.12, face: -0.2, twist: 0.6, curl: 0.6 },
     ];
     const white = new THREE.Color(1, 1, 1), shade = new THREE.Color(0.9, 0.88, 0.86), thread = col('#f1e8d6');
     this.slips = SL.map((d, j) => {
       const B = d.br ? fork : main, a = at(B, d.s, [0, 0, 0], B.rest), sd = (R() - 0.5) * 0.8, sg = j % 2 ? -1 : 1;
-      const S = { ...d, j, wid: 0.05, len: Math.min(d.len, a[1] - wAt(B, d.s) * 0.6 - d.str - 0.07), ph: R() * TAU, sg, u: a[0], o: a[2], h: a[1], lag: Math.max(0, (a[0] - U_ROOT) / FRONT), tu: tAt(gOf(d.br, d.s)) + 0.1 + 0.1 * R(), pu: 0, po: 0, end: [0, 0, 0],
+      const S = { ...d, j, wid: 0.05, len: Math.min(d.len, a[1] - wAt(B, d.s) * 0.6 - d.str - 0.045), ph: R() * TAU, sg, u: a[0], o: a[2], h: a[1], lag: Math.max(0, (a[0] - U_ROOT) / FRONT), tu: tAt(gOf(d.br, d.s)) + 0.1 + 0.1 * R(), pu: 0, po: 0, end: [0, 0, 0],
         lu: (R() - 0.35) * 0.34, lo: (R() - 0.5) * 0.28,      // no slip hangs quite plumb
         // in the breath: how far its head is turned, how much further its tail, how late it is, how far out it is carried, and which way
         ba: sg * (0.22 + 0.34 * R()) * Math.PI, bt: -sg * (0.45 + 0.6 * R()) * Math.PI, bd: 0.22 * R(), gain: 0.72 + 0.5 * R(), wu: WIND[0] * Math.cos(sd) - WIND[1] * Math.sin(sd), wo: WIND[0] * Math.sin(sd) + WIND[1] * Math.cos(sd),
         sq: (R() - 0.5) * 0.24, bu: 0, bo: 0, bh: null, gone: false };
-      S.tOver = BIG.t + S.lag + S.bd;
+      S.tOver = BIG.t + S.lag + S.bd; S.fl = 0.8 * S.lag + 0.1 * R();      // (and its face comes round as late again as the front was in reaching it)
       S.vs = strip(1, CELLS.solid, () => thread);                                        // its string
       S.vf = strip(ROWS, CELLS.slip(d.cell), q => white.clone().lerp(shade, 0.5 * Math.abs(Math.sin(q * 5 + j))));      // its face
       S.vb = strip(ROWS, CELLS.back, () => white, true);                                  // its back
@@ -399,35 +401,37 @@ lifeFor(127644, {
     return f;
   },
   // In the breath each slip is wrung on its string, its own way and in its own time (0..1: how far). And then the beat:
-  faces(t, calm) { return ease.inOut(ramp(t, T_FACES, T_FACES + (calm ? 0.9 : 0.34))) * (1 - ease.inOut(ramp(t, T_FACES + 1.5, T_FACES + 3.2))); },
-  wrung(S, t, calm) { return ease.inOut(ramp(t, S.tOver, S.tOver + (calm ? 0.9 : 0.42))) * (1 - ease.inOut(ramp(t, T_FACES - 0.08, T_FACES + (calm ? 0.8 : 0.3)))); },
+  faces(S, t, calm) { const t0 = T_FACES + S.fl; return ease.inOut(ramp(t, t0, t0 + (calm ? 0.9 : 0.4))) * (1 - ease.inOut(ramp(t, t0 + 1.2, t0 + 2.9))); },
+  wrung(S, t, calm) { const t0 = T_FACES + S.fl; return ease.inOut(ramp(t, S.tOver, S.tOver + (calm ? 0.9 : 0.42))) * (1 - ease.inOut(ramp(t, t0 - 0.08, t0 + (calm ? 0.8 : 0.36)))); },
 
   // ---------------------------------------------------------- the sound: air, paper, a leaf on the floor --
   // (made twice, for "Reduce motion" off and on, so that the setting can change in the middle of a show)
   band(L, calm) {
     const s = score(L), r = rng(1617), soft = calm ? 0.6 : 1;
-    // paper: a few dry grains over a breath of hiss
+    // paper: a few dry grains over a breath of hiss (few: a whole show is under two hundred sounds)
     const paper = (t0, d, vol, bright = 1) => {
-      const n = Math.max(2, Math.round(d * 26));
-      for (let i = 0; i < n; i++) { const x = (i + r()) / n; s.hit(t0 + x * d, { d: 0.02 + 0.05 * r(), vol: vol * soft * (0.35 + 0.65 * r()) * (0.35 + 0.65 * Math.sin(Math.PI * x)), bp: (2200 + 3800 * r() * r()) * bright, q: 0.8 + 1.4 * r(), attack: 0.003 + 0.006 * r() }); }
-      s.hit(t0, { d, vol: vol * soft * 0.3, hp: 2400 * bright, attack: d * 0.4 });
+      const n = Math.max(2, Math.round(d * 9));
+      for (let i = 0; i < n; i++) { const x = (i + r()) / n; s.hit(t0 + x * d, { d: 0.03 + 0.06 * r(), vol: 1.4 * vol * soft * (0.35 + 0.65 * r()) * (0.35 + 0.65 * Math.sin(Math.PI * x)), bp: (2200 + 3800 * r() * r()) * bright, q: 0.8 + 1.4 * r(), attack: 0.003 + 0.006 * r() }); }
+      s.hit(t0, { d, vol: vol * soft * 0.35, hp: 2400 * bright, attack: d * 0.4 });
     };
-    // leaves in the air: softer, higher, many
-    const leaves = (t0, d, vol) => { const n = Math.round(d * 34); for (let i = 0; i < n; i++) { const x = (i + r()) / n; s.hit(t0 + x * d, { d: 0.015 + 0.03 * r(), vol: vol * soft * (0.3 + 0.7 * r()) * Math.sin(Math.PI * x), bp: 4200 + 3600 * r(), q: 1.2 + 1.5 * r(), attack: 0.002 }); } };
-    for (const S of this.slips) paper(S.tu, 0.45, 0.0042, 1.1);                 // each slip unrolling
+    // leaves in the air: softer, higher
+    const leaves = (t0, d, vol) => { const n = Math.max(2, Math.round(d * 11)); for (let i = 0; i < n; i++) { const x = (i + r()) / n; s.hit(t0 + x * d, { d: 0.02 + 0.04 * r(), vol: 1.5 * vol * soft * (0.3 + 0.7 * r()) * Math.sin(Math.PI * x), bp: 4200 + 3600 * r(), q: 1.2 + 1.5 * r(), attack: 0.002 }); } };
+    // the slips unrolling, one after another: one rustle that runs along with them
+    let u0 = 99, u1 = 0, f0 = 99, f1 = 0; for (const S of this.slips) { u0 = Math.min(u0, S.tu); u1 = Math.max(u1, S.tu); f0 = Math.min(f0, T_FACES + S.fl); f1 = Math.max(f1, T_FACES + S.fl); }
+    paper(u0, u1 - u0 + 0.45, 0.005, 1.1);
+    const front = (1.26 - U_ROOT) / FRONT;      // (how long an air takes to run the bough's length)
     for (const b of BREATHS) {
       if (b.eddy) continue;
       leaves(b.t - (b.big ? 0.3 : 0) + 0.05, b.d + (b.big ? 0.8 : 0.5), 0.0045 + 0.0075 * b.s);
-      if (b.big) for (const S of this.slips) { s.hit(S.tOver + 0.05, { d: calm ? 0.2 : 0.11, vol: (calm ? 0.005 : 0.01) * (0.7 + 0.5 * r()), bp: 1150 + 600 * r(), q: 0.9, attack: calm ? 0.06 : 0.012 }); paper(S.tOver, 0.5, 0.006, 0.9); }
-      else for (const S of this.slips) if (r() < 0.7) paper(b.t + S.lag + 0.1, 0.45, 0.0035 + 0.004 * b.s, 1);
+      paper(b.t + 0.1, front + (b.big ? 0.6 : 0.4), (b.big ? 0.007 : 0.004 + 0.004 * b.s), b.big ? 0.9 : 1);      // one rustle for each air, along the bough as it goes
+      if (b.big) for (const S of this.slips) s.hit(S.tOver + 0.05, { d: calm ? 0.2 : 0.11, vol: (calm ? 0.005 : 0.01) * (0.7 + 0.5 * r()), bp: 1150 + 600 * r(), q: 0.9, attack: calm ? 0.06 : 0.012 });      // (each slip, wrung)
     }
-    // the faces come round, all together: one soft sound of paper
-    paper(T_FACES, 0.42, 0.013, 1.15); paper(T_FACES + 0.05, 0.3, 0.008, 0.8);
-    if (!calm) for (const S of this.slips) s.hit(T_FACES + 0.1 + 0.12 * r(), { d: 0.09, vol: 0.005 * (0.6 + 0.6 * r()), bp: 1500 + 700 * r(), q: 0.9, attack: 0.012 });
-    // every leaf, as it lands: a dry tick (and a touch of the floor under it)
-    for (const lf of this.fallers) { const f = lf.fall, tl = f.t0 + f.T; s.hit(tl, { d: 0.028 + 0.02 * r(), vol: 0.0095 * soft * (0.75 + 0.5 * r()), bp: 2900 + 2400 * r(), q: 2.4, attack: 0.0015 }); s.hit(tl, { d: 0.05, vol: 0.004 * soft, lp: 950, attack: 0.003 }); }
+    // the faces come round, one after another along the bough: one soft sound of paper that runs with them
+    paper(f0, f1 - f0 + 0.4, 0.013, 1.15);
+    // every leaf, as it lands: a dry tick
+    for (const lf of this.fallers) { const f = lf.fall, tl = f.t0 + f.T; s.hit(tl, { d: 0.03 + 0.02 * r(), vol: 0.011 * soft * (0.75 + 0.5 * r()), bp: 2900 + 2400 * r(), q: 2.4, attack: 0.0015 }); }
     // while you keep looking: a light air now and then
-    const again = score(L), keep = s.ev; s.ev = again.ev; leaves(0.05, AIR_D + 0.4, 0.0045); paper(0.3, 0.6, 0.0035, 1); paper(0.8, 0.5, 0.003, 1.2); s.ev = keep;
+    const again = score(L), keep = s.ev; s.ev = again.ev; leaves(0.05, AIR_D + 0.4, 0.0045); paper(0.3, 0.9, 0.0035, 1.1); s.ev = keep;
     s.loop(AIR0, AIR, again.ev);
     return s.done();
   },
@@ -580,9 +584,8 @@ lifeFor(127644, {
     }
 
     // ---- the slips, on their strings
-    const F = this.faces(t, calm) * still, hang = 1 - 0.3 * F;
     for (let si = 0; si < this.slips.length; si++) {
-      const S = this.slips[si], B = this.limbs[S.br], sh = S.br ? gf : g, an = at(B, S.s, _p, B.cur);
+      const S = this.slips[si], B = this.limbs[S.br], sh = S.br ? gf : g, an = at(B, S.s, _p, B.cur), F = this.faces(S, t, calm) * still, hang = 1 - 0.4 * F;
       const un = ease.out(ramp(t, S.tu, S.tu + 0.5)) * (back ? 1 - ease.inOut(ramp(gone, 0.1 + 0.025 * S.j, 0.42 + 0.025 * S.j)) : 1) * clamp01((sh - S.s + 0.02) * 30);
       // (as it comes down it bounces once on its string)
       const drop = 0.05 * hump(t, S.tu + 0.25, S.tu + 1.1) * Math.sin((t - S.tu) * (calm ? 5 : 9));
@@ -604,10 +607,11 @@ lifeFor(127644, {
         // how far out this part of it is carried (its tail flies higher), and which way
         const sw = s0 + (swTail - s0) * s, su = S.wu * sw + S.pu + lu, so = S.wo * sw + S.po + lo, m = Math.hypot(su, so), eu = m > 1e-4 ? su / m : WIND[0], eo = m > 1e-4 ? so / m : WIND[1], al = Math.min(1.35, m * (0.62 + 0.62 * s));
         // which way it faces here: its own way of hanging (and where it is folded over), wrung by the breath; then, at the beat, square to you
-        const own = S.face + (S.fold ? Math.PI * S.sg * ease.smooth(ramp(s, S.fold - 0.17, S.fold + 0.17)) : S.twist * s) + id0 + (id1 - id0) * s + (S.ba + S.bt * s) * (wr0 + (wr1 - wr0) * s);
-        const fa = own * (1 - F) + S.sq * F, fu = Math.sin(fa), fo = Math.cos(fa);
+        // (at the beat its face comes round to you, but its fold or its twist it keeps: that is the shape of the paper)
+        const shape = S.fold ? Math.PI * S.sg * ease.smooth(ramp(s, S.fold - 0.17, S.fold + 0.17)) : S.twist * s;
+        const fa = shape + (S.face + id0 + (id1 - id0) * s + (S.ba + S.bt * s) * (wr0 + (wr1 - wr0) * s)) * (1 - F) + S.sq * F, fu = Math.sin(fa), fo = Math.cos(fa);
         // its curl: the long S it hangs in, and the flutter that runs down it in the air
-        const cu = S.curl * hang * Math.sin(TAU * 0.85 * s - 0.35 + S.ph * 0.2) + (calm ? 0.1 * wAir * s * Math.sin(TAU * (1.1 * s - 0.8 * t) + S.ph) : 0.42 * wAir * s * Math.sin(TAU * (1.2 * s - 5.2 * t) + S.ph));
+        const cu = S.curl * Math.sin(TAU * 0.85 * s - 0.35 + S.ph * 0.2) + (calm ? 0.1 * wAir * s * Math.sin(TAU * (1.1 * s - 0.8 * t) + S.ph) : 0.42 * wAir * s * Math.sin(TAU * (1.2 * s - 5.2 * t) + S.ph));
         _t[0] = eu * Math.sin(al) + fu * cu; _t[1] = -Math.cos(al); _t[2] = eo * Math.sin(al) + fo * cu; nrm(_t);
         px += _t[0] * ds; py += _t[1] * ds; pz += _t[2] * ds;
         if (py < 0.012) py = 0.012;
