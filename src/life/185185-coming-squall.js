@@ -476,7 +476,7 @@ if (vKind > 2.5) {
   float ax = abs(su + 0.03) / ${HALF.toFixed(2)};
   float E = (1.28 - 0.5 * pow(ax, 2.6) + lobes) * uSpread;
   float inside = min(E - so, (1.0 - ax) * 1.5 * uSpread + 0.01) + (ts.a - 0.64) * 0.12 + 0.012 * sin(su * 31.0 + so * 7.0);
-  fA = smoothstep(0.0, 0.035, inside);
+  fA = smoothstep(0.0, 0.035, inside) * smoothstep(0.0, 0.12, uSpread);      // (and none left at the wall's foot when it has drawn back)
   if (fA > 0.02) {
   // the water's edge: where it lies when it is still, and how far each wave's wash has run up
   float p0, p1; vec4 w0 = wave(0.0, su, p0), w1 = wave(1.0, su, p1);
