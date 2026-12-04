@@ -37,6 +37,7 @@ import './escape/keg.js';
 import './escape/hats.js';
 import './escape/lambs.js';
 import './escape/parasol.js';
+import './escape/watchlight.js';
 import './escape/slip.js';
 import './escape/steam.js';
 // (Seurat's monkey is not an escapee. Its getting-out is the chase in src/life/27992-la-grande-jatte.js (under the bench in 240, away to
