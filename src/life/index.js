@@ -84,3 +84,4 @@ import './81507-house-of-mere-bazot.js'; // 222  Daubigny, House of Mère Bazot:
 import './16151-portrait-of-a-gentleman.js'; // 205  Ghirlandaio, Portrait of a Gentleman: beyond
 import './59891-young-artist.js';     // 207  German, Portrait of a Young Artist: quill
 import './198905-ostrich-egg-cup.js'; // 231-233  van Roestraeten, Still Life with Ostrich Egg Cup and the Whitfield Heirlooms: tick
+import './127644-autumn-maples.js'; // 109  Tosa Mitsuoki, Autumn Maples with Poem Slips: tied

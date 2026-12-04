@@ -46,7 +46,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { feature, features } from './features.js';
 import { confine } from './plan.js';
 import { placingNow } from './placing.js';
-import { openScavengers, ductAt, floorOf } from './scavplan.js';
+import { openScavengers, ductAt, inScav, floorOf } from './scavplan.js';
+import { ductFollow } from './ductcam.js';
 import { mice, mouseGeometry, poseTail, TAIL_ROOT } from './mice.js';
 import { MOTIF, hz } from './motif.js';
 import { story } from './story.js';
@@ -165,6 +166,16 @@ feature({
     this._grilles(k);
     this.sparks = k.puffs(36, { color: 0xbfe0ff, size: 0.05 }); this.sparkT = 3;
     this.cam = { at: { x: 0, y: 0, z: 0 }, look: { x: 0, y: 0, z: 0 }, fov: 0 };
+    this.v4 = new THREE.Vector3(); this.dc = { on: false, at: null };
+    // Where the camera may be (src/ductcam.js): in a piece of the duct, clear of its floor and its lid, with the duct all
+    // round it for 18 cm. (By height as well as plan: one slide of the helter-skelter runs under the next.)
+    const H = S.H, PIECES = S.pieces, inPiece = (q, x, y, z, lo, hi) => x >= (q.bx0 ?? q.x0) && x <= (q.bx1 ?? q.x1) && z >= q.z0 && z <= q.z1 && y >= floorOf(q, x, z) + lo && y <= floorOf(q, x, z) + H - hi;
+    const R = 0.18, RING = [[R, 0], [-R, 0], [0, R], [0, -R], [R * 0.7, R * 0.7], [-R * 0.7, R * 0.7], [R * 0.7, -R * 0.7], [-R * 0.7, -R * 0.7]];
+    this.safe = c => {
+      if (!PIECES.some(q => inPiece(q, c.x, c.y, c.z, 0.14, 0.14))) return false;
+      for (const [dx, dz] of RING) if (!PIECES.some(q => inPiece(q, c.x + dx, c.y, c.z + dz, -0.05, -0.05))) return false;
+      return true;
+    };
     this._grilleSet(0, st.seen, true); this._grilleSet(1, st.out, true);
     G.scav = {
       get state() { return st; }, get inDuct() { return !!me.inDuct; }, get s() { return me.sToy || 0; }, get beat() { return me.run ? me.run.beat : null; }, get T() { return me.run ? me.run.T : null; },
@@ -379,7 +390,10 @@ feature({
     const B = this.S.boot, t = 0.03;
     P.push(box(B.x0, B.x1, B.y, B.top, B.z0 - t, B.z0, GALV), box(B.x0, B.x1, B.y, B.top, B.z1, B.z1 + t, GALV), box(B.x1, B.x1 + t, B.y, B.top, B.z0 - t, B.z1 + t, GALV), box(B.x0, B.x1 + t, B.top, B.top + t, B.z0 - t, B.z1 + t, GALV));
     for (const zz of [B.z0 - t, B.z1 + t]) for (let x = B.x0 + 0.12; x < B.x1; x += 0.3) for (const yy of [B.y + 0.08, B.top - 0.08]) { const r = new THREE.SphereGeometry(0.012, 6, 4); r.translate(x, yy, zz); P.push(paint(r, GALV2)); }
-    P.push(box(B.x0, B.x1 + t + 0.02, B.y, B.y + 0.05, B.z0 - t - 0.02, B.z1 + t + 0.02, DARK));      // an angle round its foot
+    // an angle round its foot, outside it. (Not one block under the whole of it: the duct goes down through the floor in
+    // there, and the block hung across the head of the first slide, a dark slab filling the view going in and coming out.)
+    const e = 0.02, y1 = B.y + 0.05;
+    P.push(box(B.x0, B.x1 + t + e, B.y, y1, B.z0 - t - e, B.z0 - t, DARK), box(B.x0, B.x1 + t + e, B.y, y1, B.z1 + t, B.z1 + t + e, DARK), box(B.x1 + t, B.x1 + t + e, B.y, y1, B.z0 - t, B.z1 + t, DARK));
   },
   // The mice's stash, in the little room at the end of its own passage: what they have carried off so far.
   _stash(P, GL, PO, q) {
@@ -669,16 +683,18 @@ feature({
     const deep = !G.held && ductAt(k.plan, p), pr = deep ? this._project(p) : null;
     if (deep !== !!this.inDuct) {
       this.inDuct = deep;
-      if (deep) { if (this.far0 == null) this.far0 = cam.far; if (!st.in) { st.in = true; save(); } k.once('scav-in', 'The mice came this way.', 4); }
+      if (deep) { this.fromDuct = true; if (this.far0 == null) this.far0 = cam.far; if (!st.in) { st.in = true; save(); } k.once('scav-in', 'The mice came this way.', 4); }
       else if (this.far0 != null) { cam.far = this.far0; cam.updateProjectionMatrix(); }
       this.fwd = 0; this.atLook = false; this.sealed = false;
     }
-    if (!deep) { if (this.lead) this._lead(dt, k, -1); return; }
+    if (!deep) { this._mouthCam(dt, k); if (this.lead) this._lead(dt, k, -1); return; }
     const E = S.edges[pr.e], N = S.nodes, a = N[E.a], b = N[E.b], tx = (b.x - a.x), tz = (b.z - a.z), tl = Math.hypot(tx, tz) || 1;
     // which way it is going along the duct (kept until it plainly goes the other way)
     const sp = Math.hypot(v.vel.x, v.vel.z), hx = sp > 0.5 ? v.vel.x / sp : Math.sin(v.yaw), hz = sp > 0.5 ? v.vel.z / sp : Math.cos(v.yaw), dot = (hx * tx + hz * tz) / tl;
+    const wasFwd = this.fwd;
     if (!this.fwd || this.edge !== pr.e) { const was = this.fwd; this.fwd = Math.abs(dot) > 0.25 || !was ? (dot >= 0 ? 1 : -1) : was; this.edge = pr.e; }
     else if (dot * this.fwd < -0.45) this.fwd = -this.fwd;
+    if (wasFwd && wasFwd !== this.fwd) this.cut = true;      // (turned round: the camera cuts to the other side of the toy, rather than sweep through it)
     // how far along the way through (for the mice, and for tests)
     { const i = this.line.indexOf(a), j = this.line.indexOf(b); if (i >= 0 && j >= 0) this.sToy = this.cum[i] + (this.cum[j] - this.cum[i]) * pr.f; }
     // ---- at the vent: the camera goes to the bars and looks down into the store
@@ -695,13 +711,12 @@ feature({
     const c = this.cam;
     if (G.view !== 'fpv') {
       if (atLook) {
-        this.sealed = false;
+        this.sealed = false; this.dc.on = false; c.hard = false; c.near = 0;
         const u = (G.secret && G.secret.ufoAt) || { x: V.x + 5.9, y: V.y - 3.2 + 0.56, z: V.z - 10 }, vy = k.plan.byId[S.vault].y;
         c.at.x = V.x + 0.2; c.at.y = V.y + 0.38; c.at.z = V.z + 0.3; c.look.x = u.x - 0.6; c.look.y = vy + 1.0; c.look.z = u.z + 0.4; c.fov = 46;      // (beyond the bars, in the thickness of the wall: nothing of the toy is in the way)
         if (this.far0 != null && cam.far !== this.far0) { cam.far = this.far0; cam.updateProjectionMatrix(); }
       } else {
-        const back = this._walk(pr.e, pr.f, -this.fwd, 1.15, this.v1), fwd = this._walk(pr.e, pr.f, this.fwd, 1.3, this.v2), near = Math.hypot(back.x - p.x, back.z - p.z) < 0.7;
-        c.at.x = back.x; c.at.y = back.y + (near ? 0.56 : 0.42); c.at.z = back.z; c.look.x = fwd.x; c.look.y = fwd.y + 0.2; c.look.z = fwd.z; c.fov = 0;
+        this._stand(dt, k, this._walk(pr.e, pr.f, -this.fwd, 1.15, this.v1), this._walk(pr.e, pr.f, this.fwd, 1.3, this.v2));
         // (nothing far off can be seen from in here, whichever way the tube points: no further than the longest run is long,
         // and in the slides, where no length of it is more than a few metres, a third of that. Near a mouth, or the vent, the
         // room beyond is in view, and it is as far as it ever is.)
@@ -710,7 +725,7 @@ feature({
         const far = open ? this.far0 : p.y > S.levels.foot + 0.6 ? 22 : 60; if (cam.far !== far) { cam.far = far; cam.updateProjectionMatrix(); }
       }
       k.camClose = c;
-    }
+    } else this.dc.on = false;
     // ---- the slides: a toy on one is pulled down it, unless it is being driven up
     const q = S.pieces.find(s => s.slide && p.x >= s.x0 && p.x <= s.x1 && p.z >= s.z0 && p.z <= s.z1 && Math.abs(p.y - floorOf(s, p.x, p.z)) < 0.25);
     if (q && v.kind === 'car' && !v.air) {
@@ -732,6 +747,34 @@ feature({
     // ---- the mice, ahead
     if (st.seen && !st.led && this._mice(k)) { if (!this.lead) this.lead = { s: Math.min(this.L, (this.sToy || 0) + 5), go: false, t: 0 }; }
     if (this.lead) this._lead(dt, k, this.sToy || 0);
+  },
+  // The camera in the duct: behind the toy on the duct's own line (`back`), looking along it past the toy (`ahead`); and
+  // eased there only so far as it stays inside the tube (src/ductcam.js), then stood there as it is. (Eased from here and
+  // again by src/main.js, at speed it ran half a metre behind and cut every bend: under the floor at the head of a slide,
+  // up through the lid at its foot, out of the shell at a corner.)
+  _stand(dt, k, back, ahead) {
+    const c = this.cam, p = k.pos, near = Math.hypot(back.x - p.x, back.z - p.z) < 0.7, lift = near ? 0.56 : 0.42;      // (round a corner from it: up, and looking down on it)
+    this.lift = this.dc.on && this.lift != null ? this.lift + (lift - this.lift) * Math.min(1, dt * 4) : lift;
+    if (this.cut) this.dc.on = false;
+    const at = ductFollow(this.dc, this.v4.set(back.x, back.y + this.lift, back.z), this.safe, dt, this.cut ? null : k.G.camera.position);
+    this.cut = false;
+    c.at.x = at.x; c.at.y = at.y; c.at.z = at.z; c.look.x = ahead.x; c.look.y = ahead.y + 0.2; c.look.z = ahead.z; c.fov = 0; c.hard = true; c.near = 0.08;
+  },
+  // In the mouth of it, inside the grille but not yet in the duct proper (src/scavplan.js ductAt), on the way out: the
+  // camera stays in the duct behind the toy until the toy is out in the room, when the usual camera has room behind it.
+  // (Left to the usual camera there, it hung at the toy's height over the slide behind, above the duct's lid.) Going in,
+  // the usual camera is behind the toy in the room, and stays there until the toy is in.
+  _mouthCam(dt, k) {
+    const S = this.S, G = k.G, v = k.v, p = k.pos;
+    if (!inScav(k.plan, p, 0.05)) this.fromDuct = false;
+    if (G.held || G.view === 'fpv' || !S.open || !this.fromDuct) { this.dc.on = false; return; }      // (only coming out of it: not driving past the grille in the room)
+    const m = S.mouths.reduce((a, b) => (Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(a.x - p.x, a.z - p.z) ? b : a));
+    const sp = Math.hypot(v.vel.x, v.vel.z), hx = sp > 0.3 ? v.vel.x / sp : Math.sin(v.yaw), hz = sp > 0.3 ? v.vel.z / sp : Math.cos(v.yaw);
+    if (hx * m.nx + hz * m.nz <= 0.2) { this.dc.on = false; return; }      // (going in, or along the wall past it)
+    const pr = this._project(p), e = S.edges[pr.e], a = S.nodes[e.a], b = S.nodes[e.b], out = (b.x - a.x) * m.nx + (b.z - a.z) * m.nz > 0 ? 1 : -1;
+    this._stand(dt, k, this._walk(pr.e, pr.f, -out, 1.15, this.v1), this._walk(pr.e, pr.f, out, 1.3, this.v2));
+    if (this.far0 != null && G.camera.far !== this.far0) { G.camera.far = this.far0; G.camera.updateProjectionMatrix(); }
+    k.camClose = this.cam;
   },
   // The three of them ahead of the toy, the first time through: they sit and look back until it is close, then run on to
   // well ahead; at the bars they go between, where the toy cannot.
