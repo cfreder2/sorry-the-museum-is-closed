@@ -66,8 +66,10 @@ const QUIET = new Set(['G202', 'G209', 'G211', 'G218', 'G222', 'G223', 'G241', '
   'G101A', 'G140',      // (the two rooms of Buddhist sculpture and painting that open off Gallery 130, where Shen Kai's goose gets out: escape/goose.js)
   'G101']);             // (and 101, which opens off Bonheur's study in 124A: the Buddha, the bodhisattvas and the mandala hang there, devotional works though none of them is alive, and no loose horse walks in among them: escape/sketchhorse.js)
 // And quiet works in rooms a loose thing may pass through: Degas's uncle and niece, in mourning (226, the Millinery Shop's
-// room); and Carpeaux's Ugolino and his Children (F1-fullerton, near Bonheur's study), a father among his starving sons.
-const QUIET_WORKS = [14574, 35688];
+// room); Carpeaux's Ugolino and his Children (F1-fullerton, near Bonheur's study), a father among his starving sons; and the
+// three sacred works in Gallery 212 (van Hoogstraten's Resurrection, Sánchez's Crucifixion, the Calvary), whose 4.5 m reach
+// into the R2-w corridor a loose thing may pass along.
+const QUIET_WORKS = [14574, 35688, 31173, 242449, 239143];
 
 const _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _col = new THREE.Color(), _vp = new THREE.Vector4();
 const UP = new THREE.Vector3(0, 1, 0);
