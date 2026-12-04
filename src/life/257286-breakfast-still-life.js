@@ -24,15 +24,16 @@
 // or knock into anything (at the ends of their swings, the nearest anything comes to anything else is 1.6 cm). Drive
 // off, or leave it half a minute, and the shutters close, the light goes, and the table goes back into the wall.
 //
-// It is his paint, not a set. The linen is crumpled in sharp creases (its folds are made straight up to a ridge and
-// straight down, flat between) and laid in a few flat values, silver grey to warm grey, with a broad brush down the
-// hang, its edges lost in the shade as it falls; it is never white, and it hangs unevenly, short of the floor. The
+// It is his paint, not a set. The linen is a few large crumpled planes (its folds are made straight up to a ridge and
+// straight down, flat between), light ones of silver grey and cream, soft warm ones in shade, with a few long, thin,
+// dark creases drawn where the folds go in; its edges are lost in the shade as it falls, and its hem is a gentle uneven
+// line short of the floor. The
 // table has his turned and carved legs, and the board's edge takes the light in a few broken strokes.
 //
 // Nothing here has the room's light on it: his light, from a window at the upper left, is in the paint (one smooth
 // mesh, painted in its shader, as the other still lifes here are: src/life/198905-ostrich-egg-cup.js). Pewter and
 // silver give back his room (the olive grey of his wall, a dark band where the table's far side would be, the pale
-// linen below), laid in flat broken tones by a brush that follows the turn of each form, the lights as loaded flicks
+// linen below), graded softly, with a few broken marks where the form turns away and a dark edge, the lights as loaded flicks
 // beside the window, which is small and crisp in everything but the jug, where it is the show's main moment: whole
 // and shining as the second shutter comes open. The window is a Dutch cross window:
 // two leaded lights above, always open, two below behind the shutters. Silver is keener and darker than pewter; the
@@ -48,8 +49,8 @@
 // daylight on the wall and the floor, the glass, the wine). The table is soft to the toy (eased round it, never
 // stopped). Nothing stands higher than 0.93 m under a frame that begins at 1.28 m; the big Vanitas to the left hangs
 // lower (its canvas from 1.13 m) and the corner is 1.16 m to the right; from the checks' nine cameras the guard has
-// nothing to cut on the work (on the Vanitas it takes off a few thousand pixels of the flute and the roemer, seen from
-// the lowest camera at the side). The dusk and the daylight fade out well short of the Crucifixion and the Calvary.
+// nothing to cut on the work (on the Vanitas it takes off a few hundred pixels of the roemer's rim, seen from the
+// lowest camera at the side: the roemer stands back and to the right of where he set it, for that). The dusk and the daylight fade out well short of the Crucifixion and the Calvary.
 //
 // What gets out: nothing. These are a painter's props held in an arrangement, and pewter dents and glass breaks; the
 // light is the room's own window, which cannot leave it.
@@ -73,7 +74,7 @@ const SUN = new THREE.Vector3(-0.55, 0.74, 0.39).normalize();            // the 
 const WIN = new THREE.Vector3(-0.5, 0.52, 0.69).normalize();             // and to the window itself, as polished things give it back
 const KEY = 0.55;                                                         // (the game's film curve lifts what the room does not light: the paint is laid that much lower)
 // Where things stand on the table ([x, z]).
-const CARAFE = [-0.69, 0.27], SALT = [-0.55, 0.2], FLUTE = [-0.43, 0.065], ROEMER = [-0.075, 0.43];
+const CARAFE = [-0.69, 0.27], SALT = [-0.55, 0.2], FLUTE = [-0.43, 0.065], ROEMER = [-0.02, 0.29];
 const JUG = { c: [-0.32, 0.3], dir: [0.72, -0.69], rb: 0.16, rf: 0.112, yb: 0.235 };      // belly centre, the way from foot to mouth, belly and foot radii, belly centre along the axis
 const TAZ = { f: [-0.045, 0.105], dir: [1, -0.3], rb: 0.088, rf: 0.064, len: 0.21 };
 const CHARGER = [0.33, 0.31, 0.235], PLATE2 = [0.27, 0.29, 0.155], LPLATE = [-0.56, 0.7, 0.19], RPLATE = [0.19, 0.735, 0.19];
@@ -272,11 +273,11 @@ lifeFor(257286, {
       add(surf(70, 44, (u, v, o) => {
         const z = lerp(Z0, Z1, v), x0 = edge(z), x = lerp(x0, XR, Math.pow(u, 1.25));
         const e = x - x0; o.p.set(x, TH + 0.002 + heap(x, z) + 0.009 * sstep(0.0, 0.03, e) * sstep(0.07, 0.03, e) + 0.002 * sstep(0.03, 0.08, e), z); o.t.set(x, z);
-        o.c.copy(LINEN).multiplyScalar(0.62 + 0.38 * sstep(0.0, 0.045, e));
+        o.c.setRGB(0.62 + 0.38 * sstep(0.0, 0.045, e), 0, 0);
       }, K_LINEN, M_STILL, 0, LINEN));
       // (its edge there, turned under: a soft roll, not a cut)
       const hemPts = []; for (let i = 0; i <= 24; i++) { const z = lerp(Z0 + 0.01, Z1 - 0.004, i / 24), x = edge(z) + 0.012; hemPts.push([x, TH + 0.006 + heap(x, z), z]); }
-      add(rod(hemPts, [0.007, 0.0055], 8, 40, K_LINEN, 0, LINEN.clone().multiplyScalar(0.78), { ref: V3(0, 1, 0) }));
+      add(rod(hemPts, [0.007, 0.0055], 8, 40, K_LINEN, 0, new THREE.Color().setRGB(0.78, 0, 0), { ref: V3(0, 1, 0) }));
       // and down the front and round the right end: long folds, deeper as they fall; two great ones under the heap
       const HX0 = edge(Z1), RC = 0.03, front = XR - RC - HX0, side = Z1 - RC - Z0, arc = PI / 2 * RC, total = front + arc + side;
       const pt = (l, o) => {
@@ -286,9 +287,9 @@ lifeFor(257286, {
       };
       const e4 = new THREE.Vector4(), h0 = -0.2 - HX0, h1 = -0.06 - HX0;
       const tri = x => 1 - 2 * Math.abs(x - Math.floor(x) - 0.5);      // (a crease: straight up to the ridge and straight down: flat planes between)
-      const fold = (l, w = 1) => 0.05 * (tri(l * 4.1 + 0.12 * w + 0.2) - 0.5) * (0.6 + 0.4 * tri(l * 1.3 + 0.1)) + 0.022 * (tri(l * 9.3 - 0.18 * w + 0.7) - 0.5) + 0.006 * (tri(l * 23 + 1.3) - 0.5);
+      const fold = (l, w = 1) => 0.055 * (tri(l * 2.2 + 0.08 * w + 0.2) - 0.5) + 0.016 * (tri(l * 5.3 - 0.1 * w + 0.7) - 0.5) * w;      // (the same two waves make the creases in the paint)
       const great = l => 0.075 * Math.max(0, 1 - Math.abs(l - h0) / 0.1) + 0.05 * Math.max(0, 1 - Math.abs(l - h1) / 0.075);
-      const hemY = l => 0.06 + 0.032 * tri(l * 2.6 + 0.4) + 0.012 * tri(l * 7.7 + 0.2) + 0.02 * great(l) / 0.075;
+      const hemY = l => 0.06 + 0.018 * Math.sin(l * 3.1 + 0.4) + 0.007 * Math.sin(l * 8.3 + 1) + 0.015 * great(l) / 0.075;
       add(surf(240, 22, (u, v, o) => {
         const l = u * total; pt(l, e4);
         let out, y, occ = 1;
@@ -297,14 +298,14 @@ lifeFor(257286, {
           const w = (v - 0.1) / 0.9, f = fold(l, w) * (l < front ? 1 : 0.5), g = great(l);
           y = lerp(TH - 0.01, hemY(l), w);
           out = 0.018 + w * w * 0.03 + w * f * (0.6 + 0.6 * w) + g * Math.sin(PI * Math.min(1, 0.25 + w * 1.1)) + 0.025 * sstep(0.12, 0, l) * w;
-          occ = 1 - 0.42 * Math.pow(w, 0.6) * sstep(0.25, -0.9, f / 0.058 + g / 0.05);
+          occ = 1 - 0.3 * Math.pow(w, 0.6) * sstep(0.25, -0.9, f / 0.034 + g / 0.05);
         }
-        o.p.set(e4.x + e4.z * out, y, e4.y + e4.w * out); o.t.set(l, v); o.c.copy(LINEN).multiplyScalar(occ);
+        o.p.set(e4.x + e4.z * out, y, e4.y + e4.w * out); o.t.set(l, v); o.c.setRGB(occ, 0, 0);
       }, K_LINEN, M_STILL, 1, LINEN));
       // (its left end: the edge of the cloth, a narrow strip turned back on itself as it falls)
       add(surf(6, 20, (u, v, o) => {
         const w = v, y = lerp(TH + 0.002, hemY(0) + 0.02, w), out = 0.018 + 0.03 * w * w + 0.02 * Math.sin(PI * Math.min(1, 0.25 + w * 1.1)) + 0.025 * w;
-        o.p.set(HX0 + 0.004 - 0.03 * u * (0.3 + w), y, Z1 + out * (1 - 0.6 * u)); o.t.set(-0.01 * u, v); o.c.copy(LINEN).multiplyScalar(0.8 - 0.2 * u);
+        o.p.set(HX0 + 0.004 - 0.03 * u * (0.3 + w), y, Z1 + out * (1 - 0.6 * u)); o.t.set(-0.01 * u, v); o.c.setRGB(0.8 - 0.2 * u, 0, 0);
       }, K_LINEN, M_STILL, 1, LINEN));
     }
 
@@ -498,11 +499,11 @@ void metal(vec3 base, vec3 N, vec3 Vd, float keen, float Ld, vec2 uv, float sc, 
   vec3 rr = normalize(r + j * (0.16 - 0.08 * keen));
   float nl = dot(N, SUN);
   c = base * (1.3 + 0.5 * keen) * room(rr, Ld, smoothstep(0.5, 1.0, keen)) + base * (0.45 - 0.25 * keen) * (0.25 + 0.75 * smoothstep(-0.4, 0.9, nl)) * (0.35 + 0.65 * Ld);
-  // (his tones are laid flat, a few values side by side, their edges broken by the brush that follows the turn of the form)
-  float l = max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1.0e-4), nb = mN(vec2(uv.x * 5.0, uv.y * 38.0)) + 0.5 * mN(vec2(uv.x * 14.0, uv.y * 90.0));
-  float sq = sqrt(l), steps = 6.0, lq = (floor(sq * steps + 0.9 * (nb - 0.75)) + 0.5) / steps;
-  c *= mix(1.0, lq * lq / l, 0.75);
-  c *= 0.93 + 0.14 * mN(vec2(uv.x * 9.0, uv.y * 60.0));
+  // (his tone graded softly, with only a few broken marks of the brush where the form turns away, and a dark edge)
+  float turn = 1.0 - abs(dot(N, Vd)), nb = mN(vec2(uv.x * 6.0, uv.y * 40.0));
+  c *= 1.0 + 0.22 * (smoothstep(0.58, 0.78, nb) - 0.8 * smoothstep(0.24, 0.06, nb)) * smoothstep(0.35, 0.75, turn);
+  c *= 1.0 - 0.32 * smoothstep(0.82, 0.98, turn);
+  c *= 0.96 + 0.08 * mN(vec2(uv.x * 9.0, uv.y * 60.0));
   float soft = 0.012 + 0.04 * (1.0 - keen);
   // the window, small and sharp; and beside it the lights as loaded flicks of the brush along the form
   float rw = max(dot(rr, WIN), 0.0), flick = smoothstep(0.55, 0.8, mN(vec2(uv.x * 26.0, uv.y * 7.0) + 3.0)) * smoothstep(0.86 - 0.06 * keen, 0.97, rw);
@@ -530,23 +531,30 @@ void metal(vec3 base, vec3 N, vec3 Vd, float keen, float Ld, vec2 uv, float sc, 
     // (the board's edge: the light caught in a few broken strokes)
     if (sub == 1) sp += ${C('#d8b884', 0)} * 0.55 * smoothstep(0.35, 0.8, dot(N, SUN)) * smoothstep(0.45, 0.65, mN(vec2(vLP.x * 22.0 + vLP.z * 22.0, 1.0))) * Ld;
   } else if (kind == ${K_LINEN}) {
-    // his cloth: crumpled, sharp in its creases, laid in flat planes of silver grey and warm grey with a broad brush;
-    // its edges lost in the shade as it falls, and never white
-    vec3 Nf = normalize(cross(dFdx(vLP), dFdy(vLP))); if (dot(Nf, N) < 0.0) Nf = -Nf;
-    vec3 Np = normalize(mix(N, Nf, 0.22));
-    vec2 st = sub == 0 ? vec2(vLP.x * 11.0 + vLP.z * 4.0, vLP.z * 26.0) : vec2(vUv2.x * 34.0, vUv2.y * 3.0);      // (the strokes: down the hang; across the board)
-    float n = mN(st), n2 = mN(st * 0.41 + 5.3);
+    // his linen: a few large crumpled planes, the light ones silver grey and cream, the shade soft and warm, with a few
+    // long, thin, dark creases between them; never white (r: how deep in its fold; g: a crease drawn in already)
+    float occ = base.r, tone = dot(N, SUN);
     if (sub == 0) shade = tableShade(vLP.xz);
-    float tone = dot(Np, SUN) + 0.14 * (n - 0.5);
-    tone = mix(tone * 0.45 - 0.32, tone, Ld) - 0.75 * shade * Ld;
-    if (sub == 1) tone -= 0.28 * smoothstep(0.35, 1.0, vUv2.y) + 0.2 * smoothstep(0.55, 1.0, vOP.x);   // (the hang goes down into the shade, and away to the right)
-    tone -= 0.2 * (1.0 - base.r / ${LINEN.r.toFixed(4)});                                                  // (and into the deeps of its folds)
-    float x = tone * 1.9 + 1.85 + 0.25 * (n2 - 0.5);
-    float k1 = smoothstep(0.85, 1.15, x), k2 = smoothstep(1.85, 2.15, x), k3 = smoothstep(2.85, 3.15, x), k4 = smoothstep(3.85, 4.15, x);
-    c = mix(${C('#3a352c', 0)}, ${C('#57524a', 0)}, k1); c = mix(c, ${C('#7a7568', 0)}, k2); c = mix(c, ${C('#9f9a8a', 0)}, k3); c = mix(c, ${C('#bbb6a7', 0)}, k4);
-    c = mix(c, c * vec3(0.93, 0.96, 1.05), 1.0 - Ld);                                                      // (cool in the shuttered dusk)
-    c *= 0.92 + 0.16 * mN(st * vec2(1.0, 0.25) + 9.0);
-    sp = ${C('#d8d4c6', 0)} * 0.16 * smoothstep(0.84, 0.97, dot(Np, SUN)) * smoothstep(0.45, 0.7, n) * Ld * (1.0 - shade);
+    tone = mix(tone * 0.45 - 0.3, tone, Ld) - 0.7 * shade * Ld - 0.35 * (1.0 - occ);
+    if (sub == 1) tone -= 0.18 * smoothstep(0.4, 1.0, vUv2.y) + 0.15 * smoothstep(0.6, 1.0, vOP.x);      // (lost into the shade as it falls, and to the right)
+    float nb = mN(sub == 0 ? vLP.xz * vec2(6.0, 14.0) : vec2(vUv2.x * 12.0, vUv2.y * 1.5));
+    float x = tone + 0.08 * (nb - 0.5);
+    vec3 cc = mix(${C('#6c6152', 0)}, ${C('#8f8878', 0)}, smoothstep(-0.15, 0.15, x));
+    cc = mix(cc, ${C('#aaa391', 0)}, smoothstep(0.32, 0.55, x));
+    cc = mix(cc, ${C('#bdb6a1', 0)}, smoothstep(0.72, 0.92, x));
+    float cr = base.g;
+    if (sub == 1) {
+      // (the creases are where his two waves of fold go in: the long ones from high on the hang, a few short ones lower)
+      float l = vUv2.x, w = clamp((vUv2.y - 0.1) / 0.9, 0.0, 1.0);
+      float t1 = 1.0 - 2.0 * abs(fract(l * 2.2 + 0.08 * w + 0.2) - 0.5), t2 = 1.0 - 2.0 * abs(fract(l * 5.3 - 0.1 * w + 0.7) - 0.5);
+      float px = fwidth(l * 2.2) * 2.0;
+      cr = max(cr, (1.0 - smoothstep(px, px + 0.018, t1)) * smoothstep(0.06, 0.3, w) * (0.75 + 0.25 * nb));
+      cr = max(cr, 0.55 * (1.0 - smoothstep(px * 2.4, px * 2.4 + 0.03, t2)) * smoothstep(0.4, 0.7, w) * step(0.45, fract(l * 0.9 + 0.3)));
+    }
+    cc = mix(cc, ${C('#3b332a', 0)}, 0.72 * cr);
+    cc = mix(cc, cc * vec3(0.93, 0.96, 1.05), 1.0 - Ld);
+    c = cc * (0.96 + 0.06 * mN(vec2(vLP.x * 30.0 + vLP.z * 30.0, vLP.y * 30.0)));
+    sp = ${C('#d8d4c6', 0)} * 0.1 * smoothstep(0.85, 0.97, tone) * Ld;
     c /= ${KEY.toFixed(2)} * 1.25;                                                                         // (his values are laid directly: the key below gives them back)
   } else if (kind == ${K_PEW} || kind == ${K_SIL} || kind == ${K_STEEL}) {
     vec3 Nm = N; float keen = kind == ${K_PEW} ? 0.55 : kind == ${K_SIL} ? 1.0 : 0.8;
@@ -557,7 +565,9 @@ void metal(vec3 base, vec3 N, vec3 Vd, float keen, float Ld, vec2 uv, float sc, 
     metal(base, Nm, Vd, keen, Ld, vUv2, jug ? 1.5 : 0.72, jug ? uBeat : 1.0, c, sp);
     c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, kind == ${K_PEW} ? 0.5 : 0.35);      // (pewter is grey: the room's olive only tinges it)
     if (kind == ${K_PEW} && sub == 1) {
-      // a plate's face: the well a little duller than the rim, and on its face the shadows of what lies on it
+      // a plate's face: the well a little duller than the rim, and on its face the shadows of what lies on it; its rim
+      // takes the light in one crisp line
+      sp += vec3(1.0, 0.98, 0.92) * 0.55 * smoothstep(0.5, 0.72, dot(N, SUN)) * (1.0 - smoothstep(0.25, 0.55, abs(N.y))) * (0.3 + 0.7 * Ld);
       shade = tableShade(vLP.xz); c *= 1.0 - 0.55 * shade * Ld; sp *= 1.0 - shade;
       c *= 0.9 + 0.12 * mN(vLP.xz * 30.0);
     }
