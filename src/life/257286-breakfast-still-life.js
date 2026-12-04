@@ -9,14 +9,15 @@
 // salt, in the glass, along the rims. This is a morning picture made of nothing but that light on grey things.
 //
 // Look at it and his table comes out of the wall under the picture, 2.3 times the size he painted it (which was the size
-// of life), in the dusk of a shuttered room: the upper lights of the window are open, the shutters below are shut,
-// and everything is grey on grey. A bar is lifted. A crack of light falls between the shutters, a bright line across
-// the board, the jug and the floor. The left shutter swings in: the light comes over the bare boards, the oysters, the
-// salt and the glass, the shadows fall to the right, and in every polished thing the little window opens with it.
-// The right shutter: the light reaches the linen, which goes from grey to his silver, and the roemer, whose wine
-// kindles and throws a warm spot of light past its shadow onto the plate beyond. The wall behind takes the olive grey
-// of his wall, a long beam of daylight laid along it. A blackbird is heard outside, and sparrows. Then it is his
-// picture, and holds; a cloud goes over now and then and the light eases and comes back.
+// of life), in the dusk of a shuttered room: the window's two leaded upper lights are open, the shutters on the two
+// below are shut, and the table is grey on grey, a faint lattice of the upper lights on the wall under the picture. A
+// bar is lifted. A crack of light comes past the edge of the left shutter and lies across the board, the jug and the
+// floor. Then the window itself comes in, seen in its own light: the left shutter swings in, and the shape of its light,
+// its leads and the shadow of its cross-bar widen over the board, the salt and the jug, and the roemer's wine kindles;
+// the right shutter swings in, and the second light's shape sweeps over the heap of linen and out across the floor in
+// front of the table, so that the whole window, its cross and its quarries, lies on the floor. Then the window is whole
+// in the jug's belly too, and shines a moment. A blackbird is heard outside, and sparrows. Then it is his picture, and
+// holds; a cloud goes over now and then and the light eases and comes back.
 //
 // When you stop looking it stays out while the toy is near. The two things that lie on their sides are the toy's to
 // rock: jostle the table and the jug rocks in its arc about its foot, the cup in its own, quicker, the window sliding
@@ -24,18 +25,18 @@
 // or knock into anything (at the ends of their swings, the nearest anything comes to anything else is 1.6 cm). Drive
 // off, or leave it half a minute, and the shutters close, the light goes, and the table goes back into the wall.
 //
-// It is his paint, not a set. The linen is a few large crumpled planes (its folds are made straight up to a ridge and
-// straight down, flat between), light ones of silver grey and cream, soft warm ones in shade, with a few long, thin,
-// dark creases drawn where the folds go in; its edges are lost in the shade as it falls, and its hem is a gentle uneven
-// line short of the floor. The
-// table has his turned and carved legs, and the board's edge takes the light in a few broken strokes.
+// It is his paint, not a set. The linen is pulled back into a heap on the board and falls in one big uneven mass under
+// the jug and the roemer, the dark front of the table showing beside it; elsewhere only its edge turns down. It is a
+// few large crumpled planes, light ones of silver grey and cream, soft warm ones in shade, with a few long, thin, dark
+// creases where the folds go in. The table has his turned and carved legs, and the board's edge takes the light in a
+// few broken strokes.
 //
 // Nothing here has the room's light on it: his light, from a window at the upper left, is in the paint (one smooth
 // mesh, painted in its shader, as the other still lifes here are: src/life/198905-ostrich-egg-cup.js). Pewter and
 // silver give back his room (the olive grey of his wall, a dark band where the table's far side would be, the pale
-// linen below), graded softly, with a few broken marks where the form turns away and a dark edge, the lights as loaded flicks
-// beside the window, which is small and crisp in everything but the jug, where it is the show's main moment: whole
-// and shining as the second shutter comes open. The window is a Dutch cross window:
+// linen below), a mid warm grey darker than the linen, graded softly, with a few broken marks where the form turns away
+// and a dark edge, the lights as small loaded flicks; the window in them is a soft, small, warm cross, larger in the
+// jug. The window is a Dutch cross window:
 // two leaded lights above, always open, two below behind the shutters. Silver is keener and darker than pewter; the
 // gilt holder is chased; the glass is hardly there but at its edges and in its touch of window. And everything is
 // brought to his key: each colour keeps only a little of its own hue and takes the warm brown, olive and silver grey
@@ -45,12 +46,13 @@
 // There is no tune: only the table out of the wall, the bar, the latch, the two shutters on their hinges and against
 // the wall, and what comes in at the open window. With "Reduce motion and flashing" on, the crack comes slowly, the
 // shutters open slower, the light does not breathe, the rocking is half as far, and everything is quieter; nothing
-// flashes at any setting. Two draw calls: the table with all that is on it, and one soft mesh (the dusk and the
-// daylight on the wall and the floor, the glass, the wine). The table is soft to the toy (eased round it, never
+// flashes at any setting. Two draw calls: the table with all that is on it, and one soft mesh (the dusk on the
+// floor, the window's light on the wall and the floor, the glass, the wine). The table is soft to the toy (eased round it, never
 // stopped). Nothing stands higher than 0.93 m under a frame that begins at 1.28 m; the big Vanitas to the left hangs
 // lower (its canvas from 1.13 m) and the corner is 1.16 m to the right; from the checks' nine cameras the guard has
 // nothing to cut on the work (on the Vanitas it takes off a few hundred pixels of the roemer's rim, seen from the
-// lowest camera at the side: the roemer stands back and to the right of where he set it, for that). The dusk and the daylight fade out well short of the Crucifixion and the Calvary.
+// lowest camera at the side: the roemer stands back and to the right of where he set it, for that). The window's light
+// on the wall is kept clear of every frame and label, feathered, and reaches nowhere near the Crucifixion or the Calvary.
 //
 // What gets out: nothing. These are a painter's props held in an arrangement, and pewter dents and glass breaks; the
 // light is the room's own window, which cannot leave it.
@@ -80,8 +82,8 @@ const TAZ = { f: [-0.045, 0.105], dir: [1, -0.3], rb: 0.088, rf: 0.064, len: 0.2
 const CHARGER = [0.33, 0.31, 0.235], PLATE2 = [0.27, 0.29, 0.155], LPLATE = [-0.56, 0.7, 0.19], RPLATE = [0.19, 0.735, 0.19];
 // The show, in seconds.
 const T_SLIDE = 1.2, T_BAR = 1.42, T_AJAR = [1.62, 1.95], T_LEFT = [2.3, 3.45], T_RIGHT = [3.7, 4.75];
-const E0 = -0.25;                                                         // where the crack between the shutters lays its line of light (along the table)
 let TOLD = false;
+const SOFT = [[-0.5, 0.36, 0.42], [0.05, 0.36, 0.42], [0.55, 0.36, 0.42]];      // (the table, to the toy: three rounds it is eased out of)
 const sstep = (a, b, x) => { const q = clamp01((x - a) / (b - a)); return q * q * (3 - 2 * q); };
 const K_WOOD = 0, K_LINEN = 1, K_PEW = 2, K_SIL = 3, K_GILT = 4, K_GREEN = 5, K_SHELL = 6, K_PAPER = 7, K_IVORY = 8, K_STEEL = 9, K_SALT = 10, K_HOLLOW = 11;
 const M_STILL = 0, M_JUG = 1, M_TAZ = 2, M_WINE = 3;
@@ -184,20 +186,30 @@ float mN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 float seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)); }`;
 const f3 = x => x.toFixed(3), v2 = (x, y) => `vec2(${x.toFixed(4)}, ${y.toFixed(4)})`, v3g = v => `vec3(${v.x.toFixed(4)}, ${v.y.toFixed(4)}, ${v.z.toFixed(4)})`;
 
-// The light, shared by both materials. uOpen: (left leaf, right leaf, the crack, how far his daylight is in); uBand:
-// (its left and right edges along the table, how soft they are, how bright). The window is a cross window, as Dutch
-// rooms had: two leaded lights above, always open, and two below behind the shutters.
+// The light, shared by both materials. uOpen: (left leaf, right leaf, the crack); uBand.w: how bright the day is. The
+// window is a cross window, as Dutch rooms had: two leaded lights above, always open, and two below behind shutters.
+// Its light is the window itself, laid on whatever it falls on: every point is taken back along the light into the
+// window's own measure (a across, b up), and lit if it sees the sky through an open pane. So its shape lies on the
+// board, the cloth, the floor in front and the wall under the picture, with the shadows of its cross-bars, and each
+// shutter's edge sweeps over them as the leaf swings in.
+const WU = new THREE.Vector3(0, 1, 0).cross(SUN).normalize(), WV = SUN.clone().cross(WU).normalize();
+const W = { al: -0.6, ar: 1.35, am: 0.55, bar: 0.02, b0: -0.8, bt: 0.36, bh: 0.02, b1: 0.7, s: 0.022 };
 const LIGHT = /* glsl */`
 uniform vec4 uOpen, uBand;
-const vec3 SUN = ${v3g(SUN)}, WIN = ${v3g(WIN)};
+const vec3 SUN = ${v3g(SUN)}, WIN = ${v3g(WIN)}, WU = ${v3g(WU)}, WV = ${v3g(WV)};
 // How much of the open window's light falls on p (table metres).
-float litSoft(vec3 p, float more) {
-  float q = p.x - 0.42 * (p.y - ${f3(TH)}) + 0.3 * (p.z - 0.35), s = uBand.z + more;
-  return smoothstep(uBand.x - s, uBand.x + s, q) * (1.0 - smoothstep(uBand.y - s, uBand.y + s, q)) * uBand.w;
-}
 float lit(vec3 p) {
-  float q = p.x - 0.42 * (p.y - ${f3(TH)}) + 0.3 * (p.z - 0.35);
-  return smoothstep(uBand.x - uBand.z, uBand.x + uBand.z, q) * (1.0 - smoothstep(uBand.y - uBand.z, uBand.y + uBand.z, q)) * uBand.w;
+  vec2 ab = vec2(dot(p, WU), dot(p, WV)); float s = ${f3(W.s)};
+  float across = smoothstep(${f3(W.al)} - s, ${f3(W.al)} + s, ab.x) * (1.0 - smoothstep(${f3(W.ar)} - s, ${f3(W.ar)} + s, ab.x)) * smoothstep(${f3(W.bar)}, ${f3(W.bar)} + s, abs(ab.x - ${f3(W.am)}));
+  float lower = smoothstep(${f3(W.b0)} - s, ${f3(W.b0)} + s, ab.y) * (1.0 - smoothstep(${f3(W.bt - W.bh)} - s, ${f3(W.bt - W.bh)} + s, ab.y));
+  float upper = smoothstep(${f3(W.bt + W.bh)} - s, ${f3(W.bt + W.bh)} + s, ab.y) * (1.0 - smoothstep(${f3(W.b1)} - s, ${f3(W.b1)} + s, ab.y));
+  // (each lower light uncovered from the mullion outward as its leaf swings in; the crack first, beside the bar)
+  float lo = ${f3(W.am - W.bar)} - 0.03 * uOpen.z - ${f3(W.am - W.bar - W.al)} * uOpen.x, hi = ${f3(W.am + W.bar)} + ${f3(W.ar - W.am - W.bar)} * uOpen.y;
+  float open = max(smoothstep(lo - s, lo + s, ab.x) * (1.0 - smoothstep(${f3(W.am)} - s, ${f3(W.am)}, ab.x)), (1.0 - smoothstep(hi - s, hi + s, ab.x)) * smoothstep(${f3(W.am)}, ${f3(W.am)} + s, ab.x) * step(0.001, uOpen.y));
+  // (all four lights are leaded in small square quarries: the lead's lines lie in the light, which is what makes it a window's)
+  vec2 q = abs(fract(ab * vec2(5.2, 6.0)) - 0.5);
+  float lead = 1.0 - 0.42 * (1.0 - smoothstep(0.0, 0.05, 0.5 - max(q.x, q.y)));
+  return across * lead * (lower * open + 0.36 * upper) * uBand.w;
 }
 // The window as a polished thing gives it back along r (soft: how blurred the thing leaves it): its two upper lights
 // always, leaded, a little dim; its two lower lights as far as the shutters are open; the cross between them dark.
@@ -266,7 +278,7 @@ lifeFor(257286, {
       const segd = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, t = clamp01(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)); return [Math.hypot(x - ax - dx * t, z - az - dz * t), t]; };
       const heap = (x, z) => {
         const [d1, t1] = segd(x, z, -0.42, 0.44, -0.2, Z1 + 0.02), [d2, t2] = segd(x, z, -0.28, 0.5, -0.06, Z1 + 0.02), [d3] = segd(x, z, -0.46, 0.5, -0.36, Z1);
-        return 0.05 * Math.max(0, 1 - d1 / 0.065) * sstep(0, 0.25, t1) + 0.032 * Math.max(0, 1 - d2 / 0.05) * sstep(0, 0.3, t2) + 0.018 * Math.max(0, 1 - d3 / 0.04);
+        return 0.05 * Math.exp(-Math.pow(d1 / 0.06, 2)) * sstep(0, 0.25, t1) + 0.03 * Math.exp(-Math.pow(d2 / 0.05, 2)) * sstep(0, 0.3, t2) + 0.016 * Math.exp(-Math.pow(d3 / 0.04, 2));
       };
       this.heap = heap;
       const edge = z => LIN + 0.035 * Math.sin(z * 8.0 + 1.3) + 0.08 * sstep(0.42, Z1, z) - 0.04 * sstep(0.3, 0.0, z);      // (its left edge, wandering)
@@ -289,15 +301,17 @@ lifeFor(257286, {
       const tri = x => 1 - 2 * Math.abs(x - Math.floor(x) - 0.5);      // (a crease: straight up to the ridge and straight down: flat planes between)
       const fold = (l, w = 1) => 0.055 * (tri(l * 2.2 + 0.08 * w + 0.2) - 0.5) + 0.016 * (tri(l * 5.3 - 0.1 * w + 0.7) - 0.5) * w;      // (the same two waves make the creases in the paint)
       const great = l => 0.075 * Math.max(0, 1 - Math.abs(l - h0) / 0.1) + 0.05 * Math.max(0, 1 - Math.abs(l - h1) / 0.075);
-      const hemY = l => 0.06 + 0.018 * Math.sin(l * 3.1 + 0.4) + 0.007 * Math.sin(l * 8.3 + 1) + 0.015 * great(l) / 0.075;
+      // (where it falls: one big mass under the jug and the roemer, its sides uneven; beyond it, the edge only turned down)
+      const mass = l => sstep(-0.02, 0.1, l + 0.03 * Math.sin(l * 13)) * (1 - sstep(0.5, 0.78, l + 0.05 * Math.sin(l * 7 + 1)));
+      const hemY = l => lerp(TH - 0.05 - 0.012 * Math.sin(l * 9 + 0.5), 0.07 + 0.03 * Math.sin(l * 4.3 + 0.4) + 0.012 * Math.sin(l * 11 + 1), mass(l));
       add(surf(240, 22, (u, v, o) => {
         const l = u * total; pt(l, e4);
         let out, y, occ = 1;
         if (v < 0.1) { const a = v / 0.1 * PI / 2; out = 0.012 * Math.sin(a); y = TH + 0.002 - 0.012 * (1 - Math.cos(a)); }
         else {
-          const w = (v - 0.1) / 0.9, f = fold(l, w) * (l < front ? 1 : 0.5), g = great(l);
+          const w = (v - 0.1) / 0.9, m = mass(l), f = fold(l, w) * (0.25 + 0.75 * m) * (l < front ? 1 : 0.5), g = great(l) * m;
           y = lerp(TH - 0.01, hemY(l), w);
-          out = 0.018 + w * w * 0.03 + w * f * (0.6 + 0.6 * w) + g * Math.sin(PI * Math.min(1, 0.25 + w * 1.1)) + 0.025 * sstep(0.12, 0, l) * w;
+          out = 0.012 + (w * w * 0.04 + 0.03 * Math.sin(PI * w) * Math.sin(l * 3.3 + 0.5)) * m + w * f * (0.6 + 0.6 * w) + g * Math.sin(PI * Math.min(1, 0.25 + w * 1.1)) + 0.025 * sstep(0.12, 0, l) * w;
           occ = 1 - 0.3 * Math.pow(w, 0.6) * sstep(0.25, -0.9, f / 0.034 + g / 0.05);
         }
         o.p.set(e4.x + e4.z * out, y, e4.y + e4.w * out); o.t.set(l, v); o.c.setRGB(occ, 0, 0);
@@ -498,7 +512,7 @@ void metal(vec3 base, vec3 N, vec3 Vd, float keen, float Ld, vec2 uv, float sc, 
   vec3 j = vec3(mN(g) - 0.5, mN(g + 17.3) - 0.5, mN(g + 41.7) - 0.5);
   vec3 rr = normalize(r + j * (0.16 - 0.08 * keen));
   float nl = dot(N, SUN);
-  c = base * (1.3 + 0.5 * keen) * room(rr, Ld, smoothstep(0.5, 1.0, keen)) + base * (0.45 - 0.25 * keen) * (0.25 + 0.75 * smoothstep(-0.4, 0.9, nl)) * (0.35 + 0.65 * Ld);
+  c = base * (0.82 + 0.28 * keen) * room(rr, Ld, smoothstep(0.5, 1.0, keen)) + base * (0.45 - 0.25 * keen) * (0.25 + 0.75 * smoothstep(-0.4, 0.9, nl)) * (0.35 + 0.65 * Ld);
   // (his tone graded softly, with only a few broken marks of the brush where the form turns away, and a dark edge)
   float turn = 1.0 - abs(dot(N, Vd)), nb = mN(vec2(uv.x * 6.0, uv.y * 40.0));
   c *= 1.0 + 0.22 * (smoothstep(0.58, 0.78, nb) - 0.8 * smoothstep(0.24, 0.06, nb)) * smoothstep(0.35, 0.75, turn);
@@ -507,7 +521,7 @@ void metal(vec3 base, vec3 N, vec3 Vd, float keen, float Ld, vec2 uv, float sc, 
   float soft = 0.012 + 0.04 * (1.0 - keen);
   // the window, small and sharp; and beside it the lights as loaded flicks of the brush along the form
   float rw = max(dot(rr, WIN), 0.0), flick = smoothstep(0.55, 0.8, mN(vec2(uv.x * 26.0, uv.y * 7.0) + 3.0)) * smoothstep(0.86 - 0.06 * keen, 0.97, rw);
-  sp = vec3(1.0, 0.98, 0.93) * (1.5 * (0.5 + 0.5 * keen) * beat * window(rr, soft, sc) + 0.7 * flick * (0.3 + 0.7 * Ld));
+  sp = vec3(1.0, 0.9, 0.74) * (0.62 * (0.5 + 0.5 * keen) * beat * window(rr, soft + 0.012 * sc, sc) + 0.3 * flick * (0.3 + 0.7 * Ld));
 }`)
         .replace('#include <opaque_fragment>', `{
   if (vLP.z + uSlide < uClip) discard;
@@ -562,7 +576,7 @@ void metal(vec3 base, vec3 N, vec3 Vd, float keen, float Ld, vec2 uv, float sc, 
     if (kind == ${K_SIL} && sub == 1) Nm = worked(N, vLP, 0.0012 * smoothstep(0.35, 0.8, mN(vec2(vUv2.x * 40.0, vUv2.y * 30.0))));
     if (kind == ${K_SIL} && sub == 2) Nm = worked(N, vLP, 0.0022 * smoothstep(0.35, 0.75, mN(vec2(vUv2.x * 26.0, vUv2.y * 16.0))) * smoothstep(0.3, 0.45, vUv2.y));      // chased in relief
     bool jug = kind == ${K_PEW} && sub == 0;
-    metal(base, Nm, Vd, keen, Ld, vUv2, jug ? 1.5 : 0.72, jug ? uBeat : 1.0, c, sp);
+    metal(base, Nm, Vd, keen, Ld, vUv2, jug ? 1.15 : 0.62, jug ? uBeat : 1.0, c, sp);
     c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, kind == ${K_PEW} ? 0.5 : 0.35);      // (pewter is grey: the room's olive only tinges it)
     if (kind == ${K_PEW} && sub == 1) {
       // a plate's face: the well a little duller than the rim, and on its face the shadows of what lies on it; its rim
@@ -674,12 +688,12 @@ void metal(vec3 base, vec3 N, vec3 Vd, float keen, float Ld, vec2 uv, float sc, 
     const others = [];
     try {
       for (const a of L.k.museum.arts) {
-        if (a === L.art || a.room !== L.art.room || others.length >= 4) continue;
+        if (a.room !== L.art.room || others.length >= 5) continue;
         const q = L.local(a.x, a.z); if (Math.abs(q.out) > 0.3 || q.u / KS < -left - 0.6 || q.u / KS > right + 0.6) continue;
         others.push(new THREE.Vector4(q.u / KS, (a.y - L.y) / KS, (a.w / 2 + 0.12) / KS, (a.h / 2 + 0.12) / KS));
       }
     } catch (e) { /* (none) */ }
-    while (others.length < 4) others.push(new THREE.Vector4(99, 99, 1, 1));
+    while (others.length < 5) others.push(new THREE.Vector4(99, 99, 1, 1));
     const gu = this.gu = { uDim: { value: 0 }, uDay: { value: 0 }, uOut: { value: 0 }, uLabel: { value: labels }, uArts: { value: others } };
     const gm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, forceSinglePass: true,
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
@@ -688,7 +702,7 @@ void metal(vec3 base, vec3 N, vec3 Vd, float keen, float Ld, vec2 uv, float sc, 
       const [vc, vb] = VERT();
       sh.vertexShader = sh.vertexShader.replace('#include <common>', vc).replace('#include <begin_vertex>', vb.replace('transformed.z += uSlide;', 'if (aK.y > -0.5) transformed.z += uSlide;'));
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform mat4 uInv; uniform float uWall, uSlide, uKin, uDim, uDay, uOut, uClip; uniform vec4 uLabel[4], uArts[4];
+uniform mat4 uInv; uniform float uWall, uSlide, uKin, uDim, uDay, uOut, uClip; uniform vec4 uLabel[4], uArts[5];
 varying vec3 vK, vOP, vLP, vN; varying vec2 vUv2;${NOISE}${LIGHT}${HISKEY(C)}`)
         .replace('#include <opaque_fragment>', `{
   int kind = int(vK.x + 0.5), sub = int(vK.z + 0.5);
@@ -700,18 +714,14 @@ varying vec3 vK, vOP, vLP, vN; varying vec2 vUv2;${NOISE}${LIGHT}${HISKEY(C)}`)
       // olive grey of the wall he painted, lighter to the left, toward the window
       float y = vOP.y, d = length(vec2(x / 2.2, (y - 0.7) / (y > 0.7 ? 1.25 : 1.0))), sh = 1.0 - smoothstep(0.15, 1.0, d + 0.08 * n1);
       float halo = 1.0;
-      for (int i = 0; i < 4; i++) { vec2 lq = abs(vec2(x, y) - uLabel[i].xy) - uLabel[i].zw; halo *= mix(0.25, 1.0, smoothstep(0.0, 0.05, max(lq.x, lq.y))); }
-      for (int i = 0; i < 4; i++) { vec2 aq = abs(vec2(x, y) - uArts[i].xy) - uArts[i].zw; halo *= smoothstep(0.0, 0.18, max(aq.x, aq.y)); }
+      for (int i = 0; i < 4; i++) { vec2 lq = abs(vec2(x, y) - uLabel[i].xy) - uLabel[i].zw; halo *= smoothstep(0.0, 0.16, max(lq.x, lq.y) + 0.04 * n1); }
+      for (int i = 0; i < 5; i++) { vec2 aq = abs(vec2(x, y) - uArts[i].xy) - uArts[i].zw; halo *= smoothstep(0.0, 0.22, max(aq.x, aq.y) + 0.05 * n1); }
       float under = 1.0 - smoothstep(${f3(TH - 0.04)}, ${f3(TH + 0.1)}, y) * 0.0;
-      float day = uDay * litSoft(vec3(x - 0.25, max(y, ${f3(TH)}), 0.25), 0.5) * (1.0 - smoothstep(0.75, 1.25, y)) * (sub == 1 ? 0.8 : 1.0);
-      float dim = uDim * pow(sh, 1.6) * halo;
-      gA = 1.0 - exp(-2.4 * dim);
-      gCol = ${C('#15161a')} * gA;
+      float day = lit(vec3(x, y, vOP.z)) * (sub == 1 ? 0.8 : 1.0);
+      gA = 0.0; gCol = vec3(0.0);
       // (daylight is added: the wall the table stands against takes his light, the table's shadow on it to the right)
       float tsh = smoothstep(${f3(TH + 0.02)}, ${f3(TH - 0.1)}, y - 0.5 * (x + 0.3)) * smoothstep(-0.9, -0.5, x);
-      float wash = day * pow(sh, 1.4) * halo * 0.5;
-      gA = 1.0 - (1.0 - gA) * (1.0 - wash);
-      gCol = gCol * (1.0 - wash) + ${C('#8d8468', 0.02)} * 0.9 * wash * (1.0 - 0.45 * tsh) * (0.9 + 0.2 * n2) * (1.0 + 0.25 * smoothstep(0.6, -0.8, x));
+      gCol = ${C('#b0a68a', 0.02)} * 0.42 * day * pow(sh, 0.6) * halo * (1.0 - 0.8 * tsh) * (0.93 + 0.14 * n2);
     } else {
       // the floor: the same dusk; then the window's light on it, a long soft shape from the left, with the table's shadow in it
       float z = vOP.z, foot = 1.0 - smoothstep(0.2, 1.0, length(vec2(x / 2.2, max(z, 0.0) / 2.4)) + 0.12 * n1);
@@ -720,9 +730,8 @@ varying vec3 vK, vOP, vLP, vN; varying vec2 vUv2;${NOISE}${LIGHT}${HISKEY(C)}`)
       vec2 sp = vec2(x, z) - vec2(0.24, -0.17);                     // (the table's shadow: its board, cast down along the light)
       vec2 e = abs(sp - vec2(${f3((XL + XR) / 2)}, ${f3((Z1 - wall) / 2)})) - vec2(${f3((XR - XL) / 2)}, ${f3((Z1 + wall) / 2)});
       float tsh = 1.0 - smoothstep(-0.03, 0.12, length(max(e, 0.0)) + min(max(e.x, e.y), 0.0));
-      float pool = (1.0 - smoothstep(0.3, 1.0, length(vec2((x + 0.15) / 1.7, (z - 0.9) / 1.15)) + 0.1 * n1));
-      float day = litSoft(vec3(x - 0.45 + 0.35 * z, ${f3(TH)}, 0.35), 0.22) * pool * (1.0 - 0.8 * tsh);
-      gCol += ${C('#a39a82', 0.02)} * 0.42 * day * (0.92 + 0.16 * n2);
+      float day = lit(vec3(x, 0.0, z)) * (1.0 - 0.85 * tsh);
+      gCol += ${C('#a89a7c', 0.02)} * 0.36 * day * (0.93 + 0.14 * n2);
       // (and right under the table, the shade it stands in)
       vec2 e2 = abs(vec2(x, z) - vec2(${f3((XL + XR) / 2)}, ${f3((Z1 - wall) / 2)})) - vec2(${f3((XR - XL) / 2 - 0.02)}, ${f3((Z1 + wall) / 2 - 0.02)});
       float under = (1.0 - smoothstep(-0.02, 0.1, length(max(e2, 0.0)) + min(max(e2.x, e2.y), 0.0))) * 0.6 * uOut;
@@ -787,7 +796,7 @@ varying vec3 vK, vOP, vLP, vN; varying vec2 vUv2;${NOISE}${LIGHT}${HISKEY(C)}`)
     s.done();
 
     // ------------------------------------------------------------ the two that lie on their sides: they rock where the toy jostles the table
-    this.rock = { jug: { a: 0, w: 0, k: TAU / 0.95, m: 0.055 }, taz: { a: 0, w: 0, k: TAU / 0.72, m: 0.11 }, rip: 0, ripT: 0 };
+    this.rock = { jug: { a: 0, w: 0, k: TAU / 0.95, m: 0.055 }, taz: { a: 0, w: 0, k: TAU / 0.72, m: 0.11 }, rip: 0, ripT: 0 }; this.rock.both = [this.rock.jug, this.rock.taz];
     this.at = 0; this.hold = null; this.hide();
   },
 
@@ -796,7 +805,7 @@ varying vec3 vK, vOP, vLP, vN; varying vec2 vUv2;${NOISE}${LIGHT}${HISKEY(C)}`)
     const G = L.k.G, v = G.vehicle;
     if (L.quiet || dt <= 0 || G.state !== 'play' || !v || !v.group.visible || Math.abs(v.pos.y - L.y) > 0.45) return 0;
     let jolt = 0;
-    for (const [x, z, r] of [[-0.5, 0.36, 0.42], [0.05, 0.36, 0.42], [0.55, 0.36, 0.42]]) {
+    for (const [x, z, r] of SOFT) {
       const p = L.floor(x * KS, z * KS, this.V.v), dx = v.pos.x - p.x, dz = v.pos.z - p.z, d = Math.hypot(dx, dz), reach = r * KS + (v.radius || 0.19);
       if (d >= reach || d < 1e-4) continue;
       const nx = dx / d, nz = dz / d, k = Math.min(1, dt * 10), into = v.vel.x * nx + v.vel.z * nz;
@@ -816,7 +825,7 @@ varying vec3 vK, vOP, vLP, vN; varying vec2 vUv2;${NOISE}${LIGHT}${HISKEY(C)}`)
       if (!L.quiet) { const v = L.voice(); noise(v, 0, { d: 0.06, vol: 0.012 * k, lp: 500 }); noise(v, 0.05, { d: 0.04, vol: 0.006 * k, bp: 1800, q: 3 }); }
     }
     R.cool = (R.cool || 0) - dt;
-    for (const r of [R.jug, R.taz]) {
+    for (const r of R.both) {
       const n = Math.max(1, Math.ceil(dt / 0.01)), h = dt / n;
       for (let i = 0; i < n; i++) { r.w += (-r.k * r.k * r.a - 2 * 0.13 * r.k * r.w) * h; r.a += r.w * h; }
       if (Math.abs(r.a) > r.m) { r.a = Math.sign(r.a) * r.m; r.w *= -0.3; }
@@ -866,19 +875,21 @@ varying vec3 vK, vOP, vLP, vN; varying vec2 vUv2;${NOISE}${LIGHT}${HISKEY(C)}`)
     }
     u.uSlide.value = -(1 - slide) * (Z1 + 0.1 + this.wall); u.uClip.value = lerp(0.04, -this.wall, sstep(0.85, 1, slide));
     // ---- the light: a crack, then the left leaf, then the right; from the first, the upper lights' grey
-    const open = Math.max(oL, oR), A = E0 - 0.022 * crack - 1.35 * oL, B = E0 + 0.022 * crack + 1.45 * oR;
+    const open = Math.max(oL, oR);
     u.uOpen.value.set(oL, oR, crack, 0);
-    u.uBand.value.set(A, B, 0.006 + 0.11 * open, (crack > 0 ? 1 : 0) * (0.85 + 0.15 * open));
+    u.uBand.value.set(0, 0, 0, 1);
     // (and once it is in, the light breathes a little as a cloud goes over and away; not with motion reduced)
     if (!calm && t > T_RIGHT[1] + 1) u.uBand.value.w *= 1 - 0.07 * sstep(T_RIGHT[1] + 1, T_RIGHT[1] + 3, t) * (0.5 + 0.5 * Math.sin((t - T_RIGHT[1]) * 0.55));
-    gu.uDim.value = dim * (1 - 0.75 * open) * 0.75;
+    gu.uDim.value = dim * (1 - 0.75 * open) * 0.6;
     gu.uDay.value = open; gu.uOut.value = slide;
     // the wine, as the light reaches it, kindles; its light falls on the plate beyond
-    const q = this.wine.x - 0.42 * (this.wine.y - TH) + 0.3 * (this.wine.z - 0.35), reach = sstep(A - 0.05, A + 0.05, q) * (1 - sstep(B - 0.05, B + 0.05, q)) * u.uBand.value.w;
+    // (is the wine's pane open yet: the wine is in the right lower light, so the right shutter's edge has to pass it)
+    const wa = this.wine.dot(WU), hiE = W.am + W.bar + (W.ar - W.am - W.bar) * oR, loE = W.am - W.bar - 0.03 * crack - (W.am - W.bar - W.al) * oL;
+    const reach = (wa > W.am ? (oR > 0.001 ? sstep(wa - 0.04, wa + 0.04, hiE) : 0) : sstep(loE - 0.04, loE + 0.04, wa)) * u.uBand.value.w;
     const kin = Math.min(1, reach) * (back ? 1 - sstep(0, 0.3, L.ret) : 1);
     u.uKin.value = kin; u.uCau.value.z = kin * (calm ? 0.8 : 1);
     // the main moment: as the right shutter comes full open, the window in the jug's belly is whole, and shines out
-    const beat = calm ? 0.25 * sstep(T_RIGHT[1] - 0.2, T_RIGHT[1] + 1.2, t) : 0.85 * Math.exp(-Math.pow((t - T_RIGHT[1] - 0.15) / 0.55, 2)) + 0.3 * sstep(T_RIGHT[1] - 0.3, T_RIGHT[1] + 0.6, t);
+    const beat = calm ? 0.15 * sstep(T_RIGHT[1] - 0.2, T_RIGHT[1] + 1.2, t) : 0.35 * Math.exp(-Math.pow((t - T_RIGHT[1] - 0.3) / 0.6, 2)) + 0.15 * sstep(T_RIGHT[1] - 0.3, T_RIGHT[1] + 0.6, t);
     u.uBeat.value = 1 + beat * (back ? 1 - sstep(0, 0.3, L.ret) : 1);
 
     // ---- the toy's jostle: what lies on its side rocks
