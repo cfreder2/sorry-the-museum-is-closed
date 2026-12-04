@@ -31,19 +31,20 @@
 // round the hulls and thinning out to a ragged edge, so it is never a rug. They drift back with the stream while the
 // boats go up against it; in a hull's shadow they go darker, behind the steamer's screw and at a bow the water is
 // running past they go white, beside a barge's bow one or two take its red. The boats are crisp dark accents, as he
-// has them, and close to they are paint: long strokes laid along each hull itself, stem to stern, each a few lanes of
-// a dry brush with uneven edges, breaks where it lifted and ragged ends that run out past stem and counter, its dark
-// wandering from blue-black to slate to a warm umber; the water lapping over the waterline; a broken flick of light
-// along the top of the side; an uneven green strip of cargo. The cabins are blocks of paint, their shadow edge lost
-// in a dark touch and a few touches of light on the lit side; the funnel is one tapering dark stroke, the smoke
-// leaving its top. Each of the three people is what he made them, one dark touch, a smaller one for the head and a fleck of
+// has them, and close to they are paint: a dark core a little smaller than the hull, and over it his brush, broad
+// strokes laid along the hull itself, stem to stern, each a dragged dry stroke (bristles, soft edges, breaks where
+// it ran dry, dry tails that run out past stem and counter and make her ends), its dark wandering from blue-black to
+// slate to a warm umber; the water lapping over the waterline; a broken flick of light along the top of the side; an
+// uneven green strip of cargo. The cabins are a few broad soft strokes over a small dark core, their edges lost;
+// the funnel is one tapering dark stroke, the smoke leaving its top. Each of the three people is what he made them, one dark touch, a smaller one for the head and a fleck of
 // light: no limbs, no face.
 //
 // Nothing here is ever in front of a picture: the tallest thing is the steamer's smoke, which stays under half a
 // metre, and the frame begins at 1.28 m (the kit's guard is there for every other camera). Nothing is solid and there
-// is nothing to push. Two draw calls: one rig (the three hulls with their strokes, cabins and funnel, and the two
-// lines) and his touches (the river and its washes, the touches on the cabins and funnel, the people, the strokes a
-// boat comes and goes in, the smoke and the drops off the lines: one instanced shader). The tow is worked out once,
+// is nothing to push. Three draw calls: one rig (the three hulls' cores and the funnel, and the two lines), his brush
+// over the hulls and cabins (one batched mesh, a dragged-brush texture), and his touches (the river and its washes,
+// the touches up the funnel, the people, the strokes a boat comes and goes in, the smoke and the drops off the
+// lines: one instanced shader). The tow is worked out once,
 // when it is built, as three weights on two springy lines in a stream, and read back from a table, so any moment can
 // be posed; each boat keeps its own place in the loop, so the next tow can come out while the last barge of this one
 // is going. With "Reduce motion and flashing": the boats rock half as much, nothing flies off the lines but a few
@@ -100,13 +101,13 @@ const halfBeam = (S, z) => { const e = z / (S.len / 2), ae = Math.min(1, Math.ab
 const deckAt = (S, z) => { const e = z / (S.len / 2); return S.free + (e > 0 ? S.bow : S.stern) * Math.pow(Math.min(1, Math.abs(e)), 2.2); };
 const keelAt = (S, z) => { const e = z / (S.len / 2); return -0.04 + S.rise[e > 0 ? 0 : 1] * Math.pow(Math.min(1, Math.abs(e)), 3); };
 // A smooth hull: rounded sections lofted from stern to bow (his strokes are laid along it, below).
-function hullGeo(S, paint, nu = 28, nv = 10) {
+function hullGeo(S, paint, nu = 28, nv = 10, k = 1) {
   const pos = [], col = [], idx = [], c = new THREE.Color();
   for (let i = 0; i <= nu; i++) {
     const e = i / nu * 2 - 1, z = e * S.len / 2, hb = halfBeam(S, z) + 0.0006, top = deckAt(S, z), yb = keelAt(S, z);
     for (let j = 0; j <= nv; j++) {
       const a = j / nv * Math.PI, cs = Math.cos(a), sn = Math.sin(a), y = yb + (top - yb) * Math.pow(sn, 0.22);
-      pos.push(hb * Math.sign(cs) * Math.pow(Math.abs(cs), 0.35), y, z); paint(z / (S.len / 2), y / top, Math.abs(cs), c); col.push(c.r, c.g, c.b);
+      pos.push(hb * k * Math.sign(cs) * Math.pow(Math.abs(cs), 0.35), y * (k > 0.99 ? 1 : 0.94), z * k); paint(z / (S.len / 2), y / top, Math.abs(cs), c); col.push(c.r, c.g, c.b);
     }
   }
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
@@ -201,14 +202,133 @@ function paintGeo(S, list, col, seed) {
 function cabinGeo(col, x, y, z, w, h, d, c1, c2) {
   return [shape.move(shape.box(w, h * 0.8, d, col(c1)), x, y - h * 0.1, z, 0, 0.02, 0), shape.move(shape.box(w * 0.92, h * 0.5, d * 0.78, col(c2)), x + 0.002, y + h * 0.22, z + d * 0.06, 0, -0.03, 0)];
 }
-// The steamer: her hull with his strokes on it, a low wheelhouse forward, the funnel raked aft and tapering to its
-// top (one dark stroke: no cap, nothing at its rim), the post her line is made fast to. (The show's rig and the
-// steamer that gets out, src/escape/steamer.js, are made from this one.)
-export function tugCore(col) {
+// The steamer: her hull, a low wheelhouse forward, the funnel raked aft and tapering to its top (one dark stroke: no
+// cap, nothing at its rim), the post her line is made fast to. The show lays his brush over this (brushGeo); the
+// steamer that gets out (src/escape/steamer.js) carries its strokes in the body itself (hard: true), as one mesh.
+export function tugCore(col, { hard = true } = {}) {
   const f = TUG.free;
   const fun = shape.move(shape.cyl(0.018, 0.0105, 0.17, 10, col('#121a1d')), 0, f + 0.095, -0.03, -0.12, 0, 0);
   const post = shape.move(shape.cyl(0.007, 0.006, 0.055, 8, col('#1a241c')), 0, f + 0.022, HOOK[2], 0, 0, 0);
+  if (!hard) return shape.merge([hullGeo(TUG, hullPaint(col), 28, 10, 0.93), shape.move(shape.box(0.058, 0.036, 0.088, col('#1a272d')), 0, f + 0.018, 0.085, 0, 0, 0), fun, post]);
   return shape.merge([hullGeo(TUG, hullPaint(col)), ...paintGeo(TUG, PAINT.tug, col, 58984), ...cabinGeo(col, 0, f + 0.02, 0.085, 0.07, 0.044, 0.1, '#1f3038', '#2a3e47'), fun, post]);
+}
+// ---------------------------------------------------------------- his brush on the hulls
+// One dragged stroke of a loaded brush, four times over (a row each): bristles running its length, each its own
+// weight and length, broken where the brush ran dry, the edges soft and the ends dry tails. Drawn once.
+let BRUSH = null;
+function brushTexture() {
+  if (BRUSH) return BRUSH;
+  const R = rng(5898);
+  BRUSH = canvasTexture(512, 512, g => {
+    g.clearRect(0, 0, 512, 512); g.lineCap = 'round';
+    for (let row = 0; row < 4; row++) {
+      const Y = row * 128;
+      g.save(); g.beginPath(); g.rect(0, Y, 512, 128); g.clip(); g.filter = 'blur(0.6px)';
+      // (the body of the stroke: a soft wash the bristles lie in, thinning towards both edges and both ends)
+      for (let i = 0; i < 6; i++) { const y = Y + 40 + 48 * R(), x0 = 30 + 60 * R(), x1 = 482 - 60 * R(); g.strokeStyle = `rgba(200,200,200,${0.18 + 0.12 * R()})`; g.lineWidth = 26 + 20 * R(); g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y + (R() - 0.5) * 8); g.stroke(); }
+      for (let k = 0; k < 70; k++) {
+        const e = R() * 2 - 1, y = Y + 64 + e * 52, w = 1.2 + 3.6 * R() * (1 - 0.6 * Math.abs(e)), lum = Math.floor(110 + 145 * R()), al = (0.45 + 0.55 * R()) * (1 - 0.5 * e * e);
+        let x = 4 + 70 * R() * (0.4 + Math.abs(e)); const end = 508 - 80 * R() * (0.4 + Math.abs(e));
+        g.strokeStyle = `rgba(${lum},${lum},${lum},${al})`; g.lineWidth = w;
+        // (it runs in pieces: now and then the brush skips)
+        while (x < end) { const len = 40 + 140 * R(), x2 = Math.min(end, x + len); g.beginPath(); g.moveTo(x, y + (R() - 0.5) * 1.5); g.lineTo(x2, y + (R() - 0.5) * 2); g.stroke(); x = x2 + (R() < 0.35 ? 6 + 30 * R() : 0); }
+      }
+      g.restore();
+    }
+  });
+  return BRUSH;
+}
+// One stroke of the brush laid along the hull: a broad strip lying on her side (or her deck), carrying the brush
+// texture, so its edges are soft and bristled, it breaks where the brush ran dry, and its ends are dry tails. Its
+// tone wanders along it, blue-black to slate to a warm umber. (sd: the side, or 0 for the deck. over: how far it may
+// run past its ends; past stem and counter it runs on along her middle line.)
+function brushStrip(S, R, col, sd, z0, z1, f0, f1, hex, { lift = 0.003, step = 0.03, mix = 0.35, over = 0, rag = 0.03, a = 1 } = {}) {
+  const pos = [], nor = [], cl = [], uv = [], base = col(hex), slate = col(SLATE), umber = col(UMBER), c = new THREE.Color(), P = new THREE.Vector3();
+  const za = z0 - over * R() + rag * R(), zb = z1 + over * R() - rag * R(), n = Math.max(2, Math.ceil((zb - za) / step)), row = Math.floor(R() * 4), flip = R() < 0.5, ph = [R() * TAU, R() * TAU, R() * TAU], kl = (0.88 + 0.24 * R()) * a;
+  const N = new THREE.Vector3(sd * 0.95, sd ? 0.3 : 1, 0).normalize(), m = (f0 + f1) / 2, h = (f1 - f0) / 2 * 1.35;      // (a little wider than the paint: its edges are soft)
+  const vert = (e, k) => {
+    const z = za + (zb - za) * e, s1 = 0.5 + 0.5 * Math.sin(z * 23 + ph[0]) * Math.sin(z * 9 + ph[1]), s2 = 0.5 + 0.5 * Math.sin(z * 13 + ph[2]);
+    sidePt(S, sd, z, m + h * (k - 1), lift, P); c.copy(base).lerp(slate, mix * s1).lerp(umber, Math.min(1, mix * 1.4) * s2 * s2).multiplyScalar(kl);
+    pos.push(P.x, P.y, P.z); nor.push(N.x, N.y, N.z); cl.push(c.r, c.g, c.b); uv.push(flip ? 1 - e : e, (row + 0.04 + 0.92 * k / 2) / 4);
+  };
+  for (let i = 0; i < n; i++) for (let k = 0; k < 2; k++) {
+    const e0 = i / n, e1 = (i + 1) / n;
+    // (two triangles per cell, wound to face out of her)
+    const quad = sd <= 0 ? [[e0, k], [e1, k], [e0, k + 1], [e1, k], [e1, k + 1], [e0, k + 1]] : [[e0, k], [e0, k + 1], [e1, k], [e1, k], [e0, k + 1], [e1, k + 1]];
+    for (const [e, kk] of quad) vert(e, kk);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  return g;
+}
+// A flat stroke of the brush on a plane: centre c, along a (half-length), across b (half-width), facing out n.
+function brushPlane(R, col, cx, cy, cz, ax, ay, az, bx, by, bz, hex, { a = 1 } = {}) {
+  const pos = [], nor = [], cl = [], uv = [], c = col(hex).multiplyScalar((0.9 + 0.2 * R()) * a), row = Math.floor(R() * 4), A = new THREE.Vector3(ax, ay, az), B = new THREE.Vector3(bx, by, bz), N = new THREE.Vector3().crossVectors(A, B).normalize();
+  const pt = (u, v) => { pos.push(cx + ax * u + bx * v, cy + ay * u + by * v, cz + az * u + bz * v); nor.push(N.x, N.y, N.z); cl.push(c.r, c.g, c.b); uv.push((u + 1) / 2, (row + 0.04 + 0.92 * (v + 1) / 2) / 4); };
+  for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) pt(u, v);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  return g;
+}
+// A cabin in a few broad soft strokes over a small dark core: one along each side, one or two over the roof, one
+// across each end, each overrunning the core so its edges are lost.
+function cabinStrokes(R, col, x, y, z, w, h, d, side, roof, shade) {
+  const out = [], hw = w / 2 + 0.003, hd = d / 2;
+  for (const sd of [1, -1]) {
+    out.push(brushPlane(R, col, x + sd * hw, y, z, 0, 0, sd * hd * 1.15, 0, h * 0.62, 0, side));
+    out.push(brushPlane(R, col, x + sd * (hw + 0.001), y + h * 0.18, z + 0.01, 0, 0, sd * hd * 0.8, 0, h * 0.3, 0, roof, { a: 0.85 }));
+  }
+  out.push(brushPlane(R, col, x, y + h / 2 + 0.002, z, 0, 0, hd * 1.1, w * 0.62, 0, 0, roof));
+  for (const e of [1, -1]) out.push(brushPlane(R, col, x, y, z + e * (hd + 0.003), -e * w * 0.62, 0, 0, 0, h * 0.62, 0, e > 0 ? side : shade));
+  return out;
+}
+// What is painted on each, as he has it, now with his brush: a dark line at the water, the side in two broad strokes
+// of blue-black and slate running out past stem and counter, a broken flick of light along the top of the side, dark
+// strokes over the rail, and on a barge an uneven green strip of cargo and the red lead at her bow.
+function brushList(S, kind, seed) {
+  const R = rng(seed), L = S.len / 2, out = [];
+  out.push([1, -L - 0.01, L + 0.01, 0.0, 0.32, '#0e171b', { over: 0.04, mix: 0.3 }]);
+  out.push([1, -L + 0.01, L - 0.02, 0.22, 0.62, kind === 'tug' ? '#1d282d' : '#1f2b31', { over: 0.06, mix: 0.55 }]);
+  out.push([1, -L * 0.8, L * 0.95, 0.46, 0.86, kind === 'tug' ? '#29393f' : '#2d3e46', { over: 0.04, mix: 0.5 }]);
+  out.push([1, -L * 0.3, L * 0.6, 0.3, 0.55, kind === 'tug' ? '#24323a' : '#27363e', { over: 0.02, mix: 0.6, a: 0.9 }]);
+  for (let z = -L * 0.9 + 0.03 * R(); z < L * 0.85;) {
+    const len = 0.06 + 0.09 * R(), f = 0.8 + 0.06 * R();
+    out.push([1, z, Math.min(L * 0.92, z + len), f, f + 0.1 + 0.04 * R(), ['#9aa9a8', '#b0bbb5', '#8d9d9f', '#c2c7bb'][Math.floor(R() * 4)], { mix: 0, rag: 0.01, step: 0.02 }]);
+    z += len + 0.02 + 0.07 * R();
+  }
+  for (const sg of [1, -1]) out.push([0, -L * 0.85, L * 0.9, sg > 0 ? 1.15 : -1.85, sg > 0 ? 1.85 : -1.15, '#1d2b31', { mix: 0.4 }]);
+  if (kind === 'tug') out.push([0, -L * 0.88, -0.1, -0.9, 0.9, '#34484f', { mix: 0.4 }]);
+  else {
+    out.push([1, 0.19, L + 0.005, 0.0, 0.22, '#7a3c20', { rag: 0.025, lift: 0.0045, mix: 0.2, over: 0.015 }]);
+    out.push([0, -0.04, 0.37, -0.95, 0.95, '#4c7c45', { mix: 0 }]);
+    out.push([0, 0.0, 0.33, -0.55, 0.55, '#5d8a4f', { mix: 0, lift: 0.004, a: 0.95 }]);
+    out.push([0, -0.37, -0.25, -0.85, 0.85, '#41703b', { mix: 0 }]);
+  }
+  return out;
+}
+// (shape.merge keeps no uv: the brush needs its own)
+function mergeUV(list) {
+  const out = new THREE.BufferGeometry();
+  for (const [name, k] of [['position', 3], ['normal', 3], ['color', 3], ['uv', 2]]) {
+    let n = 0; for (const g of list) n += g.attributes[name].array.length;
+    const a = new Float32Array(n); let o = 0; for (const g of list) { a.set(g.attributes[name].array, o); o += g.attributes[name].array.length; }
+    out.setAttribute(name, new THREE.BufferAttribute(a, k));
+  }
+  return out;
+}
+function brushGeo(S, kind, col, seed) {
+  const R = rng(seed), out = [];
+  for (const [sd, z0, z1, f0, f1, hex, o] of brushList(S, kind, seed + 1)) for (const s of sd ? [1, -1] : [0]) out.push(brushStrip(S, R, col, s, z0, z1, f0, f1, hex, o || {}));
+  if (kind === 'tug') out.push(...cabinStrokes(R, col, 0, TUG.free + 0.02, 0.085, 0.064, 0.04, 0.094, '#24363f', '#9fadab', '#141e22'));
+  else out.push(...cabinStrokes(R, col, 0, BARGE.free + 0.016, -0.13, 0.078, 0.034, 0.142, '#3a525c', '#9fb2b6', '#1a272d'));
+  return mergeUV(out);
+}
+// The brush's material: lit as the rest of the rig is, its colour and its coverage from the brush (so it is soft)
+function brushMaterial(glow) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: brushTexture(), transparent: true, depthWrite: false, roughness: 0.7, metalness: 0, emissive: 0xffffff, emissiveIntensity: glow, alphaTest: 0.02, side: THREE.DoubleSide });
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= diffuseColor.rgb;'); };
+  m.customProgramCacheKey = () => 'sisley-seine-brush';
+  return m;
 }
 export const TUG_SHAPE = { TUG, FUNNEL, HOOK, halfBeam, deckAt };
 
@@ -300,19 +420,23 @@ lifeFor(58984, {
   // ---------------------------------------------------------------- the rig: three hulls and two lines
   buildRig(L, col) {
     const rig = this.rig = L.rig(3 + N_SEG * 2, 40000, L.paint({ rough: 0.62, glow: 0.5 }));
-    this.gTug = rig.geo(tugCore(col));
+    this.gTug = rig.geo(tugCore(col, { hard: false }));
     // a barge: a long low hull with his strokes on it, a low cabin aft of the middle, a rudder in red lead
     {
-      const rud = shape.move(shape.ball(1, col('#3a2114'), 1), 0, 0.016, -0.424, 0, 0, 0, 0.005, 0.03, 0.024);
-      this.gBarge = rig.geo(shape.merge([hullGeo(BARGE, hullPaint(col)), ...paintGeo(BARGE, PAINT.barge, col, 58985), ...cabinGeo(col, 0, BARGE.free + 0.016, -0.13, 0.085, 0.036, 0.15, '#33474f', '#3c535c'), rud]));
+      const rud = shape.move(shape.ball(1, col('#3a2114'), 1), 0, 0.016, -0.398, 0, 0, 0, 0.005, 0.028, 0.022);
+      this.gBarge = rig.geo(shape.merge([hullGeo(BARGE, hullPaint(col), 28, 10, 0.95), shape.move(shape.box(0.07, 0.028, 0.13, col('#1a272d')), 0, BARGE.free + 0.014, -0.13, 0, 0, 0), rud]));
     }
     this.gLine = rig.geo(shape.move(shape.cyl(1, 1, 1, 6, col('#2a2a1e')), 0, 0.5, 0));
+    // his brush over the hulls and cabins: soft-edged strokes laid along them (one more draw)
+    const br = this.brush = L.rig(3, 30000, brushMaterial(0.5)); br.mesh.renderOrder = 5;
+    const gBT = br.geo(brushGeo(TUG, 'tug', col, 6001)), gBB = br.geo(brushGeo(BARGE, 'barge', col, 6002));
+    this.iBr = [br.add(gBT), br.add(gBB), br.add(gBB)];
     this.iTug = rig.add(this.gTug); this.iB = [rig.add(this.gBarge), rig.add(this.gBarge)];
     this.iSeg = [Array.from({ length: N_SEG }, () => rig.add(this.gLine)), Array.from({ length: N_SEG }, () => rig.add(this.gLine))];
     this.parts = [this.iTug, ...this.iB, ...this.iSeg[0], ...this.iSeg[1]];
     this.pts = Array.from({ length: N_SEG + 1 }, () => new THREE.Vector3());
     const boat = (S, i) => ({ S, i, M: new THREE.Matrix4(), on: false, g: 1, s: 0, s0: 0, x: 0, u: 0, o: 0, du: 0, dv: 1, half: S.len / 2, hs: 0, hd: 0, tl: 0, d: 0, rot: 0, bow: 1, fore: 1, near: 1, fa: Math.PI / 2, fl: 1, sp: 0, W: null, dabs: null, body: null });
-    this.B = [boat(TUG, this.iTug), boat(BARGE, this.iB[0]), boat(BARGE, this.iB[1])];
+    this.B = [boat(TUG, this.iTug), boat(BARGE, this.iB[0]), boat(BARGE, this.iB[1])]; this.B.forEach((B, j) => { B.i2 = this.iBr[j]; });
     this.ghost = boat(BARGE, null);      // (the first barge of the tow before, gone into the wall's foot: the second's line still leads to it)
     this.order = this.B.slice();
   },
@@ -355,7 +479,7 @@ lifeFor(58984, {
       // 3: a drop
       cell(256, 256, X => { blob(X + 128, 384, 96, 96, 1); });
     }, false);
-    const n = this.NC = N_WATER + 3 * N_WASH + 3 * 28 + 14 + 19 + 9 + 2 * 14 * N_PUFF + N_DROP;
+    const n = this.NC = N_WATER + 3 * N_WASH + 3 * 28 + 14 + 19 + 12 + 2 * 14 * N_PUFF + N_DROP;
     const geo = new THREE.PlaneGeometry(1, 1);
     this.aInfo = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage);
     this.aCol = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
@@ -364,12 +488,12 @@ lifeFor(58984, {
     const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, cu);
-      // kinds 1, 2, 3 and 5 face the camera (their size in the matrix's diagonal, a turn on the screen); 4 and 6 lie
+      // kinds 1, 2, 3, 5 and 7 face the camera (their size in the matrix's diagonal, a turn on the screen); 4 and 6 lie
       // as their matrix lays them (a stroke of the river, a wash under it, on the floor)
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aInfo; attribute vec3 aCol; varying vec4 vInfo; varying vec3 vCol; varying vec2 vQ;')
         .replace('#include <project_vertex>', `vec4 mvPosition;
   vQ = position.xy + 0.5; vInfo = aInfo; vCol = aCol;
-  if ((aInfo.x > 3.5 && aInfo.x < 4.5) || aInfo.x > 5.5) mvPosition = modelViewMatrix * (instanceMatrix * vec4(position, 1.0));
+  if ((aInfo.x > 3.5 && aInfo.x < 4.5) || (aInfo.x > 5.5 && aInfo.x < 6.5)) mvPosition = modelViewMatrix * (instanceMatrix * vec4(position, 1.0));
   else {
     mvPosition = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.0);
     float cs = cos(aInfo.z), sn = sin(aInfo.z); vec2 q = position.xy * vec2(instanceMatrix[0][0], instanceMatrix[1][1]);
@@ -379,7 +503,7 @@ lifeFor(58984, {
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform sampler2D tAtlas; varying vec4 vInfo; varying vec3 vCol; varying vec2 vQ;')
         .replace('#include <map_fragment>', `{
-  float kd = vInfo.x; vec2 cell = (kd < 1.5 || kd > 5.5) ? vec2(1.0, 0.0) : kd < 2.5 ? vec2(0.0, 0.0) : kd < 3.5 ? vec2(0.0, 1.0) : vec2(1.0, 1.0);
+  float kd = vInfo.x; vec2 cell = (kd < 1.5 || (kd > 5.5 && kd < 6.5)) ? vec2(1.0, 0.0) : kd < 2.5 ? vec2(0.0, 0.0) : (kd < 3.5 || kd > 6.5) ? vec2(0.0, 1.0) : vec2(1.0, 1.0);
   vec4 tx = texture2D(tAtlas, (clamp(vQ, 0.03, 0.97) + cell) * 0.5);
   vec3 c = vCol; float a;
   if (kd < 1.5) a = smoothstep(0.3, 0.55, tx.a) * vInfo.y;                                                  // a drop
@@ -387,7 +511,8 @@ lifeFor(58984, {
   else if (kd < 3.5) a = smoothstep(0.04, 0.6, tx.a) * vInfo.y;                                             // smoke
   else if (kd < 4.5) { c = vCol * (0.82 + 0.28 * tx.r); a = smoothstep(0.1, 0.62, tx.a) * vInfo.y; }        // a stroke of the river
   else if (kd < 5.5) { c = vCol * (0.86 + 0.2 * tx.r); a = smoothstep(0.1, 0.55, tx.a) * vInfo.y; }         // a stroke of a hull, coming or going
-  else a = smoothstep(0.0, 0.9, tx.a) * vInfo.y;                                                            // a wash
+  else if (kd < 6.5) a = smoothstep(0.0, 0.9, tx.a) * vInfo.y;                                              // a wash
+  else a = smoothstep(0.02, 0.38, tx.a) * vInfo.y;                                                         // a person: a soft dark touch
   if (a < 0.01) discard;
   diffuseColor = vec4(c, a);
 }`);
@@ -411,23 +536,14 @@ lifeFor(58984, {
     }
     this.cDeep = col('#4a5a58', 0.15); this.cWhite = col('#dcddd0', 0.08); this.cRed = col('#7a3d1f', 0.1); this.cW = new THREE.Color();
 
-    // ---- touches only where he has them: on the cabins and up the funnel
+    // ---- touches up the funnel (the cabins are his brush, with the hulls)
     const dabs = kind => {
       const out = [], D = (x, y, z, w, h, c, o = {}) => out.push({ p: new THREE.Vector3(x, y, z), w, h, c: col(c, 0.16), a: o.a == null ? 0.95 : o.a, up: !!o.up, fun: !!o.fun, k: o.k || 2, turn: o.turn || 0, lit: o.lit || 0 });
       if (kind === 'tug') {
         const f = TUG.free, fz = h => -0.03 - (h - 0.085) * 0.12, fy = h => f + 0.01 + h;
-        // the wheelhouse: its shadow side lost in a dark touch, a few touches of light on the side the light is on
-        D(0, f + 0.022, 0.085, 0.08, 0.08, '#18252b', { a: 0.95, lit: -0.04 }); D(0, f + 0.04, 0.085, 0.05, 0.03, '#1f2e35', { a: 0.8, lit: -0.025 }); D(0, f + 0.026, 0.085, 0.09, 0.03, '#2e4550', { a: 0.6 });
-        D(0, f + 0.046, 0.085, 0.045, 0.012, '#a9b6b3', { a: 0.9, lit: 0.016 }); D(0, f + 0.028, 0.085, 0.018, 0.018, '#c9cbbd', { a: 0.85, lit: 0.03 }); D(0, f + 0.044, 0.085, 0.03, 0.01, '#8d9c9c', { a: 0.8, lit: -0.008 });
         // the funnel: one dark stroke standing up it, thinning to the top, and a lighter one down the side the light is on
         D(0, fy(0.09), fz(0.09), 0.2, 0.05, '#151d20', { fun: true, k: 5 }); D(0, fy(0.05), fz(0.05), 0.11, 0.064, '#1b2427', { fun: true, k: 5, turn: 0.05 });
         D(0, fy(0.08), fz(0.08), 0.13, 0.016, '#45555b', { fun: true, k: 5, lit: 0.009, a: 0.75 });
-      } else {
-        const f = BARGE.free;
-        // the cabin: his blue-grey, its shadow side lost in a dark touch, a few touches of light on the side the
-        // light is on and along its roof
-        D(0, f + 0.016, -0.13, 0.13, 0.034, '#3d5864', { a: 0.6 }); D(0, f + 0.014, -0.13, 0.09, 0.07, '#1c2a30', { a: 0.95, lit: -0.06 }); D(0, f + 0.03, -0.13, 0.07, 0.035, '#22323a', { a: 0.8, lit: -0.035 });
-        D(0, f + 0.036, -0.13, 0.06, 0.012, '#aebcbc', { a: 0.9, lit: 0.03 }); D(0, f + 0.035, -0.13, 0.035, 0.01, '#90a3a8', { a: 0.85, lit: -0.012 }); D(0, f + 0.02, -0.13, 0.024, 0.022, '#c8cec4', { a: 0.85, lit: 0.058 });
       }
       return out;
     };
@@ -472,6 +588,7 @@ lifeFor(58984, {
     this.cards.count = 0; this.cards.visible = false;
     for (const i of this.parts) this.rig.show(i, false);
     this.rig.mesh.visible = false;
+    for (const i of this.iBr) this.brush.show(i, false); this.brush.mesh.visible = false;
   },
   // (the steamer may be away, out in the building: src/escape/steamer.js. Then the barges come out by themselves.)
   start(L, resumed) { if (!resumed) this.hideAll(); this.alone = typeof L.after === 'function'; this.noTug = this.alone; this.tq = -1; this.band.from(L.t); },
@@ -535,14 +652,16 @@ lifeFor(58984, {
   // darker one above it for the head; and a fleck of light on the side the sky is. Nothing more: no limbs, no face.
   // (z0: where the feet are; lean: radians, towards the bow; al: how much of them there is)
   figure(B, x, z0, lean, sway, cBody, al) {
-    // (a card is drawn about half again as big as the touch on it, whose edge is lost)
+    // (soft touches with no outline: the card is about twice the touch, whose edge is lost)
     const m = MAN, y0 = deckAt(B.S, z0), sl = Math.sin(lean), T = this.T3, tilt = -lean * B.bow * B.fore * 0.9, kc = this.kc;
-    let v = this.v.set(x + sway, y0 + 0.03 * m, z0 + sl * 0.012 * m).applyMatrix4(B.M);
-    this.bill(v.x, v.y, v.z, 0.046 * m * B.s, 0.1 * m * B.s, 2, al, tilt, cBody);
-    v = this.v.set(x + sway * 1.3, y0 + 0.066 * m, z0 + sl * 0.03 * m).applyMatrix4(B.M);
-    this.bill(v.x, v.y, v.z, 0.032 * m * B.s, 0.034 * m * B.s, 2, al, tilt * 0.6, kc.copy(this.cHead).lerp(this.cWarm, 0.08));
-    v = this.v.set(x + sway, y0 + 0.044 * m, z0 + sl * 0.02 * m).applyMatrix4(B.M);
-    this.bill(v.x - T.x * 0.008 * m * B.s, v.y, v.z - T.z * 0.008 * m * B.s, 0.016 * m * B.s, 0.03 * m * B.s, 2, 0.85 * al, tilt, kc.copy(cBody).lerp(this.cFleck, 0.32));
+    let v = this.v.set(x + sway, y0 + 0.034 * m, z0 + sl * 0.012 * m).applyMatrix4(B.M);
+    this.bill(v.x, v.y, v.z, 0.07 * m * B.s, 0.12 * m * B.s, 7, al, tilt, cBody);
+    v = this.v.set(x + sway * 1.2, y0 + 0.03 * m, z0 + sl * 0.01 * m).applyMatrix4(B.M);
+    this.bill(v.x, v.y, v.z, 0.05 * m * B.s, 0.08 * m * B.s, 7, 0.8 * al, tilt + 0.3, kc.copy(cBody).multiplyScalar(0.8));
+    v = this.v.set(x + sway * 1.3, y0 + 0.072 * m, z0 + sl * 0.03 * m).applyMatrix4(B.M);
+    this.bill(v.x, v.y, v.z, 0.042 * m * B.s, 0.042 * m * B.s, 7, al, tilt * 0.6, kc.copy(this.cHead).lerp(this.cWarm, 0.08));
+    v = this.v.set(x + sway, y0 + 0.05 * m, z0 + sl * 0.02 * m).applyMatrix4(B.M);
+    this.bill(v.x - T.x * 0.009 * m * B.s, v.y, v.z - T.z * 0.009 * m * B.s, 0.018 * m * B.s, 0.03 * m * B.s, 7, 0.5 * al, tilt, kc.copy(cBody).lerp(this.cFleck, 0.2));
   },
   // A boat coming out of, or going back into, his strokes at the wall's foot: her painted strokes as cards over her,
   // then without her, loosening, sliding down onto the water, spreading, paling into the river, gone.
@@ -608,7 +727,7 @@ lifeFor(58984, {
     this.place(L, b2, x2, -0.03 * strain2 * wob, 0.02 * Math.sin(c2 * 1.2 + 2.5) * wob, 0.002 * Math.sin(c2 * 1.7 + 4));
     let any = false;
     for (let j = 0; j < 3; j++) {
-      const B = this.B[j]; this.rig.show(B.i, B.on); if (B.on) { any = true; this.rig.mat(B.i, B.M); }
+      const B = this.B[j]; this.rig.show(B.i, B.on); this.brush.show(B.i2, B.on); if (B.on) { any = true; this.rig.mat(B.i, B.M); this.brush.mat(B.i2, B.M); }
       // how far off she is, the slope of her length on the screen, which way her bow is, how much of her length we
       // see, and which of her sides is towards us
       v.setFromMatrixPosition(B.M); B.d = cam.position.distanceTo(v);
@@ -628,7 +747,7 @@ lifeFor(58984, {
     let l2;
     if (c2 === c1 || this.tq >= 0) l2 = this.rope(L, this.iSeg[1], b1, AFT, b2, BITT, D2 - (x1 - x2), true);
     else { const xg = S.at(CH.x1, c2); this.place(L, this.ghost, xg, 0, 0, 0); l2 = this.rope(L, this.iSeg[1], this.ghost, AFT, b2, BITT, D2 - (xg - x2), true); }
-    this.rig.mesh.visible = any || l1 || l2;
+    this.rig.mesh.visible = any || l1 || l2; this.brush.mesh.visible = any;
 
     // ---- his river: under each boat a few broad faint washes, then his strokes over them, thickest round the hull
     this.n = 0;
