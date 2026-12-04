@@ -8,7 +8,7 @@
 // knock, it climbs nothing, and it is never on a wall.
 //
 // One draw call: one flat sheet, the show's own patch (src/life/198905-ostrich-egg-cup.js), about three times the size
-// and brighter at its heart, so that it can be seen from a toy's height across a room.
+// and warm and steady, so that it can be seen from a toy's height across a room.
 
 import * as THREE from 'three';
 import { escapeFor, CELL } from './kit.js';
@@ -36,7 +36,8 @@ float wN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   pane *= 1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.16, abs(q.x))) - 0.5 * (1.0 - smoothstep(0.0, 0.16, abs(q.y)));
   float halo = exp(-dot(q, q) * 0.4) * (1.0 - smoothstep(0.7, 0.9, max(abs(vQ.x), abs(vQ.y)))), heart = exp(-dot(q, q) * 1.6);
   vec2 gq = floor(gl_FragCoord.xy / 2.0); float keep = step(uGone * 1.02, wH(gq * 0.37 + 3.1));      // (sent home, it goes speck by speck)
-  diffuseColor = vec4(vec3(1.0, 0.9, 0.68) * (pane * (0.85 + 0.75 * heart) + 0.2 * halo) * (0.93 + 0.14 * wN(vQ * 65.0)) * uK * keep, 1.0);`);
+  // (its brightest under 1, so that the bars between the panes still show when it is seen from the floor)
+  diffuseColor = vec4(vec3(1.0, 0.86, 0.6) * (pane * (0.66 + 0.18 * heart) + 0.1 * halo) * (0.94 + 0.12 * wN(vQ * 65.0)) * uK * keep, 1.0);`);
   };
   m.customProgramCacheKey = () => 'escape-watchlight';
   const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 6; mesh.position.y = Y;
@@ -65,7 +66,7 @@ escapeFor(198905, {
     m.position.set(shake, Y, shake * 0.6);
     // in a robot's lamp it pales a little, as a small light does in a greater one, but it is still there to be seen
     B.k += (1 - 0.25 * sm(E.lit) - B.k) * Math.min(1, dt * 4);
-    u.uK.value = B.k * (calm ? 0.9 : 0.88 + 0.16 * kick);      // (and it beats with the tick, a little)
+    u.uK.value = B.k * (calm ? 0.92 : 1);      // (it trembles with the tick; its light holds steady)
     B.vx += (Math.sin(E.yaw) * E.v - B.vx) * Math.min(1, dt * 5); B.vz += (Math.cos(E.yaw) * E.v - B.vz) * Math.min(1, dt * 5);
     u.uV.value.set(B.vx, B.vz).multiplyScalar(calm ? 0.2 : 0.5);
   },
