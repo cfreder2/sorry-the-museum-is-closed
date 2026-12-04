@@ -37,6 +37,7 @@ import './escape/keg.js';
 import './escape/hats.js';
 import './escape/lambs.js';
 import './escape/parasol.js';
+import './escape/sketchhorse.js';
 // (Seurat's monkey is not an escapee. Its getting-out is the chase in src/life/27992-la-grande-jatte.js (under the bench in 240, away to
 // the Director's whiteboard, back on its lead), and that monkey is the only one there is. The first test of it as an
 // escapee, escape/monkey.js, would have put a second monkey in the building: nothing imported it, and it is gone.)
@@ -56,7 +57,9 @@ const CAP_OUT = LOWMEM ? 3 : 6, CAP_BODY = LOWMEM ? 6 : 20, MARKS = LOWMEM ? 340
 const SAVE = 'after-hours.escapes';
 // Rooms nothing roams into (docs/ESCAPES.md's "nothing" rows): 202 Jean Gros, 209 Claude's Delphi, 211 El Greco and Sánchez
 // Cotán, 218 Reynolds and David, 222 Courbet, 223 Moreau and Beata Beatrix, 241 Gauguin's Arlésiennes, 247 Mahana no atua.
-const QUIET = new Set(['G202', 'G209', 'G211', 'G218', 'G222', 'G223', 'G241', 'G247']);
+// And 101, which opens off Bonheur's study in 124A: the Buddha, the bodhisattvas and the mandala hang there (devotional
+// works, though none of them is alive), and no loose horse walks in among them.
+const QUIET = new Set(['G202', 'G209', 'G211', 'G218', 'G222', 'G223', 'G241', 'G247', 'G101']);
 // And one quiet work in a room that is another escapee's own (226, the Millinery Shop's): Degas's uncle and niece, in mourning.
 const QUIET_WORKS = [14574];
 
