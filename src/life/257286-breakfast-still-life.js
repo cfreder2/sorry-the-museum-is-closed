@@ -634,7 +634,18 @@ void metal(vec3 base, vec3 N, vec3 Vd, float keen, float Ld, vec2 uv, out vec3 c
       }
     } catch (e) { /* (no labels to keep) */ }
     while (labels.length < 4) labels.push(new THREE.Vector4(99, 99, 1, 1));
-    const gu = this.gu = { uDim: { value: 0 }, uDay: { value: 0 }, uOut: { value: 0 }, uLabel: { value: labels } };
+    // (and the other pictures on this wall: the dusk and the daylight stop short of them, so nothing of this show is
+    // ever laid over a canvas, even where the guard would take it off again)
+    const others = [];
+    try {
+      for (const a of L.k.museum.arts) {
+        if (a === L.art || a.room !== L.art.room || others.length >= 4) continue;
+        const q = L.local(a.x, a.z); if (Math.abs(q.out) > 0.3 || q.u < -left - 0.6 || q.u > right + 0.6) continue;
+        others.push(new THREE.Vector4(q.u, a.y - L.y, a.w / 2 + 0.12, a.h / 2 + 0.12));
+      }
+    } catch (e) { /* (none) */ }
+    while (others.length < 4) others.push(new THREE.Vector4(99, 99, 1, 1));
+    const gu = this.gu = { uDim: { value: 0 }, uDay: { value: 0 }, uOut: { value: 0 }, uLabel: { value: labels }, uArts: { value: others } };
     const gm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, forceSinglePass: true,
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
     gm.onBeforeCompile = sh => {
@@ -642,7 +653,7 @@ void metal(vec3 base, vec3 N, vec3 Vd, float keen, float Ld, vec2 uv, out vec3 c
       const [vc, vb] = VERT();
       sh.vertexShader = sh.vertexShader.replace('#include <common>', vc).replace('#include <begin_vertex>', vb.replace('transformed.z += uSlide;', 'if (aK.y > -0.5) transformed.z += uSlide;'));
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform mat4 uInv; uniform float uWall, uSlide, uKin, uDim, uDay, uOut, uClip; uniform vec4 uLabel[4];
+uniform mat4 uInv; uniform float uWall, uSlide, uKin, uDim, uDay, uOut, uClip; uniform vec4 uLabel[4], uArts[4];
 varying vec3 vK, vOP, vLP, vN; varying vec2 vUv2;${NOISE}${LIGHT}${HISKEY(C)}`)
         .replace('#include <opaque_fragment>', `{
   int kind = int(vK.x + 0.5), sub = int(vK.z + 0.5);
@@ -655,6 +666,7 @@ varying vec3 vK, vOP, vLP, vN; varying vec2 vUv2;${NOISE}${LIGHT}${HISKEY(C)}`)
       float y = vOP.y, d = length(vec2(x / 2.2, (y - 0.7) / (y > 0.7 ? 1.25 : 1.0))), sh = 1.0 - smoothstep(0.15, 1.0, d + 0.08 * n1);
       float halo = 1.0;
       for (int i = 0; i < 4; i++) { vec2 lq = abs(vec2(x, y) - uLabel[i].xy) - uLabel[i].zw; halo *= mix(0.25, 1.0, smoothstep(0.0, 0.05, max(lq.x, lq.y))); }
+      for (int i = 0; i < 4; i++) { vec2 aq = abs(vec2(x, y) - uArts[i].xy) - uArts[i].zw; halo *= smoothstep(0.0, 0.18, max(aq.x, aq.y)); }
       float under = 1.0 - smoothstep(${f3(TH - 0.04)}, ${f3(TH + 0.1)}, y) * 0.0;
       float day = uDay * lit(vec3(x - 0.25, max(y, ${f3(TH)}), 0.25)) * (1.0 - smoothstep(1.15, 1.55, y)) * (sub == 1 ? 0.8 : 1.0);
       float dim = uDim * pow(sh, 1.6) * halo;
