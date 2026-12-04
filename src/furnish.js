@@ -469,7 +469,9 @@ const RECIPES = {
   canteen(R) {
     R.end('servery', R.quietEnd(), 0);
     R.grid(['cafeTable', 1.9, { square: true }], { da: 2.3, db: 2.0, face: 'a+', rows: 2, mb: 0.1, ...R.back(3.2) });
-    R.walls(['vending', 'vending', 'trayRack', 'noticeboard', 'bin', 'waterCooler'], { gap: 0.4 });
+    // Only the first two machines along the walls are kept (the owner, 2026-12-04: "the front two will do"). The rest are still
+    // set down, so that everything after them in the run stands where it always stood, but drawn as nothing: see def('vending').
+    vendKeep = 2; R.walls(['vending', 'vending', 'trayRack', 'noticeboard', 'bin', 'waterCooler'], { gap: 0.4 }); vendKeep = Infinity;
     R.services('lights');
   },
   dishRoom(R) {
@@ -1098,8 +1100,12 @@ def('toolchest', 0.9, 0.5, (g, w, r) => { g.bs(-0.45, 0.45, 0.1, 1.0, 0, 0.5, C.
 def('waterCooler', 0.4, 0.4, g => { g.bs(-0.17, 0.17, 0, 1.0, 0.03, 0.37, C.white); g.c(0, 1.2, 0.2, 0.13, 0.4, 'y', C.blueL, 'matte', 8); g.s(-0.17, 0.17, 1, 1.4, 0.03, 0.37); });
 // A vending machine. The cabinet is drawn here; what is in it (the cans, the glass, the name over the top) and
 // what happens when you pull up to it are src/vending.js, which is told where each one stands.
+let vendKeep = Infinity;      // (how many more a room still wants: canteen(), above)
 def('vending', 0.95, 0.85, (g, w, r) => {
   const c = pick(r, [0xb3261e, 0x1f4f9a, 0x1c1d21, 0x1f6b4a, 0xd98a14]), d0 = 0.5, d1 = 0.8;
+  // One a room does not want: nothing drawn and no mark, but its place on the floor is kept until the night's things have been
+  // dealt (a solid marked `drop`, taken out once the plan is stripped: src/vending.js), so nothing dealt with a seed moves.
+  if (vendKeep-- <= 0) { const n = g.R.out.solids.length; g.s(-0.47, 0.47, 0, 1.88, 0, d1); for (let i = n; i < g.R.out.solids.length; i++) g.R.out.solids[i].drop = 'vending'; return; }
   g.b(-0.47, 0.47, 0.06, 1.85, 0, d0, c); g.b(-0.47, -0.42, 0.06, 1.85, d0, d1, c); g.b(0.18, 0.47, 0.06, 1.85, d0, d1, c);         // back, left cheek, the column the keypad is on
   g.b(-0.42, 0.18, 1.7, 1.85, d0, d1, c); g.b(-0.42, 0.18, 0.06, 0.52, d0, d1, c); g.b(-0.47, 0.47, 1.85, 1.88, -0.0, d1 + 0.02, C.steelD, 'metal', true);
   for (const u of [-0.4, 0.4]) for (const d of [0.08, 0.72]) g.b(u - 0.04, u + 0.04, 0, 0.06, d - 0.04, d + 0.04, C.black);       // feet

@@ -192,7 +192,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.11.25.66';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.11.25.69';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
@@ -963,10 +963,14 @@ function chase(dt, snap) {
     // on the way down it held the camera there while the toy sank metres under it. On a lift no floor above the toy counts.)
     const out = !G.roomId && !G.ducted, lifted = out && onLift(v);      // (in the scavengers' duct, src/scavengers.js, there is no room and no open ground either: the camera is where that file stands it)
     { const top = lifted ? v.pos.y + 0.05 : Math.max(want.y, v.pos.y) + 0.3, gy = out ? groundRound(want, 0.4, top) : groundAt(G.plan, want.x, want.z, top, 0), up = out ? 0.26 : 0.1; if (want.y < gy + up) want.y = gy + up; }
-    { const cc = G.features && G.features.kit.camClose; if (cc) { want.set(cc.at.x, cc.at.y, cc.at.z); tmp.set(cc.look.x, cc.look.y, cc.look.z); rate = 6; } }      // a feature can stand the camera somewhere (features.js k.camClose)
-    camera.position.lerp(want, snap ? 1 : 1 - Math.exp(-dt * rate));
+    const cc = G.features && G.features.kit.camClose;
+    if (cc) { want.set(cc.at.x, cc.at.y, cc.at.z); tmp.set(cc.look.x, cc.look.y, cc.look.z); rate = 6; }      // a feature can stand the camera somewhere (features.js k.camClose)
+    // (hard: stood there as it is, with no easing: in a duct, src/ductcam.js, the feature has eased it already, and kept it inside;
+    // eased again from here it cut through the duct's shell, and out of doors the ground under the street lifted it out of the staff vent onto the street)
+    const hard = !!(cc && cc.hard);
+    camera.position.lerp(want, snap || hard ? 1 : 1 - Math.exp(-dt * rate));
     // ...and where it actually is, on its way there, as well as where it is going: it must not cut the corner through a crest.
-    if (out) { const gy = groundRound(camera.position, 0.4, lifted ? v.pos.y + 0.05 : Math.max(camera.position.y, v.pos.y) + 0.3); if (camera.position.y < gy + 0.22) camera.position.y = gy + 0.22; }
+    if (out && !hard) { const gy = groundRound(camera.position, 0.4, lifted ? v.pos.y + 0.05 : Math.max(camera.position.y, v.pos.y) + 0.3); if (camera.position.y < gy + 0.22) camera.position.y = gy + 0.22; }
     camLook.lerp(tmp, snap ? 1 : 1 - Math.exp(-dt * 14));
     camera.up.set(0, 1, 0);
     camera.lookAt(camLook);
@@ -1908,6 +1912,9 @@ function tick(now) {
   if (G.traffic && G.state !== 'paused') G.traffic.update(dt, G, sound, secrets);                             // the streets (traffic.js)      // the railway (railway.js)
   if (G.simon) G.simon.update(dt, G.t);
   if (G.cinema) G.cinema.update(dt, G, sound);
+  // (a test eye, below, is put in place before the features update as well, so that a show or an escapee that reads the camera
+  // works for the camera the picture is taken from, not the game's own: tools/lifesheet.mjs, tools/dev/escapes.mjs)
+  if (G.testEye) { camera.position.fromArray(G.testEye.at); camera.up.set(0, 1, 0); camera.lookAt(G.testEye.look[0], G.testEye.look[1], G.testEye.look[2]); camera.updateMatrixWorld(); }
   if (G.features && (G.state === 'play' || G.state === 'study')) G.features.update(dt);
   // The shut rooms (src/shut.js) leave the plan once the last things dealt across every room have been dealt (src/plan.js, buildPlan and
   // stripShut): lost property, the guards' notes and the mice find their places in their first frame of play.
@@ -2012,6 +2019,7 @@ function fitNear() {
     for (const m of [1.0, 0.6, 0.35]) { _np.copy(p); confine(G.plan, _np, m, true, null, true); if (_np.distanceToSquared(p) < 1e-6) { clear = m; break; } }
     n = Math.min(clear / 2.5, 0.3 * p.distanceTo(G.vehicle.pos));
     if (!G.roomId && !G.ducted) n = Math.min(n, 0.4 * (p.y - groundRound(p, 0.45, p.y + 0.3)));      // (and no further off than the ground it is skimming: the near plane must not slice a drift)
+    const cc = G.features && G.features.kit.camClose; if (cc && cc.near) n = Math.min(n, cc.near);      // (a feature standing it somewhere tight: a duct, src/ductcam.js, whose walls are a hand's breadth off)
   } else if (G.state === 'title') n = 0.4;
   n = Math.max(0.03, Math.min(0.4, n));
   if (Math.abs(camera.near - n) > 0.003) { camera.near = n; camera.updateProjectionMatrix(); }
