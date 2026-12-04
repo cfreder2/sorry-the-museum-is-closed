@@ -50,18 +50,18 @@
 // his touch, soft marks that face you, in one instanced mesh: the fountain's strokes and sparks (each lies along
 // the way it is going), the smoke, the steam along the lava, the bush against the lava, and the people. Each
 // person is built as the brief asks: proportion first (seven and a half heads, a neck, sloping shoulders, a frock
-// coat fitted to the waist with its skirts to the knee, a cocked hat), a dark core, and over it everything you
-// see in overlapping strokes and touches of his brush, ragged at their ends, so the outline is broken; each stroke
-// takes an edge of the fire and of the moon on the side that faces it, from any camera; the face is planes, the
-// dark hair and far side, and the near cheek, which takes each light as much as it faces it.
+// coat with its skirts flaring to the knee, a cocked hat), a dark core, and over it a few broad, smooth, tapering
+// strokes of his, overlapping, so each figure is a smooth dark shape; each stroke takes an edge of the fire and of
+// the moon on the side that faces it, from any camera, so the outline is lit and lost by turns; the face is planes,
+// the dark hair and far side, and the near cheek, which takes each light as much as it faces it.
 //
 // Where it reaches. Nothing is solid and nothing stays out after the look. The ground lies from about 2.2 m left
-// of the picture's middle to 2.1 m right of it and comes 1.8 m out from the wall. The sky on the wall reaches up
-// to about 0.66 m, the last strokes of its top to 0.75 m: 14 cm under the lowest frame on the wall (the
-// Loutherbourg's, 0.89 m), 17 cm under this work's own. It is cut away, with clear wall to spare, round every
-// label on this wall, the label's green ring and the numeral a woken work is given under its label (this work's
-// label and numeral, and Milton's label, which its left end comes near), so nothing of the show is ever on a label,
-// a numeral or a frame. The mountain is 0.5 m high and 0.33 m from the wall; its sparks top out at about 0.8 m, and
+// of the picture's middle to 2.1 m right of it and comes 1.8 m out from the wall. The sky on the wall has his
+// cloud's billowing edge for its top, everywhere under 0.59 m: under the lowest thing on the wall it must clear (the
+// numeral a woken work is given under its label, from 0.63 m; the label itself from 0.75 m), 30 cm under the lowest
+// frame (the Loutherbourg's, 0.89 m); its left end stops 1.9 m from the middle, short of Milton's label. (As a guard
+// it is also cut away round every label on this wall, its green ring and its numeral; along this wall that cut never
+// touches it.) So nothing of the show is ever on a label, a numeral or a frame. The mountain is 0.5 m high and 0.33 m from the wall; its sparks top out at about 0.8 m, and
 // the smoke stays under 0.7 m and no further left than 1.6 m from the middle. The gentlemen on the rock are 27 cm
 // tall, the crowd on the headland 16 to 18 cm (larger than his, so that their turn to the moon reads from the look
 // camera; the mountain is still twice the tallest of them). From the look camera nothing comes in front of any canvas.
@@ -129,12 +129,12 @@ function landH(m, x, z) {
     default: f = Math.pow(1 - Math.pow(r, 1.3), 1.5);
   }
   // the rock's own lumps and clefts, small (never a facet)
-  const lump = m.k === 0 ? 0.35 : m.k === 5 ? 0.25 : m.k === 2 ? 0.6 : 1;
+  const lump = m.k === 0 ? 0.35 : m.k === 5 ? 0.25 : 1;
   if (m.k === 1) f += 0.06 * (fold(x * 11 + z * 6 + 0.4) - 0.5) * Math.min(1, r * 2.2) * (1 - Math.pow(r, 5));
-  if (m.k === 2 || m.k === 3 || m.k === 4) f += (0.07 * (fold(x * 17 + z * 8 + m.k) - 0.5) + 0.05 * (fold(x * 9 - z * 26 + 2 * m.k) - 0.5)) * Math.min(1, r * 2.2) * (1 - Math.pow(r, 5)) * (m.k === 2 ? 0.6 : 1);
+  if (m.k === 2 || m.k === 3 || m.k === 4) f += (0.07 * (fold(x * 17 + z * 8 + m.k) - 0.5) + 0.05 * (fold(x * 9 - z * 26 + 2 * m.k) - 0.5)) * Math.min(1, r * 2.2) * (1 - Math.pow(r, 5));
   f += (0.04 * Math.sin(x * 29 + z * 17 + m.k * 2.1) + 0.035 * Math.sin(x * 13 - z * 27 + m.k * 1.3) + 0.02 * Math.sin(x * 53 + z * 47 + m.k)) * (1 - Math.pow(r, 5)) * lump;
   // and broken: small sharp ledges and notches, so no outline of it is a smooth loaf (the mountain's only along its crater rim)
-  if (m.k >= 1 && m.k <= 4) f += (m.k === 1 ? 0.45 : 1) * (0.075 * (fold(x * 38 + z * 21 + m.k * 1.7) - 0.5) + 0.05 * (fold(x * 71 - z * 43 + m.k) - 0.5) + 0.03 * (fold(x * 113 + z * 89 + 2 * m.k) - 0.5)) * Math.min(1, r * 3) * (1 - Math.pow(r, 6));
+  if (m.k >= 1 && m.k <= 4) f += (m.k === 1 ? 0.45 : m.k === 2 ? 1.3 : 1) * (0.075 * (fold(x * 38 + z * 21 + m.k * 1.7) - 0.5) + 0.05 * (fold(x * 71 - z * 43 + m.k) - 0.5) + 0.03 * (fold(x * 113 + z * 89 + 2 * m.k) - 0.5)) * Math.min(1, r * 3) * (1 - Math.pow(r, 6));
   if (m.k === 0) f += 0.05 * (fold(x * 47 + z * 31) - 0.5) * Math.exp(-Math.pow(Math.hypot(x - VX, z - VZ) / 0.12, 2));
   return m.H * Math.max(0, f);
 }
@@ -231,7 +231,7 @@ lifeFor(57996, {
       if (cards && a.i != null) { cards.getMatrixAt(a.i, M); M.decompose(P, Q, S); if (S.x > 0.01) { const r = rel(P.x, P.y, P.z); lu = r[0]; lh = r[1]; hw = S.x / 2; hh = S.y / 2; } }
       // the numeral under it (0.1 m, 2.2 cm below), or over it if the label is low on the wall: one rect holds both
       const nb = lh - hh - 0.022 - 0.1, nt = lh + hh + 0.022 + 0.1, low = nb < 0.3;
-      const b = (low ? lh - hh : nb) - GAP, t = (low ? nt : lh + hh) + GAP;
+      const b = low ? lh - hh - GAP : nb - 0.02, t = (low ? nt : lh + hh) + GAP;
       out.push(new THREE.Vector4(lu, (b + t) / 2, Math.max(hw, 0.05) + GAP, (t - b) / 2));
     }
     while (out.length < 4) out.push(new THREE.Vector4(99, 99, 0, 0));
@@ -294,7 +294,10 @@ if (vKind > 0.5) {
   vec4 dr = texture2D(tDrag, vec2(su, wh * 1.1) / 0.62), dr2 = texture2D(tDrag, vec2(su * 0.8 + 0.37, wh * 1.6 + 0.21) / 0.62);
   float id = dr.a;
   float n = texture2D(tNoise, vec2(su * 0.2 + uTime * 0.004, wh * 0.4)).r, n2 = texture2D(tNoise, vec2(su * 0.5 - uTime * 0.007, wh * 0.95 + 0.3)).g, n3 = texture2D(tNoise, vec2(su * 1.3, wh * 2.2)).b;
-  float topL = 0.64 + 0.035 * sin(su * 2.3 + 0.6) + 0.05 * (n - 0.5) + 0.1 * (id - 0.65);
+  // (its top is his cloud's edge: billows along it, broken by the strokes; nowhere does it reach the lowest thing on
+  // the wall it must clear, a numeral under a label at 0.63 m)
+  float bill = texture2D(tNoise, vec2(su * 0.55, 0.37)).r * 0.6 + texture2D(tNoise, vec2(su * 1.4, 0.71)).g * 0.4;
+  float topL = min(0.592, 0.5 + 0.1 * smoothstep(0.25, 0.8, bill) - 0.02 + 0.025 * sin(su * 2.3 + 0.6) + 0.04 * (id - 0.65));
   float reach = abs(su - 0.07) - (1.95 + 0.12 * (n2 - 0.5) + 0.34 * (id - 0.65));
   float skyA = (1.0 - smoothstep(-0.004, 0.004, wh - topL)) * (1.0 - smoothstep(-0.006, 0.006, reach));
   // (the last strokes out are thinner paint: the brush running dry)
@@ -329,9 +332,9 @@ if (vKind > 0.5) {
   // the ground's edge, coming out from under the picture: his brush again, each stroke laid along the edge
   float sa = 0.35 + 0.65 * uSpread, A = 2.15 * sa, B = 1.8 * uSpread + 0.001, x = su + 0.05;
   float e = pow(pow(abs(x) / A, 3.0) + pow(max(so, 0.0) / B, 3.0), 1.0 / 3.0) - 1.0;
-  vec2 nv = normalize(vec2(sign(x) * pow(abs(x) / A, 2.0) / A, pow(max(so, 0.0) / B, 2.0) / B) + 1.0e-4), tv = vec2(nv.y, -nv.x);
-  vec4 de = texture2D(tDrag, vec2(dot(st, tv), dot(st, nv)) / 0.62);
-  float em = e * 1.9 - 0.2 * (de.a - 0.62) - 0.05 * (n1 - 0.5);
+  vec2 nv = normalize(vec2(sign(x) * pow(abs(x) / A, 2.0) / A, pow(max(so, 0.0) / B, 2.0) / B) + 1.0e-4);
+  vec4 de = texture2D(tDrag, st * vec2(1.0, 2.2) / 0.62);
+  float em = e * 1.9 - (0.08 + 0.08 * abs(nv.y)) * (de.a - 0.62) - 0.05 * (n1 - 0.5);
   float inG = step(0.001, uSpread) * (1.0 - smoothstep(-0.004, 0.004, em));
   // (the last strokes, thinner)
   inG *= 1.0 - 0.3 * smoothstep(-0.12, 0.0, em) * (1.0 - de.a);
@@ -456,7 +459,7 @@ ${GLSL_LAVA}`)
   if (part > 4.5) alb = mix(alb, cFar, 0.85);                                          // the far island: the night's own blue
   float farK = part > 4.5 ? 0.1 : 1.0;
   // (the mountain is a dark mass against its own lit smoke: very little of it takes the night's light)
-  vec3 c = alb * (part < 0.5 ? 0.28 + 0.22 * Ns.y : 0.45 + 0.5 * Ns.y);
+  vec3 c = alb * (part < 0.5 ? 0.28 + 0.22 * Ns.y : (0.45 + 0.5 * Ns.y) * (0.7 + 0.6 * proud));
   // the fire: a light just over the crater, which reaches its rim and little else. The lava: two low lights along the plain
   vec3 Lf = uFireS - Ps; float df = length(Lf); Lf /= df;
   float wrapF = part < 0.5 ? 0.25 : 0.1;
@@ -516,14 +519,13 @@ ${GLSL_LAVA}`)
       // (a stroke of his brush, laid pixel by pixel: its bristles run out one by one at each end, its sides are ragged,
       // its grooves lighter and darker; prof(v) is its width along it, from its thin end, v 0, to its full end, v 1)
       const brushCell = (cx, cy, prof, seed) => {
-        const N = 128, img = g.createImageData(N, N), d = img.data, NB = 22, head = [], tail = [], groove = [];
-        for (let k = 0; k < NB; k++) { head.push(0.02 + 0.06 * R()); tail.push(0.9 + 0.08 * R()); groove.push(0.74 + 0.26 * R()); }
+        const N = 128, img = g.createImageData(N, N), d = img.data;
         for (let y = 0; y < N; y++) {
-          const v = 1 - (y + 0.5) / N, wob = 0.07 * Math.sin(y * 0.1 + seed) + 0.04 * Math.sin(y * 0.27 + 2.3 * seed), wv = Math.max(0.04, prof(v));
+          const v = 1 - (y + 0.5) / N, wob = 0.025 * Math.sin(y * 0.08 + seed), wv = Math.max(0.01, prof(v));
           for (let x = 0; x < N; x++) {
-            const xn = ((x + 0.5) / N - 0.5) * 2 + wob, k = Math.max(0, Math.min(NB - 1, Math.floor((xn / wv * 0.5 + 0.5) * NB)));
-            const a = clamp01(Math.min((wv - Math.abs(xn)) * 7, (v - head[k]) / 0.07, (tail[k] - v) / 0.07) + (R() - 0.5) * 0.2);
-            const lum = groove[k] * (0.72 + 0.28 * clamp01(1 - Math.abs(xn) / wv));
+            const xn = ((x + 0.5) / N - 0.5) * 2 + wob, k = Math.abs(xn) / wv;
+            const a = clamp01((1 - k) * wv * 6);
+            const lum = 0.8 + 0.16 * clamp01(1 - k) + 0.05 * Math.sin(xn * 7 + v * 3 + seed);
             const i = (y * N + x) * 4; d[i] = d[i + 1] = d[i + 2] = Math.round(255 * clamp01(lum)); d[i + 3] = Math.round(255 * a);
           }
         }
@@ -545,9 +547,14 @@ ${GLSL_LAVA}`)
       // 3: a spark: a hot middle and a little halo
       cell(3, 0, () => { blob(64, 64, 58, 0.6); blob(64, 64, 36, 1); });
       // 4: a stroke, tapering at both ends; 5: a broad loaded touch; 6: a limb's stroke, fuller at its upper end
-      brushCell(0, 1, v => 0.78 * Math.pow(Math.sin(Math.PI * clamp01(v)), 0.45), 1.3);
-      brushCell(1, 1, v => 0.9 * Math.pow(Math.sin(Math.PI * clamp01(v)), 0.2), 2.9);
-      brushCell(2, 1, v => 0.88 * (0.45 + 0.55 * v) * Math.pow(Math.sin(Math.PI * clamp01(v)), 0.3), 4.1);
+      brushCell(0, 1, v => 0.82 * Math.pow(Math.sin(Math.PI * clamp01(v)), 0.25), 1.3);
+      // 5: a cocked hat, as it looks from any side: a low crown, the brim turned up into three corners
+      cell(1, 1, () => {
+        g.filter = 'blur(1.2px)'; const gr = g.createLinearGradient(0, 30, 0, 92); gr.addColorStop(0, 'rgb(250,250,250)'); gr.addColorStop(1, 'rgb(190,190,190)'); g.fillStyle = gr;
+        g.beginPath(); g.moveTo(6, 54); g.quadraticCurveTo(20, 78, 46, 84); g.quadraticCurveTo(64, 92, 82, 84); g.quadraticCurveTo(108, 78, 122, 54);
+        g.quadraticCurveTo(110, 62, 96, 64); g.quadraticCurveTo(92, 40, 64, 36); g.quadraticCurveTo(36, 40, 32, 64); g.quadraticCurveTo(18, 62, 6, 54); g.fill(); g.filter = 'none';
+      });
+      brushCell(2, 1, v => 0.88 * (0.62 + 0.38 * v) * Math.pow(Math.sin(Math.PI * clamp01(v)), 0.16), 4.1);
       // 7: his bush: thin stems that fork, and small leaves along them (you see the lava through it)
       cell(3, 1, () => {
         g.lineCap = 'round';
@@ -560,7 +567,9 @@ ${GLSL_LAVA}`)
           const n = R() < 0.6 ? 2 : 3;
           for (let i = 0; i < n; i++) twig(x1, y1, a + (i - (n - 1) / 2) * (0.5 + 0.3 * R()) + (R() - 0.5) * 0.3, len * (0.62 + 0.2 * R()), Math.max(1, wd * 0.68), depth - 1);
         };
+        g.filter = 'blur(1.6px)';
         twig(64, 124, -Math.PI / 2 - 0.25, 30, 3.6, 4); twig(64, 124, -Math.PI / 2 + 0.5, 24, 3, 4); twig(62, 124, -Math.PI / 2 - 0.9, 20, 2.6, 3);
+        g.filter = 'none';
       });
     }, false);
     atlas.anisotropy = 4;
@@ -620,12 +629,12 @@ ${GLSL_LAVA}`)
     c = vCol.rgb * (kd > 7.5 ? 0.75 + 0.45 * tx.r : 1.0); a = (kd > 7.5 ? smoothstep(0.2, 0.75, tx.a) : tx.a) * vInfo.y; fAdd = vCol.a;
   } else {
     // a dark mark: its own colour, and an edge of each light on the side that faces it
-    a = smoothstep(0.3, 0.6, tx.a) * vInfo.y;
+    a = (kd > 6.5 ? smoothstep(0.08, 0.75, tx.a) : smoothstep(0.25, 0.65, tx.a)) * vInfo.y;
     float ro = kd > 3.5 && kd < 4.5 ? 0.05 : 0.07, aF = texture2D(tAtlas, clamp(uv + vF * sc * ro, lo, hi)).a, aM = texture2D(tAtlas, clamp(uv + vM * sc * ro, lo, hi)).a;
     // (the rims are taken from the stroke's softer, wider footprint, so a ragged bristle end is not a fringe of light)
     float aS = texture2D(tAtlas, uv, 1.5).a; aF = texture2D(tAtlas, clamp(uv + vF * sc * ro, lo, hi), 1.5).a; aM = texture2D(tAtlas, clamp(uv + vM * sc * ro, lo, hi), 1.5).a;
     float rimF = clamp((aS - aF) * 1.6, 0.0, 1.0) * step(0.5, tx.a), rimM = clamp((aS - aM) * 1.6, 0.0, 1.0) * step(0.5, tx.a);
-    c = vCol.rgb * (0.66 + 0.55 * tx.r) + cFireL * rimF * vInfo.w * (0.3 + 0.7 * uFire) * 0.55 + cMoonL * rimM * uMoon * vCol.a * 0.4;
+    c = vCol.rgb * (0.7 + 0.25 * tx.r) + cFireL * rimF * vInfo.w * (0.3 + 0.7 * uFire) * 0.55 + cMoonL * rimM * uMoon * vCol.a * 0.4;
   }
   if (a < 0.01) discard;
   diffuseColor = vec4(c, a);
@@ -844,7 +853,7 @@ ${GLSL_LAVA}`)
     { const k = rise[STONE.k]; if (k > 0.03) for (let i = 0; i < N_BUSH; i++) {
       const s = (0.24 + 0.05 * (i % 2)) * (1 - 0.14 * i), sway = (calm ? 0.5 : 1) * 0.03 * Math.sin(t * 1.3 + i);
       this.W(STONE.u - 0.15 + 0.08 * i, s * 0.5 + 0.005, STONE.o - 0.04 + 0.03 * (i % 2), v);
-      this.put(v.x, v.y, v.z, s, s, K_BUSH, sm(k, 0.3, 0.9), (i % 2 ? -0.12 : 0.1) + sway, 0.35, this.cBush, 0.12, 0, 0, 0);
+      this.put(v.x, v.y, v.z, s, s, K_BUSH, sm(k, 0.3, 0.9), (i % 2 ? -0.12 : 0.1) + sway, 0.14, this.cBush, 0.08, 0, 0, 0);
     } }
     this.people(L, t, showing, back, ret, rise[ROCK.k], rise[HILL.k], F, calm);
     this.flush(cam);
@@ -909,22 +918,17 @@ ${GLSL_LAVA}`)
     const lit = 1, cA = cc[0], cB = cc[1];
     // the dark core, a little smaller than what is laid over it
     this.limb(J.neck, J.waist, 0.15 * SW, K_LIMB, a, 0.2, this.cCore, moon * 0.3, 1.05);
-    // the frock coat: fitted to the waist (two strokes down the back), its skirts flaring from there to the knee (two,
-    // and one between them), the shoulders across
-    for (const sd of SIDES) {
-      const sh = sd > 0 ? J.shR : J.shL, hm = sd > 0 ? J.hemR : J.hemL;
-      J.c.copy(sh).lerp(J.neck, 0.28); J.d.copy(J.waist).lerp(sh, 0.12); J.d.y = J.waist.y;
-      this.limb(J.c, J.d, 0.12 * SW, K_STROKE, a, lit, sd > 0 ? cB : cA, moon, 1.12);
-      J.c.copy(J.d); J.c.y += 0.04 * S; J.e.copy(J.hem).lerp(hm, 0.85);
-      this.limb(J.c, J.e, 0.11 * SW, K_STROKE, a, lit, sd > 0 ? cA : cB, moon, 1.1);
-    }
-    this.limb(J.waist, J.hem, 0.12 * SW, K_TOUCH, a, lit, cA, moon, 1.12);
-    this.limb(J.shL, J.shR, 0.08 * SW, K_STROKE, a, lit, cB, moon, 1.2);
-    // legs: breeches to the knee, pale stockings, a dark shoe
+    // the frock coat: the back one broad stroke from the shoulders to the waist, the skirts flaring from there to the
+    // knee in two strokes and one between them
+    J.c.copy(J.shL).lerp(J.shR, 0.5); J.c.y = J.neck.y - 0.02 * S; J.d.copy(J.waist); J.d.y -= 0.02 * S;
+    this.limb(J.c, J.d, 0.21 * SW, K_LIMB, a, lit, cB, moon, 1.2);
+    for (const sd of SIDES) { J.e.copy(J.hem).lerp(sd > 0 ? J.hemR : J.hemL, 1.15); J.c.copy(J.waist); J.c.y += 0.03 * S; this.limb(J.c, J.e, 0.15 * SW, K_LIMB, a, lit, sd > 0 ? cA : cB, moon, 1.1); }
+    this.limb(J.waist, J.hem, 0.15 * SW, K_STROKE, a, lit, cA, moon, 1.12);
+    // legs: one clean stroke each (two when he sits, bent at the knee), and a dark shoe
     for (const sd of SIDES) {
       const hp = sd > 0 ? J.hipR : J.hipL, kn = sd > 0 ? J.knR : J.knL, an = sd > 0 ? J.anR : J.anL;
-      this.limb(hp, kn, 0.08 * SW, K_LIMB, a, 0.6, this.cLeg[1], moon, 1.12);
-      this.limb(kn, an, 0.062 * SW, K_LIMB, a, 0.8, this.cLeg[0], moon, 1.12);
+      if (f.sit) { this.limb(hp, kn, 0.075 * SW, K_LIMB, a, 0.6, this.cLeg[1], moon, 1.1); this.limb(kn, an, 0.06 * SW, K_LIMB, a, 0.8, this.cLeg[0], moon, 1.1); }
+      else this.limb(hp, an, 0.078 * SW, K_LIMB, a, 0.7, this.cLeg[1], moon, 1.1);
       if (fine) { J.d.copy(an); J.d.y = an.y - 0.01 * S; this.put(J.d.x + this.L.tx * cy * 0.02 * S + this.L.nx * sy * 0.02 * S, J.d.y, J.d.z + this.L.tz * cy * 0.02 * S + this.L.nz * sy * 0.02 * S, 0.075 * S, 0.045 * S, K_DAB, a, 0, 0.5, this.cHat, moon, 0, 0, 0); }
     }
     // arms: sleeve to the elbow, sleeve to the cuff, a hand
@@ -942,11 +946,7 @@ ${GLSL_LAVA}`)
     this.put(J.head.x - hx * 0.012, J.head.y, J.head.z - hz * 0.012, 0.15 * S, 0.165 * S, K_DAB, a, 0.1, 0.8, this.cHair, moon, 0, 0, 0);
     this.put(J.head.x + hx * 0.034, J.head.y - 0.012 * S, J.head.z + hz * 0.034, 0.095 * S, 0.13 * S, K_DAB, a, -0.1, 0.4, this.face(J.head, hy, 1), moon * 0.5, 0, 0, 0);
     if (fine) { J.c.set(J.head.x - hx * 0.05, J.head.y - 0.02 * S, J.head.z - hz * 0.05); J.d.set(J.head.x - hx * 0.06, J.head.y - 0.085 * S, J.head.z - hz * 0.06); this.limb(J.c, J.d, 0.022 * S, K_STROKE, a, 0.5, this.cHat, moon, 1.1); }
-    this.put(J.head.x - hx * 0.01, J.head.y + 0.05 * S, J.head.z - hz * 0.01, 0.12 * S, 0.06 * S, K_TOUCH, a, 0, 0.8, this.cHat, moon, 0, 0, 0);
-    // (the brim: wider than the head, across it)
-    const bx = (Lx.tx * -hsy + Lx.nx * hcy) * S, bz = (Lx.tz * -hsy + Lx.nz * hcy) * S, bh = J.head.y + 0.035 * S;
-    J.c.set(J.head.x + bx * 0.12, bh, J.head.z + bz * 0.12); J.d.set(J.head.x - bx * 0.12, bh + 0.008 * S, J.head.z - bz * 0.12);
-    this.limb(J.c, J.d, 0.05 * S, K_STROKE, a, 0.9, this.cHat, moon, 1.15);
+    this.put(J.head.x - hx * 0.01, J.head.y + 0.055 * S, J.head.z - hz * 0.01, 0.27 * S, 0.135 * S, K_TOUCH, a, 0.04 * Math.sin(f.u * 31), 0.9, this.cHat, moon, 0, 0, 0);
   },
   // a face or a hand that faces (yaw): his warm dark, and each light on it as much as it faces that light
   face(p, yaw, k) {
