@@ -20,13 +20,16 @@
 // daylight that was coming through the glazing all along can be seen at last: cream where the steam lies in it, blue
 // and lilac where it does not, stripes of it along the platform, the engine a black shape in the middle. That is the
 // picture: the eye goes up to it and finds the same roof, the same engine, the same light. While you keep looking
-// the engine breathes, the steam turns over under the glass, two of the right-hand people walk down to the carriages
-// and one of the men on the left comes over to look at the engine. When you stop, the steam thins, the train backs
-// into the wall, and the station is unpainted, glass first.
+// the engine breathes, the steam turns over under the glass, two of the right-hand people, who stood well back while
+// it came in, walk down the platform beside it, and the man in the long coat on the left comes round in front of the
+// lamp to look at it. When you stop, the steam thins, the train backs into the wall, and the station is unpainted,
+// glass first.
 //
 // If the toy is near it all stays a while: drive under the roof and the steam parts round the toy; the engine, the
-// lamp, the trestle and the people ease the toy round them. Its breath can get out into the rooms near by
-// (src/escape/steam.js); while it is out the engine comes in and stops, and the roof does not fill.
+// lamp, the trestle and the people ease the toy round them. A lesser breath of it can get out into the rooms near by
+// (src/escape/steam.js): the cloud the left-hand cylinder lets go low across the empty platform, which rolls out under
+// the open side of the roof. While it is out only that cloud is missing: the engine still comes in, stops and lets go
+// its long breath, the roof still fills and the daylight still shows in it, because that steam cannot get out.
 //
 // How it is made: three draw calls. (1) The platform: one sheet, one shader over a painting of his ground made once
 // (long level touches, green-grey with a little lilac), the rails, the engine's shadow, the lamp's pool, and the
@@ -36,7 +39,7 @@
 // hundred dark blue, green-black and slate touches, a pale arc on the smokebox rim and a cream curl on its door as
 // he has them, a dark green cap to the chimney. The roof is strokes only: dark iron; slate low down; and above it
 // glazing in long level touches laid edge to edge, bluer on the left and greener on the right as he has the two
-// sides, which glows with the day. The people are small and far, as he has them: a few dark touches each, a warm
+// sides, which glows with the day (seen from above, from outside, it is dull slate-grey glass). The people are small and far, as he has them: a few dark touches each, a warm
 // one for the face, lit on the side the light comes from; they shift, turn to one another and walk. (3) The steam,
 // and the lamp's halo: marks that face the eye. A puff is a heap of them: a breath of haze, two scumbled lumps (a
 // round brush scrubbed in short arcs, each lump one tone), seven small touches scattered over them and past their
@@ -46,11 +49,14 @@
 // of cobalt and lilac in the shade. Nothing is a white ball: there is no outline and no disc, only touches that
 // turn over, and the low steam is drawn out long and flat.
 //
-// Nothing rises in front of a picture: the roof's ridge is 0.77 m, under the frame's bottom rail from the look
-// camera, from the toy's eye in front of it and from the toy's own camera unless the toy is right under the roof
-// (where the kit's guard lets the picture through), and the steam is kept under the glass, which is the subject.
-// The engine never leaves its rails, stops well short of the trestle, and nobody is on the track or near it while it
-// moves; the steam let go at the cylinders is low, slow and already cool, and nobody flinches from it. With "Reduce
+// Nothing rises in front of a picture: the shed is three bays long with a flat pitch, so that its ridge (0.87 m)
+// stays under the frame's bottom rail from the look camera, from the toy's eye in front of it and from the toy's own
+// camera unless the toy is right under the roof (where the kit's guard lets the picture through); and the steam is
+// kept under the glass and inside its eaves, which is the subject. The engine (0.58 m to its chimney top) never
+// leaves its rails and stops well short of the trestle. While it moves nobody is on the track, and the nearest
+// people stand back on the platform, a quarter of a metre clear of its side; the two who walk down beside it go only
+// once it is standing. The steam let go at the cylinders is low, slow and already cool: on the left it rolls out
+// across the empty platform; on the right, where the people are, it is only a wisp at the cylinder. With "Reduce
 // motion and flashing" on: the whistle is eased in and quieter, there is no run of chuffs (one soft one in two), no
 // thump at the stop and no settle on the springs, the breath comes up slowly, the daylight comes over three seconds
 // instead of one and a half, and the steam turns at half speed.
@@ -73,35 +79,38 @@ const sstep = THREE.MathUtils.smoothstep;                    // (x, from, to)
 const hh = (i, g, n) => { const q = Math.sin(i * 127.1 + g * 311.7 + n * 74.7) * 43758.5453; return q - Math.floor(q); };
 
 // ---------------------------------------------------------------- the place (metres: u along the wall to the viewer's right, o out from the picture)
-const ES = 1.2, FS = 1.12;                                   // the train and the people, to the size of the place
-const TRACK = 0.17, GAUGE = 0.094 * ES;                      // the engine's track: where it lies, and between the rails
-const SW = 0.7, EAVE = 0.49, RIDGE = 0.77, SZ0 = 0.07, SZ1 = 1.14;      // the shed: half its width, its eaves, its ridge, and how far out it runs
-const BAYS = [SZ0, 0.3375, 0.605, 0.8725, SZ1];                   // where its trusses stand
+const ES = 1.55, FS = 1.5, LS = 1.3;                         // the train, the people, the lamp and the trestle, to the size of the place
+const TRACK = 0.2, GAUGE = 0.094 * ES;                       // the engine's track: where it lies, and between the rails
+// The shed: half its width, its eaves, its ridge, and how far out it runs. Three bays, and a flat pitch: the ridge has to
+// stay under the bottom of the frame (1.24 m) seen from a low eye in front of it, and a low wide roof with a short reach
+// is what lets everything under it be a third bigger than the first build.
+const SW = 0.95, EAVE = 0.63, RIDGE = 0.87, SZ0 = 0.07, SZ1 = 1.0;
+const BAYS = [SZ0, 0.38, 0.69, SZ1];                         // where its trusses stand
 const roofY = u => RIDGE - (RIDGE - EAVE) * Math.min(1, Math.abs(u) / SW);
-const LAMP = [-0.36, 0.98], LAMP_Y = 0.34;                   // the gas lamp, and the height of its lantern
-const TRESTLE = 1.17;
-const Z_IN = -0.24, Z_STOP = 0.91, NOSE = 0.04 * ES, CHIM = 0.105 * ES, CHIM_Y = 0.372 * ES;      // the engine's nose (its buffers): in the wall, stopped; the nose ahead of its own middle; the chimney behind the nose, and its top
+const LAMP = [-0.44, 1.02], LAMP_Y0 = 0.34, LAMP_Y = LAMP_Y0 * LS;      // the gas lamp, and the height of its lantern
+const TRESTLE = 1.28;
+const Z_IN = -0.3, Z_STOP = 1.06, NOSE = 0.04 * ES, CHIM = 0.105 * ES, CHIM_Y = 0.372 * ES;      // the engine's nose (its buffers): in the wall, stopped; the nose ahead of its own middle; the chimney behind the nose, and its top
 const T_WHISTLE = 1.8, T_IN = 2.5, T_STOP = 5.0, T_SIGH = 5.25, T_BUILT = 2.3;
 const LAY_D = 0.2, BODY_D = 0.3;                             // one stroke drawn in; a body scumbled in under them
 // the roof's light: the glazing runs along the roof, so the light comes down in sheets that lie along the shed and slant
 // from the upper left; from the platform's end they are slanting bars in the steam, and stripes along the floor (the
 // same sum in the floor's shader)
-const BAR_K = 21, BAR_P = 2.2;
-const bars = (u, y) => sstep(Math.sin((u + y * 0.577) * BAR_K + BAR_P), -0.1, 0.75);
+const BAR_K = 11, BAR_P = 2.2;                               // (three broad bars across the shed)
+const bars = (u, y) => sstep(Math.sin((u + y * 0.577) * BAR_K + BAR_P), -0.05, 0.55);
 const inShed = (u, z) => sstep(SW + 0.05 - Math.abs(u), 0, 0.1) * sstep(z, 0, 0.1) * sstep(SZ1 + 0.06 - z, 0, 0.1);
 const noseAt = t => { const q = ramp(t, T_IN, T_STOP); return Z_IN + (Z_STOP - Z_IN) * (1 - (1 - q) * (1 - q)); };
 const speedAt = t => (t <= T_IN || t >= T_STOP ? 0 : 2 * (Z_STOP - Z_IN) / (T_STOP - T_IN) * (1 - ramp(t, T_IN, T_STOP)));
-// a chuff every 16 cm of the way in: closer together at first, further and further apart as it slows
-const CHUFFS = Array.from({ length: 7 }, (_, k) => T_IN + (T_STOP - T_IN) * (1 - Math.sqrt(1 - (0.1 + 0.16 * k) / (Z_STOP - Z_IN))));
+// a chuff every eighth of the way in: closer together at first, further and further apart as it slows
+const CHUFFS = Array.from({ length: 7 }, (_, k) => T_IN + (T_STOP - T_IN) * (1 - Math.sqrt(1 - (0.075 + 0.12 * k))));
 
 // The people: where each stands (u, o), which way he faces, how tall for the rest, and where and when he walks.
 const FIG = [
-  { at: [-0.58, 1.26], to: [-0.13, 1.08], go: [6.0, 8.6], yaw: 2.5, h: 1.0, long: true },      // the man in the long coat, on the left: he comes over to look at the engine
-  { at: [-0.5, 0.74], yaw: 1.0, h: 0.92 },
-  { at: [0.45, 0.6], to: [0.44, 0.32], go: [6.2, 8.2], yaw: -1.2, h: 0.95 },                 // two of the knot on the right go down to the carriages
-  { at: [0.57, 0.72], to: [0.56, 0.45], go: [6.8, 8.9], yaw: -2.4, h: 1.0, long: true },
-  { at: [0.49, 0.9], yaw: 0.9, h: 0.9 },
-  { at: [0.61, 1.0], yaw: -2.2, h: 0.97 },
+  { at: [-0.76, 1.24], to: [-0.4, 1.32], go: [6.0, 8.6], yaw: 2.5, h: 1.0, long: true },      // the man in the long coat, on the left: he comes round in front to look at the engine
+  { at: [-0.76, 0.5], yaw: 1.0, h: 0.92 },
+  { at: [0.66, 0.5], to: [0.6, 0.24], go: [6.2, 8.2], yaw: -1.2, h: 0.95 },                   // two of the knot on the right go down the platform along the train, once it is standing
+  { at: [0.79, 0.66], to: [0.73, 0.4], go: [6.8, 8.9], yaw: -2.4, h: 1.0, long: true },
+  { at: [0.67, 0.94], yaw: 0.9, h: 0.9 },
+  { at: [0.81, 1.08], yaw: -2.2, h: 0.97 },
 ];
 
 // ---------------------------------------------------------------- a brush's print, for every mark on the solid things
@@ -144,7 +153,7 @@ lifeFor(16571, {
   // (the camera stands low on the platform, outside the open end of the roof and a little to the left of the rails, as he
   // stood: the engine comes on a little to the right, the lamp is in front on the left, the roof's V is overhead, and
   // the picture hangs above its ridge. A small work: the kit keeps the whole of it in view.)
-  stage: { out: 1.7, half: 1.1, cam: { dist: 2.15, height: 0.45, side: -0.2, fov: 60, lookU: 0.0, lookOut: 0.4, lookH: 0.95, floorOut: 1.05 } },
+  stage: { out: 2.0, half: 1.3, cam: { dist: 2.4, height: 0.5, side: -0.22, fov: 60, lookU: 0.0, lookOut: 0.4, lookH: 0.95, floorOut: 1.3 } },
   wake: 2.4, ret: 2.4,
   linger: { near: 4, max: 30 },
 
@@ -167,7 +176,7 @@ lifeFor(16571, {
       uGrow: { value: 0 }, uDay: { value: 0 }, uLamp: { value: 0 }, uEng: { value: new THREE.Vector2(-9, -9) }, uRail: { value: 0 },
       cLight: { value: col('#e9dccf', 0.08) }, cRail: { value: col('#232d36', 0.2) }, cGlint: { value: col('#9db2cf', 0.12) }, cLampC: { value: col('#bfe6cf', 0.05) },
     };
-    const fg = new THREE.PlaneGeometry(2.6, 2.3, 1, 1); fg.rotateX(-Math.PI / 2); fg.translate(0, 0.013, 1.15);
+    const fg = new THREE.PlaneGeometry(3.0, 2.5, 1, 1); fg.rotateX(-Math.PI / 2); fg.translate(0, 0.013, 1.25);
     const fm = new THREE.MeshBasicMaterial({ map: tGround, transparent: true, depthWrite: false, fog: false });
     fm.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, fu);
@@ -177,13 +186,13 @@ lifeFor(16571, {
   vec4 tx = texture2D(map, vQ * 0.82 + vec2(0.31, 0.17));
   float id = tx.a;
   // (how far the platform reaches: a broken edge, stroke by stroke; brushed out from the foot of the wall)
-  float sd = max(abs(vQ.x + 0.05 * sin(vQ.y * 4.0)) - 0.88, vQ.y - 1.46 - 0.07 * sin(vQ.x * 3.6 + 1.0));
-  float pa = smoothstep(0.0, 0.07, -sd + (id - 0.66) * 0.36) * smoothstep(0.0, 0.1, uGrow * 2.6 - length(vec2(vQ.x * 0.85, vQ.y)) + (id - 0.66) * 0.34);
-  vec3 pc = mix(vec3(dot(tx.rgb, vec3(0.3, 0.5, 0.2))), tx.rgb, 0.85) * (0.6 + 0.2 * uDay);
-  // the roof's light on it, in slanting bars: each touch of the ground wholly in the light or out of it
+  float sd = max(abs(vQ.x + 0.05 * sin(vQ.y * 4.0)) - 1.14, vQ.y - 1.8 - 0.07 * sin(vQ.x * 3.6 + 1.0));
+  float pa = smoothstep(0.0, 0.07, -sd + (id - 0.66) * 0.36) * smoothstep(0.0, 0.1, uGrow * 3.0 - length(vec2(vQ.x * 0.85, vQ.y)) + (id - 0.66) * 0.34);
+  vec3 pc = mix(vec3(dot(tx.rgb, vec3(0.3, 0.5, 0.2))), tx.rgb, 0.85) * (0.5 + 0.26 * uDay);
+  // the roof's light on it, in three broad stripes along the platform: each touch of the ground wholly in the light or out of it
   float ins = (1.0 - smoothstep(${(SW - 0.07).toFixed(2)}, ${(SW + 0.03).toFixed(2)}, abs(vQ.x))) * (1.0 - smoothstep(${SZ1.toFixed(2)}, ${(SZ1 + 0.1).toFixed(2)}, vQ.y)) * smoothstep(0.0, 0.1, vQ.y);
-  float lb = smoothstep(-0.3, 0.9, sin((vQ.x + (id - 0.66) * 0.12) * ${BAR_K.toFixed(1)} + ${BAR_P.toFixed(2)})) * ins * uDay * 0.7;
-  pc = mix(pc, pc * 1.18 + cLight * 0.1, lb);
+  float lb = smoothstep(-0.05, 0.55, sin((vQ.x + (id - 0.66) * 0.1) * ${BAR_K.toFixed(1)} + ${BAR_P.toFixed(2)})) * ins * uDay;
+  pc = mix(pc, pc * 1.3 + cLight * 0.13, lb);
   // the rails: dark, with the sky on their heads
   float rl = min(abs(vQ.x - ${(TRACK - GAUGE / 2).toFixed(3)}), abs(vQ.x - ${(TRACK + GAUGE / 2).toFixed(3)}));
   float rail = (1.0 - smoothstep(0.004, 0.0075, rl)) * (1.0 - smoothstep(uRail - 0.12, uRail, vQ.y)) * step(0.36, id);
@@ -193,7 +202,7 @@ lifeFor(16571, {
   pc *= 1.0 - 0.62 * sh;
   // the lamp's pool
   vec2 ld = vQ - vec2(${LAMP[0].toFixed(2)}, ${LAMP[1].toFixed(2)});
-  pc += cLampC * uLamp * 0.13 * exp(-dot(ld, ld) / 0.04) * (0.7 + 0.5 * tx.g);
+  pc += cLampC * uLamp * 0.13 * exp(-dot(ld, ld) / 0.06) * (0.7 + 0.5 * tx.g);
   diffuseColor = vec4(pc, pa);
 }`);
     };
@@ -286,53 +295,61 @@ lifeFor(16571, {
     // ---------------------------------------------------------- the station: the roof on its columns, the lamp, the trestle
     const st = part();
     const IRON = C(['#1f2b33', '#26343c', '#1a2530', '#2d3d44', '#24323a'], 0.2), IRON_L = C(['#3c4f5c', '#465a66'], 0.2);
-    const GLASS_L = C(['#a9bbb8', '#9bb0b6', '#bccac3', '#8ea5ad', '#b3c2c8', '#a4b6ae'], 0.14), GLASS_R = C(['#9db0a2', '#8fa596', '#a8b79e', '#b4bcaa', '#92a8a8', '#a6b0a0'], 0.14);
-    const GLASS_W = C(['#dfe3d6', '#e9e6d8', '#d3dcd8'], 0.08), SLATE = C(['#33424f', '#3b4b5a', '#2c3a47', '#43525e'], 0.2);
+    const GLASS_L = C(['#93a8a8', '#869ea6', '#a3b4ae', '#7d959e', '#9aacb2', '#8ea29a'], 0.16), GLASS_R = C(['#8ba091', '#7f9687', '#97a78e', '#a2ab98', '#829a98', '#94a08e'], 0.16);
+    const GLASS_W = C(['#cfd5c8', '#d8d6c8', '#c3cdc8'], 0.1), SLATE = C(['#33424f', '#3b4b5a', '#2c3a47', '#43525e', '#39464a'], 0.2);
     {
       const NB = BAYS.length - 1, nnOf = sx => V3(sx * (RIDGE - EAVE), SW, 0).normalize();
       // columns, the wall end first; and the shallow arches between their heads along each side, as on his right
       BAYS.forEach((z, k) => { for (const sx of [-1, 1]) {
-        turned(st, AT(sx * SW, 0, z), [[0.018, 0], [0.013, 0.02], [0.009, 0.05], [0.008, EAVE - 0.05], [0.013, EAVE - 0.03], [0.014, EAVE]], 10, lit(IRON, IRON_L, 0.3, 1.1), 0.15 + 0.1 * k, { seg: 8, l: [0.07, 0.12], w: [0.01, 0.013], round: 0, span: 0.45, grow: 1.08, tilt: 0.2, tip: 0.001 });
-        if (k < NB) { const z1 = BAYS[k + 1], n = 5; for (let i = 0; i < n; i++) { const a0 = Math.PI * i / n, a1 = Math.PI * (i + 1) / n, pt = a => V3(sx * SW, EAVE - 0.012 - 0.075 * (1 - Math.sin(a)), lerp(z, z1, 0.5 - 0.5 * Math.cos(a))); bar(st, pt(a0), pt(a1), 0.011, IRON, 0.5 + 0.1 * k, { nrm: V3(sx, 0, 0), seg: 0.09, both: false, cover: 1.0 }); } }
+        turned(st, AT(sx * SW, 0, z), [[0.034, 0], [0.03, 0.02], [0.02, 0.05], [0.0155, 0.1], [0.0135, EAVE - 0.09], [0.021, EAVE - 0.06], [0.026, EAVE - 0.02], [0.024, EAVE]], 18, lit(IRON, IRON_L, 0.3, 1.1), 0.15 + 0.1 * k, { seg: 10, l: [0.08, 0.14], w: [0.014, 0.02], round: 0.12, span: 0.45, grow: 1.05, tilt: 0.2, tip: 0.001 });
+        if (k < NB) { const z1 = BAYS[k + 1], n = 5; for (let i = 0; i < n; i++) { const a0 = Math.PI * i / n, a1 = Math.PI * (i + 1) / n, pt = a => V3(sx * SW, EAVE - 0.014 - 0.1 * (1 - Math.sin(a)), lerp(z, z1, 0.5 - 0.5 * Math.cos(a))); bar(st, pt(a0), pt(a1), 0.017, IRON, 0.5 + 0.1 * k, { nrm: V3(sx, 0, 0), seg: 0.09, both: false, cover: 1.0 }); } }
       } });
       // the trusses: two rafters to the ridge, a thin tie between the eaves and a post; the one at the open end is the heaviest
       BAYS.forEach((z, k) => {
-        const t0 = 0.55 + 0.12 * k, w = k === NB ? 0.034 : 0.02;
+        const t0 = 0.55 + 0.12 * k, w = k === NB ? 0.044 : 0.026;
         for (const sx of [-1, 1]) bar(st, V3(sx * SW, EAVE, z), V3(0, RIDGE, z), w, IRON, t0, { nrm: V3(0, 0, 1), seg: 0.16, cover: k === NB ? 1.6 : 1.25 });
-        bar(st, V3(-SW, EAVE - 0.004, z), V3(SW, EAVE - 0.004, z), 0.006, IRON, t0 + 0.15, { nrm: V3(0, 0, 1), seg: 0.3, both: false, cover: 1.0 });
-        if (k > 0 && k < NB) for (const sx of [-1, 1]) bar(st, V3(sx * SW * 0.5, EAVE - 0.004, z), V3(sx * SW * 0.5, lerp(EAVE, RIDGE, 0.5), z), 0.006, IRON, t0 + 0.2, { nrm: V3(0, 0, 1), seg: 0.2, both: false, cover: 1.0 });
+        bar(st, V3(-SW, EAVE - 0.004, z), V3(SW, EAVE - 0.004, z), 0.008, IRON, t0 + 0.15, { nrm: V3(0, 0, 1), seg: 0.3, both: false, cover: 1.0 });
+        if (k > 0 && k < NB) for (const sx of [-1, 1]) bar(st, V3(sx * SW * 0.5, EAVE - 0.004, z), V3(sx * SW * 0.5, lerp(EAVE, RIDGE, 0.5), z), 0.008, IRON, t0 + 0.2, { nrm: V3(0, 0, 1), seg: 0.2, both: false, cover: 1.0 });
       });
       for (const sx of [-1, 1]) {
         const at = s => [sx * SW * (1 - s), lerp(EAVE, RIDGE, s)], nn = nnOf(sx);
         // the ridge, the eaves and the purlins along it: under the glass, where they are seen from the platform
-        for (const s of sx < 0 ? [0, 0.3, 0.53, 0.77, 1] : [0, 0.3, 0.53, 0.77]) { const [u, y] = at(s), big = s === 0 || s === 1, p = V3(u, y, 0).addScaledVector(nn, big ? 0 : -0.006); bar(st, p.clone().setZ(SZ0), p.clone().setZ(SZ1), big ? 0.018 : 0.008, IRON, 0.85 + 0.1 * s, { nrm: nn, seg: 0.2, span: 0.5, both: big }); }
+        for (const s of sx < 0 ? [0, 0.4, 0.6, 0.8, 1] : [0, 0.4, 0.6, 0.8]) { const [u, y] = at(s), big = s === 0 || s === 1, p = V3(u, y, 0).addScaledVector(nn, big ? 0 : -0.006); bar(st, p.clone().setZ(SZ0), p.clone().setZ(SZ1), big ? 0.026 : 0.01, IRON, 0.85 + 0.1 * s, { nrm: nn, seg: 0.2, span: 0.5, both: big }); }
         // the glazing bars, thin, up the slope
-        for (let i = 0; i < 11; i++) { const z = lerp(SZ0 + 0.05, SZ1 - 0.05, (i + 0.5) / 11) + (R() - 0.5) * 0.02, a = at(0.29), b = at(0.99), o = nn.clone().multiplyScalar(-0.005); bar(st, V3(a[0], a[1], z).add(o), V3(b[0], b[1], z).add(o), 0.0045, IRON, 1.05 + 0.5 * z / SZ1, { nrm: nn, seg: 0.24, both: false, cover: 1.0 }); }
-        // the roof itself. Low down it is slate, dark; above that glass, in long level touches laid edge to edge: paler
+        for (let i = 0; i < 9; i++) { const z = lerp(SZ0 + 0.05, SZ1 - 0.05, (i + 0.5) / 9) + (R() - 0.5) * 0.02, a = at(0.41), b = at(0.99), o = nn.clone().multiplyScalar(-0.005); bar(st, V3(a[0], a[1], z).add(o), V3(b[0], b[1], z).add(o), 0.006, IRON, 1.05 + 0.5 * z / SZ1, { nrm: nn, seg: 0.24, both: false, cover: 1.0 }); }
+        // the roof itself. The lower two fifths of it are slate, dark; above that glass, in long level touches laid edge to edge: paler
         // and bluer on the left, greener on the right, as he has the two sides, with a few of cream where the sun is in it
         const ROWS = 14, rw = Math.hypot(SW, RIDGE - EAVE) / ROWS;
         for (let row = 0; row < ROWS; row++) {
-          const s = (row + 0.5) / ROWS, slate = s < 0.27, [u, y] = at(s);
+          const s = (row + 0.5) / ROWS, slate = s < 0.4, [u, y] = at(s);
           for (let z = SZ0 + 0.01 + R() * 0.06; z < SZ1 - 0.05;) {
             const len = Math.min(SZ1 - 0.01 - z, (slate ? 0.14 : 0.17) + R() * 0.17), zc = z + len / 2;
             if (R() < (slate ? 0.96 : 0.93)) {
               const r = R(), c = slate ? pick(SLATE, r) : r < 0.1 ? pick(GLASS_W) : pick(sx < 0 ? GLASS_L : GLASS_R);
               const jit = V3(sx * (R() - 0.5) * 0.03, 0, 1).normalize(); jit.addScaledVector(nn, -jit.dot(nn)).normalize();
-              stroke(st, V3(u, y, zc).addScaledVector(nn, (R() - 0.5) * 0.003), nn, jit, len, rw * (1.12 + R() * 0.3), c, 1.1 + 0.8 * zc / SZ1 + 0.1 * R(), { tilt: 0.1, tip: 0.0015, lift: 0.001, cell: R() < 0.6 ? 0 : 1, glow: slate ? 0 : r < 0.1 ? 1.4 : 1 });
+              stroke(st, V3(u, y, zc).addScaledVector(nn, (R() - 0.5) * 0.003), nn, jit, len, rw * (1.12 + R() * 0.3), c, 1.1 + 0.8 * zc / SZ1 + 0.1 * R(), { tilt: 0.1, tip: 0.0015, lift: 0.001, cell: R() < 0.6 ? 0 : 1, glow: slate ? 0 : r < 0.1 ? 1.3 : 1 });
             }
             z += len * (0.9 + 0.12 * R());
           }
         }
       }
-      // the gas lamp: a slender green post, its lantern of green glass, lit
+    }
+    // the gas lamp: a slender green post, its lantern of green glass, lit
+    const lampP = part(), tresP = part();
+    {
       const LG = C(['#1c3a2e', '#234636', '#183028', '#2a5040'], 0.2), LGL = C(['#3a6a52', '#467a60'], 0.2), GLS = C(['#52b392', '#7fd3b4', '#3f9c80', '#a5e4c8', '#e6f2d8'], 0.08);
-      turned(st, AT(LAMP[0], 0, LAMP[1]), [[0.022, 0], [0.015, 0.02], [0.0095, 0.05], [0.0072, 0.13], [0.0064, LAMP_Y - 0.05], [0.01, LAMP_Y - 0.04]], 18, lit(LG, LGL, 0.2, 1.0), 0.6, { seg: 8, l: [0.05, 0.1], w: [0.009, 0.012], round: 0.12, span: 0.35, grow: 1.1, tilt: 0.2, tip: 0.001 });
-      turned(st, AT(LAMP[0], LAMP_Y - 0.04, LAMP[1]), [[0.01, 0], [0.021, 0.013], [0.027, 0.052], [0.022, 0.058]], 18, (n, r) => pick(GLS, r).clone(), 1.05, { seg: 8, l: [0.03, 0.045], w: [0.01, 0.014], round: 0.1, span: 0.15, grow: 1.04, dark: 0.95, tilt: 0.25, tip: 0.0015, glow: -1 });
-      turned(st, AT(LAMP[0], LAMP_Y + 0.018, LAMP[1]), [[0.029, 0], [0.016, 0.013], [0.007, 0.029], [0.0045, 0.044], [0.0, 0.05]], 10, lit(LG, LGL, 0.2, 1.0), 1.0, { seg: 8, l: [0.018, 0.028], w: [0.009, 0.013], round: 0.5, span: 0.15, grow: 1.06 });
+      turned(lampP, AT(0, 0, 0), [[0.022, 0], [0.015, 0.02], [0.0095, 0.05], [0.0072, 0.13], [0.0064, LAMP_Y0 - 0.05], [0.01, LAMP_Y0 - 0.04]], 18, lit(LG, LGL, 0.2, 1.0), 0.6, { seg: 8, l: [0.05, 0.1], w: [0.009, 0.012], round: 0.12, span: 0.35, grow: 1.1, tilt: 0.2, tip: 0.001 });
+      turned(lampP, AT(0, LAMP_Y0 - 0.04, 0), [[0.01, 0], [0.021, 0.013], [0.027, 0.052], [0.022, 0.058]], 18, (n, r) => pick(GLS, r).clone(), 1.05, { seg: 8, l: [0.03, 0.045], w: [0.01, 0.014], round: 0.1, span: 0.15, grow: 1.04, dark: 0.95, tilt: 0.25, tip: 0.0015, glow: -1 });
+      turned(lampP, AT(0, LAMP_Y0 + 0.018, 0), [[0.029, 0], [0.016, 0.013], [0.007, 0.029], [0.0045, 0.044], [0.0, 0.05]], 10, lit(LG, LGL, 0.2, 1.0), 1.0, { seg: 8, l: [0.018, 0.028], w: [0.009, 0.013], round: 0.5, span: 0.15, grow: 1.06 });
       // the trestle across the end of the track: a green-black beam on four splayed legs
       const WOOD = C(['#4c3d30', '#5a4636', '#3e3229', '#66503c'], 0.2), BEAM = C(['#26382f', '#2f4438', '#1f2e28', '#3a4f40'], 0.2);
-      block(st, [TRACK, 0.128, TRESTLE], [0.34, 0.028, 0.036], (n, r) => pick(BEAM, r).clone(), 0.9, 2600, { l: [0.06, 0.1], w: [0.012, 0.018], jit: 0.2, span: 0.2 });
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) bar(st, V3(TRACK + sx * 0.12, 0.118, TRESTLE + sz * 0.008), V3(TRACK + sx * 0.17, 0, TRESTLE + sz * 0.075), 0.013, WOOD, 0.8, { nrm: V3(0, 0, 1), seg: 0.07 });
+      // (the beam's touches all run along it, on its top and its two faces; its ends are a touch each)
+      const bt = (n, r) => pick(BEAM, r).clone(), bo = { l: [0.07, 0.12], w: [0.012, 0.016], jit: 0.08, span: 0.2, tilt: 0.1, tip: 0.001 };
+      solid(tresP, shape.move(shape.box(0.32, 0.026, 0.034, 0xffffff), 0, 0.128, 0), 0.9, bt(null, 0.5), 0.72);
+      face(tresP, V3(0, 0.142, 0), V3(0.16, 0, 0), V3(0, 0, 0.012), V3(0, 1, 0), 9, bt, 0.9, bo);
+      for (const sz of [-1, 1]) face(tresP, V3(0, 0.128, sz * 0.018), V3(0.16, 0, 0), V3(0, 0.009, 0), V3(0, 0, sz), 8, bt, 0.9, bo);
+      for (const sx of [-1, 1]) stroke(tresP, V3(sx * 0.171, 0.128, 0), V3(sx, 0, 0), V3(0, 0, 1), 0.04, 0.03, bt(null, R()), 0.95, { cell: 2, tilt: 0.05, tip: 0.0005 });
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) bar(tresP, V3(sx * 0.12, 0.118, sz * 0.008), V3(sx * 0.17, 0, sz * 0.075), 0.013, WOOD, 0.8, { nrm: V3(0, 0, 1), seg: 0.07 });
     }
 
     // ---------------------------------------------------------- the engine: +z is the way it is going; its wheels stand on 0
@@ -374,19 +391,14 @@ lifeFor(16571, {
     };
     const WHEELS = [[-0.075, 0.042], [-0.215, 0.064], [-0.345, 0.064]];      // where each axle is along the engine, and its wheel's radius
     const wSmall = wheel(0.042), wBig = wheel(0.064);
-    // the tender, and the first carriage behind it (most of which never leaves the wall)
-    const tender = part(), coach = part();
+    // the tender behind it (half of which never leaves the wall; what would follow it stays in the picture)
+    const tender = part();
     {
       const TG = lit(C(['#16241f', '#1b2c26', '#121c1b', '#1f3028'], 0.25), C(['#34504a', '#3c5a56'], 0.22), 0.35, 1.15);
       block(tender, [0, 0.066, -0.62], [0.15, 0.055, 0.25], (n, r) => pick(BLK, r).clone().multiplyScalar(0.8), 0, 420, { l: [0.05, 0.09], w: [0.016, 0.024], jit: 0.2 });
       block(tender, [0, 0.155, -0.62], [0.186, 0.118, 0.265], TG, 0, 900, { l: [0.05, 0.085], w: [0.018, 0.026], jit: 0.35 });
       for (let i = 0; i < 14; i++) stroke(tender, V3((R() - 0.5) * 0.13, 0.218 + R() * 0.012, -0.62 + (R() - 0.5) * 0.2), V3((R() - 0.5) * 0.5, 1, (R() - 0.5) * 0.5).normalize(), V3(R() - 0.5, 0, R() - 0.5).normalize(), 0.035, 0.03, pick(BLK).clone().multiplyScalar(0.75 + 0.5 * R()), 0, { cell: 2, tilt: 0.4, tip: 0.004 });
-      const BRN = lit(C(['#2c221f', '#33261f', '#241c1c', '#3a2c24'], 0.25), C(['#5a4a44', '#4c4450'], 0.22), 0.35, 1.15);
-      block(coach, [0, 0.066, -1.09], [0.15, 0.05, 0.6], (n, r) => pick(BLK, r).clone().multiplyScalar(0.8), 0, 300, { l: [0.05, 0.09], w: [0.016, 0.024], jit: 0.2 });
-      block(coach, [0, 0.18, -1.09], [0.19, 0.17, 0.64], BRN, 0, 700, { l: [0.05, 0.09], w: [0.018, 0.026], up: true, jit: 0.4 });
-      face(coach, V3(0, 0.27, -1.09), V3(0, 0, 0.33), V3(0.1, 0, 0), V3(0, 1, 0), 30, (n, r) => pick(C(['#4a5560', '#55606c', '#3c4650'], 0.2), r).clone(), 0, { l: [0.06, 0.1], w: [0.02, 0.028], jit: 0.2 });
-      for (const sx of [-1, 1]) for (let i = 0; i < 5; i++) stroke(coach, V3(sx * 0.0965, 0.205, -0.82 - i * 0.12), V3(sx, 0, 0), V3(0, 0, 1), 0.05, 0.036, col(i % 2 ? '#8ea2b6' : '#7d90a6', 0.15), 0, { cell: 2, tilt: 0.06, tip: 0.0006 });
-      for (const [Pt, zs] of [[tender, [-0.55, -0.69]], [coach, [-0.85, -0.97, -1.21, -1.33]]]) for (const z of zs) for (const sx of [-1, 1]) { const g = shape.cyl(0.04, 0.04, 0.012, 12, 0xffffff); g.applyMatrix4(new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(sx * 0.078, 0.04, z)); solid(Pt, g, 0, pick(BLK).clone().multiplyScalar(0.7)); stroke(Pt, V3(sx * 0.0852, 0.04, z), V3(sx, 0, 0), V3(0, 0.3, 1).normalize(), 0.06, 0.05, pick(BLK), 0, { cell: 2, tilt: 0.05, tip: 0.0005 }); }
+      for (const z of [-0.55, -0.69]) for (const sx of [-1, 1]) { const g = shape.cyl(0.04, 0.04, 0.012, 12, 0xffffff); g.applyMatrix4(new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(sx * 0.078, 0.04, z)); solid(tender, g, 0, pick(BLK).clone().multiplyScalar(0.7)); stroke(tender, V3(sx * 0.0852, 0.04, z), V3(sx, 0, 0), V3(0, 0.3, 1).normalize(), 0.06, 0.05, pick(BLK), 0, { cell: 2, tilt: 0.05, tip: 0.0005 }); }
     }
 
     // ---------------------------------------------------------- the people: small, dark, a few touches each; +z is the way one faces
@@ -413,17 +425,18 @@ lifeFor(16571, {
 
     // ---------------------------------------------------------- the rig: everything solid, one draw call
     const people = FIG.map(person);
-    const geos = { st, eng, wSmall, wBig, tender, coach, leg, ...Object.fromEntries(people.map((p, i) => ['p' + i, p.body])) };
+    const geos = { st, lampP, tresP, eng, wSmall, wBig, tender, leg, ...Object.fromEntries(people.map((p, i) => ['p' + i, p.body])) };
     let total = 0; for (const p of Object.values(geos)) total += p.n;
     const ru = this.ru = { uT: { value: 0 }, uDay: { value: 0 }, uLamp: { value: 0 }, uO: { value: V3(O.x, L.y, O.z) }, uN: { value: N.clone() } };
     const rm = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xa8a8a8, map: brushPrint(), alphaTest: 0.4, roughness: 0.92, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0.42, side: THREE.DoubleSide });
     rm.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, ru);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aLay; varying vec3 vLay; varying float vOutW; uniform vec3 uO, uN;')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aLay; varying vec3 vLay; varying float vOutW, vTop; uniform vec3 uO, uN;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLay = aLay;')
-        // (how far out of the wall this is: what is still more than half a metre in it is not drawn, so the train's tail never shows in the lobby behind)
-        .replace('#include <project_vertex>', '#include <project_vertex>\n  vOutW = dot(transpose(mat3(viewMatrix)) * (mvPosition.xyz - viewMatrix[3].xyz) - uO, uN);');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uT, uDay, uLamp; varying vec3 vLay; varying float vOutW;')
+        // (how far out of the wall this is: what is still more than half a metre in it is not drawn, so the train's tail never shows in the lobby behind;
+        // and, for the glass, whether it is seen from above, outside, where no day comes through it)
+        .replace('#include <project_vertex>', '#include <project_vertex>\n  vOutW = dot(transpose(mat3(viewMatrix)) * (mvPosition.xyz - viewMatrix[3].xyz) - uO, uN);\n  vTop = aLay.z > 0.0 ? smoothstep(-0.02, 0.12, dot(normalize(transformedNormal), normalize(-mvPosition.xyz))) : 0.0;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uT, uDay, uLamp; varying vec3 vLay; varying float vOutW, vTop;')
         .replace('#include <map_fragment>', `#include <map_fragment>
   {
     if (vOutW < -0.5) discard;
@@ -433,33 +446,36 @@ lifeFor(16571, {
       if (vLay.y > 0.5) { vec2 bq = mod(floor(gl_FragCoord.xy), 4.0); float bt = (mod(bq.x + bq.y * 2.0, 4.0) * 4.0 + mod(bq.x * 3.0 + bq.y, 4.0) + 0.5) / 16.0; if (lk < bt) discard; }
       else { float ls = (fract(vMapUv.x * 2.0) - 0.05) / 0.9; if (ls > lk * 1.2 - 0.2 * sampledDiffuseColor.r) discard; }
     }
+    // (from above, the glass is the dull grey-slate of a roof under the gallery's ceiling)
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.42, 0.46, 0.5), vTop);
   }`)
         // (the paint glows a little in its own colour, bristle by bristle; glass glows with the day, the lamp with its flame)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-  totalEmissiveRadiance *= vColor.rgb * (0.82 + 0.3 * uDay);
+  totalEmissiveRadiance *= vColor.rgb * (0.72 + 0.4 * uDay);
 #ifdef USE_MAP
   totalEmissiveRadiance *= sampledDiffuseColor.rgb;
 #endif
-  totalEmissiveRadiance *= 1.0 + max(vLay.z, 0.0) * (0.25 + 0.95 * uDay) + max(-vLay.z, 0.0) * 2.6 * uLamp;`);
+  totalEmissiveRadiance *= (1.0 + max(vLay.z, 0.0) * (0.05 + 0.5 * uDay) * (1.0 - vTop) + max(-vLay.z, 0.0) * 2.6 * uLamp) * (1.0 - 0.55 * vTop);`);
     };
     rm.customProgramCacheKey = () => 'saint-lazare-rig';
-    const NI = 3 + 6 + 2 + FIG.length * 3, rig = this.rig = L.rig(NI, total + 64, rm);
+    const NI = 5 + 6 + FIG.length * 3, rig = this.rig = L.rig(NI, total + 64, rm);
     const ids = {}; for (const [name, p] of Object.entries(geos)) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(p.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p.nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(p.col, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(p.uv, 2)); g.setAttribute('aLay', new THREE.Float32BufferAttribute(p.lay, 3));
       ids[name] = rig.geo(g); p.pos = p.nor = p.col = p.uv = p.lay = null;
     }
-    const I = this.I = { st: rig.add(ids.st), eng: rig.add(ids.eng), tender: rig.add(ids.tender), coach: rig.add(ids.coach), wheels: [], people: [] };
+    const I = this.I = { st: rig.add(ids.st), lamp: rig.add(ids.lampP), trestle: rig.add(ids.tresP), eng: rig.add(ids.eng), tender: rig.add(ids.tender), wheels: [], people: [] };
     for (const [z, r] of WHEELS) for (const sx of [-1, 1]) I.wheels.push({ i: rig.add(r < 0.05 ? ids.wSmall : ids.wBig), z, r, sx });
     people.forEach((p, i) => I.people.push({ i: rig.add(ids['p' + i]), l: rig.add(ids.leg), r: rig.add(ids.leg), f: FIG[i], s: p.s, long: p.long, ph: R() * TAU, u: FIG[i].at[0], z: FIG[i].at[1], yaw: FIG[i].yaw }));
-    rig.mat(I.st, B);
+    rig.mat(I.st, B); this.put(I.lamp, LAMP[0], 0, LAMP[1], 0, 0, 0, LS); this.put(I.trestle, TRACK, 0, TRESTLE, 0, 0, 0, LS);
 
     // ---------------------------------------------------------- the steam: soft cards that face the eye, one draw call
     // Every puff has its own slot: when it is first given off (t0), and, once the engine is standing, again every `per`
     // seconds from t1; how long it lasts. sort: 'seep' out along the rails from the foot of the wall, before the engine;
     // 'chuff' left behind in the air as it comes in (and, standing, its idle breath); 'sigh' the long breath it lets go
-    // when it stops, which goes up and fills the roof (and what keeps the roof full after); 'cock' low from the cylinders.
+    // when it stops, which goes up and fills the roof (and what keeps the roof full after); 'cock' low from the cylinders
+    // (the cloud the left-hand one lets go across the platform is the one that can get out: src/escape/steam.js).
     const low = this.low, S = this.S = [];
     for (let j = 0; j < (low ? 3 : 6); j++) S.push({ sort: 'seep', t0: 1.4 + j * (low ? 0.4 : 0.22), life: 3.3, k: j, n: low ? 3 : 6 });
     if (!low) for (let j = 0; j < 3; j++) S.push({ sort: 'cock', run: true, t0: T_IN + 0.55 + j * 0.5, life: 2.6, sx: j % 2 ? 1 : -1 });      // (and low from the cylinders as it comes in)
@@ -474,8 +490,8 @@ lifeFor(16571, {
     L.add(St.mesh);
     // how much day there is at a place (more the nearer the glass), how much of it in a bar of the roof's light, and the lamp
     St.light = (x, y, z, o) => {
-      o.kd = this.day * inShed(x, z) * (0.5 + 0.5 * clamp01(y / RIDGE)); o.kl = o.kd * (0.12 + 0.88 * bars(x, y));
-      o.lm = this.lampK * Math.exp(-((x - LAMP[0]) * (x - LAMP[0]) + (z - LAMP[1]) * (z - LAMP[1]) + (y - LAMP_Y) * (y - LAMP_Y)) / 0.05) * 0.8;
+      o.kd = this.day * inShed(x, z) * (0.3 + 0.7 * clamp01(y / RIDGE)); o.kl = o.kd * (0.06 + 0.94 * bars(x, y));
+      o.lm = this.lampK * Math.exp(-((x - LAMP[0]) * (x - LAMP[0]) + (z - LAMP[1]) * (z - LAMP[1]) + (y - LAMP_Y) * (y - LAMP_Y)) / 0.07) * 0.8;
     };
     this.pf = { x: 0, y: 0, z: 0, r: 0, a: 0, press: 0 };
 
@@ -489,53 +505,57 @@ lifeFor(16571, {
     let x, y, z, r, al = sstep(a, 0, 0.25) * (1 - sstep(q, 0.55, 1));
     o.press = 0;
     if (s.sort === 'seep') {
-      r = 0.04 + (0.085 + 0.03 * h2) * (1 - Math.exp(-a / 0.8));
-      x = TRACK + lerp(-0.3, 0.3, ((s.k * 2) % s.n + h1) / s.n); z = 0.05 + (0.16 + 0.34 * h3) * (1 - Math.exp(-a * slow / 0.9)); y = 0.02 + 0.5 * r + 0.03 * a;
+      r = 0.045 + (0.1 + 0.035 * h2) * (1 - Math.exp(-a / 0.8));
+      x = TRACK + lerp(-0.36, 0.36, ((s.k * 2) % s.n + h1) / s.n); z = 0.06 + (0.18 + 0.36 * h3) * (1 - Math.exp(-a * slow / 0.9)); y = 0.02 + 0.5 * r + 0.035 * a;
       al *= 0.85;
     } else if (s.sort === 'cock') {
-      const sx = s.sx, reach = (sx < 0 ? 0.36 + 0.16 * h1 : 0.15 + 0.07 * h1) * (s.run ? 0.45 : 1), z0 = noseAt(b) - NOSE - 0.1 * ES;
-      r = 0.03 + (sx < 0 ? 0.1 + 0.035 * h2 : 0.065 + 0.02 * h2) * (1 - Math.exp(-a / 0.8));
-      x = TRACK + sx * (0.1 * ES + reach * (1 - Math.exp(-a * slow / 0.6))); z = z0 + 0.06 + (h3 - 0.35) * 0.3 * (1 - Math.exp(-a / 0.9));
-      y = 0.035 + 0.6 * r + (sx < 0 ? 0.12 : 0.02) * sstep(a, 0.7, s.life);
-      al *= gen ? 0.5 : s.run ? 0.75 : sx < 0 ? 0.95 : 0.7;
+      // (to the left it rolls out across the empty platform, past the lamp; to the right, where the people are, it is a wisp at the cylinder)
+      const sx = s.sx, reach = (sx < 0 ? 0.3 + 0.12 * h1 : 0.04 + 0.03 * h1) * (s.run ? 0.45 : 1), z0 = noseAt(b) - NOSE - 0.1 * ES;
+      r = 0.035 + (sx < 0 ? 0.115 + 0.04 * h2 : 0.04 + 0.015 * h2) * (1 - Math.exp(-a / 0.8));
+      x = TRACK + sx * (0.1 * ES + reach * (1 - Math.exp(-a * slow / 0.6))); z = z0 + 0.06 + (h3 - 0.35) * (sx < 0 ? 0.3 : 0.12) * (1 - Math.exp(-a / 0.9));
+      y = 0.04 + 0.6 * r + (sx < 0 ? 0.14 : 0.02) * sstep(a, 0.7, s.life);
+      al *= gen ? 0.5 : s.run ? 0.75 : sx < 0 ? 0.95 : 0.5;
     } else {
       // from the chimney: up, to the glass, and along under it
       const sigh = s.sort === 'sigh', first = gen === 0, z0 = noseAt(b) - CHIM, v0 = speedAt(b), tau = sigh && first ? 0.4 : 0.75;
-      r = 0.035 + ((sigh ? 0.125 : 0.1) + 0.045 * h2) * (1 - Math.exp(-a / (sigh ? 0.9 : 1.1))) * (first || sigh ? 1 : 0.85);
+      r = 0.04 + ((sigh ? 0.135 : 0.11) + 0.05 * h2) * (1 - Math.exp(-a / (sigh ? 0.9 : 1.1))) * (first || sigh ? 1 : 0.85);
       const spread = 1 - Math.exp(-a * slow / (sigh ? 1.4 : 2.2));
-      // (the long breath goes to every part of the roof: each puff of it has its own place across, and its own along)
-      const across = sigh ? lerp(-0.56, 0.56, ((s.k * 5) % s.n + h1) / s.n) - TRACK : (h1 - 0.6) * 0.5;
-      x = TRACK + across * spread;
+      // (the long breath goes to every part of the roof: each puff of it has its own place across, and its own along;
+      // and none of it past the eaves or the wall-end gable: it cannot get out)
+      const across = sigh ? lerp(-0.66, 0.66, ((s.k * 5) % s.n + h1) / s.n) - TRACK : (h1 - 0.6) * 0.6, edge = SW - 0.1 - 1.3 * r;
+      x = Math.max(-edge, Math.min(edge, TRACK + across * spread));
       // (most of it lies against the glass; some hangs lower, in the middle of the shed)
-      const hang = sigh ? (s.k % 3 === 2 ? 0.2 + 0.12 * h4 : 0.02) : 0.05 * h4, ceil = roofY(x) - 0.02 - 0.55 * r - hang * (1 - Math.abs(x) / SW), up = 1 - Math.exp(-a * slow / tau);
+      const hang = sigh ? (s.k % 3 === 2 ? 0.18 + 0.1 * h4 : 0.02) : 0.05 * h4, ceil = roofY(x) - 0.02 - 0.55 * r - hang * (1 - Math.abs(x) / SW), up = 1 - Math.exp(-a * slow / tau);
       y = Math.min(ceil, CHIM_Y + 0.02 + (Math.max(ceil, CHIM_Y) + 0.07 - CHIM_Y) * up);
-      o.press = hang < 0.1 ? sstep(y, ceil - 0.07, ceil) : 0;
-      const along = sigh ? lerp(SZ0 + 0.16, SZ1 - 0.2, ((s.k * 8 + 3) % s.n + h3) / s.n) - z0 : (h3 - 0.5) * 0.22;
+      o.press = hang < 0.1 ? sstep(y, ceil - 0.07, ceil) * (1 - sstep(Math.abs(x), SW * 0.45, SW * 0.8)) : 0;
+      const along = sigh ? lerp(SZ0 + 0.2, SZ1 - 0.16, ((s.k * 8 + 3) % s.n + h3) / s.n) - z0 : (h3 - 0.5) * 0.22;
       z = z0 + v0 * 0.06 * (1 - Math.exp(-a / 0.4)) + along * (sigh ? 1 - Math.exp(-Math.max(0, a - 0.25) * slow / 1.3) : spread);
-      z = Math.max(SZ0 + 0.08, z);
+      z = Math.max(SZ0 + 0.06 + 1.1 * r, z);
       if (!first) al *= sigh ? 0.92 : 0.7;
     }
     // (never out from under the roof: it thins before the open end)
-    al *= 1 - sstep(z, SZ1 - 0.16, SZ1 + 0.06);
+    al *= 1 - sstep(z, SZ1 - 0.1, SZ1 + 0.1);
     o.x = x; o.y = y; o.z = z; o.r = r; o.a = al;
     return o;
   },
 
   // ---------------------------------------------------------------- the toy is eased round what stands there
+  ease1(v, dt, x, z, r) {
+    const p = this.V.p.set(x, 0, z).applyMatrix4(this.B), dx = v.pos.x - p.x, dz = v.pos.z - p.z, d = Math.hypot(dx, dz), reach = r + (v.radius || 0.19);
+    if (d >= reach || d < 1e-4) return;
+    const nx = dx / d, nz = dz / d, k = Math.min(1, dt * 10), into = v.vel.x * nx + v.vel.z * nz;
+    v.pos.x += nx * (reach - d) * k; v.pos.z += nz * (reach - d) * k;
+    if (into < 0) { v.vel.x -= nx * into * k; v.vel.z -= nz * into * k; }
+  },
   soften(L, dt, nose) {
     const G = L.k.G, v = G.vehicle;
     if (L.quiet || dt <= 0 || G.state !== 'play' || !v || !v.group.visible || Math.abs(v.pos.y - L.y) > 0.45) return;
-    const ease1 = (x, z, r) => {
-      const p = this.V.p.set(x, 0, z).applyMatrix4(this.B), dx = v.pos.x - p.x, dz = v.pos.z - p.z, d = Math.hypot(dx, dz), reach = r + (v.radius || 0.19);
-      if (d >= reach || d < 1e-4) return;
-      const nx = dx / d, nz = dz / d, k = Math.min(1, dt * 10), into = v.vel.x * nx + v.vel.z * nz;
-      v.pos.x += nx * (reach - d) * k; v.pos.z += nz * (reach - d) * k;
-      if (into < 0) { v.vel.x -= nx * into * k; v.vel.z -= nz * into * k; }
-    };
-    for (let z = nose - 0.12; z > 0.05; z -= 0.22) ease1(TRACK, z, 0.15);
-    ease1(TRACK, TRESTLE, 0.12); ease1(TRACK - 0.13, TRESTLE, 0.06); ease1(TRACK + 0.13, TRESTLE, 0.06); ease1(LAMP[0], LAMP[1], 0.04);
-    for (const p of this.I.people) ease1(p.u, p.z, 0.05);
+    for (let z = nose - 0.16; z > 0.05; z -= 0.28) this.ease1(v, dt, TRACK, z, 0.19);
+    this.ease1(v, dt, TRACK, TRESTLE, 0.15); this.ease1(v, dt, TRACK - 0.2, TRESTLE, 0.08); this.ease1(v, dt, TRACK + 0.2, TRESTLE, 0.08); this.ease1(v, dt, LAMP[0], LAMP[1], 0.05);
+    for (const p of this.I.people) this.ease1(v, dt, p.u, p.z, 0.07);
   },
+  // one part of the rig, stood in the place: where, turned, how big
+  put(i, x, y, z, yaw = 0, pitch = 0, roll = 0, sc = 1) { const V = this.V; V.e.set(pitch, yaw, roll, 'YXZ'); V.q.setFromEuler(V.e); V.l.compose(V.p.set(x, y, z), V.q, V.one.setScalar(sc)); this.rig.mat(i, V.m.multiplyMatrices(this.B, V.l)); },
 
   hide() { if (!this.rig) return; this.rig.mesh.visible = false; this.steam.mesh.visible = false; this.floor.material.visible = false; if (this.hiss) { this.hiss.set(0); this.rumble.set(0); } },
   clear() { this.tPrev = -1; this.told = false; this.tBack = 0; this.roll = 0; this.away = false; this.toyK = 0; },
@@ -547,18 +567,17 @@ lifeFor(16571, {
   // ---------------------------------------------------------------- the sounds, by the show's own clock (between c0 and c1)
   sound(L, c0, c1, calm) {
     if (L.quiet) return; const v = L.voice(); if (!v.ctx) return;
-    const hit = t => c0 < t && c1 >= t;
     // the whistle, far off behind the wall: two reeds a third apart, breathy
-    if (hit(T_WHISTLE)) { const vol = calm ? 0.011 : 0.022, at = calm ? 0.45 : 0.07; v.note(932, 0.85, { vol, type: 'triangle', attack: at }); v.note(1175, 0.85, { vol: vol * 0.7, type: 'sine', attack: at }); noise(v, 0, { d: 0.8, vol: vol * 0.5, bp: 2400, q: 2, attack: at }); }
-    CHUFFS.forEach((t, j) => { if (hit(t) && (!calm || j % 2 === 0)) noise(v, 0, { d: 0.2 + 0.03 * j, vol: (calm ? 0.012 : 0.024) + 0.002 * j, lp: 1500, hp: 240, attack: calm ? 0.06 : 0.012 }); });
-    if (hit(T_STOP) && !calm) { noise(v, 0, { d: 0.22, vol: 0.03, lp: 190, attack: 0.01 }); v.note(120, 0.25, { vol: 0.02, type: 'sine', to: 70 }); }
+    if (c0 < T_WHISTLE && c1 >= T_WHISTLE) { const vol = calm ? 0.011 : 0.022, at = calm ? 0.45 : 0.07; v.note(932, 0.85, { vol, type: 'triangle', attack: at }); v.note(1175, 0.85, { vol: vol * 0.7, type: 'sine', attack: at }); noise(v, 0, { d: 0.8, vol: vol * 0.5, bp: 2400, q: 2, attack: at }); }
+    for (let j = 0; j < CHUFFS.length; j++) if (c0 < CHUFFS[j] && c1 >= CHUFFS[j] && (!calm || j % 2 === 0)) noise(v, 0, { d: 0.2 + 0.03 * j, vol: (calm ? 0.012 : 0.024) + 0.002 * j, lp: 1500, hp: 240, attack: calm ? 0.06 : 0.012 });
+    if (c0 < T_STOP && c1 >= T_STOP && !calm) { noise(v, 0, { d: 0.22, vol: 0.03, lp: 190, attack: 0.01 }); v.note(120, 0.25, { vol: 0.02, type: 'sine', to: 70 }); }
   },
 
   update(L, dt) {
     const ph = L.phase, showing = ph === 'wake' || ph === 'play', linger = ph === 'linger', back = ph === 'return';
     if (!showing && !linger && !back) { this.hide(); return; }
     const calm = L.calm, G = L.k.G, V = this.V, B = this.B, rig = this.rig, I = this.I, t = L.t, Rr = back ? L.ret : 0;
-    const out = this.away; this.away = false;                 // (its breath is loose in the building tonight: src/escape/steam.js says so after every frame)
+    const out = this.away; this.away = false;                 // (the cylinder's cloud is loose in the building tonight: src/escape/steam.js says so after every frame)
     const tt = t + (back ? L.r : 0);                          // (the steam's own clock runs on while it all goes back)
     this.roll += dt * (calm ? 0.5 : 1);
     this.rig.mesh.visible = true; this.floor.material.visible = true;
@@ -566,8 +585,8 @@ lifeFor(16571, {
     // ---- the clocks: what is painted, how much day is in the roof, where the engine is
     const un = back ? 1 - ease.smooth(ramp(Rr, 0.3, 1)) : 1, lay = Math.min(t, T_BUILT + 0.4) * un;
     this.ru.uT.value = lay;
-    const dayUp = calm ? 3.0 : 1.5, fill = out ? 0.45 : 1;
-    const day = (0.22 * ease.smooth(ramp(t, 1.1, 2.2)) + 0.78 * fill * ease.smooth(ramp(t, T_SIGH + 0.35, T_SIGH + 0.35 + dayUp))) * (back ? 1 - ease.smooth(ramp(Rr, 0, 0.6)) : 1);
+    const dayUp = calm ? 3.0 : 1.5;
+    const day = (0.1 * ease.smooth(ramp(t, 1.1, 2.2)) + 0.9 * ease.smooth(ramp(t, T_SIGH + 0.35, T_SIGH + 0.35 + dayUp))) * (back ? 1 - ease.smooth(ramp(Rr, 0, 0.6)) : 1);
     const lamp = ease.smooth(ramp(lay, 1.15, 1.6));
     this.ru.uDay.value = day; this.ru.uLamp.value = lamp;
     let nose = noseAt(t);
@@ -578,9 +597,8 @@ lifeFor(16571, {
     fu.uRail.value = lerp(0, TRESTLE + 0.1, ease.smooth(ramp(lay, 0.3, 1.3))); fu.uEng.value.set(Math.max(0, ez - 1.4 * ES), Math.max(0, nose - 0.03));
 
     // ---- the train
-    const put = (i, x, y, z, yaw = 0, pitch = 0, roll = 0, sc = 1) => { V.e.set(pitch, yaw, roll, 'YXZ'); V.q.setFromEuler(V.e); V.l.compose(V.p.set(x, y, z), V.q, V.one.setScalar(sc)); rig.mat(i, V.m.multiplyMatrices(B, V.l)); };
-    put(I.eng, TRACK, 0, ez, 0, 0, 0, ES); put(I.tender, TRACK, 0, ez, 0, 0, 0, ES); put(I.coach, TRACK, 0, ez, 0, 0, 0, ES);
-    for (const w of I.wheels) put(w.i, TRACK + w.sx * 0.078 * ES, w.r * ES, ez + w.z * ES, w.sx < 0 ? Math.PI : 0, (w.sx < 0 ? -1 : 1) * trav / (w.r * ES), 0, ES);
+    this.put(I.eng, TRACK, 0, ez, 0, 0, 0, ES); this.put(I.tender, TRACK, 0, ez, 0, 0, 0, ES);
+    for (const w of I.wheels) this.put(w.i, TRACK + w.sx * 0.078 * ES, w.r * ES, ez + w.z * ES, w.sx < 0 ? Math.PI : 0, (w.sx < 0 ? -1 : 1) * trav / (w.r * ES), 0, ES);
 
     // ---- the people
     for (const p of I.people) {
@@ -592,7 +610,7 @@ lifeFor(16571, {
       if (f.to) {
         const d = Math.hypot(f.to[0] - u, f.to[1] - z), q = ramp(t, f.go[0], f.go[1]), s = ease.inOut(q);
         u = lerp(f.at[0], f.to[0], s); z = lerp(f.at[1], f.to[1], s); dist = d * s; moving = Math.sin(Math.PI * q);
-        const way = Math.atan2(f.to[0] - f.at[0], f.to[1] - f.at[1]), end = Math.atan2(TRACK - f.to[0], (f.to[1] > 0.8 ? nose - 0.15 : 0.2) - f.to[1]);
+        const way = Math.atan2(f.to[0] - f.at[0], f.to[1] - f.at[1]), end = Math.atan2(TRACK - f.to[0], (f.to[1] > 0.8 ? nose - 0.1 : 0.12) - f.to[1]);
         yaw += Math.atan2(Math.sin(way - yaw), Math.cos(way - yaw)) * sstep(q, 0, 0.12) * (1 - sstep(q, 0.86, 1));
         yaw += Math.atan2(Math.sin(end - yaw), Math.cos(end - yaw)) * sstep(q, 0.88, 1);
       }
@@ -601,9 +619,9 @@ lifeFor(16571, {
       const step = dist / (0.052 * p.s * FS) * Math.PI, sw = Math.sin(step) * 0.55 * moving, bob = Math.abs(Math.cos(step)) * 0.004 * moving;
       const hip = 0.084 * p.s * FS, lean = 0.05 * moving + 0.025 * nod * (1 - moving), roll = 0.03 * sway * (1 - moving);
       p.u = u + 0.003 * sway * (1 - moving); p.z = z; p.yaw = yaw;
-      put(p.i, p.u, bob, p.z, yaw, lean, roll, FS);
+      this.put(p.i, p.u, bob, p.z, yaw, lean, roll, FS);
       const sx = Math.cos(yaw) * 0.011 * p.s * FS, sz = -Math.sin(yaw) * 0.011 * p.s * FS;
-      put(p.l, p.u - sx, hip + bob, p.z - sz, yaw, sw, 0, p.s * FS); put(p.r, p.u + sx, hip + bob, p.z + sz, yaw, -sw, 0, p.s * FS);
+      this.put(p.l, p.u - sx, hip + bob, p.z - sz, yaw, sw, 0, p.s * FS); this.put(p.r, p.u + sx, hip + bob, p.z + sz, yaw, -sw, 0, p.s * FS);
     }
 
     // ---- the steam
@@ -614,7 +632,7 @@ lifeFor(16571, {
     St.begin(ce.x, ce.y, ce.z, rx.x, rx.z, this.roll);
     let hissV = 0;
     for (const s of this.S) {
-      if (out && s.sort === 'sigh') continue;
+      if (out && s.sort === 'cock' && s.sx < 0 && !s.run) continue;
       // which of its puffs is in the air now (none given off after the look has ended)
       let b = s.t0, gen = 0;
       if (s.per && tt >= s.t1) { gen = 1 + Math.floor((tt - s.t1) / s.per); b = s.t1 + (gen - 1) * s.per; }
@@ -624,13 +642,13 @@ lifeFor(16571, {
       const al = pf.a * thin; if (al < 0.01) continue;
       let cx = pf.x, cy = pf.y, cz = pf.z; const press = pf.press || 0, seep = s.sort === 'seep', lowS = seep || s.sort === 'cock' ? 1 : 0;
       // the toy parts it
-      if (tp && cy < 0.5) { const dx = cx - tpx, dz = cz - tpz, d = Math.hypot(dx, dz); if (d < 0.42 && d > 1e-3) { const k = (0.42 - d) * 0.7; cx += dx / d * k; cz += dz / d * k; cy += k * 0.25; } }
+      if (tp && cy < 0.55) { const dx = cx - tpx, dz = cz - tpz, d = Math.hypot(dx, dz); if (d < 0.45 && d > 1e-3) { const k = (0.45 - d) * 0.7; cx += dx / d * k; cz += dz / d * k; cy += k * 0.25; } }
       // (pressed against the glass it spreads; the low steam is drawn out long and flat)
-      St.puff(s.i, gen, cx, cy, cz, pf.r, al, 1 + 0.5 * press + (seep ? 0.6 : 0.35) * lowS, 1 - 0.26 * press - (seep ? 0.35 : 0.2) * lowS, a);
+      St.puff(s.i, gen, cx, cy, cz, pf.r, al, 1 + 0.4 * press + (seep ? 0.6 : 0.35) * lowS, 1 - 0.26 * press - (seep ? 0.35 : 0.2) * lowS, a, 0.02, lowS ? 0.6 : 1);
       if (s.sort === 'sigh' || s.sort === 'cock') hissV = Math.max(hissV, (1 - sstep(a, 0.1, 1.6)) * (gen ? 0.22 : s.run ? 0.3 : 1));
     }
     // the lamp's halo
-    if (lamp > 0.01) { const lc = St.C.lamp, k = 0.5 + 0.2 * day; St.card(LAMP[0], LAMP_Y, LAMP[1], 0.26, 0.26, 6, 0.34 * lamp * un, 0, lc.r * k, lc.g * k, lc.b * k); }
+    if (lamp > 0.01) { const lc = St.C.lamp, k = 0.5 + 0.2 * day; St.card(LAMP[0], LAMP_Y, LAMP[1], 0.34, 0.34, 6, 0.34 * lamp * un, 0, lc.r * k, lc.g * k, lc.b * k); }
     St.end();
 
     // ---- sound, the toy, the words

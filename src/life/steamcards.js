@@ -8,7 +8,11 @@
 //                                                    // much of it falls there (a bar of light, or not), and how much lamp
 //   St.begin(ex, ey, ez, rx, rz, roll)               // each frame: the eye, and which way is to its right (in the mesh's
 //                                                    // own space); roll: a clock for the turning over
-//   St.puff(id, gen, x, y, z, r, alpha, wide, flat, age)      // one puff: NK cards
+//   St.puff(id, gen, x, y, z, r, alpha, wide, flat, age, floorY, body)      // one puff: NK cards
+//   St.k = { haze, lump, touch, cream, pale, dim }   // how solid its haze and its lumps are, how big its touches against them,
+//                                                    // how far a touch on the lit side goes to cream in a little light, how
+//                                                    // far towards pale grey-blue on that side out of the light, and how much
+//                                                    // light there is in its colours at all (1 under his roof; less out in a gallery)
 //   St.card(x, y, z, w, h, cell, alpha, rot, r, g, b)         // one mark by itself (a lamp's halo)
 //   St.end()                                         // sorted far to near, and written
 //
@@ -52,7 +56,7 @@ export function steamMarks() {
     const bent = dry => () => {
       const from = r() < 0.5 ? -1 : 1;
       for (let b = 0; b < 12; b++) {
-        const rad = 62 + b * 2.6 + (r() - 0.5) * 1.6, e = Math.abs(b - 5.5) / 5.5, half = 0.66 - e * e * 0.2 - r() * 0.08, v = 200 + Math.floor(r() * 55);
+        const rad = 62 + b * 2.6 + (r() - 0.5) * 1.6, e = Math.abs(b - 5.5) / 5.5, half = 0.66 - e * e * 0.2 - r() * 0.08, v = 150 + Math.floor(r() * 105);
         for (let s = 0; s < 18; s++) {
           const q0 = s / 18, q1 = (s + 1) / 18, along = from < 0 ? q0 : 1 - q0;
           if (along > (dry ? 0.4 : 0.72) && r() < (along - (dry ? 0.4 : 0.72)) * (dry ? 1.5 : 1.9)) continue;
@@ -75,7 +79,7 @@ export function steamMarks() {
       for (let i = 0; i < 6; i++) { const v = 226 + Math.floor(r() * 29); g.fillStyle = `rgba(${v},${v},${v},0.95)`; g.beginPath(); g.ellipse(62 + Math.cos(-2.7) * (18 + i * 4.6), 68 + Math.sin(-2.7) * (18 + i * 4.6), 5.5, 4.5, 0, 0, TAU); g.fill(); }
     });
     clip(5, () => {
-      for (let i = 0; i < 16; i++) { const y = 64 + (r() - 0.5) * 34, e = Math.pow(Math.abs(y - 64) / 20, 2), v = 204 + Math.floor(r() * 51); g.strokeStyle = `rgba(${v},${v},${v},0.96)`; g.lineWidth = 5 + r() * 5; g.beginPath(); g.moveTo(26 + e * 14 + r() * 8, y); g.quadraticCurveTo(64, y - 5 + r() * 10, 104 - e * 16 - r() * 12, y + (r() - 0.5) * 6); g.stroke(); }
+      for (let i = 0; i < 16; i++) { const y = 64 + (r() - 0.5) * 34, e = Math.pow(Math.abs(y - 64) / 20, 2), v = 156 + Math.floor(r() * 99); g.strokeStyle = `rgba(${v},${v},${v},0.96)`; g.lineWidth = 5 + r() * 5; g.beginPath(); g.moveTo(26 + e * 14 + r() * 8, y); g.quadraticCurveTo(64, y - 5 + r() * 10, 104 - e * 16 - r() * 12, y + (r() - 0.5) * 6); g.stroke(); }
     });
     clip(6, () => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 62); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.6)'); gr.addColorStop(0.75, 'rgba(255,255,255,0.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); });
     clip(7, () => {
@@ -90,9 +94,9 @@ export function steamMarks() {
 export function steamColours(col) {
   const C = (list, a) => list.map(h => col(h, a));
   return {
-    haze: [col('#5f6f94', 0.1), col('#9fb0ca', 0.06)], lump: [C(['#73849e', '#78908a', '#7f82a4'], 0.1), C(['#d8d6c8', '#c6d2ca', '#c8d4e0', '#dedccf'], 0.06)],
-    shade: C(['#647898', '#6f8884', '#7a80a6', '#6b8098', '#8490ac', '#748890', '#8a86ae'], 0.1), deep: C(['#3f6cb2', '#7a6cac', '#4d76b8', '#8a7cb6', '#3a62a6'], 0.1), pale: col('#a6b4ca', 0.1),
-    lit: C(['#ece8d8', '#f6f4ea', '#dde5ea', '#e4e9da', '#f0ecde'], 0.05), cool: C(['#b2c2d6', '#bac9c0', '#b6b4d2', '#c0cedc', '#a9bcd0'], 0.06), deepL: C(['#5a86c8', '#9a8ec8', '#6a92d0'], 0.08),
+    haze: [col('#5f6f94', 0.1), col('#9fb0ca', 0.06)], lump: [C(['#73849e', '#78908a', '#7f82a4'], 0.1), C(['#c9c8bc', '#b6c4bc', '#b8c6d4', '#d0cec0'], 0.08)],
+    shade: C(['#647898', '#6f8884', '#7a80a6', '#6b8098', '#8490ac', '#748890', '#8a86ae'], 0.1), deep: C(['#4c6c9e', '#756e9c', '#56769e', '#7f78a2', '#486494', '#5f7f8e'], 0.3), pale: col('#a6b4ca', 0.1),
+    lit: C(['#ece8d8', '#f6f4ea', '#dde5ea', '#e4e9da', '#f0ecde'], 0.05), cool: C(['#b2c2d6', '#bac9c0', '#b6b4d2', '#c0cedc', '#a9bcd0'], 0.06), deepL: C(['#6f8ebc', '#9690b8', '#7c98be'], 0.22),
     lamp: col('#bfe6cf', 0.05),
   };
 }
@@ -130,62 +134,70 @@ export function steamCards(max, C) {
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.count = 0; mesh.frustumCulled = false; mesh.name = 'steam';
   // scratch: one row per card, then written far to near
   const px = new Float32Array(max), py = new Float32Array(max), pz = new Float32Array(max), sx = new Float32Array(max), sy = new Float32Array(max);
-  const pk = new Float32Array(max), pa = new Float32Array(max), pr = new Float32Array(max), pc = new Float32Array(max * 3), dep = new Float32Array(max), ord = Array.from({ length: max }, (_, i) => i);
-  const byDepth = (a, b) => (a < 0 ? (b < 0 ? 0 : 1) : b < 0 ? -1 : dep[b] - dep[a]), Lt = { kd: 0, kl: 0, lm: 0 }, la = Math.atan2(LV[1], LV[0]);
-  let n = 0, ex = 0, ey = 0, ez = 0, rgx = 1, rgz = 0, roll = 0;
+  const pk = new Float32Array(max), pa = new Float32Array(max), pr = new Float32Array(max), pc = new Float32Array(max * 3);
+  const Lt = { kd: 0, kl: 0, lm: 0 }, la = Math.atan2(LV[1], LV[0]);
+  // (whole puffs are put in order, far to near; the cards of one are already in theirs)
+  const gS = new Int32Array(max), gN = new Int32Array(max), gD = new Float32Array(max), gO = new Int32Array(max);
+  let n = 0, ng = 0, ex = 0, ey = 0, ez = 0, rgx = 1, rgz = 0, roll = 0;
   // (each puff's own numbers, worked out once: four to a touch)
   const own = new Map(), numbers = id => { let H = own.get(id); if (!H) { H = new Float32Array(TCH * 4); for (let j = 0; j < TCH; j++) for (let q = 0; q < 4; q++) H[j * 4 + q] = hh(id, j + 3, 5 + q); own.set(id, H); } return H; };
   const S = {
-    mesh, C, u, max,
+    mesh, C, u, max, k: { haze: 0.17, lump: 0.82, touch: 1, cream: 1, pale: 0.55, dim: 1 },
     light(x, y, z, o) { o.kd = 0.6; o.kl = 0.6; o.lm = 0; },
-    begin(x, y, z, rx, rz, t) { n = 0; ex = x; ey = y; ez = z; rgx = rx; rgz = rz; roll = t; },
+    begin(x, y, z, rx, rz, t) { n = 0; ng = 0; ex = x; ey = y; ez = z; rgx = rx; rgz = rz; roll = t; },
     card(x, y, z, w, h, cell, alpha, rot, r, g, b) {
       if (n >= max) return;
       px[n] = x; py[n] = y; pz[n] = z; sx[n] = w; sy[n] = h; pk[n] = cell; pa[n] = alpha; pr[n] = rot; pc[n * 3] = r; pc[n * 3 + 1] = g; pc[n * 3 + 2] = b;
-      dep[n] = (x - ex) * (x - ex) + (y - ey) * (y - ey) + (z - ez) * (z - ez); n++;
+      gS[ng] = n; gN[ng] = 1; gD[ng] = (x - ex) * (x - ex) + (y - ey) * (y - ey) + (z - ez) * (z - ez); ng++; n++;
     },
     // One puff: its number (which gives it its own marks), which of its lives this is, its middle, its radius, how much
     // of it there is, how it is drawn out (wide, flat: 1 for round), its age in seconds. floorY: nothing of it goes under this.
-    puff(id, gen, cx, cy, cz, r, al, wide, flat, age, floorY = 0.02) {
+    // body: how much of its lumps and haze there is (less, and the touches carry it).
+    puff(id, gen, cx, cy, cz, r, al, wide, flat, age, floorY = 0.02, body = 1) {
       if (n + NK > max) return;
-      const H = numbers(id), dir = id % 2 ? 1 : -1, turn = roll * 0.2 * dir + id * 1.7 + age * 0.08 * dir, d0 = (cx - ex) * (cx - ex) + (cy - ey) * (cy - ey) + (cz - ez) * (cz - ez);
+      const K = S.k, cz_ = hh(id, gen, 9);
+      gS[ng] = n; gN[ng] = NK; gD[ng] = (cx - ex) * (cx - ex) + (cy - ey) * (cy - ey) + (cz - ez) * (cz - ez); ng++;
+      const H = numbers(id), dir = id % 2 ? 1 : -1, turn = roll * 0.2 * dir + id * 1.7 + age * 0.08 * dir;
       for (let j = 0; j < NK; j++) {
         // where this card is in the puff (across and up on the screen, of its radius), its mark, its size, how solid
-        let ox = 0, oy = 0, cell = 6, sw = 2.8, sh = 2.8, solid = 0.17, rot = 0, sideK = 0.5, gate = -1, c0, c1;
+        let ox = 0, oy = 0, cell = 6, sw = 2.8, sh = 2.8, solid = K.haze * body, rot = 0, sideK = 0.5, gate = -1, c0, c1;
         if (j === 0) { c0 = C.haze[0]; c1 = C.haze[1]; }
         else if (j < 3) {
-          const w = turn * 0.5 + j * 2.4, e = j === 1 ? -1 : 1; ox = e * 0.46 + 0.12 * Math.cos(w); oy = -e * (0.1 + 0.25 * hh(id, gen, 6)) + 0.12 * Math.sin(w); cell = (id + j) % 2; sw = 2.3 - 0.3 * (j - 1); sh = sw * 0.84; solid = 0.82; rot = turn * 0.4 + j;
+          const w = turn * 0.5 + j * 2.4, e = j === 1 ? -1 : 1; ox = e * 0.46 + 0.12 * Math.cos(w); oy = -e * (0.1 + 0.25 * hh(id, gen, 6)) + 0.12 * Math.sin(w); cell = (id + j) % 2; sw = 2.3 - 0.3 * (j - 1); sh = sw * 0.84; solid = K.lump * body; rot = turn * 0.4 + j;
           sideK = 0.5 + 1.1 * (ox * LV[0] + oy * LV[1]); c0 = C.lump[0][(id + j) % 3]; c1 = C.lump[1][(id * 2 + j) % 4];
         } else if (j < 3 + TCH) {
           const h0 = (j - 3) * 4, g1 = H[h0], g2 = H[h0 + 1], g3 = H[h0 + 2], g4 = H[h0 + 3], th = turn * (0.6 + 0.8 * g4) + g1 * TAU, rho = 0.2 + 0.78 * g2;
           ox = Math.cos(th) * rho * 1.15; oy = Math.sin(th) * rho * 0.85; sideK = 0.5 + 0.5 * (Math.cos(th) * LV[0] + Math.sin(th) * LV[1]) * Math.min(1, rho * 1.6);
-          cell = g3 < 0.56 ? (g3 < 0.34 ? 2 : 3) : g3 < 0.84 ? 5 : 7; sw = 0.74 + 0.4 * g4; sh = cell === 7 ? sw * 0.55 : cell === 5 ? sw * 0.8 : sw; if (cell === 7) sw *= 1.5;
+          cell = g3 < 0.56 ? (g3 < 0.34 ? 2 : 3) : g3 < 0.84 ? 5 : 7; sw = (0.74 + 0.4 * g4) * K.touch; sh = cell === 7 ? sw * 0.55 : cell === 5 ? sw * 0.8 : sw; if (cell === 7) sw *= 1.5;
           solid = 0.93; rot = th - Math.PI / 2 + (g4 - 0.5) * 1.1;
           // (mostly near the lump's own colour; in the shade of one puff in three, a few of cobalt and of lilac)
           const acc = id % 3 === 1 && sideK < 0.5 && g4 < 0.75; c0 = acc ? C.deep[Math.floor(g2 * C.deep.length)] : C.shade[Math.floor(g1 * C.shade.length)];
           c1 = acc ? C.deepL[Math.floor(g2 * C.deepL.length)] : sideK > 0.52 ? C.lit[Math.floor(g2 * C.lit.length)] : C.cool[Math.floor(g2 * C.cool.length)];
           gate = acc ? 0.4 : 1;
-        } else { const th = la + 0.7 * Math.sin(turn * 0.8 + 1.3); ox = Math.cos(th) * 0.4; oy = Math.sin(th) * 0.4; cell = 4; sw = sh = 0.78; solid = 0.95; rot = turn * 1.2; sideK = 1; c0 = C.pale; c1 = C.lit[1]; }
+        } else {
+          // (the curl: not on every puff, and never twice the same: its size, its place, its turn, and which way round)
+          const th = la + (cz_ - 0.5) * 1.3 + 0.5 * Math.sin(turn * 0.8 + 1.3), rho = 0.28 + 0.3 * hh(id, gen, 10); ox = Math.cos(th) * rho; oy = Math.sin(th) * rho; cell = 4; sh = 0.52 + 0.46 * cz_; sw = id % 2 ? -sh : sh;
+          solid = id % 3 === 2 ? 0 : 0.95; rot = turn * 1.2 + cz_ * TAU; sideK = 1; c0 = C.pale; c1 = C.lit[(id + gen) % C.lit.length];
+        }
         const x = cx + rgx * ox * r * wide, y = Math.max(floorY, cy + oy * r * flat), z = cz + rgz * ox * r * wide;
         S.light(x, y, z, Lt);
-        const kl = Lt.kl, lm = Lt.lm, o3 = n * 3, lc = C.lamp, kk = kl * (j === 0 ? 0.3 : gate < 0 ? sstep(sideK, 0.2, 0.6) : gate);
+        // (in a little light the cream goes first to the touches on the lit side, as he lays it)
+        const kl = Lt.kl, lm = Lt.lm, o3 = n * 3, lc = C.lamp, kk = Math.min(1, kl * (j === 0 ? 0.3 : gate < 0 ? sstep(sideK, 0.2, 0.6) : gate * (1 + K.cream * sstep(sideK, 0.55, 0.9))));
         // (a touch on the side the light is on is paler even in the shade; in the light it is cream)
-        const pk_ = j >= 1 ? sstep(sideK, 0.45, 0.95) * 0.55 : 0, pale = C.pale, br = 0.74 + 0.26 * Math.max(kl, lm * 0.7);
+        const pk_ = j >= 1 ? sstep(sideK, 0.45, 0.95) * K.pale : 0, pale = C.pale, br = (0.62 + 0.38 * Math.max(kl, lm * 0.7)) * K.dim;
         pc[o3] = lerp(lerp(lerp(c0.r, pale.r, pk_), c1.r, kk), lc.r, lm * 0.5) * br; pc[o3 + 1] = lerp(lerp(lerp(c0.g, pale.g, pk_), c1.g, kk), lc.g, lm * 0.5) * br; pc[o3 + 2] = lerp(lerp(lerp(c0.b, pale.b, pk_), c1.b, kk), lc.b, lm * 0.5) * br;
         px[n] = x; py[n] = y; pz[n] = z; sx[n] = sw * r * (j < 3 ? wide : 1); sy[n] = sh * r * (j < 3 ? flat : 1);
         // (as a puff thins, its touches go before its body: none is left hanging in the air)
         pk[n] = cell; pa[n] = al * solid * (j >= 3 ? Math.min(1, al * 1.7) : 1) * (j === NK - 1 ? kk : 1); pr[n] = rot;
-        // (far to near; within a puff the haze first, then the lumps, then the touches)
-        dep[n] = d0 - j * 2e-4;
-        n++;
+        n++;      // (within a puff the haze first, then the lumps, then the touches)
       }
     },
     end() {
-      for (let i = 0; i < n; i++) ord[i] = i; for (let i = n; i < max; i++) ord[i] = -1;
-      ord.sort(byDepth);
-      const M = mesh.instanceMatrix.array, AI = aInfo.array, AC = aCol.array;
-      for (let q = 0; q < n; q++) {
-        const i = ord[q], m = q * 16;
+      // (an insertion sort of the puffs by how far they are: a few dozen of them, so it costs nothing, and makes nothing)
+      for (let i = 0; i < ng; i++) { const d = gD[i]; let j = i - 1; while (j >= 0 && gD[gO[j]] < d) { gO[j + 1] = gO[j]; j--; } gO[j + 1] = i; }
+      const M = mesh.instanceMatrix.array, AI = aInfo.array, AC = aCol.array; let q = 0;
+      for (let g = 0; g < ng; g++) for (let i = gS[gO[g]], e = i + gN[gO[g]]; i < e; i++, q++) {
+        const m = q * 16;
         M[m] = sx[i]; M[m + 1] = 0; M[m + 2] = 0; M[m + 3] = 0; M[m + 4] = 0; M[m + 5] = sy[i]; M[m + 6] = 0; M[m + 7] = 0; M[m + 8] = 0; M[m + 9] = 0; M[m + 10] = 1; M[m + 11] = 0;
         M[m + 12] = px[i]; M[m + 13] = py[i]; M[m + 14] = pz[i]; M[m + 15] = 1;
         AI[q * 3] = pk[i]; AI[q * 3 + 1] = pa[i]; AI[q * 3 + 2] = pr[i];
