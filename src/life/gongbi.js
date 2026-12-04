@@ -9,13 +9,13 @@
 //             and its width wanders and breaks as a brush line's does (lost and found);
 //   a card    a flat cut-out from the atlas below: one feather, one leaf, one flower, drawn with its own ink outline.
 //
-//   atlas()                 the one texture: CELL.covert, flight, tail (feathers), reed, leaf, flower, web, blot, clump
+//   atlas()                 the one texture: CELL.covert, flight, tail, down (feathers), reed, leaf, flower, web, blot, clump
 //   inkPaint()              the material; m.userData.u = { uGone (0..1: it comes apart), uDraw (0..1: how much of what
-//                           has a `birth` is drawn yet), uWall (a plane to come out through, for a show) }
+//                           has a `birth` is drawn yet), uShow (0..1: how far the geese are drawn in: wash, feathers, line) }
 //   new Ink()               gathers triangles; loft(), ribbon(), stroke(), tube() add to it; g.geo() is the geometry
 //   gooseGeos(c)            a goose in parts (body, two wings, tail, five lengths of neck, head, thigh, shank, foot)
 //   gooseParts(rig, ids)    one goose's parts in a rig (L.rig or the escape kit's batch)
-//   poseGoose(rig, G, P)    stand it: P is the pose (see POSE below)
+//   poseGoose(rig, G, P)    stand it: P is the pose (see POSE below); waddle(P, phase, ...) is its walk
 import * as THREE from 'three';
 import { canvasTexture } from '../paintlife.js';
 
@@ -25,7 +25,7 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
 // ------------------------------------------------------------------ the atlas --
 const COLS = 8, ROWS = 2, CW = 128, CH = 256;
-export const CELL = { solid: 0, covert: 1, flight: 2, tail: 3, reed: 4, leaf: 5, flower: 6, web: 7, blot: 8, clump: 9 };
+export const CELL = { solid: 0, covert: 1, flight: 2, tail: 3, reed: 4, leaf: 5, flower: 6, web: 7, blot: 8, clump: 9, down: 10 };
 let _atlas = null;
 // Each cell is 128 wide and 256 high; a mark's root is at the foot of its cell and its tip at the top.
 export function atlas() {
@@ -46,6 +46,13 @@ export function atlas() {
       g.restore();
       g.strokeStyle = 'rgba(42,35,28,0.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(64, 250); g.lineTo(64, 58); g.stroke();
       path(); g.strokeStyle = 'rgba(42,35,28,0.9)'; g.lineWidth = 3.2; g.stroke();
+    });
+    // a body feather: pale all over (its shape is cut in the geometry, so no dark edge creeps in from outside it), a
+    // soft grey scallop at its tip and a slightly darker root (the white of his geese is a thin chalky wash, and the
+    // feathers show in it only as these soft edges)
+    cell(CELL.down, () => {
+      g.fillStyle = up(0, 256, 0, 0, [[0, '#dcd6ca'], [0.4, '#eeeae2'], [0.8, '#f9f7f2'], [0.92, '#ebe6dc'], [1, '#cbc3b5']]); g.fillRect(0, 0, CW, CH);
+      g.strokeStyle = 'rgba(96,86,74,0.1)'; g.lineWidth = 1.6; for (let i = 0; i < 7; i++) { const y = 215 - i * 22; g.beginPath(); g.moveTo(64, y); g.quadraticCurveTo(40, y - 14, 8, y - 34); g.moveTo(64, y); g.quadraticCurveTo(88, y - 14, 120, y - 34); g.stroke(); }
     });
     // a flight feather: long, dark slate, a pale edge down one side
     cell(CELL.flight, () => {
@@ -116,21 +123,33 @@ const cellUV = (cell, across, along, into) => { into[0] = ((cell % COLS) + 0.035
 const SOLID = cellUV(CELL.solid, 0.5, 0.5, [0, 0]);
 
 // ------------------------------------------------------------------ the material --
-// aInk: x the kind (0 a wash, 1 a line, 2 a card), y its birth (0..1: drawn once uDraw has passed it; -1 always).
+// aInk: x the kind (0 a wash, 1 a line, 2 a card, 3 ground), y its birth (0..1: drawn once uDraw has passed it; -1
+// always), z 1 for what uShow draws in (a goose: the wash of its form, then its feathers, then its line).
 export function inkPaint({ glow = 0.5, edge = 0.6 } = {}) {
-  const u = { uGone: { value: 0 }, uDraw: { value: 1 }, uEdge: { value: edge }, uWall: { value: new THREE.Vector4(0, 0, 0, 0) } };
+  const u = { uGone: { value: 0 }, uDraw: { value: 1 }, uEdge: { value: edge }, uShow: { value: 1 } };
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: atlas(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1, metalness: 0, emissive: 0xffffff, emissiveIntensity: glow });
   m.userData.u = u;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = 'attribute vec3 aInk; varying vec3 vInk; varying vec3 vObj;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vInk = aInk; vObj = position;');
-    sh.fragmentShader = 'uniform float uGone, uDraw, uEdge; uniform vec4 uWall; varying vec3 vInk; varying vec3 vObj;\n' + sh.fragmentShader
+    sh.fragmentShader = 'uniform float uGone, uDraw, uEdge, uShow; varying vec3 vInk; varying vec3 vObj;\n' + sh.fragmentShader
       .replace('#include <alphatest_fragment>', /* glsl */`#include <alphatest_fragment>
   if (vInk.x > 0.5 && vInk.x < 1.5 && !gl_FrontFacing) discard;            // the line: a shell, seen only from inside it
   if (vInk.y > uDraw) discard;                                               // not drawn yet
   float inkH = fract(sin(dot(floor(gl_FragCoord.xy / 2.0), vec2(12.9898, 78.233))) * 43758.5453);
   if (uGone > 0.0 && inkH < uGone * 1.02) discard;                           // coming apart
-  if (uWall.w > 0.5) { float wo = dot(lifeP.xz, uWall.xy) - uWall.z; if (wo < -0.07 * inkH) discard; }      // coming out through a wall: nothing of it behind the wall's face`)
+  if (vInk.z > 0.5 && uShow < 0.999) {
+    // drawn in: first the pale wash of its form, in touches; then its feathers, one by one; then the line round it
+    // (the line is a shell behind the form, so it can only come once the form is there to hide the rest of it)
+    bool inkLine = vInk.x > 0.5 && vInk.x < 1.5, inkCard = vInk.x > 1.5 && vInk.x < 2.5;
+    // (the wash soaks in from many small pools that spread and meet: a smooth unevenness with no grid in it, and a
+    // ragged edge where each pool is still spreading; the feathers come in drifts, the line runs round last)
+    vec3 q = vObj * (inkLine ? 70.0 : inkCard ? 16.0 : 46.0);
+    float oh = 0.5 + 0.5 * sin(q.x + 1.7 * sin(q.y * 0.83 + 0.6) + 0.9 * sin(q.z * 1.21)) * sin(q.y * 1.13 + 1.5 * sin(q.z * 0.71 + 2.1) + 0.8 * sin(q.x * 0.93));
+    oh = 0.7 * oh + 0.3 * (0.5 + 0.5 * sin(q.z * 2.9 + 2.0 * sin(q.x * 2.3)) * sin(q.x * 3.1 + q.y * 2.7));
+    float os = inkLine ? (uShow - 0.62) * 3.0 : inkCard ? (uShow - 0.3) * 2.6 : uShow * 2.6;
+    if (oh * 0.8 + 0.1 > os) discard;
+  }`)
       .replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
   if (vInk.x < 0.5 || vInk.x > 2.5) {
     // a wash: pooled darker where the form turns from the eye, and never quite even
@@ -138,12 +157,10 @@ export function inkPaint({ glow = 0.5, edge = 0.6 } = {}) {
     float inkN = sin(vObj.x * 71.0 + vObj.y * 53.0) * sin(vObj.y * 67.0 - vObj.z * 59.0) + 0.5 * sin(vObj.z * 131.0 + vObj.x * 113.0);
     diffuseColor.rgb *= mix(uEdge, 1.0, smoothstep(0.05, 0.6, inkF)) * (1.0 + 0.04 * inkN);
     if (vInk.x > 2.5) {
-      // ground (a bank, a rock): ink lines that follow its levels, as he draws a rock's folds, and one round its foot
-      float gN = sin(vObj.x * 37.0 + vObj.z * 29.0) * 0.5 + sin(vObj.z * 61.0 - vObj.x * 47.0) * 0.3;
-      float lv = vObj.y * 27.0 + 0.3 * gN, lw = clamp(fwidth(lv), 1.0e-4, 0.22);
-      float line = (1.0 - smoothstep(lw * 0.7, lw * 1.9, abs(fract(lv) - 0.5))) * step(0.25, lv);
-      float foot = 1.0 - smoothstep(lw * 1.0, lw * 2.4, vObj.y * 27.0);
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.017, 0.012), max(0.8 * line * (0.55 + 0.45 * sin(vObj.x * 19.0 + vObj.z * 23.0)), 0.85 * foot));
+      // ground (a bank, a rock): one line of ink round its foot, where it meets the wash
+      float lv = vObj.y * 30.0, lw = clamp(fwidth(lv), 1.0e-4, 0.25);
+      float foot = (1.0 - smoothstep(lw * 1.0, lw * 2.6, lv)) * (0.45 + 0.55 * sin(vObj.x * 19.0 + vObj.z * 23.0));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.017, 0.012), 0.8 * clamp(foot, 0.0, 1.0));
     }
   }
   totalEmissiveRadiance *= diffuseColor.rgb;`);
@@ -158,6 +175,7 @@ export class Ink {
   constructor() { this.P = []; this.N = []; this.C = []; this.U = []; this.K = []; }
   vert(p, n, c, u, v, kind = 0, birth = -1) { this.P.push(p.x, p.y, p.z); this.N.push(n.x, n.y, n.z); this.C.push(c.r, c.g, c.b); this.U.push(u, v); this.K.push(kind, birth, 0); }
   get tris() { return this.P.length / 9; }
+  drawnIn() { for (let i = 2; i < this.K.length; i += 3) this.K[i] = 1; return this; }      // (all of it is drawn in by uShow)
   geo() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3));
@@ -167,7 +185,7 @@ export class Ink {
   }
 }
 // how wide the line is just here: it swells, thins and now and then gives out
-const lineW = (p, seed) => clamp(0.62 + 0.5 * Math.sin(p.x * 83 + p.z * 61 + seed) + 0.38 * Math.sin(p.y * 97 - p.z * 71 + seed * 2.3), 0, 1.5);
+const lineW = (p, seed) => clamp(0.4 + 0.72 * Math.sin(p.x * 83 + p.z * 61 + seed) + 0.5 * Math.sin(p.y * 97 - p.z * 71 + seed * 2.3), 0, 1.6);
 
 // A smooth closed form: rings of n points round an axis that runs along z, a pole at either end.
 //   secs: [{ z, x = 0, y = 0, rx, ry (above the axis), rb (below it; ry if not given) }]
@@ -270,23 +288,32 @@ export function gooseGeos(c, { seed = 5, light = 1 } = {}) {
 
   // ---- the body: white, left almost as the ground under a thin chalky wash; greyed under and behind; slate along the back
   { const G = new Ink();
-    loft(G, BODY, 16, (P, N, into) => {
+    const bodyCol = (P, N, into) => {
       const under = sm((-N.y + 0.15) / 0.9), rear = sm((-P.z - 0.02) / 0.14), back = sm((N.y - 0.45) / 0.4) * sm((0.1 - P.z) / 0.06);
-      mix(K.white, K.shade, 0.5 * under + 0.35 * rear * (1 - under * 0.5), into); if (back > 0) into.lerp(K.slate, back * 0.85);
-    }, { hull: LINE, ink: K.ink, seed: 1.3 });
-    // the soft marks on the flank, under the wing's edge, and a few on the breast: the lie of the feathers
+      mix(K.white, K.shade, 0.5 * under + 0.35 * rear * (1 - under * 0.5), into); if (back > 0) into.lerp(K.slate, back * 0.85); return into;
+    };
+    loft(G, BODY, 16, bodyCol, { hull: LINE, ink: K.ink, seed: 1.3 });
+    // his soft feathers over the flanks, the belly, the breast and the stern, row on row, their tips standing a little
+    // off the form: seen upended it is these, not a smooth dome, and the outline is theirs
+    const feather = (z, phi, len, hw, droop) => {
+      skin(z, phi, p, n); skin(z - 0.01, phi, q, null); tz.subVectors(q, p).normalize(); skin(z, phi + Math.sign(phi || 1) * 0.08, q, null); tp.subVectors(q, p).normalize();
+      d.copy(tz).multiplyScalar(Math.cos(droop)).addScaledVector(tp, Math.sin(droop)).addScaledVector(n, 0.12 + 0.26 * R()).normalize();
+      const root = V(p.x + n.x * 0.004, p.y + n.y * 0.004, p.z + n.z * 0.004), tone = 0.98 + 0.08 * R();
+      bodyCol(p, n, tmp); tmp.lerp(K.white, 0.45); const tip = root.clone().addScaledVector(d, len);      // (his white is whitest in the feathers over it)
+      ribbon(G, [root, V().lerpVectors(root, tip, 0.38), V().lerpVectors(root, tip, 0.74), tip], [hw * 0.5, hw, hw * 0.92, hw * 0.34], n.clone(), CELL.down, new THREE.Color(tmp.r * tone, tmp.g * tone, tmp.b * tone));
+    };
+    // (not in rows: scattered over the form as a brush lays them, a few at a time, each its own size and set, so
+    // nothing reads as tiles; larger and looser towards the stern, smaller up the breast)
     for (const side of [-1, 1]) {
-      for (let i = 0; i < 20; i++) {
-        const z = -0.125 + 0.21 * (i % 10) / 9 + (R() - 0.5) * 0.014, phi = side * ((i < 10 ? 2.02 : 2.3) + (R() - 0.5) * 0.1);
-        skin(z, phi, p, n); skin(z - 0.03, phi + side * 0.1, q, null); p.addScaledVector(n, 0.0016); q.addScaledVector(n, 0.0016);
-        stroke(G, p.clone(), q.clone(), 0.0042, n.clone(), mix(K.shade, K.inkSoft, 0.35 + 0.3 * R(), new THREE.Color()));
+      for (let i = 0; i < 12; i++) for (let j = 0; j < 5; j++) {
+        if (R() < 0.12) continue;
+        const z = 0.14 - 0.33 * (i + 0.15 + 0.7 * R()) / 12, phi = 1.92 + 1.12 * (j + 0.1 + 0.8 * R()) / 5, big = 0.7 + 0.42 * R() + 0.2 * (0.14 - z) / 0.33;
+        feather(z, side * phi, (0.04 + 0.01 * R()) * big, (0.018 + 0.006 * R()) * big, (R() - 0.5) * 0.5);
       }
-      for (let i = 0; i < 7; i++) {
-        const z = 0.105 + 0.05 * R(), phi = side * (1.25 + 0.9 * R()); skin(z, phi, p, n); skin(z - 0.022, phi + side * 0.08, q, null); p.addScaledVector(n, 0.0016); q.addScaledVector(n, 0.0016);
-        stroke(G, p.clone(), q.clone(), 0.0034, n.clone(), mix(K.shade, K.inkSoft, 0.2 + 0.2 * R(), new THREE.Color()));
-      }
+      for (let i = 0; i < 5; i++) feather(0.158 - 0.006 * R(), side * (0.35 + 0.33 * i + (R() - 0.5) * 0.2), 0.034 + 0.012 * R(), 0.017 + 0.004 * R(), (R() - 0.5) * 0.4);      // (the upper breast, in front of the wing)
+      for (let i = 0; i < 4; i++) feather(-0.183 - 0.012 * R(), side * (0.45 + 0.44 * i + (R() - 0.5) * 0.2), 0.038 + 0.014 * R(), 0.019 + 0.005 * R(), (R() - 0.5) * 0.5);     // (the stern, under the tail)
     }
-    out.body = G.geo(); }
+    out.body = G.drawnIn().geo(); }
 
   // ---- a wing: a slate pad close on the body, and his feathers over it, row on row, each with its white edge
   const wing = side => {
@@ -321,7 +348,7 @@ export function gooseGeos(c, { seed = 5, light = 1 } = {}) {
       const tip = root.clone().addScaledVector(d, 0.155 - i * 0.01), tone = 0.86 + 0.12 * R();
       ribbon(G, [root, tip], 0.017, V(side * 0.75, 0.66, 0), CELL.flight, new THREE.Color(tone, tone, tone));
     }
-    return G.geo();
+    return G.drawnIn().geo();
   };
   out.wingR = wing(1); out.wingL = wing(-1);
 
@@ -331,7 +358,7 @@ export function gooseGeos(c, { seed = 5, light = 1 } = {}) {
       const a = (i - 3) * 0.2, root = V(Math.sin(a) * 0.015, 0.002 - Math.abs(i - 3) * 0.002, 0.014), tip = V(Math.sin(a) * 0.092, 0.014 - Math.abs(i - 3) * 0.0036, -0.095 * Math.cos(a) - 0.004);
       const tone = 0.88 + 0.12 * R(); ribbon(G, [root, tip], 0.02, V(0, 1, 0.05), CELL.tail, new THREE.Color(tone, tone, tone));
     }
-    out.tail = G.geo(); }
+    out.tail = G.drawnIn().geo(); }
 
   // ---- the neck, in five: slate down the nape, paler at the throat, whitening into the breast
   out.neck = GOOSE.neck.map((len, i) => {
@@ -345,7 +372,7 @@ export function gooseGeos(c, { seed = 5, light = 1 } = {}) {
       const a = side * (0.5 + 0.9 * j + (R() - 0.5) * 0.2), rr = (r0 + r1) / 2 + 0.0012, z0 = len * (0.05 + 0.2 * R()), z1 = z0 + len * (0.45 + 0.3 * R());
       stroke(G, V(Math.sin(a) * rr, Math.cos(a) * rr * 0.4 + 0.004 * j, z0), V(Math.sin(a) * rr, Math.cos(a) * rr * 0.4 + 0.004 * j, z1), 0.0026, V(Math.sin(a), Math.cos(a) * 0.4, 0), mix(K.slateDk, K.ink, 0.3, new THREE.Color()));
     }
-    return G.geo();
+    return G.drawnIn().geo();
   });
 
   // ---- the head: slate, darker on the crown; the knob; a pale line at the root of the bill; the bill; a dark eye
@@ -360,19 +387,19 @@ export function gooseGeos(c, { seed = 5, light = 1 } = {}) {
       ribbon(G, [V(side * 0.0238 * H, 0.0025 * H, 0.0155 * H), V(side * 0.0238 * H, 0.0185 * H, 0.0155 * H)], 0.008 * H, f, CELL.blot, K.slateLt, { v: [0.25, 0.75], lift: 0.0012 });
       ribbon(G, [V(side * 0.0242 * H, 0.0055 * H, 0.016 * H), V(side * 0.0242 * H, 0.0155 * H, 0.016 * H)], 0.005 * H, f, CELL.blot, K.ink, { v: [0.25, 0.75], lift: 0.0026 });
     }
-    out.head = G.geo(); }
+    out.head = G.drawnIn().geo(); }
 
   // ---- a leg: the feathered thigh, the pink shank, the webbed foot (each hangs down its own -y from its joint)
   const down = new THREE.Matrix4().makeRotationX(Math.PI / 2);
   { const G = new Ink();
     loft(G, [{ z: -0.014, rx: 0.016, ry: 0.016 }, { z: 0.004, rx: 0.025, ry: 0.028 }, { z: 0.036, rx: 0.019, ry: 0.021 }, { z: GOOSE.thigh, rx: 0.0105, ry: 0.0115 }], 9, (P, N, into) => mix(K.white, K.shade, 0.3 + 0.5 * sm((-P.y - 0.02) / 0.05), into), { M: down, hull: LINE * 0.7, ink: K.ink, seed: 7.7 });
-    out.thigh = G.geo(); }
+    out.thigh = G.drawnIn().geo(); }
   { const G = new Ink();
     loft(G, [{ z: -0.004, rx: 0.0102, ry: 0.0115 }, { z: 0.014, rx: 0.0082, ry: 0.009 }, { z: GOOSE.shank - 0.016, rx: 0.0074, ry: 0.008 }, { z: GOOSE.shank, rx: 0.0098, ry: 0.0106 }], 8, (P, N, into) => mix(K.pink, K.pinkDk, 0.25 + 0.45 * sm((-N.z + 0.2) / 0.9), into), { M: down, hull: LINE * 0.75, ink: K.ink, seed: 8.3 });
-    out.shank = G.geo(); }
+    out.shank = G.drawnIn().geo(); }
   { const G = new Ink();
     ribbon(G, [V(0, 0.004, -0.016), V(0, 0.007, 0.035), V(0, 0.003, 0.092)], 0.047, V(0, 1, 0), CELL.web, K.one);
-    out.foot = G.geo(); }
+    out.foot = G.drawnIn().geo(); }
   out.K = K;
   return out;
 }
@@ -391,14 +418,15 @@ export function showGoose(rig, G, on, legs = on) {
 
 // POSE: what poseGoose reads.
 //   x, y, z, yaw, s         where it is (y: the ground, or the water, under it), which way it faces, its size
-//   lift, pitch, roll       the body: above its standing height, nose down (+), its +x side up (+)
+//   lift, fwd, pitch, roll  the body: above its standing height, carried forward, nose down (+), its +x side up (+)
 //   neck [5], neckYaw       each length's bend (+ down), and the turn of the whole neck, shared out along it
 //   head, headYaw, headRoll the head on the neck
 //   wing [l, r], tailUp, tailWag
 //   legs                    'stand': feet [l, r] = { x, y, z (in its own frame: y above the ground under it), toe }
-//                           'kick':  kick [l, r] = { a (the shank, towards the head + or the tail -), out (splay), toe (the foot's flap) }
+//                           'kick':  kick [l, r] = { a (the shank, towards the head + or the tail -), out (splay), toe (the foot's
+//                                    opening from the flank) }: upended, the shanks out of the belly and the feet against the flanks
 //                           'none':  out of sight
-export const newPose = () => ({ x: 0, y: 0, z: 0, yaw: 0, s: 1, lift: 0, pitch: 0, roll: 0, sway: 0, neck: [0, 0, 0, 0, 0], neckYaw: 0, head: 0, headYaw: 0, headRoll: 0, wing: [0, 0], tailUp: 0, tailWag: 0, legs: 'stand',
+export const newPose = () => ({ x: 0, y: 0, z: 0, yaw: 0, s: 1, lift: 0, fwd: 0, pitch: 0, roll: 0, sway: 0, neck: [0, 0, 0, 0, 0], neckYaw: 0, head: 0, headYaw: 0, headRoll: 0, wing: [0, 0], tailUp: 0, tailWag: 0, legs: 'stand',
   feet: [{ x: -0.056, y: 0, z: 0, toe: 0 }, { x: 0.056, y: 0, z: 0, toe: 0 }], kick: [{ a: 0, b: 0, out: 0, toe: 0 }, { a: 0, b: 0, out: 0, toe: 0 }] });
 // The neck's shapes: five bends and the head's (radians; a bend up is negative).
 export const NECK = {
@@ -409,7 +437,9 @@ export const NECK = {
   walk: [-0.92, -0.28, 0, 0.22, 0.3, 0.72],
   swim: [-0.95, -0.4, -0.05, 0.25, 0.35, 0.8],
   dip: [-0.34, 0.16, 0.3, 0.3, 0.26, 0.24],          // the bill to the water
-  under: [0.12, 0.02, 0, 0, 0, 0.2],                 // straight down, upended
+  under: [0.5, 0.28, 0.1, 0, 0, 0.1],                // curled down and under, upended
+  swallow: [-1.05, -0.2, -0.08, -0.02, 0, 0.45],     // up from the water, the bill lifted to let it run down
+  back: [-1.35, -0.75, -0.6, -0.45, -0.3, 0.4],      // the long neck laid back, the head on its own back
   preen: [-1.0, -0.3, 0.45, 0.95, 0.95, 1.1],        // the bill to its own breast
   call: [-1.0, -0.22, -0.05, 0.05, 0.12, 0.85],      // stretched, the bill a little up
 };
@@ -431,7 +461,7 @@ function lay(out, parent, at, dir, up) {
 export function poseGoose(rig, G, P) {
   const Z = GOOSE;
   _root.compose(_p.set(P.x, P.y, P.z), _q.setFromEuler(_e.set(0, P.yaw, 0, 'YXZ')), _sc.setScalar(P.s)); _sc.set(1, 1, 1);
-  local(_l, P.sway || 0, Z.bodyY + P.lift, 0, 0, P.pitch, P.roll); _body.multiplyMatrices(_root, _l); rig.mat(G.body, _body);
+  local(_l, P.sway || 0, Z.bodyY + P.lift, P.fwd || 0, 0, P.pitch, P.roll); _body.multiplyMatrices(_root, _l); rig.mat(G.body, _body);
   // wings: lifted off the back, hinged at the shoulder
   for (let k = 0; k < 2; k++) { const side = k ? 1 : -1, w = P.wing[k]; local(_l, side * Z.wingAt[0], Z.wingAt[1], Z.wingAt[2], side * w * 0.25, -w * 0.3, side * w); rig.mat(G.wing[k], _m.multiplyMatrices(_body, _l)); }
   local(_l, Z.tailAt[0], Z.tailAt[1], Z.tailAt[2], P.tailWag, P.tailUp, 0); rig.mat(G.tail, _m.multiplyMatrices(_body, _l));
@@ -445,7 +475,7 @@ export function poseGoose(rig, G, P) {
   local(_l, 0, 0, Z.neck[4], hy * Math.cos(cum), P.head, P.headRoll - hy * Math.sin(cum)); rig.mat(G.head, _m2.multiplyMatrices(_m, _l));
   // the legs
   if (P.legs === 'none') return;
-  local(_l, P.sway || 0, Z.bodyY + P.lift, 0, 0, P.pitch, P.roll);                                   // the body in the goose's own frame
+  local(_l, P.sway || 0, Z.bodyY + P.lift, P.fwd || 0, 0, P.pitch, P.roll);                                   // the body in the goose's own frame
   for (let k = 0; k < 2; k++) {
     const side = k ? 1 : -1;
     if (P.legs === 'stand') {
@@ -458,30 +488,33 @@ export function poseGoose(rig, G, P) {
       aim(_m, _root, _h, _d1); rig.mat(G.thigh[k], _m);
       _h.addScaledVector(_d1, a); aim(_m, _root, _h, _d2); rig.mat(G.shank[k], _m);
       _f.y -= Z.ankle; local(_l, _f.x, _f.y, _f.z, side * 0.14, ft.toe, 0); rig.mat(G.foot[k], _m.multiplyMatrices(_root, _l));
-      local(_l, P.sway || 0, Z.bodyY + P.lift, 0, 0, P.pitch, P.roll);
+      local(_l, P.sway || 0, Z.bodyY + P.lift, P.fwd || 0, 0, P.pitch, P.roll);
     } else {
-      // paddling in the air, upended: the thigh stays in the feathers; the shank comes out of the belly, and the foot is
-      // held up beside it like a paddle, its web towards whoever is looking at its underside
-      const kk = P.kick[k]; _h.set(side * Z.hip[0], Z.hip[1], Z.hip[2]);
+      // upended: the thigh stays in the feathers; the shank comes out of the flank at the waterline, slanting up
+      // towards the tail; the foot lies along the flank from it, low over the water and close against the feathers,
+      // toes up and towards the belly, its web out, and swings open from the flank and back as it paddles
+      const kk = P.kick[k]; _h.set(side * Z.hip[0], Z.hip[1], Z.hip[2] - 0.035);      // (the knee, at the waterline when it is over)
       local(_l, _h.x, _h.y, _h.z, 0, 0, 0); _l.scale(_k.set(0.5, 0.5, 0.5)); rig.mat(G.thigh[k], _m.multiplyMatrices(_body, _l));
-      _d2.set(side * kk.out, -0.8, kk.a).normalize(); aim(_m, _body, _h, _d2); rig.mat(G.shank[k], _m);
-      _h.addScaledVector(_d2, Z.shank); _k.set(side * (0.75 + 0.5 * kk.toe), -0.2, -0.75 + 0.9 * kk.toe).normalize(); lay(_m, _body, _h, _k, _d1.set(0, -1, 0.2));
+      _d2.set(side * kk.out, -0.25, kk.a).normalize(); aim(_m, _body, _h, _d2); rig.mat(G.shank[k], _m);
+      _h.addScaledVector(_d2, Z.shank); _k.set(side * (-0.3 + 0.45 * kk.toe), -0.7, -1).normalize(); lay(_m, _body, _h, _k, _d1.set(side, -0.45, 0.1));
       rig.mat(G.foot[k], _m);
     }
   }
 }
-// A goose's walk, in its own frame: where its two feet are (and which is off the ground), from how far it has gone.
-// `far`: metres walked; `stride`: metres to a step of each foot. Fills P.feet, P.roll, P.sway, P.lift; returns the phase.
-export function waddle(P, far, { stride = 0.2, go = 1, calm = false, ground = null } = {}) {
-  const ph = far / stride, half = stride * 0.25 * go;
+// A goose's walk, in its own frame: where its two feet are (and which is off the ground). `ph`: how many strides it has
+// taken (a stride is a step of each foot: whoever walks it adds metres gone over `stride` to it, so the stride can
+// lengthen with the pace and the feet never patter); `stride`: metres. Fills P.feet, P.roll, P.sway, P.lift.
+export function waddle(P, ph, { stride = 0.25, go = 1, calm = false } = {}) {
+  const half = stride * 0.25 * go;
   for (let k = 0; k < 2; k++) {
     const f = ((ph + (k ? 0.5 : 0)) % 1 + 1) % 1, ft = P.feet[k], side = k ? 1 : -1;
     if (f < 0.6) { ft.z = half - (f / 0.6) * 2 * half; ft.y = 0; ft.toe = 0; }
-    else { const q = (f - 0.6) / 0.4, e = q * q * (3 - 2 * q); ft.z = -half + e * 2 * half; ft.y = 0.028 * go * Math.sin(Math.PI * q); ft.toe = 0.7 * go * Math.sin(Math.PI * q); }
+    else { const q = (f - 0.6) / 0.4, e = q * q * (3 - 2 * q); ft.z = -half + e * 2 * half; ft.y = 0.03 * go * Math.sin(Math.PI * q); ft.toe = 0.7 * go * Math.sin(Math.PI * q); }
     ft.x = side * (0.056 - 0.01 * go); ft.z -= 0.014;
-    if (ground) ft.y += ground(ft.x, ft.z);
   }
-  const w = Math.sin(ph * TAU) * go;                                           // + : the weight is on the left foot
+  const w = Math.sin(ph * TAU) * go;                                           // + : the weight is on the -x foot
   P.roll = (calm ? 0.035 : 0.075) * w; P.sway = -0.013 * w; P.lift = -0.004 * go + 0.004 * go * Math.abs(Math.cos(ph * TAU));
   return ph;
 }
+// The stride for a pace (metres a second): longer as it hurries, so a goose walked home takes about three steps a second.
+export const strideFor = v => Math.max(0.22, Math.min(0.36, 0.17 + 0.28 * v));
