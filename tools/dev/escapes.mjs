@@ -17,7 +17,7 @@
 // tracker's dots, reduced motion.
 // A lamp is only filmed where one can come: where no robot's beat reaches the rooms a thing knows, it says so and
 // takes no lamp strip (in play that thing is only ever herded home).
-//   ESC_ONLY=keg,hats      only these (keg hats lambs parasol steam)
+//   ESC_ONLY=keg,hats      only these (keg hats lambs parasol sketchhorse watchlight slip steam goose)
 //   ESC_SCENES=loose,lamp  only these scenes (loose lamp herd rules)
 //   ESC_SCENES=film        instead of the stills: one short film of each, <key>.mp4 (getting out, about the rooms, a
 //                          robot's lamp and the going home in strokes, the toy herding it home), 1280 x 720 at 30 a
@@ -47,10 +47,12 @@ const TESTS = [
   { key: 'hats', id: 14572, what: 'Degas, The Millinery Shop: the hats, a flock', lampAt: [66.0, 94.8], herdAt: [69.5, 93.5], roost: [68.0, 138.8], eye: { d0: 3.4, h: 1.3, lift: 0.95 } },
   { key: 'lambs', id: 111559, what: 'Goya, Boy on a Ram: three lambs stray, the boy on his ram fetches them', lampAt: [36, 72], herdAt: [22.5, 88.5], eye: { d0: 2.7, h: 0.95, lift: 0.3 } },
   { key: 'parasol', id: 14620, what: 'Monet, Cliff Walk at Pourville: the orange parasol on a gust', lampAt: [171.5, 44], herdAt: [172.5, 54], door: [161.5, 42.1], eye: { d0: 3.0, h: 1.2, lift: 0.75 } },
+  { key: 'steamer', id: 58984, what: 'Sisley, Landscape along the Seine: the steamer, off without its tow', lampAt: [41.2, 93.8], herdAt: [38, 81], doorFrom: [41.2, 89.6], door: [41.2, 94.0], eye: { d0: 2.6, h: 0.95, lift: 0.25 } },
   { key: 'watchlight', id: 198905, what: 'van Roestraeten, Still Life with Ostrich Egg Cup: the patch of his window off the watch glass', lampAt: [86.6, 142.6], herdAt: [85.6, 145.4], eye: { d0: 2.4, h: 0.95, lift: 0.05 } },
   { key: 'slip', id: 127644, what: 'Tosa Mitsuoki, Autumn Maples with Poem Slips: one poem slip, come untied', lampAt: [46.5, 154.2], herdAt: [48, 153.2], door: [54.2, 154.25], eye: { d0: 2.4, h: 0.9, lift: 0.2 } },
   { key: 'steam', id: 16571, what: 'Monet, Arrival of the Normandy Train: the engine’s steam', lampAt: [37.5, 113], herdAt: [38.5, 113.5], eye: { d0: 3.0, h: 1.1, lift: 0.5 } },      // (the beats line names BOT-16, whose beat is the lobby; but that is the lobby's own robot, which src/escapes.js never lets tend anything (guard(): b.lobby) and lamp() never brings: so the lamp scene says no beat reaches G200; in play it is herded home, or, out of sight in the lobby after 90 s, sent home unseen)
   { key: 'goose', id: 212492, what: 'Shen Kai, Geese on a Riverbank: the goose from the bank, out for a walk', lampAt: [85, 109.5], herdAt: [84.5, 113], eye: { d0: 2.5, h: 0.9, lift: 0.3 } },
+  { key: 'sketchhorse', id: 93781, what: 'Bonheur, Study for The Horse Fair: the chestnut, loose, in her line', lampAt: [56.5, 87.2], herdAt: [56.2, 86.4], eye: { d0: 3.0, h: 1.0, lift: 0.4 } },
 ].filter(t => !ONLY || ONLY.includes(t.key));
 
 const b = await puppeteer.launch({ headless: 'new', protocolTimeout: 900000, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });

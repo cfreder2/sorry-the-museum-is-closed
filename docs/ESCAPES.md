@@ -27,6 +27,11 @@ nothing of the people (an object or effect of theirs at most), and test T4 as re
 patch of sea (`keg.js`); Goya's lambs, with the boy on his ram fetching them (`lambs.js`); Monet's parasol blown from
 room to room (`parasol.js`). The test that films and measures them is `tools/dev/escapes.mjs`.
 
+**A fifth, 2026-12-03 (the first made with its show):** Sisley's little steamer, off without its tow (`steamer.js`, out of
+*Landscape along the Seine with the Institut de France and the Pont des Arts* in the Fullerton Hall Lobby). It has no
+river under it, only the strokes its own going makes and leaves; nobody is aboard; and with it away the show has the
+two barges come out by themselves and lie to. No robot's beat reaches the rooms it knows, so in play it is herded home.
+
 **Seurat's monkey is not an escapee.** It was the fifth first test (`src/escape/monkey.js`, written against the old
 secret in Gallery 240), but its getting-out is now the chase in `src/life/27992-la-grande-jatte.js`: under the bench in 240 from
 the start of the night, away to the Director's whiteboard, home, and back on its lead. There is one monkey, and it is
