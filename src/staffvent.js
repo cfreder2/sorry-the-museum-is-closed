@@ -15,6 +15,7 @@ import { feature } from './features.js';
 import * as TX from './textures.js';
 import { VENT } from './ventplan.js';
 import { carve } from './plan.js';
+import { ductFollow } from './ductcam.js';
 
 const BERM = 0xa4b4d6, GALV = 0x9aa3ab, GALV2 = 0x7b848d, DARK = 0x3a3f46, IRON = 0x2a2d32, CONC = 0x8d8f8c, CONC2 = 0x74767a, SNOW = 0xeef2f8, BOARD = 0x6e5236, BOARD2 = 0x5d4329, YELLOW = 0xd9a520, WARM = 0xffc27a;
 
@@ -199,7 +200,17 @@ feature({
     this.steam = [];
     const sm = new THREE.SpriteMaterial({ map: TX.radial(0, 0.8), color: new THREE.Color(0.62, 0.66, 0.74), transparent: true, depthWrite: false, opacity: 0 });
     for (let i = 0; i < 6; i++) { const sp = new THREE.Sprite(sm.clone()); sp.visible = false; g.add(sp); this.steam.push({ sp, t: i / 6 }); }
-    this.cam = { at: { x: 0, y: 0, z: 0 }, look: { x: 0, y: 0, z: 0 } };
+    this.cam = { at: { x: 0, y: 0, z: 0 }, look: { x: 0, y: 0, z: 0 }, hard: true, near: 0.08 }; this.dc = { on: false, at: null }; this.T = { x: 0, y: 0, z: 0 };
+    // Where the camera may be (src/ductcam.js): in the duct, clear of its floor, its lid (the hood's, at the top) and its
+    // sides; in the staff entrance at the foot of it; or out in the yard in front of the hood, clear of the hood's lid.
+    const HL = VENT.HOOD - 0.06, R = 0.15;
+    this.safe = c => {
+      if (c.x < V.x0 - 0.2) return c.y > V.y + 0.15 && c.y < V.y + 2.5;      // (in the room, and not up against the wall over the hole)
+      if (c.x > V.x1 + 0.14) return c.y > 0.15;
+      if (c.z < V.z0 + R || c.z > V.z1 - R) return false;
+      const f = V.floorAt(c.x), top = c.x >= V.hood.x0 - 0.12 ? HL : f + V.H;
+      return c.y > f + 0.12 && c.y < top - 0.12;
+    };
   },
 
   spots() { const V = this.V; return V ? [{ kind: 'thing', id: 'staffvent', name: 'The staff vent (the way back in from the dumpster)', x: V.x1 + 0.6, y: 0, z: V.zc }] : []; },
@@ -216,15 +227,22 @@ feature({
       s.sp.position.set(V.hood.x0 + 0.62 + Math.sin(u * 5 + s.sp.id) * 0.1 * u + u * 0.35, VENT.HOOD + 0.1 + u * 1.5, V.zc + Math.cos(u * 4 + s.sp.id * 2) * 0.12 * u);
       s.sp.scale.set(w, w, 1); s.sp.material.opacity = 0.2 * Math.sin(Math.PI * Math.min(1, u * 1.15)) ** 1.5;
     }
-    // In the duct the camera comes in too: behind the toy, on the duct's own line.
-    const inX = p.x > V.x0 - 0.25 && p.x < V.x1 + 0.1 && p.z > V.z0 - 0.05 && p.z < V.z1 + 0.05, fy = V.floorAt(p.x);
-    if (inX && p.y < fy + VENT.H + 0.15 && p.y > fy - 0.4 && !k.G.held) {
+    // In the duct the camera comes in too: behind the toy, on the duct's own line, and eased only so far as it stays in
+    // the duct (src/ductcam.js). (Eased by src/main.js instead, it came down the hood from wherever it was, through the
+    // lid; and once in, src/main.js, taking the duct for out of doors, lifted it out of the ground onto the street above.)
+    // (Coming up out of it, it keeps the camera until the toy is well out onto the apron: let go at the mouth, the usual
+    // camera behind the toy was back under the apron, over the duct's lid, and src/main.js stood it on the street.)
+    const outing = this.dc.on && this.down === -1, inX = p.x > V.x0 - 0.25 && p.x < V.x1 + (outing ? 1.5 : 0.1) && (p.x > V.x1 && outing ? Math.abs(p.z - V.zc) < 1.2 : p.z > V.z0 - 0.05 && p.z < V.z1 + 0.05), fy = V.floorAt(p.x);
+    if (inX && p.y < fy + VENT.H + 0.15 && p.y > fy - 0.4 && !k.G.held && k.G.view !== 'fpv') {
       const v = k.v, down = (Math.abs(v.vel.x) > 0.3 ? v.vel.x : Math.sin(v.yaw)) < 0 ? 1 : -1;      // heading down (west), the camera is up the slope from it
-      const cx = Math.max(V.x0 + 0.25, Math.min(V.x1 + 1.6, p.x + down * 1.15)), c = this.cam;
-      c.at.x = cx; c.at.y = Math.max(V.floorAt(cx) + 0.4, cx > V.x1 ? 0.5 : -9); c.at.z = V.zc;
+      const cx = Math.max(V.x0 + 0.25, Math.min(V.x1 + 1.6, p.x + down * 1.15)), c = this.cam, T = this.T;
+      T.x = cx; T.y = Math.max(V.floorAt(cx) + 0.4, cx > V.x1 ? 0.5 : -9); T.z = V.zc;
       c.look.x = p.x - down * 1.2; c.look.y = V.floorAt(p.x - down * 1.2) + 0.25; c.look.z = V.zc;
-      if (down < 0 && cx < V.x0 + 0.3) { c.at.x = V.x0 - 1.2; c.at.y = V.y + 0.7; }               // (setting off up it from the room: looked at from the room)
+      if (down < 0 && cx < V.x0 + 0.3) { T.x = V.x0 - 1.2; T.y = V.y + 0.7; }               // (setting off up it from the room: looked at from the room)
+      const cut = this.down && this.down !== down; this.down = down; if (cut) this.dc.on = false;      // (turned round: a cut to the other side of it, not a sweep through it)
+      const at = ductFollow(this.dc, T, this.safe, dt, cut ? null : k.G.camera.position);
+      c.at.x = at.x; c.at.y = at.y; c.at.z = at.z;
       k.camClose = c;
-    }
+    } else { this.dc.on = false; this.down = 0; }
   },
 });
