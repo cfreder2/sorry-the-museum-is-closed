@@ -8,7 +8,7 @@
 // the whole light of the picture. It is never seen, only given back: a small cross of light in the jug's belly, on the
 // salt, in the glass, along the rims. This is a morning picture made of nothing but that light on grey things.
 //
-// Look at it and his table comes out of the wall under the picture, twice the size he painted it (which was the size
+// Look at it and his table comes out of the wall under the picture, 2.3 times the size he painted it (which was the size
 // of life), in the dusk of a shuttered room: the upper lights of the window are open, the shutters below are shut,
 // and everything is grey on grey. A bar is lifted. A crack of light falls between the shutters, a bright line across
 // the board, the jug and the floor. The left shutter swings in: the light comes over the bare boards, the oysters, the
@@ -21,13 +21,20 @@
 // When you stop looking it stays out while the toy is near. The two things that lie on their sides are the toy's to
 // rock: jostle the table and the jug rocks in its arc about its foot, the cup in its own, quicker, the window sliding
 // over them as they go, and the wine shivers in the roemer; then they settle where he laid them. Nothing can roll off
-// or knock into anything (at the ends of their swings, the nearest anything comes to anything else is 1.4 cm). Drive
+// or knock into anything (at the ends of their swings, the nearest anything comes to anything else is 1.6 cm). Drive
 // off, or leave it half a minute, and the shutters close, the light goes, and the table goes back into the wall.
+//
+// It is his paint, not a set. The linen is crumpled in sharp creases (its folds are made straight up to a ridge and
+// straight down, flat between) and laid in a few flat values, silver grey to warm grey, with a broad brush down the
+// hang, its edges lost in the shade as it falls; it is never white, and it hangs unevenly, short of the floor. The
+// table has his turned and carved legs, and the board's edge takes the light in a few broken strokes.
 //
 // Nothing here has the room's light on it: his light, from a window at the upper left, is in the paint (one smooth
 // mesh, painted in its shader, as the other still lifes here are: src/life/198905-ostrich-egg-cup.js). Pewter and
 // silver give back his room (the olive grey of his wall, a dark band where the table's far side would be, the pale
-// linen below), broken by the brush along the turn of each form, with the window in them as a Dutch cross window:
+// linen below), laid in flat broken tones by a brush that follows the turn of each form, the lights as loaded flicks
+// beside the window, which is small and crisp in everything but the jug, where it is the show's main moment: whole
+// and shining as the second shutter comes open. The window is a Dutch cross window:
 // two leaded lights above, always open, two below behind the shutters. Silver is keener and darker than pewter; the
 // gilt holder is chased; the glass is hardly there but at its edges and in its touch of window. And everything is
 // brought to his key: each colour keeps only a little of its own hue and takes the warm brown, olive and silver grey
@@ -39,9 +46,10 @@
 // shutters open slower, the light does not breathe, the rocking is half as far, and everything is quieter; nothing
 // flashes at any setting. Two draw calls: the table with all that is on it, and one soft mesh (the dusk and the
 // daylight on the wall and the floor, the glass, the wine). The table is soft to the toy (eased round it, never
-// stopped). Nothing stands higher than 0.87 m under a frame that begins at 1.28 m; the big Vanitas to the left hangs
+// stopped). Nothing stands higher than 0.93 m under a frame that begins at 1.28 m; the big Vanitas to the left hangs
 // lower (its canvas from 1.13 m) and the corner is 1.16 m to the right; from the checks' nine cameras the guard has
-// nothing to cut on the work. The dusk and the daylight fade out well short of the Crucifixion and the Calvary.
+// nothing to cut on the work (on the Vanitas it takes off a few thousand pixels of the flute and the roemer, seen from
+// the lowest camera at the side). The dusk and the daylight fade out well short of the Crucifixion and the Calvary.
 //
 // What gets out: nothing. These are a painter's props held in an arrangement, and pewter dents and glass breaks; the
 // light is the room's own window, which cannot leave it.
@@ -56,8 +64,8 @@ import { score, noise } from './stagecraft.js';
 
 const PI = Math.PI, TAU = PI * 2;
 // The table's own metres: x along the wall (to the viewer's right), y up from the floor, z out from the picture's
-// plane into the room. Everything is twice the size he painted it (he painted it the size of life).
-const KS = 1.18;                                                          // (and then all of it this much larger again, so it holds from the toy's eye)
+// plane into the room. Everything is twice the size he painted it (he painted it the size of life), and KS more again.
+const KS = 1.15;                                                          // (and then all of it this much larger again, so it holds from the toy's eye)
 const S = 2.0, PXM = 0.8 / 843 * S, px = x => (x - 421.5) * PXM;     // (a place across the picture, from its file's pixels)
 const TH = 0.3, XL = -0.8, XR = 0.86, Z1 = 0.74, TOP = 0.045;          // the table: its top, its two ends, its front edge, the board's thickness
 const LIN = -0.36;                                                        // where his linen begins on the table (to the right of it: cloth; to the left: bare wood)
