@@ -1,61 +1,68 @@
 // Thomas Doughty, Coming Squall (Nahant Beach with a Summer Shower) (1835), Gallery 10. The word: coming.
 //
-// A wide beach under a sky that is half bright and half slate. Over the sea, from the right, a grey veil of rain is
-// on its way: you can see it hanging from the cloud in slanting streaks, with the far shore gone pale behind it. One
-// long green wave is breaking white. A string of gulls goes low over the water ahead of the weather, white with dark
-// wingtips; a small boat under two cream sails is running along the horizon; dark rocks stand on the left with a
-// leaning spar, a piece of timber lies by them; and in front the wet sand still holds the light, gold, with pebbles
-// and the curved ruts of a cart in it. The museum says he caught "changing atmospheric conditions and their effect on
-// the surroundings without any hint of a narrative". Nothing has happened yet. The title's first word is the whole
-// picture: it is the minute before the rain, and everything in it is about what is coming.
+// A wide beach under a sky split in two: bright on the left and overhead, where cream heaps of cloud stand up in a pale
+// opening, and slate on the right, where a long, low bank of cloud lies along the sea. Under that bank, far out, the
+// rain is falling: a long grey curtain hanging from the bank's flat base down to the water, slanting, the headland of
+// Nahant gone behind it. Nearer, one glassy green breaker curls over and bursts white; a boat under two cream
+// sails runs along the horizon; gulls go low over the surf, flecks; dark rounded rocks hold the left side and a low
+// rock in the surf the right; and across the middle of the sand the light still falls, gold, raking in under the
+// cloud, with the wet sand at the water's edge holding the sky. The museum says he caught "changing atmospheric
+// conditions and their effect on the surroundings without any hint of a narrative". Nothing has happened yet: the
+// title's first word is the whole picture. It is the minute before the rain, and the rain is still far out.
 //
-// So what comes out is that minute, and then the shower. Look at it and his beach lies down on the floor under the
-// picture as he composed it, seen from where he stood: the lit sand towards you, the rocks and the spar on the left,
-// the breaker rolling in along the foot of the wall and running up the sand in lace, the little boat far out. The
-// gulls come first, in from the right in a long ragged line, low over the surf, calling. Behind them, small and pale
-// at first, the shower: a shelf of his slate cloud, cream where the sun still catches its top, and the veil hanging
-// under it, slanting the way it is driven. It comes along the sea and swings in over the sand; its shadow goes before
-// it and the light on the sand narrows and seems brighter for it. Then the first drops pock the sand, the veil
-// crosses, and behind it the sun is already back: the wet sand shines, brighter than before. While you keep looking
-// the waves go on breaking, the gulls go round, and another shower is on its way. When you stop, the rain thins away,
-// the gulls go up under the frame and the beach draws back to the wall.
+// So what comes out is that minute. Look at it and his beach lies down on the floor under the picture, as he composed
+// it, from where he stood: the sea along the foot of the wall, the breaker, the wet sand, the lit sand, the dark front
+// of the beach with its pebbles and cart ruts; the rocks rise out of the sand. And on the wall under the frame his sky
+// comes up, the far side of his sea: the bright opening and its heaps on the left, the slate bank low on the right, the
+// far shore at the horizon. Then the squall comes in from the horizon. Far off at the right, under the bank, the
+// curtain of rain begins: darker than the air behind it, in slanting streaks; it spreads along the horizon, the far
+// shore goes behind it, and it comes nearer: its foot steps off the horizon onto the sea and comes across the water
+// towards the beach, darkening it and pocking it, the bank darkening above. The gulls come in low over the surf ahead
+// of it, and the light goes grey on the sand. Then the sun breaks in low under the left end of the bank: its light
+// rakes in from the left across the beach, long shadows thrown from the rocks, the wet sand flaring with the sky and a
+// glint of the sun in it, just as the big breaker curls over in glassy green and bursts. The rain stops beyond the
+// surf: it is coming, not come. While you keep looking it hangs there, the waves go on breaking, the gulls go round;
+// it moves off along the coast, and another comes. When you stop, the rain thins, the gulls fly off into his sky on
+// the wall, the sky fades, and the beach draws back to the wall.
 //
-// The shower can get out (src/escape/shower.js): while it is loose in the rooms the show plays without it, and it is
-// simply the bright beach, waiting.
+// Three draw calls. The ground is one mesh with one shader: his sky on the wall under the frame (painted once, the
+// curtain, the bank's darkening and the sun's blaze laid on it as it runs), the sea, the two waves (ridges that rise,
+// curl, break and roll in white, moved in the vertex shader), the wash, and the sand with its light, its rocks'
+// shadows, its wet and the sky mirrored in it (worked out for each pixel from wherever the eye is). The rocks are one
+// rig: rounded bodies, smooth and glazed, painted vertex by vertex. Everything else is soft marks of paint in one
+// instanced mesh, drawn far to near: dabs over the rocks, the spray, the boat, the gulls, and the rain's streaks where
+// its foot crosses the sea. Nothing stands higher than about 0.4 m, and the sky on the wall has faded out by about
+// 0.85 m, well under the frame's rail (1.29 m): it lies on the wall behind the canvas plane, so no pixel of it is in
+// front of any picture, and it touches neither the frame nor the label. With "Reduce motion and flashing" on, the rain's
+// streaks fall at half speed, the gulls beat slowly, and the sun's light comes in over two seconds as it always does.
 //
-// Two draw calls. The ground is one mesh with one shader: the sea, the two waves (ridges that rise, lean, break and
-// roll in white, moved in the vertex shader), the wash, and the sand with its light, its wet, its ruts and pebbles, the
-// shower's shadow and its drops. Everything else is flat marks of paint in one instanced mesh, drawn far to near: the
-// rocks (dark blunt masses under broad planes of thick paint, lit from the left and above), the spar and the timber
-// (each one stroke), the boat, the gulls (two wings of two joints and a body), spray, and the shower itself. Nothing
-// stands much higher than a metre, and the frame starts at 1.29 m: from the look camera nothing passes in front of a
-// picture, and the guard has nothing to cut.
+// Nothing gets out of this one: the squall's whole meaning here is that it is far out and has not come, so a patch of
+// its rain loose on a gallery floor would undo the show; and without its bank, rain falling from nothing reads as a leak.
 //
-// What it does not do: the cask in the surf and the broken timbers on the right-hand rock are left in the picture (they
-// read as a wreck, and nothing is wrecked here), the boat is never in trouble, there is no thunder and no flash, and
-// the rain never falls anywhere but on his own beach.
+// What it does not do: the rain never reaches the beach (the picture's whole point is that it has not yet); there is
+// no thunder and no flash; the cask and the wreck's timbers on the right-hand rock, and the spar on the left (the same
+// kind of timber), stay in the picture, because nothing is wrecked here; the boat is never in trouble.
 
 import * as THREE from 'three';
-import { lifeFor, ease, ramp, clamp01, canvasTexture, flight, rng } from '../paintlife.js';
+import { lifeFor, ease, ramp, clamp01, canvasTexture, flight, rng, shape } from '../paintlife.js';
 import { strokes } from './brush.js';
 import { score } from './stagecraft.js';
 import { LOWMEM as LOW } from '../budget.js';
 
 const TAU = Math.PI * 2;
 const HALF = 1.7;                                   // the beach: half its length along the wall
-const SHORE = 0.46;                                 // the still water's edge, out from the wall
-const WAVE = { P: 4.8, H: 0.17, c0: 0.07, c1: 0.34 }; // a wave: its period, its height, where it starts and where it breaks
-// The shower: when the first sets out, where from, how fast it comes (to the left), and how long till the next.
-const VEIL = { t0: 1.3, u0: 1.9, v: 0.44, P: 11.6 };
-const cloudOut = u => 0.3 + 0.08 * Math.exp(-(((u + 0.1) / 0.75) ** 2));      // its cloud keeps over the sea
-const FOOT0 = 0.34, FOOT1 = 0.4;                    // where its rain lands: FOOT0 + FOOT1 * (the same bump), out on the sand in the middle
-const footOut = u => FOOT0 + FOOT1 * Math.exp(-(((u + 0.1) / 0.75) ** 2));
-const T_GULL = 0.9, N_GULL = LOW ? 8 : 12, N_SPRAY = LOW ? 10 : 18;
+const SHORE = 0.64;                                 // the still water's edge, out from the canvas plane
+const WAVE = { P: 4.8, H: 0.2, c0: 0.1, c1: 0.42 }; // a wave: its period, its height, where it starts and where it breaks
+const CUR = { t0: 1.0, P: 13.0 };                   // the squall: when the first begins, and how long till the next
+const SKY = { w: 1.95, h: 1.05 };                   // his sky on the wall: half its width, its height
+const T_GULL = 1.6, N_GULL = LOW ? 7 : 10, N_SPRAY = LOW ? 12 : 20, N_RAIN = LOW ? 28 : 44;
 const sm = ease.smooth;
+const fr = x => x - Math.floor(x);
+const curl = u => 0.7 + 0.75 * Math.exp(-(((u + 0.3) / 0.42) ** 2));     // the big breaker stands tallest left of the middle
 
 // ------------------------------------------------------------------ the cards: his marks, in one mesh --
 // One texture of marks (white, each cut out by its alpha, lighter and darker as the paint is), sixteen cells.
-export const MARK = { dab: 0, lump: 1, haze: 2, streak: 3, wingIn: 4, body: 5, boat: 6, crown: 7, stroke: 8, dot: 10, wingOut: 11, facet: 12 };
+const MARK = { dab: 0, burst: 1, streak: 3, wingIn: 4, body: 5, boat: 6, dot: 10, wingOut: 11 };
 let ATLAS = null;
 function atlas() {
   if (ATLAS) return ATLAS;
@@ -65,113 +72,85 @@ function atlas() {
     const grey = (v, a = 1) => { v = Math.max(0, Math.min(255, Math.round(v))); return `rgba(${v},${v},${v},${a})`; };
     const cell = (i, fn) => { g.save(); g.translate((i % 4) * 128, Math.floor(i / 4) * 128); g.beginPath(); g.rect(2, 2, 124, 124); g.clip(); fn(); g.restore(); };
     const blob = (x, y, r, a, lum = 255) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, grey(lum, a)); gr.addColorStop(0.6, grey(lum, a * 0.6)); gr.addColorStop(1, grey(lum, 0)); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
-    // a dab of thick paint: a rounded patch, ragged round its edge, lighter above, a few bristle marks in it
+    // a dab of smooth paint: soft-edged, a little lighter above, a glaze laid over it
     cell(MARK.dab, () => {
-      const pts = []; for (let i = 0; i < 13; i++) { const a = i / 13 * TAU, r = 1 + (R() - 0.5) * 0.3; pts.push([64 + Math.cos(a) * 54 * r, 64 + Math.sin(a) * 42 * r]); }
-      const gr = g.createLinearGradient(0, 18, 0, 110); gr.addColorStop(0, grey(255)); gr.addColorStop(0.5, grey(236)); gr.addColorStop(1, grey(186));
-      const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], m0 = mid(pts[12], pts[0]);
-      g.fillStyle = gr; g.beginPath(); g.moveTo(m0[0], m0[1]); for (let i = 0; i < 13; i++) { const q = mid(pts[i], pts[(i + 1) % 13]); g.quadraticCurveTo(pts[i][0], pts[i][1], q[0], q[1]); } g.fill();
-      for (let i = 0; i < 7; i++) { const y = 34 + R() * 60, x0 = 26 + R() * 24, x1 = 102 - R() * 24; g.strokeStyle = grey(170 + R() * 85, 0.3); g.lineWidth = 4 + R() * 5; g.beginPath(); g.moveTo(x0, y); g.quadraticCurveTo(64, y - 5 + R() * 10, x1, y + (R() - 0.5) * 8); g.stroke(); }
+      for (let i = 0; i < 9; i++) { const a = R() * TAU, r = R() * 14; blob(64 + Math.cos(a) * r * 1.2, 66 + Math.sin(a) * r * 0.8, 30 + R() * 12, 0.5, 205 + R() * 30); }
+      blob(58, 54, 30, 0.45, 255);
     });
-    // a heap of cloud: lumps, lighter above, flat and dark underneath
-    cell(MARK.lump, () => {
-      blob(64, 70, 40, 0.55, 150);
-      for (let i = 0; i < 30; i++) { const a = R() * TAU, rr = Math.sqrt(R()) * 40, x = 64 + Math.cos(a) * rr * 1.15, y = Math.min(84, 64 + Math.sin(a) * rr * 0.62); blob(x, y, 9 + R() * 15 * (1 - Math.max(0, y - 66) / 40), 0.4, 250 - (y - 30) * 2.1 + (R() - 0.5) * 40); }
+    // a burst of foam: a heap of white, lit above, grey underneath, torn at its edge
+    cell(MARK.burst, () => {
+      for (let i = 0; i < 26; i++) { const a = R() * TAU, rr = Math.sqrt(R()) * 40, x = 64 + Math.cos(a) * rr * 1.1, y = 70 + Math.sin(a) * rr * 0.8; blob(x, y, 8 + R() * 13, 0.55, 255 - Math.max(0, y - 58) * 2.2 + (R() - 0.5) * 30); }
+      for (let i = 0; i < 12; i++) { const a = -Math.PI * (0.1 + 0.8 * R()), l = 26 + R() * 30; blob(64 + Math.cos(a) * l, 66 + Math.sin(a) * l * 0.9, 3 + R() * 4, 0.8, 250); }
     });
-    // the veil: wide and soft
-    cell(MARK.haze, () => { blob(64, 64, 60, 0.75); blob(50, 74, 34, 0.3); blob(80, 52, 32, 0.3); });
     // a streak of rain (it runs up the cell): thin, faint at both ends
     cell(MARK.streak, () => {
-      for (const [w, a] of [[11, 0.16], [6, 0.4], [2.6, 1]]) { const gr = g.createLinearGradient(0, 8, 0, 120); gr.addColorStop(0, grey(255, 0)); gr.addColorStop(0.3, grey(255, a)); gr.addColorStop(0.75, grey(255, a)); gr.addColorStop(1, grey(255, 0)); g.strokeStyle = gr; g.lineWidth = w; g.beginPath(); g.moveTo(64, 12); g.lineTo(64, 116); g.stroke(); }
+      for (const [w, a] of [[9, 0.14], [4.5, 0.4], [2.2, 1]]) { const gr = g.createLinearGradient(0, 8, 0, 120); gr.addColorStop(0, grey(255, 0)); gr.addColorStop(0.3, grey(255, a)); gr.addColorStop(0.75, grey(255, a)); gr.addColorStop(1, grey(255, 0)); g.strokeStyle = gr; g.lineWidth = w; g.beginPath(); g.moveTo(64, 12); g.lineTo(64, 116); g.stroke(); }
     });
-    // a gull's wing in two joints (the root at the left, the leading edge up): the arm white; the hand grey, going to black at the tip
+    // a gull's wing in two joints (the root at the left, the leading edge up): the arm pale; the hand grey, dark at the tip
     cell(MARK.wingIn, () => {
-      g.fillStyle = grey(255); g.beginPath(); g.moveTo(2, 28); g.quadraticCurveTo(64, 20, 126, 30); g.lineTo(126, 86); g.quadraticCurveTo(70, 104, 2, 96); g.closePath(); g.fill();
-      for (let i = 0; i < 9; i++) { g.strokeStyle = grey(190 + R() * 40, 0.8); g.lineWidth = 3 + R() * 3; const x = 8 + i * 13; g.beginPath(); g.moveTo(x, 74 + R() * 8); g.lineTo(x + 10, 96 - R() * 6); g.stroke(); }
-      g.strokeStyle = grey(232); g.lineWidth = 5; g.beginPath(); g.moveTo(4, 60); g.quadraticCurveTo(64, 54, 124, 58); g.stroke();
+      const gr = g.createLinearGradient(0, 24, 0, 100); gr.addColorStop(0, grey(255)); gr.addColorStop(1, grey(196));
+      g.fillStyle = gr; g.beginPath(); g.moveTo(2, 30); g.quadraticCurveTo(64, 20, 126, 32); g.lineTo(126, 84); g.quadraticCurveTo(70, 100, 2, 94); g.closePath(); g.fill();
     });
     cell(MARK.wingOut, () => {
-      const gr = g.createLinearGradient(0, 0, 128, 0); gr.addColorStop(0, grey(250)); gr.addColorStop(0.42, grey(205)); gr.addColorStop(0.6, grey(70)); gr.addColorStop(1, grey(18));
-      g.fillStyle = gr; g.beginPath(); g.moveTo(2, 30); g.quadraticCurveTo(70, 26, 122, 62); g.quadraticCurveTo(70, 96, 2, 86); g.closePath(); g.fill();
-      for (let i = 0; i < 6; i++) { g.strokeStyle = grey(40 + R() * 40, 0.7); g.lineWidth = 3; const x = 60 + i * 9; g.beginPath(); g.moveTo(x, 50 + i * 2); g.lineTo(x + 12, 78 - i * 2.4); g.stroke(); }
+      const gr = g.createLinearGradient(0, 0, 128, 0); gr.addColorStop(0, grey(236)); gr.addColorStop(0.5, grey(176)); gr.addColorStop(0.75, grey(80)); gr.addColorStop(1, grey(30));
+      g.fillStyle = gr; g.beginPath(); g.moveTo(2, 32); g.quadraticCurveTo(70, 28, 122, 62); g.quadraticCurveTo(70, 92, 2, 84); g.closePath(); g.fill();
     });
-    // its body (it runs up the cell, the head at the top): white, a grey back, a dark bill
+    // its body (it runs up the cell, the head at the top)
     cell(MARK.body, () => {
-      g.fillStyle = grey(255); g.beginPath(); g.moveTo(64, 12); g.bezierCurveTo(92, 22, 96, 70, 76, 108); g.lineTo(64, 122); g.lineTo(52, 108); g.bezierCurveTo(32, 70, 36, 22, 64, 12); g.fill();
-      g.fillStyle = grey(196); g.beginPath(); g.ellipse(64, 72, 12, 30, 0, 0, TAU); g.fill();
-      g.fillStyle = grey(150); g.beginPath(); g.moveTo(54, 104); g.lineTo(64, 122); g.lineTo(74, 104); g.fill();
-      g.fillStyle = grey(60); g.beginPath(); g.ellipse(64, 12, 5, 8, 0, 0, TAU); g.fill();
+      g.fillStyle = grey(240); g.beginPath(); g.moveTo(64, 14); g.bezierCurveTo(90, 24, 92, 70, 74, 106); g.lineTo(64, 120); g.lineTo(54, 106); g.bezierCurveTo(36, 70, 38, 24, 64, 14); g.fill();
+      g.fillStyle = grey(176); g.beginPath(); g.ellipse(64, 74, 11, 28, 0, 0, TAU); g.fill();
     });
-    // the boat, far out: a dark hull, two cream sails on their yards leaning aft, a white feather at her bow (she heads left)
+    // the boat, far out: a dark hull, two cream sails on their yards leaning aft (she heads left)
     cell(MARK.boat, () => {
-      g.fillStyle = grey(70); g.beginPath(); g.moveTo(10, 98); g.quadraticCurveTo(64, 112, 120, 96); g.lineTo(112, 108); g.quadraticCurveTo(64, 118, 20, 108); g.closePath(); g.fill();
-      g.strokeStyle = grey(225); g.lineWidth = 3; g.beginPath(); g.moveTo(12, 99); g.quadraticCurveTo(64, 111, 118, 97); g.stroke();
-      const sail = (x0, y0, x1, y1, bx) => { g.fillStyle = grey(255); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.quadraticCurveTo(bx + 16, (y0 + y1) / 2 + 26, bx, 98); g.quadraticCurveTo(x0 + 4, (y0 + 98) / 2, x0, y0); g.fill();
-        g.strokeStyle = grey(190, 0.9); g.lineWidth = 3; g.beginPath(); g.moveTo((x0 + x1) / 2, (y0 + y1) / 2); g.lineTo(bx - 6, 96); g.stroke(); g.strokeStyle = grey(120); g.lineWidth = 2.5; g.beginPath(); g.moveTo(x0 - 3, y0 + 3); g.lineTo(x1 + 3, y1 - 3); g.stroke(); };
+      g.fillStyle = grey(60); g.beginPath(); g.moveTo(10, 98); g.quadraticCurveTo(64, 112, 120, 96); g.lineTo(112, 108); g.quadraticCurveTo(64, 118, 20, 108); g.closePath(); g.fill();
+      g.strokeStyle = grey(215); g.lineWidth = 3; g.beginPath(); g.moveTo(12, 99); g.quadraticCurveTo(64, 111, 118, 97); g.stroke();
+      const sail = (x0, y0, x1, y1, bx) => { const gr = g.createLinearGradient(x0, 0, bx + 16, 0); gr.addColorStop(0, grey(255)); gr.addColorStop(1, grey(206)); g.fillStyle = gr; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.quadraticCurveTo(bx + 16, (y0 + y1) / 2 + 26, bx, 98); g.quadraticCurveTo(x0 + 4, (y0 + 98) / 2, x0, y0); g.fill();
+        g.strokeStyle = grey(110); g.lineWidth = 2.5; g.beginPath(); g.moveTo(x0 - 3, y0 + 3); g.lineTo(x1 + 3, y1 - 3); g.stroke(); };
       sail(16, 72, 72, 14, 64); sail(58, 78, 114, 22, 106);
-      g.fillStyle = grey(250, 0.9); for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(8 + R() * 10, 100 + R() * 12, 2 + R() * 3, 0, TAU); g.fill(); }
-    });
-    // where a drop lands: a little crown of spray
-    cell(MARK.crown, () => { for (let i = 0; i < 7; i++) { const a = -Math.PI * (0.12 + 0.76 * (i + R() * 0.6) / 7), l = 30 + R() * 22; g.strokeStyle = grey(255, 0.9); g.lineWidth = 5; g.beginPath(); g.moveTo(64 + Math.cos(a) * 8, 112 + Math.sin(a) * 4); g.lineTo(64 + Math.cos(a) * l * 1.1, 112 + Math.sin(a) * l * 1.6); g.stroke(); } blob(64, 112, 22, 0.8); });
-    // one long loaded stroke (it runs up the cell): bristles, a light ridge down one edge
-    cell(MARK.stroke, () => {
-      for (let i = 0; i < 16; i++) { const x = 36 + (i / 15) * 56 + (R() - 0.5) * 5, y0 = 5 + R() * 9, y1 = 123 - R() * 9; g.strokeStyle = grey(250 - (i / 15) * 130 + (R() - 0.5) * 30); g.lineWidth = 6 + R() * 3; g.beginPath(); g.moveTo(x, y0); g.quadraticCurveTo(x + (R() - 0.5) * 5, 64, x + (R() - 0.5) * 3, y1); g.stroke(); }
     });
     // a speck of spray
     cell(MARK.dot, () => { blob(64, 64, 56, 1); });
-    // a plane of rock: a broad, blunt patch of thick paint, a little broken along its edge, the bristles' drag in it
-    cell(MARK.facet, () => {
-      const n = 7, pts = []; for (let i = 0; i < n; i++) { const a = (i + (R() - 0.5) * 0.55) / n * TAU, r = 0.74 + R() * 0.26; pts.push([64 + Math.cos(a) * 56 * r, 64 + Math.sin(a) * 47 * r]); }
-      const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], m0 = mid(pts[n - 1], pts[0]);
-      g.fillStyle = grey(236); g.beginPath(); g.moveTo(m0[0], m0[1]); for (let i = 0; i < n; i++) { const q = mid(pts[i], pts[(i + 1) % n]); g.quadraticCurveTo(pts[i][0], pts[i][1], q[0], q[1]); } g.fill();
-      // (its edge: short touches lying along it, so it is broken but not toothed)
-      for (let i = 0; i < 22; i++) { const q = pts[i % n], w = pts[(i + 1) % n], f = R(), x = 64 + (q[0] + (w[0] - q[0]) * f - 64) * 0.9, y = 64 + (q[1] + (w[1] - q[1]) * f - 64) * 0.9, a = Math.atan2(w[1] - q[1], w[0] - q[0]) + (R() - 0.5) * 0.5, l = 5 + R() * 8; g.strokeStyle = grey(236); g.lineWidth = 6 + R() * 7; g.beginPath(); g.moveTo(x - Math.cos(a) * l, y - Math.sin(a) * l); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
-      for (let i = 0; i < 9; i++) { const y = 32 + R() * 64, a = (R() - 0.5) * 0.4, x0 = 30 + R() * 18; g.strokeStyle = grey(R() > 0.5 ? 255 : 208, 0.35); g.lineWidth = 5 + R() * 7; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + 34 + R() * 28, y + Math.sin(a) * 24); g.stroke(); }
-    });
   }, false);
   return ATLAS;
 }
 
 // Cards: up to n flat marks in one draw call, drawn far to near. Three ways of standing:
-//   S.bb(x, y, z, w, h, cell, alpha, spin, color)             facing the eye (a dab, a lump of cloud)
-//   S.ax(x, y, z, bx, by, bz, w, cell, alpha, color)          lying along (bx, by, bz), its full length, turned to the eye about that (a streak, a spar)
+//   S.bb(x, y, z, w, h, cell, alpha, spin, color)             facing the eye (a dab, a burst)
+//   S.ax(x, y, z, bx, by, bz, w, cell, alpha, color)          lying along (bx, by, bz), its full length, turned to the eye about that (a streak)
 //   S.quad(x, y, z, ax, ay, az, bx, by, bz, cell, alpha, color) where it is put: across (a) and up (b), full sizes (a wing, a sail)
-// S.begin(), the marks, S.flush(camera). Positions are in the mesh's own space (the world, for a show; an escapee's group).
-// The material carries uGone (0..1: it comes apart in specks), as the escape kit's paint does.
-export function squallCards(n) {
+// S.begin(), the marks, S.flush(camera).
+function squallCards(n) {
   const geo = new THREE.PlaneGeometry(1, 1);
   const aInfo = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage), aCol = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('aInfo', aInfo); geo.setAttribute('aCol', aCol);
-  const u = { tAtlas: { value: atlas() }, uGone: { value: 0 } };
+  const u = { tAtlas: { value: atlas() } };
   const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
-  m.userData.u = u;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aInfo; attribute vec3 aCol; varying vec4 vInfo; varying vec3 vCol; varying vec2 vQ;')
       .replace('#include <project_vertex>', `vec3 cC = instanceMatrix[3].xyz, cA = instanceMatrix[0].xyz, cB = instanceMatrix[1].xyz;
   vec4 mvPosition = modelViewMatrix * vec4(cC, 1.0);
-  float cms = length(modelMatrix[0].xyz);
-  if (aInfo.z < 0.5) { float cs = cos(aInfo.w), sn = sin(aInfo.w); vec2 q = vec2(position.x * cA.x, position.y * cB.y) * cms; mvPosition.xy += vec2(cs * q.x - sn * q.y, sn * q.x + cs * q.y); }
-  else if (aInfo.z < 1.5) { vec3 b = (modelViewMatrix * vec4(cB, 0.0)).xyz, sd = cross(b, mvPosition.xyz); float sl = length(sd); sd = sl > 1.0e-6 ? sd / sl : vec3(1.0, 0.0, 0.0); mvPosition.xyz += position.y * b + position.x * sd * cA.x * cms; }
+  if (aInfo.z < 0.5) { float cs = cos(aInfo.w), sn = sin(aInfo.w); vec2 q = vec2(position.x * cA.x, position.y * cB.y); mvPosition.xy += vec2(cs * q.x - sn * q.y, sn * q.x + cs * q.y); }
+  else if (aInfo.z < 1.5) { vec3 b = (modelViewMatrix * vec4(cB, 0.0)).xyz, sd = cross(b, mvPosition.xyz); float sl = length(sd); sd = sl > 1.0e-6 ? sd / sl : vec3(1.0, 0.0, 0.0); mvPosition.xyz += position.y * b + position.x * sd * cA.x; }
   else mvPosition.xyz += (modelViewMatrix * vec4(position.x * cA + position.y * cB, 0.0)).xyz;
   vQ = position.xy + 0.5; vInfo = aInfo; vCol = aCol;
   gl_Position = projectionMatrix * mvPosition;`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D tAtlas; uniform float uGone; varying vec4 vInfo; varying vec3 vCol; varying vec2 vQ;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D tAtlas; varying vec4 vInfo; varying vec3 vCol; varying vec2 vQ;')
       .replace('#include <map_fragment>', `{
   float ci = floor(vInfo.x + 0.5); vec2 cell = vec2(mod(ci, 4.0), 3.0 - floor(ci / 4.0));
   vec4 tx = texture2D(tAtlas, (clamp(vQ, 0.03, 0.97) + cell) * 0.25);
   float a = tx.a * vInfo.y; if (a < 0.012) discard;
-  if (uGone > 0.0) { vec2 gq = floor(gl_FragCoord.xy / 2.0); if (fract(sin(dot(gq, vec2(12.9898, 78.233))) * 43758.5453) < uGone * 1.02) discard; }
   diffuseColor = vec4(vCol * tx.rgb, a);
 }`);
   };
   m.customProgramCacheKey = () => 'squall-cards';
   const mesh = new THREE.InstancedMesh(geo, m, n);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = 6;
-  const D = new Float32Array(n * 16), dep = new Float32Array(n), ord = new Uint16Array(n), byDepth = (a, b) => dep[b] - dep[a];
+  const D = new Float32Array(n * 16), dep = new Float32Array(n), ord = new Uint16Array(n);
+  let last = 0;
   const S = {
-    mesh, u, n: 0, cap: n,
+    mesh, n: 0,
     begin() { S.n = 0; },
     put(x, y, z, ax, ay, az, bx, by, bz, cell, alpha, mode, w, c) {
       if (S.n >= n || alpha <= 0.004) return;
@@ -181,12 +160,13 @@ export function squallCards(n) {
     bb(x, y, z, w, h, cell, alpha, spin, c) { S.put(x, y, z, w, 0, 0, 0, h, 0, cell, alpha, 0, spin, c); },
     ax(x, y, z, bx, by, bz, w, cell, alpha, c) { S.put(x, y, z, w, 0, 0, bx, by, bz, cell, alpha, 1, 0, c); },
     quad(x, y, z, ax, ay, az, bx, by, bz, cell, alpha, c) { S.put(x, y, z, ax, ay, az, bx, by, bz, cell, alpha, 2, 0, c); },
-    // (drawn far to near from this eye; `inv`: the mesh's world matrix inverted, when it is not the world's own)
-    flush(cam, obj = null) {
-      const k = S.n, e = cam.matrixWorld.elements; let fx = -e[8], fy = -e[9], fz = -e[10], ox = 0, oy = 0, oz = 0;
-      if (obj) { ox = obj.position.x; oy = obj.position.y; oz = obj.position.z; }
-      for (let i = 0; i < k; i++) { ord[i] = i; dep[i] = (D[i * 16] + ox) * fx + (D[i * 16 + 1] + oy) * fy + (D[i * 16 + 2] + oz) * fz; }
-      ord.subarray(0, k).sort(byDepth);
+    // Drawn far to near from this eye. (An insertion sort, started from the last frame's order, which is nearly
+    // right: no allocation, and next to no work when little has moved.)
+    flush(cam) {
+      const k = S.n, e = cam.matrixWorld.elements, fx = -e[8], fy = -e[9], fz = -e[10];
+      for (let i = 0; i < k; i++) dep[i] = D[i * 16] * fx + D[i * 16 + 1] * fy + D[i * 16 + 2] * fz;
+      if (k !== last) { for (let i = 0; i < k; i++) ord[i] = i; last = k; }
+      for (let i = 1; i < k; i++) { const v = ord[i], d = dep[v]; let j = i - 1; while (j >= 0 && dep[ord[j]] < d) { ord[j + 1] = ord[j]; j--; } ord[j + 1] = v; }
       const M = mesh.instanceMatrix.array, I = aInfo.array, C = aCol.array;
       for (let j = 0; j < k; j++) {
         const o = ord[j] * 16, q = j * 16;
@@ -202,56 +182,66 @@ export function squallCards(n) {
   return S;
 }
 
-// ------------------------------------------------------------------ the shower --
-// His shower, in cards: a shelf of slate cloud (cream where the sun is still on its top), the veil hanging from it and
-// the streaks in the veil, slanting the way they are driven, and the little crowns where they land. Shared with what
-// gets out (src/escape/shower.js), so the one in the rooms is the one in the show.
-//   S: the cards. o = { x, y, z: the middle of where it lands; ex, ez: the way it is going (a unit); lx, lz: from under
-//   its cloud to where its rain lands (metres: it leans); t: seconds; k: 0..1 how much of it there is; sun: 0..1 the
-//   sun on it (the rain thins, the cloud pales); ra, rd: half its length (the way it goes) and half its depth where it
-//   lands; top: how high its cloud's top is; lead: how far its foot runs ahead of its cloud; veil: how thick the soft
-//   of the veil is (1); calm: slower; n: how many streaks }
-const SHN = (() => { const R = rng(1835), q = () => R(); return { lump: Array.from({ length: 18 }, () => [q(), q(), q(), q(), q()]), haze: Array.from({ length: 9 }, () => [q(), q(), q()]), rain: Array.from({ length: 96 }, () => [q(), q(), q(), q(), q()]), crown: Array.from({ length: 12 }, () => [q(), q(), q()]) }; })();
-const SHC = { slate: new THREE.Color('#7d7778'), belly: new THREE.Color('#5c5759'), cream: new THREE.Color('#e6dccf'), rose: new THREE.Color('#c4b2ac'), veil: new THREE.Color('#878080'), pale: new THREE.Color('#cfc7c1'), dark: new THREE.Color('#6c6566'), deep: new THREE.Color('#524c4e'), drop: new THREE.Color('#efe8dc') };
-const _c = new THREE.Color();
-const fr = x => x - Math.floor(x);
-export function showerCards(S, o) {
-  const k = o.k; if (k <= 0.004) return;
-  const { x, y, z, ex, ez, t } = o, lx = o.lx || 0, lz = o.lz || 0, sun = o.sun || 0, ra = o.ra || 0.4, rd = o.rd || 0.2, top = o.top || 0.98, calm = !!o.calm;
-  const nx = -ez, nz = ex;                           // across the way it goes
-  const base = top - 0.25, lead = o.lead == null ? 0.2 : o.lead, soft = o.veil == null ? 1 : o.veil;      // the cloud's flat base; how far the rain's foot runs on ahead of it
-  const cx = x - lx - ex * lead, cz = z - lz - ez * lead;      // under the middle of the cloud
-  // the cloud: a long low shelf of slate, flat and dark underneath, ragged, trailing off behind; only its top catches the sun
-  for (let i = 0; i < 5; i++) {
-    const q = SHN.haze[i], a = (i / 4 * 2 - 1) * 1.1 - 0.12;
-    S.bb(cx + ex * a * ra, y + base + 0.035 + 0.02 * q[0], cz + ez * a * ra, 0.62 + 0.2 * q[1], 0.16 + 0.05 * q[2], MARK.haze, k * 0.82 * (1 - 0.4 * sun), 0, SHC.belly);
-  }
-  for (let i = 0; i < SHN.lump.length; i++) {
-    const q = SHN.lump[i], a = (q[0] * 2 - 1), heap = 1 - a * a, d = (q[1] - 0.5) * 0.16, h = base + 0.05 + q[2] * 0.14 * (0.3 + 0.7 * heap);
-    const w = (0.3 + 0.2 * q[3]) * (0.7 + 0.4 * heap), bil = calm ? 0 : 0.012 * Math.sin(t * 0.7 + q[4] * TAU), al = (a * 1.5 - 0.16) * ra + bil;
-    const lit = clamp01((h - base - 0.09) / 0.1) * (0.4 + 0.6 * clamp01(0.5 + a * 0.9)) + 0.6 * sun;      // (the sun is ahead of it: the top of its leading end is cream)
-    _c.copy(h < base + 0.1 ? SHC.belly : SHC.slate).lerp(q[4] > 0.5 ? SHC.cream : SHC.rose, clamp01(lit) * 0.7);
-    S.bb(cx + ex * al + nx * d, y + h + bil * 0.5, cz + ez * al + nz * d, w, w * 0.5, MARK.lump, k * (0.8 - 0.2 * sun) * (0.55 + 0.45 * heap), (q[4] - 0.5) * 0.4, _c);
-  }
-  // the veil: soft, slanting from under the cloud to where it lands
-  const rain = k * (1 - 0.85 * sun);
-  for (let i = 0; i < 5; i++) {
-    const q = SHN.haze[i + 4], a = (i / 4 * 2 - 1) * 0.86, tx0 = cx + ex * a * ra, tz0 = cz + ez * a * ra, bx0 = x + ex * a * ra, bz0 = z + ez * a * ra;
-    S.ax((tx0 + bx0) / 2, y + base * 0.5 + 0.03, (tz0 + bz0) / 2, (bx0 - tx0) * 1.12, -base * 1.2, (bz0 - tz0) * 1.12, (0.54 + 0.16 * q[0]) * Math.min(1, ra / 0.42), MARK.haze, rain * soft * (0.9 + 0.2 * q[1]) * (1 - 0.4 * a * a), q[2] > 0.5 ? SHC.veil : SHC.dark);
-  }
-  // the streaks in it, falling along the slant
-  const n = Math.min(SHN.rain.length, o.n || SHN.rain.length), rate = calm ? 0.9 : 1.75, top0 = base + 0.05;
-  for (let i = 0; i < n; i++) {
-    const q = SHN.rain[i], a = (q[0] * 2 - 1) * (0.55 + 0.45 * q[3]), d = (q[1] * 2 - 1), p = fr(t * rate * (0.8 + 0.4 * q[2]) + q[4]);
-    const tx0 = cx + ex * a * ra + nx * d * 0.06, tz0 = cz + ez * a * ra + nz * d * 0.06, bx0 = x + ex * a * ra + nx * d * rd, bz0 = z + ez * a * ra + nz * d * rd;
-    const len = 0.2 + 0.16 * q[3], dx = bx0 - tx0, dz = bz0 - tz0, dl = Math.hypot(dx, top0, dz), f = p * (1 - len / dl) + len / dl * 0.5;
-    S.ax(tx0 + dx * f, y + top0 * (1 - f), tz0 + dz * f, dx / dl * len, -top0 / dl * len, dz / dl * len, 0.032 + 0.022 * q[2], MARK.streak, rain * (0.5 + 0.5 * q[3]) * sm(p / 0.06) * (1 - sm((p - 0.84) / 0.16)) * (1 - 0.4 * a * a), q[2] > 0.7 ? SHC.pale : q[2] > 0.36 ? SHC.dark : SHC.deep);
-  }
-  // where it lands: little crowns of spray, gone as soon as seen
-  for (let i = 0; i < SHN.crown.length; i++) {
-    const q = SHN.crown[i], c = t * (calm ? 1.3 : 2.6) + q[0] * 5, p = fr(c), s = Math.floor(c), a = fr(Math.sin(s * 12.9898 + i * 78.233) * 43758.5453) * 2 - 1, d = fr(Math.sin(s * 39.3468 + i * 11.135) * 24634.6345) * 2 - 1;
-    S.bb(x + ex * a * ra * 0.8 + nx * d * rd, y + 0.012 + 0.02 * p, z + ez * a * ra * 0.8 + nz * d * rd, 0.035 + 0.03 * p, 0.03 + 0.035 * p, MARK.crown, rain * 0.8 * (1 - p) * (1 - 0.5 * a * a), 0, SHC.drop);
-  }
+// ------------------------------------------------------------------ his sky, painted once --
+// The far side of his sea, on the wall under the frame: u along the wall (-SKY.w..SKY.w), h up from the floor
+// (0..SKY.h). Warm mauve haze on the left; the pale opening, its heaps of cumulus cream where the light is on them,
+// mauve-grey underneath; slate to the right and along the top; the long low bank, flat underneath, darkest at the
+// right; the air under it; the far sea, its far rollers, and the far shore: Nahant's headland on the right with its
+// houses, a small island, a pale shore far off on the left. Smooth: everything is soft gradients laid over each
+// other, his glazes, no strokes.
+function paintSky(col) {
+  return canvasTexture(1024, 280, (g, W, H) => {
+    const R = rng(18350), css = hex => col(hex).getStyle(), rgba = (hex, a) => css(hex).replace('rgb(', 'rgba(').replace(')', `,${a})`);
+    // (the masses are laid in small and then brought up to size, so they come out as soft as his glazes: no hard
+    // edge, only light and dark going over into each other)
+    const lo = document.createElement('canvas'); lo.width = 256; lo.height = 70; const q = lo.getContext('2d');
+    const w = lo.width, h = lo.height, X = u => (u + SKY.w) / (2 * SKY.w) * w, Y = v => (1 - v / SKY.h) * h, M = w / (2 * SKY.w);
+    const blob = (u, v, ru, rv, hex, a, edge = 0.5) => {
+      q.save(); q.translate(X(u), Y(v)); q.scale(1, rv / ru); const r = ru * M;
+      const gr = q.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, rgba(hex, a)); gr.addColorStop(edge, rgba(hex, a * 0.85)); gr.addColorStop(1, rgba(hex, 0));
+      q.fillStyle = gr; q.beginPath(); q.arc(0, 0, r, 0, TAU); q.fill(); q.restore();
+    };
+    const band = (v0, v1, stops) => { const gr = q.createLinearGradient(0, Y(v0), 0, Y(v1)); stops.forEach(([f, c, a]) => gr.addColorStop(f, rgba(c, a))); q.fillStyle = gr; q.fillRect(0, Y(v1), w, Y(v0) - Y(v1)); };
+    const across = (u0, u1, v0, v1, stops) => { const gr = q.createLinearGradient(X(u0), 0, X(u1), 0); stops.forEach(([f, c, a]) => gr.addColorStop(f, rgba(c, a))); q.fillStyle = gr; q.fillRect(0, Y(v1), w, Y(v0) - Y(v1)); };
+    // the ground of it: warm grey low down, greyer above
+    band(0, SKY.h, [[0, '#b6aca6', 1], [0.5, '#a39a98', 1], [1, '#8e8689', 1]]);
+    // the split: his slate across the right and along the top; warm on the left; the pale opening above the middle
+    across(-1.95, 1.95, 0.3, SKY.h, [[0, '#9c8f8a', 0.5], [0.4, '#a09898', 0], [0.62, '#5c5866', 0], [0.85, '#5c5866', 0.7], [1, '#55515f', 0.85]]);
+    band(0.62, SKY.h, [[0, '#6a6472', 0], [1, '#625c6c', 0.75]]);
+    for (let i = 0; i < 7; i++) blob(-0.2 + R() * 0.9, 0.8 + R() * 0.16, 0.16 + R() * 0.2, 0.06 + R() * 0.05, i % 3 ? '#cfcdca' : '#b8bec8', 0.6, 0.3);
+    // his cumulus: heaped up out of the bank, cream where the light from the opening above and to the right is on
+    // them, a mauve grey under and to the left; each lump laid over the one below
+    const heap = (u0, u1, v0, v1, n, lit, mid, dark) => {
+      const L = [];
+      for (let i = 0; i < n; i++) { const f = R(), u = u0 + (u1 - u0) * f, crown = Math.pow(Math.sin(Math.PI * f), 0.7), r = (0.05 + 0.07 * R()) * (0.6 + 0.6 * crown), v = v0 + (v1 - v0 - r) * crown * Math.sqrt(R()); L.push([u, v, r]); }
+      L.sort((a, b) => a[1] - b[1]);
+      for (const [u, v, r] of L) blob(u, v, r * 1.25, r, dark, 0.85, 0.45);
+      for (const [u, v, r] of L) { blob(u + r * 0.12, v + r * 0.18, r * 1.05, r * 0.82, mid, 0.75, 0.4); blob(u + r * 0.3, v + r * 0.42, r * 0.75, r * 0.55, lit, 0.72, 0.3); }
+    };
+    heap(-1.3, 0.5, 0.36, 0.74, 60, '#f4ecdf', '#d2c6bc', '#8e8288');
+    heap(0.7, 1.45, 0.36, 0.64, 26, '#d8d0c8', '#aaa2a2', '#77707c');
+    // the air under the bank, before the rain: pale, a little warm at the left
+    band(0.045, 0.33, [[0, '#c4b9ae', 1], [0.8, '#b0a7a4', 1], [1, '#a59ca0', 0.9]]);
+    across(-1.95, 1.95, 0.045, 0.33, [[0, '#8e8486', 0.5], [0.22, '#c4b6a8', 0.15], [0.36, '#d0c0ac', 0.45], [0.55, '#b0a8a8', 0], [1, '#8a8690', 0.55]]);
+    // the bank: one long low shelf, flat underneath, ragged along its top, darkest at the right; its left end thins out
+    across(-0.95, 1.95, 0.302, 0.36, [[0, '#6c6674', 0], [0.15, '#6c6674', 0.85], [0.6, '#58535f', 0.95], [1, '#4a4654', 1]]);
+    for (let i = 0; i < 46; i++) { const u = -0.85 + 2.85 * (i + R()) / 46, f = clamp01((u + 0.85) / 1.2), r = (0.045 + 0.04 * R()) * (0.5 + 0.5 * f); blob(u, 0.345 + r * 0.5 + 0.015 * R(), r * 1.5, r, f < 0.5 ? '#6c6674' : u > 1.0 ? '#4c4856' : '#57525e', 0.55 + 0.4 * f, 0.55); }
+    // (its top catching a little light from the heaps; its flat base darkest)
+    across(-0.9, 1.95, 0.302, 0.318, [[0, '#45414e', 0], [0.25, '#45414e', 0.6], [1, '#3e3a48', 0.8]]);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(lo, 0, 0, W, H);
+    // the far sea, its far rollers, and the far shore: Nahant's headland on the right with its houses, a small
+    // island, a pale shore far off on the left (fine, at the full size)
+    const FX = u => (u + SKY.w) / (2 * SKY.w) * W, FY = v => (1 - v / SKY.h) * H, FM = W / (2 * SKY.w);
+    let gr = g.createLinearGradient(0, FY(0.047), 0, FY(0)); gr.addColorStop(0, css('#86828c')); gr.addColorStop(1, css('#6a6a72')); g.fillStyle = gr; g.fillRect(0, FY(0.047), W, H - FY(0.047));
+    for (let i = 0; i < 46; i++) { const x = R() * W, y = FY(0.004 + R() * 0.036), l = 3 + R() * 12; g.strokeStyle = rgba('#e6e0d6', 0.18 + 0.3 * R()); g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y); g.stroke(); }
+    const land = (u0, u1, top, hex, rough) => {
+      g.fillStyle = css(hex); g.beginPath(); g.moveTo(FX(u0), FY(0.046));
+      for (let i = 0; i <= 30; i++) { const f = i / 30, u = u0 + (u1 - u0) * f; g.lineTo(FX(u), FY(0.046 + (top - 0.046) * Math.pow(Math.sin(Math.PI * Math.min(1, f * 1.25 + 0.02)), 0.45) * (1 + rough * Math.sin(f * 23 + u0)))); }
+      g.lineTo(FX(u1), FY(0.046)); g.closePath(); g.fill();
+    };
+    land(1.0, 1.95, 0.088, '#776a5e', 0.07); land(0.3, 0.47, 0.082, '#846e60', 0.05); land(-1.6, -0.98, 0.058, '#a29a98', 0.1);
+    for (const [u, ww] of [[1.24, 0.035], [1.33, 0.022], [1.52, 0.03]]) { g.fillStyle = css('#c8beb0'); g.fillRect(FX(u), FY(0.104), ww * FM, 0.016 * FM); g.fillStyle = css('#5e5450'); g.fillRect(FX(u) - 1, FY(0.109), ww * FM + 2, 0.006 * FM); }
+  });
 }
 
 // ------------------------------------------------------------------ the sea --
@@ -263,57 +253,59 @@ uniform float uTime, uSurf;
 vec4 wave(float k, float su, out float pb) {
   float ph = uTime / ${WAVE.P.toFixed(3)} + 0.5 * k, cyc = floor(ph), p = ph - cyc, sd = cyc * 1.618 + k * 3.7;
   float nu = 0.5 + 0.3 * sin(su * 2.1 + sd * 2.4) + 0.2 * sin(su * 4.7 - sd * 1.3);
-  pb = p + 0.22 * (nu - 0.5);
-  float c = mix(${WAVE.c0.toFixed(3)}, ${WAVE.c1.toFixed(3)}, smoothstep(0.0, 0.42, pb)) + 0.13 * smoothstep(0.42, 0.82, pb);
-  float h = smoothstep(0.02, 0.36, pb) * (1.0 - 0.68 * smoothstep(0.46, 0.76, pb)) * (1.0 - smoothstep(0.76, 0.93, pb));
-  float b = smoothstep(0.37, 0.5, pb);
-  float w = clamp((pb - 0.68) / 0.32, 0.0, 1.0);
-  float f = ${(SHORE + 0.02).toFixed(3)} + (0.2 + 0.22 * nu) * sin(3.14159 * pow(w, 0.6)) * uSurf;
+  pb = p + 0.3 * (nu - 0.5) - 0.08 * exp(-pow((su + 0.3) / 0.45, 2.0));      // (the big one, left of the middle, holds its curl longest)
+  float c = mix(${WAVE.c0.toFixed(3)}, ${WAVE.c1.toFixed(3)}, smoothstep(0.0, 0.42, pb)) + 0.12 * smoothstep(0.42, 0.82, pb);
+  float h = smoothstep(0.02, 0.38, pb) * (1.0 - 0.9 * smoothstep(0.47, 0.6, pb)) * (1.0 - smoothstep(0.72, 0.9, pb));
+  float b = smoothstep(0.38, 0.5, pb);
+  float w = clamp((pb - 0.66) / 0.34, 0.0, 1.0);
+  float f = ${(SHORE + 0.02).toFixed(3)} + (0.14 + 0.18 * nu) * sin(3.14159 * pow(w, 0.6)) * uSurf;
   return vec4(c, h, b, f);
 }`;
 const ss = (a, b, x) => { x = clamp01((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 function waveAt(k, su, time, o) {
   const ph = time / WAVE.P + 0.5 * k, cyc = Math.floor(ph), p = ph - cyc, sd = cyc * 1.618 + k * 3.7;
-  const nu = 0.5 + 0.3 * Math.sin(su * 2.1 + sd * 2.4) + 0.2 * Math.sin(su * 4.7 - sd * 1.3), pb = p + 0.22 * (nu - 0.5);
-  o.pb = pb; o.p = p; o.c = WAVE.c0 + (WAVE.c1 - WAVE.c0) * ss(0, 0.42, pb) + 0.13 * ss(0.42, 0.82, pb); o.h = ss(0.02, 0.36, pb) * (1 - 0.68 * ss(0.46, 0.76, pb)) * (1 - ss(0.76, 0.93, pb)); o.b = ss(0.37, 0.5, pb);
+  const nu = 0.5 + 0.3 * Math.sin(su * 2.1 + sd * 2.4) + 0.2 * Math.sin(su * 4.7 - sd * 1.3), pb = p + 0.3 * (nu - 0.5) - 0.08 * Math.exp(-(((su + 0.3) / 0.45) ** 2));
+  o.pb = pb; o.c = WAVE.c0 + (WAVE.c1 - WAVE.c0) * ss(0, 0.42, pb) + 0.12 * ss(0.42, 0.82, pb);
   return o;
 }
 
-// The rocks, as he has them: the dark mass on the left with its spar, the wave-washed boulder in the surf, a low rock on
-// the right, a few stones on the sand. [along, out, half sizes (along, up, out), how many dabs, kind (0 dark, 1 the pale boulder, 2 a warm stone)]
+// The rocks, as he has them: the dark heap on the left, the two round ones at the water's edge by it and the one out
+// in the surf; the low rock in the surf on the right and its neighbour. [along, out, half sizes along and out, height,
+// turn, which body]. And the stones on the sand in front: [along, out, size].
 const ROCKS = [
-  [-1.26, 0.8, 0.3, 0.33, 0.24, 26, 0], [-1.0, 0.63, 0.2, 0.27, 0.17, 18, 0], [-1.44, 0.55, 0.19, 0.21, 0.16, 12, 0],
-  [-0.74, 0.86, 0.11, 0.075, 0.08, 6, 0], [-0.7, 0.6, 0.09, 0.08, 0.075, 5, 0], [-0.92, 1.05, 0.1, 0.045, 0.07, 5, 2], [-0.52, 1.02, 0.05, 0.028, 0.04, 3, 2],
-  [-0.3, 0.38, 0.13, 0.1, 0.1, 6, 1],
-  [1.22, 0.54, 0.2, 0.135, 0.15, 15, 0], [1.02, 0.66, 0.09, 0.06, 0.07, 4, 0], [1.4, 0.72, 0.06, 0.035, 0.05, 3, 2], [-0.2, 1.1, 0.04, 0.022, 0.032, 2, 2],
+  [-1.32, 0.84, 0.25, 0.21, 0.31, 0.3, 0], [-1.06, 0.68, 0.17, 0.15, 0.22, -0.4, 1], [-1.5, 0.6, 0.15, 0.13, 0.19, 0.9, 1], [-1.12, 1.03, 0.13, 0.11, 0.1, 1.7, 1],
+  [-0.74, 0.66, 0.095, 0.085, 0.085, 0.5, 1], [-0.57, 0.73, 0.08, 0.075, 0.07, 2.2, 0], [-0.42, 0.27, 0.12, 0.09, 0.075, 1.1, 0],
+  [1.3, 0.6, 0.24, 0.16, 0.14, -0.2, 0], [1.08, 0.7, 0.1, 0.085, 0.07, 0.8, 1],
 ];
+const STONES = [[-0.94, 1.17, 0.045], [-0.8, 1.08, 0.03], [-0.62, 1.25, 0.035], [-0.37, 1.14, 0.026], [0.18, 1.22, 0.028], [0.55, 1.1, 0.024]];
 let TOLD = false;
 
 lifeFor(185185, {
   title: /^Coming Squall/,
   word: 'coming',
-  stage: { out: 1.3, half: HALF, cam: { dist: 3.1, height: 1.12, side: 0.28, fov: 50, lookU: 0, lookOut: 0.3, lookH: 0.98, floorOut: 1.38 } },
+  stage: { out: 1.4, half: HALF, cam: { dist: 3.1, height: 1.12, side: 0.28, fov: 50, lookU: 0, lookOut: 0.3, lookH: 0.98, floorOut: 1.45 } },
   wake: 2, ret: 2,
 
   build(L) {
     const P = L.pal, col = (h, a = 0.2) => P.near(h, a);
-    this.col = col; this.railH = L.rail - L.y; this.v = new THREE.Vector3(); this.w = new THREE.Vector3(); this.wv = {};
-    // a point of the scene: along the wall, up from the floor, out from the canvas plane
+    this.railH = L.rail - L.y; this.wv = {}; this.cv = {}; this.sv = new THREE.Vector3(); this.tc = new THREE.Color();
+    // a point of the scene: along the wall, out from the canvas plane
     this.X = (u, o) => L.cx + L.tx * u + L.nx * o; this.Z = (u, o) => L.cz + L.tz * u + L.nz * o;
     this.buildGround(L, col);
-    const S = this.cards = squallCards(LOW ? 320 : 420); L.add(S.mesh);
+    this.buildRocks(L, col);
+    this.cards = squallCards(LOW ? 260 : 320); L.add(this.cards.mesh);
     this.buildScene(L, col);
-    this.bands = [this.makeScore(L, true), this.makeScore(L, false)];
-    const V = L.voice(); this.surf = V.loop({ lp: 620, hp: 70 }); this.hiss = V.loop({ lp: 5200, hp: 1500 }); this.rainS = V.loop({ lp: 7400, hp: 2600 }); this.windS = V.loop({ lp: 460, hp: 110 });
+    this.band = this.makeScore(L);
+    const V = L.voice(); this.surf = V.loop({ lp: 620, hp: 70 }); this.hiss = V.loop({ lp: 5200, hp: 1500 }); this.rainS = V.loop({ lp: 2600, hp: 700 }); this.windS = V.loop({ lp: 460, hp: 110 });
     this.hideAll();
   },
 
-  // ---------------------------------------------------------------- the ground: sea, waves, wash, sand
+  // ---------------------------------------------------------------- the ground: his sky on the wall, sea, waves, sand
   buildGround(L, col) {
     const pos = [], kind = [], us = [];
-    const F = (u, o) => L.floor(u, o, new THREE.Vector3());
+    const F = (u, o) => L.floor(u, o, new THREE.Vector3()), W = (u, h) => L.at(u, h - (L.cy - L.y), -L.wall + 0.004, new THREE.Vector3());
     // (the flat part: a strip of columns cut near the beach's own outline, so few pixels are shaded for nothing)
-    const NQ = 14, lim = u => 1.43 - 0.5 * Math.pow(Math.min(1, Math.abs(u + 0.03) / HALF), 2.6);
+    const NQ = 14, lim = u => 1.5 - 0.5 * Math.pow(Math.min(1, Math.abs(u + 0.03) / HALF), 2.6);
     for (let i = 0; i < NQ; i++) {
       const u0 = -HALF - 0.12 + (2 * HALF + 0.2) * i / NQ, u1 = -HALF - 0.12 + (2 * HALF + 0.2) * (i + 1) / NQ, o = Math.max(lim(u0), lim(u1));
       for (const p of [F(u0, -L.wall), F(u1, -L.wall), F(u1, o), F(u0, -L.wall), F(u1, o), F(u0, o)]) { pos.push(p.x, p.y + 0.015, p.z); kind.push(0); us.push(0, 0); }
@@ -324,21 +316,37 @@ lifeFor(185185, {
       const u0 = -HALF + 2 * HALF * i / NU, u1 = -HALF + 2 * HALF * (i + 1) / NU, s0 = j / NS, s1 = (j + 1) / NS;
       for (const [u, s] of [[u0, s0], [u1, s0], [u1, s1], [u0, s0], [u1, s1], [u0, s1]]) { pos.push(L.cx, L.y, L.cz); kind.push(1 + k); us.push(u, s); }
     }
+    // his sky, on the wall
+    for (const p of [W(-SKY.w, 0), W(SKY.w, 0), W(SKY.w, SKY.h), W(-SKY.w, 0), W(SKY.w, SKY.h), W(-SKY.w, SKY.h)]) { pos.push(p.x, p.y, p.z); kind.push(3); us.push(0, 0); }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aKind', new THREE.Float32BufferAttribute(kind, 1)); g.setAttribute('aUS', new THREE.Float32BufferAttribute(us, 2));
-    // his sand, in short level strokes; and the grain of the water (grey: the shader gives it its colours)
-    const tSand = strokes({ size: 256, seed: 185185, n: 2300, len: [8, 24], width: [3, 7], bend: 0.3, lift: 0.14, base: col('#b08c62', 0.2).getStyle(),
-      colors: [['#b59064', 4], ['#c7a473', 3], ['#a8845a', 3], ['#d1b185', 2], ['#9a7a58', 2], ['#bd9a78', 1.5], ['#8f7256', 1]].map(([c, w]) => [col(c, 0.2).getStyle(), w]), angle: (x, y, r) => (r() - 0.5) * 0.5 });
+    // his sand, smooth: short soft strokes, little contrast; and the grain of the water (grey: the shader gives it its colours)
+    const tSand = strokes({ size: 256, seed: 185185, n: 1700, len: [10, 28], width: [4, 9], bend: 0.3, lift: 0.08, base: col('#ad8d64', 0.2).getStyle(),
+      colors: [['#b39169', 4], ['#c0a074', 3], ['#a7865e', 3], ['#c9ab80', 1.5], ['#9c7c5a', 2], ['#b89878', 1.2], ['#917258', 0.8]].map(([c, w]) => [col(c, 0.2).getStyle(), w]), angle: (x, y, r) => (r() - 0.5) * 0.4 });
     const tSea = strokes({ size: 256, seed: 1835, n: 1500, len: [22, 80], width: [3, 9], bend: 0.18, lift: 0.22, base: '#808080',
       colors: [['#5c5c5c', 3], ['#777777', 4], ['#8e8e8e', 3], ['#a8a8a8', 2], ['#c4c4c4', 1]], angle: (x, y, r) => (r() - 0.5) * 0.24 });
+    // long thin streaks (the rain; the sheen on wet sand)
+    const R = rng(1835 * 3);
+    const tStreak = canvasTexture(64, 256, (c, w, h) => {
+      c.fillStyle = 'rgb(60,60,60)'; c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 80; i++) {
+        const x = R() * w, lw = 1 + R() * 3, v = 110 + Math.floor(R() * 145), y0 = R() * h, len = 40 + R() * 180;
+        c.strokeStyle = `rgba(${v},${v},${v},${0.35 + 0.5 * R()})`; c.lineWidth = lw;
+        for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { c.beginPath(); c.moveTo(x + ox, y0 + oy); c.lineTo(x + ox + (R() - 0.5) * 2, y0 + oy + len); c.stroke(); }
+      }
+    }, false);
+    tStreak.wrapS = tStreak.wrapT = THREE.RepeatWrapping;
+    const tSky = paintSky(col);
     const u = this.gu = {
-      uO: { value: L.floor(0, 0) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) },
-      uTime: { value: 0 }, uSurf: { value: 0 }, uSpread: { value: 0 }, uLight: { value: 0 }, uCalm: { value: 0 },
-      uRain: { value: new THREE.Vector4(0, 0, 0.4, 0) }, uShade: { value: new THREE.Vector4(0, 0, 0.8, 0) }, uTrail: { value: new THREE.Vector4(9, VEIL.v, 0, VEIL.P) }, uWet: { value: 0 },
-      tSand: { value: tSand }, tSea: { value: tSea },
-      cLit: { value: col('#e6c896', 0.12) }, cDry: { value: col('#93745a', 0.2) }, cPebA: { value: col('#6a4a36', 0.2) }, cPebB: { value: col('#a47a5c', 0.2) }, cSheen: { value: col('#fff0c8', 0.05) },
-      cSeaFar: { value: col('#6c6366', 0.2) }, cSeaMid: { value: col('#4f4534', 0.2) }, cSeaNear: { value: col('#84745a', 0.2) }, cWash: { value: col('#a99878', 0.2) }, cFoam: { value: col('#e6dcc8', 0.08) }, cFoamSh: { value: col('#9c8c72', 0.2) },
-      cFace: { value: col('#33291a', 0.2) }, cGreen: { value: col('#6f7850', 0.1) },
+      uO: { value: L.floor(0, 0) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) }, uWall: { value: L.wall - 0.004 },
+      uTime: { value: 0 }, uSurf: { value: 0 }, uSpread: { value: 0 }, uSky: { value: 0 }, uCalm: { value: 0 },
+      uCur: { value: new THREE.Vector4(2, 2.4, 0, 0) }, uSun: { value: new THREE.Vector4(-1.9, 0, -2.3, 0) },
+      uRk: { value: ROCKS.map(() => new THREE.Vector4()) },
+      tSand: { value: tSand }, tSea: { value: tSea }, tStreak: { value: tStreak }, tSky: { value: tSky },
+      cLit: { value: col('#e8c890', 0.12) }, cShadeS: { value: col('#5c4a38', 0.2) }, cFront: { value: col('#46362a', 0.2) }, cPebA: { value: col('#5a4030', 0.2) }, cPebB: { value: col('#9a7a62', 0.2) },
+      cSeaFar: { value: col('#6f6c74', 0.2) }, cSeaMid: { value: col('#4f5038', 0.2) }, cSeaNear: { value: col('#7c7a62', 0.2) }, cWash: { value: col('#a49c84', 0.2) }, cFoam: { value: col('#e8dfcf', 0.1) }, cFoamSh: { value: col('#8e8470', 0.2) },
+      cFace: { value: col('#2c2414', 0.2) }, cGreen: { value: col('#4f5232', 0.15) }, cGlass: { value: col('#8a8d5c', 0.1) },
+      cRainDk: { value: col('#4f4b57', 0.12) }, cRainLt: { value: col('#7e7a86', 0.12) }, cSunSky: { value: col('#fff1d2', 0.05) }, cRoom: { value: col('#3a3026', 0.2) },
     };
     const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: true, fog: false, side: THREE.DoubleSide });
     const DECL = 'uniform vec3 uO; uniform vec4 uAx; varying float vKind; varying vec2 vUS; varying vec4 vW; varying vec4 vPS;\nfloat sq(float x) { return x * x; }\n' + WAVE_GLSL;
@@ -347,275 +355,395 @@ lifeFor(185185, {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aKind; attribute vec2 aUS;\n' + DECL)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
   vKind = aKind; vUS = aUS; vW = vec4(0.0); vPS = vec4(0.0);
-  if (aKind > 0.5) {
-    // a wave: a swell far out, gathering as it comes in; it steepens and leans, its crest moves forward over its face
+  if (aKind > 0.5 && aKind < 2.5) {
+    // a wave: a swell far out, gathering as it comes in; it steepens and leans, its crest curls forward over its face
     float pb; vec4 w = wave(aKind - 1.0, aUS.x, pb); vW = w;
-    float s = aUS.y, lean = smoothstep(0.14, 0.42, pb) * (1.0 - smoothstep(0.5, 0.64, pb));
-    float pw = 1.0 + 1.9 * lean, pk = pow(0.5, 1.0 / pw), sh = sin(3.14159 * pow(s, pw));
+    float s = aUS.y, lean = smoothstep(0.14, 0.42, pb) * (1.0 - smoothstep(0.5, 0.62, pb));
+    float pw = 1.0 + 2.2 * lean, pk = pow(0.5, 1.0 / pw), sh = sin(3.14159 * pow(s, pw));
     sh = mix(sh, sh * sh, 0.35 * (1.0 - lean));
     float ends = 1.0 - smoothstep(${(HALF - 0.5).toFixed(2)}, ${(HALF - 0.1).toFixed(2)}, abs(aUS.x + 0.03));
-    ends *= 0.72 + 0.28 * sin(aUS.x * 6.3 + aKind * 2.0 + floor(uTime / ${WAVE.P.toFixed(3)} + 0.5 * (aKind - 1.0)) * 1.9) + 0.1 * sin(aUS.x * 17.0 + aKind);
+    ends *= 0.6 + 0.3 * sin(aUS.x * 5.1 + aKind * 2.0 + floor(uTime / ${WAVE.P.toFixed(3)} + 0.5 * (aKind - 1.0)) * 1.9) + 0.1 * sin(aUS.x * 13.0 + aKind);
+    ends *= 0.8 + 0.75 * exp(-sq((aUS.x + 0.3) / 0.42));
     float y = ${WAVE.H.toFixed(3)} * w.y * sh * ends * uSurf;
-    float o = max(0.004, w.x - 0.24 + 0.31 * s + lean * 0.07 * sh * sh);
+    float o = max(0.004, w.x - 0.27 + 0.34 * s + lean * 0.13 * sh * sh);
     transformed = uO + vec3(uAx.x, 0.0, uAx.y) * aUS.x + vec3(uAx.z, 0.0, uAx.w) * o; transformed.y += 0.019 + y;
     vPS = vec4(pb, sh * w.y * ends * uSurf, (s - pk) / (s > pk ? 1.0 - pk : pk), sh);
   }`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
 ${DECL}
-uniform vec4 uRain, uShade, uTrail; uniform float uSpread, uLight, uCalm, uWet;
-uniform sampler2D tSand, tSea; uniform vec3 cLit, cDry, cPebA, cPebB, cSheen, cSeaFar, cSeaMid, cSeaNear, cWash, cFoam, cFoamSh, cFace, cGreen;
+uniform vec4 uCur, uSun, uRk[${ROCKS.length}]; uniform float uSpread, uSky, uCalm, uWall;
+uniform sampler2D tSand, tSea, tStreak, tSky; uniform vec3 cLit, cShadeS, cFront, cPebA, cPebB, cSeaFar, cSeaMid, cSeaNear, cWash, cFoam, cFoamSh, cFace, cGreen, cGlass, cRainDk, cRainLt, cSunSky, cRoom;
 uniform sampler2D tRefl; uniform mat4 reflMatrix; uniform float reflOn; uniform float reflY;
 vec3 fCol; float fA;
 float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-float shadeAt(float su, float so) { return uShade.w * exp(-sq((su - uShade.x) / uShade.z) - sq((so - uShade.y) / (uShade.z * 0.7))); }`)
+float bankBase(float u) { return 0.305 + 0.012 * sin(u * 2.3 + 0.7) + 0.006 * sin(u * 6.1) - 0.02 * uCur.w; }
+// how much of the squall there is along the coast here (sl: along the wall, along its slant)
+float curSide(float sl) { return smoothstep(uCur.x - 0.32, uCur.x + 0.12, sl) * (1.0 - smoothstep(uCur.y - 0.12, uCur.y + 0.32, sl)) * uCur.z; }
+// his sky at a point of the wall: its colour, and how much of it there is (a)
+vec3 skyAt(float u, float h, out float a) {
+  vec3 c = texture2D(tSky, vec2((u + ${SKY.w.toFixed(2)}) / ${(2 * SKY.w).toFixed(2)}, clamp(h / ${SKY.h.toFixed(2)}, 0.002, 0.998))).rgb;
+  float top = 0.84 + 0.05 * sin(u * 2.3 + 0.4) + 0.03 * sin(u * 5.3 + 1.0), side = smoothstep(0.85, 1.6, abs(u) + 0.08 * sin(h * 7.0 + u) + 0.2 * smoothstep(0.3, 0.8, h));
+  a = (1.0 - smoothstep(top - 0.16, top, h)) * (1.0 - side) * step(-0.01, h);
+  c *= 1.0 - 0.7 * smoothstep(0.0, 0.6, side);      // (its ends go dark before they go: the wall past the lamp's light is dark)
+  // the bank darkens as the squall comes on
+  float bb = bankBase(u);
+  float bank = smoothstep(bb - 0.012, bb + 0.02, h) * (1.0 - smoothstep(bb + 0.09, bb + 0.17, h)) * smoothstep(-1.0, -0.3, u);
+  c = mix(c, c * vec3(0.7, 0.69, 0.77), bank * uCur.z * (0.3 + 0.5 * uCur.w));
+  // the curtain: from the bank's flat base down to the sea, slanting (its foot to the left), darker than the air behind it
+  float sl = u - (h - 0.045) * 0.5, cur = curSide(sl) * (1.0 - smoothstep(bb - 0.05, bb + 0.02, h));
+  float s = texture2D(tStreak, vec2(sl * 2.3, h * 0.7 + uTime * mix(0.5, 0.25, uCalm))).r, s2 = texture2D(tStreak, vec2(sl * 5.7 + 0.37, h * 1.2 + uTime * mix(0.9, 0.45, uCalm))).r;
+  float dens = 0.55 + 0.45 * sin(sl * 3.7 + 0.6 * sin(sl * 1.3) + 1.0) * sin(sl * 1.9 + 2.0);
+  cur *= 0.75 + 0.25 * dens;
+  vec3 cc = mix(cRainDk, cRainLt, smoothstep(0.3, 1.0, 0.55 * s + 0.45 * s2) * 0.8);
+  cc *= 1.0 - 0.22 * uCur.w - 0.1 * smoothstep(0.15, 0.0, h);
+  c = mix(c, cc, cur * clamp(0.5 + 0.12 * s + 0.3 * uCur.w, 0.0, 0.9));
+  // the sun, breaking in low under the bank's left end
+  float bl = exp(-sq((u - uSun.z) / 0.36) - sq((h - bb + 0.014) / 0.06));
+  c = mix(c, cSunSky, bl * uSun.y * 0.85 * (1.0 - 0.7 * cur));
+  c += cSunSky * exp(-sq((u - uSun.z + 0.1) / 0.75) - sq((h - bb + 0.08) / 0.22)) * uSun.y * 0.28 * (1.0 - 0.8 * cur);
+  return pow(c, vec3(1.3)) * 1.04;
+}
+// the sky as the floor mirrors it, from this eye (the wall's own picture of it, reflected): where it lands on the wall
+// (uw, hw) and how much of the painted sky is there (ra); jit: a sideways nudge, for streaks
+vec3 mirrorSky(vec3 P, float jit, out float ra, out vec2 hit) {
+  vec3 V = P - cameraPosition; float vn = dot(V.xz, uAx.zw); ra = 0.0; hit = vec2(9.0);
+  if (vn > -1.0e-4 || V.y > -1.0e-4) return cRoom;
+  vec2 q = P.xz - uO.xz; float t = (-uWall - dot(q, uAx.zw)) / vn;
+  float hw = (P.y - uO.y) - V.y * t, uw = dot(q, uAx.xy) + dot(V.xz, uAx.xy) * t + jit;
+  hit = vec2(uw, hw);
+  vec3 c = skyAt(uw, hw, ra);
+  return mix(cRoom, c, ra);
+}`)
         .replace('#include <map_fragment>', `#include <map_fragment>
 vec2 lq = lifeP.xz - uO.xz; float su = dot(lq, uAx.xy), so = dot(lq, uAx.zw);
-if (vKind > 0.5) {
-  // a wave: slate on its back, where it holds the sky; his green where the light comes through under the crest, dark
-  // olive down in its face; white feathering along the crest as it steepens, and white pouring down the face where it
-  // has broken, a stretch at a time
+if (vKind > 2.5) {
+  // ---- his sky, on the wall under the frame
+  float a; fCol = skyAt(su, lifeP.y - uO.y, a); fA = a * 0.95 * uSky;
+} else if (vKind > 0.5) {
+  // ---- a wave: the sky's slate on its back; his glassy green in its face, lit through under the lip; dark olive low
+  // down; white feathering along the crest as it steepens, pouring down the face as it breaks, then a lace rolling in
   float b = vW.z, pb = vPS.x, hh = vPS.y, fc = vPS.z, sh = vPS.w;
   vec4 tw = texture2D(tSea, vec2(vUS.x / 0.7, vUS.y * 0.7 + 0.2 * vKind)), tf = texture2D(tSea, vec2(vUS.y * 0.5 + 0.13, vUS.x / 0.26));
   float front = clamp(fc, 0.0, 1.0), behind = clamp(-fc, 0.0, 1.0), steep = smoothstep(0.14, 0.4, pb);
-  vec3 face = mix(cFace, cGreen, exp(-front * 3.6) * (0.55 + 0.45 * tf.r));
-  vec3 c = mix(mix(cGreen * 0.8, cSeaFar, smoothstep(0.0, 0.7, behind)), face, step(0.0, fc));
-  c = mix(cSeaMid, c, 0.3 + 0.7 * steep);
-  c *= 0.72 + 0.4 * tw.r;
-  // (white: feathering along the crest; pouring down the face from the crest as it breaks; then all of it, rolling in)
-  float crest = (1.0 - smoothstep(0.03, 0.3, abs(fc - 0.03))) * smoothstep(0.2, 0.38, pb) * step(0.5 - 0.22 * steep, tw.a * 0.6 + tf.a * 0.4);
-  float pour = b * (1.0 - smoothstep(b * 1.3 - 0.3, b * 1.3, front + (tf.a - 0.6) * 0.35)) * step(-0.2, fc);
-  float foam = max(max(crest, pour), smoothstep(0.5, 0.6, pb));
-  vec3 cf = mix(cFoamSh, cFoam, smoothstep(0.2, 0.75, tf.r * 0.45 + sh * 0.7 - front * 0.3));
+  float ra; vec2 hit; vec3 mir = mirrorSky(lifeP, 0.0, ra, hit);
+  vec3 face = mix(cGreen, cFace, smoothstep(0.08, 0.9, front));
+  face = mix(face, cGlass, (1.0 - smoothstep(0.0, 0.38, front)) * steep * (0.6 + 0.35 * uSun.y));
+  face = mix(face, mir, smoothstep(0.02, 0.1, front) * (1.0 - smoothstep(0.12, 0.3, front)) * steep * 0.32 * ra);
+  vec3 bk = mix(mix(cGreen * 0.85, cSeaFar, smoothstep(0.0, 0.7, behind)), mir, 0.35 * ra * smoothstep(0.1, 0.8, behind));
+  vec3 c = mix(bk, face, step(0.0, fc));
+  c = mix(mix(cSeaFar, mir, 0.35 * ra) * 0.86, c, steep * steep);
+  c *= 0.88 + 0.18 * tw.r;
+  // (his foam: clots of white, lit on top and grey in their own shade, with the water showing between)
+  vec4 tb = texture2D(tSand, vec2(vUS.x / 0.16 + 0.37 * vKind, vUS.y * 0.9 + pb * 0.5)), tc = texture2D(tSand, vec2(vUS.x / 0.07 + 0.11, vUS.y * 1.7 - pb * 0.8));
+  float clot = tb.a * 0.6 + tc.a * 0.4;
+  float crest = (1.0 - smoothstep(0.02, 0.16, abs(fc - 0.02))) * smoothstep(0.28, 0.44, pb) * step(0.62 - 0.22 * steep, clot);
+  float pour = b * (1.0 - smoothstep(b * 1.25 - 0.25, b * 1.25, front + (clot - 0.6) * 0.5)) * step(-0.05, fc) * step(0.42, clot + 0.25 * (1.0 - front));
+  float lace = smoothstep(0.5, 0.66, clot + 0.15 * (1.0 - smoothstep(0.5, 0.8, pb)));
+  float foam = max(max(crest, pour), smoothstep(0.5, 0.58, pb) * lace * step(-0.3, fc));
+  vec3 cf = mix(cFoamSh, cFoam, smoothstep(0.35, 0.8, tc.g * 0.5 + sh * 0.6 - front * 0.25 + 0.1));
   c = mix(c, cf, clamp(foam, 0.0, 1.0));
-  c = mix(c, c * vec3(0.5, 0.49, 0.57), shadeAt(su, so));
-  fCol = c; fA = smoothstep(0.0, 0.16, hh * 1.7 + (tw.a - 0.6) * 0.08);
+  fCol = c; fA = smoothstep(0.0, 0.16, hh * 1.7 + (tw.a - 0.6) * 0.08) * mix(1.0, lace * (1.0 - 0.6 * behind), smoothstep(0.52, 0.62, pb));
 } else {
   vec2 st = vec2(su, so);
   vec4 ts = texture2D(tSand, st / 0.62), tw = texture2D(tSea, vec2(su / 0.9, so / 0.42));
-  // the beach's edge: ragged, in lobes, and broken stroke by stroke
+  // the beach's edge: ragged, in lobes, broken stroke by stroke
   float lobes = 0.09 * sin(su * 2.3 + 0.6) + 0.055 * sin(su * 5.9 + 2.0) + 0.035 * sin(su * 12.0 + 1.0);
   float ax = abs(su + 0.03) / ${HALF.toFixed(2)};
-  float E = (1.13 - 0.5 * pow(ax, 2.6) + lobes) * uSpread;
-  float inside = min(E - so, (1.0 - ax) * 1.5 * uSpread + 0.01) + (ts.a - 0.64) * 0.26;
-  fA = smoothstep(0.0, 0.05, inside);
+  float E = (1.28 - 0.5 * pow(ax, 2.6) + lobes) * uSpread;
+  float inside = min(E - so, (1.0 - ax) * 1.5 * uSpread + 0.01) + (ts.a - 0.64) * 0.06;
+  fA = smoothstep(0.0, 0.16, inside);
   if (fA > 0.02) {
   // the water's edge: where it lies when it is still, and how far each wave's wash has run up
   float p0, p1; vec4 w0 = wave(0.0, su, p0), w1 = wave(1.0, su, p1);
   float shore = ${SHORE.toFixed(3)} + 0.02 * sin(su * 2.3 + 1.0);
-  float r0 = step(0.68, p0) * w0.w, r1 = step(0.68, p1) * w1.w, run = max(r0, r1), edge = max(shore, run);
-  float thin = r0 > r1 ? smoothstep(0.8, 1.05, p0) : smoothstep(0.8, 1.05, p1);      // (the wash draining: it thins)
+  float r0 = step(0.66, p0) * w0.w, r1 = step(0.66, p1) * w1.w, run = max(r0, r1), edge = max(shore, run);
+  float thin = r0 > r1 ? smoothstep(0.8, 1.05, p0) : smoothstep(0.8, 1.05, p1);
   float water = 1.0 - smoothstep(edge - 0.014, edge + 0.004, so + (tw.a - 0.6) * 0.035);
   float deep = 1.0 - smoothstep(shore - 0.1, shore + 0.01, so);
-  // ---- the sand: his ochres, gold where it holds the light, drier and pinker at its edge, his pebbles and the cart's ruts
+  // the sky in it, from this eye: streaked on the sand, and a little broken on the water
+  float stk = texture2D(tStreak, vec2(su * 2.4, so * 0.5)).r;
+  float ra; vec2 hit; vec3 mir = mirrorSky(lifeP, (stk - 0.5) * 0.08 + (tw.r - 0.5) * 0.06 * deep, ra, hit);
+  vec4 rp = reflMatrix * vec4(lifeP, 1.0); vec3 room = min(texture2D(tRefl, rp.xy / rp.w).rgb, vec3(1.6));
+  float ron = reflOn * (1.0 - step(0.08, abs(lifeP.y - reflY)));
+  mir = mix(mix(cRoom, room, 0.6 * ron), mir, ra);
+  // ---- the sand: his ochres; the light raking in across its middle from the left, the rocks' long shadows thrown
+  // from it; the front of the beach dark, as he has it; his pebbles, the cart's ruts
   vec3 sd = ts.rgb;
-  float Lg = exp(-sq((su - 0.1) / 0.92) - sq((so - 0.86) / 0.3)) * uLight;
-  sd *= mix(0.5, 1.02, Lg); sd = mix(sd, cLit, Lg * 0.34);
-  float rim = smoothstep(E - 0.4, E - 0.02, so);
-  sd = mix(sd, cDry * (0.62 + 0.5 * ts.g), rim * 0.55);
-  vec4 tp = texture2D(tSand, st / 0.2 + 0.37);
-  float peb = step(0.9, tp.a) * smoothstep(0.58, 0.95, so + 0.3 * rim);
-  sd = mix(sd, mix(cPebA, cPebB, step(0.5, fract(tp.a * 37.0))) * (0.7 + 0.5 * tp.g), peb * 0.85);
+  float band = exp(-sq((so - 0.93) / 0.17));
+  float Lg = band * (uSun.w * exp(-sq((su - 0.05) / 1.05)) + 1.25 * uSun.y * smoothstep(uSun.x + 0.35, uSun.x - 0.25, su + 0.1 * sin(so * 9.0)) * smoothstep(-1.75, -0.7, su));
+  float shd = 0.0, ao = 0.0;
+  for (int i = 0; i < ${ROCKS.length}; i++) {
+    vec4 r = uRk[i]; if (r.z < 0.002) continue;
+    vec2 d = st - r.xy; float al = dot(d, vec2(0.76, 0.65)), ac = dot(d, vec2(-0.65, 0.76)), Ls = r.w * 4.2 + r.z;
+    shd = max(shd, smoothstep(-0.02, 0.06, al) * (1.0 - smoothstep(Ls * 0.55, Ls, al)) * (1.0 - smoothstep(r.z * 0.5, r.z * 0.95, abs(ac) + al * 0.1)));
+    ao = max(ao, 1.0 - smoothstep(r.z * 0.85, r.z * 1.45, length(d * vec2(1.0, 1.15))));
+  }
+  Lg *= 1.0 - 0.8 * shd;
+  sd = mix(sd * 0.5, sd * 1.02, clamp(Lg, 0.0, 1.2)); sd = mix(sd, cLit, clamp(Lg - 0.25, 0.0, 1.0) * 0.42);
+  sd = mix(sd, cShadeS * (0.7 + 0.4 * ts.g), smoothstep(1.0, 1.22, so) * 0.85);
+  sd = mix(sd, cFront * (0.7 + 0.5 * ts.g), smoothstep(E - 0.3, E - 0.02, so) * 0.6);
+  vec4 tp = texture2D(tSand, st / 0.18 + 0.37);
+  float peb = step(0.88, tp.a) * smoothstep(0.95, 1.2, so) * (0.6 + 0.4 * smoothstep(0.2, -0.8, su));
+  sd = mix(sd, mix(cPebA, cPebB, step(0.5, fract(tp.a * 37.0))) * (0.6 + 0.6 * tp.g) * (0.7 + 0.5 * Lg), peb * 0.85);
   float rd = length(st - vec2(-0.75, 2.12)) + 0.008 * sin(su * 11.0), rut = 0.0;
   rut += smoothstep(0.012, 0.004, abs(rd - 1.4)) + smoothstep(0.012, 0.004, abs(rd - 1.47)) + 0.7 * smoothstep(0.01, 0.003, abs(rd - 1.61));
-  rut *= smoothstep(0.64, 0.74, so) * smoothstep(-0.75, -0.5, su) * step(0.42, ts.a);
+  rut *= smoothstep(0.86, 0.96, so) * smoothstep(-0.75, -0.5, su) * step(0.42, ts.a);
   sd = mix(sd, sd * vec3(0.55, 0.5, 0.44), clamp(rut, 0.0, 1.0) * 0.8);
-  // wet: where the waves keep it wet, and where the shower has just been (it dries behind it)
-  float wetS = 1.0 - smoothstep(shore + 0.06, shore + 0.34 + lobes, so);
-  float age = (su - uTrail.x) / uTrail.y; if (age < 0.0) age = uTrail.z > 0.5 ? age + uTrail.w : 99.0;
-  float bump = exp(-sq((su + 0.1) / 0.75));
-  float band = 1.0 - smoothstep(0.16, 0.34, abs(so - (${FOOT0.toFixed(2)} + ${FOOT1.toFixed(2)} * bump)) + (ts.a - 0.6) * 0.1);
-  float wetR = band * (1.0 - smoothstep(2.4, 6.6, age)) * uWet;
-  float wet = max(wetS * 0.9, wetR), shd = shadeAt(su, so);
-  sd = mix(sd, sd * vec3(0.6, 0.54, 0.5), wet * 0.75);
-  vec4 rp = reflMatrix * vec4(lifeP, 1.0); vec3 refl = min(texture2D(tRefl, rp.xy / rp.w).rgb, vec3(1.6));
-  float ron = reflOn * (1.0 - step(0.08, abs(lifeP.y - reflY)));
-  sd = mix(sd, sd * 0.72 + refl * 0.5, wet * 0.36 * ron);
-  // (the light it holds: wet sand with the sun on it shines)
-  sd += cSheen * wet * (1.0 - shd) * uLight * (0.06 + 0.3 * smoothstep(0.45, 0.9, ts.a)) * (0.3 + 0.7 * Lg);
-  sd = mix(sd, sd * 0.55 + cSheen * (0.3 + 0.5 * smoothstep(0.42, 0.85, ts.a)), wetR * (1.0 - smoothstep(0.1, 0.5, shd)) * uLight * 0.52);
-  // ---- the sea: slate far out, olive, milky where it shoals; churned white behind a broken wave; and the wash
-  vec3 cs = mix(mix(cSeaNear, cSeaMid, smoothstep(shore, shore - 0.16, so)), cSeaFar, smoothstep(0.24, 0.02, so)) * (0.74 + 0.5 * tw.r);
+  sd *= 1.0 - 0.45 * ao * (1.0 - smoothstep(shore, shore + 0.1, so) * 0.0);
+  // ---- wet sand: darker, and the sky in it, in streaks running down the beach; the sun's glint where it is mirrored
+  float wet = 1.0 - smoothstep(shore + 0.05, shore + 0.28 + lobes * 0.6, so);
+  vec3 wc = sd * vec3(0.5, 0.48, 0.47) * (1.0 + 0.4 * Lg);
+  float sheen = 0.32 + 0.5 * smoothstep(0.25, 0.85, stk);
+  wc += mir * sheen * 0.72;
+  float glint = exp(-sq((hit.x - uSun.z) / 0.3) - sq((hit.y - 0.29) / 0.06)) * uSun.y;
+  wc += cSunSky * glint * smoothstep(0.35, 0.9, stk) * 0.9;
+  sd = mix(sd, wc, wet);
+  // ---- the sea: the sky's slate in it far out, olive nearer, milky where it shoals; far rollers coming in; churned
+  // white behind a broken wave; and the wash
+  vec3 cs = mix(mix(cSeaNear, cSeaMid, smoothstep(shore, shore - 0.18, so)), cSeaFar, smoothstep(0.3, 0.02, so)) * (0.76 + 0.46 * tw.r);
+  cs = mix(cs, mir, 0.3 * ra * (0.5 + 0.5 * smoothstep(0.35, 0.0, so)));
+  float roll = fract(so / 0.1 - uTime * 0.045 + 0.3 * sin(su * 1.7)), rl = smoothstep(0.0, 0.05, roll) * (1.0 - smoothstep(0.05, 0.16, roll)) * smoothstep(0.55, 0.75, tw.a) * (1.0 - smoothstep(0.08, 0.36, so));
+  cs = mix(cs, cFoam * 0.92, rl * 0.6);
   float churn = max(w0.z * smoothstep(w0.x - 0.26, w0.x - 0.1, so) * (1.0 - smoothstep(w0.x, w0.x + 0.06, so)) * (1.0 - smoothstep(0.7, 0.95, p0)), w1.z * smoothstep(w1.x - 0.26, w1.x - 0.1, so) * (1.0 - smoothstep(w1.x, w1.x + 0.06, so)) * (1.0 - smoothstep(0.7, 0.95, p1)));
   float lace = smoothstep(0.46, 0.66, texture2D(tSea, vec2(su / 0.6 + 0.3, (so - 0.5 * run) / 0.22)).r);
-  cs = mix(cs, cFoam * 0.9, smoothstep(0.8, 0.9, tw.a) * 0.3);      // (old foam, in streaks along the water)
+  cs = mix(cs, cFoam * 0.9, smoothstep(0.8, 0.9, tw.a) * 0.25);
   cs = mix(cs, mix(cFoamSh, cFoam, tw.r), churn * (0.2 + 0.8 * lace) * 0.8);
+  // (the surf round the rocks that stand in it)
+  for (int i = 0; i < ${ROCKS.length}; i++) { vec4 r = uRk[i]; if (r.z < 0.002) continue; float d = length((st - r.xy) * vec2(1.0, 1.2)) / r.z; cs = mix(cs, mix(cFoamSh, cFoam, tw.r), smoothstep(1.55, 1.05, d) * smoothstep(0.4, 0.7, lace + 0.3 * tw.a) * 0.7); }
+  // ---- where the squall's foot is on the water: darker, roughened (the sky goes out of it), pocked by its drops
+  float front = -0.04 + 0.5 * uCur.w;
+  float rainF = curSide(su - so * 0.3) * smoothstep(0.05, 0.25, uCur.w) * (1.0 - smoothstep(front - 0.06, front + 0.02, so + (tw.a - 0.6) * 0.08));
+  cs = mix(cs, cs * vec3(0.64, 0.64, 0.7), rainF * 0.85);
+  if (rainF > 0.01) {
+    vec2 gq = st / 0.035, id = floor(gq); float h1 = h21(id), h2 = h21(id + 7.3);
+    float ph = fract(uTime * mix(1.3, 0.6, uCalm) * (1.0 + h2) + h1 * 5.0), r = length(fract(gq) - 0.5 + (vec2(h1, h2) - 0.5) * 0.5);
+    float ring = smoothstep(0.07, 0.0, abs(r - ph * 0.42)) * (1.0 - ph);
+    cs = mix(cs, cRainLt, ring * rainF * 0.5);
+  }
   float lip = smoothstep(0.022, 0.0, edge - so) * step(shore + 0.012, run);
-  vec3 film = mix(cWash, cFoam, max(lace * 0.8, lip));
+  vec3 film = mix(mix(cWash, mir, 0.35 * ra), cFoam, max(lace * 0.8, lip));
   vec3 c = mix(sd, cs, deep);
   c = mix(c, film, water * (1.0 - deep) * mix(0.3 + 0.6 * max(lace, lip), 0.12 + 0.5 * lip, thin));
-  // ---- the shower: its drops, each a dark spot and a ring going out; and its shadow over everything
-  float fp = uRain.w * exp(-sq((su - uRain.x) / uRain.z) - sq((so - uRain.y) / (uRain.z * 0.62)));
-  if (fp > 0.01) {
-    vec2 gq = st / 0.05, id = floor(gq); float h1 = h21(id), h2 = h21(id + 7.3);
-    float ph = fract(uTime * mix(1.0, 0.45, uCalm) * (1.1 + h2) + h1 * 5.0), r = length(fract(gq) - 0.5 + (vec2(h1, h2) - 0.5) * 0.5);
-    float spot = smoothstep(0.22, 0.07, r) * (1.0 - smoothstep(0.1, 0.75, ph)), ring = smoothstep(0.06, 0.0, abs(r - ph * 0.44)) * (1.0 - ph) * (1.0 - uCalm);
-    c = mix(c, c * 0.5, spot * fp * (1.0 - deep * 0.5)); c += cFoam * ring * fp * 0.35;
-  }
-  c = mix(c, c * vec3(0.38, 0.37, 0.44), shd);
   fCol = c;
   }
 }
 if (fA < 0.02) discard;`)
         .replace('#include <opaque_fragment>', '  outgoingLight = fCol; diffuseColor.a = fA;\n#include <opaque_fragment>');
     };
-    m.customProgramCacheKey = () => 'squall-ground';
+    m.customProgramCacheKey = () => 'squall-ground2';
     this.ground = new THREE.Mesh(g, m); this.ground.renderOrder = 5;
     L.add(this.ground);
     Object.assign(u, L.mirrored(this.ground));
   },
 
-  // ---------------------------------------------------------------- the rocks' dabs, the gulls' ways, the spray's numbers
-  buildScene(L, col) {
-    const R = () => L.rand();
-    const lit = [col('#463a2a'), col('#4e402d'), col('#3f3325')], mid = [col('#32271a'), col('#372a1b'), col('#2c2215')], dark = [col('#21170c'), col('#261a0e')], warm = [col('#3a2618'), col('#40291a')];
-    const pale = [col('#917a68'), col('#a8927e'), col('#6e5a4c')], stone = [col('#5e4334'), col('#57493e'), col('#6c5546')];
-    this.core = dark[0].clone().multiplyScalar(0.9); this.coreP = pale[2].clone().multiplyScalar(0.8);
-    // each rock: where it is and how soon the beach reaches it; a dark core; and its planes, on its upper side, lit from the
-    // left and above (the boulder in the surf and the stones on the sand are rounder: dabs)
-    this.rocks = ROCKS.map(([u, o, ra, rh, rd, n, kind]) => {
-      const dabs = [];
-      for (let i = 0; i < n; i++) {
-        const y = 1 - 1.2 * (i + 0.5) / n, q = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996 + R() * 0.6, nx = Math.cos(a) * q, nz = Math.sin(a) * q;
-        const sun = clamp01(0.5 * y - 0.42 * nx + 0.16 * nz + 0.22 + (R() - 0.5) * 0.24);
-        const c = kind === 1 ? pale[sun > 0.62 ? 1 : sun > 0.32 ? 0 : 2] : kind === 2 ? stone[i % 3] : sun > 0.78 ? lit[i % 3] : sun > 0.44 ? (nz > 0.3 && y < 0.35 ? warm[i % 2] : mid[i % 3]) : dark[i % 2];
-        const big = (ra + rh + rd) / 3 * (kind === 0 ? 0.86 + 0.4 * R() : 0.7 + 0.3 * R());
-        const in_ = kind === 1 ? 0.42 : 0.82;
-        dabs.push({ x: nx * ra * in_, y: rh * (0.5 + (kind === 1 ? 0.5 : 0.86) * y), z: nz * rd * in_, s: kind === 1 ? big * 1.5 : big, spin: kind === 0 ? R() * TAU : (R() - 0.5) * 0.7, c: c.clone().multiplyScalar(0.94 + 0.14 * R()), m: kind === 0 ? MARK.facet : MARK.dab });
+  // ---------------------------------------------------------------- the rocks: smooth rounded bodies, glazed
+  buildRocks(L, col) {
+    const C = { shade: col('#140d07', 0.15), body: col('#2a1d11', 0.2), lit: col('#4e3c28', 0.2), warm: col('#605242', 0.2), glaze: col('#9a948a', 0.15) };
+    this.rockC = C;
+    // his light on them: from above, and from the left
+    const paintAt = (nx, ny, nz, foot, out) => {
+      const l = -0.45 * nx + 0.82 * ny + 0.2 * nz;
+      out.copy(C.shade).lerp(C.body, sm(clamp01((l + 0.55) * 1.6))).lerp(C.lit, sm(clamp01((l + 0.05) * 1.5))).lerp(C.warm, sm(clamp01((l - 0.4) * 2.2)) * 0.7);
+      out.lerp(C.glaze, sm(clamp01((ny - 0.62 + 0.25 * nx) / 0.3)) * 0.6);
+      if (foot) out.multiplyScalar(0.7);
+      return out;
+    };
+    this.paintAt = paintAt;
+    // a body: a ball swelled into a boulder, flat underneath where it is sunk in the sand; its normals smoothed (no
+    // facets: his are rounded, the paint smooth over them)
+    const body = (detail, seed) => {
+      const g = shape.ball(1, 0xffffff, detail), p = g.attributes.position, n = g.attributes.normal, cl = g.attributes.color, N = p.count;
+      for (let i = 0; i < N; i++) {
+        let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const l = Math.hypot(x, y, z); x /= l; y /= l; z /= l;
+        const k = 1 + 0.13 * Math.sin(x * 2.4 + z * 1.7 + seed) + 0.07 * Math.sin(y * 3.4 - x * 2.1 + seed * 1.7) + 0.03 * Math.sin(z * 5.3 + y * 4.1 + seed * 2.3) + 0.08 * Math.max(0, x * Math.cos(seed) + z * Math.sin(seed));
+        const yy = y < -0.3 ? -0.3 + (y + 0.3) * 0.25 : y;
+        p.setXYZ(i, x * k, (yy * k + 0.3) / 1.3, z * k);       // (its foot at about 0, its top at about 1)
       }
-      return { u, o, ra, rh, rd, dabs, kind, d: o + 0.25 * Math.abs(u) };
+      const acc = new Map(), key = i => `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+      for (let f = 0; f < N; f += 3) {
+        a.fromBufferAttribute(p, f); b.fromBufferAttribute(p, f + 1); c.fromBufferAttribute(p, f + 2);
+        b.sub(a); c.sub(a); b.cross(c);
+        for (let j = 0; j < 3; j++) { const kk = key(f + j), s = acc.get(kk); if (s) s.add(b); else acc.set(kk, b.clone()); }
+      }
+      const cc = new THREE.Color();
+      for (let i = 0; i < N; i++) {
+        const v = acc.get(key(i)).clone().normalize(); n.setXYZ(i, v.x, v.y, v.z);
+        paintAt(v.x, v.y, v.z, p.getY(i) < 0.2, cc); const w = 0.93 + 0.1 * Math.sin(p.getX(i) * 9 + p.getZ(i) * 7 + seed); cl.setXYZ(i, cc.r * w, cc.g * w, cc.b * w);
+      }
+      return g;
+    };
+    const rig = this.rig = L.rig(ROCKS.length + STONES.length, LOW ? 4000 : 9000, L.paint({ rough: 0.55, glow: 0.3 }));
+    const gA = rig.geo(body(LOW ? 2 : 3, 0.7)), gB = rig.geo(body(LOW ? 2 : 3, 2.9)), gS = rig.geo(body(1, 5.1));
+    const R = rng(185185 * 5);
+    this.rocks = ROCKS.map(([u, o, A, Cz, B, turn, which]) => {
+      // the dabs over it: soft marks of his paint on its upper and near side, its colour there, laid just proud of it
+      const dabs = [], cs = Math.cos(turn), sn = Math.sin(turn), n = A > 0.15 ? 20 : 8;
+      for (let j = 0; j < n; j++) {
+        let x, y, z; do { x = R() * 2 - 1; y = R() * 1.2 - 0.2; z = R() * 1.4 - 0.4; } while (x * x + y * y + z * z > 1 || x * x + y * y + z * z < 0.2);
+        const l = Math.hypot(x, y, z); x /= l; y /= l; z /= l;
+        const lx = x * A * 0.98, ly = ((Math.max(-0.3, y) + 0.3) / 1.3) * B * 0.98, lz = z * Cz * 0.98;
+        const c = paintAt(x, y, z, ly < 0.2 * B, new THREE.Color()).multiplyScalar(0.82 + 0.16 * R());
+        dabs.push({ u: lx * cs + lz * sn, o: -lx * sn + lz * cs, y: ly, s: Math.min(A, Cz, B) * (0.65 + 0.45 * R()), spin: R() * TAU, c });
+      }
+      return { u, o, A, Cz, B, turn, id: rig.add(which ? gB : gA), dabs, d: o + 0.25 * Math.abs(u) };
     });
-    this.sparC = [col('#3e2f1e'), col('#c98a45', 0.12), col('#5a4630')];
-    this.white = col('#f6f1e6', 0.04); this.sail = col('#ecd6b6', 0.1); this.foamC = col('#f4eddd', 0.06);
-    // the gulls: one long ragged line, round a loop: along the surf to the left, out over the sand and back
-    const h = this.railH, pts = [[1.72, 0.44, 0.3], [0.8, 0.33, 0.27], [-0.2, 0.36, 0.3], [-0.95, 0.6, 0.42], [-1.5, 0.82, 0.8], [-1.05, 0.7, 1.18], [0.0, 0.42, 1.24], [0.95, 0.5, 1.12], [1.62, 0.56, 0.72]];
-    this.loop = flight(pts.map(([u, hh, o]) => new THREE.Vector3(this.X(u, o), L.y + hh, this.Z(u, o))), { closed: true });
-    this.gulls = Array.from({ length: N_GULL }, (_, i) => ({ lag: i * 0.2 + R() * 0.13, side: (R() - 0.5) * 0.13, up: (R() - 0.5) * 0.11, ph: R() * TAU, rate: 0.9 + 0.25 * R(), s: 0.88 + 0.24 * R(), home: (i / (N_GULL - 1) - 0.5) * 0.5, p: new THREE.Vector3(), d: new THREE.Vector3(), b: new THREE.Vector3(), a: 0 }));
-    this.spray = Array.from({ length: N_SPRAY * 2 }, (_, i) => ({ k: i % 2, u: -HALF * 0.8 + 1.6 * HALF * (Math.floor(i / 2) + R()) / N_SPRAY, a: R(), b: R(), c: R() }));
+    this.stones = STONES.map(([u, o, s]) => ({ u, o, s, id: rig.add(gS), d: o + 0.25 * Math.abs(u), turn: u * 7 }));
   },
 
-  makeScore(L, rain) {
+  // ---------------------------------------------------------------- the gulls' ways, the spray's numbers, the rain's streaks
+  buildScene(L, col) {
+    const R = () => L.rand();
+    this.white = col('#ece8e0', 0.05); this.under = col('#9e9a93', 0.1); this.sail = col('#ecd6b6', 0.1); this.foamC = col('#f2ece0', 0.06); this.foamSh = col('#b4ad9e', 0.1);
+    this.rainC = col('#4c4854', 0.15);
+    // the gulls: low over the surf, in from the right ahead of the weather, along to the left and round
+    const pts = [[1.85, 0.2, 0.42], [1.0, 0.15, 0.34], [0.1, 0.19, 0.38], [-0.6, 0.24, 0.46], [-0.95, 0.3, 0.42], [-0.7, 0.28, 0.6], [0.1, 0.22, 0.6], [0.9, 0.2, 0.55], [1.55, 0.24, 0.5]];
+    this.loop = flight(pts.map(([u, hh, o]) => new THREE.Vector3(this.X(u, o), L.y + hh, this.Z(u, o))), { closed: true });
+    this.gulls = Array.from({ length: N_GULL }, (_, i) => ({ lag: i * 0.24 + R() * 0.16, side: (R() - 0.5) * 0.16, up: (R() - 0.5) * 0.08, ph: R() * TAU, rate: 0.9 + 0.25 * R(), s: 0.85 + 0.3 * R(), home: (i / (N_GULL - 1) - 0.5) * 1.6, p: new THREE.Vector3(), d: new THREE.Vector3() }));
+    this.spray = Array.from({ length: N_SPRAY * 2 }, (_, i) => ({ k: i % 2, u: -HALF * 0.85 + 1.7 * HALF * (Math.floor(i / 2) + R()) / N_SPRAY, a: R(), b: R(), c: R() }));
+    this.rockSpray = Array.from({ length: 5 }, (_, i) => ({ u: 1.08 + 0.4 * i / 4 + 0.05 * R(), a: R(), b: R(), c: R() }));
+    this.rain = Array.from({ length: N_RAIN }, () => ({ a: R(), b: R(), c: R(), d: R() }));
+    const sx = -0.45, so = 0.15, sl = Math.hypot(sx, 1, so);
+    this.fall = new THREE.Vector3((L.tx * sx + L.nx * so) / sl, -1 / sl, (L.tz * sx + L.nz * so) / sl);
+  },
+
+  makeScore(L) {
     const s = score(L);
     // the gulls: a herring gull's long call, falling, and again
-    const cry = (t, f = 1) => { s.note(t, 1650 * f, 0.16, { type: 'sine', vol: 0.012, to: 1180 * f, attack: 0.02 }); s.note(t + 0.2, 1560 * f, 0.3, { type: 'sine', vol: 0.014, to: 980 * f, attack: 0.02 }); };
-    cry(T_GULL + 0.35); cry(T_GULL + 1.25, 1.07); cry(T_GULL + 2.6, 0.95);
-    s.loop(7.3, 5.7, [{ t: 0, f: 1600, d: 0.18, type: 'sine', vol: 0.009, to: 1150, attack: 0.02 }, { t: 0.22, f: 1500, d: 0.3, type: 'sine', vol: 0.011, to: 960, attack: 0.02 }]);
-    // the first drops on the sand, before the veil
-    if (rain) [0, 0.33, 0.52, 0.8, 0.93, 1.1, 1.22, 1.37].forEach((d, i) => s.hit(VEIL.t0 + 2.2 + d, { d: 0.035, vol: 0.012 + 0.002 * i, lp: 5200, hp: 1800 }));
+    const cry = (t, f = 1) => { s.note(t, 1650 * f, 0.16, { type: 'sine', vol: 0.01, to: 1180 * f, attack: 0.02 }); s.note(t + 0.2, 1560 * f, 0.3, { type: 'sine', vol: 0.012, to: 980 * f, attack: 0.02 }); };
+    cry(T_GULL + 0.5); cry(T_GULL + 1.4, 1.07); cry(T_GULL + 2.9, 0.95);
+    s.loop(7.3, 5.7, [{ t: 0, f: 1600, d: 0.18, type: 'sine', vol: 0.008, to: 1150, attack: 0.02 }, { t: 0.22, f: 1500, d: 0.3, type: 'sine', vol: 0.01, to: 960, attack: 0.02 }]);
     return s.done();
   },
 
   hideAll() {
-    this.cards.mesh.count = 0; this.cards.mesh.visible = false;
-    const u = this.gu; u.uSpread.value = 0; u.uSurf.value = 0; u.uLight.value = 0; u.uRain.value.w = 0; u.uShade.value.w = 0; u.uWet.value = 0;
+    this.cards.mesh.count = 0; this.cards.mesh.visible = false; this.rig.mesh.visible = false;
+    const u = this.gu; u.uSpread.value = 0; u.uSurf.value = 0; u.uSky.value = 0; u.uCur.value.z = 0; u.uCur.value.w = 0; u.uSun.value.y = 0; u.uSun.value.w = 0;
+    for (const r of u.uRk.value) r.set(0, 0, 0, 0);
     this.ground.material.visible = false;
   },
   quietAll() { for (const l of [this.surf, this.hiss, this.rainS, this.windS]) l.set(0); },
-  start(L, resumed) { if (!resumed) this.hideAll(); for (const b of this.bands) b.from(L.t); this.ground.material.visible = true; },
+  start(L, resumed) { if (!resumed) this.hideAll(); this.band.from(L.t); this.ground.material.visible = true; this.rig.mesh.visible = true; },
   back(L) { this.bT = L.t; },
   end(L) { this.hideAll(); this.quietAll(); },
   reset(L) { this.hideAll(); this.quietAll(); },
 
-  // The shower at show-time t: where its rain lands (u, out), how much of it there is (k), which one it is (cyc).
-  veilAt(t, o) {
-    const q = t - VEIL.t0; o.k = 0; o.cyc = 0; o.u = VEIL.u0; o.out = footOut(VEIL.u0); if (q < 0) return o;
-    const cyc = Math.floor(q / VEIL.P), tau = q - cyc * VEIL.P;
-    o.cyc = cyc; o.u = VEIL.u0 - VEIL.v * tau; o.out = footOut(o.u);
-    // (far off and pale at first; thinning away as it goes off to the left)
-    o.k = Math.pow(sm(tau / 2.3), 1.4) * (1 - sm((tau - 6.6) / 1.4));
+  // The squall at show-time t: k how much of it there is; ul, ur its left and right ends along the coast; near how far
+  // its foot has come off the horizon towards you (0..1); dim the grey on the sand as it comes; sun the low sun under
+  // the bank's end; rake where that light falls along the beach.
+  curAt(t, o) {
+    const q = t - CUR.t0; o.k = 0; o.ul = 1.45; o.ur = 2.4; o.near = 0; o.dim = 0; o.sun = 0; o.rake = -1.9;
+    if (q < 0) return o;
+    const tau = q - Math.floor(q / CUR.P) * CUR.P;
+    o.k = sm(tau / 1.8) * (1 - sm((tau - 10.6) / 2.0));
+    o.ul = 1.45 - 2.3 * ease.inOut(ramp(tau, 0.2, 5.8)) - 0.95 * ease.in(ramp(tau, 9.2, 12.6));
+    o.ur = 2.4 - 2.6 * ease.in(ramp(tau, 9.6, 12.6));
+    o.near = ease.inOut(ramp(tau, 1.4, 5.9)) * (1 - ease.inOut(ramp(tau, 9.6, 12.4)));
+    o.dim = sm(ramp(tau, 1.2, 3.4)) * (1 - sm(ramp(tau, 4.4, 6.0)));
+    o.sun = sm(ramp(tau, 3.9, 6.1)) * (1 - sm(ramp(tau, 10.0, 12.8)));
+    o.rake = -1.6 + 2.8 * ease.inOut(ramp(tau, 3.9, 6.4));
     return o;
   },
 
   update(L, dt) {
     const ph = L.phase, showing = ph === 'wake' || ph === 'play', back = ph === 'return', ret = L.ret;
     const t = showing ? L.t : (this.bT || 0) + ret * 2, gu = this.gu, cam = L.k.G.camera, S = this.cards, calm = L.calm, X = this.X, Z = this.Z, y0 = L.y;
-    const away = typeof L.after === 'function';      // (its shower is out in the rooms: src/escape/shower.js)
-    // ---- the beach: out from the wall; back to it
-    const spread = showing ? ease.out(ramp(t, 0.05, 1.9)) : 1 - ease.inOut(ramp(ret, 0.25, 1.0)), gone = back ? ease.inOut(ramp(ret, 0.0, 0.6)) : 0;
+    // ---- the beach: out from the wall; back to it. His sky comes up on the wall.
+    const spread = showing ? ease.out(ramp(t, 0.05, 1.9)) : 1 - ease.inOut(ramp(ret, 0.25, 1.0)), gone = back ? ease.inOut(ramp(ret, 0.0, 0.6)) : 0, live = 1 - gone;
     gu.uTime.value = t; gu.uSpread.value = spread; gu.uCalm.value = calm ? 1 : 0;
-    gu.uSurf.value = showing ? sm(ramp(t, 0.5, 1.9)) : 1 - gone;
-    // ---- the shower
-    const V = this.veilAt(t, this.wv), vk = away ? 0 : V.k * (1 - gone) * sm(ramp(spread, 0.6, 1));
-    gu.uLight.value = (showing ? sm(ramp(t, 0.2, 1.8)) : 1 - gone) * (1 + 0.14 * vk);      // (what light is left seems the brighter for the shadow coming)
-    gu.uRain.value.set(V.u, V.out, 0.4, vk); gu.uShade.value.set(V.u - 0.16, V.out + 0.08, 0.86, vk * 0.8);
-    gu.uTrail.value.set(V.u, VEIL.v, V.cyc > 0 ? 1 : 0, VEIL.P); gu.uWet.value = away ? 0 : (t > VEIL.t0 ? 1 - gone : 0);
+    gu.uSurf.value = showing ? sm(ramp(t, 0.5, 1.9)) : live;
+    gu.uSky.value = showing ? sm(ramp(t, 0.15, 1.6)) : 1 - ease.inOut(ramp(ret, 0.05, 0.85));
+    // ---- the squall, and the light
+    const C = this.curAt(t, this.cv);
+    gu.uCur.value.set(C.ul, C.ur, C.k * live, C.near * live);
+    gu.uSun.value.set(C.rake, C.sun * live * sm(ramp(spread, 0.6, 1)), Math.min(C.rake, 0.1) - 0.65, 0.62 * (1 - 0.62 * C.dim) * sm(ramp(t, 0.3, 1.8)) * (showing ? 1 : live));
     S.begin();
-    if (vk > 0.004) showerCards(S, { x: X(V.u, V.out), y: y0, z: Z(V.u, V.out), ex: -L.tx, ez: -L.tz, lx: L.nx * (V.out - cloudOut(V.u)), lz: L.nz * (V.out - cloudOut(V.u)), t, k: vk, sun: 0, ra: 0.42, rd: 0.19, top: 0.98, calm, n: LOW ? 56 : 96 });
-    // ---- the rocks, up out of the sand as it reaches them; the spar on the left-hand rock, and the timber
-    const reach = spread * 1.5;
-    for (const r of this.rocks) {
-      const k = ease.outBack(clamp01((reach - r.d) / 0.34)); if (k <= 0.01) continue;
-      const bx = X(r.u, r.o), bz = Z(r.u, r.o), by = y0 - r.rh * 0.9 * (1 - k), a = Math.min(1, k * 1.5);
-      S.bb(bx, by + r.rh * 0.5, bz, r.ra * 2.0, r.rh * 1.6, r.kind === 0 ? MARK.facet : MARK.dab, a, r.kind === 0 ? 0.3 : 0, r.kind === 1 ? this.coreP : this.core);
-      if (r.kind === 0 && r.ra > 0.15) { S.bb(bx - L.tx * r.ra * 0.3 - L.nx * 0.02, by + r.rh * 0.72, bz - L.tz * r.ra * 0.3 - L.nz * 0.02, r.ra * 1.5, r.rh * 1.25, MARK.facet, a, 2.2, this.core); S.bb(bx + L.tx * r.ra * 0.32 + L.nx * 0.02, by + r.rh * 0.42, bz + L.tz * r.ra * 0.32 + L.nz * 0.02, r.ra * 1.5, r.rh * 1.1, MARK.facet, a, 4.1, this.core); }
-      for (const d of r.dabs) S.bb(bx + L.tx * d.x + L.nx * d.z, by + d.y, bz + L.tz * d.x + L.nz * d.z, d.s * 1.35, d.s * 1.05, d.m, a, d.spin, d.c);
+    // ---- the rocks, up out of the sand as it reaches them, and the paint over them
+    const reach = spread * 1.6, rig = this.rig, sv = this.sv, yaw = L.yawOut;
+    for (let i = 0; i < this.rocks.length; i++) {
+      const r = this.rocks[i], k = ease.outBack(clamp01((reach - r.d) / 0.34)), on = k > 0.01; rig.show(r.id, on);
+      if (!on) { gu.uRk.value[i].set(0, 0, 0, 0); continue; }
+      const sink = r.B * 1.05 * (1 - Math.min(1, k)), a = Math.min(1, k * 1.5);
+      rig.put(r.id, X(r.u, r.o), y0 - sink, Z(r.u, r.o), yaw + r.turn, 0, 0, sv.set(r.A, r.B, r.Cz));
+      gu.uRk.value[i].set(r.u, r.o, Math.max(r.A, r.Cz) * Math.min(1, k), r.B * Math.min(1, k));
+      for (const d of r.dabs) S.bb(X(r.u + d.u, r.o + d.o), y0 - sink + d.y, Z(r.u + d.u, r.o + d.o), d.s, d.s * 0.8, MARK.dab, a * 0.38, d.spin, d.c);
     }
-    {
-      const r = this.rocks[1], k = ease.outBack(clamp01((reach - r.d - 0.1) / 0.4));
-      if (k > 0.01) {
-        // (a spar: one stroke, leaning, its top catching the light as his does)
-        const u0 = -0.99, o0 = 0.61, h0 = 0.4 * k, u1 = -1.1, h1 = 0.4 * k + 0.52 * k, o1 = 0.58, a = Math.min(1, k * 1.4);
-        S.ax(X((u0 + u1) / 2, (o0 + o1) / 2), y0 + (h0 + h1) / 2, Z((u0 + u1) / 2, (o0 + o1) / 2), X(u1, o1) - X(u0, o0), h1 - h0, Z(u1, o1) - Z(u0, o0), 0.05, MARK.stroke, a, this.sparC[0]);
-        const f = 0.8, uu = u0 + (u1 - u0) * f, hh = h0 + (h1 - h0) * f, oo = o0 + (o1 - o0) * f + 0.012;
-        S.ax(X(uu, oo), y0 + hh, Z(uu, oo), (X(u1, o1) - X(u0, o0)) * 0.38, (h1 - h0) * 0.38, (Z(u1, o1) - Z(u0, o0)) * 0.38, 0.034, MARK.stroke, a, this.sparC[1]);
-        // (the timber: one more stroke, lying on the sand by the rocks)
-        const tu0 = -0.56, to0 = 0.72, tu1 = -0.16, to1 = 0.9;
-        S.ax(X((tu0 + tu1) / 2, (to0 + to1) / 2), y0 + 0.03 * k, Z((tu0 + tu1) / 2, (to0 + to1) / 2), X(tu1, to1) - X(tu0, to0), -0.02 * k, Z(tu1, to1) - Z(tu0, to0), 0.05, MARK.stroke, a, this.sparC[2]);
+    for (const s of this.stones) {
+      const k = ease.outBack(clamp01((reach - s.d) / 0.3)), on = k > 0.01; rig.show(s.id, on);
+      if (on) rig.put(s.id, X(s.u, s.o), y0 - s.s * (1 - Math.min(1, k)), Z(s.u, s.o), yaw + s.turn, 0, 0, sv.set(s.s, s.s * 0.62, s.s * 0.85));
+    }
+    // ---- the squall's foot on the sea: its streaks, slanting, darker than what is behind them
+    const vk = C.k * live, near = C.near * live;
+    if (vk > 0.02 && near > 0.06) {
+      const u0 = Math.max(C.ul, -HALF), u1 = Math.min(C.ur, HALF), span = u1 - u0, front = -0.04 + 0.5 * near, F = this.fall;
+      if (span > 0.05) for (const q of this.rain) {
+        const p = fr(t * (calm ? 0.5 : 1.0) * (0.8 + 0.4 * q.c) + q.a * 7.0), top = 0.26 + 0.14 * q.d, len = 0.07 + 0.08 * q.d, fall = top * p;
+        const u = u0 + span * q.a + 0.45 * fall / 1.1, o = front - 0.13 * q.b - 0.02 - 0.15 * fall / 1.1, hc = top - fall;
+        const al = vk * sm(near / 0.4) * 0.55 * sm(p / 0.2) * (1 - sm((p - 0.82) / 0.18)) * sm((u - u0) / 0.2) * sm((u1 - u) / 0.2);
+        S.ax(X(u, o), y0 + hc, Z(u, o), F.x * len, F.y * len, F.z * len, 0.008 + 0.006 * q.c, MARK.streak, al, this.rainC);
       }
     }
-    // ---- the boat, far out, standing along the horizon ahead of the weather
+    // ---- the boat, far out, running along the horizon to the left, ahead of the weather
     {
-      const bu = Math.max(-1.02, 0.42 - 0.07 * t), a = sm(ramp(t, 0.9, 1.9)) * (1 - gone) * (1 - sm(ramp(-bu, 0.82, 1.0))) * sm(ramp(spread, 0.5, 0.9));
-      if (a > 0.01) { const rock = calm ? 0 : 0.05 * Math.sin(t * 1.3), bw = 0.2, bh = 0.2; S.quad(X(bu, 0.05), y0 + 0.105 + (calm ? 0 : 0.006 * Math.sin(t * 1.9)), Z(bu, 0.05), L.tx * bw, -rock * bw, L.tz * bw, L.tx * rock * bh, bh, L.tz * rock * bh, MARK.boat, a, this.sail); }
+      const bu = 0.1 - 0.16 * t, a = sm(ramp(t, 0.9, 1.9)) * live * (1 - sm(ramp(-bu, 1.2, 1.4))) * sm(ramp(spread, 0.5, 0.9));
+      if (a > 0.01) { const rock = calm ? 0 : 0.05 * Math.sin(t * 1.3), bw = 0.15, bh = 0.15; S.quad(X(bu, 0.04), y0 + 0.08 + (calm ? 0 : 0.005 * Math.sin(t * 1.9)), Z(bu, 0.04), L.tx * bw, -rock * bw, L.tz * bw, L.tx * rock * bh, bh, L.tz * rock * bh, MARK.boat, a, this.sail); }
     }
     // ---- the gulls
-    this.stepGulls(L, t, showing, back, ret, S, calm);
-    // ---- spray, torn off each wave where it is breaking, and blown along
-    const wv = this.wave || (this.wave = {}), surf = gu.uSurf.value; let crash = 0, swell = 0;
+    this.stepGulls(L, t, back, ret, S, calm);
+    // ---- the white bursting up and out where a wave breaks (most where the big one curls), and against the right-hand rock
+    const wv = this.wv, surf = gu.uSurf.value; let crash = 0, swell = 0;
     for (const q of this.spray) {
-      waveAt(q.k, q.u, t, wv); const tau = (wv.pb - 0.36) * WAVE.P; if (tau < 0 || tau > 0.75 || surf < 0.3) continue;
-      const tt = tau * (0.75 + 0.5 * q.a), hh = 0.019 + WAVE.H * (0.9 - 0.4 * tt) + (0.35 + 0.5 * q.b) * tt - 2.6 * tt * tt; if (hh < 0.02) continue;
-      const uu = q.u - (0.16 + 0.3 * q.c) * tt, oo = wv.c + 0.03 + 0.1 * tt, sz = 0.014 + 0.026 * q.b + 0.04 * tt;      // (specks, a little larger as they thin)
-      S.bb(X(uu, oo), y0 + hh, Z(uu, oo), sz * 1.3, sz, MARK.dot, 0.8 * surf * (1 - tt / 0.75) * sm(tt / 0.08), q.a * TAU, this.foamC);
+      waveAt(q.k, q.u, t, wv); const tau = (wv.pb - 0.38) * WAVE.P; if (tau < 0 || tau > 0.9 || surf < 0.3) continue;
+      const big = curl(q.u), tt = tau * (0.75 + 0.5 * q.a), hh = 0.03 + WAVE.H * big * (0.75 - 0.3 * tt) + (0.3 + 0.45 * q.b) * big * tt - 2.4 * tt * tt; if (hh < 0.02) continue;
+      const uu = q.u - (0.06 + 0.12 * q.c) * tt, oo = wv.c + 0.04 + (0.1 + 0.12 * q.c) * tt, sz = (0.04 + 0.05 * q.b) * big * (0.7 + 0.8 * tt), al = 0.85 * surf * (1 - tt / 0.9) * sm(tt / 0.06);
+      S.bb(X(uu, oo), y0 + hh, Z(uu, oo), sz * 1.25, sz, MARK.burst, al, (q.a - 0.5) * 0.8, q.b > 0.4 ? this.foamC : this.foamSh);
+      if (q.c > 0.45) S.bb(X(uu - 0.03, oo + 0.02), y0 + hh + sz * 0.6, Z(uu - 0.03, oo + 0.02), sz * 0.3, sz * 0.24, MARK.dot, al * 0.8, 0, this.foamC);
     }
-    for (let k = 0; k < 2; k++) { const p = fr(t / WAVE.P + 0.5 * k); crash = Math.max(crash, Math.exp(-(((p - 0.47) / 0.1) ** 2))); swell = Math.max(swell, Math.exp(-(((p - 0.34) / 0.2) ** 2))); }
+    for (const q of this.rockSpray) {
+      waveAt(0, q.u, t, wv); let tau = (wv.pb - 0.56) * WAVE.P; waveAt(1, q.u, t, this.wv2 || (this.wv2 = {})); const tau1 = (this.wv2.pb - 0.56) * WAVE.P; if (tau < 0 || tau > 0.9) tau = tau1;
+      if (tau < 0 || tau > 0.9 || surf < 0.3) continue;
+      const tt = tau * (0.8 + 0.4 * q.a), hh = 0.06 + (0.4 + 0.3 * q.b) * tt - 2.3 * tt * tt; if (hh < 0.03) continue;
+      const uu = q.u + (q.c - 0.5) * 0.08 * tt, oo = 0.47 + 0.05 * tt, sz = (0.05 + 0.04 * q.b) * (0.7 + 0.8 * tt);
+      S.bb(X(uu, oo), y0 + hh, Z(uu, oo), sz * 1.2, sz, MARK.burst, 0.8 * surf * (1 - tt / 0.9) * sm(tt / 0.06), (q.a - 0.5) * 0.8, this.foamC);
+    }
+    for (let k = 0; k < 2; k++) { const p = fr(t / WAVE.P + 0.5 * k); crash = Math.max(crash, Math.exp(-(((p - 0.45) / 0.1) ** 2))); swell = Math.max(swell, Math.exp(-(((p - 0.32) / 0.2) ** 2))); }
     S.flush(cam);
     // ---- words, and sound
-    if (showing && !away && !TOLD && !L.quiet && t > 2.4) { TOLD = true; L.k.say('The rain is coming.', 4); }
-    if (showing) { this.bands[away ? 1 : 0].play(t); this.bands[away ? 0 : 1].from(t + 0.3); }
+    if (showing && !TOLD && !L.quiet && t > 2.4) { TOLD = true; L.k.say('The rain is coming.', 4); }
+    if (showing) this.band.play(t);
     if (L.quiet) { this.quietAll(); return; }
-    const near = Math.max(0, 1 - Math.hypot(cam.position.x - L.cx, cam.position.z - L.cz) / 12), mid = Math.exp(-((V.u / 1.3) ** 2));
-    this.surf.set((0.012 + 0.016 * swell + 0.02 * crash * (calm ? 0.6 : 1)) * surf * near); this.hiss.set((0.004 + 0.014 * crash) * surf * near);
-    this.rainS.set(0.03 * vk * (0.25 + 0.75 * mid) * near); this.windS.set((0.006 + 0.016 * vk) * surf * near);
+    const nearCam = Math.max(0, 1 - Math.hypot(cam.position.x - L.cx, cam.position.z - L.cz) / 12);
+    this.surf.set((0.012 + 0.016 * swell + 0.02 * crash * (calm ? 0.6 : 1)) * surf * nearCam); this.hiss.set((0.004 + 0.014 * crash) * surf * nearCam);
+    this.rainS.set(0.022 * vk * (0.2 + 0.8 * near) * nearCam); this.windS.set((0.006 + 0.016 * vk * (0.4 + 0.6 * near)) * surf * nearCam);
   },
 
   // The gulls: each along the loop behind the first, a little to one side and above or below; a few beats and a glide.
-  stepGulls(L, t, showing, back, ret, S, calm) {
-    const len = this.loop.length, sp = 0.92, y0 = L.y;
+  // Flecks: about 0.1 m across, white above and grey beneath (seen from below, they are grey).
+  stepGulls(L, t, back, ret, S, calm) {
+    const len = this.loop.length, sp = 0.62, y0 = L.y, cy = L.k.G.camera.position.y;
     for (const g of this.gulls) {
       const tg = t - T_GULL - g.lag; if (tg < 0) continue;
       const s = tg * sp / len; this.loop.at(s, g.p); this.loop.dir(s, g.d);
       let hx = g.d.x, hz = g.d.z; const hl = Math.hypot(hx, hz) || 1; hx /= hl; hz /= hl;
-      const bank = this.loop.bank(s) * 0.5, wob = calm ? 0 : 0.02 * Math.sin(t * 1.7 + g.ph);
-      let px = g.p.x - hz * g.side, py = g.p.y + g.up + wob, pz = g.p.z + hx * g.side, a = sm(tg / 0.45), sc = g.s * (0.55 + 0.45 * sm(tg / 0.7));
+      const bank = this.loop.bank(s) * 0.5, wob = calm ? 0 : 0.012 * Math.sin(t * 1.7 + g.ph);
+      let px = g.p.x - hz * g.side, py = g.p.y + g.up + wob, pz = g.p.z + hx * g.side, a = sm(tg / 0.45), sc = g.s;
       if (back) {
-        // home: up to the underside of the frame, small, and gone under it
-        const k = ease.inOut(ramp(ret, 0.02 + 0.2 * (g.lag / 3), 0.86)), tx = this.X(g.home, 0.05), tz = this.Z(g.home, 0.05), ty = y0 + this.railH - 0.07;
+        // away: out over the sea, into his sky on the wall, smaller, and gone
+        const k = ease.inOut(ramp(ret, 0.02 + 0.2 * (g.lag / 3), 0.86)), tx = this.X(g.home, -0.02), tz = this.Z(g.home, -0.02), ty = y0 + 0.45;
         hx += (tx - px) * k * 2; hz += (tz - pz) * k * 2; const l2 = Math.hypot(hx, hz) || 1; hx /= l2; hz /= l2;
-        px += (tx - px) * k; pz += (tz - pz) * k; py += (ty - py) * k * k; sc *= 1 - 0.55 * k; a *= 1 - sm((k - 0.72) / 0.28);
+        px += (tx - px) * k; pz += (tz - pz) * k; py += (ty - py) * k; sc *= 1 - 0.6 * k; a *= 1 - sm((k - 0.6) / 0.35);
       }
       if (a <= 0.01) continue;
-      // wings: three beats and a glide; the hand follows the arm
-      const beat = t * 3.1 * TAU * g.rate + g.ph, cyc = fr(t * 0.23 * g.rate + g.ph), fl = calm ? 0.35 : 1 - sm((cyc - 0.56) / 0.12) * (1 - sm((cyc - 0.9) / 0.1));
-      const ai = 0.16 + 0.52 * fl * Math.sin(beat), ao = (0.16 - 0.3) * (1 - fl) + fl * (ai - 0.2 + 0.5 * Math.sin(beat - 1.1));
-      const sx = -hz, sz = hx;                        // to its right
-      S.ax(px, py, pz, hx * 0.14 * sc, 0.012 * sc, hz * 0.14 * sc, 0.06 * sc, MARK.body, a, this.white);
-      for (const side of [-1, 1]) {
-        const ci = Math.cos(ai + side * bank), si = Math.sin(ai + side * bank), co = Math.cos(ao + side * bank), so = Math.sin(ao + side * bank), Li = 0.062 * sc, Lo = 0.078 * sc;
-        const ix = sx * side * ci * Li, iy = si * Li, iz = sz * side * ci * Li, rx = px + sx * side * 0.008 * sc + hx * 0.012 * sc, rz = pz + sz * side * 0.008 * sc + hz * 0.012 * sc;
-        S.quad(rx + ix / 2, py + 0.004 + iy / 2, rz + iz / 2, ix, iy, iz, hx * 0.058 * sc, 0, hz * 0.058 * sc, MARK.wingIn, a, this.white);
+      const beat = t * (calm ? 1.6 : 3.1) * TAU * g.rate + g.ph, cyc = fr(t * 0.23 * g.rate + g.ph), fl = calm ? 0.35 : 1 - sm((cyc - 0.56) / 0.12) * (1 - sm((cyc - 0.9) / 0.1));
+      const ai = 0.16 + 0.5 * fl * Math.sin(beat), ao = (0.16 - 0.3) * (1 - fl) + fl * (ai - 0.2 + 0.5 * Math.sin(beat - 1.1));
+      const sx = -hz, sz = hx, c = cy < py ? this.under : this.white;
+      S.ax(px, py, pz, hx * 0.045 * sc, 0.004 * sc, hz * 0.045 * sc, 0.018 * sc, MARK.body, a, c);
+      for (let side = -1; side <= 1; side += 2) {
+        const ci = Math.cos(ai + side * bank), si = Math.sin(ai + side * bank), co = Math.cos(ao + side * bank), so = Math.sin(ao + side * bank), Li = 0.022 * sc, Lo = 0.028 * sc;
+        const ix = sx * side * ci * Li, iy = si * Li, iz = sz * side * ci * Li, rx = px + sx * side * 0.003 * sc + hx * 0.004 * sc, rz = pz + sz * side * 0.003 * sc + hz * 0.004 * sc;
+        S.quad(rx + ix / 2, py + 0.0015 + iy / 2, rz + iz / 2, ix, iy, iz, hx * 0.02 * sc, 0, hz * 0.02 * sc, MARK.wingIn, a, c);
         const ox = (sx * side * co - hx * 0.28) * Lo, oy = so * Lo, oz = (sz * side * co - hz * 0.28) * Lo;
-        S.quad(rx + ix + ox / 2, py + 0.004 + iy + oy / 2, rz + iz + oz / 2, ox, oy, oz, hx * 0.05 * sc, 0, hz * 0.05 * sc, MARK.wingOut, a, this.white);
+        S.quad(rx + ix + ox / 2, py + 0.0015 + iy + oy / 2, rz + iz + oz / 2, ox, oy, oz, hx * 0.017 * sc, 0, hz * 0.017 * sc, MARK.wingOut, a, c);
       }
     }
   },
