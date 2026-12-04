@@ -1908,6 +1908,9 @@ function tick(now) {
   if (G.traffic && G.state !== 'paused') G.traffic.update(dt, G, sound, secrets);                             // the streets (traffic.js)      // the railway (railway.js)
   if (G.simon) G.simon.update(dt, G.t);
   if (G.cinema) G.cinema.update(dt, G, sound);
+  // (a test eye, below, is put in place before the features update as well, so that a show or an escapee that reads the camera
+  // works for the camera the picture is taken from, not the game's own: tools/lifesheet.mjs, tools/dev/escapes.mjs)
+  if (G.testEye) { camera.position.fromArray(G.testEye.at); camera.up.set(0, 1, 0); camera.lookAt(G.testEye.look[0], G.testEye.look[1], G.testEye.look[2]); camera.updateMatrixWorld(); }
   if (G.features && (G.state === 'play' || G.state === 'study')) G.features.update(dt);
   // The shut rooms (src/shut.js) leave the plan once the last things dealt across every room have been dealt (src/plan.js, buildPlan and
   // stripShut): lost property, the guards' notes and the mice find their places in their first frame of play.
