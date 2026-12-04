@@ -428,7 +428,7 @@ lifeFor(16571, {
     const geos = { st, lampP, tresP, eng, wSmall, wBig, tender, leg, ...Object.fromEntries(people.map((p, i) => ['p' + i, p.body])) };
     let total = 0; for (const p of Object.values(geos)) total += p.n;
     const ru = this.ru = { uT: { value: 0 }, uDay: { value: 0 }, uLamp: { value: 0 }, uO: { value: V3(O.x, L.y, O.z) }, uN: { value: N.clone() } };
-    const rm = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xa8a8a8, map: brushPrint(), alphaTest: 0.4, roughness: 0.92, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0.42, side: THREE.DoubleSide });
+    const rm = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xa8a8a8, map: brushPrint(), alphaTest: 0.4, emissive: 0xffffff, emissiveIntensity: 0.42, side: THREE.DoubleSide });
     rm.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, ru);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aLay; varying vec3 vLay; varying float vOutW, vTop; uniform vec3 uO, uN;')
@@ -480,7 +480,7 @@ lifeFor(16571, {
     for (let j = 0; j < (low ? 3 : 6); j++) S.push({ sort: 'seep', t0: 1.4 + j * (low ? 0.4 : 0.22), life: 3.3, k: j, n: low ? 3 : 6 });
     if (!low) for (let j = 0; j < 3; j++) S.push({ sort: 'cock', run: true, t0: T_IN + 0.55 + j * 0.5, life: 2.6, sx: j % 2 ? 1 : -1 });      // (and low from the cylinders as it comes in)
     CHUFFS.forEach((t, j) => { if (!low || j % 2 === 0) S.push({ sort: 'chuff', t0: t, t1: 6.5 + j * 0.52, per: 7 * 0.52, life: 3.6, k: j }); });
-    { const n = low ? 9 : 16; for (let j = 0; j < n; j++) S.push({ sort: 'sigh', t0: T_SIGH + j * (low ? 0.14 : 0.085), t1: 9.6 + j * (low ? 0.6 : 0.36), per: n * (low ? 0.6 : 0.36), life: 5.8, k: j, n }); }
+    { const n = low ? 9 : 11; for (let j = 0; j < n; j++) S.push({ sort: 'sigh', t0: T_SIGH + j * (low ? 0.14 : 0.12), t1: 9.6 + j * (low ? 0.6 : 0.36), per: n * (low ? 0.6 : 0.36), life: 5.8, k: j, n }); }      // (eleven: no more on a computer than the roof needs; nine on a phone)
     [-1, 1, -1, -1, 1, -1].forEach((sx, j) => { if (!low || j < 4) S.push({ sort: 'cock', t0: T_SIGH - 0.05 + j * 0.11, t1: 9 + j * 1.1, per: 6.6, life: 3.9, sx }); });
     S.forEach((s, i) => { s.i = i; });
     // (the marks, the cards and how a puff is heaped up of them are in steamcards.js, which the steam that gets out
@@ -644,11 +644,11 @@ lifeFor(16571, {
       // the toy parts it
       if (tp && cy < 0.55) { const dx = cx - tpx, dz = cz - tpz, d = Math.hypot(dx, dz); if (d < 0.45 && d > 1e-3) { const k = (0.45 - d) * 0.7; cx += dx / d * k; cz += dz / d * k; cy += k * 0.25; } }
       // (pressed against the glass it spreads; the low steam is drawn out long and flat)
-      St.puff(s.i, gen, cx, cy, cz, pf.r, al, 1 + 0.4 * press + (seep ? 0.6 : 0.35) * lowS, 1 - 0.26 * press - (seep ? 0.35 : 0.2) * lowS, a, 0.02, lowS ? 0.6 : 1);
+      St.puff(s.i, gen, cx, cy, cz, pf.r, al, 1 + 0.4 * press + (seep ? 0.6 : 0.35) * lowS, 1 - 0.26 * press - (seep ? 0.35 : 0.2) * lowS, a, 0.02, lowS ? 0.85 : 1);
       if (s.sort === 'sigh' || s.sort === 'cock') hissV = Math.max(hissV, (1 - sstep(a, 0.1, 1.6)) * (gen ? 0.22 : s.run ? 0.3 : 1));
     }
     // the lamp's halo
-    if (lamp > 0.01) { const lc = St.C.lamp, k = 0.5 + 0.2 * day; St.card(LAMP[0], LAMP_Y, LAMP[1], 0.34, 0.34, 6, 0.34 * lamp * un, 0, lc.r * k, lc.g * k, lc.b * k); }
+    if (lamp > 0.01) { const lc = St.C.lamp, k = 0.5 + 0.2 * day; St.card(LAMP[0], LAMP_Y, LAMP[1], 0.4, 0.4, 6, 0.34 * lamp * un, 0, lc.r * k, lc.g * k, lc.b * k); }
     St.end();
 
     // ---- sound, the toy, the words

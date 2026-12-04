@@ -11,9 +11,11 @@
 // it that fades. Where it rests it sinks and spreads low over the floor like breath on a cold platform. It keeps
 // well under the pictures, and it does not come to the toy: herded, it goes home in his commas.
 //
-// No robot's lamp will find it in play: none patrols the Grand Staircase, and the one in the lobby is the lobby's
-// own, which src/escapes.js keeps out of this. (Should a lamp ever rest on it, it stands where it is and the light
-// shows in it, cream, as the daylight does under his roof.)
+// No robot's lamp will find it in sight: none patrols the Grand Staircase, and the one in the lobby is the lobby's
+// own, which src/escapes.js never lets tend it (guard(): b.lobby). So it goes home when the toy herds it; or, out of
+// sight and out for more than 90 s, if it has drifted into the lobby, that robot may send it home unseen (_slow(),
+// which any robot in its room may do). (Should a lamp ever rest on it, it stands where it is and the light shows in
+// it, cream, as the daylight does under his roof.)
 //
 // (Monet's other escapee, the parasol of the Cliff Walk, is a thing thrown from room to room by a gust you cannot
 // see. This is the weather itself, and it is slow.)

@@ -21,6 +21,11 @@
 // where the light is. Each touch is wholly one colour: cream if day falls on its middle and it is on the lit side of
 // its puff, a pale cool blue or green on the other, slate and grey-green out of the light; in one puff in three a few
 // are cobalt and lilac, in its shade. There is no outline and no disc.
+//
+// What it costs a phone is the fill: every card is a square of fragments. So each card is cut down to how far its own
+// mark reaches (measured from the marks once they are drawn), a card with nothing in it is not drawn at all, the haze
+// is small and is never drawn out under the glass, and near the eye no card is wider than four tenths of its distance.
+// From the look camera the roof's steam is about two screens of fragments at its fullest.
 import * as THREE from 'three';
 import { canvasTexture, rng, lerp } from '../paintlife.js';
 
@@ -46,7 +51,7 @@ export function steamMarks() {
       // (scrubbed round and round: short arcs about its middle, lighter above and to the left, each its own grey)
       for (let i = 0; i < 150; i++) {
         const a = r() * TAU, rr = Math.pow(r(), 0.62) * 42, x = 64 + Math.cos(a) * rr * 1.1, y = 66 + Math.sin(a) * rr * 0.9, v = Math.max(96, Math.min(255, 168 + Math.floor((r() - 0.5) * 120) - Math.floor((x - 64) * 0.5 + (y - 66) * 0.9)));
-        const t = a + Math.PI / 2 + (r() - 0.5) * 0.9, l = 6 + r() * 11, k = -(2 + r() * 6), fade = 1 - Math.pow(rr / 44, 3.2);
+        const t = a + Math.PI / 2 + (r() - 0.5) * 0.9, l = (6 + r() * 11) * (1 - 0.5 * rr / 46), k = -(2 + r() * 6), fade = 1 - Math.pow(rr / 44, 3.2);
         g.strokeStyle = `rgba(${v},${v},${v},${(0.5 + 0.42 * r()) * Math.max(0.12, fade)})`; g.lineWidth = 3.5 + r() * 5.5;
         g.beginPath(); g.moveTo(x - Math.cos(t) * l, y - Math.sin(t) * l); g.quadraticCurveTo(x + Math.cos(a) * k, y + Math.sin(a) * k, x + Math.cos(t) * l, y + Math.sin(t) * l); g.stroke();
       }
@@ -81,12 +86,21 @@ export function steamMarks() {
     clip(5, () => {
       for (let i = 0; i < 16; i++) { const y = 64 + (r() - 0.5) * 34, e = Math.pow(Math.abs(y - 64) / 20, 2), v = 156 + Math.floor(r() * 99); g.strokeStyle = `rgba(${v},${v},${v},0.96)`; g.lineWidth = 5 + r() * 5; g.beginPath(); g.moveTo(26 + e * 14 + r() * 8, y); g.quadraticCurveTo(64, y - 5 + r() * 10, 104 - e * 16 - r() * 12, y + (r() - 0.5) * 6); g.stroke(); }
     });
-    clip(6, () => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 62); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.6)'); gr.addColorStop(0.75, 'rgba(255,255,255,0.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); });
+    clip(6, () => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 52); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.6)'); gr.addColorStop(0.75, 'rgba(255,255,255,0.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); });
     clip(7, () => {
       for (let i = 0; i < 14; i++) { const y = 64 + (r() - 0.5) * 22, v = 200 + Math.floor(r() * 55), x0 = 8 + r() * 26, x1 = 120 - r() * 30; g.strokeStyle = `rgba(${v},${v},${v},${0.35 + 0.4 * r()})`; g.lineWidth = 3 + r() * 5; g.beginPath(); g.moveTo(x0, y + (r() - 0.5) * 8); g.bezierCurveTo(48, y - 10 + r() * 6, 84, y + 6 - r() * 6, x1, y + (r() - 0.5) * 10); g.stroke(); }
     });
+    // (how far each cell's mark reaches from its middle, across and up: a card is cut down to that, so no fragment of
+    // it is drawn where its mark is not; most of a lump's square is empty)
+    const d = g.getImageData(0, 0, w, h).data;
+    for (let k = 0; k < 8; k++) {
+      let mx = 0, my = 0; const x0 = (k % 4) * 128, y0 = (k >> 2) * 128;
+      for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) if (d[((y0 + y) * w + x0 + x) * 4 + 3] > 3) { mx = Math.max(mx, Math.abs(x - 63.5)); my = Math.max(my, Math.abs(y - 63.5)); }
+      EXT[k].set(Math.min(1, (mx + 2) / 64), Math.min(1, (my + 2) / 64));
+    }
   }, false);
 }
+const EXT = Array.from({ length: 8 }, () => new THREE.Vector2(1, 1));
 
 // The colours of his steam. In the shade: the haze, the lumps, what a touch may be (slate blue, grey-green, lilac
 // grey), and the deep ones (cobalt, lilac); a pale grey-blue for the side the light is on. In the light: cream and
@@ -105,17 +119,24 @@ export function steamCards(max, C) {
   const geo = new THREE.PlaneGeometry(1, 1);
   const aInfo = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3).setUsage(THREE.DynamicDrawUsage), aCol = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3).setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('aInfo', aInfo); geo.setAttribute('aCol', aCol);
-  const u = { tMarks: { value: steamMarks() }, uGone: { value: 0 } };
+  const u = { tMarks: { value: steamMarks() }, uGone: { value: 0 }, uExt: { value: EXT } };
   const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
   mat.userData.u = u;
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     // (each card stands where its middle is and faces the eye, turned on the screen by aInfo.z; as big as its parent makes it)
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aInfo; attribute vec3 aCol; varying vec3 vInfo; varying vec3 vCol; varying vec2 vQ;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aInfo; attribute vec3 aCol; uniform vec2 uExt[8]; varying vec3 vInfo; varying vec3 vCol; varying vec2 vQ;')
       .replace('#include <project_vertex>', `vec4 mvPosition = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.0);
-  float cs = cos(aInfo.z), sn = sin(aInfo.z); vec2 q = vec2(cs * position.x - sn * position.y, sn * position.x + cs * position.y);
-  mvPosition.xy += q * vec2(instanceMatrix[0][0], instanceMatrix[1][1]) * length(modelViewMatrix[0].xyz);
-  vQ = position.xy + 0.5; vInfo = aInfo; vCol = aCol;
+  // (the card cut down to its mark's reach, and its mark with it)
+  int ck = int(floor(aInfo.x + 0.5)); vec2 ex = uExt[0];
+  for (int i = 1; i < 8; i++) if (i == ck) ex = uExt[i];
+  vec2 pq = position.xy * ex;
+  float cs = cos(aInfo.z), sn = sin(aInfo.z); vec2 q = vec2(cs * pq.x - sn * pq.y, sn * pq.x + cs * pq.y);
+  // (and near the eye no card is wider than four tenths of its distance: close to, the steam is its touches, not a wall of it)
+  vec2 sc = vec2(instanceMatrix[0][0], instanceMatrix[1][1]) * length(modelViewMatrix[0].xyz);
+  sc *= min(1.0, 0.4 * max(-mvPosition.z, 0.01) / max(abs(sc.x), abs(sc.y)));
+  mvPosition.xy += q * sc;
+  vQ = pq + 0.5; vInfo = aInfo; vCol = aCol;
   gl_Position = projectionMatrix * mvPosition;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tMarks; uniform float uGone; varying vec3 vInfo; varying vec3 vCol; varying vec2 vQ;')
       .replace('#include <map_fragment>', `{
@@ -142,7 +163,7 @@ export function steamCards(max, C) {
   // (each puff's own numbers, worked out once: four to a touch)
   const own = new Map(), numbers = id => { let H = own.get(id); if (!H) { H = new Float32Array(TCH * 4); for (let j = 0; j < TCH; j++) for (let q = 0; q < 4; q++) H[j * 4 + q] = hh(id, j + 3, 5 + q); own.set(id, H); } return H; };
   const S = {
-    mesh, C, u, max, k: { haze: 0.17, lump: 0.82, touch: 1, cream: 1, pale: 0.55, dim: 1 },
+    mesh, C, u, max, k: { haze: 0.34, lump: 0.86, touch: 1, cream: 1, pale: 0.55, dim: 1 },
     light(x, y, z, o) { o.kd = 0.6; o.kl = 0.6; o.lm = 0; },
     begin(x, y, z, rx, rz, t) { n = 0; ng = 0; ex = x; ey = y; ez = z; rgx = rx; rgz = rz; roll = t; },
     card(x, y, z, w, h, cell, alpha, rot, r, g, b) {
@@ -155,12 +176,12 @@ export function steamCards(max, C) {
     // body: how much of its lumps and haze there is (less, and the touches carry it).
     puff(id, gen, cx, cy, cz, r, al, wide, flat, age, floorY = 0.02, body = 1) {
       if (n + NK > max) return;
-      const K = S.k, cz_ = hh(id, gen, 9);
-      gS[ng] = n; gN[ng] = NK; gD[ng] = (cx - ex) * (cx - ex) + (cy - ey) * (cy - ey) + (cz - ez) * (cz - ez); ng++;
+      const K = S.k, cz_ = hh(id, gen, 9), n0 = n;
+      gS[ng] = n; gD[ng] = (cx - ex) * (cx - ex) + (cy - ey) * (cy - ey) + (cz - ez) * (cz - ez);
       const H = numbers(id), dir = id % 2 ? 1 : -1, turn = roll * 0.2 * dir + id * 1.7 + age * 0.08 * dir;
       for (let j = 0; j < NK; j++) {
         // where this card is in the puff (across and up on the screen, of its radius), its mark, its size, how solid
-        let ox = 0, oy = 0, cell = 6, sw = 2.8, sh = 2.8, solid = K.haze * body, rot = 0, sideK = 0.5, gate = -1, c0, c1;
+        let ox = 0, oy = 0, cell = 6, sw = 1.9, sh = 1.9, solid = K.haze * body, rot = 0, sideK = 0.5, gate = -1, c0, c1;
         if (j === 0) { c0 = C.haze[0]; c1 = C.haze[1]; }
         else if (j < 3) {
           const w = turn * 0.5 + j * 2.4, e = j === 1 ? -1 : 1; ox = e * 0.46 + 0.12 * Math.cos(w); oy = -e * (0.1 + 0.25 * hh(id, gen, 6)) + 0.12 * Math.sin(w); cell = (id + j) % 2; sw = 2.3 - 0.3 * (j - 1); sh = sw * 0.84; solid = K.lump * body; rot = turn * 0.4 + j;
@@ -186,11 +207,12 @@ export function steamCards(max, C) {
         // (a touch on the side the light is on is paler even in the shade; in the light it is cream)
         const pk_ = j >= 1 ? sstep(sideK, 0.45, 0.95) * K.pale : 0, pale = C.pale, br = (0.62 + 0.38 * Math.max(kl, lm * 0.7)) * K.dim;
         pc[o3] = lerp(lerp(lerp(c0.r, pale.r, pk_), c1.r, kk), lc.r, lm * 0.5) * br; pc[o3 + 1] = lerp(lerp(lerp(c0.g, pale.g, pk_), c1.g, kk), lc.g, lm * 0.5) * br; pc[o3 + 2] = lerp(lerp(lerp(c0.b, pale.b, pk_), c1.b, kk), lc.b, lm * 0.5) * br;
-        px[n] = x; py[n] = y; pz[n] = z; sx[n] = sw * r * (j < 3 ? wide : 1); sy[n] = sh * r * (j < 3 ? flat : 1);
+        px[n] = x; py[n] = y; pz[n] = z; sx[n] = sw * r * (j === 0 ? Math.min(wide, 1.15) : j < 3 ? wide : 1); sy[n] = sh * r * (j < 3 ? flat : 1);
         // (as a puff thins, its touches go before its body: none is left hanging in the air)
         pk[n] = cell; pa[n] = al * solid * (j >= 3 ? Math.min(1, al * 1.7) : 1) * (j === NK - 1 ? kk : 1); pr[n] = rot;
-        n++;      // (within a puff the haze first, then the lumps, then the touches)
+        if (pa[n] >= 0.012) n++;      // (within a puff the haze first, then the lumps, then the touches; a card with nothing in it is not drawn at all)
       }
+      if (n > n0) { gN[ng] = n - n0; ng++; }
     },
     end() {
       // (an insertion sort of the puffs by how far they are: a few dozen of them, so it costs nothing, and makes nothing)
