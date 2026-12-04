@@ -1,14 +1,15 @@
 // Two notes the day staff left about the robots, where anybody with a robot problem will come across them.
 //
 // They are not the night guard's (src/notes.js: twenty-nine yellow ones, dealt across the building, counted). These
-// are their own thing: set down by hand in a few fixed places, read the same way (pull up beside one and it comes up
-// on the screen), counted by nothing, and they say in plain words what the robots' off switch is and where.
+// are their own thing: set down by hand in a few fixed places, counted by nothing, and they say in plain words what the
+// robots' off switch is and where. One comes up on the screen only when asked: pull up to it and press E (the owner,
+// 2026-12-04: never opened before you ask; the robot board is clear enough without it popping up over the screen).
 //   * Jim the Janitor's, on a page from a lined pad, taped to his mop bucket: one bucket by the wrecked robot in
 //     Gallery 227 (src/scavengers.js; the scuffs on the boards there are what he means), and one out in the bin yard
 //     beside the air intake, where a toy thrown out by the robots comes to (src/guards.js, src/ventplan.js).
 //   * Dave's (the day shift's security officer: the handover in the control room's computer has more to say about
-//     him, src/secfiles.js), on a pink sticky note: one low on the wall of the staff entrance beside the duct the bin
-//     yard's intake comes down to, and one stuck on each board of robot patrol control (src/robotctl.js). The game he
+//     him, src/secfiles.js), on a pink sticky note stuck on each board of robot patrol control (src/robotctl.js). (There
+//     was one at the foot of the staff vent too, seen as you come down it: the owner found that too much, 2026-12-04.) The game he
 //     boasts of is the one on the desk's computer, Last Donut; what the machine says his score is, is in its files.
 // Nothing here is dealt with a seed, and nothing is added to any list anything else is dealt from before it has been
 // dealt: the buckets are made solid a frame or two into play (plan.stripped), as the scavengers' set is.
@@ -80,8 +81,6 @@ feature({
     const V = P.staffVent;
     if (V) {
       stand('jim', V.x1 - 0.3, 0, V.hood.z0 - 0.42, Math.PI / 2);
-      // Dave's: low on the staff entrance's wall, beside where the intake's duct comes out
-      const r = P.byId[V.room]; if (r) sheet('dave', V.x0 - 0.014, r.y + 0.3, V.z1 + 0.42, -1, 0, 0.17, 0.05);
     }
     // and on each board of robot patrol control, beside the button
     for (const p of (G.robotctl && G.robotctl.panels) || []) sheet('dave', p.x + p.nx * 0.056 + (p.nz) * 0.52, p.y + 0.26, p.z + p.nz * 0.056 + (-p.nx) * 0.52, p.nx, p.nz, 0.2, -0.07);
@@ -89,7 +88,7 @@ feature({
     const el = this.card = document.createElement('div'); el.id = 'staffNote';
     el.style.cssText = 'position:fixed;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-1.5deg);width:min(78vmin,400px);aspect-ratio:1;box-shadow:0 10px 30px rgba(0,0,0,.5);pointer-events:none;opacity:0;transition:opacity .25s;z-index:30';
     document.body.appendChild(el);
-    const me = this; G.staffnotes = { l: this.list, get showing() { return me.showing ? me.showing.id : null; }, texts: NOTES };
+    const me = this; G.staffnotes = { l: this.list, get showing() { return me.showing ? me.showing.id : null; }, texts: NOTES, facing: v => me._facing(v) };
   },
   _show(n) {
     if (this.showing === n) return;
@@ -98,17 +97,33 @@ feature({
     this.card.style.opacity = n ? '1' : '0';
   },
   active(k) { return !k.G.racing; },
+  // The note the toy has pulled up in front of (the nearest, slow, on its level), or null. robotctl.js asks too: a note
+  // the toy's nose is nearer than the board's button takes the button, so the sticky beside it can be read.
+  _facing(v) {
+    const G = this.k && this.k.G; if (!v || !G || G.state !== 'play' || G.cutscene) return null;
+    const p = v.pos, speed = v.vel ? Math.hypot(v.vel.x, v.vel.z) : 0; if (speed > 2.5) return null;
+    let at = null, best = 1.15;
+    for (const n of this.list) {
+      if (Math.abs(p.y - n.y) > 0.9 || Math.abs(p.x - n.x) > 1.3 || Math.abs(p.z - n.z) > 1.3) continue;
+      const ahead = (p.x - n.x) * n.nx + (p.z - n.z) * n.nz, d = Math.hypot(p.x - n.x, p.z - n.z);      // in front of it
+      if (ahead > 0.05 && d < best) { at = n; best = d; }
+    }
+    return at;
+  },
   update(dt, k) {
     if (!this.solid && k.plan.stripped) { this.solid = true; for (const o of this.solids) k.plan.obstacles.push(o); }
-    const p = k.pos, v = k.v, speed = v && v.vel ? Math.hypot(v.vel.x, v.vel.z) : 0;
-    let at = null;
-    if (k.G.state === 'play' && !k.G.cutscene) for (const n of this.list) {
-      if (Math.abs(p.y - n.y) > 0.9 || Math.abs(p.x - n.x) > 1.3 || Math.abs(p.z - n.z) > 1.3) continue;
-      const ahead = (p.x - n.x) * n.nx + (p.z - n.z) * n.nz;              // in front of it
-      if (ahead > 0.05 && Math.hypot(p.x - n.x, p.z - n.z) < 1.15 && speed < 2.5) { at = n; break; }
-    }
-    this._show(at);
-    if (at && this.readId !== at) { this.readId = at; k.synth.note(700, 0.12, { type: 'triangle', vol: 0.03 }); try { if (k.G.tm && k.G.tm.event) k.G.tm.event('staffnote', at.id); } catch { /* fine */ } } else if (!at) this.readId = null;
+    // Open only when asked (near(), below); put away as soon as the toy is no longer in front of it.
+    if (this.showing && this._facing(k.v) !== this.showing) this._show(null);
+  },
+  near(v, k) {
+    const n = this._facing(v); if (!n) return null;
+    const open = this.showing === n;
+    return { verb: open ? 'CLOSE' : 'READ', hint: open ? 'E to put it down.' : 'A note. E to read.', card: open ? null : ['A note', NOTES[n.id].by, 'read it'], act: () => this._read(n, k) };
+  },
+  _read(n, k) {
+    if (this.showing === n) { this._show(null); return; }
+    this._show(n); k.synth.note(700, 0.12, { type: 'triangle', vol: 0.03 });
+    try { if (k.G.tm && k.G.tm.event) k.G.tm.event('staffnote', n.id); } catch { /* fine */ }
   },
   spots() { return placingNow() ? [] : (this.list || []).map(n => ({ kind: 'thing', id: 'staffnote-' + n.id, name: `Staff note (${NOTES[n.id].by}): ${NOTES[n.id].text.slice(0, 40)}`, x: n.x + n.nx * 0.5, y: n.y, z: n.z + n.nz * 0.5 })); },
   reset() { if (this.card) this._show(null); },
