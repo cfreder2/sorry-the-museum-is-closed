@@ -44,7 +44,10 @@ escapeFor(58984, {
     // tapering stroke of the funnel (no cap, nothing at its rim)
     const g = merge([tugCore(h => c(h))]); g.scale(S, S, S);
     const m = B.mesh = new THREE.Mesh(g, paint({ glow: 0.72, rough: 0.8 })); group.add(m);
-    B.R = R; B.yaw = E.yaw; B.ph = 0.5; B.v0 = 0; B.acc = 0; B.dist = 0; B.pi = 0;
+    B.R = R; B.yaw = E.yaw; B.ph = 0.5; B.v0 = 0; B.acc = 0; B.dist = 0; B.pi = 0; B.near = 0;
+    // (close to, she is his strokes on the floor: the same blue-black, slate and light she is painted in, laid along her)
+    const DRIFT = [['#0e171b', 0.0, 0.3], ['#1d282d', 0.25, 0.65], ['#29393f', 0.5, 0.85], ['#43535a', 0.3, 0.6], ['#3d3027', 0.1, 0.4], ['#9aa9a8', 0.85, 0.95], ['#1f3038', 1.2, 1.6], ['#121a1d', 1.8, 2.6]];
+    B.drift = Array.from({ length: LOW ? 10 : 16 }, (_, i) => { const d = DRIFT[i % DRIFT.length]; return { z: (R() - 0.5) * TUG.len * 0.95, x: (R() < 0.5 ? -1 : 1) * TUG.beam * (0.3 + 0.3 * R()), y: (d[1] + (d[2] - d[1]) * R()) * TUG.free, len: 0.08 + 0.1 * R(), wid: 0.018 + 0.014 * R(), c: c(d[0], 0.1), r: R() }; });
     B.puffs = Array.from({ length: N_PUFF }, () => ({ t0: -99, x: 0, y: 0, z: 0, a: 0, b: 0, c: 0, dx: 1, dz: 0 }));
     B.wash = Array.from({ length: N_WASH }, (_, i) => ({ p: (i + R()) / N_WASH, side: i % 2 ? 1 : -1, lane: 0.105 + 0.07 * R(), hex: c(WATER[i % WATER.length], 0.1), white: c(WHITE, 0.06), r: R() }));
     B.smoke = [c('#3c433f', 0.05), c('#5d635c', 0.06), c('#878b82', 0.08)];
@@ -60,6 +63,22 @@ escapeFor(58984, {
     m.quaternion.setFromEuler(_e.set(pitch, B.yaw, calm ? 0 : 0.035 * Math.sin(t * 1.7), 'YXZ'));
     if (!E.marks || going) return;
     const sy = Math.sin(B.yaw), cy = Math.cos(B.yaw), cam = k.G.camera.position;
+    // ---- close to, she loosens into his strokes lying on the floor (within a metre and a half of the eye; all
+    // strokes at 0.9 m): her body goes speck by speck and the strokes she is painted in lie where she was
+    {
+      const hl = TUG.len / 2 * S, dx = cam.x - E.x, dz = cam.z - E.z, al = Math.max(-hl, Math.min(hl, dx * sy + dz * cy)), ex = dx - sy * al, ez = dz - cy * al, ey = cam.y - (E.y + 0.06);
+      const nf = 1 - sm((Math.sqrt(ex * ex + ey * ey + ez * ez) - 0.9) / 0.55); B.near += (nf - B.near) * Math.min(1, dt * 6);
+      if (B.near > 0.01) {
+        m.material.userData.u.uGone.value = Math.max(E.gone, sm((B.near - 0.1) / 0.6));
+        const free = sm((B.near - 0.2) / 0.8);
+        for (const d of B.drift) {
+          const x = d.x * S * (1 + 0.6 * free), z = d.z * S + (d.r - 0.5) * 0.08 * free, y = d.y * S * (1 - 0.85 * free) + 0.012;
+          _p.set(E.x + sy * z + cy * x, E.y + y, E.z + cy * z - sy * x); _t.set(sy, 0, cy);
+          if (free > 0.5) E.marks.put(_p, _up, _t, d.wid * S * (1 + free), d.len * S, d.c, CELL.wet);      // (lying on the floor)
+          else { _n.set(cam.x - _p.x, 0, cam.z - _p.z).normalize(); if (Math.abs(_n.dot(_t)) > 0.95) _n.copy(_up); E.marks.put(_p, _n, _t, d.wid * S, d.len * S, d.c, CELL.wet); }
+        }
+      }
+    }
     // ---- her smoke: his, lying back low from the funnel's top in long soft smudges, one to each beat of the engine
     // (quicker when she is going, slow when she lies still; under a lamp she lets her fire down); it drifts back the
     // way she came, or on the air of the room when she is still, and spreads and pales and goes
