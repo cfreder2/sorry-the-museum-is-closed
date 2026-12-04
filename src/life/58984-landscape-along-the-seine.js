@@ -31,9 +31,12 @@
 // round the hulls and thinning out to a ragged edge, so it is never a rug. They drift back with the stream while the
 // boats go up against it; in a hull's shadow they go darker, behind the steamer's screw and at a bow the water is
 // running past they go white, beside a barge's bow one or two take its red. The boats are crisp dark accents, as he
-// has them: a few long strokes laid along each hull itself, stem to stern, each a few lanes of the brush with ragged
-// dry ends; touches only on the cabins and the funnel, which is one tapering dark stroke with the smoke leaving its
-// top. Each of the three people is what he made them, one dark touch, a smaller one for the head and a fleck of
+// has them, and close to they are paint: long strokes laid along each hull itself, stem to stern, each a few lanes of
+// a dry brush with uneven edges, breaks where it lifted and ragged ends that run out past stem and counter, its dark
+// wandering from blue-black to slate to a warm umber; the water lapping over the waterline; a broken flick of light
+// along the top of the side; an uneven green strip of cargo. The cabins are blocks of paint, their shadow edge lost
+// in a dark touch and a few touches of light on the lit side; the funnel is one tapering dark stroke, the smoke
+// leaving its top. Each of the three people is what he made them, one dark touch, a smaller one for the head and a fleck of
 // light: no limbs, no face.
 //
 // Nothing here is ever in front of a picture: the tallest thing is the steamer's smoke, which stays under half a
@@ -113,72 +116,99 @@ function hullGeo(S, paint, nu = 28, nv = 10) {
   return g.toNonIndexed();
 }
 function hullPaint(col) {
-  const lo = col('#1a2930'), mid = col('#273a43'), hi = col('#405660'), dk = col('#3a4d52');
+  const lo = col('#26343a'), mid = col('#35454b'), hi = col('#4b5c61'), dk = col('#3f5157');
   return (e, y, side, c) => { c.copy(lo).lerp(mid, sm(y, 0.1, 0.8)).lerp(hi, 0.4 * sm(y, 0.75, 1) * (1 - side)); if (y > 0.9 && side < 0.75) c.lerp(dk, 0.6); };
 }
 // A point on her side at height f (a fraction of her freeboard, 0 at the water), or (side 0) across her deck at f
-// (-1 to 1 of its width); lifted a little off the hull so the stroke lies on it.
+// (-1 to 1 of its width: past 1 it reaches over her rail); lifted a little off the hull so the stroke lies on it.
+// Past her stem or her counter it runs on along her middle line, so a stroke can end beyond her in a dry tail.
 function sidePt(S, sd, z, f, lift, out) {
   const top = deckAt(S, z);
-  if (sd === 0) return out.set(f * S.deck * Math.min(1, halfBeam(S, z) / (S.beam / 2) * 1.6), top + lift, z);
+  if (sd === 0) { const hb = halfBeam(S, z), x = f * S.deck * Math.min(1, hb / (S.beam / 2) * 1.6), over = Math.max(0, Math.abs(x) - hb * 0.9); return out.set(x, top + lift - over * 0.9, z); }
   const yb = keelAt(S, z), y = f * top, sn = Math.pow(clamp01((y - yb) / (top - yb)), 1 / 0.22), cs = Math.sqrt(Math.max(0, 1 - sn * sn));
   return out.set(sd * (halfBeam(S, z) * Math.pow(cs, 0.35) + lift), y, z);
 }
-// One stroke of his laid along the hull itself, stem to stern: a few lanes of the brush side by side, each its own
-// length (so the ends are ragged and dry), its own shade, thinning at the ends. (sd: the side, or 0 for the deck)
-function hullStroke(S, R, col, sd, z0, z1, f0, f1, hex, { lanes = 3, rag = 0.03, lift = 0.0025, step = 0.03 } = {}) {
-  const pos = [], nor = [], cl = [], base = col(hex), c = new THREE.Color(), N = new THREE.Vector3(sd * 0.95, sd ? 0.3 : 1, 0).normalize();
-  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), D = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
-  const tri = (p, q, r, kp, kq, kr) => {
+// His darks are never one flat blue: blue-black going to slate and to a warm umber along a stroke.
+const SLATE = '#475457', UMBER = '#40322a';
+// One stroke of his, laid along the hull itself: a few lanes of a dry brush side by side. Each lane is its own
+// length, starts and stops raggedly (dry at both ends, thinning), its edges uneven, with breaks where the brush
+// lifted, and its tone wanders along it. (sd: the side, or 0 for the deck. mix: how far its tone wanders towards
+// slate and umber. gap: how often the brush lifts. over: how far it may run past the end it starts from.)
+function hullStroke(S, R, col, sd, z0, z1, f0, f1, hex, { lanes = 3, rag = 0.04, lift = 0.0025, step = 0.012, gap = 0.05, jit = 0.4, mix = 0.35, over = 0 } = {}) {
+  const pos = [], nor = [], cl = [], base = col(hex), slate = col(SLATE), umber = col(UMBER), N = new THREE.Vector3(sd * 0.95, sd ? 0.3 : 1, 0).normalize();
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), D = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), cA = new THREE.Color(), cB = new THREE.Color();
+  const tri = (p, q, r, a, b, c) => {
     e1.subVectors(q, p); e2.subVectors(r, p); const flip = e1.cross(e2).dot(N) < 0;
-    for (const [v, k] of flip ? [[p, kp], [r, kr], [q, kq]] : [[p, kp], [q, kq], [r, kr]]) { pos.push(v.x, v.y, v.z); nor.push(N.x, N.y, N.z); c.copy(base).multiplyScalar(k); cl.push(c.r, c.g, c.b); }
+    for (const [v, k] of flip ? [[p, a], [r, c], [q, b]] : [[p, a], [q, b], [r, c]]) { pos.push(v.x, v.y, v.z); nor.push(N.x, N.y, N.z); cl.push(k.r, k.g, k.b); }
   };
   for (let li = 0; li < lanes; li++) {
-    const a0 = f0 + (f1 - f0) * li / lanes, a1 = Math.min(f1, f0 + (f1 - f0) * (li + 1.25) / lanes), za = z0 + rag * R(), zb = z1 - rag * R(), kl = 0.88 + 0.24 * R(), n = Math.max(2, Math.ceil((zb - za) / step));
-    let k0 = kl;
+    const a0 = f0 + (f1 - f0) * li / lanes, a1 = Math.min(f1, f0 + (f1 - f0) * (li + 1.3) / lanes), m = (a0 + a1) / 2, h = (a1 - a0) / 2;
+    const za = z0 - over * R() + rag * R(), zb = z1 + over * R() - rag * R(), n = Math.max(2, Math.ceil((zb - za) / step)), ph = [R() * TAU, R() * TAU, R() * TAU, R() * TAU, R() * TAU, R() * TAU, R() * TAU], kl = 0.85 + 0.3 * R(), ll = li * 0.0004;
+    // (the tone along it, and the two edges, worked out at every step: the edges wander independently)
+    const tone = (e, out) => { const z = za + (zb - za) * e, s1 = 0.5 + 0.5 * Math.sin(z * 23 + ph[0]) * Math.sin(z * 9 + ph[1]), s2 = 0.5 + 0.5 * Math.sin(z * 13 + ph[2]); return out.copy(base).lerp(slate, mix * s1).lerp(umber, Math.min(1, mix * 1.4) * s2 * s2).multiplyScalar(kl * (0.9 + 0.2 * (0.5 + 0.5 * Math.sin(z * 41 + ph[3])))); };
+    const edge = (e, p) => { const z = za + (zb - za) * e; return (0.35 + 0.65 * Math.min(1, Math.min(e, 1 - e) * 4)) * (1 - jit * 0.6 + jit * (0.5 + 0.5 * Math.sin(z * 37 + p) * Math.sin(z * 11 + 2 * p)) + 0.1 * jit * R()); };
+    let lo0 = edge(0, ph[4]), hi0 = edge(0, ph[5]), off = 0; tone(0, cA);
     for (let i = 0; i < n; i++) {
-      const e0 = i / n, e1_ = (i + 1) / n, k1 = kl * (0.93 + 0.14 * R());
-      const w0 = 0.4 + 0.6 * Math.min(1, Math.min(e0, 1 - e0) * 5), w1 = 0.4 + 0.6 * Math.min(1, Math.min(e1_, 1 - e1_) * 5), m = (a0 + a1) / 2, h = (a1 - a0) / 2;
-      const zA = za + (zb - za) * e0, zB = za + (zb - za) * e1_;
-      sidePt(S, sd, zA, m - h * w0, lift + li * 0.0004, A); sidePt(S, sd, zA, m + h * w0, lift + li * 0.0004, B); sidePt(S, sd, zB, m - h * w1, lift + li * 0.0004, C); sidePt(S, sd, zB, m + h * w1, lift + li * 0.0004, D);
-      tri(A, B, C, k0, k0, k1); tri(B, D, C, k0, k1, k1); k0 = k1;
+      const e0 = i / n, e1_ = (i + 1) / n, lo1 = edge(e1_, ph[4]), hi1 = edge(e1_, ph[5]); tone(e1_, cB);
+      // (the brush lifts now and then, oftener towards a dry end)
+      if (off > 0) off--; else if (R() < gap * (1 + 3 * Math.max(0, 1 - Math.min(e0, 1 - e0) * 6))) off = 1 + Math.floor(R() * 3);
+      if (!off) {
+        const zA = za + (zb - za) * e0, zB = za + (zb - za) * e1_;
+        sidePt(S, sd, zA, m - h * lo0, lift + ll, A); sidePt(S, sd, zA, m + h * hi0, lift + ll, B); sidePt(S, sd, zB, m - h * lo1, lift + ll, C); sidePt(S, sd, zB, m + h * hi1, lift + ll, D);
+        tri(A, B, C, cA, cA, cB); tri(B, D, C, cA, cB, cB);
+      }
+      lo0 = lo1; hi0 = hi1; cA.copy(cB);
     }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3));
   return g;
 }
-// What is painted on each, as he has it: a crisp dark line at the water, the side in two long strokes of blue-black
-// and his blue-grey, a thin broken light along the top of the side, and on a barge one green strip of cargo and the
-// red lead at her bow. [side, z0, z1, f0, f1, colour, options]. The same list is the strokes she comes and goes in.
-const PAINT = {
-  tug: [
-    [1, -0.24, 0.24, 0.0, 0.3, '#0d161a', { lanes: 2 }], [1, -0.23, 0.22, 0.28, 0.66, '#22343d'], [1, -0.2, 0.24, 0.56, 0.86, '#324a55'],
-    [1, -0.22, 0.02, 0.88, 0.95, '#8e9e9f', { lanes: 2, rag: 0.03 }], [1, 0.07, 0.22, 0.89, 0.96, '#9aa8a6', { lanes: 2, rag: 0.025 }],
-    [0, -0.22, -0.06, -0.8, 0.8, '#34484f', { lanes: 2 }],
-  ],
-  barge: [
-    [1, -0.41, 0.41, 0.0, 0.3, '#0d161a', { lanes: 2 }], [1, -0.39, 0.37, 0.28, 0.68, '#253845'], [1, -0.3, 0.4, 0.56, 0.88, '#34505c'],
-    [1, -0.38, -0.04, 0.88, 0.95, '#93a3a3', { lanes: 2, rag: 0.04 }], [1, 0.02, 0.38, 0.89, 0.96, '#a2afac', { lanes: 2, rag: 0.04 }],
-    [1, 0.2, 0.4, 0.0, 0.2, '#7a3c20', { lanes: 2, rag: 0.02, lift: 0.0045 }],
-    [0, -0.04, 0.37, -0.85, 0.85, '#4c7c45'], [0, -0.37, -0.26, -0.8, 0.8, '#41703b', { lanes: 2 }],
-  ],
-};
+// What is painted on each, as he has it: a dark line at the water, the side in long strokes of blue-black, slate
+// and his blue-grey running out past stem and counter in dry tails, a broken flick of light along the top of the
+// side, dark strokes reaching over her rail, and on a barge an uneven green strip of cargo and the red lead at her
+// bow. [side, z0, z1, f0, f1, colour, options]. The same list is the strokes she comes and goes in.
+function paintList(S, kind, seed) {
+  const R = rng(seed), L = S.len / 2, out = [];
+  out.push([1, -L - 0.01, L + 0.01, 0.0, 0.3, '#0e171b', { lanes: 2, over: 0.05, mix: 0.3, gap: 0.06, jit: 0.5 }]);
+  out.push([1, -L + 0.01, L - 0.03, 0.24, 0.66, kind === 'tug' ? '#1d282d' : '#1f2b31', { lanes: 4, over: 0.06, mix: 0.55, gap: 0.045, jit: 0.6 }]);
+  out.push([1, -L * 0.75, L + 0.0, 0.5, 0.84, kind === 'tug' ? '#29393f' : '#2d3e46', { lanes: 3, over: 0.03, mix: 0.5, gap: 0.05, jit: 0.6 }]);
+  // (the light along the top of the side: short flicks, each its own length and height, with gaps between)
+  for (let z = -L * 0.9 + 0.03 * R(); z < L * 0.85;) {
+    const len = 0.05 + 0.08 * R(), f = 0.78 + 0.07 * R();
+    out.push([1, z, Math.min(L * 0.9, z + len), f, f + 0.08 + 0.05 * R(), ['#9aa9a8', '#b0bbb5', '#8d9d9f', '#c2c7bb'][Math.floor(R() * 4)], { lanes: 2, rag: 0.012, mix: 0, gap: 0.12, jit: 0.7 }]);
+    z += len + 0.025 + 0.07 * R();
+  }
+  // (dark strokes over the rail, so her top edge is broken)
+  for (const sg of [1, -1]) out.push([0, -L * 0.85, L * 0.9, sg > 0 ? 1.2 : -1.75, sg > 0 ? 1.75 : -1.2, '#1d2b31', { lanes: 2, mix: 0.4, gap: 0.2, jit: 0.6 }]);
+  if (kind === 'tug') out.push([0, -L * 0.88, -0.1, -0.8, 0.8, '#34484f', { lanes: 3, mix: 0.4, gap: 0.12 }]);
+  else {
+    out.push([1, 0.19, L + 0.005, 0.0, 0.2, '#7a3c20', { lanes: 2, rag: 0.025, lift: 0.0045, mix: 0.2, over: 0.015 }]);
+    out.push([0, -0.04, 0.37, -0.9, 0.9, '#4c7c45', { lanes: 4, mix: 0, gap: 0.1, jit: 0.55 }]);
+    out.push([0, 0.0, 0.33, -0.6, 0.6, '#5d8a4f', { lanes: 2, mix: 0, gap: 0.25, jit: 0.7, lift: 0.0035 }]);
+    out.push([0, -0.37, -0.25, -0.8, 0.8, '#41703b', { lanes: 2, mix: 0, gap: 0.12 }]);
+  }
+  return out;
+}
+const PAINT = { tug: paintList(TUG, 'tug', 5898), barge: paintList(BARGE, 'barge', 5899) };
 function paintGeo(S, list, col, seed) {
   const R = rng(seed), out = [];
   for (const [sd, z0, z1, f0, f1, hex, o] of list) for (const s of sd ? [1, -1] : [0]) out.push(hullStroke(S, R, col, s, z0, z1, f0, f1, hex, o || {}));
   return out;
 }
-// The steamer: her hull with his strokes on it, a low square wheelhouse forward, the funnel raked aft and tapering to
-// its top (one dark stroke: no cap, nothing at its rim), the post her line is made fast to. (The show's rig and the
+// A cabin as he would put it in: not a clean box but a few blocks of paint, the higher one set a little off the
+// lower, so its outline is broken (its light and its lost shadow edge are touches, drawn with the show)
+function cabinGeo(col, x, y, z, w, h, d, c1, c2) {
+  return [shape.move(shape.box(w, h * 0.8, d, col(c1)), x, y - h * 0.1, z, 0, 0.02, 0), shape.move(shape.box(w * 0.92, h * 0.5, d * 0.78, col(c2)), x + 0.002, y + h * 0.22, z + d * 0.06, 0, -0.03, 0)];
+}
+// The steamer: her hull with his strokes on it, a low wheelhouse forward, the funnel raked aft and tapering to its
+// top (one dark stroke: no cap, nothing at its rim), the post her line is made fast to. (The show's rig and the
 // steamer that gets out, src/escape/steamer.js, are made from this one.)
 export function tugCore(col) {
   const f = TUG.free;
-  const house = shape.move(shape.box(0.07, 0.042, 0.1, col('#1f3038')), 0, f + 0.02, 0.085, 0, 0, 0);
-  const roof = shape.move(shape.box(0.074, 0.006, 0.104, col('#7f9092')), 0, f + 0.043, 0.085, 0, 0, 0);
   const fun = shape.move(shape.cyl(0.018, 0.0105, 0.17, 10, col('#121a1d')), 0, f + 0.095, -0.03, -0.12, 0, 0);
   const post = shape.move(shape.cyl(0.007, 0.006, 0.055, 8, col('#1a241c')), 0, f + 0.022, HOOK[2], 0, 0, 0);
-  return shape.merge([hullGeo(TUG, hullPaint(col)), ...paintGeo(TUG, PAINT.tug, col, 58984), house, roof, fun, post]);
+  return shape.merge([hullGeo(TUG, hullPaint(col)), ...paintGeo(TUG, PAINT.tug, col, 58984), ...cabinGeo(col, 0, f + 0.02, 0.085, 0.07, 0.044, 0.1, '#1f3038', '#2a3e47'), fun, post]);
 }
 export const TUG_SHAPE = { TUG, FUNNEL, HOOK, halfBeam, deckAt };
 
@@ -269,21 +299,19 @@ lifeFor(58984, {
 
   // ---------------------------------------------------------------- the rig: three hulls and two lines
   buildRig(L, col) {
-    const rig = this.rig = L.rig(3 + N_SEG * 2, 16000, L.paint({ rough: 0.62, glow: 0.5 }));
+    const rig = this.rig = L.rig(3 + N_SEG * 2, 40000, L.paint({ rough: 0.62, glow: 0.5 }));
     this.gTug = rig.geo(tugCore(col));
-    // a barge: a long low hull with his strokes on it, a low square cabin aft of the middle, a rudder in red lead
+    // a barge: a long low hull with his strokes on it, a low cabin aft of the middle, a rudder in red lead
     {
-      const cabin = shape.move(shape.box(0.085, 0.034, 0.15, col('#3a5562')), 0, BARGE.free + 0.014, -0.13, 0, 0, 0);
-      const roof = shape.move(shape.box(0.089, 0.005, 0.154, col('#8fa3aa')), 0, BARGE.free + 0.033, -0.13, 0, 0, 0);
       const rud = shape.move(shape.ball(1, col('#3a2114'), 1), 0, 0.016, -0.424, 0, 0, 0, 0.005, 0.03, 0.024);
-      this.gBarge = rig.geo(shape.merge([hullGeo(BARGE, hullPaint(col)), ...paintGeo(BARGE, PAINT.barge, col, 58985), cabin, roof, rud]));
+      this.gBarge = rig.geo(shape.merge([hullGeo(BARGE, hullPaint(col)), ...paintGeo(BARGE, PAINT.barge, col, 58985), ...cabinGeo(col, 0, BARGE.free + 0.016, -0.13, 0.085, 0.036, 0.15, '#33474f', '#3c535c'), rud]));
     }
     this.gLine = rig.geo(shape.move(shape.cyl(1, 1, 1, 6, col('#2a2a1e')), 0, 0.5, 0));
     this.iTug = rig.add(this.gTug); this.iB = [rig.add(this.gBarge), rig.add(this.gBarge)];
     this.iSeg = [Array.from({ length: N_SEG }, () => rig.add(this.gLine)), Array.from({ length: N_SEG }, () => rig.add(this.gLine))];
     this.parts = [this.iTug, ...this.iB, ...this.iSeg[0], ...this.iSeg[1]];
     this.pts = Array.from({ length: N_SEG + 1 }, () => new THREE.Vector3());
-    const boat = (S, i) => ({ S, i, M: new THREE.Matrix4(), on: false, g: 1, s: 0, s0: 0, x: 0, u: 0, o: 0, du: 0, dv: 1, half: S.len / 2, hs: 0, hd: 0, tl: 0, d: 0, rot: 0, bow: 1, fore: 1, near: 1, sp: 0, W: null, dabs: null, body: null });
+    const boat = (S, i) => ({ S, i, M: new THREE.Matrix4(), on: false, g: 1, s: 0, s0: 0, x: 0, u: 0, o: 0, du: 0, dv: 1, half: S.len / 2, hs: 0, hd: 0, tl: 0, d: 0, rot: 0, bow: 1, fore: 1, near: 1, fa: Math.PI / 2, fl: 1, sp: 0, W: null, dabs: null, body: null });
     this.B = [boat(TUG, this.iTug), boat(BARGE, this.iB[0]), boat(BARGE, this.iB[1])];
     this.ghost = boat(BARGE, null);      // (the first barge of the tow before, gone into the wall's foot: the second's line still leads to it)
     this.order = this.B.slice();
@@ -327,7 +355,7 @@ lifeFor(58984, {
       // 3: a drop
       cell(256, 256, X => { blob(X + 128, 384, 96, 96, 1); });
     }, false);
-    const n = this.NC = N_WATER + 3 * N_WASH + 3 * 16 + 12 + 9 + 2 * 14 * N_PUFF + N_DROP;
+    const n = this.NC = N_WATER + 3 * N_WASH + 3 * 28 + 14 + 19 + 9 + 2 * 14 * N_PUFF + N_DROP;
     const geo = new THREE.PlaneGeometry(1, 1);
     this.aInfo = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage);
     this.aCol = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
@@ -385,22 +413,27 @@ lifeFor(58984, {
 
     // ---- touches only where he has them: on the cabins and up the funnel
     const dabs = kind => {
-      const out = [], D = (x, y, z, w, h, c, o = {}) => out.push({ p: new THREE.Vector3(x, y, z), w, h, c: col(c, 0.16), a: o.a == null ? 0.95 : o.a, up: !!o.up, k: o.k || 2, turn: o.turn || 0, lit: o.lit || 0 });
+      const out = [], D = (x, y, z, w, h, c, o = {}) => out.push({ p: new THREE.Vector3(x, y, z), w, h, c: col(c, 0.16), a: o.a == null ? 0.95 : o.a, up: !!o.up, fun: !!o.fun, k: o.k || 2, turn: o.turn || 0, lit: o.lit || 0 });
       if (kind === 'tug') {
         const f = TUG.free, fz = h => -0.03 - (h - 0.085) * 0.12, fy = h => f + 0.01 + h;
-        // the wheelhouse: a dark touch over its side, its roof catching the sky, a light in its window
-        D(0, f + 0.022, 0.085, 0.12, 0.05, '#22343c', { a: 0.85 }); D(0, f + 0.045, 0.085, 0.1, 0.014, '#a3b0ad', { a: 0.9 }); D(0.02, f + 0.026, 0.12, 0.022, 0.014, '#c9cbbd', { a: 0.85 });
+        // the wheelhouse: its shadow side lost in a dark touch, a few touches of light on the side the light is on
+        D(0, f + 0.022, 0.085, 0.08, 0.08, '#18252b', { a: 0.95, lit: -0.04 }); D(0, f + 0.04, 0.085, 0.05, 0.03, '#1f2e35', { a: 0.8, lit: -0.025 }); D(0, f + 0.026, 0.085, 0.09, 0.03, '#2e4550', { a: 0.6 });
+        D(0, f + 0.046, 0.085, 0.045, 0.012, '#a9b6b3', { a: 0.9, lit: 0.016 }); D(0, f + 0.028, 0.085, 0.018, 0.018, '#c9cbbd', { a: 0.85, lit: 0.03 }); D(0, f + 0.044, 0.085, 0.03, 0.01, '#8d9c9c', { a: 0.8, lit: -0.008 });
         // the funnel: one dark stroke standing up it, thinning to the top, and a lighter one down the side the light is on
-        D(0, fy(0.085), fz(0.085), 0.2, 0.046, '#151d20', { up: true, k: 5, turn: Math.PI / 2 }); D(0, fy(0.04), fz(0.04), 0.1, 0.062, '#1a2326', { up: true, k: 5, turn: Math.PI / 2 + 0.06 }); D(0.004, fy(0.1), fz(0.1), 0.12, 0.04, '#1d272b', { up: true, k: 5, turn: Math.PI / 2 - 0.05 });
-        D(0, fy(0.07), fz(0.07), 0.13, 0.016, '#45555b', { up: true, k: 5, turn: Math.PI / 2, lit: 0.009, a: 0.75 });
+        D(0, fy(0.09), fz(0.09), 0.2, 0.05, '#151d20', { fun: true, k: 5 }); D(0, fy(0.05), fz(0.05), 0.11, 0.064, '#1b2427', { fun: true, k: 5, turn: 0.05 });
+        D(0, fy(0.08), fz(0.08), 0.13, 0.016, '#45555b', { fun: true, k: 5, lit: 0.009, a: 0.75 });
       } else {
         const f = BARGE.free;
-        // the cabin: his blue-grey, its roof lit, the end of it pale
-        D(0, f + 0.016, -0.13, 0.17, 0.042, '#3d5864', { a: 0.8 }); D(0, f + 0.034, -0.13, 0.15, 0.014, '#9cb0b6', { a: 0.9 }); D(0, f + 0.018, -0.205, 0.03, 0.026, '#c8cec4', { a: 0.85 });
+        // the cabin: his blue-grey, its shadow side lost in a dark touch, a few touches of light on the side the
+        // light is on and along its roof
+        D(0, f + 0.016, -0.13, 0.13, 0.034, '#3d5864', { a: 0.6 }); D(0, f + 0.014, -0.13, 0.09, 0.07, '#1c2a30', { a: 0.95, lit: -0.06 }); D(0, f + 0.03, -0.13, 0.07, 0.035, '#22323a', { a: 0.8, lit: -0.035 });
+        D(0, f + 0.036, -0.13, 0.06, 0.012, '#aebcbc', { a: 0.9, lit: 0.03 }); D(0, f + 0.035, -0.13, 0.035, 0.01, '#90a3a8', { a: 0.85, lit: -0.012 }); D(0, f + 0.02, -0.13, 0.024, 0.022, '#c8cec4', { a: 0.85, lit: 0.058 });
       }
       return out;
     };
     this.B[0].dabs = dabs('tug'); this.B[1].dabs = dabs('barge'); this.B[2].dabs = dabs('barge');
+    // ---- the water over the waterline: a few of his pale strokes standing against each side
+    for (const B of this.B) { const n = B.S === TUG ? 5 : 7; B.laps = Array.from({ length: n }, (_, i) => ({ z: ((i + 0.2 + 0.6 * R()) / n * 2 - 1) * B.S.len / 2 * 0.92, w: 0.08 + 0.07 * R(), h: 0.008 + 0.007 * R(), r: R(), j: (R() - 0.5) * 0.1, ph: R() * TAU, c: col(['#a9b2a0', '#9aa896', '#bfc3b2', '#8a9b89'][i % 4], 0.2) })); }
     // ---- the strokes a boat comes out of and goes back into, at the wall's foot: her own painted strokes, as cards
     const body = (S, list, extra) => { const out = []; for (const [sd, z0, z1, f0, f1, hex] of list) { const z = (z0 + z1) / 2, top = deckAt(S, z); out.push({ sd, z, y: sd ? top * (f0 + f1) / 2 : top + 0.01, len: z1 - z0, h: sd ? Math.max(0.012, top * (f1 - f0)) : 0.03, c: col(hex, 0.16), r: R() }); } for (const e of extra) out.push({ sd: 0, ...e, c: col(e.c, 0.16), r: R() }); return out; };
     this.B[0].body = body(TUG, PAINT.tug, [{ z: 0.085, y: TUG.free + 0.022, len: 0.1, h: 0.045, c: '#1f3038' }, { z: -0.04, y: TUG.free + 0.1, len: 0.03, h: 0.17, c: '#121a1d' }]);
@@ -584,6 +617,10 @@ lifeFor(58984, {
       v.project(cam); const sx0 = v.x, sy0 = v.y; v.set(0, 0, 0.1).applyMatrix4(B.M).project(cam);
       const ddx = (v.x - sx0) * (cam.aspect || 1.6), ddy = v.y - sy0;
       B.rot = Math.abs(ddx) > 1e-5 ? Math.max(-1.2, Math.min(1.2, Math.atan(ddy / ddx))) * B.fore : 0; B.bow = ddx < 0 ? -1 : 1;
+      if (B === this.B[0]) {      // (the funnel's own slope and length on the screen)
+        const f = TUG.free; this.a.set(0, f + 0.01, -0.02).applyMatrix4(B.M).project(cam); this.b.set(0, f + 0.18, -0.04).applyMatrix4(B.M).project(cam);
+        const fx = (this.b.x - this.a.x) * (cam.aspect || 1.6), fy = this.b.y - this.a.y; B.fa = Math.atan2(fy, fx); B.fl = 0.35 + 0.65 * clamp01(Math.hypot(fx, fy) / Math.max(1e-4, 0.17 * B.s / Math.max(0.05, B.d) * 1.9));
+      }
     }
     // ---- the lines: the steamer's (slack, then straight), and barge to barge (to the barge of the same tow: if that
     // has gone, the line still leads after it into the wall's foot)
@@ -643,9 +680,15 @@ lifeFor(58984, {
       for (let i = 0; i < D.length; i++) {
         const d = D[i];
         v.copy(d.p).applyMatrix4(B.M);
-        if (d.lit) this.bill(v.x - T.x * d.lit * B.s, v.y, v.z - T.z * d.lit * B.s, d.w * B.s, d.h * B.s, d.k, d.a * ka, d.turn, d.c);      // (down the side the light is on)
-        else if (d.up) this.bill(v.x, v.y, v.z, d.w * B.s, d.h * B.s, d.k, d.a * ka, d.turn, d.c);
-        else this.bill(v.x, v.y, v.z, d.w * B.s * lenK, d.h * B.s, d.k, d.a * ka, B.rot, d.c);
+        const ox = -T.x * d.lit * B.s, oz = -T.z * d.lit * B.s;      // (towards the light, the left of the picture; or away, into the shadow)
+        if (d.fun) this.bill(v.x + ox, v.y, v.z + oz, d.w * B.s * B.fl, d.h * B.s, d.k, d.a * ka, B.fa + d.turn, d.c);      // (laid along the funnel, as the eye sees it)
+        else if (d.up) this.bill(v.x + ox, v.y, v.z + oz, d.w * B.s, d.h * B.s, d.k, d.a * ka, d.turn, d.c);
+        else this.bill(v.x + ox, v.y, v.z + oz, d.w * B.s * lenK, d.h * B.s, d.k, d.a * ka, B.rot + d.turn, d.c);
+      }
+      // the river lapping over her waterline, on the side towards us
+      for (const w of B.laps) {
+        v.set(B.near * (halfBeam(B.S, w.z) + 0.006), 0.004 + 0.01 * w.r, w.z + (calm ? 0 : 0.008 * Math.sin(t * 1.4 + w.ph))).applyMatrix4(B.M);
+        this.bill(v.x, v.y, v.z, w.w * B.s * lenK, w.h * B.s, 5, 0.9 * ka * clamp01(0.5 + B.sp * 2), B.rot + w.j, w.c);
       }
       if (B === tug) continue;
       // the steersman, aft by the tiller: rocked back as she starts, then leaning to his work again
