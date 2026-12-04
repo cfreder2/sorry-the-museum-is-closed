@@ -16,7 +16,9 @@
 // geese are drawn where they are, side on, as he drew them: the pale wash of each form, then its feathers, then the
 // line round it. The one on the bank takes a few steps along it to its end and stops. The one on the water paddles a little way
 // and turns. It puts its bill down; its head and breast go under, and the weight of it follows, slowly, until the
-// tail is up and the feet are paddling against its flanks, rings going out from it in short ink lines. The one on the
+// tail is up: a soft tear of white leaning down into the water at the breast, the folded wing low on its side by the
+// water, the short barred fan of its tail at the top, its small feet folded at the waterline and now and then one
+// paddles; rings go out from it in short ink lines. The one on the
 // bank arches its neck over to look, as he painted it, and tips its head. After a while the swimmer's neck comes up
 // first and the body levels after it and rocks; it lifts its bill to let the water run down, and the drops fall from
 // it one by one; then it lays its long neck back and rubs its head along its own back, as a goose does and a duck
@@ -30,7 +32,8 @@
 // thins and breaks, and flat marks cut from one small atlas: every wing feather with its white edge, the soft body
 // feathers that stand a little off the form, the tail, the webbed feet, the reeds' leaves, the flowers. The geese are
 // his standing goose measured part by part (the body, two wings, the tail, five lengths of neck, the head with the
-// knob at the root of the bill, two legs that reach for where the foot stands). Nothing casts a shadow, because
+// knob at the root of the bill, two legs that reach for where the foot stands); the swimmer has its own body, wings,
+// tail and feet, made for how he painted it upended (src/life/gongbi.js, gooseGeos's `upend`). Nothing casts a shadow, because
 // nothing in the picture does. Nothing is solid and nothing stays out after the look; the toy drives through. The
 // geese are about 0.55 m to the crown; the reeds, on the bank, reach 0.85 m; the tree 0.65 m: all of it under the rail
 // of a picture hung at 1.24 m, and none of it in front of a canvas from the look camera. The frame's own work
@@ -66,9 +69,10 @@ const SWIM = 0.045 - GOOSE.bodyY;               // a swimming goose's body: its 
 const T_INK = [0.2, 1.75];                      // the ink draws the bank, the reeds, the flowers, the tree
 const T_GEESE = [1.7, 2.7];                   // then the geese are drawn in, where they are, side on
 const A_WALK = [[-0.84, 0.5], [-0.7, 0.53], [-0.56, 0.56], [-0.42, 0.6]], T_A = [2.8, 4.3], STRIDE = 0.25;      // the few steps along the bank [along, out]
-const B_PATH = [[0.62, 0.8], [0.48, 0.83], [0.34, 0.87], [0.23, 0.85], [0.16, 0.77]], T_B = [2.9, 4.0];           // the swimmer's way to where it goes over (it turns towards the wall: we see its underside, as in the picture)
+const B_PATH = [[0.62, 0.8], [0.49, 0.84], [0.37, 0.85], [0.26, 0.82], [0.15, 0.8]], T_B = [2.9, 4.0];           // the swimmer's way to where it goes over (it ends heading along the wall towards the bank, so that upended it is side on, the wing tips at the left and the round of it at the right, as in the picture)
 const C0 = 4.0, PERIOD = 10.4;                  // a round: the bill goes down at C0, and it comes again
 const R_TIP = 0.9, R_OVER = 1.0, R_RIGHT = 3.5, R_UP = 0.95, R_SIP = 4.85, R_LAY = 5.7, R_GO = 7.4, R_HOME = 9.9;      // within a round, in seconds
+const TIP = 1.05, OVER_LIFT = -0.075, TAIL_ROLL = 1.0, TAIL_SET = -0.45;            // upended: how far over (radians: not straight up, so it is a tear that runs down into the water at the breast), and how low
 const TURN_R = 0.13;                            // the round it paddles afterwards
 const PIC = [0, -0.15];                         // the foot of the wall under the picture, for a goose to look up from
 const REEDS = [[-0.62, 0.1, 0.62, 0.4, 0.3], [-0.5, 0.06, 0.5, 0.5, 0.38], [-0.74, 0.14, 0.56, -0.14, 0.34]];      // [along, out, height, lean, first drawn]
@@ -187,7 +191,7 @@ function treeGeo(c, R, b0) {
 }
 function dropGeo(c) { const G = new Ink(), k = c('#d6cfc2', 0.05); loft(G, [{ z: -0.004, rx: 0.003, ry: 0.003 }, { z: 0, rx: 0.0052, ry: 0.0052 }, { z: 0.004, rx: 0.003, ry: 0.003 }], 6, (p, n, into) => into.copy(k)); return G.geo(); }
 
-const POSE_KEYS = ['lift', 'fwd', 'pitch', 'roll', 'sway', 'neckYaw', 'head', 'headYaw', 'headRoll', 'tailUp', 'tailWag'];
+const POSE_KEYS = ['lift', 'fwd', 'pitch', 'roll', 'sway', 'neckYaw', 'head', 'headYaw', 'headRoll', 'tailUp', 'tailWag', 'tailRoll'];
 function keepPose(dst, src) { for (let j = 0; j < POSE_KEYS.length; j++) dst[POSE_KEYS[j]] = src[POSE_KEYS[j]]; for (let i = 0; i < 5; i++) dst.neck[i] = src.neck[i]; dst.wing[0] = src.wing[0]; dst.wing[1] = src.wing[1]; return dst; }
 function zeroPose(P) { for (let j = 0; j < POSE_KEYS.length; j++) P[POSE_KEYS[j]] = 0; P.wing[0] = P.wing[1] = 0; P.legs = 'stand'; return P; }
 // What the goose on the bank does with its neck through a round: [from (s), which shape, where it looks]
@@ -203,14 +207,17 @@ lifeFor(212492, {
   build(L) {
     const P = L.pal, c = (h, k = 0.12) => P.near(h, k), R = () => L.rand();
     this.v = V(); this.w = V();
-    const geese = gooseGeos(c), list = gooseList(geese);
-    const all = [...list, ...REEDS.map(r => reedGeo(c, R, r[2], r[3], r[4])), ...CHRYS.map(q => chrysGeo(c, R, q[2], q[3], q[4], q[5])), treeGeo(c, R, 0.36), bankGeo(c, R), dropGeo(c)];
+    const geese = gooseGeos(c), list = gooseList(geese), over = gooseGeos(c, { upend: true }), own = [over.body, over.wingL, over.wingR, over.tail, over.foot];
+    for (const g of [...over.neck, over.head, over.thigh, over.shank]) g.dispose();       // (the swimmer's neck, head and legs are the other's)
+    const all = [...list, ...own, ...REEDS.map(r => reedGeo(c, R, r[2], r[3], r[4])), ...CHRYS.map(q => chrysGeo(c, R, q[2], q[3], q[4], q[5])), treeGeo(c, R, 0.36), bankGeo(c, R), dropGeo(c)];
     let verts = 0; for (const g of all) verts += g.attributes.position.count;
     const mat = this.mat = inkPaint({ glow: 0.4 });
     const rig = this.rig = L.rig(72, verts + 16, mat), ids = all.map(g => rig.geo(g)); for (const g of all) g.dispose();
     const add = id => rig.add(id);
-    this.A = gooseParts(add, ids); this.B = gooseParts(add, ids);
-    let n = list.length;
+    // the swimmer has its own body, wings, tail and feet (made for how it is seen upended), and the other's neck and head
+    const nl = list.length, idsB = ids.slice(0, nl); idsB[0] = ids[nl]; idsB[1] = ids[nl + 1]; idsB[2] = ids[nl + 2]; idsB[3] = ids[nl + 3]; idsB[12] = ids[nl + 4];
+    this.A = gooseParts(add, ids); this.B = gooseParts(add, idsB);
+    let n = nl + own.length;
     this.reeds = REEDS.map((r, i) => rig.add(ids[n + i])); n += REEDS.length;
     this.chrys = CHRYS.map((q, i) => rig.add(ids[n + i])); n += CHRYS.length;
     this.tree = rig.add(ids[n++]); this.bank = rig.add(ids[n++]);
@@ -278,6 +285,9 @@ float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k,
     // the swimmer's waterline: the wash a little deeper round it, and a broken line where the water meets it
     vec2 d = st - uSwim.xy; vec2 q = vec2(dot(d, vec2(uSwimB.y, -uSwimB.x)), dot(d, uSwimB.xy)) / uSwimB.zw; float dq = length(q), halo = uSwim.z * (1.0 - smoothstep(1.0, 2.1, dq));
     col = mix(col, cTide, 0.4 * halo); a += 0.22 * halo * body;
+    // and over its waterline the water is near opaque, so the goose goes into it, not onto a floor
+    float skin = uSwim.z * (1.0 - smoothstep(0.92, 1.28, dq + 0.08 * (n2 - 0.5)));
+    col = mix(col, cSilk * 0.82, 0.6 * skin); a = max(a, 0.9 * skin);
     ink += 0.7 * uSwim.z * (1.0 - smoothstep(0.02, 0.08, abs(dq - 1.14))) * smoothstep(-0.3, 0.3, sin(atan(q.y, q.x) * 2.0 + 0.7));
   }
   ink = clamp(ink, 0.0, 0.85) * step(edge, 1.02) * smoothstep(0.0, 0.07, front);
@@ -315,12 +325,13 @@ float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k,
     const hold = tau > tOver && tau < R_RIGHT ? 1 : 0, kt = (tau - tOver) * rate;
     // (how far the tail is still held down on the water: it lets go once the breast is under, and comes up last)
     const tailDown = 1 - sm(ramp(tau, R_TIP + 0.3, tOver + 0.05));
-    P.pitch = 0.22 * down * (1 - over) * (1 - up) + 1.42 * tip + (calm ? 0 : 0.07 * hump(tau, tOver - 0.15, tOver + 0.55) - 0.1 * hump(tau, tUp - 0.1, tUp + 0.6) + 0.04 * hump(tau, tUp + 0.6, tUp + 1.2)) + 0.04 * hold * Math.sin(kt * TAU * 1.1);
+    P.pitch = 0.22 * down * (1 - over) * (1 - up) + TIP * tip + (calm ? 0 : 0.07 * hump(tau, tOver - 0.15, tOver + 0.55) - 0.1 * hump(tau, tUp - 0.1, tUp + 0.6) + 0.04 * hump(tau, tUp + 0.6, tUp + 1.2)) + 0.04 * hold * Math.sin(kt * TAU * 1.1);
     P.fwd = 0.075 * tip;                                              // (it goes over about its breast, not its middle)
-    P.lift = SWIM - 0.1 * tip - 0.17 * Math.sin(Math.max(0, P.pitch)) * tailDown + 0.003 * Math.sin(t * 2.3) * bob * (1 - tip) + 0.006 * hold * Math.sin(kt * TAU * 1.1 + 1) + (calm ? 0 : 0.012 * hump(tau, tUp - 0.1, tUp + 0.45));
+    P.lift = SWIM + OVER_LIFT * tip - 0.17 * Math.sin(Math.max(0, P.pitch)) * tailDown + 0.003 * Math.sin(t * 2.3) * bob * (1 - tip) + 0.006 * hold * Math.sin(kt * TAU * 1.1 + 1) + (calm ? 0 : 0.012 * hump(tau, tUp - 0.1, tUp + 0.45));
     P.roll = P.roll * (1 - tip) + 0.045 * tip * Math.sin(kt * TAU * 0.55);
-    P.tailUp = 0.12 + 0.55 * sm(ramp(tau, R_TIP + 0.4, tOver + 0.12)) * (1 - sm(ramp(tau, R_RIGHT + 0.3, tUp)));
-    P.tailWag = 0.1 * hold * Math.sin(kt * TAU * 1.3);
+    P.tailUp = 0.12 + 0.3 * sm(ramp(tau, R_TIP + 0.4, tOver + 0.12)) * (1 - sm(ramp(tau, R_RIGHT + 0.3, tUp)));
+    P.tailWag = 0.1 * hold * Math.sin(kt * TAU * 1.3) + TAIL_SET * tip;       // (and set over to one side, as his is, not stood up like a comb)
+    P.tailRoll = TAIL_ROLL * tip;                                    // (over, the fan is turned to the room, barred, as he painted it)
     // the neck
     if (tau < R_TIP - 0.1) { neckMix(P, NECK.swim, NECK.dip, down); P.neckYaw = toA * (1 - sm(ramp(tau, 0, 0.3))); }
     else if (tau < R_RIGHT) neckMix(P, NECK.dip, NECK.under, sm(ramp(tau, R_TIP - 0.1, R_TIP + 0.4)));
@@ -337,10 +348,10 @@ float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k,
       }
       const easy = sm(ramp(tau, R_GO - 0.3, R_GO + 0.2)); if (easy > 0) { for (let i = 0; i < 5; i++) P.neck[i] += (NECK.swim[i] - P.neck[i]) * easy; P.head += (NECK.swim[5] - P.head) * easy; }
     }
-    // upended: the shanks out of the belly at the waterline, the feet against the flanks, paddling to stay over
+    // upended: the small feet folded against the flanks at the waterline; now and then one opens and sweeps back, to keep it over
     if (tip > 0.45) {
       P.legs = 'kick'; const amp = (calm ? 0.5 : 1) * sm((tip - 0.45) / 0.4);
-      for (let k = 0; k < 2; k++) { const q = Math.sin(kt * TAU * 1.8 + k * Math.PI), kk = P.kick[k]; kk.a = -0.6 + 0.12 * q * amp; kk.out = 0.4 + 0.06 * q * amp; kk.toe = 0.08 + 0.34 * (0.5 + 0.5 * Math.sin(kt * TAU * 1.8 + k * Math.PI - 0.8)) * amp; }
+      for (let k = 0; k < 2; k++) { const q = Math.max(0, Math.sin(kt * TAU * 0.42 + k * 2.2)); P.kick[k].toe = amp * q * q * q * q * q * q; }
     }
     // paddling its round: a little forward lean
     const going = Math.sin(Math.PI * ramp(tau, R_GO, R_HOME)); P.pitch -= 0.03 * going; P.neck[0] += 0.06 * going;
@@ -451,10 +462,10 @@ float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k,
     if (ret) {
       // (the look has ended: as it was, but a goose that was under comes up, neck first, before it thins away)
       const k = sine(rr / 0.85), kb = this.keepB;
-      B.pitch = kb.pitch * (1 - k); B.fwd = kb.fwd * (1 - k); B.lift = kb.lift + (SWIM - kb.lift) * k; B.tailUp = kb.tailUp + (0.12 - kb.tailUp) * k; B.tailWag = 0; B.roll = kb.roll * (1 - k); B.headRoll = kb.headRoll * (1 - k); B.neckYaw = kb.neckYaw * (1 - k);
+      B.pitch = kb.pitch * (1 - k); B.fwd = kb.fwd * (1 - k); B.lift = kb.lift + (SWIM - kb.lift) * k; B.tailUp = kb.tailUp + (0.12 - kb.tailUp) * k; B.tailWag = 0; B.tailRoll = kb.tailRoll * (1 - k); B.roll = kb.roll * (1 - k); B.headRoll = kb.headRoll * (1 - k); B.neckYaw = kb.neckYaw * (1 - k);
       for (let i = 0; i < 5; i++) B.neck[i] = kb.neck[i] + (NECK.swim[i] - kb.neck[i]) * k; B.head = kb.head + (NECK.swim[5] - kb.head) * k;
       B.neck[0] -= 0.55 * B.pitch * k; B.neck[1] -= 0.35 * B.pitch * k;
-      if (B.pitch > 0.75) { B.legs = 'kick'; for (let q = 0; q < 2; q++) { const kk = B.kick[q]; kk.a = -0.6; kk.out = 0.4; kk.toe = 0.2; } } else B.legs = 'none';
+      if (B.pitch > 0.75) { B.legs = 'kick'; for (let q = 0; q < 2; q++) { const kk = B.kick[q]; kk.toe = 0; } } else B.legs = 'none';
     }
     const on = (showing || ret) && show > 0.001, aOn = on && !aOut;
     showGoose(rig, this.A, aOn); showGoose(rig, this.B, on, on && B.legs === 'kick');
@@ -465,8 +476,9 @@ float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k,
     this.rt = t; this.rrr = rr; this.rk = rk; this.rn = 0;
     if (on) this.ringsAt(t);
     for (let i = this.rn; i < NR; i++) this.ringU[i].w = 0;
-    const up = on ? clamp01(B.pitch / 1.3) : 0;
-    u.uSwim.value.set(sb.u + sb.hu * B.fwd * 0.6, sb.o + sb.ho * B.fwd * 0.6, on ? spread * sm(show * 1.6) : 0, 0); u.uSwimB.value.set(sb.hu, sb.ho, lerp(0.098, 0.112, up), lerp(0.19, 0.125, up));
+    const up = on ? clamp01(B.pitch / TIP) : 0;
+    const sf = B.fwd * (1 - 0.35 * up) - 0.03 * up;      // (where the water meets it: upended, the round of the waterline lies a little behind its middle)
+    u.uSwim.value.set(sb.u + sb.hu * sf, sb.o + sb.ho * sf, on ? spread * sm(show * 1.6) : 0, 0); u.uSwimB.value.set(sb.hu, sb.ho, lerp(0.098, 0.106, up), lerp(0.19, 0.135, up));
     if (showing) this.dropsAt(L, t); else for (let i = 0; i < ND; i++) rig.show(this.drops[i], false);
 
     // ---- sounds, as they happen: the water, the reeds, the birds
