@@ -47,7 +47,7 @@ const TESTS = [
   { key: 'hats', id: 14572, what: 'Degas, The Millinery Shop: the hats, a flock', lampAt: [66.0, 94.8], herdAt: [69.5, 93.5], roost: [68.0, 138.8], eye: { d0: 3.4, h: 1.3, lift: 0.95 } },
   { key: 'lambs', id: 111559, what: 'Goya, Boy on a Ram: three lambs stray, the boy on his ram fetches them', lampAt: [36, 72], herdAt: [22.5, 88.5], eye: { d0: 2.7, h: 0.95, lift: 0.3 } },
   { key: 'parasol', id: 14620, what: 'Monet, Cliff Walk at Pourville: the orange parasol on a gust', lampAt: [171.5, 44], herdAt: [172.5, 54], door: [161.5, 42.1], eye: { d0: 3.0, h: 1.2, lift: 0.75 } },
-  { key: 'tug', id: 58984, what: 'Sisley, Landscape along the Seine: the steam tug, off without its tow', lampAt: [41.2, 93.8], herdAt: [38, 81], doorFrom: [41.2, 89.6], door: [41.2, 94.0], eye: { d0: 2.6, h: 0.95, lift: 0.25 } },
+  { key: 'steamer', id: 58984, what: 'Sisley, Landscape along the Seine: the steamer, off without its tow', lampAt: [41.2, 93.8], herdAt: [38, 81], doorFrom: [41.2, 89.6], door: [41.2, 94.0], eye: { d0: 2.6, h: 0.95, lift: 0.25 } },
 ].filter(t => !ONLY || ONLY.includes(t.key));
 
 const b = await puppeteer.launch({ headless: 'new', protocolTimeout: 900000, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });

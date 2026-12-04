@@ -27,7 +27,7 @@ nothing of the people (an object or effect of theirs at most), and test T4 as re
 patch of sea (`keg.js`); Goya's lambs, with the boy on his ram fetching them (`lambs.js`); Monet's parasol blown from
 room to room (`parasol.js`). The test that films and measures them is `tools/dev/escapes.mjs`.
 
-**A fifth, 2026-12-03 (the first made with its show):** Sisley's steam tug, off without its tow (`tug.js`, out of
+**A fifth, 2026-12-03 (the first made with its show):** Sisley's little steamer, off without its tow (`steamer.js`, out of
 *Landscape along the Seine with the Institut de France and the Pont des Arts* in the Fullerton Hall Lobby). It has no
 river under it, only the strokes its own going makes and leaves; nobody is aboard; and with it away the show has the
 two barges come out by themselves and lie to. No robot's beat reaches the rooms it knows, so in play it is herded home.
