@@ -809,19 +809,14 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
     }
   }
   // The twenty (src/twenty.js), once the saucer has given the lamp its green: each woken work's numeral at its wall, upright,
-  // `size` pixels across; a living work still asleep, a small green spark that twinkles. near: only those within that many
-  // metres of (cx, cz) (the radar's own reach).
+  // `size` pixels across (a living work still asleep is not shown: it is found by looking, src/greenlamp.js). near: only
+  // those within that many metres of (cx, cz) (the radar's own reach).
   function drawLiving(c, ly, px, t, rot, size, near, cx, cz) {
     const list = G.twenty ? G.twenty.marks() : []; if (!list.length) return;
     for (const m of list) {
-      if (Math.abs(m.y - ly) > 2.4 || (near && Math.abs(m.x - cx) + Math.abs(m.z - cz) > near) || !shown(G.plan.byId[m.room])) continue;
+      if (!m.n || Math.abs(m.y - ly) > 2.4 || (near && Math.abs(m.x - cx) + Math.abs(m.z - cz) > near) || !shown(G.plan.byId[m.room])) continue;
       c.save(); c.translate(m.x, m.z); c.rotate(-rot); c.scale(px, px);
-      if (m.n) { const sp = sprite(m.n, size); c.drawImage(sp, -sp.width / 2, -sp.height / 2); }
-      else {
-        const r = size * 0.3 * (0.8 + 0.2 * Math.sin(t * 3 + m.x * 1.7)), w = r * 0.28;
-        c.fillStyle = 'rgba(2,10,5,.8)'; c.beginPath(); c.arc(0, 0, r * 0.55, 0, TAU); c.fill();
-        c.fillStyle = '#7dffa0'; c.beginPath(); c.moveTo(0, -r); c.lineTo(w, -w); c.lineTo(r, 0); c.lineTo(w, w); c.lineTo(0, r); c.lineTo(-w, w); c.lineTo(-r, 0); c.lineTo(-w, -w); c.closePath(); c.fill();
-      }
+      { const sp = sprite(m.n, size); c.drawImage(sp, -sp.width / 2, -sp.height / 2); }
       c.restore();
     }
   }
@@ -1092,7 +1087,6 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
       ? (state.path ? `To ${state.target.label}${tg.name !== you.name ? ` (${levelText(tg.name)})` : ''}: about ${Math.round(state.path.length)} m.${state.path.jumpIn != null ? ' There is a jump on the way.' : ''}` : `No way found to ${state.target.label}.`)
       : 'Tap a room for its card.';
     document.getElementById('bmClear').hidden = !state.target;
-    { const on = !!(G.twenty && G.twenty.given); document.getElementById('bmLive').hidden = !on; document.getElementById('bmLiveT').hidden = !on; }      // (the sparks in the key, once there are any)
     if (state.card && state.card.room && !onLevel(state.card.room, state.level.y)) card(null);
   }
   // Show the level you are on, with you in the middle of it if the plan is zoomed in far enough to lose you.

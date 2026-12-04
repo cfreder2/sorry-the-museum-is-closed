@@ -2,11 +2,12 @@
 // lifeFor(); everything else (finding the work, waiting for the look, the timeline, building lazily, the guarantee
 // that nothing is ever drawn on the picture, palette, paths, pushable things, floor water, sound, the checks) is here.
 //
-// THE WAKE (since 2026-12-01): every living work starts the game ASLEEP. It sparkles faintly round its frame, and a look
-// (E) shows it as any picture is shown, still, its label saying it is asleep. It is woken by light: the scan, the look
-// button held at it once the saucer has given the headlamp its green, the lamp's green on it for a second and a half
-// (src/greenlamp.js, which also draws the sparkles, the charge and the waking); or, for the Seurat, by touching the monkey on the lead (src/secret.js). The
-// wake plays its show into the room with nobody looking (wake(), below: the same step() a look drives). From then on it
+// THE WAKE (since 2026-12-01): every living work starts the game ASLEEP. Nothing marks it across a room; a look (E) shows
+// it as any picture is shown, still, with green crystals glinting round its frame now and then. It is woken by light: the
+// scan, E held in the look once the saucer has given the headlamp its green (src/greenlamp.js, which also draws the
+// crystals, the charge and the waking; every picture can be scanned, and only the living ones wake); or, for the Seurat,
+// by touching the monkey on the lead (src/secret.js). Woken in the look, the look plays its show there (a look left after
+// the light had closed, wake(), below: the same step() a look drives, with nobody looking). From then on it
 // is awake (`L.awake`, kept with the game) and a look plays its show exactly as below. A show file does not need to know
 // any of this: build, start, update, back and end are called as they always were. To see a show by looking at it in the
 // running game, put ?awake in the address (every work awake, not kept) or call __life.awaken(id); the checks
@@ -530,9 +531,9 @@ class Voice {
 }
 
 // ------------------------------------------------------------------ awake or asleep --
-// A living work starts the game asleep: it sparkles faintly round its frame (src/greenlamp.js), and a look shows it as
-// any picture is shown, still. It is woken by light: the scan, the look button held at it once the visitors have given
-// the headlamp their green (src/greenlamp.js); or, for the Seurat, by touching the monkey on the lead (src/secret.js).
+// A living work starts the game asleep: a look shows it as any picture is shown, still, with crystals glinting round its
+// frame (src/greenlamp.js). It is woken by light: the scan, E held in the look once the visitors have given the headlamp
+// their green (src/greenlamp.js); or, for the Seurat, by touching the monkey on the lead (src/secret.js).
 // Once woken it is awake for the rest of the game: a look plays its show, as every look did before. Kept with the game
 // ('after-hours.woken', the works' ids); a new game puts them all to sleep again. The Turner in the entrance hall is
 // woken by the saucer itself (src/entry.js), and is never asleep. ?awake in the address: every work awake, not kept (for
@@ -799,11 +800,12 @@ class Life {
 }
 
 // ------------------------------------------------------------------ the exposed works' labels --
-// The story's clue: the visitors' green light is what wakes a painting, and the works it has touched give it back,
-// faintly, round the edges of their wall labels, as if the card were lit from behind. Only the label: never the work.
-// A ring with the card’s own shape cut out of it, 1 cm in front of the card’s plane (clear of the wall: no shimmer), breathing slowly (still when
-// motion is reduced). It is there from the start, lit room or dark, so a sharp eye finds the living works before they move.
-const GLOW = 0.9, GLOW_RIM = 0.06, WHITE = new THREE.Color(1, 1, 1), FLUT = new THREE.Color();
+// A work the visitors' green light has woken gives it back, faintly, round the edges of its wall label, as if the card
+// were lit from behind. Only the label: never the work. A ring with the card’s own shape cut out of it, 1 cm in front of
+// the card’s plane (clear of the wall: no shimmer), breathing slowly (still when motion is reduced). Only the woken works
+// have it (the owner, 2026-12-04: lit on every living work from the start, it had players look at those and nothing else;
+// a sleeping one is found by looking, src/greenlamp.js).
+const GLOW = 0.55, GLOW_RIM = 0.06, WHITE = new THREE.Color(1, 1, 1), FLUT = new THREE.Color();
 function exposedCards(museum, arts) {
   const cards = museum && museum.cards; if (!cards || !arts.length) return null;
   const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
@@ -811,7 +813,7 @@ function exposedCards(museum, arts) {
   for (const a of arts) {
     cards.getMatrixAt(a.i, M); M.decompose(P, Q, S);
     if (S.x < 0.01) continue;                                   // a work with no card
-    a.exposed = true; if (museum._paint) museum._paint(a);       // the card itself takes a green cast, dark or lit
+    a.exposed = true;
     a.glowI = pos.length;                                        // (which glow is this work's: flutter(), below)
     // Out into the room along the work's normal (the card is a hair off the wall; its own +z is no guide).
     at.set(a, pos.length);
@@ -832,55 +834,16 @@ function exposedCards(museum, arts) {
   const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0.2, 1.0, 0.36), transparent: true, opacity: GLOW, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
   const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), mat, pos.length);
   pos.forEach(([p, q], i) => { m.setMatrixAt(i, M.compose(p, q, S.set(W, H, 1))); m.setColorAt(i, WHITE); });
-  m.frustumCulled = false; m.renderOrder = 5;
+  m.frustumCulled = false; m.renderOrder = 5; m.userData.glow = GLOW;
   museum.group.add(m);
-  const ring = m.userData.outline = outlines(museum, arts);
-  // One work's ring put out or lit again (src/entry.js: the work in the entrance hall has not been touched until the scan).
+  // One work's ring put out or lit again (a work as it wakes, src/greenlamp.js; src/entry.js: the work in the entrance hall
+  // has not been touched until the scan).
   m.userData.expose = (a, on) => {
     const i = at.get(a); if (i == null) return false;
     const [p, q] = pos[i]; m.setMatrixAt(i, on ? M.compose(p, q, S.set(W, H, 1)) : M.compose(p, q, S.set(0, 0, 0))); m.instanceMatrix.needsUpdate = true;
-    if (ring) ring.userData.show(a, on);
-    a.exposed = !!on; if (museum._paint) museum._paint(a);
+    a.exposed = !!on;
     return true;
   };
-  return m;
-}
-
-// And round the frame of every work the light has touched, on the wall behind it, the green the saucer leaves when it
-// scans the picture in the entrance hall (src/entry.js, surroundMaterial): a soft band hugging the frame all the way
-// round, breathing slowly (still when motion is reduced). Marked, as it were, for taking. Light added with probe.js's
-// artSafe(), so it can never land on a canvas, from any camera; the sheet lies a centimetre off the wall, behind the
-// frame and the canvas. One draw for all of them: each sheet knows its own frame's half size (aHalf).
-function outlines(museum, arts) {
-  const list = arts.filter(a => !a.obj && !a.mini && a.nx != null); if (!list.length) return null;
-  const MARGIN = 0.2, M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), ONE = new THREE.Vector3(1, 1, 1), ZERO = new THREE.Vector3(0, 0, 0), E = new THREE.Euler();
-  const geo = new THREE.PlaneGeometry(1, 1), half = new Float32Array(list.length * 2);
-  list.forEach((a, i) => { const fw = Math.max(0.05, a.frame || 0.1); half[i * 2] = a.w / 2 + fw; half[i * 2 + 1] = a.h / 2 + fw; });
-  geo.setAttribute('aHalf', new THREE.InstancedBufferAttribute(half, 2));
-  const U = { uK: { value: 1 }, uTime: { value: 0 }, uCol: { value: GREEN.clone() } };
-  const mat = artSafe(new THREE.ShaderMaterial({
-    uniforms: U,
-    vertexShader: /* glsl */`
-      attribute vec2 aHalf; varying vec2 vP; varying vec2 vH;
-      void main() { vH = aHalf; vP = position.xy * 2.0 * (aHalf + ${MARGIN.toFixed(2)}); gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(vP, 0.0, 1.0); }`,
-    fragmentShader: /* glsl */`
-      uniform float uK; uniform float uTime; uniform vec3 uCol; varying vec2 vP; varying vec2 vH;
-      void main() {
-        vec2 q = abs(vP) - vH; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);       // metres outside the frame (less than 0: behind it)
-        float band = exp(-d * d / 0.0065) * smoothstep(-0.06, 0.0, d);
-        float s = atan(abs(vP.x) / vH.x, -vP.y / vH.y) / 3.14159265;                         // 0 at the bottom middle, 1 at the top middle
-        float shimmer = 0.85 + 0.15 * sin(s * 40.0 - uTime * 2.0);
-        gl_FragColor = vec4(uCol * band * 0.42 * shimmer * uK, 1.0);
-      }`,
-    polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
-  }));
-  const m = new THREE.InstancedMesh(geo, mat, list.length), at = new Map();
-  const place = (i, on) => { const a = list[i]; P.set(a.x - a.nx * 0.028, a.y, a.z - a.nz * 0.028); E.set(0, Math.atan2(a.nx, a.nz), 0); Q.setFromEuler(E); m.setMatrixAt(i, M.compose(P, Q, on ? ONE : ZERO)); };
-  list.forEach((a, i) => { at.set(a, i); place(i, true); });
-  m.frustumCulled = false; m.renderOrder = 4; m.name = 'living-outlines';
-  museum.group.add(m);
-  m.userData.U = U;
-  m.userData.show = (a, on) => { const i = at.get(a); if (i == null) return; place(i, on); m.instanceMatrix.needsUpdate = true; };
   return m;
 }
 
@@ -900,6 +863,7 @@ feature({
     this.byRoom = new Map(); for (const L of LIVES) { if (!this.byRoom.has(L.art.room)) this.byRoom.set(L.art.room, []); this.byRoom.get(L.art.room).push(L); }
     this.lives = LIVES;
     loadWoken(k.G.score, LIVES);
+    for (const L of LIVES) this.expose(L.art, L.awake);      // (only the woken works' labels are lit)
     this.rid = undefined;
     if (typeof window !== 'undefined') window.__life = debugApi(k);
     if (typeof location !== 'undefined' && /[?&]lifecheck\b/.test(location.search)) autoCheck(k);
@@ -949,7 +913,6 @@ feature({
     }
     if (this.exposed) {
       this.glowT = (this.glowT || 0) + dt; this.exposed.material.opacity = k.museum.calm ? GLOW : GLOW * (0.8 + 0.2 * Math.sin(this.glowT * 1.1));
-      const ol = this.exposed.userData.outline; if (ol) { const U = ol.userData.U; U.uTime.value = k.museum.calm ? 0 : this.glowT; U.uK.value = k.museum.calm ? 0.9 : 0.75 + 0.25 * Math.sin(this.glowT * 1.1); }
       // A work with something out of it (src/escapes.js): its label's glow flutters, paler and unsteady, till the thing is home.
       // A work just woken (flare, below): its label's glow comes up bright, and settles back over a few seconds (Reduce
       // motion: less bright, and slower to come up).
@@ -983,7 +946,7 @@ feature({
   // (as the look begins: before the first frame of it is framed)
   onLook(art, k) { const L = this.byArt && this.byArt.get(art); if (!L || this.lookArt === art) return; this.lookArt = art; this.unstage(); this.stage(L, k); },
   // Awake or asleep (src/greenlamp.js, src/secret.js, src/finale.js). awaken(art, how): woken for good, this game ('lamp',
-  // 'touch', 'saucer'); true the first time. onAwake(L, how), if set, is told (src/greenlamp.js: the sparkles, the count).
+  // 'touch', 'saucer'); true the first time. onAwake(L, how), if set, is told (src/greenlamp.js: the crystals' swirl, the count, the label's ring).
   isAwake(art) { const L = this.lifeOf(art); return !!L && L.awake; },
   awaken(art, how = 'lamp') {
     const L = this.lifeOf(art); if (!L || L.awake) return false;
@@ -997,7 +960,7 @@ feature({
   // The Lives woken, in the order they were woken this game (the order kept with it; src/twenty.js numbers them so).
   get wokenOrder() { const out = []; for (const id of WOKEN) { const L = lifeOf(id); if (L) out.push(L); } return out; },
   // A new game: every living work asleep again.
-  fresh() { WOKEN.clear(); saveWoken(); },
+  fresh() { WOKEN.clear(); saveWoken(); for (const L of LIVES) this.expose(L.art, L.awake); },
   // flutter(art, on): the label of a work whose thing is out. (The glow is the label's alone: never the work.)
   flutter(art, on) { if (on) this.fluttering.add(art); else this.fluttering.delete(art); },
   spots(k) {
@@ -1005,8 +968,8 @@ feature({
   },
   reset() { for (const L of LIVES) L.reset(); },
   // For src/entry.js (the saucer that scans the work in the entrance hall).
-  // lifeOf: the Life of a work hung tonight (or undefined). expose: its label's green light, on or off (the same ring and
-  // the same cast on the card as every living work's; all of them are on from the start). wake: its show begun without a
+  // lifeOf: the Life of a work hung tonight (or undefined). expose: its label's green light, on or off (the same ring as
+  // every woken work's). wake: its show begun without a
   // look, by the same step() a look drives, and let go again (it then goes back as it does when a look ends).
   lifeOf(art) { return this.byArt && this.byArt.get(art); },
   expose(art, on) { return !!(this.exposed && this.exposed.userData.expose(art, on)); },
@@ -1130,7 +1093,7 @@ function debugApi(k) {
   return {
     list: () => LIVES.map(L => ({ id: L.id, title: L.art.work.t, room: L.art.room, word: L.word, state: L.state, made: L.made, awake: L.awake })),
     // Awake or asleep (a look plays the show only of a work awake): awaken(id) wakes it for good this game, as the green
-    // lamp does, but quietly (no sparkles' swirl, no telemetry); sleep(id) puts it back to sleep. ?awake: all of them.
+    // lamp does, but quietly (no crystals' swirl, no telemetry); sleep(id) puts it back to sleep. ?awake: all of them.
     awaken: id => { const L = lifeOf(id); if (!L || L.awake) return false; WOKEN.add(L.id); saveWoken(); return true; },
     sleep: id => { const L = lifeOf(id); if (!L || !WOKEN.has(L.id)) return false; WOKEN.delete(L.id); saveWoken(); return true; },
     awake: id => { const L = lifeOf(id); return !!L && L.awake; },

@@ -115,7 +115,7 @@ feature({
     const G = k.G, on = G.twenty.given;
     if (this.mesh) {
       // (in step with the labels' own green: src/paintlife.js breathes it)
-      const ex = this.pl.exposed, U = this.mesh.material.uniforms; U.uK.value = ex ? Math.min(1, ex.material.opacity / 0.9) : 1;
+      const ex = this.pl.exposed, U = this.mesh.material.uniforms; U.uK.value = ex ? Math.min(1, ex.material.opacity / (ex.userData.glow || 0.9)) : 1;
       U.uTime.value = this.t; U.uCalm.value = k.museum.calm ? 1 : 0;
     }
     if ((this.checkT -= dt) > 0) return;

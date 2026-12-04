@@ -93,7 +93,7 @@ import './escapes.js';           // what gets out of a living painting and wande
 import './systems.js';           // the building's systems, for the control room: sprinklers, the fire test, lights, lifts, doors, the PA (after guards.js: it takes robots over)
 import './hydrants.js';         // fire hydrants that shear off when hit hard, and the jet that freezes into a fountain over the stub
 import './entry.js';             // the first time in: a saucer found scanning the picture in the entrance hall, and the robot that sees it off (after guards.js, probe.js and the paintings: it uses all three)
-import './greenlamp.js';         // the living works asleep, sparkling: the saucer gives the headlamp its green, and the lamp wakes them (after the paintings and the probe)
+import './greenlamp.js';         // the living works asleep, found by looking: the saucer gives the headlamp its green, and the lamp wakes them (after the paintings and the probe)
 import './twenty.js';            // the twenty the craft takes, in the visitors' numerals: the HUD's row, the walls, the map (after the green lamp)
 import './scavengers.js';        // a wrecked robot in Gallery 227, three mice at it, and the duct they leave by, down to a vent over Sub-level 9 (src/scavplan.js; after guards.js, mice.js and the story)
 import './vaultguard.js';        // the three robots that march round the saucer on Sub-level 9, and take whoever comes for it (after guards.js)
@@ -192,7 +192,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.11.25.79';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.11.25.80';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
@@ -730,7 +730,7 @@ addEventListener('keydown', e => {
   input.queue.delete('pause');      // (Esc shut that screen and is not also Carry on: it landed on the pause menu or back in the game, by whether a slider or a button had the focus)
 });
 // The buttons under the right thumb are held, not tapped.
-input.bind($('bJump'), 'jump'); input.bind($('bUp'), 'up'); input.bind($('bDown'), 'down'); input.bind($('bLook'), 'look');      // (LOOK is pressed as it is touched, as ever; held, it scans: src/greenlamp.js)
+input.bind($('bJump'), 'jump'); input.bind($('bUp'), 'up'); input.bind($('bDown'), 'down'); input.bind($('bLook'), 'look'); input.bind($('bScan'), 'scan');      // (SCAN, in a look on glass, is held to scan: src/greenlamp.js)
 // A phone held upright is asked to turn; the game waits while it does.
 const upright = matchMedia('(orientation: portrait) and (pointer: coarse) and (max-width: 820px)');
 upright.addEventListener('change', () => { if (upright.matches && (G.state === 'play' || G.state === 'study') && !document.body.classList.contains('sd-open')) pause(); });      // (not at the security desk's computer, which works either way up, and is easier to type at upright: src/secdesk.js)
@@ -1153,7 +1153,7 @@ function beginStudy(art) {
   el.querySelector('.alt').textContent = w.alt || '';
   el.querySelector('.g').textContent = [art.fill ? 'Not on view at the museum; brought up from its stores for this room' : art.store ? 'Not on view at the museum; shown here so this room has a painting' : w.lent ? `Hangs in ${w.g}; shown here because this room had nothing on view` : w.g, art.mini ? 'one inch to the foot' : art.obj ? `${Math.round(art.h * 100)} cm tall` : `${Math.round(art.w * 100)} × ${Math.round(art.h * 100)} cm on the wall`].filter(Boolean).join(' · ');
   el.querySelector('.c').textContent = w.c ? `${w.c}. Image: Art Institute of Chicago, shown for non-commercial use.` : '';
-  el.querySelector('.z').textContent = G.greenlamp ? G.greenlamp.hint(art) : '';      // a living work still asleep says so (src/greenlamp.js)
+  el.querySelector('.z').textContent = '';
   numberLabel(art);
   el.querySelector('a').href = pageUrl(w);
   el.hidden = false;
@@ -1187,6 +1187,7 @@ function numberLabel(art) {
   if (n) el.setAttribute('aria-label', `Number ${n} of the ${ROOM} woken`);
 }
 G.numberLabel = numberLabel;
+G.showLabel = () => setLabel(true);      // (src/greenlamp.js: "No anomaly." is said on the label)
 
 function setLabel(on) {
   const s = G.study;
@@ -1593,7 +1594,7 @@ function play(dt, real) {
     $('bLook').hidden = !(G.facing || busy || G.ufoNear || G.boardNear); $('bLook').classList.remove('locked'); $('bLook').lastElementChild.textContent = G.pokerNear || G.arcadeNear ? 'PLAY' : G.heistNear ? 'HEIST' : G.ufoNear ? 'TAKE' : G.boardNear ? 'READ' : 'LOOK';
     // (At a sleeping living work, once the saucer has been, the press is the green lamp's to judge: let go at once, a look;
     // held, the scan. src/greenlamp.js press.)
-    if (input.took('look')) { if (G.pokerNear) beginPoker(); else if (G.arcadeNear) beginArcade(G.arcadeNear); else if (G.heistNear) beginHeist(G.heistNear); else if (G.facing && !(G.greenlamp && G.greenlamp.press(G.facing))) beginStudy(G.facing); }
+    if (input.took('look')) { if (G.pokerNear) beginPoker(); else if (G.arcadeNear) beginArcade(G.arcadeNear); else if (G.heistNear) beginHeist(G.heistNear); else if (G.facing) beginStudy(G.facing); }
     if (ufoTap) G.secret.take(); else if (boardTap) beginBoard(G.boardNear);
     G.heist.update(dt, v);
     // The toy stall on the roof.
@@ -1876,8 +1877,13 @@ function tick(now) {
     if (G.secret.wants && (input.took('look') || input.took('poke'))) G.secret.press();      // (E, a pad's A, TOUCH on glass: the part of the clue picture, and then the monkey's show: src/secret.js; see setLabel)
     // (A finger put down on the picture itself and not moved is a touch on the picture, not a push on the stick: src/secret.js.)
     if (G.state !== 'study') { /* the key found it, and the look is over: the wall is sliding */ }
-    else if (input.took('look') || input.took('pause') || input.took('back') || Math.abs(st.ly) + Math.abs(st.rx) + Math.abs(st.lx) + Math.abs(st.ry) > 0.6 && G.study.t > 0.8 && !G.secret.tapping) endStudy();
-    else { studyCam(dt); G.museum.update(dt, G.vehicle.pos, G.roomId, camera.position); }
+    else {
+      // E in a look at a picture the green lamp can scan: tapped, a step back; held, the scan (src/greenlamp.js). SCAN on glass: the scan.
+      const lk = input.took('look'), sc = input.took('scan'), lamp = G.greenlamp && ((sc && G.greenlamp.lookPress(G.study.art, true)) || (lk && G.greenlamp.lookPress(G.study.art)));
+      const scanning = !!(G.greenlamp && G.greenlamp.scanning);
+      if (!lamp && (lk || input.took('pause') || input.took('back') || !scanning && Math.abs(st.ly) + Math.abs(st.rx) + Math.abs(st.lx) + Math.abs(st.ry) > 0.6 && G.study.t > 0.8 && !G.secret.tapping)) endStudy();
+      else { studyCam(dt); G.museum.update(dt, G.vehicle.pos, G.roomId, camera.position); }
+    }
     G.secret.update(dt, G.vehicle, G.roomId, camera.position);
     sound.update(G.vehicle, false);
     hud();

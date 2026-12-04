@@ -1505,9 +1505,8 @@ export class Museum {
     const k = a.mini ? 0.22 : 0.21;
     this.pools.setColorAt(a.i, c.setRGB(k * l, k * 0.76 * l, k * 0.48 * l));
     // The label stays dark until you have seen the work; then it is lit, and stays lit.
-    // (A work the visitors' light has woken, a.exposed, set by src/paintlife.js, has a faint green cast to its card.)
-    if (a.seen) this.cards.setColorAt(a.i, a.exposed ? c.setRGB(0.85, 1.75, 0.8) : c.setRGB(1.55, 1.2, 0.5));
-    else this.cards.setColorAt(a.i, a.exposed ? c.setRGB(0.025, 0.11, 0.05) : c.setRGB(0.03, 0.029, 0.027));
+    if (a.seen) this.cards.setColorAt(a.i, c.setRGB(1.55, 1.2, 0.5));
+    else this.cards.setColorAt(a.i, c.setRGB(0.03, 0.029, 0.027));
     this._dirty = true;
   }
 

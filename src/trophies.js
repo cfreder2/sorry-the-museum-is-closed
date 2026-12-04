@@ -31,7 +31,7 @@ export const TROPHIES = [
   { id: 'chagall', tier: 'bronze', name: 'America Windows', desc: 'Find the gallery of the Chagall windows.', test: s => inRoom(/chagall/i)(s) || seenAny('chagall')(s), needs: m => title(/america windows/i)(m), always: true },
   { id: 'stunt', tier: 'bronze', name: 'Stunt Look', desc: 'Look at a work of art from mid-air.', test: s => s.stunts >= 1 },
   // (the green lamp, src/greenlamp.js: a sleeping painting scanned awake; flags.woken is the most woken in one game, main.js)
-  { id: 'rise', tier: 'bronze', name: 'Rise and Shine', desc: 'Wake a sleeping painting: hold the look button at one that glitters.', test: s => (s.flags.woken || 0) >= 1 },
+  { id: 'rise', tier: 'bronze', name: 'Rise and Shine', desc: 'Wake a sleeping painting: look at it, then hold the look button to scan it.', test: s => (s.flags.woken || 0) >= 1 },
   { id: 'studio', tier: 'bronze', hidden: true, name: 'Under the Lamp', desc: 'Find a conservation studio.', test: inRoom(/conservation/i) },
   { id: 'dock', tier: 'bronze', hidden: true, name: 'Tradesman’s Entrance', desc: 'Find the loading dock.', test: inRoom(/loading dock/i) },
   { id: 'boiler', tier: 'bronze', hidden: true, name: 'Below Stairs', desc: 'Find the boiler room.', test: inRoom(/boiler/i) },

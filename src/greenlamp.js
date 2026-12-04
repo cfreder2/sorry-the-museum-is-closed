@@ -1,11 +1,10 @@
 // The green lamp: how the living works are woken.
 //
-// Every living work (src/paintlife.js, one show each in src/life/) starts the game asleep, and a sleeping one gives
-// itself away: green motes rising round its frame on the wall, plain to see across a room, the green the saucer left on
-// the Turner in the entrance hall (src/entry.js). A tap of E on it shows the picture as any picture is shown, still, and
-// the label says it is asleep.
+// Every living work (src/paintlife.js, one show each in src/life/) starts the game asleep, and nothing gives it away across
+// a room (the owner, 2026-12-04: green marks on the sleeping ones had players look at those and nothing else). It is found
+// by looking: a tap of E shows any picture, still, and round the frame of a sleeping one green crystals glint now and then.
 //
-//   * The first time the toy comes near a sparkling work (in its room, about 6 m off, in sight) and is free, the saucer
+//   * The first time the toy comes near a sleeping work (in its room, about 6 m off, in sight) and is free, the saucer
 //     comes to give its headlamp the green. Free: not in a race, the heist, a cutscene, a robot's grip, a ride, a look, the
 //     air; and not in the middle of any story errand (on a glowing mouse's tail, herding the little saucer out, the
 //     Seurat's monkey leading the way, an escapee being led home, a robot after the toy, something being carried: _errand),
@@ -15,45 +14,37 @@
 //     into the headlamps (the entrance hall's own beam, src/wakelight.js) and the lamp flares green with the five notes;
 //     it projects the row of twenty slots in the visitors' numerals (src/glyphs.js), the first already lit, for the Turner
 //     it woke itself, and picks that one out ("Twenty to wake. One is lit already: the picture in the entrance hall."); it
-//     rises away; the toy turns to the sparkling work; and a card says what has been given: THE GREEN LAMP, "Hold E at a
-//     picture that glitters: scan the anomaly." (the button named for what is in your hands). The toy is left facing the
-//     work, the prompt up. About ten seconds, skippable as the entrance hall's is (the button; Esc or P; a pad's B or
+//     rises away; the toy turns to the sleeping work; and a card says what has been given: THE GREEN LAMP, "Look at a
+//     picture. Hold E to scan it." (the button named for what is in your hands). The toy is left facing the work. About
+//     ten seconds, skippable as the entrance hall's is (the button; Esc or P; a pad's B or
 //     Menu), the card shown skipped or not; Reduce motion: still cameras, cut, no flash. Its camera is low, beside the toy
 //     and the saucer, and chosen so that no picture lies behind the saucer on the screen. The row is then drawn out again
 //     in the corner of the screen, where it stays (src/hud.js settle(), src/twenty.js); the Green Cheese file gets its page
 //     ('greenlamp', src/story.js). Kept with the game ('after-hours.greenlamp'); a new game takes it away again.
-//   * From then on, at a sparkling work, the look button does two things (main.js hands the press here: press()). Tapped
-//     (let go within HOLD seconds), a look, as ever: it opens as the key comes up, the length of a tap later than it used
-//     to. Held: the scan. The toy brakes to a stop and turns to the picture, its headlamp turns green and is aimed at it,
-//     and the light that wakes it is the very light the saucer woke the Turner with (src/wakelight.js, shared with
-//     src/entry.js, on the entrance hall's own times): the beam from the lamp playing along the bottom rail of the frame,
-//     the green climbing round the frame (here on the charge: only while the button is held), closing over the top,
-//     running down to the label as its numeral appears beneath it and flares (src/twenty.js), the call, and the band sinking
-//     back into the wall. Let go before it has closed over the top and the beam goes out, the light drains back round the
-//     frame, nothing wakes; once it has, it is done. The motes swirl round the frame and go out, and the show plays into
-//     the room, seen from wherever the player is (paintlife's wake, the same step() a look drives). From then on it is
-//     awake (src/paintlife.js awaken): a look plays its show as every look did before, and its escapee, if it has one, may
-//     get out (src/escapes.js). The scan wakes the one work the look prompt was for, nothing else.
-//   * The headlamp is the toy's own white one the rest of the time: L (the lights button, the pad's) switches it on and
-//     off, as it always has. It is green only while it scans.
-//   * The placard says so: "hold E scan the anomaly" under the look prompt, with the key in your hands; on glass a tag
-//     over the LOOK button.
+//   * From then on, in a look at any picture (not one already awake), a line says "Hold E to scan for anomaly" (on glass a
+//     SCAN button in the look's bar, held). E there does two things (main.js hands the press here: lookPress()). Tapped
+//     (let go within HOLD seconds), a step back, as ever. Held: the scan, every picture alike: the very light the saucer
+//     woke the Turner with (src/wakelight.js, shared with src/entry.js) climbs round the frame on the charge (only while
+//     the button is held). Let go before it has closed over the top and the light drains back round the frame. Closed over
+//     the top: at a living work it runs down to the label as its numeral appears beneath it and flares (src/twenty.js),
+//     the call, the crystals swirl round the frame and go out, and the show plays there in the look (paintlife's update
+//     sees it woken and frames its floor). From then on it is awake (src/paintlife.js awaken), and its escapee, if it has
+//     one, may get out (src/escapes.js). At any other picture the light drains away and the line says "No anomaly."
 //   * A robot's searchlight is a pool of light of its own (src/guards.js), not this lamp: it never wakes a work, nor puts
 //     one to sleep.
 //
-// Nothing here is drawn on a picture. The motes, the charge round the frame, the beam to the picture and the saucer's
-// glows are all light added with probe.js's artSafe() (weighted by the frame's alpha, which is 0 on a canvas); the
-// saucer's hull and glass go through the kit's guard (paintlife.js protectArt, on a roaming key holding the room's
-// canvases). The headlamp's green does not reach a picture either: src/finish.js keepTrue lights a work in the lamp's
-// white whatever its colour (ART_LAMP).
+// Nothing here is drawn on a picture or its frame. The crystals, the charge round the frame and the saucer's glows are all
+// light added with probe.js's artSafe() (weighted by the frame's alpha, which is 0 on a canvas), the crystals a few
+// centimetres clear of the frame, on its sides and top only (the label is low beside it); the saucer's hull and glass go
+// through the kit's guard (paintlife.js protectArt, on a roaming key holding the room's canvases).
 //
-// What it costs: one draw call for every mote in the building (THREE.Points, a few thousand vertices moved in the shader,
-// written once); while a scan is on, three (src/wakelight.js: the beam, its spot, the band round the frame). All are drawn by the view
-// alone, not again in the floor's reflection (layer VIEW, src/visible.js). The saucer is built only when a power-up is
-// near, and drawn only while it plays.
+// What it costs: one draw call for the crystals of every living work (THREE.Points, a few thousand vertices, written once;
+// all but the looked-at work's thrown away in the vertex shader); while a scan is on, the band round the frame
+// (src/wakelight.js). All are drawn by the view alone, not again in the floor's reflection (layer VIEW, src/visible.js).
+// The saucer is built only when a power-up is near, and drawn only while it plays.
 //
-// For tests: G.greenlamp = { given, at, woken, busy, T, beat, scanning, scanT, target, charge, errand, hint(art), press(art),
-// begin(art), skip(), give(), rate (the scene's and a scan's clock: 1e-6 holds it still), onFrame }.
+// For tests: G.greenlamp = { given, at, woken, busy, T, beat, scanning, scanT, target, charge, missed, errand,
+// lookPress(art, now), begin(art), skip(), give(), rate (the scene's and a scan's clock: 1e-6 holds it still), onFrame }.
 
 import * as THREE from 'three';
 import { feature, features } from './features.js';
@@ -71,14 +62,14 @@ import * as TX from './textures.js';
 
 const KEY = 'after-hours.greenlamp';
 const LAMP_GREEN = new THREE.Color(0.2, 1, 0.34);      // the headlamp's colour once it has been given the green (linear)
-const NEAR = 6;              // how near a sparkling work brings the saucer (metres)
-const HOLD = 0.22;           // the look button held this long (seconds) is a scan, not a tap (a tap is about a tenth of a second)
+const NEAR = 6;              // how near a sleeping work brings the saucer (metres)
+const HOLD = 0.3;            // E held this long (seconds) in a look is a scan, not a step back (a tap is about a tenth of a second)
 const AFTER = 2.5;           // seconds after a story errand is over (or given up) before the saucer may come
 const SHOW = 14;             // seconds a show woken by the lamp plays with nobody looking (then it goes back as after a look)
-const MOTES = LOWMEM ? 30 : 40;      // motes round each sleeping work's frame
+const MOTES = LOWMEM ? 30 : 40;      // crystals round each sleeping work's frame (and motes when it wakes)
 // The power-up, in seconds from the moment it has you. A gift, not an abduction: the toy turns to the open room, the saucer
 // comes down slowly in front of it, its light pours into the headlamps, the lamp flares green, it shows the twenty (the
-// first already lit), it rises away, the toy turns to the sparkling work, and the card says what it has been given.
+// first already lit), it rises away, the toy turns to the sleeping work, and the card says what it has been given.
 const T = { turn: [0.2, 1.4], come: [0.5, 3.0], pour: [3.1, 5.4], flare: 4.7, row: 5.4, rowIn: 0.8, hi: 6.3, rise: [7.3, 9.0], face: [7.5, 8.8], card: 8.6, end: 10.2 };
 const SLOT = 0.07;           // a slot of the projected row, in metres
 const ease = q => { q = q < 0 ? 0 : q > 1 ? 1 : q; return q * q * (3 - 2 * q); };
@@ -108,20 +99,22 @@ body.gcine #hud > :not(#gskip) { display: none !important; }
 .bigtext #gcap { font-size: clamp(20px, 2.6vw, 28px); }
 `;
 
-// ---------------------------------------------------------------- the motes round every sleeping work
-// One THREE.Points for the whole building. Each mote knows its work (the canvas's middle, which way the wall faces, the
-// frame's half size), where round the frame it starts, its own phase, pace and size; the shader does the rest. Asleep:
-// it rises a hand's breadth from the sides and the top of the frame (never from the bottom, where it would rise across
-// the picture), a few centimetres out from the canvas's plane, and twinkles out. The work being charged: its motes come brighter and quicker. Just
-// woken (aW.y: when, on the clock uTime): they swirl round the frame, closing in on it, and go out; then nothing is drawn
-// for that work. The clock runs at half speed with Reduce motion, and half the motes are left out.
+// ---------------------------------------------------------------- the crystals round the sleeping work being looked at
+// One THREE.Points for the whole building. Each point knows its work (the canvas's middle, which way the wall faces, the
+// frame's half size), where round the frame it sits, its own phase, pace, size and tilt; the shader does the rest.
+// Asleep: nothing at all, unless it is the work being looked at (uIdx): then a small long crystal of the visitors' green
+// sits on the wall a few centimetres clear of the frame, up the sides from a quarter of the way up and along the top (never
+// the bottom, nor low on the sides, where the label is), faint; now and then a glint runs round them, and one or another
+// catches the light on its own. Charged by a scan (uCharge), they come brighter and glint faster. Reduce motion: no running
+// glint, only a slow brightening here and there. Just woken (aW.y: when, on the clock uTime): motes swirl round the frame,
+// closing in on it, and go out; then nothing is drawn for that work (half of them, with Reduce motion).
 function moteMaterial() {
   return artSafe(new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uScale: { value: 800 }, uMinPx: { value: 3.5 }, uCalm: { value: 0 }, uIdx: { value: -1 }, uCharge: { value: 0 }, uExtra: { value: 0 }, uK: { value: 1 }, uCol: { value: new THREE.Color(0.1, 1, 0.24) } },
+    uniforms: { uTime: { value: 0 }, uScale: { value: 800 }, uMinPx: { value: 3.5 }, uCalm: { value: 0 }, uIdx: { value: -1 }, uCharge: { value: 0 }, uK: { value: 1 }, uCol: { value: new THREE.Color(0.1, 1, 0.24) } },
     vertexShader: /* glsl */`
-      uniform float uTime; uniform float uScale; uniform float uMinPx; uniform float uCalm; uniform float uIdx; uniform float uCharge; uniform float uExtra;
+      uniform float uTime; uniform float uScale; uniform float uMinPx; uniform float uCalm; uniform float uIdx; uniform float uCharge;
       attribute vec4 aF; attribute vec4 aS; attribute vec2 aW;
-      varying float vA;
+      varying float vA; varying float vG; varying float vM; varying float vR; varying float vS;
       // a point round the frame, l metres from its bottom left corner, going up the left side, over the top, down the
       // right and back along the bottom; d metres outside it
       vec2 round1(float l, float W, float H, float d) {
@@ -131,44 +124,68 @@ function moteMaterial() {
         l -= 2.0 * H; return vec2(W - l, -H - d);
       }
       void main() {
-        vA = 0.0; gl_PointSize = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-        if (uCalm > 0.5 && fract(aS.y * 7.13) < 0.5) return;
+        vA = 0.0; vG = 0.0; vM = 0.0; vR = 0.0; vS = 1.0; gl_PointSize = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         float W = aF.z, H = aF.w, side = 4.0 * H + 2.0 * W, P = side + 2.0 * W;
         float me = step(abs(aW.x - uIdx), 0.5), c = me * uCharge;
-        float d = 0.035 + 0.085 * fract(aS.y * 3.7), off = 0.025 + 0.045 * fract(aS.y * 5.1);      // (out from the canvas's plane: nearer the wall, the frame's soft shadow there hid them)
-        vec2 q; float a, k;
+        float off = 0.025 + 0.045 * fract(aS.y * 5.1);      // (out from the canvas's plane: nearer the wall, the frame's soft shadow there hid them)
+        vec2 q; float a, size;
         if (aW.y < -0.5 && aW.y > -2.0) {
-          // asleep: rising and twinkling out, over and over
-          float f = fract((uTime + me * uExtra) * (0.16 + 0.12 * aS.z) + aS.y);
-          q = round1(aS.x * side, W, H, d * (1.0 - 0.4 * c));
-          q.y += f * (0.4 + 0.2 * c);
-          q.x += sin(f * 8.2 + aS.y * 20.0) * 0.012;
-          float tw = uCalm > 0.5 ? 1.0 : 0.6 + 0.4 * sin(uTime * 6.0 + aS.y * 40.0);
-          a = pow(sin(3.14159 * f), 1.2) * tw; k = (uCalm > 0.5 ? 2.6 : 3.4) + 2.0 * c;
+          // asleep: only the work being looked at
+          if (me < 0.5) return;
+          float s1 = 1.5 * H, run = 2.0 * s1 + 2.0 * W, l = aS.x * run, d = 0.045 + 0.05 * fract(aS.y * 3.7);
+          q = l < s1 ? vec2(-W - d, -0.5 * H + l) : l < s1 + 2.0 * W ? vec2(-W + (l - s1), H + d) : vec2(W + d, H - (l - s1 - 2.0 * W));
+          float g;
+          if (uCalm > 0.5) g = 0.6 * pow(max(0.0, sin(uTime * (0.25 + 0.2 * aS.z) + aS.y * 40.0)), 6.0);
+          else {
+            float lap = mix(4.6, 1.4, c), h = fract(uTime / lap + 0.37) * 1.9 - 0.3;      // the glint running round (past the end: a rest)
+            float sweep = exp(-pow((aS.x - h) / 0.045, 2.0));
+            float tw = pow(max(0.0, sin(uTime * (0.8 + 0.9 * aS.z) * (1.0 + 2.5 * c) + aS.y * 40.0)), 36.0);
+            g = max(sweep, tw);
+          }
+          a = 0.42 + 0.45 * c + 1.1 * g; vG = g; vM = 1.0; vR = (aS.w - 0.5) * 0.9; vS = 1.0 + 1.3 * g;
+          size = (0.028 + 0.018 * aS.w) * vS;
         } else {
           // woken: round the frame, closing in, and out
+          if (uCalm > 0.5 && fract(aS.y * 7.13) < 0.5) return;
           float age = uTime - aW.y; if (age > 2.8 || age < 0.0) return;
+          float d = 0.035 + 0.085 * fract(aS.y * 3.7);
           float l = mod(aS.x * side + (0.5 + 0.5 * aS.z) * P * 0.42 * age * age, P);
           q = round1(l, W, H, mix(d, 0.025, smoothstep(0.0, 1.4, age)));
-          a = smoothstep(0.0, 0.2, age) * (1.0 - smoothstep(1.7, 2.8, age)); k = 3.2;
+          a = 3.2 * smoothstep(0.0, 0.2, age) * (1.0 - smoothstep(1.7, 2.8, age));
+          size = 0.07 + 0.05 * aS.w;
         }
         vec3 n = vec3(aF.x, 0.0, aF.y), t = vec3(aF.y, 0.0, -aF.x);
         vec3 w = position + t * q.x + vec3(0.0, q.y, 0.0) + n * off;
         vec4 mv = modelViewMatrix * vec4(w, 1.0);
         float z = max(0.05, -mv.z); if (z > 45.0) return;
-        float px = (0.07 + 0.05 * aS.w) * uScale / z;
-        vA = a * k * min(1.0, px / uMinPx + 0.55);      // (a mote too small to draw is drawn at the smallest, a little fainter: across a room it is still a spark)
-        gl_PointSize = max(px, uMinPx) * (1.0 + 0.6 * c);
+        float px = size * uScale / z;
+        vA = a * min(1.0, px / uMinPx + 0.55);      // (one too small to draw is drawn at the smallest, a little fainter)
+        gl_PointSize = max(px, uMinPx);
         gl_Position = projectionMatrix * mv;
         // (its depth taken 12 cm nearer the camera, where it is drawn unchanged: the frame's mouldings and the shading round
         // them, a few centimetres off, hid most of them; a wall between rooms still does)
         vec4 nearer = projectionMatrix * (mv + vec4(0.0, 0.0, 0.12, 0.0)); gl_Position.z = nearer.z / nearer.w * gl_Position.w;
       }`,
     fragmentShader: /* glsl */`
-      uniform vec3 uCol; uniform float uK; varying float vA;
+      uniform vec3 uCol; uniform float uK; varying float vA; varying float vG; varying float vM; varying float vR; varying float vS;
       void main() {
-        vec2 q = gl_PointCoord * 2.0 - 1.0; float r = dot(q, q); if (r > 1.0) discard;
-        gl_FragColor = vec4((uCol * exp(-r * 3.0) + vec3(exp(-r * 28.0)) * 0.3) * vA * uK, 1.0);      // (a saturated green, and only a touch of white at the heart: on a lit cream wall a paler one read as white)
+        vec2 q = gl_PointCoord * 2.0 - 1.0;
+        if (vM < 0.5) {
+          float r = dot(q, q); if (r > 1.0) discard;
+          gl_FragColor = vec4((uCol * exp(-r * 3.0) + vec3(exp(-r * 28.0)) * 0.3) * vA * uK, 1.0);      // (a saturated green, and only a touch of white at the heart: on a lit cream wall a paler one read as white)
+          return;
+        }
+        // a crystal: a long diamond, tilted a little, its faces lit differently, a brighter rim; at a glint, a white heart
+        // and four fine rays (the point is drawn bigger then, vS, the crystal not)
+        float cs = cos(vR), sn = sin(vR); vec2 p = vec2(cs * q.x - sn * q.y, sn * q.x + cs * q.y) * vS;
+        float e = abs(p.x) * 2.2 + abs(p.y);
+        float body = 1.0 - smoothstep(0.86, 1.0, e);
+        float face = (p.x < 0.0 ? 0.5 : 1.0) * (p.y > 0.0 ? 1.0 : 0.72);
+        float rim = smoothstep(0.55, 0.92, e) * body;
+        vec3 col = uCol * (face * 0.75 + rim * 0.55) * body * vA;
+        float rays = (exp(-abs(q.x) * 36.0) * (1.0 - abs(q.y)) + exp(-abs(q.y) * 36.0) * (1.0 - abs(q.x))) * vG;
+        float core = exp(-dot(p, p) * 9.0) * vG;
+        gl_FragColor = vec4((col + vec3(0.8, 1.0, 0.86) * (core * 1.1 + rays * 0.7)) * uK, 1.0);
       }`,
   }));
 }
@@ -199,15 +216,16 @@ feature({
   id: 'greenlamp',
 
   init(k) {
-    this.k = k; this.t = 0; this.clock = 0; this.run = null; this.scan = null; this.fade = null; this.drain = null; this.shows = [];
+    this.k = k; this.t = 0; this.clock = 0; this.run = null; this.scan = null; this.drain = null; this.shows = []; this.missed = null; this.missUntil = 0;
     const pl = this.pl = features.find(f => f.id === 'paintlife'), G = k.G;
     this.probe = features.find(f => f.id === 'probe');
     const me = this;
     G.greenlamp = {
       get given() { return st.given; }, get at() { return st.at; }, get woken() { return me.pl ? me.pl.wokenCount : 0; },
       get busy() { return !!me.run; }, get T() { return me.run ? me.run.T : -1; }, get beat() { return me.run ? me.run.beat : null; },
-      get scanning() { return me.scan ? me.scan.phase : null; }, get errand() { return me._errand(k); }, get scanT() { return me.scan ? me.scan.t : -1; }, get target() { return me.scan ? me.scan.L.id : null; }, get charge() { return me.scan ? me.scan.charge : me.drain ? me.drain.charge : 0; },
-      hint: art => me.hint(art), press: art => me.press(k, art), begin: art => me.begin(k, art), skip: () => me.skip(), give: () => me.give(k),
+      get scanning() { return me.scan ? me.scan.phase : null; }, get errand() { return me._errand(k); }, get scanT() { return me.scan ? me.scan.t : -1; }, get target() { return me.scan && me.scan.L ? me.scan.L.id : null; }, get charge() { return me.scan ? me.scan.charge : me.drain ? me.drain.charge : 0; },
+      get missed() { return me.missed ? me.missed.work.id : null; },
+      lookPress: (art, now) => me.lookPress(k, art, now), begin: art => me.begin(k, art), skip: () => me.skip(), give: () => me.give(k),
       rate: 0, onFrame: null,
     };
     if (!pl || !pl.lives || !pl.lives.length) { this.off = true; return; }
@@ -221,6 +239,7 @@ feature({
     this.ring = this.wl.wall; this.beam = this.wl.beam;      // (for the cost and the checks: what is drawn)
     this.hum = k.loop({ type: 'sine', freq: 146.8 });
     this.v1 = new THREE.Vector3(); this.v2 = new THREE.Vector3(); this.v3 = new THREE.Vector3(); this.v4 = new THREE.Vector3();
+    this.hintEl = document.querySelector('#label .z'); this.scanBtn = document.getElementById('bScan');
   },
 
   // ---------------------------------------------------------------- the motes
@@ -254,14 +273,10 @@ feature({
     this.wake.needsUpdate = true;
   },
 
-  // ---------------------------------------------------------------- the label's line, as a look begins (main.js)
-  hint(art) {
-    if (this.off || !this.pl) return '';
-    const L = this.pl.lifeOf(art); if (!L || L.awake) return '';
-    return st.given ? `It is asleep. Hold ${this._key()} at it to scan the anomaly.` : 'Something is sleeping in this one.';
-  },
-  // The look button, by the name of what is in your hands (as main.js's prompts name it).
-  _key() { const I = this.k.G.input; return I && I.pad ? 'X' : I && I.usedTouch ? 'LOOK' : 'E'; },
+  // The look button, by the name of what is in your hands (as main.js's prompts name it); in a look on glass, SCAN.
+  _key(look) { const I = this.k.G.input; return I && I.pad ? 'X' : I && I.usedTouch ? (look ? 'SCAN' : 'LOOK') : 'E'; },
+  // A picture of the museum's, hung tonight (not the dogs' easel, a sculpture or a model room's miniature): one that can be scanned.
+  _scannable(a) { const A = this.k.museum.arts; return !!a && !a.obj && !a.mini && a.nx != null && a.i != null && (A[a.i] === a || A.includes(a)); },
 
   // ---------------------------------------------------------------- each frame
   active() { return !this.off; },
@@ -273,29 +288,32 @@ feature({
     const U = this.motes.material.uniforms; U.uTime.value = this.clock; U.uCalm.value = calm ? 1 : 0;
     { const r = G.renderer, c = G.camera; if (r && c) { const h = r.getContext().drawingBufferHeight; U.uScale.value = h / (2 * Math.tan(c.fov * Math.PI / 360)); U.uMinPx.value = Math.max(3.5, Math.min(10, 5 * h / 720)); } }      // (the smallest a mote is drawn: 5 px of a 720-line picture, however far: plain across a 20 m gallery)
     if (this.run) return this._play(dt, k);
+    // the crystals: the sleeping work being looked at (or scanned), and how far the scan has charged it
+    { const S = G.study, Ls = S && this.pl.lifeOf(S.art), sc = this.scan && this.scan.L, d = this.drain && this.drain.L;
+      U.uIdx.value = sc ? sc.moteI : Ls && !Ls.awake ? Ls.moteI : d ? d.moteI : -1;
+      U.uCharge.value = this.scan ? this.scan.charge : this.drain ? this.drain.charge : 0; }
     this._shows(dt, k);
     this._prompt(k);
     if (!st.given) return this._due(dt, k);
     this._scanStep(dt, k);
   },
 
-  // "hold E scan the anomaly", under the look prompt at a sparkling work, once the saucer has been (and over LOOK on glass).
+  // In a look at a picture that can be scanned, once the saucer has been: "Hold E to scan for anomaly", a line of the label
+  // (never on the screen over the picture; on glass also the SCAN button in the look's bar, held). Not while it scans, nor
+  // at a work already awake. After a scan that found nothing, "No anomaly." for a moment (the label brought back to say
+  // it), and the line is not offered again in that look.
   _prompt(k) {
-    const G = k.G, f = G.facing, L = f && this.pl.lifeOf(f);
-    const on = st.given && G.state === 'play' && !!L && !L.awake && !this.scan;
-    if (on === this.prompted) return;
-    this.prompted = on;
-    const a = document.querySelector('#placard .scan'), b = document.querySelector('#bLook .scantag');
-    if (a) a.hidden = !on; if (b) b.hidden = !on;
+    const G = k.G, S = G.state === 'study' && G.study, a = S && S.art, can = st.given && !!S && this._scannable(a);
+    const L = can && this.pl.lifeOf(a), open = can && !(L && L.awake);
+    if (this.missed && (!S || a !== this.missed)) this.missed = null;      // (a new look, a new chance)
+    let html = '';
+    if (S && a === this.missed && this.t < this.missUntil) html = 'No anomaly.';
+    else if (open && !this.scan && a !== this.missed && S.t > 0.6) html = `Hold <kbd>${this._key(true)}</kbd> to scan for anomaly`;
+    if (html !== this.shown || (S && S.art !== this.shownFor)) { this.shown = html; this.shownFor = S ? S.art : null; const el = this.hintEl; if (el && S) el.innerHTML = html; }
+    const btn = open && !!(G.input && G.input.usedTouch);
+    if (btn !== this.btnOn) { this.btnOn = btn; if (this.scanBtn) this.scanBtn.hidden = !btn; }
   },
 
-  // The headlamp while it scans: from its own white (w, as it was when the scan began) to the visitors' green by q; and a
-  // work is lit in the lamp's white whatever its colour (finish.js ART_LAMP).
-  _lamp(G, q, w) {
-    const L = G.lamp; if (!L) return;
-    L.color.copy(w).lerp(LAMP_GREEN, q);
-    ART_LAMP.value.setRGB(w.r / Math.max(1e-3, L.color.r), w.g / Math.max(1e-3, L.color.g), w.b / Math.max(1e-3, L.color.b));
-  },
   // Is the toy free for a scene? Not in a race, the heist, a look, a cutscene, a robot's grip, a ride, the air; and not
   // in the middle of any story errand (_errand); and not until AFTER seconds after one is over or given up.
   _free(k) {
@@ -329,7 +347,7 @@ feature({
     if (k.carry && k.carry.list && k.carry.list.length) return 'carrying';
     return null;
   },
-  // The nearest sparkling work in the toy's room within `reach` that the toy is in front of (and, seen: on the screen).
+  // The nearest sleeping work in the toy's room within `reach` that the toy is in front of (and, seen: on the screen).
   _near(k, reach, seen) {
     const G = k.G, p = G.vehicle.pos, rid = G.roomId; if (!rid) return null;
     const cam = G.camera, list = this.pl.byRoom.get(rid) || []; let best = null, bd = Infinity;
@@ -342,7 +360,7 @@ feature({
     }
     return best;
   },
-  // Before the power-up: the saucer made ready when a sparkling work is about, and brought in when one is near and in sight.
+  // Before the power-up: the saucer made ready when a sleeping work is about, and brought in when one is near and in sight.
   _due(dt, k) {
     if ((this.dueT = (this.dueT || 0) - dt) > 0) return;
     this.dueT = 0.25;
@@ -439,7 +457,7 @@ feature({
     G.cutscene = inp => { if (this.run && this.run.T > 0.5 && (inp.took('pause') || inp.took('back'))) this.skip(); inp.queue.clear(); };
     const gd = features.find(f => f.id === 'guards'); if (gd) { this.gdHold = gd; gd.grace = Math.max(gd.grace || 0, G.t + 1e6); }      // (no robot takes the toy in the middle of this)
     document.body.classList.add('gcine'); this.skipEl.hidden = false;
-    this.wl.hide(); this.scan = null; this.fade = null; this.drain = null; this.after = null;
+    this.wl.hide(); this.scan = null; this.drain = null; this.after = null;
     return true;
   },
   // The gift's camera: low (half a metre up), 1.45 to 2.4 m from between the toy and the saucer, a clear line to them; and
@@ -525,7 +543,7 @@ feature({
   // the scene, skipped or not, and for a few seconds after it, over the toy facing the picture with the prompt up.)
   _card(on) {
     const el = this.cardEl; if (!el) return;
-    if (on) { const key = this._key(); el.querySelector('.s').innerHTML = `Hold <kbd>${key}</kbd> at a picture that glitters: scan the anomaly.`; el.classList.add('on'); clearTimeout(this.cardT); this.cardT = setTimeout(() => el.classList.remove('on'), 4200); }
+    if (on) { const key = this._key(); el.querySelector('.s').innerHTML = `Look at a picture. Hold <kbd>${key}</kbd> to scan it.`; el.classList.add('on'); clearTimeout(this.cardT); this.cardT = setTimeout(() => el.classList.remove('on'), 4200); }
     else { clearTimeout(this.cardT); el.classList.remove('on'); }
   },
   // (a test aid: given at once, with no scene)
@@ -601,8 +619,7 @@ feature({
     if (this.capEl) this.capEl.classList.remove('on');
     this._hideSaucer(); this.hum.set(0, 0.1); this.wl.hide();
     const row = r.row; if (this.proj) this.proj.visible = false;
-    // the toy: down where it was, facing the work; its headlamp its own white again, on or off as it was (the green is
-    // the scan's: it comes back while E is held at a sparkling work)
+    // the toy: down where it was, facing the work; its headlamp its own white again, on or off as it was
     v.pos.y = r.py; v.vel.set(0, 0, 0); v.yaw = r.yaw1; if (v.speed !== undefined) v.speed = 0; v.group.rotation.x = v.group.rotation.z = 0;
     if (v.kind === 'car') { v.air = false; v.airT = 0; v.vy = 0; v.rail = null; v.flip = 0; v.spin = 0; }
     v.sync(0); G.camYaw = v.yaw;
@@ -615,122 +632,100 @@ feature({
     // the row drawn out again in the corner of the screen, where it stays (src/hud.js); and the file has its page
     if (G.loop && G.loop.settle) G.loop.settle(!!row && row.drawn && r.skip == null);
     setTimeout(() => { if (st.given) story.add('greenlamp'); }, 4300);      // (its page's toast once the card has had the screen)
-    const key = this._key();
-    k.say(`Tap ${key} to look closer, as ever. Hold ${key} at a picture that glitters to scan it.`, 4.4, 7);
   },
 
   // ---------------------------------------------------------------- the scan
-  // The look button pressed at a sparkling work, once the saucer has been (main.js asks, as it takes the press): ours to
-  // judge. Let go within HOLD seconds, a look, as ever (opened as the key comes up); held, the scan. Anything else, not ours.
-  press(k, art) {
-    if (this.off || this.run || this.scan || !st.given) return false;
-    const G = k.G, L = this.pl.lifeOf(art); if (!L || L.awake || !G.input || G.state !== 'play') return false;
+  // E pressed in a look at a picture that can be scanned, once the saucer has been (main.js asks, as it takes the press):
+  // ours to judge. Let go within HOLD seconds, a step back, as ever; held, the scan. now: the SCAN button on glass, which
+  // has nothing else to mean, so the scan begins at once. Anything else, not ours.
+  lookPress(k, art, now = false) {
+    if (this.off || this.run || this.scan || !st.given || !this._scannable(art)) return false;
+    const G = k.G, L = this.pl.lifeOf(art) || null; if ((L && L.awake) || G.state !== 'study' || !G.study || G.study.art !== art) return false;
     this.scan = { L, art, t: 0, phase: 'wait', charge: 0 };
+    if (now) this._scanBegin(k, this.scan);
     return true;
   },
+  _held(G) { return !!G.input && (G.input.held('look') || G.input.held('scan')); },
   _scanStep(dt, k) {
     if (k.G.greenlamp.rate && this.scan && this.scan.phase === 'scan') dt *= k.G.greenlamp.rate;      // (a test aid: the scan held still at a moment, to be photographed)
-    const G = k.G, s = this.scan, U = this.motes.material.uniforms, wl = this.wl, calm = !!k.museum.calm;
+    const G = k.G, s = this.scan, wl = this.wl;
+    const inLook = s && G.state === 'study' && G.study && G.study.art === s.art;
     if (s && s.phase === 'wait') {
       s.t += dt;
-      if (G.state !== 'play' || G.held || G.cutscene) { this.scan = null; return; }
-      if (!G.input.held('look')) { this.scan = null; if (G.shell && G.shell.look) G.shell.look(s.art); return; }      // a tap: look closer
+      if (!inLook) { this.scan = null; return; }
+      if (!this._held(G)) { this.scan = null; if (G.shell && G.shell.endLook) G.shell.endLook(); return; }      // a tap: step back
       if (s.t >= HOLD) this._scanBegin(k, s); else return;
     }
     if (s && s.phase === 'scan') {
       s.t += dt;
-      const v = G.vehicle, a = s.art;
-      // let go before the light has closed over the top: nothing wakes. (Once it has, it is done: it wakes.)
-      if (!s.full && (!G.input.held('look') || G.state !== 'play' || G.held || G.cutscene || !v)) { this._scanEnd(k, s, false); return this._scanStep(0, k); }
-      if (s.full) s.sinceTop += dt;
-      // the lamp comes up green on the picture as the toy settles; the beam from it to the rail, the entrance hall's
-      const up = ease(span(s.t, 0, WAKE.beamIn)), out = s.full ? 1 - ease(span(s.sinceTop, WAKE.wake - WAKE.top, WAKE.wake - WAKE.top + WAKE.beamIn)) : 1;
-      this._lamp(G, up, s.white);
-      if (G.lamp && v) { G.lamp.target.position.copy(v.group.worldToLocal(this.v3.set(a.x, a.y, a.z))); G.lamp.intensity = 70 * up; }
-      if (v && G.lamp) { v.group.updateMatrixWorld(); wl.aim(v.group.localToWorld(this.v1.copy(G.lamp.position)), wl.rail(s.t, calm, this.v2), up * out); }
+      // let go (or the look over) before the light has closed over the top: nothing wakes. (Once it has, it is done.)
+      if (!s.full && (!this._held(G) || !inLook)) { this._scanEnd(k, s, false); return this._scanStep(0, k); }
       // the climb: on the charge, at the entrance hall's pace
-      if (!s.full && s.t > WAKE.climb) { s.charge = Math.min(1, s.charge + dt / (WAKE.top - WAKE.climb)); if (s.charge >= 1) { s.full = true; s.sinceTop = 0; } }
+      if (!s.full && s.t > 0.15) s.charge = Math.min(1, s.charge + dt / (WAKE.top - WAKE.climb));
+      if (s.full) s.sinceTop += dt;
       wl.frame(s.charge, s.full ? s.sinceTop : null, this.t); wl.tick(k.synth, dt, s.full ? 1 : s.charge);
-      U.uIdx.value = s.L.moteI; U.uCharge.value = Math.max(s.charge, 0.25 * up); U.uExtra.value += dt * 1.5 * U.uCharge.value;
+      if (!s.full && s.charge >= 1) { if (!s.L) return this._miss(k, s); s.full = true; s.sinceTop = 0; }
       if (s.full && s.sinceTop >= WAKE.label - WAKE.top && !s.labelled) { s.labelled = true; this._label(k, s.L); }
       if (s.full && s.sinceTop >= WAKE.wake - WAKE.top) { this._scanEnd(k, s, true); this._wake(k, s.L); this.after = { L: s.L, sinceTop: s.sinceTop }; }
       return;
     }
-    // after a scan: the lamp back to its own white and its own state; a charge let go drains back round the frame
-    const f = this.fade;
-    if (f) {
-      f.t += dt; const q = 1 - ease(span(f.t, 0, 0.45));
-      this._lamp(G, q, f.white);
-      if (G.lamp) G.lamp.intensity = G.lampOn ? 70 : 70 * q;      // (L pressed in the middle of a scan counts: the switch is the player's)
-      if (!f.done && f.art && G.vehicle && G.lamp) wl.aim(G.vehicle.group.localToWorld(this.v1.copy(G.lamp.position)), wl.rail(f.t + 2, calm, this.v2), q); else if (!this.after) wl.aim(null, null, 0);
-      if (f.t >= 0.45) {
-        if (G.lamp) { G.lamp.color.copy(f.white); G.lamp.target.position.copy(f.aim); G.lamp.intensity = G.lampOn ? 70 : 0; }
-        ART_LAMP.value.setRGB(1, 1, 1); if (!this.after) wl.aim(null, null, 0); this.fade = null;
-      }
-    }
+    // after a scan: a charge let go, or one that found nothing, drains back round the frame
     const d = this.drain;
     if (d) {
       d.charge = Math.max(0, d.charge - dt / 0.6);
       wl.place(d.art, k.museum.cards); wl.frame(d.charge, null, this.t);
-      U.uIdx.value = d.L.moteI; U.uCharge.value = d.charge;
-      if (d.charge <= 0) { this.drain = null; U.uIdx.value = -1; if (!this.after) wl.band(0, 0, 0, this.t); }
+      if (d.charge <= 0) { this.drain = null; if (!this.after) wl.band(0, 0, 0, this.t); }
     }
     // the light round the frame of a work just woken: the label's spot, then back into the wall (as in the entrance hall)
     const A = this.after;
     if (A) {
       A.sinceTop += dt; wl.place(A.L.art, k.museum.cards); wl.frame(1, A.sinceTop, this.t);
       if (A.sinceTop > WAKE.wake - WAKE.top + WAKE.fade[1]) { this.after = null; wl.hide(); }
-      else if (A.sinceTop > WAKE.wake - WAKE.top + WAKE.beamIn) { wl.beam.visible = wl.spot.visible = false; }
     }
   },
-  // Held past HOLD: the scan. The toy is taken over (G.ride): it brakes to a stop (its own brakes, its own walls) and turns
-  // on the spot to face the picture.
+  // Held past HOLD: the scan. The light gathers round the frame (the toy is put away while you look: no beam).
   _scanBegin(k, s) {
-    const G = k.G, v = G.vehicle, a = s.art;
-    s.phase = 'scan'; s.t = 0; s.white = G.lamp ? G.lamp.color.clone() : new THREE.Color(1, 1, 1); s.aim = G.lamp ? G.lamp.target.position.clone() : new THREE.Vector3(0, 0, 4); s.lampOn = !!G.lampOn;
-    if (this.fade) { s.white.copy(this.fade.white); s.aim.copy(this.fade.aim); s.lampOn = this.fade.lampOn; this.fade = null; }      // (scanned again before the last one's lamp had gone back)
-    this.drain = null; this.after = null; this.wl.place(a, k.museum.cards);
-    if (G.tm) G.tm.event('scan', a.work.id, { t: String(a.work.t || '').slice(0, 80) });
-    const yaw1 = Math.atan2(a.x - v.pos.x, a.z - v.pos.z), drone = v.kind === 'drone';
-    const ride = (dt) => {
-      const fwd = v.vel.x * Math.sin(v.yaw) + v.vel.z * Math.cos(v.yaw), sp = Math.hypot(v.vel.x, v.vel.z);
-      if (sp > 0.25) v.update(dt, drone ? { pitch: 0, roll: 0, yaw: 0, climb: 0 } : { throttle: fwd > 0.1 ? -1 : fwd < -0.1 ? 1 : 0, steer: 0 });      // (the brakes, against whichever way it is rolling)
-      else { v.vel.x = v.vel.z = 0; if (v.speed !== undefined) v.speed = 0; }
-      const d = wrap(yaw1 - v.yaw); v.yaw += d * Math.min(1, dt * 5);
-      if (sp <= 0.25 || drone) v.sync(dt);
-    };
-    ride._k = k; this.ride = ride; G.ride = ride;
+    const G = k.G, a = s.art;
+    s.phase = 'scan'; s.t = 0;
+    this.drain = null; this.after = null; this.wl.place(a, k.museum.cards); this.wl.aim(null, null, 0);
+    if (G.tm) G.tm.event('scan', a.work.id, { t: String(a.work.t || '').slice(0, 80), alive: s.L ? 1 : 0 });
   },
   _scanEnd(k, s, done) {
     const G = k.G;
     this.scan = null;
-    if (G.ride === this.ride) G.ride = null; this.ride = null;
-    this.fade = { t: 0, white: s.white, aim: s.aim, lampOn: s.lampOn, art: s.art, done };
     if (!done) {
       this.drain = { L: s.L, art: s.art, charge: s.charge };
       if (G.tm) G.tm.event('scan-cancel', s.art.work.id, { charge: Math.round(s.charge * 100) / 100 });
     }
   },
-  // The light reaches the label: the work is woken (counted, its numeral on the wall, its label's ring flaring, its motes
-  // swirling out: awoke(), below), and the label's note.
+  // Closed over the top of a picture with nothing asleep in it: the light drains away, two low notes, "No anomaly."
+  _miss(k, s) {
+    this.scan = null; this.drain = { L: null, art: s.art, charge: 1 };
+    this.missed = s.art; this.missUntil = this.t + 3;
+    if (k.G.showLabel) k.G.showLabel();
+    const n = k.synth; if (n) { n.note(392, 0.16, { type: 'sine', vol: 0.016 }); setTimeout(() => n.note(294, 0.3, { type: 'sine', vol: 0.014 }), 150); }
+    if (k.G.tm) k.G.tm.event('scan-miss', s.art.work.id, { t: String(s.art.work.t || '').slice(0, 80) });
+  },
+  // The light reaches the label: the work is woken (counted, its numeral on the wall, its label's ring flaring, its
+  // crystals swirling out: awoke(), below), and the label's note.
   _label(k, L) {
     this.pl.awaken(L.art, 'lamp');
     this.wl.labelNote(this.probe);
-    k.museum.spotlight(L.art, 0); k.museum.spotlight(null);      // (the picture's own lamp comes on, as when it is looked at)
   },
-  // The work wakes: the call, and its show plays into the room with nobody looking.
+  // The work wakes: the call. In the look (where a scan is) the look plays its show, as for any work awake; a look left
+  // after the light had closed over the top, its show plays into the room with nobody looking.
   _wake(k, L) {
-    const a = L.art;
+    const a = L.art, G = k.G;
     this.drain = null;
     this.wl.wakeCall(this.probe);
+    if (G.study && G.study.art === a) return;
     this.pl.wake(a, true); L.lampShow = true;
     this.shows = this.shows.filter(s => s.L !== L); this.shows.push({ L, t: 0 });
-    if (!this.toldWake) { this.toldWake = true; k.say(`Awake. ${this._key()} at it any time, and it plays again.`, 3.0, 6); }
   },
   // Told by the kit when a work wakes (by the lamp, or by the monkey's touch): its motes swirl and go out; it is counted.
   awoke(L, how) {
     this._mark(L, this.clock);
-    this.pl.flare(L.art);
+    this.pl.expose(L.art, true); this.pl.flare(L.art);
     // its slot in the twenty fills (src/hud.js) to the call's last note (the lamp's own waking, _label, has it already)
     if (how !== 'lamp' && st.given) { const P = this.probe; if (P && P._note) P._note(4, { gain: 0.03, dur: 0.9 }); }
     const S = this.k.G.study; if (S && S.art === L.art) { const z = document.querySelector('#label .z'); if (z) z.textContent = ''; if (this.k.G.numberLabel) this.k.G.numberLabel(L.art); }      // (woken in the middle of a look, by the monkey's touch: no longer asleep, and numbered)
@@ -757,19 +752,14 @@ feature({
     if (this.run) this._end(k, true);
     for (const s of this.shows) { this.pl.wake(s.L.art, false); s.L.lampShow = false; }
     this.shows = []; this.after = null; this.drain = null; if (this.wl) this.wl.hide();
-    // (a scan, or its lamp still going back: the lamp as it was, the toy let go)
-    const sc = this.scan;
-    if (sc && sc.phase === 'scan') this._scanEnd(k, sc, true); else this.scan = null;
-    const f = this.fade, G = k.G;
-    if (f && G.lamp) { G.lamp.color.copy(f.white); G.lamp.target.position.copy(f.aim); G.lamp.intensity = G.lampOn ? 70 : 0; }
-    this.fade = null; ART_LAMP.value.setRGB(1, 1, 1);
+    this.scan = null; this.missed = null;
     if (this.motes) this.motes.material.uniforms.uIdx.value = -1;
   },
   fresh(k) {
     st = { given: false, at: null }; save();
     if (this.off) return;
     this.reset(k);
-    this.toldWake = false; this.freeAt = 0; this.errand = null; this._card(false);
+    this.freeAt = 0; this.errand = null; this._card(false);
     for (const L of this.lives) this._mark(L, L.awake ? -1e5 : -1);
   },
 });
