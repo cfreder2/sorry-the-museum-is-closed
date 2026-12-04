@@ -128,6 +128,37 @@ The game is played by children, classrooms and people of every background and fa
   brushed in stroke by stroke as its whole show (Morisot, Degas); things simply sliding out from under the frame and
   standing there. Find what only this picture has.
 
+## What gets out (where the picture offers it)
+A living work can also let one thing of its own loose in the rooms near it: an **escapee** (`docs/ESCAPES.md`, the top
+section "Where this stands" and "Care"; `src/escapes.js`; the kit `src/escape/kit.js`). The owner, 2026-12-03: "where
+appropriate, some things may escape from a painting too." So it is a judgement, made from the picture:
+- **Build one if** the picture holds a creature, a thing or a patch of weather that would be a pleasure to meet two rooms
+  away and to herd home: a dog, a goose, a kettle, a gust of leaves, a puff of steam. It is a file `src/escape/<key>.js`
+  calling `escapeFor(<id>, spec)` (copy the shape of `parasol.js` for a thing, `lambs.js` for creatures, `keg.js` for a
+  thing with a patch of its world), one import line after the others in `src/escapes.js`, and one row at the end of
+  `TESTS` in `tools/dev/escapes.mjs` (`ESC_ONLY=<key> node tools/dev/escapes.mjs <port>` films it loose, under a
+  robot's lamp and herded home, and must print 0 pixels on any canvas and no page error).
+- **Build none if** nothing in it could be loose without breaking a rule, and say so in your report with the reason.
+  That is a good answer, not a failure.
+- **The rules** (all of `docs/ESCAPES.md`'s, and these first): **no person is ever an escapee**; nothing leaves a sacred,
+  devotional, memorial or grieving picture, or a child's private moment; nothing that watches, follows or comes up to
+  the player; an animal moves off from a robot as from a stranger and is never cornered or frightened; nothing breaks
+  or dirties anything. It is the same thing the show shows, in the same painter's marks, at the show's bar: a smooth
+  toy animal is sent back exactly as a smooth doll is. While it is out the show plays without it (`hide`).
+- The budget is the escape kit's own: one draw call if it can be (two with a patch of its world), at most 6,000
+  triangles, under 0.1 ms a frame.
+
+## Words on screen
+The owner, 2026-12-03: on-screen lines are **a few words**. They say what is happening and nothing more; they do not
+explain the picture, the painter or the mechanics, and they do not ramble. A show's `L.k.say(...)` is one short plain
+sentence at most ("The pond has frozen."), or nothing. An escapee's `line` and `back` are a few words each ("The
+parasol is out." "The parasol is home."). Older files have longer lines: do not copy their length.
+
+## Cross-check
+When you report, a second helper who has not seen your reasoning reads your file against this brief, runs the checks
+again and looks at your sheet and film; then the judge looks. Expect to be sent back with specifics. Make their work
+easy: say in your report exactly what to run and where the pictures are.
+
 ## How to work
 - To read what the museum says about your work: `curl -s -A "painting-notes/1.0" "https://api.artic.edu/api/v1/artworks/<id>?fields=title,artist_display,date_display,medium_display,description,short_description,subject_titles,style_title,term_titles"`
   (plain curl with that generic User-Agent and no personal details; the site refuses headless Chrome). Don't batch or loop it.
@@ -156,6 +187,6 @@ The game is played by children, classrooms and people of every background and fa
   toy's own chase camera too (the "toy" and "wide" frames of the contact sheet), not only from the look camera.
 
 ## Report back (short)
-What comes out and why (2 to 4 sentences), anything where you followed the picture against the task message, the
-files, the guarantee result line, the phone frame cost, the sheet and film paths, the branch and commit, and what you
+What comes out and why (2 to 4 sentences), what gets out as an escapee (or why nothing does), anything where you
+followed the picture against the task message, every line of words the player can see, the files, the guarantee result line, the phone frame cost, the sheet and film paths, the branch and commit, and what you
 are unsure of.
