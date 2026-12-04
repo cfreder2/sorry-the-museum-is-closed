@@ -84,3 +84,5 @@ import './81507-house-of-mere-bazot.js'; // 222  Daubigny, House of Mère Bazot:
 import './16151-portrait-of-a-gentleman.js'; // 205  Ghirlandaio, Portrait of a Gentleman: beyond
 import './59891-young-artist.js';     // 207  German, Portrait of a Young Artist: quill
 import './57996-eruption-of-vesuvius.js'; // 219  Volaire, The Eruption of Vesuvius: spectacle
+import './127644-autumn-maples.js'; // 109  Tosa Mitsuoki, Autumn Maples with Poem Slips: tied
+import './16571-arrival-normandy-train.js'; // 200  Monet, Arrival of the Normandy Train, Gare Saint-Lazare: steam
