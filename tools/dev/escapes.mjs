@@ -17,7 +17,7 @@
 // tracker's dots, reduced motion.
 // A lamp is only filmed where one can come: where no robot's beat reaches the rooms a thing knows, it says so and
 // takes no lamp strip (in play that thing is only ever herded home).
-//   ESC_ONLY=keg,hats      only these (keg hats lambs parasol)
+//   ESC_ONLY=keg,hats      only these (keg hats lambs parasol steam)
 //   ESC_SCENES=loose,lamp  only these scenes (loose lamp herd rules)
 //   ESC_SCENES=film        instead of the stills: one short film of each, <key>.mp4 (getting out, about the rooms, a
 //                          robot's lamp and the going home in strokes, the toy herding it home), 1280 x 720 at 30 a
@@ -48,6 +48,7 @@ const TESTS = [
   { key: 'lambs', id: 111559, what: 'Goya, Boy on a Ram: three lambs stray, the boy on his ram fetches them', lampAt: [36, 72], herdAt: [22.5, 88.5], eye: { d0: 2.7, h: 0.95, lift: 0.3 } },
   { key: 'parasol', id: 14620, what: 'Monet, Cliff Walk at Pourville: the orange parasol on a gust', lampAt: [171.5, 44], herdAt: [172.5, 54], door: [161.5, 42.1], eye: { d0: 3.0, h: 1.2, lift: 0.75 } },
   { key: 'slip', id: 127644, what: 'Tosa Mitsuoki, Autumn Maples with Poem Slips: one poem slip, come untied', lampAt: [46.5, 154.2], herdAt: [48, 153.2], door: [54.2, 154.25], eye: { d0: 2.4, h: 0.9, lift: 0.2 } },
+  { key: 'steam', id: 16571, what: 'Monet, Arrival of the Normandy Train: the engine’s steam', lampAt: [37.5, 113], herdAt: [38.5, 113.5], eye: { d0: 3.0, h: 1.1, lift: 0.5 } },      // (the beats line names BOT-16, whose beat is the lobby; but that is the lobby's own robot, which src/escapes.js never lets tend anything (guard(): b.lobby) and lamp() never brings: so the lamp scene says no beat reaches G200; in play it is herded home, or, out of sight in the lobby after 90 s, sent home unseen)
 ].filter(t => !ONLY || ONLY.includes(t.key));
 
 const b = await puppeteer.launch({ headless: 'new', protocolTimeout: 900000, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
