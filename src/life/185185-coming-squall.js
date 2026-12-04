@@ -74,13 +74,9 @@ function atlas() {
     const grey = (v, a = 1) => { v = Math.max(0, Math.min(255, Math.round(v))); return `rgba(${v},${v},${v},${a})`; };
     const cell = (i, fn) => { g.save(); g.translate((i % 4) * 128, Math.floor(i / 4) * 128); g.beginPath(); g.rect(2, 2, 124, 124); g.clip(); fn(); g.restore(); };
     const blob = (x, y, r, a, lum = 255) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, grey(lum, a)); gr.addColorStop(0.6, grey(lum, a * 0.6)); gr.addColorStop(1, grey(lum, 0)); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
-    // a dab of his paint: a short loaded stroke laid on, opaque, its edge dragged and broken, a little lighter where
-    // the brush first touched
+    // a dab of his paint: a small rounded patch, opaque, its edge broken
     cell(MARK.dab, () => {
-      for (let i = 0; i < 16; i++) {
-        const y = 26 + i * 5 + (R() - 0.5) * 4, half = 46 * Math.sqrt(Math.max(0, 1 - ((y - 64) / 42) ** 2)) * (0.8 + 0.2 * R()), x0 = 64 - half - R() * 4, x1 = 64 + half + R() * 4;
-        g.strokeStyle = grey(236 + R() * 19 - (y - 26) * 0.35); g.lineWidth = 6 + R() * 4; g.beginPath(); g.moveTo(x0, y); g.quadraticCurveTo(64, y - 4 + R() * 8, x1, y + (R() - 0.5) * 6); g.stroke();
-      }
+      for (let i = 0; i < 14; i++) { const a = R() * TAU, r = Math.sqrt(R()) * 22; g.fillStyle = grey(225 + R() * 30); g.beginPath(); g.ellipse(64 + Math.cos(a) * r, 64 + Math.sin(a) * r * 0.8, 14 + R() * 12, 10 + R() * 9, R() * Math.PI, 0, TAU); g.fill(); }
     });
     // a burst of foam: a heap of white, lit above, grey underneath, torn at its edge
     cell(MARK.burst, () => {
@@ -128,7 +124,7 @@ function squallCards(n) {
   const geo = new THREE.PlaneGeometry(1, 1);
   const aInfo = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage), aCol = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('aInfo', aInfo); geo.setAttribute('aCol', aCol);
-  const u = { tAtlas: { value: atlas() } };
+  const u = { tAtlas: { value: atlas() }, uRoom: { value: 1 } };
   const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
@@ -141,12 +137,12 @@ function squallCards(n) {
   vQ = position.xy + 0.5; vInfo = aInfo; vCol = aCol;
   gl_Position = projectionMatrix * mvPosition;`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D tAtlas; varying vec4 vInfo; varying vec3 vCol; varying vec2 vQ;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D tAtlas; uniform float uRoom; varying vec4 vInfo; varying vec3 vCol; varying vec2 vQ;')
       .replace('#include <map_fragment>', `{
   float ci = floor(vInfo.x + 0.5); vec2 cell = vec2(mod(ci, 4.0), 3.0 - floor(ci / 4.0));
   vec4 tx = texture2D(tAtlas, (clamp(vQ, 0.03, 0.97) + cell) * 0.25);
   float a = tx.a * vInfo.y; if (a < 0.012) discard;
-  diffuseColor = vec4(vCol * tx.rgb, a);
+  diffuseColor = vec4(vCol * tx.rgb * uRoom, a);
 }`);
   };
   m.customProgramCacheKey = () => 'squall-cards';
@@ -155,7 +151,7 @@ function squallCards(n) {
   const D = new Float32Array(n * 16), dep = new Float32Array(n), ord = new Uint16Array(n);
   let last = 0;
   const S = {
-    mesh, n: 0,
+    mesh, u, n: 0,
     begin() { S.n = 0; },
     put(x, y, z, ax, ay, az, bx, by, bz, cell, alpha, mode, w, c) {
       if (S.n >= n || alpha <= 0.004) return;
@@ -199,7 +195,7 @@ function paintSky(col) {
     const R = rng(18350), css = hex => col(hex).getStyle(), rgba = (hex, a) => css(hex).replace('rgb(', 'rgba(').replace(')', `,${a})`);
     // (the masses are laid in small and then brought up to size, so they come out as soft as his glazes: no hard
     // edge, only light and dark going over into each other)
-    const lo = document.createElement('canvas'); lo.width = 256; lo.height = 70; const q = lo.getContext('2d');
+    const lo = document.createElement('canvas'); lo.width = 512; lo.height = 140; const q = lo.getContext('2d');
     const w = lo.width, h = lo.height, X = u => (u + SKY.w) / (2 * SKY.w) * w, Y = v => (1 - v / SKY.h) * h, M = w / (2 * SKY.w);
     const blob = (u, v, ru, rv, hex, a, edge = 0.5) => {
       q.save(); q.translate(X(u), Y(v)); q.scale(1, rv / ru); const r = ru * M;
@@ -245,7 +241,7 @@ function paintSky(col) {
     for (let i = 0; i < 46; i++) { const u = -0.85 + 2.85 * (i + R()) / 46, f = clamp01((u + 0.85) / 1.2), r = (0.045 + 0.04 * R()) * (0.5 + 0.5 * f); blob(u, 0.345 + r * 0.5 + 0.015 * R(), r * 1.5, r, f < 0.5 ? '#6c6674' : u > 1.0 ? '#4c4856' : '#57525e', 0.55 + 0.4 * f, 0.55); }
     // (its top catching a little light from the heaps; its flat base darkest)
     across(-0.9, 1.95, 0.302, 0.318, [[0, '#45414e', 0], [0.25, '#45414e', 0.6], [1, '#3e3a48', 0.8]]);
-    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(lo, 0, 0, W, H);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.filter = 'blur(3px)'; g.drawImage(lo, -4, -4, W + 8, H + 8); g.filter = 'none';
     // the far sea, its far rollers, and the far shore: Nahant's headland on the right with its houses, a small
     // island, a pale shore far off on the left (fine, at the full size)
     const FX = u => (u + SKY.w) / (2 * SKY.w) * W, FY = v => (1 - v / SKY.h) * H, FM = W / (2 * SKY.w);
@@ -358,7 +354,7 @@ lifeFor(185185, {
     const tSky = paintSky(col);
     const u = this.gu = {
       uO: { value: L.floor(0, 0) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) }, uWall: { value: L.wall - 0.004 },
-      uTime: { value: 0 }, uSurf: { value: 0 }, uSpread: { value: 0 }, uSky: { value: 0 }, uCalm: { value: 0 },
+      uTime: { value: 0 }, uSurf: { value: 0 }, uSpread: { value: 0 }, uSky: { value: 0 }, uCalm: { value: 0 }, uRoom: { value: 1 },
       uCur: { value: new THREE.Vector4(2, 2.4, 0, 0) }, uSun: { value: new THREE.Vector4(-1.9, 0, -2.3, 0) },
       uRk: { value: ROCKS.map(() => new THREE.Vector4()) },
       tSand: { value: tSand }, tSea: { value: tSea }, tStreak: { value: tStreak }, tSky: { value: tSky },
@@ -391,7 +387,7 @@ lifeFor(185185, {
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
 ${DECL}
-uniform vec4 uCur, uSun, uRk[${ROCKS.length}]; uniform float uSpread, uSky, uCalm, uWall;
+uniform vec4 uCur, uSun, uRk[${ROCKS.length}]; uniform float uSpread, uSky, uCalm, uWall, uRoom;
 uniform sampler2D tSand, tSea, tStreak, tSky; uniform vec3 cLit, cShadeS, cFront, cPebA, cPebB, cSeaFar, cSeaMid, cSeaNear, cWash, cFoam, cFoamSh, cFace, cGreen, cGlass, cRainDk, cRainLt, cSunSky, cRoom;
 uniform sampler2D tRefl; uniform mat4 reflMatrix; uniform float reflOn; uniform float reflY;
 vec3 fCol; float fA;
@@ -554,7 +550,8 @@ if (vKind > 2.5) {
   fCol = c;
   }
 }
-if (fA < 0.02) discard;`)
+if (fA < 0.02) discard;
+fCol *= uRoom;`)
         .replace('#include <opaque_fragment>', '  outgoingLight = fCol; diffuseColor.a = fA;\n#include <opaque_fragment>');
     };
     m.customProgramCacheKey = () => 'squall-ground2';
@@ -601,23 +598,46 @@ if (fA < 0.02) discard;`)
     };
     const rig = this.rig = L.rig(ROCKS.length, LOW ? 3000 : 12000, L.paint({ rough: 0.9, glow: 0.16 }));
     const gs = [rig.geo(body(LOW ? 2 : 3, 0.7)), rig.geo(body(LOW ? 2 : 3, 2.9)), rig.geo(body(LOW ? 2 : 3, 4.3, true))];
+    {
+      const m = rig.mesh.material, prev = m.onBeforeCompile, key = m.customProgramCacheKey;
+      const ru = this.ru = { cRockTop: { value: C.top.clone() }, uRoomL: { value: 1 } };
+      m.onBeforeCompile = (sh, r) => {
+        prev.call(m, sh, r); Object.assign(sh.uniforms, ru);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+uniform vec3 cRockTop; uniform float uRoomL;
+float rkH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float rkN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(rkH(i), rkH(i + vec3(1, 0, 0)), f.x), mix(rkH(i + vec3(0, 1, 0)), rkH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(rkH(i + vec3(0, 0, 1)), rkH(i + vec3(1, 0, 1)), f.x), mix(rkH(i + vec3(0, 1, 1)), rkH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
+          .replace('#include <lights_physical_fragment>', `{
+  // (his touches: small dabs, close in tone, lying on the surface; a warm glaze where it faces up; darker in the shade)
+  float d1 = rkN(lifeP * 38.0), d2 = rkN(lifeP * 83.0 + 3.1), dab = smoothstep(0.38, 0.62, d1) * 0.65 + 0.35 * d2;
+  vec3 upV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); float fu = dot(normal, upV);
+  float k = (0.86 + 0.24 * dab) * mix(0.6, 1.0, smoothstep(-0.45, 0.4, fu));
+  float top = smoothstep(0.5, 0.92, fu) * (0.55 + 0.45 * d1);
+  diffuseColor.rgb = mix(diffuseColor.rgb * k, cRockTop, top * 0.42);
+  totalEmissiveRadiance = mix(totalEmissiveRadiance * k, cRockTop * 0.4, top * 0.3) * uRoomL;
+}
+#include <lights_physical_fragment>`);
+      };
+      m.customProgramCacheKey = () => key() + '|squall-rock';
+      m.needsUpdate = true;
+    }
     const R = rng(185185 * 5);
     this.rocks = ROCKS.map(([u, o, A, Cz, B, turn, which]) => {
-      // the dabs over it: his paint on the lit side (up, and to the left), its colour there, some laid at its edge so
-      // the outline is broken, and one warm soft light on its top
-      const dabs = [], cs = Math.cos(turn), sn = Math.sin(turn), n = A > 0.15 ? 18 : 7, flat = which === 2;
+      // (the paint on it lies on its surface, in its own shader below; only its outline on the shaded side, away from
+      // his light, is broken by a few dark dabs of the shadow colour)
+      const dabs = [], cs = Math.cos(turn), sn = Math.sin(turn), n = A > 0.15 ? 9 : 4, flat = which === 2;
       const at = (x, y, z, r, s, c, al) => {
         const yy = Math.max(-0.3, y), yf = flat && yy > 0.45 ? 0.45 + (yy - 0.45) * 0.35 : yy;
         const lx = x * A * r, ly = ((yf + 0.3) / 1.3) * B * r, lz = z * Cz * r;
         dabs.push({ u: lx * cs + lz * sn, o: -lx * sn + lz * cs, y: ly, s, spin: R() * TAU, c, al });
       };
       for (let j = 0; j < n; j++) {
-        let x, y, z; do { x = R() * 2 - 1.3; y = R() * 1.15 - 0.1; z = R() * 1.5 - 0.3; } while (x * x + y * y + z * z > 1 || x * x + y * y + z * z < 0.25);
-        const l = Math.hypot(x, y, z); x /= l; y /= l; z /= l;
-        const edge = R() < 0.3, c = paintAt(x, y, z, y < -0.1, new THREE.Color()).multiplyScalar(0.48 + 0.18 * R());
-        at(x, y, z, edge ? 1.02 : 0.96, Math.min(A, Cz, B) * (0.55 + 0.4 * R()), c, 0.75 + 0.15 * R());
+        // (round its right-hand side and low down, where it turns away from the light: the edge as the eye sees it)
+        const a = -0.9 + 1.9 * R(), y = Math.sin(a) * 0.9, x = Math.cos(a) * (0.75 + 0.25 * R()), z = Math.sqrt(Math.max(0, 1 - x * x - y * y)) * (R() < 0.5 ? 0.4 : -0.2);
+        const c = C.shade.clone().multiplyScalar(0.55 + 0.25 * R());
+        at(x, y, z, 1.0, Math.min(A, Cz, B) * (0.22 + 0.16 * R()), c, 0.85);
       }
-      at(-0.25, 0.95, 0.2, 0.99, Math.min(A, Cz) * 0.85, C.top.clone().multiplyScalar(0.62), 0.8);
       return { u, o, A, Cz, B, turn, id: rig.add(gs[which]), dabs, d: o + 0.25 * Math.abs(u) };
     });
   },
@@ -686,11 +706,13 @@ if (fA < 0.02) discard;`)
     gu.uSurf.value = showing ? sm(ramp(t, 0.5, 1.9)) : live;
     gu.uSky.value = showing ? sm(ramp(t, 0.15, 1.6)) : 1 - ease.inOut(ramp(ret, 0.05, 0.85));
     // ---- the squall, and the light
-    const C = this.curAt(t, this.cv);
+    const C = this.curAt(t, this.cv), room = 0.16 + 0.84 * clamp01(L.art.lit == null ? 1 : L.art.lit);
+    gu.uRoom.value = room; this.cards.u.uRoom.value = room;
     gu.uCur.value.set(C.ul, C.ur, C.k * live, C.near * live);
     const sun = C.sun * live * sm(ramp(spread, 0.6, 1));
     gu.uSun.value.set(C.rake, sun, Math.min(C.rake - 0.65, -1.32), 0.62 * sm(ramp(t, 0.3, 1.8)) * (showing ? 1 : live));
-    this.rig.mesh.material.emissiveIntensity = 0.12 + 0.24 * sun;      // (the rocks' lit sides warm as the sun comes)
+    this.rig.mesh.material.emissiveIntensity = 0.12 + 0.24 * sun;
+    this.ru.uRoomL.value = room;      // (the rocks' lit sides warm as the sun comes)
     S.begin();
     // ---- the rocks, up out of the sand as it reaches them, and the paint over them
     const reach = spread * 1.6, rig = this.rig, sv = this.sv, yaw = L.yawOut;
