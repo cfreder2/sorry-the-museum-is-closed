@@ -650,7 +650,12 @@ export class Museum {
         for (const sg of w.segs || [{ lo: w.lo, hi: w.hi }]) {
           const len = sg.hi - sg.lo; if (len < 0.1) continue;
           const fLo = Math.abs(sg.lo - w.lo) < 0.05 ? 0 : Math.min(0.45, len / 3), fHi = Math.abs(sg.hi - w.hi) < 0.05 ? 0 : Math.min(0.45, len / 3);
-          this.shade.soft(P, U, N, sg.lo + fLo, sg.hi - fHi, 0, 0, fLo, fHi, 0, reach, k);
+          // (none across the scavengers' grille, low in the wall, src/scavplan.js: on the corridor's side the duct goes down
+          // through the floor just there, and the shade hung in the air across the head of its first slide, a dark film in
+          // front of the camera going in, and over it coming out)
+          let u = sg.lo + fLo, fa = fLo;
+          for (const o of w.openings) if (o.door.scav && o.y < 0.2 && o.hi > u && o.lo < sg.hi - fHi) { if (o.lo - u > 0.02) this.shade.soft(P, U, N, u, o.lo, 0, 0, fa, 0, 0, reach, k); u = o.hi; fa = 0; }
+          this.shade.soft(P, U, N, u, sg.hi - fHi, 0, 0, fa, fHi, 0, reach, k);
         }
         const Pw = w.horiz ? [0, r.y, w.fixed + w.nz * 0.012] : [w.fixed + w.nx * 0.012, r.y, 0];
         for (const o of w.openings) {
