@@ -85,5 +85,7 @@ import './16151-portrait-of-a-gentleman.js'; // 205  Ghirlandaio, Portrait of a 
 import './59891-young-artist.js';     // 207  German, Portrait of a Young Artist: quill
 import './185185-coming-squall.js';   // 10   Doughty, Coming Squall (Nahant Beach with a Summer Shower): coming
 import './198905-ostrich-egg-cup.js'; // 231-233  van Roestraeten, Still Life with Ostrich Egg Cup and the Whitfield Heirlooms: tick
+import './57996-eruption-of-vesuvius.js'; // 219  Volaire, The Eruption of Vesuvius: spectacle
 import './127644-autumn-maples.js'; // 109  Tosa Mitsuoki, Autumn Maples with Poem Slips: tied
 import './16571-arrival-normandy-train.js'; // 200  Monet, Arrival of the Normandy Train, Gare Saint-Lazare: steam
+import './212492-geese-on-a-riverbank.js'; // 130  Shen Kai, Geese on a Riverbank: upend
