@@ -83,3 +83,4 @@ import './218072-man-in-a-red-cap.js'; // 238  South German, Portrait of a Man i
 import './81507-house-of-mere-bazot.js'; // 222  Daubigny, House of Mère Bazot: dusk
 import './16151-portrait-of-a-gentleman.js'; // 205  Ghirlandaio, Portrait of a Gentleman: beyond
 import './59891-young-artist.js';     // 207  German, Portrait of a Young Artist: quill
+import './57996-eruption-of-vesuvius.js'; // 219  Volaire, The Eruption of Vesuvius: spectacle
