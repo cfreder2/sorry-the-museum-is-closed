@@ -86,3 +86,4 @@ import './59891-young-artist.js';     // 207  German, Portrait of a Young Artist
 import './198905-ostrich-egg-cup.js'; // 231-233  van Roestraeten, Still Life with Ostrich Egg Cup and the Whitfield Heirlooms: tick
 import './127644-autumn-maples.js'; // 109  Tosa Mitsuoki, Autumn Maples with Poem Slips: tied
 import './16571-arrival-normandy-train.js'; // 200  Monet, Arrival of the Normandy Train, Gare Saint-Lazare: steam
+import './212492-geese-on-a-riverbank.js'; // 130  Shen Kai, Geese on a Riverbank: upend
