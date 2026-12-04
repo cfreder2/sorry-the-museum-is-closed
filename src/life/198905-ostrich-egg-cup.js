@@ -12,8 +12,8 @@
 // each tick a little later than the last. With every tick a few small lights come out of the black where his window
 // finds polished metal (the watch glass, the cup's finial and its knop, the egg's long sheen, the pearl of the spoon,
 // the silver lid), until the table can just be made out by its highlights alone, as he painted it. Then the watch
-// runs down. No tick comes. The lights sink a little. The key stirs on its chain: it lifts over the table's edge,
-// swings up, stands on the dial and winds, four turns, the click of the ratchet at each; and with each turn the whole
+// runs down. No tick comes. The lights sink a little. The key stirs on its chain, a small warm light about it: it lifts over the table's edge,
+// swings up, stands upright in the dial and winds, its bow turning face and edge, four turns, the click of the ratchet at each; and with each turn the whole
 // table comes up a step out of the dark in its own colours, gilt and eggshell and pearl and coral and the green of
 // the cloth. The key lets go, drops back over the edge and swings there on its chain, less and less. The watch runs,
 // quick and even; the light goes out over the table from it like a ripple, the watch glass throws a small patch of
@@ -27,8 +27,9 @@
 // from where you stand, so the touches slide over the gilt as you drive round it. The eggshell is a cream that goes
 // to umber and has a little light come back into its shadow; the pearl takes a breath of rose and green; the velvet
 // is nearly black and mossy only where the light lies along its pile. Everything is 1.9 times the size he painted
-// it, which was the size of life (the watch, its chain and its key half as large again as that, since they have to
-// carry the look across a long gallery). The dial, the gold sprigs on the lacquer and the two medals' reliefs are
+// it, which was the size of life (the watch and its key more than twice as large again, and the watch tipped up a
+// little on the cloth, where he laid it flat: they have to carry the look across a long gallery, and the key, standing
+// in it, has to be seen to turn from a toy's height). The dial, the gold sprigs on the lacquer and the two medals' reliefs are
 // ours, a few loose touches in the manner of his: the dial has one hand, as watches of 1670 had; the medals are a
 // rim and a bust in profile and nothing that could be read.
 //
@@ -41,7 +42,7 @@
 // right; his dark is paint on the wall and the floor, fading out within three metres: it lies behind the case and
 // stops short of the portrait); from the checks' nine cameras the guard has nothing to cut. With
 // "Reduce motion and flashing" on: the lights come up slowly and never flare, the winding brings the table up in one
-// slow rise and not in steps, the key makes one slow turn and swings half as far at half the pace, the patch of
+// slow rise and not in steps, the key makes one slow turn (the ratchet ticking slowly through it) and swings half as far at half the pace, the patch of
 // light does not tremble, and everything is quieter.
 //
 // What gets out (src/escape/watchlight.js): only that patch of light, never a thing off the table. While it is
@@ -55,25 +56,25 @@
 
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp, canvasTexture } from '../paintlife.js';
-import { score } from './stagecraft.js';
+import { score, noise } from './stagecraft.js';
 
 const PI = Math.PI, TAU = PI * 2;
 // The table's own metres: x along the wall (to the viewer's right), y up from the floor, z out from the picture's
 // plane into the room.
 const S = 1.9, PXM = 0.75 / 843 * S, px = x => (x - 421.5) * PXM;      // (a place across the picture, from its file's pixels)
 const TH = 0.33, SX = 0.72, Z1 = 0.7, RB = 0.016, RC = 0.05;            // the table: its top, half its width, its front edge; the cloth's turn
-const WS = 1.5;                                                          // the watch, chain and key: larger again
+const WS = 2.2;                                                          // the watch, chain and key: larger again
 const HANG = Z1 + 0.04;                                                  // what hangs over the edge hangs this far out, clear of the cloth's folds
 const SUN = new THREE.Vector3(-0.6, 0.62, 0.5).normalize();             // the way to his light: upper left, in front
 const WIN = new THREE.Vector3(-0.52, 0.6, 0.6).normalize();             // and to his window, as polished things give it back
 const KEY = 0.5;                                                         // (the game's film curve lifts what the room does not light: the paint is laid that much lower)
-const CANDLE = [px(250), 0.17], DISH = [px(214), 0.27], PEARL = [px(327), 0.42], SEAL = [px(263), 0.53], LETTER = [px(98), 0.45];
-const WATCH = [px(408), 0.5], CUP = [px(515), 0.33], SPOON = [px(583), 0.53], BOX = [px(712), 0.36], BOOK = [px(600), 0.19];
-const BOX_R = 0.144, BOX_H = 0.186, TILT = 0.36;                        // the lacquer box; how far the watch is tipped towards you
-const NCH = 14, CH_R = 0.0016 * WS, CH_D = 0.0055 * WS;                  // the chain: points along it, its thickness, how far apart its two strands run
-const KEY_L = 0.07 * WS;                                                 // the key, bow to tip
+const CANDLE = [px(250), 0.17], DISH = [px(205), 0.27], PEARL = [px(305), 0.4], SEAL = [px(263), 0.53], LETTER = [px(98), 0.45];
+const WATCH = [px(416), 0.49], CUP = [px(515), 0.33], SPOON = [px(583), 0.53], BOX = [px(712), 0.36], BOOK = [px(600), 0.19];
+const BOX_R = 0.144, BOX_H = 0.186, TILT = 0.4;                        // the lacquer box; how far the watch is tipped towards you
+const NCH = 14, CH_R = 0.0028, CH_D = 0.008;                      // the chain: points along it, its thickness, how far apart its two strands run
+const KEY_L = 0.085 * WS;                                                // the key, bow to tip
 // The show, in seconds.
-const T_TICK = [0.3, 0.68, 1.15, 1.75];                                 // the watch running down: its last four ticks
+const T_TICK = [0.55, 0.95, 1.4, 1.95];                                 // the watch running down: its last four ticks
 const T_STIR = 2.6, T_UP = [2.72, 3.44], T_SEAT = 3.58;
 const T_WIND = [3.68, 4.08, 4.48, 4.88], WIND = 0.28;
 const T_OUT = 5.2, T_DROP = [5.32, 5.7], T_GO = 5.78, BEAT = 0.25;
@@ -95,29 +96,35 @@ const SOFT = [[-0.46, 0.3, 0.42], [0, 0.3, 0.42], [0.46, 0.3, 0.42]];      // th
 // the rule. Every vertex says what it is (aK: kind, what moves it, which part) and whose it is (aC.w: the thing's number).
 const _o = { p: new THREE.Vector3(), c: new THREE.Color(), t: new THREE.Vector2() }, _q = [0, 1, 2, 3].map(() => new THREE.Vector3()), _n = new THREE.Vector3(), WHITE = new THREE.Color(1, 1, 1);
 function surf(nu, nv, f, kind = 0, move = 0, sub = 0, col = null, id = 0) {
-  const W = nv + 1, n = (nu + 1) * W, P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), T = new Float32Array(n * 2), e = 2e-3;
+  const W = nv + 1, n = (nu + 1) * W, e = 2e-3;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), cl = new Float32Array(n * 3), uv = new Float32Array(n * 2), ak = new Float32Array(n * 3), ac = new Float32Array(n * 4);
   const at = (u, v, into) => { f(u, v, _o); return into.copy(_o.p); };
   for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
     const u = i / nu, v = j / nv, k = i * W + j;
     _o.t.set(u, v); _o.c.copy(col || WHITE); f(u, v, _o);
-    P[k * 3] = _o.p.x; P[k * 3 + 1] = _o.p.y; P[k * 3 + 2] = _o.p.z; C[k * 3] = _o.c.r; C[k * 3 + 1] = _o.c.g; C[k * 3 + 2] = _o.c.b; T[k * 2] = _o.t.x; T[k * 2 + 1] = _o.t.y;
+    pos[k * 3] = _o.p.x; pos[k * 3 + 1] = _o.p.y; pos[k * 3 + 2] = _o.p.z; cl[k * 3] = _o.c.r; cl[k * 3 + 1] = _o.c.g; cl[k * 3 + 2] = _o.c.b; uv[k * 2] = _o.t.x; uv[k * 2 + 1] = _o.t.y;
+    ak[k * 3] = kind; ak[k * 3 + 1] = move; ak[k * 3 + 2] = sub; ac[k * 4 + 3] = id;
     const uu = Math.min(1 - e, Math.max(e, u)), vv = Math.min(1 - e, Math.max(e, v));
     at(uu + e, vv, _q[0]).sub(at(uu - e, vv, _q[1])); at(uu, vv + e, _q[2]).sub(at(uu, vv - e, _q[3]));
     _n.crossVectors(_q[0], _q[2]); if (_n.lengthSq() < 1e-24) _n.set(0, 1, 0); else _n.normalize();
-    N[k * 3] = _n.x; N[k * 3 + 1] = _n.y; N[k * 3 + 2] = _n.z;
+    nor[k * 3] = _n.x; nor[k * 3 + 1] = _n.y; nor[k * 3 + 2] = _n.z;
   }
-  const m = nu * nv * 6, pos = new Float32Array(m * 3), nor = new Float32Array(m * 3), cl = new Float32Array(m * 3), uv = new Float32Array(m * 2), ak = new Float32Array(m * 3), ac = new Float32Array(m * 4); let w = 0;
-  const put = k => { for (let c = 0; c < 3; c++) { pos[w * 3 + c] = P[k * 3 + c]; nor[w * 3 + c] = N[k * 3 + c]; cl[w * 3 + c] = C[k * 3 + c]; } uv[w * 2] = T[k * 2]; uv[w * 2 + 1] = T[k * 2 + 1]; ak[w * 3] = kind; ak[w * 3 + 1] = move; ak[w * 3 + 2] = sub; ac[w * 4 + 3] = id; w++; };
-  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * W + j, b = (i + 1) * W + j, c = (i + 1) * W + j + 1, d = i * W + j + 1; put(a); put(b); put(d); put(b); put(c); put(d); }
+  const idx = new Uint16Array(nu * nv * 6); let w = 0;
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * W + j, b = (i + 1) * W + j, c = (i + 1) * W + j + 1, d = i * W + j + 1; idx[w++] = a; idx[w++] = b; idx[w++] = d; idx[w++] = b; idx[w++] = c; idx[w++] = d; }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(cl, 3));
   g.setAttribute('aUv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aK', new THREE.BufferAttribute(ak, 3)); g.setAttribute('aC', new THREE.BufferAttribute(ac, 4));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
   return g;
 }
+// Many of them as one (each keeps its own corners, shared between its faces).
 function merge(list) {
-  let n = 0; for (const g of list) n += g.attributes.position.count;
+  let n = 0, m = 0; for (const g of list) { n += g.attributes.position.count; m += g.index.count; }
   const out = new THREE.BufferGeometry();
   for (const [name, k] of [['position', 3], ['normal', 3], ['color', 3], ['aUv', 2], ['aK', 3], ['aC', 4]]) { const a = new Float32Array(n * k); let o = 0; for (const g of list) { a.set(g.attributes[name].array, o); o += g.attributes[name].array.length; } out.setAttribute(name, new THREE.BufferAttribute(a, k)); }
+  const idx = n > 65535 ? new Uint32Array(m) : new Uint16Array(m); let o = 0, base = 0;
+  for (const g of list) { const a = g.index.array; for (let i = 0; i < a.length; i++) idx[o++] = a[i] + base; base += g.attributes.position.count; }
+  out.setIndex(new THREE.BufferAttribute(idx, 1));
   return out;
 }
 // Set down: moved by m; whose it is written into every vertex.
@@ -156,8 +163,8 @@ function rod(pts, r, nu, nv, kind, sub, col, { ref = V3(0, 0, 1), paint = null, 
 // set upright with facing()), and its edge and back.
 function disc(r, th, kind, sub, col, edgeCol, dome = 0) {
   return [
-    surf(30, 4, (u, v, o) => { const a = u * TAU, rr = r * v; o.p.set(rr * Math.sin(a), th + dome * (1 - v * v), rr * Math.cos(a)); o.t.set(v * Math.sin(a), -v * Math.cos(a)); }, kind, M_STILL, sub, col),
-    turned([[r, th], [r * 1.012, th * 0.5], [r, 0], [r * 0.6, -th * 0.2], [0.0005, -th * 0.25]], 30, 6, K_METAL, 0, edgeCol),
+    surf(26, 3, (u, v, o) => { const a = u * TAU, rr = r * v; o.p.set(rr * Math.sin(a), th + dome * (1 - v * v), rr * Math.cos(a)); o.t.set(v * Math.sin(a), -v * Math.cos(a)); }, kind, M_STILL, sub, col),
+    turned([[r, th], [r * 1.012, th * 0.5], [r, 0], [r * 0.6, -th * 0.2], [0.0005, -th * 0.25]], 26, 4, K_METAL, 0, edgeCol),
   ];
 }
 // A slab, w along x, h up, d deep, about its middle.
@@ -275,7 +282,7 @@ lifeFor(198905, {
     {
       add(surf(1, 1, (u, v, o) => o.p.set(lerp(-SX + RB, SX - RB, u), TH, lerp(Z1 - RB, Z0, v)), K_CLOTH, M_STILL, 0), null, O.cloth);
       const H = hem(Z0), e = new THREE.Vector4();
-      add(surf(120, 12, (u, v, o) => {
+      add(surf(84, 8, (u, v, o) => {
         const l = u * H.total; H.pt(l, e);
         let out, y;
         if (v < 0.12) { const a = v / 0.12 * PI / 2; out = RB * Math.sin(a); y = TH - RB * (1 - Math.cos(a)); }
@@ -291,7 +298,7 @@ lifeFor(198905, {
     // ------------------------------------------------------------ the candlestick, and the candle just put out
     {
       const m = at(CANDLE[0], TH, CANDLE[1]);
-      add(turned([[0.0005, 0.0], [0.05, 0.0], [0.054, 0.005], [0.05, 0.012], [0.04, 0.018], [0.036, 0.034], [0.041, 0.04], [0.036, 0.046], [0.02, 0.06], [0.013, 0.085], [0.012, 0.1], [0.021, 0.113], [0.012, 0.127], [0.013, 0.15], [0.026, 0.166], [0.031, 0.184], [0.033, 0.214], [0.035, 0.221], [0.03, 0.223], [0.021, 0.219]], 26, 44, K_METAL, 3, BRASS), m, O.candle);
+      add(turned([[0.0005, 0.0], [0.05, 0.0], [0.054, 0.005], [0.05, 0.012], [0.04, 0.018], [0.036, 0.034], [0.041, 0.04], [0.036, 0.046], [0.02, 0.06], [0.013, 0.085], [0.012, 0.1], [0.021, 0.113], [0.012, 0.127], [0.013, 0.15], [0.026, 0.166], [0.031, 0.184], [0.033, 0.214], [0.035, 0.221], [0.03, 0.223], [0.021, 0.219]], 20, 28, K_METAL, 3, BRASS), m, O.candle);
       add(turned([[0.019, 0.205], [0.0195, 0.225], [0.0185, 0.25], [0.014, 0.254], [0.0005, 0.2545]], 14, 6, K_MATTE, 0, col('#7a6444')), m, O.candle);
       add(rod([[0, 0.253, 0], [0.0012, 0.262, 0.0004], [0.003, 0.27, 0.001]], [0.0019, 0.0019], 5, 4, K_WICK, 0, col('#1a1410')), m, O.candle);
       shadows.push([CANDLE[0], CANDLE[1], 0.055, 0.16, 0.7]);
@@ -300,8 +307,8 @@ lifeFor(198905, {
     // ------------------------------------------------------------ the tipped cup's cover: a turned dish, leaning on the candlestick
     {
       const n = V3(-0.42, 0.62, 0.66).normalize(), r = 0.093, m = facing(n, DISH[0], TH + r * Math.sqrt(1 - n.y * n.y) + 0.002, DISH[1]), WOOD = col('#643a20');
-      add(turned([[0.0005, 0.004], [0.03, 0.004], [0.055, 0.006], [0.075, 0.01], [0.089, 0.016], [0.094, 0.0175]], 30, 10, K_WOOD, 1, WOOD), m, O.pearl);
-      add(turned([[0.094, 0.0175], [0.0955, 0.012], [0.082, 0.003], [0.05, -0.002], [0.0005, -0.003]], 30, 6, K_WOOD, 0, WOOD), m, O.pearl);
+      add(turned([[0.0005, 0.004], [0.03, 0.004], [0.055, 0.006], [0.075, 0.01], [0.089, 0.016], [0.094, 0.0175]], 26, 8, K_WOOD, 1, WOOD), m, O.pearl);
+      add(turned([[0.094, 0.0175], [0.0955, 0.012], [0.082, 0.003], [0.05, -0.002], [0.0005, -0.003]], 26, 4, K_WOOD, 0, WOOD), m, O.pearl);
       shadows.push([DISH[0] + 0.02, DISH[1], 0.07, 0.1, 0.6]);
     }
 
@@ -309,15 +316,15 @@ lifeFor(198905, {
     {
       const d = V3(-0.86, 0.2, 0.47).normalize(), H = 0.2, R = 0.114, rim = V3(PEARL[0], TH + R * Math.sqrt(1 - d.y * d.y) + 0.002, PEARL[1]), foot = rim.clone().addScaledVector(d, -H);
       const m = facing(d, foot.x, foot.y, foot.z), WOOD = col('#643a20');
-      add(turned([[0.0005, 0.0], [0.06, 0.0], [0.072, 0.004], [0.07, 0.01], [0.042, 0.018], [0.021, 0.03], [0.018, 0.046], [0.023, 0.06], [0.034, 0.067], [0.07, 0.08], [0.099, 0.108], [0.111, 0.148], [0.114, 0.188], [0.1145, H]], 40, 30, K_WOOD, 0, WOOD), m, O.pearl);
-      add(turned([[0.1145, H], [0.112, H + 0.002], [0.108, 0.19], [0.104, 0.15], [0.09, 0.106], [0.052, 0.08], [0.0005, 0.074]], 40, 14, K_PEARL, 0, col('#95876e')), m, O.pearl);
+      add(turned([[0.0005, 0.0], [0.06, 0.0], [0.072, 0.004], [0.07, 0.01], [0.042, 0.018], [0.021, 0.03], [0.018, 0.046], [0.023, 0.06], [0.034, 0.067], [0.07, 0.08], [0.099, 0.108], [0.111, 0.148], [0.114, 0.188], [0.1145, H]], 30, 20, K_WOOD, 0, WOOD), m, O.pearl);
+      add(turned([[0.1145, H], [0.112, H + 0.002], [0.108, 0.19], [0.104, 0.15], [0.09, 0.106], [0.052, 0.08], [0.0005, 0.074]], 30, 10, K_PEARL, 0, col('#95876e')), m, O.pearl);
       shadows.push([(rim.x + foot.x) / 2 + 0.01, (rim.z + foot.z) / 2, 0.1, 0.2, 0.8]);
     }
 
     // ------------------------------------------------------------ the little seal, enamelled in ribs
     {
       const en = col('#3f5a52'), gd = col('#8a6a36');
-      add(turned([[0.0005, 0.0], [0.024, 0.001], [0.032, 0.012], [0.031, 0.028], [0.02, 0.05], [0.009, 0.06], [0.012, 0.066], [0.007, 0.073], [0.0005, 0.078]], 32, 14, K_MATTE, 2, en, (v, ph, o) => { o.c.copy(en).lerp(gd, Math.abs(Math.sin(ph * 5)) < 0.22 || v > 0.72 ? 1 : 0); }), at(SEAL[0], TH, SEAL[1]), O.seal);
+      add(turned([[0.0005, 0.0], [0.024, 0.001], [0.032, 0.012], [0.031, 0.028], [0.02, 0.05], [0.009, 0.06], [0.012, 0.066], [0.007, 0.073], [0.0005, 0.078]], 24, 10, K_MATTE, 2, en, (v, ph, o) => { o.c.copy(en).lerp(gd, Math.abs(Math.sin(ph * 5)) < 0.22 || v > 0.72 ? 1 : 0); }), at(SEAL[0], TH, SEAL[1]), O.seal);
       shadows.push([SEAL[0], SEAL[1], 0.032, 0.06, 0.6]);
     }
 
@@ -327,7 +334,7 @@ lifeFor(198905, {
       add(slab(0.19, 0.008, 0.11, K_MATTE, 0, col('#8f8a74')), m, O.letter);
       add(turned([[0.0005, 0.004], [0.012, 0.004], [0.017, 0.002], [0.018, 0.0]], 14, 4, K_MATTE, 1, col('#9a2a1a')), m.clone().multiply(at(0.02, 0.004, 0.004)), O.letter);
       const loop = []; for (let i = 0; i <= 10; i++) { const a = i / 10 * TAU; loop.push([0.022 * Math.cos(a), 0.022 * Math.sin(a), 0]); }
-      add(rod(loop, [0.0032, 0.0032], 6, 22, K_METAL, 0, GILT, { ref: V3(0, 0, 1) }), new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-0.5, 0.5, 0.2, 'YXZ')).setPosition(LETTER[0] + 0.085, TH + 0.03, LETTER[1] + 0.006), O.letter);
+      add(rod(loop, [0.0032, 0.0032], 5, 14, K_METAL, 0, GILT, { ref: V3(0, 0, 1) }), new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-0.5, 0.5, 0.2, 'YXZ')).setPosition(LETTER[0] + 0.085, TH + 0.03, LETTER[1] + 0.006), O.letter);
       add(rod([[LETTER[0] - 0.07, TH + 0.01, LETTER[1] - 0.105], [LETTER[0] + 0.03, TH + 0.011, LETTER[1] - 0.1], [LETTER[0] + 0.125, TH + 0.01, LETTER[1] - 0.092]], [0.009, 0.009], 8, 6, K_MATTE, 1, col('#8a2c1b')), null, O.letter);
       shadows.push([LETTER[0], LETTER[1], 0.085, 0.03, 0.45]);
     }
@@ -335,7 +342,7 @@ lifeFor(198905, {
     // ------------------------------------------------------------ the jewelled strap and its black ribbon, over the edge
     {
       const x = px(183), gd = col('#7a5a34'), stones = [gd, gd, col('#2a1410'), gd, gd, col('#5e1f14')];
-      add(rod([[x + 0.03, TH + 0.004, 0.5], [x + 0.012, TH + 0.005, 0.62], [x, TH + 0.002, Z1 - 0.004], [x - 0.003, TH - 0.03, HANG - 0.012], [x - 0.006, TH - 0.19, HANG - 0.006]], [0.003, 0.0095], 6, 66, K_METAL, 1, GILT, { ref: V3(1, 0, 0), paint: (v, a, o) => o.c.copy(stones[Math.floor(v * 66) % 6]) }), null, O.strap);
+      add(rod([[x + 0.03, TH + 0.004, 0.5], [x + 0.012, TH + 0.005, 0.62], [x, TH + 0.002, Z1 - 0.004], [x - 0.003, TH - 0.03, HANG - 0.012], [x - 0.006, TH - 0.19, HANG - 0.006]], [0.003, 0.0095], 5, 48, K_METAL, 1, GILT, { ref: V3(1, 0, 0), paint: (v, a, o) => o.c.copy(stones[Math.floor(v * 48) % 6]) }), null, O.strap);
       add(rod([[x - 0.03, TH + 0.003, 0.56], [x - 0.012, TH + 0.003, 0.66], [x + 0.03, TH - 0.01, Z1 + 0.012], [x + 0.06, TH - 0.06, HANG - 0.01], [x + 0.1, TH - 0.085, HANG - 0.008]], [0.0012, 0.0065], 6, 18, K_MATTE, 0, col('#1a1a18'), { ref: V3(1, 0, 0) }), null, O.strap);
     }
 
@@ -352,60 +359,66 @@ lifeFor(198905, {
 
     // ------------------------------------------------------------ the watch: its case, its dial, its lid standing open
     {
-      const Mw = this.Mw = new THREE.Matrix4().makeRotationX(TILT).scale(V3(WS, WS, WS)).setPosition(WATCH[0], TH + 0.03 * WS * Math.sin(TILT) + 0.003, WATCH[1]);
-      add(turned([[0.0005, -0.001], [0.028, -0.001], [0.044, 0.004], [0.05, 0.014], [0.051, 0.024], [0.0485, 0.032], [0.0465, 0.036]], 34, 14, K_METAL, 1, SILVER_D), Mw, O.watch);
-      add(surf(34, 4, (u, v, o) => { const a = u * TAU, rr = 0.0465 * v; o.p.set(rr * Math.sin(a), 0.036 + 0.003 * (1 - v * v), rr * Math.cos(a)); o.t.set(v * Math.sin(a), -v * Math.cos(a)); }, K_DIAL, M_STILL, 0), Mw, O.watch);
-      const ln = V3(-0.5, 0.22, 0.84).normalize(), Ml = Mw.clone().multiply(facing(ln, 0.03, 0.082, -0.05));
-      add(surf(30, 4, (u, v, o) => { const a = u * TAU, rr = 0.05 * v; o.p.set(rr * Math.sin(a), 0.004, rr * Math.cos(a)); o.t.set(v * Math.sin(a), -v * Math.cos(a)); }, K_LID, M_STILL, 0), Ml, O.watch);
-      add(turned([[0.05, 0.004], [0.0508, 0.002], [0.05, 0.0], [0.04, -0.004], [0.0005, -0.006]], 30, 6, K_METAL, 0, SILVER_D), Ml, O.watch);
-      shadows.push([WATCH[0] + 0.02, WATCH[1] - 0.02, 0.085, 0.09, 0.75]);
-      // where the chain is made fast, the middle of the dial and the way it faces, and the middle of the lid's glass
-      this.fast = V3(0.049, 0.02, 0.012).applyMatrix4(Mw); this.dial = V3(0, 0.039, 0).applyMatrix4(Mw); this.up = V3(0, Math.cos(TILT), Math.sin(TILT));
-      this.glass = V3(0, 0.004, 0).applyMatrix4(Ml);
+      // (tipped up a little on a ruck of the cloth, its dial to the room, so that the key stands in it nearly upright: in
+      // the picture it lies flat)
+      const CASE = [[0.0005, -0.001], [0.028, -0.001], [0.044, 0.004], [0.05, 0.014], [0.051, 0.024], [0.0485, 0.032], [0.0465, 0.036]];
+      const sink = Math.max(...CASE.map(([r, y]) => r * Math.sin(TILT) - y * Math.cos(TILT)));      // (how far its lowest edge comes below its middle)
+      const Mw = this.Mw = new THREE.Matrix4().makeRotationX(TILT).scale(V3(WS, WS, WS)).setPosition(WATCH[0], TH + sink * WS + 0.002, WATCH[1]);
+      add(turned(CASE, 30, 10, K_METAL, 1, SILVER_D), Mw, O.watch);
+      add(surf(30, 3, (u, v, o) => { const a = u * TAU, rr = 0.0465 * v; o.p.set(rr * Math.sin(a), 0.036 + 0.003 * (1 - v * v), rr * Math.cos(a)); o.t.set(v * Math.sin(a), -v * Math.cos(a)); }, K_DIAL, M_STILL, 0), Mw, O.watch);
+      // its lid: hinged at the top of the dial, stood up behind it, its glass to the room and a little to the left
+      const hinge = V3(0, 0.036, -0.047).applyMatrix4(Mw), ln = V3(-0.34, 0.1, 0.93).normalize(), rise = V3(-0.42, 1, 0); rise.addScaledVector(ln, -rise.dot(ln)).normalize();
+      const lc = hinge.clone().addScaledVector(rise, 0.05 * WS), Ml = facing(ln, lc.x, lc.y, lc.z).scale(V3(WS, WS, WS));
+      add(surf(26, 3, (u, v, o) => { const a = u * TAU, rr = 0.05 * v; o.p.set(rr * Math.sin(a), 0.004, rr * Math.cos(a)); o.t.set(v * Math.sin(a), -v * Math.cos(a)); }, K_LID, M_STILL, 0), Ml, O.watch);
+      add(turned([[0.05, 0.004], [0.0508, 0.002], [0.05, 0.0], [0.04, -0.004], [0.0005, -0.006]], 26, 4, K_METAL, 0, SILVER_D), Ml, O.watch);
+      shadows.push([WATCH[0] + 0.03, WATCH[1] - 0.03, 0.12, 0.12, 0.75]);
+      // where the chain is made fast (low on the case, in front), the middle of the dial and the way it faces, the lid's glass
+      this.fast = V3(0.012, 0.012, 0.052).applyMatrix4(Mw); this.dial = V3(0, 0.039, 0).applyMatrix4(Mw); this.up = V3(0, Math.cos(TILT), Math.sin(TILT));
+      this.glass = lc.clone();
     }
 
     // ------------------------------------------------------------ its chain (two strands, drawn out along a line that is set each frame) and its key
-    for (const strand of [0, 1]) add(surf(5, 46, (u, v, o) => { o.p.set(Math.cos(u * TAU), Math.sin(u * TAU), 0); o.t.set(u, v); }, K_CHAIN, M_CHAIN, strand, STEEL), null, O.key);
+    for (const strand of [0, 1]) add(surf(5, 36, (u, v, o) => { o.p.set(Math.cos(u * TAU), Math.sin(u * TAU), 0); o.t.set(u, v); }, K_CHAIN, M_CHAIN, strand, STEEL), null, O.key);
     {
-      // the key, in its own space: hung from the top of its bow (0, 0, 0), its shank down -y, its bow and its bit flat to z
-      const k = WS, bow = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * TAU; bow.push([0.0125 * k * Math.sin(a), -0.0105 * k + 0.0105 * k * Math.cos(a), 0]); }
-      const o = { move: M_KEY };
-      add(rod(bow, [0.0026 * k, 0.0026 * k], 6, 26, K_METAL, 4, GILT, o), null, O.key);
-      add(rod([[0, -0.02 * k, 0], [0, -0.024 * k, 0], [0, -0.028 * k, 0]], v => { const r = (0.0036 + 0.0022 * Math.sin(PI * v)) * k; return [r, r]; }, 8, 4, K_METAL, 4, GILT, { ...o, ref: V3(1, 0, 0) }), null, O.key);
-      add(rod([[0, -0.027 * k, 0], [0, -0.05 * k, 0], [0, KEY_L * -1, 0]], [0.0028 * k, 0.0028 * k], 6, 6, K_METAL, 4, GILT, { ...o, ref: V3(1, 0, 0) }), null, O.key);
-      add(slab(0.0105 * k, 0.0125 * k, 0.0034 * k, K_METAL, 4, GILT, M_KEY), at(0.0072 * k, -0.0575 * k, 0), O.key);      // (its bit)
+      // the key, in its own space: hung from the top of its bow (0, 0, 0), its shank down -y, its bow and its bit flat to
+      // z (so that, standing in the dial and turning, the bow shows its face and its edge by turns: it is seen to turn)
+      const k = WS, o = { move: M_KEY }, bow = []; for (let i = 0; i <= 14; i++) { const a = i / 14 * TAU; bow.push([0.0145 * k * Math.sin(a), -0.0125 * k + 0.0125 * k * Math.cos(a), 0]); }
+      add(rod(bow, [0.0034 * k, 0.0034 * k], 6, 28, K_METAL, 4, GILT, o), null, O.key);
+      add(rod([[0, -0.0235 * k, 0], [0, -0.028 * k, 0], [0, -0.0325 * k, 0]], v => { const r = (0.0036 + 0.0024 * Math.sin(PI * v)) * k; return [r, r]; }, 8, 4, K_METAL, 4, GILT, { ...o, ref: V3(1, 0, 0) }), null, O.key);
+      add(rod([[0, -0.031 * k, 0], [0, -0.06 * k, 0], [0, KEY_L * -1, 0]], [0.003 * k, 0.003 * k], 6, 4, K_METAL, 4, GILT, { ...o, ref: V3(1, 0, 0) }), null, O.key);
+      add(slab(0.011 * k, 0.013 * k, 0.0036 * k, K_METAL, 4, GILT, M_KEY), at(0.0075 * k, -(KEY_L / k - 0.0105) * k, 0), O.key);      // (its bit)
     }
 
     // ------------------------------------------------------------ the ostrich egg cup
     {
       const m = at(CUP[0], TH, CUP[1]), EY = 0.36, EA = 0.127, EB = 0.152;
       // its foot and stem
-      add(turned([[0.0005, 0.002], [0.076, 0.0], [0.083, 0.003], [0.083, 0.009], [0.076, 0.014], [0.07, 0.021], [0.062, 0.038], [0.047, 0.058], [0.031, 0.074], [0.023, 0.084], [0.034, 0.091], [0.036, 0.097], [0.021, 0.104], [0.017, 0.114], [0.029, 0.133], [0.036, 0.153], [0.03, 0.174], [0.018, 0.189], [0.014, 0.2], [0.021, 0.213], [0.034, 0.224], [0.046, 0.236]], 40, 70, K_METAL, 1, GILT), m, O.cup);
+      add(turned([[0.0005, 0.002], [0.076, 0.0], [0.083, 0.003], [0.083, 0.009], [0.076, 0.014], [0.07, 0.021], [0.062, 0.038], [0.047, 0.058], [0.031, 0.074], [0.023, 0.084], [0.034, 0.091], [0.036, 0.097], [0.021, 0.104], [0.017, 0.114], [0.029, 0.133], [0.036, 0.153], [0.03, 0.174], [0.018, 0.189], [0.014, 0.2], [0.021, 0.213], [0.034, 0.224], [0.046, 0.236]], 30, 40, K_METAL, 1, GILT), m, O.cup);
       // the three scrolls about the stem
       for (let i = 0; i < 3; i++) {
         const a = 0.9 + i * TAU / 3, sx = Math.sin(a), cz = Math.cos(a), pts = [[0.02, 0.124], [0.047, 0.136], [0.06, 0.158], [0.048, 0.18], [0.03, 0.193], [0.036, 0.21], [0.05, 0.218], [0.045, 0.232]].map(([r, y]) => [r * sx, y, r * cz]);
-        add(rod(pts, [0.0045, 0.0055], 6, 20, K_METAL, 0, GILT, { ref: V3(cz, 0, -sx) }), m, O.cup);
+        add(rod(pts, [0.0045, 0.0055], 5, 12, K_METAL, 0, GILT, { ref: V3(cz, 0, -sx) }), m, O.cup);
       }
       // the egg
-      add(surf(44, 26, (u, v, o) => { const ph = u * TAU, th = lerp(-1.28, 1.05, v), r = EA * Math.cos(th); o.p.set(r * Math.sin(ph), EY + EB * Math.sin(th) * (th > 0 ? 0.93 : 1), r * Math.cos(ph)); }, K_EGG, M_STILL, 0, col('#c5ac80')), m, O.cup);
+      add(surf(36, 18, (u, v, o) => { const ph = u * TAU, th = lerp(-1.28, 1.05, v), r = EA * Math.cos(th); o.p.set(r * Math.sin(ph), EY + EB * Math.sin(th) * (th > 0 ? 0.93 : 1), r * Math.cos(ph)); }, K_EGG, M_STILL, 0, col('#c5ac80')), m, O.cup);
       // the three straps that hold it, from the calyx to the lip
       for (let i = 0; i < 3; i++) {
         const ph = -0.16 + i * TAU / 3, sx = Math.sin(ph), cz = Math.cos(ph), pts = [];
         for (let j = 0; j <= 8; j++) { const th = lerp(-1.24, 0.5, j / 8), r = (EA + 0.003) * Math.cos(th); pts.push([r * sx, EY + EB * Math.sin(th), r * cz]); }
-        add(rod(pts, v => [0.0085 + 0.0022 * Math.sin(v * 26) * Math.sin(PI * v), 0.0042], 6, 34, K_METAL, 1, col('#b08a50'), { ref: V3(sx, 0, cz) }), m, O.cup);
+        add(rod(pts, v => [0.0085 + 0.0022 * Math.sin(v * 26) * Math.sin(PI * v), 0.0042], 5, 20, K_METAL, 1, col('#b08a50'), { ref: V3(sx, 0, cz) }), m, O.cup);
       }
       // its lip, its cover, the finial
-      add(turned([[0.123, 0.412], [0.13, 0.416], [0.134, 0.424], [0.1335, 0.44], [0.141, 0.446], [0.146, 0.45], [0.1465, 0.457], [0.139, 0.461]], 44, 16, K_METAL, 3, GILT), m, O.cup);
-      add(turned([[0.139, 0.461], [0.131, 0.469], [0.113, 0.488], [0.088, 0.503], [0.063, 0.513], [0.056, 0.518], [0.056, 0.533], [0.047, 0.538], [0.041, 0.55], [0.029, 0.558], [0.014, 0.563]], 44, 30, K_METAL, 1, GILT), m, O.cup);
-      add(turned([[0.014, 0.563], [0.009, 0.573], [0.019, 0.581], [0.0225, 0.587], [0.019, 0.592], [0.008, 0.596], [0.007, 0.604], [0.0135, 0.612], [0.0145, 0.62], [0.007, 0.628], [0.0035, 0.636], [0.0005, 0.642]], 18, 40, K_METAL, 0, GILT), m, O.cup);
+      add(turned([[0.123, 0.412], [0.13, 0.416], [0.134, 0.424], [0.1335, 0.44], [0.141, 0.446], [0.146, 0.45], [0.1465, 0.457], [0.139, 0.461]], 36, 8, K_METAL, 3, GILT), m, O.cup);
+      add(turned([[0.139, 0.461], [0.131, 0.469], [0.113, 0.488], [0.088, 0.503], [0.063, 0.513], [0.056, 0.518], [0.056, 0.533], [0.047, 0.538], [0.041, 0.55], [0.029, 0.558], [0.014, 0.563]], 36, 18, K_METAL, 1, GILT), m, O.cup);
+      add(turned([[0.014, 0.563], [0.009, 0.573], [0.019, 0.581], [0.0225, 0.587], [0.019, 0.592], [0.008, 0.596], [0.007, 0.604], [0.0135, 0.612], [0.0145, 0.62], [0.007, 0.628], [0.0035, 0.636], [0.0005, 0.642]], 14, 24, K_METAL, 0, GILT), m, O.cup);
       shadows.push([CUP[0], CUP[1], 0.085, 0.3, 0.85]);
     }
 
     // ------------------------------------------------------------ the black lacquer box, and the silver medal leaning on it
     {
       const m = at(BOX[0], TH, BOX[1]), black = col('#151310');
-      add(turned([[0.14, 0.0], [BOX_R, 0.004], [BOX_R, 0.128], [BOX_R + 0.0012, 0.132], [BOX_R, 0.137], [BOX_R, BOX_H - 0.008], [BOX_R - 0.004, BOX_H]], 44, 16, K_LACQ, 0, black), m, O.box);
-      add(turned([[BOX_R - 0.004, BOX_H], [0.08, BOX_H + 0.002], [0.0005, BOX_H + 0.002]], 44, 3, K_LACQ, 1, black), m, O.box);
+      add(turned([[0.14, 0.0], [BOX_R, 0.004], [BOX_R, 0.128], [BOX_R + 0.0012, 0.132], [BOX_R, 0.137], [BOX_R, BOX_H - 0.008], [BOX_R - 0.004, BOX_H]], 36, 7, K_LACQ, 0, black), m, O.box);
+      add(turned([[BOX_R - 0.004, BOX_H], [0.08, BOX_H + 0.002], [0.0005, BOX_H + 0.002]], 36, 2, K_LACQ, 1, black), m, O.box);
       shadows.push([BOX[0], BOX[1], 0.15, 0.26, 0.88]);
       const n = V3(0.04, 0.3, 0.95).normalize(), r = 0.052;
       add(disc(r, 0.005, K_RELIEF, 1, SILVER, SILVER_D, 0.0015), facing(n, px(722), TH + r * Math.sqrt(1 - n.y * n.y) + 0.002, BOX[1] + BOX_R + 0.022), O.medal2);
@@ -414,21 +427,21 @@ lifeFor(198905, {
 
     // ------------------------------------------------------------ the agate bowl on the box: silver foot, silver lid, a strap between
     {
-      const m = at(px(708), TH + BOX_H + 0.002, BOX[1] - 0.01), lobes = n => (ph, v) => 1 + 0.012 * Math.cos(ph * n);
-      add(turned([[0.0005, 0.001], [0.058, 0.0], [0.064, 0.004], [0.061, 0.01], [0.049, 0.021], [0.036, 0.034], [0.031, 0.04]], 40, 12, K_METAL, 2, SILVER, null, lobes(24)), m, O.agate);
-      add(turned([[0.031, 0.04], [0.072, 0.054], [0.111, 0.084], [0.138, 0.124], [0.1465, 0.158], [0.148, 0.176]], 44, 18, K_AGATE, 0, col('#5a3a26')), m, O.agate);
-      add(turned([[0.148, 0.176], [0.1515, 0.179], [0.1525, 0.186], [0.1565, 0.19], [0.157, 0.196], [0.141, 0.202], [0.111, 0.216], [0.076, 0.227], [0.041, 0.233], [0.03, 0.237], [0.014, 0.239]], 48, 22, K_METAL, 2, SILVER, null, (ph, v) => 1 + 0.01 * Math.cos(ph * 30) * sstep(0.3, 0.45, v) * sstep(0.95, 0.8, v)), m, O.agate);
-      add(turned([[0.014, 0.239], [0.011, 0.246], [0.023, 0.253], [0.027, 0.262], [0.021, 0.272], [0.009, 0.277], [0.0005, 0.278]], 18, 14, K_METAL, 1, SILVER), m, O.agate);
-      add(rod([[0.004, 0.184, 0.151], [0.006, 0.15, 0.153], [0.005, 0.11, 0.137], [0.003, 0.07, 0.097], [0.002, 0.045, 0.05]], v => [0.0075 + 0.003 * Math.sin(v * 25), 0.0035], 6, 22, K_METAL, 1, SILVER, { ref: V3(0, 0, 1) }), m, O.agate);
+      const m = at(px(708), TH + BOX_H + 0.002, BOX[1] - 0.01);
+      add(turned([[0.0005, 0.001], [0.058, 0.0], [0.064, 0.004], [0.061, 0.01], [0.049, 0.021], [0.036, 0.034], [0.031, 0.04]], 32, 8, K_METAL, 2, SILVER), m, O.agate);
+      add(turned([[0.031, 0.04], [0.072, 0.054], [0.111, 0.084], [0.138, 0.124], [0.1465, 0.158], [0.148, 0.176]], 34, 12, K_AGATE, 0, col('#5a3a26')), m, O.agate);
+      add(turned([[0.148, 0.176], [0.1515, 0.179], [0.1525, 0.186], [0.1565, 0.19], [0.157, 0.196], [0.141, 0.202], [0.111, 0.216], [0.076, 0.227], [0.041, 0.233], [0.03, 0.237], [0.014, 0.239]], 36, 14, K_METAL, 2, SILVER), m, O.agate);
+      add(turned([[0.014, 0.239], [0.011, 0.246], [0.023, 0.253], [0.027, 0.262], [0.021, 0.272], [0.009, 0.277], [0.0005, 0.278]], 14, 10, K_METAL, 1, SILVER), m, O.agate);
+      add(rod([[0.004, 0.184, 0.151], [0.006, 0.15, 0.153], [0.005, 0.11, 0.137], [0.003, 0.07, 0.097], [0.002, 0.045, 0.05]], v => [0.0075 + 0.003 * Math.sin(v * 25), 0.0035], 5, 14, K_METAL, 1, SILVER, { ref: V3(0, 0, 1) }), m, O.agate);
     }
 
     // ------------------------------------------------------------ the pearl spoon, its bowl on the cloth, its handle against the box
     {
       const b = V3(SPOON[0], TH + 0.03, SPOON[1]), end = V3(SPOON[0] + 0.118, TH + 0.215, SPOON[1] - 0.1), n = V3(-0.3, 0.5, 0.82).normalize();
       const hd = end.clone().sub(b).normalize(), Z = hd.clone().addScaledVector(n, -hd.dot(n)).normalize().negate(), X = new THREE.Vector3().crossVectors(n, Z), m = new THREE.Matrix4().makeBasis(X, n, Z).setPosition(b);
-      add(surf(36, 10, (u, v, o) => { const a = u * TAU, w = 0.031 * (1 + 0.2 * Math.cos(a)); o.p.set(w * v * Math.sin(a), 0.013 * v * v - 0.013, 0.046 * v * Math.cos(a)); }, K_PEARL, M_STILL, 1, col('#b2a887')), m, O.spoon);
+      add(surf(26, 7, (u, v, o) => { const a = u * TAU, w = 0.031 * (1 + 0.2 * Math.cos(a)); o.p.set(w * v * Math.sin(a), 0.013 * v * v - 0.013, 0.046 * v * Math.cos(a)); }, K_PEARL, M_STILL, 1, col('#b2a887')), m, O.spoon);
       const neck = V3(0, 0, -0.045).applyMatrix4(m);
-      add(rod([[neck.x, neck.y, neck.z], [lerp(neck.x, end.x, 0.3), lerp(neck.y, end.y, 0.3) + 0.004, lerp(neck.z, end.z, 0.3)], [lerp(neck.x, end.x, 0.7), lerp(neck.y, end.y, 0.7) + 0.002, lerp(neck.z, end.z, 0.7)], [end.x, end.y, end.z]], v => { const r = 0.0034 + 0.0022 * sstep(0.2, 0, v) + 0.003 * sstep(0.93, 1, v); return [r, r]; }, 6, 16, K_METAL, 0, SILVER, { ref: V3(1, 0, 0) }), null, O.spoon);
+      add(rod([[neck.x, neck.y, neck.z], [lerp(neck.x, end.x, 0.3), lerp(neck.y, end.y, 0.3) + 0.004, lerp(neck.z, end.z, 0.3)], [lerp(neck.x, end.x, 0.7), lerp(neck.y, end.y, 0.7) + 0.002, lerp(neck.z, end.z, 0.7)], [end.x, end.y, end.z]], v => { const r = 0.0034 + 0.0022 * sstep(0.2, 0, v) + 0.003 * sstep(0.93, 1, v); return [r, r]; }, 5, 10, K_METAL, 0, SILVER, { ref: V3(1, 0, 0) }), null, O.spoon);
       shadows.push([SPOON[0] + 0.02, SPOON[1] - 0.01, 0.04, 0.07, 0.55]);
     }
 
@@ -436,10 +449,10 @@ lifeFor(198905, {
     {
       const mx = px(575), ringY = TH - 0.14, r = 0.066, silk = col('#55665f');
       const wide = v => [0.0013, lerp(0.037, 0.011, sstep(0.3, 1, v))], o = { ref: V3(1, 0, 0) };
-      add(rod([[px(452), TH + 0.003, 0.5], [px(476), TH + 0.003, 0.62], [px(490), TH - 0.002, Z1 + 0.004], [px(525), TH - 0.065, HANG - 0.006], [mx - 0.012, ringY + 0.004, HANG]], wide, 6, 30, K_SILK, 0, silk, o), null, O.ribbon);
-      add(rod([[px(708), TH + 0.003, 0.585], [px(694), TH + 0.003, 0.65], [px(682), TH - 0.002, Z1 + 0.004], [px(634), TH - 0.065, HANG - 0.006], [mx + 0.012, ringY + 0.004, HANG]], wide, 6, 30, K_SILK, 0, silk, o), null, O.ribbon);
+      add(rod([[px(474), TH + 0.003, 0.585], [px(482), TH + 0.003, 0.64], [px(490), TH - 0.002, Z1 + 0.004], [px(525), TH - 0.065, HANG - 0.006], [mx - 0.012, ringY + 0.004, HANG]], wide, 5, 20, K_SILK, 0, silk, o), null, O.ribbon);
+      add(rod([[px(708), TH + 0.003, 0.585], [px(694), TH + 0.003, 0.65], [px(682), TH - 0.002, Z1 + 0.004], [px(634), TH - 0.065, HANG - 0.006], [mx + 0.012, ringY + 0.004, HANG]], wide, 5, 20, K_SILK, 0, silk, o), null, O.ribbon);
       const loop = []; for (let i = 0; i <= 10; i++) { const a = i / 10 * TAU; loop.push([mx + 0.011 * Math.cos(a), ringY - 0.006 + 0.011 * Math.sin(a), HANG + 0.002]); }
-      add(rod(loop, [0.0026, 0.0026], 6, 20, K_METAL, 0, BRONZE), null, O.ribbon);
+      add(rod(loop, [0.0026, 0.0026], 5, 12, K_METAL, 0, BRONZE), null, O.ribbon);
       add(disc(r, 0.006, K_RELIEF, 0, BRONZE, col('#4b301c'), 0.002), facing(V3(0.06, 0.03, 1).normalize(), mx, ringY - 0.017 - r, HANG - 0.002), O.ribbon);
     }
 
@@ -447,9 +460,9 @@ lifeFor(198905, {
     add(slab(0.15, 0.215, 0.034, K_MATTE, 0, col('#2e1a15')), new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-0.2, -0.35, -0.42, 'YXZ')).setPosition(BOOK[0], TH + 0.115, BOOK[1]), O.book);
 
     // ------------------------------------------------------------ his paint on them: one material, one draw call
-    const tex = this.tex = canvasTexture(512, 256, drawAtlas); tex.anisotropy = 4;
+    const tex = this.tex = canvasTexture(1024, 512, g => { g.scale(2, 2); drawAtlas(g); }); tex.anisotropy = 4;      // (drawn at twice its size: the medals hold together close to)
     const u = this.u = {
-      uInv: { value: this.Binv }, uTex: { value: tex }, uWall: { value: wall }, uEmber: { value: 0 }, uIn: { value: 0 }, uKey: { value: new THREE.Matrix4() },
+      uInv: { value: this.Binv }, uTex: { value: tex }, uWall: { value: wall }, uEmber: { value: 0 }, uKL: { value: new THREE.Vector4() }, uKey: { value: new THREE.Matrix4() },
       uObj: { value: Array.from({ length: 16 }, () => new THREE.Vector2()) }, uCh: { value: Array.from({ length: NCH }, () => new THREE.Vector3()) },
     };
     const sd = new THREE.Vector2(-SUN.x, -SUN.z).normalize();      // the way the shadows fall along the cloth
@@ -484,7 +497,7 @@ vec3 chainAt(float s, out vec3 T) {
   }
   vK = aK; vUv2 = aUv; vOP = position; vLP = transformed; vN = ln; vId = aC.w;`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform mat4 uInv; uniform sampler2D uTex; uniform float uWall, uEmber, uIn; uniform vec2 uObj[16];
+uniform mat4 uInv; uniform sampler2D uTex; uniform float uWall, uEmber; uniform vec4 uKL; uniform vec2 uObj[16];
 varying vec3 vK, vOP, vLP, vN; varying vec2 vUv2; varying float vId;${NOISE}${SHADE}
 const vec3 SUN = ${v3g(SUN)}, WIN = ${v3g(WIN)};
 // A surface with a height worked into it (h, in metres, at point p): the way it faces now.
@@ -512,7 +525,6 @@ void metal(vec3 base, vec3 N, vec3 Vd, float keen, out vec3 c, out vec3 sp) {
 }`)
         .replace('#include <opaque_fragment>', `{
   if (vLP.z < -uWall) discard;
-  if (uIn < 0.999 && mH(floor(gl_FragCoord.xy) * 0.37 + 3.1) > uIn) discard;      // (it gathers out of the dark, and goes back into it, grain by grain)
   int kind = int(vK.x + 0.5), sub = int(vK.z + 0.5);
   vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
   vec3 eye = (uInv * vec4(cameraPosition, 1.0)).xyz, Vd = normalize(eye - vLP), R = reflect(-Vd, N);
@@ -543,7 +555,7 @@ void metal(vec3 base, vec3 N, vec3 Vd, float keen, out vec3 c, out vec3 sp) {
     else if (sub == 4) keen = 1.2;                                                                                                                  // turned on a lathe: fine rings
     metal(base, Nm, Vd, keen, c, sp);
     if (sub == 1) c *= 0.8 + 0.3 * mN(vec2(vUv2.x * 44.0, vUv2.y * 30.0) + vId);
-    if (sub == 4) { c = max(c, base * 0.5); sp += mix(base, vec3(1.0, 0.94, 0.78), 0.6) * 0.5 * pow(max(dot(Nm, normalize(SUN + Vd)), 0.0), 3.0); }      // the key: small, and it has to be seen: it takes the light whichever way it turns
+    if (sub == 4) { c = max(c, base * 0.3); sp += mix(base, vec3(1.0, 0.94, 0.78), 0.4) * 0.2 * pow(max(dot(Nm, normalize(SUN + Vd)), 0.0), 6.0); }      // the key: small, and it has to be seen: it takes the light whichever way it turns
   } else if (kind == ${K_EGG}) {
     // the egg: a cream that goes to umber round its right side, a little light coming back into the shadow; a long soft sheen
     float pore = mN(vUv2 * vec2(190.0, 120.0)), tone = nl * 0.8 + 0.18 + 0.07 * (mN(vUv2 * vec2(9.0, 7.0)) - 0.5);
@@ -622,21 +634,23 @@ void metal(vec3 base, vec3 N, vec3 Vd, float keen, out vec3 c, out vec3 sp) {
     sp = vec3(1.0, 0.96, 0.84) * (1.25 * pane + 0.22 * arc + 0.5 * smoothstep(0.9, 0.95, rr) * pow(rw, 6.0));
   } else if (kind == ${K_CHAIN}) {
     // the chain: links too small to make, painted as he paints them, a light and a dark to each
-    float lk = fract(vUv2.y * 46.0 + (sub == 0 ? 0.0 : 0.5)), on = smoothstep(0.08, 0.2, lk) * smoothstep(0.95, 0.8, lk);
+    float lk = fract(vUv2.y * 30.0 + (sub == 0 ? 0.0 : 0.5)), on = smoothstep(0.08, 0.2, lk) * smoothstep(0.95, 0.8, lk);
     metal(base, N, Vd, 0.8, c, sp);
     c = c * (0.5 + 1.2 * on) + base * 0.5 * on * smoothstep(-0.3, 0.8, nl); sp = (sp + vec3(1.0, 0.95, 0.85) * 0.7 * pow(max(nl, 0.0), 2.0)) * on * smoothstep(0.3, 0.5, lk) * smoothstep(0.8, 0.6, lk) * 1.8;
   } else {
     // the wick, and the ember on it
     c = base * 0.5; add = ${C('#ff5a1e', 0)} * 2.2 * uEmber * smoothstep(0.45, 1.0, vUv2.y);
   }
-  outgoingLight = (c * mix(0.012, 1.0, lv.x) + sp * lv.y) * ${KEY.toFixed(2)} + add;
+  // (the key, while it is about its work, has a small warm light with it: what it passes is seen by it)
+  vec3 kd = vLP - uKL.xyz; float kl = uKL.w / (1.0 + dot(kd, kd) * 60.0); if (kind == ${K_METAL} && sub == 4) kl *= 0.9;      // (and on the key itself: it is what is to be seen)
+  outgoingLight = (c * (mix(0.004, 1.0, lv.x) + 1.5 * kl * vec3(1.0, 0.9, 0.72)) + sp * (lv.y + kl)) * ${KEY.toFixed(2)} + add;
 }
 #include <opaque_fragment>`);
     };
     tm.customProgramCacheKey = () => 'roestraeten-table';
     tm.atlas = tex;      // (so that the kit, letting the show go, lets the canvas go with it)
     this.things = new THREE.Mesh(merge(parts), tm); this.things.name = 'table-heirlooms';
-    this.tris = this.things.geometry.attributes.position.count / 3;
+    this.tris = this.things.geometry.index.count / 3;
     this.things.matrixAutoUpdate = false; this.things.matrix.copy(this.B); this.things.matrixWorldNeedsUpdate = true;
     L.add(this.things);
 
@@ -665,7 +679,7 @@ void metal(vec3 base, vec3 N, vec3 Vd, float keen, out vec3 c, out vec3 sp) {
       }
     } catch (e) { /* (no labels to keep) */ }
     while (labels.length < 4) labels.push(new THREE.Vector4(99, 99, 1, 1));
-    const gu = this.gu = { uDk: { value: 0 }, uOut: { value: 0 }, uSpot: { value: new THREE.Vector4(0, 0, 0, 0) }, uLabel: { value: labels } };
+    const gu = this.gu = { uDk: { value: 0 }, uOut: { value: 0 }, uLab: { value: 0.6 }, uSpot: { value: new THREE.Vector4(0, 0, 0, 0) }, uLabel: { value: labels } };
     const gm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, forceSinglePass: true,
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
     gm.onBeforeCompile = sh => {
@@ -673,7 +687,7 @@ void metal(vec3 base, vec3 N, vec3 Vd, float keen, out vec3 c, out vec3 sp) {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aK; varying vec3 vOP; varying float vPart;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vPart = aK.x; vOP = position;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform float uDk, uOut; uniform vec4 uSpot; uniform vec4 uLabel[4];
+uniform float uDk, uOut, uLab; uniform vec4 uSpot; uniform vec4 uLabel[4];
 varying vec3 vOP; varying float vPart;${NOISE}
 vec3 gCol, gAdd; float gA;`)
         .replace('#include <color_fragment>', `#include <color_fragment>
@@ -684,8 +698,9 @@ vec3 gCol, gAdd; float gA;`)
     float x = vOP.x, y = vOP.y, n1 = mN(vec2(x, y) * 1.7) - 0.5, n2 = mN(vec2(x * 13.0, y * 8.0));
     float d = length(vec2(x / 2.9, (y - 0.9) / (y > 0.9 ? 2.3 : 1.7))), sh = 1.0 - smoothstep(0.08, 1.0, d + 0.06 * n1);
     float halo = 1.0;
-    for (int i = 0; i < 4; i++) { vec2 lq = abs(vec2(x, y) - uLabel[i].xy) - uLabel[i].zw; halo *= mix(0.12, 1.0, smoothstep(0.0, 0.05, max(lq.x, lq.y))); }
-    gA = 1.0 - exp(-7.0 * uDk * halo * pow(sh, 1.8) * (vOP.z > 0.0 ? 1.0 - smoothstep(0.14, 0.44, y) : 1.0));
+    for (int i = 0; i < 4; i++) { vec2 lq = abs(vec2(x, y) - uLabel[i].xy) - uLabel[i].zw; halo *= mix(uLab, 1.0, smoothstep(0.0, 0.05, max(lq.x, lq.y))); }
+    float low = 1.0 + 3.0 * uDk * uDk * (1.0 - smoothstep(${f3(SX + 0.1)}, ${f3(SX + 0.9)}, abs(x - 0.04))) * (1.0 - smoothstep(0.2, 0.28, y));      // (deeper over the skirting behind the table and either side of it, once the dark has closed: the table comes up black on black)
+    gA = 1.0 - exp(-7.0 * uDk * halo * low * pow(sh, 1.8) * (vOP.z > 0.0 ? 1.0 - smoothstep(0.14, 0.44, y) : 1.0));
     float warm = smoothstep(-0.3, 0.9, x + 0.2 * n1) * smoothstep(1.9, 0.8, x) * smoothstep(1.5, 0.5, y);
     gCol = mix(${C('#0b0a08')}, ${C('#211c12')}, 0.7 * warm) * (0.8 + 0.4 * n2);
   } else {
@@ -711,18 +726,20 @@ vec3 gCol, gAdd; float gA;`)
     };
     gm.customProgramCacheKey = () => 'roestraeten-dark';
     this.soft = new THREE.Mesh(merge(soft), gm); this.soft.name = 'dark-shade-light';
-    this.tris += this.soft.geometry.attributes.position.count / 3;
+    this.tris += this.soft.geometry.index.count / 3;
     this.soft.matrixAutoUpdate = false; this.soft.matrix.copy(this.B); this.soft.matrixWorldNeedsUpdate = true; this.soft.renderOrder = 9;
     L.add(this.soft);
 
     // ------------------------------------------------------------ the chain's line and the key's places
     {
-      const fast = this.fast, edge = this.edge = V3(fast.x + 0.03, TH + CH_R, Z1 + 0.004);
-      this.run = fast.distanceTo(edge); this.drop = 0.125 * WS; this.len = this.run + this.drop;
-      this.rest = V3(edge.x, TH - this.drop, HANG);                                     // the key's bow, hanging
+      // (it hangs between the coral's end and the ribbon, well to the left of the medal, and what swing it has it
+      // takes to the left first: at its furthest right its tip is a hand's width short of the medal's rim)
+      const fast = this.fast, edge = this.edge = V3(fast.x + 0.015, TH + CH_R, Z1 + 0.004);
+      this.run = fast.distanceTo(edge); this.drop = 0.11; this.len = this.run + this.drop;
+      this.rest = V3(edge.x, TH - this.drop, HANG);                                     // the key's top, hanging
       this.seat = this.dial.clone().addScaledVector(this.up, KEY_L - 0.004);            // and with its tip in the dial
       this.over = this.seat.clone().addScaledVector(this.up, 0.05);
-      this.qHang = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.25, 0.55, 'YXZ'));        // askew on its chain, as he has it
+      this.qHang = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.2, 0.1, 'YXZ'));        // a little askew on its chain
       this.qWind = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), this.up);
       this.kp = new THREE.Vector3(); this.kq = new THREE.Quaternion(); this.pts = u.uCh.value;
     }
@@ -733,14 +750,19 @@ vec3 gCol, gAdd; float gA;`)
     s.hit(T_STIR, { d: 0.03, vol: 0.006, hp: 6200 }); s.hit(T_STIR + 0.09, { d: 0.025, vol: 0.005, hp: 6800 });      // the chain stirs
     for (let i = 0; i < 6; i++) s.hit(T_UP[0] + 0.08 + i * 0.1, { d: 0.02, vol: 0.004, hp: 6000 + 300 * (i % 3) });   // and runs over the edge
     s.hit(T_SEAT, { d: 0.02, vol: 0.012, bp: 2600, q: 3 }); s.note(T_SEAT, 1760, 0.05, { type: 'sine', vol: 0.004, attack: 0.002 });
-    T_WIND.forEach((t, i) => { for (let j = 0; j < 6; j++) s.hit(t + 0.02 + j * 0.04, { d: 0.016, vol: 0.016 + 0.001 * j, bp: 1650 + 170 * i + 25 * j, q: 5 }); });      // the ratchet, a little tighter each turn
     s.hit(T_OUT, { d: 0.02, vol: 0.008, bp: 2200, q: 3 });
     for (let i = 0; i < 5; i++) s.hit(T_DROP[0] + 0.05 + i * 0.07, { d: 0.02, vol: 0.004, hp: 6000 + 300 * (i % 3) });
     const beat = []; this.tick({ hit: (t, o) => beat.push({ t, noise: true, ...o }), note: (t, f, d, o) => beat.push({ t, f, d, ...o }) }, 0, 1, true, 1); this.tick({ hit: (t, o) => beat.push({ t, noise: true, ...o }), note: (t, f, d, o) => beat.push({ t, f, d, ...o }) }, BEAT, 0.8, false, 1);
     s.loop(T_GO, BEAT * 2, beat);
     s.done();
 
-    this.at = 0; this.hold = null; this.hide();
+    // (the ratchet is not on the score: it goes with the turning, four quick bursts, a little tighter each turn; or, with
+    // motion reduced, slowly through the one slow turn)
+    this.clicks = [[], []];
+    T_WIND.forEach((t, i) => { for (let j = 0; j < 6; j++) this.clicks[0].push({ t: t + 0.02 + j * 0.04, d: 0.016, vol: 0.016 + 0.001 * j, bp: 1650 + 170 * i + 25 * j, q: 5 }); });
+    for (let j = 0; j < 12; j++) this.clicks[1].push({ t: T_WIND[0] + 0.08 + j * 0.14, d: 0.016, vol: 0.011, bp: 1650 + 45 * j, q: 5 });
+
+    this.at = 0; this.hold = null; this.clkT = 0; this.hide();
   },
 
   // One tick of the watch, onto a score: a hair of noise and a small bright note; k how loud; the two sides of the
@@ -760,7 +782,7 @@ vec3 gCol, gAdd; float gA;`)
     else if (t < T_UP[0]) { sw = (calm ? 0.03 : 0.07) * Math.sin((t - T_STIR) * 42) * Math.exp(-(t - T_STIR) * 9); kp.copy(this.rest); kq.copy(this.qHang); }
     else if (t < T_OUT) {
       // up over the edge in a curve, to stand over the dial; down into it; and the four turns
-      const a = ease.inOut(ramp(t, T_UP[0], T_UP[1])), b = 1 - a, mid = V.v.set(this.edge.x + 0.04, TH + 0.4, Z1 + 0.1);
+      const a = ease.inOut(ramp(t, T_UP[0], T_UP[1])), b = 1 - a, mid = V.v.set(this.edge.x + 0.03, TH + 0.34, Z1 + 0.1);
       kp.set(0, 0, 0).addScaledVector(this.rest, b * b).addScaledVector(mid, 2 * a * b).addScaledVector(this.over, a * a);
       kp.lerp(this.seat, ease.inOut(ramp(t, T_UP[1], T_SEAT)));
       kq.copy(this.qHang).slerp(this.qWind, sstep(0.15, 0.9, a)); free = sstep(0.05, 0.6, a);
@@ -768,13 +790,13 @@ vec3 gCol, gAdd; float gA;`)
       else for (const tw of T_WIND) spin += PI * ease.out(ramp(t, tw, tw + WIND));
     } else if (t < T_DROP[1]) {
       // let go: lifted out, and back over the edge to hang
-      const a = ease.in(ramp(t, T_DROP[0], T_DROP[1])) * 0.55 + 0.45 * ramp(t, T_DROP[0], T_DROP[1]), b = 1 - a, mid = V.v.set(this.edge.x + 0.02, TH + 0.12, Z1 + 0.12);
+      const a = ease.in(ramp(t, T_DROP[0], T_DROP[1])) * 0.55 + 0.45 * ramp(t, T_DROP[0], T_DROP[1]), b = 1 - a, mid = V.v.set(this.edge.x + 0.08, TH + 0.1, Z1 + 0.12);      // (round by the right, so that it comes to hang moving left, away from the medal)
       kp.copy(this.seat).lerp(this.over, ease.smooth(ramp(t, T_OUT, T_DROP[0])));
       if (a > 0) { V.w.copy(kp); kp.set(0, 0, 0).addScaledVector(V.w, b * b).addScaledVector(mid, 2 * a * b).addScaledVector(this.rest, a * a); }
       kq.copy(this.qWind).slerp(this.qHang, sstep(0.1, 0.85, a)); free = 1 - sstep(0.45, 1, a); spin = 4 * PI;
     } else {
       // and it swings there, less and less
-      const q = (t - T_DROP[1]) * slow; sw = (calm ? 0.2 : 0.42) * Math.exp(-q * 0.85) * Math.sin(q * TAU / 0.82);
+      const q = (t - T_DROP[1]) * slow; sw = -(calm ? 0.1 : 0.2) * Math.exp(-q * 0.85) * Math.sin(q * TAU / 0.82);
       kp.copy(this.rest); kq.copy(this.qHang);
     }
     if (spin) kq.multiply(V.q.setFromAxisAngle(V.y.set(0, 1, 0), -spin));
@@ -824,6 +846,8 @@ vec3 gCol, gAdd; float gA;`)
     lv[O.key].y = Math.max(lv[O.key].y, 1.25 * sstep(T_STIR, T_STIR + 0.2, t) * (1 - 0.3 * sstep(T_GO, T_GO + 1.5, t)));
     lv[O.key].x = Math.max(lv[O.key].x, 0.5 * sstep(T_STIR, T_STIR + 0.3, t));
     lv[O.watch].x = Math.max(lv[O.watch].x, 0.4 * sstep(T_STIR, T_UP[1], t));
+    // (nothing of it is to be seen until his dark has closed behind it: then it comes up by its own lights)
+    const vis = calm ? 1.0 : 0.5, upk = sstep(vis, vis + (calm ? 0.5 : 0.25), t); if (upk < 1) for (const q of lv) q.multiplyScalar(upk);
     return W;
   },
 
@@ -841,7 +865,7 @@ vec3 gCol, gAdd; float gA;`)
   },
 
   hide() { this.things.visible = false; this.soft.visible = false; },
-  start(L) { this.sc.from(0); this.hold = null; },
+  start(L) { this.sc.from(0); this.hold = null; this.clkT = 0; },
   back(L) {
     this.hold = { t: this.at, kp: this.kp.clone(), kq: this.kq.clone(), free: this.lo ? this.lo.free : 0, dk: this.gu.uDk.value, out: this.gu.uOut.value, spot: this.gu.uSpot.value.z };
     // (the watch, if it has been wound, goes on a moment in the dark)
@@ -858,20 +882,21 @@ vec3 gCol, gAdd; float gA;`)
     const voice = L.voice(); voice.level = calm ? 0.55 : 1; voice.place();
     this.things.visible = true; this.soft.visible = true;
     if (showing) this.sc.play(t);
+    if (showing && !L.quiet) { for (const c of this.clicks[calm ? 1 : 0]) if (c.t > this.clkT && c.t <= t + 0.12) noise(voice, c.t - t, c); this.clkT = t + 0.12; }
     if (showing && !TOLD && !L.quiet && t > T_WIND[0] + 0.25) { TOLD = true; L.k.say('The key winds the watch.', 3); }
 
     // ---- each thing's light
     this.levels(t, calm);
     const lv = u.uObj.value;
-    let dk = ease.smooth(ramp(t, 0, calm ? 1.4 : 0.8)), out = ramp(t, 0.1, 1.6), into = sstep(0.2, calm ? 1.3 : 0.85, t), spot = sstep(T_GO + 0.05, T_GO + (calm ? 1.4 : 0.55), t), ember = sstep(0.1, 0.7, t) * (0.75 + (calm ? 0 : 0.25 * Math.sin(t * 2.1))) * (1 - 0.55 * sstep(T_GO, T_GO + 6, t));
+    const vis = calm ? 1.0 : 0.5; let dk = ease.smooth(ramp(t, 0, vis)), out = ramp(t, 0.1, 1.2), seen = t >= vis, kl = sstep(T_STIR, T_STIR + 0.3, t) * (1 - sstep(T_DROP[1], T_DROP[1] + 1.2, t)) * (calm ? 0.8 : 1), spot = sstep(T_GO + 0.05, T_GO + (calm ? 1.4 : 0.55), t), ember = sstep(vis, vis + 0.5, t) * (0.75 + (calm ? 0 : 0.25 * Math.sin(t * 2.1))) * (1 - 0.55 * sstep(T_GO, T_GO + 6, t));
 
     // ---- the key, and its chain
     this.keyAt(t, calm, lo);
     if (back) {
       // the lights go out from the far things inwards, the watch last; whatever the key was doing, it goes home to hang
       const R_ = L.ret, h = this.hold || { dk: 1, out: 1, spot: 0, free: 0, kp: this.rest, kq: this.qHang };
-      for (let i = 0; i < 16; i++) { const a = 0.42 * (1 - FAR[i]), k = 1 - sstep(a, a + 0.26, R_); lv[i].x *= k; lv[i].y *= k * k; }
-      dk = h.dk * (1 - ease.smooth(ramp(R_, 0.72, 1))); out = h.out * (1 - ramp(R_, 0.5, 0.9)); into *= 1 - sstep(0.5, 0.78, R_); spot = h.spot * (1 - sstep(0, 0.3, R_)); ember *= 1 - sstep(0.5, 0.9, R_);
+      for (let i = 0; i < 16; i++) { const a = 0.34 * (1 - FAR[i]), k = 1 - sstep(a, a + 0.24, R_); lv[i].x *= k; lv[i].y *= k * k; }
+      dk = h.dk * (1 - ease.smooth(ramp(R_, 0.66, 1))); out = h.out * (1 - ramp(R_, 0.4, 0.62)); seen = seen && R_ < 0.62; kl *= 1 - sstep(0, 0.3, R_); spot = h.spot * (1 - sstep(0, 0.3, R_)); ember *= 1 - sstep(0.3, 0.58, R_);
       const home = ease.inOut(ramp(R_, 0, 0.45));
       if (t >= T_UP[0] && t < T_DROP[1]) {
         const b = 1 - home, mid = this.V.v.set(this.edge.x + 0.02, TH + 0.12, Z1 + 0.12);
@@ -884,7 +909,9 @@ vec3 gCol, gAdd; float gA;`)
     if (lo.sw) this.kq.premultiply(this.V.q.setFromAxisAngle(this.V.z.set(0, 0, 1), lo.sw));
     u.uKey.value.compose(this.kp, this.kq, this.V.one);
 
-    gu.uDk.value = dk; gu.uOut.value = out; u.uEmber.value = ember; u.uIn.value = into;
+    gu.uDk.value = dk; gu.uOut.value = out; u.uEmber.value = ember; this.things.visible = seen;
+    gu.uLab.value = lerp(0.6, 0.12, sstep(0.2, 0.9, lv[O.cup].x));      // (the label next to it sits down a little while the table is dark)
+    u.uKL.value.copy(this.V.w.set(0, -KEY_L * 0.5, 0).applyQuaternion(this.kq).add(this.kp)); u.uKL.value.w = kl;
     // ---- the patch of his window on the floor: where the watch glass throws it, trembling with the tick
     const beat = (t - T_GO) / BEAT, since = beat - Math.floor(beat), shake = calm || t < T_GO ? 0 : 0.0035 * Math.exp(-since * 5) * (Math.floor(beat) % 2 ? 1 : -1);
     gu.uSpot.value.set(this.glass.x - 0.3 + 0.012 * Math.sin(t * 0.7) + shake, 0.95 + 0.008 * Math.sin(t * 0.9 + 1) + shake * 0.6, spot * (calm ? 0.8 : 1), 0);
