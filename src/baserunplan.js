@@ -59,8 +59,11 @@ export function addRun(plan, F) {
   rt(166, tz1 - 0.42); rt(176, tz1 - 0.42); rt(179, tzm);
   // the gauntlet: things to crash through (solid until hit hard enough, or shot)
   const brk = (kind, x0, x1, z0, z1, h, extra = {}) => { const o = solid({ x0, x1, z0, z1, y0: y, y1: y + h }, { brk: kind }); R.breakables.push({ kind, o, ...extra }); return o; };
+  // A barrier arm is drawn 0.72 m up (src/baserunlook.js armGeos): its solid is the arm, not a wall under it, so the toy goes
+  // under (the owner, 2026-12-05: "you can't go under the red tape"); a drone flying into it still breaks it.
+  const arm = (x0, x1, z0, z1) => { const o = brk('arm', x0, x1, z0, z1, 0.36); o.y0 = y + 0.62; o.y1 = y + 0.8; return o; };
   const soft = (kind, x0, x1, z0, z1, h) => R.breakables.push({ kind, soft: true, o: { x0, x1, z0, z1, y0: y, y1: y + h, gate: { off: false } } });      // (not solid: it flaps or flies)
-  brk('arm', 184 - 0.08, 184 + 0.08, tz0 + 0.1, tz1 - 0.1, 0.36);
+  arm(184 - 0.08, 184 + 0.08, tz0 + 0.1, tz1 - 0.1);
   brk('crates', 189.4, 190.6, tz0, tz1, 0.8);
   soft('curtain', 195.9, 196.1, tz0, tz1, 3.2);
   soft('cones', 200.6, 201.4, tz0 + 1.0, tz1 - 1.0, 0.3);
@@ -81,7 +84,7 @@ export function addRun(plan, F) {
   };
   shutter('t1', 257.85, 258.15, tz0, tz1, y, T.h || 4.6, 'x', { x: 239 }, 4.6);
   brk('crates', 271.4, 272.6, tz0, tz1, 0.8);
-  brk('arm', 285 - 0.08, 285 + 0.08, tz0 + 0.1, tz1 - 0.1, 0.36);
+  arm(285 - 0.08, 285 + 0.08, tz0 + 0.1, tz1 - 0.1);
   soft('curtain', 292.9, 293.1, tz0, tz1, 3.2);
   rt(T.x1 - 0.5, tzm);
 
@@ -90,7 +93,11 @@ export function addRun(plan, F) {
   // of big empty rooms")
   const lane = F.check ? (F.check.lane[0] + F.check.lane[1]) / 2 : 75.1;
   { const cy0 = CK.y, gA = [78.2, 81.4], gB = [68.4, 71.6];
-    for (const [x, g] of [[CK.x0 + 4.5, gA], [CK.x0 + 9.5, gB]]) { prop('belt', x - 0.06, x + 0.06, CK.z0 + 0.3, g[0], cy0, 0.95); prop('belt', x - 0.06, x + 0.06, g[1], CK.z1 - 0.3, cy0, 0.95); }
+    // (the owner, 2026-12-05: "when you run from the robot, you can't go under the red tape". The toy goes under the belt
+    // and the robots cannot: the belt's solid starts 0.3 m up, under the robots' 0.6 m (src/baserun.js) and over the toy's
+    // 0.12 (src/vehicles.js); each post is solid to the floor. A way out of the queue the robots must walk round.)
+    const belt = (x, za, zb) => { const o = prop('belt', x - 0.06, x + 0.06, za, zb, cy0, 0.95); o.y0 = cy0 + 0.3; const D = zb - za, n = Math.max(2, Math.round(D / 1.3)); for (let i = 0; i <= n; i++) { const z = za + D * i / n; const q = solid({ x0: x - 0.12, x1: x + 0.12, z0: z - 0.12, z1: z + 0.12, y0: cy0, y1: cy0 + 0.95 }); delete q.gate; } };
+    for (const [x, g] of [[CK.x0 + 4.5, gA], [CK.x0 + 9.5, gB]]) { belt(x, CK.z0 + 0.3, g[0]); belt(x, g[1], CK.z1 - 0.3); }
     if (F.check) { prop('arch', F.check.x - 1.6, F.check.x - 1.3, F.check.lane[0] - 0.55, F.check.lane[0] - 0.25, cy0, 2.3, { span: [F.check.lane[0] - 0.55, F.check.lane[1] + 0.55] }); prop('arch', F.check.x - 1.6, F.check.x - 1.3, F.check.lane[1] + 0.25, F.check.lane[1] + 0.55, cy0, 2.3, { post: true });
       prop('xray', F.check.x - 4.2, F.check.x - 1.9, F.check.lane[1] + 1.1, F.check.lane[1] + 2.0, cy0, 1.1); }
     rt(CK.x0 + 2, tzm); rt(CK.x0 + 4.5, (gA[0] + gA[1]) / 2); rt(CK.x0 + 7, (gA[0] + gB[1]) / 2); rt(CK.x0 + 9.5, (gB[0] + gB[1]) / 2); rt(CK.x0 + 12, lane); }
@@ -125,7 +132,7 @@ export function addRun(plan, F) {
   cr(mz + 21, 'n', 4.6); rt(mz + 21, cz1 - 1.1);
   cr(mz + 28, 's', 4.6); rt(mz + 28, cz0 + 1.1);
   cr(mz + 35, 'all'); rt(mz + 35, czm);
-  brk('arm', mz + 41 - 0.08, mz + 41 + 0.08, cz0 + 0.1, cz1 - 0.1, 0.36);
+  arm(mz + 41 - 0.08, mz + 41 + 0.08, cz0 + 0.1, cz1 - 0.1);
   // the service way's door: shut until the generator hall's breakers are thrown
   const wd = plan.doors.find(d => (d.a === 'B-conc' && d.b === W.id) || (d.b === 'B-conc' && d.a === W.id));
   if (wd) {
