@@ -197,6 +197,9 @@ lifeFor(27992, {
     this.hide();
     if (KEPT.night === L.night && KEPT.state === 'back') { this.state = 'back'; mk.visible = false; }
     else if (KEPT.night === L.night && KEPT.state === 'seat') { this.state = 'seat'; this.seen = 0; mk.position.set(this.seat.x, this.seat.y, this.seat.z); }
+    // On the Moon museum's wall (src/paintlife.js lifeElsewhere: its room is a stand-in) the dancers waltz as at home, and the
+    // monkey stays on its lead: it has no bench there, nor a building to run through.
+    if (room.virtual) { this.state = 'back'; mk.visible = false; }
   },
   // The show: the dancers. How far out of the picture they are: 0 not at all, 0.3 every dot gathered, 0.45 the figures
   // made, 0.75 all on the floor. In the monkey's show (play, below) they come out quicker, and go back into the picture at
@@ -214,6 +217,7 @@ lifeFor(27992, {
   // Every frame, show or no show: the waltz, and the monkey.
   tend(L, dt) {
     const k = this.k, looking = k.looking === this.art;
+    if (L.room && L.room.virtual) { if (!looking) this.gone = false; this.waltz(k, looking && !this.gone); return; }      // (on the Moon: the waltz, no monkey)
     if (!looking) this.gone = false;
     this.waltz(k, looking && !this.gone);
     if (!(k.inRoom(this.roomId, 2) || this.fade > 0.001 || this.abroad())) return;      // (it may be anywhere between here and the Director's office: it is moved wherever the toy is)

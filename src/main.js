@@ -1154,14 +1154,22 @@ function beginStudy(art) {
   G.vehicle.group.visible = false; G.car.shadow.visible = G.drone.shadow.visible = false; G.museum.kit.visible = false; G.props.group.visible = false;
   if (art.obj) { const dx = G.vehicle.pos.x - art.x, dz = G.vehicle.pos.z - art.z, d = Math.hypot(dx, dz) || 1; art.nx = dx / d; art.nz = dz / d; art.rot = Math.atan2(art.nx, art.nz); }
   if (art.wakeAt < 0) { art.wakeAt = G.museum.time; G.museum._waking.add(art); }
-  const w = art.work;
+  const w = art.work, el = $('label');
   if (!G.seen.some(s => s.id === w.id)) {
     G.seen.push({ id: w.id, t: w.t, a: w.a, img: w.img });
     try { localStorage.setItem('after-hours.seen', JSON.stringify(G.seen)); } catch { /* fine */ }
   }
-  const el = $('label');
-  // How often you have looked at it, and, when the server can say, how often everybody has.
   score.look(art);
+  fillLabel(art);
+  el.hidden = false;
+  $('placard').hidden = true;
+  $('hud').classList.add('studying');
+  sound.bell(293.66, 0, 0.05, 3.5);
+}
+// The label card's words for a work (a museum art): the look's, here; and the Moon museum's (src/voyage.js), the same card.
+function fillLabel(art) {
+  const el = $('label'), w = art.work;
+  // How often you have looked at it, and, when the server can say, how often everybody has.
   { const line = el.querySelector('.v'); line.textContent = score.yours(w.id); score.everyone(w.id).then(n => { if (n > 0 && G.study && G.study.art === art) line.textContent = `${score.yours(w.id)} \u00b7 Seen ${n.toLocaleString()} time${n === 1 ? '' : 's'} by everyone`; }).catch(() => {}); }
   el.querySelector('.t').textContent = w.t;
   el.querySelector('.a').textContent = [w.a, w.d].filter(Boolean).join(', ');
@@ -1172,11 +1180,8 @@ function beginStudy(art) {
   el.querySelector('.z').textContent = '';
   numberLabel(art);
   el.querySelector('a').href = pageUrl(w);
-  el.hidden = false;
-  $('placard').hidden = true;
-  $('hud').classList.add('studying');
-  sound.bell(293.66, 0, 0.05, 3.5);
 }
+G.fillLabel = fillLabel;
 
 // The dogs at their poker, on the roof: looked at like any other picture, but it is not one of the
 // museum's, so nothing about it is counted, kept in the notebook or sent anywhere.
@@ -1241,11 +1246,26 @@ function endStudy() {
 function studyCam(dt) {
   const s = G.study, a = s.art;
   s.t += dt;
-  const fov = 46, tan = Math.tan(fov * Math.PI / 360);
   // Leave room for the label beside the work while it is up; once it has gone, the work takes the middle.
   s.wide += ((s.label && innerWidth > 720 ? 0.72 : 1) - s.wide) * Math.min(1, dt * 2.5);
-  const wide = s.wide;
-  let dist = Math.max(a.h * 1.3 / (2 * tan), a.w * 1.3 / (2 * tan * camera.aspect * wide), a.mini ? 0.75 : a.obj ? a.half + 0.5 : 1.1);
+  const fc = studyPose(a, s, camera.aspect, G.plan, want, tmp);
+  const k = Math.min(1, s.t / 1.7), e = k * k * (3 - 2 * k);
+  camera.position.lerpVectors(s.from, want, e);
+  camLook.lerpVectors(s.look, tmp, e);
+  camera.up.set(0, 1, 0);
+  camera.lookAt(camLook);
+  // (and wider for a moment while the green lamp's readout hangs under the work and needs the room: src/scanholo.js zoomFov)
+  const base = s.fov + (((fc && fc.fov) || 46) - s.fov) * e;
+  s.zk = (s.zk || 0) + (Math.max(0, (s.zoomFov || 0) - base) - (s.zk || 0)) * Math.min(1, dt * 4);
+  camera.fov = base + s.zk;
+  camera.updateProjectionMatrix();
+}
+// Where the look stands and what it looks at, for a work at s.t into the look (s.wide: the room left for the label): into
+// at and look; returns the work's own look camera, if it has one (a living work's: its fov). The museum's looks, and the
+// Moon museum's (src/voyage.js), the same framing.
+function studyPose(a, s, aspect, plan, at, look) {
+  const fov = 46, tan = Math.tan(fov * Math.PI / 360), wide = s.wide;
+  let dist = Math.max(a.h * 1.3 / (2 * tan), a.w * 1.3 / (2 * tan * aspect * wide), a.mini ? 0.75 : a.obj ? a.half + 0.5 : 1.1);
   dist *= 1 - 0.07 * Math.min(1, s.t / 30);          // and drift in, very slowly
   // On a wide screen, stand a little to one side so the label does not cover the work,
   // but stay square to the wall.
@@ -1256,7 +1276,7 @@ function studyCam(dt) {
   const fl = a.floorFrame;
   let eyeY = a.y, lookY = a.y;
   if (fl) {
-    const ch = fl.y + 1.45, top = a.y + a.h / 2 + (fl.above || 0.12) - ch, low = fl.y - ch, half = Math.max(a.w / 2 + 0.15, fl.half), room = tan * camera.aspect * wide * 0.92;
+    const ch = fl.y + 1.45, top = a.y + a.h / 2 + (fl.above || 0.12) - ch, low = fl.y - ch, half = Math.max(a.w / 2 + 0.15, fl.half), room = tan * aspect * wide * 0.92;
     let d = dist;
     for (; d < 12; d += 0.05) if (Math.atan2(top, d) - Math.atan2(low, d - fl.out) <= fov * Math.PI / 180 * 0.9 && half / (d - fl.out) <= room * 1.4 && half / d <= room) break;
     dist = d * (1 - 0.07 * Math.min(1, s.t / 30));
@@ -1266,23 +1286,15 @@ function studyCam(dt) {
   // lookU, lookOut, lookH, fov }: out from the wall, along it, above the floor; and the point looked at): low, near, a little
   // to one side, so what comes out onto the floor fills the view and the work is still there above it.
   const fc = fl && fl.cam;
-  if (fc) want.set(a.x + a.nx * fc.dist * (1 - 0.05 * Math.min(1, s.t / 30)) + tx * fc.side, fl.y + fc.height, a.z + a.nz * fc.dist * (1 - 0.05 * Math.min(1, s.t / 30)) + tz * fc.side);
-  else want.set(a.x + a.nx * dist - tx * side, eyeY, a.z + a.nz * dist - tz * side);
-  confine(G.plan, want, 0.25, true, null, true);
-  if (a.obj) want.y = a.y;
-  const k = Math.min(1, s.t / 1.7), e = k * k * (3 - 2 * k);
-  camera.position.lerpVectors(s.from, want, e);
-  if (fc) tmp.set(a.x + a.nx * fc.lookOut + tx * fc.lookU, fl.y + fc.lookH, a.z + a.nz * fc.lookOut + tz * fc.lookU);
-  else tmp.set(want.x - a.nx * dist, lookY, want.z - a.nz * dist);
-  camLook.lerpVectors(s.look, tmp, e);
-  camera.up.set(0, 1, 0);
-  camera.lookAt(camLook);
-  // (and wider for a moment while the green lamp's readout hangs under the work and needs the room: src/scanholo.js zoomFov)
-  const base = s.fov + (((fc && fc.fov) || fov) - s.fov) * e;
-  s.zk = (s.zk || 0) + (Math.max(0, (s.zoomFov || 0) - base) - (s.zk || 0)) * Math.min(1, dt * 4);
-  camera.fov = base + s.zk;
-  camera.updateProjectionMatrix();
+  if (fc) at.set(a.x + a.nx * fc.dist * (1 - 0.05 * Math.min(1, s.t / 30)) + tx * fc.side, fl.y + fc.height, a.z + a.nz * fc.dist * (1 - 0.05 * Math.min(1, s.t / 30)) + tz * fc.side);
+  else at.set(a.x + a.nx * dist - tx * side, eyeY, a.z + a.nz * dist - tz * side);
+  if (plan) confine(plan, at, 0.25, true, null, true);
+  if (a.obj) at.y = a.y;
+  if (fc) look.set(a.x + a.nx * fc.lookOut + tx * fc.lookU, fl.y + fc.lookH, a.z + a.nz * fc.lookOut + tz * fc.lookU);
+  else look.set(at.x - a.nx * dist, lookY, at.z - a.nz * dist);
+  return fc || null;
 }
+G.studyPose = studyPose;
 
 function attract(dt) {
   // Out on the avenue in the snow, drifting towards the front door and the lions.

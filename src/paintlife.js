@@ -603,7 +603,7 @@ class Life {
     this.hw = a.w / 2; this.hh = a.h / 2; this.fw = Math.max(0.05, a.frame || 0.1);
     this.bottom = this.cy - this.hh; this.top = this.cy + this.hh; this.rail = this.bottom - this.fw; this.crown = this.top + this.fw;
     const R = this.room; let wall = 0.04;
-    if (R) { if (Math.abs(this.nx) > 0.5) wall = Math.abs(this.cx - (this.nx < 0 ? R.x1 : R.x0)); else wall = Math.abs(this.cz - (this.nz < 0 ? R.z1 : R.z0)); }
+    if (R && !R.virtual) { if (Math.abs(this.nx) > 0.5) wall = Math.abs(this.cx - (this.nx < 0 ? R.x1 : R.x0)); else wall = Math.abs(this.cz - (this.nz < 0 ? R.z1 : R.z0)); }
     this.wall = Math.min(0.25, wall);
   }
   at(u, v, out, into = new THREE.Vector3()) { return into.set(this.cx + this.tx * u + this.nx * out, this.cy + v, this.cz + this.tz * u + this.nz * out); }
@@ -990,6 +990,20 @@ feature({
 // window.__life: list(), ready(id), pose(id, t, { ret }), free(id), cams(id), check(id), stats(id).
 const DT = 1 / 30;
 export function lifeOf(id) { return LIVES.find(L => L.id === id); }
+// A work's show somewhere else: the Moon museum's wall (src/voyage.js, the owner 2026-12-05: "I should be able to look at
+// the paintings in the Moon museum, and see the animation"). The same show (a Life of its own, from a fresh copy of the
+// work's spec, so nothing it keeps clashes with the one at home), the same guard, the same timeline; on a stand-in for the
+// work (art: where its canvas is there and its size there, { x, y, z, w, h, frame, rot, nx, nz, work, room, fy, roam,
+// arts }: roam and arts, the guard over every canvas near it) and a stand-in kit (k: that scene's group, camera, toy, plan,
+// study). Its room, if it asks, is k.plan.byId[art.room], marked virtual: a show that needs its gallery at home (its doors,
+// its bench, the other works in it) leaves that part out (see the two that do: 20684, 27992). Built on prepare(); driven
+// by step(dt, looking) as a look drives it at home.
+export function lifeElsewhere(id, art, k) {
+  const home = LIVES.find(L => L.id === id), src = home ? home.spec : SPECS.find(q => q.id === id); if (!src) return null;
+  const spec = {}; for (const key of home && home._keys ? home._keys : Object.keys(src)) spec[key] = src[key];
+  const L = new Life(spec, art, k); L.quiet = true; L.elsewhere = true;
+  return L;
+}
 function cameras(L, k) {
   const R = L.room, y = L.y, h = R ? (R.ceil || R.h || 4) : 4, P = (u, out, up) => { const p = L.floor(u, out); p.y = y + up; if (R) { p.x = Math.max(R.x0 + 0.2, Math.min(R.x1 - 0.2, p.x)); p.z = Math.max(R.z0 + 0.2, Math.min(R.z1 - 0.2, p.z)); } return p.toArray(); };
   const C = [L.cx, L.cy, L.cz], depth = R ? (Math.abs(L.nx) > 0.5 ? R.x1 - R.x0 : R.z1 - R.z0) : 6, width = R ? (Math.abs(L.nx) > 0.5 ? R.z1 - R.z0 : R.x1 - R.x0) : 6;

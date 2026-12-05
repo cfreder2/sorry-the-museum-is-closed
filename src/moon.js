@@ -20,9 +20,10 @@ import { CRAFT as HULL, hullY } from './finaleplan.js';      // (the craft's own
 import { fbm, dirAE } from './cosmos.js';
 import { moonBasePlan, buildMoonBase, opening, SHAFT, PAD, TUN, MOUTH } from './moonbase.js';      // (the mice's own base, under the cheese)
 import { trackPlan, buildTrack, onTrack, bankAt } from './moontrack.js';      // (the track the mice built you, in the jump park)
+import { buildDomeInside } from './moondome.js';      // (the museum's room, under the dome)
 
 export const MOON_G = 9.8 / 6;
-export const DOME = { x: 0, z: -22, R: 16, IN: 15.75, OUT: 16.25, WALL: 3.2, DOOR_W: 5, DOOR_H: 3.0, PORCH: 3.4 };
+export const DOME = { x: 0, z: -22, R: 16, IN: 15.75, OUT: 16.25, WALL: 4.8, DOOR_W: 5, DOOR_H: 3.0, PORCH: 3.4 };      // (WALL: the drum, tall enough for the art with room above and below it: src/moondome.js)
 export const SAUCER = { x: 0, z: 30, yaw: -Math.PI / 2 };         // its -x (the door) faces the dome, -z in the world
 export const HATCH = MOUTH;                                       // (where the mice come up from: the head of the way down to their base)
 export const BOUND = 290;
@@ -101,16 +102,29 @@ function ring(out, cx, cz, r, half, y0, y1, gap = () => false, spacing = half * 
 }
 const angDist = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
-// The furniture of the dome: where each thing stands, the same for the plan and for the meshes.
+// The furniture of the dome: where each thing stands, the same for the plan and for the meshes (src/moondome.js).
+//   slots      the pictures, round the drum on one line (two, past 24), each in its own bay between pilasters: the
+//              middle of its canvas (at the wall), the angle round, its turn, and the room it has (room wide, tall high)
+//   bays       either side of the door: the reading bay (books) and the cabinet bay (the lost property)
+//   centre     the dais, the round ottoman on it, the armillary's pedestal
+//   jars       a round of floor at the back kept clear (inlaid, nothing on it): for the five beings in jars, one day
+export const LINE = 1.85;
 export function domeLayout(nArts = 12) {
-  const D = DOME, shelves = [-0.44, 0.44].map(a => ({ a, w: 3.2, d: 0.45, h: 2.4 }));
-  // the art: round the wall from just past the shelves on one side to just past them on the other
-  const a0 = 0.72, a1 = TAU - 0.72, n = Math.max(1, nArts), rows = n > 24 ? 2 : 1, per = Math.ceil(n / rows), slots = [];
+  const D = DOME, bays = {};
+  for (const [k, a] of [['books', 0.47], ['cabinet', -0.47]]) bays[k] = { a, half: 0.125, depth: 2.1, h: 3.3 };
+  const a0 = 0.47 + 0.125 + 0.16, a1 = TAU - a0, n = Math.max(1, nArts), rows = n > 24 ? 2 : 1, per = Math.ceil(n / rows), slots = [], pilasters = [];
   for (let i = 0; i < n; i++) {
-    const row = Math.floor(i / per), k = i % per, cnt = Math.min(per, n - row * per), a = a0 + (a1 - a0) * (k + 0.5) / cnt;
-    slots.push({ a, x: D.x + Math.sin(a) * (D.IN - 0.05), z: D.z + Math.cos(a) * (D.IN - 0.05), y: rows === 1 ? 1.75 : row ? 2.5 : 1.15, rot: a + Math.PI, room: Math.min(3.2, (a1 - a0) * D.IN / cnt - 0.6), tall: rows === 1 ? 2.7 : 1.15 });
+    const row = Math.floor(i / per), k = i % per, cnt = Math.min(per, n - row * per), da = (a1 - a0) / cnt, a = a0 + da * (k + 0.5), r = D.IN - 0.05, panel = da * D.IN;
+    slots.push({ a, x: D.x + Math.sin(a) * r, z: D.z + Math.cos(a) * r, y: rows === 1 ? LINE : row ? 3.05 : 1.35, rot: a + Math.PI, room: Math.min(3.1, panel - 0.75), tall: rows === 1 ? 2.45 : 1.3, panel, row });
   }
-  return { shelves, slots, cabinet: { x: D.x, z: D.z, w: 2.6, d: 0.9, h: 1.7, plinth: 2.1 } };
+  { const cnt = Math.min(per, n), da = (a1 - a0) / cnt; for (let j = 0; j <= cnt; j++) pilasters.push(a0 + da * j); }
+  return { slots, bays, pilasters, a0, a1, line: LINE,
+    centre: { dais: 3.0, daisH: 0.08, seat0: 1.2, seat1: 2.0, seatH: 0.45, ped: 0.55, pedH: 1.0, top: 3.2 },
+    jars: { x: D.x, z: D.z - 9, r: 2.4 },
+    // two spots of floor among the pictures, each room for one of the two visitors (tall, slender) to stand looking at the
+    // wall with the mice (face: the angle round to the picture it looks at); clear of the mice's own places, of the carts'
+    // way in, and of the toy's way round
+    visitors: [2.2, TAU - 2.2].map(a => ({ a, x: D.x + Math.sin(a) * 11.6, z: D.z + Math.cos(a) * 11.6, r: 0.9, face: a })) };
 }
 
 /** opts.monument: how many toys the mice's monument has (src/moonbase.js). */
@@ -139,13 +153,23 @@ export function moonPlan(nArts = 12, opts = {}) {
   const porchRoof = { x0: D.x - pw - 0.35, x1: D.x + pw + 0.35, z0: pz0, z1: pz1 + 0.1, axis: null, h0: D.DOOR_H + 0.3, h1: D.DOOR_H + 0.3, thick: 0.3, skin: 'porch', fixed: true };
   P.surfaces.push(porchRoof); P.slabs.push(porchRoof);
   P.obstacles.push({ x0: D.x - 3.7, x1: D.x + 3.7, z0: pz1 - 0.15, z1: pz1 + 0.12, y0: D.DOOR_H + 0.6, y1: D.DOOR_H + 2.0, sign: true });   // the sign on the porch
-  // inside: the two bookcases (in short pieces, so their boxes keep close to them) and the cabinet on its plinth
+  // inside, the dome is as solid from below as a deck: its inner surface a ceiling (the steep part near the wall, where a
+  // jump can carry a toy sideways into it, src/voyage.js keeps it in)
+  const inTop = r => D.WALL + Math.sqrt(Math.max(0, D.IN * D.IN - r * r));
+  P.slabs.push(shell(D.x, D.z, 0, D.IN, r => inTop(r) + 0.35, 0.4, { skin: 'ceiling' }));
+  // inside: the furniture (src/moondome.js), in short pieces so their boxes keep close to it. A thing in a bay is placed in
+  // that bay's frame: u along the wall (to the right, facing it), w out from it into the room.
   const L = domeLayout(nArts);
-  for (const sh of L.shelves) {
-    const a = sh.a, cx = D.x + Math.sin(a) * (D.IN - sh.d / 2 - 0.05), cz = D.z + Math.cos(a) * (D.IN - sh.d / 2 - 0.05), tx = Math.cos(a), tz = -Math.sin(a);
-    for (let i = 0; i < 4; i++) { const u = (i + 0.5) / 4 * sh.w - sh.w / 2, x = cx + tx * u, z = cz + tz * u, hx = Math.abs(tx) * sh.w / 8 + Math.abs(Math.sin(a)) * sh.d / 2, hz = Math.abs(tz) * sh.w / 8 + Math.abs(Math.cos(a)) * sh.d / 2; P.obstacles.push({ x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz, y0: -1, y1: sh.h }); }
-  }
-  { const c = L.cabinet; P.surfaces.push(shell(c.x, c.z, 0, c.plinth, () => 0.22, 0.4)); P.obstacles.push({ x0: c.x - c.w / 2, x1: c.x + c.w / 2, z0: c.z - c.d / 2, z1: c.z + c.d / 2, y0: 0, y1: c.h + 0.22 }); }
+  const inBay = (b, u, w) => { const a = b.a; return { x: D.x + Math.sin(a) * D.IN - Math.cos(a) * u - Math.sin(a) * w, z: D.z + Math.cos(a) * D.IN + Math.sin(a) * u - Math.cos(a) * w }; };
+  const block = (b, u0, u1, w0, w1, h, n) => { for (let i = 0; i < n; i++) for (let j = 0, m = Math.max(1, Math.round((w1 - w0) / 0.35)); j < m; j++) { const p = inBay(b, u0 + (u1 - u0) * (i + 0.5) / n, w0 + (w1 - w0) * (j + 0.5) / m), hu = (u1 - u0) / n / 2, hw = (w1 - w0) / m / 2, ca = Math.abs(Math.cos(b.a)), sa = Math.abs(Math.sin(b.a)), hx = ca * hu + sa * hw, hz = sa * hu + ca * hw; P.obstacles.push({ x0: p.x - hx, x1: p.x + hx, z0: p.z - hz, z1: p.z + hz, y0: -1, y1: h }); } };
+  for (const b of Object.values(L.bays)) { const half = D.IN * Math.sin(b.half); for (const s of [-1, 1]) block(b, s * half - 0.16, s * half + 0.16, 0.05, b.depth + 0.1, b.h + 0.1, 1); }      // the wing walls
+  { const b = L.bays.books; block(b, -1.52, 1.52, 0.1, 0.58, 1.3, 6); block(b, -0.3, 0.3, 1.2, 1.62, 1.15, 1); }      // the book case; the lectern
+  { const b = L.bays.cabinet; block(b, -1.36, 1.36, 0.08, 0.76, 2.45, 6); }                                          // the glazed case
+  { const c = L.centre;                                                                                               // the dais, the ottoman on it, the armillary's pedestal
+    P.surfaces.push(shell(D.x, D.z, 0, c.dais, () => c.daisH, 0.3));
+    const seat = shell(D.x, D.z, c.seat0, c.seat1, () => c.daisH + c.seatH, 0.5); P.surfaces.push(seat);
+    ring(P.obstacles, D.x, D.z, c.seat1 - 0.12, 0.13, -1, c.daisH + c.seatH - 0.02); ring(P.obstacles, D.x, D.z, c.seat0 + 0.1, 0.11, -1, c.daisH + c.seatH - 0.02);
+    P.obstacles.push({ x0: D.x - c.ped, x1: D.x + c.ped, z0: D.z - c.ped, z1: D.z + c.ped, y0: -1, y1: c.top }); }
 
   // ---- the saucer on its legs, door to the dome: the hangar's plan of it (src/finaleplan.js), with the voyage's cabin in it
   // (src/craft.js buildCraft): the well under the dome and the passage out to the door, along the slot in the hull
@@ -312,20 +336,9 @@ export function buildMoon(P, nArts = 12, opts = {}) {
   panelTex.wrapS = THREE.RepeatWrapping; panelTex.repeat.set(3, 1);
   const shellOut = new THREE.Mesh(new THREE.SphereGeometry(D.OUT, 64, 20, 0, TAU, 0, Math.PI / 2), std(0xf0f0f0, { map: panelTex, roughness: 0.5, metalness: 0.15 }));
   shellOut.position.y = D.WALL; d.add(shellOut);
-  const ceilTex = canvasTex(256, 256, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1c2433'); gr.addColorStop(1, '#2c3648'); x.fillStyle = gr; x.fillRect(0, 0, w, h); x.fillStyle = '#ffffff'; for (let i = 0; i < 70; i++) { const px = Math.random() * w, py = Math.random() * h * 0.9, r = Math.random() < 0.1 ? 1.6 : 0.8; x.globalAlpha = 0.3 + Math.random() * 0.7; x.beginPath(); x.arc(px, py, r, 0, TAU); x.fill(); } x.globalAlpha = 1; x.strokeStyle = 'rgba(226,205,148,.45)'; x.lineWidth = 2; for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(i * w / 4, 0); x.lineTo(i * w / 4, h); x.stroke(); } });
-  ceilTex.wrapS = THREE.RepeatWrapping; ceilTex.repeat.set(4, 1);
-  const ceilMat = std(0xffffff, { map: ceilTex, emissiveMap: ceilTex, emissive: 0xffffff, emissiveIntensity: 0.55, side: THREE.BackSide, roughness: 0.9 });
-  const shellIn = new THREE.Mesh(new THREE.SphereGeometry(D.IN, 64, 20, 0, TAU, 0, Math.PI / 2), ceilMat); shellIn.position.y = D.WALL; d.add(shellIn);
   const wallGeo = new THREE.CylinderGeometry(D.OUT, D.OUT, D.WALL, 96, 1, true, DOOR_A, TAU - 2 * DOOR_A); wallGeo.translate(0, D.WALL / 2, 0);
   d.add(new THREE.Mesh(wallGeo, white));
-  // the gallery wall: deep green silk, as the great picture galleries hang their old masters, a faint stripe in the weave,
-  // a gilt picture rail under the dome and a dark wood skirting
-  const wallInTex = canvasTex(1024, 256, (x, w, h) => { x.fillStyle = '#244a3e'; x.fillRect(0, 0, w, h); for (let i = 0; i < w; i += 16) { x.fillStyle = i % 32 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.05)'; x.fillRect(i, 0, 8, h); }
-    x.fillStyle = '#c9a24e'; x.fillRect(0, 6, w, 8); x.fillStyle = '#8a6a2a'; x.fillRect(0, 14, w, 3); x.fillStyle = '#2a1c12'; x.fillRect(0, h - 22, w, 22); x.fillStyle = '#6b4a2a'; x.fillRect(0, h - 24, w, 3); });
-  wallInTex.wrapS = THREE.RepeatWrapping; wallInTex.repeat.set(8, 1);
-  const wallIn = new THREE.CylinderGeometry(D.IN, D.IN, D.WALL, 96, 1, true, DOOR_A, TAU - 2 * DOOR_A); wallIn.translate(0, D.WALL / 2, 0);
-  const wallInMat = std(0xffffff, { map: wallInTex, side: THREE.BackSide, roughness: 0.85, emissive: 0x0e1f19, emissiveIntensity: 0.5 });
-  d.add(new THREE.Mesh(wallIn, wallInMat));
+  // (the inside, the room and the galaxy map on the dome over it: src/moondome.js, below)
   // over the door, and its jambs
   const lintel = new THREE.CylinderGeometry(D.OUT, D.OUT, D.WALL - D.DOOR_H, 8, 1, true, -DOOR_A, 2 * DOOR_A); lintel.translate(0, D.DOOR_H + (D.WALL - D.DOOR_H) / 2, 0);
   d.add(new THREE.Mesh(lintel, white));
@@ -347,41 +360,14 @@ export function buildMoon(P, nArts = 12, opts = {}) {
   const board = new THREE.Mesh(new THREE.BoxGeometry(7, 1.31, 0.12), [edge, edge, edge, edge, signFront, signBack]);
   sign.add(board);
   for (const s of [-1, 1]) d.add(new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.0, 0.1).translate(s * 3.2, D.DOOR_H + 0.55, pz1), edge));
-  // the floor inside: dark oak boards, polished, and a compass rose of brass let into the middle
-  const floorTex = canvasTex(1024, 1024, (x, w, h) => {
-    x.fillStyle = '#3a2a1e'; x.fillRect(0, 0, w, h);
-    for (let yy = 0, r = 0; yy < h; yy += 9, r++) { x.fillStyle = `rgba(${r % 3 === 0 ? '96,68,42' : r % 3 === 1 ? '70,50,32' : '52,36,22'},0.45)`; x.fillRect(0, yy, w, 8); x.fillStyle = 'rgba(18,10,6,0.6)'; x.fillRect(0, yy + 8, w, 1); for (let xx = (r % 4) * 37; xx < w; xx += 148) x.fillRect(xx, yy, 1, 9); }
-    for (let i = 0; i < 2400; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '120,90,60' : '30,20,12'},0.12)`; x.fillRect(Math.random() * w, Math.random() * h, 4 + Math.random() * 12, 1); }
-    x.strokeStyle = '#c9b48a'; x.lineWidth = 6; for (const r of [500, 330, 160]) { x.beginPath(); x.arc(w / 2, h / 2, r, 0, TAU); x.stroke(); }
-    x.fillStyle = 'rgba(201,180,138,.85)'; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, l = i % 2 ? 150 : 300; x.beginPath(); x.moveTo(w / 2 + Math.cos(a) * l, h / 2 + Math.sin(a) * l); x.lineTo(w / 2 + Math.cos(a + 0.18) * 40, h / 2 + Math.sin(a + 0.18) * 40); x.lineTo(w / 2 + Math.cos(a - 0.18) * 40, h / 2 + Math.sin(a - 0.18) * 40); x.closePath(); x.fill(); }
-  });
-  const floorM = new THREE.Mesh(new THREE.CircleGeometry(D.IN, 72).rotateX(-Math.PI / 2), std(0xffffff, { map: floorTex, roughness: 0.35, metalness: 0.2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-  floorM.position.y = 0.004; d.add(floorM);
-  // lamps round the top of the wall: they come up when the museum opens
+  // lamps: the cove along the cornice, the picture lights, the cabinet's: they come up when the museum opens
   const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.45, 0.35) });
-  const lampGeos = []; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; if (angDist(a, 0) < DOOR_A + 0.05) continue; lampGeos.push(new THREE.SphereGeometry(0.16, 10, 6).translate(Math.sin(a) * (D.IN - 0.3), D.WALL - 0.25, Math.cos(a) * (D.IN - 0.3))); }
-  d.add(new THREE.Mesh(mergeGeometries(lampGeos), lampMat));
   const light = new THREE.PointLight(0xfff0d8, 30, 46, 1.2); light.position.set(D.x, 9, D.z); g.add(light);      // (beside the dome's group, not in it: the dome is put away while the camera is under the cheese, and a light that comes and goes changes every material)
-  // the shelves and the cabinet
-  const L = domeLayout(nArts), wood = std(0x5a3a22, { roughness: 0.7 }), shelfSpots = [];
-  for (const sh of L.shelves) {
-    const u = new THREE.Group(); u.position.set(Math.sin(sh.a) * (D.IN - sh.d / 2 - 0.05), 0, Math.cos(sh.a) * (D.IN - sh.d / 2 - 0.05)); u.rotation.y = sh.a + Math.PI; d.add(u);
-    const parts = [new THREE.BoxGeometry(sh.w, sh.h, 0.04).translate(0, sh.h / 2, -sh.d / 2 + 0.02)];
-    for (const s of [-1, 1]) parts.push(new THREE.BoxGeometry(0.05, sh.h, sh.d).translate(s * (sh.w / 2 - 0.025), sh.h / 2, 0));
-    for (let j = 0; j <= 4; j++) parts.push(new THREE.BoxGeometry(sh.w, 0.035, sh.d).translate(0, 0.08 + j * (sh.h - 0.12) / 4, 0));
-    u.add(new THREE.Mesh(mergeGeometries(parts), wood));
-    for (let j = 0; j < 4; j++) shelfSpots.push({ unit: u, y: 0.1 + j * (sh.h - 0.12) / 4, w: sh.w - 0.12, d: sh.d });
-  }
-  const cab = new THREE.Group(), c = L.cabinet; cab.position.set(0, 0, 0); d.add(cab);
-  cab.add(new THREE.Mesh(new THREE.CylinderGeometry(c.plinth, c.plinth + 0.1, 0.22, 48).translate(0, 0.11, 0), std(0x3a3f47, { roughness: 0.4, metalness: 0.3 })));
-  const frameParts = []; for (const sx of [-1, 1]) for (const sz of [-1, 1]) frameParts.push(new THREE.BoxGeometry(0.05, c.h, 0.05).translate(sx * c.w / 2, 0.22 + c.h / 2, sz * c.d / 2));
-  for (const y of [0.25, 0.85, 1.38, c.h + 0.2]) frameParts.push(new THREE.BoxGeometry(c.w, 0.04, c.d).translate(0, y, 0));
-  cab.add(new THREE.Mesh(mergeGeometries(frameParts), edge));
-  const glassC = new THREE.Mesh(new THREE.BoxGeometry(c.w - 0.02, c.h - 0.05, c.d - 0.02).translate(0, 0.22 + c.h / 2, 0), new THREE.MeshStandardMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.14, roughness: 0.05, metalness: 0.1, depthWrite: false }));
-  glassC.renderOrder = 4; cab.add(glassC);
-  const label = canvasTex(512, 96, (x, w, h) => { x.fillStyle = '#0c1a2c'; x.fillRect(0, 0, w, h); x.fillStyle = '#e2cd94'; x.textAlign = 'center'; x.textBaseline = 'middle'; let s = 46; do { x.font = `italic ${s}px Georgia, serif`; s -= 2; } while (x.measureText('Curiosities from Earth').width > w * 0.9); x.fillText('Curiosities from Earth', w / 2, h / 2); });
-  for (const s of [-1, 1]) { const lb = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.225), new THREE.MeshStandardMaterial({ map: label, emissiveMap: label, emissive: 0xffffff, emissiveIntensity: 0.4 })); lb.position.set(0, 0.16, s * (c.plinth + 0.06)); lb.rotation.y = s > 0 ? 0 : Math.PI; lb.rotation.x = -0.18 * 0; cab.add(lb); }
-  const cabSpots = [0.29, 0.89, 1.42].map(y => ({ y, w: c.w - 0.2, d: c.d - 0.2 }));
+  // the room: walls, the hang, the bays, the centre, the floor, the galaxy map over it all
+  const L = domeLayout(nArts);
+  d.updateMatrixWorld(true);
+  const room = buildDomeInside(d, D, L, { lowmem: opts.lowmem, nBooks: opts.books || 0, nItems: opts.items || 0, lampMat });
+  const { wallInMat, ceilMat, shelfSpots, cabSpots } = room;
 
   // ---- opening night. Outside: a red carpet from the porch towards the saucer, brass lamp posts along it, banners on
   // tall poles either side of the porch, bunting from the dome's crown down to them, and two searchlights behind the dome
@@ -427,28 +413,12 @@ export function buildMoon(P, nArts = 12, opts = {}) {
       const b = new THREE.Mesh(bg, bm); b.position.set(x, y0 + 1.3, z); b.renderOrder = 8; gala.add(b); beams.push({ b, ph: sx > 0 ? 0 : Math.PI });
       P.obstacles.push({ x0: x - 0.9, x1: x + 0.9, z0: z - 0.9, z1: z + 0.9, y0: -1, y1: y0 + 1.9 }); }
     gala.add(new THREE.Mesh(mergeGeometries(drum), std(0x2a2e33, { metalness: 0.6, roughness: 0.4 }))); }
-  // inside: a lamp over each picture and a pool of warm light on the floor before it
-  { const L2 = domeLayout(nArts), arms = [], bars = [], pools = [];
-    for (const sl of L2.slots) {
-      const a = sl.a, r = D.IN - 0.05, x = Math.sin(a) * r, z = Math.cos(a) * r, ox = -Math.sin(a), oz = -Math.cos(a), y = D.WALL - 0.08, w = Math.min(1.2, sl.room * 0.5);
-      arms.push(new THREE.BoxGeometry(0.04, 0.04, 0.36).rotateY(a).translate(x + ox * 0.18, y, z + oz * 0.18));
-      bars.push(new THREE.CylinderGeometry(0.045, 0.045, w, 10).rotateZ(Math.PI / 2).rotateY(a).translate(x + ox * 0.36, y - 0.03, z + oz * 0.36));
-      pools.push(new THREE.PlaneGeometry(2.4, 1.8).rotateX(-Math.PI / 2).rotateY(a).translate(x + ox * 1.5, 0.012, z + oz * 1.5));
-    }
-    d.add(new THREE.Mesh(mergeGeometries(arms), brass), new THREE.Mesh(mergeGeometries(bars), lampMat));
+  // inside: a pool of warm light on the floor before each picture (its lamp is the hang's, src/moondome.js)
+  { const pools = [];
+    for (const sl of L.slots) { const a = sl.a, r = D.IN - 0.05, x = Math.sin(a) * r, z = Math.cos(a) * r, ox = -Math.sin(a), oz = -Math.cos(a); pools.push(new THREE.PlaneGeometry(2.4, 1.8).rotateX(-Math.PI / 2).rotateY(a).translate(x + ox * 1.6, 0.012, z + oz * 1.6)); }
     const poolMat = new THREE.MeshBasicMaterial({ map: canvasTex(64, 64, (x, w, h) => { const gr = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, w, h); }), color: new THREE.Color(0.1, 0.08, 0.05), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     const pm = new THREE.Mesh(mergeGeometries(pools), poolMat); pm.renderOrder = 2; d.add(pm); gala.userData.poolMat = poolMat;
-    // two benches, east and west, under the pictures' gaze
-    const bench = [], leather = std(0x5a2420, { roughness: 0.45 });
-    for (const sx of [-1, 1]) { const x = sx * 6.6; bench.push(new THREE.BoxGeometry(0.62, 0.12, 2.6).translate(x, 0.44, 0)); for (const zz of [-1.1, 1.1]) bench.push(new THREE.BoxGeometry(0.5, 0.4, 0.08).translate(x, 0.2, zz)); P.obstacles.push({ x0: D.x + x - 0.35, x1: D.x + x + 0.35, z0: D.z - 1.35, z1: D.z + 1.35, y0: 0, y1: 0.52, bench: true }); }
-    d.add(new THREE.Mesh(mergeGeometries(bench), leather));
-    // the chandelier: a ring of crystal points hung from the crown on a chain, a cluster at its heart
-    const ch = [], top = D.WALL + D.IN - 0.3, cy = top - 3.4;
-    ch.push(new THREE.CylinderGeometry(0.02, 0.02, top - cy, 6).translate(0, (top + cy) / 2, 0));
-    for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, r = i % 2 ? 1.0 : 0.7, c = new THREE.ConeGeometry(0.09, 0.55 + (i % 3) * 0.15, 6).rotateX(Math.PI); c.translate(Math.sin(a) * r, cy - 0.3 - (i % 3) * 0.08, Math.cos(a) * r); ch.push(c); }
-    for (let i = 0; i < 7; i++) { const c = new THREE.ConeGeometry(0.12, 0.8, 6).rotateX(i ? Math.PI : 0); c.translate(Math.sin(i) * 0.2, cy - (i ? 0.5 : -0.2), Math.cos(i) * 0.2); ch.push(c); }
-    const chM = new THREE.MeshStandardMaterial({ color: 0x9dffc0, emissive: 0x3dff86, emissiveIntensity: 0.6, roughness: 0.1, metalness: 0.2, flatShading: true });
-    d.add(new THREE.Mesh(mergeGeometries(ch), chM)); gala.userData.chM = chM; }
+    gala.userData.chM = room.chM; }
 
   // ---- the jump park's kickers, the rocks, a board saying what it is
   const kick = std(0xb9bec4, { roughness: 0.75, metalness: 0.1, emissive: 0x3a3f46, emissiveIntensity: 0.8, side: THREE.DoubleSide });
@@ -501,13 +471,13 @@ export function buildMoon(P, nArts = 12, opts = {}) {
   const base = buildMoonBase(P, opts); g.add(base.surface, base.cave);
 
   return {
-    group: g, terrainMats: [ground.material, far.material, g.userData.collarMat], dome: d, base, track, heavy: [ground, far, rocks, pebbles, track.group], sign, board, signFront, signBack, light, lampMat, ceilMat, wallInMat, doorLamp, shelfSpots, cabSpots, cabinet: cab, layout: L,
+    group: g, terrainMats: [ground.material, far.material, g.userData.collarMat], dome: d, base, track, heavy: [ground, far, rocks, pebbles, track.group], sign, board, signFront, signBack, light, lampMat, ceilMat, wallInMat, doorLamp, shelfSpots, cabSpots, layout: L, room, hang: room.hang,
     // the sign turns over: 0 closed, 1 open
     setSign(k) { const e = k * k * (3 - 2 * k); board.rotation.y = e * Math.PI; board.position.y = Math.sin(e * Math.PI) * 0.25; signBack.emissiveIntensity = 0.25 + 0.6 * e; },
-    // the searchlights sweeping (Reduce motion: still, crossed)
-    update(dt, t, calm) { for (const B of beams) { const a = calm ? 0.35 : 0.42 * Math.sin(t * 0.23 + B.ph), b = calm ? 0.1 : 0.18 * Math.cos(t * 0.31 + B.ph); B.b.rotation.set(b, 0, (B.ph ? 1 : -1) * 0.18 + a); } },
+    // the searchlights sweeping (Reduce motion: still, crossed); the galaxy map turning, the armillary (src/moondome.js)
+    update(dt, t, calm, cam, pxH) { room.update(dt, t, calm, cam, pxH); for (const B of beams) { const a = calm ? 0.35 : 0.42 * Math.sin(t * 0.23 + B.ph), b = calm ? 0.1 : 0.18 * Math.cos(t * 0.31 + B.ph); B.b.rotation.set(b, 0, (B.ph ? 1 : -1) * 0.18 + a); } },
     // the house lights: 0 the night light, 1 open
-    setLights(k) { if (gala.userData.poolMat) gala.userData.poolMat.color.setRGB(0.1 + 0.5 * k, 0.08 + 0.38 * k, 0.05 + 0.22 * k); if (gala.userData.chM) gala.userData.chM.emissiveIntensity = 0.6 + 1.4 * k; light.intensity = 30 + 170 * k; lampMat.color.setRGB(0.5 + 2.2 * k, 0.45 + 1.8 * k, 0.35 + 1.1 * k); ceilMat.emissiveIntensity = 0.55 + 0.35 * k; wallInMat.emissiveIntensity = 0.5 + 0.5 * k; },
+    setLights(k) { if (gala.userData.poolMat) gala.userData.poolMat.color.setRGB(0.1 + 0.5 * k, 0.08 + 0.38 * k, 0.05 + 0.22 * k); if (gala.userData.chM) gala.userData.chM.emissiveIntensity = 0.6 + 1.4 * k; light.intensity = 30 + 170 * k; lampMat.color.setRGB(0.5 + 2.2 * k, 0.45 + 1.8 * k, 0.35 + 1.1 * k); room.lights(k); wallInMat.emissiveIntensity = 0.5 + 0.5 * k; void ceilMat; },
   };
 }
 
