@@ -2086,7 +2086,7 @@ EXTRAS.secdesk = g => {
   const u = -0.2, e = 0.8;
   g.cu(u - e, u + e, 0.7, 0.74, 0.04, 0.84, 0.012, C.greyL); g.b(u - e + 0.02, u + e - 0.02, 0.66, 0.7, 0.06, 0.82, C.steelD, 'metal', true);
   for (const s of [-1, 1]) g.b(u + s * (e - 0.02) - 0.02, u + s * (e - 0.02) + 0.02, 0, 0.66, 0.08, 0.8, C.steelD, 'metal');
-  g.b(u - e + 0.04, u + e - 0.04, 0.2, 0.66, 0.06, 0.085, C.steelD, 'metal');                                    // the modesty panel
+  g.b(u - e + 0.04, u + e - 0.04, 0.2, 0.66, 0.1, 0.124, C.steelD, 'metal');                                     // the modesty panel (clear of the lower wall's panelling, whose face is where this one's was: they flickered)
   g.b(u + 0.36, u + e - 0.04, 0.08, 0.66, 0.14, 0.8, C.grey, 'metal'); for (const y of [0.26, 0.46]) { g.b(u + 0.38, u + e - 0.06, y, y + 0.012, 0.8, 0.804, C.black); g.b(u + 0.5, u + 0.62, y + 0.08, y + 0.1, 0.8, 0.815, C.steelL, 'metal', true); }      // drawers
   g.cu(u - 0.7, u - 0.5, 0, 0.44, 0.24, 0.7, 0.015, C.greyL); g.b(u - 0.68, u - 0.52, 0.3, 0.4, 0.7, 0.703, C.grey); g.b(u - 0.66, u - 0.645, 0.2, 0.215, 0.7, 0.704, C.led, 'glow');      // the computer, beige, one green lamp
   g.s(u - e, u + e, 0, 0.78, 0.04, 0.84);
