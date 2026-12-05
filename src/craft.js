@@ -118,6 +118,7 @@ export function buildCraftBody() {
 export function buildCraft() {
   const C = CRAFT, g = new THREE.Group(); g.name = 'craft';
   const B = buildCraftBody(); B.group.position.y = -HC.floor; g.add(B.group);
+  B.setRamp(1);      // (stowed: in flight the ramp is in, until the landing lets it down. Built down, it stuck out all the way to the Moon: the owner, 2026-12-04)
   const cabin = new THREE.Group(); g.add(cabin);
   const dark = B.dark;
   // ---- the well under the dome: its wall, as deep as the hull, from the floor to where the glass begins; a gap at the door
