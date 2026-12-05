@@ -239,7 +239,16 @@ feature({
         const burn = Math.max(0, Math.min(1, 1.25 - d / 0.2)), rim = Math.max(0, 1 - Math.abs(d - 0.24) / 0.05), k2 = 0.7 * (1 - burn * 0.94);
         c.setXYZ(i, c.getX(i) * k2 + rim * 0.01, c.getY(i) * k2 + rim * 0.2, c.getZ(i) * k2 + rim * 0.05);
       }
-      b.applyMatrix4(M.makeRotationZ(-Math.PI / 2)); b.translate(-0.39, 0, 0); b.applyMatrix4(lay); b.computeVertexNormals(); P.push(b);
+      b.applyMatrix4(M.makeRotationZ(-Math.PI / 2)); b.translate(-0.39, 0, 0);
+      // What the toy runs into: the lying body as it is, a short box for each 15 cm of its length, each as wide as the body is
+      // there (one square round the whole of it stood out where it is narrow and fell short of its ends: invisible walls).
+      { b.computeBoundingBox(); const bb = b.boundingBox, pp = b.attributes.position, n = Math.ceil((bb.max.x - bb.min.x) / 0.15), L = (bb.max.x - bb.min.x) / n, rr = new Float32Array(n), V = new THREE.Vector3();
+        for (let i = 0; i < pp.count; i++) { const j = Math.min(n - 1, Math.max(0, Math.floor((pp.getX(i) - bb.min.x) / L))); rr[j] = Math.max(rr[j], Math.hypot(pp.getY(i), pp.getZ(i))); }
+        const d = V.set(1, 0, 0).transformDirection(lay), dx = Math.abs(d.x), dz = Math.abs(d.z);
+        this.bodySolids = [];
+        for (let j = 0; j < n; j++) { if (!rr[j]) continue; const c = V.set(bb.min.x + (j + 0.5) * L, 0, 0).applyMatrix4(lay), r = rr[j] * 0.9, hx = dx * L / 2 + dz * r, hz = dz * L / 2 + dx * r;
+          this.bodySolids.push({ x0: c.x - hx, x1: c.x + hx, z0: c.z - hz, z1: c.z + hz, y0: y, y1: c.y + rr[j] }); } }
+      b.applyMatrix4(lay); b.computeVertexNormals(); P.push(b);
       // its head, come off and rolled against the wreck's shadow: on its side, the lens to the floor
       const h = gd.headGeo.clone(), hc = h.attributes.color; for (let i = 0; i < hc.count; i++) hc.setXYZ(i, hc.getX(i) * 0.7, hc.getY(i) * 0.7, hc.getZ(i) * 0.7);
       const hm = new THREE.Matrix4().makeRotationY(a + 2.1).multiply(M.makeRotationX(1.95)).setPosition(sc.head.x, y + 0.235, sc.head.z), up = new THREE.Matrix4().makeTranslation(0, -0.86, 0);
@@ -267,7 +276,7 @@ feature({
       text.quad(c0, c1, c2, c3, 0, 0.5, 1, 1);
       this.plate = new THREE.Vector3(-0.02, -0.08, zf).applyMatrix4(lay); this.plateN = new THREE.Vector3(0, 0, 1).transformDirection(lay); }
     // ---- three display cases, EMPTY when it happened. (Nothing of the collection is in them: a card in each says so.)
-    this.solids = [{ x0: W.x - 0.62, x1: W.x + 0.62, z0: W.z - 0.62, z1: W.z + 0.62, y0: y, y1: y + 0.74 }, { x0: sc.head.x - 0.27, x1: sc.head.x + 0.27, z0: sc.head.z - 0.27, z1: sc.head.z + 0.27, y0: y, y1: y + 0.45 }];
+    this.solids = [...(this.bodySolids || [{ x0: W.x - 0.62, x1: W.x + 0.62, z0: W.z - 0.62, z1: W.z + 0.62, y0: y, y1: y + 0.74 }]), { x0: sc.head.x - 0.27, x1: sc.head.x + 0.27, z0: sc.head.z - 0.27, z1: sc.head.z + 0.27, y0: y, y1: y + 0.45 }];
     const A = 0.32, PH = 0.9, GH = 0.62, pane = new THREE.Color(1, 1, 1), shard = (x, z, s, col = pane) => { const t = R() * 6.3, p = i => [x + Math.cos(t + i * 2.1 + R() * 0.6) * s * (0.5 + R()), y + 0.014, z + Math.sin(t + i * 2.1 + R() * 0.6) * s * (0.5 + R())]; const q = [p(0), p(1), p(2)]; glint.quad(q[0], q[1], q[2], q[2], 0.5, 0.5, 0.5, 0.5, col); };
     for (const cs of sc.cases) {
       const cr = Math.cos(cs.rot), sr = Math.sin(cs.rot), at = (u, w, h) => [cs.x + u * cr + w * sr, y + h, cs.z - u * sr + w * cr];
@@ -290,7 +299,8 @@ feature({
         // over on its side: the plinth along the floor, its case burst, the card face up beside it
         const tip = new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(PH / 2, 0, 0);
         P.push(slab(A * 2, PH, A * 2, cs.x, y, cs.z, cs.rot, PLINTH, tip));
-        const ex = Math.abs(cr) * PH / 2 + Math.abs(sr) * A + 0.05, ez = Math.abs(sr) * PH / 2 + Math.abs(cr) * A + 0.05; this.solids.push({ x0: cs.x - ex, x1: cs.x + ex, z0: cs.z - ez, z1: cs.z + ez, y0: y, y1: y + A * 2 });
+        // (what the toy runs into: four short boxes along it, not one square round it, which stood out from a plinth lying askew)
+        for (let j = 0; j < 4; j++) { const u = -PH / 2 + (j + 0.5) * PH / 4, l = PH / 8, ex = Math.abs(cr) * l + Math.abs(sr) * A + 0.03, ez = Math.abs(sr) * l + Math.abs(cr) * A + 0.03, cx = cs.x + u * cr, cz = cs.z - u * sr; this.solids.push({ x0: cx - ex, x1: cx + ex, z0: cz - ez, z1: cz + ez, y0: y, y1: y + A * 2 }); }
         for (const [du, dw, r] of [[-0.95, 0.3, 0.3], [-1.15, -0.2, 1.5], [-0.8, -0.45, 2.3], [-1.3, 0.1, 0.9]]) { const q = at(du, dw, 0.012), f = new THREE.BoxGeometry(GH, 0.016, 0.016); f.rotateY(cs.rot + r); f.translate(q[0], q[1], q[2]); P.push(paint(f, BRASS)); }
         for (let i = 0; i < 30; i++) { const d = 0.5 + R() * 1.3, t = Math.atan2(sr, -cr) + (R() - 0.5) * 1.8; shard(cs.x + Math.cos(t) * d, cs.z + Math.sin(t) * d, 0.03 + R() * 0.08); }
         text.quad(at(-0.75, 0.48, 0.006), at(-0.41, 0.48, 0.006), at(-0.41, 0.65, 0.006), at(-0.75, 0.65, 0.006), 0, 0, 1, 0.5);
