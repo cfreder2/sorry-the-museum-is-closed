@@ -39,11 +39,22 @@
 //     glide  0..1, legs folded back as when carried along (optional: worked out from the figure's own motion anyway)
 //     love   0..1, colour rolling over the skin (optional: from think and paint otherwise)
 //     free   0..1, how bright the glow inside the head may be (optional: from wake otherwise)
+//     idle   true: left to themselves, they find things to do on a slow random clock, each its own: the elder paints the air
+//            (motes trailing its fingertips), turns slowly to look round, folds its hands, lifts its crest; the young one
+//            bounces, leans in to a picture with its head on one side, points one out to the elder (a thought goes to it),
+//            giggles (shoulders shaking, crest wiggling). v.start(name) begins one now; v.doing says which, if any
+//     roam   metres: they drift about their spot within that circle, unhurried (0: stay put)
+//     busy   their hands are wanted (no pointing or folding)
+//     tendAt (a world point), tend 0..1, tendMode 'pocket'|'pinch'|'offer'|'stroke', tendDir (figure frame, optional):
+//            the left fingertip there, the hand set for it (src/guests.js: a berry from the pocket, a finger down a mouse)
+//     smile  more of a smile (0..1)
+//   Not idle and adrift (wake under about 0.4, as in a jar): slow and sad and sleepy, a long sigh now and then.
+//   v.tip(k, out, f) a fingertip in the world; v.pocket(out) the young one's apron pocket in the world.
 //   v.g, v.id, v.spec (spec.h: height), v.hands[0|1] (the hands' bones: -y along the fingers, +z the palm side),
 //   v.brow (the glowing spot: its world position is where a thought starts), v.head, v.body, v.arms, v.eyes, v.mats.
-// One skinned mesh (one draw) and two small glows each, and one haze of motes for a linked pair (drawn only while a
-// thought is passing). Unlit: everything is its own colour (a key from above, a rim of the colour round it: green in a
-// jar, pass rim otherwise), so it needs no light in the scene.
+// One skinned mesh (one draw) and two small glows each, one haze of motes for a linked pair (drawn only while a
+// thought is passing), and the elder's paint motes (drawn only while it paints the air). Unlit: everything is its own
+// colour (a key from above, a rim of the colour round it: green in a jar, pass rim otherwise), so it needs no light.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -76,7 +87,7 @@ export function visitorSkin(rim = [0.32, 1.15, 0.55], waveA = [1, 0.6, 0.2], wav
       uRim: { value: new THREE.Color(...rim) }, uGlow: { value: new THREE.Color(0.78, 0.66, 1.25) },
       uWaveA: { value: new THREE.Color(...waveA) }, uWaveB: { value: new THREE.Color(...waveB) },
       uWaist: { value: 1 }, uHem: { value: 0.3 }, uSway: { value: 0 }, uLag: { value: 0 },
-      uIris: { value: new THREE.Color(0.6, 0.5, 0.9) }, uEyeL: { value: new THREE.Matrix4() }, uEyeR: { value: new THREE.Matrix4() },
+      uIris: { value: new THREE.Color(0.6, 0.5, 0.9) }, uEyeL: { value: new THREE.Matrix4() }, uEyeR: { value: new THREE.Matrix4() }, uLid: { value: new THREE.Vector3(0.7, 0.35, 0.7) },
     },
     vertexShader: /* glsl */`
       #include <common>
@@ -104,7 +115,7 @@ export function visitorSkin(rim = [0.32, 1.15, 0.55], waveA = [1, 0.6, 0.2], wav
       }`,
     fragmentShader: /* glsl */`
       uniform float uWake; uniform float uThink; uniform float uTime; uniform float uRoll; uniform float uPulseY; uniform float uPulseA;
-      uniform vec3 uRim; uniform vec3 uGlow; uniform vec3 uWaveA; uniform vec3 uWaveB; uniform vec3 uIris; uniform mat4 uEyeL; uniform mat4 uEyeR;
+      uniform vec3 uRim; uniform vec3 uGlow; uniform vec3 uWaveA; uniform vec3 uWaveB; uniform vec3 uIris; uniform mat4 uEyeL; uniform mat4 uEyeR; uniform vec3 uLid;
       varying vec3 vC; varying vec3 vN; varying vec3 vV; varying vec3 vK; varying vec3 vP;
       float hh(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
       float vnoise(vec3 x) {
@@ -154,10 +165,14 @@ export function visitorSkin(rim = [0.32, 1.15, 0.55], waveA = [1, 0.6, 0.2], wav
             vec3 dark = mix(vec3(0.035, 0.03, 0.075), uIris * 0.22, 0.45);
             vec3 ir = mix(uIris * 0.45, uIris * 1.05, smoothstep(0.6, 0.2, r)) * (0.75 + 0.45 * smoothstep(0.15, -0.45, ip.y));
             ir *= 0.88 + 0.12 * sin(atan(ip.y, ip.x) * 26.0 + r * 12.0);
-            ec = mix(dark, ir, smoothstep(0.66, 0.6, r));                        // (the iris on the dark of the eye)
-            ec = mix(ec, uIris * 0.12, smoothstep(0.5, 0.62, r) * smoothstep(0.68, 0.62, r) * 0.8);      // (its dark ring)
-            ec = mix(ec, vec3(0.01, 0.008, 0.02), smoothstep(0.25, 0.21, r));   // (the pupil)
+            ec = mix(dark, ir, smoothstep(0.72, 0.52, r));                       // (the iris on the dark of the eye, its edge soft)
+            ec = mix(ec, uIris * 0.14, smoothstep(0.46, 0.62, r) * smoothstep(0.74, 0.6, r) * 0.55);      // (its dark ring, faint)
+            ec = mix(ec, vec3(0.01, 0.008, 0.02), smoothstep(0.205, 0.15, r));  // (the pupil, small)
             ec *= 1.0 - 0.35 * smoothstep(0.75, 1.0, edge);
+            // the upper lid: a soft shadow over the top of the eye and a dark line along it, so it looks out from under a lid
+            float ly = uLid.x - 0.1 * q.x * q.x;
+            ec *= 1.0 - uLid.y * smoothstep(ly - 0.05, ly + 0.16, q.y);
+            ec = mix(ec, vec3(0.02, 0.012, 0.03), uLid.z * exp(-pow((q.y - ly) / 0.045, 2.0)) * smoothstep(1.02, 0.7, abs(q.x)));
             if (gloss < 0.98) ec = mix(ec, vC, 0.62);      // (the inner lid: a milky membrane, the eye showing through)
           }
           vec3 hv = normalize(v + normalize(vec3(-0.45, 0.65, 0.6)));
@@ -181,11 +196,11 @@ function thoughtHaze(n = 220) {
   g.setAttribute('aS', new THREE.BufferAttribute(S, 1)); g.setAttribute('aO', new THREE.BufferAttribute(O, 3)); g.setAttribute('aR', new THREE.BufferAttribute(Rn, 1));
   const m = new THREE.ShaderMaterial({
     uniforms: { uA: { value: new THREE.Vector3() }, uB: { value: new THREE.Vector3() }, uH: { value: 0.3 }, uP: { value: -1 }, uSpread: { value: 0.4 }, uWide: { value: 0.06 },
-      uK: { value: 0 }, uTime: { value: 0 }, uSize: { value: 0.02 }, uC1: { value: new THREE.Color(1, 1, 1) }, uC2: { value: new THREE.Color(1, 1, 1) }, uTw: { value: 1 } },
+      uK: { value: 0 }, uTime: { value: 0 }, uSize: { value: 0.02 }, uC1: { value: new THREE.Color(1, 1, 1) }, uC2: { value: new THREE.Color(1, 1, 1) }, uTw: { value: 1 }, uStr: { value: 0 } },
     vertexShader: /* glsl */`
       attribute float aS; attribute vec3 aO; attribute float aR;
       uniform vec3 uA; uniform vec3 uB; uniform float uH; uniform float uP; uniform float uSpread; uniform float uWide; uniform float uK;
-      uniform float uTime; uniform float uSize; uniform vec3 uC1; uniform vec3 uC2; uniform float uTw;
+      uniform float uTime; uniform float uSize; uniform vec3 uC1; uniform vec3 uC2; uniform float uTw; uniform float uStr;
       varying vec3 vCol; varying float vA;
       void main() {
         float ur = uP - aS * uSpread;      // (where this one is along the way)
@@ -197,18 +212,51 @@ function thoughtHaze(n = 220) {
         float w = (0.015 + uWide * sin(3.14159 * u)) * (0.25 + 0.75 * abs(aO.x));
         p += (N * cos(ang) + Bn * sin(ang)) * w + aO * (0.008 + 0.03 * sin(3.14159 * u)) * (uWide * 8.0);
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_PointSize = clamp(uSize * (0.55 + 0.9 * aO.y * aO.y) * 620.0 / max(0.05, -mv.z), 1.0, 26.0) * on;
+        gl_PointSize = clamp(uSize * (0.55 + 0.9 * aO.y * aO.y) * 620.0 / max(0.05, -mv.z), 1.0 + 1.5 * uStr, 26.0 + 14.0 * uStr) * on;
         gl_Position = projectionMatrix * mv;
         vCol = mix(uC1, uC2, smoothstep(0.15, 0.85, u));
         vA = on * uK * (0.55 + 0.45 * sin(uTime * (5.0 + 6.0 * aR) * uTw + aR * 40.0)) * smoothstep(0.0, 0.04, ur) * smoothstep(1.06, 0.94, ur);
       }`,
     fragmentShader: /* glsl */`
-      varying vec3 vCol; varying float vA;
-      void main() { float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d); a *= a; gl_FragColor = vec4(vCol * a * vA * 1.6, a * vA * 0.55); }`,
+      varying vec3 vCol; varying float vA; uniform float uStr;
+      void main() { float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d); a *= a;
+        gl_FragColor = vec4(vCol * a * vA * (1.6 + 1.0 * uStr), a * vA * (0.55 + 0.35 * uStr)); }`,      // (uStr: far apart on a bright floor, bolder)
     // (light added over the dark, and over a bright floor the light behind dimmed a little first, so the motes show on both)
     transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, fog: false,
   });
   const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 8; pts.name = 'a thought';
+  return pts;
+}
+
+// Painting the air: motes left behind the fingertips, each fading over a second as it rises a little. A ring of points
+// (position, and the time each was left), drawn only while the hands paint.
+function paintTrail(n = 160, cA = [1, 0.6, 0.2], cB = [0.2, 0.85, 0.8]) {
+  const g = new THREE.BufferGeometry(), R = new Float32Array(n);
+  for (let i = 0; i < n; i++) R[i] = Math.random();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('aT', new THREE.BufferAttribute(new Float32Array(n).fill(-99), 1).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('aR', new THREE.BufferAttribute(R, 1));
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uNow: { value: 0 }, uSize: { value: 0.03 }, uA: { value: new THREE.Color(...cA) }, uB: { value: new THREE.Color(...cB) } },
+    vertexShader: /* glsl */`
+      attribute float aT; attribute float aR; uniform float uNow; uniform float uSize; uniform vec3 uA; uniform vec3 uB;
+      varying vec3 vCol; varying float vA;
+      void main() {
+        float age = uNow - aT, k = clamp(age / 1.1, 0.0, 1.0);
+        vec3 p = position + vec3(sin(aR * 40.0 + age * 3.0), 3.0 + aR * 2.0, cos(aR * 33.0 + age * 2.6)) * age * 0.03;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        float on = step(0.0, age) * step(age, 1.1);
+        gl_PointSize = clamp(uSize * (1.0 - 0.6 * k) * (0.6 + 0.8 * aR) * 620.0 / max(0.05, -mv.z), 1.0, 18.0) * on;
+        gl_Position = projectionMatrix * mv;
+        vCol = mix(uA, uB, fract(aR * 3.0 + age * 0.6)); vA = on * (1.0 - k) * (1.0 - k);
+      }`,
+    fragmentShader: /* glsl */`
+      varying vec3 vCol; varying float vA;
+      void main() { float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d); a *= a; gl_FragColor = vec4(vCol * a * vA * 1.8, a * vA * 0.5); }`,
+    transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, fog: false,
+  });
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 8; pts.name = 'painting the air';
+  pts.userData.k = 0; pts.userData.n = n;
   return pts;
 }
 
@@ -351,6 +399,7 @@ export function buildVisitor(who = 'elder', opts = {}) {
   const pale = mix(skinC, [0.86, 0.88, 0.95], 0.35), deep = mix(skinC, [0.12, 0.08, 0.22], 0.35);
   const skinCol = (x, y, z, nx, ny, nz) => mix(skinC, pale, 0.25 * clamp(nz) * ss(1.25 * s, 1.4 * s, y));      // (lighter where the face turns to you)
   const dabs = V.paint || [];
+  let pocketAt = null;      // (the young one's apron pocket, figure space: where the berries are kept)
 
   // ---- the bones (rest: standing, arms hanging, legs straight; then posed every frame)
   const WAIST = (V.long ? 0.95 : 0.98) * s;
@@ -396,7 +445,7 @@ export function buildVisitor(who = 'elder', opts = {}) {
     const yaw = Math.atan2(dir.x, dir.z), roll = -sd * 0.42, E = new THREE.Euler(0, yaw, roll, 'YXZ'), Q = new THREE.Quaternion().setFromEuler(E);
     const eb = R.bone('eye' + sd, headB, c.x, c.y, c.z); eyes.push(eb);
     const toLocal = new THREE.Matrix4().compose(c, Q, new THREE.Vector3(er * EA[0], er * EA[1], er * EA[2])).invert();
-    mat.uniforms[sd > 0 ? 'uEyeR' : 'uEyeL'].value.copy(toLocal); mat.uniforms.uIris.value.setRGB(...(V.iris || [0.6, 0.5, 0.9]));
+    mat.uniforms[sd > 0 ? 'uEyeR' : 'uEyeL'].value.copy(toLocal); mat.uniforms.uIris.value.setRGB(...(V.iris || [0.6, 0.5, 0.9])); mat.uniforms.uLid.value.set(...(V.long ? [0.4, 0.62, 1.0] : [0.62, 0.4, 0.8]));
     const irisC = V.iris || [0.6, 0.5, 0.9];
     R.add(at(ball(1, 36, 24), c.x, c.y, c.z, 0, yaw, roll, er * EA[0], er * EA[1], er * EA[2]), { rgb: irisC, bone: eb, gloss: true, lo: 1 });
     // a soft fold of lid over the top of it, a pale wet rim under it
@@ -491,10 +540,11 @@ export function buildVisitor(who = 'elder', opts = {}) {
     R.add(at(new THREE.TorusGeometry(0.078 * s, 0.0045 * s, 5, 34).rotateX(Math.PI / 2), 0, 1.15 * s, 0.018 * s, 0.5), { rgb: V.apron, bone: spine });
     for (const sd of [-1, 1]) R.add(at(new THREE.TorusGeometry(0.018 * s, 0.004 * s, 5, 14), sd * 0.02 * s, WAIST + 0.02 * s, -profR(P, WAIST) - 0.012 * s, 0, 0, sd * 0.6, 1, 0.6, 1), { rgb: V.apron, bone: spine });
     // the pocket, and brushes in it
-    const pa0 = 0.18, pa1 = 0.62, py0 = 0.86 * s, py1 = 0.76 * s;
+    const pa0 = -0.62, pa1 = -0.18, py0 = 0.86 * s, py1 = 0.76 * s;      // (on the left: the right hand holds the mouse, the left fetches it a berry)
+    { const r = profR(P, 0.83 * s) + 0.014 * s; pocketAt = new THREE.Vector3(Math.sin(-0.4) * r, 0.84 * s, Math.cos(-0.4) * r); }
     R.add(revolve(P, 12, 80, fold, pa0, pa1, 0.0105 * s, py0, py1), { col: (x, y) => y > py0 - 0.008 * s ? mix(V.apron, [0.45, 0.36, 0.26], 0.4) : mix(V.apron, [0.6, 0.52, 0.4], 0.18), w: robeW });
-    [[0.27, 0.075, [0.62, 0.38, 0.18]], [0.4, 0.09, [0.85, 0.15, 0.18]], [0.52, 0.07, [0.18, 0.36, 0.8]]].forEach(([a, L, hc], i) => {
-      const r = profR(P, py0) + 0.012 * s, bx = Math.sin(a) * r, bz = Math.cos(a) * r, by = py0 - 0.025 * s, tilt = (i - 1) * 0.18;
+    [[-0.27, 0.075, [0.62, 0.38, 0.18]], [-0.4, 0.09, [0.85, 0.15, 0.18]], [-0.52, 0.07, [0.18, 0.36, 0.8]]].forEach(([a, L, hc], i) => {
+      const r = profR(P, py0) + 0.012 * s, bx = Math.sin(a) * r, bz = Math.cos(a) * r, by = py0 - 0.025 * s, tilt = (1 - i) * 0.18;
       R.add(at(new THREE.CylinderGeometry(0.0032 * s, 0.0042 * s, L * s, 6).translate(0, L * s / 2, 0), bx, by, bz, 0, 0, tilt), { rgb: hc, w: robeW });
       const ty = by + L * s, tx = bx - Math.sin(tilt) * L * s;
       R.add(at(new THREE.CylinderGeometry(0.0045 * s, 0.0036 * s, 0.012 * s, 6), tx, ty + 0.006 * s, bz, 0, 0, tilt), { rgb: [0.75, 0.75, 0.78], w: robeW });
@@ -595,14 +645,80 @@ export function buildVisitor(who = 'elder', opts = {}) {
   let yaw = 0, pitch = 0, tilt = 0, glance = { t: 0, y: 0, p: 0, r: 0 }, glide = 0, roll = 0, stretch = 0, smile = 0.4, clock = Math.random() * 20;
   let blinkAt = 1 + Math.random() * 3, blinkLen = 0.42, last = null;
   const _w = new THREE.Vector3();
+  // ---- reaching for something: the arm's angles that put a fingertip at a point (world), the hand pointing a given way
+  // (dirF, the figure's own frame). Both elbows bend the same, so the arm curls evenly, in a plane turned so the elbows
+  // drop down and out; the wrist turns the hand to point (less the fingers' own curl, cf: radians they bend it by).
+  const LH = 0.18 * s, FULL = L1 + L2 + L3;
+  const _ik = new THREE.Vector3(), _id = new THREE.Vector3(), _iq = new THREE.Quaternion(), _w2 = new THREE.Vector3(), _f = new THREE.Vector3();
+  const _u1 = new THREE.Vector3(), _n1 = new THREE.Vector3(), _c1 = new THREE.Vector3(), _u2 = new THREE.Vector3(), _n2 = new THREE.Vector3(), _c2 = new THREE.Vector3();
+  const _M1 = new THREE.Matrix4(), _M2 = new THREE.Matrix4(), _eu = new THREE.Euler(0, 0, 0, 'XYZ');
+  const wristAt = b => [-L1 - L2 * Math.cos(b) - L3 * Math.cos(2 * b), -L2 * Math.sin(b) - L3 * Math.sin(2 * b)];
+  function reachFor(k2, tipW, dirF, out = {}, cf = 0) {
+    spine.updateWorldMatrix(true, false);
+    _ik.copy(tipW); spine.worldToLocal(_ik);
+    _iq.copy(hips.quaternion).multiply(spine.quaternion).invert();
+    _id.copy(dirF).normalize().applyQuaternion(_iq);
+    _ik.addScaledVector(_id, -LH);      // (the wrist: back from the fingertip along the hand)
+    const sh = arms[k2].position; _u2.subVectors(_ik, sh); const dl = Math.max(1e-6, _u2.length()); _u2.divideScalar(dl);
+    const d = clamp(dl, 0.3 * FULL, 0.985 * FULL);
+    let lo = -1.35, hi = 0;
+    for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2, [y, z] = wristAt(mid); if (Math.hypot(y, z) > d) hi = mid; else lo = mid; }
+    const b = (lo + hi) / 2, [py, pz] = wristAt(b);
+    // the arm's own frame: the way to the wrist, and the side the elbows bulge to (behind the curl); turned onto the
+    // way to the target, the elbows down and out
+    _u1.set(0, py, pz).normalize(); _n1.set(0, 0, -1).addScaledVector(_u1, _u1.z).normalize(); _c1.crossVectors(_u1, _n1);
+    _n2.set((k2 ? 1 : -1) * 0.45, -1, -0.25).normalize().addScaledVector(_id, -0.7);      // (and a little the other way from where the hand points, so the wrist need not bend so far)
+    _n2.addScaledVector(_u2, -_u2.dot(_n2));
+    if (_n2.lengthSq() < 1e-3) _n2.set(0, 0, -1).addScaledVector(_u2, -_u2.z);
+    _n2.normalize(); _c2.crossVectors(_u2, _n2);
+    _M1.makeBasis(_u1, _n1, _c1).transpose(); _M2.makeBasis(_u2, _n2, _c2).multiply(_M1);
+    _eu.setFromRotationMatrix(_M2, 'XYZ');
+    // the hand: the way it should point, in the arm's own frame, less what the elbows have turned it already
+    _M2.transpose(); _id.transformDirection(_M2);
+    const c2 = Math.cos(2 * b), s2 = Math.sin(2 * b), hy2 = _id.y * c2 + _id.z * s2, hz2 = -_id.y * s2 + _id.z * c2;      // (in the forearm's frame)
+    out.ax = _eu.x; out.ay = _eu.y; out.az = _eu.z; out.e1 = b; out.e2 = b; out.hx = clamp(Math.atan2(-hz2, -hy2) + cf, -1.5, 1.2); out.hy = 0; out.hz = clamp(Math.asin(clamp(_id.x, -1, 1)), -0.9, 0.9);
+
+    return out;
+  }
+  const hipsRest = hips.userData.rest.clone();
+  // a point in the figure's own frame (as it stands, the drift and the turn of the hips included) to the world
+  const figToWorld = (x, y, z, out) => { hips.updateWorldMatrix(true, false); return hips.localToWorld(out.set(x - hipsRest.x, y - hipsRest.y, z - hipsRest.z)); };
+  // ---- what each does with itself while nothing is asked of it (st.idle): one thing for a while, a pause, another
+  const ACTS = V.long ? [['paint', 3, 7, 10], ['look', 3, 6, 8], ['fold', 2, 6, 9], ['crest', 2, 3, 4]]
+    : [['bounce', 2, 2.2, 2.8], ['lean', 3, 4, 5.5], ['point', 2.5, 3.6, 4.2], ['giggle', 2, 2, 2.6]];
+  let act = null, actGap = 2 + Math.random() * 4, hipYaw = 0, sighAt = 3 + Math.random() * 5, sighT = 9;
+  const drift = { x: 0, z: 0, tx: 0, tz: 0, wait: 1 + Math.random() * 4, v: 0 };
+  const trail = V.long ? paintTrail(160, V.waveA, V.waveB) : null; let trailK = 0, trailLast = -99, trailSeen = 0;
+  if (trail) { trail.material.uniforms.uSize.value = 0.022 * s; g.add(trail); mats.push(trail.material); }
+  const newAct = pick => {
+    const a = { k: pick[0], t: 0, d: pick[2] + Math.random() * (pick[3] - pick[2]), side: Math.random() < 0.5 ? -1 : 1, aim: -0.25 - Math.random() * 0.75, up: 0.15 + Math.random() * 0.35, hands: pick[0] === 'point' || pick[0] === 'fold', told: false };
+    if (a.k === 'lean') a.aim = (Math.random() - 0.5) * 1.6;
+    return a;
+  };
+  const P0 = {}, P1 = {}, _o = new THREE.Vector3(), corr = new THREE.Vector3(), _tg = new THREE.Vector3();      // (corr: where the fingertip fell short last time, made up next)
+  const TEND_DIR = { pocket: [0.12, -1, 0.2], pinch: [0.6, -0.62, 0.3], offer: [0.6, -0.55, 0.35], stroke: [0.5, -0.78, 0.15], point: null };
+  // the fingers of a hand told what to do: [base, middle, tip] bends of each finger; the first finger alone for pointing
+  const FPOSE = { point: f => f === 1 ? [-0.04, -0.04, -0.04] : [-0.95, -1.15, -0.9], stroke: f => f === 1 ? [-0.1, -0.12, -0.06] : [-0.9, -1.1, -0.85],
+    pinch: f => [-0.35, -0.42, -0.3], offer: f => [-0.3, -0.35, -0.25], pocket: f => [-0.25, -0.3, -0.2], fold: f => [-0.4, -0.45, -0.35] };
+  const FCURL = { pinch: 0.42, offer: 0.35, pocket: 0.3, stroke: 0.05, point: 0, fold: 0.45 };      // (how far those curls bend the line to the fingertip)
   const me = {
     id: V.id, spec: V, g, mesh, body: spine, head: headB, neck: neckB, eyes, lids, arms, hands, fingers, legs, brow, mats, mat, eyeMat: mat, link: null,
+    /** The tip of a finger (0..3; 1 the first finger) of hand k (0 left, 1 right), in the world, into out. */
+    tip(k, out, f = 1) { const b = fingers[k][f][2]; b.updateWorldMatrix(true, false); return b.localToWorld(out.set(0, -FL[f] * s * 0.28, 0.002 * s)); },
+    /** The young one's apron pocket (where its berries are), in the world; null for the elder. */
+    pocket(out) { return pocketAt ? figToWorld(pocketAt.x, pocketAt.y, pocketAt.z, out) : null; },
+    /** What it is doing with itself now ('paint', 'look', 'fold', 'crest' / 'bounce', 'lean', 'point', 'giggle'), or null. */
+    get doing() { return act ? act.k : null; },
+    /** Begin one of those now (for a scene that wants it, and the studio); o: { side, aim, up } to choose how. */
+    start(k, o = {}) { const pick = ACTS.find(q => q[0] === k); if (pick) act = Object.assign(newAct(pick), o); return !!pick; },
     /** st: see the top of the file. dt for the easing. */
     live(t, st = {}, dt = 1 / 60) {
       dt = Math.min(0.1, Math.max(0, dt || 0));
-      const w = clamp(st.wake || 0), th = clamp(st.think || 0), re = clamp(st.reach || 0), pa = clamp(st.paint || 0), calm = !!st.calm;
+      const w = clamp(st.wake || 0), th = clamp(st.think || 0), re = clamp(st.reach || 0), calm = !!st.calm;
+      let pa = clamp(st.paint || 0);
       const free = st.free == null ? w : clamp(st.free), ca = calm ? 0.5 : 1;
       const looking = !!(st.lookYaw || st.lookPitch);
+      const tend = st.tendAt ? clamp(st.tend == null ? 1 : st.tend) : 0, tendMode = st.tendMode || 'pinch';
       // the camera close by (drawn in the last half second, within about 3 m): look at it, smile, tell the other
       let near = 0, nearYaw = 0;
       if (performance.now() - camAt < 500) {
@@ -611,24 +727,63 @@ export function buildVisitor(who = 'elder', opts = {}) {
         near = ss(3.4, 2.2, d); nearYaw = clamp(Math.atan2(camL.x, camL.z), -1.3, 1.3);
       }
       clock += dt * (calm ? 0.5 : 1);
+      // ---- a while of one thing (st.idle, awake): each to its own clock, so the two never move together
+      const idle = !!st.idle && w > 0.4, handsBusy = !!st.busy || tend > 0.05;
+      if (act) {
+        act.t += dt * (calm ? 0.7 : 1);
+        if (!idle || (handsBusy && act.hands)) act.d = Math.min(act.d, act.t + 0.6);
+        if (act.t >= act.d) { act = null; actGap = (2.5 + Math.random() * 5.5) * (calm ? 1.6 : 1); }
+      }
+      if (!act && idle && (actGap -= dt) <= 0) {
+        const list = ACTS.filter(a => !(handsBusy && (a[0] === 'point' || a[0] === 'fold'))), tot = list.reduce((q, a) => q + a[1], 0);
+        let r = Math.random() * tot, pick = list[0]; for (const a of list) { if ((r -= a[1]) <= 0) { pick = a; break; } }
+        act = newAct(pick);
+      }
+      const A = act ? act.k : null, ae = act ? ss(0, 0.7, act.t) * ss(act.d, act.d - 0.8, act.t) : 0, au = act ? act.t / act.d : 0;
+      let aYaw = 0, aPitch = 0, aTilt = 0, aLean = 0, aSmile = 0, aCrest = 0, aBob = 0, aShake = 0, aSquint = 0, hipT = 0;
+      if (A === 'paint') { pa = Math.max(pa, 0.95 * ae); aYaw = Math.sin(clock * 0.7) * 0.25 * ae; aPitch = -0.1 * ae; aSmile = 0.3 * ae; }
+      else if (A === 'look') { hipT = Math.sin(au * TAU) * 0.75 * act.side * ae; aYaw = Math.sin(au * TAU + 0.5) * 0.6 * act.side * ae; aPitch = -0.08 * ae; }
+      else if (A === 'fold') { aPitch = 0.12 * ae; aSmile = 0.2 * ae; aTilt = 0.15 * act.side * ae; }
+      else if (A === 'crest') { aCrest = ae; aPitch = -0.2 * ae; aSmile = 0.25 * ae; }
+      else if (A === 'bounce') { aBob = Math.abs(Math.sin(act.t * 6.5)) * 0.03 * s * ae * ca; aCrest = 0.6 * ae; aSmile = 0.4 * ae; }
+      else if (A === 'lean') { aLean = 0.2 * ae; aTilt = 0.42 * act.side * ae; aYaw = act.aim * 0.7 * ae; aPitch = 0.12 * ae; }
+      else if (A === 'point') { aYaw = act.aim * ae; aPitch = -act.up * 0.5 * ae; aSmile = 0.5 * ae; }
+      else if (A === 'giggle') { aShake = ae * ca; aSmile = 0.9 * ae; aCrest = 0.5 * ae; aPitch = -0.12 * ae; aTilt = 0.2 * act.side * ae; aSquint = 0.4 * ae; }
+      // pointing at a picture to show the other: a thought goes to it
+      if (A === 'point' && act.t > 1.1 && !act.told) { act.told = true; const L = me.link; if (L && !L.busy) { L.at = Math.min(L.at, L.clock + 0.1); L.from = L.figs.indexOf(me); L.lastNear = L.clock; } }
+      // ---- drifting about its spot (st.roam: how far, in metres), unhurried, now and then somewhere else in the circle
+      if ((st.roam || 0) > 0) {
+        if ((drift.wait -= dt) <= 0) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * st.roam; drift.tx = Math.sin(a) * r; drift.tz = Math.cos(a) * r; drift.wait = (6 + Math.random() * 9) * (calm ? 1.5 : 1); }
+      } else { drift.tx = 0; drift.tz = 0; }
+      const ddx = drift.tx - drift.x, ddz = drift.tz - drift.z, dd = Math.hypot(ddx, ddz);
+      drift.v += ((dd > 0.02 ? Math.min(calm ? 0.06 : 0.11, dd * 0.6) : 0) - drift.v) * Math.min(1, dt * 1.5);
+      if (dd > 1e-4) { const k1 = Math.min(dd, drift.v * dt); drift.x += ddx / dd * k1; drift.z += ddz / dd * k1; }
+      hips.position.x = hipsRest.x + drift.x; hips.position.z = hipsRest.z + drift.z;
+      const head2 = dd > 0.05 && drift.v > 0.02 ? clamp(Math.atan2(ddx, ddz), -0.5, 0.5) * 0.35 : 0;
+      hipYaw += (hipT + head2 - hipYaw) * Math.min(1, dt * 1.2); hips.rotation.y = hipYaw;
       // carried along? (the legs trail) Measured in what holds the figure, so a moving ship's cabin doesn't count
       _w.copy(g.position);
       let sp = 0; if (last && dt > 0) { const d = _w.distanceTo(last); if (d < 1) sp = d / dt; } last = (last || new THREE.Vector3()).copy(_w);
-      const gl = Math.max(clamp(st.glide || 0), clamp((sp - 0.08) / 0.6));
+      const gl = Math.max(clamp(st.glide || 0), clamp((Math.max(sp, drift.v) - 0.08) / 0.6));
       glide += (gl - glide) * Math.min(1, dt * 3);
+      // ---- in the jar, adrift (not idle, not awake): slow and sad and sleepy; a long sigh now and then, the head drooping
+      const sleepy = st.idle ? 0 : ss(0.4, 0.05, w);
+      if (sleepy > 0.1 && clock > sighAt) { sighAt = clock + 6 + Math.random() * 6; sighT = 0; }
+      sighT += dt * (calm ? 0.6 : 1); const sg = sighT < 3.2 ? Math.sin(Math.PI * sighT / 3.2) * sleepy : 0;
       // ---- hovering: a hand's breadth up, a slow bob, the body swaying against it; the hem and the scarf a beat late
-      const bobA = (calm ? 0.005 : 0.012) * s, bw = t * 1.9;
-      hips.position.y = restY.hips + 0.075 * s + Math.sin(bw) * bobA;
-      const br = Math.sin(t * 1.25) * 0.5 + 0.5;
-      spine.scale.set(1 + br * 0.012, 1 + br * 0.006, 1 + br * 0.015);
-      spine.rotation.set((1 - w) * 0.07 + (st.lean || 0) + glide * 0.1, yaw * 0.12, Math.sin(t * 0.43) * 0.025 * (1 - w * 0.6), 'YXZ');
+      const bobA = (calm ? 0.005 : 0.012) * s * (1 - 0.4 * sleepy), bw = t * (1.9 - 0.6 * sleepy);
+      hips.position.y = restY.hips + 0.075 * s + Math.sin(bw) * bobA + aBob;
+      const br = Math.sin(t * (1.25 - 0.4 * sleepy)) * 0.5 + 0.5;
+      spine.scale.set(1 + br * 0.012 + sg * 0.03, 1 + br * 0.006 + sg * 0.018, 1 + br * 0.015 + sg * 0.035);
+      spine.rotation.set((1 - w) * 0.07 + (st.lean || 0) + aLean + glide * 0.1 + sleepy * 0.06 - sg * 0.08, yaw * 0.12, Math.sin(t * 0.43) * 0.025 * (1 - w * 0.6) + Math.sin(clock * 26) * 0.03 * aShake, 'YXZ');
       skirt.rotation.set(glide * 0.18 + Math.sin(bw - 0.9) * (calm ? 0.008 : 0.024), 0, Math.sin(t * 0.43 - 0.6) * 0.025, 'YXZ');
       scarfB.rotation.set(Math.sin(bw - 1.5) * 0.07 * ca - glide * 0.4, 0, Math.sin(t * 0.43 - 1.2) * 0.05 * ca, 'YXZ');
-      crestB.rotation.set(V.long ? Math.sin(bw - 1.3) * 0.09 * ca + glide * 0.35 : -0.3 * stretch + Math.sin(t * 2.6) * 0.04 * ca, 0, V.long ? Math.sin(t * 0.43 - 1.6) * 0.06 * ca : 0, 'YXZ');
+      crestB.rotation.set(V.long ? Math.sin(bw - 1.3) * 0.09 * ca + glide * 0.35 + aCrest * 0.6 - sleepy * 0.15 : -0.3 * stretch - aCrest * 0.35 + Math.sin(t * 2.6) * 0.04 * ca + Math.sin(clock * 11) * 0.12 * aBob / (0.03 * s),
+        0, (V.long ? Math.sin(t * 0.43 - 1.6) * 0.06 * ca : 0) + Math.sin(clock * 19) * 0.3 * aShake, 'YXZ');
       const U = mat.uniforms;
       U.uSway.value = (calm ? 0.002 : 0.005) * s; U.uLag.value = (Math.sin(bw - 0.9) - Math.sin(bw)) * bobA * 0.8;
       // ---- the telepathy: a thought runs up the one, a haze of it drifts across, it runs down the other
-      let pulseY = -1, pulseA = 0, recv = 0, sendBoost = 0;
+      let pulseY = -1, pulseA = 0, recv = 0, sendBoost = 0, fromYaw = null;
       const L = me.link;
       if (L) {
         const idx = L.figs.indexOf(me);
@@ -644,6 +799,9 @@ export function buildVisitor(who = 'elder', opts = {}) {
             const arr = T.leave + T.travel;
             if (p > arr - 0.2 && p < arr + 1.4) { const u = clamp((p - arr + 0.2) / 1.6); pulseY = 1.05 - 1.15 * u; pulseA = Math.sin(Math.PI * u) * 0.9; }
             recv = ss(arr - 0.7, arr, p) * ss(arr + 2.0, arr + 1.2, p);
+            // (and it turns to the one the thought came from, if that one is near enough to see)
+            const o = L.figs[L.from];
+            if (o && o !== me && recv > 0.01) { o.g.getWorldPosition(_o); g.worldToLocal(_o); if (Math.hypot(_o.x, _o.z) < 6) fromYaw = clamp(Math.atan2(_o.x, _o.z), -1.4, 1.4); }
           }
         }
       }
@@ -652,84 +810,123 @@ export function buildVisitor(who = 'elder', opts = {}) {
       // ---- the bird's head: still, then a quick glance; cocked to one side; the neck reaching when interested
       glance.t -= dt;
       if (glance.t <= 0) {
-        glance.t = (calm ? 3 : 1.1) + Math.random() * (calm ? 3 : 2.6);
+        glance.t = (calm ? 3 : 1.1) + Math.random() * (calm ? 3 : 2.6) + sleepy * 2.5;
         const big = Math.random() < 0.3;
-        glance.y = (Math.random() - 0.5) * (looking ? 0.35 : big ? 2.0 : 0.9);
+        glance.y = (Math.random() - 0.5) * (looking ? 0.35 : big ? 2.0 : 0.9) * (1 - 0.6 * sleepy);
         glance.p = (Math.random() - 0.5) * 0.25;
         glance.r = Math.random() < 0.55 ? (Math.random() < 0.5 ? -1 : 1) * (0.18 + Math.random() * 0.2) : 0;
       }
-      const wan = 0.35 + 0.65 * w;
-      const ty = clamp(((st.lookYaw || 0) * (1 - near) + nearYaw * near) * w + glance.y * wan * (calm ? 0.5 : 1) * (1 - 0.6 * near), -1.75, 1.75);
-      const tp = clamp((st.lookPitch || 0) * w + (1 - w) * 0.32 + glance.p * wan, -0.8, 0.75);
-      const tr = (st.tilt || 0) + glance.r * wan * (calm ? 0.6 : 1) + recv * 0.28;
-      const k = 1 - Math.exp(-dt * (calm ? 2.2 : 7.5));
+      const wan = (0.35 + 0.65 * w) * (1 - 0.6 * ae);
+      let ty = ((st.lookYaw || 0) * (1 - near) + nearYaw * near) * w + glance.y * wan * (calm ? 0.5 : 1) * (1 - 0.6 * near) + aYaw * (1 - near);
+      if (fromYaw != null) ty += (fromYaw - ty) * recv * 0.8;
+      ty = clamp(ty - hipYaw, -1.75, 1.75);
+      const tp = clamp((st.lookPitch || 0) * w + (1 - w) * 0.32 + glance.p * wan + aPitch + sleepy * 0.14 - sg * 0.22, -0.8, 0.8);
+      const tr = (st.tilt || 0) + glance.r * wan * (calm ? 0.6 : 1) + recv * 0.28 + aTilt + Math.sin(clock * 0.35) * 0.14 * sleepy;
+      const k = 1 - Math.exp(-dt * (calm ? 2.2 : 7.5 - 4.5 * sleepy));
       yaw += (ty - yaw) * k; pitch += (tp - pitch) * k; tilt += (tr - tilt) * k;
       neckB.rotation.set(pitch * 0.35, yaw * 0.42, tilt * 0.25, 'YXZ');
-      headB.rotation.set(pitch * 0.65, yaw * 0.58, tilt * 0.75 + Math.sin(t * 0.29) * 0.03, 'YXZ');
-      stretch += ((looking ? 0.4 * w : 0) + near * 0.5 * w + th * 0.35 + recv * 0.5 - stretch) * Math.min(1, dt * 2.5);
+      headB.rotation.set(pitch * 0.65, yaw * 0.58, tilt * 0.75 + Math.sin(t * 0.29) * 0.03 + Math.sin(clock * 23) * 0.05 * aShake, 'YXZ');
+      stretch += ((looking ? 0.4 * w : 0) + near * 0.5 * w + th * 0.35 + recv * 0.5 + (A === 'lean' || A === 'point' ? 0.5 * ae : 0) - stretch) * Math.min(1, dt * 2.5);
       headB.position.y = restY.head + stretch * 0.03 * s;
       // ---- the eyes: half shut adrift, open alert; the blink an inner lid sweeping right across from the inner corner
-      if (t > blinkAt + blinkLen) { blinkAt = t + 2 + Math.random() * 3.6; blinkLen = Math.random() < 0.2 ? 0.8 : 0.42; }
+      if (t > blinkAt + blinkLen) { blinkAt = t + 2 + Math.random() * 3.6; blinkLen = Math.random() < 0.2 + 0.5 * sleepy ? 0.8 + 0.5 * sleepy : 0.42; }
       let lid = 0.001;
       if (t > blinkAt && t < blinkAt + blinkLen) {
         const u = (t - blinkAt) / blinkLen, one = q => ss(0, 0.38, q) * ss(1, 0.62, q);
         lid = blinkLen > 0.6 ? Math.max(one(clamp(u * 2)), one(clamp(u * 2 - 1))) : one(u); lid = 0.001 + 0.999 * lid;
       }
-      const open = 0.62 + 0.38 * w;
+      const open = (0.62 + 0.38 * w - 0.08 * sleepy) * (1 - aSquint);
       eyes.forEach(e => e.scale.set(1, open, 1));
       lids.forEach(l => l.scale.set(lid, lid > 0.02 ? 1 : 0.001, lid > 0.02 ? 1 : 0.001));      // (folded away into the inner corner between blinks)
       // ---- the mouth: a small smile, more of one when something is close, or a picture is loved, or a thought arrives
-      smile += ((0.35 + 0.5 * near + 0.35 * roll + 0.4 * recv) * (0.4 + 0.6 * w) - smile) * Math.min(1, dt * 2);
+      smile += ((0.35 + 0.5 * near + 0.35 * roll + 0.4 * recv + aSmile + (st.smile || 0)) * (0.4 + 0.6 * w) - 0.12 * sleepy - smile) * Math.min(1, dt * 2);
       mouth.scale.set(1 + 0.18 * smile, 0.35 + 1.1 * smile, 1);
       // ---- the colour: bands rolling when they feel something, the thought's pulse, the glow inside the head
-      roll += (clamp(st.love == null ? th * 1.1 + pa * 0.9 + sendBoost * 0.3 + recv * 0.4 : st.love) * (calm ? 0.6 : 1) - roll) * Math.min(1, dt * 1.5);
+      roll += (clamp(st.love == null ? th * 1.1 + pa * 0.9 + sendBoost * 0.3 + recv * 0.4 + aCrest * 0.5 : st.love) * (calm ? 0.6 : 1) - roll) * Math.min(1, dt * 1.5);
       U.uTime.value = clock; U.uRoll.value = roll; U.uPulseY.value = pulseY; U.uPulseA.value = pulseA * (calm ? 0.7 : 1); U.uWake.value = th;
       const glowSp = calm ? 0.6 : 0.7 + 1.0 * free;
-      const glow = (th * (0.75 + 0.25 * Math.sin(t * glowSp)) + sendBoost * 0.6 + recv * 0.3) * (0.3 + 0.7 * free);
+      const glow = ((th + aCrest * 0.6) * (0.75 + 0.25 * Math.sin(t * glowSp)) + sendBoost * 0.6 + recv * 0.3) * (0.3 + 0.7 * free);
       U.uThink.value = glow;
       browMat.color.setRGB(0.5 * (0.06 + glow), 0.42 * (0.06 + glow), 0.9 * (0.06 + glow));
       halo.scale.set(1 + glow * 0.5, 1 + glow * 0.5, 0.3);
       // ---- the arms: hanging in a soft S, a slow wave down them; the right up flat (to the glass) or cupped (a mouse);
-      // painting, conducting: the left leads in a wave from the shoulder out, the right follows
-      const sw = t * 0.9;
-      const hang = (k2, ph) => ({ ax: -0.06 + Math.sin(sw + ph) * 0.035 * ca, az: (k2 ? 1 : -1) * (0.08 + glide * 0.12), e1: -0.16 + Math.sin(sw + ph - 0.7) * 0.05 * ca + glide * 0.1,
-        e2: -0.22 + Math.sin(sw + ph - 1.4) * 0.06 * ca + glide * 0.15, hx: -0.12 + Math.sin(sw + ph - 2.1) * 0.06 * ca, hy: 0 });
+      // painting, conducting: the left leads in a wave from the shoulder out, the right follows. Told to reach for a
+      // point (st.tendAt: the left fingertip there), or folding them, or pointing, the arm reaches for it.
+      const sw = t * (0.9 - 0.3 * sleepy), sca = ca * (1 - 0.4 * sleepy);
+      const hang = (k2, ph) => ({ ax: -0.06 + Math.sin(sw + ph) * 0.035 * sca - sg * 0.1, az: (k2 ? 1 : -1) * (0.08 + glide * 0.12), e1: -0.16 + Math.sin(sw + ph - 0.7) * 0.05 * sca + glide * 0.1,
+        e2: -0.22 + Math.sin(sw + ph - 1.4) * 0.06 * sca + glide * 0.15, hx: -0.12 + Math.sin(sw + ph - 2.1) * 0.06 * sca, hy: 0 });
       const conduct = (k2, ph) => { const c = t * (calm ? 0.8 : 1.35) + ph; return { ax: -0.95 - 0.22 * Math.sin(c) * ca, az: (k2 ? 1 : -1) * (0.1 + 0.35 * (0.5 + 0.5 * Math.sin(c * 0.6))),
         e1: -0.3 - 0.25 * Math.sin(c - 0.8) * ca, e2: -0.35 - 0.3 * Math.sin(c - 1.6) * ca, hx: -0.25 - 0.35 * Math.sin(c - 2.4) * ca, hy: 0.3 * Math.sin(c - 2.0) * ca }; };
-      const blend = (a, b, u) => { const o = {}; for (const q in a) o[q] = a[q] + (b[q] - a[q]) * u; return o; };
-      const apply = (k2, p) => { arms[k2].rotation.set(p.ax, 0, p.az, 'XYZ'); e1s[k2].rotation.set(p.e1, 0, 0); e2s[k2].rotation.set(p.e2, 0, 0); hands[k2].rotation.set(p.hx, p.hy, 0); };
-      apply(0, pa > 0.001 ? blend(hang(0, 0), conduct(0, 0), pa) : hang(0, 0));
+      const blend = (a, b, u) => { const o = {}; for (const q in b) o[q] = (a[q] || 0) + (b[q] - (a[q] || 0)) * u; return o; };
+      const apply = (k2, p) => { arms[k2].rotation.set(p.ax + Math.sin(clock * 26 + k2) * 0.05 * aShake, p.ay || 0, p.az, 'XYZ'); e1s[k2].rotation.set(p.e1, 0, 0); e2s[k2].rotation.set(p.e2, 0, 0); hands[k2].rotation.set(p.hx, p.hy, p.hz || 0); };
+      let left = pa > 0.001 ? blend(hang(0, 0), conduct(0, 0), pa) : hang(0, 0), right;
       if (re > 0.001) {
         const cup = Math.sin(Math.PI * clamp(re / 0.84));
-        apply(1, blend(hang(1, 1.1), { ax: -1.25, az: 0, e1: -0.18 - 0.1 * cup / Math.max(re, 0.2), e2: -0.25 - 0.25 * cup / Math.max(re, 0.2), hx: -0.9 + 0.2 * cup / Math.max(re, 0.2), hy: 0 }, re));
-      } else apply(1, pa > 0.001 ? blend(hang(1, 1.1), conduct(1, -1.1), pa * 0.55) : hang(1, 1.1));
+        right = blend(hang(1, 1.1), { ax: -1.25, az: 0, e1: -0.18 - 0.1 * cup / Math.max(re, 0.2), e2: -0.25 - 0.25 * cup / Math.max(re, 0.2), hx: -0.9 + 0.2 * cup / Math.max(re, 0.2), hy: 0 }, re);
+      } else right = pa > 0.001 ? blend(hang(1, 1.1), conduct(1, -1.1), pa * (A === 'paint' ? 0.9 : 0.55)) : hang(1, 1.1);
+      let fpose0 = null, fw0 = 0, fpose1 = null, fw1 = 0;
+      if (tend > 0.001) {
+        const dir = st.tendDir || TEND_DIR[tendMode] || TEND_DIR.pinch;
+        left = blend(left, reachFor(0, _tg.copy(st.tendAt).add(corr), _f.set(dir[0], dir[1], dir[2]), P0, FCURL[tendMode] || 0), tend); fpose0 = FPOSE[tendMode] || FPOSE.pinch; fw0 = tend;
+      } else if (A === 'point' && ae > 0.001) {
+        arms[0].getWorldPosition(_w2); g.worldToLocal(_w2);
+        const dx = Math.sin(act.aim + hipYaw), dz = Math.cos(act.aim + hipYaw), dy = Math.sin(act.up), n = 1 / Math.hypot(dx, dy, dz);
+        g.localToWorld(_w2.addScaledVector(_f.set(dx * n, dy * n, dz * n), (FULL + LH) * 0.96));
+        left = blend(left, reachFor(0, _w2, _f.set(dx, dy, dz), P0, 0), ae); fpose0 = FPOSE.point; fw0 = ae;
+      } else if (A === 'fold' && ae > 0.001) {
+        left = blend(left, reachFor(0, figToWorld(0.06 * s, 0.88 * s, 0.2 * s, _w2), _f.set(1, -0.3, 0.25), P0, FCURL.fold), ae); fpose0 = FPOSE.fold; fw0 = ae;
+        if (re < 0.01) { right = blend(right, reachFor(1, figToWorld(-0.05 * s, 0.9 * s, 0.215 * s, _w2), _f.set(-1, -0.25, 0.3), P1, FCURL.fold), ae); fpose1 = FPOSE.fold; fw1 = ae; }
+      }
+      apply(0, left); apply(1, right);
       // the fingers: rippling one after another, an anemone in a slow current (quick when painting); spread, flat to
-      // the glass, cupped round a mouse
+      // the glass, cupped round a mouse; or holding, stroking, pointing as they are told
       fingers.forEach((fs, hk) => {
         const paint = hk === 0 ? pa : pa * 0.55 * (1 - re), flat = hk === 1 ? re : 0, cup = hk === 1 ? Math.sin(Math.PI * clamp(re / 0.84)) * (1 - ss(0.75, 1, re)) : 0;
-        const spd = (1.3 + 3.2 * paint) * (calm ? 0.5 : 1), amp = (0.1 + 0.26 * paint) * (calm ? 0.5 : 1) * (1 - flat * 0.7);
-        const spread = 1.15 + paint * 0.9 + flat * 0.7;
+        const spd = (1.3 + 3.2 * paint) * (calm ? 0.5 : 1) * (1 - 0.5 * sleepy), amp = (0.1 + 0.26 * paint) * (calm ? 0.5 : 1) * (1 - flat * 0.7) * (1 - 0.4 * sleepy);
+        const spread = 1.15 + paint * 0.9 + flat * 0.7, fp = hk ? fpose1 : fpose0, fw = hk ? fw1 : fw0;
         fs.forEach((seg, f) => {
-          seg[0].rotation.set(-0.12 - cup * 0.5 + flat * 0.1 + amp * Math.sin(t * spd - f * 0.9), 0, (f - 1.5) * 0.12 * spread);      // (fanned: the outer fingers out)
-          seg[1].rotation.set(-0.16 - cup * 0.55 + flat * 0.12 + amp * Math.sin(t * spd - f * 0.9 - 0.7), 0, 0);
-          seg[2].rotation.set(-0.14 - cup * 0.45 + flat * 0.1 + amp * Math.sin(t * spd - f * 0.9 - 1.4), 0, 0);
+          let a0 = -0.12 - cup * 0.5 + flat * 0.1 + amp * Math.sin(t * spd - f * 0.9), a1 = -0.16 - cup * 0.55 + flat * 0.12 + amp * Math.sin(t * spd - f * 0.9 - 0.7), a2 = -0.14 - cup * 0.45 + flat * 0.1 + amp * Math.sin(t * spd - f * 0.9 - 1.4), zs = (f - 1.5) * 0.12 * spread;
+          if (fp && fw > 0) { const q = fp(f); a0 += (q[0] - a0) * fw; a1 += (q[1] - a1) * fw; a2 += (q[2] - a2) * fw; zs *= 1 - 0.55 * fw; }
+          seg[0].rotation.set(a0, 0, zs);      // (fanned: the outer fingers out)
+          seg[1].rotation.set(a1, 0, 0);
+          seg[2].rotation.set(a2, 0, 0);
         });
       });
-      // the legs: dangling as they float, treading slowly; carried along, folded back and trailing
+      // the legs: dangling as they float, treading slowly; carried along, folded back and trailing; tucked as it bounces
+      const tuck = aBob / (0.03 * s) * 0.5;
       legs.forEach((l, lk) => {
-        const ph = lk ? Math.PI : 0, tr2 = Math.sin(t * 0.8 + ph) * 0.06 * ca;
-        l.hip.rotation.set(-0.22 + tr2 + glide * 0.6, 0, (lk ? 1 : -1) * 0.03, 'XYZ');
-        l.knee.rotation.set(0.5 - tr2 * 0.5 + glide * 0.55, 0, 0);
+        const ph = lk ? Math.PI : 0, tr2 = Math.sin(t * 0.8 + ph) * 0.06 * sca;
+        l.hip.rotation.set(-0.22 + tr2 + glide * 0.6 - tuck * 0.3, 0, (lk ? 1 : -1) * 0.03, 'XYZ');
+        l.knee.rotation.set(0.5 - tr2 * 0.5 + glide * 0.55 + tuck * 0.5, 0, 0);
         l.ankle.rotation.set(-0.62 + tr2 * 0.6 + glide * 0.5, 0, 0);
-        l.toe.rotation.set(0.75 + Math.sin(t * 0.8 + ph - 0.8) * 0.08 * ca + glide * 0.35, 0, 0);
+        l.toe.rotation.set(0.75 + Math.sin(t * 0.8 + ph - 0.8) * 0.08 * sca + glide * 0.35, 0, 0);
       });
+      // the fingertip where it was sent? (what it missed by is made up next frame: the reach is worked out with the
+      // fingers straight, and they are not)
+      if (tend > 0.5) { me.tip(0, _o); corr.addScaledVector(_o.sub(st.tendAt), -0.6); if (corr.length() > 0.2 * s) corr.setLength(0.2 * s); }
+      else corr.multiplyScalar(0.9);
+      // ---- painting the air: motes left behind the fingertips (the elder)
+      if (trail) {
+        const Tu = trail.material.uniforms; Tu.uNow.value = clock;
+        if (dt > 0) trailSeen++;
+        if (pa > 0.25 && dt > 0 && !(calm && trailSeen % 2)) {
+          const Pp = trail.geometry.attributes.position, Ta = trail.geometry.attributes.aT, n = trail.userData.n;
+          for (const k2 of [0, 1, 0]) {
+            me.tip(k2, _w2, k2 ? 1 : (trailK % 4)); g.worldToLocal(_w2);
+            Pp.setXYZ(trailK % n, _w2.x, _w2.y, _w2.z); Ta.setX(trailK % n, clock - Math.random() * 0.02); trailK++;
+          }
+          Pp.needsUpdate = true; Ta.needsUpdate = true; trailLast = clock;
+        }
+        trail.visible = clock - trailLast < 1.2 || trailSeen < 3;
+      }
     },
     dispose() {
       if (me.link) { const L = me.link; L.figs.forEach(f => { if (f !== me) f.link = null; }); if (L.haze) { L.haze.removeFromParent(); L.haze.geometry.dispose(); L.haze.material.dispose(); } me.link = null; }
-      g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); mesh.skeleton.dispose(); for (const m of mats) m.dispose();
+      g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); mesh.skeleton.dispose();      // (the paint trail's geometry with the rest; its material is in mats)
+      for (const m of mats) m.dispose();
     },
   };
-  me.live(0, {}, 0);
+  me.live(0, {}, 0); g.userData.visitor = me;      // (found from the scene: tools, tests)
   return me;
 }
 
@@ -767,6 +964,7 @@ function thoughtStep(L, dt, calm, t) {
   U.uTime.value = t; U.uTw.value = calm ? 0.35 : 1;
   U.uSize.value = 0.042 * sc * (1 + 1.8 * ss(3, 12, d));      // (bigger the further it has to go, so a thought across the Moon's dome is seen)
   U.uC1.value.setRGB(...A.spec.waveB); U.uC2.value.setRGB(...B.spec.waveA);
+  U.uStr.value = ss(4, 10, d);
 }
 
 /** The two in touch: now and then a thought passes from the one to the other (each `live` plays its part; a haze of
