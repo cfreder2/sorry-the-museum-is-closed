@@ -160,7 +160,10 @@ export class Sound {
   _music(now) {
     if (!this.musicOn) { this.padGain.gain.setTargetAtTime(0, now, 1.5); return; }
     // (duck: 0..1, set by music of a feature's own that the slow chords would clash with: the light show, lightshow.js)
-    this.padGain.gain.setTargetAtTime(this.vol.music * (1 - (this.duck || 0)), now, 0.6);
+    // (and scoreDuck: 0..1, the soundtrack's, src/soundtrack.js: Sub-level 9's theme or the action cue in their place)
+    const out = Math.max(this.duck || 0, this.scoreDuck || 0);
+    this.padGain.gain.setTargetAtTime(this.vol.music * (1 - out), now, this.scoreDuck ? 1.2 : 0.6);
+    if (out > 0.5 && this.nextTune < now + 4) this.nextTune = now + 4 + Math.random() * 6;      // (no stray bells over the score)
     if (now >= this.nextChord) {
       const c = this.ctx, notes = CHORDS[this.chord++ % CHORDS.length];
       const dur = 15;
