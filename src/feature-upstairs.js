@@ -256,7 +256,7 @@ feature({
     this.t += dt;
     if (this.phase === 'wake') {             // waits until you step back from the painting
       if (k.G.study) { this.t = 0; return; }
-      if (this.t > 0.5) { this.phase = 'rise'; this.t = 0; this.g.visible = true; this.yaw = Math.atan2(k.pos.x - this.from.x, k.pos.z - this.from.z); this.g.position.set(this.from.x - Math.sin(this.yaw) * 1.1, this.from.y, this.from.z - Math.cos(this.yaw) * 1.1); this.g.rotation.y = this.yaw; k.callout('RUN'); k.say('Something has got out of the painting. Run: three rooms away, or hide in a doorway.', 4); k.synth.noise(1.2, { vol: 0.07, lp: 500 }); }
+      if (this.t > 0.5) { this.phase = 'rise'; this.t = 0; this.g.visible = true; this.yaw = Math.atan2(k.pos.x - this.from.x, k.pos.z - this.from.z); this.g.position.set(this.from.x - Math.sin(this.yaw) * 1.1, this.from.y, this.from.z - Math.cos(this.yaw) * 1.1); this.g.rotation.y = this.yaw; k.callout('RUN'); k.say('Something has got out of the painting!', 0, 3, true); k.synth.noise(1.2, { vol: 0.07, lp: 500 }); }
       return;
     }
     if (this.phase === 'rise') {             // a moment to spread its wings, and for you to get going

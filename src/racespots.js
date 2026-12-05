@@ -328,7 +328,7 @@ feature({
       const d = Math.hypot(v.pos.x - S.x, v.pos.z - S.z);
       if (d > NEAR && !S.cars.some(c => Math.hypot(v.pos.x - c.pos.x, v.pos.z - c.pos.z) < 1.6)) continue;
       const name = S.rivals.length > 1 ? `${S.rivals[0].name} and ${S.rivals[1].name}` : S.rivals[0].name, best = this.save.best[S.id];
-      if (v.kind !== 'car') return { verb: 'RACE', card: [`RACE ${S.rivals[0].name.toUpperCase()}?`, 'Cars only: swap to the car', 'race'], act: () => k.say(`Cars only. ${G.input.pad ? 'LB' : G.input.usedTouch ? 'SWAP' : 'V'} swaps to the car.`, 3) };
+      if (v.kind !== 'car') return { verb: 'RACE', card: [`RACE ${S.rivals[0].name.toUpperCase()}?`, 'Cars only: swap to the car', 'race'], act: () => k.say('Cars only.', 2) };
       return { verb: 'RACE', card: [`RACE ${S.rivals[0].name.toUpperCase()}?`, `${name} · ${S.laps} laps` + (best ? ` · best ${clockText(best)}` : ''), 'race'], act: () => this.go(S) };
     }
     return null;

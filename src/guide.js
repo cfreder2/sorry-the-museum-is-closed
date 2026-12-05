@@ -10,7 +10,9 @@
 //   to the vent by the front doors. The way it runs is the map's own route (G.nav.route: doors, stairs, lifts, jumps).
 //   When it comes out: after a step of the story is done (the "?" moves on), or when you have made no headway towards the
 //   mark for a while (about half a minute, a little more or less each time). Never while something else has you: a look,
-//   a cutscene, a race, the heist, the lockdown chase, the voyage.
+//   a cutscene, a race, the heist, the lockdown chase, the voyage. The one exception in the lockdown: the generator hall's
+//   breakers, after the loader and until the power is on; then it goes to the nearest breaker not yet thrown, whenever
+//   no robot is near you or it (src/baserunplan.js R.breakers).
 //   What it costs: one small figure, its halo and a pool of light (no light added, the glow is the fur's own and additive),
 //   a route worked out when it comes out and again only if you leave the way. Nothing at all while it is away.
 //
@@ -65,19 +67,32 @@ feature({
       const v = G.plan.vent;      // (src/plan.js: the lobby's vent, x0 out in the snow, x1 the lobby's west wall)
       if (v) return { x: Math.min(v.x0, v.x1) - 1.2, y: 0, z: (v.z0 + v.z1) / 2, key: 'vent' };      // (just outside the hole in the wall)
     }
+    // On the run to the ship, the loader down and the power still off: the generator hall's breakers, the nearest not yet thrown
+    // (src/baserunplan.js R.breakers, on the walls; the mouse goes to the floor in front of one). The owner, via the coordinator, 2026-12-05.
+    const B = G.baserun, R = G.plan.finale && G.plan.finale.run;
+    this.breakers = false;
+    if (B && B.st && R && R.breakers && R.power && B.st.giant && !B.st.power && Math.abs(p.y - R.power.y) < 4 && Math.hypot(p.x - (R.power.x0 + R.power.x1) / 2, p.z - (R.power.z0 + R.power.z1) / 2) < 70) {      // (in the base: not thrown out into the SL9 bin, at the same depth)
+      let bb = null, bbd = Infinity;
+      R.breakers.forEach((b, i) => { if (B.st.breakers && B.st.breakers[i]) return; const x = b.x + b.nx * 1.1, z = b.z + b.nz * 1.1, d = Math.hypot(x - p.x, z - p.z); if (d < bbd) { bbd = d; bb = { x, y: R.power.y, z, key: 'breaker' + i }; } });
+      if (bb) { this.breakers = true; return bb; }
+    }
     let best = null, bd = Infinity;
     for (const m of G.mapMarks || []) {
       if (!m.story) continue;
       const d = Math.hypot(m.x - p.x, m.z - p.z) + Math.abs((m.y || 0) - p.y) * 12;
       if (d < bd) { bd = d; best = m; }
     }
-    return best ? { x: best.x, y: best.y || 0, z: best.z, key: `${best.x.toFixed(1)},${best.z.toFixed(1)}` } : null;
+    if (!best) return null;
+    // the floor under the mark (a picture's mark is at the height of the picture; the mouse stops on the floor below it, never in front of its face)
+    const y = best.y || 0, r = (G.plan.rooms || []).find(r => best.x >= r.x0 && best.x <= r.x1 && best.z >= r.z0 && best.z <= r.z1 && y > r.y - 0.3 && y < (r.top != null ? r.top : r.y + 6));
+    return { x: best.x, y: r ? r.y : y, z: best.z, key: `${best.x.toFixed(1)},${best.z.toFixed(1)}` };
   },
   _busy() {
     const G = this.k.G;
-    return G.state !== 'play' || !!G.cutscene || !!G.study || !!G.voyage || !!(G.baserun && G.baserun.alarm) || !!(G.race && G.race.active) || !!(G.heist && G.heist.active)
+    return G.state !== 'play' || !!G.cutscene || !!G.study || !!G.voyage || !!(G.baserun && G.baserun.alarm && !this.breakers) || !!(G.race && G.race.active) || !!(G.heist && G.heist.active)
       || !!(G.entry && G.entry.busy && G.entry.stage !== 'wait') || !!(G.finale && G.finale.launch && G.finale.launch.run);
   },
+  _chased() { const B = this.k.G.baserun, p = this.k.pos; return !!(B && B.alarm && B.chasers.some(c => c.on && !c.down && Math.hypot(c.x - p.x, c.z - p.z) < 4)); },
   _far(t) { const p = this.k.pos; return Math.hypot(t.x - p.x, t.z - p.z) + Math.abs(t.y - p.y) * 4; },
 
   update(dt, k) {
@@ -95,8 +110,9 @@ feature({
         else if (!this.key) this.key = t.key;
         const d = this._far(t);
         if (d < this.best - 1.5) { this.best = d; this.idle = 0; } else this.idle += 1;
-        if (this.pending && --this.pending <= 0) { this.pending = 0; if (d > 12) this._out(); }
+        if (this.pending && --this.pending <= 0) { this.pending = 0; if (d > (this.breakers ? 5 : 12) && !(this.breakers && this._chased())) this._out(); }
         if (this.state === 'away' && this.idle > this.lostAfter && !this.cool && d > 10) this._out();
+        else if (this.state === 'away' && this.breakers && !this.cool && d > 5 && !this._chased()) this._out();      // (the breakers: out whenever the way is clear)
       }
     }
     if (this.state === 'away') return;
@@ -122,8 +138,9 @@ feature({
     this._chirp(2);
     return true;
   },
-  _in(now) {
+  _in(now, cool) {
     if (this.state === 'away') return;
+    this.nextCool = cool;
     if (now) { this.state = 'away'; this.g.visible = this.pool.visible = false; return; }
     this.state = 'leaving';
   },
@@ -155,13 +172,15 @@ feature({
       // sat up, flared, and gone: shrinks away into its own light
       this.fade = Math.max(0, this.fade - dt * (this.state === 'there' ? 0.9 : 2.4));
       this.pitch += (-0.38 - this.pitch) * Math.min(1, dt * 6); this.spd = 0;
-      if (this.fade <= 0) { this.state = 'away'; g.visible = this.pool.visible = false; this.cool = 20; this.best = Infinity; this.idle = 0; return; }
+      if (this.fade <= 0) { this.state = 'away'; g.visible = this.pool.visible = false; this.cool = this.nextCool != null ? this.nextCool : 20; this.nextCool = null; this.best = Infinity; this.idle = 0; return; }
     } else {
       this.fade = Math.min(1, this.fade + dt * 2.5);
       const pr = this._project(); this.sToy = pr.s;
       // the toy has gone off another way (or up a lift): the way is worked out again from where it is
       this.offFor = pr.off > OFF_WAY ? this.offFor + dt : 0;
       if (this.offFor > 3) { this.offFor = 0; this.state = 'away'; g.visible = this.pool.visible = false; this._out(true); return; }
+      // in the lockdown, it keeps clear of the chase: a robot near it or near you, and it is gone (back when the way is clear)
+      if (this.breakers && k.G.baserun.chasers.some(c => c.on && !c.down && (Math.hypot(c.x - g.position.x, c.z - g.position.z) < 4 || Math.hypot(c.x - k.pos.x, c.z - k.pos.z) < 3))) { this._in(false, 4); }
       const toGoal = this._far(this.target);
       if (toGoal < NEAR_GOAL || this.s >= this.len - 0.05 && this.sToy > this.len - 6) { this.state = 'there'; this.fade = Math.max(this.fade, 1.6); this._chirp(3); }
       // where it would like to be: a little ahead of the toy, but never past a turn in the way the toy has not reached

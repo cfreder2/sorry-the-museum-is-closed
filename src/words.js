@@ -9,6 +9,8 @@
 //     toast, and a toast waits for the callout to finish.
 //   * Nothing is replaced before it can be read (minRead: about a second and a half, more for a long line). A line said
 //     `now` (danger: a robot has seen you) goes up as soon as the one showing has been read, ahead of the rest.
+//   * A big callout (THROWN OUT, LOCKDOWN) is never cut short, not even by danger, and while it is up the room name, the
+//     action card and the lamp card step aside (body.wcall).
 //   * A small stunt callout (SECONDS OF AIR, a trick) is dropped if anything else is up: the stunt line at the foot says it.
 //   * Lines go stale. A line still waiting after STALE seconds is dropped; so is one about a room you have since left.
 //     During the lockdown (the alarm in the base) only lines said `now` and callouts get through: no calm room lines
@@ -54,13 +56,18 @@ const holdFor = (t, hold) => Math.max(readTime(t) + 0.6, Math.min(hold, 2.2 + wo
 
 export function createWords(G, { toastEl, callEl, alarm = () => false }) {
   const queue = [], log = [], dropped = [];
+  if (typeof document !== 'undefined' && !document.getElementById('wordsCss')) {
+    const css = document.createElement('style'); css.id = 'wordsCss';
+    css.textContent = 'body.wcall #room, body.wcall #placard, body.wcall #gcard, body.wcall #stunt { opacity: 0 !important; transition: opacity .15s; }';
+    document.head.appendChild(css);
+  }
   let cur = null;                      // { e, from, until }
   const note = (arr, o) => { arr.push(o); if (arr.length > 300) arr.shift(); };
   const drop = (e, why) => note(dropped, { t: +(G.t || 0).toFixed(2), text: e.text, why });
 
   function hide() {
     if (!cur) return;
-    if (cur.e.kind === 'call') callEl.classList.remove('on'); else if (cur.e.kind === 'toast') toastEl.classList.remove('on');
+    if (cur.e.kind === 'call') { callEl.classList.remove('on'); document.body.classList.remove('wcall'); } else if (cur.e.kind === 'toast') toastEl.classList.remove('on');
     cur = null;
   }
   function show(e) {
@@ -68,6 +75,7 @@ export function createWords(G, { toastEl, callEl, alarm = () => false }) {
     if (e.kind === 'call') {
       callEl.textContent = e.text; callEl.classList.remove('on'); void callEl.offsetWidth; callEl.classList.add('on');
       cur = { e, from: G.t, until: G.t + 2.2 };
+      if (!e.minor) document.body.classList.add('wcall');      // (THROWN OUT, LOCKDOWN: the room name and the action card step aside while it is up)
     } else {
       toastEl.textContent = e.text; toastEl.classList.add('on');
       cur = { e, from: G.t, until: G.t + holdFor(e.text, e.hold) };
@@ -90,10 +98,10 @@ export function createWords(G, { toastEl, callEl, alarm = () => false }) {
     /** The big gilt words. minor: a stunt's, dropped if anything else is on the screen. */
     callout(text, o = {}) {
       if (o.minor && (cur || queue.some(e => G.t >= e.at))) { drop({ text }, 'minor callout over a line'); return; }
-      queue.unshift({ text: String(text), at: G.t, hold: 2.2, now: true, kind: 'call', room: null, keep: true });
+      queue.unshift({ text: String(text), at: G.t, hold: 2.2, now: true, kind: 'call', room: null, keep: true, minor: !!o.minor });
     },
     /** Something else has the middle of the screen for a while (a race's lap board in #trick): the toast steps aside. */
-    occupy(sec) { if (cur && cur.e.kind === 'toast') toastEl.classList.remove('on'); cur = { e: { kind: 'other', text: '' }, from: G.t, until: G.t + sec }; },
+    occupy(sec) { if (cur && cur.e.kind !== 'other') hide(); cur = { e: { kind: 'other', text: '' }, from: G.t, until: G.t + sec }; },
     /** Every waiting line waits this much longer (the opening, a cutscene). */
     shift(s) { for (const e of queue) e.at += s; },
     clear() { queue.length = 0; hide(); },
@@ -116,7 +124,9 @@ export function createWords(G, { toastEl, callEl, alarm = () => false }) {
       const urgent = i >= 0;
       if (!urgent) i = queue.findIndex(e => G.t >= e.at);
       if (i < 0) return;
-      if (cur && !(urgent ? G.t - cur.from >= readTime(cur.e.text) : G.t >= cur.until - 0.15)) return;
+      // (a big callout is never cut short: everything waits for it, the urgent too)
+      const held = cur && cur.e.kind === 'call' && !cur.e.minor;
+      if (cur && !(urgent && !held ? G.t - cur.from >= readTime(cur.e.text) : G.t >= cur.until - 0.15)) return;
       show(queue.splice(i, 1)[0]);
     },
   };

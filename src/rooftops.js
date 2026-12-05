@@ -478,7 +478,7 @@ feature({
     if (carrying) for (const s of this.stacks) {
       const dd = near2(p, s.pot.x, s.pot.z);
       if (dd > 9) continue;
-      if (v.kind !== 'drone') { k.once('roofchimney-car', 'Only something that flies can reach the pots.', 4); continue; }
+      if (v.kind !== 'drone') continue;      // (only something that flies can reach the pots: no line saying so)
       if (dd < 0.34 * 0.34 && p.y > s.pot.y - 0.1 && p.y < s.pot.y + 0.55) {
         if (this.tally.has(s.id)) { k.once('roofchimney-had-' + s.id, 'That one has had its parcel. Another chimney.', 3); break; }
         const it = k.carry.drop(carrying.id); if (this.drop.mesh) k.group.remove(this.drop.mesh);
