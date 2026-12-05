@@ -43,6 +43,7 @@ import { loadSpaceTextures, applySpaceTextures } from './spacetex.js';
 import { CosmicMusic } from './cosmicmusic.js';
 import { tonight } from './features.js';
 import { MOTIF, motifVoice } from './motif.js';
+import { cabinGuests, setFreed } from './guests.js';      // (the two visitors the mice freed, and two dozen of the mice, aboard)
 
 const SAVE = 'after-hours.voyage', DONE = 'after-hours.moon', BASE_SAVE = 'after-hours.moonbase';      // (BASE_SAVE: the places of the mice's base found)
 const V3 = THREE.Vector3;
@@ -241,6 +242,7 @@ class Voyage {
     this._loadArt();
     this._cargoAboard();
     this._dockToy();
+    this._guests();
     // the generated pictures of the Earth, the Moon and the rest, if they are there (assets/space): they replace the
     // painted ones as they arrive
     loadSpaceTextures(this).catch(() => {});
@@ -310,6 +312,17 @@ class Voyage {
     this.helm = false; this.tcam = null;
     if (this.G.lamp) this.G.lamp.intensity = 0;
     this._pilotMouse(0);
+  }
+  // The guests aboard (src/guests.js): the two visitors at their places, round them the mice who freed them; the toy drives
+  // round them. Landed, the two go to their places in the dome among the pictures. (A voyage means they are free: Sub-level 9
+  // keeps its cylinders broken from now on, src/freeing.js.)
+  _guests() {
+    const G = this.G, v = this.v, synth = G.features && G.features.kit ? G.features.kit.synth : null;
+    if (G.freeing && G.freeing.mark) G.freeing.mark(); else setFreed(true);
+    try {
+      this.guests = cabinGuests(this.craft.cabin, { synth, reduce: () => !!G.set.reduce, toy: () => (this.where === 'space' ? { x: v.pos.x, y: v.pos.y, z: v.pos.z, yaw: v.yaw, speed: Math.hypot(v.vel.x, v.vel.z), kind: v.kind } : null) });
+      this.cabinP.obstacles.push(...this.guests.boxes);
+    } catch (e) { console.error('voyage: guests', e); this.guests = null; }
   }
   // The auto pilot: one of the mice, glowing, on the helm's ledge at the controls; it steps aside when you take the wheel.
   _pilotMouse(dt) {
@@ -843,6 +856,7 @@ class Voyage {
     const reset = G.input.took('reset');
     const k = this.k, C = this.craft;
     C.animate(this.t, this.lit != null ? this.lit : -1, 1);
+    if (this.guests) this.guests.tick(dt, this.cam, this.where === 'moon' && this.moonW && this.phase !== 'landing' && this.phase !== 'ramp' ? { layout: this.moonW.layout, ground: (x, z) => groundAt(this.P, x, z, 5, 0.3), parent: this.near } : null);
     if (this.where === 'space') this._frameSpace(dt, inp);
     else this._frameMoon(dt, inp, reset);
     if (this.where === 'moon' && this.earth.userData.earth) this.earth.userData.earth.rotation.y += dt * 0.012;      // (the Earth over the Moon, turning slowly)

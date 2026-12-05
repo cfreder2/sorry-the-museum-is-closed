@@ -42,7 +42,8 @@ import { glyphSVG, drawGlyph } from './glyphs.js';      // (the keys carry the v
 import { mice, buildMouse, poseTail } from './mice.js';
 import { buildSet, lightRoom } from './openingset.js';      // (her bedroom: the launch is seen for a moment from her window)
 import { EYE as FLAT_EYE } from './opening.js';
-import { keepTrue } from './finish.js';      // (a picture hung in the cabin: shown as it is)      // (the mouse on the console is one of the museum's own: their make, their coat)
+import { keepTrue } from './finish.js';
+import './freeing.js';      // (the mice free the visitors, between the toy going up the beam and the launch)      // (a picture hung in the cabin: shown as it is)      // (the mouse on the console is one of the museum's own: their make, their coat)
 
 const KEY = 'after-hours.launch';                                  // { toy, cargo }: kept at the launch, for a reload before the voyage saves
 const ORDER = ['locked', 'found', 'played', 'launched', 'landed', 'opened'];
@@ -151,7 +152,7 @@ feature({
   init(k) {
     this.k = k; this.fin = features.find(f => f.id === 'finale');
     if (!this.fin || !this.fin.F) { this.fin = null; return; }
-    this.run = null;          // 'tones' | 'beam' | 'cue' | 'take' | 'launch' while something is going on
+    this.run = null;          // 'tones' | 'beam' | 'cue' | 'take' | 'free' (src/freeing.js) | 'launch' while something is going on
     this.mode = null;         // in the tones: 'play' (notes falling) | 'between' (a phrase over) | 'answer' (the craft plays it back)
     this.phrase = 0; this.idx = 0; this.lit = 0; this.done = 0; this.slow = 1; this.again = false;
     this.chart = null; this.groove = null; this.auto = false; this.laneK = [0, 0, 0, 0, 0]; this.beatK = 0;
@@ -581,6 +582,14 @@ feature({
     k.sound.tick(0.08, 900, 0.06);
   },
 
+  // The mice free the visitors (src/freeing.js): Sub-level 9, then out of black aboard with them all, then the launch.
+  _freeing() {
+    const Fr = this.k.G.freeing;
+    if (!Fr || !Fr.play) { this._launch(); return; }
+    this.run = 'free';
+    Fr.play(() => { if (this.run === 'free') this._launch(); });
+  },
+
   // ---------------------------------------------------------------- the launch
   _launch() {
     const k = this.k, G = k.G, h = this.hangar, F = this.fin.F;
@@ -625,7 +634,7 @@ feature({
         this._portFlash(); k.sound.bump && k.sound.bump(this.toy === 'drone' ? 2.4 : 3.2);
         if (this.toy === 'drone') k.sound.bell && k.sound.bell(880, 0, 0.04, 1.2);
         this.toyPath = null;
-        this._after(0.9, () => this._launch());
+        this._after(0.9, () => this._freeing());
       }
       return;
     }
@@ -720,6 +729,7 @@ feature({
   },
   // Skip: the tones are not skipped; the beam goes straight to the cue (everything aboard); the launch straight to the voyage.
   skip() {
+    if (this.run === 'free') { const Fr = this.k.G.freeing; if (Fr && Fr.running) Fr.skip(); else this._launch(); return; }
     if (this.run === 'beam') {
       this.q.length = 0; this.tw.length = 0; this.flights.length = 0;
       if (!this.beamArts) this._cargoArts();
