@@ -244,7 +244,7 @@ feature({
         const clean = this.rampSet.has(v.on) && !(v.landed && v.landed.crash);
         this.gap = 0;
         if (clean) { if (k.find('bridgegap')) k.callout('OFF THE BRIDGEWAY'); k.synth.chime([523, 784, 1047]); }
-        else if (v.landed && !v.landed.crash) k.say('Land it on the ramp below.', 2.5);
+        else if (v.landed && !v.landed.crash) { /* (missed the ramp: the ramp below is its own invitation; no line) */ }
       } else if (this.gap === 1 && !v.air) this.gap = 0;
     }
     // Rings: through each one, either way. The drone counts them all; the car can only reach the one off the launch.

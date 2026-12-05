@@ -810,7 +810,7 @@ feature({
   // ---- the Light Run: through the Grand Arch, the whole way in order, to the finish under the tree
   _runStep(dt, k, i, onWay) {
     const p = k.pos, s = this.P[i].s, R = this.run, kind = k.v.kind === 'drone' ? 'drone' : 'car', fmt = t => t.toFixed(2);
-    if (Math.hypot(p.x - this.gateAt.x, p.z - this.gateAt.z) < 14) k.once('lightrun', 'The Light Run: through the arch to start the clock.', 5);
+    // (no line: the lit arch is the invitation. It used to be said by flat distance alone, and so fired in the base under Butler Field.)
     const crossed = onWay && this.prevS >= 0 && this.prevS < this.sGate && s >= this.sGate && s < this.sGate + 4;
     if (crossed) {                                                     // (crossing it again during a run starts it again)
       this.run = { t: 0, prog: s, orbs: 0, off: 0, kind };

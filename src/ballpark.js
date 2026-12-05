@@ -884,7 +884,7 @@ feature({
     const b = this.box, p = v.pos, N = this.note;
     if (N && Math.hypot(p.x - N.spot.x, p.z - N.spot.z) < 0.85 && Math.abs(p.y) < 0.5) return { verb: 'READ', hint: N.read ? null : 'A note pinned to the backstop. E to read it.', act: () => { if (N.showing) { N.show(false); return; } N.show(true, p, this.t); if (!N.read) { N.read = true; k.say('The grounds crew. Five notes, hummed out in centre field.', 0.6, 5); } } };
     if ((p.x - b.x) ** 2 + (p.z - b.z) ** 2 > 1.1 * 1.1 || Math.abs(p.y) > 0.4) return null;
-    if (v.kind !== 'car') return { verb: 'BAT', hint: 'The snowman pitches to cars: the drone can only watch.', act: () => k.say('The snowman pitches to cars. Come back in one.', 3) };
+    if (v.kind !== 'car') return { verb: 'BAT', hint: 'The snowman pitches to cars: the drone can only watch.', act: () => k.say('Cars only.', 2) };
     return { verb: 'BAT', hint: 'Home Run Derby. E to step up to the plate.', act: () => this._start(k) };
   },
   _start(k) {
@@ -905,7 +905,7 @@ feature({
     for (const [id, txt] of [['stickL', 'aim'], ['stickR', 'space: swing']]) { const el = document.getElementById(id); const sp = el && el.lastElementChild; if (sp) { this._labels.push([sp, sp.textContent]); sp.textContent = txt; } }
     if (k.museum && k.museum.winter) k.museum.winter.hush = true;
     const touch = k.G.input && k.G.input.usedTouch;
-    k.say(touch ? 'Ten pitches. The blue ring shows where each will cross: put the bat on it with your left thumb, then SWING as the ball arrives.' : 'Ten pitches. The blue ring shows where each will cross: put the bat on it (arrows or WASD), then Space as the ball arrives.', 5);
+    k.say('Ten pitches.', 3);
     this._hud(); this._board();
     k.synth.chime([392, 523, 659], { gap: 0.12, dur: 0.5, vol: 0.04 });
   },
@@ -956,7 +956,7 @@ feature({
     else {
       // waiting on the mound: he bounces the ball in his hand, now and then
       const b = Math.max(0, Math.sin(t * 1.3)) * 0.25; this._pose(0.35 + b, 0.5, 0); this.pHead.rotation.y = Math.sin(t * 0.4) * 0.3;
-      if (k.close(this.H, 7, 1.2) && !this.on) k.once('derby-intro', 'A snowman on the mound, a ball in his hand. Pull into the batter’s box beside the plate.', 6);
+      if (k.close(this.H, 7, 1.2) && !this.on) k.once('derby-intro', 'A snowman on the mound, a ball in his hand.', 4);
     }
     if (this.callT && t > this.callT) this._call(null);
     if (this.note && this.note.cardAt) this.note.tick(k.pos, t);

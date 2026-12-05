@@ -781,7 +781,7 @@ feature({
     if (deep) { const q = S.pieces.find(s => p.x >= s.x0 - 0.1 && p.x <= s.x1 + 0.1 && p.z >= s.z0 - 0.1 && p.z <= s.z1 + 0.1 && Math.abs(p.y - floorOf(s, p.x, p.z)) < 0.6); if (q && !(st.went || (st.went = [])).includes(q.id)) { st.went.push(q.id); save(); } }
     if (deep !== !!this.inDuct) {
       this.inDuct = deep;
-      if (deep) { this.fromDuct = true; if (this.far0 == null) this.far0 = cam.far; if (!st.in) { st.in = true; save(); } k.once('scav-in', 'The mice came this way.', 4); }
+      if (deep) { this.fromDuct = true; if (this.far0 == null) this.far0 = cam.far; if (!st.in) { st.in = true; save(); } }
       else if (this.far0 != null) { cam.far = this.far0; cam.updateProjectionMatrix(); }
       this.fwd = 0; this.atLook = false; this.sealed = false;
     }
@@ -804,7 +804,7 @@ feature({
         if (first) { story.add('overlook'); if (G.tm && G.tm.event) G.tm.event('overlook', null, { play: Math.round((G.tm && G.tm.play) || 0), toy: v.kind, robots: G.robots && G.robots.vaultDark ? 'dark' : 'on', been: !!(G.secret && G.secret.arrived), taken: !!(G.secret && G.secret.taken) }); try { window.dispatchEvent(new CustomEvent('museum:scav', { detail: { event: 'overlook' } })); } catch { /* fine */ } }
         const key = [!!(G.secret && G.secret.arrived), !!(G.secret && G.secret.taken), !!(G.robots && G.robots.vaultDark)].join();
         if (this.lookKey !== key) { this.lookKey = key; this._lookWords(k); } else k.say('The vent over Sub-level 9.', 0, 3);
-        if (!this.toldBack) { this.toldBack = true; k.say('Back up to leave.', 6.4, 3); }      // (the camera is at the bars, the toy out of sight behind it: the owner could not see how to get out, 2026-12-04)
+        if (!this.toldBack) { this.toldBack = true; k.say('Back up to leave.', 6.4, 3, false, { keep: true }); }      // (kept, a direction: the owner could not see the way out of the duct, 2026-12-04)      // (the camera is at the bars, the toy out of sight behind it: the owner could not see how to get out, 2026-12-04)
       }
     }
     const c = this.cam;

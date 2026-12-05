@@ -371,7 +371,7 @@ export class Heist {
     $('heist').hidden = false; $('pAbandon').hidden = false; document.body.classList.add('heisting');
     this._goal();
     this.ui.callout('THE HEIST IS ON'); G.sound.gate();
-    this.ui.say(`To ${roomName(p.r)}, on ${LEVEL[p.r.floor] || 'another floor'}: ${clock(p.par.out)} is par. Follow the arrow. One touch of a beam and the cage drops.`, 0.8, 8);
+    /* (the brief is the callout and the heist's own HUD: no line) */
     this._tell('start');
   }
   _home() { const t = this.treasure; if (t.parent !== this.group) this.group.add(t); t.position.set(this.spot.x, this.target.y + 0.33 + this.th / 2 + 0.03, this.spot.z); t.rotation.set(0, 0, 0); this.halo.visible = true; }
@@ -424,7 +424,7 @@ export class Heist {
     if (here) {
       if (this.state === 'in') {
         this.inRoom += dt;
-        if (!this.taught && v.kind === 'car') { this.taught = true; this._save(); this.ui.say(`A low beam right across the way is a hurdle: ${matchMedia('(pointer: coarse)').matches ? 'JUMP' : 'Space'} hops it. A tap. Hold it and you hit the bars above.`, 0, 8); }
+        if (!this.taught && v.kind === 'car') { this.taught = true; this._save(); }
       }
     } else if (this.state === 'out' && this.leftRoom < 0) this.leftRoom = this.now;
     // The treasure: turning on its plinth, or riding on the roof, or slung underneath.

@@ -95,6 +95,7 @@ body.gcine #hud > :not(#gskip) { display: none !important; }
 /* the card at the end: what has been given, in the style the game says big things in (#trick: YOU'RE IN) */
 #gcard { position: fixed; left: 0; right: 0; top: 14%; text-align: center; pointer-events: none; z-index: 23; opacity: 0; transform: translateY(8px); transition: opacity .6s ease, transform .6s ease; padding: 0 20px; }
 #gcard.on { opacity: 1; transform: none; }
+body:has(#gcard.on) #room { opacity: 0 !important; }      /* (the room's name sits at 15%, the card at 14%: one at a time) */
 #gcard .t { font: 700 clamp(26px, 5vw, 58px) var(--serif, Georgia, serif); letter-spacing: .16em; color: var(--gilt, #e2cd94); text-shadow: 0 0 34px rgba(125,255,160,.55), 0 2px 12px #000; }
 #gcard .s { margin-top: .6em; font: 600 clamp(13px, 1.5vw, 18px) var(--mono, monospace); letter-spacing: .08em; color: #c9ffd6; text-shadow: 0 1px 8px #000, 0 0 2px #000; }
 #gcard kbd { font: inherit; color: #0c1a10; background: #9cf5b0; border-radius: 3px; padding: 0 .4em; margin: 0 .15em; }
@@ -512,7 +513,7 @@ feature({
     U.uHi.value = R.n ? (r.calm ? ease(span(t, T.hi, T.hi + 0.8)) : ease(span(t, T.hi, T.hi + 0.3)) * (0.75 + 0.25 * Math.cos((t - T.hi) * 5))) : 0;
     this._once('hi', T.hi, () => {
       if (R.n) { const Pr = this.probe; if (Pr && Pr._note) Pr._note(4, { gain: 0.03, dur: 0.8 }); }
-      if (this.capEl) { this.capEl.textContent = R.n ? 'Twenty to wake. One is lit already: the picture in the entrance hall.' : 'Twenty to wake.'; this.capEl.classList.add('on'); }
+      if (this.capEl) { this.capEl.textContent = 'Twenty to wake.'; this.capEl.classList.add('on'); }
     });
     if (t >= T.row + T.rowIn) R.drawn = true;
   },
@@ -543,7 +544,7 @@ feature({
   // the scene, skipped or not, and for a few seconds after it, over the toy facing the picture with the prompt up.)
   _card(on) {
     const el = this.cardEl; if (!el) return;
-    if (on) { const key = this._key(); el.querySelector('.s').innerHTML = `Look at a picture. Hold <kbd>${key}</kbd> to scan it.`; el.classList.add('on'); clearTimeout(this.cardT); this.cardT = setTimeout(() => el.classList.remove('on'), 4200); }
+    if (on) { const key = this._key(); el.querySelector('.s').innerHTML = `<kbd>${key}</kbd> held · scan`; el.classList.add('on'); clearTimeout(this.cardT); this.cardT = setTimeout(() => el.classList.remove('on'), 4200); }
     else { clearTimeout(this.cardT); el.classList.remove('on'); }
   },
   // (a test aid: given at once, with no scene)

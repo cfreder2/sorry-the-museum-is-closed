@@ -348,7 +348,7 @@ feature({
     if (this.boost) this._boost(k);
     if (!k.inRoom(ROOM, 6)) return;
     const T = (this.t = (this.t || 0) + dt);
-    if (k.room && k.room.id === ROOM) k.once('giftshop', 'The Museum Shop. Shake a globe; the till takes chips.', 5);
+    if (k.room && k.room.id === ROOM) k.once('giftshop', 'The Museum Shop.', 3);
     for (const gb of this.globes) {
       gb.t += dt; gb.live = Math.max(0, gb.live - dt / 9); gb.wob = Math.max(0, gb.wob - dt * 1.4);
       gb.ball.rotation.z = Math.sin(gb.t * 22) * 0.12 * gb.wob; gb.ball.rotation.x = Math.cos(gb.t * 19) * 0.08 * gb.wob;

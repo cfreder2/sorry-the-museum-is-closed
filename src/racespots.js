@@ -179,7 +179,7 @@ feature({
   go(S) {
     const k = this.k, G = k.G;
     if (G.racing || G.race.cooling || !S) return false;
-    if (G.vehicle.kind !== 'car') { k.say(`Cars only. ${G.input.pad ? 'LB' : G.input.usedTouch ? 'SWAP' : 'V'} swaps to the car.`, 3); return false; }
+    if (G.vehicle.kind !== 'car') { k.say('Cars only.', 2); return false; }
     const course = this.course(S);
     if (!course) { k.say('The course is blocked tonight.', 3); return false; }
     this.cur = S; this.done = false;

@@ -120,8 +120,8 @@ feature({
       const mesh = new THREE.Mesh(this.geos[it.kind.id], this.mat); mesh.scale.setScalar(Math.min(1, 0.2 / size)); mesh.rotation.y = 0.6;
       if (!k.carry.take({ id: it.id, mesh, lost: true })) break;
       it.state = 'carried'; this._matrices(); k.synth.note(1500, 0.08, { type: 'square', vol: 0.03 });
-      k.say(k.find('lostfirst') ? `Picked up ${it.kind.name}. Somebody will want that back: hand it in at the coat check in the lobby (${it.pay} chips).` : `Picked up ${it.kind.name} (${it.pay} chips at the coat check). Carrying ${k.carry.list.length} of ${k.carry.max}.`, 6);
-      if (k.carry.list.length >= k.carry.max) k.say('That is all the toy can carry. Take it to the coat check in the lobby.', 5);
+      k.say(k.find('lostfirst') ? `Picked up ${it.kind.name}. Somebody will want it back.` : `Picked up ${it.kind.name}. ${k.carry.list.length} of ${k.carry.max}.`, 3);
+      if (k.carry.list.length >= k.carry.max) k.say('Hands full.', 2);
       break;
     }
   },
@@ -129,7 +129,7 @@ feature({
   near(v, k) {
     const at = (this.boxes || []).find(b => k.close(b, b.r || 1.4, 0.8)); if (!at) return null;
     const mine = k.carry.list.filter(i => i.lost);
-    if (!mine.length) { k.once('coatcheck', `Lost & Found. Bring back what visitors dropped: ${this.items.filter(i => i.state === 'home').length} of ${this.items.length} returned.`, 5); return null; }
+    if (!mine.length) { k.once('coatcheck', `Lost & Found: ${this.items.filter(i => i.state === 'home').length} of ${this.items.length} returned.`, 4); return null; }
     const pay = mine.reduce((n, c) => n + ((this.items.find(i => i.id === c.id) || {}).pay || 40), 0);
     return { verb: 'HAND IN', hint: `Lost & Found: hand in ${mine.length === 1 ? 'what you found' : `all ${mine.length}`} for ${pay} chips.`, act: () => {
       let total = 0; const kinds = new Set();

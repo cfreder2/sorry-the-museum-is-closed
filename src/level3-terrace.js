@@ -341,7 +341,7 @@ feature({
     const item = { id: 'l3plate', mesh: plateMesh(), lift: 0.02 };
     if (!k.carry.take(item)) return;
     this.plate.visible = false; this.carrying = true; this.timer.cancel(); this.timer.state = 'idle';
-    k.say('Table for two, far end. Before it goes cold.', 3);
+    k.say('Table for two.', 3);
   },
   deliver(k, t) {
     if (!this.carrying) return;

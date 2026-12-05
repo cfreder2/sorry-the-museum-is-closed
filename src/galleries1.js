@@ -107,7 +107,7 @@ feature({
   onLook(a, k) {
     const R = this.R; if (!R || a !== R.art || R.done) return;
     const was = R.lit > 0; R.lit = 75; R.lap.reset();
-    if (!was) k.say('The ring of flames he dances in is burning on the floor. Go once round inside it.', 0.6, 7);
+    if (!was) k.say('His ring of flames, on the floor.', 0.6, 4);
   },
   active() { return !!this.R && this.R.lit > 0; },
   update(dt, k) {
@@ -251,7 +251,7 @@ feature({
     }
     if (M.state === 'lost') {
       if (k.close(M.lost, 0.45, 0.6)) {
-        if (k.carry.take({ id: 'noh-mask', mesh: M.mesh, lift: 0.09 })) { M.state = 'carried'; M.mesh.rotation.set(-Math.PI / 2, 0, 0); k.sound.tick(0.08, 2600, 0.05); k.callout('A NOH MASK'); k.say('It belongs on an empty stand in Gallery 103. Take it home.', 0.3, 7); }
+        if (k.carry.take({ id: 'noh-mask', mesh: M.mesh, lift: 0.09 })) { M.state = 'carried'; M.mesh.rotation.set(-Math.PI / 2, 0, 0); k.sound.tick(0.08, 2600, 0.05); k.callout('A NOH MASK'); }
       } else M.mesh.rotation.z = Math.sin(this.t * 0.5) * 0.04;
     } else if (M.state === 'carried') {
       if (!k.carry.has('noh-mask')) { this._lose(k); return; }

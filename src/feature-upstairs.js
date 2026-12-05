@@ -143,8 +143,8 @@ feature({
     if (this.lying && !k.carry.has('lance')) {
       const L = this.lying, d = this.lying === this.lanceAt ? Math.max(Math.abs(p.x - L.x) - 0.08, 0) ** 2 + Math.max(Math.abs(p.z - (L.z + 0.31)) - 0.31, 0) ** 2 : (p.x - L.x) ** 2 + (p.z - L.z) ** 2;
       if (Math.abs(p.y - L.y) < 1 && d < 0.3 * 0.3) {
-        if (k.carry.list.length >= k.carry.max) k.once('lance-full', 'A lance, but your hands are full: take something back first.', 3);
-        else { this.toy.rotation.set(0, 0, 0); this.lying = null; k.carry.take({ id: 'lance', mesh: this.toy }); k.say(L === this.lanceAt ? 'A tilting lance, put away in the corridor. The armour in Gallery 239 has been looking for it.' : 'The lance again.', 4); }
+        if (k.carry.list.length >= k.carry.max) k.once('lance-full', 'Hands full.', 2);
+        else { this.toy.rotation.set(0, 0, 0); this.lying = null; k.carry.take({ id: 'lance', mesh: this.toy }); k.say(L === this.lanceAt ? 'A tilting lance.' : 'The lance again.', 3); }
       }
     }
     if (!k.inRoom('G239', 1) && this.phase === 'idle') return;
@@ -154,7 +154,7 @@ feature({
       // The helmet turns to follow the toy round the room.
       const want = Math.max(-1.1, Math.min(1.1, wrap(Math.atan2(p.x - kn.position.x, p.z - kn.position.z) - kn.rotation.y)));
       this.helm.rotation.y = ease(this.helm.rotation.y, want, 3);
-      if (!k.carry.has('lance') && k.close(this.stand, 3)) k.once('armour-lance', 'The helmet follows you round the room. Its lance is missing: put away somewhere behind the scenes.', 4);
+      if (!k.carry.has('lance') && k.close(this.stand, 3)) k.once('armour-lance', 'The helmet follows you. Its lance is missing.', 4);
       return;
     }
     this.helm.rotation.y = ease(this.helm.rotation.y, 0, 4);
@@ -204,7 +204,7 @@ feature({
     return { verb: 'JOUST', hint: 'The knight wants his lance back, at the gallop. E to accept the challenge.', act: () => {
       this.phase = 'mount'; this.t = 0; this.horse.visible = true; this.lance.visible = true; this.barrier.visible = true; this.gate.off = false;
       this.kn.rotation.y = Math.atan2(this.start.x - this.kn.position.x, this.start.z - this.kn.position.z);
-      k.say('A joust! Ride to the doors at the far end, turn, and charge him down your side of the tilt, lance level.', 5);
+      k.say('A joust!', 3);
     } };
   },
   spots() { return this.off ? [] : [{ kind: 'secret', id: 'joust', name: 'The joust', x: this.stand.x, y: this.y, z: this.stand.z }, { kind: 'secret', id: 'joust', name: 'The lance', x: this.lanceAt.x, y: this.lanceAt.y, z: this.lanceAt.z }]; },
@@ -291,7 +291,7 @@ feature({
       const d = Math.hypot(p.x - hx, p.z - hz) || 1;
       v.vel.x += (p.x - hx) / d * 7 + Math.sin(yaw) * 3; v.vel.z += (p.z - hz) / d * 7 + Math.cos(yaw) * 3;
       k.synth.noise(0.9, { vol: 0.12, lp: 900 });
-      k.say('A gust of dragon breath, and it is gone. Look at Saint George again to try again.', 4);
+      k.say('A gust of dragon breath, and it is gone.', 4);
       this.phase = 'fade'; return;
     }
     // Lost? Three rooms between it and you...
@@ -407,8 +407,8 @@ feature({
       }
     }
     if (this.key.visible && this.key.parent === k.group && !this.kf && k.close(this.keyAt, 0.4, 1)) {
-      if (k.carry.list.length >= k.carry.max) k.once('key-full', 'A small brass key, but your hands are full.', 3);
-      else if (k.carry.take({ id: 'clockkey', mesh: this.key, lift: 0.02 })) this.key.rotation.set(0, 0, 0), k.say('A small brass key. Something in the gallery to the south is locked.', 4);
+      if (k.carry.list.length >= k.carry.max) k.once('key-full', 'Hands full.', 2);
+      else if (k.carry.take({ id: 'clockkey', mesh: this.key, lift: 0.02 })) this.key.rotation.set(0, 0, 0), k.say('A small brass key.', 3);
     }
     const C = this.cab;
     if (C && C.opening && C.open < 1) { C.open = Math.min(1, C.open + dt * 1.5); C.door.rotation.y = -C.open * 1.9; if (C.open >= 1) C.chips.visible = false; }

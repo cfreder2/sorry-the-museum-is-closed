@@ -687,7 +687,7 @@ feature({
       this.s = Math.min(this.route.len, pr.s + LEAD); this.blend = 1; this.blendFrom = this.pos.clone();
       this.phase = 'herd'; this.pt = 0; this.idleT = 0; this.chimeT = 1.2; this.chimeI = 0; this.awayT = 0;
       this._whoosh(true, 0.015);
-      k.say('It wants out. Herd it to the vent.', 0.3, 4);
+      k.say('It wants out.', 0.3, 3);
     }
   },
 
@@ -750,7 +750,7 @@ feature({
       }
       if (t > (this.watched ? 5.2 : 0)) {
         this.phase = 'fly'; if (this.held) { k.hold(null); this.held = null; }
-        if (this.watched) k.say('Off to the lake. To the harbour light.', 0.2, 5);
+        if (this.watched) k.say('Off to the lake.', 0.2, 3);
       }
     }
     if (f >= 1) this._toLake();

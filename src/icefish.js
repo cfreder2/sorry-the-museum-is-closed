@@ -261,7 +261,7 @@ feature({
     // Over the hole, a little to one side, looking down through the ice into the water.
     k.stage.enter({ x: this.at.x, y: -0.7, z: this.at.z + 0.45, nx: 0, ny: 0.8, nz: -0.6, w: 3.0, h: 2.6, up: [0, 0, 1] }, { fill: 0.95 });
     this.phase = 'fish'; this.depth = 0.6; this.sweep = 0; this.tension = 0; this.hooked = null; this.hold = 0;
-    this.say(this.caught >= 3 ? 'Three in the bucket. Fish on if you like.' : 'Watch the sonar: take the orange jig down to a green fish.');
+    if (this.caught >= 3) this.say('Three in the bucket.');
     this.last = performance.now(); const loop = t => { if (!this.on) return; this.tick(Math.min(0.05, (t - this.last) / 1000), true); this.last = t; requestAnimationFrame(loop); }; requestAnimationFrame(loop);
   },
   close() {
@@ -291,7 +291,7 @@ feature({
     }
   },
   active(k) { this.k = k; return !!this.at && (this.on || k.close(this.at, 40, 6)); },
-  update(dt, k) { if (k.close(this.at, 7, 2)) k.once('icefish', 'Clear ice here. Fish under it.', 4); if (!this.on) this.tick(dt, false); },
+  update(dt, k) { if (k.close(this.at, 7, 2)) k.once('icefish', 'Clear ice here.', 3); if (!this.on) this.tick(dt, false); },
   tick(dt, playing) {
     const T = (this.clock = (this.clock || 0) + dt), r = this.r;
     this.weedU.uT.value = T;

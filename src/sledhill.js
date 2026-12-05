@@ -230,7 +230,7 @@ feature({
     this.riding = v; this.finished = false; this.timer.cancel(); G.ride = this.ride;
     v.vel.set(0, 0, 0); if (v.kind === 'car') { v.air = false; v.rail = null; v.vy = 0; v.flip = v.spin = 0; }
     k.synth.note(330, 0.15, { type: 'triangle', vol: 0.05 });
-    k.once('sled-lean', 'Lean to steer. Lean back to brake.', 4);
+    
     this._launch(true);                    // and a penguin comes out of the shop to race you
   },
   // Off: beside the sled, on the toy's own wheels (or rotors) again. The sled stays where it stopped; a fresh one is at the gate.
@@ -1166,7 +1166,7 @@ feature({
   update(dt, k) {
     if (this.t - (this.lastT ?? this.t) > 1) this._pensHome();            // (away from the hill a while: the penguins went home)
     this.t += dt; this.lastT = this.t; if (this.bulbs.u) this.bulbs.u.uT.value = this.t;
-    if (k.close(this.at, 5, 1.5)) k.once('sled-start', 'The top of the sledding hill. A sled at the gate: the clock starts as you go.', 5);
+    if (k.close(this.at, 5, 1.5)) k.once('sled-start', 'The top of the sledding hill.', 3);
     if (this.riding) this.timer.update(dt); else if (this.timer.state !== 'idle') this.timer.cancel();      // (the clock is for sleds)
     // the poles: the toy on its wheels (or low on its rotors) bends them as it goes through; then they spring back
     if (!this.riding && this.poles) { const v = k.v, n = this.L.node(v.pos.x, v.pos.z); if (n >= 0 && this.L.gap[n] < 1.5 && Math.abs(v.pos.y - this.L.heightAt(v.pos.x, v.pos.z)) < 0.6) this._poleHits({ x: v.pos.x, z: v.pos.z, vx: v.vel.x, vz: v.vel.z, yaw: v.yaw }, 0.12, (v.radius || 0.19) + 0.03, false); }

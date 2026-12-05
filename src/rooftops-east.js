@@ -104,7 +104,7 @@ feature({
   active(k) { const p = k.pos; return !!this.at && near2(p, RK.cx, RK.cz) < 30 * 30 && p.y > this.top - 1 && p.y < this.top + 12; },
   update(dt, k) {
     const p = k.pos, v = k.v, onIce = p.x > RK.x0 && p.x < RK.x1 && p.z > RK.z0 && p.z < RK.z1 && p.y < this.top + 0.35;
-    if (near2(p, RK.cx, RK.cz) < 15 * 15) k.once('roofrink', this.work ? 'Bellows painted these skaters; they hang just below. Once round the tree.' : 'A rink on the roof. Once round the tree.', 6);
+    if (near2(p, RK.cx, RK.cz) < 15 * 15) k.once('roofrink', this.work ? 'Bellows painted these skaters.' : 'A rink on the roof.', 4);
     if (onIce) {
       if (Math.abs(v.speed || 0) > 4 && Math.random() < dt * 20) this.chips.emit(p.x, p.y + 0.03, p.z, 1, { spread: 0.05, up: 0.4, out: 0.6, life: 0.5 });
       const r = this.lap.step(p);
@@ -160,7 +160,7 @@ feature({
     const p = k.pos, v = k.v, sp = Math.abs(v.speed || 0);
     let best = -1, bd = 9;
     for (let i = 0; i < HIVES.length; i++) { const d = near2(p, HIVES[i][0], HIVES[i][1] + 0.45); if (d < bd) { bd = d; best = i; } }
-    if (bd < 6 * 6) k.once('roofbees', 'The museum’s beehives, wrapped for winter. Stop and listen.', 5);
+    if (bd < 6 * 6) k.once('roofbees', 'The museum’s beehives, wrapped for winter.', 4);
     const close = bd < 1.0 && Math.abs(p.y - this.top) < 1.4;
     if (close && sp > 2.2 && this.angry <= 0) { this.angry = 3; k.say('Too hard. Gently.', 2.5); }
     if (close && sp < 0.3) { if (best !== this.which) { this.which = best; this.still = 0; } this.still += dt; } else { this.still = Math.max(0, this.still - dt * 2); }
@@ -208,7 +208,7 @@ feature({
   active(k) { const p = k.pos, A = this.A; return !!A && !this.done && p.x > A.x0 - 6 && p.x < A.x1 + 6 && p.z > A.z0 - 6 && p.z < A.z1 + 6 && p.y > A.y - 1 && p.y < A.y + 3; },
   update(dt, k) {
     const p = k.pos, A = this.A, v = k.v, h = p.y - A.y;
-    if (p.x > A.x0 - 3 && p.x < A.x1 + 3 && p.z > A.z0 - 3 && p.z < A.z1 + 3) k.once('roofsolar', 'Solar panels under snow. Clear them.', 4);
+    if (p.x > A.x0 - 3 && p.x < A.x1 + 3 && p.z > A.z0 - 3 && p.z < A.z1 + 3) k.once('roofsolar', 'Solar panels under snow.', 3);
     const r = v.kind === 'drone' ? (h < 1.6 ? 0.9 - h * 0.3 : 0) : (h < 0.35 ? 0.42 : 0);
     if (r > 0 && p.x > A.x0 - r && p.x < A.x1 + r && p.z > A.z0 - r && p.z < A.z1 + r) this.clear(p.x, p.z, r, v.kind === 'drone');
     if (this.dirty) { this.t.needsUpdate = true; this.dirty = false; }

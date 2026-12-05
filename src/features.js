@@ -92,7 +92,7 @@ class Carry {
   has(id) { return this.list.some(i => i.id === id); }
   take(item) {
     if (this.has(item.id)) return true;
-    if (this.list.length >= this.max) { this.k.say('Your hands are full: take something back first.', 3); return false; }
+    if (this.list.length >= this.max) { this.k.say('Hands full.', 2); return false; }
     this.list.push(item); this._mount(); return true;
   }
   drop(id) { const i = this.list.findIndex(q => q.id === id); if (i < 0) return null; const [it] = this.list.splice(i, 1); if (it.mesh && it.mesh.parent) it.mesh.parent.remove(it.mesh); this._mount(); return it; }
@@ -268,7 +268,7 @@ function kitFor(o) {
     G, plan: G.plan, museum: G.museum, sound, stage, THREE, group, once, callout,
     // k.say(text, hold) as documented; k.say(text, delay, hold) as main.js's say. (Two arguments used to be read as a delay.)
     // A fourth argument, true, says it at once, ahead of whatever is waiting (for what is on the screen this moment).
-    say: (text, a, b, now) => (b === undefined ? say(text, 0, a === undefined ? 5 : a) : say(text, a, b, !!now)),
+    say: (text, a, b, now, o) => (b === undefined ? say(text, 0, a === undefined ? 5 : a) : say(text, a, b, !!now, o)),
     find: id => secrets.find(id),
     key: verb => (key ? key(verb) : 'E'),
     keeps(ids, done) { const q = { ids: [].concat(ids), done }; kept.push(q); putBack(q); },

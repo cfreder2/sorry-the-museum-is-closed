@@ -74,7 +74,6 @@ export async function jump(G, at, n, h) {
     const cargo = await h.cargoFor(G);
     h.startVoyage(G, { cargo, toy: G.toy, stage: at === 'space' ? 'space' : at, intro: at === 'space' && new URLSearchParams(location.search).get('intro') !== '0' });      // (?at=space plays the flight out; &intro=0 skips it)
   }
-  h.say(`Jumped to ${at}: ${woke} awake.`, 0.3, 4);
   console.info(`[jump] ${at}, ${woke} awake (asked ${n}), toy ${G.toy}`);
   return { at, woke };
 }

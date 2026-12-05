@@ -125,7 +125,7 @@ feature({
     const p = this.pond, r = this.r; p.open = true; p.t = 0; p.group.visible = true; p.frogGone = 0; p.frog.visible = true;
     for (const q of p.pads) k.plan.surfaces.push(q.s);
     const v = k.v; if (v.pos.x > p.x0 - 0.3 && v.pos.x < p.x1 + 0.3 && v.pos.z > p.z0 - 0.3 && v.pos.z < p.z1 + 0.3 && Math.abs(v.pos.y - r.y) < 0.5) v.place(p.x0 - 0.5, p.cz + 0.25, Math.PI / 2, r.y);
-    k.say('Where the floor was, a pond. A frog waits on the far pad: hop from pad to pad.');
+    k.say('Where the floor was, a pond.', 3);
     k.synth.chime([hz(67), hz(71), hz(74), hz(79)], { vol: 0.03, gap: 0.12 });
   },
   _close(k) {
@@ -204,13 +204,13 @@ feature({
     if (D.on && !inside) this._stop(k);
     if (D.on) this._dance(dt, k);
     // ---- the ring
-    if (this.ringWant && k.G.state === 'play') { this.ringWant = false; if (!this.ring.visible) { this.ring.visible = true; this.lap = { acc: 0, last: null, slow: 0, n: 0 }; k.say('Sawdust, and a ring. Three laps of it, at a gallop.'); k.synth.chime([hz(67), hz(72), hz(76), hz(79)], { vol: 0.035, gap: 0.1 }); } }
+    if (this.ringWant && k.G.state === 'play') { this.ringWant = false; if (!this.ring.visible) { this.ring.visible = true; this.lap = { acc: 0, last: null, slow: 0, n: 0 }; k.say('Sawdust, and a ring.', 3); k.synth.chime([hz(67), hz(72), hz(76), hz(79)], { vol: 0.035, gap: 0.1 }); } }
     if (this.ring && this.ring.visible) { if (!inside) this.ring.visible = false; else this._laps(dt, k); }
   },
   _strike(k) {
     const c = ctxOf(k); if (!c) { k.say('(No sound yet: tap or press a key once, and look again.)'); return; }
     const D = this.dance; D.on = true; D.bus = bus(k); D.next = c.currentTime + 0.15; D.slot = 0; D.t0 = D.next; D.round = null; D.wait = 2; D.done = false;
-    this.floor.visible = true; k.say('The can-can! Drive onto each square as it lights, in time with the band.');
+    this.floor.visible = true; k.say('The can-can!', 3);
   },
   _stop(k) {
     const D = this.dance; D.on = false; this.floor.visible = false;
@@ -301,7 +301,7 @@ feature({
     const gates = [{ x: this.start.x + 0.4, z: c, r: 0.7 }, ...this.barres.map(b => b.gate), { x: r.x1 - 1.1, z: c, r: 0.8 }];
     this.course = k.course(gates, {
       limit: 40,
-      onPass: (i, n) => { if (i > 0) k.synth.note(hz([62, 64, 66, 67, 69, 71, 73, 74][i - 1] || 74), 0.5, { type: 'sine', vol: 0.045 }); if (i === 0) k.say('And… go: weave through the barres to the line by the far door, and don’t touch.'); },
+      onPass: (i, n) => { if (i > 0) k.synth.note(hz([62, 64, 66, 67, 69, 71, 73, 74][i - 1] || 74), 0.5, { type: 'sine', vol: 0.045 }); },
       onDone: t => { this._lower(k); k.synth.chime([hz(62), hz(66), hz(69), hz(74)], { vol: 0.045, gap: 0.08 }); if (k.find('pasdedeux')) k.callout('PAS DE DEUX'); else k.say(`Clean, in ${t.toFixed(1)} s. Bravo.`); },
       onFail: why => { this._lower(k); k.say(why === 'time' ? 'Too slow for the music. Back to the mark.' : why === 'touch' ? 'You touched the barre. Back to the mark, and lightly.' : 'Off the course. Back to the mark.'); },
     });

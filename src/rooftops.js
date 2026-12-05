@@ -60,7 +60,7 @@ feature({
   active(k) { const p = k.pos; return !!this.box && inBox(p, this.box, 8) && p.y > this.top - 1 && p.y < this.top + 8; },
   update(dt, k) {
     const [b, m, h] = this.balls, p = k.pos, v = k.v;
-    k.once('roofsnowman', 'Three snowballs. Stack them.', 4);
+    k.once('roofsnowman', 'Three snowballs.', 3);
     for (const s of this.balls) {
       if (s.hop >= 0) {                                   // going up onto the one below
         s.hop = Math.min(1, s.hop + dt / 0.38); const e = s.hop, ty = s === m ? this.ym : this.yh;
@@ -183,7 +183,7 @@ feature({
   },
   update(dt, k) {
     const p = k.pos;
-    if (near2(p, this.at.x, this.at.z) < 8 * 8) k.once('roofjingle', 'Five vents, five notes. Follow the glow.', 5);
+    if (near2(p, this.at.x, this.at.z) < 8 * 8) k.once('roofjingle', 'Five vents, five notes.', 3);
     for (let i = 0; i < this.pads.length; i++) {
       const d = this.pads[i];
       const dd = near2(p, d.x, d.z), up = p.y - d.y;
@@ -289,7 +289,7 @@ feature({
   },
   update(dt, k) {
     const p = k.pos;
-    if (near2(p, this.at.x, this.at.z) < 12 * 12) k.once('roofwave', 'A wave of snow, breaking. Go through it.', 5);
+    if (near2(p, this.at.x, this.at.z) < 12 * 12) k.once('roofwave', 'A wave of snow, breaking.', 3);
     if ((this.spray -= dt) < 0) { this.spray = 0.18; const z = this.zA + Math.random() * (this.zB - this.zA); const s = waveS((z - this.zA) / (this.zB - this.zA)); this.puff.emit(this.xu(2.9, s), this.top + 3.3 * s, z, 3, { spread: 0.3, up: 0.5, out: 0.9, life: 1.6 }); }
     if (!this.inside(p)) this.from = 0;
     else if (!this.from) { if (p.z < this.zA + 1.5) this.from = -1; else if (p.z > this.zB - 1.5) this.from = 1; }
@@ -399,7 +399,7 @@ feature({
   },
   active(k) { return !!this.timer && k.pos.y > 11; },
   update(dt, k) {
-    if (k.close(this.start, 3.5, 1.5)) k.once('roofrun', 'A run over the roofs starts here. Follow the flags.', 5);
+    /* (the flags are the invitation: no line) */
     this.timer.update(dt);
     const t = performance.now() / 1000; for (let i = 0; i < this.flags.length; i++) this.flags[i].rotation.y = Math.sin(t * 2.3 + i) * 0.35 - 0.4;
   },
@@ -467,7 +467,7 @@ feature({
     return { verb: 'TAKE', hint: 'A parcel for a chimney.', act: () => {
       const m = this.parcel(n); if (!k.carry.take({ id: 'parcel' + n, mesh: m })) return;
       this.taken[n] = true; this.inSack[n].visible = false; k.synth.chime([659, 880], { gap: 0.08, dur: 0.5 });
-      k.once('roofchimney', v.kind === 'drone' ? 'Three chimneys. One parcel down each.' : 'Three chimneys. Only something that flies can reach the pots.', 5);
+      k.once('roofchimney', 'Three chimneys.', 3);
     } };
   },
   update(dt, k) {

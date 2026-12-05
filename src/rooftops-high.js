@@ -63,7 +63,7 @@ feature({
     this.vane.rotation.y = this.th;
     if (Math.abs(this.w) > 4) this.spun += Math.abs(this.w) * dt; else this.spun = Math.max(0, this.spun - dt * 3);
     if (this.spun > 3 * TAU) { this.spun = 0; k.synth.chime([523, 784, 1047]); if (k.find('roofvane')) k.callout('SPUN THE VANE'); }
-    if (r2 < 6 * 6 && Math.abs(p.y - this.at.y) < 6) k.once('roofvane', v.kind === 'drone' ? 'A weather vane. Fly through it.' : 'A weather vane, out of reach of wheels.', 4);
+    if (r2 < 6 * 6 && Math.abs(p.y - this.at.y) < 6) k.once('roofvane', 'A weather vane.', 3);
   },
   spots() { return this.at ? [{ kind: 'secret', id: 'roofvane', name: 'Weather vane (drone: spin it three times round)', ...this.at }] : []; },
 });
@@ -128,7 +128,7 @@ feature({
       this.yaw -= Math.max(-1, Math.min(1, turn)) * 0.7 * dt; this.pitch = Math.max(-0.25, Math.min(0.5, this.pitch + Math.max(-1, Math.min(1, tilt)) * 0.45 * dt));
       this._aim();
     });
-    k.once('roofscope', 'Steer to look round. Five things out there have names.', 5);
+    k.once('roofscope', 'Five things out there have names.', 4);
   },
   leave(k) { this.on = false; if (this.ui) this.ui.hidden = true; k.hold(null); },
   update(dt, k) {
@@ -188,7 +188,7 @@ feature({
   active(k) { const p = k.pos; return !!this.at && near2(p, this.at.x, this.at.z) < 50 * 50; },
   update(dt, k) {
     const p = k.pos, t = performance.now() / 1000;
-    if (near2(p, this.at.x, this.at.z) < 30 * 30) k.once('roofstars', k.v.kind === 'drone' ? 'Stars, low over the roof. Fly through them in order.' : 'Stars, low over the roof. Only a drone can reach them.', 5);
+    if (near2(p, this.at.x, this.at.z) < 30 * 30) k.once('roofstars', 'Stars, low over the roof.', 3);
     if (this.wait > 0) { this.wait -= dt; if (this.wait <= 0) { this.fig = (this.fig + 1) % FIGURES.length; this.lay(); } this.sparks.update(dt); return; }
     const n = this.pos.length, g = this.pos[this.next], ni = g ? this.idx[this.next] : -1;
     for (let i = 0; i < this.stars.length; i++) { const s = this.stars[i]; if (!s.visible) continue; s.scale.setScalar(i === ni ? 1.1 + 0.35 * Math.sin(t * 5) : i < this.next || this.done ? 1.25 : 0.8 + 0.1 * Math.sin(t * 2 + i)); }
@@ -332,7 +332,7 @@ feature({
     if (!this.held) {
       this.kite.rotation.z = 0.5 + Math.sin(t * 1.7) * 0.12;
       if (near2(p, this.home.x, this.home.z) < 14 * 14 && Math.abs(p.y - this.home.y) < 8) k.once('roofkite', 'A kite, caught in the sunshade.', 4);
-      if (v.kind === 'drone' && p.distanceToSquared(K) < 1.0) { this.held = true; k.synth.chime([523, 784], { gap: 0.1 }); k.say('Got it. Now take it up high.', 3.5); }
+      if (v.kind === 'drone' && p.distanceToSquared(K) < 1.0) { this.held = true; k.synth.chime([523, 784], { gap: 0.1 }); k.say('Got it.', 2); }
     } else {
       // On its string: downwind of the toy and above it, tugging and swaying.
       const L = 5.5, wind = this.tmp.set(-0.8, 0, 0.35).normalize(), climb = 0.9 + Math.min(0.5, v.vel.length() * 0.08);

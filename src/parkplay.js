@@ -41,7 +41,7 @@ feature({
     else if (up === 5) k.say('One down, five to go.', 2.5);
   },
   active(k) { return k.close(this.at, 45, 4); },
-  update(dt, k) { for (const b of this.bodies) b.step(dt); if (k.close(this.at, 32, 3)) k.once('bullseye', 'A row of targets set up for a snowball fight. Knock them over.', 5); },
+  update(dt, k) { for (const b of this.bodies) b.step(dt); if (k.close(this.at, 32, 3)) k.once('bullseye', 'Targets, for a snowball fight.', 4); },
   spots() { return this.at ? [{ kind: 'secret', id: 'bullseye', name: 'Bullseye (six targets)', ...this.at }] : []; },
   reset() { for (const b of this.bodies || []) b.reset(); },
 });
@@ -81,7 +81,7 @@ feature({
     this.arms[0].rotation.x = Math.sin(ph) * 0.6; this.arms[1].rotation.x = -Math.sin(ph) * 0.6; this.tail.rotation.y = Math.sin(this.clock * 7) * 0.25;
     // Following: close behind or beside her, all the way round.
     const p = k.pos, gp = this.g.position, dist = Math.hypot(p.x - gp.x, p.z - gp.z);
-    if (dist < 12) k.once('skater', 'Someone is skating on the rink. Keep up with her for a whole lap.', 5);
+    if (dist < 12) k.once('skater', 'Someone is skating on the rink.', 4);
     // Close (within 6.5 m) is what counts; drift a little wide on the ice and the lap so far is kept, but lose her
     // altogether (12 m) and it starts again.
     if (dist < 6.5 && Math.abs(p.y) < 1) {

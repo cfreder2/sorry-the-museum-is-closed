@@ -278,7 +278,7 @@ feature({
   update(dt, k) {
     this.t += dt;
     const p = k.pos, rm = this._inside(p);
-    if (!this.introduced) { this.introduced = true; k.once('thorne-cases', 'Four of the miniature rooms, built big enough to drive into. A pane is cracked out at the foot of each case.', 7); }
+    if (!this.introduced) { this.introduced = true; k.once('thorne-cases', 'Miniature rooms, big enough to drive into.', 4); }
     // the fires and candles flicker; the finds glint
     const fl = 0.75 + 0.25 * Math.sin(this.t * 13) * Math.sin(this.t * 7.3 + 1);
     for (const r of this.rooms) {

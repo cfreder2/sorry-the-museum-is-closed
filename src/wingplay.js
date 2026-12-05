@@ -76,7 +76,7 @@ feature({
   },
   active(k) { const p = k.pos, z = this.zone; return !!z && p.x > z.x0 && p.x < z.x1 && p.z > z.z0 && p.z < z.z1; },
   update(dt, k) {
-    if (k.close(this.at, 5, 1.2)) k.once('bridge-foot', 'The foot of the Nichols Bridgeway. From here to the top in under 25 s: the clock starts up the ramp.', 6);
+    if (k.close(this.at, 5, 1.2)) k.once('bridge-foot', 'The Nichols Bridgeway.', 3);
     // A sprint only goes up. Turn back down the bridge, or stop climbing for a few seconds (to play on the toy track,
     // say), and the clock is put away quietly: it is not a run any more.
     const T = this.timer, z = k.pos.z;
@@ -309,7 +309,7 @@ feature({
   active(k) { const S = this.S, p = k.pos; return !!S && p.x > S.x0 - 25 && p.x < S.x1 + 25 && p.z > S.z0 - 25 && p.z < S.z1 + 25 && p.y > S.y - 12; },
   update(dt, k) {
     const p = k.pos, drone = k.v.kind === 'drone';
-    if (drone && p.y > this.S.y - 8) k.once('blades', 'Three rings hung under the sunshade. Thread the drone through all three.', 5);
+    if (drone && p.y > this.S.y - 8) k.once('blades', 'Three rings, under the sunshade.', 3);
     for (const r of this.rings) {
       const side = Math.sign(p.x - r.x), off = Math.hypot(p.y - r.y, p.z - r.z);
       if (drone && !r.done && r.side && side && side !== r.side && off < this.R - 0.15) {

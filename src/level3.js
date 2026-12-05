@@ -179,7 +179,7 @@ feature({
   active(k) { return !!this.shapes && k.inRoom('G392', 1); },
   update(dt, k) {
     this.t += dt;
-    once(k, 'kandinsky', 'Shapes that hum. Touch all seven.', 4);
+    once(k, 'kandinsky', 'Shapes that hum.', 3);
     const p = k.pos;
     for (const s of this.shapes) {
       s.turn = (s.turn || 0) + s.spin * dt * (1 + s.flash * 8);      // face the toy, swaying, so none is ever seen edge on
@@ -245,7 +245,7 @@ feature({
   active(k) { return !!this.lines && k.inRoom('G393', 1); },
   update(dt, k) {
     const p = k.pos, q = this.local(p), low = p.y < this.y + 0.5, onFloor = q.a > -0.2 && q.a < this.W + 0.2 && q.b > -0.2 && q.b < this.D + 0.2;
-    if (onFloor) once(k, 'mondrian', 'Red square to yellow, on the black lines only.', 4);
+    if (onFloor) once(k, 'mondrian', 'Black lines only.', 3);
     const inStart = low && this.inBox(this.start, q);
     this.ring.material.opacity = this.state === 'armed' ? 0.55 + Math.sin(performance.now() / 160) * 0.2 : this.state === 'run' ? 0.25 : 0;
     if (this.state === 'idle') { if (inStart) { this.state = 'armed'; k.synth.note(523, 0.2, { type: 'sine', vol: 0.05 }); } return; }
@@ -524,7 +524,7 @@ feature({
   },
   active(k) { return !!this.drums && k.inRoom('G397', 1); },
   update(dt, k) {
-    if (k.close(this.at, 3)) once(k, 'corpse', 'Three drums, three plates. Make one creature.', 4);
+    if (k.close(this.at, 3)) once(k, 'corpse', 'Three drums, three plates.', 3);
     const p = k.pos;
     this.plates.forEach((pl, i) => {
       const on = (p.x - pl.x) ** 2 + (p.z - pl.z) ** 2 < 0.2 * 0.2 && p.y < this.at.y + 0.3;
@@ -621,7 +621,7 @@ feature({
   active(k) { return !!this.stars && k.inRoom('G398', 1); },
   update(dt, k) {
     this.t += dt;
-    once(k, 'stars', 'Seven stars in the floor. Start at the end of the handle.', 4);
+    once(k, 'stars', 'Seven stars in the floor.', 3);
     const p = k.pos, NOTES = [262, 294, 330, 392, 440, 523, 587];
     if (this.next < 7) {
       const s = this.stars[this.next];
@@ -670,7 +670,7 @@ feature({
   },
   active(k) { return !!this.timer && k.inRoom('G389', 1); },
   update(dt, k) {
-    if (k.close(this.at, 2.5)) once(k, 'sprint', `The whole corridor, flat out. Under ${this.GOAL.toFixed(1)} seconds.`, 4);
+    if (k.close(this.at, 2.5)) once(k, 'sprint', `Under ${this.GOAL.toFixed(1)} seconds.`, 3);
     this.timer.update(dt);
     const v = k.v, sp = Math.hypot(v.vel.x, v.vel.z);
     if (this.timer.state === 'running' && sp > 1.5 && (this.emit -= dt) <= 0) {
