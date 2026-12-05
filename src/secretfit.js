@@ -123,6 +123,132 @@ export function installSecretFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     g.b(-e + 0.2, e - 0.2, 1.72, 1.76, 0.02, 0.46, X.steel, 'metal', true);
     g.s(-e, e, 0, 1.76, 0.02, 0.46);
   });
+  // Evidence shelving: three shelves of sealed boxes and bagged things, each tagged. (A rack of ray guns stood here until the
+  // owner, 2026-12-05, took the guns out of the game: "I'm uneasy about guns in the game". The recipes may still ask for it
+  // as 'xGunRack', so both names are this.)
+  const evidence = (g, w, r) => {
+    const e = w / 2;
+    for (const u of [-e + 0.025, e - 0.025]) g.bs(u - 0.025, u + 0.025, 0, 1.75, 0.02, 0.46, X.steelD, 'metal');
+    g.b(-e, e, 0.1, 1.7, 0.02, 0.05, X.steelD, 'metal');
+    for (const y of [0.32, 0.8, 1.28]) {
+      g.b(-e, e, y - 0.03, y, 0.02, 0.46, X.steel, 'metal', true);
+      for (let u = -e + 0.08; u < e - 0.3;) {
+        const bw = 0.24 + r() * 0.2, bh = 0.16 + r() * 0.2, kind = r();
+        if (kind < 0.6) {          // a sealed box, a red seal over its lid, a tag on its front
+          g.b(u, u + bw, y, y + bh, 0.08, 0.42, pick(r, [0x8a8f86, 0x7c8577, 0x9a9488, X.oliveD]));
+          g.b(u + bw * 0.4, u + bw * 0.6, y + bh, y + bh + 0.006, 0.08, 0.42, X.red);
+          g.b(u + 0.03, u + 0.11, y + bh * 0.3, y + bh * 0.3 + 0.05, 0.42, 0.424, C.white);
+        } else if (kind < 0.85) {  // something in a bag, glowing a little through the plastic
+          g.b(u, u + bw * 0.8, y, y + 0.07, 0.12, 0.38, 0xc9d4cf); g.b(u + bw * 0.25, u + bw * 0.55, y + 0.02, y + 0.075, 0.2, 0.3, pick(r, [X.green, X.violet, X.amber, X.cyan]), 'glow');
+        } else {                   // a crystal in a clamp
+          g.c(u + 0.1, y + 0.03, 0.25, 0.08, 0.06, 'y', X.steelD, 'metal', 8); g.c(u + 0.1, y + 0.15, 0.25, 0.035, 0.2, 'y', X.green, 'glow', 6);
+        }
+        u += bw + 0.05;
+      }
+    }
+    g.b(-e + 0.2, e - 0.2, 1.72, 1.76, 0.02, 0.46, X.steel, 'metal', true);
+    g.s(-e, e, 0, 1.76, 0.02, 0.46);
+  };
+  def('xEvidence', 2.0, 0.5, evidence);
+  def('xGunRack', 2.0, 0.5, evidence);
+  // TOP SECRET: a steel alcove against the wall, shut by a rolling shutter. Pull up and press E and the shutter rolls up
+  // (src/topsecret.js draws the shutter, the glass behind it, the Director's plate and the lamp over it, and runs them):
+  // behind the glass, what the Director keeps to study the visitors. o.kind says which:
+  //   cell      a containment cell: padded walls, a tall narrow board with straps sized for a visitor (empty)
+  //   robots    three guard robots asleep on their chargers
+  //   amp       a chair under a coil helmet, turned to an easel with a blank canvas: a telepathy amplifier
+  //   scanner   a gantry over two frames: a picture, and the copy of it coming up beside it
+  //   monitors  a desk and a wall of screens watching the museum's rooms (what is on them: src/topsecret.js)
+  //   cage      a wall of little cages for the pets, every door open, bars chewed out of some
+  // The whole alcove is solid, glass and all: nothing in it can be driven into.
+  def('xSecret', 2.0, 1.0, (g, w, r, o = {}) => {
+    const kind = o.kind || 'cell', D = 0.95, Y0 = 0.12, Y1 = 2.05, B = 0.05, cold = 0xd8f4ff;
+    // the alcove: its back, the posts (striped up their fronts), the header, the kick plate
+    g.b(-1, 1, 0, 2.4, 0, B, X.steelD, 'metal');
+    for (const [a, b] of [[-1, -0.9], [0.9, 1]]) {
+      g.b(a, b, 0, 2.4, 0, D, X.steel, 'metal');
+      for (let y = 0, i = 0; y < 2.38; y += 0.16, i++) g.b(a, b, y, Math.min(2.4, y + 0.16), D, D + 0.004, i % 2 ? X.black : X.haz);
+    }
+    g.b(-1, 1, Y1, 2.4, 0, D, X.steelD, 'metal', true); hazard(g, -0.9, 0.9, 2.14, 2.22, D);
+    g.b(-0.9, 0.9, 0, Y0, B, D, X.steelD, 'metal'); hazard(g, -0.9, 0.9, 0.02, 0.1, D);
+    g.b(-0.84, 0.84, Y1 - 0.03, Y1, 0.3, 0.4, cold, 'glow');                                   // cold light, under the header
+    g.s(-1, 1, 0, 2.4, 0, D + 0.03);
+    g.mark('topsecret', 0, D, 0, { k: kind, w: 1.8, y0: Y0, y1: Y1 });
+    if (kind === 'cell') {
+      for (let u = -0.84, i = 0; u < 0.8; u += 0.28, i++) for (let y = Y0 + 0.04, j = 0; y < Y1 - 0.2; y += 0.28, j++) g.b(u + 0.012, u + 0.268, y + 0.012, Math.min(Y1 - 0.06, y + 0.268), B, B + 0.05, (i + j) % 2 ? 0xd6dbd6 : 0xcbd1cc);      // padded walls
+      // the board: tall and narrow, a big cradle at its head, three straps open across it
+      g.b(-0.26, 0.26, 0.3, 1.86, 0.14, 0.2, 0xaab3b8, 'metal'); g.b(-0.3, 0.3, 0.26, 0.3, 0.12, 0.22, X.steelD, 'metal'); g.b(-0.3, -0.26, 0.26, 1.9, 0.12, 0.22, X.steelD, 'metal'); g.b(0.26, 0.3, 0.26, 1.9, 0.12, 0.22, X.steelD, 'metal');
+      g.b(-0.22, 0.22, 1.66, 1.92, 0.2, 0.26, X.steelD, 'metal'); g.b(-0.17, 0.17, 1.7, 1.88, 0.26, 0.27, 0x9aa3a8, 'metal');      // the head cradle (a big head)
+      for (const y of [0.62, 1.02, 1.42]) { g.b(-0.34, -0.06, y, y + 0.07, 0.2, 0.225, X.haz); g.b(0.06, 0.34, y, y + 0.07, 0.2, 0.225, X.haz); g.b(-0.06, -0.02, y - 0.01, y + 0.08, 0.2, 0.235, X.steel, 'metal'); }
+      for (const u of [-0.12, 0.12]) g.c(u, 0.4, 0.27, 0.05, 0.05, 'y', X.steel, 'metal', 8);    // the ankle cuffs, open
+      g.c(0.6, Y0 + 0.006, 0.55, 0.14, 0.012, 'y', X.black, 'matte', 10);                           // a drain
+      g.b(-0.86, -0.82, 1.6, 1.9, B, 0.6, X.steelD, 'metal'); g.c(-0.7, 1.75, 0.55, 0.05, 0.16, 'u', X.steelD, 'metal', 8); g.c(-0.61, 1.75, 0.55, 0.035, 0.012, 'u', X.red, 'glow', 8);      // an eye on an arm, watching the board
+    } else if (kind === 'robots') {
+      g.b(-0.86, 0.86, 1.5, 1.56, B, 0.3, X.steel, 'metal'); g.b(-0.86, 0.86, 0.78, 0.82, B, 0.2, X.steel, 'metal');      // the rack
+      for (const u of [-0.58, 0, 0.58]) {
+        const d = 0.48;
+        g.c(u, Y0 + 0.04, d, 0.28, 0.08, 'y', X.steelD, 'metal', 14); g.c(u, Y0 + 0.081, d, 0.22, 0.006, 'y', X.amber, 'glow', 14);      // the charger, lit amber
+        g.c(u, Y0 + 0.13, d, 0.26, 0.06, 'y', X.black, 'matte', 14);                                // the skirt
+        g.c(u, Y0 + 0.42, d, 0.23, 0.52, 'y', X.steel, 'metal', 14); g.c(u, Y0 + 0.7, d, 0.235, 0.05, 'y', 0x1c2638, 'metal', 14);      // body, collar
+        g.c(u, Y0 + 0.77, d, 0.2, 0.1, 'y', X.steelD, 'metal', 14); g.c(u, Y0 + 0.85, d, 0.15, 0.07, 'y', X.steelD, 'metal', 12); g.c(u, Y0 + 0.9, d, 0.08, 0.04, 'y', X.steelD, 'metal', 10);      // the dome of its head
+        g.b(u - 0.05, u + 0.05, Y0 + 0.75, Y0 + 0.81, d + 0.19, d + 0.205, 0x0e1216);                  // its eye, dark
+        g.c(u, Y0 + 1.05, d - 0.03, 0.012, 0.22, 'y', X.steel, 'metal', 6);                          // the prong
+        g.c(u, (Y0 + 1.16 + 1.5) / 2, d - 0.03, 0.014, 1.5 - Y0 - 1.16, 'y', X.black, 'matte', 6);   // the charging lead, down from the rack
+        g.b(u - 0.16, u + 0.16, 1.2, 1.26, B, B + 0.008, X.amber, 'glow'); for (let i = 0; i < 4; i++) g.b(u - 0.15 + i * 0.08, u - 0.09 + i * 0.08, 1.29, 1.32, B, B + 0.008, i < 3 ? X.green : X.black, i < 3 ? 'glow' : 'matte');      // charging: three bars of four
+      }
+    } else if (kind === 'amp') {
+      // the chair: steel, straps on its arms, turned to the easel
+      const cu = -0.48, cd = 0.48;
+      for (const [a, b] of [[-0.2, -0.16], [0.16, 0.2]]) for (const [e, f] of [[-0.2, -0.16], [0.16, 0.2]]) g.b(cu + a, cu + b, Y0, 0.56, cd + e, cd + f, X.steelD, 'metal');
+      g.b(cu - 0.22, cu + 0.22, 0.56, 0.62, cd - 0.22, cd + 0.22, X.steel, 'metal'); g.b(cu - 0.25, cu - 0.19, 0.62, 1.38, cd - 0.22, cd + 0.22, X.steel, 'metal');
+      for (const s of [-1, 1]) { g.b(cu - 0.2, cu + 0.2, 0.8, 0.84, cd + s * 0.22 - 0.03, cd + s * 0.22 + 0.03, X.steelD, 'metal'); g.b(cu - 0.05, cu + 0.06, 0.8, 0.86, cd + s * 0.22 - 0.04, cd + s * 0.22 + 0.04, X.haz); }
+      // the helmet over it: a coil, a violet band under it, a lead up to the header
+      g.c(cu, 1.56, cd, 0.24, 0.18, 'y', X.alloy, 'metal', 16); for (let i = 0; i < 4; i++) g.c(cu, 1.5 + i * 0.045, cd, 0.255, 0.02, 'y', C.copper, 'metal', 16);
+      g.c(cu, 1.465, cd, 0.2, 0.012, 'y', X.violet, 'glow', 16); g.c(cu, 1.82, cd, 0.03, 0.34, 'y', X.steelD, 'metal', 6);
+      // the easel, a blank canvas on it, a smear of green in one corner
+      for (const u of [0.18, 0.72]) g.b(u - 0.02, u + 0.02, Y0, 1.55, 0.44, 0.47, C.woodL);
+      g.b(0.12, 0.78, 0.7, 0.74, 0.4, 0.5, C.woodL); g.b(0.16, 0.74, 0.74, 1.4, 0.47, 0.49, 0xf3efe4);
+      g.b(0.6, 0.7, 1.24, 1.34, 0.49, 0.493, X.green, 'glow'); g.b(0.52, 0.6, 1.3, 1.36, 0.49, 0.492, X.green, 'glow');
+      // a card on a stand between them, for it to look at
+      g.b(-0.12, -0.08, Y0, 0.9, 0.62, 0.66, X.steelD, 'metal'); g.b(-0.2, 0.0, 0.9, 1.1, 0.64, 0.65, 0xe8dcc0); g.b(-0.18, -0.02, 0.93, 1.07, 0.65, 0.652, 0x3a6fa8);
+      // a cabinet of dials behind the easel
+      g.b(0.5, 0.86, Y0, 0.62, B, 0.32, X.steelD, 'metal'); for (let i = 0; i < 3; i++) { g.c(0.57 + i * 0.11, 0.48, 0.325, 0.04, 0.01, 'd', C.white, 'matte', 10); g.b(0.55 + i * 0.11, 0.6 + i * 0.11, 0.3, 0.36, 0.32, 0.324, pick(r, [X.green, X.violet, X.amber]), 'glow'); }
+    } else if (kind === 'scanner') {
+      // two frames on a stand: a picture, and its copy coming up beside it, the top of it not there yet
+      const frame = (u0, u1, full) => {
+        const y0 = 0.62, y1 = 1.36, d = 0.36;
+        g.b(u0, u1, y0, y1, d, d + 0.03, C.gilt, 'metal');
+        const a = u0 + 0.05, b = u1 - 0.05, ya = y0 + 0.05, yb = y1 - 0.05, h = yb - ya, dd = d + 0.032;
+        g.b(a, b, ya, ya + h * 0.35, dd, dd + 0.003, 0x4f7a3a); g.b(a, b, ya + h * 0.35, ya + h * 0.5, dd, dd + 0.003, 0x3c6a8a);
+        if (full) { g.b(a, b, ya + h * 0.5, yb, dd, dd + 0.003, 0x8fb7d6); g.c((a + b) / 2 + 0.1, ya + h * 0.74, dd + 0.002, 0.06, 0.004, 'd', 0xf2c14a, 'matte', 12); }
+        else { g.b(a, b, ya + h * 0.5, yb, dd, dd + 0.003, 0xf3efe4); for (let i = 0; i < 9; i++) { const x = a + 0.03 + r() * (b - a - 0.06), y = ya + h * (0.5 + r() * 0.12); g.b(x, x + 0.03, y, y + 0.02, dd + 0.003, dd + 0.005, X.green, 'glow'); } }
+      };
+      g.b(-0.84, 0.84, Y0, 0.6, 0.2, 0.36, X.steelD, 'metal'); hazard(g, -0.84, 0.84, 0.48, 0.56, 0.36);
+      frame(-0.78, -0.06, true); frame(0.06, 0.78, false);
+      // the gantry over both, its head lit green underneath
+      for (const u of [-0.84, 0.8]) g.b(u, u + 0.04, Y0, 1.75, 0.1, 0.16, X.steel, 'metal');
+      g.b(-0.84, 0.84, 1.72, 1.78, 0.08, 0.6, X.steel, 'metal'); g.b(-0.3, 0.3, 1.56, 1.72, 0.3, 0.56, X.steelD, 'metal'); g.b(-0.28, 0.28, 1.555, 1.56, 0.33, 0.53, X.green, 'glow');
+    } else if (kind === 'monitors') {
+      g.b(-0.88, 0.88, 0.84, 1.98, B, 0.2, X.black);                                             // the bank of screens
+      g.b(-0.88, 0.88, 0.72, 0.78, B, 0.62, X.steelD, 'metal'); g.b(-0.84, -0.78, Y0, 0.72, 0.5, 0.56, X.steelD, 'metal'); g.b(0.78, 0.84, Y0, 0.72, 0.5, 0.56, X.steelD, 'metal');
+      g.b(-0.3, 0.3, 0.78, 0.8, 0.3, 0.5, 0x23272c); for (let i = 0; i < 8; i++) g.b(-0.27 + i * 0.07, -0.22 + i * 0.07, 0.8, 0.805, 0.34, 0.46, i === 3 ? X.red : 0x3a4048, i === 3 ? 'glow' : 'matte');      // a keyboard, one key lit
+      g.b(0.45, 0.65, 0.78, 0.84, 0.3, 0.46, X.red); g.b(0.48, 0.62, 0.84, 0.87, 0.34, 0.42, 0x8a1c18);      // the red telephone
+      g.c(-0.6, 0.83, 0.4, 0.04, 0.1, 'y', C.white, 'matte', 10);                                  // a mug
+    } else if (kind === 'cage') {
+      // four by four little cages, every door hanging open; bars chewed out of some
+      const cw = 0.4, ch = 0.4, d0 = 0.1, d1 = 0.5;
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+        const u0 = -0.84 + i * (cw + 0.02), y0 = Y0 + 0.06 + j * (ch + 0.04), u1 = u0 + cw, y1 = y0 + ch;
+        g.b(u0, u1, y0, y0 + 0.02, d0, d1, X.steel, 'metal'); g.b(u0, u1, y1 - 0.02, y1, d0, d1, X.steel, 'metal'); g.b(u0, u0 + 0.015, y0, y1, d0, d1, X.steel, 'metal');
+        g.b(u0 + 0.02, u1 - 0.02, y0 + 0.02, y0 + 0.04, d0 + 0.02, d1 - 0.04, 0xc9a85a);           // straw
+        g.c(u1 - 0.1, y0 + 0.035, d1 - 0.12, 0.04, 0.02, 'y', X.steelD, 'metal', 8);                 // a bowl
+        const chewed = r() < 0.4;
+        for (let u = u0 + 0.06; u < u1 - 0.12; u += 0.045) { if (chewed && u > u0 + 0.12 && u < u0 + 0.26) { g.b(u, u + 0.008, y0, y0 + 0.06, d1, d1 + 0.008, X.steel, 'metal'); continue; } g.b(u, u + 0.008, y0, y1, d1, d1 + 0.008, X.steel, 'metal'); }
+        g.b(u1 - 0.1, u1 - 0.092, y0, y1, d1, d1 + 0.28, X.steel, 'metal');                       // the door, swung open
+        for (let p = 0; p < 3; p++) { const x = u0 + 0.06 + r() * (cw - 0.14), z = d0 + 0.05 + r() * 0.25; g.b(x, x + 0.025, y0 + 0.04, y0 + 0.042, z, z + 0.03, X.green, 'glow'); }      // glowing prints
+      }
+    }
+  });
   // A crate with a stripe round it and something sprayed on the front; sometimes another on top.
   def('xCrate', 1.5, 1.0, (g, w, r) => {
     const crate = (u0, u1, y0, y1, d0, d1, lab) => {
@@ -213,8 +339,8 @@ export function installSecretFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     // of two cylinders. The elder is here, its easel beside it; the young one is next door, in Observation 2.)
     { const ld = (R.entries || []).find(e => e[0] < 0.8); if (ld) R.force(['xSign', 1.2, { k: 16 }], 0.02, Math.max(0.8, ld[1] - 1.7), 'a+'); }      // beside the door to Observation 2
     R.walls(['xCapRack', ['xCylinder', 1.8, { who: 'elder' }], ['xEasel', 1.4], 'xDevice', 'xCapRack'], { walls: 'side0', gap: 1.2, once: true });
-    R.walls(['xCapRack', 'filing', 'filing', 'whiteboard', ['xSign', 1.2, { k: 5 }], 'xClocks', ['whiteboard', 2.1], 'xDevice', 'xCrate'], { walls: 'end0', gap: 0.25, once: true });
-    R.walls(['xCrate', 'xDevice', 'xCrate', ['xSign', 1.2, { k: 4 }], 'serverRack', 'serverRack', 'xCapRack', 'xCrate', 'xDevice'], { walls: 'end1', gap: 0.25, once: true });
+    R.walls([['xSecret', 2.0, { kind: 'cell' }], 'filing', 'filing', 'whiteboard', ['xSign', 1.2, { k: 5 }], 'xClocks', ['whiteboard', 2.1], 'xDevice', 'xCrate'], { walls: 'end0', gap: 0.25, once: true });
+    R.walls(['xCrate', 'xDevice', 'xCrate', ['xSign', 1.2, { k: 4 }], 'serverRack', 'serverRack', ['xSecret', 2.0, { kind: 'monitors' }], 'xCrate', 'xDevice'], { walls: 'end1', gap: 0.25, once: true });
     R.walls(['xCrate', 'filing', 'filing', 'xCrate', ['xSign', 1.2, { k: 6 }], 'xDevice', 'extinguisher', 'xCrate', 'xCrate', 'filing', 'xDevice', 'xCrate'], { walls: 'side1', gap: 0.3, once: true });
     for (const [a, b, f] of [[5.2, W - 5.4, 'b-'], [L - 5.2, W - 5.4, 'b-'], [5.2, 5.4, 'b+']]) if (R.putC('xWreck', a, b, f, 0.3)) break;
     R.scatter(['xCrate', 'xDevice', 'xCrate', 'xDevice', 'xCrate', 'xCrate'], 9, { gap: 0.9 });

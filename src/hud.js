@@ -123,7 +123,6 @@ export class LoopHud {
       if (key && (fresh || this._seenClue !== true)) {
         this._seenClue = true;
         const map = document.getElementById('map'); map.classList.remove('clue'); void map.offsetWidth; map.classList.add('clue'); this.clueUntil = G.t + 6.5;
-        if (this._tip('clue')) this.say('A green ? on the map: where to look next.', 1.2, 6);
       }
     }
     if (this.clueUntil && G.t > this.clueUntil) { this.clueUntil = 0; document.getElementById('map').classList.remove('clue'); }

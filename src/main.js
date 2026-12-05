@@ -93,6 +93,7 @@ import './probe.js';             // the little saucer, back in the entrance hall
 import './officepc.js';          // the office computers: each office's one desk with a screen, logged in (mail, a note)
 import './boilerroom.js';        // the boiler room at work: firebox, gauge, the pressure valve and its steam
 import './specimens.js';         // the two visitors in their cylinders on Sub-level 9, the pictures they paint, the postcards shown to one
+import './topsecret.js';         // TOP SECRET shutters on Sub-level 9 and in the base: E rolls one up, and behind the glass, what the Director studies them with
 import './secdesk.js';           // the computers in the security control rooms: a terminal, the robot tracker, a donut game
 import { lifeOf } from './paintlife.js';      // (telemetry: was a look at a living work long enough to see it come alive)
 import './life/index.js';        // paintings that come alive while you look at them (src/paintlife.js, docs/PAINTING-ANIMATIONS.md)
@@ -201,7 +202,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.11.25.130';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.11.25.131';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
