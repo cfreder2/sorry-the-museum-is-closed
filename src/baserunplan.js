@@ -35,7 +35,7 @@ export function addRun(plan, F) {
   const rt = (x, z) => R.route.push({ x, z, y });
   rt(T.x0 + 1.5, tzm); rt(T.x0 + 14, tzm);
   let k = 0;
-  for (const x of [138, 145, 152, 159]) { const lz = across(x, k++ % 2 ? 's' : 'n', R.barriers); rt(x - 2.4, (lz + tzm) / 2); rt(x, lz); rt(x + 2.4, (lz + tzm) / 2); }
+  for (const x of [138, 145, 152, 159]) { const lz = across(x, k++ % 2 ? 's' : 'n', R.barriers); rt(x - 2.4, (lz + tzm) / 2); rt(x - 0.9, lz); rt(x + 0.9, lz); rt(x + 2.4, (lz + tzm) / 2); }      // (through the lane's middle, the whole barrier's thickness)
   rt(163.5, tzm);
   // jump one: a ramp over a fall of rubble from the roof, a squeeze lane past it along the south wall
   const ramp = (x0, x1, z0, z1, h, axis = 'x', dir = 1, ry = y) => {
@@ -54,7 +54,7 @@ export function addRun(plan, F) {
   soft('cones', 200.6, 201.4, tz0 + 1.0, tz1 - 1.0, 0.3);
   // a quicker slalom
   rt(205, tzm);
-  for (const x of [210, 216, 222]) { const lz = across(x, k++ % 2 ? 's' : 'n', R.barriers); rt(x - 2.2, (lz + tzm) / 2); rt(x, lz); rt(x + 2.2, (lz + tzm) / 2); }
+  for (const x of [210, 216, 222]) { const lz = across(x, k++ % 2 ? 's' : 'n', R.barriers); rt(x - 2.2, (lz + tzm) / 2); rt(x - 0.9, lz); rt(x + 0.9, lz); rt(x + 2.2, (lz + tzm) / 2); }
   rt(227, tzm);
   // jump two: a maintenance cart parked in the middle, its loading ramp left down in front of it (round it either side)
   ramp(230.2, 232.6, tzm - 1.1, tzm + 1.1, 0.46);
@@ -121,8 +121,8 @@ export function addRun(plan, F) {
     R.barriers.push({ z, x0, x1, y: wy, along: 'z' });
     return from === 'w' ? (x1 + wx1) / 2 : (wx0 + x0) / 2;
   };
-  { const lx = acrossZ(W.z0 + 13, 'w'); rt(lx, W.z0 + 13); }
-  { const lx = acrossZ(W.z0 + 21, 'e'); rt(lx, W.z0 + 21); }
+  { const lx = acrossZ(W.z0 + 13, 'w'); rt(lx, W.z0 + 12.1); rt(lx, W.z0 + 13.9); }
+  { const lx = acrossZ(W.z0 + 21, 'e'); rt(lx, W.z0 + 20.1); rt(lx, W.z0 + 21.9); }
   rt(wxm, W.z0 + 26);
   ramp(wx0, wx1 - 1.0, W.z0 + 29, W.z0 + 31.6, 0.5, 'z');
   { const o = solid({ x0: wx0, x1: wx1 - 1.0, z0: W.z0 + 34, z1: W.z0 + 36.4, y0: wy, y1: wy + 0.42 }); delete o.gate; R.rubble.push({ x0: o.x0, x1: o.x1, z0: o.z0, z1: o.z1, y: wy }); }

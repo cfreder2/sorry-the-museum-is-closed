@@ -23,6 +23,7 @@
 import * as THREE from 'three';
 import { feature } from './features.js';
 import { confine } from './plan.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from './textures.js';
 
 const KEY = 'after-hours.baserun';
@@ -68,7 +69,7 @@ feature({
   // ---------------------------------------------------------------- building
   _build() {
     if (this.built) return; this.built = true;
-    const R = this.R, g = this.root, k = this.k;
+    const R = this.R, root = this.root, k = this.k; let g = new THREE.Group();      // (g: what never moves, merged at the end into one mesh a material)
     const conc = std(0x8c9096, 0.32), red = std(0xc8261e, 0.45), white = std(0xe8e4dc, 0.4), steel = std(0x6d757c, 0.3, { metalness: 0.55, roughness: 0.4 });
     const dark = std(0x24282d, 0.25), yel = std(0xe2ad1b, 0.45), haz = new THREE.MeshStandardMaterial({ map: TX.hazard(), roughness: 0.7, emissive: 0x6a5410, emissiveIntensity: 0.5 });
     const crateT = TX.crate(), crateM = new THREE.MeshStandardMaterial({ map: crateT, roughness: 0.8, emissive: 0xffffff, emissiveMap: crateT, emissiveIntensity: 0.28 });
@@ -105,6 +106,7 @@ feature({
       g.add(grp); }
     // things to crash through
     for (const b of R.breakables) b.mesh = this._breakable(b);
+    this._merge(g, root); g = root;      // (from here on, what moves or changes: into the root as it is)
     // shutters: corrugated steel in a frame, a hazard band at the foot
     for (const s of R.shutters) {
       const o = s.o, alongX = s.along === 'x', W = alongX ? o.z1 - o.z0 : o.x1 - o.x0;
@@ -155,6 +157,13 @@ feature({
     // the blaster on the toy
     this.onToy = this.gunModel(); this.onToy.visible = false;
   },
+  // Every mesh under `src` baked where it stands and merged, one mesh a material, into `dst`.
+  _merge(src, dst) {
+    src.updateMatrixWorld(true);
+    const by = new Map();
+    src.traverse(o => { if (!o.isMesh) return; const gg = o.geometry.index ? o.geometry.clone() : o.geometry.clone(); gg.applyMatrix4(o.matrixWorld); for (const n of Object.keys(gg.attributes)) if (!['position', 'normal', 'uv'].includes(n)) gg.deleteAttribute(n); const g2 = gg.index ? gg.toNonIndexed() : gg; (by.get(o.material) || by.set(o.material, []).get(o.material)).push(g2); });
+    for (const [m, list] of by) { const geo = mergeGeometries(list, false); if (!geo) continue; const mesh = new THREE.Mesh(geo, m); mesh.matrixAutoUpdate = false; dst.add(mesh); }
+  },
   gunModel() {
     const grp = new THREE.Group(), steel = this.M.steel;
     grp.add(box(0.06, 0.04, 0.16, steel, 0, 0, 0));
@@ -186,12 +195,13 @@ feature({
     g.add(grp); return grp;
   },
   _robot() {
-    const M = this.M, grp = new THREE.Group(), body = new THREE.Group(); grp.add(body);
-    for (const s of [-1, 1]) { const tr = box(0.62, 0.18, 0.16, M.dark, 0, 0.09, s * 0.24); body.add(tr); for (let i = 0; i < 4; i++) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.17, 10), M.steel); w.rotation.x = Math.PI / 2; w.position.set(-0.24 + i * 0.16, 0.08, s * 0.24); body.add(w); } }
-    body.add(box(0.56, 0.36, 0.42, M.yel, 0, 0.36, 0), box(0.57, 0.1, 0.43, M.haz, 0, 0.5, 0), box(0.4, 0.2, 0.36, M.dark, -0.04, 0.64, 0));
+    const M = this.M, grp = new THREE.Group(), body = new THREE.Group(), parts = new THREE.Group(); grp.add(body);
+    for (const s of [-1, 1]) { const tr = box(0.62, 0.18, 0.16, M.dark, 0, 0.09, s * 0.24); parts.add(tr); for (let i = 0; i < 4; i++) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.17, 10), M.steel); w.rotation.x = Math.PI / 2; w.position.set(-0.24 + i * 0.16, 0.08, s * 0.24); parts.add(w); } }
+    parts.add(box(0.56, 0.36, 0.42, M.yel, 0, 0.36, 0), box(0.57, 0.1, 0.43, M.haz, 0, 0.5, 0), box(0.4, 0.2, 0.36, M.dark, -0.04, 0.64, 0));
+    for (const s of [-1, 1]) { parts.add(box(0.34, 0.07, 0.07, M.steel, 0.24, 0.44, s * 0.26)); parts.add(box(0.06, 0.12, 0.1, M.dark, 0.42, 0.44, s * 0.26)); }
+    parts.add(box(0.02, 0.28, 0.02, M.steel, -0.14, 0.88, 0.1));
+    this._merge(parts, body);      // (one mesh a material: a robot is five draws, not twenty-five)
     const eye = box(0.04, 0.06, 0.28, glow(2.6, 0.15, 0.08), 0.17, 0.66, 0); body.add(eye);
-    for (const s of [-1, 1]) { const arm = box(0.34, 0.07, 0.07, M.steel, 0.24, 0.44, s * 0.26); body.add(arm); body.add(box(0.06, 0.12, 0.1, M.dark, 0.42, 0.44, s * 0.26)); }
-    const ant = box(0.02, 0.28, 0.02, M.steel, -0.14, 0.88, 0.1); body.add(ant);
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), glow(2.4, 0.4, 0.05)); lamp.position.set(-0.14, 1.03, 0.1); body.add(lamp);
     grp.visible = false; this.root.add(grp);
     return { grp, body, eye, lamp, on: false, p: { x: 0, y: 0, z: 0 }, yaw: 0, s: 0, stun: 0, zone: '', speed: 0, home: null };
@@ -239,7 +249,7 @@ feature({
     // where along the run the toy is
     this.toyS = inRun ? this._sAt(p.x, p.z) : this.toyS;
     this._checkpoints(k, id);
-    this._spawns(k, id);
+    this._spawns(k, id, dt);
     this._tickShared(dt, k);
     this._tickChasers(dt, k, inRun);
     this._tickGiant(dt, k);
@@ -302,10 +312,11 @@ feature({
     const pc = C[idx('power')]; if (pc && id === 'B-conc' && k.pos.x > pc.x - 1) set('power');
     if (id === 'B-way') set('way');
   },
-  _spawns(k, id) {
+  _spawns(k, id, dt) {
     if (!this.alarm) return;
+    if (this.grace > 0) { this.grace -= dt; return; }
     const p = k.pos, once = (key, fn) => { if (!this.spawned.has(key)) { this.spawned.add(key); fn(); } };
-    const behind = (n, zone) => { for (let i = 0; i < n; i++) this._spawn(zone, (this.toyS || 0) - 9 - i * 2.5, 1, (i ? -1 : 1) * 0.6); };
+    const behind = (n, zone) => { for (let i = 0; i < n; i++) this._spawn(zone, (this.toyS || 0) - 9 - i * 2.5, 1, zone === 'conc' ? (i ? -1 : 1) * 0.6 : 0); };      // (side by side only where there is room: not in the tunnel's lanes or the service way)
     if (id === 'B-tunnel') { once('t-behind', () => behind(2, 'tunnel')); if (p.x > 262) once('t-ambush', () => this._spawn('tunnel', this._sAt(292, 74.6), -1)); }
     if (id === 'B-check') once('c-one', () => this._spawn('tunnel', this._sAt(316, 75.1), -1, 0));
     if (this.st.giant && id === 'B-conc' && p.x > this.R.loader.s1x + 6) once('m-two', () => { behind(1, 'conc'); this._spawn('conc', this._sAt(this.R.loader.s1x + 30, 75.1), -1, 0.8); });
@@ -339,7 +350,7 @@ feature({
         c.roam.a += dt * 0.5; const P = this.R.power, cx = (P.x0 + P.x1) / 2, cz = (P.z0 + P.z1) / 2;
         const tx = cx + Math.cos(c.roam.a) * (P.x1 - P.x0) * 0.32, tz = cz + Math.sin(c.roam.a) * (P.z1 - P.z0) * 0.32;
         this._step(c, tx, tz, c.speed * 0.35, dt);
-      } else if (close || c.roam) this._step(c, p.x, p.z, c.speed, dt);
+      } else if ((close && this._clear(c.p, p)) || c.roam) this._step(c, p.x, p.z, c.speed, dt);
       else if (inRun) {
         const want = Math.min(lim, this.toyS || 0), dir = Math.sign(want - c.s);
         c.s += dir * Math.min(Math.abs(want - c.s), c.speed * dt);
@@ -350,6 +361,14 @@ feature({
       for (const b of this.R.breakables) if (!b.o.gate.off && !b.soft && c.p.x > b.o.x0 - 0.5 && c.p.x < b.o.x1 + 0.5 && c.p.z > b.o.z0 - 0.5 && c.p.z < b.o.z1 + 0.5) this._break(b, k, false);
       if (d < CATCH && Math.abs(p.y - c.p.y) < 0.8 && !G.held && G.state === 'play') { this._caught(k); return; }
     }
+  },
+  // Nothing solid of the run's between a robot and the toy (a barrier, the rubble, the cart, a shutter down): then it may
+  // come straight at it; otherwise it keeps to the route, which goes round.
+  _clear(a, b) {
+    const W = this.walls || (this.walls = this.k.plan.obstacles.filter(o => o.run && !o.brk));
+    const dx = b.x - a.x, dz = b.z - a.z, n = Math.ceil(Math.hypot(dx, dz) / 0.3), m = 0.3;
+    for (let i = 1; i < n; i++) { const x = a.x + dx * i / n, z = a.z + dz * i / n; for (const o of W) if ((!o.gate || !o.gate.off) && x > o.x0 - m && x < o.x1 + m && z > o.z0 - m && z < o.z1 + m && o.y0 < a.y + 0.6) return false; }
+    return true;
   },
   _step(c, tx, tz, sp, dt) {
     const dx = tx - c.p.x, dz = tz - c.p.z, d = Math.hypot(dx, dz);
@@ -372,7 +391,10 @@ feature({
     this._fade();
     v.place(C.x, C.z, C.yaw, C.y); if (v.vel) v.vel.set(0, 0, 0);
     this.toyS = this._sAt(C.x, C.z);
-    for (const c of this.chasers) if (c.on) { if (c.roam) { c.stun = 2.5; continue; } c.s = Math.max(0, this.toyS - 14); const q = this._at(c.s, {}); c.p.x = q.x; c.p.z = q.z; c.stun = 2.5; this._place(c); }
+    // a head start: the robots that were chasing go, and come again from behind once the toy is on its way (the room's own stay, dazed)
+    for (const c of this.chasers) if (c.on) { if (c.roam) { c.stun = 2.5; continue; } c.on = false; c.grp.visible = false; }
+    for (const key of [...this.spawned]) if (/behind|two|one|ambush/.test(key) && !/^p-/.test(key)) this.spawned.delete(key);
+    this.grace = 3.5;
     const g = this.giant; if (g && g.state === 'awake') { g.p.x = this.R.loader.home.x; g.p.z = this.R.loader.home.z; g.stun = 2.5; }
   },
   _fade() {
