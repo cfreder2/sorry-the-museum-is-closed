@@ -95,6 +95,7 @@ feature({
       get T() { return me.run ? me.run.T : -1; }, get beat() { return me.run ? me.run.beat : null; },
       begin: () => (me.off || me.run ? false : (me._ready(k), me._begin(k), true)), skip: () => me.skip(),
       sample: () => me.sample(), check: o => me.check(o), onFrame: null, rate: 0,
+      pass: () => { if (!me.off && !me.run) me._miss(k); },      // (src/devstart.js: a jump past it, as if it had been missed)
       // the Turner woken by the saucer: past the scan's wake, or the scene missed (src/twenty.js shows its numeral 1 from then)
       get woke() { return st.stage === 'missed' || (st.stage === 'done' && !(me.run && me.run.T < T.label)); },
     };

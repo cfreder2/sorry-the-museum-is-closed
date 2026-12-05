@@ -35,7 +35,7 @@ import { mice } from './mice.js';
 import { nextNest } from './nests.js';
 import { MOTIF, MOTIF_COLOURS, motifVoice } from './motif.js';
 import { toast } from './trophies.js';
-import { ROOM, rowSVG } from './glyphs.js';
+import { rowSVG, countText } from './glyphs.js';
 import * as TX from './textures.js';
 
 const KEY = 'after-hours.story';
@@ -386,7 +386,7 @@ feature({
     });
     this.el.querySelector('.n').textContent = `${story.count} OF ${story.total} FOUND`;
     // the twenty, as the HUD has it (src/twenty.js)
-    { const T = this.k.G.twenty, tw = this.el.querySelector('.tw'); tw.hidden = !(T && T.given); if (!tw.hidden) tw.innerHTML = `<span class="tw20">${rowSVG(T.count)}</span><span>${T.count} / ${ROOM}</span>`; }
+    { const T = this.k.G.twenty, tw = this.el.querySelector('.tw'); tw.hidden = !(T && T.given); if (!tw.hidden) tw.innerHTML = `<span class="tw20">${rowSVG(T.count)}</span><span>${countText(T.count)}</span>`; }
     this.back = document.activeElement; this.el.hidden = false; this.el.querySelector('button').focus({ preventScroll: true });
   },
   _closeFile() { if (!this.el || this.el.hidden) return; this.el.hidden = true; if (this.back && this.back.focus) this.back.focus({ preventScroll: true }); },

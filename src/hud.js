@@ -2,7 +2,7 @@
 // ("◯◯◯◯◯… 7 / 20   ▢ 12 viewed"). The twenty (src/twenty.js) is the craft's count in the visitors' numerals
 // (src/glyphs.js): twenty slots, filled in the order the works were woken. It is there only once the saucer has given the
 // lamp its green (src/greenlamp.js), and is drawn out as the saucer's projected row was (settle()). Each waking fills the next
-// slot with a flare; at twenty the row breathes, and past it the count goes on ("23 / 20") with the row full. On a phone the
+// slot with a flare; at twenty the row breathes, and past it the count goes on ("20 / 20 +3") with the row full. On a phone the
 // slots are two rows of ten, to keep the pill narrow. (The secrets found used to sit here: they are on the pause screen.)
 // The pill pulses when a count goes up (once the card for a secret or a trophy, src/trophies.js, has gone), and goes with
 // the rest of the corner while you look at a work (.studying), in a race, and in a cutscene (.cine).
@@ -12,7 +12,7 @@
 //
 //   const loop = new LoopHud(G, { secrets, score, say });   loop.update() from main.js's hud(), every frame of play
 
-import { ROOM, glyphSVG, rowSVG } from './glyphs.js';
+import { ROOM, glyphSVG, rowSVG, countParts } from './glyphs.js';
 
 const TIPS = 'after-hours.tips';
 
@@ -73,7 +73,7 @@ export class LoopHud {
       slots[i].outerHTML = glyphSVG(want).replace('<svg', `<svg data-n="${want}"`);
       if (want && i >= from) { const q = slots[i]; q.classList.add('flare'); setTimeout(() => q.classList.remove('flare'), 1200); }
     }
-    this.twEl.children[1].textContent = n; this.rowEl.classList.toggle('full', n >= ROOM);
+    const [b, rest] = countParts(n); this.twEl.children[1].textContent = b; this.twEl.children[2].textContent = rest; this.rowEl.classList.toggle('full', n >= ROOM);
     this.twEl.setAttribute('aria-label', `${n} of ${ROOM} pictures woken`);
   }
 
@@ -90,7 +90,7 @@ export class LoopHud {
       { opacity: 0, transform: 'scale(1.9)' },
       { opacity: 1, transform: 'scale(1)' },
     ], { duration: 420, delay: 120 + i * 45, easing: 'ease-out', fill: 'backwards' }));
-    this.twEl.children[1].textContent = n;
+    this.twEl.children[1].textContent = countParts(n)[0]; this.twEl.children[2].textContent = countParts(n)[1];
     clearTimeout(this.flyT);
     this.flyT = setTimeout(() => { if (this.tw === n) this._twenty(n, 0); this._pulse(this.twEl); }, 120 + ROOM * 45 + 250);
   }

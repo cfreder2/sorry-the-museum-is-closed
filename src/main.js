@@ -50,7 +50,8 @@ import { Traffic } from './traffic.js';
 import { Loose } from './loose.js';
 import { Vending } from './vending.js';
 import { startFeaturesInTurn, features as FEATURES } from './features.js';
-import { startVoyage, testCargo, resumeVoyage, clearVoyage, voyageFinished } from './voyage.js';      // the finale's flight to the Moon (docs/FINALE.md)
+import { startVoyage, testCargo, resumeVoyage, clearVoyage, voyageFinished } from './voyage.js';
+import { jump } from './devstart.js';      // ?at=console&n=20: a new game begun at a step of the ending, with n pictures awake (src/devstart.js)      // the finale's flight to the Moon (docs/FINALE.md)
 // Things to find and do: each lives in its own file and registers itself with features.js. Import them here.
 import './thorne.js';
 import './galleries1.js';
@@ -105,7 +106,7 @@ import './scavengers.js';        // a wrecked robot in Gallery 227, three mice a
 import './vaultguard.js';        // the three robots that march round the saucer on Sub-level 9, and take whoever comes for it (after guards.js)
 import './robotctl.js';          // robot patrol control, in the security control rooms: SHUT DOWN ROBOTS (after guards.js, secdesk.js and vaultguard.js)
 import './staffnotes.js';        // Jim the Janitor's note and Dave's, about the robots and their off switch (after scavengers.js and robotctl.js: it stands them beside both)
-import { ROOM, rowSVG } from './glyphs.js';
+import { ROOM, rowSVG, countParts } from './glyphs.js';
 import './exhibits-egypt.js';      // the hands-on exhibits in the Egyptian rooms (src/exhibits.js, docs/EXHIBITS.md): after everything dealt, which they must not move
 import './exhibits-africa.js';     // and those in Gallery 227: brass casting, the talking drum, kente (clear of the scavengers' corner: after scavengers.js)
 import { lessons } from './learned.js';
@@ -474,6 +475,15 @@ async function boot() {
     G.toy = garage.fromParam(params.get('toy') || 'car', pick); if (G.state !== 'play') start();
     if (!G.voyage) testCargo(G).then(cargo => startVoyage(G, { cargo, toy: G.toy, stage: how === 'landed' || how === 'opened' ? how : 'space' }));
   }
+  // ?at=<step>&n=<pictures>: a new game, jumped to a step of the ending (src/devstart.js lists them)
+  if (params.has('at') && !params.has('voyage')) {
+    G.toy = garage.fromParam(params.get('toy') || 'car', pick);
+    jump(G, params.get('at'), parseInt(params.get('n') || params.get('paintings') || '20', 10), {
+      features: FEATURES, newGame, start, say, startVoyage, clearVoyage,
+      setUnlocked: () => { try { localStorage.setItem(IN, '1'); } catch { /* a private window */ } },
+      cargoFor: async G => { const c = await testCargo(G), arts = G.twenty ? G.twenty.order().map(L => L.art).slice(0, ROOM) : []; return arts.length ? { ...c, arts } : c; },
+    }).catch(e => console.error('jump', e));
+  }
 }
 
 function setVehicle(kind) {
@@ -527,7 +537,8 @@ function start(fresh = false) {
     sound.musicOn = true;
     // The first things said: how to move, then where to go. Short, and in that order: you need the first to do the second.
     const touch = !input.pad && (input.usedTouch || matchMedia('(pointer: coarse)').matches);
-    if (resumed) say(`Back where you left off. ${G.museum.seenCount} of ${G.museum.arts.length} works seen.`, 1.2, 6);
+    if (params.has('at')) { /* a jump (src/devstart.js) says where it put you */ }
+    else if (resumed) say(`Back where you left off. ${G.museum.seenCount} of ${G.museum.arts.length} works seen.`, 1.2, 6);
     else if (unlocked()) say(`Back at the front. The doors are unlocked. ${G.museum.seenCount} of ${G.museum.arts.length} works seen.`, 1.2, 6);      // (been in before, but the saved place was no use: not the first-night lines)
     else {
       say(input.pad ? (G.toy === 'drone' ? 'Left stick flies and turns · right stick climbs' : 'Right trigger to go · left stick to steer')
@@ -535,7 +546,7 @@ function start(fresh = false) {
         : G.toy === 'drone' ? 'W A S D to fly · arrows to climb' : 'W A S D or the arrows to drive', 0.4, 4.5);
       say(G.toy === 'drone' ? 'Locked. There is an air vent low in the wall, left of the doors: fly in low.' : 'Locked. There is an air vent low in the wall, left of the doors.', 5, 7);
     }
-    if (G.toy === 'car') { say('Somebody has left ramps out. And a loop.', 16, 5); if (!touch) say(input.pad ? 'A to jump. Steer in the air for tricks.' : 'Space to jump. Steer in the air for tricks.', 24, 6); }
+    if (G.toy === 'car' && !params.has('at')) { say('Somebody has left ramps out. And a loop.', 16, 5); if (!touch) say(input.pad ? 'A to jump. Steer in the air for tricks.' : 'Space to jump. Steer in the air for tricks.', 24, 6); }
   }
   G.camYaw = G.vehicle.yaw;
   G.roomId = null;
@@ -551,7 +562,7 @@ function start(fresh = false) {
   canvas.focus();
   if (!fresh) resumeVoyage(G);       // a voyage under way when the page was left picks up where it was
   // A new game opens on the museum at night (src/opening.js); the clock of everything said above waits for it.
-  if (isNew && !G.voyage && !params.has('mode') && !params.has('voyage') && !params.has('noopen')) {
+  if (isNew && !G.voyage && !params.has('mode') && !params.has('voyage') && !params.has('at') && !params.has('noopen')) {
     G.state = 'opening'; $('hud').hidden = true;
     opening.begin(took => {
       for (const t of toasts) t.at += took;
@@ -833,7 +844,7 @@ function act(a) {
 function pause() {
   G.state = 'paused'; $('pauseStats').innerHTML = $('tally').innerHTML; $('pFile').hidden = !(G.story && G.story.count);
   const T = G.twenty, tw = $('pTw'); tw.hidden = !(T && T.given);
-  if (!tw.hidden) { tw.innerHTML = `<span class="tw20">${rowSVG(T.count)}</span><b>${T.count}</b> / ${ROOM}`; tw.setAttribute('aria-label', `${T.count} of ${ROOM} pictures woken`); }
+  if (!tw.hidden) { tw.innerHTML = `<span class="tw20">${rowSVG(T.count)}</span><b>${countParts(T.count)[0]}</b> ${countParts(T.count)[1]}`; tw.setAttribute('aria-label', `${T.count} of ${ROOM} pictures woken`); }
   show('pause');
 }
 

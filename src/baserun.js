@@ -18,7 +18,7 @@
 // game forgets it. Built the first time the toy is down there; drawn only while the camera is.
 // Music: none of its own. It tells the soundtrack (G.soundtrack, if there is one) how hot the run is.
 //
-// For tests: G.baserun = { st, alarm, chasers, giant, fire(), take(), cp(i), reset() }.
+// For tests: G.baserun = { st, alarm, chasers, giant, fire(), take(), cp(i), reset(), set(o), build() }.
 
 import * as THREE from 'three';
 import { feature } from './features.js';
@@ -50,6 +50,8 @@ feature({
       get st() { return me.st; }, get alarm() { return me.alarm; }, get chasers() { return me.chasers.map(c => ({ x: c.p.x, z: c.p.z, stun: c.stun, on: c.on })); },
       get giant() { return me.giant ? { state: me.giant.state, hits: me.giant.hits, x: me.giant.p.x, z: me.giant.p.z } : null; },
       fire: () => me._fire(), take: () => me._take(), cp: i => me._back(i), reset: () => me.fresh(k), build: () => me._build(),
+      // (src/devstart.js: the run's progress set as if played that far, before it is built)
+      set: o => { Object.assign(me.st, o); me._store(); me._applySaved(); },
     };
     this._fireBtn();
   },

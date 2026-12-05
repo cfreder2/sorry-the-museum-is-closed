@@ -15,6 +15,9 @@
 // every numeral in it, src/twenty.js) and the power-up's projected row (rowCanvas, src/greenlamp.js).
 
 export const ROOM = 20;                      // the slots in a row (the craft's room: src/finale.js ROOM)
+// The count as words: "7 / 20", and past the twenty "20 / 20 +1" (the owner, 2026-12-05: not "21 / 20"). [shown, rest]
+export const countParts = n => n > ROOM ? [ROOM, `/ ${ROOM} +${n - ROOM}`] : [n, `/ ${ROOM}`];
+export const countText = n => countParts(n).join(' ');
 export const GLYPH_GREEN = '#7dffa0';        // the visitors' green, as the HUD and the map draw it
 const R = 10.1, RW = 2.0;                    // the ring's radius and its line (units of a 24-unit square, centred)
 const S0 = 4.6, SW = 2.3;                    // a spoke: from this far out to the ring; its width
