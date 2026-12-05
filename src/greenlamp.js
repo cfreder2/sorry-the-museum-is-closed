@@ -99,20 +99,20 @@ body.gcine #hud > :not(#gskip) { display: none !important; }
 .bigtext #gcap { font-size: clamp(20px, 2.6vw, 28px); }
 `;
 
-// ---------------------------------------------------------------- the crystals round the sleeping work being looked at
+// ---------------------------------------------------------------- the crystals round the sleeping works
 // One THREE.Points for the whole building. Each point knows its work (the canvas's middle, which way the wall faces, the
 // frame's half size), where round the frame it sits, its own phase, pace, size and tilt; the shader does the rest.
-// Asleep: nothing at all, unless it is the work being looked at (uIdx): then a small long crystal of the visitors' green
-// sits on the wall a few centimetres clear of the frame, up the sides from a quarter of the way up and along the top (never
-// the bottom, nor low on the sides, where the label is), faint; now and then a glint runs round them, and one or another
-// catches the light on its own. Charged by a scan (uCharge), they come brighter and glint faster. Reduce motion: no running
-// glint, only a slow brightening here and there. Just woken (aW.y: when, on the clock uTime): motes swirl round the frame,
-// closing in on it, and go out; then nothing is drawn for that work (half of them, with Reduce motion).
+// Asleep: small long crystals of the visitors' green sit on the wall a few centimetres clear of the frame, up the sides from
+// a quarter of the way up and along the top (never the bottom, nor low on the sides, where the label is). Before the lamp is
+// given, only round the work being looked at (uIdx). Once given (uAll), round every sleeping work: faint, with glimmers
+// often enough, and drawn big enough, to catch the eye driving by (the owner, 2026-12-04). In a look a glint also runs
+// round them; charged by a scan (uCharge), they come brighter and glint faster. Reduce motion: only a slow brightening here
+// and there. Woken: nothing is drawn (the owner: no green balls after the scan, just play the animation).
 function moteMaterial() {
   return artSafe(new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uScale: { value: 800 }, uMinPx: { value: 3.5 }, uCalm: { value: 0 }, uIdx: { value: -1 }, uCharge: { value: 0 }, uK: { value: 1 }, uCol: { value: new THREE.Color(0.1, 1, 0.24) } },
+    uniforms: { uTime: { value: 0 }, uScale: { value: 800 }, uMinPx: { value: 3.5 }, uCalm: { value: 0 }, uIdx: { value: -1 }, uCharge: { value: 0 }, uAll: { value: 0 }, uK: { value: 1 }, uCol: { value: new THREE.Color(0.1, 1, 0.24) } },
     vertexShader: /* glsl */`
-      uniform float uTime; uniform float uScale; uniform float uMinPx; uniform float uCalm; uniform float uIdx; uniform float uCharge;
+      uniform float uTime; uniform float uScale; uniform float uMinPx; uniform float uCalm; uniform float uIdx; uniform float uCharge; uniform float uAll;
       attribute vec4 aF; attribute vec4 aS; attribute vec2 aW;
       varying float vA; varying float vG; varying float vM; varying float vR; varying float vS;
       // a point round the frame, l metres from its bottom left corner, going up the left side, over the top, down the
@@ -128,31 +128,26 @@ function moteMaterial() {
         float W = aF.z, H = aF.w, side = 4.0 * H + 2.0 * W, P = side + 2.0 * W;
         float me = step(abs(aW.x - uIdx), 0.5), c = me * uCharge;
         float off = 0.025 + 0.045 * fract(aS.y * 5.1);      // (out from the canvas's plane: nearer the wall, the frame's soft shadow there hid them)
-        vec2 q; float a, size;
+        vec2 q; float a, size, glint = 0.0;
         if (aW.y < -0.5 && aW.y > -2.0) {
-          // asleep: only the work being looked at
-          if (me < 0.5) return;
+          // asleep: the work being looked at; once the lamp is given (uAll), every sleeping one, glimmering as you go by
+          if (me < 0.5 && uAll < 0.5) return;
           float s1 = 1.5 * H, run = 2.0 * s1 + 2.0 * W, l = aS.x * run, d = 0.045 + 0.05 * fract(aS.y * 3.7);
           q = l < s1 ? vec2(-W - d, -0.5 * H + l) : l < s1 + 2.0 * W ? vec2(-W + (l - s1), H + d) : vec2(W + d, H - (l - s1 - 2.0 * W));
           float g;
           if (uCalm > 0.5) g = 0.6 * pow(max(0.0, sin(uTime * (0.25 + 0.2 * aS.z) + aS.y * 40.0)), 6.0);
+          else if (me < 0.5) g = pow(max(0.0, sin(uTime * (1.3 + 1.4 * aS.z) + aS.y * 40.0)), 24.0);      // (driving by: no sweep, only glimmers, more of them)
           else {
             float lap = mix(4.6, 1.4, c), h = fract(uTime / lap + 0.37) * 1.9 - 0.3;      // the glint running round (past the end: a rest)
             float sweep = exp(-pow((aS.x - h) / 0.045, 2.0));
             float tw = pow(max(0.0, sin(uTime * (0.8 + 0.9 * aS.z) * (1.0 + 2.5 * c) + aS.y * 40.0)), 36.0);
             g = max(sweep, tw);
           }
-          a = 0.42 + 0.45 * c + 1.1 * g; vG = g; vM = 1.0; vR = (aS.w - 0.5) * 0.9; vS = 1.0 + 1.3 * g;
-          size = (0.028 + 0.018 * aS.w) * vS;
+          a = (me > 0.5 ? 0.42 : 0.3) + 0.45 * c + (me > 0.5 ? 1.1 : 1.5) * g; vG = g; vM = 1.0; vR = (aS.w - 0.5) * 0.9; vS = 1.0 + (me > 0.5 ? 1.3 : 2.2) * g;
+          size = (0.028 + 0.018 * aS.w) * vS; glint = (1.0 - me) * g;
         } else {
-          // woken: round the frame, closing in, and out
-          if (uCalm > 0.5 && fract(aS.y * 7.13) < 0.5) return;
-          float age = uTime - aW.y; if (age > 2.8 || age < 0.0) return;
-          float d = 0.035 + 0.085 * fract(aS.y * 3.7);
-          float l = mod(aS.x * side + (0.5 + 0.5 * aS.z) * P * 0.42 * age * age, P);
-          q = round1(l, W, H, mix(d, 0.025, smoothstep(0.0, 1.4, age)));
-          a = 3.2 * smoothstep(0.0, 0.2, age) * (1.0 - smoothstep(1.7, 2.8, age));
-          size = 0.07 + 0.05 * aS.w;
+          // woken: nothing (the owner, 2026-12-04: no green balls round it after the scan, just play the animation)
+          return;
         }
         vec3 n = vec3(aF.x, 0.0, aF.y), t = vec3(aF.y, 0.0, -aF.x);
         vec3 w = position + t * q.x + vec3(0.0, q.y, 0.0) + n * off;
@@ -160,7 +155,7 @@ function moteMaterial() {
         float z = max(0.05, -mv.z); if (z > 45.0) return;
         float px = size * uScale / z;
         vA = a * min(1.0, px / uMinPx + 0.55);      // (one too small to draw is drawn at the smallest, a little fainter)
-        gl_PointSize = max(px, uMinPx);
+        gl_PointSize = max(px, uMinPx + 10.0 * glint);      // (a glimmer from across the room is drawn big enough to catch the eye)
         gl_Position = projectionMatrix * mv;
         // (its depth taken 12 cm nearer the camera, where it is drawn unchanged: the frame's mouldings and the shading round
         // them, a few centimetres off, hid most of them; a wall between rooms still does)
@@ -185,7 +180,7 @@ function moteMaterial() {
         vec3 col = uCol * (face * 0.75 + rim * 0.55) * body * vA;
         float rays = (exp(-abs(q.x) * 36.0) * (1.0 - abs(q.y)) + exp(-abs(q.y) * 36.0) * (1.0 - abs(q.x))) * vG;
         float core = exp(-dot(p, p) * 9.0) * vG;
-        gl_FragColor = vec4((col + vec3(0.8, 1.0, 0.86) * (core * 1.1 + rays * 0.7)) * uK, 1.0);
+        gl_FragColor = vec4((col + vec3(0.55, 1.0, 0.66) * (core * 1.1 + rays * 0.7)) * uK, 1.0);      // (the glint green too: on a lit cream wall a white one is only a lamp's sparkle)
       }`,
   }));
 }
@@ -290,6 +285,7 @@ feature({
     if (this.run) return this._play(dt, k);
     // the crystals: the sleeping work being looked at (or scanned), and how far the scan has charged it
     { const S = G.study, Ls = S && this.pl.lifeOf(S.art), sc = this.scan && this.scan.L, d = this.drain && this.drain.L;
+      U.uAll.value = st.given ? 1 : 0;
       U.uIdx.value = sc ? sc.moteI : Ls && !Ls.awake ? Ls.moteI : d ? d.moteI : -1;
       U.uCharge.value = this.scan ? this.scan.charge : this.drain ? this.drain.charge : 0; }
     this._shows(dt, k);

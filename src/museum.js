@@ -508,7 +508,7 @@ onmessage = async e => {
   // (A request that never answers, or a picture that stalls half way, is given up after half a minute: it must not keep one of the six places for good.)
   const ac = typeof AbortController === 'function' ? new AbortController() : null, late = ac ? setTimeout(() => ac.abort(), 30000) : 0;
   try {
-    const r = await fetch(url, { mode: 'cors', referrerPolicy: 'no-referrer', signal: ac ? ac.signal : undefined });
+    const r = await fetch(url, { mode: 'cors', referrerPolicy: 'no-referrer', cache: e.data.again ? 'reload' : 'default', signal: ac ? ac.signal : undefined });
     if (!r.ok) throw new Error('http ' + r.status);
     const blob = await r.blob();
     clearTimeout(late);
@@ -2289,7 +2289,9 @@ export class Museum {
         };
       } catch { this._worker = null; }
     }
-    if (this._worker) { const id = ++this._jobId; this._jobs.set(id, { a, tier, url }); this._worker.postMessage({ id, url: new URL(url, location.href).href, obj: !!a.obj }); }
+    // A picture asked for again goes past the browser's cache: on 2026-12-04 the museum's server failed for a while with an
+    // answer marked to be kept for a year, and a browser that kept it would have shown the blur for good.
+    if (this._worker) { const id = ++this._jobId; this._jobs.set(id, { a, tier, url }); this._worker.postMessage({ id, url: new URL(url, location.href).href, obj: !!a.obj, again: !!a.failed }); }
     else this._loadHere(a, tier, url);
   }
   // A picture that would not load waits 4 to 60 seconds before it is asked for again; its place among the six goes back at once.
@@ -2303,7 +2305,7 @@ export class Museum {
     const late = setTimeout(() => { img.onload = img.onerror = null; img.src = ''; this._failed(a); }, 30000);      // (no answer in half a minute: given up, as the worker does)
     img.onload = () => { clearTimeout(late); this._ready.push({ a, tier, url, source: a.obj ? cutOut(img) : narrow(img, +((/#w(\d+)$/.exec(url) || [])[1] || 0)), flip: true }); };
     img.onerror = () => { clearTimeout(late); this._failed(a); };
-    img.src = url;
+    img.src = a.failed ? url.replace(/(#|$)/, '?again=' + a.failed + '$1') : url;      // (an image element cannot skip the cache: a new address does)
   }
 
   // Single one work out: brighter lamp, brighter canvas. 0 puts it back.
