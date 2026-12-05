@@ -53,6 +53,20 @@ export const corrugTex = () => canvasTex('corrug', 256, 256, (g, w, h) => {
 export const treadTex = () => canvasTex('tread', 64, 64, (g, w, h) => { g.fillStyle = '#1a1c1f'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 16) { g.fillStyle = '#3a3e44'; g.fillRect(x + 2, 0, 9, h); g.fillStyle = '#4c5158'; g.fillRect(x + 2, 0, 9, 3); } }, 6, 1);
 export const armTex = () => canvasTex('arm', 256, 32, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#c8261e' : '#ecebe6'; g.fillRect(i * w / 8, 0, w / 8, h); } g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(0, h - 6, w, 6); });
 export const hazTex = () => canvasTex('haz', 128, 32, (g, w, h) => stripes(g, 0, 0, w, h), 4, 1);
+// The loader's lane: big chevrons pointing down it (u along the lane, +u the way it charges), worn yellow on clear; and its
+// safe bay: a hatched border, the middle clear, and the outline of a little car in it (a parking bay for the toy).
+export const laneTex = () => canvasTex('lane', 512, 256, (g, w, h) => {
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = 'rgba(232,180,28,.92)'; g.fillRect(0, 6, w, 12); g.fillRect(0, h - 18, w, 12);      // the lane's edge lines
+  for (let i = 0; i < 2; i++) { const x = 60 + i * 256; g.beginPath(); g.moveTo(x, 40); g.lineTo(x + 110, h / 2); g.lineTo(x, h - 40); g.lineTo(x + 52, h - 40); g.lineTo(x + 162, h / 2); g.lineTo(x + 52, 40); g.closePath(); g.fill(); }
+  g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(0,0,0,${0.2 + rnd() * 0.5})`; g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 10, 2 + rnd() * 4); }      // worn by its tracks
+}, 1, 1);
+export const bayTex = () => canvasTex('bay', 256, 128, (g, w, h) => {
+  g.clearRect(0, 0, w, h);
+  const b = 16; stripes(g, 0, 0, w, b, '#e7b21c', 'rgba(0,0,0,0)', 22); stripes(g, 0, h - b, w, b, '#e7b21c', 'rgba(0,0,0,0)', 22); stripes(g, 0, 0, b, h, '#e7b21c', 'rgba(0,0,0,0)', 22); stripes(g, w - b, 0, b, h, '#e7b21c', 'rgba(0,0,0,0)', 22);
+  g.strokeStyle = 'rgba(240,240,232,.85)'; g.lineWidth = 5; g.beginPath(); g.roundRect ? g.roundRect(w / 2 - 40, h / 2 - 22, 80, 44, 10) : g.rect(w / 2 - 40, h / 2 - 22, 80, 44); g.stroke();      // a little car, parked
+  for (const [x, y] of [[-26, -26], [26, -26], [-26, 26], [26, 26]]) { g.fillStyle = 'rgba(240,240,232,.85)'; g.fillRect(w / 2 + x - 8, h / 2 + y - 4, 16, 8); }
+}, 1, 1);
 export const grateTex = () => canvasTex('grate', 128, 64, (g, w, h) => { g.fillStyle = '#0d0f12'; g.fillRect(0, 0, w, h); g.fillStyle = '#4a4f56'; g.fillRect(0, 0, w, 5); g.fillRect(0, h - 5, w, 5); g.fillRect(0, 0, 5, h); g.fillRect(w - 5, 0, 5, h); for (let x = 12; x < w - 6; x += 11) g.fillRect(x, 5, 4, h - 10); });
 
 // The signs on the walls, one atlas: a cell per sign, 256 x 96; `signCell(i)` its uv rectangle.

@@ -71,6 +71,9 @@ feature({
     // (src/baserunplan.js R.breakers, on the walls; the mouse goes to the floor in front of one). The owner, via the coordinator, 2026-12-05.
     const B = G.baserun, R = G.plan.finale && G.plan.finale.run;
     this.breakers = false;
+    // the run's own lead (src/baserun.js lead): the loader's safe bay while the loader is to come; a room's one thing
+    // (src/baserooms.js). Out whenever the way is clear, as for the breakers.
+    { const Ld = B && B.lead && B.lead(); if (Ld) { this.breakers = true; return Ld; } }
     if (B && B.st && R && R.breakers && R.power && B.st.giant && !B.st.power && Math.abs(p.y - R.power.y) < 4 && Math.hypot(p.x - (R.power.x0 + R.power.x1) / 2, p.z - (R.power.z0 + R.power.z1) / 2) < 70) {      // (in the base: not thrown out into the SL9 bin, at the same depth)
       let bb = null, bbd = Infinity;
       R.breakers.forEach((b, i) => { if (B.st.breakers && B.st.breakers[i]) return; const x = b.x + b.nx * 1.1, z = b.z + b.nz * 1.1, d = Math.hypot(x - p.x, z - p.z); if (d < bbd) { bbd = d; bb = { x, y: R.power.y, z, key: 'breaker' + i }; } });
@@ -92,7 +95,7 @@ feature({
     return G.state !== 'play' || !!G.cutscene || !!G.study || !!G.voyage || !!(G.baserun && G.baserun.alarm && !this.breakers) || !!(G.race && G.race.active) || !!(G.heist && G.heist.active)
       || !!(G.entry && G.entry.busy && G.entry.stage !== 'wait') || !!(G.finale && G.finale.launch && G.finale.launch.run);
   },
-  _chased() { const B = this.k.G.baserun, p = this.k.pos; return !!(B && B.alarm && B.chasers.some(c => c.on && !c.down && Math.hypot(c.x - p.x, c.z - p.z) < 4)); },
+  _chased() { const B = this.k.G.baserun, p = this.k.pos; return !!(B && B.alarm && !B.beat && B.chasers.some(c => c.on && !c.down && Math.hypot(c.x - p.x, c.z - p.z) < 4)); },
   _far(t) { const p = this.k.pos; return Math.hypot(t.x - p.x, t.z - p.z) + Math.abs(t.y - p.y) * 4; },
 
   update(dt, k) {
@@ -180,7 +183,7 @@ feature({
       this.offFor = pr.off > OFF_WAY ? this.offFor + dt : 0;
       if (this.offFor > 3) { this.offFor = 0; this.state = 'away'; g.visible = this.pool.visible = false; this._out(true); return; }
       // in the lockdown, it keeps clear of the chase: a robot near it or near you, and it is gone (back when the way is clear)
-      if (this.breakers && k.G.baserun.chasers.some(c => c.on && !c.down && (Math.hypot(c.x - g.position.x, c.z - g.position.z) < 4 || Math.hypot(c.x - k.pos.x, c.z - k.pos.z) < 3))) { this._in(false, 4); }
+      if (this.breakers && !k.G.baserun.beat && k.G.baserun.chasers.some(c => c.on && !c.down && (Math.hypot(c.x - g.position.x, c.z - g.position.z) < 4 || Math.hypot(c.x - k.pos.x, c.z - k.pos.z) < 3))) { this._in(false, 4); }
       const toGoal = this._far(this.target);
       if (toGoal < NEAR_GOAL || this.s >= this.len - 0.05 && this.sToy > this.len - 6) { this.state = 'there'; this.fade = Math.max(this.fade, 1.6); this._chirp(3); }
       // where it would like to be: a little ahead of the toy, but never past a turn in the way the toy has not reached

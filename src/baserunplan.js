@@ -109,7 +109,13 @@ export function addRun(plan, F) {
   // the shutter past the laboratory: shut; the loader falls on it (src/baserun.js)
   const s1x = Math.min(LA.x1 + 2, 348);
   shutter('s1', s1x - 0.15, s1x + 0.15, cz0, cz1, cy, C.h || 5, 'x', null, 0, true).gate.off = false;
-  R.loader = { home: { x: s1x - 6, z: czm, y: cy }, fall: { x0: s1x - 5.5, x1: s1x + 1.5, z0: cz0, z1: czm - 0.4 }, s1x };
+  // The loader (the owner, 2026-12-05, of the old one that edged after the toy and charged either way: "no idea what the heck
+  // happens here ... it was chaos ... It's not simple"). Now one beat: it stands at the west end of the concourse facing the
+  // shutter, its lane painted with chevrons straight at it, and a lit safe bay beside the lane by the shutter. Drive past
+  // it and it wakes, revs, and charges down its lane: in the bay you watch it go by and smash the shutter open.
+  R.loader = { home: { x: C.x0 + 8, z: czm, y: cy }, fall: { x0: s1x - 5.5, x1: s1x + 1.5, z0: cz0, z1: czm - 0.4 }, s1x,
+    lane: { x0: C.x0 + 9.4, x1: s1x - 0.2, z0: czm - 1.35, z1: czm + 1.35 },
+    bay: { x0: s1x - 9.2, x1: s1x - 4.4, z0: czm + 1.75, z1: cz1 - 0.05 } };
   // the laboratory: two long benches inside its door, a gap at the far end of each (round them), and
   // a long bench along the back (five specimen tanks stood there: the owner, 2026-12-05, wants only the two visitors
   // captive in the whole game, on Sub-level 9)
