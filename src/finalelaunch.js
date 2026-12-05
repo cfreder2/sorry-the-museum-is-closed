@@ -30,6 +30,8 @@ import { KINDS } from './lostfound.js';
 import { loadBooks, booksFor } from './books.js';
 import { startVoyage, voyageSaved, voyageFinished } from './voyage.js';
 import * as TX from './textures.js';
+import { glyphSVG, drawGlyph } from './glyphs.js';      // (the keys carry the visitors' numerals, one to five; the cargo display all twenty)
+import { mice, buildMouse, poseTail } from './mice.js';      // (the mouse on the console is one of the museum's own: their make, their coat)
 
 const KEY = 'after-hours.launch';                                  // { toy, cargo }: kept at the launch, for a reload before the voyage saves
 const ORDER = ['locked', 'found', 'played', 'launched', 'landed', 'opened'];
@@ -54,30 +56,58 @@ function callPhrases() {
 }
 // how long a note of a phrase is held, in beats: the last of the whole call long, every other one beat
 const beatsOf = (S, j) => (S === undefined ? 1 : (j === S.length - 1 && S.length === PHRASES[PHRASES.length - 1].n && S[j] === 4 ? 3 : 1));
-const LIFT = 1.6;                                                  // how far the craft hovers off its cradle while the beam works
+const LIFT = 1.6;
+const PAD_U = i => (i - 2) * 0.72, REST_U = 2.15;      // (where along the console each pad is, and where the mouse sits and watches)                                                  // how far the craft hovers off its cradle while the beam works
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 const easeIn = t => { t = Math.max(0, Math.min(1, t)); return t * t; };
 const easeOut = t => { t = Math.max(0, Math.min(1, t)); return 1 - (1 - t) * (1 - t); };
 const COL = MOTIF.map(n => new THREE.Color(n.colour));
-const AMBER = new THREE.Color(2.6, 1.3, 0.15), WHITE = new THREE.Color(1, 1, 1);
+const AMBER = new THREE.Color(2.6, 1.3, 0.15), WHITE = new THREE.Color(1, 1, 1), HAZE0 = new THREE.Color(0xcfe3ff);
 
 const CSS = `
 body.fcine #hud > :not(#toast):not(#trick) { display: none !important; }
-#tones { position: fixed; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 25; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; padding: 0 12px; user-select: none; -webkit-user-select: none; }
+#tones { position: fixed; left: 0; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 25; display: flex; flex-direction: column; align-items: center; pointer-events: none; padding: 0 10px; user-select: none; -webkit-user-select: none; }
 #tones[hidden], #fskip[hidden] { display: none; }
-#tones .tsay { font: 600 13px var(--mono, ui-monospace, monospace); letter-spacing: .12em; text-transform: uppercase; color: var(--gilt, #e2cd94); background: rgba(4,5,9,.7); padding: 5px 14px; border-radius: 8px; min-height: 1.4em; text-align: center; max-width: 92vw; }
-#tones .tpads { display: flex; gap: clamp(8px, 2.4vw, 18px); pointer-events: auto; }
-#tones .tpads button { width: clamp(56px, 15vw, 92px); height: clamp(56px, 15vw, 92px); border-radius: 50%; border: 3px solid rgba(255,255,255,.28); background: var(--c); opacity: .42; color: #0b0d12; font: 700 15px var(--mono, ui-monospace, monospace); touch-action: manipulation; transition: opacity .08s, transform .08s, box-shadow .12s; padding: 0; }
-#tones .tpads button.lit, #tones .tpads.wait button.lit { opacity: 1; transform: scale(1.07); box-shadow: 0 0 30px var(--c); border-color: #fff; }
-#tones .tpads.wait button { opacity: .25; }
-#tones .tpads button kbd { background: rgba(255,255,255,.55); color: #111; border-color: rgba(0,0,0,.35); }
+#tones .tdeck { pointer-events: auto; position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px clamp(12px, 3vw, 22px) 14px; border-radius: 24px;
+  background: linear-gradient(180deg, rgba(14,22,30,.66), rgba(3,6,9,.88)); border: 1px solid rgba(150,215,255,.2);
+  box-shadow: 0 24px 70px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.07), 0 0 0 1px rgba(0,0,0,.4); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); }
+#tones .tdeck::before { content: ''; position: absolute; left: 18%; right: 18%; top: -1px; height: 1px; background: linear-gradient(90deg, transparent, rgba(160,230,255,.7), transparent); }
+#tones .thead { display: flex; align-items: center; gap: 12px; min-height: 18px; }
+#tones .tphr { display: flex; gap: 5px; }
+#tones .tphr i { width: 18px; height: 3px; border-radius: 2px; background: rgba(170,210,230,.22); transition: background .3s; }
+#tones .tphr i.now { background: rgba(225,245,255,.85); }
+#tones .tphr i.done { background: #7dffa0; }
+#tones .tsay { font: 600 12px var(--mono, ui-monospace, monospace); letter-spacing: .2em; text-transform: uppercase; color: #dff3ff; text-shadow: 0 0 12px rgba(120,210,255,.45); text-align: center; max-width: 80vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tones .tdots { display: flex; gap: 6px; min-height: 8px; }
+#tones .tdots b { width: 7px; height: 7px; border-radius: 50%; border: 1px solid rgba(220,240,255,.45); transition: background .15s, box-shadow .15s; }
+#tones .tdots b.on { background: var(--c, #fff); border-color: var(--c, #fff); box-shadow: 0 0 8px var(--c, #fff); }
+#tones .tscope { width: min(520px, 86vw); height: 46px; display: block; }
+#tones .tpads { display: flex; gap: clamp(7px, 2.2vw, 16px); }
+#tones .tpads button { position: relative; width: clamp(52px, 14.5vw, 82px); height: clamp(74px, 20vw, 116px); border-radius: 18px 18px 22px 22px; padding: 0; color: var(--c); font: 700 12px var(--mono, ui-monospace, monospace); touch-action: manipulation; cursor: pointer;
+  background: radial-gradient(130% 80% at 50% 115%, color-mix(in srgb, var(--c) 30%, transparent), rgba(6,10,14,.92) 72%), linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,0) 40%);
+  border: 1.5px solid color-mix(in srgb, var(--c) 55%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -14px 26px color-mix(in srgb, var(--c) 16%, transparent), 0 6px 16px rgba(0,0,0,.5);
+  transition: transform .09s ease-out, box-shadow .14s, background .14s, border-color .14s, opacity .2s, filter .2s; }
+#tones .tpads button .gl { width: 58%; height: auto; display: block; margin: 0 auto; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 70%, transparent)); transition: color .12s; }
+#tones .tpads button::after { content: ''; position: absolute; left: 12%; right: 12%; top: 7px; height: 28%; border-radius: 12px 12px 30px 30px; background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0)); pointer-events: none; }
+#tones .tpads button .tring { position: absolute; inset: -2px; border-radius: inherit; border: 2px solid var(--c); opacity: 0; pointer-events: none; }
+#tones .tpads button.lit { color: #fff; transform: translateY(-4px) scale(1.04); border-color: #fff;
+  background: radial-gradient(120% 90% at 50% 90%, var(--c), color-mix(in srgb, var(--c) 40%, #05080b) 80%);
+  box-shadow: 0 0 26px var(--c), 0 0 70px color-mix(in srgb, var(--c) 55%, transparent), inset 0 1px 0 rgba(255,255,255,.5); }
+#tones .tpads button.lit .tring { animation: tring .55s ease-out; }
+@keyframes tring { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.35); } }
+#tones .tpads.wait button:not(.lit) { opacity: .42; filter: saturate(.55); }
+#tones .tpads button kbd { position: absolute; left: 50%; bottom: 7px; transform: translateX(-50%); background: rgba(0,0,0,.45); color: rgba(235,245,255,.8); border: 1px solid rgba(255,255,255,.18); border-radius: 4px; font: 600 10px var(--mono, ui-monospace, monospace); padding: 0 5px; }
 .touch #tones kbd, .pad #tones kbd { display: none; }
-#tones .tpads button.sel { outline: 3px solid #fff; outline-offset: 4px; }
-#tones .tleave, #fskip { position: fixed; pointer-events: auto; height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid rgba(226,205,148,.55); background: rgba(8,9,14,.66); color: var(--gilt, #e2cd94); font: 700 12px var(--mono, ui-monospace, monospace); letter-spacing: .12em; z-index: 26; }
+#tones .tpads button.sel { outline: 2px solid #fff; outline-offset: 4px; }
+#tones .tleave, #fskip { position: fixed; pointer-events: auto; height: 38px; padding: 0 16px; border-radius: 19px; border: 1px solid rgba(160,220,255,.32); background: rgba(6,10,14,.62); color: #dff3ff; font: 700 11px var(--mono, ui-monospace, monospace); letter-spacing: .18em; z-index: 26; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
 #tones .tleave { top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); }
 #fskip { right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); }
 #fskip kbd { margin-left: 6px; font-size: 10px; padding: 1px 5px; }
+.reduce #tones .tpads button, .reduce #tones .tpads button .gl { transition: none; }
+.reduce #tones .tpads button.lit { transform: none; }
+.reduce #tones .tpads button.lit .tring { animation: none; opacity: .6; }
 .touch #fskip kbd { display: none; }
 #ffade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .9s ease; z-index: 24; }
 #ffade.white { background: #f4f7ff; }
@@ -135,7 +165,7 @@ feature({
     if (!this.run) {
       if (st === 'played' && !this.autoTried && /^B-(ctrl|hangar|archive)$/.test(G.roomId || '')) { this.autoTried = true; this._after(1.2, () => { if (!this.run && fin.save.state === 'played') this.startBeam(); }); }
       if (past(st, 'launched')) this._artGone();
-      if (!this.q.length) return;
+      if (!this.q.length) { this.clock += dt; this._consoleIdle(k); this._teachTick(dt); return; }      // (nothing queued: only the console's mouse and display)
     }
     // The clock, the queue of things to happen, the things in motion.
     this.clock += dt;
@@ -148,6 +178,9 @@ feature({
       const p = this.consoleApi && this.consoleApi.pads[i]; if (p) p.light(Math.max(this.padK[i], this.run === 'tones' && this.mode === 'echo' ? 0.12 : 0.04));
     }
     this.rim.k = Math.max(0, this.rim.k - dt * 1.6);
+    this._teachTick(dt);
+    if (!this.run) this._consoleIdle(k);
+    { const hm = this.fin && this.fin.hazeMat; if (hm && hm.uniforms.uK.value > 0.16) { hm.uniforms.uK.value = Math.max(0.16, hm.uniforms.uK.value - dt * 0.2); hm.uniforms.uCol.value.lerp(HAZE0, Math.min(1, dt * 1.2)); } }
     if (this.beam) this._beamTick(dt);
     if (this.cam) { this.cam.t += dt; G.cineEye = this.cam.fn(this.cam.t); }
     if (this.run === 'cue') this._cueTick(dt, k);
@@ -162,6 +195,7 @@ feature({
     if (c) c.onUse = () => this.use();
     const me = this;
     if (this.hangar) this.hangar.rim.colour((i, t) => me._rimColour(i, t));
+    this._teacher(); this._display();
     if (fin.save.state === 'played') { this._screen(['CRAFT: AWAKE', 'USE TO CALL IT']); for (const e of this._easels()) e.light(1); this.lit = NOTES; }
     else if (past(fin.save.state, 'launched')) this._screen(['CRAFT: AWAY', 'LUNAR BASE']);
   },
@@ -191,9 +225,10 @@ feature({
     const k = this.k, c = this.fin.choice(), n = c.looked, more = c.want - n;
     if (more <= 0) return true;
     this._screen([`PICTURES ${n} / ${c.want}`, 'LIVING WORKS ONLY']);
-    const room = c.want < 20 ? `Tonight there are ${c.living} living ones hung, and you have woken ${n}: ${WORDS[more] || more} more.` : n ? `You have woken ${n} of the living ones: ${WORDS[more] || more} more.` : `You have woken none of the living ones yet: ${WORDS[more] || more}.`;
-    k.say('The craft has room for twenty pictures. ' + room, 0, 7);
-    if (!this.toldLiving) { this.toldLiving = true; k.say('The living ones are the paintings that come alive: their labels glow green, and green motes rise round the ones still asleep. Your green lamp wakes them.', 7.4, 7); }
+    // Said in the world: the display's empty slots flash, the mouse runs to it, points, and shakes its head. The line is short.
+    this._refuse();
+    k.say(`The craft wants ${WORDS[more] || more} more living works.`, 0, 5);
+    if (!this.toldLiving) { this.toldLiving = true; k.say('Wake them with the green lamp: hold E at a painting.', 5.2, 5); }
     k.sound.tick && k.sound.tick(0.05, 520, 0.04);
     return false;
   },
@@ -204,7 +239,7 @@ feature({
     this.run = 'tones'; this.mode = null; this.idx = 0;
     if (!this.seq) this.seq = callPhrases();      // (kept until the call has been answered or the game starts again: a wrong note hears the same phrase)
     this._grip(true);
-    this.tonesEl.hidden = false; document.body.classList.add('fcine');
+    this.tonesEl.hidden = false; document.body.classList.add('fcine'); this._scopeLoop(); this._pips();
     this._say(this.phrase ? 'Again, from where you were.' : 'Listen.');
     this._screen(['CRAFT: LISTENING', `PHRASE ${this.phrase + 1} OF 3`]);
     this._consoleCam();
@@ -234,8 +269,9 @@ feature({
     this._say(`Phrase ${this.phrase + 1} of 3 · listen`);
     this._screen(['CRAFT: CALLING', `PHRASE ${this.phrase + 1} OF 3`]);
     let t = 0;
-    const S = this.seq[this.phrase];
-    for (let j = 0; j < P.n; j++) { const i = S[j], dur = beatsOf(S, j) * P.beat; this._after(t, () => this._note(i, dur, true)); t += Math.max(dur, P.beat); }
+    const S = this.seq[this.phrase], way = [];
+    for (let j = 0; j < P.n; j++) { const i = S[j], dur = beatsOf(S, j) * P.beat; way.push({ u: PAD_U(i), at: this.clock + t, stamp: true }); this._after(t, () => this._note(i, dur, true)); t += Math.max(dur, P.beat); }
+    way.push({ u: REST_U, at: this.clock + t + 0.7 }); this._teachRun(way, 0.55);      // (it is at the first pad as the first note sounds, and goes back to watch)
     this._after(t + 0.1, () => { this.mode = 'echo'; this.idx = 0; this._padsWait(false); this._say(`Your turn · ${P.n} notes`); this._screen(['YOUR TURN', `${P.n} NOTES`]); });
   },
   press(i) {
@@ -243,7 +279,7 @@ feature({
     if (this.mode !== 'echo') return;
     const P = PHRASES[this.phrase], want = this.seq[this.phrase][this.idx];
     if (i !== want) {
-      this._note(i, 0.3, false);
+      this._note(i, 0.3, false); if (this.teach) this.teach.shrugT = this.clock;
       this.mode = 'sour'; this._padsWait(true);
       this._after(0.22, () => this._sour());
       this._say('Not quite. Again.');
@@ -252,7 +288,7 @@ feature({
       return;
     }
     this._note(i, this.idx === P.n - 1 && this.phrase === PHRASES.length - 1 ? 1.1 : 0.34, false);
-    this.idx++;
+    this.idx++; this._pips();
     if (this.idx < P.n) return;
     this.mode = 'answer'; this._padsWait(true);
     this._after(0.45, () => this._answer());
@@ -260,9 +296,10 @@ feature({
   // Right: the craft plays the phrase back, and the hangar, the rim and the archive answer in colour, a picture to a note.
   _answer() {
     const k = this.k, G = k.G, P = PHRASES[this.phrase], last = this.phrase === PHRASES.length - 1;
+    if (this.teach) this.teach.hopT = this.clock;
     this._say(last ? 'It knows you.' : 'Yes.');
     this._screen(last ? ['CRAFT: AWAKE', 'HELLO'] : ['ANSWERED', `PHRASE ${this.phrase + 2} OF 3`]);
-    if (G.lights && G.lights.active) for (const id of ['B-hangar', 'B-archive']) if (!G.lights.isOn(id)) G.lights.set(id, true);
+    if (G.lights && G.lights.active && !G.lights.isOn('B-hangar')) G.lights.set('B-hangar', true);
     this._answerCam(this.phrase);
     const easels = this._easels(), E = easels.length;
     let t = 0.6;
@@ -302,6 +339,8 @@ feature({
     const b = this.tonesEl && this.tonesEl.querySelector(`[data-tone="${i}"]`);
     if (b) { b.classList.add('lit'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('lit'), Math.max(160, dur * 800)); }
     this.rim.mode = 'flash'; this.rim.c.copy(COL[i]); this.rim.k = craft ? 1 : 0.6;
+    this._scopeNote(i, dur);
+    { const hm = this.fin.hazeMat; if (hm && answer) { hm.uniforms.uCol.value.copy(WHITE).lerp(COL[i], 0.6); hm.uniforms.uK.value = 0.3; } }      // (the light in the hangar's air takes the note's colour, and settles back)
     if (answer) { const t = k.tint('B-hangar'); if (t) { t.set(WHITE.clone().lerp(COL[i], 0.55), 0.08); clearTimeout(this._tintT); this._tintT = setTimeout(() => t.off(0.9), Math.max(250, dur * 900)); } }
     const out = this._out(); if (!out) return;
     const c = this.k.sound.ctx;
@@ -355,7 +394,7 @@ feature({
     this.run = 'beam'; this.mode = null; this.q.length = 0; this.tw.length = 0;
     this._ui(); this._grip(true);
     document.body.classList.add('fcine'); this.tonesEl.hidden = true; this.skipEl.hidden = false;
-    if (G.lights && G.lights.active) for (const id of ['B-hangar', 'B-archive']) if (!G.lights.isOn(id)) G.lights.set(id, true);
+    if (G.lights && G.lights.active && !G.lights.isOn('B-hangar')) G.lights.set('B-hangar', true);      // (the archive is left to its spots: its own lights on, the beam crossed a flat grey room)
     for (const e of this._easels()) e.light(1);
     this.lit = this._easels().length; this.rim.mode = 'bands';
     this._screen(['CRAFT: AWAKE', 'LOADING']);
@@ -797,8 +836,13 @@ feature({
     if (this.tonesEl) return;
     const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
     const el = this.tonesEl = document.createElement('section'); el.id = 'tones'; el.hidden = true; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'The tone console');
-    el.innerHTML = `<button class="tleave" data-tone="leave">LEAVE</button><div class="tsay" role="status" aria-live="polite"></div>
-      <div class="tpads">${MOTIF.map((n, i) => `<button data-tone="${i}" style="--c:${n.colour}" aria-label="Pad ${i + 1}"><kbd>${i + 1}</kbd></button>`).join('')}</div>`;
+    // An instrument, not five round buttons: a deck of dark glass; at its head the three phrases as bars and what is said;
+    // the notes of this phrase as dots; a scope that draws each note as it sounds, in its colour; and five keys of lit
+    // glass, each with the visitors' numeral for it, that light up, rise and ring out as they play.
+    el.innerHTML = `<button class="tleave" data-tone="leave">LEAVE</button><div class="tdeck">
+      <div class="thead"><span class="tphr" aria-hidden="true">${PHRASES.map(() => '<i></i>').join('')}</span><div class="tsay" role="status" aria-live="polite"></div></div>
+      <div class="tdots" aria-hidden="true"></div><canvas class="tscope" aria-hidden="true"></canvas>
+      <div class="tpads">${MOTIF.map((n, i) => `<button data-tone="${i}" style="--c:${n.colour}" aria-label="Pad ${i + 1}">${glyphSVG(i + 1)}<span class="tring"></span><kbd>${i + 1}</kbd></button>`).join('')}</div></div>`;
     document.body.append(el);
     // (pointerdown, so a thumb already down on the glass does not stop the tap; data-tone, so the game's own button handler leaves them alone)
     el.addEventListener('pointerdown', e => {
@@ -814,16 +858,131 @@ feature({
     document.body.append(sk);
     const fd = this.fadeEl = document.createElement('div'); fd.id = 'ffade'; document.body.append(fd);
   },
-  _say(t) { const s = this.tonesEl && this.tonesEl.querySelector('.tsay'); if (s) { s.textContent = t || ''; s.hidden = !t; } },
+  // ---- the mouse on the console: it shows the call. One of the museum's mice, three times life size, on the console's
+  // top in front of the pads. When the craft calls it runs to each coloured pad in turn and stamps on it as its note
+  // sounds; while you answer it sits at the end and watches; a phrase right, it hops; a wrong note, it shrugs; asked to
+  // fly with too few pictures, it runs to the display, points at the empty slots and shakes its head.
+  _teacher() {
+    if (this.teach || !this.consoleApi || !this.fin.baseG) return this.teach;
+    const m = this.consoleApi.mark, ux = m.fz, uz = -m.fx;
+    const src = mice.list && mice.list[0] && mice.list[0].fig && mice.list[0].fig.children[0];
+    const mat = src && src.material ? src.material : new THREE.MeshStandardMaterial({ vertexColors: false, color: 0xb8d8b4, roughness: 0.55, emissive: 0x55cc66, emissiveIntensity: 0.6 });
+    const B = buildMouse(mat), g = new THREE.Group(); B.fig.scale.setScalar(3.8); g.add(B.fig); this.fin.baseG.add(g);
+    const face = Math.atan2(m.fx, m.fz);
+    this.teach = { g, B, ux, uz, m, face, u: REST_U, leave: 0, plan: [], ph: 0, stampT: -9, hopT: -9, shrugT: -9, noT: -9, yaw: face };
+    this._teachTick(0);
+    return this.teach;
+  },
+  _teachRun(way, lead = 0.4) { const T = this._teacher(); if (!T) return; T.plan = way; T.leave = Math.max(this.clock, (way[0] ? way[0].at : this.clock) - lead); },
+  _teachTick(dt) {
+    const T = this.teach; if (!T) return;
+    const now = this.clock, calm = !!this.k.G.set.reduce;
+    while (T.plan.length && T.plan[0].at <= now) { const w = T.plan.shift(); T.u = w.u; T.leave = now + (w.stamp ? 0.08 : 0); if (w.stamp) T.stampT = now; }
+    let u = T.u, run = 0;
+    if (T.plan.length) { const w = T.plan[0], dist = Math.abs(w.u - T.u), start = Math.max(T.leave, w.at - Math.max(0.16, dist / 5.5)); if (now > start && dist > 0.001) { const k2 = Math.min(1, (now - start) / Math.max(0.05, w.at - start)); u = T.u + (w.u - T.u) * ease(k2); run = k2 < 1 ? 1 : 0; T.dir = Math.sign(w.u - T.u); } }
+    const m = T.m, x = m.x + T.ux * u + m.fx * 0.12, z = m.z + T.uz * u + m.fz * 0.12, sinceStamp = now - T.stampT, sinceHop = now - T.hopT, sinceShrug = now - T.shrugT, sinceNo = now - T.noT;
+    let y = m.y + 0.06, yaw = run ? Math.atan2(T.ux * T.dir, T.uz * T.dir) : T.face, roll = 0, pitch = 0;
+    T.ph += dt * (run ? 22 : 3);
+    if (run) y += Math.abs(Math.sin(T.ph)) * 0.035;
+    if (sinceStamp < 0.22) { const q = sinceStamp / 0.22; y += Math.sin(Math.PI * q) * 0.05; pitch = -0.25 * Math.sin(Math.PI * q); }
+    if (sinceHop < 1.0 && !calm) y += Math.abs(Math.sin(sinceHop * Math.PI * 2)) * 0.16 * (1 - sinceHop);
+    if (sinceShrug < 1.0) roll = Math.sin(sinceShrug * 14) * 0.3 * (1 - sinceShrug) * (calm ? 0.4 : 1);
+    if (sinceNo < 2.2) { yaw = T.face + Math.PI + Math.sin(sinceNo * 9) * 0.45 * (1 - sinceNo / 2.2); pitch = -0.2; }      // (its back to the room, looking up at the display, shaking its head)
+    T.yaw += Math.atan2(Math.sin(yaw - T.yaw), Math.cos(yaw - T.yaw)) * Math.min(1, dt * 14 || 1);
+    T.g.position.set(x, y, z); T.g.rotation.set(pitch, T.yaw, roll);
+    T.B.legs.forEach((l, i) => { l.rotation.x = run ? Math.sin(T.ph + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI / 2 : 0)) * 0.7 : 0; });
+    poseTail(T.B.tail.geometry, T.ph, run ? 0.012 : 0.03, 0.02, 0.022);
+  },
+  // Near the console with nothing going on: the first time, the mouse shows the five pads; the display is kept up to date.
+  _consoleIdle(k) {
+    const c = this.consoleApi; if (!c || k.G.state !== 'play') return;
+    const near = c.near(); if (!near) return;
+    if (!this.demoed && !past(this.fin.save.state, 'played')) this._demo();
+    if ((this.flashT || 0) < this.clock) { this.flashT = this.clock + 0.5; this._display(); }
+  },
+  // Pulled up to the console for the first time: the mouse runs along the five pads, one to five, and each one sounds.
+  _demo() {
+    this.demoed = true; const way = [];
+    for (let i = 0; i < 5; i++) { way.push({ u: PAD_U(i), at: this.clock + 0.6 + i * 0.5, stamp: true }); this._after(0.6 + i * 0.5, () => this._note(i, 0.38, true)); }
+    way.push({ u: REST_U, at: this.clock + 0.6 + 5 * 0.5 + 0.6 }); this._teachRun(way, 0.6);
+  },
+  _refuse() {
+    const T = this._teacher(); this.flashUntil = this.clock + 4; this._display();
+    if (T) { T.plan = [{ u: 0, at: this.clock + 0.6 }]; T.leave = this.clock; T.noT = this.clock + 0.65; this._after(3.0, () => { if (!this.run) this._teachRun([{ u: REST_U, at: this.clock + 0.8 }], 0.8); }); }
+  },
+  // The cargo display: twenty slots in the visitors' numerals, lit for the works woken, and in few words what the craft
+  // still wants. Short of pictures, the empty slots flash (Reduce motion: they are ringed in amber, still).
+  _display() {
+    const d = this.consoleApi && this.consoleApi.display; if (!d) return;
+    const c = d.ctx, w = d.w, h = d.h, ch = this.fin.choice(), want = ch.want || 20, n = Math.min(ch.looked, want), more = Math.max(0, want - n);      // (more awake than it takes: it is full)
+    const flash = more > 0 && (this.clock < (this.flashUntil || 0) || this.consoleApi.near()), calm = !!this.k.G.set.reduce, on = calm || Math.floor(this.clock * 2) % 2 === 0;
+    const bg = c.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#04140c'); bg.addColorStop(1, '#010604'); c.fillStyle = bg; c.fillRect(0, 0, w, h);
+    const slot = (w - 60) / 20;
+    for (let i = 0; i < 20; i++) {
+      const x = 30 + slot * (i + 0.5), y = 112, lit = i < n, need = !lit && i < want;
+      if (need && flash && on) { c.fillStyle = 'rgba(255,170,60,.16)'; c.fillRect(x - slot / 2 + 3, y - 30, slot - 6, 60); }
+      drawGlyph(c, lit ? i + 1 : 0, x, y, 38, { colour: lit ? '#7dffa0' : need && flash && on ? '#ffb347' : 'rgba(125,255,160,.28)' });
+    }
+    c.font = 'bold 30px ui-monospace, Menlo, monospace'; c.textBaseline = 'alphabetic';
+    c.font = 'bold 34px ui-monospace, Menlo, monospace'; c.fillStyle = '#7dffb0'; c.fillText(`PICTURES ${n} / ${want}`, 30, 50);
+    c.textAlign = 'right'; c.fillStyle = more ? (flash && on ? '#ffb347' : '#c98a3a') : '#7dffb0';
+    c.fillText(more ? `${more} MORE NEEDED` : 'CARGO READY', w - 30, 50); c.textAlign = 'left';
+    c.fillStyle = 'rgba(0,0,0,.2)'; for (let y = 0; y < h; y += 3) c.fillRect(0, y, w, 1);
+    d.tex.needsUpdate = true;
+  },
+  _say(t) { const s = this.tonesEl && this.tonesEl.querySelector('.tsay'); if (s) { s.textContent = t || ''; s.hidden = !t; } this._pips(); },
+  // The three phrases as bars (done, now, to come), and this phrase's notes as dots, each filled in its colour as it is played.
+  _pips() {
+    const el = this.tonesEl; if (!el) return;
+    el.querySelectorAll('.tphr i').forEach((b, i) => { b.className = i < this.phrase ? 'done' : i === this.phrase ? 'now' : ''; });
+    const d = el.querySelector('.tdots'), P = PHRASES[this.phrase], S = this.seq && this.seq[this.phrase]; if (!d || !P) return;
+    const shown = this.mode === 'echo' || this.mode === 'answer' ? this.idx : this.mode === 'call' ? P.n : 0, open = this.mode === 'echo' || this.mode === 'answer';
+    d.innerHTML = Array.from({ length: P.n }, (_, j) => { const on = open ? j < shown : false; return `<b class="${on ? 'on' : ''}"${on && S ? ` style="--c:${MOTIF[S[j]].colour}"` : ''}></b>`; }).join('');
+  },
+  // The scope: a line across the deck that each note sets ringing in its colour, dying away as the note does. Drawn only
+  // while the pads are up. Reduce motion: no running wave, a still band of the colour that fades.
+  _scopeNote(i, dur) { this.scopeN = { i, t0: performance.now(), dur: Math.max(0.25, dur) }; },
+  _scopeLoop() {
+    if (this._scopeOn) return; this._scopeOn = true;
+    const cv = this.tonesEl.querySelector('.tscope'), c = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const tick = () => {
+      if (!this.tonesEl || this.tonesEl.hidden) { this._scopeOn = false; return; }
+      const W = cv.clientWidth, H = cv.clientHeight; if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+      c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+      const n = this.scopeN, now = performance.now(), calm = !!this.k.G.set.reduce, mid = H / 2;
+      const age = n ? (now - n.t0) / 1000 : 9, env = n ? Math.max(0, age < 0.04 ? age / 0.04 : 1 - (age - 0.04) / (n.dur + 0.5)) : 0;
+      const col = n ? MOTIF[n.i].colour : '#9fd8ff';
+      c.lineWidth = 1; c.strokeStyle = 'rgba(160,220,255,.16)'; c.beginPath(); c.moveTo(0, mid); c.lineTo(W, mid); c.stroke();
+      if (env > 0.002) {
+        if (calm) { const g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, 'transparent'); g.addColorStop(0.5, col); g.addColorStop(1, 'transparent'); c.globalAlpha = 0.55 * env; c.fillStyle = g; c.fillRect(0, mid - 3, W, 6); c.globalAlpha = 1; }
+        else {
+          const f = 2.2 + n.i * 0.9, t = now / 1000, amp = (H * 0.4) * env;
+          for (const [w, a] of [[6, 0.18], [2.2, 0.95]]) {
+            c.lineWidth = w; c.strokeStyle = col; c.globalAlpha = a; c.shadowColor = col; c.shadowBlur = w > 3 ? 0 : 10; c.beginPath();
+            for (let x = 0; x <= W; x += 3) { const u = x / W, win = Math.sin(Math.PI * u); const y = mid + Math.sin(u * f * Math.PI * 2 - t * 9) * amp * win * (0.75 + 0.25 * Math.sin(u * 17 + t * 3)); x ? c.lineTo(x, y) : c.moveTo(x, y); }
+            c.stroke();
+          }
+          c.globalAlpha = 1; c.shadowBlur = 0;
+        }
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  },
   _padsWait(w) { const p = this.tonesEl && this.tonesEl.querySelector('.tpads'); if (p) p.classList.toggle('wait', w); },
   _fade(on, white = false) { const f = this.fadeEl; if (!f) return; f.classList.toggle('white', !!white); f.style.opacity = on ? '1' : '0'; },
   _screen(lines) {
     const s = this.consoleApi && this.consoleApi.screen; if (!s) return;
     const c = s.ctx, w = s.w, h = s.h;
-    c.fillStyle = '#04110a'; c.fillRect(0, 0, w, h); c.fillStyle = '#3cff8a';
-    // (low on the glass: the console's hood hides the top of it from where you stand)
+    // A deep green glass: a thin band of the call's five colours along its top, the words low on it (the console's hood
+    // hides the top of it from where you stand), a faint grid and scanlines.
+    const bg = c.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#03140c'); bg.addColorStop(1, '#010805'); c.fillStyle = bg; c.fillRect(0, 0, w, h);
+    c.strokeStyle = 'rgba(60,255,138,.07)'; c.lineWidth = 1; for (let x = 0; x < w; x += 32) { c.beginPath(); c.moveTo(x + 0.5, 0); c.lineTo(x + 0.5, h); c.stroke(); }
+    MOTIF.forEach((n, i) => { c.fillStyle = n.colour; c.globalAlpha = 0.85; c.fillRect(22 + i * 58, 70, 48, 6); }); c.globalAlpha = 1;
+    c.shadowColor = '#3cff8a'; c.shadowBlur = 10; c.fillStyle = '#7dffb0';
     c.font = 'bold 32px ui-monospace, Menlo, monospace'; c.fillText(lines[0] || '', 22, 112);
-    c.font = '26px ui-monospace, Menlo, monospace'; c.fillText(lines[1] || '', 22, 148);
+    c.shadowBlur = 0; c.fillStyle = '#3cff8a'; c.font = '26px ui-monospace, Menlo, monospace'; c.fillText(lines[1] || '', 22, 148);
+    c.fillStyle = 'rgba(0,0,0,.22)'; for (let y = 0; y < h; y += 3) c.fillRect(0, y, w, 1);
     s.tex.needsUpdate = true;
   },
   _after(t, fn) { const at = this.clock + t; let i = this.q.length; while (i > 0 && this.q[i - 1].t > at) i--; this.q.splice(i, 0, { t: at, fn }); },

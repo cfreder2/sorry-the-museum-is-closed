@@ -39,18 +39,38 @@ const DOOR_T = Math.PI * 1.5;  // three's angles run from +z towards +x: the doo
 const glow = (r, g, b) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b) });
 const canvas = (w, h, draw) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'); draw(c, w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return { tex: t, ctx: c, cv, w, h }; };
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0, ...o });
+// A ring of tube round the craft's axis at radius r, height y, leaving the doorway's slot open (or whole: door = false).
+class Arc extends THREE.Curve {
+  constructor(r, y, a0, a1) { super(); this.r = r; this.y = y; this.a0 = a0; this.a1 = a1; }
+  getPoint(t, out = new THREE.Vector3()) { const a = this.a0 + (this.a1 - this.a0) * t; return out.set(Math.sin(a) * this.r, this.y, Math.cos(a) * this.r); }
+}
+const ringOf = (r, y, tube, mat, door = true, seg = 160) => { const g0 = door ? DOOR_T + HC.door + 0.03 : 0, g1 = door ? DOOR_T + TAU - HC.door - 0.03 : TAU; return new THREE.Mesh(new THREE.TubeGeometry(new Arc(r, y, g0, g1), seg, tube, 6, !door), mat); };
 
 // ---------------------------------------------------------------- the craft, as the hangar has it --
 export function buildCraftBody() {
   const C = HC, g = new THREE.Group(), body = new THREE.Group(); g.add(body); g.name = 'the craft';
-  const panel = canvas(1024, 256, (c, w, h) => {
-    c.fillStyle = '#c9d1d6'; c.fillRect(0, 0, w, h);
-    c.strokeStyle = 'rgba(40,48,56,.55)'; c.lineWidth = 2; for (let i = 0; i <= 48; i++) { c.beginPath(); c.moveTo(i * w / 48, 0); c.lineTo(i * w / 48, h); c.stroke(); }
-    for (const y of [h * 0.3, h * 0.62]) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
-    c.fillStyle = 'rgba(60,70,80,.5)'; for (let i = 0; i < 48; i++) for (const y of [h * 0.3 - 6, h * 0.62 - 6]) { c.beginPath(); c.arc(i * w / 48 + 10, y, 2, 0, 7); c.fill(); }
+  // The hull's plating, round it (u) and along its profile (v): staggered panels of a few widths, each a shade of its own,
+  // rivet rows on the seams, a few darker access hatches, streaks of wear; and on the same layout what glows (the
+  // emissive map): the base self-light of polished metal under the hangar's lamps, and a thin cold line in two of the
+  // seams, with now and then a short run of the visitors' marks, so the hull reads as made, not turned.
+  const PW = 2048, PH = 512, rnd = (() => { let a = 9; return () => (a = (a * 16807) % 2147483647) / 2147483647; })(), seams = [0.18, 0.38, 0.6, 0.8];
+  const cells = [];
+  for (let r = 0; r <= seams.length; r++) { const y0 = (r ? seams[r - 1] : 0) * PH, y1 = (r < seams.length ? seams[r] : 1) * PH; let x = 0; const n = [48, 40, 32, 28, 24][r]; while (x < PW) { const w = PW / n * (0.7 + rnd() * 0.6); cells.push([x, y0, Math.min(w, PW - x), y1 - y0, rnd()]); x += w; } }
+  const panel = canvas(PW, PH, (c, w, h) => {
+    c.fillStyle = '#c4ccd2'; c.fillRect(0, 0, w, h);
+    for (const [x, y, cw, ch, q] of cells) { const l = 72 + q * 14; c.fillStyle = `hsl(205, 8%, ${l}%)`; c.fillRect(x + 1, y + 1, cw - 2, ch - 2); if (q > 0.9) { c.fillStyle = 'rgba(40,48,56,.35)'; c.fillRect(x + cw * 0.2, y + ch * 0.25, cw * 0.6, ch * 0.5); c.strokeStyle = 'rgba(20,24,28,.55)'; c.strokeRect(x + cw * 0.2, y + ch * 0.25, cw * 0.6, ch * 0.5); } }
+    c.strokeStyle = 'rgba(28,34,40,.7)'; c.lineWidth = 2.5; for (const [x, y, cw, ch] of cells) c.strokeRect(x, y, cw, ch);
+    c.fillStyle = 'rgba(44,52,60,.65)'; for (const sy of seams) for (let x = 6; x < w; x += 14) { c.beginPath(); c.arc(x, sy * h - 5, 1.6, 0, 7); c.fill(); c.beginPath(); c.arc(x, sy * h + 5, 1.6, 0, 7); c.fill(); }
+    for (let i = 0; i < 260; i++) { const x = rnd() * w, y = rnd() * h, l = 20 + rnd() * 80; c.strokeStyle = `rgba(${rnd() < 0.5 ? '255,255,255' : '30,36,42'},${0.04 + rnd() * 0.06})`; c.lineWidth = 1 + rnd() * 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + l, y + (rnd() - 0.5) * 4); c.stroke(); }
   }).tex;
-  panel.wrapS = THREE.RepeatWrapping;
-  const hull = new THREE.MeshStandardMaterial({ color: 0xc4ccd2, map: panel, roughness: 0.28, metalness: 0.7, emissive: 0x3e474f, emissiveIntensity: 0.75, side: THREE.DoubleSide });
+  const shine = canvas(PW, PH, (c, w, h) => {
+    c.fillStyle = '#2f373e'; c.fillRect(0, 0, w, h);
+    for (const [x, y, cw, ch, q] of cells) { c.fillStyle = `rgba(255,255,255,${0.02 + q * 0.05})`; c.fillRect(x + 2, y + 2, cw - 4, ch - 4); }
+    for (const sy of [seams[1], seams[3]]) { c.fillStyle = '#7fe8ff'; c.fillRect(0, sy * h - 1.5, w, 3); c.fillStyle = 'rgba(127,232,255,.25)'; c.fillRect(0, sy * h - 6, w, 12); }
+    c.fillStyle = '#9dffbe'; for (let i = 0; i < 9; i++) { const x0 = (i + 0.3) * w / 9, y0 = seams[2] * h + 14; for (let j = 0; j < 6; j++) { const kk = (i * 7 + j * 3) % 5; c.fillRect(x0 + j * 16, y0 + (kk % 2) * 6, 10, kk > 2 ? 10 : 4); } }
+  }).tex;
+  panel.wrapS = shine.wrapS = THREE.RepeatWrapping;
+  const hull = new THREE.MeshStandardMaterial({ color: 0xffffff, map: panel, roughness: 0.26, metalness: 0.72, emissive: 0xffffff, emissiveMap: shine, emissiveIntensity: 0.95, side: THREE.DoubleSide });
   const dark = new THREE.MeshStandardMaterial({ color: 0x23282e, roughness: 0.45, metalness: 0.6, emissive: 0x15191d, emissiveIntensity: 0.6, side: THREE.DoubleSide });
   const door = DOOR_T, gap = C.door;
   const lathe = (pts, mat, cut = true) => { const geo = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 96, cut ? door + gap : 0, cut ? TAU - 2 * gap : TAU); const m = new THREE.Mesh(geo, mat); body.add(m); return m; };
@@ -58,12 +78,26 @@ export function buildCraftBody() {
   lathe([[C.bellyR, C.belly], [4.6, C.belly + 0.38], [C.skirtR, C.skirtY]], hull, false);
   lathe([[C.skirtR, C.skirtY], [7.2, 2.2], [7.8, 2.36], [C.R, C.rimLow]], hull);
   lathe([[C.R, C.rimLow], [C.R + 0.08, C.rimLow + 0.05], [C.R + 0.08, C.rim - 0.05], [C.R, C.rim]], dark);
+  // light along the rim band's two edges, cold white; under the craft a ring of the visitors' green round the belly and a
+  // fainter one out on the skirt, so that from below it is a lit thing, not a lid
+  const edgeLit = glow(1.2, 1.9, 2.3), greenLit = glow(0.35, 2.1, 1.0), greenDim = glow(0.18, 1.0, 0.55);
+  body.add(ringOf(C.R + 0.1, C.rimLow + 0.07, 0.025, edgeLit), ringOf(C.R + 0.1, C.rim - 0.07, 0.025, edgeLit));
+  body.add(ringOf(C.bellyR + 0.55, C.belly + 0.16, 0.06, greenLit, false), ringOf(C.skirtR - 0.15, C.skirtY - 0.03, 0.045, greenDim, false), ringOf(7.6, 2.31, 0.03, greenDim));
   const up = []; for (let i = 0; i <= 14; i++) { const r = C.R - (C.R - C.domeR) * i / 14; up.push([r, hullY(r)]); }
   lathe(up, hull);
   // the dome, glass, with a frame round its foot
   const dome = new THREE.Mesh(new THREE.SphereGeometry(C.domeR, 48, 20, 0, TAU, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9fe8ff, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.24, emissive: 0x3fb6d8, emissiveIntensity: 0.3, depthWrite: false }));
   dome.scale.y = (C.top - C.domeY) / C.domeR; dome.position.y = C.domeY; dome.renderOrder = 5; body.add(dome);
   const foot = new THREE.Mesh(new THREE.TorusGeometry(C.domeR, 0.09, 8, 64), dark); foot.rotation.x = Math.PI / 2; foot.position.y = C.domeY + 0.02; body.add(foot);
+  // the dome's ribs, eight, from its foot to a crown ring, and on the crown a short mast with a beacon
+  { const ribs = [], H = C.top - C.domeY, crownR = 0.5, phTop = Math.PI / 2 - 0.14;
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.2, pts = []; for (let j = 0; j <= 16; j++) { const ph = j / 16 * phTop, rr = C.domeR * Math.cos(ph) + 0.015, yy = C.domeY + H * Math.sin(ph); pts.push(new THREE.Vector3(Math.sin(a) * rr, yy, Math.cos(a) * rr)); } ribs.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.035, 5, false)); }
+    body.add(new THREE.Mesh(mergeGeometries(ribs), dark));
+    const crown = new THREE.Mesh(new THREE.TorusGeometry(crownR, 0.05, 6, 24), dark); crown.rotation.x = Math.PI / 2; crown.position.y = C.domeY + H * Math.sin(phTop); body.add(crown);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.55, 8), dark); mast.position.y = C.top + 0.22; body.add(mast);
+    const bea = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), glow(2.4, 0.35, 0.25)); bea.position.y = C.top + 0.52; body.add(bea); }
+  // a ring of light round the inside of the dome's foot, so the cabin under the glass is lit and seen
+  body.add(ringOf(C.domeR - 0.12, C.domeY - 0.12, 0.04, glow(1.4, 1.8, 1.7), false, 96));
   // the doorway's sides, and its sill
   for (const s of [-1, 1]) {
     const a = door + s * gap, j = new THREE.Mesh(new THREE.BoxGeometry(0.08, C.rim + 0.6 - C.rimLow, C.R - C.cabinR + 0.4), dark);
@@ -78,19 +112,23 @@ export function buildCraftBody() {
   for (const a of [0.6, -0.6]) { const s = new THREE.Group(), seat = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.12, 0.7), dark), bk = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 0.12), dark); seat.position.y = 0.5; bk.position.set(0, 0.95, -0.35); s.add(seat, bk); s.position.set(Math.sin(a) * 2.2, C.floor, Math.cos(a) * 2.2); s.rotation.y = a + Math.PI; body.add(s); }
   const strip = new THREE.Mesh(new THREE.TorusGeometry(6.4, 0.05, 6, 96), glow(0.3, 1.4, 1.6)); strip.rotation.x = Math.PI / 2; strip.position.y = hullY(6.4) - 0.3; body.add(strip);
   // the port underneath, where the beam comes from
-  const port = new THREE.Mesh(new THREE.CircleGeometry(2.0, 40), glow(0.15, 0.7, 0.4)); port.rotation.x = Math.PI / 2; port.position.y = C.belly - 0.01; body.add(port);
+  const port = new THREE.Mesh(new THREE.CircleGeometry(2.0, 40), glow(0.25, 1.25, 0.7)); port.rotation.x = Math.PI / 2; port.position.y = C.belly - 0.01; body.add(port);
   const portRim = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.08, 6, 48), dark); portRim.rotation.x = Math.PI / 2; portRim.position.y = C.belly - 0.02; body.add(portRim);
   // rim lamps
-  const n = 30, lamps = new THREE.InstancedMesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), n);
+  const n = 30, lamps = new THREE.InstancedMesh(new THREE.SphereGeometry(0.24, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), n);
   { const M4 = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(1, 1, 1), c = new THREE.Color(1, 1, 1); for (let i = 0; i < n; i++) { const a = door + gap + 0.12 + (TAU - 2 * gap - 0.24) * i / (n - 1); lamps.setMatrixAt(i, M4.compose(V.set(Math.sin(a) * (C.R + 0.24), (C.rimLow + C.rim) / 2, Math.cos(a) * (C.R + 0.24)), Q, S)); lamps.setColorAt(i, c); } }
   lamps.frustumCulled = false; body.add(lamps);
   // legs, clear of the doorway (each in a group of its own, so that the flight can draw it up into the hull: setLegs)
-  const legs = [];
+  const legs = [], legChrome = new THREE.MeshStandardMaterial({ color: 0xdfe6ea, roughness: 0.12, metalness: 0.95, emissive: 0x4a545c, emissiveIntensity: 0.6 });
   for (const a of [Math.PI / 4, 3 * Math.PI / 4, 5 * Math.PI / 4, 7 * Math.PI / 4]) {
     const leg = new THREE.Group(), fx = Math.cos(a), fz = Math.sin(a), top = new THREE.Vector3(fx * (C.legR - 1.1), C.belly + 0.6, fz * (C.legR - 1.1)), ft = new THREE.Vector3(fx * C.legR, 0.18, fz * C.legR);
-    const len = top.distanceTo(ft), strut = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, len, 10), dark);
-    strut.position.copy(top).add(ft).multiplyScalar(0.5); strut.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(ft).normalize()); leg.add(strut);
-    const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 0.18, 16), dark); pad.position.copy(ft).setY(0.09); leg.add(pad);
+    // a housing out of the hull, a polished piston out of that, a knuckle at each end, and a foot with a ring of amber light
+    const dir = top.clone().sub(ft).normalize(), up = new THREE.Vector3(0, 1, 0), len = top.distanceTo(ft), mid = ft.clone().addScaledVector(dir, len * 0.45);
+    const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, len * 0.58, 12), dark); housing.position.copy(mid).addScaledVector(dir, len * 0.29); housing.quaternion.setFromUnitVectors(up, dir); leg.add(housing);
+    const piston = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, len * 0.5, 10), legChrome); piston.position.copy(ft).addScaledVector(dir, len * 0.25); piston.quaternion.setFromUnitVectors(up, dir); leg.add(piston);
+    for (const q of [mid, ft.clone().addScaledVector(dir, 0.22)]) { const kn = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), dark); kn.position.copy(q); leg.add(kn); }
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 0.18, 18), dark); pad.position.copy(ft).setY(0.09); leg.add(pad);
+    const amb = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.025, 6, 28), glow(2.2, 1.2, 0.25)); amb.rotation.x = Math.PI / 2; amb.position.copy(ft).setY(0.19); leg.add(amb);
     g.add(leg); legs.push(leg);
   }
   // the ramp: hinged at the sill; down, it lies at its slope to the floor; up, it is drawn level and slid into the hull
