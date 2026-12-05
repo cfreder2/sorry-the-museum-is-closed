@@ -37,6 +37,13 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     g.b(-e + 0.1, e - 0.1, 0.84, 1.3, 0.0, 0.08, X.black); for (let i = 0; i < 6; i++) g.b(-e + 0.2 + i * 0.78, -e + 0.9 + i * 0.78, 0.9, 1.24, 0.08, 0.084, pick(r, [0x1d3a5a, 0x183a2a, 0x2a2a44]), 'glow');
     g.mark('toneconsole', 0, 0.6, 0.86, { w });
   });
+  // The signal wall: the big screen on the control room's back wall. Its frame is here; what is on it (the scientists' work
+  // on the call: src/ctrlroom.js) is drawn at its 'signalscreen' mark.
+  def('bSignalWall', 4.4, 0.25, (g, w) => {
+    const e = w / 2; g.b(-e, e, 0.9, 2.7, 0, 0.12, X.black); g.b(-e, e, 0.86, 0.9, 0, 0.16, X.steelD, 'metal'); g.b(-e, e, 2.7, 2.74, 0, 0.16, X.steelD, 'metal');
+    g.s(-e, e, 0.86, 2.74, 0, 0.16);
+    g.mark('signalscreen', 0, 0.122, 0.96, { w: w - 0.14, h: 1.68 });
+  });
   // The chair at it: a footprint only, drawn and turned by src/finale.js. Pushed back to the console's end, out of the
   // way: stood in front of the pads, it hid them from the toy pulled up to play (the owner, 2026-12-04).
   def('bSwivel', 0.9, 0.9, (g) => { g.s(-0.3, 0.3, 0, 0.5, 0.15, 0.75); g.mark('swivel', 0, 0.45, 0, {}); });
@@ -170,7 +177,7 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     const { L, W } = R;
     // the console under the window, the chair at it with its back to the room
     for (const a of [L / 2 + 2, L / 2 - 4, L / 2 + 4]) if (R.put(['bToneConsole', 5.0], a, W - 1.75, 'b-')) { R.force('bSwivel', a + 2.15, W - 3.3, 'b+', 0.5); break; }      // (clear of the way in to each door)
-    R.walls(['monitorWall', 'serverRack', 'serverRack', 'radios', 'monitorWall', 'serverRack', 'keyCabinet', ['bSign', 1.2, { k: 12 }]], { walls: 'side0', gap: 0.4, once: true });
+    R.walls(['monitorWall', 'serverRack', 'serverRack', 'radios', 'bSignalWall', 'serverRack', 'keyCabinet', ['bSign', 1.2, { k: 12 }]], { walls: 'side0', gap: 0.4, once: true });      // (the second screen: the signal wall, src/ctrlroom.js)
     R.walls(['serverRack', 'console', 'extinguisher'], { walls: 'short', gap: 0.4, once: true });
     R.services('coldlights', 'tray');
   };

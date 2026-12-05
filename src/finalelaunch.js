@@ -61,7 +61,8 @@ function callPhrases() {
 const beatsOf = (S, j) => (S === undefined ? 1 : (j === S.length - 1 && S.length === PHRASES[PHRASES.length - 1].n && S[j] === 4 ? 3 : 1));
 const LIFT = 1.6;
 const CROSS = 9.4;      // seconds from the platform's top to over the lake (3 of them climbing out of the field: seen from her window)
-const PAD_U = i => (i - 2) * 0.72, REST_U = 2.15;      // (where along the console each pad is, and where the mouse sits and watches)                                                  // how far the craft hovers off its cradle while the beam works
+const PAD_U = i => (i - 2) * 0.72, REST_U = 2.15, PAD_D = 0.12, BESIDE_D = -0.25;      // (BESIDE_D: just behind a pad, towards the window, where the mouse waits by the one to press without hiding it)
+//      // (where along the console each pad is, and where the mouse sits and watches)                                                  // how far the craft hovers off its cradle while the beam works
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 const easeIn = t => { t = Math.max(0, Math.min(1, t)); return t * t; };
@@ -151,7 +152,9 @@ feature({
     if (this.run || !this.booted || this.q.length) return true;
     if (!this.fin.built) return false;
     if (!this.hooked) return true;
-    const st = this.fin.save.state, vis = this.fin.baseG && this.fin.baseG.visible;
+    const st = this.fin.save.state, vis = this.fin.baseG && this.fin.baseG.visible, T = this.teach;
+    if (vis && T && (T.intro || T.plan.length || this.padK.some(v => v > 0))) return true;      // (the mouse on its way: out of its vent, or to a pad)
+    if (vis && this.consoleApi && (!this.demoed || (T && T.d < 0)) && !past(st, 'played') && this.consoleApi.near()) return true;      // (pulled up to the console: it comes out; then waits by its pad, bobbing)
     return !!vis && ((st === 'played' && !this.autoTried) || (past(st, 'launched') && !this.artGone));
   },
 
@@ -170,7 +173,7 @@ feature({
     if (!this.run) {
       if (st === 'played' && !this.autoTried && /^B-(ctrl|hangar|archive)$/.test(G.roomId || '')) { this.autoTried = true; this._after(1.2, () => { if (!this.run && fin.save.state === 'played') this.startBeam(); }); }
       if (past(st, 'launched')) this._artGone();
-      if (!this.q.length) { this.clock += dt; this._consoleIdle(k); this._teachTick(dt); return; }      // (nothing queued: only the console's mouse and display)
+      if (!this.q.length && !this.padK.some(v => v > 0)) { this.clock += dt; this._consoleIdle(k); this._teachTick(dt); return; }      // (nothing queued, no pad still fading: only the console's mouse and display)
     }
     // The clock, the queue of things to happen, the things in motion.
     this.clock += dt;
@@ -277,7 +280,7 @@ feature({
     const S = this.seq[this.phrase], way = [];
     for (let j = 0; j < P.n; j++) { const i = S[j], dur = beatsOf(S, j) * P.beat; way.push({ u: PAD_U(i), at: this.clock + t, stamp: true }); this._after(t, () => this._note(i, dur, true)); t += Math.max(dur, P.beat); }
     way.push({ u: REST_U, at: this.clock + t + 0.7 }); this._teachRun(way, 0.55);      // (it is at the first pad as the first note sounds, and goes back to watch)
-    this._after(t + 0.1, () => { this.mode = 'echo'; this.idx = 0; this._padsWait(false); this._say(`Your turn · ${P.n} notes`); this._screen(['YOUR TURN', `${P.n} NOTES`]); });
+    this._after(t + 0.1, () => { this.mode = 'echo'; this.idx = 0; this._padsWait(false); this._say(`Your turn · ${P.n} notes`); this._screen(['YOUR TURN', `${P.n} NOTES`]); this._hint(); });
   },
   press(i) {
     if (this.run !== 'tones' || i < 0 || i > 4) return;
@@ -285,7 +288,7 @@ feature({
     const P = PHRASES[this.phrase], want = this.seq[this.phrase][this.idx];
     if (i !== want) {
       this._note(i, 0.3, false); if (this.teach) this.teach.shrugT = this.clock;
-      this.mode = 'sour'; this._padsWait(true);
+      this.mode = 'sour'; this._padsWait(true); this.missed = true; this.hintTok = (this.hintTok || 0) + 1;
       this._after(0.22, () => this._sour());
       this._say('Not quite. Again.');
       this._screen(['NOT QUITE', 'AGAIN']);
@@ -294,7 +297,8 @@ feature({
     }
     this._note(i, this.idx === P.n - 1 && this.phrase === PHRASES.length - 1 ? 1.1 : 0.34, false);
     this.idx++; this._pips();
-    if (this.idx < P.n) return;
+    if (this.idx < P.n) { this._hint(); return; }
+    this.hintTok = (this.hintTok || 0) + 1; this.missed = false;
     this.mode = 'answer'; this._padsWait(true);
     this._after(0.45, () => this._answer());
   },
@@ -909,23 +913,84 @@ feature({
     const m = this.consoleApi.mark, ux = m.fz, uz = -m.fx;
     const src = mice.list && mice.list[0] && mice.list[0].fig && mice.list[0].fig.children[0];
     const mat = src && src.material ? src.material : new THREE.MeshStandardMaterial({ vertexColors: false, color: 0xb8d8b4, roughness: 0.55, emissive: 0x55cc66, emissiveIntensity: 0.6 });
-    const B = buildMouse(mat), g = new THREE.Group(); B.fig.scale.setScalar(3.8); g.add(B.fig); this.fin.baseG.add(g);
+    const B = buildMouse(mat), g = new THREE.Group(); g.name = 'console mouse'; B.fig.scale.setScalar(3.8); g.add(B.fig); this.fin.baseG.add(g);
     const face = Math.atan2(m.fx, m.fz);
-    this.teach = { g, B, ux, uz, m, face, u: REST_U, leave: 0, plan: [], ph: 0, stampT: -9, hopT: -9, shrugT: -9, noT: -9, yaw: face };
+    g.rotation.order = 'YXZ';      // (its pitch about its own nose-to-tail: it climbs the console's end nose up)
+    this.teach = { g, B, ux, uz, m, face, u: REST_U, d: PAD_D, leave: 0, plan: [], ph: 0, stampT: -9, hopT: -9, shrugT: -9, noT: -9, yaw: face, intro: null };
+    // Not yet met: it is in its vent, and comes out the first time the toy pulls up (_intro). (Once the call has been answered, it is simply there.)
+    const V = this.fin.ctrl && this.fin.ctrl.vent;
+    if (V && !past(this.fin.save.state, 'played')) { this.teach.pending = true; g.visible = false; }
     this._teachTick(0);
     return this.teach;
   },
-  _teachRun(way, lead = 0.4) { const T = this._teacher(); if (!T) return; T.plan = way; T.leave = Math.max(this.clock, (way[0] ? way[0].at : this.clock) - lead); },
+  _teachRun(way, lead = 0.4) { const T = this._teacher(); if (!T) return; this._introDone(); T.plan = way; T.leave = Math.max(this.clock, (way[0] ? way[0].at : this.clock) - lead); },
+  // Out of its vent (src/ctrlroom.js), across the floor, up the console's end and onto its top; then `then`. The grille swings up
+  // as it comes and drops behind it. Reduce motion: the same way, quicker, no hop.
+  _intro(then) {
+    const T = this._teacher(), V = this.fin.ctrl && this.fin.ctrl.vent; if (!T) return;
+    if (!V) { T.pending = false; T.g.visible = true; if (then) then(); return; }
+    const calm = !!this.k.G.set.reduce, sp = calm ? 2 : 1, f = V.foot, M = this.consoleApi.mark, e = Math.sign(f.u) || 1;
+    const top = new THREE.Vector3(M.x + T.ux * f.uTop + M.fx * PAD_D, f.top, M.z + T.uz * f.uTop + M.fz * PAD_D);
+    const foot = new THREE.Vector3(f.x + T.ux * e * 0.05, f.y + 0.02, f.z + T.uz * e * 0.05), inside = V.inside.clone().setY(f.y + 0.02), mouth = V.mouth.clone().setY(f.y + 0.02);
+    const run = mouth.distanceTo(foot) / 2.4, up = foot.clone().setY(f.top - 0.04);
+    const legs = [[0.35, 'wait'], [0.55, 'out', inside, mouth], [run, 'run', mouth, foot], [0.6, 'climb', foot, up], [0.4, 'hop', up, top]].map(([dur, kind, a, b]) => ({ dur: dur / sp, kind, a, b }));
+    T.pending = false; T.intro = { t: 0, legs, then, u: f.uTop, calm, closed: false, e };
+    V.open(this.k);
+  },
+  _introDone() {
+    const T = this.teach; if (!T || (!T.intro && !T.pending)) return;
+    const I = T.intro; T.intro = null; T.pending = false; T.g.visible = true;
+    if (I) { T.u = I.u; T.d = PAD_D; const V = this.fin.ctrl && this.fin.ctrl.vent; if (V && !I.closed) V.close(this.k); }
+    else T.u = REST_U;
+  },
+  _introTick(dt) {
+    const T = this.teach, I = T.intro; I.t += dt;
+    let t = I.t, L = null; for (const l of I.legs) { if (t <= l.dur) { L = l; break; } t -= l.dur; }
+    if (!L) { const then = I.then; this._introDone(); if (then) then(); return; }
+    const q = Math.min(1, t / L.dur), V = this.fin.ctrl.vent, P = this._v1 || (this._v1 = new THREE.Vector3());
+    let yaw = T.yaw, pitch = 0, moving = false;
+    if (L.kind === 'wait') { T.g.visible = false; return; }
+    T.g.visible = true;
+    if (L.kind === 'out' || L.kind === 'run') { P.lerpVectors(L.a, L.b, L.kind === 'run' ? q : ease(q)); yaw = Math.atan2(L.b.x - L.a.x, L.b.z - L.a.z); moving = true; if (L.kind === 'run' && !I.closed && q > 0.3) { I.closed = true; V.close(this.k); } }
+    else if (L.kind === 'climb') { P.lerpVectors(L.a, L.b, ease(q)); yaw = Math.atan2(-T.ux * I.e, -T.uz * I.e); pitch = -1.35 * Math.min(1, q * 4) * (1 - Math.max(0, q - 0.85) / 0.15); moving = true; }
+    else if (L.kind === 'hop') { P.lerpVectors(L.a, L.b, ease(q)); if (!I.calm) P.y += Math.sin(Math.PI * q) * 0.12; yaw = Math.atan2(L.b.x - L.a.x, L.b.z - L.a.z); }
+    T.ph += dt * (moving ? 24 : 3);
+    if (moving && L.kind !== 'climb') P.y += Math.abs(Math.sin(T.ph)) * 0.02;
+    T.yaw += Math.atan2(Math.sin(yaw - T.yaw), Math.cos(yaw - T.yaw)) * Math.min(1, dt * 16);
+    T.g.position.copy(P); T.g.rotation.set(pitch, T.yaw, 0);
+    T.B.legs.forEach((l, i) => { l.rotation.x = moving ? Math.sin(T.ph + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI / 2 : 0)) * 0.7 : 0; });
+    poseTail(T.B.tail.geometry, T.ph, moving ? 0.012 : 0.03, 0.02, 0.022);
+  },
+  // While you answer: it stands by the pad to press. The whole of the first phrase; after that only once you have missed a
+  // note of the phrase, or have waited a while (a nudge), so the call is still yours to remember.
+  _hint() {
+    if (this.run !== 'tones' || this.mode !== 'echo') return;
+    const S = this.seq[this.phrase], i = S[this.idx], tok = this.hintTok = (this.hintTok || 0) + 1, go = () => {
+      if (tok !== this.hintTok || this.run !== 'tones' || this.mode !== 'echo') return;
+      this._teachRun([{ u: PAD_U(i), d: BESIDE_D, at: this.clock + 0.32, hop: true }], 0.32);
+    };
+    if (this.phrase === 0 || this.missed) go(); else this._after(2.6, go);
+  },
   _teachTick(dt) {
     const T = this.teach; if (!T) return;
+    if (T.pending) return;
+    if (T.intro) return this._introTick(dt);
     const now = this.clock, calm = !!this.k.G.set.reduce;
-    while (T.plan.length && T.plan[0].at <= now) { const w = T.plan.shift(); T.u = w.u; T.leave = now + (w.stamp ? 0.08 : 0); if (w.stamp) T.stampT = now; }
-    let u = T.u, run = 0;
-    if (T.plan.length) { const w = T.plan[0], dist = Math.abs(w.u - T.u), start = Math.max(T.leave, w.at - Math.max(0.16, dist / 5.5)); if (now > start && dist > 0.001) { const k2 = Math.min(1, (now - start) / Math.max(0.05, w.at - start)); u = T.u + (w.u - T.u) * ease(k2); run = k2 < 1 ? 1 : 0; T.dir = Math.sign(w.u - T.u); } }
-    const m = T.m, x = m.x + T.ux * u + m.fx * 0.12, z = m.z + T.uz * u + m.fz * 0.12, sinceStamp = now - T.stampT, sinceHop = now - T.hopT, sinceShrug = now - T.shrugT, sinceNo = now - T.noT;
-    let y = m.y + 0.06, yaw = run ? Math.atan2(T.ux * T.dir, T.uz * T.dir) : T.face, roll = 0, pitch = 0;
+    while (T.plan.length && T.plan[0].at <= now) { const w = T.plan.shift(); T.u = w.u; T.d = w.d ?? PAD_D; T.leave = now + (w.stamp ? 0.08 : 0); if (w.stamp) T.stampT = now; }
+    let u = T.u, d = T.d ?? PAD_D, run = 0, hopArc = 0;
+    if (T.plan.length) {
+      const w = T.plan[0], d0 = T.d ?? PAD_D, wd = w.d ?? PAD_D, dist = Math.hypot(w.u - T.u, wd - d0), start = Math.max(T.leave, w.at - Math.max(0.16, dist / 5.5));
+      if (now > start && dist > 0.001) {
+        const k2 = Math.min(1, (now - start) / Math.max(0.05, w.at - start)); u = T.u + (w.u - T.u) * ease(k2); d = d0 + (wd - d0) * ease(k2);
+        if (w.hop) hopArc = Math.sin(Math.PI * k2) * (calm ? 0.03 : 0.11); else run = k2 < 1 ? 1 : 0;
+        T.dir = Math.sign(w.u - T.u) || T.dir || 1;
+      }
+    }
+    const beside = !T.plan.length && d < 0, m = T.m, x = m.x + T.ux * u + m.fx * d, z = m.z + T.uz * u + m.fz * d, sinceStamp = now - T.stampT, sinceHop = now - T.hopT, sinceShrug = now - T.shrugT, sinceNo = now - T.noT;
+    let y = m.y + 0.06 + hopArc, yaw = run ? Math.atan2(T.ux * T.dir, T.uz * T.dir) : T.face, roll = 0, pitch = 0;
     T.ph += dt * (run ? 22 : 3);
     if (run) y += Math.abs(Math.sin(T.ph)) * 0.035;
+    if (beside && !calm) { const b = Math.abs(Math.sin(now * 5.2)); y += b * 0.05; pitch = 0.18 * b; }      // (by the pad to press: bobbing, nodding at it)
     if (sinceStamp < 0.22) { const q = sinceStamp / 0.22; y += Math.sin(Math.PI * q) * 0.05; pitch = -0.25 * Math.sin(Math.PI * q); }
     if (sinceHop < 1.0 && !calm) y += Math.abs(Math.sin(sinceHop * Math.PI * 2)) * 0.16 * (1 - sinceHop);
     if (sinceShrug < 1.0) roll = Math.sin(sinceShrug * 14) * 0.3 * (1 - sinceShrug) * (calm ? 0.4 : 1);
@@ -943,13 +1008,23 @@ feature({
     if ((this.flashT || 0) < this.clock) { this.flashT = this.clock + 0.5; this._display(); }
   },
   // Pulled up to the console for the first time: the mouse runs along the five pads, one to five, and each one sounds.
+  // (The owner, 2026-12-05: the mouse comes out of a vent, goes up, plays the first note and jumps next to the button for you.)
+  // Out of its vent and up onto the console (_intro), it runs to the pad of the call's first note and stamps on it, and it
+  // sounds; then it hops to stand by that pad and waits there for you.
   _demo() {
-    this.demoed = true; const way = [];
-    for (let i = 0; i < 5; i++) { way.push({ u: PAD_U(i), at: this.clock + 0.6 + i * 0.5, stamp: true }); this._after(0.6 + i * 0.5, () => this._note(i, 0.38, true)); }
-    way.push({ u: REST_U, at: this.clock + 0.6 + 5 * 0.5 + 0.6 }); this._teachRun(way, 0.6);
+    this.demoed = true;
+    if (!this.seq) this.seq = callPhrases();
+    const T = this._teacher(); if (!T) return;
+    const go = () => {
+      const i = this.seq[0][0];
+      this._teachRun([{ u: PAD_U(i), at: this.clock + 0.7, stamp: true }, { u: PAD_U(i), d: BESIDE_D, at: this.clock + 1.25, hop: true }], 0.6);
+      this._after(0.7, () => this._note(i, 0.42, true));
+    };
+    if (T.pending) this._intro(go); else go();
   },
   _refuse() {
     const T = this._teacher(); this.flashUntil = this.clock + 4; this._display();
+    if (T && T.pending) { this.demoed = true; this._intro(() => this._refuse()); return; }      // (still in its vent: out it comes first)
     if (T) { T.plan = [{ u: 0, at: this.clock + 0.6 }]; T.leave = this.clock; T.noT = this.clock + 0.65; this._after(3.0, () => { if (!this.run) this._teachRun([{ u: REST_U, at: this.clock + 0.8 }], 0.8); }); }
   },
   // The cargo display: twenty slots in the visitors' numerals, lit for the works woken, and in few words what the craft
