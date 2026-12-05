@@ -11,16 +11,24 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MOTIF, hz } from './motif.js';
+import { mouseFigure, NECK } from './moonmice.js';      // (the pilots: the Moon's own mice, src/moonmice.js)
+import { furMaterial } from './mice.js';
 
 const TAU = Math.PI * 2, V3 = THREE.Vector3;
+// The pilot: a mouse sitting up in the seat, leaning back a little, paws out to the stick; how big, and where it sits
+const PILOT = { s: 2.15, at: [0, 0.11, -0.07], pitch: -0.85 };
 const COLS = ['#7dffa8', '#7ad8ff', '#ffd27a', '#d7a0ff', '#ff9fc0', '#a8ffef'];
 const paint = (g, hex) => { g = g.index ? g.toNonIndexed() : g; const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); if (g.attributes.uv) g.deleteAttribute('uv'); return g; };
 // The saucer, about a metre across: +z is its nose.
 function hullGeo() {
   const p = [];
   p.push(paint(new THREE.LatheGeometry([[0, -0.13], [0.3, -0.12], [0.5, -0.06], [0.56, 0], [0.5, 0.05], [0.3, 0.09], [0.12, 0.11], [0, 0.11]].map(([r, y]) => new THREE.Vector2(r, y)), 20), 0xc6ced4));
-  p.push(paint(new THREE.SphereGeometry(0.2, 14, 8, 0, TAU, 0, Math.PI / 2).translate(0, 0.08, 0), 0x9fe8ff));
-  for (const s of [-1, 1]) { p.push(paint(new THREE.CylinderGeometry(0.1, 0.1, 0.025, 14).rotateX(Math.PI / 2).rotateY(s * 0.3).translate(s * 0.13, 0.3, -0.02), 0xc6ced4)); p.push(paint(new THREE.CylinderGeometry(0.065, 0.065, 0.03, 12).rotateX(Math.PI / 2).rotateY(s * 0.3).translate(s * 0.13, 0.3, 0.0), 0xf7a8c4)); }      // two round ears on the dome
+  // the cockpit, open under a glass canopy (canopyGeo, drawn apart): a dark tub, a seat, a stick with a red knob, a panel of lamps
+  p.push(paint(new THREE.CylinderGeometry(0.27, 0.24, 0.06, 20).translate(0, 0.085, 0), 0x2a2f36));
+  p.push(paint(new THREE.BoxGeometry(0.17, 0.04, 0.14).translate(0, 0.13, -0.07), 0x3a2a4a), paint(new THREE.BoxGeometry(0.17, 0.16, 0.035).rotateX(-0.25).translate(0, 0.2, -0.15), 0x3a2a4a));
+  p.push(paint(new THREE.CylinderGeometry(0.008, 0.01, 0.12, 6).rotateX(0.35).translate(0, 0.17, 0.08), 0x9aa3ab), paint(new THREE.SphereGeometry(0.02, 8, 6).translate(0, 0.225, 0.1), 0xe8423a));
+  p.push(paint(new THREE.BoxGeometry(0.22, 0.05, 0.03).rotateX(0.6).translate(0, 0.14, 0.2), 0x1c2026));
+  for (const s of [-1, 1]) { p.push(paint(new THREE.CylinderGeometry(0.1, 0.1, 0.025, 14).rotateX(Math.PI / 2).rotateY(s * 0.3).translate(s * 0.21, 0.36, -0.06), 0xc6ced4)); p.push(paint(new THREE.CylinderGeometry(0.065, 0.065, 0.03, 12).rotateX(Math.PI / 2).rotateY(s * 0.3).translate(s * 0.21, 0.36, -0.04), 0xf7a8c4)); }      // two round ears either side of the canopy
   p.push(paint(new THREE.SphereGeometry(0.035, 8, 6).translate(0, 0.0, 0.56), 0xff9cb8));        // a pink nose at the front of the rim
   return mergeGeometries(p);
 }
@@ -64,8 +72,16 @@ export class Fleet {
     this.tails = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { uScale: { value: 260 * Math.min(2, window.devicePixelRatio || 1) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true,
       vertexShader: 'attribute float alpha; varying float vA; varying vec3 vC; uniform float uScale; void main() { vA = alpha; vC = color; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = 0.22 * uScale / max(0.3, -mv.z) * (0.4 + alpha); }',
       fragmentShader: 'varying float vA; varying vec3 vC; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = smoothstep(1.0, 0.0, d) * vA; if (a < 0.01) discard; gl_FragColor = vec4(vC * a, 1.0); }' }));
+    // the pilots: a mouse in each, under clear glass, its head turning into the turns (body and tail one piece, the head apart)
+    { const F = mouseFigure(), fur = furMaterial();
+      const bt = mergeGeometries([F.body, F.tail.clone().translate(0, 0.024, -0.064)]);
+      this.pilot = new THREE.InstancedMesh(bt, fur, n); this.pilotHead = new THREE.InstancedMesh(F.head, fur, n);
+      const glass = new THREE.MeshStandardMaterial({ color: 0xcfeeff, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.4, depthWrite: false, emissive: 0x2a4a5a, emissiveIntensity: 0.25 });
+      this.canopy = new THREE.InstancedMesh(new THREE.SphereGeometry(0.28, 20, 10, 0, TAU, 0, Math.PI / 2).translate(0, 0.1, 0), glass, n); this.canopy.renderOrder = 6;
+      const rimG = new THREE.TorusGeometry(0.28, 0.018, 6, 28).rotateX(Math.PI / 2).translate(0, 0.1, 0);
+      this.canopyRim = new THREE.InstancedMesh(rimG, new THREE.MeshStandardMaterial({ color: 0xc6ced4, roughness: 0.3, metalness: 0.7, emissive: 0x3a444d, emissiveIntensity: 0.6 }), n); }
     this.group = new THREE.Group(); this.group.name = 'mouse saucers';
-    for (const m of [this.hulls, this.glow, this.carry, this.tails]) { m.frustumCulled = false; this.group.add(m); }
+    for (const m of [this.hulls, this.glow, this.carry, this.tails, this.pilot, this.pilotHead, this.canopyRim, this.canopy]) { m.frustumCulled = false; this.group.add(m); }
     const c = new THREE.Color(), CARRY = [0xf0c860, 0xb0b4a8, 0xff8ad8, 0x8affb0];
     const bays = places.bays || [];
     for (let i = 0; i < n; i++) {
@@ -83,11 +99,12 @@ export class Fleet {
   }
   // a new errand: from where it is to somewhere else on the base, over an arc
   _next(s) {
-    const P = this.P, picks = ['mouth', 'pad', 'dome', 'craft', 'park', 'shaft', 'pad', 'dome', 'wander'], k = picks[Math.floor(Math.random() * picks.length)];
+    const P = this.P, picks = ['mouth', 'pad', 'dome', 'craft', 'park', 'shaft', 'pad', 'dome', 'wander', ...(P.lawn ? ['lawn', 'lawn'] : [])], k = picks[Math.floor(Math.random() * picks.length)];
     let to;
     if (k === 'wander') to = new V3((Math.random() - 0.5) * 220, 10 + Math.random() * 26, (Math.random() - 0.5) * 220);
     else { const q = P[k]; to = new V3(q.x + (Math.random() - 0.5) * 6, (q.y || 0) + 3 + Math.random() * 6, q.z + (Math.random() - 0.5) * 6); }
     if (k === 'pad') to.y = (P.pad.y || 0) + 0.45;
+    if (k === 'lawn') { const a = Math.random() * TAU, r = 3 + Math.random() * 7; to.set(P.lawn.x + Math.sin(a) * r, 0, P.lawn.z + Math.cos(a) * r); to.y = (P.lawn.ground ? P.lawn.ground(to.x, to.z) : P.lawn.y || 0) + 0.2; }      // (down by the museum, to look in, and off again)
     if (k === 'shaft' && P.bays && P.bays.length) { const free = P.bays.map((b, j) => j).filter(j => !this.list.some(q => q.bay === j)); if (free.length) { s.bay = free[Math.floor(Math.random() * free.length)]; to = new V3(P.shaft.x, 4, P.shaft.z); } }
     const from = s.p.clone(), mid = from.clone().lerp(to, 0.5); mid.y += 6 + from.distanceTo(to) * 0.12;
     s.path = { a: from, b: mid, c: to, t: 0, T: Math.max(3, from.distanceTo(to) / (this.reduce() ? 5 : 9 + Math.random() * 5)), what: k };
@@ -149,7 +166,7 @@ export class Fleet {
         const pa = s.path; pa.t += dt; const u = Math.min(1, pa.t / pa.T), e = u * u * (3 - 2 * u), a1 = 1 - e;
         s.p.set(0, 0, 0).addScaledVector(pa.a, a1 * a1).addScaledVector(pa.b, 2 * a1 * e).addScaledVector(pa.c, e * e);
         if (pa.what === 'hello' && !s.said && toy && s.p.distanceTo(new V3(toy.x, toy.y, toy.z)) < 3.5) { s.said = true; this._chirp(); }
-        if (u >= 1) { if (pa.what === 'shaft' && s.bay >= 0) { s.mode = 'land'; s.t = 0; } else if (pa.what === 'pad' && !s.padded) { s.padded = true; pa.t = pa.T * 0.999; s.wait = 1.6; s.path = { a: s.p.clone(), b: s.p.clone().add(new V3(0, 0.2, 0)), c: s.p.clone(), t: 0, T: 1.6, what: 'sit' }; } else { s.padded = false; this._next(s); } }
+        if (u >= 1) { if (pa.what === 'shaft' && s.bay >= 0) { s.mode = 'land'; s.t = 0; } else if ((pa.what === 'pad' || pa.what === 'lawn') && !s.padded) { s.padded = true; pa.t = pa.T * 0.999; const sit = pa.what === 'lawn' ? 3.5 + Math.random() * 3 : 1.6; s.wait = sit; s.path = { a: s.p.clone(), b: s.p.clone().add(new V3(0, 0.2, 0)), c: s.p.clone(), t: 0, T: sit, what: 'sit' }; } else { s.padded = false; this._next(s); } }
       }
       // heading and bank from how it moved
       s.v.subVectors(s.p, prev).divideScalar(Math.max(dt, 1e-3));
@@ -164,15 +181,23 @@ export class Fleet {
   _chirp() { if (!this.synth) return; const s = Math.floor(Math.random() * 3); for (let i = 0; i < 3; i++) this.synth.note(hz(MOTIF[(s + i) % 5].midi + 24), 0.07, { type: 'sine', vol: 0.012, at: i * 0.07 }); }
   _draw() {
     const M = this._m, Q = this._q, E = this._e, S = this._s, K = this.K, hide = this._hid || (this._hid = new THREE.Matrix4().makeScale(0, 0, 0)), pulse = this.reduce() ? 0 : 1;
+    const PM = this._pm || (this._pm = new THREE.Matrix4()), HM = this._hm || (this._hm = new THREE.Matrix4()), PQ = this._pq || (this._pq = new THREE.Quaternion()), PE = this._pe || (this._pe = new THREE.Euler(0, 0, 0, 'YXZ')), PV = this._pv2 || (this._pv2 = new V3()), one = this._one || (this._one = new V3(1, 1, 1));
     for (const s of this.list) {
-      E.set(0, s.yaw, s.bank); Q.setFromEuler(E); M.compose(s.p, Q, S.set(1, 1, 1));
-      this.hulls.setMatrixAt(s.i, M); this.glow.setMatrixAt(s.i, M);
+      // flown, not carried: a bob as it hangs in the air, the nose dipping as it speeds up and lifting as it slows
+      const moving = s.mode !== 'rest', bob = moving ? Math.sin(this.t * 1.7 + s.i * 1.3) * 0.06 * pulse : 0, sp = Math.hypot(s.v.x, s.v.z);
+      s.nose = (s.nose || 0) + ((moving ? Math.max(-0.18, Math.min(0.18, (sp - (s.sp0 || 0)) * 0.15)) : 0) - (s.nose || 0)) * 0.1; s.sp0 = sp;
+      E.set(s.nose, s.yaw, s.bank); Q.setFromEuler(E); M.compose(PV.copy(s.p).setY(s.p.y + bob), Q, S.set(1, 1, 1));
+      this.hulls.setMatrixAt(s.i, M); this.glow.setMatrixAt(s.i, M); this.canopy.setMatrixAt(s.i, M); this.canopyRim.setMatrixAt(s.i, M);
+      // the pilot, sat up at the stick; its head turned into the turn, looking where it is going (at rest, about it)
+      PE.set(PILOT.pitch, 0, 0); PQ.setFromEuler(PE); PM.compose(PV.set(PILOT.at[0], PILOT.at[1], PILOT.at[2]), PQ, S.set(PILOT.s, PILOT.s, PILOT.s)).premultiply(M);
+      this.pilot.setMatrixAt(s.i, PM);
+      PE.set(-PILOT.pitch * 0.85 - (moving ? 0.1 : 0.2), moving ? -s.bank * 1.2 : Math.sin(this.t * 0.7 + s.i) * 0.6, moving ? s.bank * 0.3 : 0); PQ.setFromEuler(PE); HM.compose(PV.set(NECK[0], NECK[1], NECK[2]), PQ, one).premultiply(PM);
+      this.pilotHead.setMatrixAt(s.i, HM);
       if (s.carry >= 0 && s.mode !== 'rest') { M.compose(this._v.copy(s.p).add({ x: 0, y: -0.32, z: 0 }), Q, S.set(1, 1, 1)); this.carry.setMatrixAt(s.i, M); } else this.carry.setMatrixAt(s.i, hide);
-      const moving = s.mode !== 'rest';
       for (let k = 0; k < K; k++) { const q = s.trail[k], j = s.i * K + k; this.tp[j * 3] = q.x; this.tp[j * 3 + 1] = q.y; this.tp[j * 3 + 2] = q.z; this.ta[j] = moving ? (1 - k / K) * 0.75 * (k ? 1 : 0.6) : 0; }
       void pulse;
     }
-    this.hulls.instanceMatrix.needsUpdate = this.glow.instanceMatrix.needsUpdate = this.carry.instanceMatrix.needsUpdate = true;
+    for (const m of [this.hulls, this.glow, this.carry, this.canopy, this.canopyRim, this.pilot, this.pilotHead]) m.instanceMatrix.needsUpdate = true;
     const g = this.tails.geometry; g.attributes.position.needsUpdate = true; g.attributes.alpha.needsUpdate = true;
   }
 }

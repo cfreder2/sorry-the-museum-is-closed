@@ -45,8 +45,8 @@ const LEG_AT = [[-0.015, 0.024, 0.03], [0.015, 0.024, 0.03], [-0.019, 0.026, -0.
 const TAIL = { n: 12, sides: 4, len: 0.19, r0: 0.0052, r1: 0.0016 };
 function earGeometry() {
   const p = [];
-  ball(p, 0.0195, 0, 0.016, 0, FUR, 1, 1, 0.26, 10, 6);           // big and round
-  ball(p, 0.0145, 0, 0.0165, 0.0035, INNER, 1, 1, 0.18, 10, 5);     // pink inside, facing forward
+  ball(p, 0.021, 0, 0.017, 0, FUR, 1, 1, 0.24, 14, 8);            // big and round, thin
+  ball(p, 0.0158, 0, 0.0176, 0.0036, INNER, 1, 1, 0.16, 12, 6);     // pink inside, facing forward
   return mergeGeometries(p);
 }
 function legGeometry(hind) {
@@ -96,24 +96,56 @@ export function poseTail(g, phase, amp, curl, drop) {
   g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true;
 }
 // The body, in one piece: what does not move.
+// The head, its parts pushed into `p` (moved by -o: the Moon's mice cut it off at the neck, src/moonmice.js): a round skull
+// and fat cheeks, a long snout with a pink nose that shines, big dark eyes each with two glints, long fine whiskers.
+export function mouseHead(p, o = [0, 0, 0]) {
+  const at = (x, y, z) => [x - o[0], y - o[1], z - o[2]];
+  const b = (r, [x, y, z], hex, sx, sy, sz, w, h) => ball(p, r, x, y, z, hex, sx, sy, sz, w, h);
+  b(0.0225, at(0, 0.047, 0.05), FUR, 0.98, 0.92, 1.06, 14, 10);                     // the skull
+  for (const s of [-1, 1]) b(0.0124, at(s * 0.0106, 0.0418, 0.0625), FUR, 1, 0.9, 1.12, 10, 7);      // cheeks
+  b(0.013, at(0, 0.0405, 0.078), BELLY, 0.8, 0.72, 1.92, 12, 8);                    // a long pointed snout
+  b(0.0056, at(0, 0.042, 0.1015), PINK, 1.05, 0.9, 1, 10, 7);                      // the nose
+  b(0.0015, at(0.0016, 0.0448, 0.1045), 0xffffff, 1, 1, 1, 4, 3);                  // and its shine
+  for (const s of [-1, 1]) {
+    b(0.0066, at(s * 0.0129, 0.0525, 0.0662), 0x030503, 1, 1.08, 0.9, 10, 8);      // eyes, big dark beads
+    b(0.0019, at(s * 0.0147, 0.0552, 0.0712), 0xffffff, 1, 1, 1, 5, 4);             // a glint
+    b(0.0009, at(s * 0.0119, 0.0503, 0.0715), 0xffffff, 1, 1, 1, 4, 3);             // and a small one under it
+    for (const [dy, dz, len] of [[0.0055, -0.006, 0.042], [0.002, -0.001, 0.046], [-0.0015, 0.002, 0.044], [-0.005, 0.004, 0.038]]) {      // whiskers
+      const a = new THREE.Vector3(...at(s * 0.0062, 0.0412, 0.0925)), d = new THREE.Vector3(s, dy * 9, dz * 4 - 0.18).normalize(), e = a.clone().addScaledVector(d, len), L = len;
+      const w = new THREE.CylinderGeometry(0.00055, 0.0003, L, 3, 1, true); w.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(_UP, d)); w.translate((a.x + e.x) / 2, (a.y + e.y) / 2, (a.z + e.z) / 2);
+      p.push(colour(w, 0xeaffdf));
+    }
+  }
+}
+// The fur: it glows its own colour, strongest round the edges (a green rim round the whole outline, so the shape of a mouse
+// shows inside its own light); and close to, it has a grain of short strokes along the body (faded out with distance, so
+// a mouse far off does not shimmer). Ears, nose and eyes keep their own colours.
+export function furMaterial() {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, color: 0xb8d8b4, emissive: 0xffffff, emissiveIntensity: 0.6 });
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = 'varying vec3 vFurP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFurP = position;');
+    sh.fragmentShader = 'varying vec3 vFurP;\nfloat furF = 1.0;\nfloat furH(vec3 q) { return fract(sin(dot(q, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }\n' + sh.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      { vec3 q = vFurP * vec3(820.0, 820.0, 230.0), i = floor(q); float f = mix(furH(i), furH(i + vec3(0.0, 0.0, 1.0)), smoothstep(0.0, 1.0, fract(q.z)));
+        float fur = step(0.05, vColor.g - vColor.r) * (1.0 - smoothstep(0.7, 3.2, length(vViewPosition)));
+        furF = mix(1.0, 0.76 + 0.36 * f, fur); diffuseColor.rgb *= furF; }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      totalEmissiveRadiance *= vColor.rgb * vec3(0.5, 1.35, 0.55) * furF;
+      { float rim = 1.0 - saturate(dot(normal, normalize(vViewPosition))), lit = step(0.1, max(vColor.r, vColor.g));
+        totalEmissiveRadiance += vec3(0.35, 1.25, 0.45) * pow(rim, 2.2) * 1.6 * lit; }`);
+  };
+  m.customProgramCacheKey = () => 'mouse-fur-2';
+  return m;
+}
 function trunkGeometry() {
   const p = [];
   ball(p, 0.03, 0, 0.036, 0.0, FUR, 0.95, 0.84, 1.5, 12, 8);            // the body
   ball(p, 0.031, 0, 0.0365, -0.015, FUR, 1.02, 0.9, 1.25, 12, 8);       // (one smooth back, not two lumps)
   ball(p, 0.03, 0, 0.037, -0.031, FUR, 1.12, 0.96, 1.06, 12, 8);        // haunches, round
   ball(p, 0.026, 0, 0.027, 0.004, BELLY, 0.84, 0.6, 1.42);              // a paler belly
-  ball(p, 0.0215, 0, 0.046, 0.051, FUR, 0.95, 0.9, 1.08);               // head
-  ball(p, 0.013, 0, 0.0405, 0.077, BELLY, 0.78, 0.72, 1.95);            // a long pointed snout
-  ball(p, 0.0052, 0, 0.0415, 0.1015, PINK, 1, 1, 1, 8, 6);              // nose
-  for (const s of [-1, 1]) {
-    ball(p, 0.0058, s * 0.0128, 0.0515, 0.067, 0x030503, 1, 1, 1, 8, 6);                 // eyes, black beads
-    ball(p, 0.0017, s * 0.0148, 0.0538, 0.0712, 0xffffff, 1, 1, 1, 4, 3);                 // with a glint
-    for (const [dy, dz] of [[0.004, -0.004], [0, 0], [-0.004, 0.003]]) {                   // whiskers
-      const a = new THREE.Vector3(s * 0.006, 0.041, 0.093), b = new THREE.Vector3(s * 0.042, 0.041 + dy * 1.6, 0.084 + dz), d = b.clone().sub(a), L = d.length();
-      const w = new THREE.CylinderGeometry(0.0007, 0.0004, L, 3, 1, true); w.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(_UP, d.normalize())); w.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
-      p.push(colour(w, 0xeaffdf));
-    }
-  }
+  ball(p, 0.017, -0.018, 0.029, -0.036, FUR, 1, 1.05, 1.2); ball(p, 0.017, 0.018, 0.029, -0.036, FUR, 1, 1.05, 1.2);      // the haunches, either side
+  ball(p, 0.015, 0, 0.041, 0.031, BELLY, 1.05, 1.1, 0.8);              // a tuft of chest
+  mouseHead(p, [0, 0, 0]);
   return mergeGeometries(p);
 }
 let _mg = null;
@@ -306,14 +338,7 @@ export const mice = feature({
 
   _build() {
     const k = this.k;
-    const body = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, color: 0xb8d8b4, emissive: 0xffffff, emissiveIntensity: 0.6 });
-    // The glow takes the fur's colour (ears and nose glow their own shades, the eyes stay dark), and it is strongest round
-    // the edges: a green rim round the whole outline, so the shape of a mouse shows inside its own light.
-    body.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      totalEmissiveRadiance *= vColor.rgb * vec3(0.5, 1.35, 0.55);
-      { float rim = 1.0 - saturate(dot(normal, normalize(vViewPosition))), lit = step(0.1, max(vColor.r, vColor.g));
-        totalEmissiveRadiance += vec3(0.35, 1.25, 0.45) * pow(rim, 2.2) * 1.6 * lit; }`); };
-    body.customProgramCacheKey = () => 'mouse-fur';
+    const body = furMaterial();      // (the glow takes the fur's colour, strongest round the edges; a grain of fur close to)
     const glowTex = TX.radial(0, 1.2);
     const haloMat = new THREE.SpriteMaterial({ map: glowTex, color: GREEN, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
     const poolMat = new THREE.MeshBasicMaterial({ map: glowTex, color: GREEN.clone().multiplyScalar(0.75), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });

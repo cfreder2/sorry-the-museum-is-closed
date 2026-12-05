@@ -16,66 +16,65 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MOTIF, hz } from './motif.js';
 import { radial } from './textures.js';
+import { mouseHead, furMaterial } from './mice.js';
 
 const SC = 2.0;                                   // a mouse here, bigger than life (the museum's are 1.75)
 const TAU = Math.PI * 2;
 const angD = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-// ---- the figure, as src/mice.js draws it (copied: that file is not to be touched), cut at the neck so the head can turn
+// ---- the figure: src/mice.js's mouse (its head and fur shared, mouseHead, furMaterial), cut at the neck so the head can turn,
+// and its tail apart, so it can swing
 const colour = (g, hex) => { g = g.index ? g.toNonIndexed() : g; const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); if (g.attributes.uv) g.deleteAttribute('uv'); return g; };
-const ball = (to, r, x, y, z, hex, sx = 1, sy = 1, sz = 1, w = 10, h = 7) => { const g = new THREE.SphereGeometry(r, w, h); g.scale(sx, sy, sz); g.translate(x, y, z); to.push(colour(g, hex)); };
+const ball = (to, r, x, y, z, hex, sx = 1, sy = 1, sz = 1, w = 12, h = 8) => { const g = new THREE.SphereGeometry(r, w, h); g.scale(sx, sy, sz); g.translate(x, y, z); to.push(colour(g, hex)); };
 const FUR = 0x8fd486, BELLY = 0xd2f5c4, PINK = 0xff9cb8, INNER = 0xf7a8c4;
-const NECK = [0, 0.042, 0.038];
+const NECK = [0, 0.042, 0.038], TAIL_AT = [0, 0.024, -0.064];
 function figure() {
-  const body = [], head = [], UP = new THREE.Vector3(0, 1, 0);
-  ball(body, 0.03, 0, 0.036, 0.0, FUR, 0.95, 0.84, 1.5, 12, 8); ball(body, 0.031, 0, 0.0365, -0.015, FUR, 1.02, 0.9, 1.25, 12, 8);
-  ball(body, 0.03, 0, 0.037, -0.031, FUR, 1.12, 0.96, 1.06, 12, 8); ball(body, 0.026, 0, 0.027, 0.004, BELLY, 0.84, 0.6, 1.42);
-  for (const [x, z, hind] of [[-0.015, 0.03, 0], [0.015, 0.03, 0], [-0.019, -0.03, 1], [0.019, -0.03, 1]]) { const len = hind ? 0.019 : 0.016, c = new THREE.CapsuleGeometry(hind ? 0.0046 : 0.0041, len, 2, 6); c.translate(x, 0.024 - len / 2 - 0.002, z); body.push(colour(c, FUR)); ball(body, hind ? 0.0066 : 0.0057, x, 0.024 - (hind ? 0.0232 : 0.0205), z + (hind ? 0.007 : 0.004), PINK, 0.9, 0.45, hind ? 2 : 1.6, 8, 5); }
-  // the tail, lying in a curl along the ground behind
-  { const pts = []; for (let i = 0; i <= 12; i++) { const s = i / 12; pts.push(new THREE.Vector3(0.03 * s * s + 0.012 * Math.sin(s * 5), 0.022 * (1 - Math.min(1, s * 2.2)) + 0.004, -0.062 - s * 0.19)); }
-    body.push(colour(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.0035, 4, false), 0xc8f4b8)); }
-  const o = NECK;
-  ball(head, 0.0215, 0, 0.046 - o[1], 0.051 - o[2], FUR, 0.95, 0.9, 1.08); ball(head, 0.013, 0, 0.0405 - o[1], 0.077 - o[2], BELLY, 0.78, 0.72, 1.95);
-  ball(head, 0.0052, 0, 0.0415 - o[1], 0.1015 - o[2], PINK, 1, 1, 1, 8, 6);
-  for (const s of [-1, 1]) {
-    ball(head, 0.0058, s * 0.0128, 0.0515 - o[1], 0.067 - o[2], 0x030503, 1, 1, 1, 8, 6); ball(head, 0.0017, s * 0.0148, 0.0538 - o[1], 0.0712 - o[2], 0xffffff, 1, 1, 1, 4, 3);
-    for (const [dy, dz] of [[0.004, -0.004], [0, 0], [-0.004, 0.003]]) { const a = new THREE.Vector3(s * 0.006, 0.041 - o[1], 0.093 - o[2]), b = new THREE.Vector3(s * 0.042, 0.041 + dy * 1.6 - o[1], 0.084 + dz - o[2]), d = b.clone().sub(a), L = d.length(); const w = new THREE.CylinderGeometry(0.0007, 0.0004, L, 3, 1, true); w.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.normalize())); w.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); head.push(colour(w, 0xeaffdf)); }
-    const ear = []; ball(ear, 0.0195, 0, 0.016, 0, FUR, 1, 1, 0.26, 10, 6); ball(ear, 0.0145, 0, 0.0165, 0.0035, INNER, 1, 1, 0.18, 10, 5);
-    const e = mergeGeometries(ear); e.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(s * 0.017, 0.058 - o[1], 0.043 - o[2]), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.12, s * 0.38, -s * 0.42)), new THREE.Vector3(1, 1, 1))); head.push(e);
+  const body = [], head = [];
+  ball(body, 0.03, 0, 0.036, 0.0, FUR, 0.95, 0.84, 1.5, 14, 9); ball(body, 0.031, 0, 0.0365, -0.015, FUR, 1.02, 0.9, 1.25, 14, 9);
+  ball(body, 0.03, 0, 0.037, -0.031, FUR, 1.12, 0.96, 1.06, 14, 9); ball(body, 0.026, 0, 0.027, 0.004, BELLY, 0.84, 0.6, 1.42);
+  for (const s of [-1, 1]) ball(body, 0.017, s * 0.018, 0.029, -0.036, FUR, 1, 1.05, 1.2);      // the haunches
+  ball(body, 0.015, 0, 0.041, 0.031, BELLY, 1.05, 1.1, 0.8);                                     // a tuft of chest
+  for (const [x, z, hind] of [[-0.015, 0.03, 0], [0.015, 0.03, 0], [-0.019, -0.03, 1], [0.019, -0.03, 1]]) {
+    const len = hind ? 0.019 : 0.016, c = new THREE.CapsuleGeometry(hind ? 0.0048 : 0.0042, len, 3, 8); c.translate(x, 0.024 - len / 2 - 0.002, z); body.push(colour(c, FUR));
+    ball(body, hind ? 0.0068 : 0.0058, x, 0.024 - (hind ? 0.0232 : 0.0205), z + (hind ? 0.008 : 0.004), PINK, 0.9, 0.45, hind ? 2.1 : 1.6, 10, 6);
+    if (!hind) for (const d of [-1, 0, 1]) ball(body, 0.0018, x + d * 0.0026, 0.0015, z + 0.012, PINK, 1, 0.7, 1.3, 5, 4);      // little fingers
   }
-  return { body: mergeGeometries(body), head: mergeGeometries(head) };
+  mouseHead(head, NECK);
+  for (const s of [-1, 1]) {
+    const ear = []; ball(ear, 0.021, 0, 0.017, 0, FUR, 1, 1, 0.24, 14, 8); ball(ear, 0.0158, 0, 0.0176, 0.0036, INNER, 1, 1, 0.16, 12, 6);
+    const e = mergeGeometries(ear); e.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(s * 0.017, 0.058 - NECK[1], 0.043 - NECK[2]), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.12, s * 0.38, -s * 0.42)), new THREE.Vector3(1, 1, 1))); head.push(e);
+  }
+  // the tail, from its root (at the origin) back and down to the ground, a curl to one side, thinning to its tip
+  const pts = []; for (let i = 0; i <= 14; i++) { const t = i / 14; pts.push(new THREE.Vector3(0.028 * t * t + 0.01 * Math.sin(t * 5), -0.02 * Math.min(1, t * 2.2) + 0.004 * t, -t * 0.2)); }
+  const cv = new THREE.CatmullRomCurve3(pts), tg = new THREE.TubeGeometry(cv, 22, 0.0042, 5, false), tp = tg.attributes.position, ring = 6;
+  for (let i = 0; i < tp.count; i++) { const k = Math.floor(i / ring) / 22, c = cv.getPointAt(Math.min(1, k)), f = 1 - 0.7 * k; tp.setXYZ(i, c.x + (tp.getX(i) - c.x) * f, c.y + (tp.getY(i) - c.y) * f, c.z + (tp.getZ(i) - c.z) * f); }
+  tg.computeVertexNormals();
+  return { body: mergeGeometries(body), head: mergeGeometries(head), tail: colour(tg, 0xc8f4b8) };
 }
-/** The figure in two pieces, body and head (the head's origin at the neck, NECK): for the mice's own statues too. */
+/** The figure in three pieces, body, head (its origin at the neck, NECK) and tail (its root at TAIL_AT): for the mice's own
+ * statues, and their pilots (src/moonfleet.js). */
 export function mouseFigure() { return figure(); }
-export { NECK, SC as MOUSE_SCALE };
-// the fur: it glows its own colour, strongest round the edges (src/mice.js, the same shader)
-function furMat() {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, color: 0xb8d8b4, emissive: 0xffffff, emissiveIntensity: 0.6 });
-  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      totalEmissiveRadiance *= vColor.rgb * vec3(0.5, 1.35, 0.55);
-      { float rim = 1.0 - saturate(dot(normal, normalize(vViewPosition))), lit = step(0.1, max(vColor.r, vColor.g));
-        totalEmissiveRadiance += vec3(0.35, 1.25, 0.45) * pow(rim, 2.2) * 1.6 * lit; }`); };
-  m.customProgramCacheKey = () => 'moon-mouse-fur';
-  return m;
-}
+export { NECK, TAIL_AT, SC as MOUSE_SCALE };
+// the fur: src/mice.js's
+function furMat() { return furMaterial(); }
 
 export class MoonMice {
   /** max: how many mice there can be; ground(x, z, y): the height underfoot; synth: the game's (src/synth.js), for the squeaks. */
   constructor({ max = 48, ground, synth = null, reduce = () => false, inDome = () => false }) {
     this.max = max; this.ground = ground; this.synth = synth; this.reduce = reduce; this.inDome = inDome; this.list = []; this.t = 0; this.lastSqueak = 0;
     const F = figure(), fur = furMat(), glowT = radial(0, 1.2);
-    this.body = new THREE.InstancedMesh(F.body, fur, max); this.head = new THREE.InstancedMesh(F.head, fur, max);
+    this.body = new THREE.InstancedMesh(F.body, fur, max); this.head = new THREE.InstancedMesh(F.head, fur, max); this.tail = new THREE.InstancedMesh(F.tail, fur, max);
     this.halo = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glowT, color: new THREE.Color(0.32, 1, 0.42), transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), max);
     this.pool = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowT, color: new THREE.Color(0.32, 1, 0.42).multiplyScalar(0.3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), max);
     this.halo.renderOrder = 6; this.pool.renderOrder = 2;
     this.group = new THREE.Group(); this.group.name = 'moon mice';
-    for (const m of [this.body, this.head, this.halo, this.pool]) { m.frustumCulled = false; m.count = 0; this.group.add(m); }
+    for (const m of [this.body, this.head, this.tail, this.halo, this.pool]) { m.frustumCulled = false; m.count = 0; this.group.add(m); }
     this._m = new THREE.Matrix4(); this._n = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._v = new THREE.Vector3(); this._s = new THREE.Vector3(); this._e = new THREE.Euler(0, 0, 0, 'YXZ');
   }
   /** A mouse of a role ('follow', 'gallery', 'work'), hidden until it has somewhere to be. */
   add(role, o = {}) {
     if (this.list.length >= this.max) return null;
     const m = { i: this.list.length, role, x: 0, y: 0, z: 0, yaw: 0, vy: 0, air: false, ph: Math.random() * TAU, pitch: 0, tilt: 0, look: 0, up: 0, hidden: true, state: 'away', wait: 0, path: [], speed: 2.4 + Math.random() * 0.8, cheer: 0, waved: -99, ...o };
-    this.list.push(m); this.body.count = this.head.count = this.halo.count = this.pool.count = this.list.length;
+    this.list.push(m); this.body.count = this.head.count = this.tail.count = this.halo.count = this.pool.count = this.list.length;
     return m;
   }
   of(role) { return this.list.filter(m => m.role === role); }
@@ -191,7 +190,10 @@ export class MoonMice {
       const gy = this.ground(m.x, m.z, m.y + 0.6);
       if (m.air) { m.vy -= G * dt; m.y += m.vy * dt; if (m.y <= gy) { m.y = gy; m.air = false; m.vy = 0; } }
       else m.y = gy;
-      m.pitch += ((face && !moving && m.role !== 'gallery' ? -0.42 : 0) - m.pitch) * Math.min(1, dt * 6);      // sitting up to look at you
+      // now and then, stopped, a mouse sits up and grooms: the head down and rubbing at its face
+      if (!moving && !m.air && !(m.groom > 0) && m.role !== 'ride' && Math.random() < dt * (reduce ? 0.01 : 0.035)) m.groom = 1.2 + Math.random() * 1.2;
+      if (m.groom > 0) { m.groom -= dt; if (moving) m.groom = 0; else { m.up = -0.6; m.tilt = Math.sin(this.t * (reduce ? 4 : 15) + m.ph) * 0.22; m.look *= 0.8; } }
+      m.pitch += ((m.groom > 0 ? -0.62 : face && !moving && m.role !== 'gallery' ? -0.42 : 0) - m.pitch) * Math.min(1, dt * 6);      // sitting up to look at you (or to groom)
       if (m.cheer > 0) m.cheer -= dt;
       // looking: the head turns towards what it faces, up at the toy or a picture
       if (face) { const want = angD(Math.atan2(face.x - m.x, face.z - m.z), m.yaw); m.look += (Math.max(-0.8, Math.min(0.8, want)) - m.look) * Math.min(1, dt * 6); if (face === toy) m.up = Math.min(0.9, Math.max(m.up, Math.atan2(toy.y - m.y, Math.max(0.5, dT)))); }
@@ -205,19 +207,22 @@ export class MoonMice {
     const camQ = cam.quaternion, cp = cam.position, hid = this._hid || (this._hid = new THREE.Matrix4().makeScale(0, 0, 0));
     for (const m of this.list) {
       const i = m.i;
-      if (m.hidden) { this.body.setMatrixAt(i, hid); this.head.setMatrixAt(i, hid); this.halo.setMatrixAt(i, hid); this.pool.setMatrixAt(i, hid); continue; }
+      if (m.hidden) { this.body.setMatrixAt(i, hid); this.head.setMatrixAt(i, hid); this.tail.setMatrixAt(i, hid); this.halo.setMatrixAt(i, hid); this.pool.setMatrixAt(i, hid); continue; }
       const sq = m.air ? 1 + Math.min(0.12, Math.abs(m.vy) * 0.08) : 1;
       E.set(m.pitch, m.yaw, 0); Q.setFromEuler(E);
       M.compose(V.set(m.x, m.y + 0.002, m.z), Q, S.set(SC / Math.sqrt(sq), SC * sq, SC / Math.sqrt(sq)));
       this.body.setMatrixAt(i, M);
       E.set(-m.up * 0.7, m.look, m.tilt); Q.setFromEuler(E); N.compose(V.set(NECK[0], NECK[1], NECK[2]), Q, one); N.premultiply(M);
       this.head.setMatrixAt(i, N);
+      // the tail: swinging as it runs, a slow sway at rest, lifted a little when it sits up or cheers
+      { const run = m.moving ? 1 : 0, sw = Math.sin(this.t * (run ? 11 : 1.4) + m.ph) * (run ? 0.42 : 0.3), lift = Math.max(0, -m.pitch) * 0.5 + (m.cheer > 0 ? 0.25 : 0);
+        E.set(lift - (m.air ? 0.3 : 0), sw, 0); Q.setFromEuler(E); N.compose(V.set(TAIL_AT[0], TAIL_AT[1], TAIL_AT[2]), Q, one); N.premultiply(M); this.tail.setMatrixAt(i, N); }
       // the halo, a little behind the mouse from wherever the camera is; not in the dome, where the pictures are
       if (this.inDome(m.x, m.z)) this.halo.setMatrixAt(i, hid);
       else { V.set(m.x - cp.x, 0, m.z - cp.z).normalize().multiplyScalar(0.2); V.x += m.x; V.z += m.z; V.y = m.y + 0.12; M.compose(V, camQ, S.set(0.55, 0.55, 0.55)); this.halo.setMatrixAt(i, M); }
       Q.identity(); M.compose(V.set(m.x, this.ground(m.x, m.z, m.y + 0.3) + 0.012, m.z), Q, S.set(0.9, 1, 0.9)); this.pool.setMatrixAt(i, M);
     }
-    for (const q of [this.body, this.head, this.halo, this.pool]) q.instanceMatrix.needsUpdate = true;
+    for (const q of [this.body, this.head, this.tail, this.halo, this.pool]) q.instanceMatrix.needsUpdate = true;
   }
   /** The nearest of a role to a point. */
   nearest(role, x, z) { let best = null, bd = 1e9; for (const m of this.list) if (m.role === role && !m.hidden) { const d = Math.hypot(m.x - x, m.z - z); if (d < bd) { bd = d; best = m; } } return best; }
