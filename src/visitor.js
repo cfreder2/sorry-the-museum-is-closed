@@ -178,3 +178,16 @@ export function buildVisitor(who = 'elder', opts = {}) {
     dispose() { g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); for (const m of mats) m.dispose(); },
   };
 }
+
+// Stand a built visitor on a spot {x, y, z, yaw} (e.g. one of cabinlayout.js guestSpots().aliens), optionally into a parent.
+// yaw turns the figure about y; at yaw 0 it faces +z.
+export function placeVisitor(v, spot, parent) {
+  v.g.position.set(spot.x || 0, spot.y || 0, spot.z || 0); v.g.rotation.set(0, spot.yaw || 0, 0);
+  if (parent) parent.add(v.g);
+  return v;
+}
+
+// Both visitors at once, elder first: buildPair(guestSpots().aliens, cabinGroup). Spots are optional.
+export function buildPair(spots = [], parent, opts = {}) {
+  return VISITORS.map((sp, i) => { const v = buildVisitor(sp.id, opts); if (spots[i]) placeVisitor(v, spots[i], parent); else if (parent) parent.add(v.g); return v; });
+}
