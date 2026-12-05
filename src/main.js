@@ -192,7 +192,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.11.25.85';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.11.25.86';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
@@ -891,9 +891,12 @@ function chase(dt, snap) {
   const v = G.vehicle, drone = v.kind === 'drone';
   G.camYaw += angDiff(v.yaw, G.camYaw) * (snap ? 1 : Math.min(1, dt * (drone ? 6 : 4.2)));
   if (G.view === 'fpv') {
-    const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
-    camera.position.set(v.pos.x + fx * (drone ? 0.12 : 0.25), v.pos.y + (drone ? 0.0 : 0.17), v.pos.z + fz * (drone ? 0.12 : 0.25));
-    camLook.set(v.pos.x + fx * 3, v.pos.y + (drone ? -0.25 - (set.reduce ? 0 : v.pitch * 2) : 0.3), v.pos.z + fz * 3);      // (Reduce motion: the view does not nod with every push, as it does not roll, two lines down)
+    // A car on a slope looks along it (its tilt, nose down positive): looking level from a steep ramp or the scavengers' duct
+    // slides, the view went straight through the floor or the duct's lining and out under the building. In the air it stays level.
+    const tl = drone || v.air || v.rail ? 0 : Math.max(-0.9, Math.min(0.9, v.tilt || 0)), ct = Math.cos(tl), st = Math.sin(tl);
+    const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), ahead = drone ? 0.12 : 0.25 * ct + 0.17 * st, upk = drone ? 0 : 0.17 * ct - 0.25 * st;
+    camera.position.set(v.pos.x + fx * ahead, v.pos.y + upk, v.pos.z + fz * ahead);
+    camLook.set(v.pos.x + fx * 3 * ct, v.pos.y + (drone ? -0.25 - (set.reduce ? 0 : v.pitch * 2) : 0.3 * ct - 3 * st), v.pos.z + fz * 3 * ct);      // (Reduce motion: the view does not nod with every push, as it does not roll, two lines down)
     camera.up.set(0, 1, 0);
     camera.lookAt(camLook);
     if (!set.reduce) camera.rotateZ(-(v.roll || 0) * (drone ? 0.9 : 1.4));

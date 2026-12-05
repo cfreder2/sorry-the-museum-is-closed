@@ -113,6 +113,7 @@ if __name__ == '__main__':
                 for kind, (x0, x1, z0, z1) in cut(X0 + c0 * G, X0 + c1 * G, Z0 + r0 * G, Z0 + r1 * G):
                     n += 1
                     name = 'Service corridor' if kind == 'corridor' else names[k % len(names)] + ('' if k < len(names) else ' %d' % (k // len(names) + 1))
+                    if name == 'Security control room': name += ' 1'      # (there are two, and the second is "2": the owner, 2026-12-04)
                     if kind == 'room': k += 1
                     rooms.append(dict(id='B%s-%d' % (lev, n), name=name, level=lev, kind='corridor' if kind == 'corridor' else 'backofhouse', zone=zone,
                                       x0=round(x0, 1), x1=round(x1, 1), z0=round(z0, 1), z1=round(z1, 1), assumed=True))

@@ -78,6 +78,7 @@ function bodyGeo() {
   ]);
 }
 // The head, which turns on its own: a navy drum with a pale dome, the searchlight, the antenna and the prong the bolt comes from.
+export const NECK = 0.62;          // where the head sits on the body (the foot of its navy collar): it turns and tilts about this
 function headGeo() {
   return mergeGeometries([
     cyl(0.22, 0.24, 0.2, 0, 0.72, 0, NAVY, 22),
@@ -411,6 +412,8 @@ feature({
       const beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: MOOD.calm.clone(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); beacon.position.set(0, 1.07, -0.03); beacon.scale.set(0.4, 0.4, 1);
       const spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: new THREE.Color(0.6, 0.8, 2.0), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); spark.position.copy(EMIT); spark.scale.set(0.22, 0.22, 1);
       head.add(hm, glow, lens, lensHalo, beacon, spark); g.add(body, head);
+      // (it turns and tilts at its neck, where it sits on the body: turned about the floor, a tilt slid it off its shoulders)
+      head.position.y = NECK; for (const c of head.children) c.position.y -= NECK;
       lensHalo.userData.c = lensHalo.material.color.clone();
       const mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.marks['?'], transparent: true, depthTest: false })); mark.position.set(0, 1.55, 0); mark.scale.set(0.42, 0.42, 1); mark.visible = false; mark.renderOrder = 9; g.add(mark);
       const pool = poolMesh(); this.root.add(g, pool); g.visible = false; pool.visible = false;

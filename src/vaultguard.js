@@ -38,6 +38,7 @@ import * as TX from './textures.js';
 const CALM = new THREE.Color(0.25, 1.1, 1.6), WARY = new THREE.Color(2.0, 1.15, 0.15), HUNT = new THREE.Color(2.4, 0.18, 0.12);
 const POOL = { calm: new THREE.Color(0.2, 0.27, 0.32), wary: new THREE.Color(0.36, 0.24, 0.07), hunt: new THREE.Color(0.42, 0.08, 0.05) };
 const WARN = 1.25;                    // seconds from being seen to the bolt
+const NECK = 0.62;      // where a robot's head sits on its body (src/guards.js NECK)
 const LAMP = { at: 2.6, f: 2.1, l: 1.0 };      // what a lamp falls on: an ellipse on the floor ahead (the pool as drawn is 0.4 to 4.8 m ahead and 2.4 m wide, fading at its rim)
 const TOUCH = BOT.r + 0.4;            // and close enough to touch, wherever it is looking
 const CLEAR = 5;                      // once seen: this far from all three (or out of the door) and it is let go
@@ -76,6 +77,7 @@ feature({
       const grp = new THREE.Group(), head = new THREE.Group(), glowMat = new THREE.MeshBasicMaterial({ color: CALM.clone() });
       head.add(new THREE.Mesh(gd.headGeo, gd.mat), new THREE.Mesh(gd.glowGeo, glowMat), new THREE.Mesh(gd.lensGeo, this.lensMat));
       grp.add(new THREE.Mesh(gd.bodyGeo, gd.mat), head);
+      head.position.y = NECK; for (const c of head.children) c.position.y -= NECK;      // (it tilts at its neck: about the floor, looking up at the empty pedestal slid each head off its body)
       const pool = new THREE.Mesh(poolGeo, this.poolMat); pool.renderOrder = 4;
       g.add(grp, pool);
       return { i, grp, head, glowMat, pool, s: this.len * i / 3, x: 0, z: 0, yaw: 0, look: 0, off: false, ph: i * 1.7 };
