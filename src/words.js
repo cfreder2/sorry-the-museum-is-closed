@@ -58,7 +58,7 @@ export function createWords(G, { toastEl, callEl, alarm = () => false }) {
   const queue = [], log = [], dropped = [];
   if (typeof document !== 'undefined' && !document.getElementById('wordsCss')) {
     const css = document.createElement('style'); css.id = 'wordsCss';
-    css.textContent = 'body.wcall #room, body.wcall #placard, body.wcall #gcard, body.wcall #stunt { opacity: 0 !important; transition: opacity .15s; }';
+    css.textContent = 'body.wcall #room, body.wcall #placard, body.wcall #gcard, body.wcall #stunt { opacity: 0 !important; transition: opacity .15s; } #toast.quick { transition: opacity .15s !important; }';      // (a toast's 1.2 s fade would sit under a callout: it goes at once)
     document.head.appendChild(css);
   }
   let cur = null;                      // { e, from, until }
@@ -73,11 +73,12 @@ export function createWords(G, { toastEl, callEl, alarm = () => false }) {
   function show(e) {
     if (cur) hide();
     if (e.kind === 'call') {
+      toastEl.classList.add('quick');
       callEl.textContent = e.text; callEl.classList.remove('on'); void callEl.offsetWidth; callEl.classList.add('on');
       cur = { e, from: G.t, until: G.t + 2.2 };
       if (!e.minor) document.body.classList.add('wcall');      // (THROWN OUT, LOCKDOWN: the room name and the action card step aside while it is up)
     } else {
-      toastEl.textContent = e.text; toastEl.classList.add('on');
+      toastEl.classList.remove('quick'); toastEl.textContent = e.text; toastEl.classList.add('on');
       cur = { e, from: G.t, until: G.t + holdFor(e.text, e.hold) };
     }
     note(log, { t: +G.t.toFixed(2), text: e.text, ch: e.kind });
