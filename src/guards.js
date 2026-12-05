@@ -38,6 +38,7 @@ const HEAR = 5;                         // a toy going fast this close is heard,
 const FAN = 20;                         // rays in the pool of light on the floor
 const LOSE = 3;                         // seconds out of sight and it gives up
 const CHARGE = 1.5;                     // the tell before the bolt: "Warning, warning", time enough to get away
+const QUIET = 180;                     // seconds with nothing happening before a robot comes for the toy
 const ALERT = 1.4;                      // how long it stares, saying nothing yet, before it gives chase
 const EVADE = 5;                        // chases shaken off, for the trophy
 const FINE = 50;                        // chips it keeps
@@ -386,7 +387,7 @@ feature({
     this.seq = null; this.grace = 0; this.wasOn = false; this.blipT = 0; this.prevState = 'play';
     this.dark = false; this.darkK = 0;
     try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.off) { this.dark = true; this.darkK = 1; } } catch { /* no storage */ }
-    const me = this; k.G.robots = { get dark() { return me.dark; }, get count() { return (me.bots || []).length; }, get on() { return k.G.mode === 'explore' && k.G.set.guards !== false && !me.dark; }, shutdown: () => me.shutdown(k), zap: (from, o) => me.zap(from, o) };
+    const me = this; k.G.robots = { get dark() { return me.dark; }, get count() { return (me.bots || []).length; }, get on() { return k.G.mode === 'explore' && k.G.set.guards !== false && !me.dark; }, shutdown: () => me.shutdown(k), zap: (from, o) => me.zap(from, o), get modes() { return (me.bots || []).map(b => b.mode); } };
     this.root = new THREE.Group(); this.root.name = 'security robots'; k.group.add(this.root);
     this.root.userData.always = true;      // (they move about: not for src/stream.js, which would go by where each stood when it was counted and hide it on a phone)
     this.sfx = voices(k);
@@ -560,7 +561,15 @@ feature({
     const tailing = mice.following();
     if (tailing !== !!this.prevTail) { if (!tailing) this.grace = Math.max(this.grace, now + 2); this.prevTail = tailing; }
     if (tailing) for (const b of this.bots || []) if (b.mode === 'chase' || b.mode === 'charge' || b.mode === 'alert') { b.sus = 0; this._return(b); }
-    const watch = !frozen && !G.held && !G.study && !tailing && !G.racing && now > this.grace && !(G.heist && G.heist.active);      // (and not in a race: src/racespots.js)
+    // A robot comes for the toy only when nothing has happened for a few minutes and the player is on nothing else (the
+    // owner, 2026-12-04: "it just needs to happen to you if nothing has happened in a few minutes and you are not on
+    // quest"). Until then they go round their beats and see nothing. Then the nearest on the toy's floor comes looking.
+    const busy = G.racing || (G.heist && G.heist.active) || tailing || G.cutscene || G.held || G.ducted || (G.robotctl && G.robotctl.busy) || (G.scav && G.scav.busy) || (G.roomId && G.plan.byId[G.roomId] && G.plan.byId[G.roomId].secret);
+    const quiet = (performance.now() - ((G.tm && G.tm.lastAt) || this.born || (this.born = performance.now()))) / 1000 > QUIET;
+    const hunting = this.bots.some(q => q.mode === 'chase' || q.mode === 'charge' || q.mode === 'hold' || q.mode === 'alert');
+    const due = !busy && (quiet || hunting);
+    if (due && !hunting && quiet && now > (this.sentAt || 0) + 9) this._send(k, p);
+    const watch = due && !frozen && !G.held && !G.study && !tailing && !G.racing && now > this.grace && !(G.heist && G.heist.active);      // (and not in a race: src/racespots.js)
     const lamp = !!G.lampOn, drone = v.kind === 'drone';
     let nearest = 1e9;
     const eye = G.cineEye && G.cineEye.at && G.robotctl && G.robotctl.busy ? G.cineEye.at : null;      // (robot patrol control's scene, src/robotctl.js, looks at one a long way from the toy)
@@ -730,6 +739,13 @@ feature({
         look(b.yaw, 3);
         break;
     }
+  },
+  // The nearest robot on the toy's floor, not already after it, goes to where the toy is and looks about (and is sent again
+  // every nine seconds while it is still quiet: the toy may have moved on).
+  _send(k, p) {
+    this.sentAt = k.G.t; let best = null, bd = 60 * 60;
+    for (const b of this.bots) { if (b.cut) continue; const dy = p.y - b.fy; if (dy < -1.5 || dy > 4) continue; const d2 = (p.x - b.x) ** 2 + (p.z - b.z) ** 2; if (d2 < bd) { bd = d2; best = b; } }
+    if (best && best.mode !== 'search') { best.lx = p.x; best.lz = p.z; this._search(best); }
   },
   _search(b) { b.mode = 'search'; b.mt = 0; b.dur = -1; b.lost = 0; this._plan(b, b.lx, b.lz); if (!b.pn) b.dur = 2; },
   _return(b) {

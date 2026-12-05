@@ -186,6 +186,9 @@ export class Telemetry {
 
   /** Something that happened once. `ref` is what it happened to: a room, a work, a way in. */
   event(kind, ref, data = {}) {
+    // (when something last happened, whether or not anything is sent: src/guards.js lets a robot come for the toy only
+    // after a few quiet minutes. Driving off and going into a room are not things happening.)
+    if (kind !== 'drive' && kind !== 'room') this.lastAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
     if (!this.enabled || !this.started) return;
     this.started.then(() => this.rpc('museum_record_event', { session: this.id, kind, ref: ref == null ? null : String(ref), secs: Math.round(this.play * 10) / 10, build: this.build, data, synth: this.synth }));
   }
