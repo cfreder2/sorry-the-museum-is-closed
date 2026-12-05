@@ -48,7 +48,7 @@ function drawSignal(c, n) {
     for (let x = 0; x <= 420; x += 3) { const u = x / 420, env = Math.sin(Math.PI * Math.min(1, u * (i === 4 ? 0.7 : 1.4))) ** 0.6, yy = y + Math.sin(u * f * TAU * 2.2) * 26 * Math.max(0, env); x ? c.lineTo(108 + x, yy) : c.moveTo(108 + x, yy); }
     c.stroke();
   });
-  c.font = `bold 30px ${MONO}`; c.fillStyle = AMBER; c.fillText('TONES REPEAT IN PHRASES', 48, 562);
+  c.font = `bold 30px ${MONO}`; c.fillStyle = AMBER; c.fillText('THE CALL GETS LONGER', 48, 562);
 
   // 2. the call as a spectrogram: time across, the five tones up it, in its three phrases
   const gx = 580, gy = 122, gw = 420, gh = 300;
