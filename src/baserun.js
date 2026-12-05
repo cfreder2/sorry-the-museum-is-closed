@@ -1014,7 +1014,8 @@ feature({
     k.synth.noise(0.3, { vol: 0.06, lp: 4200 }); k.synth.note(1900, 0.07, { type: 'square', vol: 0.014 });
     k.synth.note(880, 1.5, { type: 'sawtooth', vol: 0.02, to: 55, at: 0.05 });      // (the falling whine)
     this.quiet = 2.6; this.downs = (this.downs || 0) + 1;
-    if (!this._sayDown || this.t - this._sayDown > 1) { this._sayDown = this.t; k.say({ crash: 'Pile-up!', shutter: 'Shut out!', breaker: 'Shorted out!', crates: 'Buried!', loader: 'Flattened!' }[how] || 'Knocked out!', 0, 1.6, true); }
+    const near = G.vehicle && Math.hypot(c.p.x - G.vehicle.pos.x, c.p.z - G.vehicle.pos.z) < 22 && Math.abs(c.p.y - G.vehicle.pos.y) < 3;      // (said only where it is seen: a loader finishing its charge after the toy has gone on said "Flattened!" in the next room)
+    if (near && (!this._sayDown || this.t - this._sayDown > 1)) { this._sayDown = this.t; k.say({ crash: 'Pile-up!', shutter: 'Shut out!', breaker: 'Shorted out!', crates: 'Buried!', loader: 'Flattened!' }[how] || 'Knocked out!', 0, 1.6, true); }
     if (G.tm && G.tm.event) G.tm.event('base-down', null, { how, room: G.roomId || '' });
     return true;
   },
