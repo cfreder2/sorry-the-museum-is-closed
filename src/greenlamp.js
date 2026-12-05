@@ -21,7 +21,7 @@
 //     and the saucer, and chosen so that no picture lies behind the saucer on the screen. The row is then drawn out again
 //     in the corner of the screen, where it stays (src/hud.js settle(), src/twenty.js); the Green Cheese file gets its page
 //     ('greenlamp', src/story.js). Kept with the game ('after-hours.greenlamp'); a new game takes it away again.
-//   * From then on, in a look at any picture (not one already awake), a line says "Hold E to scan for anomaly" (on glass a
+//   * From then on, in a look at any picture (not one already awake), a line says "Hold E · scan" (on glass a
 //     SCAN button in the look's bar, held). E there does two things (main.js hands the press here: lookPress()). Tapped
 //     (let go within HOLD seconds), a step back, as ever. Held: the scan, every picture alike: the very light the saucer
 //     woke the Turner with (src/wakelight.js, shared with src/entry.js) climbs round the frame on the charge (only while
@@ -29,7 +29,9 @@
 //     the top: at a living work it runs down to the label as its numeral appears beneath it and flares (src/twenty.js),
 //     the call, the crystals swirl round the frame and go out, and the show plays there in the look (paintlife's update
 //     sees it woken and frames its floor). From then on it is awake (src/paintlife.js awaken), and its escapee, if it has
-//     one, may get out (src/escapes.js). At any other picture the light drains away and the line says "No anomaly."
+//     one, may get out (src/escapes.js). At any other picture the light drains away. What the scan finds is said by a readout
+//     the toy throws up under the picture (src/scanholo.js): SCANNING, then NO ANOMALY DETECTED, or CRYSTAL DETECTED and
+//     MARKED FOR TRANSPORT.
 //   * A robot's searchlight is a pool of light of its own (src/guards.js), not this lamp: it never wakes a work, nor puts
 //     one to sleep.
 //
@@ -58,6 +60,7 @@ import { ROOM, rowCanvas } from './glyphs.js';
 import { story } from './story.js';
 import { mice } from './mice.js';
 import { WakeLight, WAKE } from './wakelight.js';
+import { ScanHolo } from './scanholo.js';
 import * as TX from './textures.js';
 
 const KEY = 'after-hours.greenlamp';
@@ -235,6 +238,7 @@ feature({
     this.hum = k.loop({ type: 'sine', freq: 146.8 });
     this.v1 = new THREE.Vector3(); this.v2 = new THREE.Vector3(); this.v3 = new THREE.Vector3(); this.v4 = new THREE.Vector3();
     this.hintEl = document.querySelector('#label .z'); this.scanBtn = document.getElementById('bScan');
+    this.holo = new ScanHolo(k);      // what the scan says, as a readout in the room (src/scanholo.js), not on the label
   },
 
   // ---------------------------------------------------------------- the motes
@@ -292,19 +296,19 @@ feature({
     this._prompt(k);
     if (!st.given) return this._due(dt, k);
     this._scanStep(dt, k);
+    this.holo.update(dt, k);
   },
 
-  // In a look at a picture that can be scanned, once the saucer has been: "Hold E to scan for anomaly", a line of the label
-  // (never on the screen over the picture; on glass also the SCAN button in the look's bar, held). Not while it scans, nor
-  // at a work already awake. After a scan that found nothing, "No anomaly." for a moment (the label brought back to say
-  // it), and the line is not offered again in that look.
+  // In a look at a picture that can be scanned, once the saucer has been: "Hold E · scan", a line of the label (never on
+  // the screen over the picture; on glass also the SCAN button in the look's bar, held). Not while it scans, nor at a work
+  // already awake. After a scan that found nothing (the readout says so, src/scanholo.js), it is not offered again in that
+  // look.
   _prompt(k) {
     const G = k.G, S = G.state === 'study' && G.study, a = S && S.art, can = st.given && !!S && this._scannable(a);
     const L = can && this.pl.lifeOf(a), open = can && !(L && L.awake);
     if (this.missed && (!S || a !== this.missed)) this.missed = null;      // (a new look, a new chance)
     let html = '';
-    if (S && a === this.missed && this.t < this.missUntil) html = 'No anomaly.';
-    else if (open && !this.scan && a !== this.missed && S.t > 0.6) html = `Hold <kbd>${this._key(true)}</kbd> to scan for anomaly`;
+    if (open && !this.scan && a !== this.missed && S.t > 0.6) { const key = this._key(true); html = key === 'SCAN' ? 'Hold <kbd>SCAN</kbd>' : `Hold <kbd>${key}</kbd> · scan`; }      // (what a scan finds is said by its readout, src/scanholo.js)
     if (html !== this.shown || (S && S.art !== this.shownFor)) { this.shown = html; this.shownFor = S ? S.art : null; const el = this.hintEl; if (el && S) el.innerHTML = html; }
     const btn = open && !!(G.input && G.input.usedTouch);
     if (btn !== this.btnOn) { this.btnOn = btn; if (this.scanBtn) this.scanBtn.hidden = !btn; }
@@ -660,7 +664,8 @@ feature({
       if (!s.full && s.t > 0.15) s.charge = Math.min(1, s.charge + dt / (WAKE.top - WAKE.climb));
       if (s.full) s.sinceTop += dt;
       wl.frame(s.charge, s.full ? s.sinceTop : null, this.t); wl.tick(k.synth, dt, s.full ? 1 : s.charge);
-      if (!s.full && s.charge >= 1) { if (!s.L) return this._miss(k, s); s.full = true; s.sinceTop = 0; }
+      if (!s.full) this.holo.scan(s.charge);
+      if (!s.full && s.charge >= 1) { if (!s.L) return this._miss(k, s); s.full = true; s.sinceTop = 0; this.holo.found(); }
       if (s.full && s.sinceTop >= WAKE.label - WAKE.top && !s.labelled) { s.labelled = true; this._label(k, s.L); }
       if (s.full && s.sinceTop >= WAKE.wake - WAKE.top) { this._scanEnd(k, s, true); this._wake(k, s.L); this.after = { L: s.L, sinceTop: s.sinceTop }; }
       return;
@@ -684,22 +689,23 @@ feature({
     const G = k.G, a = s.art;
     s.phase = 'scan'; s.t = 0;
     this.drain = null; this.after = null; this.wl.place(a, k.museum.cards); this.wl.aim(null, null, 0);
+    this.holo.scan(0);
     if (G.tm) G.tm.event('scan', a.work.id, { t: String(a.work.t || '').slice(0, 80), alive: s.L ? 1 : 0 });
   },
   _scanEnd(k, s, done) {
     const G = k.G;
     this.scan = null;
     if (!done) {
-      this.drain = { L: s.L, art: s.art, charge: s.charge };
+      this.drain = { L: s.L, art: s.art, charge: s.charge }; this.holo.cancel();
       if (G.tm) G.tm.event('scan-cancel', s.art.work.id, { charge: Math.round(s.charge * 100) / 100 });
     }
   },
-  // Closed over the top of a picture with nothing asleep in it: the light drains away, two low notes, "No anomaly."
+  // Closed over the top of a picture with nothing asleep in it: the light drains away; the readout, NO ANOMALY DETECTED,
+  // with the two low notes and a buzz (src/scanholo.js).
   _miss(k, s) {
     this.scan = null; this.drain = { L: null, art: s.art, charge: 1 };
     this.missed = s.art; this.missUntil = this.t + 3;
-    if (k.G.showLabel) k.G.showLabel();
-    const n = k.synth; if (n) { n.note(392, 0.16, { type: 'sine', vol: 0.016 }); setTimeout(() => n.note(294, 0.3, { type: 'sine', vol: 0.014 }), 150); }
+    this.holo.miss();
     if (k.G.tm) k.G.tm.event('scan-miss', s.art.work.id, { t: String(s.art.work.t || '').slice(0, 80) });
   },
   // The light reaches the label: the work is woken (counted, its numeral on the wall, its label's ring flaring, its
@@ -748,7 +754,7 @@ feature({
     if (this.run) this._end(k, true);
     for (const s of this.shows) { this.pl.wake(s.L.art, false); s.L.lampShow = false; }
     this.shows = []; this.after = null; this.drain = null; if (this.wl) this.wl.hide();
-    this.scan = null; this.missed = null;
+    this.scan = null; this.missed = null; if (this.holo) this.holo.hide();
     if (this.motes) this.motes.material.uniforms.uIdx.value = -1;
   },
   fresh(k) {

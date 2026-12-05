@@ -56,6 +56,7 @@ import { MOTIF_COLOURS } from './motif.js';
 import { buildCraftBody } from './craft.js';
 import { artSafe } from './probe.js';       // (light in the air that never lies over a picture: it is scaled by the frame's alpha)
 import { keepTrue } from './finish.js';     // (the pictures on the easels are works of art: alpha 0, shown as they are)      // (the craft: the same one the voyage flies)
+import { ctrlRoom } from './ctrlroom.js';      // (the control room's signal wall, and the vent the console's mouse comes out of)
 
 const KEY = 'after-hours.finale';
 export const ROOM = 20;                   // the pictures the craft carries
@@ -488,6 +489,8 @@ feature({
       const geo = new THREE.PlaneGeometry(pt.w, pt.d); geo.rotateX(-Math.PI / 2); geo.rotateY(Math.PI / 2 - Math.atan2(pt.fz, pt.fx));      // its width across the table, its depth out from the back
       const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.1, 1.1, 1.1) })); m.position.set(pt.x, pt.y + 0.004, pt.z); g.add(m);
     }
+    // The control room's signal wall and the mouse's vent (src/ctrlroom.js).
+    try { this.ctrl = ctrlRoom(k, g, marks, this.consoleApi); } catch (e) { console.error('finale: control room', e); this.ctrl = null; }
     // The green cheese on the mess table is lit already. Some things want no explaining.
   },
   // Little glowing footprints from the cracked jar to a hole at the foot of the wall.
@@ -567,6 +570,9 @@ feature({
     const craft = this.craft = buildCraftBody(); craft.group.position.set(cx, F.platformTop + (F.hover || 0), cz); g.add(craft.group);
     for (const l of craft.legs) l.visible = false;      // (the voyage keeps them, for the Moon: here it hovers on its beams)
     craft.rampDrop(F.hover || 0);
+    // (the cabin's lines of light, turned down here: in the hangar they bloomed far brighter than in space. Their material
+    // is this craft's own, src/craft.js buildCabin, so the voyage's cabin keeps its own)
+    if (craft.cabin) craft.cabin.traverse(o => { if (o.isMesh && o.material && o.material.isMeshBasicMaterial && o.material.vertexColors) o.material.color.setScalar(0.7); });
     this._beams(craft);
     this.rampU = 0; this.rampTo = 0;
     const me = this, beam = new THREE.Vector3();
@@ -687,6 +693,7 @@ feature({
     const h = this.hoverK;
     b.position.y = h * (0.035 * Math.sin(t * 0.9) + 0.012 * Math.sin(t * 2.3 + 1));
     b.rotation.x = h * 0.006 * Math.sin(t * 0.53 + 0.7); b.rotation.z = h * 0.006 * Math.sin(t * 0.41);
+    if (cr.cabin) { cr.cabin.position.y = CRAFT.floor + b.position.y; cr.cabin.rotation.x = b.rotation.x; cr.cabin.rotation.z = b.rotation.z; }      // (the cabin rides with the hull)
     // (it wakes and lifts on them, and goes up the shaft on them with the platform; free of the platform, they go out)
     const free = cr.group.parent !== this.baseG, len = F.hover + F.craftLift + b.position.y;
     this.beamFade = free ? Math.max(0, (this.beamFade == null ? 1 : this.beamFade) - dt * 2.5) : 1;
@@ -849,6 +856,7 @@ feature({
   // ---------------------------------------------------------------- in the base, each frame
   _baseTick(dt, k, p, cam) {
     const t = this.t, F = this.F;
+    if (this.ctrl) this.ctrl.tick(dt);
     // The rim lights chase round; the beacons and the console's screen breathe.
     if (this.craft && Math.abs(cam.x - F.cx) < 90 && Math.abs(cam.z - F.cz) < 90) {
       const L = this.craft.lamps, c = this._c2 || (this._c2 = new THREE.Color());

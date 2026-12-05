@@ -17,6 +17,7 @@
 
 import { addRun } from './baserunplan.js';
 import LAYOUT from './layout.js';      // (the stair and the catwalk in the hangar: plan.js reads them in after this runs)
+import { cabinSolids } from './cabinlayout.js';      // (the craft's cabin: its walls and its helm)
 
 export const SILO_SIZE = 32;
 // The craft, in metres off the top of its platform. R: across the rim; floor: the cabin floor; rim: the top of the
@@ -165,6 +166,8 @@ export function addFinale(plan) {
     const top = P + hullY((r0 + r1) / 2);
     disc(r0, r1, 1.2, (x0, x1, z0, z1) => surf({ skin: 'craft', craft: 'hull', x0, x1, z0, z1, axis: null, h0: top, h1: top, thick: 0.22 }, 'craft'));
   }
+  // The cabin inside (src/cabinlayout.js, as src/craft.js builds it): the well's wall, the passage's walls, the helm.
+  for (const b of cabinSolids({ sill: C.domeY - C.floor, door: C.door, hinge: C.R - 0.4, roof: r => hullY(r) - C.floor })) obst({ x0: cx + b.x0, x1: cx + b.x1, z0: cz + b.z0, z1: cz + b.z1, y0: P + C.floor + b.y0, y1: P + C.floor + b.y1, craft: true }, 'craft');
   // No legs: it hovers, HOVER over the pad, on three beams of light, each solid (a toy does not drive through one).
   F.beams = [Math.PI / 2, Math.PI / 2 + TAU3, Math.PI / 2 - TAU3].map(a => ({ x: cx + Math.sin(a) * BEAM_R, z: cz + Math.cos(a) * BEAM_R }));
   for (const b of F.beams) obst({ x0: b.x - 0.32, x1: b.x + 0.32, z0: b.z - 0.32, z1: b.z + 0.32, y0: P - 0.03 - HOVER, y1: P + BEAM_Y, craft: true, beam: true }, 'craft');

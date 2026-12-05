@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { heightOf } from './plan.js';
-import { CRAFT } from './craft.js';
+import { CRAFT, craftSolids } from './craft.js';
 import { CRAFT as HULL, hullY } from './finaleplan.js';      // (the craft's own shape, as the hangar's plan has it)
 import { fbm, dirAE } from './cosmos.js';
 import { moonBasePlan, buildMoonBase, opening, SHAFT, PAD, TUN, MOUTH } from './moonbase.js';      // (the mice's own base, under the cheese)
@@ -160,18 +160,15 @@ export function moonPlan(nArts = 12, opts = {}) {
   const glassTop = r => H.domeY + (H.top - H.domeY) * Math.sqrt(Math.max(0, 1 - (r / H.domeR) ** 2));
   const glass = shell(cx, cz, 0, H.domeR, glassTop, 0.3); P.surfaces.push(glass); P.slabs.push(glass);
   ring(P.obstacles, cx, cz, H.domeR + 0.05, 0.08, H.domeY - 0.1, H.domeY + 1.0);          // the glass at its foot, where it stands nearly straight up
-  // the well's wall, the door's gap in it; the passage's two walls, each up to the hull over it; the rim all round but the door
-  ring(P.obstacles, cx, cz, C.PIT + 0.1, 0.12, fy - 0.15, fy + C.SILL + 0.05, a => angDist(a, doorDir) < C.DOOR + 0.03);
-  for (const sg of [-1, 1]) { const a = doorDir + sg * (C.DOOR + 0.012); for (let r = C.PIT + 0.1; r < C.HINGE; r += 0.22) { const x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r; P.obstacles.push({ x0: x - 0.1, x1: x + 0.1, z0: z - 0.1, z1: z + 0.1, y0: fy - 0.1, y1: hullY(r) + 0.05 }); } }
+  // the well's wall, the door's gap in it; the passage's two walls, each up to the hull over it; the helm (src/cabinlayout.js,
+  // as the voyage's cabin has them, turned to the world); the rim all round but the door
+  for (const b of craftSolids()) { const a = craftToWorld(b.x0, b.z1), c = craftToWorld(b.x1, b.z0); P.obstacles.push({ x0: a.x, x1: c.x, z0: a.z, z1: c.z, y0: fy + b.y0, y1: fy + b.y1 }); }
   ring(P.obstacles, cx, cz, H.cabinR + 0.35, 0.3, H.rimLow - 0.15, fy + 0.7, a => angDist(a, doorDir) < C.DOOR + 0.05);
   for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2, x = cx + Math.cos(a) * H.legR, z = cz + Math.sin(a) * H.legR; P.obstacles.push({ x0: x - 0.4, x1: x + 0.4, z0: z - 0.4, z1: z + 0.4, y0: -1, y1: H.belly + 0.4 }); }
   // the ramp, from the hinge down to the ground, towards the dome
   const hz = cz - C.HINGE;
   P.ramp = { x0: cx - C.RAMP_W / 2, x1: cx + C.RAMP_W / 2, z0: hz - C.RUN, z1: hz, axis: 'z', h0: 0.02, h1: fy, thick: 0.15, skin: 'ramp', fixed: true, off: true };
   P.rampOn = on => { const i = P.surfaces.indexOf(P.ramp); if (on && i < 0) P.surfaces.push(P.ramp); if (!on && i >= 0) P.surfaces.splice(i, 1); };
-  // in the well: the pedestal of controls, and the two seats behind it (src/craft.js buildCraftBody)
-  P.obstacles.push({ x0: cx - 0.85, x1: cx + 0.85, z0: cz - 0.85, z1: cz + 0.85, y0: fy - 0.1, y1: fy + 1.03 });
-  for (const sg of [-1, 1]) { const w = craftToWorld(sg * Math.sin(0.6) * 2.2, Math.cos(0.6) * 2.2); P.obstacles.push({ x0: w.x - 0.42, x1: w.x + 0.42, z0: w.z - 0.42, z1: w.z + 0.42, y0: fy - 0.1, y1: fy + 1.42 }); }
   P.spawn = { x: cx, z: cz - 2.5, yaw: Math.PI, y: fy };
   P.reset = { x: cx, z: hz - C.RUN - 1.6 };                                                   // (R: at the foot of the ramp)
 
@@ -399,11 +396,11 @@ export function buildMoon(P, nArts = 12, opts = {}) {
   // the banners' poles, either side of the porch, and their banners: the museum's name, and the night
   const banTex = (top, bot) => canvasTex(256, 768, (x, w, h) => { x.fillStyle = '#0f1d33'; x.fillRect(0, 0, w, h); x.strokeStyle = '#c9a24e'; x.lineWidth = 10; x.strokeRect(10, 10, w - 20, h - 20); x.fillStyle = '#e2cd94'; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.font = '700 40px "Iowan Old Style", Palatino, Georgia, serif'; top.forEach((t, i) => x.fillText(t, w / 2, 110 + i * 52)); x.fillStyle = '#6dff9e'; x.beginPath(); x.arc(w / 2, h * 0.55, 56, 0, TAU); x.fill(); x.fillStyle = '#0f1d33'; x.beginPath(); x.arc(w / 2 + 22, h * 0.55 - 14, 50, 0, TAU); x.fill();
-    x.fillStyle = '#fff3cf'; x.font = 'italic 400 34px "Iowan Old Style", Palatino, Georgia, serif'; bot.forEach((t, i) => x.fillText(t, w / 2, h * 0.75 + i * 44)); });
+    x.fillStyle = '#fff3cf'; x.font = 'italic 600 42px "Iowan Old Style", Palatino, Georgia, serif'; bot.forEach((t, i) => x.fillText(t, w / 2, h * 0.76 + i * 52)); });
   const bans = [banTex(['LUNAR', 'MUSEUM', 'OF ART'], ['Opening', 'night']), banTex(['THE ART', 'OF THE', 'EARTH'], ['brought by', 'a friend'])];
   [-1, 1].forEach((sx, k) => { const x = D.x + sx * 5.6, z = porchZ + 0.6, y0 = moonH(x, z);
-    posts.push(new THREE.CylinderGeometry(0.06, 0.08, 7.2, 10).translate(x, y0 + 3.6, z), new THREE.SphereGeometry(0.14, 10, 8).translate(x, y0 + 7.3, z), new THREE.BoxGeometry(1.4, 0.05, 0.05).translate(x, y0 + 6.6, z));
-    const b = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 3.9), new THREE.MeshStandardMaterial({ map: bans[k], side: THREE.DoubleSide, roughness: 0.8, emissive: 0xffffff, emissiveMap: bans[k], emissiveIntensity: 0.25 })); b.position.set(x, y0 + 4.6, z + 0.02); gala.add(b);
+    posts.push(new THREE.CylinderGeometry(0.06, 0.08, 7.2, 10).translate(x, y0 + 3.6, z), new THREE.SphereGeometry(0.14, 10, 8).translate(x, y0 + 7.3, z), new THREE.BoxGeometry(1.4, 0.05, 0.24).translate(x, y0 + 6.6, z + 0.08));      // (the crossarm reaches forward: the banner hangs in front of its pole, not threaded on it)
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 3.9), new THREE.MeshStandardMaterial({ map: bans[k], side: THREE.DoubleSide, roughness: 0.8, emissive: 0xffffff, emissiveMap: bans[k], emissiveIntensity: 0.25 })); b.position.set(x, y0 + 4.6, z + 0.2); gala.add(b);
     P.obstacles.push({ x0: x - 0.15, x1: x + 0.15, z0: z - 0.15, z1: z + 0.15, y0: -1, y1: y0 + 7.4 }); });
   gala.add(new THREE.Mesh(mergeGeometries(posts), brass));
   gala.add(new THREE.Mesh(mergeGeometries(lampHeads), lampMat));
