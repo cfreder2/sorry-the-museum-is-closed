@@ -36,7 +36,7 @@ import { LABELS } from './secretfit.js';
 import { buildSaucer } from './garage.js';
 import { Outpost } from './arcadegames.js';
 import { SecretLift } from './secretlift.js';
-import { Promenade } from './secretgame.js';
+import { Promenade, AUTO } from './secretgame.js';
 import { features } from './features.js';
 
 const KEY = 'after-hours.secret';
@@ -120,8 +120,8 @@ export class Secret {
   get live() { const G = this.G; return this.enabled && G.state === 'study' && !G.racing && G.study && G.study.art === this.clue.art; }
   // E (a pad's A, the TOUCH button on glass) belongs here, not to stepping back, while the clue picture is looked at and its
   // board has been read (or the way is known): it touches the part, and then it is the show's button. main.js asks.
-  get wants() { return this.live && (!!this.game || this.wantsFor(this.clue.art)); }
-  wantsFor(art) { return this.enabled && this.clue.art === art && (this.clueRead || this.found) && !this.busy && !this.game; }      // (the label asks, as a look begins)
+  get wants() { return !AUTO && this.live && (!!this.game || this.wantsFor(this.clue.art)); }      // (AUTO: the show plays by itself, and E steps back as from any picture)
+  wantsFor(art) { return !AUTO && this.enabled && this.clue.art === art && (this.clueRead || this.found) && !this.busy && !this.game; }      // (the label asks, as a look begins)
   get busy() { return this.k > 0.001 || this.want > 0 || this.endAfter; }
   // True while a finger is down on the picture and has not moved, or the show is on: main.js does not take that for a push on the stick.
   get tapping() { return !!this.tap || this.t < this.tapUntil || !!this.game; }
@@ -163,8 +163,8 @@ export class Secret {
     G.sound.bell(146.83, 0, 0.07, 4);
     if (this.panelArt) {
       // (Nothing is put up on the screen while the look is on: the wall is turning in front of the picture. Said once it has.)
-      this.turnWall(true);
-      this.words = () => { this.ui.callout('SOMETHING IS MOVING'); this.ui.say('Stone on stone. The wall the picture hangs on has turned, picture and all.', 0.3, 7); this.ui.say('Behind it, a passage, and at the end of it a goods lift.', 3, 7); };
+      this.turnWall(true); this.holdOpen = this.t + 25;      // (the first time, long enough to drive round to it)
+      this.words = () => { this.ui.callout('SOMETHING IS MOVING'); };      // (no more: the turned wall and the passage say the rest)
     } else {
       this.ui.callout('SOMETHING IS MOVING');
       // (No piece of wall with the picture on it: the bare doorway turns, wherever it is in the room.)
@@ -400,13 +400,18 @@ export class Secret {
   update(dt, v, roomId, cam) {
     this.t += dt;
     const room = roomId ? this.plan.byId[roomId] : null;
+    // The show starts by itself a moment into a look at the picture, once its board has been read (or the way is known), and
+    // ends in the monkey tugging its lead and the wall turning. Nobody has to find the monkey and touch it (the owner, 2026-12-05).
+    if (AUTO) {
+      if (!this.live) { this.lookFor = 0; this.autoDone = false; }
+      else if (!this.autoDone && (this.clueRead || this.found) && !this.game && !this.busy && (this.lookFor += dt) > 1.2) { this.autoDone = true; this.touch(); }
+    }
     if (this.game) this.game.update(dt);
     this._wall(dt, v, room);
     { const b = this.bPoke || (this.bPoke = document.getElementById('bPoke')), on = this.wants, w = this.game ? 'NOW' : 'TOUCH'; if (b) { if (b.hidden === on) b.hidden = !on; if (on && b.textContent !== w) b.textContent = w; } }      // (the button on glass, in the bar under a look)
     if (this.lift.ok) this.lift.update(dt, v, cam);
     if (this.mark && this.k >= 1 && room && room.secret) { this.G.mapMarks = (this.G.mapMarks || []).filter(m => m !== this.mark); this.mark = null; }
-    if (!this.toldLift && room && room.id === 'X-pass' && this.lift.ok && this.G.state === 'play') { this.toldLift = true; this.ui.say('A goods lift. Drive in and stop: the doors close by themselves.', 0.2, 6); }
-    // The picture gives a little when touched in the wrong place.
+        // The picture gives a little when touched in the wrong place.
     if (this.wobble > 0 && this.clue) { this.wobble = Math.max(0, this.wobble - dt); const m = this.clue.art.mesh; m.rotation.z = Math.sin(this.wobble * 40) * 0.012 * (this.wobble / 0.5); if (this.clue.art === this.panelArt) this._artMatrix(); else m.updateMatrix(); }
     if (!this.centre) return;
     const c = this.centre, deepDown = cam.y < c.y + 6 && Math.abs(cam.x - c.x) < 60 && Math.abs(cam.z - c.z) < 60;
