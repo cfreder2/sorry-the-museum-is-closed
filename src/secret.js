@@ -312,8 +312,8 @@ export class Secret {
       m.position.set(this.centre.x, vault.y + Math.min(vault.h - 1.05, 3.55), vault.z0 + 0.015); m.name = 'Sub-level 9, on the wall'; deep.add(m);
     }
 
-    // The jars. Glass and the green in them: one instanced cylinder. Bubbles: one cloud of points. (What floats in them, a
-    // different being in each, and what each makes when the glass is tapped: src/specimens.js.)
+    // The jars. Glass and the green in them: one instanced cylinder. Bubbles: one cloud of points. (Who floats in them,
+    // the two visitors, and what they paint: src/specimens.js.)
     const jars = this.jars = marks.filter(m => m.kind === 'jar');
     if (jars.length) {
       const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), V = new THREE.Vector3();
