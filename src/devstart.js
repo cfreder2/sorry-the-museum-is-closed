@@ -14,6 +14,8 @@
 //   power     the generator hall, the breakers still to throw
 //   way       the service way, the power on
 //   console   the control room, the run done, at the tone console (the craft's game)
+//   freeing   the call played, the art loaded, the toy on the hangar floor in the beam: up it goes, and the mice free the
+//             visitors (src/freeing.js), then the launch
 //   space     the voyage, in space, carrying the n woken (the flight out past the Earth first; &intro=0 skips it)
 //   landed    the voyage, landed on the Moon
 //   opened    the voyage, the Moon museum open
@@ -21,7 +23,7 @@
 // The pause screen's "new game" undoes it all. Nothing here is reached from inside the game.
 
 const RUN = ['tunnel', 'check', 'lab', 'crates', 'power', 'way'];
-export const JUMPS = ['museum', 'sl9', ...RUN, 'console', 'space', 'landed', 'opened'];
+export const JUMPS = ['museum', 'sl9', ...RUN, 'console', 'freeing', 'space', 'landed', 'opened'];
 
 const takes = a => a && a.work && !a.work.c && a.work.img && !a.obj && !a.mini && a.w > 0.2 && a.h > 0.2;      // (as src/twenty.js)
 
@@ -64,12 +66,16 @@ export async function jump(G, at, n, h) {
     run.set({ cp: i, blaster: after('crates'), giant: after('crates'), breakers: after('way') ? [true, true, true] : [false, false, false], power: after('way'), done: false });
     run.build(); run.cp(i);
     G.camYaw = v.yaw;
-  } else if (at === 'console' && fin && run) {
+  } else if ((at === 'console' || at === 'freeing') && fin && run) {
     fin.open(); fin.setState('found');
     run.set({ cp: RUN.length - 1, blaster: true, giant: true, breakers: [true, true, true], power: true, done: true });
     run.build();
     const C = fin.console, m = C && C.mark;
     if (C && m) put(C.position.x, C.position.z, Math.atan2(-m.fx, -m.fz), C.position.y);
+    if (at === 'freeing' && fin.launch && plan) {
+      fin.setState('played'); fin.launch.beam(); fin.launch.skip();      // (the beam at once: everything aboard, and the cue)
+      put(plan.cx - 6, plan.cz, -Math.PI / 2, plan.fl);                   // (on the hangar floor, in the beam: it takes the toy next frame)
+    }
   } else if (at === 'space' || at === 'landed' || at === 'opened') {
     const cargo = await h.cargoFor(G);
     h.startVoyage(G, { cargo, toy: G.toy, stage: at === 'space' ? 'space' : at, intro: at === 'space' && new URLSearchParams(location.search).get('intro') !== '0' });      // (?at=space plays the flight out; &intro=0 skips it)

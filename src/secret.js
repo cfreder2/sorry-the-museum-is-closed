@@ -288,6 +288,16 @@ export class Secret {
     this.ui.say('Twelve metres under the street, and on nobody’s drawings. Somebody has been keeping things down here.', 1.2, 9);
   }
 
+  // A jar's glass and its green, there (on) or gone (src/freeing.js: the mice break the visitors' two; j.gone keeps it so).
+  jarGlass(j, on) {
+    j.gone = !on;
+    const i = (this.jars || []).indexOf(j), g = this.glass; if (i < 0 || !g) return;
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), k = on ? 1 : 0;
+    g.setMatrixAt(i * 2, M.compose(V.set(j.x, j.y + j.h / 2, j.z), Q, S.set(j.r * k, j.h * k, j.r * k)));
+    g.setMatrixAt(i * 2 + 1, M.compose(V.set(j.x, j.y + j.h * 0.46, j.z), Q, S.set(j.r * 0.9 * k, j.h * 0.92 * k, j.r * 0.9 * k)));      // the green stops short of the lid
+    g.instanceMatrix.needsUpdate = true;
+  }
+
   // ---- down below ----
   _deep() {
     const plan = this.plan, marks = plan.marks || [], deep = this.deep = new THREE.Group();
@@ -318,10 +328,8 @@ export class Secret {
     if (jars.length) {
       const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), V = new THREE.Vector3();
       const glass = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 20, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.08, 0.62, 0.3), transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide, fog: false }), jars.length * 2);      // (a green tint laid over what is in it, not light added: added, it washed the beings out to white; the glass's own edges are src/specimens.js's)
-      jars.forEach((j, i) => {
-        glass.setMatrixAt(i * 2, M.compose(V.set(j.x, j.y + j.h / 2, j.z), Q.identity(), S.set(j.r, j.h, j.r)));
-        glass.setMatrixAt(i * 2 + 1, M.compose(V.set(j.x, j.y + j.h * 0.46, j.z), Q.identity(), S.set(j.r * 0.9, j.h * 0.92, j.r * 0.9)));      // the green stops short of the lid
-      });
+      this.glass = glass;
+      jars.forEach(j => this.jarGlass(j, !j.gone));
       glass.renderOrder = 6; glass.frustumCulled = false; deep.add(glass);
       const N = 9, pos = new Float32Array(jars.length * N * 3);
       this.bub = jars.flatMap((j, i) => Array.from({ length: N }, (_, k) => ({ j, a: (i * 7 + k * 2.4) % 6.283, rr: j.r * (0.25 + 0.6 * ((k * 37 + i * 11) % 10) / 10), ph: ((k * 53 + i * 17) % 100) / 100, sp: 0.16 + ((k * 29 + i) % 10) * 0.02 })));
@@ -418,7 +426,7 @@ export class Secret {
     const t = this.t;
     if (this.bubbles) {
       const p = this.bubbles.geometry.attributes.position;
-      this.bub.forEach((b, i) => { const f = (b.ph + t * b.sp) % 1, a = b.a + f * 2.5; p.setXYZ(i, b.j.x + Math.cos(a) * b.rr, b.j.y + 0.05 + f * b.j.h * 0.86, b.j.z + Math.sin(a) * b.rr); });
+      this.bub.forEach((b, i) => { const f = (b.ph + t * b.sp) % 1, a = b.a + f * 2.5; p.setXYZ(i, b.j.x + Math.cos(a) * b.rr, b.j.y + 0.05 + f * b.j.h * 0.86 - (b.j.gone ? 99 : 0), b.j.z + Math.sin(a) * b.rr); });      // (a jar the mice broke: none)
       p.needsUpdate = true;
     }
     if (this.saucer) {

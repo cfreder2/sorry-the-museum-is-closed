@@ -107,6 +107,8 @@ feature({
       set cam(c) { me.testCam = c; },
       get chalk() { return me.chalkN || 0; },
       get playing() { return me.vis ? me.vis.filter(s => s.mode !== 'drift').map(s => s.j.who + ':' + s.mode) : []; },
+      // (src/freeing.js: the two, built if they are not yet, for the mice to free. One with .held is moved by whoever holds it)
+      get vis() { if (!me.built && me.jars.length) me._build(k); return me.vis || []; },
     };
     // the postcards: once every feature is up (the living works are known by then)
     setTimeout(() => { try { this._cards(k); } catch (e) { console.error('specimens: cards', e); } }, 0);
@@ -263,7 +265,7 @@ feature({
   },
 
   active(k) {
-    const on = !!k.room && SL9.has(k.room.id) && k.G.state !== 'title';
+    const on = (!!k.room && SL9.has(k.room.id) || !!(k.G.freeing && k.G.freeing.sl9)) && k.G.state !== 'title';      // (or the camera is down there for the mice freeing them: src/freeing.js)
     if (on && !this.built && this.jars.length) this._build(k);
     if (this.group && this.group.visible !== on) this.group.visible = on;
     return on;
@@ -336,7 +338,7 @@ feature({
     for (const c of this.cards) { if (c.state !== 'spot' || c.room !== rid || Math.abs(v.pos.y - c.at.y) > 1.6) continue; const d = Math.hypot(v.pos.x - c.at.x, v.pos.z - c.at.z); if (d < cd) { cd = d; card = c; } }
     // a cylinder
     let best = null, bd = 2.3;
-    if (this.built && SL9.has(rid)) for (const s of this.vis) { if (s.j.room !== rid || Math.abs(v.pos.y - s.j.y) > 1.4) continue; const d = Math.hypot(v.pos.x - s.j.x, v.pos.z - s.j.z); if (d < bd) { bd = d; best = s; } }
+    if (this.built && SL9.has(rid)) for (const s of this.vis) { if (s.j.room !== rid || s.j.gone || Math.abs(v.pos.y - s.j.y) > 1.4) continue; const d = Math.hypot(v.pos.x - s.j.x, v.pos.z - s.j.z); if (d < bd) { bd = d; best = s; } }
     if (card && (!best || cd < bd - 0.6)) return { verb: 'TAKE', hint: 'E to take the postcard.', card: [card.work.t || 'A postcard', card.try ? 'A postcard, and a note: TRY ANOTHER.' : 'A postcard.', 'take it'], act: () => this._take(card) };
     if (!best) return null;
     const title = best.who === 'elder' ? 'Subject 1' : 'Subject 2';
@@ -354,6 +356,7 @@ feature({
     for (const s of this.vis) {
       s.t += dt;
       const j = s.j, fig = s.fig;
+      if (s.held || j.gone) { if (!s.held && fig.g.visible) fig.g.visible = false; continue; }      // (freed, src/freeing.js: moved by it, or gone from here)
       // where it looks: the toy, the stand, the canvas
       const toy = _v.set(p.x, p.y + 0.2, p.z);
       let look = null, want = { w: 0, think: 0, reach: 0, paint: 0, glass: 0 };

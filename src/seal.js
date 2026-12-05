@@ -57,7 +57,7 @@ export class Seal {
     const list = this.list; list.length = 0;
     const walk = (o, depth) => {
       for (const k of o.children) {
-        if (KEEP.has(k.name)) continue;
+        if (KEEP.has(k.name) || k.userData.unsealed) continue;      // (unsealed: drawn down there whatever its box says, e.g. instanced mice whose box is at the origin, src/freeing.js)
         const b = this._boxOf(k); if (!b) continue;
         if (k.isLOD) { if (b.min.y > SURFACE) list.push(k); continue; }      // (a tree's levels are switched by its LOD as it is drawn: the LOD itself is put away, never a level)
         if (b.min.y > SURFACE && !this.mixed.has(k)) list.push(k);
