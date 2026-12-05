@@ -55,8 +55,10 @@ export function moonBasePlan(P, opts = {}) {
   const S = P.surfaces, O = P.obstacles, Y = CAVE.y;
   // the ramp down, its walls (a kerb along the top of the cut, out on the plain), the tunnel's roof
   S.push({ x0: TUN.bottom, x1: TUN.x1, z0: TUN.z0, z1: TUN.z1, axis: 'x', h0: Y, h1: 0, thick: 0.6, fixed: true, skin: 'cheese' });
-  for (const [z0, z1] of [[TUN.z0 - 0.5, TUN.z0], [TUN.z1, TUN.z1 + 0.5]]) O.push({ x0: TUN.x0 - 1, x1: TUN.x1, z0, z1, y0: Y - 1, y1: 0.42 });
-  O.push({ x0: TUN.open - 0.4, x1: TUN.open, z0: TUN.z0 - 0.5, z1: TUN.z1 + 0.5, y0: -1.6, y1: 0.42 });      // the face of the cut over the tunnel's mouth (a toy flying off the top meets it, and drops to the ramp)
+  // (the kerb stands only along the open cut, as it is drawn; over the buried stretch the walls go up to the roof, not
+  // through the plain: they stood 0.42 out of it there, an invisible wall across the way to the saucer, the owner 2026-12-05)
+  for (const [z0, z1] of [[TUN.z0 - 0.5, TUN.z0], [TUN.z1, TUN.z1 + 0.5]]) O.push({ x0: TUN.open - 0.6, x1: TUN.x1, z0, z1, y0: Y - 1, y1: 0.47 }, { x0: TUN.x0 - 1, x1: TUN.open - 0.6, z0, z1, y0: Y - 1, y1: -1.25 });
+  O.push({ x0: TUN.open - 0.45, x1: TUN.open + 0.05, z0: TUN.z0 - 0.5, z1: TUN.z1 + 0.5, y0: -1.6, y1: 0.47 });      // the face of the cut over the tunnel's mouth (a toy flying off the top meets it, and drops to the ramp)
   const roof = { x0: TUN.x0, x1: TUN.open, z0: TUN.z0 - 0.5, z1: TUN.z1 + 0.5, axis: null, h0: -1.25, h1: -1.25, thick: 0.3, fixed: true, skin: 'cheese' }; S.push(roof); P.slabs.push(roof);
   // the cavern: its floor, its wall round an ellipse (the tunnel comes in on the east), its ceiling (not over the shaft)
   S.push({ x0: CAVE.x - CAVE.rx - 2, x1: TUN.bottom, z0: CAVE.z - CAVE.rz - 2, z1: CAVE.z + CAVE.rz + 2, axis: null, h0: Y, h1: Y, thick: 1, fixed: true, skin: 'cheese' });
@@ -127,7 +129,84 @@ function plaque(lines, w = 0.9) {
   const g = new THREE.Group(), hh = w * H / 512;
   g.add(new THREE.Mesh(new THREE.PlaneGeometry(w, hh).translate(0, 0.62, 0.03).rotateX(-0.35), new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0.85, 0.85, 0.85) })));
   g.add(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.6, 0.06).translate(0, 0.3, 0), new THREE.MeshBasicMaterial({ color: 0x3a2c14 })));
+  g.userData.plaque = { w, top: 0.62 + hh / 2 + 0.05 };      // (made solid where it stands, once it is put down: solidPlaques)
   return g;
+}
+
+// ---- the great crystals out on the plain: each a cluster of six-sided prisms with pointed ends, leaning out from a big
+// one at the heart, at their own angles and lengths; glass you can see into (a fresnel rim, the light inside brightest
+// at the foot), a core of light in each, a few flecks that catch as you pass; most the visitors' green, some teal, some
+// pale mint, now and then violet. Small ones beside the greater. Two shapes of point: four instanced draws in all, and a
+// pool of their own colour on the ground under each. Solid prism by prism. No light of their own: emissive.
+const XTAL_HUES = [[0.16, 0.95, 0.42], [0.16, 0.95, 0.42], [0.2, 1.0, 0.5], [0.12, 0.88, 0.36], [0.1, 0.85, 0.78], [0.55, 1.0, 0.78], [0.62, 0.38, 1.0]];
+function plainCrystals(P, root, on, pt, ground) {
+  let sd = 9157; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  const keepOff = [[TUN.x1, (TUN.z0 + TUN.z1) / 2, 9], [PAD.x, PAD.z, PAD.r + 4], [SHAFT.x, SHAFT.z, SHAFT.r + 4], [0, -22, 24], [0, 30, 14], [0, 0, 6]];
+  const clusters = [];
+  for (const [x, , z, s] of on) {
+    clusters.push({ x, z, s, hue: XTAL_HUES[Math.floor(r() * 4)] });
+    for (let k = 0, n = 1 + Math.floor(r() * 3); k < n; k++) { const a = r() * TAU, d = s * (1.3 + r() * 1.1), cx = x + Math.cos(a) * d, cz = z + Math.sin(a) * d;
+      if (keepOff.some(([kx, kz, kr]) => Math.hypot(cx - kx, cz - kz) < kr)) continue;
+      const roll = r(); clusters.push({ x: cx, z: cz, s: s * (0.28 + r() * 0.3), hue: XTAL_HUES[roll < 0.12 ? 6 : roll < 0.3 ? 5 : roll < 0.5 ? 4 : Math.floor(r() * 4)] }); }
+  }
+  // the unit prism: radius 1, from its foot (y 0) to its point (y 1); tf of it the point
+  const unit = tf => { const g = mergeGeometries([new THREE.CylinderGeometry(1, 1, 1 - tf, 6, 1, true).translate(0, (1 - tf) / 2, 0), new THREE.ConeGeometry(1, tf, 6, 1, true).translate(0, 1 - tf / 2, 0)].map(q => q.toNonIndexed())); g.computeVertexNormals(); return g; };
+  const shapes = [unit(0.17), unit(0.34)];
+  const glass = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.06, metalness: 0.0, transparent: true, opacity: 0.4, depthWrite: false, flatShading: true });
+  glass.onBeforeCompile = sh => {
+    sh.vertexShader = 'varying float vH; varying vec3 vL;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vH = position.y; vL = position * vec3(1.0, 3.0, 1.0);');
+    sh.fragmentShader = 'varying float vH; varying vec3 vL;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  { float fr = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.2);
+    float fl = fract(sin(dot(floor(vL * 5.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+    float tw = step(0.93, fl) * (0.5 + 0.5 * sin(dot(vViewPosition, vec3(2.3, 1.7, 2.9)) + fl * 40.0));
+    totalEmissiveRadiance += diffuseColor.rgb * (0.32 + 0.55 * (1.0 - vH) * (1.0 - vH) + 0.9 * fr) + vec3(0.6) * tw * 0.35;
+    diffuseColor.a = clamp(opacity + 0.5 * fr + 0.25 * (1.0 - vH), 0.0, 0.92); }`);
+  };
+  glass.customProgramCacheKey = () => 'moonxtal';
+  const core = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  core.onBeforeCompile = sh => {
+    sh.vertexShader = 'varying float vH;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vH = position.y;');
+    sh.fragmentShader = 'varying float vH;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= mix(1.25, 0.35, vH);');
+  };
+  core.customProgramCacheKey = () => 'moonxtalcore';
+  // the prisms, by shape of point: [matrix, colour]
+  const items = [[], []], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), T = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), ax = new THREE.Vector3(), tip = new THREE.Vector3();
+  for (const cl of clusters) {
+    const n = cl.s > 1.6 ? 6 + Math.floor(r() * 4) : 3 + Math.floor(r() * 4);
+    for (let k = 0; k < n; k++) {
+      const a = r() * TAU, d = k ? cl.s * (0.12 + r() * 0.3) : 0, lean = k ? 0.18 + r() * 0.62 : r() * 0.12;
+      const rad = cl.s * (k ? 0.08 + r() * 0.13 : 0.24 + r() * 0.06), len = cl.s * (k ? 0.55 + r() * 1.2 : 2.0 + r() * 0.6);
+      const bx = cl.x + Math.cos(a) * d, bz = cl.z + Math.sin(a) * d, by = ground(bx, bz) - 0.15 - rad * 0.3;
+      ax.set(Math.cos(a) * Math.sin(lean), Math.cos(lean), Math.sin(a) * Math.sin(lean)).normalize(); Q.setFromUnitVectors(up, ax).multiply(T.setFromAxisAngle(up, r() * TAU));
+      M.compose(V.set(bx, by, bz), Q, S.set(rad, len, rad));
+      const h = cl.hue, j = 0.85 + r() * 0.3, col = new THREE.Color(h[0] * j, Math.min(1, h[1] * (0.9 + r() * 0.15)), h[2] * j);
+      items[r() < 0.55 ? 0 : 1].push([M.clone(), col]);
+      // solid: the box round the prism from its foot to its point
+      tip.copy(ax).multiplyScalar(len).add(V); const pad = rad * 0.9;
+      P.obstacles.push({ x0: Math.min(bx, tip.x) - pad, x1: Math.max(bx, tip.x) + pad, z0: Math.min(bz, tip.z) - pad, z1: Math.max(bz, tip.z) + pad, y0: -1, y1: Math.max(by, tip.y) + 0.05, crystal: true });
+    }
+  }
+  const coreM = new THREE.Matrix4(), cS = new THREE.Matrix4().makeScale(0.45, 0.8, 0.45);
+  items.forEach((list, s) => {
+    if (!list.length) return;
+    const shell = new THREE.InstancedMesh(shapes[s], glass, list.length), heart = new THREE.InstancedMesh(shapes[1], core, list.length);
+    list.forEach(([m, col], i) => { shell.setMatrixAt(i, m); shell.setColorAt(i, col); heart.setMatrixAt(i, coreM.copy(m).multiply(cS)); heart.setColorAt(i, col.clone().multiplyScalar(0.9)); });
+    shell.renderOrder = 3; shell.frustumCulled = heart.frustumCulled = false; shell.name = 'plain crystal'; heart.name = 'plain crystal core';
+    root.add(heart, shell);
+  });
+  // the pool of each cluster's own light on the ground under it (additive: it is the light, it lights nothing)
+  const pp = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: pt, color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), clusters.length);
+  clusters.forEach((cl, i) => { M.compose(V.set(cl.x, ground(cl.x, cl.z) + 0.03, cl.z), Q.identity(), S.set(1.6 + cl.s * 2.6, 1, 1.6 + cl.s * 2.6)); pp.setMatrixAt(i, M); pp.setColorAt(i, new THREE.Color(cl.hue[0] * 0.28, cl.hue[1] * 0.3, cl.hue[2] * 0.28)); });
+  pp.frustumCulled = false; pp.renderOrder = 2; root.add(pp);
+}
+
+// Every plaque solid along its board, where it was put (a toy drove through them, 2026-12-05): short boxes along its width.
+function solidPlaques(P, root) {
+  for (const g of root.children) { const q = g.userData.plaque; if (!q) continue;
+    const c = Math.cos(g.rotation.y), sn = Math.sin(g.rotation.y), n = Math.max(1, Math.round(q.w / 0.4));
+    for (let i = 0; i < n; i++) { const u = (i + 0.5) / n * q.w - q.w / 2, x = g.position.x + c * u, z = g.position.z - sn * u, h = q.w / n / 2 + 0.03;
+      P.obstacles.push({ x0: x - h, x1: x + h, z0: z - h, z1: z + h, y0: g.position.y - 1, y1: g.position.y + q.top, plaque: true }); }
+  }
 }
 
 // ---------------------------------------------------------------- the meshes --
@@ -170,7 +249,7 @@ export function buildMoonBase(P, opts = {}) {
     cave.add(new THREE.Mesh(bake(cg, 0xd8b45e, L, 0.035), basic));
     // stalactites of cheese, hanging
     const st = [];
-    for (let i = 0; i < (low ? 30 : 70); i++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * 0.92, x = CAVE.x + Math.sin(a) * CAVE.rx * d, z = CAVE.z + Math.cos(a) * CAVE.rz * d; if (Math.hypot(x - SHAFT.x, z - SHAFT.z) < SHAFT.r + 1) continue; const h = 0.4 + rnd() * 1.4, r = 0.15 + rnd() * 0.35; st.push(new THREE.ConeGeometry(r, h, 7).rotateX(Math.PI).translate(x, caveCeil(x, z) - h / 2 + 0.05, z)); }
+    for (let i = 0; i < (low ? 30 : 70); i++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * 0.92, x = CAVE.x + Math.sin(a) * CAVE.rx * d, z = CAVE.z + Math.cos(a) * CAVE.rz * d; if (Math.hypot(x - SHAFT.x, z - SHAFT.z) < SHAFT.r + 1) continue; const h = 0.4 + rnd() * 1.4, r = 0.15 + rnd() * 0.35; st.push(new THREE.ConeGeometry(r, h, 7).rotateX(Math.PI).translate(x, caveCeil(x, z) - h / 2 + 0.05, z)); const k = r * 0.6; P.obstacles.push({ x0: x - k, x1: x + k, z0: z - k, z1: z + k, y0: caveCeil(x, z) - h + 0.15, y1: caveCeil(x, z) + 0.3 }); }
     cave.add(new THREE.Mesh(bake(merge(st), 0xe0bb60, L, 0.05), basic));
   }
   // ---- the tunnel: walls, roof, the floor of the ramp drawn; the open cut's sides, a kerb along its top
@@ -187,7 +266,30 @@ export function buildMoonBase(P, opts = {}) {
     const rf = new THREE.PlaneGeometry(TUN.open - TUN.x0, TUN.z1 - TUN.z0 + 1, 12, 3); rf.rotateX(Math.PI / 2); rf.translate((TUN.open + TUN.x0) / 2, -1.25, (TUN.z0 + TUN.z1) / 2);
     cave.add(new THREE.Mesh(bake(rf, 0xd0ad5a, L, 0.05), basic));
     const fl = new THREE.PlaneGeometry(TUN.x1 - TUN.x0, TUN.z1 - TUN.z0, 24, 2); fl.rotateX(-Math.PI / 2); const fp = fl.attributes.position; for (let i = 0; i < fp.count; i++) { const x = fp.getX(i) + (TUN.x1 + TUN.x0) / 2; fp.setXYZ(i, x, rampH(x) + 0.004, fp.getZ(i) + (TUN.z0 + TUN.z1) / 2); }
-    surface.add(new THREE.Mesh(bake(fl, 0xbf9a4c, L.concat([{ x: TUN.x1, y: 4, z: 7, r: 14, k: 1.6, c: [1, 0.95, 0.85] }]), 0.16, false), basic));
+    // the ramp's deck: cheese packed hard, ribbed across for grip, two worn lanes where the carts run, darker at its edges
+    // (it was plain tan, and read as a leftover slab: the owner, 2026-12-05)
+    const deck = canvasTex(256, 256, (x, w, h) => {
+      x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h);
+      for (let i = 0; i < 2600; i++) { const v = 215 + Math.random() * 40 | 0; x.fillStyle = `rgba(${v},${v - 6},${v - 16},0.3)`; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+      for (const lane of [0.3, 0.7]) { const gr = x.createLinearGradient(0, h * (lane - 0.09), 0, h * (lane + 0.09)); gr.addColorStop(0, 'rgba(90,70,40,0)'); gr.addColorStop(0.5, 'rgba(90,70,40,0.14)'); gr.addColorStop(1, 'rgba(90,70,40,0)'); x.fillStyle = gr; x.fillRect(0, h * (lane - 0.09), w, h * 0.18); }
+      for (let k = 0; k < 4; k++) { const u = (k + 0.5) * w / 4; x.fillStyle = 'rgba(70,52,26,0.4)'; x.fillRect(u - 4, h * 0.06, 8, h * 0.88); x.fillStyle = 'rgba(255,248,230,0.5)'; x.fillRect(u + 5, h * 0.06, 3, h * 0.88); }
+      const eg = (y0, y1) => { const gr = x.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, 'rgba(60,44,20,0.6)'); gr.addColorStop(1, 'rgba(60,44,20,0)'); x.fillStyle = gr; x.fillRect(0, Math.min(y0, y1), w, Math.abs(y1 - y0)); };
+      eg(0, h * 0.08); eg(h, h * 0.92);
+    });
+    deck.colorSpace = THREE.NoColorSpace; deck.wrapS = THREE.RepeatWrapping; deck.repeat.set((TUN.x1 - TUN.x0) / 2, 1);
+    surface.add(new THREE.Mesh(bake(fl, 0xc9a557, L.concat([{ x: TUN.x1, y: 4, z: 7, r: 14, k: 1.6, c: [1, 0.95, 0.85] }]), 0.16, false), new THREE.MeshBasicMaterial({ vertexColors: true, map: deck })));
+    // steel along the top of the cut: a cap on each kerb, a lintel over the mouth, a plate where the deck meets the plain,
+    // and small green lamps set in the caps down the way (bright colour, no light of their own)
+    { const steel = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: 0.7, roughness: 0.32, emissive: 0x1a2026, emissiveIntensity: 1 }), st = [], studs = [], len = TUN.x1 - TUN.open + 0.6;
+      for (const [z0, z1] of [[TUN.z0 - 0.5, TUN.z0], [TUN.z1, TUN.z1 + 0.5]]) {
+        st.push(new THREE.BoxGeometry(len + 0.04, 0.05, z1 - z0 + 0.06).translate((TUN.x1 + TUN.open) / 2 - 0.3, 0.445, (z0 + z1) / 2));
+        const inner = z0 < TUN.z0 ? z1 : z0; st.push(new THREE.BoxGeometry(len, 0.16, 0.04).translate((TUN.x1 + TUN.open) / 2 - 0.3, 0.36, inner + (z0 < TUN.z0 ? 0.02 : -0.02)));
+        for (let x = TUN.open + 0.6; x < TUN.x1 - 0.3; x += 1.5) studs.push(new THREE.BoxGeometry(0.22, 0.03, 0.1).translate(x, 0.475, (z0 + z1) / 2));
+      }
+      st.push(new THREE.BoxGeometry(0.5, 0.05, TUN.z1 - TUN.z0 + 1.06).translate(TUN.open - 0.2, 0.445, (TUN.z0 + TUN.z1) / 2));
+      st.push(new THREE.BoxGeometry(0.06, 0.16, TUN.z1 - TUN.z0 + 1.0).translate(TUN.open + 0.02, 0.36, (TUN.z0 + TUN.z1) / 2));
+      st.push(new THREE.BoxGeometry(0.36, 0.03, TUN.z1 - TUN.z0).translate(TUN.x1 - 0.18, 0.012, (TUN.z0 + TUN.z1) / 2));
+      surface.add(new THREE.Mesh(mergeGeometries(st), steel), new THREE.Mesh(mergeGeometries(studs), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 1.0, 0.55) }))); }
     // a sign at the head of the ramp, in the mice's own hand
     const sign = plaque(['THE WAY DOWN', 'mice only (and friends)'], 1.6); sign.position.set(TUN.x1 + 1.4, 0, TUN.z1 + 1.6); sign.rotation.y = Math.PI / 2 - 0.5; surface.add(sign);
     P.obstacles.push({ x0: TUN.x1 + 1.3, x1: TUN.x1 + 1.5, z0: TUN.z1 + 1.5, z1: TUN.z1 + 1.7, y0: -1, y1: 1.2 });
@@ -326,33 +428,25 @@ export function buildMoonBase(P, opts = {}) {
     const cg = new THREE.OctahedronGeometry(1, 0); cg.scale(0.35, 1.5, 0.35); cg.translate(0, 1.2, 0);
     if (!low) for (const [x, z, s] of [[-26, 18, 2.6], [-38, -6, 3.2], [-20, -14, 2.0], [-46, 30, 2.8], [-60, -32, 3.6], [-14, 64, 2.4], [24, -60, 3], [-70, 44, 2.6]]) crystals.push([x, 0, z, s, 0, true]);
     for (let i = 0; i < (low ? 6 : 14); i++) { const a = rnd() * TAU, d = POND.r + 2 + rnd() * 5; const x = POND.x + Math.sin(a) * d * 1.4, z = POND.z + Math.cos(a) * d * 0.7; if (inCave(x, z) && z > 22) crystals.push([x, Y, z, 0.4 + rnd() * 0.5, 1]); }
-    const per = 5, total = crystals.length * per, inner = new THREE.InstancedMesh(cg, new THREE.MeshBasicMaterial({ color: 0xffffff }), total);
-    // Out on the plain, in the Sun: crystal as crystal, six-sided columns with pointed ends, faceted and lit (a flat green
-    // there read as leaves: the owner, 2026-12-04, "This does not look like the moon"), glinting, and with a glow of their own.
-    const col = mergeGeometries([new THREE.CylinderGeometry(0.4, 0.46, 2.0, 6).translate(0, 1.0, 0), new THREE.ConeGeometry(0.4, 0.75, 6).translate(0, 2.0 + 0.375, 0)].map(q => q.toNonIndexed()));
-    col.translate(0, -0.25, 0); col.computeVertexNormals();
-    const out = new THREE.InstancedMesh(col, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.14, metalness: 0.05, flatShading: true, emissive: new THREE.Color(0.03, 0.4, 0.1), emissiveIntensity: 1 }), crystals.filter(c => c[5]).length * per);
+    const per = 5, inner = new THREE.InstancedMesh(cg, new THREE.MeshBasicMaterial({ color: 0xffffff }), crystals.length * per);
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3(), c = new THREE.Color();
-    let ii = 0, oi = 0;
-    for (const [x, y, z, s, tint, plain] of crystals) for (let k = 0; k < per; k++) {
-      const a = rnd() * TAU, lean = plain ? 0.06 + rnd() * 0.34 : 0.15 + rnd() * 0.55, sz = s * (k ? 0.45 + rnd() * 0.45 : 1), gy = plain ? 0 : y;      // (out on the plain they stand more upright: a cluster, not a spray)
+    let ii = 0;
+    for (const [x, y, z, s, tint, plain] of crystals) if (!plain) for (let k = 0; k < per; k++) {
+      const a = rnd() * TAU, lean = 0.15 + rnd() * 0.55, sz = s * (k ? 0.45 + rnd() * 0.45 : 1);
       E.set(Math.cos(a) * lean * (k ? 1 : 0.3), rnd() * TAU, Math.sin(a) * lean * (k ? 1 : 0.3)); Q.setFromEuler(E);
-      M.compose(V.set(x + Math.cos(a) * s * 0.3 * (k ? 1 : 0), gy - 0.1, z + Math.sin(a) * s * 0.3 * (k ? 1 : 0)), Q, S.set(sz, sz, sz));
-      const t = tint ? [0.02, 0.55, 0.42] : plain ? [0.015, 0.36, 0.07] : [0.03, 0.75, 0.1], f = 0.7 + rnd() * 0.45; c.setRGB(t[0] * f, t[1] * f, t[2] * f);      // (in the Sun a deeper green: lit, a light one went pale)      // (kept under one: a colour of green, not a white blaze)
-      if (plain) { out.setMatrixAt(oi, M); out.setColorAt(oi++, c); } else { inner.setMatrixAt(ii, M); inner.setColorAt(ii++, c); }
+      M.compose(V.set(x + Math.cos(a) * s * 0.3 * (k ? 1 : 0), y - 0.1, z + Math.sin(a) * s * 0.3 * (k ? 1 : 0)), Q, S.set(sz, sz, sz));
+      const t = tint ? [0.02, 0.55, 0.42] : [0.03, 0.75, 0.1], f = 0.7 + rnd() * 0.45; c.setRGB(t[0] * f, t[1] * f, t[2] * f);
+      inner.setMatrixAt(ii, M); inner.setColorAt(ii++, c);
     }
-    inner.count = ii; out.count = oi; inner.frustumCulled = out.frustumCulled = false;
-    cave.add(inner); if (oi) surface.add(out);
+    inner.count = ii; inner.frustumCulled = false; cave.add(inner);
     // a pool of green light on the floor round each cluster under the cheese (additive: it lights nothing, it is the light)
     const under = crystals.filter(q => !q[5]), pt = canvasTex(64, 64, (x, w, h) => { const gr = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, w, h); });
     const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: pt, color: new THREE.Color(0.18, 0.75, 0.32), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), under.length);
     under.forEach(([x, y, z, sz], i) => { M.compose(V.set(x, y + 0.02, z), Q.identity(), S.set(2.4 + sz * 3.2, 1, 2.4 + sz * 3.2)); pools.setMatrixAt(i, M); });
     pools.frustumCulled = false; pools.renderOrder = 2; cave.add(pools);
-    // and a faint glow on the ground at the foot of each cluster out on the plain (fainter: the Sun is on it)
-    { const on = crystals.filter(q => q[5]); if (on.length) { const pp = new THREE.InstancedMesh(pools.geometry, new THREE.MeshBasicMaterial({ map: pt, color: new THREE.Color(0.07, 0.34, 0.12), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), on.length);
-      on.forEach(([x, , z, sz], i) => { M.compose(V.set(x, 0.03, z), Q.identity(), S.set(1.6 + sz * 2.2, 1, 1.6 + sz * 2.2)); pp.setMatrixAt(i, M); });
-      pp.frustumCulled = false; pp.renderOrder = 2; surface.add(pp); } }
-    for (const [x, , z, s, , plain] of crystals) if (plain) P.obstacles.push({ x0: x - s * 0.35, x1: x + s * 0.35, z0: z - s * 0.35, z1: z + s * 0.35, y0: -1, y1: s * 2.5 });
+    // Out on the plain, in the Sun: real crystal (the owner, 2026-12-05, "The crystals look fake, they should be translucent
+    // crystals with variation"): plainCrystals.
+    const on = crystals.filter(q => q[5]); if (on.length) plainCrystals(P, surface, on, pt, opts.ground || (() => 0));
   }
 
   // ---- the stations of the base's workers: [{ x, z, wait, face, up }]
@@ -376,6 +470,7 @@ export function buildMoonBase(P, opts = {}) {
     [at(MOUTH.x + 2, TUN.z1 + 1.4, 6, MOUTH), at(MOUTH.x + 4, TUN.z1 + 2.4, 3, null)],
   ].slice(0, low ? 9 : 15);
 
+  solidPlaques(P, surface); solidPlaques(P, cave);
   return {
     surface, cave, garden, monument, stations, plaques,
     // each frame: the plants sway, the pond moves, the fish swim round
