@@ -111,7 +111,7 @@ const angDist = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))
 export const LINE = 1.85;
 export function domeLayout(nArts = 12) {
   const D = DOME, bays = {};
-  for (const [k, a] of [['books', 0.47], ['cabinet', -0.47]]) bays[k] = { a, half: 0.125, depth: 2.1, h: 3.3 };
+  for (const [k, a] of [['books', 0.47], ['cabinet', -0.47]]) bays[k] = { a, half: 0.125, depth: 2.1, h: D.WALL };
   const a0 = 0.47 + 0.125 + 0.16, a1 = TAU - a0, n = Math.max(1, nArts), rows = n > 24 ? 2 : 1, per = Math.ceil(n / rows), slots = [], pilasters = [];
   for (let i = 0; i < n; i++) {
     const row = Math.floor(i / per), k = i % per, cnt = Math.min(per, n - row * per), da = (a1 - a0) / cnt, a = a0 + da * (k + 0.5), r = D.IN - 0.05, panel = da * D.IN;
@@ -164,7 +164,7 @@ export function moonPlan(nArts = 12, opts = {}) {
   const block = (b, u0, u1, w0, w1, h, n) => { for (let i = 0; i < n; i++) for (let j = 0, m = Math.max(1, Math.round((w1 - w0) / 0.35)); j < m; j++) { const p = inBay(b, u0 + (u1 - u0) * (i + 0.5) / n, w0 + (w1 - w0) * (j + 0.5) / m), hu = (u1 - u0) / n / 2, hw = (w1 - w0) / m / 2, ca = Math.abs(Math.cos(b.a)), sa = Math.abs(Math.sin(b.a)), hx = ca * hu + sa * hw, hz = sa * hu + ca * hw; P.obstacles.push({ x0: p.x - hx, x1: p.x + hx, z0: p.z - hz, z1: p.z + hz, y0: -1, y1: h }); } };
   for (const b of Object.values(L.bays)) { const half = D.IN * Math.sin(b.half); for (const s of [-1, 1]) block(b, s * half - 0.16, s * half + 0.16, 0.05, b.depth + 0.1, b.h + 0.1, 1); }      // the wing walls
   { const b = L.bays.books; block(b, -1.52, 1.52, 0.1, 0.58, 1.3, 6); block(b, -0.3, 0.3, 1.2, 1.62, 1.15, 1); }      // the book case; the lectern
-  { const b = L.bays.cabinet; block(b, -1.36, 1.36, 0.08, 0.76, 2.45, 6); }                                          // the glazed case
+  { const b = L.bays.cabinet; block(b, -1.16, 1.16, 0.08, 0.76, 2.3, 5); }                                          // the glazed case
   { const c = L.centre;                                                                                               // the dais, the ottoman on it, the armillary's pedestal
     P.surfaces.push(shell(D.x, D.z, 0, c.dais, () => c.daisH, 0.3));
     const seat = shell(D.x, D.z, c.seat0, c.seat1, () => c.daisH + c.seatH, 0.5); P.surfaces.push(seat);

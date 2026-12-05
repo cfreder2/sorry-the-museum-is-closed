@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { GLYPH_GREEN } from './glyphs.js';
 
-const SEG = 18, RIBBONS = 3;
+const SEG = 40, RIBBONS = 3;
 const GREEN = new THREE.Color(GLYPH_GREEN);
 
 export class GreenMagic {
@@ -58,13 +58,13 @@ export class GreenMagic {
     for (const st of this.list) {
       const len = st.a.distanceTo(st.b), wav = st.calm ? 0.35 : 1, flow = this.t * (st.calm ? 1.2 : 2.6);
       for (let r = 0; r < RIBBONS; r++) {
-        const ph = st.seed * 3.1 + r * 2.09, amp = Math.min(0.35, len * 0.12) * wav, w0 = 0.05 + 0.02 * r;
+        const ph = st.seed * 3.1 + r * 2.09, amp = Math.min(0.55, 0.08 + len * 0.05) * wav, w0 = (0.022 + 0.01 * r) * Math.min(1.6, 0.7 + len * 0.05), turns = Math.min(SEG * 0.8, Math.max(5, len * 0.9));
         let px = 0, py = 0, pz = 0;
         for (let s = 0; s <= SEG; s++) {
           const u = s / SEG;
           // along the straight line, bowed up in the middle, a wave round it that travels towards the target
           A.lerpVectors(st.a, st.b, u); A.y += Math.sin(u * Math.PI) * len * 0.18;
-          const wv = Math.sin(u * 9 - flow * 2 + ph) * amp * Math.sin(u * Math.PI), wv2 = Math.cos(u * 7 - flow * 1.6 + ph * 1.7) * amp * 0.7 * Math.sin(u * Math.PI);
+          const wv = Math.sin(u * turns - flow * 2 + ph) * amp * Math.sin(u * Math.PI), wv2 = Math.cos(u * turns * 0.8 - flow * 1.6 + ph * 1.7) * amp * 0.7 * Math.sin(u * Math.PI);
           V.subVectors(st.b, st.a).normalize(); N.set(-V.z, 0, V.x).normalize(); A.addScaledVector(N, wv); A.y += wv2;
           if (s > 0) {
             // a strip facing the camera from (px,py,pz) to A
@@ -74,8 +74,8 @@ export class GreenMagic {
             P[o] = B.x - N.x * wB; P[o + 1] = B.y - N.y * wB; P[o + 2] = B.z - N.z * wB; P[o + 3] = B.x + N.x * wB; P[o + 4] = B.y + N.y * wB; P[o + 5] = B.z + N.z * wB;
             P[o + 6] = A.x - N.x * wA; P[o + 7] = A.y - N.y * wA; P[o + 8] = A.z - N.z * wA; P[o + 9] = A.x + N.x * wA; P[o + 10] = A.y + N.y * wA; P[o + 11] = A.z + N.z * wA;
             // brightness: pulses flowing along it towards the target, fading in at the paws and out at the far end
-            const b0 = st.k * (0.35 + 0.45 * Math.max(0, Math.sin((u - 1 / SEG) * 14 - flow * 3 + ph))) * Math.min(1, (u - 1 / SEG) * 6 + 0.2) * (0.5 + 0.5 * (1 - u)) * (r ? 0.55 : 1);
-            const b1 = st.k * (0.35 + 0.45 * Math.max(0, Math.sin(u * 14 - flow * 3 + ph))) * Math.min(1, u * 6 + 0.2) * (0.5 + 0.5 * (1 - u)) * (r ? 0.55 : 1);
+            const b0 = st.k * (0.12 + 0.8 * Math.pow(Math.max(0, Math.sin((u - 1 / SEG) * turns * 1.4 - flow * 3 + ph)), 3)) * Math.min(1, (u - 1 / SEG) * 6 + 0.2) * (0.5 + 0.5 * (1 - u)) * (r ? 0.55 : 1);
+            const b1 = st.k * (0.12 + 0.8 * Math.pow(Math.max(0, Math.sin(u * turns * 1.4 - flow * 3 + ph)), 3)) * Math.min(1, u * 6 + 0.2) * (0.5 + 0.5 * (1 - u)) * (r ? 0.55 : 1);
             for (let j = 0; j < 4; j++) { const b = j < 2 ? b0 : b1; C[o + j * 3] = GREEN.r * b; C[o + j * 3 + 1] = GREEN.g * b; C[o + j * 3 + 2] = GREEN.b * b; }
             q++;
             if (Math.random() < dt * (st.calm ? 1 : 3) * st.k) this.sparkle(A.x, A.y, A.z, 1, 0.04, st.calm);

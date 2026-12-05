@@ -287,7 +287,7 @@ function paperTex() {
 
 // The cabinet: a glazed wall case of the lost property, lit inside; spots for what came, and the mice's own curiosities
 // in any left over, in the bay's frame.
-export const CABINET = { w: 2.6, h: 2.0, d: 0.56, z: 0.12, base: 0.32, shelves: [0.32, 0.86, 1.34, 1.8] };
+export const CABINET = { w: 2.2, h: 1.86, d: 0.56, z: 0.12, base: 0.32, shelves: [0.32, 0.92, 1.5] };
 function cabinetBay(nItems) {
   const C = CABINET, wood = [], gilt = [], glass = [], back = [], fill = [], lamp = [], zc = C.z + C.d / 2, y1 = C.base + C.h;
   wood.push(box(C.w + 0.1, C.base, C.d + 0.1, 0, C.base / 2, zc));
@@ -298,16 +298,24 @@ function cabinetBay(nItems) {
   for (const s of [-1, 1]) glass.push(new THREE.PlaneGeometry(C.d, C.h).rotateY(s * Math.PI / 2).translate(s * C.w / 2, C.base + C.h / 2, zc));
   for (const y of C.shelves.slice(1)) glass.push(new THREE.BoxGeometry(C.w - 0.06, 0.012, C.d - 0.06).translate(0, y, zc));
   lamp.push(box(C.w - 0.2, 0.02, 0.04, 0, y1 - 0.03, C.z + C.d - 0.08));
-  // three to a shelf, four shelves (the case's floor and three of glass)
-  const spots = []; for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) spots.push({ x: (i - 1) * C.w / 3, y: C.shelves[j] + 0.012, z: zc + 0.02 });
-  // order: the middle shelves first, the middle of each first
-  const order = [4, 7, 3, 5, 6, 8, 1, 10, 0, 2, 9, 11].map(i => spots[i]);
-  // what the cargo leaves empty (it brings at most a few): the mice's curiosities, so the case never stands half bare
-  const r = rng(12), free = order.slice(Math.min(order.length, nItems)).slice(0, Math.max(0, 8 - nItems));
-  for (const s of free) { const k = r();
+  // three to a shelf, three shelves (the case's floor and two of glass)
+  const spots = []; for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) spots.push({ x: (i - 1) * C.w / 3, y: C.shelves[j] + 0.012, z: zc + 0.02 });
+  // order: the middle shelf first, the middle of each first
+  const order = [4, 3, 5, 7, 1, 6, 8, 0, 2].map(i => spots[i]);
+  // what the cargo leaves empty: the mice's curiosities, every spot of it, so the case never stands half bare (the owner:
+  // "empty book shelves?"), a little bigger than life, as a mouse would show them
+  const r = rng(12), free = order.slice(Math.min(order.length, nItems));
+  for (const s0 of free) { const k = r(), s = { x: s0.x, y: s0.y, z: s0.z }; const at = fill.length;
     if (k < 0.33) fill.push(tint(new THREE.IcosahedronGeometry(0.11, 0).scale(1, 0.75, 1).translate(s.x, s.y + 0.08, s.z), '#6b5a8a'), tint(new THREE.OctahedronGeometry(0.05, 0).scale(0.7, 1.3, 0.7).translate(s.x + 0.05, s.y + 0.13, s.z + 0.04), '#8dffb4'));
     else if (k < 0.66) fill.push(tint(new THREE.CylinderGeometry(0.12, 0.05, 0.05, 16).translate(s.x, s.y + 0.06, s.z), '#c9ccd2'), tint(new THREE.SphereGeometry(0.06, 12, 8, 0, TAU, 0, Math.PI / 2).translate(s.x, s.y + 0.085, s.z), '#9fe8ff'), tint(new THREE.CylinderGeometry(0.06, 0.07, 0.02, 12).translate(s.x, s.y + 0.01, s.z), '#3a3f47'));
-    else fill.push(tint(new THREE.SphereGeometry(0.09, 14, 10).translate(s.x, s.y + 0.11, s.z), '#cdb67a'), tint(new THREE.CylinderGeometry(0.035, 0.05, 0.02, 10).translate(s.x, s.y + 0.01, s.z), '#5a3a22')); }
+    else fill.push(tint(new THREE.SphereGeometry(0.09, 14, 10).translate(s.x, s.y + 0.11, s.z), '#cdb67a'), tint(new THREE.CylinderGeometry(0.035, 0.05, 0.02, 10).translate(s.x, s.y + 0.01, s.z), '#5a3a22'));
+    for (let j = at; j < fill.length; j++) fill[j].translate(-s.x, -s.y, -s.z).scale(1.7, 1.7, 1.7).translate(s.x, s.y, s.z); }
+  // and at the back of every shelf, between the spots, the mice's small things: a crystal on a stand, a postcard of Earth
+  // propped up, a pair of tiny bound volumes (what comes from Earth is often small: a pen, a key; the shelf is never bare)
+  for (let j = 0; j < 3; j++) for (const sx of [-1, 1]) { const x = sx * C.w / 6, y = C.shelves[j] + 0.012, z = C.z + 0.13, k = r();
+    if (k < 0.34) fill.push(tint(new THREE.CylinderGeometry(0.05, 0.06, 0.03, 10).translate(x, y + 0.015, z), '#b8963e'), tint(new THREE.OctahedronGeometry(0.08, 0).scale(0.6, 1.5, 0.6).translate(x, y + 0.15, z), '#8dffb4'));
+    else if (k < 0.67) fill.push(tint(new THREE.BoxGeometry(0.22, 0.15, 0.01).rotateX(-0.2).translate(x, y + 0.075, z), '#3d6fa8'), tint(new THREE.BoxGeometry(0.2, 0.06, 0.012).rotateX(-0.2).translate(x, y + 0.035, z + 0.012), '#e8dcbc'));
+    else for (let i = 0; i < 3; i++) fill.push(tint(box(0.035, 0.16 + i * 0.015, 0.11, x - 0.05 + i * 0.045, y + 0.08 + i * 0.0075, z), ['#6b2430', '#24405e', '#2e5a3a'][i])); }
   return { wood, gilt, glass, back, fill, lamp, spots: order };
 }
 
@@ -345,15 +353,20 @@ export function buildDomeInside(d, D, L, opts) {
     giltG.push(new THREE.BoxGeometry(0.36, 0.08, 0.08).translate(0, WALLS.rail - 0.07, 0).applyMatrix4(P), new THREE.BoxGeometry(0.34, 0.06, 0.08).translate(0, WALLS.dado + 0.06, 0).applyMatrix4(P));
   }
   // the bays: their wing walls, stone, coming out from the drum, a gilt cornice along each
-  const bays = {};
+  const bays = {}, wingG = [], CIRC = TAU * D.IN;
   for (const [key, b] of Object.entries(L.bays)) {
-    const M = bayM(D, b), half = D.IN * Math.sin(b.half);
+    const M = bayM(D, b), half = D.IN * Math.sin(b.half), h = Math.min(b.h, D.WALL);
     for (const s of [-1, 1]) {
-      stoneG.push(box(0.3, b.h, b.depth, s * half, b.h / 2, b.depth / 2 + 0.05).applyMatrix4(M));
-      giltG.push(box(0.38, 0.1, b.depth + 0.06, s * half, b.h + 0.05, b.depth / 2 + 0.05).applyMatrix4(M), box(0.36, 0.06, 0.06, s * half, WALLS.dado, b.depth + 0.07).applyMatrix4(M));
+      // (its faces papered as the drum is: u in the drum's own measure, so the damask and the dado run on round the corner)
+      const g = box(0.3, h, b.depth, s * half, h / 2, b.depth / 2 + 0.05), p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
+      for (let i = 0; i < p.count; i++) { const along = Math.abs(n.getX(i)) > 0.5 ? p.getZ(i) : p.getX(i); uv.setXY(i, along / CIRC, p.getY(i) / D.WALL); }
+      wingG.push(g.applyMatrix4(M));
+      giltG.push(box(0.36, 0.08, b.depth + 0.04, s * half, h - 0.04, b.depth / 2 + 0.05).applyMatrix4(M));
+      for (const y of [WALLS.dado, WALLS.rail]) giltG.push(box(0.34, 0.05, b.depth + 0.02, s * half, y, b.depth / 2 + 0.05).applyMatrix4(M));
     }
     bays[key] = { M, b };
   }
+  d.add(new THREE.Mesh(merge(wingG), std(0xffffff, { map: wallInTex, roughness: 0.8, emissive: 0x1c0a0c, emissiveIntensity: 0.5 })));
   // the reading bay
   const BB = bookBay(opts.nBooks || 0, lowmem), mB = bays.books.M;
   woodG.push(...BB.wood.map(g => g.applyMatrix4(mB))); giltG.push(...BB.gilt.map(g => g.applyMatrix4(mB)));

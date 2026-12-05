@@ -631,12 +631,13 @@ class Voyage {
   }
   _worldPos(q) { return q.obj.getWorldPosition(new V3()); }
   // Where a thing goes: { pos, rot, scale } and, for a picture, how big it hangs (q.disp: its canvas and frame, metres).
-  // A picture hangs at its own size where it fits its bay (enlarged to a metre tall if it is smaller, so it holds the wall),
+  // A picture hangs half as big again as it is, or a metre and a half tall if it is smaller, where it fits its bay (this is a
+  // big room, and the owner wanted the art to hold its walls),
   // in the middle of its bay on the line.
   _slotFor(q) {
     const M = this.moonW;
     if (q.kind === 'art') {
-      const s = M.layout.slots[q.i], a = q.a, k = Math.min(s.tall / a.h, s.room / a.w, Math.max(1, 1.0 / a.h));
+      const s = M.layout.slots[q.i], a = q.a, k = Math.min(s.tall / a.h, s.room / a.w, Math.max(1.45, 1.55 / a.h));
       if (!q.scaled) { const h = this.craft.hangAt(this.cargo.arts.length)[q.i], kc = Math.min(h.tall / a.h, h.room / a.w, 1), wc = a.w * kc, hc = a.h * kc; q.scaleTo = k / kc; q.disp = { w: a.w * k, h: a.h * k, f: Math.min(0.09, 0.05 + 0.02 * Math.max(wc, hc)) * k / kc }; q.scaled = true; }
       return { pos: new V3(s.x, s.y, s.z), rot: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, s.rot, 0)), scale: q.scaleTo };
     }
@@ -647,7 +648,7 @@ class Voyage {
       return { pos: L.pos.clone().add(new V3(0, 0.62 + (q.i - M.shelfSpots.length) * 0.04, 0)), rot: L.rot.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2))), scale: 1 };
     }
     const sp = M.cabSpots[q.i % M.cabSpots.length], j = Math.floor(q.i / M.cabSpots.length);
-    return { pos: sp.pos.clone().add(new V3(0, 0, -j * 0.12)), rot: sp.rot.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), q.i * 0.9)), scale: 1 };
+    return { pos: sp.pos.clone().add(new V3(0, 0, -j * 0.12)), rot: sp.rot.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), q.i * 0.9)), scale: 1.5 };
   }
   // Straight to its place (a game picked up later).
   _place(q, quick) {
@@ -693,7 +694,7 @@ class Voyage {
     const busy = new Set(this.items.filter(o => o.caster).map(o => o.caster));
     if (q.kind !== 'art') { const keep = q.kind === 'book' ? this._bookMouse : this._itemMouse; if (keep && !keep.hidden) return keep; }
     let best = null, bd = 1e9;
-    for (const m of this.mice.of('follow')) { if (m.hidden || busy.has(m) || m === this._bookMouse && q.kind === 'art' || m === this._itemMouse && q.kind === 'art') continue; const d = Math.hypot(m.x - stand.x, m.z - stand.z); if (d < bd) { bd = d; best = m; } }
+    for (const m of this.mice.list) { if (m.role !== 'follow' && m.role !== 'gallery' || m.hidden || busy.has(m) || m === this._bookMouse && q.kind === 'art' || m === this._itemMouse && q.kind === 'art') continue; const d = Math.hypot(m.x - stand.x, m.z - stand.z); if (d < bd) { bd = d; best = m; } }
     if (best && q.kind === 'book') this._bookMouse = best; else if (best && q.kind === 'item') this._itemMouse = best;
     return best;
   }
@@ -831,7 +832,7 @@ class Voyage {
     if (G.input.took('back') && this.helm && this.phase === 'space' && !this.open) this._wheel(false);
     if (G.input.took('camera') && this.where === 'space' && this.phase === 'space') this.view = this.view === 'cabin' ? 'outside' : 'cabin';      // (on the auto pilot too: out to see the craft, the Earth and the Moon)
     if (G.input.took('swap') && this.phase === 'space' && !this.open) this._wheel(!this.helm);      // (a pad's left bumper: no toys to swap up here)
-    if (G.input.took('look') && this.where === 'space' && this.phase === 'space') { if (this.open === 'vlook') this._menu(null); else if (!this.open) this._use(); }
+    if (this.where === 'space' && this.phase === 'space' && G.input.took('look')) { if (this.open === 'vlook') this._menu(null); else if (!this.open) this._use(); }
     const driving = this.where === 'space' && this.phase === 'space' && !this.helm;      // (the toy, round the cabin)
     const inp0 = G.input.read(this.where === 'moon' || driving ? this.v.kind === 'drone' : true);
     let inp = G.testInput || inp0;
@@ -1201,6 +1202,7 @@ class Voyage {
     this._facing(null);
     this.dlook = { art: a, q: a.q, t: 0, from: cam.position.clone(), look: (this._look || cam.position).clone(), fov: cam.fov, label: true, wide: innerWidth > 720 ? 0.72 : 1, brief, hideAt: brief ? 6 : Infinity, life: this._lifeFor(a) };
     try { G.fillLabel(a.q.a); } catch (e) { console.error('dome look label', e); }
+    { const vl = document.getElementById('label').querySelector('.v'); if (vl) vl.textContent = ''; }      // (how often looked at: the museum's count, not kept here)
     const el = document.getElementById('label'); el.hidden = false;
     for (const id of ['bWay', 'bScan', 'bPoke', 'touchKey']) { const b = document.getElementById(id); if (b) b.hidden = true; }
     const bk = document.getElementById('backKey'); if (bk) { const kb = bk.firstElementChild; kb.dataset.key = 'E'; kb.dataset.pad = 'X'; kb.textContent = G.input.pad ? 'X' : 'E'; }
@@ -1392,6 +1394,7 @@ class Voyage {
   // into the dome: each thing on its way from wherever it was to its place on the wall, the shelves, the cabinet, by the
   // mice's green magic. A picture waits on its cart until its mouse is there with its paws up (a little while at most).
   _flyTick(dt) {
+    const m0 = q => !!(q.caster && this.mice);
     const calm = !!this.G.set.reduce, MG = this.magic, H = this.moonW && this.moonW.hang, paw = this._pawV || (this._pawV = new V3()), e = this._edgeV || (this._edgeV = new V3());
     if (MG) MG.begin();
     for (const q of this.items) {
@@ -1402,11 +1405,24 @@ class Voyage {
       }
       if (q.state !== 'fly') continue;
       const f = q.fly; f.t += dt; if (f.t < 0) continue;
-      if (!f.stand) { f.stand = this._standFor(q, f.to); q.caster = this.mice ? this._caster(q, f.stand) : null; }
+      if (!f.stand) {
+        f.stand = this._standFor(q, f.to); q.caster = this.mice ? this._caster(q, f.stand) : null;
+        // (still outside, on a cart or in the saucer: in through the door first, past the porch, low; then the magic)
+        const D = DOME, p0 = f.from;
+        if (Math.hypot(p0.x - D.x, p0.z - D.z) > D.IN - 1) { const to = new V3(D.x + ((q.i % 5) - 2) * 0.45, 1.3 + (q.i % 3) * 0.25, D.z + D.IN - 2.2), c = new V3(D.x + ((q.i % 5) - 2) * 0.3, 1.6, D.z + D.OUT + D.PORCH + 3); f.pre = { from: p0.clone(), c, to, t: 0, T: 0.8 + (p0.distanceTo(c) + c.distanceTo(to)) / (calm ? 9 : 14) }; f.from = to.clone(); }
+      }
+      if (f.pre && f.pre.t < f.pre.T) {
+        const P = f.pre; P.t += dt; const u = ease(Math.min(1, P.t / P.T)), a = 1 - u;
+        q.obj.position.set(0, 0, 0).addScaledVector(P.from, a * a).addScaledVector(P.c, 2 * a * u).addScaledVector(P.to, u * u);
+        if (!calm && q.kind === 'art') q.obj.rotateY(dt * 0.6 * (1 - u));
+        f.t = 0; f.fromQ.copy(q.obj.quaternion);
+        if (m0(q)) this.mice.cast(q.caster, q.kind === 'art' ? { x: f.to.pos.x, y: f.to.pos.y, z: f.to.pos.z } : q.obj.position, f.stand);
+        continue;
+      }
       const m = q.caster;
       if (m) this.mice.cast(m, q.kind === 'art' ? { x: f.to.pos.x, y: f.to.pos.y, z: f.to.pos.z } : q.obj.position, f.stand);
       // (it waits for its mouse: up to a couple of seconds)
-      if (m && !m.casting && f.wait < 2.2) { f.wait += dt; f.t = 0; continue; }
+      if (m && !m.casting && f.wait < 3) { f.wait += dt; f.t = 0; f.fromQ.copy(q.obj.quaternion); continue; }
       const u = ease(f.t / f.T), lift = q.kind === 'art' ? 1.1 : 0.5;
       // the way: up off the cart, out in front of its place, and in to it; a turn on the way round to face the room
       const p0 = f.from, p3 = f.to.pos, n = new V3(0, 0, 1).applyQuaternion(f.to.rot), a = 1 - u;

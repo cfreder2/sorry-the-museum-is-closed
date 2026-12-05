@@ -365,7 +365,7 @@ float lPud, lDry;`)
   // The umbrellas on hooks along the south wall, between its two doors (from the old indoor rain, src/l2-gallery201.js).
   hooks(L) {
     const k = L.k, r = L.room, y = L.y, T = THREE;
-    if (!r || r.virtual) return;      // (on the Moon museum's wall, src/paintlife.js lifeElsewhere: no south wall of 201 to hang them on)
+    this.brollies = []; if (!r || r.virtual) return;      // (on the Moon museum's wall, src/paintlife.js lifeElsewhere: no south wall of 201 to hang them on)
     const lam = (color, glow = 0.5) => new T.MeshLambertMaterial({ color, emissive: new T.Color(color).multiplyScalar(glow) });
     const south = k.plan.doorsOf(r.id).filter(d => Math.abs(d.z0 - r.z1) < 0.05).sort((a, b) => a.x0 - b.x0);
     const ux0 = south.length >= 2 ? south[0].x1 + 0.75 : r.x0 + 1.5, ux1 = south.length >= 2 ? south[1].x0 - 0.75 : ux0 + 3.5;
