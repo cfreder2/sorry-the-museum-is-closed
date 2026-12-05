@@ -26,9 +26,10 @@ import { GRAVITY, confine, groundAt } from './plan.js';
 import { imageUrl } from './collection.js';
 import { loadBooks } from './books.js';
 import { KINDS } from './lostfound.js';
-import { buildCraft, framedArt, CRAFT, cabinPlan } from './craft.js';
+import { buildCraft, framedArt, CRAFT, cabinPlan, cabinOpen } from './craft.js';
 import { moonPlan, buildMoon, moonH, Dust, DOME, SAUCER, MOON_G } from './moon.js';
-import { MoonMice } from './moonmice.js';
+import { MoonMice, mouseFigure, NECK as MOUSE_NECK, TAIL_AT as MOUSE_TAIL } from './moonmice.js';
+import { furMaterial } from './mice.js';
 import { Fleet, makeCart } from './moonfleet.js';
 import { MOUTH, PAD, SHAFT, PIECES, CAVE, inCave, inTunnel, TUN, zoneAt } from './moonbase.js';
 import { Track, samples as trackSamples } from './moontrack.js';
@@ -257,23 +258,20 @@ class Voyage {
   }
 
   _cargoAboard() {
-    const C = this.craft, arts = this.cargo.arts, spots = C.hangAt(Math.max(1, arts.length));
+    const C = this.craft, arts = this.cargo.arts;
+    // the pictures in the cabin's frames (src/craft.js gallery: laid out for these, each its lamp and its plate)
+    C.gallery.lay(Math.max(1, arts.length), arts.map(a => [a.w, a.h]));
     arts.forEach((a, i) => {
-      const s = spots[i], k = Math.min(s.tall / a.h, s.room / a.w, 1), obj = framedArt(a.tex, a.w * k, a.h * k);
-      obj.position.set(s.x, s.y + 0.05, s.z); obj.rotation.y = s.rot; C.cabin.add(obj);
-      this.items.push({ kind: 'art', a, obj, state: 'aboard', home: { obj: C.cabin, pos: obj.position.clone(), rot: s.rot }, i });
+      const obj = C.gallery.hang(i, a.tex, a.w, a.h);
+      this.items.push({ kind: 'art', a, obj, state: 'aboard', home: { obj: C.cabin, pos: obj.position.clone(), rot: obj.rotation.y }, i });
     });
-    // the books, strapped in a rack at the back; the lost things in a net beside it
-    const rack = this.rack = new THREE.Group(); rack.position.set(0.3, 0, CRAFT.PIT - 0.75); C.cabin.add(rack);
-    rack.add(new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 0.5).translate(0, 0.62, 0), new THREE.MeshStandardMaterial({ color: 0x2b3138, metalness: 0.6, roughness: 0.4 })));
-    rack.add(new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.04, 0.04).translate(0, 0.9, 0.22), new THREE.MeshStandardMaterial({ color: 0xe0b030, roughness: 0.5 })));
-    const net = this.net = new THREE.Group(); net.position.set(-1.25, 0, CRAFT.PIT - 1.0); C.cabin.add(net);
-    net.add(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.4, 0.5, 16, 1, true).translate(0, 0.25, 0), new THREE.MeshStandardMaterial({ color: 0x8a7a4a, wireframe: true })));
+    // the books on the shelves let into the passage's wall; the lost things strapped in the bay across from them
+    const rack = this.rack = C.shelf, net = this.net = C.bay;
     this.cargo.items.forEach((it, i) => {
       const geo = this._itemGeo(it), obj = new THREE.Mesh(geo, ITEM_MAT);
       const bb = geo.boundingBox, size = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z, bb.max.y - bb.min.y);
-      obj.scale.setScalar(Math.min(1.6, 0.36 / size)); obj.userData.base = obj.scale.x;
-      obj.position.set(Math.cos(i * 2.4) * 0.2, 0.1 + (i % 3) * 0.08, Math.sin(i * 2.4) * 0.2); obj.rotation.y = i; net.add(obj);
+      obj.scale.setScalar(Math.min(1.6, 0.24 / size)); obj.userData.base = obj.scale.x;
+      obj.position.set(-0.36 + (i % 6) * 0.145, 0.03 + Math.floor(i / 6) % 3 * 0.19 - bb.min.y * obj.scale.x, -0.17); obj.rotation.y = i; net.add(obj);
       this.items.push({ kind: 'item', it, obj, state: 'aboard', home: { obj: net, pos: obj.position.clone(), rot: i }, i });
     });
     this._booksAboard();
@@ -284,9 +282,10 @@ class Voyage {
     let n = done.size;
     for (const b of this.cargo.books) {
       if (done.has(b.k)) continue; done.add(b.k);
-      const obj = bookMesh(b, n); obj.position.set(-0.7 + (n % 16) * 0.095, 0.65 + Math.floor(n / 16) * 0.32, 0); obj.rotation.y = Math.PI / 2;
+      const rows = this.rack.userData.rows || [0, 0.4], per = 19, obj = bookMesh(b, n);
+      obj.position.set(-0.63 + (n % per) * 0.066, rows[Math.floor(n / per) % rows.length], -0.16); obj.rotation.y = -Math.PI / 2;      // (spines out)
       this.rack.add(obj);
-      this.items.push({ kind: 'book', b, obj, state: 'aboard', home: { obj: this.rack, pos: obj.position.clone(), rot: Math.PI / 2 }, i: n });
+      this.items.push({ kind: 'book', b, obj, state: 'aboard', home: { obj: this.rack, pos: obj.position.clone(), rot: -Math.PI / 2 }, i: n });
       n++;
     }
     // (books that arrive once the craft has landed: to the shelves if the rest is there already, or out after the toy)
@@ -305,6 +304,19 @@ class Voyage {
     if (v.kind === 'drone') v.place(s.x, s.z, s.yaw, 0.6); else v.place(s.x, s.z, s.yaw, s.y);
     this.helm = false; this.tcam = null;
     if (this.G.lamp) this.G.lamp.intensity = 0;
+    this._pilotMouse(0);
+  }
+  // The auto pilot: one of the mice, glowing, on the helm's ledge at the controls; it steps aside when you take the wheel.
+  _pilotMouse(dt) {
+    const C = this.craft, P = C.pilot; if (!P) return;
+    if (!this.mouse) {
+      const F = mouseFigure(), m = new THREE.Mesh(mergeGeometries([F.body, F.head.clone().translate(...MOUSE_NECK), F.tail.clone().translate(...MOUSE_TAIL)]), furMaterial());
+      const g = this.mouse = new THREE.Group(); m.scale.setScalar(2.6); g.add(m); C.cabin.add(g); g.userData.u = 0;
+    }
+    const g = this.mouse, man = this.helm && this.where === 'space', u = g.userData.u = clamp(g.userData.u + (man ? dt : -dt) * 1.6, 0, 1), e = u * u * (3 - 2 * u);
+    g.position.lerpVectors(P.at, P.aside, e); g.position.y += Math.sin(Math.PI * e) * 0.12 + (e === 0 || e === 1 ? 0.004 * Math.sin((this.t || 0) * 5) : 0);
+    const turn = Math.atan2(Math.sin(P.asideYaw - P.yaw), Math.cos(P.asideYaw - P.yaw));
+    g.rotation.y = P.yaw + turn * e;
   }
 
   // ------------------------------------------------------------- the UI --
@@ -883,8 +895,9 @@ class Voyage {
       if (d < bd && (dx * fx + dz * fz) / (d || 1) > 0.45) { bd = d; best = q; }
     }
     if (best) return best;
-    const r = Math.hypot(p.x, p.z);
-    if (r < 1.9 && (-p.x * fx - p.z * fz) / (r || 1) > 0.2) return 'panel';
+    // the helm: pulled up to the desk at the front, facing it
+    const hx = 0 - p.x, hz = -2.9 - p.z, hd = Math.hypot(hx, hz);
+    if (hd < 1.55 && (hx * fx + hz * fz) / (hd || 1) > 0.35) return 'panel';
     return null;
   }
   _label(n) {
@@ -932,16 +945,18 @@ class Voyage {
     if (el.textContent !== t) el.textContent = t;
     el.classList.toggle('man', !!this.helm);
   }
-  // The camera, with the toy in the cabin: behind it and a little over it, kept inside the well and off the pedestal, in
-  // the cabin's own frame, turned with the craft.
+  // The camera, with the toy in the cabin: behind it and a little over it, in the cabin's own frame, turned with the craft;
+  // never in a wall, the helm or the hull (src/craft.js cabinOpen): drawn in along the line from the toy to where it is clear.
   _camCabin(dt) {
     const v = this.v, C = this.craft, cam = this.cam, p = v.pos, fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), drone = v.kind === 'drone';
     const want = new V3(p.x - fx * (drone ? 1.25 : 1.4), p.y + (drone ? 0.45 : 0.7), p.z - fz * (drone ? 1.25 : 1.4));
-    const r = Math.hypot(want.x, want.z), lim = CRAFT.PIT - 0.35;
-    if (r > lim && Math.hypot(p.x, p.z) < CRAFT.PIT) { want.x *= lim / r; want.z *= lim / r; }
-    if (Math.hypot(want.x, want.z) < 1.05) want.y = Math.max(want.y, 1.45);      // (over the pedestal, not in it)
-    want.y = clamp(want.y, 0.3, CRAFT.SILL + 1.2);
+    const pad = 0.14, from = new V3(p.x, Math.max(p.y + 0.3, pad + 0.02), p.z), q = new V3();
+    if (!cabinOpen(want.x, want.y, want.z, pad)) {
+      let ok = 0; for (let i = 1; i <= 16; i++) { q.lerpVectors(from, want, i / 16); if (cabinOpen(q.x, q.y, q.z, pad)) ok = i / 16; else break; }
+      want.lerpVectors(from, want, ok);
+    }
     if (!this.tcam) this.tcam = want.clone(); else this.tcam.lerp(want, 1 - Math.exp(-dt * 6));
+    if (!cabinOpen(this.tcam.x, this.tcam.y, this.tcam.z, pad * 0.5)) this.tcam.copy(want);      // (the smoothing cut a corner)
     const look = new V3(p.x + fx * 1.3, p.y + 0.3, p.z + fz * 1.3);
     const w = C.cabin.localToWorld(this.tcam.clone()), l = C.cabin.localToWorld(look);
     cam.position.copy(w); cam.up.set(0, 1, 0).applyQuaternion(C.group.quaternion); cam.lookAt(l);
@@ -949,14 +964,15 @@ class Voyage {
   }
   // The star map on the pedestal's top: the Earth, the Moon, the craft between them, heading up; the autopilot's course.
   _chart(dt) {
+    this._pilotMouse(dt);
     this._chartT = (this._chartT || 0) - dt; if (this._chartT > 0) return; this._chartT = 0.2;
     const ch = this.craft.chart; if (!ch) return;
     const c = ch.ctx, W = ch.w, k = this.k, cy = Math.cos(k.yaw), sy = Math.sin(k.yaw);
     const mid = EARTH_C.clone().lerp(MOON_C, 0.5), span = Math.hypot(MOON_C.x - EARTH_C.x, MOON_C.z - EARTH_C.z) + 2 * EARTH_R + 1500, sc = W * 0.8 / span;
     // world (x, z) to the chart: about the midpoint, turned so the craft's heading (its -z) is up
     const at = (x, z) => { const dx = x - mid.x, dz = z - mid.z, rx = dx * cy - dz * sy, rz = dx * sy + dz * cy; return [W / 2 + rx * sc, W / 2 + rz * sc]; };
-    c.fillStyle = '#06101a'; c.fillRect(0, 0, W, W);
-    c.strokeStyle = 'rgba(120,255,190,.18)'; c.lineWidth = 2; for (const r of [0.16, 0.3, 0.44]) { c.beginPath(); c.arc(W / 2, W / 2, r * W, 0, 7); c.stroke(); }
+    c.fillStyle = '#000000'; c.fillRect(0, 0, W, W);
+    c.strokeStyle = 'rgba(120,255,190,.3)'; c.lineWidth = 2; for (const r of [0.16, 0.3, 0.44]) { c.beginPath(); c.arc(W / 2, W / 2, r * W, 0, 7); c.stroke(); }
     const [ex, ez] = at(EARTH_C.x, EARTH_C.z), [mx, mz] = at(MOON_C.x, MOON_C.z), [px, pz] = at(k.pos.x, k.pos.z);
     c.setLineDash([10, 10]); c.strokeStyle = 'rgba(226,205,148,.45)'; c.beginPath(); c.moveTo(ex, ez); c.lineTo(mx, mz); c.stroke(); c.setLineDash([]);
     if (this.phase === 'auto' && this.path) { c.strokeStyle = 'rgba(120,255,190,.8)'; c.lineWidth = 4; c.beginPath(); const q = new V3(); for (let i = 0; i <= 24; i++) { this._bez(i / 24, q); const [x, z] = at(q.x, q.z); if (i) c.lineTo(x, z); else c.moveTo(x, z); } c.stroke(); }
@@ -965,6 +981,7 @@ class Voyage {
     c.fillStyle = '#c9c4b4'; c.beginPath(); c.arc(mx, mz, Math.max(10, MOON_R * sc), 0, 7); c.fill();
     c.font = 'bold 26px monospace'; c.textAlign = 'center'; c.fillStyle = '#e2cd94'; c.fillText('EARTH', ex, ez + EARTH_R * sc + 30); c.fillText('MOON', mx, mz - Math.max(10, MOON_R * sc) - 14);
     c.save(); c.translate(px, pz); c.fillStyle = '#7dffb0'; c.beginPath(); c.moveTo(0, -18); c.lineTo(12, 12); c.lineTo(0, 5); c.lineTo(-12, 12); c.closePath(); c.fill(); c.restore();      // (heading up, always)
+    c.font = 'bold 40px monospace'; c.fillStyle = this.helm ? '#e2cd94' : '#7dffb0'; c.fillText(this.helm ? 'MANUAL' : 'AUTO PILOT', W / 2, W * 0.85);      // (who is flying)
     ch.tex.needsUpdate = true;
   }
 
