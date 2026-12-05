@@ -1631,7 +1631,7 @@ export class Museum {
       stone.quad([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], [0, 1, 0], [[x0 / s, z0 / s], [x1 / s, z0 / s], [x1 / s, z1 / s], [x0 / s, z1 / s]]);
       if (under) dress.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0], [[0, 0], [dx, 0], [dx, dz], [0, dz]]);
     };
-    for (const d of plan.decks) slab(d.x0, d.x1, d.y - d.thick, d.y, d.z0, d.z1, true);
+    for (const d of plan.decks) if (!d.grate) slab(d.x0, d.x1, d.y - d.thick, d.y, d.z0, d.z1, true);      // (a grate deck is the finale's to draw: src/finale.js _catwalk)
     for (const q of plan.ramps) {
       const alongX = q.axis === 'x', a = alongX ? q.x0 : q.z0, b = alongX ? q.x1 : q.z1, lo = Math.min(q.y0, q.y1), rise = Math.abs(q.y1 - q.y0), up = q.y1 > q.y0;
       if (q.stairs) {
