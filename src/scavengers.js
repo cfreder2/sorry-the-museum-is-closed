@@ -12,11 +12,18 @@
 //   * Three mice on the wreck: one prying at a panel, one head-first in the robot's head, and one on top keeping watch,
 //     who wears an eyepiece over one eye with a small lit reticle in front of it. (That one is Pip. The name is for
 //     whoever works on this next: nothing in the game says it.)
-//   * The first time the toy comes into the room, a scene, about eleven seconds: the camera finds the wreck and the
-//     mice at work; Pip, close; what Pip sees, through the eyepiece, the reticle finding the toy; they freeze, squeak,
-//     and go, one of them with a lit cell out of the robot in its mouth, to a grille low in the east wall, which goes
-//     over in front of them and is left lying on the floor. Skipped as the others are (the button; Esc or P; a pad's B
-//     or Menu). Reduce motion: still cameras, cut; the reticle already on the toy; no sparks. Never in a race, the
+//   * The first time the toy comes into the room, a scene, fifteen and a half seconds (T, below; the owner, 2026-12-04:
+//     the first cut was not clear, and wanted them to chatter, do more mouse-like things, and Pip to scan the toy and
+//     say what it makes of it). The wreck and the mice at work, talking to each other in squeaks (a question, an
+//     answer, from inside the robot's head too); Pip washes its face and sniffs the air, hears the toy and snaps round;
+//     close on Pip, sat up on its haunches, the eyepiece coming down over its eye; through it, the reticle eases onto
+//     the toy, goes over it and closes in, under it "Scanning for threat level…", then a lock and "Threat level 0.
+//     Possible friend."; the three talk it over (Pip to the others, a nudge, the one from the head out with a lit cell
+//     in its mouth), Pip looks at the toy and over at the grille; they go to the grille low in the east wall, which goes
+//     over in front of them and is left lying on the floor, and Pip waits beside it, sat up, turned to the toy, until
+//     the others are in, squeaks, and goes in last: follow. Skipped as the others are (the button; Esc or P; a pad's B
+//     or Menu). Reduce motion: still cameras, cut; the reticle already on the toy, the lines whole; no grooming, twitching
+//     or sparks. Never in a race, the
 //     heist, a look, another scene, a robot's grip or a ride; the green lamp's gift waits for it (src/greenlamp.js,
 //     _errand). Once a game ('after-hours.scav'); a new game puts all of it back.
 //   * The duct. Through the grille the camera goes in with the toy and keeps to the middle of the duct behind it. The
@@ -58,7 +65,10 @@ const GALV = 0x9aa3ab, GALV2 = 0x7b848d, DARK = 0x3a3f46, IRON = 0x2a2d32, BRASS
 const WARM = new THREE.Color(1.5, 1.05, 0.55), GREEN = new THREE.Color(0.32, 1.25, 0.5);
 const MOUSE = 1.75;                // the museum's mice are this much bigger than life (src/mice.js)
 // The scene, in seconds from the moment it has the toy.
-const T = { find: 0, eye: 2.8, pov: 4.6, freeze: 6.3, go: 7.3, grille: 8.35, end: 10.9 };
+// find: the wide shot, the three at work and talking; alarm: Pip hears the toy; eye: close on Pip, sat up; raise: the
+// eyepiece down over its eye; pov: through it, the scan; lock, verdict: what it makes of the toy; huddle: they talk it
+// over; go: off to the grille, Pip first; leave: Pip, waiting beside the grille for the toy to see, goes in last.
+const T = { find: 0, alarm: 2.5, eye: 3.1, raise: 4.25, pov: 5.0, lock: 7.5, verdict: 7.85, huddle: 9.7, go: 11.8, grille: 12.85, leave: 14.3, end: 15.5 };
 const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 const span = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -134,8 +144,10 @@ body.scine #hud > :not(#sskip) { display: none !important; }
 #scope .ret::before, #scope .ret::after { content: ''; position: absolute; background: rgba(140,255,170,.95); }
 #scope .ret::before { left: 50%; top: -14%; width: 2px; height: 128%; margin-left: -1px; -webkit-mask: linear-gradient(#000 0 22%, transparent 22% 78%, #000 78%); mask: linear-gradient(#000 0 22%, transparent 22% 78%, #000 78%); }
 #scope .ret::after { top: 50%; left: -14%; height: 2px; width: 128%; margin-top: -1px; -webkit-mask: linear-gradient(90deg, #000 0 22%, transparent 22% 78%, #000 78%); mask: linear-gradient(90deg, #000 0 22%, transparent 22% 78%, #000 78%); }
+#scope .ret { transition: border-color .3s, box-shadow .3s; }
 #scope .ret.lock { border-color: #fff; box-shadow: 0 0 22px rgba(120,255,160,.95), inset 0 0 18px rgba(120,255,160,.5); }
-#scope .tag { position: absolute; left: 0; top: 0; transform: translate(13vmin, -14vmin); font: 700 clamp(10px, 1.7vmin, 15px) var(--mono, ui-monospace, Menlo, monospace); letter-spacing: .18em; color: rgba(160,255,185,.95); text-shadow: 0 0 8px rgba(60,255,120,.8); white-space: nowrap; }
+#scope .tag { position: absolute; left: 0; top: 0; font: 700 clamp(12px, 2.3vmin, 19px) var(--mono, ui-monospace, Menlo, monospace); letter-spacing: .08em; color: rgba(160,255,185,.95); text-shadow: 0 0 8px rgba(60,255,120,.8), 0 1px 3px #000; white-space: nowrap; }
+#scope .tag.ok { color: #f2fff4; }
 `;
 
 let st = load();
@@ -503,10 +515,21 @@ feature({
     m.g.visible = m.pool.visible = !!m.show; if (!m.show) return;
     const run = Math.min(1, m.spd / 2.5); m.ph += dt * (run ? 10 + m.spd * 2.2 : 2.2);
     const bob = run ? Math.abs(Math.sin(m.ph)) * 0.012 : 0, c = Math.sin(m.ph * 2) * run, s = MOUSE * (m.scale == null ? 1 : m.scale);
-    m.g.position.set(m.x, m.y + 0.002 + bob, m.z); m.g.rotation.set(m.pitch + (run ? Math.sin(m.ph) * 0.08 : 0), m.yaw, 0);
-    m.fig.scale.set(s * (1 - 0.03 * c), s * (1 - 0.06 * c), s * (1 + 0.09 * c));
-    poseTail(m.tail.geometry, m.ph * (run ? 1 : 0.6), 0.012 + 0.028 * (1 - run), 0.03 * Math.sin(m.ph * 0.23) * (1 - run), TAIL_ROOT[1] + (m.pitch < -0.2 ? 0 : 0));
+    // Sat up (m.sit, 0 to 1), it rocks back onto its haunches: the body is turned about them, not about its middle (which
+    // put its rump through the floor), so the haunches stay where they were and the head comes up.
+    const sit = m.sit || 0, base = m.pitch + (run ? Math.sin(m.ph) * 0.08 : 0), pitch = base - 0.62 * sit + (m.nod || 0), yaw = m.yaw + (m.twitch || 0);
+    let oy = 0, oz = 0;
+    if (sit) { const hy = 0.012 * s, hz = -0.04 * s, rot = a => [hy * Math.cos(a) - hz * Math.sin(a), hy * Math.sin(a) + hz * Math.cos(a)], p0 = rot(base), p1 = rot(pitch); oy = p0[0] - p1[0]; oz = p0[1] - p1[1]; }
+    m.g.position.set(m.x + (m.dx || 0) + Math.sin(m.yaw) * oz, m.y + 0.002 + bob + oy, m.z + (m.dz || 0) + Math.cos(m.yaw) * oz); m.g.rotation.set(pitch, yaw, 0);
+    const q = m.squash || 0; m.fig.scale.set(s * (1 - 0.03 * c + q * 0.5), s * (1 - 0.06 * c - q), s * (1 + 0.09 * c));
+    const fl = m.flick || 0; m.tph = (m.tph || 0) + dt * (0.6 + 9 * fl) * (run ? 1.6 : 1);
+    poseTail(m.tail.geometry, run ? m.ph : m.tph, 0.012 + 0.028 * (1 - run) + 0.05 * fl, 0.03 * Math.sin(m.ph * 0.23) * (1 - run), TAIL_ROOT[1] + (m.pitch < -0.2 ? 0 : 0));
     m.pool.position.set(m.x, m.floor != null ? m.floor + 0.006 : m.y + 0.006, m.z); m.pool.material.opacity = 0.8;
+  },
+  // One mouse's chatter: three to five little notes, each 40 ms, in its own voice (Pip lowest), shaped by what it is saying.
+  _chirp(k, m, shape = 'q', vol = 0.014) {
+    const base = [2350, 2900, 3400][m.i] * (0.97 + Math.random() * 0.06), S = { q: [1, 1.12, 1.27], a: [1.24, 1.06, 0.93], up: [1, 1.34], hm: [0.92, 0.98, 0.92], trill: [1, 1.19, 1, 1.19, 1.34], alarm: [1.5, 1.42, 1.5] }[shape] || [1, 1.2];
+    S.forEach((r, i) => k.synth.note(base * r, shape === 'alarm' ? 0.05 : 0.04, { type: 'sine', vol: vol * (i === S.length - 1 ? 0.85 : 1), at: i * (shape === 'trill' ? 0.045 : 0.06), attack: 0.004 }));
   },
   _squeak(k, n = 0, vol = 0.02) { const a = MOTIF[n % 4], b = MOTIF[(n % 4) + 1]; k.synth.note(hz(a.midi + 36), 0.05, { type: 'sine', vol }); k.synth.note(hz(b.midi + 36), b.beats > 1 ? 0.12 : 0.05, { type: 'sine', vol: vol * 0.9, at: 0.09 }); },
 
@@ -524,7 +547,7 @@ feature({
     b.addEventListener('pointerdown', () => this.skip());
     (document.getElementById('hud') || document.body).append(b);
     const f = this.fadeEl = document.createElement('div'); f.id = 'sfade'; document.body.append(f);
-    const s = this.scopeEl = document.createElement('div'); s.id = 'scope'; s.innerHTML = '<i class="ret"></i><b class="tag">CONTACT</b>'; document.body.append(s);
+    const s = this.scopeEl = document.createElement('div'); s.id = 'scope'; s.innerHTML = '<i class="ret"></i><b class="tag" role="status"></b>'; document.body.append(s);
     this.retEl = s.querySelector('.ret'); this.tagEl = s.querySelector('.tag');
   },
   _begin(k) {
@@ -539,13 +562,24 @@ feature({
     // (on the room's side of it, its flank and its plate to the lens and the dark corner behind; not the toy's side, which may be its underside)
     const ax = Math.sin(W.yaw), az = Math.cos(W.yaw), wide = new THREE.Vector3(W.x - az * 2.7 + ax * 0.9, y + 0.55, W.z + ax * 2.7 + az * 0.9), wideLook = new THREE.Vector3(W.x + ax * 0.3, y + 0.42, W.z + az * 0.3);
     const pip = this.trio[0], pipHead = new THREE.Vector3(pip.x, pip.y + 0.09, pip.z);
+    if (this.cell) this.cell.visible = false; this.lensMat.color.setRGB(2.6, 1.1, 0.25).multiplyScalar(0.18);      // (the cell is got out later; the eyepiece is up, dark, until it is wanted)
     const closeA = wrap(toToy + 0.6), close = new THREE.Vector3(pip.x + Math.sin(closeA) * 0.62, pip.y + 0.13, pip.z + Math.cos(closeA) * 0.62);
     // The last: from beside the wreck, looking along their run to the grille.
     const gx = m0.x, gz = m0.z, run = new THREE.Vector3(W.x - 1.3, y + 1.5, W.z - 1.4), runLook = new THREE.Vector3(gx - 1.2, y + 0.2, gz + 0.7);
     // Their ways to the grille: off the wreck, round the room's own case, and in.
     const via = [{ x: gx - 2.0, z: gz + 0.25 }, { x: gx - 0.5, z: gz }, { x: gx + 0.9, z: gz }];
-    for (const m of this.trio) { m.path = [{ x: m.x0, z: m.z0 }, { x: W.x + (m.x0 - W.x) * 1.5 + 0.5, z: W.z + (m.z0 - W.z) * 1.5 - 0.7 }, ...via.map(q => ({ x: q.x, z: q.z + m.lat * 0.5 }))]; m.cum = [0]; for (let i = 1; i < m.path.length; i++) m.cum.push(m.cum[i - 1] + Math.hypot(m.path[i].x - m.path[i - 1].x, m.path[i].z - m.path[i - 1].z)); m.s = 0; }
-    this.run = { T: 0, beat: 'find', calm, fired: {}, skip: null, p, yaw: v.yaw, py: v.pos.y, c0: cam.position.clone(), l0, fov0: cam.fov, wide, wideLook, close, pipHead, run, runLook, toToy,
+    for (const m of this.trio) {
+      m.path = [{ x: m.x0, z: m.z0 }, { x: W.x + (m.x0 - W.x) * 1.5 + 0.5, z: W.z + (m.z0 - W.z) * 1.5 - 0.7 }, ...via.map(q => ({ x: q.x, z: q.z + m.lat * 0.5 }))];
+      // (Pip, first, stops beside the grille and waits: out from the wall and off to one side of the way the others go in)
+      if (m === pip) { m.path.splice(3, 0, { x: gx - 0.85, z: gz + 0.62 }); m.holdI = 3; }
+      m.cum = [0]; for (let i = 1; i < m.path.length; i++) m.cum.push(m.cum[i - 1] + Math.hypot(m.path[i].x - m.path[i - 1].x, m.path[i].z - m.path[i - 1].z)); m.s = 0;
+      m.holdS = m === pip ? m.cum[3] : Infinity; m.atHold = null; m.runYaw = null;
+    }
+    // The huddle: the three of them talking it over (the one from the head backed out of it by then), from the wide shot's
+    // side (the plate's: from the toy's, the robot's base stands in the way), brought in near enough to see who turns to whom.
+    const [, pry, dig] = this.trio, dgx = dig.x0 - Math.sin(dig.yaw0) * 0.28, dgz = dig.z0 - Math.cos(dig.yaw0) * 0.28;
+    const hLook = new THREE.Vector3((pip.x0 + pry.x0 + dgx) / 3, y + 0.36, (pip.z0 + pry.z0 + dgz) / 3), hud = { at: wide.clone().lerp(hLook, 0.3).setY(y + 0.78), look: hLook.setY(y + 0.3) };
+    this.run = { T: 0, beat: 'find', calm, fired: {}, skip: null, p, yaw: v.yaw, py: v.pos.y, c0: cam.position.clone(), l0, fov0: cam.fov, wide, wideLook, close, pipHead, run, runLook, toToy, hud,
       eye: { at: new THREE.Vector3(), look: new THREE.Vector3(), fov: cam.fov } };
     this.held = k.hold(() => {}); v.vel.set(0, 0, 0);
     G.cutscene = inp => { if (this.run && this.run.T > 0.5 && (inp.took('pause') || inp.took('back'))) this.skip(); inp.queue.clear(); };
@@ -560,59 +594,123 @@ feature({
     r.T += dt;
     if (r.skip != null && (r.skip += dt) > 0.24) return this._end(k);
     const t = r.T;
-    r.beat = t < T.eye ? 'find' : t < T.pov ? 'eye' : t < T.freeze ? 'pov' : t < T.go ? 'freeze' : 'go';
+    r.beat = t < T.eye ? 'find' : t < T.pov ? 'eye' : t < T.huddle ? 'pov' : t < T.go ? 'huddle' : 'go';
     v.pos.y = r.py; v.vel.set(0, 0, 0); if (v.speed !== undefined) v.speed = 0; v.yaw = r.yaw; v.sync(0);
     // ---- the mice
-    const [pip, pry, dig] = t3, at = (m) => Math.atan2(r.p.x - m.x, r.p.z - m.z);
+    const [pip, pry, dig] = t3, toward = (m, x, z) => Math.atan2(x - m.x, z - m.z), atToy = m => toward(m, r.p.x, r.p.z);
+    const turn = (m, want, f) => m.yaw0 + wrap(want - m.yaw0) * f, jig = (f, a) => (calm ? 0 : Math.sin(t * f) * a);
+    const say = (key, at, m, shape, vol) => this._once(key, at, () => { this._chirp(k, m, shape, vol); m.flick = 1; });
+    for (const m of t3) { m.sit = 0; m.nod = 0; m.twitch = 0; m.squash = 0; m.dx = 0; m.dz = 0; m.flick = Math.max(0, (m.flick || 0) - dt * 1.5); }
     if (t < T.go) {
-      const work = 1 - ease(span(t, T.freeze - 0.25, T.freeze));
-      // Pip keeps watch, and turns to the toy; the one at the panel heaves at it; the one in the head is busy in there
-      pip.yaw = pip.yaw0 + wrap(at(pip) - pip.yaw0) * ease(span(t, T.eye - 0.5, T.eye + 0.5)) + Math.sin(t * 1.3) * 0.25 * (1 - span(t, T.eye - 0.5, T.eye)); pip.pitch = -0.28 * ease(span(t, T.eye - 0.2, T.eye + 0.4));
-      pry.pitch = pry.pitch0 + (calm ? 0 : Math.sin(t * 7) * 0.09 * work) + 0.5 * (1 - work); pry.yaw = pry.yaw0 + wrap(at(pry) - pry.yaw0) * (1 - work);
-      const back = ease(span(t, T.freeze - 0.1, T.freeze + 0.45));
-      dig.x = dig.x0 - Math.sin(dig.yaw0) * 0.28 * back; dig.z = dig.z0 - Math.cos(dig.yaw0) * 0.28 * back; dig.y = dig.y0 * (1 - back) + y * back; dig.pitch = dig.pitch0 * (1 - back) - 0.3 * back;
-      dig.yaw = dig.yaw0 + (calm ? 0 : Math.sin(t * 9) * 0.12 * work) + wrap(at(dig) - dig.yaw0) * back;
-      for (const m of t3) m.spd = 0;
-      dig.ph += dt * 6 * work;
-      this._once('cell', T.freeze + 0.2, () => { if (this.cell) this.cell.visible = true; });
-      this._once('squeak', T.freeze + 0.1, () => { this._squeak(k, 0, 0.03); setTimeout(() => this._squeak(k, 1, 0.026), 260); setTimeout(() => this._squeak(k, 2, 0.03), 520); });
+      for (const m of t3) { m.spd = 0; m.x = m.x0; m.y = m.y0; m.z = m.z0; m.pitch = m.pitch0; }
+      const work = 1 - ease(span(t, T.alarm, T.alarm + 0.3)), relax = ease(span(t, T.huddle, T.huddle + 0.6));
+      // Pip, on top, keeping watch: washes its face, sniffs the air, hears the toy and snaps round to it; sits up on its
+      // haunches, puts its eyepiece down over its eye and looks (the scan); then, at ease, turns to the others and talks it
+      // over; looks at the toy, and over at the grille: this way.
+      { const groom = calm ? 0 : span(t, 0.3, 0.45) * (1 - span(t, 1.35, 1.55));
+        pip.sit = Math.max(0.75 * groom, 0.6 * ease(span(t, T.alarm, T.alarm + 0.25)), ease(span(t, T.eye + 0.1, T.eye + 0.6))) * (1 - 0.6 * relax) * (1 - ease(span(t, T.huddle + 1.7, T.huddle + 2.0)));
+        pip.nod = groom * Math.sin(t * 34) * 0.07; pip.squash = groom * Math.sin(t * 17) * 0.04;
+        pip.twitch = jig(41, 0.035) * (span(t, 1.6, 1.7) * (1 - span(t, 2.3, 2.4)) + span(t, T.eye + 0.6, T.eye + 0.7) * (1 - span(t, T.raise - 0.1, T.raise)));
+        const look = pip.yaw0 + (calm ? 0 : Math.sin(t * 1.3) * 0.3) * (1 - span(t, T.alarm - 0.2, T.alarm));
+        const snap = calm ? (t >= T.alarm ? 1 : 0) : ease(span(t, T.alarm, T.alarm + 0.22));
+        pip.yaw = look + wrap(atToy(pip) - look) * snap;
+        if (t >= T.huddle) {      // to the others, back to the toy, then a turn of the head to the grille
+          const m0 = S.mouths[0], others = toward(pip, (pry.x + dig.x) / 2, (pry.z + dig.z) / 2), g = toward(pip, m0.x, m0.z);
+          const a1 = ease(span(t, T.huddle, T.huddle + 0.35)), a2 = ease(span(t, T.huddle + 1.2, T.huddle + 1.45)), a3 = ease(span(t, T.huddle + 1.6, T.huddle + 1.8));
+          let w = atToy(pip); w += wrap(others - w) * a1 * (1 - a2); w += wrap(g - w) * a3; pip.yaw = w;
+        }
+        pip.pitch = pip.pitch0 - 0.12 * ease(span(t, T.alarm, T.alarm + 0.3)) * (1 - relax); }
+      say('p-hm', 1.8, pip, 'hm', 0.011); say('p-alarm', T.alarm, pip, 'alarm', 0.024); say('p-look', T.eye + 0.5, pip, 'q', 0.014);
+      say('p-trill', T.huddle + 0.15, pip, 'trill', 0.017); say('p-come', T.huddle + 1.65, pip, 'q', 0.016);
+      // The one at the panel heaves at it, asks the one in the head something, stops dead at the alarm and looks; after,
+      // it gets down off the shell and turns to Pip, and is nudged.
+      { const ask = (1 - ease(span(t, 1.15, 1.45))) * ease(span(t, 0.45, 0.7)), back = ease(span(t, T.huddle + 1.25, T.huddle + 1.5));
+        pry.pitch = pry.pitch0 + jig(7, 0.09) * work * (1 - ask) + 0.5 * (1 - work) * (1 - relax) - pry.pitch0 * relax;
+        pry.yaw = turn(pry, toward(pry, dig.x0, dig.z0), 0.35 * ask * work) + wrap(atToy(pry) - pry.yaw0) * (1 - work) * (1 - relax);
+        if (relax > 0) pry.yaw = turn(pry, toward(pry, pip.x, pip.z), relax * (1 - back)) + wrap(atToy(pry) - pry.yaw0) * back;
+        pry.sit = 0.35 * relax * (1 - ease(span(t, T.huddle + 1.7, T.huddle + 2.0)));
+        const shove = span(t, T.huddle + 1.0, T.huddle + 1.12) * (1 - span(t, T.huddle + 1.25, T.huddle + 1.5)), sx = pry.x0 - dig.x0, sz = pry.z0 - dig.z0, sl = Math.hypot(sx, sz) || 1;
+        pry.dx = sx / sl * 0.06 * shove; pry.dz = sz / sl * 0.06 * shove; }
+      say('r-q', 0.5, pry, 'q', 0.013); say('r-ok', 1.75, pry, 'up', 0.012); say('r-up', T.huddle + 0.6, pry, 'a', 0.013);
+      // The one in the robot's head, busy in there, answers from inside (muffled), backs out at the alarm and looks; after,
+      // comes out with its prize, a lit cell, in its mouth, turns to Pip and nudges the other.
+      { const back = ease(span(t, T.alarm + 0.1, T.alarm + 0.55)), nudge = span(t, T.huddle + 0.9, T.huddle + 1.0) * (1 - span(t, T.huddle + 1.3, T.huddle + 1.5));
+        dig.x = dig.x0 - Math.sin(dig.yaw0) * 0.28 * back; dig.z = dig.z0 - Math.cos(dig.yaw0) * 0.28 * back; dig.y = dig.y0 * (1 - back) + y * back; dig.pitch = dig.pitch0 * (1 - back) - 0.15 * back * (1 - relax);
+        dig.yaw = dig.yaw0 + jig(9, 0.12) * work + wrap(atToy(dig) - dig.yaw0) * back * (1 - relax);
+        if (relax > 0) { const toPip = toward(dig, pip.x, pip.z); dig.yaw = turn(dig, toPip, relax) + wrap(toward(dig, pry.x0, pry.z0) - toPip) * nudge * relax; }
+        const shove = span(t, T.huddle + 0.95, T.huddle + 1.08) * (1 - span(t, T.huddle + 1.2, T.huddle + 1.45)), sx = pry.x0 - dig.x, sz = pry.z0 - dig.z, sl = Math.hypot(sx, sz) || 1;
+        dig.dx = sx / sl * 0.09 * shove; dig.dz = sz / sl * 0.09 * shove; dig.ph += dt * 6 * work; }
+      say('d-a', 0.95, dig, 'a', 0.008); say('d-up', 2.05, dig, 'up', 0.009); say('d-ha', T.huddle + 0.95, dig, 'trill', 0.012);
+      this._once('cell', T.huddle + 0.3, () => { if (this.cell) this.cell.visible = true; });
     } else {
-      // and they go: off the wreck, across the floor and in at the grille, the one with the cell last
+      // And they go: off the wreck, across the floor and in at the grille. Pip goes first, but waits beside the grille, sat
+      // up and turned to the toy, until the others are in; a squeak, a turn of the head to the grille; then it goes too.
       for (const m of t3) {
-        const tt = t - T.go - m.lag * 0.38; if (tt < 0) { m.spd = 0; continue; }
-        m.spd = Math.min(7.2, 2 + tt * 9); m.s += m.spd * dt; m.pitch = 0;
+        const lead = m === pip, wait = lead && t < T.leave, tt = lead && t >= T.leave ? t - T.leave : t - T.go - m.lag * 0.38; if (tt < 0) { m.spd = 0; continue; }
+        m.spd = Math.min(7.2, 2 + tt * 9); m.pitch = 0;
+        if (wait && m.s + m.spd * dt >= m.holdS) {
+          m.s = m.holdS; m.spd = 0; const h = m.path[m.holdI]; m.x = h.x; m.z = h.z; m.y = y; if (m.atHold == null) m.atHold = t;
+          const turned = calm ? 1 : ease(span(t, m.atHold, m.atHold + 0.3)), want = atToy(m), from = m.runYaw == null ? want : m.runYaw;
+          m.yaw = from + wrap(want - from) * turned + wrap(toward(m, S.mouths[0].x, S.mouths[0].z) - want) * ease(span(t, T.leave - 0.7, T.leave - 0.45)) * turned;
+          m.sit = turned * (1 - ease(span(t, T.leave - 0.45, T.leave - 0.2))); m.twitch = jig(41, 0.03) * turned;
+          say('p-beckon', m.atHold + 0.2, m, 'trill', 0.018);
+          continue;
+        }
+        m.s += m.spd * dt;
         const C = m.cum, P = m.path; let i = 1; while (i < P.length - 1 && C[i] < m.s) i++;
         const a = P[i - 1], b = P[i], f = Math.max(0, Math.min(1, (m.s - C[i - 1]) / (C[i] - C[i - 1] || 1)));
-        m.x = a.x + (b.x - a.x) * f; m.z = a.z + (b.z - a.z) * f; m.yaw = Math.atan2(b.x - a.x, b.z - a.z);
+        m.x = a.x + (b.x - a.x) * f; m.z = a.z + (b.z - a.z) * f; m.yaw = m.runYaw = Math.atan2(b.x - a.x, b.z - a.z);
         m.y = Math.max(y, m.y0 - (m.s / 0.5) * (m.y0 - y)); if (m.s >= C[C.length - 1]) m.show = false;
       }
       this._once('patter', T.go, () => { for (let i = 0; i < 9; i++) k.synth.noise(0.03, { vol: 0.012, lp: 5200, at: 0.12 + i * 0.16 }); });
+      this._once('patter2', T.leave, () => { for (let i = 0; i < 4; i++) k.synth.noise(0.03, { vol: 0.01, lp: 5200, at: 0.08 + i * 0.15 }); });
     }
     for (const m of t3) { m.floor = y; this._pose(m, dt); }
     this._once('grille', T.grille, () => { this._grilleSet(0, true); k.synth.noise(0.16, { vol: 0.07, lp: 2600 }); k.synth.note(190, 0.3, { type: 'triangle', vol: 0.04 }); k.synth.noise(0.1, { vol: 0.05, lp: 1800, at: 0.42 }); });
     // ---- a spark from the opened panel as the scene begins (not with Reduce motion)
     if (!calm) this._once('spark', 0.9, () => this._spark(k, 10));
-    // ---- the eyepiece: what it sees
-    const pov = t >= T.pov && t < T.freeze, sE = this.scopeEl;
+    // ---- the eyepiece: down over the eye, its lens lighting; dimmed again once it is done looking
+    { const on = calm ? (t >= T.raise ? 1 : 0) : ease(span(t, T.raise, T.raise + 0.25)), off = 1 - 0.5 * ease(span(t, T.huddle + 0.2, T.huddle + 0.6));
+      this.lensMat.color.setRGB(2.6, 1.1, 0.25).multiplyScalar((0.18 + 0.82 * on) * off);
+      this._once('click', T.raise, () => { k.synth.note(3300, 0.02, { type: 'square', vol: 0.006 }); k.synth.note(880, 0.12, { type: 'sine', vol: 0.01, at: 0.03 }); }); }
+    // ---- the camera (set first: the reticle is put where the toy is in this frame's view, not the last frame's)
+    const e = r.eye, into = calm ? 1 : ease(span(t, 0, 1.3));
+    if (t < T.eye) { e.at.lerpVectors(r.c0, this.v2.copy(r.wide).lerp(r.wideLook, calm ? 0 : 0.06 * span(t, 1.3, T.eye)), into); e.look.lerpVectors(r.l0, r.wideLook, into); e.fov = r.fov0 + (50 - r.fov0) * into; }
+    else if (t < T.pov) { const up = 0.045 * pip.sit; e.at.copy(r.close); e.at.y += up; if (!calm) e.at.lerp(r.pipHead, 0.1 * span(t, T.eye, T.pov)); e.look.copy(r.pipHead); e.look.y += up; e.fov = 30; }
+    else if (t < T.huddle) { e.at.set(pip.x + Math.sin(pip.yaw) * 0.24, pip.y + 0.14, pip.z + Math.cos(pip.yaw) * 0.24); e.look.copy(r.p).setY(r.py + 0.12); e.fov = calm ? 34 : 40 - 6 * ease(span(t, T.pov, T.lock)); }
+    else if (t < T.go) {
+      // the three of them talking it over, seen from the toy's side of them, near enough to see who turns to whom
+      e.at.copy(r.hud.at); if (!calm) e.at.lerp(r.hud.look, 0.08 * span(t, T.huddle, T.go)); e.look.copy(r.hud.look); e.fov = 44;
+    } else {
+      const q = calm ? 1 : ease(span(t, T.go, T.go + 0.7));
+      e.at.copy(r.hud.at).lerp(r.run, q); e.look.copy(r.hud.look).lerp(r.runLook, q); e.fov = 44 + 10 * q;
+      // and Pip, waiting beside the grille: close, from the toy's side, at a toy's height (it stays on it as Pip goes in)
+      if (pip.atHold != null) {
+        const w = calm ? 1 : ease(span(t, pip.atHold, pip.atHold + 0.6)), h = pip.path[pip.holdI], dx = r.p.x - h.x, dz = r.p.z - h.z, dl = Math.hypot(dx, dz) || 1;
+        e.at.lerp(this.v3.set(h.x + dx / dl * 1.2, y + 0.3, h.z + dz / dl * 1.2), w); e.look.lerp(this.v2.set(h.x, y + 0.13, h.z), w); e.fov += (40 - e.fov) * w;
+      }
+    }
+    G.cineEye = e;
+    // ---- what the eyepiece sees: the reticle eases onto the toy, goes over it, closes on it and locks; Pip's readout under it
+    const pov = t >= T.pov && t < T.huddle, sE = this.scopeEl;
     if (sE) {
       sE.classList.toggle('on', pov);
       if (pov) {
-        const q = this.v1.copy(r.p).setY(r.py + 0.12).project(G.camera), w = innerWidth, h = innerHeight, tx = (q.x + 1) / 2 * w, ty = (1 - q.y) / 2 * h;
-        const find = calm ? 1 : ease(span(t, T.pov + 0.15, T.pov + 1.0)), sx = w * 0.24, sy = h * 0.28, lock = t > T.pov + 1.05;
-        const x = sx + (tx - sx) * find, yy = sy + (ty - sy) * find, sc2 = lock ? 0.62 : 1 - 0.2 * find;
+        const c = this.scopeCam || (this.scopeCam = new THREE.PerspectiveCamera());
+        c.fov = e.fov; c.aspect = G.camera.aspect; c.near = 0.05; c.far = 100; c.position.copy(e.at); c.up.set(0, 1, 0); c.lookAt(e.look); c.updateMatrixWorld(); c.updateProjectionMatrix();
+        const q = this.v1.copy(r.p).setY(r.py + 0.1).project(c), w = innerWidth, h = innerHeight, tx = (q.x + 1) / 2 * w, ty = (1 - q.y) / 2 * h, u = Math.min(w, h);
+        const find = calm ? 1 : ease(span(t, T.pov + 0.2, T.pov + 1.3)), sweep = calm ? 0 : ease(span(t, T.pov + 0.9, T.pov + 1.4)) * (1 - ease(span(t, T.lock - 0.9, T.lock)));
+        const ox = Math.sin((t - T.pov - 0.9) * 4.2) * 0.07 * u * sweep, oy = Math.sin((t - T.pov - 0.9) * 2.9) * 0.045 * u * sweep;
+        const lock = t >= T.lock, x = tx - 0.22 * w * (1 - find) + ox, yy = ty - 0.18 * h * (1 - find) + oy, sc2 = 1 - 0.38 * (calm ? (lock ? 1 : 0) : ease(span(t, T.pov + 1.2, T.lock)));
         this.retEl.style.transform = `translate(${x.toFixed(1)}px, ${yy.toFixed(1)}px) scale(${sc2.toFixed(3)})`; this.retEl.classList.toggle('lock', lock);
-        this.tagEl.style.left = x.toFixed(1) + 'px'; this.tagEl.style.top = yy.toFixed(1) + 'px'; this.tagEl.textContent = lock ? 'CONTACT · ONE TOY' : 'SEEKING';
-        if (lock) this._once('lock', 0, () => { k.synth.note(1760, 0.07, { type: 'square', vol: 0.02 }); k.synth.note(2349, 0.12, { type: 'square', vol: 0.02, at: 0.09 }); });
+        const ok = t >= T.verdict, line = ok ? 'Threat level 0. Possible friend.' : 'Scanning for threat level…', from = ok ? T.verdict : T.pov + 0.35, n = calm ? line.length : Math.floor((t - from) * 34);
+        this.tagEl.style.transform = `translate(${tx.toFixed(1)}px, ${(ty + 0.14 * u).toFixed(1)}px) translateX(-50%)`; this.tagEl.textContent = t < from ? '' : line.slice(0, Math.max(0, n));
+        this.tagEl.classList.toggle('ok', ok);
+        if (!calm && t > T.pov + 0.45 && t < T.lock - 0.2) { const i = Math.floor((t - T.pov - 0.45) / 0.32); this._once('tick' + i, 0, () => k.synth.note(1900 + (i % 2) * 140, 0.02, { type: 'square', vol: 0.006 })); }
+        if (lock) this._once('lock', 0, () => { k.synth.note(1760, 0.07, { type: 'square', vol: 0.018 }); k.synth.note(2349, 0.12, { type: 'square', vol: 0.018, at: 0.09 }); });
+        if (ok) this._once('friend', 0, () => k.synth.chime([1568, 1976, 2349], { gap: 0.09, dur: 0.35, vol: 0.016 }));
       }
     }
-    // ---- the camera
-    const e = r.eye, into = calm ? 1 : ease(span(t, 0, 1.3));
-    if (t < T.eye) { e.at.lerpVectors(r.c0, this.v2.copy(r.wide).lerp(r.wideLook, calm ? 0 : 0.06 * span(t, 1.3, T.eye)), into); e.look.lerpVectors(r.l0, r.wideLook, into); e.fov = r.fov0 + (50 - r.fov0) * into; }
-    else if (t < T.pov) { e.at.copy(r.close); if (!calm) e.at.lerp(r.pipHead, 0.1 * span(t, T.eye, T.pov)); e.look.copy(r.pipHead); e.fov = 30; }
-    else if (t < T.freeze) { e.at.set(pip.x + Math.sin(pip.yaw) * 0.24, pip.y + 0.1, pip.z + Math.cos(pip.yaw) * 0.24); e.look.copy(r.p).setY(r.py + 0.15); e.fov = calm ? 34 : 40 - 6 * ease(span(t, T.pov, T.pov + 1.1)); }
-    else if (t < T.go) { e.at.copy(r.wide).lerp(r.wideLook, 0.22); e.look.copy(r.wideLook); e.fov = 46; }
-    else { const q = calm ? 1 : ease(span(t, T.go, T.go + 0.7)); e.at.copy(r.wide).lerp(r.wideLook, 0.22).lerp(r.run, q); e.look.copy(r.wideLook).lerp(r.runLook, q); e.fov = 46 + 8 * q; }
-    G.cineEye = e;
     if (G.scav.onFrame) G.scav.onFrame(t);
     if (t >= T.end) this._end(k);
   },
@@ -622,7 +720,8 @@ feature({
     this.run = null; G.cineEye = null; G.cutscene = null;
     if (this.held) { k.hold(null); this.held = null; }
     document.body.classList.remove('scine'); if (this.skipEl) this.skipEl.hidden = true; if (this.fadeEl) this.fadeEl.style.opacity = '0'; if (this.scopeEl) this.scopeEl.classList.remove('on');
-    for (const m of this.trio || []) { m.show = false; this._pose(m, 0); }
+    for (const m of this.trio || []) { m.show = false; m.sit = m.nod = m.twitch = m.squash = m.dx = m.dz = m.flick = 0; this._pose(m, 0); }
+    if (this.lensMat) this.lensMat.color.setRGB(2.6, 1.1, 0.25);
     this._grilleSet(0, true, true);
     v.pos.y = r.py; v.vel.set(0, 0, 0); v.yaw = r.yaw; v.sync(0);
     if (this.gdHold) { this.gdHold.grace = G.t + (quiet ? 20 : 6); this.gdHold = null; }
