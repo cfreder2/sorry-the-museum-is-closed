@@ -109,7 +109,8 @@ export function createWords(G, { toastEl, callEl, alarm = () => false }) {
     /** Once a frame. */
     run() {
       const dt = Math.max(0, Math.min(0.25, G.t - (W.lastT ?? G.t))); W.lastT = G.t;
-      if (G.cutscene) { W.shift(dt); return; }        // (a cutscene has the screen, src/entry.js: what there is to say waits until it is over)
+      const freeing = document.body.classList.contains('ffree');
+      if (G.cutscene || freeing) { if (freeing && cur && cur.e.kind !== 'other') hide(); W.shift(dt); return; }        // (a cutscene has the screen, src/entry.js, src/freeing.js: what there is to say waits until it is over)
       if (cur && G.t >= cur.until) hide();
       // what is waiting and no longer worth saying
       const loud = alarm();
