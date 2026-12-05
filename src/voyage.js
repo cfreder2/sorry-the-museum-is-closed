@@ -27,6 +27,7 @@ import { imageUrl } from './collection.js';
 import { loadBooks } from './books.js';
 import { KINDS } from './lostfound.js';
 import { buildCraft, framedArt, CRAFT, cabinPlan, cabinOpen } from './craft.js';
+import { CABIN } from './cabinlayout.js';      // (the cabin's well, a show's room aboard: _cabKit)
 import { moonPlan, buildMoon, moonH, Dust, TyreTracks, DOME, SAUCER, MOON_G } from './moon.js';
 import { MoonMice, mouseFigure, NECK as MOUSE_NECK, TAIL_AT as MOUSE_TAIL } from './moonmice.js';
 import { furMaterial } from './mice.js';
@@ -405,6 +406,7 @@ class Voyage {
     this._stage('Over the Earth · night side');
     document.body.classList.add('flying');
     save('space', this);
+    this._sharpenAll();      // (every picture aboard, its real image)
     if (intro) return this._intro();
     this._aboard(resumed);
   }
@@ -609,6 +611,7 @@ class Voyage {
 
   // The toy is let out: its plan and its gravity are the Moon's from now until it flies home.
   _outOnTheMoon(resumed) {
+    this._sharpQ = false; this._sharpenAll();      // (on the Moon they hang large: the sharpest there is)
     const v = this.v, P = this.P, s = P.spawn;
     this.near.add(v.group); if (v.shadow) { this.near.add(v.shadow); v.shadow.visible = true; }
     v.group.rotation.set(0, 0, 0); v.group.scale.setScalar(1);
@@ -1087,12 +1090,12 @@ class Voyage {
         if (v.landed && v.landed.air > 0.25) {
           this.lastAir = v.landed; this.stats.maxAir = Math.max(this.stats.maxAir, v.landed.air); this.airShow = this.t + 3.5;
           if (v.landed.air > 3 && !this._bigAir) { this._bigAir = true; }
-          if (this.dust) this.dust.burst(v.pos.x, v.pos.y, v.pos.z, Math.min(60, 12 + v.landed.impact * 10), 0.8 + v.landed.impact * 0.35, 0.12);
+          if (this.dust && this._onDust(v)) this.dust.burst(v.pos.x, v.pos.y, v.pos.z, Math.min(60, 12 + v.landed.impact * 10), 0.8 + v.landed.impact * 0.35, 0.12);
           if (v.landed.impact > 1.5) G.sound.bump(v.landed.impact * 0.5);
         }
         if (v.jumped) { v.jumped = false; G.sound.boing && G.sound.boing(); }
         const sp = Math.hypot(v.vel.x, v.vel.z);
-        if (!v.air && sp > 1.2 && this.dust && !this._inDome(v.pos)) {
+        if (!v.air && sp > 1.2 && this.dust && this._onDust(v)) {
           const n = Math.min(4, sp * dt * 9 + Math.random()), fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
           for (let j = 0; j < n; j++) { const side = Math.random() < 0.5 ? -1 : 1; this.dust.puff(v.pos.x - fx * 0.16 + fz * side * 0.1, v.pos.y + 0.03, v.pos.z - fz * 0.16 - fx * side * 0.1, -v.vel.x * 0.25 + (Math.random() - 0.5) * 1.2, 0.6 + Math.random() * sp * 0.22, -v.vel.z * 0.25 + (Math.random() - 0.5) * 1.2, 0.05 + Math.random() * 0.06, 2.4); }
         }
@@ -1230,11 +1233,31 @@ class Voyage {
   }
   // A picture looked at closely: the museum's sharpest image of it (1686 px) in place of the 843 it was hung with, once
   // (the Moon's look and the cabin's share it). Not on a phone short of memory.
-  _sharpen(a) {
-    if (!a || a.hi || LOWMEM || !a.tex || a.url) return; a.hi = true;
+  _sharpen(a, px = 1686) {
+    if (!a || !a.tex || a.url || (a.vPx || 0) >= px || a.vBusy || (LOWMEM && px > 843)) return Promise.resolve(); a.vBusy = true;
     const img = new Image(); img.crossOrigin = 'anonymous'; img.referrerPolicy = 'no-referrer';
-    img.src = imageUrl(a.work, 1686);
-    img.decode().then(() => { a.full = true; a.tex.dispose(); a.tex.image = img; a.tex.needsUpdate = true; }, () => { a.hi = false; });      // (decoded off the frame; a new size, so a new texture. Failed: asked again next look.)
+    img.src = imageUrl(a.work, px);
+    return img.decode().then(() => { a.vBusy = false; if ((a.vPx || 0) >= px) return; a.vPx = px; a.full = px >= 1686; a.hi = true; a.tex.dispose(); a.tex.image = img; a.tex.needsUpdate = true; }, () => { a.vBusy = false; });      // (decoded off the frame; a new size, so a new texture. Failed: asked again later.)
+  }
+  // Every picture carried, sharp (the owner, 2026-12-05: "I'm still seeing blurry things"): the museum streams a picture's
+  // real image only near it, so most came aboard as their small stand-in. Aboard and on the Moon each is fetched in turn,
+  // one at a time (843 px; 1686 on a computer once on the Moon, where they hang large).
+  _sharpenAll() {
+    if (this._sharpQ) return;
+    const px = LOWMEM ? 843 : this.where === 'moon' ? 1686 : 843;
+    const list = this.items.filter(q => q.kind === 'art' && q.a && q.a.tex && (q.a.vPx || 0) < px).map(q => q.a);
+    if (!list.length) return;
+    this._sharpQ = true;
+    const next = () => {
+      const a = list.shift();
+      if (!a || !this.items) {      // (done: any that failed, asked again in a while, three times at most)
+        this._sharpQ = false;
+        if (this.items && this.items.some(q => q.kind === 'art' && q.a && q.a.tex && !q.a.url && (q.a.vPx || 0) < px) && (this._sharpTries = (this._sharpTries || 0) + 1) <= 3) setTimeout(() => this._sharpenAll(), 15000);
+        return;
+      }
+      this._sharpen(a, px).then(next, next);
+    };
+    next();
   }
   _lookLabel(on) { const s = this.dlook; if (!s) return; s.label = on; if (on && s.brief) s.hideAt = s.t + 7; document.getElementById('label').classList.toggle('away', !on); document.getElementById('bInfo').setAttribute('aria-pressed', on); }
   _endLookIf(cine) { if (cine) this._endLook(); }
@@ -1274,6 +1297,7 @@ class Voyage {
   }
   // each frame in space, before the keys are read for anything else: LOOK at a picture takes it; in a look, INFO, LOOK, BACK
   _cabLooks(dt) {
+    this._stepLives(dt);
     const I = this.G.input, s = this.dlook, aboard = this.where === 'space' && this.phase === 'space' && !this.helm;
     if (!s) {
       const a = aboard && !this.open ? this._cabFace() : null;
@@ -1293,7 +1317,7 @@ class Voyage {
     const cam = this.cam, v = this.v, p = v.pos, brief = this.G.input.usedTouch || innerHeight <= 520;
     this._facing(null); this._label(null); this.nearIs = null;
     const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
-    this.dlook = { cab: true, art: a, q: a.q, t: 0, from: (this.tcam || new V3(p.x, p.y + 0.7, p.z)).clone(), look: new V3(p.x + fx * 1.3, p.y + 0.3, p.z + fz * 1.3), fov: cam.fov, label: true, wide: innerWidth > 720 ? 0.72 : 1, brief, hideAt: brief ? 6 : Infinity, life: null };
+    this.dlook = { cab: true, art: a, q: a.q, t: 0, from: (this.tcam || new V3(p.x, p.y + 0.7, p.z)).clone(), look: new V3(p.x + fx * 1.3, p.y + 0.3, p.z + fz * 1.3), fov: cam.fov, label: true, wide: innerWidth > 720 ? 0.72 : 1, brief, hideAt: brief ? 6 : Infinity, life: this._lifeFor(a, true) };      // (its show plays here too: the owner, 2026-12-05, "Life paintings should probably still play in this UFO")
     this._studyUI(a);
   }
   // the look's camera, in the cabin: a metre out from the picture, square to it, never in the hull or the helm (drawn in
@@ -1335,13 +1359,22 @@ class Voyage {
   }
   // A picture's show, here: one Life of its own per work (lifeElsewhere), built the first time it is looked at; on a
   // phone at most three kept built (the rest let go as they finish).
-  _lifeFor(a) {
-    const id = a.work.id, M = this._lives || (this._lives = new Map());
-    if (M.has(id)) { const L = M.get(id); if (L && L.made === false) L.prepare(); return L; }
+  _lifeFor(a, cab = false) {
+    const id = a.work.id, key = (cab ? 'cab:' : '') + id, M = this._lives || (this._lives = new Map());
+    if (M.has(key)) { const L = M.get(key); if (L && L.made === false) L.prepare(); return L; }
     let L = null;
-    try { const k = this._lookKit(); L = k ? lifeElsewhere(id, a, k) : null; if (L) L.prepare(); } catch (e) { console.error('dome life ' + id, e); L = null; }
-    M.set(id, L);
+    try { const k = cab ? this._cabKit() : this._lookKit(); L = k ? lifeElsewhere(id, a, k) : null; if (L) L.prepare(); } catch (e) { console.error((cab ? 'cabin' : 'dome') + ' life ' + id, e); L = null; }
+    M.set(key, L);
     return L;
+  }
+  // the shows' ticks, wherever they are: the one looked at plays, any still going back into its picture finishes
+  _stepLives(dt) { for (const L of this._lives ? this._lives.values() : []) { if (!L) continue; const on = !!this.dlook && this.dlook.life === L; if (L.state !== 'off' || on) L.step(dt, on); L.tended(dt); } }
+  // the kit for a show aboard: as the dome's (_lookKit), but built into the cabin's own group and frame (the craft is moving:
+  // a show left in the world would be left behind), the cabin's well its room
+  _cabKit() {
+    if (this._k3 !== undefined) return this._k3;
+    const R = CABIN.PIT;
+    return (this._k3 = this._kitFor({ id: 'craft', virtual: true, x0: -R, x1: R, z0: -R, z1: R, y: 0, h: 2.2, ceil: 2.2, arts: [] }, this.craft.cabin));
   }
   _trimLives() {
     if (!this._lives) return;
@@ -1352,11 +1385,14 @@ class Voyage {
   // for the gallery it hangs in at home (a room marked virtual, no doors, no benches, no other works)
   _lookKit() {
     if (this._k2 !== undefined) return this._k2;
-    const G = this.G, V = this, base = G.features && G.features.kit;
-    if (!base) return (this._k2 = null);
+    if (!(this.G.features && this.G.features.kit)) return (this._k2 = null);
     const D = DOME, fy = this._floorY();
-    const room = { id: 'moon:dome', virtual: true, x0: D.x - D.IN, x1: D.x + D.IN, z0: D.z - D.IN, z1: D.z + D.IN, y: fy, h: D.WALL, ceil: D.WALL, arts: [] };
-    const plan = { byId: { 'moon:dome': room }, doorsOf: () => [], obstacles: [], benches: [], rooms: [room], slabs: [], surfaces: [] };
+    return (this._k2 = this._kitFor({ id: 'moon:dome', virtual: true, x0: D.x - D.IN, x1: D.x + D.IN, z0: D.z - D.IN, z1: D.z + D.IN, y: fy, h: D.WALL, ceil: D.WALL, arts: [] }, this.near));
+  }
+  _kitFor(room, group) {
+    const G = this.G, V = this, base = G.features && G.features.kit;
+    if (!base) return null;
+    const plan = { byId: { [room.id]: room }, doorsOf: () => [], obstacles: [], benches: [], rooms: [room], slabs: [], surfaces: [] };
     const museum = Object.create(G.museum, { floors: { value: [], writable: true }, arts: { value: [] }, cards: { value: null }, rooms: { value: {} } });
     const G2 = Object.create(G, {
       camera: { get: () => V.cam }, scene: { get: () => V.near }, study: { get: () => V.dlook }, state: { get: () => (V.dlook ? 'study' : 'voyage') },
@@ -1364,11 +1400,11 @@ class Voyage {
       warm: { value: o => (G.renderer.compileAsync ? G.renderer.compileAsync(o, V.cam, V.near) : Promise.resolve()) },
     });
     const none = () => false;
-    return (this._k2 = Object.create(base, {
-      G: { value: G2 }, plan: { value: plan }, museum: { value: museum }, group: { value: this.near },
+    return Object.create(base, {
+      G: { value: G2 }, plan: { value: plan }, museum: { value: museum }, group: { value: group },
       looking: { get: () => (V.dlook ? V.dlook.art : null) }, room: { get: () => null }, inRoom: { value: none },
       say: { value: () => {} }, once: { value: none }, callout: { value: () => {} }, find: { value: none },
-    }));
+    });
   }
   // A mouse leads the way to the museum (the owner, 2026-12-05: the mice guide the player, not words): once the art is in the
   // dome (a cart parked there) or a while has gone by, one of the followers runs to the dome's porch and waits there, turned
@@ -1383,6 +1419,9 @@ class Voyage {
     if (!this._led && Math.hypot(v.pos.x - out.x, v.pos.z - out.z) < 5) this._led = true;
     m.lead = this._led ? inn : out;
   }
+  // Is the toy down on the Moon's own ground, where it kicks up dust: not in the craft, on its ramp or in the dome (the owner,
+  // 2026-12-05: "When you're on the ship on the Moon, it still kicks up moon dust")
+  _onDust(v) { const p = v.pos; return !this._inDome(p) && (!v.on || v.on.skin === 'regolith') && p.y < moonH(p.x, p.z) + 0.5; }
   _inDome(p, margin = 0) { return Math.hypot(p.x - DOME.x, p.z - DOME.z) < DOME.IN - margin; }
 
   // ---- the mice and their saucers ------------------------------------------------------------------------------------

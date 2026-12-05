@@ -423,7 +423,9 @@ function drawChart(c, W) {
 // A picture for the voyage: the work's image on a panel, in a plain gilt frame. `w` and `h` in metres.
 export function framedArt(tex, w, h) {
   const g = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ color: 0x7a7a7a, map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.32, roughness: 0.6 });
+  // matte, as the museum's own walls (roughness 0.88 there), and nothing of the room reflected in it: at 0.6 the dome's lamps
+  // and white floor lay a sheen across every canvas (the owner, 2026-12-05: "it looks like there's a weird film over them")
+  const mat = new THREE.MeshStandardMaterial({ color: 0x7a7a7a, map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.36, roughness: 1, metalness: 0, envMapIntensity: 0 });
   const pic = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); pic.scale.set(w, h, 1); pic.position.z = 0.035; g.add(pic);
   const f = Math.min(0.09, 0.05 + 0.02 * Math.max(w, h)), d = 0.06;
   const geo = mergeGeometries([
