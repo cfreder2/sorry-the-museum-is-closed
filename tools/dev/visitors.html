@@ -1,7 +1,9 @@
 <!doctype html>
 <!-- The two visitors in a studio, for looking at their models and motion (src/visitor.js). Not part of the game.
      ?view=pair|front|three|close|closeY|hands|legs|side|far|farE|farY &t=<seconds> &st=<json of live() state, for both>
-     window.__v: run(t0, t1, state), render(t, state), setView(name), calls() (draw calls). -->
+     window.__v: run(t0, t1, state), render(t, state), setView(name), calls() (draw calls);
+     life(t0, t1, opts): the two as aboard (st.idle, drifting), the young one's mouse alive in its hand (src/guests.js
+     heldMouse); force('feed'|'stroke'|'climb') a turn of the mouse's life now; pair[i].start(act) one of their own. -->
 <html><head><meta charset="utf-8"><title>visitors</title>
 <style>html,body{margin:0;background:#15171d;overflow:hidden}canvas{display:block}</style>
 <script type="importmap">{ "imports": { "three": "../../vendor/three.module.min.js", "three/addons/": "../../vendor/addons/" } }</script>
@@ -10,6 +12,7 @@
 import * as THREE from 'three';
 const Q = new URLSearchParams(location.search);
 const { buildPair } = await import('../../src/visitor.js');
+const { heldMouse } = await import('../../src/guests.js');
 const W = +Q.get('w') || 1280, H = +Q.get('h') || 720;
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15; document.body.appendChild(r.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x15171d);
@@ -42,6 +45,33 @@ window.__v = {
   // run the clock from t0 to t1 in dt steps (so eased things settle), then draw
   run(t0, t1, s, dt = 1 / 30) { if (s) st = Array.isArray(s) ? s : [s, s]; for (let t = t0; t <= t1 + 1e-6; t += dt) pair.forEach((f, i) => f.live(t, st[i] || {}, dt)); T = t1; r.render(scene, cam); return true; },
   calls() { r.info.reset(); r.render(scene, cam); return r.info.render.calls; },
+  draw() { r.render(scene, cam); return true; },
+  // as aboard: idle, drifting, the young one tending its mouse (what src/guests.js tick does)
+  held: null, want: null, reachNow: 0.42, lt: 0,
+  life(t0, t1, o = {}, dt = 1 / 30) {
+    const v = window.__v, y = pair[1], tmp = new THREE.Vector3();
+    if (!v.held) { v.held = heldMouse(1.7, {}); scene.add(v.held); }
+    for (let t = t0; t <= t1 + 1e-6; t += dt) {
+      v.lt = t;
+      pair.forEach((f, i) => {
+        const st = { wake: 1, think: 0.2, calm: !!o.calm, idle: o.idle !== false, roam: o.roam == null ? 0.25 : o.roam, lookYaw: Math.sin(t * 0.23 + i * 2) * 0.45, lookPitch: 0.05 };
+        if (i === 1) {
+          const w = v.want || { reach: 0.42, tend: 0, look: null, busy: false };
+          v.reachNow += (w.reach - v.reachNow) * Math.min(1, dt * 2.5); st.reach = v.reachNow;
+          if (w.tend > 0) { st.tend = w.tend; st.tendAt = w.tendAt; st.tendMode = w.tendMode; }
+          if (w.smile) st.smile = w.smile; if (w.love != null) st.love = w.love; st.busy = w.busy; st.idle = st.idle && !w.busy;
+          const at = w.look || (Math.sin(t * 0.4) > 0.45 ? v.held.getWorldPosition(tmp) : null);
+          if (at) { tmp.copy(at); f.g.worldToLocal(tmp); st.lookYaw = Math.atan2(tmp.x, tmp.z); st.lookPitch = Math.min(0.8, Math.atan2(f.spec.h * 0.9 - tmp.y, Math.max(0.12, Math.hypot(tmp.x, tmp.z)))); }
+        }
+        Object.assign(st, (o.st && o.st[i]) || {});
+        f.live(t, st, dt);
+      });
+      v.want = v.held.tick(dt, y, { calm: !!o.calm, solo: !!o.solo });
+    }
+    r.render(scene, cam); return true;
+  },
+  force(k) { const L = window.__v.held.life; L.quiet = 0; L.act = null; if (k === 'climb') { L.next.climb = 0; L.next.feed = L.next.stroke = 99; } else { L.next[k] = 0; for (const q in L.next) if (q !== k) L.next[q] = 99; } },
+  mouseCam(d = 0.55, h = 0.12, side = 0.5) { const p = window.__v.held.getWorldPosition(new THREE.Vector3()), q = pair[1].g.quaternion, rt = new THREE.Vector3(1, 0, 0).applyQuaternion(q), fw = new THREE.Vector3(0, 0, 1).applyQuaternion(q); cam.position.copy(p).addScaledVector(rt, side * d).addScaledVector(fw, Math.sqrt(Math.max(0, 1 - side * side)) * d); cam.position.y += h; cam.lookAt(p.x, p.y + 0.05, p.z); },
 };
 window.__v.run(0, T);
 window.__ready = true;

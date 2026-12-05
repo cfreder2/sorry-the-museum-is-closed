@@ -136,7 +136,7 @@ feature({
     this.bubbles = points(140, 0.07, new THREE.Color(1, 1, 1)); g.add(this.bubbles); this.bb = Array.from({ length: 140 }, () => ({ life: 0 }));
     const glow = radial(0, 1.2);
     this.flash = this.jars.map(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(0.55, 1.5, 0.85), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); s.visible = false; s.renderOrder = 9; g.add(s); return s; });
-    this.held = heldMouse(); this.held.visible = false; g.add(this.held);
+    this.held = heldMouse(1.7, { synth: k.synth, reduce: () => this._calm() }); this.held.visible = false; g.add(this.held);
     this._debris();
     // (its shaders compiled now, in the dip to black, not on the store's first frame)
     for (const o of [this.swarm.group, ...this.cracks, this.sparks, this.bubbles, ...this.flash, this.held]) o.visible = true;
@@ -476,10 +476,10 @@ feature({
     // the mouse in the young one's hand (on its way up into it, then sitting on the palm)
     const y = this.vs && this.vs[1];
     if (y && this.held.visible) {
-      const p = palm(y.fig, this.group, this._pp || (this._pp = new THREE.Vector3()));
-      if (this.hop && this.hop.t < 0.5) { const h = this.hop; h.t += dt; const u = ease(h.t / 0.5); this.held.position.lerpVectors(h.from, p, u); this.held.position.y += Math.sin(u * Math.PI) * 0.35; }
-      else this.held.position.copy(p);
-      this.held.rotation.set(0, y.yaw + Math.PI, 0);
+      // (alive on the palm, src/guests.js heldMouse: sniffing, sitting up, grooming; nothing asked of the young one here)
+      if (this.held.tick) this.held.tick(dt, y.fig, { calm: this._calm(), solo: true });
+      else { palm(y.fig, this.group, this.held.position); this.held.rotation.set(0, y.yaw + Math.PI, 0); }
+      if (this.hop && this.hop.t < 0.5) { const h = this.hop, p = this._pp || (this._pp = new THREE.Vector3()); p.copy(this.held.position); h.t += dt; const u = ease(h.t / 0.5); this.held.position.lerpVectors(h.from, p, u); this.held.position.y += Math.sin(u * Math.PI) * 0.35; }
     }
   },
 
