@@ -1,27 +1,7 @@
-// Sound-book entries: gallery music (music.js), the light show's carols and the Light Run (carols.js, lightshow.js),
+// Sound-book entries: the clocks' music (music.js; the galleries' tunes of time and place went on 2026-12-04), the light show's carols and the Light Run (carols.js, lightshow.js),
 // Snow Ball (bandshell.js, snowballsongs.js), the voyage music (cosmicmusic.js, motif.js) and the slow chords (audio.js).
-// Written by gen-music.mjs: edit that and run it again.
+// (Written by gen-music.mjs once; that is gone, so this is edited by hand now.)
 export const entries = [
-  {
-    id: 'music-koto', group: 'Music', music: true,
-    title: 'Gallery music: Sakura Sakura (koto)',
-    when: 'In the Japanese galleries (101-109, 130-143), with Gallery music on.',
-    src: 'src/music.js:17', secs: 20,
-    // The feature's own update() plays it: want() is made to answer 'koto' (as it does in that room with the music on),
-    // without turning on S.musicOn, so the slow chords stay out of it. One time through; the game then rests 7 s and loops.
-    trigger: async sb => { const f = sb.feat('music'); sb.patch(f, 'want', () => 'koto'); },
-    note: 'One time through the tune (the game loops it with 7 s between).',
-  },
-  {
-    id: 'music-lyre', group: 'Music', music: true,
-    title: 'Gallery music: Seikilos epitaph (lyre)',
-    when: 'In the ancient art galleries (150-159), with Gallery music on.',
-    src: 'src/music.js:18', secs: 19,
-    // The feature's own update() plays it: want() is made to answer 'lyre' (as it does in that room with the music on),
-    // without turning on S.musicOn, so the slow chords stay out of it. One time through; the game then rests 7 s and loops.
-    trigger: async sb => { const f = sb.feat('music'); sb.patch(f, 'want', () => 'lyre'); },
-    note: 'One time through the tune (the game loops it with 7 s between).',
-  },
   {
     id: 'music-clock', group: 'Music', music: true,
     title: 'Gallery music: Cambridge quarters (music box and ticking)',
@@ -30,36 +10,6 @@ export const entries = [
     // The feature's own update() plays it: want() is made to answer 'clock' (as it does in that room with the music on),
     // without turning on S.musicOn, so the slow chords stay out of it. One time through; the game then rests 7 s and loops.
     trigger: async sb => { const f = sb.feat('music'); sb.patch(f, 'want', () => 'clock'); },
-    note: 'One time through the tune (the game loops it with 7 s between).',
-  },
-  {
-    id: 'music-cancan', group: 'Music', music: true,
-    title: 'Gallery music: the can-can (reed)',
-    when: 'In Gallery 242, with Gallery music on (unless the room\'s own can-can is playing).',
-    src: 'src/music.js:20', secs: 8,
-    // The feature's own update() plays it: want() is made to answer 'cancan' (as it does in that room with the music on),
-    // without turning on S.musicOn, so the slow chords stay out of it. One time through; the game then rests 7 s and loops.
-    trigger: async sb => { const f = sb.feat('music'); sb.patch(f, 'want', () => 'cancan'); },
-    note: 'One time through the tune (the game loops it with 7 s between).',
-  },
-  {
-    id: 'music-nocturne', group: 'Music', music: true,
-    title: 'Gallery music: Chopin Nocturne in E flat (piano)',
-    when: 'In the other French rooms (200-249), with Gallery music on.',
-    src: 'src/music.js:21', secs: 14,
-    // The feature's own update() plays it: want() is made to answer 'nocturne' (as it does in that room with the music on),
-    // without turning on S.musicOn, so the slow chords stay out of it. One time through; the game then rests 7 s and loops.
-    trigger: async sb => { const f = sb.feat('music'); sb.patch(f, 'want', () => 'nocturne'); },
-    note: 'One time through the tune (the game loops it with 7 s between).',
-  },
-  {
-    id: 'music-susanna', group: 'Music', music: true,
-    title: 'Gallery music: Oh! Susanna (banjo)',
-    when: 'In the American art galleries (260-279), with Gallery music on.',
-    src: 'src/music.js:22', secs: 16,
-    // The feature's own update() plays it: want() is made to answer 'susanna' (as it does in that room with the music on),
-    // without turning on S.musicOn, so the slow chords stay out of it. One time through; the game then rests 7 s and loops.
-    trigger: async sb => { const f = sb.feat('music'); sb.patch(f, 'want', () => 'susanna'); },
     note: 'One time through the tune (the game loops it with 7 s between).',
   },
   {

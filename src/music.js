@@ -1,25 +1,15 @@
-// Gallery music: in some galleries, very quietly, a tune of the time and place of what hangs there. All of it
-// synthesised here, note by note, from music old enough to be anybody's (nothing recorded):
-//   Japanese galleries (100s, 130s-140s)   "Sakura Sakura", on something like a koto
-//   Ancient art (150s)                      the Seikilos epitaph, on something like a lyre
-//   the clocks (231-234)                    the Cambridge quarters, on a music box, with the ticking
-//   Gallery 242                             Offenbach's galop, the can-can (unless something there is already playing it)
-//   the other French rooms (200s-240s)      Chopin's Nocturne in E flat, Op. 9 No. 2 (its opening)
-//   American art (260s-270s)                Stephen Foster's "Oh! Susanna", on something like a banjo
-//   the Modern Wing, and everywhere else    nothing
-// One tune at a time; it fades in as you go into the room and out as you leave. Settings: "Gallery music"
-// turns it off, and it is as loud as "Music and lamp chimes".
+// Gallery music, now only the clocks: in Galleries 231-234 the Cambridge quarters on a music box, with the ticking. The
+// galleries' tunes of the time and place of what hangs there (Sakura on a koto in the Japanese rooms, the Seikilos
+// epitaph, the can-can, Chopin, "Oh! Susanna") were taken out on 2026-12-04 (the owner: "remove the, I'm in Chinese, so I
+// play Chinese music part"; the rooms' things that play, a piano, a record player, the anomalies, keep their sounds).
+// It fades in as you go into the room and out as you leave. Settings: "Gallery music" turns it off, and it is as loud as
+// "Music and lamp chimes".
 
 import { feature } from './features.js';
 import { galleryNo } from './placing.js';
 
 const THEMES = {
-  koto: { unit: 0.35, vol: 0.07, lp: 3200, voice: 'koto', notes: [[69, 2], [69, 2], [71, 4], [69, 2], [69, 2], [71, 4], [69, 2], [71, 2], [72, 2], [71, 2], [69, 2], [71, 1], [69, 1], [65, 4], [64, 2], [60, 2], [64, 2], [65, 2], [64, 2], [64, 1], [60, 1], [59, 4]] },
-  lyre: { unit: 0.33, vol: 0.07, lp: 2200, voice: 'lyre', notes: [[69, 2], [76, 4], [73, 2], [74, 2], [76, 2], [74, 1], [73, 1], [74, 4], [73, 2], [71, 2], [69, 4], [71, 2], [73, 2], [74, 2], [71, 2], [69, 2], [68, 2], [66, 2], [64, 6]] },
   clock: { unit: 0.4, vol: 0.05, lp: 6000, voice: 'bell', tick: true, notes: [[76, 2], [72, 2], [74, 2], [67, 4], [67, 2], [74, 2], [76, 2], [72, 4], [76, 2], [74, 2], [72, 2], [67, 4], [67, 2], [74, 2], [76, 2], [72, 4]] },
-  cancan: { unit: 0.13, vol: 0.035, lp: 2400, voice: 'reed', notes: [[60, 2], [60, 2], [62, 1], [65, 1], [64, 1], [62, 1], [67, 2], [67, 2], [67, 1], [69, 1], [64, 1], [65, 1], [62, 2], [62, 2], [62, 1], [65, 1], [64, 1], [62, 1], [60, 1], [72, 1], [71, 1], [69, 1], [67, 1], [65, 1], [64, 1], [62, 1], [60, 4]] },
-  nocturne: { unit: 0.3, vol: 0.06, lp: 3000, voice: 'piano', notes: [[70, 1], [79, 4], [77, 1], [79, 2], [77, 1], [75, 3], [70, 2], [79, 1], [72, 2], [84, 1], [79, 2], [82, 1], [80, 2], [79, 1], [77, 2], [79, 1], [72, 2], [74, 1], [75, 3]] },
-  susanna: { unit: 0.2, vol: 0.045, lp: 2000, voice: 'banjo', notes: [[60, 1], [62, 1], [64, 2], [67, 2], [67, 3], [69, 1], [67, 2], [64, 2], [60, 3], [62, 1], [64, 2], [64, 2], [62, 2], [60, 2], [62, 6], [60, 1], [62, 1], [64, 2], [67, 2], [67, 3], [69, 1], [67, 2], [64, 2], [60, 3], [62, 1], [64, 2], [64, 2], [62, 2], [62, 2], [60, 6]] },
 };
 const REST = 7;           // seconds between one time through a tune and the next
 
@@ -27,13 +17,7 @@ const REST = 7;           // seconds between one time through a tune and the nex
 export function themeFor(r) {
   if (!r || r.building === 'modern') return null;
   const n = galleryNo(r); if (!n) return null;
-  if ((n >= 101 && n <= 109) || (n >= 130 && n <= 143)) return 'koto';
-  if (n >= 150 && n <= 159) return 'lyre';
-  if (n >= 231 && n <= 234) return 'clock';
-  if (n === 242) return 'cancan';
-  if (n >= 200 && n <= 249) return 'nocturne';
-  if (n >= 260 && n <= 279) return 'susanna';
-  return null;
+  return n >= 231 && n <= 234 ? 'clock' : null;
 }
 
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -48,7 +32,6 @@ feature({
     if (G.state !== 'play' && G.state !== 'study') return null;
     if (G.racing) return null;
     const key = themeFor(k.room);
-    if (key === 'cancan' && G.musicBusy) return null;               // the room's own can-can is on: let it have the floor
     return key;
   },
   update(dt, k) {
