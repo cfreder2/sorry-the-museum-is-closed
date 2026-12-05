@@ -14,7 +14,7 @@
 //   power     the generator hall, the breakers still to throw
 //   way       the service way, the power on
 //   console   the control room, the run done, at the tone console (the craft's game)
-//   space     the voyage, in space, carrying the n woken
+//   space     the voyage, in space, carrying the n woken (the flight out past the Earth first; &intro=0 skips it)
 //   landed    the voyage, landed on the Moon
 //   opened    the voyage, the Moon museum open
 //
@@ -72,7 +72,7 @@ export async function jump(G, at, n, h) {
     if (C && m) put(C.position.x, C.position.z, Math.atan2(-m.fx, -m.fz), C.position.y);
   } else if (at === 'space' || at === 'landed' || at === 'opened') {
     const cargo = await h.cargoFor(G);
-    h.startVoyage(G, { cargo, toy: G.toy, stage: at === 'space' ? 'space' : at });
+    h.startVoyage(G, { cargo, toy: G.toy, stage: at === 'space' ? 'space' : at, intro: at === 'space' && new URLSearchParams(location.search).get('intro') !== '0' });      // (?at=space plays the flight out; &intro=0 skips it)
   }
   h.say(`Jumped to ${at}: ${woke} awake.`, 0.3, 4);
   console.info(`[jump] ${at}, ${woke} awake (asked ${n}), toy ${G.toy}`);

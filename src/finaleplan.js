@@ -16,11 +16,20 @@
 // No three.js and no DOM in here: it runs in node (tools/check_layout.mjs builds the plan).
 
 import { addRun } from './baserunplan.js';
+import LAYOUT from './layout.js';      // (the stair and the catwalk in the hangar: plan.js reads them in after this runs)
+import { cabinSolids } from './cabinlayout.js';      // (the craft's cabin: its walls and its helm)
 
 export const SILO_SIZE = 32;
 // The craft, in metres off the top of its platform. R: across the rim; floor: the cabin floor; rim: the top of the
 // rim band; dome: where the dome sits on the hull, and its radius; top: the crown. Its door and ramp face -x (west),
 // towards the archive.
+// The craft hangs this far over its pad on three beams of light (the owner, 2026-12-05: "I don't think it needs the brown
+// legs ... three photon beams ... allowing it to sort of stay floating in the air"). src/finale.js draws them.
+export const HOVER = 0.6;
+// The beams: three, under the skirt at this radius, one aft of the axis (+x) and two either side of the ramp; their emitters
+// this high on the hull (off the foot of where the legs were). In the craft's frame an angle a is (sin a, cos a): the door is at -x.
+export const BEAM_R = 4.2, BEAM_Y = 1.42;
+const TAU3 = Math.PI * 2 / 3;
 export const CRAFT = { R: 8, floor: 2.8, rim: 2.9, rimLow: 2.45, belly: 1.2, bellyR: 3.2, skirtR: 6.2, skirtY: 2.0, domeY: 3.95, domeR: 3.6, top: 7.4, cabinR: 7.0, legR: 5.6, rampLen: 8.6, rampW: 1.9, door: 0.125, pad: 9.5 };
 // How far a door drops before it slides, and how far it slides (each its own half of the square, out under the field).
 export const DOOR = { drop: 0.36, thick: 0.3 };
@@ -39,7 +48,7 @@ export function addFinale(plan) {
   const G = plan.grounds;
   if (G.silo && (Math.abs(G.silo.x0 - sq.x0) > 0.5 || Math.abs(G.silo.z0 - sq.z0) > 0.5)) console.warn('plan.grounds.silo is not over the hangar: using the hangar\'s', G.silo, sq);
   G.silo = { ...sq, cx, cz, y: 0 };
-  const F = plan.finale = { silo: G.silo, hangar: H.id, cx, cz, fl, doorsK: 0, platformLift: 0, craftLift: 0 };
+  const F = plan.finale = { silo: G.silo, hangar: H.id, cx, cz, fl, doorsK: 0, platformLift: 0, craftLift: 0, hover: HOVER };
 
   // ---- the silo doors: two halves, west and east, each sliding away from the middle
   F.doors = ['w', 'e'].map(side => {
@@ -71,6 +80,31 @@ export function addFinale(plan) {
   // ---- the control room's window: glass across the long opening, the gantry door beside it open
   const win = plan.doors.find(d => d.window && (d.a === 'B-ctrl' || d.b === 'B-ctrl'));
   if (win) { const zm = (win.z0 + win.z1) / 2; O.push({ x0: win.x0, x1: win.x1, z0: zm - 0.05, z1: zm + 0.05, y0: win.y, y1: win.y + win.h, glass: true }); F.window = win; }
+
+  // ---- the hangar's ribs: steel up its walls every four metres, clear of its doorways, the window, the stair and the
+  // catwalk. Solid, and made here, before the fit-out, so that nothing is set down through one (the owner, 2026-12-05: "I can
+  // drive through this pillar"; "This workbench is obliterated"). src/finale.js draws them from F.ribs.
+  {
+    const keep = { w: [], e: [], n: [], s: [] };
+    for (const d of plan.doors) {
+      if (d.a !== H.id && d.b !== H.id) continue;
+      if (d.along === 'x') keep[Math.abs((d.x0 + d.x1) / 2 - H.x0) < 1 ? 'w' : 'e'].push([d.z0 - 1.4, d.z1 + 1.4]);
+      else keep[Math.abs((d.z0 + d.z1) / 2 - H.z0) < 1 ? 'n' : 's'].push([d.x0 - 1.4, d.x1 + 1.4]);
+    }
+    if (F.window) keep.n.push([F.window.x0 - 0.6, F.window.x1 + 0.6]);
+    for (const q of [...(plan.ramps || LAYOUT.ramps || []), ...(plan.decks || LAYOUT.decks || [])]) {      // (a stair or a deck along the wall: no rib through it)
+      if (q.room !== H.id) continue;
+      if (q.x1 >= H.x1 - 0.05) keep.e.push([q.z0 - 0.4, q.z1 + 0.4]);
+      if (q.x0 <= H.x0 + 0.05) keep.w.push([q.z0 - 0.4, q.z1 + 0.4]);
+      if (q.z0 <= H.z0 + 0.05) keep.n.push([q.x0 - 0.4, q.x1 + 0.4]);
+      if (q.z1 >= H.z1 - 0.05) keep.s.push([q.x0 - 0.4, q.x1 + 0.4]);
+    }
+    const clear = (side, u) => !keep[side].some(([a, b]) => u > a && u < b), y0 = H.y, y1 = H.y + H.h;
+    F.ribs = [];
+    for (let z = H.z0 + 2; z <= H.z1 - 2; z += 4) { if (clear('w', z)) F.ribs.push({ x0: H.x0, x1: H.x0 + 0.3, z0: z - 0.18, z1: z + 0.18 }); if (clear('e', z)) F.ribs.push({ x0: H.x1 - 0.3, x1: H.x1, z0: z - 0.18, z1: z + 0.18 }); }
+    for (let x = H.x0 + 2; x <= H.x1 - 2; x += 4) { if (clear('n', x)) F.ribs.push({ x0: x - 0.18, x1: x + 0.18, z0: H.z0, z1: H.z0 + 0.3 }); if (clear('s', x)) F.ribs.push({ x0: x - 0.18, x1: x + 0.18, z0: H.z1 - 0.3, z1: H.z1 }); }
+    for (const r of F.ribs) O.push({ ...r, y0, y1, rib: true });
+  }
 
   // ---- the checkpoint: a line of barriers across the room with a turnstile lane, and the robot that was on duty
   const ck = plan.byId['B-check'];
@@ -132,16 +166,20 @@ export function addFinale(plan) {
     const top = P + hullY((r0 + r1) / 2);
     disc(r0, r1, 1.2, (x0, x1, z0, z1) => surf({ skin: 'craft', craft: 'hull', x0, x1, z0, z1, axis: null, h0: top, h1: top, thick: 0.22 }, 'craft'));
   }
-  // Four legs, clear of the ramp.
-  for (const a of [Math.PI / 4, 3 * Math.PI / 4, 5 * Math.PI / 4, 7 * Math.PI / 4]) { const x = cx + Math.cos(a) * C.legR, z = cz + Math.sin(a) * C.legR; obst({ x0: x - 0.3, x1: x + 0.3, z0: z - 0.3, z1: z + 0.3, y0: P - 0.03, y1: P + C.belly + 0.4, craft: true, leg: true }, 'craft'); }
+  // The cabin inside (src/cabinlayout.js, as src/craft.js builds it): the well's wall, the passage's walls, the helm.
+  for (const b of cabinSolids({ sill: C.domeY - C.floor, door: C.door, hinge: C.R - 0.4, roof: r => hullY(r) - C.floor })) obst({ x0: cx + b.x0, x1: cx + b.x1, z0: cz + b.z0, z1: cz + b.z1, y0: P + C.floor + b.y0, y1: P + C.floor + b.y1, craft: true }, 'craft');
+  // No legs: it hovers, HOVER over the pad, on three beams of light, each solid (a toy does not drive through one).
+  F.beams = [Math.PI / 2, Math.PI / 2 + TAU3, Math.PI / 2 - TAU3].map(a => ({ x: cx + Math.sin(a) * BEAM_R, z: cz + Math.cos(a) * BEAM_R }));
+  for (const b of F.beams) obst({ x0: b.x - 0.32, x1: b.x + 0.32, z0: b.z - 0.32, z1: b.z + 0.32, y0: P - 0.03 - HOVER, y1: P + BEAM_Y, craft: true, beam: true }, 'craft');
   // The ramp, let down from the doorway to the floor (src/finale.js lowers and raises it: up, it is not there to drive on).
   const ramp = F.ramp = surf({ skin: 'craft', craft: 'ramp', moves: true /* setRamp() folds it away by its x0 */, x0: cx - C.R - C.rampLen + 0.4, x1: cx - C.R + 0.4, z0: cz - C.rampW / 2, z1: cz + C.rampW / 2, axis: 'x', h0: fl + 0.02, h1: P + C.floor, thick: 0.12 }, 'craft');
-  F.rampDown = { x0: ramp.x0, h0: ramp.h0 };
+  F.rampDown = { x0: ramp.x0, h0: ramp.h0, len: Math.hypot(C.rampLen, C.floor - 0.02) };
   F.beam = { x: cx, z: cz, y: P + C.belly - 0.05 };      // the port under the craft the beam comes from
   F.console = null;                                    // where the tone console stands (src/finalefit.js leaves a mark; src/finale.js reads it)
   F.setPlatform = y => setPlatform(plan, y);
   F.setCraft = y => setCraft(plan, y);
   F.setRamp = down => setRamp(plan, down);
+  setCraft(plan, 0);      // (everything of the craft up where it hovers)
   addRun(plan, F);      // the run to the ship: barriers, jumps, things to crash through, shutters (src/baserunplan.js)
 }
 
@@ -170,9 +208,14 @@ export function setPlatform(plan, lift) {
 export function setCraft(plan, craftLift) {
   const F = plan.finale; if (!F) return;
   F.craftLift = craftLift;
-  const up = F.platformLift + craftLift;
+  const up = F.platformLift + craftLift + (F.hover || 0);
   for (const p of F.pieces) {
     if (p.on !== 'craft' || (p.o === F.ramp && F.rampUp)) continue;
+    if (p.o === F.ramp) {      // its foot stays on the platform, its head at the door: over a hovering craft it is steeper and reaches less far
+      const r = F.ramp, h0 = F.fl + 0.02 + F.platformLift, h1 = F.fl + p.h1 + up, run = Math.sqrt(Math.max(1, F.rampDown.len ** 2 - (h1 - h0) ** 2));
+      r.h0 = h0; r.h1 = h1; r.x0 = r.x1 - run; continue;
+    }
+    if (p.o.beam) { p.o.y0 = F.fl + p.y0 + up - craftLift; p.o.y1 = F.fl + p.y1 + up; continue; }      // (a beam reaches the platform however high the craft is lifted on it)
     if (p.kind === 'obstacle') { p.o.y0 = F.fl + p.y0 + up; p.o.y1 = F.fl + p.y1 + up; } else { p.o.h0 = F.fl + p.h0 + up; p.o.h1 = F.fl + p.h1 + up; }
   }
   F.beam.y = F.platformTop + up + CRAFT.belly - 0.05;
@@ -181,6 +224,6 @@ export function setCraft(plan, craftLift) {
 export function setRamp(plan, down) {
   const F = plan.finale; if (!F || !F.ramp) return;
   F.rampUp = !down;
-  if (down) { F.ramp.x0 = F.rampDown.x0; setCraft(plan, F.craftLift); }
+  if (down) setCraft(plan, F.craftLift);
   else F.ramp.x0 = F.ramp.x1 + 5;       // (an empty rectangle, x0 past x1: nothing is ever over it)
 }
