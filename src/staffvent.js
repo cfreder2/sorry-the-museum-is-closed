@@ -6,8 +6,8 @@
 // in riveted sheet with a chequer-plate floor slopes down under the apron and the wall, lit by a few small fittings,
 // and comes out in a steel frame low in the wall of the staff entrance, under a notice.
 //
-// The light inside is what finds it for you: it shows through the hood's louvres and lies on the apron at the mouth,
-// and a little steam comes off the hood into the cold. In the duct the camera goes in with the toy (k.camClose).
+// The light inside is what finds it for you: it shows through the hood's louvres and lies on the apron at the mouth.
+// In the duct the camera goes in with the toy (k.camClose).
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -143,7 +143,7 @@ feature({
     F.push(quad([x0, y + 0.004, z0], [x1, 0.004, z0], [x1, 0.004, z1], [x0, y + 0.004, z1], 12, 2));
     for (const zz of [z0, z1]) {
       W.push(quad([x0, y, zz], [hood.x0, hy, zz], [hood.x0, hy + H, zz], [x0, y + H, zz], rep, 1));                 // below ground
-      W.push(quad([hood.x0, hy, zz], [x1, 0, zz], [x1, HOOD - 0.06, zz], [hood.x0, HOOD - 0.06, zz], 1, 1));        // under the hood (behind its louvres)
+      W.push(quad([hood.x0, hy, zz], [x1 - 0.061, 0, zz], [x1 - 0.061, HOOD - 0.06, zz], [hood.x0, HOOD - 0.06, zz], 1, 1));        // under the hood (behind its louvres), stopping where the mouth's jamb starts: run on to the front, it lay on the jamb's inner face and the two flickered
     }
     W.push(quad([x0, y + H, z0], [hood.x0, hy + H, z0], [hood.x0, hy + H, z1], [x0, y + H, z1], rep, 1));            // the lid of the duct
     W.push(quad([hood.x0, hy + H - 0.02, z0], [hood.x0, HOOD - 0.06, z0], [hood.x0, HOOD - 0.06, z1], [hood.x0, hy + H - 0.02, z1], 1, 1));      // the back of the hood, inside
@@ -196,10 +196,7 @@ feature({
       d.position.set(hood.x0 + 0.004, 0.36, zc); d.rotation.y = Math.PI / 2; g.add(d);
       const n = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.31), new THREE.MeshBasicMaterial({ map: TX.notice(['AIR INTAKE 3', 'not an exit', '(nor a way in)'], '#e9e2cc', '#27303a'), color: 0xb8b4a8 }));
       n.position.set(x0 - 0.012, y + H + 0.3, zc); n.rotation.y = -Math.PI / 2; g.add(n); }
-    // ---- steam off the hood, into the cold
-    this.steam = [];
-    const sm = new THREE.SpriteMaterial({ map: TX.radial(0, 0.8), color: new THREE.Color(0.62, 0.66, 0.74), transparent: true, depthWrite: false, opacity: 0 });
-    for (let i = 0; i < 6; i++) { const sp = new THREE.Sprite(sm.clone()); sp.visible = false; g.add(sp); this.steam.push({ sp, t: i / 6 }); }
+    // (No steam off it: it is an air intake, it draws air in. The owner found the steam odd, 2026-12-04.)
     this.cam = { at: { x: 0, y: 0, z: 0 }, look: { x: 0, y: 0, z: 0 }, hard: true, near: 0.08 }; this.dc = { on: false, at: null }; this.T = { x: 0, y: 0, z: 0 };
     // Where the camera may be (src/ductcam.js): in the duct, clear of its floor, its lid (the hood's, at the top) and its
     // sides; in the staff entrance at the foot of it; or out in the yard in front of the hood, clear of the hood's lid.
@@ -217,16 +214,7 @@ feature({
 
   update(dt, k) {
     const V = this.V; if (!V) return;
-    const p = k.pos, d2 = (p.x - V.x1) ** 2 + (p.z - V.zc) ** 2;
-    // Steam, when anybody is near enough to see it.
-    const near = d2 < 70 * 70 && p.y > -1 && p.y < 30, calm = !!k.G.set.reduce;
-    for (const s of this.steam) {
-      s.sp.visible = near; if (!near) continue;
-      s.t = (s.t + dt * (calm ? 0.1 : 0.22)) % 1;
-      const u = s.t, w = 0.25 + u * 0.75;
-      s.sp.position.set(V.hood.x0 + 0.62 + Math.sin(u * 5 + s.sp.id) * 0.1 * u + u * 0.35, VENT.HOOD + 0.1 + u * 1.5, V.zc + Math.cos(u * 4 + s.sp.id * 2) * 0.12 * u);
-      s.sp.scale.set(w, w, 1); s.sp.material.opacity = 0.2 * Math.sin(Math.PI * Math.min(1, u * 1.15)) ** 1.5;
-    }
+    const p = k.pos;
     // In the duct the camera comes in too: behind the toy, on the duct's own line, and eased only so far as it stays in
     // the duct (src/ductcam.js). (Eased by src/main.js instead, it came down the hood from wherever it was, through the
     // lid; and once in, src/main.js, taking the duct for out of doors, lifted it out of the ground onto the street above.)
