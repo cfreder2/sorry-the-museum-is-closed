@@ -159,12 +159,13 @@ export function buildCraft() {
   const cabin = B.cabin;
   const light = new THREE.PointLight(0xdff4ff, 14, 16, 1.6); light.position.set(0, 2.4, 0); cabin.add(light);      // (the voyage's own: the hangar has its lamps)
   const N = B.lamps.count, pads = B.pads;
+  const door = buildDoor(B.dark); cabin.add(door.group);
   return {
     group: g, hull: B.group, cabin, lamps: B.lamps, legs: B.legs, ramp: B.ramp, pads, light, glass: B.dome.material, port: B.port, chart: B.chart,
-    gallery: B.gallery, shelf: B.shelf, bay: B.bay, pilot: B.pilot,
+    gallery: B.gallery, shelf: B.shelf, bay: B.bay, pilot: B.pilot, door,
     hangAt: n => hangSpots(n, C.DOOR),
-    // 0: stowed, 1: down to the ground
-    setRamp(k) { B.setRamp(1 - Math.max(0, Math.min(1, k))); },
+    // 0: stowed, 1: down to the ground (the door at the passage's end drops into the floor ahead of the ramp, and is gone)
+    setRamp(k) { k = Math.max(0, Math.min(1, k)); B.setRamp(1 - k); door.open(k); },
     // 0: drawn up, 1: standing on them
     setLegs(k) { B.setLegs(k); },
     // the lights chase round in the colours of the call; the pads glow when `lit` names one
@@ -175,6 +176,42 @@ export function buildCraft() {
       pads.forEach((p, i) => p.mesh.material.color.copy(p.base).multiplyScalar(i === lit ? 2.4 : 0.45 + 0.15 * Math.sin(t * 2 + i)));
       B.port.material.color.setRGB(0.15 + 0.05 * Math.sin(t * 3), 0.7 + 0.25 * Math.sin(t * 3), 0.4);
     },
+  };
+}
+
+// The door at the passage's end, in flight (the owner, 2026-12-05: "the ship's door should let you see earth"): a hatch
+// between the doorway's jambs, shut while the ramp is stowed, with a round port in it at a toy's eye. What the port shows is
+// src/voyage.js's (_portal): the sky beyond the door, turned to where the Earth is. The Earth is far below the craft for the
+// whole flight and a door in its side would never frame it; the sky is as good as at infinity, so a window onto it is a turn
+// of the direction looked in, and the turn is chosen so the Earth's limb crosses the port. In the cabin's frame, facing +x.
+function buildDoor(dark) {
+  const XD = CRAFT.HINGE - 0.12, half = XD * Math.tan(CRAFT.DOOR) + 0.05, H = 0.74, g = new THREE.Group(); g.name = 'the door';
+  const plate = std(0x1d2328, { roughness: 0.6, metalness: 0.7, emissive: 0x0b0e11, emissiveIntensity: 0.6 });
+  const brass = std(0xb8923c, { roughness: 0.32, metalness: 0.85, emissive: 0x2a1e08, emissiveIntensity: 0.5 });
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(0.06, H, half * 2), dark); panel.position.set(-XD - 0.03, H / 2 - 0.04, 0); g.add(panel);
+  const inset = new THREE.Mesh(new THREE.BoxGeometry(0.02, H - 0.14, half * 2 - 0.26), plate); inset.position.set(-XD + 0.005, H / 2 - 0.02, 0); g.add(inset);
+  const amber = glow(0.95, 0.72, 0.2), strip = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.025, half * 2 - 0.1), amber); strip.position.set(-XD + 0.02, 0.03, 0); g.add(strip);
+  const P = { y: 0.37, r: 0.25 };
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(P.r + 0.012, 0.034, 10, 48), brass); ring.rotation.y = Math.PI / 2; ring.position.set(-XD + 0.036, P.y, 0); g.add(ring);
+  const bolts = []; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; bolts.push(new THREE.SphereGeometry(0.014, 8, 6).translate(-XD + 0.022, P.y + Math.cos(a) * (P.r + 0.07), Math.sin(a) * (P.r + 0.07))); }
+  g.add(new THREE.Mesh(mergeGeometries(bolts), brass));
+  // the port: its glass is what the voyage draws there; until it does, the dark of space
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(P.r, 48), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+  glass.rotation.y = Math.PI / 2; glass.position.set(-XD + 0.024, P.y, 0); g.add(glass);
+  // a glint on it (in front, additive): a soft crescent of the cabin's light up by its rim, so it reads as glass, not a hole.
+  // (Faint: added over the whole port, even a tenth of a light washed the Earth out to a pale blue)
+  const shine = canvas(128, 128, (c, w, h) => {
+    c.fillStyle = '#000'; c.fillRect(0, 0, w, h);
+    const g1 = c.createRadialGradient(w * 0.33, h * 0.3, 2, w * 0.33, h * 0.3, w * 0.42); g1.addColorStop(0, 'rgba(200,225,255,0.55)'); g1.addColorStop(0.5, 'rgba(120,160,200,0.12)'); g1.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g1; c.beginPath(); c.arc(w / 2, h / 2, w / 2, 0, 7); c.fill();
+    c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; c.beginPath(); c.arc(w * 0.58, h * 0.6, w * 0.47, 0, 7); c.fill();      // (cut to a crescent)
+  }).tex;
+  const glint = new THREE.Mesh(new THREE.CircleGeometry(P.r, 48), new THREE.MeshBasicMaterial({ map: shine, color: new THREE.Color(0.35, 0.35, 0.35), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  glint.rotation.y = Math.PI / 2; glint.position.set(-XD + 0.03, P.y, 0); glint.renderOrder = 4; g.add(glint);
+  const centre = new THREE.Vector3(-XD + 0.024, P.y, 0);
+  return {
+    group: g, glass, centre, r: P.r, out: new THREE.Vector3(-1, 0, 0),
+    open(k) { const kk = Math.min(1, k * 4); g.position.y = -kk * 0.85; g.visible = kk < 0.999; },
   };
 }
 
@@ -357,6 +394,7 @@ function buildCabin(dark) {
       if (hung[i]) hung[i].removeFromParent();
       const k = fitIn(q.s, w0, h0), obj = framedArt(tex, w0 * k, h0 * k);
       obj.position.set(q.s.x, q.s.y, q.s.z); obj.rotation.y = q.s.rot; cabin.add(obj);
+      obj.userData.size = { w: w0 * k, h: h0 * k };      // (as shown: for a look at it, src/voyage.js _cabArts)
       hung[i] = obj; this.empty(i, false); return obj;
     },
     /** Every picture taken down (those still in the cabin), the frames empty again. */
