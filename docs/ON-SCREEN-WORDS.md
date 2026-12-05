@@ -1053,19 +1053,19 @@ callouts SECURITY ROBOTS (the reveal, once a game, in place of LOCKDOWN) and THR
 | W728 | [Fly round the cabin. The craft flies itself. \| Drive round the cabin. The craft flies itself.] | voyage.js:371 | voyage key line (bottom), while set | DIRECTION · CTRL | _space |  | The autopilot chip says it; the cabin is the invitation. (world does it: yes) | cut | done: cut |
 | W729 | [W S fly · A D turn · ↑ ↓ climb · the mice carry the art · into the dome when you are ready \| W A S D drive · Space jump (hold it: higher) · R back t… | voyage.js:509 | voyage key line (bottom), while set | DIRECTION · CTRL | _outOnTheMoon |  | A key list over the Moon. The mice carrying art and the lit dome door do it; keys go to Controls. (world does it: part) | cut | done: cut; a follower runs ahead to the dome porch and waits, waving, then leads in through the door (voyage.js _leadTick) |
 | W730 | [null \| W S forward and back · A D turn · ↑ ↓ climb · C view · T auto pilot] | voyage.js:808 | voyage key line (bottom), while set | DIRECTION · CTRL | _wheel: on |  | Manual-control key list: show only in manual mode, as glyphs at the screen edge, or on Controls. (world does it: part) | shorten | kept: only while you hold the helm, which you chose (a panel opened on purpose) |
-| W731 | [One-sixth gravity. Fly out: the mice will carry the art in. \| One-sixth gravity. Drive out: the mice will carry the art in.] | voyage.js:881 | voyage caption (upper middle), 4–6 s | DIRECTION · WAY | _frameMoon: this.ph > 3.4 |  | The ramp lowering and the mice streaming out lead you. (world does it: part) | shorten | done: "One-sixth gravity." (the mice lead, _leadTick) |
-| W732 | The mice built you a track. Through the arch to start. | voyage.js:926 | voyage caption (upper middle), 4–6 s | DIRECTION · GOAL | _trackTick: !this._trackSeen && toStart &lt; 26 |  | The arch is lit and the mice cheer at it. (world does it: part) | shorten | done: "The mice built you a track." (the arch is lit, the mice cheer) |
+| W731 | [One-sixth gravity. Fly out: the mice will carry the art in. \| One-sixth gravity. Drive out: the mice will carry the art in.] | voyage.js:881 | voyage caption (upper middle), 4–6 s | DIRECTION · WAY | _frameMoon: this.ph > 3.4 |  | The ramp lowering and the mice streaming out lead you. (world does it: part) | shorten | cut .137 (owner: no telling; the autopilot says TO THE MOON) |
+| W732 | The mice built you a track. Through the arch to start. | voyage.js:926 | voyage caption (upper middle), 4–6 s | DIRECTION · GOAL | _trackTick: !this._trackSeen && toStart &lt; 26 |  | The arch is lit and the mice cheer at it. (world does it: part) | shorten | cut .137 (owner: no telling; the autopilot says TO THE MOON) |
 
 <details><summary>Feedback, story and control lines (36)</summary>
 
 | id | text | file:line | channel | class | when it fires | collides with | replacement in the world | action | status |
 |---|---|---|---|---|---|---|---|---|---|
 | W733 | The Moon · Lunar Base | voyage.js:335,489 | voyage stage line (top left), while set | FEEDBACK | _act: a === 'explore' |  |  | keep as feedback | open |
-| W734 | [Back aboard. The art is safe on the walls. \| The Moon, ahead. The art is aboard.] | voyage.js:370 | voyage caption (upper middle), 4–6 s | FEEDBACK | _space |  |  | keep as feedback | open |
-| W735 | The Museum is Open, and the Moon is yours. | voyage.js:490 | voyage caption (upper middle), 4–6 s | FEEDBACK | _toMoon: stage === 'opened' |  |  | keep as feedback | open |
-| W736 | Back on the Moon. The mice have the art on their carts. | voyage.js:492 | voyage caption (upper middle), 4–6 s | FEEDBACK | _toMoon: stage === 'opened' |  |  | keep as feedback | open |
+| W734 | [Back aboard. The art is safe on the walls. \| The Moon, ahead. The art is aboard.] | voyage.js:370 | voyage caption (upper middle), 4–6 s | FEEDBACK | _space |  |  | keep as feedback | cut .137 (owner: no telling; the autopilot says TO THE MOON) |
+| W735 | The Museum is Open, and the Moon is yours. | voyage.js:490 | voyage caption (upper middle), 4–6 s | FEEDBACK | _toMoon: stage === 'opened' |  |  | keep as feedback | cut .137 (owner: no telling; the autopilot says TO THE MOON) |
+| W736 | Back on the Moon. The mice have the art on their carts. | voyage.js:492 | voyage caption (upper middle), 4–6 s | FEEDBACK | _toMoon: stage === 'opened' |  |  | keep as feedback | cut .137 (owner: no telling; the autopilot says TO THE MOON) |
 | W737 | Back on Butler Field. Below you, the silo closes. | voyage.js:671 | toast, 6 s | FEEDBACK | end: G.features && G.features.kit && G.features.kit.say |  |  | keep as feedback | open |
-| W738 | The ramp is going down. | voyage.js:876 | voyage caption (upper middle), 4–6 s | FEEDBACK | _frameMoon: this.ph >= T |  |  | keep as feedback | open |
+| W738 | The ramp is going down. | voyage.js:876 | voyage caption (upper middle), 4–6 s | FEEDBACK | _frameMoon: this.ph >= T |  |  | keep as feedback | cut .137 (owner: no telling; the autopilot says TO THE MOON) |
 | W739 | THE MOUSE TRACK | voyage.js:926 | voyage big call, 3.5 s | FEEDBACK | _trackTick: !this._trackSeen && toStart &lt; 26 |  |  | keep as feedback | open |
 | W740 | LAP {fmt(e.lap)} | voyage.js:930 | voyage big call, 3.5 s | FEEDBACK | _trackTick: e.kind === 'lap' |  |  | keep as feedback | open |
 | W741 | Best lap. | voyage.js:930 | voyage caption (upper middle), 4–6 s | FEEDBACK | _trackTick: e.best |  |  | keep as feedback | open |
@@ -1075,17 +1075,17 @@ callouts SECURITY ROBOTS (the reveal, once a game, in place of LOCKDOWN) and THR
 | W745 | THE SCULPTURE HALL | voyage.js:1002 | voyage big call, 3.5 s | FEEDBACK | _arrive: first time in the base's hall |  |  | keep as feedback | open |
 | W746 | THE MOON GARDEN | voyage.js:1003 | voyage big call, 3.5 s | FEEDBACK | _arrive: first time in the base's garden |  |  | keep as feedback | open |
 | W747 | THE LANDING PAD | voyage.js:1004 | voyage big call, 3.5 s | FEEDBACK | _arrive: first time in the base's pad |  |  | keep as feedback | open |
-| W748 | The mice have noticed the lights. | voyage.js:1105 | voyage caption (upper middle), 4–6 s | FEEDBACK | _ending: t > 1.2 && !this._filed |  |  | keep as feedback | open |
+| W748 | The mice have noticed the lights. | voyage.js:1105 | voyage caption (upper middle), 4–6 s | FEEDBACK | _ending: t > 1.2 && !this._filed |  |  | keep as feedback | cut .137 (owner: no telling; the autopilot says TO THE MOON) |
 | W749 | Over the Earth · night side | voyage.js:368 | voyage stage line (top left), while set | STORY | _space |  |  | keep as story | open |
-| W750 | Lunar Base, ahead. | voyage.js:448 | voyage caption (upper middle), 4–6 s | STORY | _autoMoon |  |  | keep as story | open |
+| W750 | Lunar Base, ahead. | voyage.js:448 | voyage caption (upper middle), 4–6 s | STORY | _autoMoon |  |  | keep as story | cut .137 (owner: no telling; the autopilot says TO THE MOON) |
 | W751 | Landing · Lunar Base | voyage.js:449 | voyage stage line (top left), while set | STORY | _autoMoon |  |  | keep as story | open |
 | W752 | Lunar Base | voyage.js:480,492 | voyage stage line (top left), while set | STORY | _toMoon: stage === 'landing' |  |  | keep as story | open |
-| W753 | The Moon. Lunar Base, and its museum, waiting. | voyage.js:481 | voyage caption (upper middle), 4–6 s | STORY | _toMoon: stage === 'landing' |  |  | keep as story | open |
+| W753 | The Moon. Lunar Base, and its museum, waiting. | voyage.js:481 | voyage caption (upper middle), 4–6 s | STORY | _toMoon: stage === 'landing' |  |  | keep as story | cut .137 (owner: no telling; the autopilot says TO THE MOON) |
 | W754 | Welcome to the Lunar Museum of Art. | voyage.js:519 | voyage caption (upper middle), 4–6 s | STORY | _deliver |  |  | keep as story | open |
 | W755 | THE MUSEUM IS OPEN | voyage.js:566 | voyage big call, 3.5 s | STORY | _open |  |  | keep as story | open |
 | W756 | [ \| Home, then.] | voyage.js:636 | voyage caption (upper middle), 4–6 s | STORY | _home |  |  | keep as story | open |
 | W757 | [Nearing the Moon \| [Over the Earth · night side \| Between the Earth and the Moon]] | voyage.js:714 | voyage stage line (top left), while set | STORY | _frameSpace: this.phase === 'space' |  |  | keep as story | open |
-| W758 | One-sixth gravity: a hop here lasts as long as six at home. | voyage.js:894 | voyage caption (upper middle), 4–6 s | STORY | _frameMoon: v.landed.air > 3 && !this._bigAir |  |  | keep as story | open |
+| W758 | One-sixth gravity: a hop here lasts as long as six at home. | voyage.js:894 | voyage caption (upper middle), 4–6 s | STORY | _frameMoon: v.landed.air > 3 && !this._bigAir |  |  | keep as story | cut .137 (owner: no telling; the autopilot says TO THE MOON) |
 | W759 | GO | voyage.js:928 | voyage big call, 3.5 s | STORY | _trackTick: e.kind === 'start' |  |  | keep as story | open |
 | W760 | The Moon · {Z.name} | voyage.js:992 | voyage stage line (top left), while set | STORY | _baseTick: Z && Z.id !== this._zone |  |  | keep as story | open |
 | W761 | [The Moon · Lunar Base \| Lunar Base] | voyage.js:994 | voyage stage line (top left), while set | STORY | _baseTick: !Z && this._zone |  |  | keep as story | open |

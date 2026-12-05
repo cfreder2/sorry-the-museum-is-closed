@@ -410,7 +410,9 @@ class Voyage {
   }
   // The first words aboard, and how to drive round the cabin.
   _aboard(resumed) {
-    this._cap(resumed ? 'Back aboard. The art is safe on the walls.' : 'The Moon, ahead. The art is aboard.', 5, 1);
+    // (no words: the owner, 2026-12-05, of "The Moon, ahead. The art is aboard.": "That is again, telling the player. We just
+    // show the player in game. We are clearly going to the Moon, the autopilot console should tell us." It does: the chip and
+    // the star map say AUTO PILOT, TO THE MOON)
     this._hint(null); clearTimeout(this._hintT);      // (no key line: the autopilot chip says it, the cabin is the invitation; W728)
     this._hintT = setTimeout(() => { if (this.phase === 'space') this._hint(null); }, 14000);
   }
@@ -556,7 +558,6 @@ class Voyage {
     this.path = { p0: from, p1: from.clone().addScaledVector(fwd, dist * 0.3), p2: Q.clone().addScaledVector(n, dist * 0.28), p3: Q, T: clamp(dist / 900, 8, 15) };
     this._setPhase('auto'); this._menu(null); this._hint(null);
     this.helm = false; this.nearIs = null; this._label(null); this._buttons();      // (the toy stays where it is; the autopilot has the craft)
-    this._cap('Lunar Base, ahead.', 4);
     this._stage('Landing · Lunar Base'); this._pilotLine();
     G_bell(this, 2);
   }
@@ -590,7 +591,6 @@ class Voyage {
     if (stage === 'landing') {
       g.position.set(SAUCER.x + 40, CRAFT.LEG + 70, SAUCER.z + 30); C.setLegs(0); C.setRamp(0);
       this._setPhase('landing'); this._stage('Lunar Base');
-      this._cap('The Moon. Lunar Base, and its museum, waiting.', 5, 1.5);
     } else {
       g.position.set(SAUCER.x, CRAFT.LEG, SAUCER.z); C.setLegs(1); C.setRamp(1); this.P.rampOn(true);
       this._outOnTheMoon(true);
@@ -600,9 +600,9 @@ class Voyage {
         for (const c of this.carts || []) this._cartPark(c, true);
         this.moonW.setSign(1); this.moonW.setLights(1); this.mice.settle(this.moonW.layout.slots, DOME); this.mice.gather(this.v.pos);
         this._setPhase('explore'); this._stage('The Moon · Lunar Base'); this.$('[data-v="home"]').hidden = false;
-        this._cap('The Museum is Open, and the Moon is yours.', 5, 0.5); this._hint(null);
+        this._hint(null);
         this.v.place(DOME.x + 3, DOME.z + DOME.OUT + DOME.PORCH + 4, Math.PI * 0.85);
-      } else { this._cap('Back on the Moon. The mice have the art on their carts.', 5, 0.5); this._stage('Lunar Base'); }
+      } else this._stage('Lunar Base');
     }
     this.$('[data-v="pilot"]').hidden = true; this.$('[data-v="view"]').hidden = true; this.$('.vlabel').hidden = true; this.helm = false; this._pilotLine();
   }
@@ -1014,7 +1014,7 @@ class Voyage {
   // The steady line under the stage: who is flying.
   _pilotLine() {
     const el = this.$('.vauto'), sp = this.where === 'space' && (this.phase === 'space' || this.phase === 'auto');
-    const t = !sp ? '' : this.helm ? 'Manual control' : 'Auto pilot engaged';
+    const t = !sp ? '' : this.helm ? 'Manual control' : 'Auto pilot · to the Moon';
     if (el.textContent !== t) el.textContent = t;
     el.classList.toggle('man', !!this.helm);
   }
@@ -1054,7 +1054,9 @@ class Voyage {
     c.fillStyle = '#c9c4b4'; c.beginPath(); c.arc(mx, mz, Math.max(10, MOON_R * sc), 0, 7); c.fill();
     c.font = 'bold 26px monospace'; c.textAlign = 'center'; c.fillStyle = '#e2cd94'; c.fillText('EARTH', ex, ez + EARTH_R * sc + 30); c.fillText('MOON', mx, mz - Math.max(10, MOON_R * sc) - 14);
     c.save(); c.translate(px, pz); c.fillStyle = '#7dffb0'; c.beginPath(); c.moveTo(0, -18); c.lineTo(12, 12); c.lineTo(0, 5); c.lineTo(-12, 12); c.closePath(); c.fill(); c.restore();      // (heading up, always)
+    c.fillStyle = 'rgba(0,0,0,.78)'; c.fillRect(W * 0.16, W * 0.85 - 40, W * 0.68, this.helm ? 56 : 92);      // (the readout on its own plate: the Earth sits under it early on)
     c.font = 'bold 40px monospace'; c.fillStyle = this.helm ? '#e2cd94' : '#7dffb0'; c.fillText(this.helm ? 'MANUAL' : 'AUTO PILOT', W / 2, W * 0.85);      // (who is flying)
+    if (!this.helm) { c.font = 'bold 28px monospace'; c.fillText('TO THE MOON', W / 2, W * 0.85 + 40); }      // (where to: the autopilot says it, no caption does)
     ch.tex.needsUpdate = true;
   }
 
@@ -1069,7 +1071,7 @@ class Voyage {
       const alt = g.position.y - CRAFT.LEG;
       if (alt < 14 && this.dust) for (let i = 0; i < 6; i++) { const a = Math.random() * Math.PI * 2, r = 2 + Math.random() * 6, s = 3 + (14 - alt) * 0.6; this.dust.puff(g.position.x + Math.cos(a) * r, moonH(g.position.x, g.position.z) + 0.05, g.position.z + Math.sin(a) * r, Math.cos(a) * s, 0.4 + Math.random() * 1.5, Math.sin(a) * s, 0.25 + Math.random() * 0.3, 2.5); }
       this.thrust = 0.6;
-      if (this.ph >= T) { G.sound.bump && G.sound.bump(5); this._setPhase('ramp'); save('landed', this); this._cap('The ramp is going down.', 3); G.sound.grind && G.sound.grind(3); }
+      if (this.ph >= T) { G.sound.bump && G.sound.bump(5); this._setPhase('ramp'); save('landed', this); G.sound.grind && G.sound.grind(3); }
       this._camShot(new V3(SAUCER.x + 42, 8, SAUCER.z + 52), C.group.position.clone().lerp(new V3(SAUCER.x, 0, SAUCER.z), 0.55), dt, 1.5);
     } else if (ph === 'ramp') {
       // Earthrise: down, the dust settling, the camera low on the ground holds on the Earth over the horizon a moment; then
@@ -1078,7 +1080,7 @@ class Voyage {
       if (this.ph < ER) { if (!this._er) { this._er = 1; this._shot = false; } const at = new V3(SAUCER.x + 6, 1.15, SAUCER.z - 16); this._camShot(at, at.clone().addScaledVector(MOON_EARTH, 100).add(new V3(0, -8, 0)), dt, 0.6); }
       else { if (this._er === 1) { this._er = 2; this._shot = false; } this._camShot(new V3(SAUCER.x + 14, 3.4, SAUCER.z - 12), new V3(SAUCER.x, 2, SAUCER.z - 6), dt, 1.2); }
       C.setRamp(ease((this.ph - ER) / 3.2));
-      if (this.ph > ER + 3.4) { this.P.rampOn(true); this._outOnTheMoon(false); this._cap('One-sixth gravity.', 4); }
+      if (this.ph > ER + 3.4) { this.P.rampOn(true); this._outOnTheMoon(false); }
     } else {
       // driving (or flying) on the Moon
       const cine = ph === 'ending' || ph === 'credits' || ph === 'summary';
@@ -1094,7 +1096,7 @@ class Voyage {
       if (v.kind === 'car') {
         if (v.landed && v.landed.air > 0.25) {
           this.lastAir = v.landed; this.stats.maxAir = Math.max(this.stats.maxAir, v.landed.air); this.airShow = this.t + 3.5;
-          if (v.landed.air > 3 && !this._bigAir) { this._bigAir = true; this._cap('One-sixth gravity: a hop here lasts as long as six at home.', 5); }
+          if (v.landed.air > 3 && !this._bigAir) { this._bigAir = true; }
           if (this.dust) this.dust.burst(v.pos.x, v.pos.y, v.pos.z, Math.min(60, 12 + v.landed.impact * 10), 0.8 + v.landed.impact * 0.35, 0.12);
           if (v.landed.impact > 1.5) G.sound.bump(v.landed.impact * 0.5);
         }
@@ -1129,7 +1131,7 @@ class Voyage {
     if (!T || !this.moonW || !(ph === 'moon' || ph === 'deliver' || ph === 'explore')) return;
     T.update(dt, p.x, p.z, p.y - moonH(p.x, p.z));
     const S0 = trackSamples()[0], toStart = Math.hypot(p.x - S0.x, p.z - S0.z), fmt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
-    if (!this._trackSeen && toStart < 26) { this._trackSeen = true; this._call('THE MOUSE TRACK', 3); this._cap('The mice built you a track.', 5, 0.8); this._cheer(); }
+    if (!this._trackSeen && toStart < 26) { this._trackSeen = true; this._call('THE MOUSE TRACK', 3); this._cheer(); }
     for (const e of T.events.splice(0)) {
       if (e.kind === 'start') { this._call('GO', 1.4); this._chime(0); this._cheer(); }
       else if (e.kind === 'gate') { this._chime(e.n); if (this.mice) this.mice.squeak(2, 0.012); }
@@ -1543,7 +1545,7 @@ class Voyage {
   _ending(dt) {
     const M = this.moonW, t = this.ph, D = DOME;
     M.setLights(ease(t / 4));
-    if (t > 1.2 && !this._filed) { this._filed = true; const door = { x: D.x, z: D.z + D.OUT + D.PORCH + 1 }; this.mice.fileIn(M.layout.slots, [{ x: MOUTH.x + 3, z: MOUTH.z + 4 }, { x: -14, z: door.z + 1.5 }, door, { x: D.x, z: D.z + D.IN - 2 }], D); this._cap('The mice have noticed the lights.', 4); }
+    if (t > 1.2 && !this._filed) { this._filed = true; const door = { x: D.x, z: D.z + D.OUT + D.PORCH + 1 }; this.mice.fileIn(M.layout.slots, [{ x: MOUTH.x + 3, z: MOUTH.z + 4 }, { x: -14, z: door.z + 1.5 }, door, { x: D.x, z: D.z + D.IN - 2 }], D); }
     const gal = this.mice.of('gallery'), first = gal.reduce((m, q) => Math.min(m, Math.hypot(q.x - D.x, q.z - (D.z + D.OUT + D.PORCH))), 99);
     if (!this.flipAt && t > 5 && (first < 3 || t > 14)) { this.flipAt = t; this._open(); }
     if (this.flipAt) M.setSign(ease((t - this.flipAt) / 1.8));

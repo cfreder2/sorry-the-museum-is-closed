@@ -83,13 +83,20 @@ export function cabinClear(x, y, z, pad, { door, hinge, roof, glass }) {
  * face), all clear of the frames' sight lines, the helm's pads and the toy's ways (the ring path, the passage):
  *   aliens     two, standing either side of the middle, turned a little in towards the star map; room for a tall slender
  *              figure in a circle of 0.4 m round each (a box x +-0.4, z +-0.4 round it, for whoever adds their collision)
- *   mice       twenty-four: eight on the helm (its back edge and its ledge), sixteen on the floor in two arcs round the front
- *              of the medallion (r 0.45 and 0.78), facing the helm. */
+ *   mice       twenty-four: eight on the helm (its back edge and its ledge); twelve spread round the floor outside the ring
+ *              path (r 2.6 to 3.1), alone or in twos, below the pictures, facing in; four at the visitors' feet, looking up at
+ *              them. (The owner, 2026-12-05: in a heap round the toy they read as one green blob: "Spread mice out".) */
 export function guestSpots() {
   const H = CABIN.HELM, aliens = [], mice = [];
   for (const sx of [-1, 1]) aliens.push({ x: sx * 1.05, y: 0, z: 0.6, yaw: Math.PI - sx * 0.25 });
   for (let i = 0; i < 6; i++) { const a = H.a + (i < 3 ? -1 : 1) * (0.14 + (i % 3) * 0.12); mice.push({ x: Math.sin(a) * 3.36, y: H.top, z: Math.cos(a) * 3.36, yaw: a + Math.PI }); }
   for (const da of [0.24, 0.38]) { const a = H.a + da, r = (H.r0 + H.ledge) / 2; mice.push({ x: Math.sin(a) * r, y: H.lip, z: Math.cos(a) * r, yaw: a + Math.PI }); }
-  for (let i = 0; i < 16; i++) { const k = i < 7 ? i / 6 : (i - 7) / 8, r = i < 7 ? 0.45 : 0.78, a = H.a - 0.9 + k * 1.8; mice.push({ x: Math.sin(a) * r, y: 0, z: Math.cos(a) * r, yaw: H.a + (a - H.a) * 0.3 }); }
+  // round the floor, clear of the helm (H.a +- 0.6) and the door's slot (DOOR_T +- 0.4): [angle, radius, turn off facing in]
+  for (const [a, r, t] of [[3.85, 2.75, 0.3], [4.1, 3.0, -0.2], [5.3, 2.9, 0.2], [5.75, 2.65, -0.4], [5.95, 3.05, 0.5], [0.4, 2.8, 0],
+    [1.05, 3.0, 0.3], [1.22, 2.7, -0.5], [1.75, 2.9, 0.1], [2.15, 2.65, -0.3], [2.32, 3.05, 0.4], [6.25, 2.6, -0.1]]) {
+    mice.push({ x: Math.sin(a) * r, y: 0, z: Math.cos(a) * r, yaw: a + Math.PI + t });
+  }
+  // at the visitors' feet, looking up at them
+  for (const v of aliens) for (const [dx, dz] of [[-0.34, 0.3], [0.3, 0.36]]) { const x = v.x + dx, z = v.z + dz; mice.push({ x, y: 0, z, yaw: Math.atan2(v.x - x, v.z - z) }); }
   return { aliens, mice };
 }
