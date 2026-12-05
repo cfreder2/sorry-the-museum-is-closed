@@ -2363,6 +2363,9 @@ export class Museum {
       const reach = a.mini || a.obj ? 3.2 : 5.5 + a.w * 0.6;
       if (d > reach || Math.abs(pos.y - (a.fy || 0)) > 3) continue;
       const ahead = (dx * fx + dz * fz) / (d || 1);
+      // (only what is in front of the toy: within about 45 degrees of straight ahead, wider right up against it. With no
+      // limit, a toy nosed up to a mouse's grille was offered a scroll far down the wall, the owner, 2026-12-04)
+      if (ahead < (d < 1.3 ? 0.35 : 0.7)) continue;
       const sc = d - ahead * 2.2;
       if (sc < score) { score = sc; best = a; }
     }

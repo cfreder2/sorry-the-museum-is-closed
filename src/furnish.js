@@ -1871,6 +1871,12 @@ class Room {
     for (const w of plan.wells || []) if (lap(w, 1.2) && w.y > y0 && w.y < y1 + 0.8) keep(w, 1.2, true);
     for (const ob of plan.obstacles) if (!ob.fit && lap(ob, 0.4) && ob.y1 > y0 && ob.y0 < y1) keep(ob, 0.4, false);
     for (const n of plan.nests || []) if (n.room === r.id) keep(n.keep, 0.2, true);       // a mouse's grille low on the wall (plan.js addNests): the floor before it stays clear
+    // and each grille of the scavengers' duct (src/scavplan.js): the wall over it and the floor before it (a pair of bumper
+    // rails was put straight across the way out, in the lower level's service corridor: the owner, 2026-12-04)
+    for (const m of (plan.scav && plan.scav.mouths) || []) if (m.room === r.id) {
+      const d = 1.4, q = m.nx ? { x0: Math.min(m.x, m.x + m.nx * d), x1: Math.max(m.x, m.x + m.nx * d), z0: m.lo - 0.6, z1: m.hi + 0.6 } : { x0: m.lo - 0.6, x1: m.hi + 0.6, z0: Math.min(m.z, m.z + m.nz * d), z1: Math.max(m.z, m.z + m.nz * d) };
+      keep(q, 0.1, true);
+    }
     // The aisle: down the middle, or (in a room with something big in the middle of it) along the
     // wall most of its doors are in. It runs the length of the room, less whatever a recipe keeps
     // back at the quiet end for a stage or a counter. Then a leg to it from each way in.
