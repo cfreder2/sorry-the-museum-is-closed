@@ -1,31 +1,32 @@
-// Robot patrol control: the panel in each security control room that switches the robots off.
+// Robot patrol control: the board in each security control room that switches a floor's robots off, and on again.
 //
 // In each of the two control rooms on Sub-level 1, as near the night shift's desk as there is room for it (on a clear
 // stretch of wall if the room has one; else standing on the floor on its own two feet): a steel board headed
-// ROBOT PATROL CONTROL, a screen with the building's plan and every unit on it (src/tracker.js: the Tracker's own
-// picture, going round the two floors they walk), and under it one big yellow button, low enough for a toy, lettered
-// SHUT DOWN ROBOTS. Pull up to it and press (the action button: E, a pad's A, PRESS on glass). No password and no
-// login: it is a button. (The desk's computer has the same thing as a window, Robot Control: src/secdesk.js.)
+// ROBOT PATROL CONTROL and its floor (control room 1 has the first floor's robots, control room 2 the second's: the
+// owner, 2026-12-04), a screen with that floor's plan and its units on it (src/tracker.js: the Tracker's own picture),
+// and under it one big button, low enough for a toy: SHUT DOWN, or once they are off START UP. Pull up to it and press
+// (the action button: E, a pad's A, PRESS on glass). No password and no login: it is a button. (The desk's computer has
+// the same for its own room's floor in its Robot Control window, and the only way to the three round the saucer on
+// Sub-level 9: src/secdesk.js. They are on no board.)
 //
-// Pressed: a short scene, about seven seconds, so that it is seen to have worked. The lobby's robot (or whichever
-// patrols nearest the front doors), on its beat, winds down and stops, its lamp dying; then the three round the
-// saucer on Sub-level 9, seen from above, the same. Then back at the board, its button dark: ROBOTS OFFLINE.
-// Skipped as the other scenes are (the button; Esc or P; a pad's B or Menu); nothing in it flashes, with Reduce
-// motion or without. src/guards.js does the switching off (shutdown: every robot dark where it stands, for the rest
-// of that game), and says what else lets go.
+// Pressed: a short scene, about four seconds, so that it is seen to have worked: that floor's robot (the lobby's, for the
+// first floor, if it is about) winds down and stops, its lamp dying, or wakes. Then back at the board. Skipped as the
+// other scenes are (the button; Esc or P; a pad's B or Menu); nothing in it flashes, with Reduce motion or without.
+// src/guards.js does the switching (setFloor, setVault). The desk's hack into Sub-level 9 plays the same kind of scene,
+// of the store (vault(), below).
 //
 // And it says where to look. Once the player has reason to want them off (seen from the vent, caught on Sub-level 9,
-// or thrown out by any robot), and until they are, the file's green "?" on the map stands on the nearer control room
-// (src/story.js asks G.robotctl.goal and .where).
+// or thrown out by any robot), and while a floor's are still on, the file's green "?" on the map stands on that floor's
+// control room (src/story.js asks G.robotctl.goal and .where).
 //
 // Kept with the game ('after-hours.robotctl': that the player knows). Nothing is done per frame away from the control rooms.
 //
-// For tests: G.robotctl = { panels: [{ room, x, y, z, nx, nz }], goal, where, press(), busy, skip(), known }.
+// For tests: G.robotctl = { panels: [{ room, floor, x, y, z, nx, nz }], goal, where, press(floor), vault(on), busy, skip(), known }.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { feature, features } from './features.js';
-import { wallPoint, confine } from './plan.js';
+import { wallPoint, confine, roomAt } from './plan.js';
 import { placingNow } from './placing.js';      // (its spots on the debug map are nothing for lost property or the notes to keep clear of)
 import { Tracker } from './tracker.js';
 import { DESK_U } from './secroom.js';      // (where along its desk the night shift's computer is: the board keeps clear of the chair)
@@ -38,18 +39,19 @@ function selfLit(mat, k) {
   mat.customProgramCacheKey = () => 'selfLit' + k;
   return mat;
 }
-// The lettering: the board's heading, and the button lit and dark. One sheet.
-function sheet() {
+// The lettering: the board's heading and its floor, and the button both ways. One sheet a board.
+const FLOOR_NAME = { 1: 'FIRST FLOOR', 2: 'SECOND FLOOR' };
+function sheet(floor) {
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512; const c = cv.getContext('2d'), F = '"Arial Black", Impact, Arial, sans-serif';
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillStyle = '#10161c'; c.fillRect(0, 0, 512, 96); c.fillStyle = '#e2ad1b'; c.font = `900 36px ${F}`; c.fillText('ROBOT PATROL CONTROL', 256, 40, 484); c.font = '700 19px Helvetica, Arial, sans-serif'; c.fillStyle = '#9fb0c0'; c.fillText('ALL UNITS · ALL FLOORS', 256, 76);
+  c.fillStyle = '#10161c'; c.fillRect(0, 0, 512, 96); c.fillStyle = '#e2ad1b'; c.font = `900 36px ${F}`; c.fillText('ROBOT PATROL CONTROL', 256, 40, 484); c.font = '700 19px Helvetica, Arial, sans-serif'; c.fillStyle = '#9fb0c0'; c.fillText(`${FLOOR_NAME[floor]} UNITS`, 256, 76);
   const button = (y, bg, fg, a, b) => {
     for (let x = -40; x < 552; x += 44) { c.fillStyle = '#111'; c.fillRect(0, y, 512, 208); }
     c.save(); c.beginPath(); c.rect(0, y, 512, 208); c.clip(); for (let x = -220; x < 552; x += 48) { c.fillStyle = bg === '#e2ad1b' ? '#e2ad1b' : '#3a3d42'; c.beginPath(); c.moveTo(x, y + 208); c.lineTo(x + 24, y + 208); c.lineTo(x + 232, y); c.lineTo(x + 208, y); c.fill(); } c.restore();
     c.fillStyle = bg; c.fillRect(20, y + 20, 472, 168); c.strokeStyle = '#111'; c.lineWidth = 6; c.strokeRect(20, y + 20, 472, 168);
     c.fillStyle = fg; c.font = `900 66px ${F}`; c.fillText(a, 256, y + 80); c.fillText(b, 256, y + 146);
   };
-  button(96, '#e2ad1b', '#111', 'SHUT DOWN', 'ROBOTS'); button(304, '#22262b', '#6d747c', 'ROBOTS', 'OFFLINE');
+  button(96, '#e2ad1b', '#111', 'SHUT DOWN', 'ROBOTS'); button(304, '#2b4a33', '#9cf5b0', 'START UP', 'ROBOTS');
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
@@ -76,9 +78,8 @@ feature({
     if (!rooms.length) return;
     this.tracker = new Tracker(G);
     this.mat = selfLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.25 }), 0.4);
-    const tex = this.tex = sheet(), lab = new THREE.MeshBasicMaterial({ map: tex, color: 0xd8d4c8 });
     for (const id of rooms) {
-      const r = P.byId[id], desk = (P.secDesks || []).find(d => d.room === id), at = this._place(P, r, desk); if (!at) continue;
+      const r = P.byId[id], floor = /\b2\s*$/.test(String(r.gallery || '')) ? 2 : 1, lab = new THREE.MeshBasicMaterial({ map: sheet(floor), color: 0xd8d4c8 }), desk = (P.secDesks || []).find(d => d.room === id), at = this._place(P, r, desk); if (!at) continue;      // (control room 1: the first floor's; 2: the second's)
       const { nx, nz } = at, y = r.y, tx = nz, tz = -nx, o = at.w ? wallPoint(at.w, at.u, 0, 0) : { x: at.x, z: at.z }, g = new THREE.Group();
       g.position.set(o.x, y, o.z); g.rotation.y = Math.atan2(nx, nz); g.name = 'robot patrol control'; g.userData.scav = true; k.group.add(g);      // (its own frame: +z out of the wall, +x along it)
       const box = (x0, x1, y0, y1, z0, z1, hex) => { const b = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0); b.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); return paint(b, hex); };
@@ -98,15 +99,16 @@ feature({
       const cv = document.createElement('canvas'); cv.width = SW; cv.height = SH; const live = new THREE.CanvasTexture(cv); live.colorSpace = THREE.SRGBColorSpace;
       const screen = new THREE.Mesh(quad(-0.5, 0.5, 0.5, 1.04, 0.077, 0, 1), new THREE.MeshBasicMaterial({ map: live, color: 0xd0d0d0 })); g.add(screen);
       g.updateMatrixWorld(true);
-      const pn = { room: id, x: o.x, y, z: o.z, nx, nz, tx, tz, g, on, off, cap, cv, ctx: cv.getContext('2d'), live, sx: o.x + nx * 0.85, sz: o.z + nz * 0.85 };
-      this.panels.push(pn); this._button(pn, !!(G.robots && G.robots.dark));
+      const pn = { room: id, floor, x: o.x, y, z: o.z, nx, nz, tx, tz, g, on, off, cap, cv, ctx: cv.getContext('2d'), live, sx: o.x + nx * 0.85, sz: o.z + nz * 0.85 };
+      this.panels.push(pn); this._button(pn, this._floorOff(G, floor));
     }
+    this.panels.sort((a, b) => a.floor - b.floor);
     this.v1 = new THREE.Vector3();
-    G.robotctl = { get panels() { return me.panels.map(p => ({ room: p.room, x: p.x, y: p.y, z: p.z, nx: p.nx, nz: p.nz, sx: p.sx, sz: p.sz })); }, get goal() { return me._goal(); }, get where() { return me._where(); }, get busy() { return !!me.cut; }, get known() { return st.known; },
-      press: () => me.press(k), skip: () => me.skip(), know: () => { if (!st.known) { st.known = true; save(); } } };
+    G.robotctl = { get panels() { return me.panels.map(p => ({ room: p.room, floor: p.floor, x: p.x, y: p.y, z: p.z, nx: p.nx, nz: p.nz, sx: p.sx, sz: p.sz })); }, get goal() { return me._goal(); }, get where() { return me._where(); }, get busy() { return !!me.cut; }, get known() { return st.known; },
+      press: (floor = 1) => me.press(k, me.panels.find(p => p.floor === floor)), vault: on => me.vault(k, on), skip: () => me.skip(), know: () => { if (!st.known) { st.known = true; save(); } } };
     // The player has reason to want them off: seen from the vent, or thrown out by one.
     addEventListener('museum:scav', e => { if (e.detail && e.detail.event === 'overlook') G.robotctl.know(); });
-    addEventListener('museum:robots', e => { const d = e.detail || {}; if (d.event === 'thrown') G.robotctl.know(); if (d.event === 'off') for (const p of this.panels) this._button(p, true); });
+    addEventListener('museum:robots', e => { const d = e.detail || {}; if (d.event === 'thrown') G.robotctl.know(); if (d.event === 'off' || d.event === 'on') for (const p of this.panels) this._button(p, this._floorOff(G, p.floor)); });
   },
   // Where on the room's walls the board goes: a clear metre and a half of plaster with clear floor in front of it, as near
   // the desk as there is one, and not so near that it is behind the chair.
@@ -145,8 +147,16 @@ feature({
     return best;
   },
   _button(p, dark) { p.on.visible = !dark; p.off.visible = dark; const z = dark ? 0.112 : 0.17; p.on.position.z = p.off.position.z = z; p.cap.position.z = dark ? -0.058 : 0; p.cap.visible = true; },
-  _goal() { const G = this.k.G; return st.known && !!(G.robots && G.robots.on) && !(G.secret && G.secret.taken) && this.panels.length > 0; },
-  _where() { const p = this.k.pos; let best = null, bd = 1e9; for (const q of this.panels) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; best = q; } } return best ? { x: best.sx, y: best.y, z: best.sz } : null; },
+  _floorOff(G, f) { return !!(G.robots && (G.robots.floorDark ? G.robots.floorDark(f) : G.robots.dark)); },
+  // (the saucer's three still on: the "?" goes to a security desk, whose computer is the only way to them; else a board whose floor is still on)
+  _vaultOn(G) { return !!(G.robots && G.robots.setVault && !G.robots.vaultDark && G.mode === 'explore' && G.set.guards !== false); },
+  _goal() { const G = this.k.G; return st.known && !(G.secret && G.secret.taken) && this.panels.length > 0 && (this._vaultOn(G) || (!!(G.robots && G.robots.on) && this.panels.some(p => !this._floorOff(G, p.floor)))); },
+  _where() {
+    const p = this.k.pos, G = this.k.G; let best = null, bd = 1e9;
+    if (this._vaultOn(G)) { const sd = features.find(f => f.id === 'secdesk'); for (const d of (sd && sd.desks) || []) { const dd = Math.hypot(d.sx - p.x, d.sz - p.z); if (dd < bd) { bd = dd; best = { sx: d.sx, sz: d.sz, y: d.y }; } } if (best) return { x: best.sx, y: best.y, z: best.sz }; }
+    for (const q of this.panels) { if (this._floorOff(G, q.floor)) continue; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; best = q; } }
+    return best ? { x: best.sx, y: best.y, z: best.sz } : null;
+  },
 
   active(k) { return !!this.cut || (this.panels.length > 0 && k.inRoom(this.panels.map(p => p.room), 6)); },
   update(dt, k) {
@@ -155,12 +165,13 @@ feature({
     if (this.cut) return this._cut(dt, k);
     // the screens: the plan, and the units on it, three times a second (the two floors they walk, turn about)
     if ((this.liveT = (this.liveT || 0) - dt) <= 0) {
-      this.liveT = 0.34; const L = this.tracker.levels(), level = L.find(l => l.id === (Math.floor(this.t / 6) % 2 ? '2' : '1')) || L[1], dark = !!(G.robots && G.robots.dark), n = this.tracker.bots().length;
+      this.liveT = 0.34; const L = this.tracker.levels(), bots = this.tracker.bots();
       for (const p of this.panels) {
         if (!k.inRoom(p.room, 6)) continue;
+        const level = L.find(l => l.id === String(p.floor)) || L[1], dark = this._floorOff(G, p.floor), n = bots.filter(b => b.level === level.id).length;      // (its own floor: the other board has the other)
         const c = p.ctx; try { this.tracker.draw(c, SW, SH, { level, t: this.t, small: true, clearance: false }); } catch { c.fillStyle = '#04110a'; c.fillRect(0, 0, SW, SH); }
         c.fillStyle = 'rgba(2,10,6,.82)'; c.fillRect(0, SH - 22, SW, 22); c.font = '700 13px ui-monospace, Menlo, monospace'; c.textBaseline = 'middle'; c.textAlign = 'left';
-        c.fillStyle = dark ? '#8d949b' : '#7dffa0'; c.fillText(dark ? 'ALL UNITS OFFLINE' : `${n} UNITS ONLINE`, 8, SH - 11); c.textAlign = 'right'; c.fillStyle = '#9fb0c0'; c.fillText(level.name.toUpperCase(), SW - 8, SH - 11);
+        c.fillStyle = dark ? '#8d949b' : '#7dffa0'; c.fillText(dark ? 'UNITS OFFLINE' : `${n} UNITS ONLINE`, 8, SH - 11); c.textAlign = 'right'; c.fillStyle = '#9fb0c0'; c.fillText(level.name.toUpperCase(), SW - 8, SH - 11);
         p.live.needsUpdate = true;
       }
     }
@@ -172,15 +183,13 @@ feature({
       const dy = v.pos.y - p.y; if (dy < -0.3 || dy > 1.6) continue;
       const dx = v.pos.x - p.x, dz = v.pos.z - p.z, out = dx * p.nx + dz * p.nz, along = dx * p.tx + dz * p.tz;
       if (out < 0.1 || out > 1.7 || Math.abs(along) > 1.0 || Math.hypot(v.vel.x, v.vel.z) > 3) continue;
-      // Dave's pink sticky is on this board (src/staffnotes.js): when the toy's nose is nearer it than the button, the button is its
-      { const sn = G.staffnotes && G.staffnotes.facing && G.staffnotes.facing(v); if (sn) { const fx = v.pos.x + Math.sin(v.yaw) * 0.25, fz = v.pos.z + Math.cos(v.yaw) * 0.25; if (Math.hypot(fx - sn.x, fz - sn.z) < Math.hypot(fx - p.x, fz - p.z)) return null; } }
-      if (G.robots && G.robots.dark) { k.once('robotctl-off', 'Every unit offline.', 3); return null; }
       if (!G.robots || G.mode !== 'explore' || G.set.guards === false) return null;
-      return { verb: 'PRESS', hint: 'Robot patrol control. E to press SHUT DOWN ROBOTS.', card: ['Robot patrol control', 'One big yellow button: SHUT DOWN ROBOTS.', 'press it'], act: () => this.press(k) };
+      const off = this._floorOff(G, p.floor), fl = p.floor === 2 ? 'second' : 'first', what = off ? 'START UP' : 'SHUT DOWN';
+      return { verb: 'PRESS', hint: `Robot patrol control, ${fl} floor. E: ${what}.`, card: [`Robot patrol control · ${fl} floor`, `${what} ROBOTS`, 'press it'], act: () => this.press(k, p) };
     }
     return null;
   },
-  spots() { return placingNow() ? [] : this.panels.map((p, i) => ({ kind: 'thing', id: 'robotctl', name: `Robot patrol control (${i + 1}): SHUT DOWN ROBOTS`, x: p.sx, y: p.y, z: p.sz })); },
+  spots() { return placingNow() ? [] : this.panels.map(p => ({ kind: 'thing', id: 'robotctl', name: `Robot patrol control: ${p.floor === 2 ? 'second' : 'first'} floor`, x: p.sx, y: p.y, z: p.sz })); },
   reset(k) { if (this.cut) this._end(k, true); },
   fresh() { st = { known: false }; save(); for (const p of this.panels) this._button(p, false); },
 
@@ -194,26 +203,51 @@ feature({
     (document.getElementById('hud') || document.body).append(b);
     this.fadeEl = Object.assign(document.createElement('div'), { id: 'rfade' }); this.capEl = Object.assign(document.createElement('div'), { id: 'rcap' }); document.body.append(this.fadeEl, this.capEl);
   },
-  press(k = this.k) {
+  // A floor's board pressed (pn: the panel; its floor goes off, or on again if it is off).
+  press(k = this.k, pn) {
     const G = k.G, gd = features.find(f => f.id === 'guards');
-    if (this.cut || !gd || !G.robots || G.robots.dark || G.held || G.cutscene || G.cineEye || G.state !== 'play') return false;
-    this._ui();
-    // the shots: a robot on its beat (the lobby's, if it is about; else the one that patrols nearest the front doors), then the store
-    const shots = [], sp = k.plan.spawn, free = (gd.bots || []).filter(b => !b.cut);
-    const b = (gd.lobbyBot && !gd.lobbyBot.cut && gd.lobbyBot) || free.slice().sort((p, q) => Math.hypot(p.x - sp.x, p.z - sp.z) - Math.hypot(q.x - sp.x, q.z - sp.z))[0];
-    if (b && G.set.guards !== false) { const at = new THREE.Vector3(b.x + Math.sin(b.yaw) * 3.6 + Math.cos(b.yaw) * 1.5, b.fy + 1.25, b.z + Math.cos(b.yaw) * 3.6 - Math.sin(b.yaw) * 1.5); confine(k.plan, at, 0.25, true, null, true); shots.push({ at, look: new THREE.Vector3(b.x, b.fy + 0.6, b.z), fov: 46, cap: b.lobby ? 'MICHIGAN AVENUE LOBBY' : 'ON PATROL', b }); }
-    const vg = features.find(f => f.id === 'vaultguard');
+    if (!pn || this.cut || !gd || !G.robots || G.held || G.cutscene || G.cineEye || G.state !== 'play') return false;
+    const f = pn.floor, on = this._floorOff(G, f);
+    // the shot: a robot of that floor on its beat (the lobby's, if it is about; else the one that patrols nearest the front doors)
+    const shots = [], sp = k.plan.spawn, free = (gd.bots || []).filter(b => !b.cut && b.floor === f);
+    const b = (f === 1 && gd.lobbyBot && !gd.lobbyBot.cut && gd.lobbyBot) || free.slice().sort((p, q) => Math.hypot(p.x - sp.x, p.z - sp.z) - Math.hypot(q.x - sp.x, q.z - sp.z))[0];
+    if (b && G.set.guards !== false) { const at = this._eyeOn(k, b); shots.push({ at, look: new THREE.Vector3(b.x, b.fy + 0.6, b.z), fov: 46, cap: b.lobby ? 'MICHIGAN AVENUE LOBBY' : FLOOR_NAME[f], b }); }
+    const name = FLOOR_NAME[f];
+    this._start(k, shots, () => G.robots.setFloor(f, on), on ? `${name} ONLINE` : `${name} OFFLINE`, on ? 'Back on their beats.' : 'They have stopped.');
+    k.synth.note(110, 0.25, { type: 'square', vol: 0.05 }); k.synth.noise(0.12, { vol: 0.08, lp: 1200 });      // the button, going in
+    this._button(pn, !on);
+    return true;
+  },
+  // Where to stand to see a robot: in front of it and a little to one side if that is in its own room, else the first of a
+  // ring round it that is (it used to be put in front whatever was there, and was as likely as not in the next room).
+  _eyeOn(k, b) {
+    const P = k.plan, home = roomAt(P, b.x, b.z, b.fy + 0.5), y = b.fy + 1.25;
+    for (let i = 0; i < 12; i++) {
+      const a = b.yaw + 0.4 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 6), d = 3.4 - (i > 6 ? 1 : 0);
+      const at = new THREE.Vector3(b.x + Math.sin(a) * d, y, b.z + Math.cos(a) * d), r = roomAt(P, at.x, at.z, b.fy + 0.5);
+      if (r && (!home || r.id === home.id)) { confine(P, at, 0.25, true, null, true); return at; }
+    }
+    const at = new THREE.Vector3(b.x + Math.sin(b.yaw) * 2.4, y, b.z + Math.cos(b.yaw) * 2.4); confine(P, at, 0.25, true, null, true); return at;
+  },
+  // The three round the saucer, from the security desk's computer once it has been got into (src/secdesk.js): a shot of the store.
+  vault(k = this.k, on) {
+    const G = k.G, vg = features.find(f => f.id === 'vaultguard');
+    if (this.cut || !G.robots || !G.robots.setVault || G.held || G.cutscene || G.cineEye) return false;
+    if (!!G.robots.vaultDark === !on) return false;
+    const shots = [];
     if (vg && vg.units && G.set.guards !== false) { const r = vg.room; shots.push({ at: new THREE.Vector3(vg.at.x - 5.6, r.y + 3.5, vg.at.z + 8.6), look: new THREE.Vector3(vg.at.x, r.y + 0.5, vg.at.z), fov: 52, cap: 'SUB-LEVEL 9' }); }
-    this.cut = { T: 0, i: -1, ph: 'out', pt: 0, shots, off: false, skip: false, eye: { at: new THREE.Vector3(), look: new THREE.Vector3(), fov: 50 }, fov0: G.camera.fov };
+    this._start(k, shots, () => G.robots.setVault(on), on ? 'SUB-LEVEL 9 ONLINE' : 'SUB-LEVEL 9 OFFLINE', on ? 'They are going round again.' : 'Nobody is watching the saucer.');
+    return true;
+  },
+  _start(k, shots, act, callout, line) {
+    const G = k.G; this._ui();
+    this.cut = { T: 0, i: -1, ph: 'out', pt: 0, shots, off: false, skip: false, act, callout, line, eye: { at: new THREE.Vector3(), look: new THREE.Vector3(), fov: 50 }, fov0: G.camera.fov };
     this.held = k.hold(() => {}); k.v.vel.set(0, 0, 0);
     G.cutscene = inp => { if (this.cut && this.cut.T > 0.5 && (inp.took('pause') || inp.took('back'))) this.skip(); inp.queue.clear(); };
     document.body.classList.add('rcine'); this.skipEl.hidden = false; this.fadeEl.style.opacity = '1';
-    k.synth.note(110, 0.25, { type: 'square', vol: 0.05 }); k.synth.noise(0.12, { vol: 0.08, lp: 1200 });      // the button, going in
-    for (const p of this.panels) this._button(p, true);
-    return true;
   },
   skip() { const c = this.cut; if (!c || c.skip) return false; c.skip = true; c.ph = 'out'; c.pt = 0; c.i = c.shots.length; if (this.fadeEl) this.fadeEl.style.opacity = '1'; return true; },
-  _off(k) { const c = this.cut; if (c.off) return; c.off = true; const G = k.G; if (G.robots) G.robots.shutdown(); },
+  _off(k) { const c = this.cut; if (c.off) return; c.off = true; if (c.act) c.act(); },
   _cut(dt, k) {
     const c = this.cut, G = k.G; c.T += dt; c.pt += dt;
     const shot = c.shots[c.i];
@@ -243,9 +277,9 @@ feature({
     if (G.camera && Math.abs(G.camera.fov - c.fov0) > 0.01) { G.camera.fov = c.fov0; G.camera.updateProjectionMatrix(); }
     document.body.classList.remove('rcine'); if (this.skipEl) this.skipEl.hidden = true; if (this.capEl) this.capEl.classList.remove('on');
     if (this.fadeEl) this.fadeEl.style.opacity = '0';
-    if (quiet) return;
+    if (quiet) { if (!c.off && c.act) c.act(); return; }      // (cut short by something else: what was pressed is still done)
     if (G.renderer && G.renderer.domElement) G.renderer.domElement.focus({ preventScroll: true });
-    k.callout('ROBOTS OFFLINE');
-    k.say('Every robot in the building has stopped.', 0.4, 5, true);
+    k.callout(c.callout);
+    k.say(c.line, 0.4, 4, true);
   },
 });

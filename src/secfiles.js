@@ -23,6 +23,10 @@
 export const HOME = '/home/nightshift';
 export const LOCKED = '/sublevel9';
 export const HALVES = ['JAR4', 'WAVED'];            // the password, a half to a control room (in that order)
+// The Sub-level 9 robots' login (src/secdesk.js, Robot Control): Dave's Last Donut score, as the machine has it (his mail,
+// below, says so; the machine's record is in donut_scores.txt). Commas and spaces do not matter.
+export const DAVE_SCORE = 2250;
+export const isDaveScore = s => String(s || '').replace(/[\s,.]/g, '') === String(DAVE_SCORE);
 const squash = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 // 'ok', 'half' (one of the two halves alone) or 'no'.
 export function checkPassword(s) {
@@ -128,11 +132,13 @@ donut
 donut
 donut
 ` },
-  [HOME + '/.donut_scores']: { hidden: true, text: E => `LAST DONUT · house record
-best: ${E.best || 0}
-(the day shift's best: 0. they have a
-canteen. Dave says he set a high score.
-the machine says Dave's score is 0.)
+  [HOME + '/donut_scores.txt']: { text: E => `LAST DONUT · house record
+------------------------------------------
+NIGHTS (you)    ${E.best || 0}
+DAVE (days)     2,250
+------------------------------------------
+(Dave says 9,000. Dave says a lot of
+things. The machine was there.)
 ` },
 
   // ------------------------------------------------------------ mail
@@ -209,6 +215,24 @@ our thanks. For the record:
 If you see a painting move, you are tired.
 Look at something else.
 Do not look at the label.
+` },
+
+  [HOME + '/mail/04_sublevel9_units.eml']: { text: `From:    Dave (days)
+To:      Night Security
+Subject: SL9 units
+
+Facilities have put the three units on
+Sub-level 9 on a login of their own.
+Robot Control, on this desk. Not the
+boards. Not my idea.
+
+They made ME pick the password, so it is
+my Last Donut score. The real one. The
+machine knows it.
+
+Do not tell Facilities.
+Do not tell Facilities I said that.
+- Dave
 ` },
 
   // ------------------------------------------------------------ incidents

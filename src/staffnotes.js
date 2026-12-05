@@ -7,10 +7,10 @@
 //   * Jim the Janitor's, on a page from a lined pad, taped to his mop bucket out in the bin yard beside the air intake,
 //     where a toy thrown out by the robots comes to (src/guards.js, src/ventplan.js). (There was a second by the wrecked
 //     robot in Gallery 227: the owner took it out, 2026-12-04.)
-//   * Dave's (the day shift's security officer: the handover in the control room's computer has more to say about
-//     him, src/secfiles.js), on a pink sticky note stuck on each board of robot patrol control (src/robotctl.js). (There
-//     was one at the foot of the staff vent too, seen as you come down it: the owner found that too much, 2026-12-04.) The game he
-//     boasts of is the one on the desk's computer, Last Donut; what the machine says his score is, is in its files.
+//   * Dave's (the day shift's security officer): his note is kept (NOTES.dave, the words) but stuck nowhere any more. It
+//     was on each board of robot patrol control (src/robotctl.js) and at the foot of the staff vent; the owner found both
+//     too much (2026-12-04). What he has to say now is in his mail on the security desk's computer (src/secfiles.js): the
+//     Sub-level 9 password is his Last Donut score, and the machine's own record of it is in its files.
 // Nothing here is dealt with a seed, and nothing is added to any list anything else is dealt from before it has been
 // dealt: the buckets are made solid a frame or two into play (plan.stripped), as the scavengers' set is.
 
@@ -21,7 +21,7 @@ import { placingNow } from './placing.js';
 
 const HAND = '"Marker Felt", "Bradley Hand", "Segoe Print", "Chalkboard SE", "Comic Sans MS", "Comic Neue", cursive';
 export const NOTES = {
-  jim: { text: 'These robots keep scuffing up all my floors. I’m so frustrated. I should go to the security office and press the stop button. That would really show them.', by: 'Jim the Janitor', paper: 'pad' },
+  jim: { text: 'These robots keep scuffing up all my floors. Security control 1 stops the first floor’s. Control 2 the second’s. One press each. That would show them.', by: 'Jim the Janitor', paper: 'pad' },
   dave: { text: 'Hey, make sure you turn on the robots before you leave for the day. Remember, the controls are in the security office. Did you see the high score I set on Last Donut?', by: 'Dave, security officer (days)', paper: 'pink' },
 };
 // The note itself: a page of a lined pad in pencil, or a pink sticky note in marker. Square; the same picture is on
@@ -82,8 +82,8 @@ feature({
     if (V) {
       stand('jim', V.x1 - 0.3, 0, V.hood.z0 - 0.42, Math.PI / 2);
     }
-    // and on each board of robot patrol control, beside the button
-    for (const p of (G.robotctl && G.robotctl.panels) || []) sheet('dave', p.x + p.nx * 0.056 + (p.nz) * 0.52, p.y + 0.26, p.z + p.nz * 0.056 + (-p.nx) * 0.52, p.nx, p.nz, 0.2, -0.07);
+    // (Dave's note is on no board any more: the owner, 2026-12-04, "I don't like the note on this panel". What he has to say
+    // is in his mail on the security desk's computer, src/secfiles.js.)
     // the card on screen
     const el = this.card = document.createElement('div'); el.id = 'staffNote';
     el.style.cssText = 'position:fixed;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-1.5deg);width:min(78vmin,400px);aspect-ratio:1;box-shadow:0 10px 30px rgba(0,0,0,.5);pointer-events:none;opacity:0;transition:opacity .25s;z-index:30';
