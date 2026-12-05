@@ -297,6 +297,20 @@ export class Secret {
     this.centre = vault ? { x: (vault.x0 + vault.x1) / 2, y: vault.y, z: (vault.z0 + vault.z1) / 2 } : null;
     // One cold lamp for the whole store. It is always in the scene (so that no shader is ever rebuilt) and is turned up only when somebody is down there.
     if (vault) { const L = this.lamp = new THREE.PointLight(0xbfe8ff, 0, 34, 1.4); L.position.set(this.centre.x, vault.y + vault.h - 0.6, this.centre.z); this.group.add(L); }
+    // The level, sprayed big across the north wall, high, over everything stood against it: what is seen from the vent above
+    // the far end and from the lift (the owner, 2026-12-04: "It should clearly say Sub level 9 on the wall across").
+    if (vault) {
+      const cv = document.createElement('canvas'); cv.width = 2048; cv.height = 288; const c = cv.getContext('2d');
+      c.fillStyle = '#d8a418'; c.fillRect(0, 236, 2048, 30);                                     // a band of the hazard yellow under it
+      c.fillStyle = 'rgba(18,18,16,.92)'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 200px Impact, "Arial Narrow Bold", "Arial Black", sans-serif';
+      { const m = c.measureText('SUB-LEVEL 9').width; if (m > 1960) c.font = `bold ${200 * 1960 / m}px Impact, "Arial Narrow Bold", "Arial Black", sans-serif`; }
+      c.fillText('SUB-LEVEL 9', 1024, 118);
+      c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; for (let x = 70; x < 2048; x += 96) c.fillRect(x, 14, 9, 210);      // a stencil's bridges
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+      const w = Math.min(9, vault.x1 - vault.x0 - 4), h = w * 288 / 2048;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.9, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.12, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      m.position.set(this.centre.x, vault.y + Math.min(vault.h - 1.05, 3.55), vault.z0 + 0.015); m.name = 'Sub-level 9, on the wall'; deep.add(m);
+    }
 
     // The jars. Glass and the green in them: one instanced cylinder. What floats in them: one instanced figure. Bubbles: one cloud of points.
     const jars = this.jars = marks.filter(m => m.kind === 'jar');
