@@ -110,10 +110,10 @@ function synth(sound) {
   const ctx = () => sound && (sound.ctx || sound.ac || sound.audio);
   const out = () => sound && (sound.master || sound.out || sound.bus) || (ctx() && ctx().destination);
   return {
-    note(freq, dur = 0.4, { type = 'triangle', vol = 0.08, at = 0, attack = 0.01 } = {}) {
+    note(freq, dur = 0.4, { type = 'triangle', vol = 0.08, at = 0, attack = 0.01, to = 0 } = {}) {      // (to: a pitch it slides to over dur)
       const c = ctx(); if (!c || c.state !== 'running') return;
       const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
-      o.type = type; o.frequency.setValueAtTime(freq, t);
+      o.type = type; o.frequency.setValueAtTime(freq, t); if (to > 0) o.frequency.exponentialRampToValueAtTime(to, t + dur);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       o.connect(g); g.connect(out()); o.start(t); o.stop(t + dur + 0.05);
     },

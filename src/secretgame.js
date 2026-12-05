@@ -1,3 +1,8 @@
+// The owner, 2026-12-05: "The monkey game to open the door is really confusing... clicking on the monkey is just something
+// that will never happen. I just think that animation ends in the monkey opening the door." So it is a show now, not a
+// game: AUTO, each figure is held at the top of its turn by itself, no bar, no button, no words; src/secret.js starts it
+// when the picture is looked at (the board read). The timing game below is kept for AUTO = false.
+//
 // The monkey's show: what touching the part of the picture starts, the first time (src/secret.js asks for it; the figures
 // are the living picture's own, put through it by its show, src/life/27992-la-grande-jatte.js, on the floor in front of the
 // picture, never on it: the kit hands the game to the show, src/paintlife.js, play and cue).
@@ -18,6 +23,7 @@
 import { MOTIF, motifVoice, playMotif } from './motif.js';
 
 export const SPIN = [1.5, 1.35, 1.2, 1.05, 0.9], WIN = [0.22, 0.19, 0.17, 0.15, 0.13], TOP = 0.8, GRACE = 0.035, WIDEN = 1.25;
+export const AUTO = true;                                                  // a show to watch, not a game (above)
 const CALM = 1.6;                                                          // Reduce motion: this much slower
 const T_INTRO = 2.4, T_STEP = 0.45, T_HOLD = 0.5, T_BOW = 0.75, T_MISS = 1.4, T_ALL = 2.3, T_TUG = 1.2, T_HOME = 1.0;
 export const CAST = ['The lady with the parasol', 'Her gentleman', 'The girl in white', 'The little dog', 'The monkey'];
@@ -46,7 +52,7 @@ export class Promenade {
   constructor(S, stage) {
     this.S = S; this.stage = stage; this.G = S.G; this.calm = !!(this.G.set && this.G.set.reduce);
     this.i = 0; this.phase = 'intro'; this.pt = 0; this.spin = 0; this.top = TOP; this.done = [false, false, false, false, false]; this.wide = [1, 1, 1, 1, 1];
-    this.misses = 0; this.log = []; this.said = ''; this.pressed = false; this.cast = CAST;
+    this.auto = AUTO; this.misses = 0; this.log = []; this.said = ''; this.pressed = false; this.cast = CAST;
     this._ui();
     stage.play(this);
     this.log.push(['start', +S.t.toFixed(2)]);
@@ -68,7 +74,8 @@ export class Promenade {
       case 'step': if (this.pt >= T_STEP * s) this._go('spin'); break;
       case 'spin': {
         this.spin = this.pt / this.T;
-        if (pressed) this._judge(Math.max(0, (this.pt - dt / 2) / this.T));
+        if (this.auto) { if (this.spin >= TOP) this._hit(TOP); }
+        else if (pressed) this._judge(Math.max(0, (this.pt - dt / 2) / this.T));
         else if (this.spin >= 1) this._miss('late', 1);
         break;
       }
@@ -114,11 +121,12 @@ export class Promenade {
       el.innerHTML = '<div class="cap"><b></b><span></span></div><div class="bar"><i class="gold"></i><i class="mark"></i></div><div class="pips">' + '<i></i>'.repeat(5) + '</div>';
       document.body.appendChild(el);
     }
-    this.el = el; el.hidden = false; el.classList.toggle('calm', this.calm); el.style.opacity = '0';
+    this.el = el; el.hidden = !!this.auto; el.classList.toggle('calm', this.calm); el.style.opacity = '0';
     this.$ = { who: el.querySelector('.cap b'), how: el.querySelector('.cap span'), gold: el.querySelector('.gold'), mark: el.querySelector('.mark'), pips: [...el.querySelectorAll('.pips i')], bar: el.querySelector('.bar') };
     this.key = '';
   }
   _draw() {
+    if (this.auto) return;                                                 // (the show: nothing on the screen but the figures)
     const $ = this.$, ph = this.phase, G = this.G, key = G.input && G.input.pad ? 'X' : G.input && G.input.usedTouch ? 'NOW' : 'E';
     const show = ph !== 'intro' || this.pt > 1.6 * this.slow, gone = ph === 'tug' || ph === 'home';
     this.el.style.opacity = gone ? '0' : show ? '1' : '0';

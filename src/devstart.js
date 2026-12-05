@@ -9,8 +9,8 @@
 //   sl9       Sub-level 9, the Debriefing room, facing the blast door (the card not yet taken)
 //   tunnel    the blast door open, at the tunnel's first checkpoint: the run to the ship from its start
 //   check     the run's checkpoint at the security gate
-//   lab       the laboratory, the blaster not yet taken
-//   crates    past the loader (down), the blaster on the toy
+//   lab       in front of the laboratory, the loader still to bring down
+//   crates    past the loader (down)
 //   power     the generator hall, the breakers still to throw
 //   way       the service way, the power on
 //   console   the control room, the run done, at the tone console (the craft's game)
@@ -63,12 +63,12 @@ export async function jump(G, at, n, h) {
   } else if (RUN.includes(at) && fin && run) {
     fin.open();                                                      // the card taken, the blast door open, the base built
     const i = RUN.indexOf(at), after = s => i >= RUN.indexOf(s);
-    run.set({ cp: i, blaster: after('crates'), giant: after('crates'), breakers: after('way') ? [true, true, true] : [false, false, false], power: after('way'), done: false });
+    run.set({ cp: i, giant: after('crates'), breakers: after('way') ? [true, true, true] : [false, false, false], power: after('way'), done: false });
     run.build(); run.cp(i);
     G.camYaw = v.yaw;
   } else if ((at === 'console' || at === 'freeing') && fin && run) {
     fin.open(); fin.setState('found');
-    run.set({ cp: RUN.length - 1, blaster: true, giant: true, breakers: [true, true, true], power: true, done: true });
+    run.set({ cp: RUN.length - 1, giant: true, breakers: [true, true, true], power: true, done: true });
     run.build();
     const C = fin.console, m = C && C.mark;
     if (C && m) put(C.position.x, C.position.z, Math.atan2(-m.fx, -m.fz), C.position.y);
