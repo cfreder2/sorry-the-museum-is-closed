@@ -71,6 +71,7 @@ const AMBER = new THREE.Color(2.6, 1.3, 0.15), WHITE = new THREE.Color(1, 1, 1),
 
 const CSS = `
 body.fcine #hud > :not(#toast):not(#trick) { display: none !important; }
+body.fflat #toast { visibility: hidden !important; }      /* her window: no words over it (the owner wants it wordless) */
 #tones { position: fixed; left: 0; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 25; display: flex; flex-direction: column; align-items: center; pointer-events: none; padding: 0 10px; user-select: none; -webkit-user-select: none; }
 #tones[hidden], #fskip[hidden] { display: none; }
 #tones .tdeck { pointer-events: auto; position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px clamp(12px, 3vw, 22px) 14px; border-radius: 24px;
@@ -561,6 +562,7 @@ feature({
   _flatShow(on) {
     const f = this.flat; if (!f) return;
     f.room.visible = !!on; f.breath.visible = false; this.flatT = 0;
+    document.body.classList.toggle('fflat', !!on);
     if (!on && this.flare && this.streak == null) this.flare.visible = false;
   },
   _flatTick(dt, k) {
@@ -574,7 +576,7 @@ feature({
     const fl = this.flare, sp = this.hangar.saucer.position;
     if (fl) { fl.visible = true; fl.position.copy(sp).add(V(0, 1.2, 0)); const q = 11 + (calm ? 0 : 1.5 * Math.sin(t * 5)); fl.scale.set(q, q, 1); }
   },
-  _flatDrop() { if (this.flat) { this.flat.dispose(); this.flat = null; } },
+  _flatDrop() { document.body.classList.remove('fflat'); if (this.flat) { this.flat.dispose(); this.flat = null; } },
   _flyFree() {
     const h = this.hangar, s = h.saucer, F = this.fin.F;
     // From here the craft is moved by itself, not with its collision (nobody can drive into it up there): out of the base's
