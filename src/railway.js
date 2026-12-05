@@ -372,7 +372,7 @@ export class Trains {
   // How loud this train is to whoever is driving: nothing far off, little indoors, nothing indoors on another floor.
   _vol(G, t) {
     const d = this._dist(G, t); let k = Math.max(0, 1 - d / 95); k *= k;
-    if (G.roomId) { const y = G.vehicle.pos.y; k *= y > 3 || y < -2 ? 0 : 0.3; }
+    { const y = G.vehicle.pos.y; if (y < -2) k = 0; else if (G.roomId) k *= y > 3 ? 0 : 0.3; }      // (nothing at all below ground, in a room or out of one)
     if (G.state !== 'play') k = 0;
     return k;
   }

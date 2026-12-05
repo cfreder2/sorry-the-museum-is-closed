@@ -523,7 +523,7 @@ export class Traffic {
   _vol(G, v) {
     const p = G.vehicle ? G.vehicle.pos : null; if (!p || (G.state !== 'play' && G.state !== 'study')) return 0;
     let k = Math.max(0, 1 - Math.hypot(p.x - v.x, p.z - v.z, p.y - v.y) / 75); k *= k;
-    if (G.roomId) k *= p.y > 3 || p.y < -2 ? 0 : 0.25;
+    if (p.y < -2) k = 0; else if (G.roomId) k *= p.y > 3 ? 0 : 0.25;      // (nothing at all below ground, in a room or in a duct)
     return k;
   }
   _horn(sound, vol, K) {
