@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- The two visitors in a studio, for looking at their models and motion (src/visitor.js). Not part of the game.
-     ?view=pair|front|three|close|closeY|closeE|hands|legs &t=<seconds> &st=<json of live() state, for both>
+     ?view=pair|front|three|close|closeY|hands|legs|side|far|farE|farY &t=<seconds> &st=<json of live() state, for both>
      window.__v: run(t0, t1, state), render(t, state), setView(name), calls() (draw calls). -->
 <html><head><meta charset="utf-8"><title>visitors</title>
 <style>html,body{margin:0;background:#15171d;overflow:hidden}canvas{display:block}</style>
@@ -8,8 +8,8 @@
 </head><body>
 <script type="module">
 import * as THREE from 'three';
-import { buildPair } from '../../src/visitor.js';
 const Q = new URLSearchParams(location.search);
+const { buildPair } = await import('../../src/visitor.js');
 const W = +Q.get('w') || 1280, H = +Q.get('h') || 720;
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15; document.body.appendChild(r.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x15171d);
@@ -26,6 +26,9 @@ const views = {
   hands: [[0.1, 1.0, 1.4], [0, 0.85, 0]],
   legs: [[1.6, 0.45, 1.4], [0, 0.35, 0]],
   side: [[3.2, 1.0, 0.2], [0, 0.85, 0]],
+  far: [[1.1, 1.45, 3.0], [0, 0.9, 0]],          // (about as far as the game's camera usually is)
+  farE: [[0.2, 1.45, 2.9], [-0.42, 1.0, 0]],
+  farY: [[1.2, 1.35, 2.9], [0.42, 0.95, 0]],
 };
 function setView(v) { const [p, l] = views[v] || views.pair; cam.position.set(...p); cam.lookAt(...l); }
 setView(Q.get('view') || 'pair');
