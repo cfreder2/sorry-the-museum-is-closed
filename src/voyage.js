@@ -27,7 +27,7 @@ import { imageUrl } from './collection.js';
 import { loadBooks } from './books.js';
 import { KINDS } from './lostfound.js';
 import { buildCraft, framedArt, CRAFT, cabinPlan } from './craft.js';
-import { moonPlan, buildMoon, moonH, Dust, DOME, SAUCER, MOON_G } from './moon.js';
+import { moonPlan, buildMoon, moonH, Dust, TyreTracks, DOME, SAUCER, MOON_G } from './moon.js';
 import { MoonMice } from './moonmice.js';
 import { Fleet, makeCart } from './moonfleet.js';
 import { MOUTH, PAD, SHAFT, PIECES, CAVE, inCave, inTunnel, TUN, zoneAt } from './moonbase.js';
@@ -466,6 +466,7 @@ class Voyage {
       this.P = G.moonPlan = moonPlan(n, { monument: this.driven.length }); this.moonW = buildMoon(this.P, n, { lowmem: LOWMEM, driven: this.driven, caught: this.caught }); this.near.add(this.moonW.group);
       this._miceAndSaucers();
       this.dust = new Dust(900, G.renderer.getPixelRatio()); this.near.add(this.dust.points);
+      this.tyres = new TyreTracks(LOWMEM ? 3000 : 8000); this.near.add(this.tyres.mesh);      // (the car's tracks in the regolith: they stay)
       applySpaceTextures(this);
     }
     this._skyFor('moon');
@@ -891,6 +892,7 @@ class Voyage {
           const n = Math.min(4, sp * dt * 9 + Math.random()), fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
           for (let j = 0; j < n; j++) { const side = Math.random() < 0.5 ? -1 : 1; this.dust.puff(v.pos.x - fx * 0.16 + fz * side * 0.1, v.pos.y + 0.03, v.pos.z - fz * 0.16 - fx * side * 0.1, -v.vel.x * 0.25 + (Math.random() - 0.5) * 1.2, 0.6 + Math.random() * sp * 0.22, -v.vel.z * 0.25 + (Math.random() - 0.5) * 1.2, 0.05 + Math.random() * 0.06, 2.4); }
         }
+        if (this.tyres) this.tyres.update(v);
       } else if (this.dust) {
         const h = v.pos.y - moonH(v.pos.x, v.pos.z);
         if (h < 1.4 && !this._inDome(v.pos) && Math.random() < 0.7) { const a = Math.random() * Math.PI * 2, s = 1.5 * (1.4 - h); this.dust.puff(v.pos.x, moonH(v.pos.x, v.pos.z) + 0.02, v.pos.z, Math.cos(a) * s, 0.3, Math.sin(a) * s, 0.06, 1.5); }
