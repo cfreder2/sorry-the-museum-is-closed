@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildPair } from './visitor.js';
-import { guestSpots } from './cabinlayout.js';
+import { guestSpots, CABIN } from './cabinlayout.js';
 import { MoonMice, mouseFigure, NECK, TAIL_AT } from './moonmice.js';
 import { furMaterial } from './mice.js';
 
@@ -54,13 +54,23 @@ export function cabinGuests(parent, { synth = null, reduce = () => false, toy = 
   const held = heldMouse(); group.add(held);
   // the mice at their spots: each its spot's height (the helm's top, its ledge, the floor)
   const ground = (x, z) => { let y = 0, bd = 0.3; for (const s of S.mice) { const d = Math.hypot(x - s.x, z - s.z); if (d < bd) { bd = d; y = s.y; } } return y; };
-  const mice = new MoonMice({ max: S.mice.length, ground, synth, reduce });
+  // where a mouse may go aside to: the well's floor clear of its wall and the helm, or the passage (MoonMice keepIn)
+  const H = CABIN.HELM, wellR = CABIN.PIT - 0.18, slot = 0.125;
+  const keepIn = p => {
+    const r = Math.hypot(p.x, p.z), a = Math.atan2(p.x, p.z);
+    if (Math.abs(angD(a, CABIN.DOOR_T)) < slot && r < 7.1) return;
+    let k = r > wellR ? wellR / r : 1;
+    if (Math.abs(angD(a, H.a)) < H.half + 0.06 && r * k > H.r0 - 0.14) k = (H.r0 - 0.14) / r;
+    p.x *= k; p.z *= k;
+  };
+  const mice = new MoonMice({ max: S.mice.length, ground, synth, reduce, keepIn });
   group.add(mice.group);
   mice.halo.material.opacity = 0.15; mice.pool.material.color.multiplyScalar(0.5);      // a small lit cabin: their glow kept low
   S.mice.forEach(s => {
     const m = mice.add('work'); if (!m) return;
     mice.work(m, [{ x: s.x, z: s.z, wait: 6 + Math.random() * 10, face: { x: s.x + Math.sin(s.yaw) * 3, z: s.z + Math.cos(s.yaw) * 3 }, up: s.y > 0.1 ? 0.2 : 0.45 }]);
     m.yaw = s.yaw; m.startleCd = 1e9;      // (no dashing off: there is nowhere aboard to dash to)
+    m.perch = s.y > 0.1;      // (on the helm: out of the toy's way already, and nowhere to step aside to)
     m.waved = m.i < 4 ? -16 + m.i * 4 : 1e12;      // (four of them wave at the toy now and then; two dozen waving was a chorus of squeaks)
   });
   const proxy = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion() };

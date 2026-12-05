@@ -120,7 +120,8 @@ function rigMaterial() {
 
 export class MoonMice {
   /** max: how many mice there can be; ground(x, z, y): the height underfoot; synth: the game's (src/synth.js), for the squeaks. */
-  constructor({ max = 48, ground, synth = null, reduce = () => false, inDome = () => false }) {
+  constructor({ max = 48, ground, synth = null, reduce = () => false, inDome = () => false, keepIn = null }) {
+    this.keepIn = keepIn;      // (keepIn(p): moves a place {x, z} a mouse would go aside to back onto open floor: the cabin's walls, src/guests.js)
     this.max = max; this.ground = ground; this.synth = synth; this.reduce = reduce; this.inDome = inDome; this.list = []; this.t = 0; this.lastSqueak = 0;
     const F = figure(), fur = rigMaterial(), glowT = radial(0, 1.2);
     const rigged = (geo, rig) => { geo.setAttribute('aRig', new THREE.BufferAttribute(rig, 4)); for (const k of ['iA', 'iB']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(k, a); } return geo; };
@@ -280,6 +281,22 @@ export class MoonMice {
       // the cheer: a twirl where it stands, then up on its haunches, paws going
       let cheerK = null;
       if (m.cheer > 0) { m.cheer -= dt; if (m.cheerAt == null) m.cheerAt = T; const ce = T - m.cheerAt; if (ce >= 0) cheerK = ce < 0.55 && !reduce ? 'twirl' : 'beg'; if (cheerK) { face = face || toy; sitW = cheerK === 'beg' ? 1 : 0; } } else m.cheerAt = null;
+      // the toy coming through at any pace: a mouse in its way walks aside, to whichever side it is on already (the owner,
+      // 2026-12-05: fewer of them in the toy's way; and "the mice should move away by being animated, not just slide away"):
+      // a place off the toy's path, gone to at a scurry with its legs going, a moment turned to watch the toy go by, then
+      // back to what it was doing. (Fast and straight at it, it is startled instead, above. On furniture, m.perch, it stays.)
+      if (!m.dodge && !m.cast && !m.perch && !(m.dash > 0) && !(m.startle > 0) && toy.speed > 0.6 && Math.abs(toy.y - m.y) < 0.8 && dT < 4) {
+        const fx = Math.sin(toy.yaw), fz = Math.cos(toy.yaw), rx = m.x - toy.x, rz = m.z - toy.z, ahead = rx * fx + rz * fz, side = rx * fz - rz * fx, reach = 1.2 + toy.speed * 0.45;
+        if (ahead > -0.2 && ahead < reach && Math.abs(side) < 0.75) { const sg = side >= 0 ? 1 : -1, out = 0.95 - Math.abs(side) + R() * 0.25; m.dodge = { x: m.x + fz * sg * out + fx * 0.12, z: m.z - fx * sg * out + fz * 0.12, t: 1.5 }; if (this.keepIn) this.keepIn(m.dodge); m.act = null; m.idle = null; m.cheer = 0; m.amp = Math.max(m.amp, 0.4); }
+      }
+      if (m.dodge) {
+        m.dodge.t -= dt;
+        if (Math.hypot(m.dodge.x - m.x, m.dodge.z - m.z) < 0.08 || m.dodge.t <= 0) { m.dodge = null; m.watch = 0.9 + R() * 0.9; }
+        else { tx = m.dodge.x; tz = m.dodge.z; sp = Math.max(m.speed, 1.6 + toy.speed * 0.9); unhurried = false; sitW = 0; }
+      } else if (m.watch > 0) {
+        m.watch -= dt; sp = 0; if (dT < 6) face = toy;
+        if (m.watch <= 0 && m.role === 'work' && m.stops && m.state === 'stop') m.state = 'go';      // (then back to its place, walking)
+      }
       // move: in scurries and stops, not at an even pace; speed comes on quickly and goes quickly
       const dx = tx - m.x, dz = tz - m.z, d = Math.hypot(dx, dz);
       let want = sp > 0 && d > 0.05 ? sp : 0;
@@ -294,12 +311,13 @@ export class MoonMice {
       if (m.v > 0 && d > 0.02) { const st = Math.min(d, m.v * dt); m.x += dx / d * st; m.z += dz / d * st; moving = st > dt * 0.25; const y0 = m.yaw; m.yaw += angD(Math.atan2(dx, dz), m.yaw) * ease(9); turning = angD(m.yaw, y0) / Math.max(dt, 1e-4); }
       else if (cheerK === 'twirl') { const y0 = m.yaw; m.yaw += (m.i % 2 ? 1 : -1) * TAU / 0.55 * dt; turning = angD(m.yaw, y0) / Math.max(dt, 1e-4); }
       else if (face && !(m.startle > 0)) { const y0 = m.yaw, want2 = angD(Math.atan2(face.x - m.x, face.z - m.z), m.yaw); if (Math.abs(want2) > 0.35 || m.turning) { m.turning = Math.abs(want2) > 0.08; m.yaw += want2 * ease(5); } turning = angD(m.yaw, y0) / Math.max(dt, 1e-4); }      // (it turns its body to what it faces in shuffles, not a smooth spin; the head leads)
-      if (toy.kind === 'car' && dT < 0.55 && dT > 1e-3 && Math.abs(toy.y - m.y) < 0.8) { m.x -= (toy.x - m.x) / dT * (0.55 - dT); m.z -= (toy.z - m.z) / dT * (0.55 - dT); }
-      // the toy coming through at any pace: a mouse in its way steps aside, to whichever side it is on already (the owner,
-      // 2026-12-05: fewer of them in the toy's way). (Fast and straight at it, it is startled instead, above.)
-      if (toy.speed > 0.6 && !m.cast && !(m.dash > 0) && Math.abs(toy.y - m.y) < 0.8 && dT < 4) {
-        const fx = Math.sin(toy.yaw), fz = Math.cos(toy.yaw), rx = m.x - toy.x, rz = m.z - toy.z, ahead = rx * fx + rz * fz, side = rx * fz - rz * fx, reach = 1.2 + toy.speed * 0.45;
-        if (ahead > -0.2 && ahead < reach && Math.abs(side) < 0.75) { const sg = side >= 0 ? 1 : -1, st = Math.min(0.75 - Math.abs(side), dt * (2.5 + toy.speed)); m.x += fz * sg * st; m.z -= fx * sg * st; m.act = null; }
+      // touching the toy all the same: shoved clear, but on its legs, not on its back: the shove counts as its going (the gait
+      // below runs at that speed, the body turned the way it goes), and it carries on out of the way at a scurry
+      if (toy.kind === 'car' && dT < 0.55 && dT > 1e-3 && Math.abs(toy.y - m.y) < 0.8 && !m.perch) {
+        const k = 0.55 - dT, ux = (m.x - toy.x) / dT, uz = (m.z - toy.z) / dT; m.x += ux * k; m.z += uz * k;
+        moving = true; m.v = Math.max(m.v, Math.min(6, k / Math.max(dt, 1e-3))); const y0 = m.yaw; m.yaw += angD(Math.atan2(ux, uz), m.yaw) * ease(10); turning = angD(m.yaw, y0) / Math.max(dt, 1e-4);
+        if (!m.dodge && !m.cast) { m.dodge = { x: m.x + ux * 0.55, z: m.z + uz * 0.55, t: 1 }; if (this.keepIn) this.keepIn(m.dodge); m.act = null; m.idle = null; }
+        m.amp = Math.max(m.amp, 0.4);
       }
       const gy = this.ground(m.x, m.z, m.y + 0.6);
       if (m.air) { m.vy -= G * dt; m.y += m.vy * dt; if (m.y <= gy) { m.y = gy; m.air = false; m.vy = 0; } }
