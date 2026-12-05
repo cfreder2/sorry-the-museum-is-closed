@@ -2155,7 +2155,7 @@ function fillSegment(plan, wall, seg, queue, opts) {
   let u = seg.lo + margin;
   const placed = [];
   for (const p of order) {
-    u += pad + p.full / 2;
+    u += (p === order[0] ? 0 : gap) + pad + p.full / 2;      // (the gap counted in `used` above is kept between frames: left out, a full wall hung them 1 to 4 cm apart)
     const { w, h } = p.wk._size;
     const { need: lift, cap } = clearance(plan, wall, u - p.full / 2, u + p.full / 2);
     const cy = Math.max(opts.centre(h), lift + p.frame + h / 2);
@@ -2364,8 +2364,8 @@ function storeCases(plan, collection, placed) {
     for (const p of placed) {
       if (p.room !== r.id) continue;
       if (p.kind === 'object') { no.push([{ x0: p.x - p.half, x1: p.x + p.half, z0: p.z - p.half, z1: p.z + p.half }, CASE_GAP]); continue; }
-      const tx = Math.abs(Math.cos(p.rot)), half = p.w / 2 + p.frame + 0.8, ax = p.x + p.nx * VIEW, az = p.z + p.nz * VIEW;
-      no.push([{ x0: Math.min(p.x, ax) - tx * half, x1: Math.max(p.x, ax) + tx * half, z0: Math.min(p.z, az) - (1 - tx) * half, z1: Math.max(p.z, az) + (1 - tx) * half }, 0]);
+      const tx = Math.abs(Math.cos(p.rot)), zone = (half, view) => { const ax = p.x + p.nx * view, az = p.z + p.nz * view; return { x0: Math.min(p.x, ax) - tx * half, x1: Math.max(p.x, ax) + tx * half, z0: Math.min(p.z, az) - (1 - tx) * half, z1: Math.max(p.z, az) + (1 - tx) * half }; };
+      no.push([zone(p.w / 2 + p.frame + 0.8, VIEW), 0, zone(p.w / 2 + p.frame + 0.3, VIEW - 0.8)]);      // (the third: the narrower space a case that finds no spot tries again with)
     }
     for (const s of plan.surfaces) if (onLevel(s, ry) && !(s.fixed && bottom(s, Math.min(s.h0, s.h1)) > ry + 2.6)) no.push([foot(s, ry), s.skin === 'bench' ? 1.4 : 2]);
     for (const o of plan.obstacles) if (o.y1 > ry + 0.05 && o.y0 < ry + 2.5) no.push([o, o.case ? CASE_GAP : 1.2]);
@@ -2383,7 +2383,7 @@ function storeCases(plan, collection, placed) {
       const pts = S.way.map(q => [q[0], q[1]]);
       for (let i = 0; i < pts.length; i++) { const [ax, az] = pts[i], [bx, bz] = pts[(i + 1) % pts.length], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5); for (let k = 0; k <= n; k++) dots.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n, S.arch / 2 + 2.5]); }
     }
-    const clear = b => !sprayed(plan, r, [{ x: b.x0, z: b.z0 }, { x: b.x1, z: b.z0 }, { x: b.x0, z: b.z1 }, { x: b.x1, z: b.z1 }]) && b.x0 >= r.x0 + PANE && b.x1 <= r.x1 - PANE && b.z0 >= r.z0 + PANE && b.z1 <= r.z1 - PANE && !no.some(([q, m]) => q && lap(b, q, m))
+    const clear = (b, tight) => !sprayed(plan, r, [{ x: b.x0, z: b.z0 }, { x: b.x1, z: b.z0 }, { x: b.x0, z: b.z1 }, { x: b.x1, z: b.z1 }]) && b.x0 >= r.x0 + PANE && b.x1 <= r.x1 - PANE && b.z0 >= r.z0 + PANE && b.z1 <= r.z1 - PANE && !no.some(([q, m, q2]) => (q = tight && q2 || q) && lap(b, q, m))
       && !dots.some(([x, z, d]) => Math.max(b.x0 - x, x - b.x1, 0) ** 2 + Math.max(b.z0 - z, z - b.z1, 0) ** 2 < d * d);
     // The spots: round the walls (the middle of each case PANE plus a half metre in), then a ring further in.
     const spots = [];
@@ -2401,13 +2401,15 @@ function storeCases(plan, collection, placed) {
       if (w > 1.1) { w = 1.1; h = w / aspect; }
       const plinth = h > 1.4 ? 0.22 : h > 0.7 ? 0.42 : 0.62, half = Math.max(0.32, Math.min(0.62, w / 2 + 0.14));
       let best = null, bd = -1;
-      for (const s of spots) {
+      // (No spot clear of the full space in front of every picture: once more, a little nearer them. Since the hang keeps its
+      // gap between frames, a full wall's pictures leave less floor free in front of them, 2026-12-04.)
+      for (const tight of [false, true]) { if (best) break; for (const s of spots) {
         const box = { x0: s.x - half, x1: s.x + half, z0: s.z - half, z1: s.z + half };
-        if (!clear(box)) continue;
+        if (!clear(box, tight)) continue;
         let d = 40; for (const c of [...mine, ...here]) d = Math.min(d, Math.hypot(c.x - s.x, c.z - s.z));
         if (s.inner) d -= 1.5;      // (round the walls first, out of the toy's way)
         if (d > bd + 1e-9) { bd = d; best = { s, box }; }
-      }
+      } }
       if (!best || (lane && !lanesOpen(plan, r, lane, [...here.map(c => c.box), best.box]))) continue;
       const { s, box } = best;
       here.push({ x: s.x, z: s.z, box });
