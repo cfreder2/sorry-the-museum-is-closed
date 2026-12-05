@@ -175,7 +175,7 @@ h2 { font-weight: 400; font-size: 34px; letter-spacing: .16em; text-transform: u
 .sel .arr { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(226,205,148,.45); background: rgba(12,13,19,.66); color: var(--gilt); font-size: 20px; line-height: 1; }
 .sel .val { background: none; border: 0; padding: 4px 6px; text-align: center; font-size: 24px; letter-spacing: .14em; text-transform: uppercase; color: var(--gilt); white-space: nowrap; }
 .sel .hint { grid-column: 2 / -1; font-size: 13.5px; line-height: 1.4; color: #cfc8b6; margin-top: 2px; min-height: 1.4em; }
-.sel .arr:hover, .sel .val:hover { color: #fff; border-color: var(--gilt); }
+.sel .arr:hover { color: #fff; border-color: var(--gilt); }
 .big { display: block; min-width: 260px; text-align: center; background: rgba(226,205,148,.16); border: 1px solid var(--gilt); border-radius: 4px; padding: 13px 28px; transition: background .15s; }
 .big b { font-weight: 400; font-size: 24px; letter-spacing: .2em; text-transform: uppercase; color: var(--gilt); padding-left: .2em; }
 .startrow { display: flex; gap: 12px; flex-wrap: wrap; }
@@ -266,7 +266,6 @@ legend { font: 11px var(--mono); letter-spacing: .2em; text-transform: uppercase
   #title .choose { display: flex; gap: 8px; margin-bottom: 10px; }
   #title .sel { display: block; }
   #title .sel .val { font-size: 13px; letter-spacing: .12em; padding: 9px 12px; border: 1px solid rgba(226,205,148,.45); border-radius: 20px; background: rgba(12,13,19,.6); }
-  #title .sel .val::after { content: "  ⇄"; opacity: .6; }
   #title .startrow { gap: 8px; flex-wrap: nowrap; align-items: center; }
   #title .big { width: auto; min-width: 0; padding: 9px 20px; } #title .big b { font-size: 16px; letter-spacing: .16em; }
   #title .big.second { padding: 9px 12px; border: 0; background: none; } #title .big.second b { font-size: 12px; text-decoration: underline; text-underline-offset: 4px; }

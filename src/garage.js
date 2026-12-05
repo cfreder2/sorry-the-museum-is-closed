@@ -775,7 +775,7 @@ export class Garage {
     this.open = new Set(['buggy', 'quad']);
     this.sel = { car: 'buggy', drone: 'quad' };       // the last chosen of each, which SWAP goes between
     this.kind = 'car';
-    this.shown = 'buggy';                             // what the title screen's selector is on (may be locked)
+    this.shown = 'buggy';                             // what the title screen shows: the toy you are driving
     this.seen = 0; this.trophies = new Set();
     this.thumbs = {};
     this.on = { car: null, drone: null };             // which body each toy is wearing
@@ -823,7 +823,7 @@ export class Garage {
     return any;
   }
 
-  /** The title screen's selector moves on by `step` through every toy, locked or not. */
+  /** (Was the title screen's selector. Toys are changed in the garage now, src/showroom.js; kept for tests.) */
   step(step, pick) {
     const i = (VEHICLES.findIndex(v => v.id === this.shown) + step + VEHICLES.length) % VEHICLES.length;
     this.choose(VEHICLES[i].id, pick);
@@ -901,7 +901,7 @@ export class Garage {
     this.show();
   }
 
-  /** The title screen: the selector's name and hint, the picture, and whether Start will go. */
+  /** The title screen: the toy you are driving, its name and hint and picture. */
   show() {
     const $ = id => document.getElementById(id), v = BY_ID[this.shown], open = this.open.has(v.id);
     const val = $('toyVal'); if (!val) return;
@@ -915,7 +915,7 @@ export class Garage {
     $('gName').textContent = name;
     $('gNote').textContent = open ? (this.statText(v) || 'Balanced.') : this.lockText(v);
     const i = VEHICLES.indexOf(v);
-    $('gCount').textContent = `${i + 1} / ${VEHICLES.length} · ${this.open.size} unlocked`;
+    $('gCount').textContent = `${this.open.size} of ${VEHICLES.length} toys · change in the shop’s garage`; void i;      // (no picker here: src/showroom.js)
     // The cans you own, as a row of swatches under the picture: tap one to put it on this toy. (None until one is bought.)
     let row = $('gPaint');
     if (!row) { row = document.createElement('div'); row.id = 'gPaint'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Body colour'); el.insertAdjacentElement('afterend', row);

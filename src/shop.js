@@ -173,6 +173,6 @@ export class Shop {
     if (!this.poker.spend(v.shop)) { this._draw('Not enough chips.'); return; }
     this.garage.buy(id);
     if (this.onBuy) this.onBuy(v);
-    this._draw(`The ${v.name} is yours, and you are ${this.G.vehicle && this.G.vehicle.kind === v.kind ? 'in it' : 'one SWAP away from it'}. Any toy you own can be picked on the title screen.`);
+    this._draw(`The ${v.name} is yours. It is waiting in your garage, in the Museum Shop.`);      // (toys are changed there: src/showroom.js)
   }
 }
