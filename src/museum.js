@@ -1132,7 +1132,7 @@ export class Museum {
         if (d.kind === 'dock') {
           for (let i = 0; i < 16; i++) bx(steel, w + 0.3, 0.1, 0.05, 0, d.h + 0.06 + i * 0.12, 0.05 + (i % 2) * 0.012);          // the shutter, stopped short of the ground
           for (const sx of [-1, 1]) { bx(steel, 0.1, 2.7, 0.12, sx * (w / 2 + 0.2), 1.35, 0.06); const p = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.9, 10), yellow); p.position.set(sx * (w / 2 + 0.6), 0.45, 1.0); g.add(p); }
-          const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.75), new THREE.MeshBasicMaterial({ map: TX.notice(['Deliveries', 'ring bell']), color: new THREE.Color(0.6, 0.58, 0.54) })); sign.position.set(0, 3.25, 0.03); g.add(sign);
+          // (no notice over it: "Deliveries, ring bell" over a shutter left open at the foot made no sense, the owner, 2026-12-04)
         } else if (d.kind === 'duct') {
           for (const sx of [-1, 1]) bx(alu, 0.05, d.h + 0.05, 0.3, sx * (w / 2 + 0.025), (d.h + 0.05) / 2, 0.15); bx(alu, w + 0.1, 0.05, 0.3, 0, d.h + 0.025, 0.15);
           const gr = new THREE.Group(); for (let i = 0; i < 6; i++) { const sl = new THREE.Mesh(new THREE.BoxGeometry(w, 0.02, 0.05), steel); sl.position.y = 0.06 + i * 0.09; sl.rotation.x = 0.7; gr.add(sl); } gr.position.set(w / 2 + 0.75, 0, 0.16); gr.rotation.x = -0.3; g.add(gr);

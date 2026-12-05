@@ -38,10 +38,13 @@ const GREEN = new THREE.Color(0.32, 1, 0.42);
 // wing, "the south galleries", "the Modern Wing mouse", and the mouse was somewhere a player could not look up; and
 // "upstairs, back of house" had two Director's offices to choose from.)
 const CLUES = {
-  north: { kind: 'file', title: 'PROJECT GREEN CHEESE · p.1', lines: ['Recovered craft held at', 'SUB-LEVEL 9.', 'Crystals leaking. Rodents ####'], say: 'Page one of a chewed-up file.' },
-  south: { kind: 'file', title: 'PROJECT GREEN CHEESE · p.2', lines: ['The mice glow now.', 'They steal shiny things.', 'Samples sent to the Rice ######'], say: 'The mice carry it all off.' },
-  rice: { kind: 'photo', title: 'A photograph', lines: ['Sub-level 9. The night', 'it came in.  — D.'], say: 'Something round, under a tarp. D for the Director?' },
-  modern: { kind: 'file', title: 'PROJECT GREEN CHEESE · p.3', lines: ['Only the Director goes down.', 'The way is written up in ####', 'Spare desk key: LOST.'], say: 'A lost key.' },
+  // ({next}: where the next nest on the ring is, the room's own name, filled in at the start: each clue says where to go
+  // next in so many words. "Samples sent to the Rice ####" asked the player to know the museum's buildings: the owner,
+  // 2026-12-04, "not sure what it means. We need a smarter clue.")
+  north: { kind: 'file', title: 'PROJECT GREEN CHEESE · p.1', lines: ['Recovered craft held at', 'SUB-LEVEL 9.', 'Crystals leaking. Rodent', 'traps set in {next}.'], say: 'Page one of a chewed-up file.' },
+  south: { kind: 'file', title: 'PROJECT GREEN CHEESE · p.2', lines: ['The mice glow now.', 'They steal shiny things.', 'One ran off with a sample:', 'last seen in {next}.'], say: 'The mice carry it all off.' },
+  rice: { kind: 'photo', title: 'A photograph', lines: ['Sub-level 9, the night it came in.', 'Other prints: {next}.  — D.'], say: 'Something round, under a tarp. D for the Director?' },
+  modern: { kind: 'file', title: 'PROJECT GREEN CHEESE · p.3', lines: ['Only the Director goes down.', 'Spare desk key: LOST,', 'chewed off its ring in {next}.'], say: 'A lost key.' },
   lower: { kind: 'key', title: 'DIRECTOR · DESK', lines: ['A tiny silver saucer on a key ring,', 'warm to the touch.'], say: 'The key to the Director’s desk.' },
 };
 // The order the nests lead on in, a ring: each one's clue is about the next. Which nest the chain leads to now: the
@@ -188,6 +191,12 @@ feature({
   id: 'nests',
   secrets: [['nests', 'The mouse nests'], ['deskkey', 'The Director’s desk']],
 
+  // A nest's clue, with {next} filled in: the room the next nest on the ring is in.
+  _clue(wing, P) {
+    const c = CLUES[wing], i = NEST_ORDER.indexOf(wing), nx = (P.nests || []).find(q => q.wing === NEST_ORDER[(i + 1) % NEST_ORDER.length]), r = nx && P.byId[nx.room];
+    const g = r ? String(r.gallery || r.id).replace(/\s*\(not public\)/i, '').trim() : '', name = !g ? 'another wall' : /^Gallery /.test(g) ? g : 'the ' + g.replace(/^the /i, '');      // ("Gallery 105"; "the Rice Building, west range")
+    return { ...c, lines: c.lines.map(l => l.replace('{next}', name)) };
+  },
   init(k) {
     this.k = k; this.t = 0; this.list = []; this.cardAt = null;
     this.load();
@@ -205,7 +214,7 @@ feature({
     this.poolMat = new THREE.MeshBasicMaterial({ map: radial, color: GREEN.clone().multiplyScalar(0.55), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     this.glintMat = new THREE.SpriteMaterial({ map: radial, color: GREEN, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
     for (const n of P.nests || []) {
-      const v = { n, clue: CLUES[n.wing], ang: 0, want: 0, inner: null, shown: false, rattle: 0 };
+      const v = { n, clue: this._clue(n.wing, P), ang: 0, want: 0, inner: null, shown: false, rattle: 0 };
       v.L = n.horiz ? [1, 0] : [0, 1]; v.O = n.horiz ? [0, n.sg] : [n.sg, 0];
       // ---- the grille, in its frame: sheet aluminium like the other vents, louvres, two hinges
       const g = v.group = new THREE.Group(); g.name = n.id; k.group.add(g);
