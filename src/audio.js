@@ -307,12 +307,8 @@ export class Sound {
     while (this._carolAt < now + 0.25) {
       const [n, len] = CAROL[this._carolI], t = this._carolAt;
       if (n) { this.bell(midi(n), t, vol, 0.9 + len * 0.35, 0.5); this.bell(midi(n - 12), t, vol * 0.3, 0.8, 0.3); }
-      for (let b = 0; b < len; b++) {                       // sleigh bells
-        const s = c.createBufferSource(), f = c.createBiquadFilter(), e = c.createGain(), tb = t + b * beat;
-        s.buffer = this.noise; f.type = 'highpass'; f.frequency.value = 6500;
-        e.gain.setValueAtTime(vol * 0.55, tb); e.gain.exponentialRampToValueAtTime(0.0001, tb + 0.1);
-        s.connect(f); f.connect(e); e.connect(this.dry); s.start(tb, Math.random()); s.stop(tb + 0.12);
-      }
+      // (No sleigh bells: through the walls a burst of hiss on every beat was all that was heard, a ticking the owner took
+      // for the computer breaking, 2026-12-04.)
       this._carolAt += len * beat; this._carolI = (this._carolI + 1) % CAROL.length;
     }
   }
