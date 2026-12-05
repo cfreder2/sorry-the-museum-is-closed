@@ -1,9 +1,9 @@
 // Project Green Cheese, phase 3: the five notes, the tractor beam and the launch (docs/FINALE.md, beats 4 to 6).
 //
 // The tone console in the control room (src/finale.js draws it and calls G.finale.console.onUse; this file sets it).
-//   * The five notes. The craft plays the start of its call (src/motif.js) and you play it back, Simon-style, on the
+//   * The five notes. The craft plays a phrase of its five notes (src/motif.js) and you play it back, Simon-style, on the
 //     console's five pads (or keys 1 to 5, or the five big buttons at the foot of the screen). Three phrases, each
-//     longer and faster: three notes, four, then the whole call with its held last note. Each one right, and the
+//     longer and faster, new every time (callPhrases): three notes, four, then five ending on the held violet. Each one right, and the
 //     hangar and the saucer's rim answer in the notes' colours, and the archive's pictures light up on their easels,
 //     one to a note, in time. A wrong note: a soft sour chord, and the same phrase again. Nothing is ever lost.
 //     Done, the finale's state is 'played' (saved): a reload picks up at the beam.
@@ -37,6 +37,23 @@ const past = (s, t) => ORDER.indexOf(s) >= ORDER.indexOf(t);
 // The three phrases: how many notes of the call, and how quick (seconds a beat). The last is the whole call.
 const PHRASES = [{ n: 3, beat: 0.62 }, { n: 4, beat: 0.5 }, { n: 5, beat: 0.42 }];
 const NOTES = PHRASES.reduce((s, p) => s + p.n, 0);
+// What the craft plays: three phrases of the five notes, new each time, never the pads in order (1, 12, 123, 1234, 12345
+// was too easy to see coming: the owner, 2026-12-04). No note twice running, no three in a row stepping up or down the
+// pads, and the whole call ends on the violet, held, as the motif does.
+function callPhrases() {
+  return PHRASES.map((P, p) => {
+    for (;;) {
+      const s = [];
+      for (let j = 0; j < P.n; j++) s.push(p === PHRASES.length - 1 && j === P.n - 1 ? 4 : Math.floor(Math.random() * 5));
+      let ok = true;
+      for (let j = 1; j < s.length && ok; j++) if (s[j] === s[j - 1]) ok = false;
+      for (let j = 2; j < s.length && ok; j++) { const a = s[j - 1] - s[j - 2], b = s[j] - s[j - 1]; if (Math.abs(a) === 1 && a === b) ok = false; }
+      if (ok && new Set(s).size >= Math.min(P.n, 3)) return s;
+    }
+  });
+}
+// how long a note of a phrase is held, in beats: the last of the whole call long, every other one beat
+const beatsOf = (S, j) => (S === undefined ? 1 : (j === S.length - 1 && S.length === PHRASES[PHRASES.length - 1].n && S[j] === 4 ? 3 : 1));
 const LIFT = 1.6;                                                  // how far the craft hovers off its cradle while the beam works
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
@@ -88,7 +105,7 @@ feature({
     k.G.finale.launch = {
       open: () => this.use(), press: i => this.press(i), skip: () => this.skip(), beam: () => this.startBeam(),
       get run() { return me.run; }, get mode() { return me.mode; }, get phrase() { return me.phrase; }, get idx() { return me.idx; },
-      get want() { return me.mode === 'echo' ? me.idx < PHRASES[me.phrase].n ? me.idx : null : null; }, get cargo() { return me.cargo; }, get lit() { return me.lit; },
+      get want() { return me.mode === 'echo' && me.seq && me.idx < PHRASES[me.phrase].n ? me.seq[me.phrase][me.idx] : null; }, get cargo() { return me.cargo; }, get lit() { return me.lit; },
       get flights() { return me.flights.map(f => f.kind + ' ' + f.obj.position.toArray().map(v => v.toFixed(1)).join(',') + (f.obj.visible ? '' : ' hidden')); },
     };
   },
@@ -185,6 +202,7 @@ feature({
     const k = this.k, G = k.G;
     this._ui();
     this.run = 'tones'; this.mode = null; this.idx = 0;
+    if (!this.seq) this.seq = callPhrases();      // (kept until the call has been answered or the game starts again: a wrong note hears the same phrase)
     this._grip(true);
     this.tonesEl.hidden = false; document.body.classList.add('fcine');
     this._say(this.phrase ? 'Again, from where you were.' : 'Listen.');
@@ -216,13 +234,14 @@ feature({
     this._say(`Phrase ${this.phrase + 1} of 3 · listen`);
     this._screen(['CRAFT: CALLING', `PHRASE ${this.phrase + 1} OF 3`]);
     let t = 0;
-    for (let i = 0; i < P.n; i++) { const dur = MOTIF[i].beats * P.beat; this._after(t, () => this._note(i, dur, true)); t += Math.max(dur, P.beat); }
+    const S = this.seq[this.phrase];
+    for (let j = 0; j < P.n; j++) { const i = S[j], dur = beatsOf(S, j) * P.beat; this._after(t, () => this._note(i, dur, true)); t += Math.max(dur, P.beat); }
     this._after(t + 0.1, () => { this.mode = 'echo'; this.idx = 0; this._padsWait(false); this._say(`Your turn · ${P.n} notes`); this._screen(['YOUR TURN', `${P.n} NOTES`]); });
   },
   press(i) {
     if (this.run !== 'tones' || i < 0 || i > 4) return;
     if (this.mode !== 'echo') return;
-    const P = PHRASES[this.phrase], want = this.idx;
+    const P = PHRASES[this.phrase], want = this.seq[this.phrase][this.idx];
     if (i !== want) {
       this._note(i, 0.3, false);
       this.mode = 'sour'; this._padsWait(true);
@@ -232,7 +251,7 @@ feature({
       this._after(2.0, () => this._call());
       return;
     }
-    this._note(i, i === 4 ? 1.1 : 0.34, false);
+    this._note(i, this.idx === P.n - 1 && this.phrase === PHRASES.length - 1 ? 1.1 : 0.34, false);
     this.idx++;
     if (this.idx < P.n) return;
     this.mode = 'answer'; this._padsWait(true);
@@ -247,8 +266,9 @@ feature({
     this._answerCam(this.phrase);
     const easels = this._easels(), E = easels.length;
     let t = 0.6;
-    for (let i = 0; i < P.n; i++) {
-      const dur = MOTIF[i].beats * P.beat * 1.15, g = this.lit + i, some = easels.slice(Math.floor(g * E / NOTES), Math.floor((g + 1) * E / NOTES));      // (twelve notes in all, twenty pictures: a note lights one or two)
+    const S = this.seq[this.phrase];
+    for (let j = 0; j < P.n; j++) {
+      const i = S[j], dur = beatsOf(S, j) * P.beat * 1.15, g = this.lit + j, some = easels.slice(Math.floor(g * E / NOTES), Math.floor((g + 1) * E / NOTES));      // (twelve notes in all, twenty pictures: a note lights one or two)
       this._after(t, () => { this._note(i, dur, true, true); for (const e of some) this._lightEasel(e, i); });
       t += Math.max(dur, P.beat * 1.15);
     }
@@ -961,7 +981,7 @@ feature({
     try { localStorage.removeItem(KEY); } catch { /* fine */ }
     if (this.run === 'tones') this.closeTones(); else if (this.run) this._reset();
     this._chair(true);
-    this.phrase = 0; this.lit = 0; this.autoTried = false; this.artGone = false; this.mode = null;
+    this.phrase = 0; this.lit = 0; this.autoTried = false; this.artGone = false; this.mode = null; this.seq = null;
     if (this._artBack(0)) {
       if (this.poolMesh) { this.poolMesh.visible = true; for (let i = 0; i < this.poolOn.length; i++) { this.poolOn[i] = -1; this._poolsTo(i, 0); } }
       this._screen(['CRAFT: ASLEEP', 'AWAITING TONES  _']);
