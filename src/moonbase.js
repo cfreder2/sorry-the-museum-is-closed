@@ -326,14 +326,18 @@ export function buildMoonBase(P, opts = {}) {
     if (!low) for (const [x, z, s] of [[-26, 18, 2.6], [-38, -6, 3.2], [-20, -14, 2.0], [-46, 30, 2.8], [-60, -32, 3.6], [-14, 64, 2.4], [24, -60, 3], [-70, 44, 2.6]]) crystals.push([x, 0, z, s, 0, true]);
     for (let i = 0; i < (low ? 6 : 14); i++) { const a = rnd() * TAU, d = POND.r + 2 + rnd() * 5; const x = POND.x + Math.sin(a) * d * 1.4, z = POND.z + Math.cos(a) * d * 0.7; if (inCave(x, z) && z > 22) crystals.push([x, Y, z, 0.4 + rnd() * 0.5, 1]); }
     const per = 5, total = crystals.length * per, inner = new THREE.InstancedMesh(cg, new THREE.MeshBasicMaterial({ color: 0xffffff }), total);
-    const out = new THREE.InstancedMesh(cg, new THREE.MeshBasicMaterial({ color: 0xffffff }), crystals.filter(c => c[5]).length * per);
+    // Out on the plain, in the Sun: crystal as crystal, six-sided columns with pointed ends, faceted and lit (a flat green
+    // there read as leaves: the owner, 2026-12-04, "This does not look like the moon"), glinting, and with a glow of their own.
+    const col = mergeGeometries([new THREE.CylinderGeometry(0.4, 0.46, 2.0, 6).translate(0, 1.0, 0), new THREE.ConeGeometry(0.4, 0.75, 6).translate(0, 2.0 + 0.375, 0)].map(q => q.toNonIndexed()));
+    col.translate(0, -0.25, 0); col.computeVertexNormals();
+    const out = new THREE.InstancedMesh(col, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.14, metalness: 0.05, flatShading: true, emissive: new THREE.Color(0.03, 0.4, 0.1), emissiveIntensity: 1 }), crystals.filter(c => c[5]).length * per);
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3(), c = new THREE.Color();
     let ii = 0, oi = 0;
     for (const [x, y, z, s, tint, plain] of crystals) for (let k = 0; k < per; k++) {
-      const a = rnd() * TAU, lean = 0.15 + rnd() * 0.55, sz = s * (k ? 0.45 + rnd() * 0.45 : 1), gy = plain ? 0 : y;
+      const a = rnd() * TAU, lean = plain ? 0.06 + rnd() * 0.34 : 0.15 + rnd() * 0.55, sz = s * (k ? 0.45 + rnd() * 0.45 : 1), gy = plain ? 0 : y;      // (out on the plain they stand more upright: a cluster, not a spray)
       E.set(Math.cos(a) * lean * (k ? 1 : 0.3), rnd() * TAU, Math.sin(a) * lean * (k ? 1 : 0.3)); Q.setFromEuler(E);
       M.compose(V.set(x + Math.cos(a) * s * 0.3 * (k ? 1 : 0), gy - 0.1, z + Math.sin(a) * s * 0.3 * (k ? 1 : 0)), Q, S.set(sz, sz, sz));
-      const t = tint ? [0.02, 0.55, 0.42] : [0.03, 0.75, 0.1], f = 0.7 + rnd() * 0.45; c.setRGB(t[0] * f, t[1] * f, t[2] * f);      // (kept under one: a colour of green, not a white blaze)
+      const t = tint ? [0.02, 0.55, 0.42] : plain ? [0.015, 0.36, 0.07] : [0.03, 0.75, 0.1], f = 0.7 + rnd() * 0.45; c.setRGB(t[0] * f, t[1] * f, t[2] * f);      // (in the Sun a deeper green: lit, a light one went pale)      // (kept under one: a colour of green, not a white blaze)
       if (plain) { out.setMatrixAt(oi, M); out.setColorAt(oi++, c); } else { inner.setMatrixAt(ii, M); inner.setColorAt(ii++, c); }
     }
     inner.count = ii; out.count = oi; inner.frustumCulled = out.frustumCulled = false;
@@ -343,6 +347,10 @@ export function buildMoonBase(P, opts = {}) {
     const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: pt, color: new THREE.Color(0.18, 0.75, 0.32), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), under.length);
     under.forEach(([x, y, z, sz], i) => { M.compose(V.set(x, y + 0.02, z), Q.identity(), S.set(2.4 + sz * 3.2, 1, 2.4 + sz * 3.2)); pools.setMatrixAt(i, M); });
     pools.frustumCulled = false; pools.renderOrder = 2; cave.add(pools);
+    // and a faint glow on the ground at the foot of each cluster out on the plain (fainter: the Sun is on it)
+    { const on = crystals.filter(q => q[5]); if (on.length) { const pp = new THREE.InstancedMesh(pools.geometry, new THREE.MeshBasicMaterial({ map: pt, color: new THREE.Color(0.07, 0.34, 0.12), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), on.length);
+      on.forEach(([x, , z, sz], i) => { M.compose(V.set(x, 0.03, z), Q.identity(), S.set(1.6 + sz * 2.2, 1, 1.6 + sz * 2.2)); pp.setMatrixAt(i, M); });
+      pp.frustumCulled = false; pp.renderOrder = 2; surface.add(pp); } }
     for (const [x, , z, s, , plain] of crystals) if (plain) P.obstacles.push({ x0: x - s * 0.35, x1: x + s * 0.35, z0: z - s * 0.35, z1: z + s * 0.35, y0: -1, y1: s * 2.5 });
   }
 

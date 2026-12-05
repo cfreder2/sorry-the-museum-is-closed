@@ -173,6 +173,9 @@ export function buildGrounds(museum, plan) {
       for (const s of [-1, 1]) tr.box(PX - 0.14, PX, o.spring - 0.3, o.spring, Math.min(o.zc + s * o.r, o.zc + s * (o.r + 0.66)), Math.max(o.zc + s * o.r, o.zc + s * (o.r + 0.66)));       // the impost the arch springs from
       if (o.zc === cz) {                                 // the way in: open below (the museum hangs its own doors there), a lit fanlight above
         panel(glow, PX - 0.03, cz, dw, d.h, d.h); tr.box(PX - 0.13, PX, d.h - 0.02, d.h + 0.16, cz - dw, cz + dw);
+        // its glazing bars, as the side doors' have: bare lit glass in the arch read as a blank (the owner, 2026-12-04)
+        for (let k = 1; k < 7; k++) { const a = Math.PI * k / 7; bronze.quad([PX - 0.05, d.h + 0.16, cz - 0.035], [PX - 0.05, d.h + 0.16, cz + 0.035], [PX - 0.05, d.h + dw * Math.sin(a), cz + dw * Math.cos(a) + 0.035], [PX - 0.05, d.h + dw * Math.sin(a), cz + dw * Math.cos(a) - 0.035], W); }
+        { const hub = 0.42; for (let k = 0; k < 12; k++) { const a0 = Math.PI * k / 12, a1 = Math.PI * (k + 1) / 12; bronze.quad([PX - 0.05, d.h + 0.16 + hub * Math.sin(a0), cz + hub * Math.cos(a0)], [PX - 0.05, d.h + 0.16 + hub * Math.sin(a1), cz + hub * Math.cos(a1)], [PX - 0.05, d.h + 0.16 + (hub + 0.07) * Math.sin(a1), cz + (hub + 0.07) * Math.cos(a1)], [PX - 0.05, d.h + 0.16 + (hub + 0.07) * Math.sin(a0), cz + (hub + 0.07) * Math.cos(a0)], W); } }      // and a half-ring at their foot
       } else if (o.sill === 0) {                         // a side door: bronze and glass, set back, staying shut
         const xb = PX + 0.55; reveal(shade, PX, xb, o.zc, o.r, 0, o.spring); rect(bronze, xb, o.zc - o.r, o.zc + o.r, 0, o.spring);
         panel(glow, xb - 0.01, o.zc, o.r, o.spring, o.spring); bronze.box(xb - 0.08, xb, o.spring - 0.1, o.spring + 0.12, o.zc - o.r, o.zc + o.r);

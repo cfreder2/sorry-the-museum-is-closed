@@ -17,7 +17,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { heightOf } from './plan.js';
 import { CRAFT } from './craft.js';
 import { CRAFT as HULL, hullY } from './finaleplan.js';      // (the craft's own shape, as the hangar's plan has it)
-import { fbm } from './cosmos.js';
+import { fbm, dirAE } from './cosmos.js';
 import { moonBasePlan, buildMoonBase, opening, SHAFT, PAD, TUN, MOUTH } from './moonbase.js';      // (the mice's own base, under the cheese)
 
 export const MOON_G = 9.8 / 6;
@@ -40,6 +40,20 @@ const CRATERS = [
   [-150, -20, 7, 0.4, 0.9], [100, 90, 8, 0.5, 1], [-20, -190, 18, 0.8, 2.2], [220, -90, 16, 0.8, 2],
 ];
 export const PARK = { x0: 44, x1: 214, z0: -72, z1: 72 };
+// And the many small ones the Moon is covered in: rims and bowls of every size, some in each other, none in the flat round
+// the base, the mice's shaft and pad, or the park's lanes (a toy drives over them all: the rims are low).
+(() => {
+  let sd = 4471; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  for (let i = 0, n = 0; i < 900 && n < 70; i++) {
+    const x = (r() * 2 - 1) * 220, z = (r() * 2 - 1) * 220, R = 3.2 + Math.pow(r(), 2.4) * 11;
+    if (Math.hypot(x, z - 4) < 50 + R || Math.hypot(x - SHAFT.x, z - SHAFT.z) < SHAFT.r + 8 + R || Math.hypot(x - PAD.x, z - PAD.z) < PAD.r + 6 + R) continue;
+    if (x > PARK.x0 - R && x < PARK.x1 + R && z > PARK.z0 - R && z < PARK.z1 + R) continue;
+    CRATERS.push([x, z, R, Math.min(0.8, 0.22 + R * 0.05), 0.18 + R * 0.08]); n++;
+  }
+})();
+// The Sun on the Moon: low in the east, as src/voyage.js has it (MOON_SUN), so the shadows baked into the ground fall
+// where its light says they should, long and black, away to the west.
+const SUN = dirAE(100, 13), SUN_H = Math.hypot(SUN.x, SUN.z), SUN_X = SUN.x / SUN_H, SUN_Z = SUN.z / SUN_H, SUN_T = SUN.y / SUN_H;
 const noise = fbm(31);
 // The holes in the cheese: round, smooth-sided pits with clean edges (no rim thrown up, as a crater has), [x, z, radius,
 // depth]. A few by hand where they are seen first, the rest scattered, never in the flat round the base.
@@ -195,33 +209,48 @@ function regolith() {
   const n = fbm(12);
   const t = canvasTex(256, 256, (x, w, h) => {
     const img = x.createImageData(w, h);
-    for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const u = i / w * 8, v = y / h * 8, g = 120 + (n(u, v, 4) - 0.5) * 70 + (Math.random() - 0.5) * 26, k = (y * w + i) * 4; img.data[k] = g; img.data[k + 1] = g * 0.93; img.data[k + 2] = g * 0.78; img.data[k + 3] = 255; }
+    for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const u = i / w * 8, v = y / h * 8, g = 120 + (n(u, v, 4) - 0.5) * 70 + (Math.random() - 0.5) * 26, k = (y * w + i) * 4; img.data[k] = g; img.data[k + 1] = g * 0.98; img.data[k + 2] = g * 0.95; img.data[k + 3] = 255; }
     x.putImageData(img, 0, 0);
     for (let k = 0; k < 60; k++) { const px = Math.random() * w, py = Math.random() * h, r = 1 + Math.random() * 5; x.strokeStyle = 'rgba(40,40,40,0.35)'; x.lineWidth = 1; x.beginPath(); x.arc(px, py, r, 0, TAU); x.stroke(); x.strokeStyle = 'rgba(220,220,215,0.25)'; x.beginPath(); x.arc(px - 0.6, py - 0.6, r, Math.PI, Math.PI * 1.6); x.stroke(); }
   });
   t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
 
-// The ground's colour at a point (cheese), and where its texture lies: the same for the terrain and anything laid over it.
-const gN = fbm(44);
-export function groundColour(x, z, y) { const w = gN(x * 0.012 + 9, z * 0.012 + 9, 3), k = 0.86 + 0.26 * w - Math.max(0, -y) * 0.1 + Math.max(0, y - 1.2) * 0.025, deep = Math.min(1, Math.max(0, -y) * 1.6); return [k * 1.78, k * (1.5 - 0.16 * deep), k * (0.74 - 0.26 * deep)]; }
+// The ground's colour at a point, and where its texture lies: the same for the terrain and anything laid over it. Grey
+// regolith, as the Apollo pictures have it: lighter highland, darker patches of mare, the fresh rims a little brighter.
+// (The cheese is under it: it shows in the holes, src/moonbase.js and the holes' bowls below, not on the surface.)
+const gN = fbm(44), mN = fbm(61);
+export function groundColour(x, z, y) {
+  const w = gN(x * 0.012 + 9, z * 0.012 + 9, 3), mare = smooth(0.46, 0.64, mN(x * 0.0045 + 3, z * 0.0045 + 7, 2));
+  const k = (1.02 + 0.34 * w) * (1 - 0.3 * mare) + Math.max(0, y - 0.6) * 0.05 - Math.max(0, -y) * 0.06;
+  return [k, k * 0.975, k * 0.93];
+}
 function terrain(size, seg, drop = null, rep = 60, tex, cut = null) {
   const g = new THREE.PlaneGeometry(size, size, seg, seg); g.rotateX(-Math.PI / 2);
-  const p = g.attributes.position, col = new Float32Array(p.count * 3), n = fbm(44);
+  const p = g.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i); let y = moonH(x, z);
     if (drop && Math.abs(x) < drop - 0.5 && Math.abs(z) < drop - 0.5) y -= 3;
     p.setY(i, y);
-    // cheese: pale butter on the plain, a deeper, richer yellow down in the hollows and the holes, a little paler on the rims
-    const w = n(x * 0.012 + 9, z * 0.012 + 9, 3), k = 0.86 + 0.26 * w - Math.max(0, -y) * 0.1 + Math.max(0, y - 1.2) * 0.025, deep = Math.min(1, Math.max(0, -y) * 1.6);
-    col[i * 3] = k * 1.78; col[i * 3 + 1] = k * (1.5 - 0.16 * deep); col[i * 3 + 2] = k * (0.74 - 0.26 * deep);
+    col.set(groundColour(x, z, y), i * 3);
   }
+  // The shadows, baked in: from each point, along the ground towards the low Sun; where the ground rises over the line to it
+  // (a crater's far rim, the wall of a bowl, a ridge) the point is in shadow, near black, as on the Moon (no air, no fill).
+  { const N = seg + 1, x0 = p.getX(0), z0 = p.getZ(0), d = (p.getX(1) - x0) || size / seg, dz = (p.getZ(N) - z0) || size / seg;
+    const H = new Float32Array(N * N); for (let i = 0; i < N * N; i++) H[i] = p.getY(i);
+    const at = (x, z) => { const fx = (x - x0) / d, fz = (z - z0) / dz; if (fx < 0 || fz < 0 || fx >= N - 1 || fz >= N - 1) return -1e9; const ix = fx | 0, iz = fz | 0, tx = fx - ix, tz = fz - iz, k = iz * N + ix; return (H[k] * (1 - tx) + H[k + 1] * tx) * (1 - tz) + (H[k + N] * (1 - tx) + H[k + N + 1] * tx) * tz; };
+    const step = Math.abs(d), reach = Math.min(size * 0.2, step * 28);
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i), y = p.getY(i); let occ = 0;
+      for (let t = step; t <= reach && occ < 1; t += step) { const h = at(x + SUN_X * t, z + SUN_Z * t); if (h < -1e8) break; occ = Math.max(occ, smooth(0.0, 0.22 + step * 0.04, h - (y + t * SUN_T + 0.04))); }
+      if (occ > 0) { const f = 1 - 0.88 * occ; col[i * 3] *= f; col[i * 3 + 1] *= f; col[i * 3 + 2] *= f; }
+    } }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.computeVertexNormals();
   const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * rep, uv.getY(i) * rep);
   // where the plain is open (the way down to the mice's base, their shaft), no ground is drawn: those triangles are left out
   if (cut) { const ix = g.index.array, keep = []; for (let i = 0; i < ix.length; i += 3) { const a = ix[i], b = ix[i + 1], c = ix[i + 2]; if (!cut(Math.min(p.getX(a), p.getX(b), p.getX(c)), Math.max(p.getX(a), p.getX(b), p.getX(c)), Math.min(p.getZ(a), p.getZ(b), p.getZ(c)), Math.max(p.getZ(a), p.getZ(b), p.getZ(c)))) keep.push(a, b, c); } g.setIndex(keep); }
-  return new THREE.Mesh(g, std(0xffffff, { map: tex, vertexColors: true, roughness: 1, emissive: 0x4a3410, emissiveIntensity: 0.55 }));      // (a little of its own warmth in the shadows: cheese is never as dark as rock)
+  return new THREE.Mesh(g, std(0xffffff, { map: tex, vertexColors: true, roughness: 1 }));      // (no light of its own: in the shadows the Moon is black)
 }
 
 // A sign's face: the words fitted to the board, the largest size that fits.
@@ -249,8 +278,9 @@ function rampGeo(s) {
 }
 
 function rockGeo() {
+  // (angular: few faces, pushed about hard, as broken rock is; flat-shaded where it is drawn)
   const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position, n = fbm(5), v = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 0.75 + 0.45 * n(v.x * 1.7 + 3, v.y * 1.7 + v.z * 1.3 + 3, 2); v.multiplyScalar(k); if (v.y < -0.2) v.y = -0.2 + (v.y + 0.2) * 0.3; p.setXYZ(i, v.x, v.y, v.z); }
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 0.62 + 0.7 * n(v.x * 2.6 + 3, v.y * 2.6 + v.z * 2.1 + 3, 1); v.multiplyScalar(k); if (v.y < -0.2) v.y = -0.2 + (v.y + 0.2) * 0.3; p.setXYZ(i, v.x, v.y, v.z); }
   g.computeVertexNormals(); return g;
 }
 
@@ -273,10 +303,10 @@ export function buildMoon(P, nArts = 12, opts = {}) {
 
   // ---- the dome
   const D = DOME, d = new THREE.Group(); d.position.set(D.x, 0, D.z); g.add(d);
-  const white = std(0xe9ecef, { roughness: 0.55, metalness: 0.1, emissive: 0x1b1f24, emissiveIntensity: 0.4 });
+  const white = std(0xe4e6e8, { roughness: 0.55, metalness: 0.1 });      // (painted metal in hard sun: bright on the sunny side, dark on the other)
   const panelTex = canvasTex(512, 256, (x, w, h) => { x.fillStyle = '#e8ebee'; x.fillRect(0, 0, w, h); x.strokeStyle = '#a9b1b8'; x.lineWidth = 3; for (let i = 0; i <= 16; i++) { x.beginPath(); x.moveTo(i * w / 16, 0); x.lineTo(i * w / 16, h); x.stroke(); } for (let j = 0; j <= 8; j++) { x.beginPath(); x.moveTo(0, j * h / 8); x.lineTo(w, j * h / 8); x.stroke(); } });
   panelTex.wrapS = THREE.RepeatWrapping; panelTex.repeat.set(3, 1);
-  const shellOut = new THREE.Mesh(new THREE.SphereGeometry(D.OUT, 64, 20, 0, TAU, 0, Math.PI / 2), std(0xffffff, { map: panelTex, roughness: 0.5, metalness: 0.15, emissive: 0x181c22, emissiveIntensity: 0.5 }));
+  const shellOut = new THREE.Mesh(new THREE.SphereGeometry(D.OUT, 64, 20, 0, TAU, 0, Math.PI / 2), std(0xf0f0f0, { map: panelTex, roughness: 0.5, metalness: 0.15 }));
   shellOut.position.y = D.WALL; d.add(shellOut);
   const ceilTex = canvasTex(256, 256, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1c2433'); gr.addColorStop(1, '#2c3648'); x.fillStyle = gr; x.fillRect(0, 0, w, h); x.fillStyle = '#ffffff'; for (let i = 0; i < 70; i++) { const px = Math.random() * w, py = Math.random() * h * 0.9, r = Math.random() < 0.1 ? 1.6 : 0.8; x.globalAlpha = 0.3 + Math.random() * 0.7; x.beginPath(); x.arc(px, py, r, 0, TAU); x.fill(); } x.globalAlpha = 1; x.strokeStyle = 'rgba(226,205,148,.45)'; x.lineWidth = 2; for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(i * w / 4, 0); x.lineTo(i * w / 4, h); x.stroke(); } });
   ceilTex.wrapS = THREE.RepeatWrapping; ceilTex.repeat.set(4, 1);
@@ -347,11 +377,19 @@ export function buildMoon(P, nArts = 12, opts = {}) {
   // ---- the jump park's kickers, the rocks, a board saying what it is
   const kick = std(0xb9bec4, { roughness: 0.75, metalness: 0.1, emissive: 0x3a3f46, emissiveIntensity: 0.8, side: THREE.DoubleSide });
   g.add(new THREE.Mesh(mergeGeometries(P.kickers.map(rampGeo)), kick));
-  const rocks = new THREE.InstancedMesh(rockGeo(), std(0xd8b664, { roughness: 1, flatShading: true }), P.rocks.length);      // (lumps of the cheese, broken off)
+  const rocks = new THREE.InstancedMesh(rockGeo(), std(0x8b8985, { roughness: 1, flatShading: true }), P.rocks.length);      // (grey rock, as the Moon's)
   { const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     P.rocks.forEach((r, i) => { Q.setFromAxisAngle(up, r.yaw); M.compose(V.set(r.x, r.h + r.s * 0.12, r.z), Q, S.set(r.s, r.s * 0.78, r.s * 0.9)); rocks.setMatrixAt(i, M); }); }
   g.add(rocks);
-  const pebbles = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), std(0xe0c274, { roughness: 1, flatShading: true }), 700);
+  // and the shadow each one throws, long and black across the ground away from the low Sun (laid on the ground, tipped to
+  // its slope; the ground's own shadows are baked into it, terrain() above)
+  { const st = canvasTex(64, 256, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,0.92)'); gr.addColorStop(0.75, 'rgba(0,0,0,0.85)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.beginPath(); x.ellipse(w / 2, h * 0.08, w * 0.46, h * 0.08, 0, Math.PI, 0); x.lineTo(w * 0.96, h * 0.7); x.quadraticCurveTo(w / 2, h * 1.02, w * 0.04, h * 0.7); x.closePath(); x.fill(); }, false);
+    const sg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).rotateY(Math.PI / 2).translate(0.5, 0, 0);      // (one end at the rock, the length along +x)
+    const shadows = new THREE.InstancedMesh(sg, new THREE.MeshBasicMaterial({ map: st, color: 0x000000, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), P.rocks.length);
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Euler(0, 0, 0, 'YXZ'), yaw = Math.atan2(SUN_Z, -SUN_X);
+    P.rocks.forEach((r, i) => { const L = r.s * 0.85 / SUN_T, x1 = r.x - SUN_X * L, z1 = r.z - SUN_Z * L, rise = moonH(x1, z1) - r.h; E.set(0, yaw, Math.atan2(rise, L)); Q.setFromEuler(E); M.compose(V.set(r.x - SUN_X * r.s * 0.2, r.h + 0.03, r.z - SUN_Z * r.s * 0.2), Q, S.set(L, 1, r.s * 1.35)); shadows.setMatrixAt(i, M); });
+    shadows.renderOrder = 1; g.add(shadows); }
+  const pebbles = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), std(0x908e8a, { roughness: 1, flatShading: true }), 700);
   { const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), e = new THREE.Euler(); let s = 5;
     const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
     for (let i = 0; i < 700; i++) { const x = (r() * 2 - 1) * 250, z = (r() * 2 - 1) * 250; if (Math.hypot(x - D.x, z - D.z) < D.OUT + 1 || opening(x, z) || Math.hypot(x - SHAFT.x, z - SHAFT.z) < SHAFT.r + 1 || Math.hypot(x - PAD.x, z - PAD.z) < PAD.r + 0.5) { i--; continue; } const k = 0.05 + r() * 0.12; e.set(r() * 3, r() * 3, r() * 3); Q.setFromEuler(e); M.compose(V.set(x, moonH(x, z) + 0.005, z), Q, S.set(k, k * 0.35, k * 0.8)); pebbles.setMatrixAt(i, M); } }
@@ -359,7 +397,7 @@ export function buildMoon(P, nArts = 12, opts = {}) {
   // the holes in the cheese, drawn over the ground's dip in them (its grid is too coarse for their clean round edges): a
   // smooth bowl, deeper gold in the middle, a soft shadow inside the lip on the side away from the low sun
   { const eye = canvasTex(256, 256, (x, w, h) => {
-      const gr = x.createRadialGradient(w * 0.5, h * 0.5, 0, w * 0.5, h * 0.5, w * 0.5); gr.addColorStop(0, '#b8862e'); gr.addColorStop(0.62, '#d9a94a'); gr.addColorStop(0.86, '#efcb73'); gr.addColorStop(0.97, 'rgba(240,210,130,0.6)'); gr.addColorStop(1, 'rgba(240,210,130,0)');
+      const gr = x.createRadialGradient(w * 0.5, h * 0.5, 0, w * 0.5, h * 0.5, w * 0.5); gr.addColorStop(0, '#b8862e'); gr.addColorStop(0.58, '#d9a94a'); gr.addColorStop(0.76, '#e9c46c'); gr.addColorStop(0.86, '#8e8b86'); gr.addColorStop(0.97, 'rgba(142,139,134,0.6)'); gr.addColorStop(1, 'rgba(142,139,134,0)');      // (the grey dust to its lip, the cheese showing under it)
       x.fillStyle = gr; x.fillRect(0, 0, w, h);
       const sh = x.createRadialGradient(w * 0.62, h * 0.5, w * 0.3, w * 0.5, h * 0.5, w * 0.47); sh.addColorStop(0, 'rgba(70,40,8,0)'); sh.addColorStop(0.8, 'rgba(70,40,8,0.38)'); sh.addColorStop(1, 'rgba(70,40,8,0)');
       x.globalCompositeOperation = 'source-atop'; x.fillStyle = sh; x.fillRect(0, 0, w, h);
@@ -371,7 +409,7 @@ export function buildMoon(P, nArts = 12, opts = {}) {
     holes.renderOrder = 1; g.add(holes); }
   // the craters' rims, crumbly: small lumps of cheese broken off round each lip (too small to stop a toy: as the pebbles)
   { let n = 0; for (const c of CRATERS) n += Math.round(c[2] * 2.2);
-    const crumbs = new THREE.InstancedMesh(rockGeo(), std(0xe6c879, { roughness: 1, flatShading: true }), n), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), e = new THREE.Euler(); let sd = 21, i = 0;
+    const crumbs = new THREE.InstancedMesh(rockGeo(), std(0x99978f, { roughness: 1, flatShading: true }), n), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), e = new THREE.Euler(); let sd = 21, i = 0;
     const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
     for (const [cx, cz, R] of CRATERS) for (let j = 0, m = Math.round(R * 2.2); j < m; j++) { const a = r() * TAU, d = R * (0.92 + r() * 0.3), x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, k = 0.08 + Math.pow(r(), 2) * 0.22; e.set(r() * 3, r() * 3, r() * 3); Q.setFromEuler(e); crumbs.setMatrixAt(i++, M.compose(V.set(x, moonH(x, z) + k * 0.2, z), Q, S.set(k * 1.3, k, k * 1.1))); }
     g.add(crumbs); }
@@ -397,7 +435,7 @@ export function buildMoon(P, nArts = 12, opts = {}) {
 // With no air to hold it up, the dust thrown up flies in clean arcs and falls straight back down.
 const DUST_V = `attribute float size; attribute float alpha; varying float vA; uniform float uScale;
 void main() { vA = alpha; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = size * uScale / max(0.1, -mv.z); }`;
-const DUST_F = `varying float vA; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = smoothstep(1.0, 0.2, d) * vA; if (a < 0.01) discard; gl_FragColor = vec4(vec3(0.78, 0.68, 0.44) * 0.9, a); }`;
+const DUST_F = `varying float vA; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = smoothstep(1.0, 0.2, d) * vA; if (a < 0.01) discard; gl_FragColor = vec4(vec3(0.62, 0.61, 0.58) * 0.9, a); }`;
 export class Dust {
   constructor(n = 900, pixel = 1) {
     this.n = n; this.p = new Float32Array(n * 3); this.v = new Float32Array(n * 3); this.life = new Float32Array(n); this.max = new Float32Array(n); this.sz = new Float32Array(n); this.a = new Float32Array(n); this.next = 0;
