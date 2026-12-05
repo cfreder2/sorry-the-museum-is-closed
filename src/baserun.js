@@ -192,8 +192,8 @@ feature({
     for (let i = 0; i < 7; i++) this.chasers.push(this._robot());
     // dust, debris: pools
     this.puffs = [];
-    const puffT = TX.radial(0, 1.2);
-    for (let i = 0; i < 24; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffT, color: 0x8a8680, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; g.add(s); this.puffs.push({ s, life: 0, v: new THREE.Vector3(), grow: 1 }); }
+    const puffT = TX.radial(0, 1.2);      // (its own alpha too: a dark puff on a light wall showed as a grey square)
+    for (let i = 0; i < 24; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffT, alphaMap: puffT, color: 0x8a8680, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; g.add(s); this.puffs.push({ s, life: 0, v: new THREE.Vector3(), grow: 1 }); }
     this.sparkM = new THREE.SpriteMaterial({ map: TX.radial(0, 1.0), color: new THREE.Color(1.6, 1.8, 2.4), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
     const plank = new THREE.BoxGeometry(0.5, 0.05, 0.12), chunk = new THREE.DodecahedronGeometry(0.07, 0), rod = new THREE.BoxGeometry(0.4, 0.06, 0.06);
     this.debrisGeo = { crates: plank, arm: rod, conc: chunk };
@@ -405,7 +405,8 @@ feature({
   _alarmOn() {
     const k = this.k; this.alarm = true; this.hot = false;
     if (!this.st.reveal && k.G.state === 'play' && !k.G.held && this._reveal(k)) { /* the cut says it: SECURITY ROBOTS */ }
-    else { k.callout('LOCKDOWN'); k.say('Alarms. Drive!', 0.3, 3); }
+    else k.callout('LOCKDOWN');      // (no "Drive!": the sirens, the beacons and the robots say it)
+    this.alarmT = this.t;
     if (k.G.soundtrack) k.G.soundtrack.action('lockdown', 1);
     if (k.G.tm && k.G.tm.event) k.G.tm.event('lockdown', null, {});
   },
@@ -498,8 +499,6 @@ feature({
       // speed), and closes in on a stalled toy; after a near miss it drops back for a moment. One coming the other way, or
       // a room's own, goes at its own pace.
       c.relax = Math.max(0, c.relax - dt);
-      // one coming head on: the answer, in a word, the first time it is near (swerve, and it may run into the ones behind)
-      if (c.dir < 0 && !c.roam && !c.told && d < 13 && !G.held) { c.told = true; k.say('Swerve!', 0, 1.6, true); }
       if (!c.roam && c.dir > 0) {
         const gap = Math.max(0, (this.toyS || 0) - c.s), stall = this.slowT > SLOW_T, D = stall ? 0 : c.relax > 0 ? GAP + 3 : GAP;
         c.speed = Math.max(c.top * (stall ? 0.55 : 0.3), Math.min(c.top * 1.08, vs + (gap - D) * 1.5));
@@ -525,10 +524,10 @@ feature({
     // head on into one going the other way, or one at speed into a wreck or into one dazed from being shaken off: down, both.
     const C = this.chasers;
     for (let i = 0; i < C.length; i++) { const a = C[i]; if (!a.on || a.reveal) continue; for (let j = i + 1; j < C.length; j++) { const b = C[j]; if (!b.on || b.reveal || Math.abs(a.p.y - b.p.y) > 1) continue;
-      const dx = b.p.x - a.p.x, dz = b.p.z - a.p.z, d = Math.hypot(dx, dz); if (d >= 0.9) continue;
+      const dx = b.p.x - a.p.x, dz = b.p.z - a.p.z, d = Math.hypot(dx, dz); if (d >= 1.15) continue;      // (a crash within a body's width; apart, within 0.9)
       const moving = c => !c.down && !(c.stun > 0) && !c.roam && c.dir !== 0 && c.speed > 3, wreck = c => c.down || c.dazed;
       if ((moving(a) && moving(b) && a.dir !== b.dir) || (moving(a) && wreck(b)) || (moving(b) && wreck(a))) { this._down(a, k, 'crash'); this._down(b, k, 'crash'); continue; }
-      if (a.down || b.down) continue;      // (a wreck stays where it fell)
+      if (d >= 0.9 || a.down || b.down) continue;      // (a wreck stays where it fell)
       const ux = d > 1e-3 ? dx / d : Math.cos(i + j), uz = d > 1e-3 ? dz / d : Math.sin(i + j), m = (0.9 - d) / 2;
       a.p.x -= ux * m; a.p.z -= uz * m; b.p.x += ux * m; b.p.z += uz * m; this._place(a); this._place(b); } }
   },
@@ -581,7 +580,7 @@ feature({
     G.held = true; v.vel.set(0, 0, 0); if (v.kind === 'car') { v.air = false; v.vy = 0; v.speed = 0; }
     this.grab = { c, t: 0, shakes: 0, last: 0, x: v.pos.x, y: v.pos.y, z: v.pos.z, yaw: v.yaw };
     k.synth.noise(0.12, { vol: 0.05, lp: 2600 }); k.synth.note(220, 0.12, { type: 'square', vol: 0.025 }); k.synth.note(165, 0.3, { type: 'square', vol: 0.025, at: 0.1 });
-    k.say(G.input && G.input.usedTouch ? 'Shake it off! Steer left, right!' : 'Shake it off!', 0, GRAB, true);
+    // (no words: the toy shudders in its grip and each hard steer rattles it; anyone steering to get away shakes it off)
   },
   _tickGrab(dt, k) {
     const g = this.grab, c = g.c, G = k.G, v = G.vehicle, calm = !!(G.set && G.set.reduce); g.t += dt;
@@ -606,6 +605,7 @@ feature({
     this._puff(c.p.x, c.p.y + 0.6, c.p.z, 0.5, 0x3a3a3c); for (let i = 0; i < 3; i++) this._spark(c.p.x, c.p.y + 0.6, c.p.z, 2);
     k.synth.noise(0.25, { vol: 0.05, lp: 3500 }); k.synth.note(523, 0.12, { type: 'triangle', vol: 0.03 }); k.synth.note(784, 0.2, { type: 'triangle', vol: 0.03, at: 0.1 });
     this.slowT = 0; this.free = 1.2;      // (a moment free: shaken off one, not straight into the next one's arms)
+    k.say('Shaken off!', 0, 1.4, true);
   },
   // Caught: the bolt, and into the bin on Sub-level 9 (src/guards.js, the museum's own way of it: one sequence). What was
   // done stays done; the robots go; the alarm comes back on in the tunnel.
@@ -614,8 +614,7 @@ feature({
     G.held = false; if (v) v.group.rotation.z = 0; if (c) c.body.rotation.x = 0;
     const from = c ? new THREE.Vector3(c.p.x + Math.sin(c.yaw) * 0.35, c.p.y + 0.55, c.p.z + Math.cos(c.yaw) * 0.35) : new THREE.Vector3(k.pos.x, k.pos.y + 0.6, k.pos.z);
     if (G.robots && G.robots.zap && G.robots.zap(from, { why: 'base', fine: 0 })) { this._clearChase(k); this._alarmOff(false); return; }
-    // (no bin to be had: back to the checkpoint, as it used to be)
-    k.say('Caught. Back to the checkpoint.', 0, 3);
+    // (no bin to be had: back to the checkpoint, as it used to be; the jump back is the message)
     k.synth.note(440, 0.18, { type: 'square', vol: 0.03 }); k.synth.note(294, 0.35, { type: 'square', vol: 0.03, at: 0.16 });
     this._back(this.st.cp);
   },
@@ -768,7 +767,7 @@ feature({
   _tickGiant(dt, k) {
     const g = this.giant; if (!g) return;
     const L = this.R.loader, p = k.pos, C = this.k.plan.byId['B-conc'];
-    if (g.state === 'asleep' && !this.st.giant && this.alarm && !this.reveal && !k.G.held && k.G.roomId === 'B-conc' && p.x < L.s1x && k.G.state === 'play') this._wake(k);
+    if (g.state === 'asleep' && !this.st.giant && this.alarm && this.t - (this.alarmT || -9) > 1.5 && !this.reveal && !k.G.held && k.G.roomId === 'B-conc' && p.x < L.s1x && k.G.state === 'play') this._wake(k);
     this._face(g, dt);
     if (g.state === 'asleep') return;
     if (g.state === 'falling') {
@@ -819,13 +818,13 @@ feature({
       if (inLane && !g.wait && Math.abs(dx) > 2.4 && Math.abs(dx) < 22 && k.G.state === 'play' && !k.G.held) {
         g.mode = 'rev'; g.t = 0;
         k.synth.note(60, REV + 0.2, { type: 'sawtooth', vol: 0.045, to: 190 }); k.synth.noise(REV, { vol: 0.035, lp: 420 });
-        k.once('run-charge', 'Out of its way!', 2, true);
       }
     }
     g.p.z = L.home.z;
     g.grp.position.set(g.p.x, g.p.y, g.p.z); g.grp.rotation.y = g.yaw;
     g.solid.x0 = g.p.x - 1; g.solid.x1 = g.p.x + 1; g.solid.z0 = g.p.z - 1.3; g.solid.z1 = g.p.z + 1.3;
-    if (Math.abs(p.x - g.p.x) < 1.6 + (g.mode === 'charge' ? 0.3 : 0) && Math.abs(p.z - g.p.z) < 1.7 && p.y < g.p.y + 3.4 && k.G.state === 'play' && !k.G.held) this._caught(k);
+    // (rammed: only by a charge, and only by its body; standing or edging, it is a wall you can brush past)
+    if (g.mode === 'charge' && Math.abs(p.x - g.p.x) < 1.5 && Math.abs(p.z - g.p.z) < 1.55 && p.y < g.p.y + 3.4 && k.G.state === 'play' && !k.G.held) this._caught(k);
   },
   // The loader's face: two round lamps for eyes, lids that close when it is stunned (and shut when it is asleep or down), the
   // forks bobbing as it comes on, its beacon, and smoke from its stack.
@@ -840,7 +839,7 @@ feature({
   _wake(k) {
     const g = this.giant; if (!g || g.state !== 'asleep') return;
     g.state = 'awake'; g.mode = 'watch'; g.wait = 3.5; g.stun = 0;
-    k.callout('THE LOADER'); k.say('Dodge it into the shutter!', 0.6, 4, true);
+    k.callout('THE LOADER');      // (what to do with it the world shows: it charges, and the shutter is behind you)
     k.synth.noise(0.6, { vol: 0.06, lp: 300 }); k.synth.note(110, 0.8, { type: 'sawtooth', vol: 0.03 });
     if (k.G.soundtrack) k.G.soundtrack.action('lockdown', 2);
   },
@@ -851,7 +850,7 @@ feature({
     k.synth.noise(1.2, { vol: 0.09, lp: 260 }); k.synth.noise(0.5, { vol: 0.05, lp: 2400, at: 0.1 });
     for (let i = 0; i < 24; i++) this._debrisAt(this.R.loader.s1x, this.R.loader.home.y + 1 + Math.random() * 2, this.R.loader.home.z + (Math.random() - 0.5) * 5, 'arm', this.M.corrug);
     this.st.giant = true; this._store(); this._applySaved();
-    k.callout('THROUGH'); k.say('The shutter is down. Go!', 0.4, 3);
+    k.callout('THROUGH');
   },
 
   // ---------------------------------------------------------------- the shutters
@@ -862,7 +861,7 @@ feature({
       if (s.keep || !s.trigger || !s.slats) continue;
       const past = s.trigger.x != null ? p.x > s.trigger.x : p.z > s.trigger.z;
       const beyond = s.along === 'x' ? p.x > s.o.x1 + 0.4 : p.z > s.o.z1 + 0.4;
-      if (s.state === 'up' && past && !beyond && this.alarm) { s.state = 'closing'; k.say('Shutter coming down!', 0, 2.5); k.synth.noise(s.secs, { vol: 0.025, lp: 500 }); }
+      if (s.state === 'up' && past && !beyond && this.alarm) { s.state = 'closing'; k.synth.noise(s.secs, { vol: 0.025, lp: 500 }); k.synth.note(880, 0.25, { type: 'square', vol: 0.02 }); k.synth.note(660, 0.25, { type: 'square', vol: 0.02, at: 0.3 }); }      // (its lamp flashing and a two-tone warning: no words)
       if (s.lamp) { const live = s.state === 'closing' || s.state === 'shut', f = live ? (k.G.set && k.G.set.reduce ? 1 : (Math.sin(this.t * 12) > 0 ? 1 : 0.2)) : 0.2; s.lamp.material.color.setRGB(2.4 * f, 1.2 * f, 0.1 * f); }
       if (s.state === 'closing' && s.k > 0.7) for (const c of this.chasers) if (c.on && !c.down && !c.reveal && c.p.x > s.o.x0 - 0.45 && c.p.x < s.o.x1 + 0.45 && c.p.z > s.o.z0 - 0.45 && c.p.z < s.o.z1 + 0.45) this._down(c, k, 'shutter');      // (a door shut on it)
       if (s.state === 'closing') { this._setShutter(s, Math.min(1, s.k + dt / s.secs)); if (s.k >= 1) { s.state = 'shut'; s.o.gate.off = false; s.wait = 0; k.synth.noise(0.3, { vol: 0.06, lp: 300 }); } }
@@ -878,7 +877,7 @@ feature({
   _tickBreakers(k) {
     if (!this.breakers) return;
     const id = k.G.roomId;
-    if (id === 'B-conc' && !this.st.power && this.st.giant) { const s2 = this._shutter('s2'); if (s2 && Math.hypot(k.pos.x - (s2.o.x0 + s2.o.x1) / 2, k.pos.z - s2.o.z0) < 3) k.once('run-power', 'No power. Three breakers in the generator hall.', 4); }
+    // (no "No power. Three breakers...": the breakers' lamps glow red down the hall (the owner, 2026-12-05: no words telling the player what to do; docs/ON-SCREEN-WORDS.md))
     if (id === 'B-power') for (const b of this.breakers) if (!b.on && Math.hypot(k.pos.x - b.x, k.pos.z - b.z) < 0.8) this._throw(b, k);
   },
   _throw(b, k) {
@@ -912,7 +911,7 @@ feature({
       if (b.kind === 'curtain') { if (!b.touch) { b.touch = true; for (const s of b.strips) { const dz = Math.abs(p.z - (o.z0 + o.z1) / 2); s.v += (v.vel.x >= 0 ? 1 : -1) * Math.min(6, sp) * 1.2 * (1 - Math.min(1, dz / 3)); } k.synth.noise(0.2, { vol: 0.03, lp: 2500 }); } continue; }
       if (b.kind === 'cones') { if (!b.touch) { b.touch = true; for (const c of b.parts) if (!c.gone && Math.abs(c.m.getWorldPosition(this._wv || (this._wv = new THREE.Vector3())).z - p.z) < 0.7) { c.gone = true; c.v.set(v.vel.x * 0.7 + (Math.random() - 0.5), 2.5 + Math.random() * 1.5, v.vel.z * 0.7 + (Math.random() - 0.5)); c.w = (Math.random() - 0.5) * 12; k.synth.noise(0.1, { vol: 0.03, lp: 1200 }); } } continue; }
       if (sp > 2.2) { this._break(b, k, true); if (v.vel) v.vel.multiplyScalar(0.82); }
-      else if (!b.touch) { b.touch = true; k.once('run-slow', 'Faster!', 2.5); }
+      else if (!b.touch) { b.touch = true; k.synth.noise(0.1, { vol: 0.03, lp: 600 }); }      // (a thud: too slow to break it)
     }
     for (const b of this.R.breakables) if (b.parts) for (const c of b.parts) if (c.gone && c.m.visible) {
       c.m.position.x += c.v.x * dt; c.m.position.y += c.v.y * dt; c.m.position.z += c.v.z * dt; c.v.y -= 9.8 * dt; c.m.rotation.x += c.w * dt;
@@ -979,12 +978,6 @@ feature({
     if (c.down < 1.1 && Math.random() < dt * 14) this._spark(c.p.x, c.p.y + 0.6, c.p.z, 1);
     if (Math.random() < dt * (c.down < 2 ? 3 : 0.6)) this._puff(c.p.x, c.p.y + 0.7, c.p.z, 0.3, 0x2c2c2e);
     this._place(c);
-  },
-  near(v, k) {
-    if (!this.R || !this.built || v.pos.y > -6) return null;
-    const s1 = this._shutter('s1');
-    if (s1 && !s1.o.gate.off && k.close({ x: s1.o.x0, y: s1.ry, z: (s1.o.z0 + s1.o.z1) / 2 }, 4, 2)) k.once('run-s1', 'Shut tight. Something big could break it.', 3.5);
-    return null;
   },
   // a puff of dust or smoke: grows and fades
   _puff(x, y, z, size, col) { const q = this.puffs && this.puffs.find(p => p.life <= 0); if (!q) return; q.life = 1.1; q.size = size; q.s.material.color.setHex(col); q.s.position.set(x, y, z); q.v.set((Math.random() - 0.5) * 0.6, 0.5 + Math.random() * 0.5, (Math.random() - 0.5) * 0.6); q.s.visible = true; },

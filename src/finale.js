@@ -382,7 +382,8 @@ feature({
     if (!inside) for (let i = 0; i < n; i++) if (this.tLit[i] < 0.01) this.tWake[i] = 0;
     this.tLitAny = any;
     const T = this.k.plan.byId['B-tunnel']; if (T) T.glow = 0.05 + 0.04 * near;
-    if (inside && !this.told('tunnel')) this.k.say('Under the railway, under Columbus Drive. The lights know you are coming.', 0.6, 6);
+    // (not on the way out: the lockdown starts a few metres in, and a calm line then lands on the chase; said once the run is done)
+    if (inside && !(this.k.G.baserun && (this.k.G.baserun.alarm || (this.k.G.baserun.st && !this.k.G.baserun.st.done))) && !this.told('tunnel')) this.k.say('Under the railway, under Columbus Drive. The lights know you are coming.', 0.6, 6);
   },
   told(id) { if (this.seenRooms.has('told:' + id)) return true; this.seenRooms.add('told:' + id); return false; },
 
@@ -878,7 +879,7 @@ feature({
     }
     // Arriving in each room, the first time.
     const id = k.G.roomId;
-    if (id && /^B-/.test(id) && !this.seenRooms.has(id)) { this.seenRooms.add(id); this._arrive(id, k); }
+    if (id && /^B-/.test(id) && !this.seenRooms.has(id) && !(k.G.baserun && k.G.baserun.alarm)) { this.seenRooms.add(id); this._arrive(id, k); }      // (not while the alarm is on: a calm room line then would land on the chase; said the next time in, quiet)
     if (this.save.state !== 'locked' || !id || !/^B-/.test(id) || id === 'B-tunnel') return;
     this.setState('found');
   },

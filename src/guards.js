@@ -1035,8 +1035,8 @@ feature({
           // Out of the heist's cage: it costs nothing but the heist, and the way back to the button is right in front.
           if (!G.told.has('binned-heist')) k.once('binned-heist', `Caged, carried out and binned. It cost you nothing but the heist, and the room is waiting as you left it.${vent ? ' The vent hood in front of you goes straight back down to security.' : ''}`, 8, true);
         } else if (S.why === 'base') {
-          // Out of the run to the ship, by the base's own robots (src/baserun.js): into the bin on Sub-level 9. Said as the vault's is.
-          k.say('You\u2019re thrown out.', 0.6, 4);
+          // Out of the run to the ship, by the base's own robots (src/baserun.js): into the bin on Sub-level 9. THROWN OUT, and
+          // no line besides (the robot that had it, and its bolt, were seen; the bin is the rest).
           if (G.trophies) G.trophies.flag('binned');
           try { if (G.tm && G.tm.event) G.tm.event('base-caught', null, { play: Math.round((G.tm && G.tm.play) || 0) }); } catch { /* fine */ }
           try { window.dispatchEvent(new CustomEvent('museum:robots', { detail: { event: 'thrown', why: 'base' } })); } catch { /* fine */ }
