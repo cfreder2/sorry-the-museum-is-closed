@@ -493,7 +493,7 @@ const F = {
     else if ((E.rest -= step) <= 0) { this._wander(E); if (!(E.pn > 1)) E.rest = 8; }
     const r = roomAt(this.k.plan, E.x, E.z, E.y + 0.5); if (r && r.id !== E.room && !QUIET.has(r.id)) { E.room = r.id; this.dirty = true; }
     const gf = this.gf || (this.gf = features.find(f => f.id === 'guards'));
-    if (gf && gf.bots && !gf.dark && this.k.G.set.guards !== false && E.outT > 90) for (const b of gf.bots) if (b.far && b.room === E.room && Math.random() < 0.06) { this._arrive(E, 'far', b); return; }
+    if (gf && gf.bots && !gf.dark && this.k.G.set.guards !== false && E.outT > 90) for (const b of gf.bots) if (b.far && b.room === E.room && !(gf.botDark && gf.botDark(b)) && Math.random() < 0.06) { this._arrive(E, 'far', b); return; }
   },
   // Going home: it comes apart (specks of it go, and strokes of its colours take their place), the strokes run over the
   // floor and up under its frame, and it is home. Reduced motion: it fades where it is.

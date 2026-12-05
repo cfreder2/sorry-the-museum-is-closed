@@ -39,8 +39,8 @@ export class Tracker {
   // ---- who is where (also what the terminal's `bots` and `mice` print)
   bots() {
     const g = feat('guards'), P = this.G.plan; if (!g || !g.bots || !this.guardsOn) return [];
-    const off = !!g.dark;      // (shut down from Security Control, src/guards.js: each where it stopped, and nothing to say for itself)
-    return g.bots.map((b, i) => ({ id: b.lobby ? 'LOBBY' : 'BOT-' + String(i).padStart(2, '0'), x: b.x, z: b.z, y: b.fy, look: b.look, off, mode: off ? 'off' : b.mode, mood: off ? 0 : MOOD[b.mode] || 0, level: this.levelOf(b.fy).id, room: roomName(P, b.room), state: off ? 'OFFLINE' : STATE[b.mode] || String(b.mode).toUpperCase(), warm: !off && MOOD[b.mode] === 1, hot: !off && MOOD[b.mode] === 2, beat: b.lobby ? 'lobby, past the coat check' : b.P.rooms.map(beatName).join(' > ') }));
+    const dark = b => (g.botDark ? g.botDark(b) : !!g.dark);      // (its floor shut down from Security Control, src/guards.js: where it stopped, and nothing to say for itself)
+    return g.bots.map((b, i) => { const off = dark(b); return { id: b.lobby ? 'LOBBY' : 'BOT-' + String(i).padStart(2, '0'), x: b.x, z: b.z, y: b.fy, look: b.look, off, mode: off ? 'off' : b.mode, mood: off ? 0 : MOOD[b.mode] || 0, level: this.levelOf(b.fy).id, room: roomName(P, b.room), state: off ? 'OFFLINE' : STATE[b.mode] || String(b.mode).toUpperCase(), warm: !off && MOOD[b.mode] === 1, hot: !off && MOOD[b.mode] === 2, beat: b.lobby ? 'lobby, past the coat check' : b.P.rooms.map(beatName).join(' > ') }; });
   }
   mice() {
     const m = feat('mice'); if (!m || !m.list) return [];

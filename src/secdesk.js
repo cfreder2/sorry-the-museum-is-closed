@@ -13,8 +13,12 @@
 //                 RESTRICTED. The same picture runs on the big screen on the room's wall.
 //   Last Donut    a game (src/donut.js).
 //   Incident Log  a shortcut to /incidents/incident_log.txt, in the editor.
-//   Robot Control the plan with every unit on it, and one button: SHUT DOWN ROBOTS. It is the board on this room's
-//                 wall, on the screen (src/robotctl.js does the switching off, and shows that it worked).
+//   Robot Control this room's floor (control room 1: the first floor; 2: the second), its plan with its units on it, and
+//                 the button: SHUT DOWN or START UP. It is the board on this room's wall, on the screen (src/robotctl.js
+//                 does the switching, and shows that it worked). Under it, Sub-level 9: the three round the saucer are on
+//                 no board, only here, behind a password (ACCESS DENIED). It is Dave's Last Donut score as the machine has
+//                 it (his mail says so; donut_scores.txt has it: src/secfiles.js isDaveScore). Once in (kept, as clearance
+//                 is), SHUT DOWN and START UP for them too, with a shot of the store (src/robotctl.js vault()).
 //
 // One folder wants CLEARANCE 9. The password is in two halves, on sticky notes: one on this room's monitor, one
 // on the other room's (they are on the screen's edge here, and on the monitors in the building). In the folder
@@ -29,7 +33,7 @@
 import { feature, features } from './features.js';
 import { story } from './story.js';
 import { MOTIF, hz } from './motif.js';
-import { VFS, HALVES } from './secfiles.js';
+import { VFS, HALVES, isDaveScore } from './secfiles.js';
 
 const CAM17 = { G240: 'Bridge galleries, west' };      // Gallery 240 is at the west end of the galleries that bridge the railway
 import { Term } from './secterm.js';
@@ -112,6 +116,15 @@ body.bigtext #secdesk { --fs: 16px; }
 #secdesk .sd-rc span { color: #7dffa0; font-weight: 700; letter-spacing: .08em; }
 #secdesk .sd-rc span.off { color: #8d949b; }
 #secdesk .sd-rc button { flex: none; min-height: 48px; padding: 8px 22px; background: #e2ad1b; color: #111; font: 900 clamp(15px, 3.2vmin, 24px) "Arial Black", Impact, Arial, sans-serif; letter-spacing: .06em; border: 4px solid #111; outline: 3px solid #e2ad1b; border-radius: 4px; }
+#secdesk .sd-rc button.up { background: #9cf5b0; outline-color: #9cf5b0; }
+#secdesk .sd-rc button[hidden] { display: none; }
+#secdesk .sd-s9 { border-top: 1px solid #2b3238; flex-wrap: wrap; }
+#secdesk .sd-s9 span.denied { color: #ff6a5a; }
+#secdesk .sd-lock { display: flex; align-items: center; gap: 8px; margin: 0; }
+#secdesk .sd-lock[hidden] { display: none; }
+#secdesk .sd-lock input { width: 8.5em; min-height: 40px; padding: 4px 10px; background: #04110a; color: #9fe6a0; border: 2px solid #3a4a40; border-radius: 3px; font: 700 18px ui-monospace, Menlo, monospace; letter-spacing: .2em; }
+#secdesk .sd-lock button { min-height: 40px; padding: 4px 14px; font-size: clamp(13px, 2.4vmin, 18px); }
+#secdesk .sd-msg { color: #ff6a5a; font-style: normal; font-weight: 700; letter-spacing: .08em; min-width: 9em; }
 #secdesk .sd-rc button:active { transform: translateY(2px); }
 #secdesk .sd-rc button:disabled { background: #22262b; color: #6d747c; outline-color: #3a3d42; cursor: default; }
 #secdesk .sd-key { flex: none; display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 5px 10px; background: #0a1a12; border-top: 1px solid #1d3a28; color: #8fd4a0; font-size: 11px; }
@@ -216,7 +229,7 @@ feature({
     return null;
   },
   spots() { return (this.desks || []).map(d => ({ kind: 'secret', id: 'secdesk', name: `Security desk ${d.n + 1}`, x: d.sx, y: d.y, z: d.sz })); },
-  fresh() { if (!this.save) return; this.save.clearance = false; this.save.seen = [false, false]; this.save.files = {}; this._keep(); if (this.fs) this.fs.clearance = false; if (this.term) { this.term.cwd = '/home/nightshift'; this.term.hist = []; this.term.tries = 0; } if (this.out) this.out.textContent = ''; this.booted = false; },
+  fresh() { if (!this.save) return; this.save.clearance = false; this.save.sl9 = false; this.save.seen = [false, false]; this.save.files = {}; this._keep(); if (this.fs) this.fs.clearance = false; if (this.term) { this.term.cwd = '/home/nightshift'; this.term.hist = []; this.term.tries = 0; } if (this.out) this.out.textContent = ''; this.booted = false; },
 
   // ---------------------------------------------------------------- sitting down, and getting up
   open(d) {
@@ -312,7 +325,13 @@ feature({
       if (L[to]) { e.preventDefault(); this.level = L[to]; this.view = null; this._tabs(); this.trT = 1; }
       return;
     }
-    if (top === 'robots') { if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space' || e.code === 'KeyE') { e.preventDefault(); if (!e.repeat) this._robotsOff(); } return; }
+    if (top === 'robots') {
+      const R = this.RC, pw = R && R.pw, inPw = pw && document.activeElement === pw, locked = !this.save.sl9;
+      if (inPw) { if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) this._sl9Try(); } return; }      // (typing the password: every key is the field's)
+      if (locked && typing && /[0-9]/.test(e.key)) { pw.focus({ preventScroll: true }); return; }      // (a number typed anywhere lands in the password)
+      if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space' || e.code === 'KeyE') { e.preventDefault(); if (!e.repeat) this._robotsFloor(); }
+      return;
+    }
     if (!top && /^Digit[1-5]$/.test(e.code)) { e.preventDefault(); this._show(APPS[+e.code.slice(5) - 1][0]); }
   },
 
@@ -336,7 +355,7 @@ feature({
   // ---------------------------------------------------------------- the terminal
   _boot() {
     if (this.booted) return; this.booted = true;
-    this._print([{ t: `WATCHMAN 4.1 · SECDESK-0${this.cur.n + 1} · night profile`, c: 'h' }, { t: 'Last login: tonight 22:00, from this chair.', c: 'd' }, { t: 'You have 3 mails. None of them is good news.', c: 'd' }, { t: '' }, { t: `Type  help.  Or ${document.body.classList.contains('touch') ? 'tap' : 'click'} one of the words below.` }, { t: '' }]);
+    this._print([{ t: `WATCHMAN 4.1 · SECDESK-0${this.cur.n + 1} · night profile`, c: 'h' }, { t: 'Last login: tonight 22:00, from this chair.', c: 'd' }, { t: 'You have 4 mails. None of them is good news.', c: 'd' }, { t: '' }, { t: `Type  help.  Or ${document.body.classList.contains('touch') ? 'tap' : 'click'} one of the words below.` }, { t: '' }]);
     if (this.lateBuf && this.lateBuf.length) this._print(this.lateBuf.splice(0));
   },
   _print(lines) {
@@ -402,18 +421,35 @@ feature({
     if (Math.floor(this.t) !== this.tabT) { this.tabT = Math.floor(this.t); this._tabs(); }
   },
 
-  // ---------------------------------------------------------------- robot control: the plan, the count, the button
+  // ---------------------------------------------------------------- robot control: this room's floor, and Sub-level 9
+  _floor() { const r = this.cur && this.k.plan.byId[this.cur.room]; return /\b2\s*$/.test(String((r && r.gallery) || '')) ? 2 : 1; },      // (control room 1: the first floor; 2: the second)
   _robots() {
-    const R = this.RC, cv = R.cv, { w, h, dpr } = this._size(cv), G = this.k.G, dark = !!(G.robots && G.robots.dark), L = this.tracker.levels(), level = L.find(l => l.id === (Math.floor(this.t / 6) % 2 ? '2' : '1')) || L[1];
+    const R = this.RC, cv = R.cv, { w, h, dpr } = this._size(cv), G = this.k.G, f = this._floor(), L = this.tracker.levels(), level = L.find(l => l.id === String(f)) || L[1];
+    const off = !!(G.robots && G.robots.floorDark && G.robots.floorDark(f)), fl = f === 2 ? 'SECOND FLOOR' : 'FIRST FLOOR';
     if (w && h) this.tracker.draw(cv.getContext('2d'), w, h, { level, t: performance.now() / 1000, clearance: false, dpr });
-    const n = this.tracker.bots().length, text = dark ? 'ALL UNITS OFFLINE' : n ? `${n} UNITS ONLINE · ${level.name}` : 'NO UNITS ON PATROL';
-    if (R.stat.textContent !== text) R.stat.textContent = text; R.stat.classList.toggle('off', dark || !n);
-    const no = dark || !n, label = dark ? 'ROBOTS OFFLINE' : 'SHUT DOWN ROBOTS'; if (R.btn.disabled !== no) R.btn.disabled = no; if (R.btn.textContent !== label) R.btn.textContent = label;
+    const n = this.tracker.bots().filter(b => b.level === level.id).length, text = off ? `${fl} · OFFLINE` : n ? `${fl} · ${n} UNITS ONLINE` : `${fl} · NO UNITS`;
+    if (R.stat.textContent !== text) R.stat.textContent = text; R.stat.classList.toggle('off', off || !n);
+    const no = !G.robots || (!n && !off), label = off ? 'START UP' : 'SHUT DOWN'; if (R.btn.disabled !== no) R.btn.disabled = no; if (R.btn.textContent !== label) R.btn.textContent = label;
+    R.btn.classList.toggle('up', off);
+    // Sub-level 9
+    const open = !!this.save.sl9, vd = !!(G.robots && G.robots.vaultDark), t9 = open ? (vd ? 'SUB-LEVEL 9 · OFFLINE' : 'SUB-LEVEL 9 · 3 UNITS ONLINE') : 'SUB-LEVEL 9 · ACCESS DENIED';
+    if (R.s9.textContent !== t9) R.s9.textContent = t9; R.s9.classList.toggle('off', vd); R.s9.classList.toggle('denied', !open);
+    if (R.lock.hidden !== open) R.lock.hidden = open; if (R.b9.hidden !== !open) R.b9.hidden = !open;
+    const l9 = vd ? 'START UP' : 'SHUT DOWN'; if (R.b9.textContent !== l9) R.b9.textContent = l9; R.b9.classList.toggle('up', vd); R.b9.disabled = !G.robots;
   },
-  // The button: the desk is left (the scene that follows is out in the building), and the board on the wall does the rest.
-  _robotsOff() {
-    const G = this.k.G, rc = features.find(f => f.id === 'robotctl'); if (!rc || !G.robots || G.robots.dark) return;
-    this._blip('key'); this.close(); rc.press(this.k);
+  // This room's floor: the desk is left (the scene that follows is out in the building), and the board on the wall does the rest.
+  _robotsFloor() {
+    const G = this.k.G, rc = features.find(f => f.id === 'robotctl'), f = this._floor(), pn = rc && rc.panels && rc.panels.find(p => p.floor === f); if (!rc || !pn || !G.robots) return;
+    this._blip('key'); this.close(); rc.press(this.k, pn);
+  },
+  _sl9Try() {
+    const R = this.RC; if (!R || this.save.sl9) return;
+    if (isDaveScore(R.pw.value)) { this.save.sl9 = true; this._keep(); R.pw.value = ''; R.msg.textContent = ''; R.pw.blur(); this._blip('ok'); this._robots(); return; }
+    R.msg.textContent = R.pw.value.trim() ? 'WRONG PASSWORD' : 'PASSWORD?'; this._blip('no'); R.pw.select();
+  },
+  _sl9Switch() {
+    const G = this.k.G, rc = features.find(f => f.id === 'robotctl'); if (!rc || !G.robots || !this.save.sl9) return;
+    const on = !!G.robots.vaultDark; this._blip('key'); this.close(); rc.vault(this.k, on);
   },
 
   // ---------------------------------------------------------------- the donut game
@@ -509,9 +545,15 @@ feature({
       cv.addEventListener('click', e => { const r = cv.getBoundingClientRect(), p = this.tracker.at(e.clientX - r.left, e.clientY - r.top); this.view = this.view || !p || this.level.restricted ? null : { cx: p.x, cz: p.z, zoom: 2.6 }; this.trT = 1; });
       stage.append(cv); b.append(tabs, stage, key); this.T = { tabs, cv }; }
     // robot control
-    { const b = win('robots', 'Robot Control · all units'), stage = el('div', 'sd-stage'), cv = el('canvas'), foot = el('div', 'sd-rc'), stat = el('span', '', ''), btn = el('button', '', 'SHUT DOWN ROBOTS'); btn.type = 'button';
-      btn.addEventListener('click', () => this._robotsOff());
-      stage.append(cv); foot.append(stat, btn); b.append(stage, foot); this.RC = { cv, stat, btn }; }
+    { const b = win('robots', 'Robot Control'), stage = el('div', 'sd-stage'), cv = el('canvas'), foot = el('div', 'sd-rc'), stat = el('span', '', ''), btn = el('button', '', 'SHUT DOWN'); btn.type = 'button';
+      btn.addEventListener('click', () => this._robotsFloor());
+      // Sub-level 9: on no board, only here, behind Dave's password
+      const row = el('div', 'sd-rc sd-s9'), s9 = el('span', '', ''), lock = el('form', 'sd-lock'), pw = el('input'), go = el('button', '', 'ENTER'), msg = el('i', 'sd-msg', ''), b9 = el('button', '', 'SHUT DOWN');
+      pw.type = 'password'; pw.inputMode = 'numeric'; pw.autocomplete = 'off'; pw.placeholder = 'password'; pw.setAttribute('aria-label', 'Sub-level 9 password'); go.type = 'submit'; b9.type = 'button'; b9.hidden = true;
+      lock.addEventListener('submit', e => { e.preventDefault(); this._sl9Try(); });
+      b9.addEventListener('click', () => this._sl9Switch());
+      lock.append(pw, go, msg); row.append(s9, lock, b9);
+      stage.append(cv); foot.append(stat, btn); b.append(stage, foot, row); this.RC = { cv, stat, btn, s9, lock, pw, msg, b9 }; }
     // the game
     { const b = win('donut', 'Last Donut'), stage = el('div', 'sd-stage'), cv = el('canvas'), push = el('button', 'sd-push', 'PUSH OFF'); push.type = 'button'; stage.style.background = '#090b10';
       let id = null, ox = 0, oy = 0;

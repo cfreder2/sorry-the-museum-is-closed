@@ -15,7 +15,8 @@
 //   * so the saucer can be taken with them running, by whoever slips through the gap behind one and ahead of the
 //     next's lamp (about a metre and a half of it, going round at a walk): harder, and the owner's wish. Inside the
 //     circuit, at the pedestal, no lamp falls. Shutting them down is the easy way.
-//   * shut down (G.robots.dark), they stand dark where they stopped, in mid-circuit, to be driven round; and then
+//   * shut down (G.robots.vaultDark: on no board upstairs; only the security desk's computer, got into with a password,
+//     switches them, src/secdesk.js), they stand dark where they stopped, in mid-circuit, to be driven round; and then
 //     nobody is looking.
 //   * with the saucer already taken (it hangs over its pedestal from then on, src/secret.js) and the robots still
 //     running, they go round faster, lamps amber, heads up at it: they cannot reach it either, and they have no eyes
@@ -51,7 +52,7 @@ function plate() {
   c.fillStyle = '#e2ad1b'; c.fillRect(0, 0, 768, 384); c.strokeStyle = '#111'; c.lineWidth = 14; c.strokeRect(16, 16, 736, 352);
   c.fillStyle = '#111'; c.beginPath(); c.moveTo(384, 34); c.lineTo(430, 108); c.lineTo(338, 108); c.closePath(); c.fill(); c.fillStyle = '#e2ad1b'; c.font = `bold 56px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('!', 384, 82);
   c.fillStyle = '#111'; c.font = `bold 96px ${F}`; c.fillText('ROBOT PATROL', 384, 170);
-  c.font = `bold 50px ${F}`; c.fillText('CONTROLLED FROM SECURITY CONTROL', 384, 252, 690); c.fillText('SUB-LEVEL 1', 384, 314);
+  c.font = `bold 50px ${F}`; c.fillText('SECURITY DESK LOGIN ONLY', 384, 252, 690); c.fillText('SUB-LEVEL 1', 384, 314);      // (on no board: the desk's computer, src/secdesk.js)
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
@@ -87,9 +88,9 @@ feature({
     // The plate, in the lift lobby, beside the door into the store: low enough for a toy to read.
     { const d = P.doors.find(q => (q.a === r.id || q.b === r.id) && q.along === 'z' && Math.abs(q.z0 - r.z1) < 0.05), lob = d && P.byId[d.a === r.id ? d.b : d.a];
       if (d && lob) { const w = 1.3, hh = 0.65, x = Math.min(lob.x1 - w / 2 - 0.15, d.x1 + 0.3 + w / 2), m = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), new THREE.MeshBasicMaterial({ map: plate(), color: 0xb9b4a4 })); m.position.set(x, y + 0.2 + hh / 2, lob.z0 + 0.012); m.name = 'robot patrol plate'; m.userData.scav = true; k.group.add(m); this.plateAt = { x, y, z: lob.z0 + 0.8 }; } }
-    this.state = 'march'; this.spotT = 0; this.hunter = null; this.darkK = gd.dark ? 1 : 0; this.cool = 0;
+    this.state = 'march'; this.spotT = 0; this.hunter = null; this.darkK = gd.vaultOff ? 1 : 0; this.cool = 0;
     this.v1 = new THREE.Vector3();
-    k.G.vault = { get watching() { return me._active() && !me.gd.dark; }, get state() { return me.gd.dark ? 'dark' : me.state; }, get units() { return me.units.map(q => ({ x: q.x, z: q.z, off: q.off })); }, get dark() { return me.darkK; }, get spot() { return me.spotT; }, get plate() { return me.plateAt; } };
+    k.G.vault = { get watching() { return me._active() && !me.gd.vaultOff; }, get state() { return me.gd.vaultOff ? 'dark' : me.state; }, get units() { return me.units.map(q => ({ x: q.x, z: q.z, off: q.off })); }, get dark() { return me.darkK; }, get spot() { return me.spotT; }, get plate() { return me.plateAt; } };
   },
   _active() { const G = this.k.G; return !!this.units && G.mode === 'explore' && G.set.guards !== false; },
   // Put a unit on the circuit, s metres round it.
@@ -108,7 +109,7 @@ feature({
     const on = this._active(), deep = on && cam.y < y + 6.5 && Math.abs(cam.x - (r.x0 + r.x1) / 2) < 70 && Math.abs(cam.z - (r.z0 + r.z1) / 2) < 70;
     if (this.group.visible !== deep) this.group.visible = deep;
     if (!deep) { if (this.state === 'spot') this._calm(); return; }
-    this.t += dt; const dark = !!gd.dark, taken = !!(G.secret && G.secret.taken), calm = !!(G.set && G.set.reduce);
+    this.t += dt; const dark = !!gd.vaultOff, taken = !!(G.secret && G.secret.taken), calm = !!(G.set && G.set.reduce);
     if (taken && this.wasTaken === false && !dark) { try { if (G.tm && G.tm.event) G.tm.event('saucer-sneaked', null, { play: Math.round((G.tm && G.tm.play) || 0), seen: this.state === 'spot' }); } catch { /* fine */ } }      // (taken from under them, robots running: how many do it that way)
     this.wasTaken = taken;
     const K = this.darkK = dark ? Math.min(1, this.darkK + dt / 1.5) : 0, e = K * K * (3 - 2 * K);

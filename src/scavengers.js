@@ -728,7 +728,7 @@ feature({
 
   // ---------------------------------------------------------------- what is said at the vent
   _lookWords(k, again = false) {
-    const G = k.G, been = !!(G.secret && G.secret.arrived), taken = !!(G.secret && G.secret.taken), dark = !!(G.robots && G.robots.dark), none = G.set.guards === false || G.mode !== 'explore';
+    const G = k.G, been = !!(G.secret && G.secret.arrived), taken = !!(G.secret && G.secret.taken), dark = !!(G.robots && G.robots.vaultDark), none = G.set.guards === false || G.mode !== 'explore';
     let a; const b = null;      // (one short line: the owner, 2026-12-03, "the unnecessary, rambling sentences detract from the game")
     if (taken) a = 'The pedestal is empty.';
     else if (dark) a = 'The saucer, and the robots dark round it.';
@@ -801,8 +801,8 @@ feature({
       this.atLook = atLook;
       if (atLook) {
         const first = !st.look; st.look = true; save();
-        if (first) { story.add('overlook'); if (G.tm && G.tm.event) G.tm.event('overlook', null, { play: Math.round((G.tm && G.tm.play) || 0), toy: v.kind, robots: G.robots && G.robots.dark ? 'dark' : 'on', been: !!(G.secret && G.secret.arrived), taken: !!(G.secret && G.secret.taken) }); try { window.dispatchEvent(new CustomEvent('museum:scav', { detail: { event: 'overlook' } })); } catch { /* fine */ } }
-        const key = [!!(G.secret && G.secret.arrived), !!(G.secret && G.secret.taken), !!(G.robots && G.robots.dark)].join();
+        if (first) { story.add('overlook'); if (G.tm && G.tm.event) G.tm.event('overlook', null, { play: Math.round((G.tm && G.tm.play) || 0), toy: v.kind, robots: G.robots && G.robots.vaultDark ? 'dark' : 'on', been: !!(G.secret && G.secret.arrived), taken: !!(G.secret && G.secret.taken) }); try { window.dispatchEvent(new CustomEvent('museum:scav', { detail: { event: 'overlook' } })); } catch { /* fine */ } }
+        const key = [!!(G.secret && G.secret.arrived), !!(G.secret && G.secret.taken), !!(G.robots && G.robots.vaultDark)].join();
         if (this.lookKey !== key) { this.lookKey = key; this._lookWords(k); } else k.say('The vent over Sub-level 9.', 0, 3);
         if (!this.toldBack) { this.toldBack = true; k.say('Back up to leave.', 6.4, 3); }      // (the camera is at the bars, the toy out of sight behind it: the owner could not see how to get out, 2026-12-04)
       }

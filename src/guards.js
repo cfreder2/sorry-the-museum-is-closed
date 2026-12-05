@@ -13,14 +13,17 @@
 // Explore only, never in a race, not during a heist; they stand still while you look at a work. Settings
 // has a switch (`guards`). The patrols, the grid they drive on and what they can see are in src/guardplan.js.
 //
-// They can be switched off, all of them, from Security Control on Sub-level 1 (src/robotctl.js: SHUT DOWN ROBOTS).
-// shutdown() does it: every one goes dark where it stands, lamp out, mid-stride, and stays there, a dark statue to be
-// driven round, for the rest of that game ('after-hours.robots'; a new game switches them on again). Dark, they see
-// nothing, chase nothing and send nothing home to its painting (src/escapes.js), and the building's systems have no hold
-// on them (src/systems.js). The Settings switch is another thing: that takes them out of the building altogether.
-// G.robots = { dark, on, count, shutdown(), zap(from, o) } is what the rest of the game asks. zap: a robot that is not
-// one of these (the detail round the saucer on Sub-level 9, src/vaultguard.js) has caught the toy: the same bolt, the
-// same dumpster.
+// They are switched off and on a floor at a time from Security Control on Sub-level 1 (src/robotctl.js): control room 1
+// has the first floor's, control room 2 the second's (the owner, 2026-12-04). setFloor(f, on) does it: off, every one on
+// that floor goes dark where it stands, lamp out, mid-stride, and stays there, a dark statue to be driven round, until it
+// is started again ('after-hours.robots'; a new game switches them all on). Dark, they see nothing, chase nothing and send
+// nothing home to its painting (src/escapes.js), and the building's systems have no hold on them (src/systems.js). The
+// three round the saucer on Sub-level 9 (src/vaultguard.js) are on no board: only the security desk's computer switches
+// them, once it has been got into (src/secdesk.js); their state is kept here too (vaultOff). The Settings switch is
+// another thing: that takes them out of the building altogether.
+// G.robots = { dark (every floor off), floorDark(f), setFloor(f, on), vaultDark, setVault(on), on, count, shutdown(),
+// zap(from, o) } is what the rest of the game asks. zap: a robot that is not one of these (the detail round the saucer,
+// why 'vault') has caught the toy: the same bolt, the same dumpster.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -42,7 +45,9 @@ const QUIET = 180;                     // seconds with nothing happening before 
 const ALERT = 1.4;                      // how long it stares, saying nothing yet, before it gives chase
 const EVADE = 5;                        // chases shaken off, for the trophy
 const FINE = 50;                        // chips it keeps
-const KEY = 'after-hours.robots';       // kept with the game: { off, at } once they have been shut down
+const KEY = 'after-hours.robots';       // kept with the game: { floors: { 1, 2 }, vault, at } (an older game's { off: true }: everything off)
+const FLOORS = [1, 2];
+const floorOf = fy => (fy > 2.6 ? 2 : 1);      // (the robots walk the first floor, at 0, and the second, at 5.2)
 const TAU = Math.PI * 2;
 const wrap = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
 const turn = (a, b, max) => { const d = wrap(b - a); return a + Math.max(-max, Math.min(max, d)); };
@@ -385,9 +390,15 @@ feature({
   init(k) {
     this.k = k; this.v3 = new THREE.Vector3(); this.v3b = new THREE.Vector3(); this.sparkFloor = 0;
     this.seq = null; this.grace = 0; this.wasOn = false; this.blipT = 0; this.prevState = 'play';
-    this.dark = false; this.darkK = 0;
-    try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.off) { this.dark = true; this.darkK = 1; } } catch { /* no storage */ }
-    const me = this; k.G.robots = { get dark() { return me.dark; }, get count() { return (me.bots || []).length; }, get on() { return k.G.mode === 'explore' && k.G.set.guards !== false && !me.dark; }, shutdown: () => me.shutdown(k), zap: (from, o) => me.zap(from, o), get modes() { return (me.bots || []).map(b => b.mode); } };
+    this.off = { 1: false, 2: false }; this.offK = { 1: 0, 2: 0 }; this.vaultOff = false;
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (s && s.off) { this.off[1] = this.off[2] = true; this.vaultOff = true; }      // (an older game: the one button switched everything off, the saucer's three too)
+      else if (s) { for (const f of FLOORS) this.off[f] = !!(s.floors && s.floors[f]); this.vaultOff = !!s.vault; }
+    } catch { /* no storage */ }
+    for (const f of FLOORS) this.offK[f] = this.off[f] ? 1 : 0;
+    const me = this; k.G.robots = { get dark() { return me.dark; }, floorDark: f => !!me.off[f], setFloor: (f, on) => me.setFloor(k, f, on), get vaultDark() { return me.vaultOff; }, setVault: on => me.setVault(k, on),
+      get count() { return (me.bots || []).length; }, get on() { return k.G.mode === 'explore' && k.G.set.guards !== false && !me.dark; }, shutdown: () => me.shutdown(k), zap: (from, o) => me.zap(from, o), get modes() { return (me.bots || []).map(b => b.mode); } };
     this.root = new THREE.Group(); this.root.name = 'security robots'; k.group.add(this.root);
     this.root.userData.always = true;      // (they move about: not for src/stream.js, which would go by where each stood when it was counted and hide it on a phone)
     this.sfx = voices(k);
@@ -395,7 +406,8 @@ feature({
     // One body, one head and one set of glowing bits, shared; each robot has its own glow colour, its own pool of light and its own mark.
     this.bodyGeo = bodyGeo(); this.headGeo = headGeo(); this.glowGeo = glowGeo();
     this.mat = selfLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.15 }), 0.32);
-    this.lensMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.3, 2.1) });
+    this.lensMats = { 1: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.3, 2.1) }), 2: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.3, 2.1) }) };      // (a floor's lamps go out together: each floor its own)
+    this.lensMat = this.lensMats[1];
     this.lensGeo = new THREE.CircleGeometry(0.062, 18); this.lensGeo.translate(0, 0, 0.301); this.lensGeo.translate(0, BOT.lens, 0);
     this.marks = { '?': glyph('?', '#ffc23a'), '!': glyph('!', '#ff4636') };
     this.bots = P.map((p, i) => this._makeBot(p, i));
@@ -408,7 +420,7 @@ feature({
     const halo = this.halo || (this.halo = TX.radial(0, 1.5));
       const g = new THREE.Group(), head = new THREE.Group();
       const body = new THREE.Mesh(this.bodyGeo, this.mat), hm = new THREE.Mesh(this.headGeo, this.mat);
-      const glowMat = new THREE.MeshBasicMaterial({ color: MOOD.calm.clone() }), glow = new THREE.Mesh(this.glowGeo, glowMat), lens = new THREE.Mesh(this.lensGeo, this.lensMat);
+      const glowMat = new THREE.MeshBasicMaterial({ color: MOOD.calm.clone() }), glow = new THREE.Mesh(this.glowGeo, glowMat), lens = new THREE.Mesh(this.lensGeo, this.lensMats[floorOf(p.fy)]);
       const lensHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: new THREE.Color(0.7, 0.8, 0.85), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); lensHalo.position.set(0, BOT.lens, 0.33); lensHalo.scale.set(0.5, 0.5, 1);
       const beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: MOOD.calm.clone(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); beacon.position.set(0, 1.07, -0.03); beacon.scale.set(0.4, 0.4, 1);
       const spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: new THREE.Color(0.6, 0.8, 2.0), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); spark.position.copy(EMIT); spark.scale.set(0.22, 0.22, 1);
@@ -420,7 +432,7 @@ feature({
       const pool = poolMesh(); this.root.add(g, pool); g.visible = false; pool.visible = false;
       for (const m of [body, hm, glow, lens]) m.matrixAutoUpdate = true;
       const b = {
-        i, P: p, g: p.grid, fy: p.fy, group: g, head, glowMat, beacon, lensHalo, spark, mark, pool, markOn: '', markT: 0,
+        i, P: p, g: p.grid, fy: p.fy, floor: floorOf(p.fy), group: g, head, glowMat, beacon, lensHalo, spark, mark, pool, markOn: '', markT: 0,
         x: 0, z: 0, yaw: 0, look: 0, v: 0, k: 0, mode: 'patrol', mt: 0, dur: 0, sus: 0, seenAt: -99, seen: false, lx: 0, lz: 0, lost: 0, chaseT: 0, cool: 0,
         path: new Float32Array(512), pn: 0, pk: 0, replan: 0, chk: i * 0.017, poolT: 0, slow: 0, phase: i * 1.7, near: false, far: false,
       };
@@ -503,27 +515,54 @@ feature({
     this.grace = k.G.t + 20;            // a moment to get your bearings on a new night
   },
 
-  // A new game: they are switched on again.
-  fresh() { this.dark = false; this.darkK = 0; try { localStorage.removeItem(KEY); } catch { /* fine */ } if (this.lensMat) this.lensMat.color.setRGB(2.2, 2.3, 2.1); for (const b of this.bots || []) { b.head.rotation.z = 0; if (b.lensHalo) b.lensHalo.material.color.copy(b.lensHalo.userData.c); } },
-  // Switched off from Security Control (src/robotctl.js). Each stops where it stands; whatever it was doing is over, and
-  // whatever had a hold of it lets go (something it was sending home to its painting, the building's systems).
-  shutdown(k = this.k) {
-    if (this.dark) return false;
-    const G = k.G; this.dark = true; this.darkK = 0;
-    try { localStorage.setItem(KEY, JSON.stringify({ off: true, at: Math.round((G.tm && G.tm.play) || 0) })); } catch { /* it lasts the visit */ }
+  // Every floor off: what the rest of the game used to ask as 'shut down'.
+  get dark() { return !!(this.off && this.off[1] && this.off[2]); },
+  botDark(b) { return !!(this.off && this.off[b.floor]); },
+  _keep(k) { const G = k.G; try { localStorage.setItem(KEY, JSON.stringify({ floors: { 1: this.off[1], 2: this.off[2] }, vault: this.vaultOff, at: Math.round((G.tm && G.tm.play) || 0) })); } catch { /* it lasts the visit */ } },
+
+  // A new game: they are switched on again, every one.
+  fresh() {
+    for (const f of FLOORS) { this.off[f] = false; this.offK[f] = 0; if (this.lensMats) this.lensMats[f].color.setRGB(2.2, 2.3, 2.1); }
+    this.vaultOff = false; try { localStorage.removeItem(KEY); } catch { /* fine */ }
+    for (const b of this.bots || []) { b.head.rotation.z = 0; if (b.lensHalo) b.lensHalo.material.color.copy(b.lensHalo.userData.c); }
+  },
+  // Both floors off at once (an older call; src/robotctl.js now switches a floor at a time).
+  shutdown(k = this.k) { const a = this.setFloor(k, 1, false), b = this.setFloor(k, 2, false); return a || b; },
+  // A floor switched off from its board in Security Control (src/robotctl.js), or on again. Off: each stops where it stands;
+  // whatever it was doing is over, and whatever had a hold of it lets go (something it was sending home to its painting,
+  // the building's systems). On: the lamps come up and each goes back to its beat from where it stood.
+  setFloor(k = this.k, f, on) {
+    if (!(f in this.off) || this.off[f] === !on) return false;
+    const G = k.G; this.off[f] = !on; this.offK[f] = 0; this._keep(k);
     for (const b of this.bots || []) {
-      if (b.tend && G.escapes && G.escapes._untend) { try { G.escapes._untend(b, this, false); } catch { b.tend = null; } }
-      if (b.sys) { const sf = features.find(q => q.id === 'systems'); try { if (sf && sf._free) sf._free(b); else b.sys = null; } catch { b.sys = null; } }
+      if (b.floor !== f) continue;
+      if (!on) {
+        if (b.tend && G.escapes && G.escapes._untend) { try { G.escapes._untend(b, this, false); } catch { b.tend = null; } }
+        if (b.sys) { const sf = features.find(q => q.id === 'systems'); try { if (sf && sf._free) sf._free(b); else b.sys = null; } catch { b.sys = null; } }
+      } else { b.head.rotation.z = 0; if (b.lensHalo) b.lensHalo.material.color.copy(b.lensHalo.userData.c); }
       if (b.cut) continue;
       b.mode = 'patrol'; b.mt = 0; b.v = 0; b.sus = 0; b.seen = false; b.lost = 0; b.pn = 0; b.heard = null;
+      if (on) this._return(b);
     }
-    // the sound of it: every motor in the building winding down at once
-    const S = k.sound, ok = S && S.ctx && S.ctx.state === 'running' && S.master;
-    if (ok) { const c = S.ctx, t = c.currentTime; for (const [f0, f1, vol, type] of [[190, 28, 0.07, 'sawtooth'], [95, 20, 0.08, 'sine'], [760, 60, 0.02, 'square']]) { const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + 1.7); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8); o.connect(g); g.connect(S.master); o.start(t); o.stop(t + 1.9); } }
-    k.synth.noise(0.3, { vol: 0.05, lp: 500, at: 1.5 });
-    try { if (G.tm && G.tm.event) G.tm.event('robots-off', null, { play: Math.round((G.tm && G.tm.play) || 0), units: (this.bots || []).length }); } catch { /* fine */ }
-    try { window.dispatchEvent(new CustomEvent('museum:robots', { detail: { event: 'off' } })); } catch { /* fine */ }
+    if (on) this.lensMats[f].color.setRGB(2.2, 2.3, 2.1);
+    this._motors(k, on);
+    try { if (G.tm && G.tm.event) G.tm.event(on ? 'robots-on' : 'robots-off', String(f), { play: Math.round((G.tm && G.tm.play) || 0), units: (this.bots || []).filter(b => b.floor === f).length }); } catch { /* fine */ }
+    try { window.dispatchEvent(new CustomEvent('museum:robots', { detail: { event: on ? 'on' : 'off', floor: f } })); } catch { /* fine */ }
     return true;
+  },
+  // The three round the saucer, from the desk's computer (src/secdesk.js): src/vaultguard.js reads vaultOff.
+  setVault(k = this.k, on) {
+    if (this.vaultOff === !on) return false;
+    const G = k.G; this.vaultOff = !on; this._keep(k);
+    try { if (G.tm && G.tm.event) G.tm.event(on ? 'robots-on' : 'robots-off', 'SL9', { play: Math.round((G.tm && G.tm.play) || 0) }); } catch { /* fine */ }
+    try { window.dispatchEvent(new CustomEvent('museum:robots', { detail: { event: on ? 'on' : 'off', floor: 'SL9' } })); } catch { /* fine */ }
+    return true;
+  },
+  // The sound of it: a floor's motors winding down at once (or up again).
+  _motors(k, on) {
+    const S = k.sound, ok = S && S.ctx && S.ctx.state === 'running' && S.master;
+    if (ok) { const c = S.ctx, t = c.currentTime; for (const [a, z, vol, type] of [[190, 28, 0.07, 'sawtooth'], [95, 20, 0.08, 'sine'], [760, 60, 0.02, 'square']]) { const [f0, f1] = on ? [z, a] : [a, z], o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + 1.6); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8); o.connect(g); g.connect(S.master); o.start(t); o.stop(t + 1.9); } }
+    if (!on) k.synth.noise(0.3, { vol: 0.05, lp: 500, at: 1.5 });
   },
 
   spots() {
@@ -573,8 +612,10 @@ feature({
     const lamp = !!G.lampOn, drone = v.kind === 'drone';
     let nearest = 1e9;
     const eye = G.cineEye && G.cineEye.at && G.robotctl && G.robotctl.busy ? G.cineEye.at : null;      // (robot patrol control's scene, src/robotctl.js, looks at one a long way from the toy)
+    this._fade(dt);
     for (const b of this.bots) {
       if (b.cut) continue;      // (somebody else has this one for now, and draws it: the lobby's robot until the saucer has been seen off, src/entry.js)
+      if (this.off[b.floor]) { this._darkBot(b, k, v, p, cam); continue; }      // (its floor switched off at its board: src/robotctl.js)
       const dx = p.x - b.x, dz = p.z - b.z, d2 = dx * dx + dz * dz, dy = p.y - b.fy;
       const sameLevel = dy > -1.5 && dy < 4;
       b.near = sameLevel && d2 < 45 * 45; b.far = !sameLevel || d2 > 60 * 60;
@@ -619,11 +660,19 @@ feature({
   // Shut down (shutdown, above): nobody steps, looks or speaks. Each is drawn where it stopped, its lights dying over a
   // second and a half and then out; it is still in the way, and shoves a toy aside as it always did.
   _dark(dt, k, v, p, cam) {
-    const G = k.G, drone = v.kind === 'drone', K = this.darkK = Math.min(1, this.darkK + dt / 1.5), e = K * K * (3 - 2 * K);
-    if (this.seq) this._sequence(dt, k);            // (a heist's cage still has the toy carried out: carryOut)
-    this.lensMat.color.setRGB(2.2 - 2.16 * e, 2.3 - 2.25 * e, 2.1 - 2.04 * e);
-    for (const b of this.bots) {
-      if (b.cut) continue;
+    const G = k.G;
+    if (this.seq) this._sequence(dt, k);            // (a heist's cage still has the toy carried out: carryOut; and the saucer's three still catch: zap)
+    this._fade(dt);
+    for (const b of this.bots) if (!b.cut) this._darkBot(b, k, v, p, cam);
+    this.calm = this.bolt.calm = !!(G.set && G.set.reduce);
+    this.bolt.update(dt, cam); this.sparks.update(dt, this.sparkFloor);
+  },
+  // A dark floor's lamps dying over a second and a half, then out.
+  _fade(dt) { for (const f of FLOORS) if (this.off[f]) { const K = this.offK[f] = Math.min(1, this.offK[f] + dt / 1.5), e = K * K * (3 - 2 * K); this.lensMats[f].color.setRGB(2.2 - 2.16 * e, 2.3 - 2.25 * e, 2.1 - 2.04 * e); } },
+  // One robot on a floor that is off: drawn where it stopped, still in the way.
+  _darkBot(b, k, v, p, cam) {
+    const G = k.G, drone = v.kind === 'drone', K = this.offK[b.floor], e = K * K * (3 - 2 * K);
+    {
       const dx = p.x - b.x, dz = p.z - b.z, d2 = dx * dx + dz * dz, dy = p.y - b.fy, sameLevel = dy > -1.5 && dy < 4;
       b.near = sameLevel && d2 < 45 * 45; b.far = !b.near; b.v = 0;
       { const eye = G.cineEye && G.cineEye.at && G.robotctl && G.robotctl.busy ? G.cineEye.at : null; if (eye && Math.abs(eye.y - b.fy - 1) < 3 && (eye.x - b.x) ** 2 + (eye.z - b.z) ** 2 < 45 * 45) { b.near = true; b.far = false; } }
@@ -644,8 +693,6 @@ feature({
         if (d < r && d > 1e-4) { const nx = dx / d, nz = dz / d, into = v.vel.x * nx + v.vel.z * nz; p.x = b.x + nx * r; p.z = b.z + nz * r; if (into < 0) { v.vel.x -= nx * into * 1.3; v.vel.z -= nz * into * 1.3; } confine(k.plan, p, v.radius || 0.19, drone); }
       }
     }
-    this.calm = this.bolt.calm = !!(G.set && G.set.reduce);
-    this.bolt.update(dt, cam); this.sparks.update(dt, this.sparkFloor);
   },
 
   // ---------------------------------------------------------------- a robot's mind
@@ -744,7 +791,7 @@ feature({
   // every nine seconds while it is still quiet: the toy may have moved on).
   _send(k, p) {
     this.sentAt = k.G.t; let best = null, bd = 60 * 60;
-    for (const b of this.bots) { if (b.cut) continue; const dy = p.y - b.fy; if (dy < -1.5 || dy > 4) continue; const d2 = (p.x - b.x) ** 2 + (p.z - b.z) ** 2; if (d2 < bd) { bd = d2; best = b; } }
+    for (const b of this.bots) { if (b.cut || this.off[b.floor]) continue; const dy = p.y - b.fy; if (dy < -1.5 || dy > 4) continue; const d2 = (p.x - b.x) ** 2 + (p.z - b.z) ** 2; if (d2 < bd) { bd = d2; best = b; } }
     if (best && best.mode !== 'search') { best.lx = p.x; best.lz = p.z; this._search(best); }
   },
   _search(b) { b.mode = 'search'; b.mt = 0; b.dur = -1; b.lost = 0; this._plan(b, b.lx, b.lz); if (!b.pn) b.dur = 2; },
@@ -831,7 +878,7 @@ feature({
   // the same bolt, from where its prong is, and the same way out. `o.why`: 'vault'. False if it cannot be done.
   zap(from, o = {}) {
     const k = this.k, G = k.G, v = k.v;
-    if (!this.bin || this.seq || G.held || G.mode !== 'explore' || this.dark) return false;
+    if (!this.bin || this.seq || G.held || G.mode !== 'explore' || (o.why === 'vault' ? this.vaultOff : this.dark)) return false;      // (the saucer's three are on their own switch: a floor's board does not stop them)
     G.held = true; v.vel.set(0, 0, 0); if (v.kind === 'car') { v.air = false; v.airT = 0; v.vy = 0; v.rail = null; v.flip = v.spin = 0; }
     this.seq = { t: 0, b: null, hx: v.pos.x, hy: v.pos.y, hz: v.pos.z, yaw: v.yaw, stage: 'zap', popT: -1, spark: 0, why: o.why || '', fine: o.fine };
     this.sparkFloor = groundAt(k.plan, v.pos.x, v.pos.z, v.pos.y + 0.3);
