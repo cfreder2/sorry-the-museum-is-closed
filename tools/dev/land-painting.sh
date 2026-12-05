@@ -20,6 +20,8 @@ R=$(node tools/lifesheet.mjs "$2" --port 8871 --no-sheet --out /tmp/lifecheck 2>
 [ -z "$R" ] && R=$(node tools/lifesheet.mjs "$2" --port 8871 --no-sheet --out /tmp/lifecheck 2>&1 | grep -E "^guarantee" | cut -c1-80)
 echo "$R"
 case "$R" in *PASS*) ;; *) echo "NOT DEPLOYED: the check did not pass"; exit 1;; esac
+# The culling table (data/pvs.json) goes stale whenever the plan changes, and then the game culls nothing anywhere (build .114). Say so.
+node tools/dev/pvs-stale.mjs 8871 >/dev/null 2>&1 || echo "WARNING: data/pvs.json is stale: remake it (node tools/dev/pvs.mjs 8871) and land it"
 cur=$(grep -o "^const BUILD = '[^']*'" src/main.js | grep -o "[0-9.]*[0-9]"); n=${cur##*.}; next="${cur%.*}.$((n + 1))"
 sed -i '' "s/^const BUILD = '$cur'/const BUILD = '$next'/" src/main.js
 git commit -qam "Bump build $next: $3
