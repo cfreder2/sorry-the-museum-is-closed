@@ -69,8 +69,8 @@ export const BOARDS = [
     '#OBJECT 9', '- recovered ==========', '- hull: unknown alloy', '- no engine. No fuel. No door.', '- it follows whoever goes near it', '!DO NOT SIT IN IT'] },
   { id: 'stars', room: /^Debriefing room/i, secret: true, title: 'A star chart', doodle: 'chart', lines: [
     '#WHERE FROM', '- 39 light years, give or take', '=', '- they ask to see "the picture" upstairs', '>which picture? Why THAT bit of it?', '=', '!cover story: "the heating plant"'] },
-  { id: 'jars', room: /^Specimen room/i, secret: true, title: 'A whiteboard by the jars', doodle: 'alien', lines: [
-    '#SPECIMENS', '- do not tap the glass', '- top up the green on Mondays', '- jar 4 waved. Log it.', '- jar 4 waved AGAIN', '!nobody is to wave back'] },
+  { id: 'jars', room: /^Observation/i, secret: true, title: 'A whiteboard by the glass', doodle: 'alien', lines: [
+    '#SUBJECT 2', '- show it a picture', '>it paints it. The paint MOVES.', '- upstairs: pictures move when it dreams', '- it waved. Log it.', '!nobody is to wave back'] },
 ];
 export const BOARD = Object.fromEntries(BOARDS.map(b => [b.id, b]));
 

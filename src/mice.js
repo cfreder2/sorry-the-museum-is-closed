@@ -1,6 +1,7 @@
 // The museum mice. One lives in each wing: the old building's north and south galleries, the Rice building,
 // the Modern Wing and the lower level. None is in the entrance hall (runOf, below). Each has its home behind a little grille low on a wall (plan.js addNests;
-// what is behind it is src/nests.js). They are radioactive: they glow green, light a pool of floor round them and
+// what is behind it is src/nests.js). They are not from here: the visitors' pets, who came in the craft and got away from
+// the Director (the owner's story, 2026-12-05), and they want help. They glow green, light a pool of floor round them and
 // leave glowing footprints that fade over several seconds, so one can be followed across a dark gallery even when
 // it gets ahead.
 //
@@ -9,7 +10,8 @@
 // (its run is laid on the real floor, round the furniture and through the doors, never through a wall). Every so
 // often it stops in the open, sits up, sniffs and looks back at you, then runs on, just faster than the toy is
 // coming; fall behind and it waits for you. See it home and it squeezes in through its grille with a flash: that
-// grille can be opened now. See all five home and you have found the museum mice.
+// grille can be opened now. See all five home and you have found the museum mice. And now and then, before it runs, one
+// sits right up and begs, paws together, and runs a few steps towards the way down to look back at you (_beg).
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -361,6 +363,7 @@ export const mice = feature({
   },
   // Put the mouse where its state says: out at the start of its run, or (once it has been seen home) in its nest.
   _place(m) {
+    m.bg = null; m.bx = m.bz = 0; m.begK = m.begRun = 0;      // (not begging any more: _beg)
     if (m.state === 'done') {
       const n = m.nest, b = n.back, tx = n.vent.x - b.x, tz = n.vent.z - b.z, l = Math.hypot(tx, tz) || 1;
       m.px = b.x + tx / l * 0.32; m.pz = b.z + tz / l * 0.32; m.yaw = Math.atan2(tx, tz);
@@ -424,14 +427,17 @@ export const mice = feature({
     const toYaw = (want, rate) => { m.yaw += wrap(want - m.yaw) * Math.min(1, dt * rate); };
     let bob = 0, wag = 3, moved = 0;
     if (m.state === 'peek' || m.state === 'done') {
-      // sitting out in the open, sniffing; it looks round at you when you come into sight, and fidgets about
-      bob = Math.max(0, Math.sin(m.t * 9)) * 0.004; m.pitch = -0.12 + Math.sin(m.t * 2.3) * 0.06;
-      if (d < SEE) { toYaw(Math.atan2(dx, dz), 4); m.pitch += -0.22; }
-      else if ((m.fidget -= dt) < 0) { m.fidget = 1.5 + Math.random() * 2.5; m.look = m.yaw + (Math.random() - 0.5) * 2.4; }
-      else toYaw(m.look, 2.5);
+      // sitting out in the open, sniffing; it looks round at you when you come into sight, and fidgets about (or begs: _beg)
+      const b = m.state === 'peek' ? this._beg(m, dt, k, d, cs, dx, dz, toYaw) : null;
+      if (b) { bob = b.bob; wag = b.wag; }
+      else {
+        bob = Math.max(0, Math.sin(m.t * 9)) * 0.004; m.pitch = -0.12 + Math.sin(m.t * 2.3) * 0.06;
+        if (d < SEE) { toYaw(Math.atan2(dx, dz), 4); m.pitch += -0.22; }
+        else if ((m.fidget -= dt) < 0) { m.fidget = 1.5 + Math.random() * 2.5; m.look = m.yaw + (Math.random() - 0.5) * 2.4; }
+        else toYaw(m.look, 2.5);
+      }
       if (m.state === 'peek') {
-        if (d < SEE) k.once('mouse-first', 'A glowing mouse, right out in the open! Follow it home.', 4, true);      // (at once: in its turn it came up behind the first minute's hints, seconds before the mouse was home)
-        if (d < BOLT) { m.state = 'run'; m.t = 0; m.spd = 3; m.stop = 0; m.chase = 0; k.synth.note(2600, 0.05, { type: 'sine', vol: 0.02 }); k.synth.note(3100, 0.04, { type: 'sine', vol: 0.02, at: 0.07 }); }
+        if (d < BOLT) { m.state = 'run'; m.t = 0; m.spd = 3; m.stop = 0; m.chase = 0; m.bg = null; m.begK = m.begRun = 0; k.synth.note(2600, 0.05, { type: 'sine', vol: 0.02 }); k.synth.note(3100, 0.04, { type: 'sine', vol: 0.02, at: 0.07 }); }
       }
     } else if (m.state === 'run' || m.state === 'wait' || m.state === 'sit') {
       m.chase += dt;                              // how long since it bolted (following(): the robots)
@@ -450,7 +456,7 @@ export const mice = feature({
         if (next != null && m.s >= next && !m.alone) { m.stop++; if (d > SCARE) { m.state = 'sit'; m.t = 0; m.hold = 1.3 + Math.random() * 0.9; m.squeak = 0.25; } }
         else if (next != null && m.s >= next) m.stop++;
         if (m.state !== 'run') { /* it has stopped to look */ }
-        else if (d > LAG && !m.alone) { m.state = 'wait'; m.t = 0; m.squeak = 0.4; k.once('mouse-wait', 'It waits for you. Keep up!', 3); }
+        else if (d > LAG && !m.alone) { m.state = 'wait'; m.t = 0; m.squeak = 0.4; }
         else if (m.s >= m.len - 0.01) { m.state = 'duck'; m.t = 0; this._home(m, k, d); }
       } else {
         // stopped: turn round, sit up, glow and squeak; at a stop, until the toy comes close; fallen behind, until it catches up
@@ -462,6 +468,7 @@ export const mice = feature({
         else if (m.t > WAIT) { m.state = 'run'; m.t = 0; m.alone = true; }      // given up waiting: off home on its own
       }
       g.position.set(m.px, m.y + 0.002, m.pz);
+      if (m.bx || m.bz) { const f = Math.exp(-dt * 6); m.bx *= f; m.bz *= f; if (Math.abs(m.bx) + Math.abs(m.bz) < 0.003) m.bx = m.bz = 0; g.position.x += m.bx; g.position.z += m.bz; }      // (bolted mid-beg, a step or two off its seat: back on its run at once)
     } else if (m.state === 'duck') {
       // in through the grille: on to the wall and through the slats, getting smaller
       const f = Math.min(1, m.t / 0.4);
@@ -482,16 +489,62 @@ export const mice = feature({
     }
     m.d = d; this._glow(m, d);
   },
+  // Begging (the owner, 2026-12-05: "The mice escaped and are now begging for your help"). Now and then, sitting out in the
+  // open with the toy come within sight and stopped (not close enough to send it running), a mouse sits right up on its
+  // haunches, paws together, and squeaks at you; looks away towards the way down (the Director's hidden door, and the lift
+  // behind it), runs a few steps that way, and looks back to see if you are coming; then goes back to its place. Rare: a
+  // while between, and never all of them at once. Returns { bob, wag } while it is at it, else null.
+  _beg(m, dt, k, d, cs, dx, dz, toYaw) {
+    const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, blend = (key, want, rate) => { m[key] = (m[key] || 0) + (want - (m[key] || 0)) * Math.min(1, dt * rate); };
+    if (m.begCool == null) m.begCool = 6 + Math.random() * 18;
+    let b = m.bg;
+    if (!b) {
+      blend('begK', 0, 8); blend('begRun', 0, 8);
+      if ((m.begCool -= dt) > 0 || d > SEE || d < BOLT + 1.2 || cs > 2.5 || Math.random() > dt * 0.6) return null;
+      const D = this._down(k); if (!D) return null;
+      let ax = D.x - m.px, az = D.z - m.pz; const L = Math.hypot(ax, az); if (L < 1.5) return null; ax /= L; az /= L;
+      b = m.bg = { t: 0, ax, az, sq: 0, s: 0, acc: 0 };
+    }
+    b.t += dt; const t = b.t, toToy = Math.atan2(dx, dz), away = Math.atan2(b.ax, b.az), STEPS = 0.6;
+    let s = b.s, bob = 0, wag = 2, beg = 0, run = 0;
+    const squeak = (hi) => { k.synth.note(hi, 0.07, { type: 'sine', vol: 0.018 }); k.synth.note(hi * 0.84, 0.11, { type: 'sine', vol: 0.016, at: 0.09 }); m.flare = Math.max(m.flare, 0.5); };
+    if (t < 1.8) {                                       // up on its haunches, paws together, at you
+      toYaw(toToy, 6); m.pitch += (-0.6 - m.pitch) * Math.min(1, dt * 7); beg = 1; bob = 0.036 + Math.max(0, Math.sin(t * 6)) * 0.004; wag = 1.5;
+      if (b.sq === 0 && t > 0.15) { b.sq = 1; squeak(3400); } else if (b.sq === 1 && t > 1.0) { b.sq = 2; squeak(3250); }
+    } else if (t < 2.6) {                                // and a look away, towards the way down
+      toYaw(away, 5); m.pitch += (-0.3 - m.pitch) * Math.min(1, dt * 6); bob = 0.012; wag = 2.5;
+    } else if (t < 3.3) {                                // a few steps that way
+      toYaw(away, 12); m.pitch += (0 - m.pitch) * Math.min(1, dt * 10); run = 1; s = STEPS * ease((t - 2.6) / 0.7); wag = 7;
+    } else if (t < 4.6) {                                // and back over its shoulder: coming?
+      toYaw(toToy, 6); m.pitch += (-0.38 - m.pitch) * Math.min(1, dt * 6); bob = 0.008; wag = 2;
+      if (b.sq === 2 && t > 3.5) { b.sq = 3; squeak(3600); }
+    } else if (t < 6) {                                  // then back to where it was
+      toYaw(away + Math.PI, 10); m.pitch += (0 - m.pitch) * Math.min(1, dt * 10); run = 0.7; s = STEPS * (1 - ease((t - 4.6) / 1.4)); wag = 5;
+    } else { m.bg = null; m.begCool = 40 + Math.random() * 50; s = 0; }
+    // where it is, and the prints it leaves on the way
+    b.acc += Math.abs(s - b.s); b.s = s; m.bx = b.ax * s; m.bz = b.az * s;
+    while (b.acc > STEP) { b.acc -= STEP; const px = m.px, pz = m.pz; m.px += m.bx; m.pz += m.bz; this._print(m); m.px = px; m.pz = pz; }
+    m.mesh.position.x = m.px + m.bx; m.mesh.position.z = m.pz + m.bz;
+    blend('begK', beg, 8); blend('begRun', run, 10);
+    return { bob, wag };
+  },
+  // Where the way down is: the Director's hidden door (and the lift behind it). Null if tonight has none.
+  _down(k) {
+    if (this.downAt === undefined) { const dr = (k.plan.doors || []).find(q => q.hidden); this.downAt = dr ? { x: (dr.x0 + dr.x1) / 2, z: (dr.z0 + dr.z1) / 2 } : null; }
+    return this.downAt;
+  },
   // How it holds itself: a scurrying trot while it runs (legs in diagonal pairs, the body stretching and bunching, ears laid
   // back, the tail whipping), and still, a slow sway of the tail and now and then a flick of one ear.
   _pose(m, dt, wag) {
-    const run = m.state === 'run' && m.spd > 0.3 ? Math.min(1, m.spd / 2.5) : 0, duck = m.state === 'duck';
-    m.gait += dt * Math.PI * 2 * (run ? 3 + m.spd * 1.3 : 0);
+    const begRun = m.begRun || 0, run = Math.max(m.state === 'run' && m.spd > 0.3 ? Math.min(1, m.spd / 2.5) : 0, begRun), duck = m.state === 'duck';
+    m.gait += dt * Math.PI * 2 * (run ? 3 + Math.max(m.spd, begRun * 2.2) * 1.3 : 0);
     m.run = (m.run || 0) + (run - (m.run || 0)) * Math.min(1, dt * 10);
-    const R = m.run, ph = m.gait, sitting = m.pitch < -0.25;
+    const R = m.run, ph = m.gait, sitting = m.pitch < -0.25, beg = m.begK || 0;
     for (let i = 0; i < 4; i++) {
-      const pair = i === 0 || i === 3 ? 0 : Math.PI, want = Math.sin(ph + pair) * 0.95 * R + (sitting && i < 2 ? -0.7 : 0);
+      // begging (_beg): the front paws up before its chest and together, rubbing one on the other
+      const pair = i === 0 || i === 3 ? 0 : Math.PI, want = Math.sin(ph + pair) * 0.95 * R + (sitting && i < 2 ? -0.7 : 0) + (i < 2 ? beg * (-0.6 + 0.12 * Math.sin(m.t * 13 + i * Math.PI)) : 0);
       m.legs[i].rotation.x += (want - m.legs[i].rotation.x) * Math.min(1, dt * (R > 0.2 ? 40 : 10));
+      m.legs[i].rotation.z += ((i === 0 ? 0.42 : i === 1 ? -0.42 : 0) * beg - m.legs[i].rotation.z) * Math.min(1, dt * 10);
     }
     if (!duck) { const c = Math.sin(ph * 2) * R; m.fig.scale.set(SCALE * (1 - 0.03 * c), SCALE * (1 - 0.05 * c), SCALE * (1 + 0.08 * c)); }
     // ears: laid back at a run; still, a twitch every second or two
@@ -526,7 +579,6 @@ export const mice = feature({
       k.synth.chime([1568, 2093, 2637], { vol: 0.045, gap: 0.11, dur: 0.9 });
       k.callout(`MICE ${this.tally.count} / ${this.tally.total}`);
       if (this.tally.done) k.find('mice');
-      k.once('mouse-vent', `It went into the vent. ${k.key('OPEN')} to open.`, 5, true);      // (the key in the player's hands: features.js k.key)
     }
   },
   // Its squeak is two notes of the craft's call (src/motif.js), three octaves up, and the next two at the next stop:
