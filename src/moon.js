@@ -399,11 +399,11 @@ export function buildMoon(P, nArts = 12, opts = {}) {
   // the banners' poles, either side of the porch, and their banners: the museum's name, and the night
   const banTex = (top, bot) => canvasTex(256, 768, (x, w, h) => { x.fillStyle = '#0f1d33'; x.fillRect(0, 0, w, h); x.strokeStyle = '#c9a24e'; x.lineWidth = 10; x.strokeRect(10, 10, w - 20, h - 20); x.fillStyle = '#e2cd94'; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.font = '700 40px "Iowan Old Style", Palatino, Georgia, serif'; top.forEach((t, i) => x.fillText(t, w / 2, 110 + i * 52)); x.fillStyle = '#6dff9e'; x.beginPath(); x.arc(w / 2, h * 0.55, 56, 0, TAU); x.fill(); x.fillStyle = '#0f1d33'; x.beginPath(); x.arc(w / 2 + 22, h * 0.55 - 14, 50, 0, TAU); x.fill();
-    x.fillStyle = '#fff3cf'; x.font = 'italic 400 34px "Iowan Old Style", Palatino, Georgia, serif'; bot.forEach((t, i) => x.fillText(t, w / 2, h * 0.75 + i * 44)); });
+    x.fillStyle = '#fff3cf'; x.font = 'italic 600 42px "Iowan Old Style", Palatino, Georgia, serif'; bot.forEach((t, i) => x.fillText(t, w / 2, h * 0.76 + i * 52)); });
   const bans = [banTex(['LUNAR', 'MUSEUM', 'OF ART'], ['Opening', 'night']), banTex(['THE ART', 'OF THE', 'EARTH'], ['brought by', 'a friend'])];
   [-1, 1].forEach((sx, k) => { const x = D.x + sx * 5.6, z = porchZ + 0.6, y0 = moonH(x, z);
-    posts.push(new THREE.CylinderGeometry(0.06, 0.08, 7.2, 10).translate(x, y0 + 3.6, z), new THREE.SphereGeometry(0.14, 10, 8).translate(x, y0 + 7.3, z), new THREE.BoxGeometry(1.4, 0.05, 0.05).translate(x, y0 + 6.6, z));
-    const b = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 3.9), new THREE.MeshStandardMaterial({ map: bans[k], side: THREE.DoubleSide, roughness: 0.8, emissive: 0xffffff, emissiveMap: bans[k], emissiveIntensity: 0.25 })); b.position.set(x, y0 + 4.6, z + 0.02); gala.add(b);
+    posts.push(new THREE.CylinderGeometry(0.06, 0.08, 7.2, 10).translate(x, y0 + 3.6, z), new THREE.SphereGeometry(0.14, 10, 8).translate(x, y0 + 7.3, z), new THREE.BoxGeometry(1.4, 0.05, 0.24).translate(x, y0 + 6.6, z + 0.08));      // (the crossarm reaches forward: the banner hangs in front of its pole, not threaded on it)
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 3.9), new THREE.MeshStandardMaterial({ map: bans[k], side: THREE.DoubleSide, roughness: 0.8, emissive: 0xffffff, emissiveMap: bans[k], emissiveIntensity: 0.25 })); b.position.set(x, y0 + 4.6, z + 0.2); gala.add(b);
     P.obstacles.push({ x0: x - 0.15, x1: x + 0.15, z0: z - 0.15, z1: z + 0.15, y0: -1, y1: y0 + 7.4 }); });
   gala.add(new THREE.Mesh(mergeGeometries(posts), brass));
   gala.add(new THREE.Mesh(mergeGeometries(lampHeads), lampMat));
