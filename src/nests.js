@@ -25,6 +25,7 @@ import { Geo } from './geo.js';
 import { mice } from './mice.js';
 import { roomAt } from './plan.js';
 import * as TX from './textures.js';
+import { hedgeMaterial } from './frost.js';
 
 const KEY = 'after-hours.nests';
 const OPEN = -1.9;                    // the grille swung open, back against the wall (radians about its hinge)
@@ -43,7 +44,7 @@ const CLUES = {
   // 2026-12-04, "not sure what it means. We need a smarter clue.")
   north: { kind: 'file', title: 'PROJECT GREEN CHEESE · p.1', lines: ['Recovered craft held at', 'SUB-LEVEL 9.', 'Crystals leaking. Rodent', 'traps set in {next}.'], say: 'Page one of a chewed-up file.' },
   south: { kind: 'file', title: 'PROJECT GREEN CHEESE · p.2', lines: ['The mice glow now.', 'They steal shiny things.', 'One ran off with a sample:', 'last seen in {next}.'], say: 'The mice carry it all off.' },
-  rice: { kind: 'photo', title: 'A photograph', lines: ['Sub-level 9, the night it came in.', 'Other prints: {next}.  — D.'], say: 'Something round, under a tarp. D for the Director?' },
+  rice: { kind: 'painting', title: 'A little painting', lines: ['The night it came in.  — D.', 'P.S. Mice in {next} again!'], say: 'The moon, and a green shooting star. Signed D.' },      // (a chewed oil sketch, not the photograph of a tarp it was: the owner, 2026-12-04)
   modern: { kind: 'file', title: 'PROJECT GREEN CHEESE · p.3', lines: ['Only the Director goes down.', 'Spare desk key: LOST,', 'chewed off its ring in {next}.'], say: 'A lost key.' },
   lower: { kind: 'key', title: 'DIRECTOR · DESK', lines: ['A tiny silver saucer on a key ring,', 'warm to the touch.'], say: 'The key to the Director’s desk.' },
 };
@@ -77,9 +78,9 @@ const roomName = r => (r.kind === 'hall' ? 'Griffin Court' : r.kind === 'corrido
 const DESK = { kind: 'folder', title: 'PROJECT GREEN CHEESE · ACCESS', lines: ['The way down is behind a painting.', 'My whiteboard says which one,', 'and what to touch.  — D.'], say: 'The whiteboard, here in this office.' };
 
 // ---------------------------------------------------------------- the cards
-// What is read, drawn for the card on screen: a chewed typed page, a photograph, the key ring, the Director's folder.
+// What is read, drawn for the card on screen: a chewed typed page, a little painting, the key ring, the Director’s folder.
 function card(c) {
-  const W = 520, H = c.kind === 'photo' ? 600 : 560, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  const W = 520, H = c.kind === 'painting' ? 600 : 560, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
   const rnd = (() => { let s = 7 + c.title.length * 13; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();
   const type = (y, text, size = 26, colour = '#1e2226', x = 46) => {
     g.font = `${size}px "Courier New", Courier, monospace`; g.fillStyle = colour; g.textBaseline = 'alphabetic';
@@ -108,20 +109,39 @@ function card(c) {
     type(H - 60, 'DO NOT REMOVE FROM SUB-LEVEL 9', 16, '#7a2020', x0 + 32);
     if (c.kind === 'folder') { g.fillStyle = '#9fa6ad'; g.fillRect(W - 120, y0 - 26, 18, 70); g.fillStyle = 'rgba(110,255,140,.9)'; g.fillRect(W - 116, y0 - 22, 10, 62); }
     else { bites('r'); bites('b'); paw(W * 0.3, H * 0.84, 1.4); paw(W * 0.42, H * 0.78, 1.4, 0.4); }
-  } else if (c.kind === 'photo') {
-    g.fillStyle = '#f4f2ec'; g.fillRect(18, 18, W - 36, H - 36);
-    const px = 46, py = 46, pw = W - 92, ph = pw * 0.92;
-    const bg = g.createLinearGradient(0, py, 0, py + ph); bg.addColorStop(0, '#0b0f12'); bg.addColorStop(1, '#1a2226'); g.fillStyle = bg; g.fillRect(px, py, pw, ph);
-    // the tarp over something round, green light coming from under its hem
-    const cx = px + pw / 2, base = py + ph * 0.78;
-    const glow = g.createRadialGradient(cx, base, 10, cx, base, pw * 0.55); glow.addColorStop(0, 'rgba(120,255,150,.75)'); glow.addColorStop(1, 'rgba(120,255,150,0)'); g.fillStyle = glow; g.fillRect(px, py, pw, ph);
-    g.fillStyle = '#5c6266'; g.beginPath(); g.moveTo(cx - pw * 0.42, base); g.quadraticCurveTo(cx - pw * 0.3, base - ph * 0.42, cx, base - ph * 0.46); g.quadraticCurveTo(cx + pw * 0.3, base - ph * 0.42, cx + pw * 0.42, base); g.closePath(); g.fill();
-    g.strokeStyle = '#3c4246'; g.lineWidth = 3; for (const f of [-0.25, -0.08, 0.12, 0.27]) { g.beginPath(); g.moveTo(cx + pw * f * 0.5, base - ph * 0.44); g.quadraticCurveTo(cx + pw * f, base - ph * 0.2, cx + pw * f * 1.3, base); g.stroke(); }
-    g.fillStyle = '#2a3034'; g.fillRect(px, base, pw, py + ph - base);
-    g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.arc(px + pw * 0.8, py + ph * 0.2, 30, 0, 7); g.fill();       // the flash, in a pane of glass
-    g.font = '30px "Marker Felt", "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive'; g.fillStyle = '#23304f';
-    c.lines.forEach((l, i) => g.fillText(l, 52, py + ph + 52 + i * 36));
-    bites('b'); paw(W * 0.78, H * 0.88, 1.2);
+  } else if (c.kind === 'painting') {
+    // A small oil sketch on board, gnawed: the moon over a dark skyline and a green star coming down across the sky,
+    // dabbed in short strokes; under it a strip of the board left bare, where D. wrote on it.
+    g.fillStyle = '#6a4a2a'; g.fillRect(14, 14, W - 28, H - 28);                                            // the board's edge
+    const px = 30, py = 30, pw = W - 60, ph = pw * 0.86;
+    const sky = g.createLinearGradient(0, py, 0, py + ph); sky.addColorStop(0, '#0d1430'); sky.addColorStop(0.7, '#1c2a52'); sky.addColorStop(1, '#2a3550'); g.fillStyle = sky; g.fillRect(px, py, pw, ph);
+    const dab = (x, y, col, len, a) => { g.strokeStyle = col; g.lineWidth = 3 + rnd() * 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); g.stroke(); };
+    for (let i = 0; i < 520; i++) { const x = px + rnd() * pw, y = py + rnd() * ph * 0.8, t = (y - py) / ph; dab(x, y, `hsla(${222 + rnd() * 18}, ${45 + rnd() * 20}%, ${10 + t * 18 + rnd() * 8}%, .55)`, 6 + rnd() * 10, -0.3 + rnd() * 0.6); }      // the sky, in strokes
+    for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(240,236,210,${0.5 + rnd() * 0.5})`; g.beginPath(); g.arc(px + rnd() * pw, py + rnd() * ph * 0.55, 1 + rnd() * 2.2, 0, 7); g.fill(); }
+    // the moon, full, cratered in a few thicker dabs
+    const mx = px + pw * 0.72, my = py + ph * 0.26, mr = pw * 0.12;
+    const halo = g.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 2.6); halo.addColorStop(0, 'rgba(240,232,190,.35)'); halo.addColorStop(1, 'rgba(240,232,190,0)'); g.fillStyle = halo; g.fillRect(px, py, pw, ph);
+    g.fillStyle = '#efe7c4'; g.beginPath(); g.arc(mx, my, mr, 0, 7); g.fill();
+    for (let i = 0; i < 40; i++) { const a = rnd() * 7, r = rnd() * mr * 0.85; dab(mx + Math.cos(a) * r, my + Math.sin(a) * r, `rgba(${200 + rnd() * 40},${190 + rnd() * 40},${150 + rnd() * 30},.6)`, 3 + rnd() * 5, rnd() * 3); }
+    for (const [dx, dy, r] of [[-0.3, -0.2, 0.22], [0.25, 0.3, 0.16], [0.1, -0.4, 0.1]]) { g.fillStyle = 'rgba(150,140,110,.45)'; g.beginPath(); g.arc(mx + dx * mr, my + dy * mr, r * mr, 0, 7); g.fill(); }
+    // the green star coming down, its trail fading back up the sky, a glow round its head
+    const sx0 = px + pw * 0.14, sy0 = py + ph * 0.12, sx1 = px + pw * 0.46, sy1 = py + ph * 0.62;
+    for (let i = 0; i < 60; i++) { const t = i / 59, x = sx0 + (sx1 - sx0) * t, y = sy0 + (sy1 - sy0) * t; g.strokeStyle = `rgba(${90 + t * 80},255,${130 + t * 40},${0.05 + t * 0.5})`; g.lineWidth = 2 + t * 9; g.beginPath(); g.moveTo(x - 6, y - 9); g.lineTo(x + 6, y + 9); g.stroke(); }
+    const sg = g.createRadialGradient(sx1, sy1, 2, sx1, sy1, pw * 0.16); sg.addColorStop(0, 'rgba(210,255,215,1)'); sg.addColorStop(0.25, 'rgba(110,255,150,.8)'); sg.addColorStop(1, 'rgba(110,255,150,0)'); g.fillStyle = sg; g.fillRect(px, py, pw, ph);
+    // the skyline under it: roofs and a dome, black, the green caught on their edges
+    g.fillStyle = '#07090e'; g.beginPath(); g.moveTo(px, py + ph);
+    let x = px; while (x < px + pw) { const w2 = 18 + rnd() * 40, h2 = ph * (0.08 + rnd() * 0.16); g.lineTo(x, py + ph - h2); g.lineTo(x + w2, py + ph - h2); x += w2; }
+    g.lineTo(px + pw, py + ph); g.closePath(); g.fill();
+    g.beginPath(); g.arc(px + pw * 0.32, py + ph * 0.86, pw * 0.09, Math.PI, 0); g.fill();
+    g.strokeStyle = 'rgba(120,255,150,.35)'; g.lineWidth = 2; g.beginPath(); g.arc(px + pw * 0.32, py + ph * 0.86, pw * 0.09, Math.PI * 1.15, Math.PI * 1.6); g.stroke();
+    // the bare strip of board, and what is written on it
+    g.fillStyle = '#e9dfc8'; g.fillRect(px, py + ph + 10, pw, H - (py + ph + 10) - 30);
+    g.font = '28px "Marker Felt", "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive'; g.fillStyle = '#2a2a3a';
+    c.lines.forEach((l, i) => g.fillText(l, px + 18, py + ph + 52 + i * 34));
+    // gnawed: bites out of two edges and the corner, crumbs of paint and board
+    bites('b'); bites('r');
+    for (let i = 0; i < 40; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(106,74,42,.9)' : 'rgba(30,40,80,.8)'; g.fillRect(W - 120 + rnd() * 100, H - 120 + rnd() * 100, 2 + rnd() * 4, 2 + rnd() * 4); }
+    paw(W * 0.2, H * 0.9, 1.2);
   } else {
     // the key ring, on a scrap of card the mice had it on
     g.fillStyle = '#20262a'; g.fillRect(0, 0, W, H);
@@ -191,9 +211,12 @@ feature({
   id: 'nests',
   secrets: [['nests', 'The mouse nests'], ['deskkey', 'The Director’s desk']],
 
-  // A nest's clue, with {next} filled in: the room the next nest on the ring is in.
+  // A nest's clue, with {next} filled in: where the next nest's mouse is to be found (where its run starts, which is
+  // where the line said as it is read sends you too, _line; its home once it has been seen going in), else the room
+  // the nest itself is in. Worked out when the card is drawn: the mice find their places in the first frame of play.
   _clue(wing, P) {
-    const c = CLUES[wing], i = NEST_ORDER.indexOf(wing), nx = (P.nests || []).find(q => q.wing === NEST_ORDER[(i + 1) % NEST_ORDER.length]), r = nx && P.byId[nx.room];
+    const c = CLUES[wing], i = NEST_ORDER.indexOf(wing), w = NEST_ORDER[(i + 1) % NEST_ORDER.length], nx = (P.nests || []).find(q => q.wing === w), m = (mice.list || []).find(q => q.wing && q.wing.id === w);
+    const r = m && !mice.seenHome(w) && m.pts && m.pts[0] ? roomAt(P, m.pts[0].x, m.pts[0].z, m.y + 0.1) || (nx && P.byId[nx.room]) : nx && P.byId[nx.room];
     const g = r ? String(r.gallery || r.id).replace(/\s*\(not public\)/i, '').trim() : '', name = !g ? 'another wall' : /^Gallery /.test(g) ? g : 'the ' + g.replace(/^the /i, '');      // ("Gallery 105"; "the Rice Building, west range")
     return { ...c, lines: c.lines.map(l => l.replace('{next}', name)) };
   },
@@ -264,6 +287,7 @@ feature({
 
   // ---------------------------------------------------------------- inside: the run and the nest, built when first near
   _build(v) {
+    v.clue = this._clue(v.n.wing, this.k.plan);      // (the card lying in the nest says where the next mouse is: the mice have their places by now)
     const n = v.n, k = this.k, { a, D, l0, l1, CH, VW, VH } = n, y = n.y, G = new THREE.Group(); G.name = n.id + '-inside';
     const rnd = (() => { let s = 99 + n.wing.length * 7 + Math.round(n.u * 10); return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();
     const P = (lat, dep, h) => { const [x, z] = this.W(n, lat, dep); return [x, y + h, z]; };
@@ -411,7 +435,7 @@ feature({
     }
     const tex = new THREE.CanvasTexture(once(card(c))); tex.colorSpace = THREE.SRGBColorSpace;
     const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, color: new THREE.Color(0.75, 0.82, 0.75), side: THREE.DoubleSide });
-    const w = 0.16, h = c.kind === 'photo' ? w * 600 / 520 : w * 560 / 520;
+    const w = 0.16, h = c.kind === 'painting' ? w * 600 / 520 : w * 560 / 520;
     const page = (dx, dz, ry, lift) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.rotation.set(-Math.PI / 2 + lift, 0, ry, 'YXZ'); m.rotation.order = 'XYZ'; m.position.set(dx, 0.006 + lift * 0.02, dz); g.add(m); return m; };
     page(0, 0, rnd() * 6.3, 0.05); if (c.kind === 'file') page(0.03, 0.025, rnd() * 6.3, 0.02);
     return g;
@@ -468,6 +492,27 @@ feature({
   },
 
   // ---------------------------------------------------------------- doing things
+  // In a run, whatever grows outside and reaches into it (a shrub or a hedge against the outside wall, its leaves through the
+  // run's lining) is put away until the toy is out again: nothing out of doors can be seen from in here anyway. (Leaves
+  // in the Rice building's run: the owner, 2026-12-04.)
+  _hideCrossing(v, on, k) {
+    if (on) {
+      if (!v.crossing) {
+        const n = v.n, box = new THREE.Box3(), B = new THREE.Box3(), y = n.y;
+        for (const r of [n.cham, n.duct]) if (r) B.union(new THREE.Box3(new THREE.Vector3(r.x0 - 0.3, y - 0.2, r.z0 - 0.3), new THREE.Vector3(r.x1 + 0.3, y + n.CH + 0.4, r.z1 + 0.3)));
+        const scene = k.museum.group.parent || k.museum.group; v.crossing = [];
+        scene.traverse(o => {
+          if (!o.isMesh || !o.visible || v.inner && v.inner === o.parent) return;
+          const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m || !(m.alphaTest > 0 || m === hedgeMaterial())) return;
+          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); if (o.isInstancedMesh && o.computeBoundingBox) o.computeBoundingBox();
+          box.copy(o.isInstancedMesh && o.boundingBox ? o.boundingBox : o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+          if (box.intersectsBox(B)) { const t = o.parent && o.parent.isLOD ? o.parent : o; if (!v.crossing.includes(t)) v.crossing.push(t); }      // (a tree's levels are switched every frame by its LOD: the tree itself is put away)
+        });
+      }
+      for (const o of v.crossing) o.visible = false;
+    } else if (v.crossing) for (const o of v.crossing) o.visible = true;
+    v.hid = on;
+  },
   _inside(v, p) {
     const n = v.n, q = n.cham, d = n.duct;
     const inR = (r, m = 0) => r && p.x > r.x0 - m && p.x < r.x1 + m && p.z > r.z0 - m && p.z < r.z1 + m;
@@ -484,6 +529,7 @@ feature({
     k.once('nest-open', 'Squeeze in. Something glows in there.', 4);
   },
   _read(v) {
+    if (!this.state.read[v.n.wing]) v.clue = this._clue(v.n.wing, this.k.plan);      // (where the next mouse is, as it is now)
     const k = this.k, n = v.n, c = v.clue;
     if (this.showing === c) { this._show(null); return; }
     this._show(c, k.pos);
@@ -608,7 +654,9 @@ feature({
       if (!v.inner || !show) continue;
       v.inPool.material.opacity = 0.75 + 0.25 * pulse;
       if (v.glint) { v.glint.material.opacity = 0.4 + 0.45 * pulse; }
-      if (this._inside(v, p)) {
+      const inside = this._inside(v, p);
+      if (inside !== !!v.hid) this._hideCrossing(v, inside, k);
+      if (inside) {
         k.museum.playerIndoors = true; k.G.nestIn = k.G.t;      // (main.js: in here no picture beyond the wall is 'faced')
         if (k.G.view !== 'fpv') { const c = this._cc || (this._cc = { at: null, look: { x: 0, y: 0, z: 0 } }); c.at = v.cam; c.look.x = p.x; c.look.y = p.y + 0.08; c.look.z = p.z; k.camClose = c; }
         if (!v.inTold) { v.inTold = true; k.once('nest-in', 'A mouse nest. Paper, fluff, and things that glow.', 4); }
