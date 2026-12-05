@@ -1,0 +1,1501 @@
+# On-screen words
+
+A tracker for every place the game puts words on the screen, so that the ones that tell the player where to go or
+what to press can be found and taken out.
+
+**The owner's rule (2026-12-05):** "We don't want to tell the player all that information. The mouse should guide the
+player automatically; the game should handle it, not the text. Whenever we rely on words to direct the player, we need to
+track those instances and eliminate them."
+
+So a line that **directs** (where to go, what to press, how to play) is a defect to fix, unless it sits inside a panel
+the player opened on purpose (a menu, a minigame's own screen). Lines that **report** what just happened (feedback),
+lines that are **story** (the Director's notes, room lines), and **controls** (button labels, menus) stay. They stay
+short (see the museum short-messages rule), and they must not pile on top of each other.
+
+Built on 2026-12-05 from build 2026.11.25.123 (main at 111650d). It reads the code (every `say`, `once`, `callout`,
+caption, hint, card and panel line in `src/`) and the screen: thirteen ?at= jumps and the cold opening were each played
+headless for about two minutes, driving on a fixed pattern, with every visible piece of text logged against game time.
+Two jumps were also played at phone size (844×390).
+
+**In flux.** Other work is changing text right now: the story clues and TOP SECRET reveals (`story.js`, `staffnotes.js`,
+`secfiles.js`, `nests.js`, the room lines in `finale.js`), the rhythm game (the tone panel in `finalelaunch.js`), the
+lockdown and run to the ship (`baserun.js`, `guards.js`; the blaster is being removed), the alien families
+(`specimens.js`), the begging mice (`mice.js`). Rows in those files are marked *in flux*. Check them again once that work
+lands, before acting on them.
+
+## Counts
+
+785 distinct lines. The same words in one file are one row; a line that changes with the game state is one row, with
+its versions written `[a | b]`.
+
+| class | lines | meaning |
+|---|---|---|
+| **DIRECTION** | **180** | Tells the player where to go, what to press or how to play. These are the defects. |
+| FEEDBACK | 309 | Reports what just happened: scores, "Lights on.", "THROWN OUT". Keep, short. |
+| STORY | 264 | The Director's notes, room lines, the mice, the craft. Keep, short. |
+| CONTROL | 31 | Button labels, action cards, menu words. Keep. |
+| DEV | 1 | The ?at= jump line ("Jumped to museum: 20 awake."); never seen in normal play. |
+
+By area:
+
+| area | DIRECTION | FEEDBACK | STORY | CONTROL |
+|---|---|---|---|---|
+| outside (grounds, park, harbour, opening) | 21 | 34 | 26 | 3 |
+| museum (galleries, features, minigames) | 92 | 190 | 138 | 15 |
+| thread (story, lamp, mice, guards, HUD) | 37 | 28 | 31 | 3 |
+| Sub-level 9 | 4 | 7 | 19 | 3 |
+| base (lockdown, run, blast door) | 12 | 13 | 18 | 0 |
+| launch (console, tones, hangar) | 8 | 17 | 5 | 1 |
+| space and the Moon | 6 | 16 | 20 | 0 |
+| menus | 0 | 4 | 7 | 6 |
+
+The 180 DIRECTION lines, by kind and by proposed action:
+
+| kind | lines | | action | lines |
+|---|---|---|---|---|
+| KEY: a button prompt ("E to read it") | 67 | | cut | 121 |
+| WAY: where to go | 55 | | replace with guide | 26 |
+| GOAL: a challenge's target | 25 | | shorten | 31 |
+| RULES: how a minigame works | 15 | | keep (in a panel the player opened) | 2 |
+| CTRL: control keys | 10 | | | |
+| DANGER: a threat | 8 | | | |
+
+Does the world already do the job of each DIRECTION line?
+
+- **Yes, for 79.** The action card, the USE button, a lit door or an in-world screen already says it, so the line can
+  simply go.
+- **In part, for 83.**
+- **No, for 18.** These need the guide mouse or a new cue before the words can go.
+
+84 rows are in files that other helpers are changing (*in flux*); 40 of them are directions.
+
+## Collisions: what the owner is seeing
+
+Every collision below was either seen on screen in the headless runs (game time and screenshot given) or read in the
+code where a run could not reach it (marked *code*). Ten of the screenshots are on one sheet, `docs/on-screen-words/collisions.jpg`; the
+full set (120) was left in the helper's scratch folder and is not kept. "Stacked" means two lines up at once in different places;
+the toast (34%) and the callout (40%) never shared pixels at 1280×720 or 844×390, but they read as one muddle.
+
+The pattern behind most of them: **one thing is described by several channels at once** (a toast, the action card, the
+USE button, an in-world screen), and **the toast queue delivers lines late**, so a line about the last room arrives in
+the next one.
+
+| # | what the player sees | lines | evidence | fix |
+|---|---|---|---|---|
+| C1 | **The start pile-up.** Four toasts back to back in the first 18 s of play, and more queued behind them: the drive keys, the vent ("left of the doors"), the ramps, the jump keys. The 30 s and 70 s vent hints, YOU'RE IN and "Every outside door has just unlocked behind you" are queued after. The entrance-hall cutscene holds the queue and lets it all out when it ends. | W127, W128, W129, W130, W131, W132, W029, W282 | cold opening, game time 221.8–240.0 s (the cutscene ran slowly headless) | Cut all four. The guide mouse runs to the vent; ramps are seen; keys go to the pause screen. |
+| C2 | **The light switch, said three ways at once.** A toast "Light switch by the door.", a second toast "A light switch, with a second one at skirting height for people your size. E works it.", and the action card "Light switch · the lights are off · E lights on". Seen in every indoor run, phone too. In museum-20 the first toast came in G200 and the second 8 s later in the lobby. | W143, W146, W511 | museum-3 70.6 s (card) + 70.8 s (toast), museum-3-multi-12; sl9 0.4 s and 56.1 s; crates 55.9 s; way 22.6 s; phone-museum-3 | Cut both toasts. The card already says it. |
+| C3 | **The console, four lines in 70 s about one thing.** "Five keys. A mouse on top." (feature hint), "A console with five keys, and a mouse on it." (room line), "Oh. Only a mouse. A glowing one, in the big chair.", "Five pads. The craft has something to say." | W682, W693, W684, W722 | console 8.8, 14.5, 26.3 s; phone-console 8.7, 26.7 s | Keep one story line (W684). Cut the hint and the room line. *In flux* (finale.js, finalelaunch.js). |
+| C4 | **The tone game's state, three times over.** The toast "Five pads. The craft has something to say." sits on the top edge of the tone panel, the panel says "PHRASE 1 OF 3 · LISTEN", and the control room's screens say "CRAFT: LISTENING / PHRASE 1 OF 3". On a desktop the panel hides the craft's own screen and the console behind it; on a phone it covers 240 of 390 px. | W722, W711, W710, W712, W699 | console-20-multi-08; phone-console 80.0–82.6 s, phone-console-20-multi-08 | Keep the in-world screen; cut the toast; the panel shows the pads only. *In flux* (rhythm game). |
+| C5 | **Lockdown start.** The LOCKDOWN callout, "Alarms. Drive!", two trophy cards, "A green ? on the map: where to look next.", a file card and "Shut tight. Something in the lab?" inside 13 s, while being chased. | W665, W653, W525, W660 | lab 0.3–12.9 s; crates, power, way 0.1–7.0 s; tunnel 18.9 s; check 0.2–17.4 s, where the LOCKDOWN and PROJECT GREEN CHEESE callouts came 0.4 s apart and the second wiped the first (the trophy cards are partly from the jump itself); lab-20-multi-01, tunnel-20-multi-02 | Keep LOCKDOWN (feedback). Cut "Alarms. Drive!" (the sirens say it) and the map line. *In flux* (baserun.js). |
+| C6 | **"Caught. Back to the checkpoint." on a loop.** Sixteen times in 105 s in the tunnel run, eleven in the way run, with nothing to say what caught you or why. | W667 | tunnel 25.6–130.7 s (every ~6 s); way 12.9–124.0 s; check 28.9–102.2 s (seven times) | Say it once, or not at all: the jump back is the message. *In flux* (baserun.js). |
+| C7 | **The Light Run's start line, underground.** "The Light Run: through the arch to start the clock." fired in the base's Robot Bay, under Butler Field. lightshow.js:813 tests only the flat distance to the arch, not the height. | W013 | crates 73.3 s (logged; it was alone on screen, so no screenshot) | A real bug: add a height test (or `!G.plan.under`). The arch itself is the invitation; cut the line. |
+| C8 | **"A green ? on the map: where to look next."** fires whenever the story's next mark changes: mid-lockdown, at the console, 4 s after a jump. It points to a map the player has not opened. | W525 | museum-20 4.3 s; lab, crates, power, way 7.0 s; tunnel 10.0 s; console 20.3 s; sl9 8.8 s | Replace with guide: the mouse goes where the ? is. Keep the ? on the map. |
+| C9 | **The security robot, said wrong.** "A security robot! Duck behind the coat check till it passes." fired in Gallery 200, where there is no coat check (the lobby bot was within 15 m through a doorway), over a picture's placard. | W522 | museum-20 13.8–15.3 s, museum-20-multi-10 to 13 | Cut. The beacon tick and its light cone are the warning. |
+| C10 | **Toast stacked on a callout.** "A light switch…" over "1.4 SECONDS OF AIR"; at phone size "Lost & Found. Bring back what visitors dropped…" over "1.3 SECONDS OF AIR"; "Oh. Only a mouse…" over "1.3 SECONDS OF AIR". | W146, W125, W684, W287 | crates-20-multi-09 (toast, callout and the switch card all at once); phone-museum-3; phone-console 26.7 s | When the toast is up, drop the stunt callout to the stunt line (60%), or hold it. |
+| C11 | **Space: five voices at once.** The stage "OVER THE EARTH · NIGHT SIDE", the autopilot chip ("Auto pilot engaged · MANUAL CONTROL T"), a work's card ("Stacks of Wheat… E look closer"), the caption "The Moon, ahead. The art is aboard.", the key line "Drive round the cabin. The craft flies itself.", and a secret card in the top left lying over the stage line. | W734, W728 | space 0–6 s, space-20-multi-01 | Cut the key line (nothing to do but drive); hold trophy cards during the voyage captions. |
+| C12 | **The Moon: the mice said twice.** The caption "Back on the Moon. The mice have the art on their carts." and the key line "W A S D drive · Space jump (hold it: higher) · R back to the ramp · the mice carry the art · into the dome when you are ready", both up together. | W736, W729 | landed 0.3–13.6 s, landed-20-multi-01 | Cut the key line; the mice and their carts are on screen. The dome door is the guide's target. |
+| C13 | **SL9: a card asked for before any card exists.** "A blast door, and a card reader. It wants a card." 14 s after arriving, before the card has been seen or mentioned; then "A whiteboard somebody has left written on. E to read it." and the switch lines on top. | W664, W136, W146, W511 | sl9 14.5, 50.5, 52.7, 56.1 s | Cut. The reader's red light says it; the guide mouse goes to the card. *In flux* (finale.js). |
+| C14 | **The guard catch, four channels for one event.** An immediate toast, the THROWN OUT callout, the "CAUGHT · Being escorted out of the building…" card, then "Caged, carried out and binned. It cost you nothing but the h…". | W562, W563, W564 | *code*: guards.js:918, 989, 992 | One: THROWN OUT. *In flux* (guards.js). |
+| C15 | **Hands full, worded three ways.** "Your hands are full: take something back first." / "A lance, but your hands are full: take something back first." / "A small brass key, but your hands are full." | W199, W185, W384 | *code*: features.js:95, feature-upstairs.js:146, 410 | One short line for all: "Hands full." Better, show what you carry. |
+| C16 | **Lost & Found directs three times.** On pick-up ("Somebody will want that back: hand it in…"), on passing the desk ("Bring back what visitors dropped…"), and on handing in ("hand in what you found…"). | W123, W125, W126 | phone-museum-3; *code*: lostfound.js:123, 132, 134 | Keep the desk's card; cut the toasts. |
+| C17 | **Who lights the way: four sources, which can disagree.** The gift shop ("The way is lit."), the crayon map present ("It shows the way to…"), main.js:823 ("The way to the {label} is lit on the floor…"), and the story's green ?. Two of these can be live at once and point to different places. | W226, W309, W310, W283, W525 | *code*: giftshop.js:339, presents.js:71, main.js:823, hud.js:126 | One "way" at a time, owned by the guide mouse; the others hand it a target. |
+| C18 | **"Follow a mouse", three ways.** The Green Cheese file's hint "Follow a glowing mouse home.", the green ? on the map, and mice.js:433 "A glowing mouse, right out in the open! Follow it home." | W548, W525, W526 | *code*; museum-3 run | The glowing mouse *is* the guide: no words. *In flux* (mice.js, story.js). |
+| C19 | **The joust's 25-word rules, while you need to drive.** "A joust! Ride to the doors at the far end, turn, and charge…" as a toast at the moment the knight starts. | W091 | *code*: feature-upstairs.js:207 | Shorten to "A joust!"; the knight's charge shows the rest. |
+| C20 | **The heist: the brief three ways.** "THE HEIST IS ON" callout, a 20-word toast "To {room}, on {floor}: {clue}…", and the heist HUD with the same target. | W231, W102 | *code*: heist.js:373–374 | Keep the callout and the HUD; cut the toast. |
+| C21 | **The green lamp card sits on the room name.** `#gcard` is at 14% from the top, `#room` at 15%: entering a room during a lamp beat puts one on the other. | (`#gcard`, `#room`) | *code*: greenlamp.js:93–102, style.css | Move `#gcard` or hold `announce` during a lamp beat. |
+| C22 | **The map, twice at the lobby.** "A museum map, by the doors." then "The museum map. Open it to see the whole building." | W273, W122 | museum-20 10.0 s; phone-museum-3 | Keep the first (feedback); cut the second. |
+| C23 | **Calm room lines during the alarm.** Arriving in the tunnel and the checkpoint mid-lockdown, after "Alarms. Drive!": "Under the railway, under Columbus Drive. The lights know you are coming." and "A base, under Butler Field. The guard on duty has not moved in years." The words say quiet; the sirens say run. | W683, W685, W653 | check 8.7, 11.6, 23.2 s; tunnel 4.2 s then LOCKDOWN at 18.9 s | Hold the arrival lines while the lockdown is on. *In flux* (finale.js `_arrive`). |
+
+Two things the runs did **not** show: no two toasts ever overlapped each other (the queue prevents it), and no run caught
+two toasts with *opposite* directions on screen at the same moment. The contradictions are spread over time: C7 (a
+Light Run line underground), C9 (a coat check that is not there), C13 (a card you have not met), C17 (two lit ways), C23 (calm words over an alarm).
+
+## The guide mouse: what it needs to be told
+
+The owner's fix for the DIRECTION rows is a mouse that leads the player, not a line that tells them. Most of what that
+mouse needs already exists: **`story.js` already works out the next objective.** `_next()` (story.js, around line 324)
+returns the next thing to do, and `_pointers()` (around line 300) writes it to `G.mapMarks` as an entry with
+`story: true`. That entry is the green ? on the map, and it is what hud.js:119–126 pulses on the radar and announces with
+"A green ? on the map: where to look next." (W525).
+
+**Recommendation:** the guide mouse reads the same `story` mark. Then the map, the mouse and the Green Cheese file always
+agree, and there is one source of "where next" instead of the four in C17. Extend `_next()` where it returns nothing
+today:
+
+- outside, while the museum is locked (it requires `!G.plan.locked`)
+- after the museum is open (`S.open`)
+- the ending, past `'found'`
+
+The objectives in order, with the code that already knows where each one is:
+
+| # | objective | the code that knows where it is | words that say it today (to cut once the mouse does) |
+|---|---|---|---|
+| 1 | Get in: the air vent left of the doors (or the roof pane) | plan.js:116 `vent`; the holes at plan.js:163–181 | W128, W131, W132 (main.js:547, 599, 600) |
+| 2 | The entrance hall (cutscene) | entry.js `ENTRY_WORK` | W029 YOU'RE IN (feedback, keep) |
+| 3 | The saucer comes back: herd it to the vent | `G.probe.where()`; probe.js:461, 690 | the probe's own lines (thread table) |
+| 4 | The harbour light and the keeper's hut | probe.js `hut.log`; harbour.js `L.light` | harbour/probe rows (outside table) |
+| 5 | Wake pictures with the green lamp | paintlife.js `spots(k)` and its `lives` | W521 "Look at a picture. Hold E to scan it." |
+| 6 | The rings at Butler Field | story.js `this.silo` | the story's file hint |
+| 7 | The mouse nests | story `_next()` → `nextNest`; `mice.list` `m.pts[0]`, `m.hole` | W526, W548 *in flux* |
+| 8 | The Director's desk | `N._desk()` (staffnotes) | staff-note rows *in flux* |
+| 9 | The whiteboard | `G.boards.byId.clue` | W136 |
+| 10 | The clue picture, and the passage behind it | `S.clue.art` | story rows *in flux* |
+| 11 | The lift down to Sub-level 9 | secret.js:408 | W622 and the lift lines (sl9 table) |
+| 12 | The robot control panel | `G.robotctl.where` | robotctl.js:282–283 |
+| 13 | The keycard | finale `cardAt` | — |
+| 14 | The blast door | `F.F.blast` | W664 *in flux* |
+| 15 | The run to the ship: checkpoints, breakers, the loader | baserun `R.checkpoints` (baserun.js:436, 540), `R.power`, `R.loader` | W653, W660, W667 *in flux* |
+| 16 | The console | `G.finale.console.position` | W693, W682 *in flux* |
+| 17 | More living pictures, if the craft is short | finalelaunch.js:238; paintlife `spots` | W698 "Wake them with the green lamp: hold E at a painting." |
+| 18 | The hangar beam | finalelaunch `startBeam` | the beam lines (launch table) |
+| 19 | The Moon: the ramp, the dome door, the file, the track arch, the base mouth | moon.js:25 `DOME`; voyage.js:1105 `fileIn`; voyage.js:926 (arch); `MOUTH` | W729, W731 |
+
+Side activities (the Light Run, the joust, the heist, Lost & Found, the gift shop's lit way) should not take the mouse
+unless the player starts them; then the activity hands the mouse its target (the gift shop's `gb.def`, the heist's `p.r`,
+the Light Run's `gateAt`).
+
+## How words reach the screen
+
+| channel | where on screen | how long | notes |
+|---|---|---|---|
+| **toast**: `say()`, `k.say()` (main.js:765) | centred, 34% down, italic | 5 s default (each call sets its own) | One queue. One line at a time, so toasts never overlap *each other*: they **queue**, and a line can show a minute after the moment it was about. `say(…, now=true)` jumps the queue and cuts off what is showing. A cutscene holds the whole queue, then lets it all out at once when it ends. |
+| **toast once**: `once()`, `k.once()` (main.js:766) | as toast | 6 s default | Once a game, keyed. Most "X. E to do it." prompts are these. |
+| **feature hint** (`hint:` on a feature's `near()`) | as toast | 6 s | main.js:1656: shown once, through `keyed()`, when you first pull up to a feature. Same queue. |
+| **callout**: `callout()` (main.js:1031) | centred, 40% down, large gilt capitals | 2.2 s | Its own element (`#trick`). It does **not** wait for the toast queue. A two-line toast at 34% and a callout at 40% overlap on any screen under about 900 px tall. |
+| **room name** (`announce`, main.js:779) | centred, 15% down | 3.6 s | Gallery number and its artists, on entering a room. |
+| **action card** (`#placard`: `actPrompt`, `card:`) | foot of screen, centred | while near | The thing's name, a line, and the key with its verb ("E lights on"). This already does the job of most "E to …" toasts. |
+| **USE button** (`#bLook`) | touch, bottom right | while near | Its label is the verb: LOOK, READ, PLAY, OPEN, LIGHTS, TAKE… |
+| **work label** (`#label`) | left middle | while studying a work | Title, artist, the numeral of the twenty. |
+| **green lamp caption / card** (`#gcap` bottom 15%, `#gcard` top 14%) | bottom / top | set per beat | The lamp scene. `#gcard` sits on top of the room name (15%). |
+| **scan hologram** (scanholo.js) | in the world, by the frame | the scan | "SCANNING", "NO ANOMALY DETECTED", "CRYSTAL DETECTED", "MARKED FOR TRANSPORT". In the world, not over it: the model to copy. |
+| **trophy / secret / file card** (`#trophyToast`, trophies.js `toast()`) | top left | ~4 s each, queued | Covers the loop pill (the twenty). |
+| **stunt line** (`#stunt`) | 60% down | 2.6 s | The trick being done in the air. |
+| **voyage**: `_cap`, `_call`, `_hint`, `_stage` (voyage.js:351–357) | caption 24% down; call big; key line at the foot; stage top left | 3.5–6 s; key line and stage stay | Space and the Moon. The key line stays up until cleared. |
+| **tone panel**: `_say` (finalelaunch.js:1050) | over the console, foot of screen | while playing | Its own state line ("PHRASE 1 OF 3 · LISTEN", "YOUR TURN · 3 NOTES"). On a phone it covers the console. |
+| **in-world screens**: `_screen` (finalelaunch.js:1091) | the control room's monitors | while set | "CRAFT: LISTENING", "PICTURES 20 / 20". In the world: fine, unless a toast repeats them. |
+| **minigame panels** (Simon, heist brief and HUD, ice fishing, Light Run HUD, the restoration, repair, poker, arcade, shop, vending) | their own | while open | The player opened them: rules there are acceptable, but short. |
+| **Green Cheese file** (story.js, pause screen) | pause menu | on request | Each page's `line`, and a dim `hint` for the first page not yet found: a direction, but one the player asks for. |
+
+## Every line, by area
+
+Columns: **id**, the **text** exactly as written (`{…}` is filled in at run time, `[a | b]` means one or the other),
+**file:line** (more lines where the same text appears again), **channel**, **class** (and for directions the kind:
+KEY a button prompt, WAY where to go, RULES how a minigame is played, CTRL control keys, DANGER a threat, GOAL a
+challenge's target), **when it fires** (the function and the condition around the call), **collides with** (ids seen on
+screen at the same moment in the headless runs), **replacement in the world** (and whether the world already does it),
+**action** (cut · replace with guide · shorten · keep as feedback · keep as story · keep), **status**.
+
+Directions are listed first in each area. The other lines are folded away under each area's table.
+
+### Opening, street and grounds
+
+84 lines, 21 of them directions.
+
+**Directions**
+
+| id | text | file:line | channel | class | when it fires | collides with | replacement in the world | action | status |
+|---|---|---|---|---|---|---|---|---|---|
+| W001 | Aim the bat with the stick, swing as the ball arrives: Space, or SWING. | ballpark.js:883 | toast once, on pulling up (feature hint), 6 s | DIRECTION · RULES | near: this.on |  | The bat follows the stick; the blue ring already shows where the pitch crosses. First pitch slow, with the ring pulsing. (world does it: part) | shorten | open |
+| W002 | [null \| A note pinned to the backstop. E to read it.] | ballpark.js:885 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near: N && Math.hypot(p.x - N.spot.x, p.z - N.spot.z) &lt; 0.85 && Math.… |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W003 | The snowman pitches to cars: the drone can only watch. | ballpark.js:887 | toast once, on pulling up (feature hint), 6 s | DIRECTION · WAY | near: v.kind !== 'car' |  | A drone at the plate: the snowman shakes his head and points at the garage (a gesture, no words). (world does it: no) | cut | open |
+| W004 | The snowman pitches to cars. Come back in one. | ballpark.js:887 | toast, 5 s | DIRECTION · WAY | act: v.kind !== 'car' |  | A drone at the plate: the snowman shakes his head and points at the garage (a gesture, no words). (world does it: no) | cut | open |
+| W005 | Home Run Derby. E to step up to the plate. | ballpark.js:888 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W006 | [Ten pitches. The blue ring shows where each will cross: put the bat on it with your left thumb, then SWING as the ball arrives. \| Ten pitches. The b… | ballpark.js:908 | toast, 5 s | DIRECTION · RULES | _start |  | The blue ring and the bat already teach it: make the first pitch slow and the ring pulse; keep at most "Ten pitches." on the scoreboard. (world does it: part) | shorten | open |
+| W007 | A snowman on the mound, a ball in his hand. Pull into the batter’s box beside the plate. | ballpark.js:959 | toast once a game, 6 s | DIRECTION · WAY | update: k.close(this.H, 7, 1.2) && !this.on |  | The batter’s box chalk glows when the toy is near the field; the snowman waves the bat at it. (world does it: part) | cut | open |
+| W008 | Snow Ball. E to dance. | bandshell.js:469 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near: this.mode === 'idle' && (v.kind === 'car' \|\| v.kind === 'drone'… |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W009 | The band shell. Up the ramp, onto the dance pad, and {k.key('DANCE')}. | bandshell.js:687 | toast once a game, 6 s | DIRECTION · WAY | update: this.mode === 'idle' && this.far &lt; 30 |  | The dance pad lights in time with the music; the ramp is already there. (world does it: part) | cut | open |
+| W010 | A hole in the ice, and a rod. Fish? | icefish.js:256 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near |  | The card at the foot already says Fish; the rod bobs. (world does it: yes) | cut | open |
+| W011 | [Three in the bucket. Fish on if you like. \| Watch the sonar: take the orange jig down to a green fish.] | icefish.js:264 | toast, 5 s | DIRECTION · RULES | open |  | The sonar already shows the jig and the fish: pulse the green fish the first time. (world does it: part) | shorten | open |
+| W012 | Clear ice here. Fish under it. | icefish.js:294 | toast once a game, 4 s | DIRECTION · WAY | update: k.close(this.at, 7, 2) |  | The rod and the hole are the sign. (world does it: yes) | cut | open |
+| W013 | The Light Run: through the arch to start the clock. | lightshow.js:813 | toast once a game, 5 s | DIRECTION · GOAL | _runStep: Math.hypot(p.x - this.gateAt.x, p.z - this.gateAt.z) &lt; 14 |  | The start arch is lit and counts down when you near it. (world does it: yes) | cut | open |
+| W014 | A row of targets set up for a snowball fight. Knock them over. | parkplay.js:44 | toast once a game, 5 s | DIRECTION · GOAL | update: k.close(this.at, 32, 3) |  | The targets wobble as you come near; a snowball hit is its own lesson. (world does it: yes) | cut | open |
+| W015 | Someone is skating on the rink. Keep up with her for a whole lap. | parkplay.js:84 | toast once a game, 5 s | DIRECTION · GOAL | update: dist &lt; 12 |  | The skater waves you over and looks back as she goes, like the guide mouse. (world does it: part) | replace with guide | open |
+| W016 | Cars only. {KEY} swaps to the car. | racespots.js:182,331 | toast, 5 s | DIRECTION · KEY | go: G.vehicle.kind !== 'car' |  | The race card at the foot already says "Cars only: swap to the car". (world does it: yes) | cut | open |
+| W017 | E to sled. | sledhill.js:222 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near: k.close(this.gate, 1.8, 1.2) && (v.kind === 'car' \|\| v.kind ===… |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W018 | Lean to steer. Lean back to brake. | sledhill.js:233 | toast once a game, 4 s | DIRECTION · CTRL | _on |  | Show it: the sled leans with the stick; Controls screen lists it. (world does it: no) | cut | open |
+| W019 | The top of the sledding hill. A sled at the gate: the clock starts as you go. | sledhill.js:1169 | toast once a game, 5 s | DIRECTION · GOAL | update: k.close(this.at, 5, 1.5) |  | The gate and the clock board at the top already say it. (world does it: yes) | cut | open |
+| W020 | [null \| A note pinned by the portal. E to read it.] | tuxportal.js:334 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near: dn &lt; 0.6 && dn &lt;= dm |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W021 | A hole in the air, humming. E to go in. | tuxportal.js:335 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near: dm &lt; 0.55 && this.phase === 'open' && !this.jump |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+
+<details><summary>Feedback, story and control lines (63)</summary>
+
+| id | text | file:line | channel | class | when it fires | collides with | replacement in the world | action | status |
+|---|---|---|---|---|---|---|---|---|---|
+| W022 | FIVE HOMERS | ballpark.js:1231 | callout (big, mid-screen), 2.2 s | FEEDBACK | _homer: this.hr === 5 && k.find('derby5') |  |  | keep as feedback | open |
+| W023 | [FIRST HOME RUN \| HOME RUN] | ballpark.js:1231 | callout (big, mid-screen), 2.2 s | FEEDBACK | _homer: this.hr === 5 && k.find('derby5') |  |  | keep as feedback | open |
+| W024 | FULL COMBO | bandshell.js:563 | callout (big, mid-screen), 2.2 s | FEEDBACK | _finish: fc |  |  | keep as feedback | open |
+| W025 | SIX SNOWMEN DOWN | butlerfield.js:155 | callout (big, mid-screen), 2.2 s | FEEDBACK | _snowmanDown: k.find('snowmen') |  |  | keep as feedback | open |
+| W026 | Snowman down. {this.downed} of {this.snowmen.length}. | butlerfield.js:156 | toast, 5 s | FEEDBACK | _snowmanDown: this.downed >= this.snowmen.length |  |  | keep as feedback | open |
+| W027 | BIG AIR | butlerfield.js:204 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('bigair') |  |  | keep as feedback | open |
+| W028 | HOME RUN | butlerfield.js:215 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('homerun') |  |  | keep as feedback | open |
+| W029 | YOU’RE IN (held back from the start of the cutscene, said at its end) | entry.js:410 | callout (big, mid-screen), 2.2 s | FEEDBACK | the entrance-hall cutscene ends |  |  | keep as feedback | open |
+| W030 | BRR! TOO COLD! | harbour.js:394 | callout (big, mid-screen), 2.2 s | FEEDBACK | _fallIn |  |  | keep as feedback | open |
+| W031 | YOU MADE IT! | harbour.js:432 | callout (big, mid-screen), 2.2 s | FEEDBACK | _arrive |  |  | keep as feedback | open |
+| W032 | The hydrant has sheared off at the base. In this cold the spray freezes where it lands. | hydrants.js:383 | toast once a game, 6 s | FEEDBACK | burst |  |  | keep as feedback | open |
+| W033 | [FISH {this.caught} · SECRET FOUND \| FISH {this.caught} OF 3] | icefish.js:232 | panel / HUD text | FEEDBACK | _steps |  |  | keep as feedback | open |
+| W034 | [Too soon: that was a nibble. Wait for the big tug and the ! \| Nothing on yet. Wait for the !] | icefish.js:290 | toast, 5 s | FEEDBACK · RULES | yank: f |  | The ! already shows; a shake of the rod tip on a nibble says "not yet". | shorten | open |
+| W035 | Missed it. Yank as soon as the ! shows. | icefish.js:346 | toast, 5 s | FEEDBACK · RULES | tick: playing && this.phase === 'fish' |  | Feedback on a miss: the fish darting away says it. | shorten | open |
+| W036 | {name}, {cm} cm.{more} Three! +10 chips. | icefish.js:412 | toast, 5 s | FEEDBACK | _land: this.caught === 3 |  |  | keep as feedback | open |
+| W037 | ICE FISHING | icefish.js:412 | callout (big, mid-screen), 2.2 s | FEEDBACK | _land: k.find('icefish') |  |  | keep as feedback | open |
+| W038 | {name}, {cm} cm.{more} +10 chips. | icefish.js:413 | toast, 5 s | FEEDBACK | _land: this.caught === 3 |  |  | keep as feedback | open |
+| W039 | EVERY ORNAMENT | lightshow.js:801 | callout (big, mid-screen), 2.2 s | FEEDBACK | _take: this.run.orbs === this.orbs.length && k.find('ornaments') |  |  | keep as feedback | open |
+| W040 | LIGHT RUN {fmt(R.t)} ✦ {R.orbs}/{this.orbs.length}[ best {fmt(b)} \| ] | lightshow.js:833 | minigame HUD line | FEEDBACK | _runStep |  |  | keep as feedback | open |
+| W041 | WINTER WONDERLAND | lightshow.js:841 | callout (big, mid-screen), 2.2 s | FEEDBACK | _finish: k.find('wonderland') |  |  | keep as feedback | open |
+| W042 | BULLSEYE | parkplay.js:40 | callout (big, mid-screen), 2.2 s | FEEDBACK | hit: k.find('bullseye') |  |  | keep as feedback | open |
+| W043 | All six down again. | parkplay.js:40 | toast, 5 s | FEEDBACK | hit: k.find('bullseye') |  |  | keep as feedback | open |
+| W044 | One down, five to go. | parkplay.js:41 | toast, 5 s | FEEDBACK | hit: up === 5 |  | The targets left standing show it. | cut | open |
+| W045 | SKATING PARTNER | parkplay.js:90 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('skater') |  |  | keep as feedback | open |
+| W046 | Another lap together. | parkplay.js:90 | toast, 5 s | FEEDBACK | update: k.find('skater') |  |  | keep as feedback | open |
+| W047 | The course is blocked tonight. | racespots.js:184 | toast, 5 s | FEEDBACK | go: !course |  |  | keep as feedback | open |
+| W048 | RACE OFF | racespots.js:200 | callout (big, mid-screen), 2.2 s | FEEDBACK | quit |  |  | keep as feedback | open |
+| W049 | [{why} \|\| Race off. They’ll be here.] | racespots.js:200 | toast, 3 s | FEEDBACK | quit |  |  | keep as feedback | open |
+| W050 | BEAT THE PENGUIN | sledhill.js:170 | callout (big, mid-screen), 2.2 s | FEEDBACK | onFinish: k.find('penguinrace') |  |  | keep as feedback | open |
+| W051 | SLEDDING | sledhill.js:171 | callout (big, mid-screen), 2.2 s | FEEDBACK | onFinish: k.find('sledding') |  |  | keep as feedback | open |
+| W052 | {t.toFixed(2)} s. Under {GOOD} and the hill is yours. | sledhill.js:172 | toast, 5 s | FEEDBACK | onFinish: !beat |  |  | keep as feedback | open |
+| W053 | The penguin wins. | sledhill.js:1139 | toast, 5 s | FEEDBACK | _penSlide: this.riding && !this.finished |  |  | keep as feedback | open |
+| W054 | THE HUT CAT | warminghut.js:762 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('hutcat') |  |  | keep as feedback | open |
+| W055 | Asleep by the stove. One eye opens, then shuts. | warminghut.js:763 | toast, 5 s | FEEDBACK | update: cd &lt; 0.75 && p.y &lt; FL + 0.8 && !this.petted |  |  | keep as feedback | open |
+| W056 | LINE DRIVE | ballpark.js:57 | shop/room panel | STORY |  |  |  | keep as story | open |
+| W057 | The grounds crew. Five notes, hummed out in centre field. | ballpark.js:885 | toast, 5 s | STORY | act: !N.read |  |  | keep as story | open |
+| W058 | null | ballpark.js:923 | minigame HUD line | STORY | _stop |  |  | keep as story | open |
+| W059 | null | ballpark.js:923,961 | minigame call | STORY | _stop |  |  | keep as story | open |
+| W060 | [Ten pitches, no home runs. The snowman tips his cap. \| {n} home run[ \| s] in ten pitches.[ A new best. \| Best {this.best}.]] | ballpark.js:1248 | toast, 5 s | STORY | _end |  |  | keep as story | open |
+| W061 | Big air! | butlerfield.js:204 | toast, 5 s | STORY | update: k.find('bigair') |  |  | keep as story | open |
+| W062 | First base! | butlerfield.js:212 | toast, 5 s | STORY | update: d.armed && d.step === 0 && Math.hypot(p.x - h.x, p.z - h.z) >… |  |  | keep as story | open |
+| W063 | Home run! | butlerfield.js:215 | toast, 5 s | STORY | update: k.find('homerun') |  |  | keep as story | open |
+| W064 | The rings in the outfield are lighting up. | fieldcall.js:154 | toast, 4 s | STORY | start |  |  | keep as story | open |
+| W065 | Something small has come down to see who was playing. | fieldcall.js:185 | toast, 4 s | STORY | update: u &lt; dt * 1.5 |  |  | keep as story | open |
+| W066 | Got it! Reeling in… | icefish.js:286 | toast, 5 s | STORY | yank: f |  |  | keep as story | open |
+| W067 | It circles the jig… then comes in. | icefish.js:334 | toast, 5 s | STORY | tick: playing |  |  | keep as story | open |
+| W068 | Nibble… not yet. | icefish.js:340 | toast, 5 s | STORY | tick: playing |  |  | keep as story | open |
+| W069 | YANK! | icefish.js:341 | toast, 5 s | STORY | tick: playing |  |  | keep as story | open |
+| W070 | LIGHT RUN {t.toFixed(2)} s[ BEST \| best {this.best[R.kind].toFixed(2)}] ✦ {R.orbs}/{this.orbs.length} | lightshow.js:838 | minigame HUD line | STORY | _finish |  |  | keep as story | open |
+| W071 | null | lightshow.js:843,849 | minigame HUD line | STORY | _endRun |  |  | keep as story | open |
+| W072 | {a.text} (a line for each outdoor sculpture) | main.js:1479 | toast once a game, 6 s | STORY | outdoors near a sculpture |  |  | keep as story | open |
+| W073 | mutters | opening.js:68 | in-world note | STORY | lines |  |  | keep as story | open |
+| W074 | Skating with her… | parkplay.js:88 | toast, 5 s | STORY | update: !this.lap |  |  | keep as story | open |
+| W075 | [So close: she has skated on without you. \| She has skated on without you.] | parkplay.js:91 | toast, 5 s | STORY | update: this.lap > 0 && dist > 12 |  |  | keep as story | open |
+| W076 | {rival.hello} (each racer’s hello) | racespots.js:254 | toast once a game, 6 s | STORY | within 16 m of a race spot |  |  | keep as story | open |
+| W077 | You beat the penguin. | sledhill.js:170 | toast, 5 s | STORY | onFinish: k.find('penguinrace') |  |  | keep as story | open |
+| W078 | Big air. | sledhill.js:301 | toast once a game, 1.5 s | STORY | _ride: !this.finished |  |  | keep as story | open |
+| W079 | G. for groundskeeper. He has been shutting that thing for a while. | tuxportal.js:297 | toast, 6 s | STORY | _read: S && S.add('portal') |  |  | keep as story | open |
+| W080 | Spat out at the bottom of the hill. So that is how it feels to be a penguin. | tuxportal.js:324 | toast, 5 s | STORY | _jumpStep: !this.jumped |  |  | keep as story | open |
+| W081 | Behind the tuxedos, a hole in the air. Green, turning, humming. | tuxportal.js:381 | toast once a game, 5 s | STORY | update: ins |  |  | keep as story | open |
+| W082 | ← → song · ↑ ↓ level | bandshell.js:467 | toast once, on pulling up (feature hint), 6 s | CONTROL · CTRL | near: this.mode === 'select' |  | Song/level picker keys, inside the dance game’s own panel. | keep | open |
+| W083 | RACE {S.rivals[0].name.toUpperCase()}? / Cars only: swap to the car / race | racespots.js:331 | action card (foot of screen), while near | CONTROL | near: v.kind !== 'car' |  | The action card is the model: name, line, key and verb, only while near. | keep | open |
+| W084 | RACE {S.rivals[0].name.toUpperCase()}? / {name} · {S.laps} laps[ · best {clockText(best)} \| ] / race | racespots.js:332 | action card (foot of screen), while near | CONTROL | near |  |  | keep | open |
+
+</details>
+
+### Museum floors, roofs and their games
+
+435 lines, 92 of them directions.
+
+**Directions**
+
+| id | text | file:line | channel | class | when it fires | collides with | replacement in the world | action | status |
+|---|---|---|---|---|---|---|---|---|---|
+| W085 | The pressure valve. E to turn it. | boilerroom.js:121 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W086 | A revolving rack of books. E to spin it. | bookshop.js:366 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W087 | Land it on the ramp below. | bridgeplay.js:247 | toast, 5 s | DIRECTION · GOAL | update: v.landed && !v.landed.crash |  | The ramp below is lit; the drop is its own teacher. (world does it: yes) | cut | open |
+| W088 | [A tilting lance, put away in the corridor. The armour in Gallery 239 has been looking for it. \| The lance again.] | feature-upstairs.js:147 | toast, 5 s | DIRECTION · WAY | update: k.carry.list.length >= k.carry.max |  | The armour in 239 turns its helmet to watch you (already does: line 157); the guide mouse can lead there with the lance. (world does it: part) | replace with guide | open |
+| W089 | The helmet follows you round the room. Its lance is missing: put away somewhere behind the scenes. | feature-upstairs.js:157 | toast once a game, 4 s | DIRECTION · WAY | update: !k.carry.has('lance') && k.close(this.stand, 3) |  | The helmet following you is the clue; cut the second sentence. (world does it: yes) | shorten | open |
+| W090 | The knight wants his lance back, at the gallop. E to accept the challenge. | feature-upstairs.js:204 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W091 | A joust! Ride to the doors at the far end, turn, and charge him down your side of the tilt, lance level. | feature-upstairs.js:207 | toast, 5 s | DIRECTION · RULES | act |  | Chalk the lane and light the far doors; the knight trots to his end and turns: copy him. (world does it: no) | replace with guide | open |
+| W092 | RUN | feature-upstairs.js:259 | callout (big, mid-screen), 2.2 s | DIRECTION · DANGER | update: this.t > 0.5 |  | The shadow rising from the floor and the music are enough; doorways glow as safe places. (world does it: part) | shorten | open |
+| W093 | Something has got out of the painting. Run: three rooms away, or hide in a doorway. | feature-upstairs.js:259 | toast, 5 s | DIRECTION · DANGER | update: this.t > 0.5 |  | The shadow rising from the floor and the music are enough; doorways glow as safe places. (world does it: part) | shorten | open |
+| W094 | A gust of dragon breath, and it is gone. Look at Saint George again to try again. | feature-upstairs.js:294 | toast, 5 s | DIRECTION · WAY | update: Math.hypot(p.x - hx, p.z - hz) &lt; 0.8 && Math.abs(p.y - hy) &lt; 1 |  | The painting keeps a faint pulse to say it can be tried again. (world does it: no) | shorten | open |
+| W095 | A small brass key. Something in the gallery to the south is locked. | feature-upstairs.js:411 | toast, 5 s | DIRECTION · WAY | update: k.carry.take({ id: 'clockkey', mesh: this.key, lift: 0.02 }) |  | The key glints and the cabinet in the next gallery rattles; the guide mouse can carry on to it. (world does it: no) | replace with guide | open |
+| W096 | A little cabinet with a brass keyhole. E to try the key. | feature-upstairs.js:421 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near: C && !C.opening && k.close(C.at, 0.9) |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W097 | A {c.name}. It says {fmt(c.t)}. E to put it on an hour. | feature-upstairs.js:432 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W098 | Fireworks. E to push the plunger. | fireworks.js:162 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W099 | The ring of flames he dances in is burning on the floor. Go once round inside it. | galleries1.js:110 | toast, 7 s | DIRECTION · GOAL | onLook: !was |  | The ring of flames on the floor already shows the path; a spark runs round it once. (world does it: yes) | cut | open |
+| W100 | It belongs on an empty stand in Gallery 103. Take it home. | galleries1.js:254 | toast, 7 s | DIRECTION · WAY | update: k.carry.take({ id: 'noh-mask', mesh: M.mesh, lift: 0.09 }) |  | The empty stand in 103 glows; the guide mouse leads there while you carry the mask. (world does it: no) | replace with guide | open |
+| W101 | The Museum Shop. Shake a globe; the till takes chips. | giftshop.js:351 | toast once a game, 5 s | DIRECTION · KEY | update: k.room && k.room.id === ROOM |  | The globes and the till already have their cards. (world does it: yes) | shorten | open |
+| W102 | To {roomName(p.r)}, on {LEVEL[p.r.floor] \|\| 'another f}: {clock(p.par.out)} is par. Follow the arrow. One touch of a beam and the cage drops. | heist.js:374 | toast, 8 s | DIRECTION · RULES | go |  | The heist panel and the arrow (hArrow) already show the target and the clock; the cage is shown on the brief card. (world does it: yes) | cut | open |
+| W103 | A low beam right across the way is a hurdle: [JUMP \| Space] hops it. A tap. Hold it and you hit the bars above. | heist.js:427 | toast, 8 s | DIRECTION · RULES | update: !this.taught && v.kind === 'car' |  | The low beam glows a different colour; first time, the guide mouse hops it. (world does it: no) | cut | open |
+| W104 | Where the floor was, a pond. A frog waits on the far pad: hop from pad to pad. | latergalleries.js:128 | toast, 5 s | DIRECTION · GOAL | _open |  | The lily pads light in order. (world does it: part) | cut | open |
+| W105 | Sawdust, and a ring. Three laps of it, at a gallop. | latergalleries.js:207 | toast, 5 s | DIRECTION · GOAL | update: !this.ring.visible |  | The ring is chalked; lap marks light on the post. (world does it: part) | cut | open |
+| W106 | The can-can! Drive onto each square as it lights, in time with the band. | latergalleries.js:213 | toast, 5 s | DIRECTION · RULES | _strike |  | The squares already light in time: make the first one pulse and wait for you. (world does it: part) | cut | open |
+| W107 | And… go: weave through the barres to the line by the far door, and don’t touch. | latergalleries.js:304 | toast, 5 s | DIRECTION · RULES | onPass: i === 0 |  | As above: the course is visible. (world does it: part) | cut | open |
+| W108 | An upright piano in an oak case. E to play: try a chord. | latergalleries.js:387 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W109 | An X-ray on a light box. E to look. | level3-back.js:61 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near: this.at && k.close({ x: this.at.x + this.at.nx * 0.6, y: this.a… |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W110 | Slides on a light table. E to look. | level3-back.js:111 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near: this.at && k.close(this.front, 0.8, 0.6) |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W111 | BLOW OUT THE CANDLES | level3-back.js:156 | callout (big, mid-screen), 2.2 s | DIRECTION · GOAL | update: k.find('l3cake') |  | The candles flicker toward the toy; a big callout is fine as the challenge name. (world does it: part) | keep | open |
+| W112 | A fax. E to read it. | level3-back.js:191 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near: this.at && this.t >= 3 && k.close(this.at, 1.2, 0.6) |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W113 | A notice board. E to read it. | level3-back.js:268 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near: this.board && k.close({ x: this.board.x + 0.6, y: this.y, z: th… |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W114 | A coin viewer. E to look. | level3-terrace.js:254 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W115 | The pass. E to ring for service. | level3-terrace.js:336 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W116 | Table for two, far end. Before it goes cold. | level3-terrace.js:344 | toast, 5 s | DIRECTION · WAY | ring |  | The table glows and the plate steams; the waiter points. (world does it: part) | shorten | open |
+| W117 | Shapes that hum. Touch all seven. | level3.js:182 | toast once a game, 'Shapes that hum. Touch all seven.' s | DIRECTION · RULES | update |  | The shapes hum when near; a lit count on the floor. (world does it: part) | shorten | open |
+| W118 | Red square to yellow, on the black lines only. | level3.js:248 | toast once a game, 'Red square to yellow, on the black lines only.' s | DIRECTION · RULES | update: onFloor |  | The black lines glow, the red square pulses as the start. (world does it: part) | shorten | open |
+| W119 | Three drums, three plates. Make one creature. | level3.js:527 | toast once a game, 'Three drums, three plates. Make one creature.' s | DIRECTION · RULES | update: k.close(this.at, 3) |  | The drums are the puzzle. (world does it: part) | shorten | open |
+| W120 | Seven stars in the floor. Start at the end of the handle. | level3.js:624 | toast once a game, 'Seven stars in the floor. Start at the end of the handle.' s | DIRECTION · RULES | update |  | The first star pulses. (world does it: part) | shorten | open |
+| W121 | The whole corridor, flat out. Under {this.GOAL.toFixed(1)} seconds. | level3.js:673 | toast once a game, `The whole corridor, flat out. Under ${this.GOAL.toFixed(1)} seconds.` s | DIRECTION · GOAL | update: k.close(this.at, 2.5) |  | A start line and a clock board in the corridor. (world does it: part) | shorten | open |
+| W122 | The museum map. Open it to see the whole building. | lobby.js:246 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near | W511 | The map stand has its card; the map button is on screen. (world does it: yes) | cut | open |
+| W123 | [Picked up {it.kind.name}. Somebody will want that back: hand it in at the coat check in the lobby ({it.pay} chips). \| Picked up {it.kind.name} ({it.… | lostfound.js:123 | toast, 5 s | DIRECTION · WAY | update |  | The thing rides on the toy (already); the coat check glows on the map and the guide mouse can head there. (world does it: part) | shorten | open |
+| W124 | That is all the toy can carry. Take it to the coat check in the lobby. | lostfound.js:124 | toast, 5 s | DIRECTION · WAY | update: k.carry.list.length >= k.carry.max |  | As above: the full-hands bump, and the coat check lit. (world does it: part) | cut | open |
+| W125 | Lost & Found. Bring back what visitors dropped: {this.items.filter(i => i.state} of {this.items.length} returned. | lostfound.js:132 | toast once a game, 5 s | DIRECTION · GOAL | near: !mine.length | W287 | The count is feedback; the "bring back" instruction goes. (world does it: part) | shorten | open |
+| W126 | Lost & Found: hand in [what you found \| all {mine.length}] for {pay} chips. | lostfound.js:134 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near |  | The coat check card already says it. (world does it: yes) | cut | open |
+| W127 | [[Left stick flies and turns · right stick climbs \| Right trigger to go · left stick to steer] \| [[Left thumb flies. UP and DOWN on the right. \| [Hol… | main.js:544 | toast, 4.5 s | DIRECTION · CTRL | the first start of a game (after Start) |  | Touch shows the sticks/buttons; keys belong on the Controls screen. Show a glyph the first time the toy stands still. (world does it: part) | cut | open |
+| W128 | [Locked. There is an air vent low in the wall, left of the doors: fly in low. \| Locked. There is an air vent low in the wall, left of the doors.] | main.js:547 | toast, 7 s | DIRECTION · WAY | pulling up to the locked front doors |  | The vent already glows and puffs steam; the guide mouse can sit at it and look back. (world does it: part) | replace with guide | open |
+| W129 | Somebody has left ramps out. And a loop. | main.js:549 | toast, 5 s | DIRECTION · CTRL | the first start (with "Somebody has left ramps out") |  | The ramps are already there; the JUMP button is on screen on touch; a glyph on the ramp the first time. (world does it: part) | cut | open |
+| W130 | [A to jump. Steer in the air for tricks. \| Space to jump. Steer in the air for tricks.] | main.js:549 | toast, 6 s | DIRECTION · CTRL | the first start (with "Somebody has left ramps out") |  | The ramps are already there; the JUMP button is on screen on touch; a glyph on the ramp the first time. (world does it: part) | cut | open |
+| W131 | [The way in is the open air vent at the foot of the wall, just left of the front doors: fly in low. Or find an open skylight on the roof. \| The way i… | main.js:599 | toast, 10 s | DIRECTION · WAY | 30 s outside, still locked out |  | Same as above (30 s outside): the guide mouse runs to the vent. (world does it: part) | replace with guide | open |
+| W132 | [Up on the roofs, a pane has been left propped open here and there, with light coming up out of it. \| There are other ways in all round the building:… | main.js:600 | toast, 10 s | DIRECTION · WAY | 70 s outside, still locked out |  | Light already comes up from the propped skylights; the guide mouse can show one. (world does it: part) | replace with guide | open |
+| W133 | Texas hold’em under the lights, and an empty place at the table. [PLAY \| {KEY}] to sit in. | main.js:1598 | toast once a game, 7 s | DIRECTION · KEY | play: G.pokerNear |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W134 | Somebody has left {a.Game.title} running on an old monitor. {KEY} to have a go. | main.js:1602 | toast, 7 s | DIRECTION · KEY | play: G.arcade.justFound |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W135 | A big red button, and a sign: IN CASE OF HEIST. {KEY} to press it. | main.js:1603 | toast once a game, 7 s | DIRECTION · KEY | play: G.heistNear |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W136 | A whiteboard somebody has left written on. {KEY} to read it. | main.js:1611 | toast once a game, 6 s | DIRECTION · KEY | play: G.boardNear | W511 | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W137 | A toy stall, up here of all places. Two for sale, 2,000 chips each. {KEY} to look. | main.js:1621 | toast once a game, 7 s | DIRECTION · KEY | play: stallNear |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W138 | The projector has been left running. {KEY} to sit down. | main.js:1625 | toast once a game, 6 s | DIRECTION · KEY | play: filmNear |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W139 | A vending machine, lit up. It sells spray paint, for chips. [VEND \| {KEY}] to look. | main.js:1626 | toast once a game, 7 s | DIRECTION · KEY | play: vendNear |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W140 | Four lit pads on a pedestal, under the coloured roof. [PLAY \| {KEY}] to play. | main.js:1627 | toast once a game, 7 s | DIRECTION · KEY | play: simonNear |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W141 | A grand piano, lid up, stool out. [PLAY \| {KEY}] to play. | main.js:1628 | toast once a game, 7 s | DIRECTION · KEY | play: pianoNear |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W142 | A parcel with nobody’s name on it. [OPEN \| {KEY}] to open it. | main.js:1629 | toast once a game, 6 s | DIRECTION · KEY | play: giftNear != null |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W143 | Light switch by the door. | main.js:1630 | toast once a game, 5 s | DIRECTION · WAY | entering any dark room with the switch off (once a game) | W300 W676 | The switch plate glows by the door (it is the only lit thing in a dark room) and clicks on approach. (world does it: part) | cut | open |
+| W144 | An easel, and paint. Whatever you make here hangs in the lobby. [PAINT \| {KEY}] to paint. | main.js:1638 | toast once a game, 7 s | DIRECTION · KEY | play: paintNear |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W145 | A conveyor belt, a lamp, and a queue of paintings that need seeing to. {KEY} to clock on. | main.js:1646 | toast once a game, 7 s | DIRECTION · KEY | play: G.repairNear |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W146 | A light switch, with a second one at skirting height for people your size. {KEY} works it. | main.js:1650 | toast once a game, 7 s | DIRECTION · KEY | play: G.switchNear | W287 W511 | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W147 | The {on.perch}. Look round: {KEY} works from here too. | main.js:1664 | toast, 6 s | DIRECTION · KEY | play: !G.perched.has(key) |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W148 | A computer, left logged in. E to use it. | officepc.js:126 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W149 | Books about the works on view tonight. E to read one. | reading.js:271 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W150 | Robot patrol control, {fl} floor. E: {what}. | robotctl.js:188 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W151 | [Bellows painted these skaters; they hang just below. Once round the tree. \| A rink on the roof. Once round the tree.] | rooftops-east.js:107 | toast once a game, 6 s | DIRECTION · GOAL | update: near2(p, RK.cx, RK.cz) &lt; 15 * 15 |  | The tree and the skating marks are the course. (world does it: part) | shorten | open |
+| W152 | The museum’s beehives, wrapped for winter. Stop and listen. | rooftops-east.js:163 | toast once a game, 5 s | DIRECTION · GOAL | update: bd &lt; 6 * 6 |  | The hives hum louder as you slow; stopping is the lesson. (world does it: part) | cut | open |
+| W153 | Solar panels under snow. Clear them. | rooftops-east.js:211 | toast once a game, 4 s | DIRECTION · GOAL | update: p.x > A.x0 - 3 && p.x &lt; A.x1 + 3 && p.z > A.z0 - 3 && p.z &lt; A… |  | Snow on the panels; the first one sparkles when touched. (world does it: part) | cut | open |
+| W154 | [A weather vane. Fly through it. \| A weather vane, out of reach of wheels.] | rooftops-high.js:66 | toast once a game, 4 s | DIRECTION · GOAL | update: r2 &lt; 6 * 6 && Math.abs(p.y - this.at.y) &lt; 6 |  | The vane spins when you pass near. (world does it: part) | cut | open |
+| W155 | Look through the telescope. | rooftops-high.js:114 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W156 | Steer to look round. Five things out there have names. | rooftops-high.js:131 | toast once a game, 5 s | DIRECTION · CTRL | enter |  | In the telescope view, the edges of the view show arrows. (world does it: part) | cut | open |
+| W157 | [Stars, low over the roof. Fly through them in order. \| Stars, low over the roof. Only a drone can reach them.] | rooftops-high.js:191 | toast once a game, 5 s | DIRECTION · GOAL | update: near2(p, this.at.x, this.at.z) &lt; 30 * 30 |  | The next star pulses. (world does it: part) | cut | open |
+| W158 | Got it. Now take it up high. | rooftops-high.js:335 | toast, 5 s | DIRECTION · GOAL | update: v.kind === 'drone' && p.distanceToSquared(K) &lt; 1.0 |  | The kite tugs upward on its string. (world does it: no) | cut | open |
+| W159 | Three snowballs. Stack them. | rooftops.js:63 | toast once a game, 4 s | DIRECTION · GOAL | update |  | The snowballs are the puzzle. (world does it: yes) | cut | open |
+| W160 | Five vents, five notes. Follow the glow. | rooftops.js:186 | toast once a game, 5 s | DIRECTION · WAY | update: near2(p, this.at.x, this.at.z) &lt; 8 * 8 |  | The vents glow already: keep "Five vents, five notes." at most. (world does it: yes) | shorten | open |
+| W161 | A wave of snow, breaking. Go through it. | rooftops.js:292 | toast once a game, 5 s | DIRECTION · GOAL | update: near2(p, this.at.x, this.at.z) &lt; 12 * 12 |  | The wave is the invitation. (world does it: yes) | cut | open |
+| W162 | Look down through the glass. | rooftops.js:325 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near: inBox(p, L.g, 0.9) && p.y > L.top - 0.3 && p.y &lt; L.top + 3 |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W163 | A run over the roofs starts here. Follow the flags. | rooftops.js:402 | toast once a game, 5 s | DIRECTION · GOAL | update: k.close(this.start, 3.5, 1.5) |  | The flags and a start gate show it. (world does it: yes) | cut | open |
+| W164 | [Three chimneys. One parcel down each. \| Three chimneys. Only something that flies can reach the pots.] | rooftops.js:470 | toast once a game, 5 s | DIRECTION · GOAL | act |  | Smoke from the chimneys that still want a parcel. (world does it: part) | shorten | open |
+| W165 | Only something that flies can reach the pots. | rooftops.js:481 | toast once a game, 4 s | DIRECTION · GOAL | update: v.kind !== 'drone' |  | The pot is out of reach: a bump; the drone is the hint. (world does it: no) | cut | open |
+| W166 | The night shift’s computer, left logged in. E to sit down at it. | secdesk.js:227 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W167 | {name}. E to drive it. | showroom.js:209 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W168 | FIVE. LOOK UP. | simon.js:132 | Simon panel line | DIRECTION · WAY | _press: this.round === GOAL |  | The roof answers: keep as the reveal, it is two words. (world does it: part) | keep | open |
+| W169 | Four of the miniature rooms, built big enough to drive into. A pane is cracked out at the foot of each case. | thorne.js:281 | toast once a game, 7 s | DIRECTION · WAY | update: !this.introduced |  | The cracked panes glow at floor level. (world does it: part) | shorten | open |
+| W170 | [null \| A note on the bar, signed D. E to read it.] | welcome.js:515 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near: atNote |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W171 | [null \| The guest book. E to read it.] | welcome.js:516 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near: onFloor && Math.hypot(p.x - B.x, p.z - B.z) &lt; 0.8 |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W172 | The foot of the Nichols Bridgeway. From here to the top in under 25 s: the clock starts up the ramp. | wingplay.js:79 | toast once a game, 6 s | DIRECTION · GOAL | update: k.close(this.at, 5, 1.2) |  | A start line and a clock board at the foot of the ramp. (world does it: part) | cut | open |
+| W173 | The glass lift. E to ride to {names[to]}. | wingplay.js:258 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near: this.inCar(k) |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W174 | A glass lift up the face of the wing. E to call it. | wingplay.js:262 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near: mine >= 0 && mine !== here && p.x > b.x0 - 2 && p.x &lt; b.x1 + 2 … |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W175 | Three rings hung under the sunshade. Thread the drone through all three. | wingplay.js:312 | toast once a game, 5 s | DIRECTION · GOAL | update: drone && p.y > this.S.y - 8 |  | The rings glow, the next one brighter. (world does it: part) | cut | open |
+| W176 | A painting half cleaned on the conservator’s easel. E to carry on. | wingplay.js:431 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+
+<details><summary>Feedback, story and control lines (343)</summary>
+
+| id | text | file:line | channel | class | when it fires | collides with | replacement in the world | action | status |
+|---|---|---|---|---|---|---|---|---|---|
+| W177 | [{G.touch} \| {G.keys}. R starts again, Esc leaves]. | arcade.js:142 | panel / HUD text | FEEDBACK | open |  |  | keep as feedback | open |
+| W178 | TRIPLE LOOP | bridgeplay.js:235 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('bridgeloop') |  |  | keep as feedback | open |
+| W179 | OFF THE BRIDGEWAY | bridgeplay.js:246 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('bridgegap') |  |  | keep as feedback | open |
+| W180 | ALL FIVE RINGS | bridgeplay.js:257 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: n === this.rings.length |  |  | keep as feedback | open |
+| W181 | {n} of {this.rings.length} rings. | bridgeplay.js:258 | toast, 5 s | FEEDBACK | update: n === this.rings.length |  |  | keep as feedback | open |
+| W182 | [Sound off \| Sound] | cinema.js:521 | panel / HUD text | FEEDBACK | _soundLabel |  |  | keep as feedback | open |
+| W183 | DONUT {this.round} | donut.js:129 | toast, 1.8 s | FEEDBACK | update: this.st > 2.3 |  |  | keep as feedback | open |
+| W184 | [{words} \|\| [In your notebook: {d.title}. \| {d.done}]] | exhibits.js:171 | toast, 5 s | FEEDBACK | win |  |  | keep as feedback | open |
+| W185 | A lance, but your hands are full: take something back first. | feature-upstairs.js:146 | toast once a game, 3 s | FEEDBACK · KEY | update: k.carry.list.length >= k.carry.max |  | Hands full: the toy rattles and the thing does not lift (a bump sound). | cut | open |
+| W186 | LANCE LEVEL | feature-upstairs.js:164 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: this.inLane(p) && p.z &lt; this.north + 2.5 |  |  | keep as feedback | open |
+| W187 | CHARGE | feature-upstairs.js:167 | callout (big, mid-screen), 2.2 s | FEEDBACK · GOAL | update: this.t > 1.2 |  | The knight lowering his lance is the start. | keep | open |
+| W188 | A HIT! | feature-upstairs.js:179 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: hit |  |  | keep as feedback | open |
+| W189 | [No lance, no joust. \| [Too slow: you have to meet him at a gallop. \| You were in the air: keep your lance level on the ground.]] | feature-upstairs.js:183 | toast, 5 s | FEEDBACK · RULES | update: hit |  | Show the miss: the knight sails past; the lane is chalked. | shorten | open |
+| W190 | He thunders past. Meet him in your lane, at a gallop. | feature-upstairs.js:185 | toast, 5 s | FEEDBACK · RULES | update: kn.position.z &lt; this.north |  | As above. | cut | open |
+| W191 | He bows. Again, whenever you like. | feature-upstairs.js:193 | toast, 5 s | FEEDBACK | update: this.t > 1 && this.t &lt; 1.1 |  |  | keep as feedback | open |
+| W192 | LOST THE DRAGON | feature-upstairs.js:307 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('dragon') |  |  | keep as feedback | open |
+| W193 | MIDNIGHT | feature-upstairs.js:406 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('midnight') |  |  | keep as feedback | open |
+| W194 | A little cabinet, locked. The key must be somewhere. | feature-upstairs.js:420 | toast once, on pulling up (feature hint), 6 s | FEEDBACK | near: !k.carry.has('clockkey') |  | The card says "Locked". | shorten | open |
+| W195 | Locked. The key must be somewhere. | feature-upstairs.js:420 | toast, 5 s | FEEDBACK | act: !k.carry.has('clockkey') |  | The card says "Locked". | shorten | open |
+| W196 | +150 CHIPS | feature-upstairs.js:423 | callout (big, mid-screen), 2.2 s | FEEDBACK | act: !store.get('feature-clock-cabinet', false) |  |  | keep as feedback | open |
+| W197 | The key turns. Inside: a little stack of chips, left by whoever wound the clocks. | feature-upstairs.js:423 | toast, 5 s | FEEDBACK | act: !store.get('feature-clock-cabinet', false) |  |  | keep as feedback | open |
+| W198 | The key turns. The cabinet is empty: you had the chips on an earlier night. | feature-upstairs.js:424 | toast, 5 s | FEEDBACK | act: !store.get('feature-clock-cabinet', false) |  |  | keep as feedback | open |
+| W199 | Your hands are full: take something back first. | features.js:95 | toast, 5 s | FEEDBACK · KEY | take: this.list.length >= this.max |  | Hands full: bump sound, the thing will not lift; the HUD shows what you carry. | cut | open |
+| W200 | FIREWORKS! | fireworks.js:188 | callout (big, mid-screen), 2.2 s | FEEDBACK | start |  |  | keep as feedback | open |
+| W201 | FIREWORKS OVER THE PARK | fireworks.js:213 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('fireworks') |  |  | keep as feedback | open |
+| W202 | THE DANCE OF SHIVA | galleries1.js:139 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: s === 'done' |  |  | keep as feedback | open |
+| W203 | [THE HOUR OF THE {p.animal.toUpperCase()} \| THE TWELVE HOURS] | galleries1.js:182 | callout (big, mid-screen), 2.2 s | FEEDBACK | onLook: !H.done && (now \|\| all) |  |  | keep as feedback | open |
+| W204 | [The Hour of the {p.animal}: this hour, here and now. \| Every hour on these walls, seen.] | galleries1.js:182 | toast, 6 s | FEEDBACK | onLook: !H.done && (now \|\| all) |  |  | keep as feedback | open |
+| W205 | The Hour of the {p.animal}, from {from}. {H.prints.filter(q => H.seen.ha} of {H.prints.length} hours on view seen. | galleries1.js:183 | toast, 6 s | FEEDBACK | onLook: !H.done |  |  | shorten | open |
+| W206 | A NOH MASK | galleries1.js:254 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.carry.take({ id: 'noh-mask', mesh: M.mesh, lift: 0.09 }) |  |  | keep as feedback | open |
+| W207 | THE MISSING MASK | galleries1.js:268 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: M.anim >= 1 |  |  | keep as feedback | open |
+| W208 | THE FOUR SEASONS | galleries1.js:338 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: n === 4 |  |  | keep as feedback | open |
+| W209 | {t.name[0].toUpperCase()}{t.name.slice(1)}, back in its place. {n} of 4. | galleries1.js:339 | toast, 3 s | FEEDBACK | update: n === 4 |  |  | keep as feedback | open |
+| W210 | Something silver dropped from under the frame. It is flapping about on the floor. | galleries1.js:375 | toast, 6 s | FEEDBACK | onLook |  |  | keep as feedback | open |
+| W211 | CAUGHT IT | galleries1.js:396 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: F.hops >= 4 |  |  | keep as feedback | open |
+| W212 | One herring, returned to the North Atlantic (by way of the conservation studio). | galleries1.js:396 | toast, 6 s | FEEDBACK | update: F.hops >= 4 |  |  | keep as feedback | open |
+| W213 | Big studded tyres. Hops higher, holds on ice, not as quick. | garage.js:78 | garage card (title screen) | FEEDBACK |  |  |  | keep as feedback | open |
+| W214 | Low, quick and nervous. Hops a little lower. | garage.js:80 | garage card (title screen) | FEEDBACK |  |  |  | keep as feedback | open |
+| W215 | Low, light and twitchy. Slides through the turns. | garage.js:84 | garage card (title screen) | FEEDBACK |  |  |  | keep as feedback | open |
+| W216 | Far too long. Turns like a bus, carries five lost things. | garage.js:85 | garage card (title screen) | FEEDBACK |  |  |  | keep as feedback | open |
+| W217 | Goes up to the glass. Meets a painting eye to eye. | garage.js:89 | garage card (title screen) | FEEDBACK |  |  |  | keep as feedback | open |
+| W218 | Six rotors. Climbs hard, turns steadily. | garage.js:90 | garage card (title screen) | FEEDBACK |  |  |  | keep as feedback | open |
+| W219 | Drifts. Good for standing off from a large canvas. | garage.js:91 | garage card (title screen) | FEEDBACK |  |  |  | keep as feedback | open |
+| W220 | No rotors. Stops dead, turns on the spot, goes like nothing on Earth. | garage.js:96 | garage card (title screen) | FEEDBACK |  |  |  | keep as feedback | open |
+| W221 | [{v.hint} \| [Locked. ??? \| Locked. {this.lockText(v)}.]] | garage.js:910 | panel / HUD text | FEEDBACK | show |  |  | keep as feedback | open |
+| W222 | [[{this.statText(v)} \|\| Balanced.] \| {this.lockText(v)}] | garage.js:916 | panel / HUD text | FEEDBACK | show |  |  | keep as feedback | open |
+| W223 | {this.open.size} of {VEHICLES.length} toys · change in the shop’s garage | garage.js:918 | panel / HUD text | FEEDBACK | show |  |  | keep as feedback | open |
+| W224 | The till. Spend your chips. | giftshop.js:326 | toast once, on pulling up (feature hint), 6 s | FEEDBACK | near: k.close(this.till, 1.3, 1) |  |  | keep as feedback | open |
+| W225 | EVERY GLOBE SHAKEN | giftshop.js:336 | callout (big, mid-screen), 2.2 s | FEEDBACK | shake: this.state.globes.length >= GLOBES.length && k.find('globes') |  |  | keep as feedback | open |
+| W226 | {gb.def.name}, {gb.def.where}. The way is lit. | giftshop.js:339 | toast, 5 s | FEEDBACK | shake: sp && G.nav && G.nav.goTo({ x: sp.x, y: sp.y, z: sp.z, label: … |  |  | keep as feedback | open |
+| W227 | YOUR CHIPS: {chips.toLocaleString()} | giftshop.js:441 | panel / HUD text | FEEDBACK | _draw |  |  | keep as feedback | open |
+| W228 | HOT CHOCOLATE | giftshop.js:479 | callout (big, mid-screen), 2.2 s | FEEDBACK | buy: kind === 'treat' |  |  | keep as feedback | open |
+| W229 | A FULL SHELF | giftshop.js:485 | callout (big, mid-screen), 2.2 s | FEEDBACK | buy: this.state.shelf.length >= SHELF.length && k.find('shelf') |  |  | keep as feedback | open |
+| W230 | The lasers would not come on. Try the button again. | heist.js:342 | toast, 5 s | FEEDBACK · KEY | go: !set \|\| !p |  | The button flashes. | cut | open |
+| W231 | THE HEIST IS ON | heist.js:373 | callout (big, mid-screen), 2.2 s | FEEDBACK | go |  |  | keep as feedback | open |
+| W232 | GOT IT | heist.js:458 | callout (big, mid-screen), 2.2 s | FEEDBACK | _grab |  |  | keep as feedback | open |
+| W233 | {clock(this.left)} left to get it to the button; par for the way back is {clock(P.leave + P.back)}. The beams have moved. | heist.js:460 | toast, 8 s | FEEDBACK · GOAL | _grab |  | The heist HUD shows the clock. | cut | open |
+| W234 | ALARM! | heist.js:477 | callout (big, mid-screen), 2.2 s | FEEDBACK | _trip |  |  | keep as feedback | open |
+| W235 | That was a hurdle: a low beam with nothing over it. [JUMP \| Space] hops one. A tap will do. | heist.js:479 | toast, 7 s | FEEDBACK · RULES | _trip: this.lastTrip && this.lastTrip.hop && v.kind === 'car' |  | As 427. | cut | open |
+| W236 | INTRUDER ALERT | heist.js:488 | callout (big, mid-screen), 2.2 s | FEEDBACK | _caged: !this.spoke && this.held > 0.55 |  |  | keep as feedback | open |
+| W237 | Caged. The heist is off; it cost you nothing else. The button will be there when you are. | heist.js:503 | toast, 7 s | FEEDBACK | _finishCaught: say |  |  | shorten | open |
+| W238 | HEIST COMPLETE {rank}[ +{pay} CHIPS \| ] | heist.js:521 | callout (big, mid-screen), 2.2 s | FEEDBACK | _win |  |  | keep as feedback | open |
+| W239 | THE HEIST IS OFF | heist.js:528 | callout (big, mid-screen), 2.2 s | FEEDBACK | _lose |  |  | keep as feedback | open |
+| W240 | INSIDE THE BEDROOM | l2-bedroom.js:159 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('bedroom') |  |  | keep as feedback | open |
+| W241 | A DUET WITH RENOIR | l2-gallery201.js:99 | callout (big, mid-screen), 2.2 s | FEEDBACK | heard: k.find('duet') |  |  | keep as feedback | open |
+| W242 | RIBBIT | latergalleries.js:108 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('lilypad') |  |  | keep as feedback | open |
+| W243 | The frog has seen you before. Plop. | latergalleries.js:108 | toast, 5 s | FEEDBACK | update: k.find('lilypad') |  |  | keep as feedback | open |
+| W244 | ALL THE SEASONS | latergalleries.js:122 | callout (big, mid-screen), 2.2 s | FEEDBACK | _season: this.stacks.length >= 2 && this.seen.size >= this.stacks.len… |  |  | keep as feedback | open |
+| W245 | CAN-CAN! | latergalleries.js:241 | callout (big, mid-screen), 2.2 s | FEEDBACK | _dance: k.find('cancan') |  |  | keep as feedback | open |
+| W246 | Out of step, after {R.n} of {ROUND}. The band plays on: again from the next bar. | latergalleries.js:243 | toast, 5 s | FEEDBACK | _dance: (R.left -= dt) &lt; 0 |  |  | keep as feedback | open |
+| W247 | Off the ring. Back on, and round again. | latergalleries.js:250 | toast, 5 s | FEEDBACK | _laps: Math.abs(L.acc) > Math.PI |  |  | keep as feedback | open |
+| W248 | [One lap! \| Two!] | latergalleries.js:263 | toast, 5 s | FEEDBACK | _laps: n &lt; 3 |  |  | keep as feedback | open |
+| W249 | THREE TIMES ROUND | latergalleries.js:264 | callout (big, mid-screen), 2.2 s | FEEDBACK | _laps: k.find('circus') |  |  | keep | open |
+| W250 | Three laps! Hup! | latergalleries.js:264 | toast, 5 s | FEEDBACK | _laps: k.find('circus') |  |  | keep | open |
+| W251 | PAS DE DEUX | latergalleries.js:305 | callout (big, mid-screen), 2.2 s | FEEDBACK | onDone: k.find('pasdedeux') |  |  | keep as feedback | open |
+| W252 | Clean, in {t.toFixed(1)} s. Bravo. | latergalleries.js:305 | toast, 5 s | FEEDBACK | onDone: k.find('pasdedeux') |  |  | keep as feedback | open |
+| W253 | [Too slow for the music. Back to the mark. \| [You touched the barre. Back to the mark, and lightly. \| Off the course. Back to the mark.]] | latergalleries.js:306 | toast, 5 s | FEEDBACK · RULES | onFail |  | Reset to the mark says it. | shorten | open |
+| W254 | The barres rise: a slalom for one, through the dancers. | latergalleries.js:326 | toast once a game, 6 s | FEEDBACK | _raise |  |  | keep as feedback | open |
+| W255 | A chord in the music room. The light in the painting hardly moves. | latergalleries.js:366 | toast, 5 s | FEEDBACK | init: k.find('musicroom') |  |  | keep as feedback | open |
+| W256 | UNDER THE PAINT | level3-back.js:61 | callout (big, mid-screen), 2.2 s | FEEDBACK | act: k.find('l3xray') |  |  | keep as feedback | open |
+| W257 | Snowballs. They grow as they roll. | level3-terrace.js:167 | toast once a game, 'Snowballs. They grow as they roll.' s | FEEDBACK | update: k.close(this.at, 4) |  |  | keep as feedback | open |
+| W258 | A SNOWMAN ON THE TERRACE | level3-terrace.js:217 | callout (big, mid-screen), 2.2 s | FEEDBACK | finish: k.find('l3snowman') |  |  | keep as feedback | open |
+| W259 | UP THE BRIDGEWAY | level3-terrace.js:264 | callout (big, mid-screen), 2.2 s | FEEDBACK | start: k.find('l3viewer') |  |  | keep as feedback | open |
+| W260 | SERVICE! | level3-terrace.js:350 | callout (big, mid-screen), 2.2 s | FEEDBACK | deliver: k.find('l3service') |  |  | keep as feedback | open |
+| W261 | Cold. Back to the pass. | level3-terrace.js:358 | toast, 5 s | FEEDBACK · WAY | update: was === 'running' && this.timer.state === 'idle' && this.carr… |  | The plate frosts over; the pass bell rings. | cut | open |
+| W262 | THE GUITAR, WHOLE | level3.js:120 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('l3cubist') |  |  | keep as feedback | open |
+| W263 | COLOURS THAT SING | level3.js:204 | callout (big, mid-screen), 2.2 s | FEEDBACK | finale: k.find('l3kandinsky') |  |  | keep as feedback | open |
+| W264 | BLACK LINES ONLY | level3.js:253 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('l3mondrian') |  |  | keep as feedback | open |
+| W265 | LEMONS ON A PLATE | level3.js:306 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('l3lemons') |  |  | keep as feedback | open |
+| W266 | HATCHED | level3.js:370 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('l3bird') |  |  | keep as feedback | open |
+| W267 | THE DOOR ACROSS THE ROOM | level3.js:441 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('l3doors') |  |  | keep as feedback | open |
+| W268 | EXQUISITE CORPSE | level3.js:540 | callout (big, mid-screen), 2.2 s | FEEDBACK | check: k.find('l3corpse') |  |  | keep as feedback | open |
+| W269 | A DOZEN SOAP BUBBLES | level3.js:585 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('l3bubbles') |  |  | keep as feedback | open |
+| W270 | THE BIG DIPPER | level3.js:630 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('l3stars') |  |  | keep as feedback | open |
+| W271 | LINES OF FORCE | level3.js:666 | callout (big, mid-screen), 2.2 s | FEEDBACK · GOAL | onFinish: k.find('l3sprint') |  | The clock board shows the time and the target. | shorten | open |
+| W272 | {t.toFixed(2)} s. Under {GOAL.toFixed(1)} for the secret. | level3.js:666 | toast, 5 s | FEEDBACK · GOAL | onFinish: t &lt; GOAL |  | The clock board shows the time and the target. | shorten | open |
+| W273 | A museum map, by the doors. | lobby.js:249 | toast once a game, 4 s | FEEDBACK | update: b && k.close(b, 7, 1.5) | W300 |  | keep as feedback | open |
+| W274 | RETURNED · +{total} CHIPS | lostfound.js:143 | callout (big, mid-screen), 2.2 s | FEEDBACK | act |  |  | keep as feedback | open |
+| W275 | {{ head: `Secret ${f.count} of ${f.total}} | main.js:225 | trophy/secret card (top left), 4 s | FEEDBACK | onFind |  |  | keep as feedback | open |
+| W276 | {name} · ALL {st.arts.length} SEEN | main.js:338 | callout (big, mid-screen), 2.2 s | FEEDBACK | boot: complete |  |  | keep as feedback | open |
+| W277 | You have seen every work on view tonight. | main.js:340 | toast, 10 s | FEEDBACK | boot: G.museum.seenCount === G.museum.arts.length |  |  | keep as feedback | open |
+| W278 | THE ROOF LETS GO | main.js:361 | callout (big, mid-screen), 2.2 s | FEEDBACK | onWin |  |  | keep as feedback | open |
+| W279 | [EVERY SNOWMAN \| SNOWMAN {n} / {all}] | main.js:416 | callout (big, mid-screen), 2.2 s | FEEDBACK | boot |  |  | keep as feedback | open |
+| W280 | Back where you left off. {G.museum.seenCount} of {G.museum.arts.length} works seen. | main.js:541 | toast, 6 s | FEEDBACK | start: resumed |  |  | keep as feedback | open |
+| W281 | YOU’RE IN | main.js:592 | callout (big, mid-screen), 2.2 s | FEEDBACK | letIn |  |  | keep as feedback | open |
+| W282 | Every outside door has just unlocked behind you. Come and go as you like. | main.js:593 | toast, 8 s | FEEDBACK | letIn |  |  | keep as feedback | open |
+| W283 | [The way to the {G.wayOffer.label} is lit on the floor and the map. \| No way found to the {G.wayOffer.label}.] | main.js:823 | toast, 6 s | FEEDBACK · WAY | act: G.wayOffer && G.nav |  | The lit path itself is the answer (pressed on purpose from the map). | shorten | open |
+| W284 | [Sound off. \| Sound on.] | main.js:837 | toast, 2 s | FEEDBACK | act |  |  | keep as feedback | open |
+| W285 | WRONG WAY UP | main.js:1099 | callout (big, mid-screen), 2.2 s | FEEDBACK | flight: v.landed.crash |  |  | keep as feedback | open |
+| W286 | PERFECT LANDING! {trick} | main.js:1100 | callout (big, mid-screen), 2.2 s | FEEDBACK | flight: v.landed.perfect |  |  | keep as feedback | open |
+| W287 | {v.landed.air.toFixed(1)} SECONDS OF AIR | main.js:1102 | callout (big, mid-screen), 2.2 s | FEEDBACK | flight: v.landed.air > 1.1 | W125 W146 W511 W525 W667 W684 |  | keep as feedback | open |
+| W288 | {score.yours(w.id)} · Seen {n.toLocaleString()} time[ \| s] by everyone | main.js:1165 | panel / HUD text | FEEDBACK | beginStudy: n > 0 && G.study && G.study.art === art |  |  | keep as feedback | open |
+| W289 | [{w.c}. Image: Art Institute of Chicago, shown for non-commercial use. \| ] | main.js:1171 | panel / HUD text | FEEDBACK | beginStudy |  |  | keep as feedback | open |
+| W290 | [EVERY HOOP \| HOOP {n} / {all}] | main.js:1489 | callout (big, mid-screen), 2.2 s | FEEDBACK | play: h |  |  | keep as feedback | open |
+| W291 | ON THE ROOF | main.js:1547 | callout (big, mid-screen), 2.2 s | FEEDBACK | play: aloft && v.kind === 'car' && !v.air && !G.roofed |  |  | keep as feedback | open |
+| W292 | Every roof is a floor. Mind the edge, and the open skylights. | main.js:1547 | toast, 7 s | FEEDBACK | play: aloft && v.kind === 'car' && !v.air && !G.roofed |  |  | keep as feedback | open |
+| W293 | The Thorne Miniature Rooms. Built at one inch to the foot: about your size. | main.js:1554 | toast once a game, 7 s | FEEDBACK | play: room && room.kind === 'corridor' |  |  | keep as feedback | open |
+| W294 | ARCADE {G.arcade.found.size} / {G.arcade.total} | main.js:1602 | callout (big, mid-screen), 2.2 s | FEEDBACK | play: G.arcade.justFound |  |  | keep as feedback | open |
+| W295 | [Lights on. \| Lights off.] | main.js:1651 | toast, 1.6 s | FEEDBACK | play: switchTap |  |  | keep as feedback | open |
+| W296 | [{featNear.verb} \|\| LOOK] | main.js:1656 | panel / HUD text | FEEDBACK | play: featNear |  |  | keep as feedback | open |
+| W297 | You fit under the benches. Nobody else in here ever has. | main.js:1657 | toast once a game, 6 s | FEEDBACK | play: v.kind === 'car' && v.under |  |  | keep as feedback | open |
+| W298 | A balloon, lost on somebody’s field trip and never fetched down. | main.js:1658 | toast once a game, 7 s | FEEDBACK | play: v.kind === 'drone' && v.pos.distanceTo(G.museum.balloonAt) &lt; 3 |  |  | keep as feedback | open |
+| W299 | A VIEW FROM UP HERE | main.js:1664 | callout (big, mid-screen), 2.2 s | FEEDBACK | play: !G.perched.has(key) |  |  | keep as feedback | open |
+| W300 | [{verb} \| look closer] | main.js:1688 | panel / HUD text | FEEDBACK | actPrompt | W143 W273 W522 W525 W619 |  | keep as feedback | open |
+| W301 | {[ `GPU ${gpu}`, `canvas} | main.js:1799 | panel / HUD text | FEEDBACK | params.has('diag') |  |  | keep as feedback | open |
+| W302 | {f} fps · {worst.toFixed(0)} ms worst[ · {TRY.label} \| ] | main.js:1826 | panel / HUD text | FEEDBACK | SHOW_FPS && !diag && !params.has('nofps') |  |  | keep as feedback | open |
+| W303 | {this.title \|\| 'untitled'} - Paint | paint.js:238 | panel / HUD text | FEEDBACK | open |  |  | keep as feedback | open |
+| W304 | Hung. It is in the big frame in the Michigan Avenue lobby. | paint.js:261 | toast, 5 s | FEEDBACK | hang: this.say |  |  | keep as feedback | open |
+| W305 | [Bet \| Raise to] {money(Math.min(this.raiseTo, L} | poker.js:257 | panel / HUD text | FEEDBACK | _show: L |  |  | keep as feedback | open |
+| W306 | A CAR! | presents.js:69 | callout (big, mid-screen), 2.2 s | FEEDBACK | open: what === 'car' |  |  | keep as feedback | open |
+| W307 | 500 CHIPS | presents.js:70 | callout (big, mid-screen), 2.2 s | FEEDBACK | open: what === 'chips' |  |  | keep as feedback | open |
+| W308 | A stack of chips, for the card game on the roof. Somebody knows what you get up to. | presents.js:70 | toast, 8 s | FEEDBACK | open: what === 'chips' |  |  | keep as feedback | open |
+| W309 | A MAP | presents.js:71 | callout (big, mid-screen), 2.2 s | FEEDBACK · WAY | open: what === 'map' |  | The map itself shows it. | shorten | open |
+| W310 | [A map, drawn in crayon. It shows the way to {to}. \| A map, drawn in crayon, of places you have already found.] | presents.js:71 | toast, 8 s | FEEDBACK · WAY | open: what === 'map' |  | The map itself shows it. | shorten | open |
+| W311 | A PAPER CROWN | presents.js:72 | callout (big, mid-screen), 2.2 s | FEEDBACK | open: what === 'crown' |  |  | keep as feedback | open |
+| W312 | COAL | presents.js:73 | callout (big, mid-screen), 2.2 s | FEEDBACK | open: what === 'crown' |  |  | keep as feedback | open |
+| W313 | A lump of coal. Somebody has seen you driving on the stairs. | presents.js:73 | toast, 8 s | FEEDBACK | open: what === 'crown' |  |  | keep as feedback | open |
+| W314 | [About {s.why} \| From Open Library] | reading.js:124 | panel / HUD text | FEEDBACK | show |  |  | keep as feedback | open |
+| W315 | {c.callout} (e.g. ROBOTS OFF) | robotctl.js:282 | callout (big, mid-screen), 2.2 s | FEEDBACK | _end of the panel cutscene |  |  | keep as feedback | open |
+| W316 | {c.line} | robotctl.js:283 | toast (jumps the queue), 4 s | FEEDBACK | _end of the panel cutscene |  |  | keep as feedback | open |
+| W317 | LOVE OF WINTER | rooftops-east.js:111 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('roofrink') |  |  | keep as feedback | open |
+| W318 | THE BEES ARE WELL | rooftops-east.js:169 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('roofbees') |  |  | keep as feedback | open |
+| W319 | {this.tally.count} of {this.tally.total} hives. | rooftops-east.js:169 | toast, 5 s | FEEDBACK | update: this.tally.done |  |  | keep as feedback | open |
+| W320 | POWER ON | rooftops-east.js:231 | callout (big, mid-screen), 2.2 s | FEEDBACK | finish: k.find('roofsolar') |  |  | keep as feedback | open |
+| W321 | SPUN THE VANE | rooftops-high.js:65 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('roofvane') |  |  | keep as feedback | open |
+| W322 | EVERYTHING IN VIEW | rooftops-high.js:142 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: this.tally.done && k.find('roofscope') |  |  | keep as feedback | open |
+| W323 | PIGEONS UP | rooftops-high.js:259 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: this.tally.add(f.id) && this.tally.done && k.find('roofpigeon… |  |  | keep as feedback | open |
+| W324 | A kite, caught in the sunshade. | rooftops-high.js:334 | toast once a game, 4 s | FEEDBACK | update: near2(p, this.home.x, this.home.z) &lt; 14 * 14 && Math.abs(p.y … |  |  | keep as feedback | open |
+| W325 | HIGH AS A KITE | rooftops-high.js:344 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: K.y > 34 && k.find('roofkite') |  |  | keep as feedback | open |
+| W326 | SNOWMAN | rooftops.js:113 | callout (big, mid-screen), 2.2 s | FEEDBACK | finish: k.find('roofsnowman') |  |  | keep as feedback | open |
+| W327 | JINGLE BELLS | rooftops.js:182 | callout (big, mid-screen), 2.2 s | FEEDBACK | play: k.find('roofjingle') |  |  | keep as feedback | open |
+| W328 | IN THE TUBE | rooftops.js:299 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('roofwave') |  |  | keep as feedback | open |
+| W329 | THROUGH THE GLASS | rooftops.js:336 | callout (big, mid-screen), 2.2 s | FEEDBACK | start: this.tally.add(r.id) && this.tally.done && k.find('roofpeek') |  |  | keep as feedback | open |
+| W330 | OVER THE ROOFTOPS | rooftops.js:396 | callout (big, mid-screen), 2.2 s | FEEDBACK · GOAL | onFinish: k.find('roofrun') |  | Clock board. | shorten | open |
+| W331 | {t.toFixed(2)} s. Under {RUN_TARGET} for the secret. | rooftops.js:396 | toast, 5 s | FEEDBACK · GOAL | onFinish: t &lt; RUN_TARGET |  | Clock board. | shorten | open |
+| W332 | That one has had its parcel. Another chimney. | rooftops.js:483 | toast once a game, 3 s | FEEDBACK · GOAL | update: this.tally.has(s.id) |  | That chimney stops smoking. | cut | open |
+| W333 | DOWN THE CHIMNEYS | rooftops.js:488 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('roofchimney') |  |  | keep as feedback | open |
+| W334 | {this.tally.count} of {this.tally.total} chimneys. | rooftops.js:488 | toast, 5 s | FEEDBACK | update: this.tally.done |  |  | keep as feedback | open |
+| W335 | {node.name} · editor | secdesk.js:397 | panel / HUD text | FEEDBACK | _edit |  |  | keep as feedback | open |
+| W336 | Nothing to save. {this.clock()} | secdesk.js:404 | panel / HUD text | FEEDBACK | _saveEdit: !quiet && n && n.f.edit |  |  | keep as feedback | open |
+| W337 | Saved at {this.clock()}. | secdesk.js:405 | panel / HUD text | FEEDBACK | _saveEdit |  |  | keep as feedback | open |
+| W338 | YOUR CHIPS: {chips.toLocaleString()} | shop.js:143 | panel / HUD text | FEEDBACK | _draw |  |  | keep as feedback | open |
+| W339 | PATTERN {this.round}[ OF {GOAL} \| ] · WATCH | simon.js:113 | Simon panel line | FEEDBACK | _next |  |  | keep as feedback | open |
+| W340 | PATTERN {this.round} · YOUR TURN | simon.js:116 | Simon panel line | FEEDBACK · RULES | _next: this.on && this.run === run |  | Inside the Simon panel: keep, it is the game’s own state line. | keep | open |
+| W341 | NOT QUITE. YOU GOT {this.round - 1} PATTERN[ \| S]. BEST {Math.max(this.best, this.round}. | simon.js:123 | Simon panel line | FEEDBACK | _press: i !== this.seq[this.i] |  |  | keep as feedback | open |
+| W342 | YES. | simon.js:136 | Simon panel line | FEEDBACK | _press |  |  | keep as feedback | open |
+| W343 | SUPPRESSION TEST: UNIT HALTED | systems.js:1148 | callout (big, mid-screen), 2.2 s | FEEDBACK | _guard: b.near |  |  | keep as feedback | open |
+| W344 | MOISTURE DETECTED | systems.js:1166,1209 | callout (big, mid-screen), 2.2 s | FEEDBACK | _guard: b.near && Math.hypot(k.pos.x - b.x, k.pos.z - b.z) &lt; 30 |  |  | keep as feedback | open |
+| W345 | OFF DUTY: DONUTS | systems.js:1192 | callout (big, mid-screen), 2.2 s | FEEDBACK | _donuts: !s.said && b.near |  |  | keep as feedback | open |
+| W346 | OFF DUTY. DONUTS? | systems.js:1213 | callout (big, mid-screen), 2.2 s | FEEDBACK | _donuts: b.near |  |  | keep as feedback | open |
+| W347 | NO DONUTS. BACK ON DUTY SOON | systems.js:1214 | callout (big, mid-screen), 2.2 s | FEEDBACK | _donuts: b.near |  |  | keep as feedback | open |
+| W348 | A ROOM THE SIZE OF A SHOEBOX | thorne.js:289 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('thorne') |  |  | keep as feedback | open |
+| W349 | EVERY ROOM SEARCHED | thorne.js:300 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('thorne:all') |  |  | keep as feedback | open |
+| W350 | FOUND {fd.name.toUpperCase()} | thorne.js:300 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('thorne:all') |  |  | keep as feedback | open |
+| W351 | FOUND {fd.name.toUpperCase()} · {n} / {this.rooms.length} | thorne.js:301 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: n >= this.rooms.length |  |  | keep as feedback | open |
+| W352 | {TIERS[t.tier].name}[ · earned {new Date(got).toLocaleDateString(undefin} \| ] | trophies.js:207 | panel / HUD text | FEEDBACK | render |  |  | keep as feedback | open |
+| W353 | +{COIN} CHIPS | vending.js:140 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: this.callout |  |  | keep as feedback | open |
+| W354 | THE FIZZ HAS GONE | vending.js:149 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: this.callout |  |  | keep as feedback | open |
+| W355 | YOUR CHIPS: {chips.toLocaleString()} | vending.js:202 | panel / HUD text | FEEDBACK | _draw |  |  | keep as feedback | open |
+| W356 | {POP} chips. Shaken, not opened: for {FIZZ} seconds the car hops half as high again. | vending.js:213 | panel / HUD text | FEEDBACK | _draw: s.kind === 'pop' |  |  | keep as feedback | open |
+| W357 | [FIZZING \| [BUY \| NO CHIPS]] | vending.js:214 | panel / HUD text | FEEDBACK | _draw: s.kind === 'pop' |  |  | keep as feedback | open |
+| W358 | [[WEARING \| WEAR] \| [BUY \| NO CHIPS]] | vending.js:219 | panel / HUD text | FEEDBACK | _draw: s.kind === 'pop' |  |  | keep as feedback | open |
+| W359 | A party for guests from the stars. And the fireworks are the welcome. | welcome.js:503 | toast, 6 s | FEEDBACK | _readNote: story.add('party') |  |  | keep as feedback | open |
+| W360 | A welcome party. And a note propped against the cake. | welcome.js:524 | toast once a game, 4 s | FEEDBACK | update: !story.has('party') && Math.abs(p.y - N.y) &lt; 0.8 && Math.hypo… |  |  | keep as feedback | open |
+| W361 | BRIDGEWAY SPRINT | wingplay.js:73 | callout (big, mid-screen), 2.2 s | FEEDBACK · GOAL | onFinish: k.find('bridgeway') |  | Clock board at the top. | shorten | open |
+| W362 | {t.toFixed(2)} s to the top. Under 25 for the secret. | wingplay.js:73 | toast, 5 s | FEEDBACK · GOAL | onFinish: t &lt; 25 |  | Clock board at the top. | shorten | open |
+| W363 | GOING UP | wingplay.js:284 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('goingup') |  |  | keep as feedback | open |
+| W364 | THREADING THE BLADES | wingplay.js:318 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('blades') |  |  | keep as feedback | open |
+| W365 | {n} of 3. | wingplay.js:319 | toast, 5 s | FEEDBACK | update: n === 3 |  |  | keep as feedback | open |
+| W366 | THE RESTORATION | wingplay.js:426 | callout (big, mid-screen), 2.2 s | FEEDBACK | _check: k.find('restoration') |  |  | keep as feedback | open |
+| W367 | The needle is in the red. | boilerroom.js:113 | toast once a game, 3 s | STORY | update: warned |  |  | keep as story | open |
+| W368 | Letting off steam. | boilerroom.js:135 | toast, 5 s | STORY | _turn: k.find('boilersteam') |  |  | keep as story | open |
+| W369 | Not much pressure yet. | boilerroom.js:136 | toast, 5 s | STORY | _turn: strong |  |  | keep as story | open |
+| W370 | Facing you: {b.t}[, {b.by} \| ]. | bookshop.js:387 | toast (jumps the queue), 3.5 s | STORY | update: !rk.told && k.close(rk.at, 2.5, 1.5) |  |  | keep as story | open |
+| W371 | Toy track down the east side: a triple loop, and a ramp off the bridge. | bridgeplay.js:223 | toast once a game, 5 s | STORY | update: car && k.close(this.at, 3, 1.2) |  |  | keep as story | open |
+| W372 | THE LAST DONUT HAS LEFT THE DESK | donut.js:119 | toast, 2.2 s | STORY | begin: this.state === 'title' |  |  | keep as story | open |
+| W373 | RADIO: "Unit 4. Where ARE you?" | donut.js:132 | toast, 2.4 s | STORY | update: !this.radioed && this.time &lt; 10 |  |  | keep as story | open |
+| W374 | GOT IT | donut.js:147 | toast, 2.2 s | STORY | update: D.dash &lt;= 0 && Math.hypot(D.x - c.x, D.z - c.z) &lt; CATCH |  |  | keep as story | open |
+| W375 | [RADIO: "Unit 4. Desk. NOW." \| THE MICE FINISHED IT] | donut.js:154 | toast, 99 s | STORY | _end |  |  | keep as story | open |
+| W376 | It will not budge. | exhibits-egypt.js:393 | toast, 5 s | STORY | update: k.G.t - s.nag > 6 |  |  | keep as story | open |
+| W377 | No move. | exhibits-egypt.js:559 | toast, 5 s | STORY | update: s.turn === 'you' |  |  | keep as story | open |
+| W378 | The knight gives up waiting and goes back to his stand. | feature-upstairs.js:165 | toast, 5 s | STORY | update: this.t > 40 |  |  | keep as story | open |
+| W379 | A clean hit. The knight goes over with a clatter, and the lance is his to keep on the stand. | feature-upstairs.js:179 | toast, 5 s | STORY | update: hit |  |  | keep as story | open |
+| W380 | [The shadow loses the scent and sinks back into the floor. \| It snuffles past the doorway and never sees you.] | feature-upstairs.js:306 | toast, 5 s | STORY | update: rooms >= 3 \|\| this.still > 1.5 |  |  | keep as story | open |
+| W381 | The dragon tires and fades away. | feature-upstairs.js:310 | toast, 5 s | STORY | update: this.t > 90 |  |  | keep as story | open |
+| W382 | Twelve clocks, and not one of them agrees with another. | feature-upstairs.js:398 | toast once a game, 3.5 s | STORY | update: k.inRoom('G231_233') |  |  | keep as story | open |
+| W383 | Midnight, everywhere at once. A panel in the tall clock has slid open, and a small brass key has dropped out. | feature-upstairs.js:406 | toast, 5 s | STORY | update: this.midT > 6 && this.midT &lt; 50 |  |  | keep as story | open |
+| W384 | A small brass key, but your hands are full. | feature-upstairs.js:410 | toast once a game, 3 s | STORY | update: k.carry.list.length >= k.carry.max |  |  | keep as story | open |
+| W385 | Reloading the tubes… | fireworks.js:161 | toast once, on pulling up (feature hint), 6 s | STORY | near: this.cool > 0 |  |  | keep as story | open |
+| W386 | Fire in the hole… stand well back. | fireworks.js:189 | toast, 3.5 s | STORY | start |  |  | keep as story | open |
+| W387 | Welcome to Earth. | fireworks.js:214 | toast, 4 s | STORY | update: R.t > R.end |  |  | keep as story | open |
+| W388 | [Four masks, each back where it belongs. \| Four stands, three masks. They watch you. The fourth has gone missing.] | galleries1.js:250 | toast once a game, 6 s | STORY | update: k.G.roomId === M.room.id |  |  | keep | open |
+| W389 | Turns in sharply and holds a line on marble. | garage.js:79 | garage card (title screen) | STORY |  |  |  | keep as story | open |
+| W390 | The art handlers’ van. Steady, and in no hurry. | garage.js:81 | garage card (title screen) | STORY |  |  |  | keep as story | open |
+| W391 | Low, wide and far too fast for a museum. | garage.js:82 | garage card (title screen) | STORY |  |  |  | keep as story | open |
+| W392 | Clears a path through the snow and shoves things aside. | garage.js:86 | garage card (title screen) | STORY |  |  |  | keep as story | open |
+| W393 | Hauls a trailer. Mind it in the turns, and never back up in a hurry. | garage.js:87 | garage card (title screen) | STORY |  |  |  | keep as story | open |
+| W394 | Red, white and lit up like the tree it came from under. | garage.js:88 | garage card (title screen) | STORY |  |  |  | keep as story | open |
+| W395 | Small and sharp. Quicker in every direction. | garage.js:92 | garage card (title screen) | STORY |  |  |  | keep as story | open |
+| W396 | A ray in polished chrome. Everything round it slides across it. | garage.js:93 | garage card (title screen) | STORY |  |  |  | keep as story | open |
+| W397 | A gold lion on red, for the two on the steps. | giftshop.js:51 | shop/room panel | STORY |  |  |  | keep as story | open |
+| W398 | White on winter blue. | giftshop.js:52 | shop/room panel | STORY |  |  |  | keep as story | open |
+| W399 | For the race. | giftshop.js:53 | shop/room panel | STORY |  |  |  | keep as story | open |
+| W400 | Two blue stripes, four red stars. | giftshop.js:54 | shop/room panel | STORY |  |  |  | keep as story | open |
+| W401 | A low winter sun on teal. | giftshop.js:55 | shop/room panel | STORY |  |  |  | keep as story | open |
+| W402 | Six dabs of paint on a painter’s palette. | giftshop.js:56 | shop/room panel | STORY |  |  |  | keep as story | open |
+| W403 | A little one of the lions out front. | giftshop.js:60 | shop/room panel | STORY |  |  |  | keep as story | open |
+| W404 | Millefiori, like the ones upstairs. | giftshop.js:61 | shop/room panel | STORY |  |  |  | keep as story | open |
+| W405 | Wind it up. It patrols your shelf. | giftshop.js:62 | shop/room panel | STORY |  |  |  | keep as story | open |
+| W406 | Empty, for now. | giftshop.js:63 | shop/room panel | STORY |  |  |  | keep as story | open |
+| W407 | A room in a box, an inch to the foot. | giftshop.js:64 | shop/room panel | STORY |  |  |  | keep as story | open |
+| W408 | With marshmallows. Thirty seconds of extra pep. | giftshop.js:67 | shop/room panel | STORY |  |  |  | keep as story | open |
+| W409 | A snow globe: {gb.def.name}. | giftshop.js:325 | toast once, on pulling up (feature hint), 6 s | STORY | near: k.close({ x: gb.x, y: this.y, z: gb.z - 0.55 }, 0.6, 1) |  |  | keep as story | open |
+| W410 | The hot chocolate wears off. | giftshop.js:397 | toast, 5 s | STORY | _boost: performance.now() > b.until \|\| car.spec !== b.spec |  |  | keep as story | open |
+| W411 | Nothing in the showroom tonight. | giftshop.js:460 | panel / HUD text | STORY | _draw: !this.showcase.length |  |  | keep as story | open |
+| W412 | [{note} \|\| [Chips: from the card game on the roof, and from handing in lost property. \| ]] | giftshop.js:462 | panel / HUD text | STORY | _draw |  |  | keep as story | open |
+| W413 | The console hums, and thinks better of it. No gallery will do tonight. | heist.js:303 | toast, 5 s | STORY | brief: !p |  |  | keep as story | open |
+| W414 | [In case of heist · back for another go \| In case of heist · tonight's target] | heist.js:313 | panel / HUD text | STORY | _card: over |  |  | keep as story | open |
+| W415 | ABOUT {Math.round(p.rt.len / 10) * 10} M AWAY · ON THE CLOCK &lt;b>{clock(P.total)}&lt;/b>&lt;br>PAR OUT {clock(P.out)} · THE ROOM {clock(P.in + P.leave)} · B… | heist.js:316 | panel / HUD text | STORY | _card |  |  | keep as story | open |
+| W416 | start | heist.js:375 | _tell | STORY | go |  |  | keep as story | open |
+| W417 | grab | heist.js:461 | _tell | STORY | _grab |  |  | keep as story | open |
+| W418 | trip | heist.js:467 | _tell | STORY | _trip |  |  | keep as story | open |
+| W419 | lose | heist.js:502,527,534 | _tell | STORY | _finishCaught |  |  | keep as story | open |
+| W420 | win | heist.js:520 | _tell | STORY | _win |  |  | keep as story | open |
+| W421 | “{this.art.work.t}”, out of {roomName(this.target)} in {clock(time)}, with {clock(this.left)} still on the clock and not a beam touched.[ A new best … | heist.js:522 | toast, 10 s | STORY | _win |  |  | keep as story | open |
+| W422 | The clock ran out. The lasers go dark, the copy goes back on its plinth, and the guards never knew. | heist.js:529 | toast, 9 s | STORY | _lose |  |  | keep as story | open |
+| W423 | The heist is off. The lasers go dark, and the guards never knew. | heist.js:534 | toast, 6 s | STORY | abandon: !quiet |  |  | keep as story | open |
+| W424 | His bedroom in Arles, at a toy’s size. The floor runs uphill, just as he painted it. | l2-bedroom.js:159 | toast, 5 s | STORY | update: k.find('bedroom') |  |  | keep as story | open |
+| W425 | The piano answers you, and its lamp comes up. | l2-gallery201.js:99 | toast, 5 s | STORY | heard |  |  | keep as story | open |
+| W426 | End of summer: the room goes hazy and warm, and there is pollen in the air. | latergalleries.js:33 | shop/room panel | STORY | summer |  |  | keep as story | open |
+| W427 | Autumn, the end of the day: the light goes long and amber. | latergalleries.js:34 | shop/room panel | STORY | autumn |  |  | keep as story | open |
+| W428 | Sunset: the room turns rose. | latergalleries.js:35 | shop/room panel | STORY | sunset |  |  | keep as story | open |
+| W429 | Snow, at sunset: the light goes violet, and it starts to snow. | latergalleries.js:36 | shop/room panel | STORY | snow |  |  | keep as story | open |
+| W430 | Plop. Fished out at the edge of the pond, dripping. | latergalleries.js:139 | toast, 5 s | STORY | _splash |  |  | keep as story | open |
+| W431 | Bravo! Encore? | latergalleries.js:241 | toast, 5 s | STORY | _dance: k.find('cancan') |  |  | keep as story | open |
+| W432 | Too slow for the ring: it wants a gallop. | latergalleries.js:259 | toast, 5 s | STORY | _laps: Math.abs(L.acc) > Math.PI |  |  | keep as story | open |
+| W433 | A birthday cake. Nobody blew the candles out. | level3-back.js:150 | toast once a game, 'A birthday cake. Nobody blew the candles out.' s | STORY | update: k.close(this.at, 3) |  |  | keep as story | open |
+| W434 | Snow has blown in across the terrace. | level3-terrace.js:93 | toast once a game, 'Snow has blown in across the terrace.' s | STORY | update |  |  | keep as story | open |
+| W435 | Shards in the air. Somewhere they make a picture. | level3.js:116 | toast once a game, 'Shards in the air. Somewhere they make a picture.' s | STORY | update |  |  | keep | open |
+| W436 | Off the line. | level3.js:255 | toast, 5 s | STORY | update: !low \|\| !this.onLine(q) |  |  | keep as story | open |
+| W437 | Three lemons have rolled off the plate. | level3.js:296 | toast once a game, 'Three lemons have rolled off the plate.' s | STORY | update: k.close(this.at, 4) |  |  | keep | open |
+| W438 | A brass egg. It seems to want something to go round it. | level3.js:349 | toast once a game, 'A brass egg. It seems to want something to go round it.' s | STORY | update: k.close(this.at, 3.5) |  |  | keep | open |
+| W439 | A door, standing on its own. With the night in it. | level3.js:428 | toast once a game, 'A door, standing on its own. With the night in it.' s | STORY | update: k.close(this.at, 4) |  |  | keep | open |
+| W440 | A clay pipe, still blowing bubbles. | level3.js:572 | toast once a game, 'A clay pipe, still blowing bubbles.' s | STORY | update: k.close(this.at, 3) |  |  | keep | open |
+| W441 | [{thanks}{set} Returned {this.items.length - left} of {this.items.length}. \| Every lost thing in the building is home. +{ALL_BONUS}!] | lostfound.js:146 | toast, 5 s | STORY | act |  |  | keep as story | open |
+| W442 | Version {BUILD} | main.js:207 | panel / HUD text | STORY |  |  |  | keep as story | open |
+| W443 | The blue car has woken up. First to five: you shoot east, towards the lake. | main.js:374 | toast, 6 s | STORY | boot: kind === 'wake' |  |  | keep as story | open |
+| W444 | You have left the pond. The game is off. | main.js:374 | toast, 4 s | STORY | boot: kind === 'left' |  |  | keep as story | open |
+| W445 | Back at the front. The doors are unlocked. {G.museum.seenCount} of {G.museum.arts.length} works seen. | main.js:542 | toast, 6 s | STORY | start: unlocked() |  |  | keep as story | open |
+| W446 | You are on the furniture. Nobody saw. | main.js:1108 | toast once a game, 6 s | STORY | flight: !racing && v.on && !v.on.fixed && !v.on.hill && !v.on.roof &&… |  |  | keep as story | open |
+| W447 | Down the Grand Staircase without touching a step. | main.js:1109 | toast once a game, 6 s | STORY | flight: !racing && v.landed.air > 0.55 && G.roomId === 'G200' && v.la… |  |  | keep as story | open |
+| W448 | All the way round. | main.js:1114 | toast once a game, 6 s | STORY | flight: !racing |  |  | keep as story | open |
+| W449 | It wants a longer run at it. | main.js:1115 | toast once a game, 6 s | STORY | flight: !racing |  |  | keep as story | open |
+| W450 | [Read about it ↗ \| ] | main.js:1194 | panel / HUD text | STORY | lookAtEasel |  |  | keep as story | open |
+| W451 | A pond, frozen hard, with a goal at each end and a puck in the middle. Somebody is waiting for a game. | main.js:1476 | toast once a game, 7 s | STORY | play: rk && !G.roomId && Math.hypot(v.pos.x - rk.x, v.pos.z - rk.z) &lt;… |  |  | keep as story | open |
+| W452 | Every hoop in the building. Show-off. | main.js:1490 | toast, 8 s | STORY | play: n === all |  |  | keep as story | open |
+| W453 | [PLAY \| [HEIST \| [TAKE \| [READ \| LOOK]]]] | main.js:1613 | panel / HUD text | STORY | play: !racing |  |  | keep as story | open |
+| W454 | REPAIR | main.js:1647 | panel / HUD text | STORY | play: G.repairNear |  |  | keep as story | open |
+| W455 | LIGHTS | main.js:1653 | panel / HUD text | STORY | play: G.switchNear |  |  | keep as story | open |
+| W456 | The roofs of the museum under snow, and the city all round. | main.js:1659 | toast once a game, 7 s | STORY | play: v.kind === 'drone' && !room && v.pos.y > 21 |  |  | keep as story | open |
+| W457 | [★ You are here \| Show the way] | map.js:1168 | panel / HUD text | STORY | card |  |  | keep as story | open |
+| W458 | Tonight: / - lock up / - feed the goldfish (we have no goldfish) / - check on the thing downstairs | officepc.js:20 | in-world note | STORY |  |  |  | keep as story | open |
+| W459 | Every work has a number. / Some of them keep moving. / I have stopped asking. | officepc.js:24 | in-world note | STORY |  |  |  | keep as story | open |
+| W460 | Robots: 9 / Floor polish: a lot / Donuts: see above | officepc.js:29 | in-world note | STORY |  |  |  | keep as story | open |
+| W461 | Wall labels: reprint them. / The ink came out green again. | officepc.js:33 | in-world note | STORY |  |  |  | keep as story | open |
+| W462 | Have you tried turning it / off and on again? / (The robots: yes. They came back on.) | officepc.js:37 | in-world note | STORY |  |  |  | keep as story | open |
+| W463 | Deadline: Friday. / Mice: not our department. | officepc.js:41 | in-world note | STORY |  |  |  | keep as story | open |
+| W464 | Staff of the month: / the night janitor, Jim. / (Again.) | officepc.js:45 | in-world note | STORY |  |  |  | keep as story | open |
+| W465 | New members this month: 212 / Members who are mice: 0 (that we know of) | officepc.js:49 | in-world note | STORY |  |  |  | keep as story | open |
+| W466 | Boiler: noisy, fine. / Pipes: knocking, fine. / Robots: scuffing the floors, NOT fine. | officepc.js:53 | in-world note | STORY |  |  |  | keep as story | open |
+| W467 | Ask D. what is downstairs. / Ask again. / Stop asking. | officepc.js:57 | in-world note | STORY |  |  |  | keep as story | open |
+| W468 | Light: 50 lux. / Damp: fine. / Green glow: under investigation. | officepc.js:60 | in-world note | STORY |  |  |  | keep as story | open |
+| W469 | Still life, Thursday. / Bring your own fruit. / Do not feed it to anything. | officepc.js:64 | in-world note | STORY |  |  |  | keep as story | open |
+| W470 | Out of office. / Back in the morning. | officepc.js:68 | in-world note | STORY |  |  |  | keep as story | open |
+| W471 | &lt;path d="M9 6h30v36H9z" fill="#f7e36a" stroke="#8f7a20" stroke-width="2"/>&lt;path d="M14 16h20M14 23h20M14 30h12" stroke="#1f2b55" stroke-width="2.2"/> | officepc.js:99 | in-world note | STORY |  |  |  | keep as story | open |
+| W472 | Yours. It is kept on this device and goes nowhere else. | paint.js:115 | in-world note | STORY | _show: this.saved |  |  | keep as story | open |
+| W473 | paintings alive: the guard {out.map(r => r.error ? `${r.id} ${r.err} | paintlife.js:1130 | panel / HUD text | STORY | autoCheck |  |  | keep as story | open |
+| W474 | The piano in the {P.name} | piano.js:157 | panel / HUD text | STORY | open |  |  | keep as story | open |
+| W475 | Public domain: painted in 1903 for a calendar company, by an artist who died in 1934. Not in the Art Institute’s collection. | poker.js:61 | in-world note | STORY | work |  |  | keep as story | open |
+| W476 | [ \| Pot {money(g.pot)}] | poker.js:245 | panel / HUD text | STORY | _show |  |  | keep as story | open |
+| W477 | [Check \| [Call all in {money(L.call)} \| Call {money(L.call)}]] | poker.js:254 | panel / HUD text | STORY | _show: L |  |  | keep as story | open |
+| W478 | A red car trimmed in white, with candy canes on it and a tree in the back. It is parked in your garage, in the Museum Shop. | presents.js:69 | toast, 9 s | STORY | open: what === 'car' |  |  | keep as story | open |
+| W479 | A paper crown from a cracker, and a joke that is not funny. 250 points for wearing it. | presents.js:72 | toast, 8 s | STORY | open: what === 'crown' |  |  | keep as story | open |
+| W480 | null | reading.js:256,276 | _line | STORY | update: this.fr && (k.G.state !== 'study' \|\| k.looking !== this.fr) |  |  | keep as story | open |
+| W481 | A display of books in the reading room: real ones, about what is on the walls tonight. | reading.js:262 | toast once a game, 5 s | STORY | update: k.close(this.at, 4, 1.5) |  |  | keep as story | open |
+| W482 | [reviewed after {NEED - g.resolved} more \| belt ×{(g.speed / speedAt(0)).toFixed}] | repair.js:214 | panel / HUD text | STORY | _hud |  |  | keep as story | open |
+| W483 | In the course of it you repaired {plural(s.repaired, 'blemish', }. {plural(s.paintings, 'painting'} left the belt spotless. [No blemishes \| {plural(s… | repair.js:224 | panel / HUD text | STORY | _end |  |  | keep as story | open |
+| W484 | You are asked to return tomorrow for remedial training. | repair.js:227 | panel / HUD text | STORY | _end |  |  | keep as story | open |
+| W485 | [{s.score} is the most you have repaired in one shift; this has been noted on your file. \| Your best shift on file remains {this.best}. ]Aprons are t… | repair.js:228 | panel / HUD text | STORY | _end |  |  | keep as story | open |
+| W486 | Too hard. Gently. | rooftops-east.js:165 | toast, 5 s | STORY | update: close && sp > 2.2 && this.angry &lt;= 0 |  |  | keep as story | open |
+| W487 | A parcel for a chimney. | rooftops.js:467 | toast once, on pulling up (feature hint), 6 s | STORY | near |  |  | keep as story | open |
+| W488 | SECDESK-0{d.n}1 · nightshift | secdesk.js:242 | panel / HUD text | STORY | open |  |  | keep as story | open |
+| W489 | [donut: MINE. (counted) \| the red button is NOT a drill] | secdesk.js:244 | panel / HUD text | STORY | open |  |  | keep as story | open |
+| W490 | [ \| You may look.] | secdesk.js:397 | panel / HUD text | STORY | _edit |  |  | keep as story | open |
+| W491 | [WRONG PASSWORD \| PASSWORD?] | secdesk.js:448 | panel / HUD text | STORY | _sl9Try |  |  | keep as story | open |
+| W492 | Not saved. | secdesk.js:537 | panel / HUD text | STORY | _dom |  |  | keep as story | open |
+| W493 | Not a work in the collection, and not a copy of one: an original picture, drawn for the stair hall. | setpieces.js:158 | in-world note | STORY | work: H > 3.5 |  |  | keep as story | open |
+| W494 | An abstract of its own. The museum has a famous wall of blue windows near here; those are in copyright and are not shown or copied. | setpieces.js:224 | in-world note | STORY | work: br && bs |  |  | keep as story | open |
+| W495 | [YOURS \| {v.shop.toLocaleString()}] | shop.js:152 | panel / HUD text | STORY | _draw |  |  | keep as story | open |
+| W496 | [{note} \|\| [[Chips are won at the card table behind you. \| ] \| [Sold out. You have the lot. \| [Chips are won at the card table behind you. You sit do… | shop.js:159 | panel / HUD text | STORY | _draw |  |  | keep as story | open |
+| W497 | [Hidden trophy \| {t.name}] | trophies.js:204 | panel / HUD text | STORY | render |  |  | keep as story | open |
+| W498 | A can of pop | vending.js:212 | panel / HUD text | STORY | _draw: s.kind === 'pop' |  |  | keep as story | open |
+| W499 | [[Yours, and on the toy you are driving. \| Yours. Put it on the toy you are driving?] \| {PRICE} chips a can. Yours for good, for any toy.] | vending.js:218 | panel / HUD text | STORY | _draw: s.kind === 'pop' |  |  | keep as story | open |
+| W500 | [{note} \|\| [Chips are won at the card table on the roof. There is loose change on the café floor, too. \| ]] | vending.js:221 | panel / HUD text | STORY | _draw |  |  | keep as story | open |
+| W501 | The last signature is in no alphabet at all. The ink is green, and still wet. | welcome.js:508 | toast, 6 s | STORY | _readBook: !this.bookRead |  |  | keep as story | open |
+| W502 | The roof of the west pavilion. | wingplay.js:284 | toast, 5 s | STORY | update: k.find('goingup') |  |  | keep as story | open |
+| W503 | Clean. The colours are back: a winter evening on the lake front. | wingplay.js:426 | panel / HUD text | STORY | _check: f >= 0.92 && !this.done |  |  | keep as story | open |
+| W504 | The restoration the signs promised: a painting on an easel, half of it still under old varnish. | wingplay.js:441 | toast once a game, 5 s | STORY | update: k.close(this.at, 4, 1.5) |  |  | keep as story | open |
+| W505 | The boiler / [The needle is in the red. \| A red handwheel: the pressure valve.] / turn it | boilerroom.js:121 | action card (foot of screen), while near | CONTROL | near |  | The action card is the model: name, line, key and verb, only while near. | keep | open |
+| W506 | Revolving book rack / {line} / spin the rack | bookshop.js:366 | action card (foot of screen), while near | CONTROL | near |  | The action card is the model: name, line, key and verb, only while near. | keep | open |
+| W507 | Fits under the benches. Leaves the floor if you find a ramp. | garage.js:77 | garage card (title screen) | CONTROL |  |  |  | keep | open |
+| W508 | [The cage got you in there. It is all as it was: the same room, the same beams. The \| Tonight’s] treasure is “{w.t}”[, {w.a} \| ]. A toy-sized copy of… | heist.js:314 | panel / HUD text | CONTROL · RULES | _card |  | The heist brief card: a menu, keep short. | shorten | open |
+| W509 | (No sound yet: tap or press a key once, and look again.) | latergalleries.js:211 | toast, 5 s | CONTROL · CTRL | _strike: !c |  | A muted-speaker icon, not a sentence. | shorten | open |
+| W510 | The Conservation Line — Paintings come down the belt. Mend what you can. — clock on | main.js:1647 | action card (foot of screen), while near | CONTROL | play: G.repairNear |  |  | keep | open |
+| W511 | Light switch — {roomTitle(G.plan.byId[G.switch} · the lights are [on \| off] — [lights off \| lights on] | main.js:1653 | action card (foot of screen), while near | CONTROL | play: G.switchNear | W122 W136 W146 W287 W667 W683 |  | keep | open |
+| W512 | [[To {state.target.label}[ ({levelText(tg.name)}) \| ]: about {Math.round(state.path.length)} m.[ There is a jump on the way. \| ] \| No way found to {s… | map.js:1086 | panel / HUD text | CONTROL | tabs |  |  | keep | open |
+| W513 | [{p.name} \|\| An office] / A computer, left logged in. / use it | officepc.js:126 | action card (foot of screen), while near | CONTROL | near |  | The action card is the model: name, line, key and verb, only while near. | keep | open |
+| W514 | [Tap each blemish before its painting leaves the belt. A tap on a good bit counts against you. \| Click each blemish before its painting leaves the be… | repair.js:166 | panel / HUD text | CONTROL | open |  |  | keep | open |
+| W515 | Robot patrol control · {fl} floor / {what} ROBOTS / press it | robotctl.js:188 | action card (foot of screen), while near | CONTROL | near |  | The action card is the model: name, line, key and verb, only while near. | keep | open |
+| W516 | The security desk / A computer, left logged in. / use it | secdesk.js:227 | action card (foot of screen), while near | CONTROL | near |  | The action card is the model: name, line, key and verb, only while near. | keep | open |
+| W517 | [Keep exploring. Not everything is in a gallery. \| {t.desc}] | trophies.js:205 | panel / HUD text | CONTROL | render |  |  | keep | open |
+| W518 | Wipe away the old varnish. {pct}% clean. | wingplay.js:427 | panel / HUD text | CONTROL · RULES | _check: !this.done |  | Inside the restoration panel: keep, shorten to the % only. | shorten | open |
+| W519 | The left side is done. Drag across the rest to lift the varnish. {Math.round(this._clean() * 100}% clean. | wingplay.js:436 | panel / HUD text | CONTROL · RULES | open: !this.done |  | As above. | shorten | open |
+
+</details>
+
+### The thread: green lamp, mice, robots, the file
+
+99 lines, 37 of them directions.
+
+**Directions**
+
+| id | text | file:line | channel | class | when it fires | collides with | replacement in the world | action | status |
+|---|---|---|---|---|---|---|---|---|---|
+| W520 | [Twenty to wake. One is lit already: the picture in the entrance hall. \| Twenty to wake.] | greenlamp.js:515 | green lamp caption/card | DIRECTION · WAY | _rowStep: this.capEl |  | The entrance-hall picture’s label already glows green; "Twenty to wake." is the story beat. (world does it: part) | shorten | open |
+| W521 | Look at a picture. Hold &lt;kbd>{key}&lt;/kbd> to scan it. | greenlamp.js:546 | green lamp caption/card | DIRECTION · KEY | _card: on |  | The scan hologram (scanholo.js) already reads the work; a hold-ring glyph on the frame when you face it would do the rest. (world does it: part) | shorten | open |
+| W522 | A security robot! Duck behind the coat check till it passes. | guards.js:649 | toast once a game, 6 s | DIRECTION · DANGER | update: (p.x - b.x) ** 2 + (p.z - b.z) ** 2 &lt; 15 * 15 && sight(b.g, b… | W300 | The robot’s searchlight sweeping and its hum; the coat check is the obvious cover. (world does it: part) | cut | open |
+| W523 | A security robot. Keep out of its light. | guards.js:653 | toast once a game, 4 s | DIRECTION · DANGER | update: b && sight(b.g, b.x, b.z, p.x, p.z, false) |  | The searchlight is the lesson; a soft alarm tone when its light touches you. (world does it: part) | cut | open |
+| W524 | A guard bot has seen you! Get out of its light, or it zaps you and throws you out. | guards.js:719 | toast once a game (jumps the queue), 5 s | DIRECTION · DANGER | _step: !G.told.has('guards-seen') |  | Already: the robot’s voice "intruder", the light going red, the chase. In flux (lockdown helper). (world does it: part) | cut | open · in flux |
+| W525 | A green ? on the map: where to look next. | hud.js:126 | toast, 6 s | DIRECTION · WAY | update: this._tip('clue') | W287 W300 | The pulsing green ring round the radar already says "look here". (world does it: yes) | cut | open |
+| W526 | A glowing mouse, right out in the open! Follow it home. | mice.js:433 | toast once a game (jumps the queue), 4 s | DIRECTION · WAY | _step: d &lt; SEE |  | The mouse running off and looking back IS the instruction: it is the guide mouse’s first appearance. In flux (begging mice). (world does it: part) | cut | open · in flux |
+| W527 | It waits for you. Keep up! | mice.js:453 | toast once a game, 3 s | DIRECTION · WAY | _step: d > LAG && !m.alone |  | It sits up and squeaks while it waits (in flux). (world does it: part) | cut | open · in flux |
+| W528 | It went into the vent. {k.key('OPEN')} to open. | mice.js:529 | toast once a game (jumps the queue), 5 s | DIRECTION · KEY | _home: this.tally.add(m.id) |  | The vent rattles and glows green where it went in. (world does it: part) | cut | open · in flux |
+| W529 | Squeeze in. Something glows in there. | nests.js:529 | toast once a game, 4 s | DIRECTION · WAY | _open |  | The glow in the gap is the invitation. (world does it: yes) | cut | open · in flux |
+| W530 | [null \| Something the mice have kept. E to read it.] | nests.js:611 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near: v.item && this._inside(v, p) |  |  (world does it: yes) | cut | open |
+| W531 | The vent the mouse went into. E to open it. | nests.js:617 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near: mice.seenHome(n.wing) |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W532 | Stuck fast. Something small and green lives in there: see it home first. | nests.js:618 | toast, 5 s | DIRECTION · WAY | act: ahead > -0.05 && ahead &lt; 1.2 && Math.abs(along) &lt; 0.9 |  | A mouse squeaks behind the grille; the guide mouse is the one to follow first. (world does it: part) | shorten | open · in flux |
+| W533 | [You have the Director’s key. Drive up to the desk to open it. \| The Director’s desk. Locked: it needs the Director’s key.] | nests.js:671 | toast (jumps the queue), 6 s | DIRECTION · WAY | update: !this.state.desk && !this.deskTold && Math.abs(p.y - D.at.y) … |  | The desk glows once you carry its key. (world does it: no) | cut | open · in flux |
+| W534 | It wants out. Herd it to the vent. | probe.js:690 | toast, 4 s | DIRECTION · WAY | _look: this.pt > Math.max(2.2, this.callLen \|\| 0) |  | The vent glows and the saucer bumps at it; the guide mouse can sit at the vent. (world does it: part) | shorten | open |
+| W535 | Off to the lake. To the harbour light. | probe.js:753 | toast, 5 s | DIRECTION · WAY | _fly: this.watched |  | The saucer flies off toward the harbour light; the light blinks. (world does it: part) | shorten | open |
+| W536 | [null \| A logbook, left open on the step. E to read it.] | probe.js:844 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near: Math.hypot(p.x - A.x, p.z - A.z) &lt; 0.95 |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W537 | The mice came this way. | scavengers.js:784 | toast once a game, 4 s | DIRECTION · WAY | _inside: deep |  | Green footprints on the floor (already in places). (world does it: part) | cut | open |
+| W538 | Back up to leave. | scavengers.js:807 | toast, 3 s | DIRECTION · CTRL | _inside: !this.toldBack |  | Arrow on the grille behind you. (world does it: no) | cut | open |
+| W539 | [E to put it down. \| A note. E to read.] | staffnotes.js:121 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near |  |  (world does it: yes) | cut | open |
+| W540 | Green motes rise round some of the frames. Go near one. | story.js:49 | Green Cheese file (pause), dim hint | DIRECTION · WAY |  |  | Pause-screen file hint. The motes themselves draw you. Replace with the guide mouse. (world does it: part) | replace with guide | open · in flux |
+| W541 | Look at a few pictures, then go back to the entrance hall. Follow what comes in. | story.js:50 | Green Cheese file (pause), dim hint | DIRECTION · WAY |  |  | Pause-screen file hint; the saucer coming in is the cue. (world does it: part) | replace with guide | open · in flux |
+| W542 | Watch the sky over the lake. | story.js:51 | Green Cheese file (pause), dim hint | DIRECTION · WAY |  |  | Pause file hint. (world does it: part) | replace with guide | open · in flux |
+| W543 | Somebody is expecting visitors on the roof. | story.js:52 | Green Cheese file (pause), dim hint | DIRECTION · WAY |  |  | Pause file hint. (world does it: part) | replace with guide | open · in flux |
+| W544 | Something has happened to a security robot, in a gallery on the second floor. | story.js:53 | Green Cheese file (pause), dim hint | DIRECTION · WAY |  |  | Pause file hint. (world does it: part) | replace with guide | open · in flux |
+| W545 | Where did the light come down? | story.js:54 | Green Cheese file (pause), dim hint | DIRECTION · WAY |  |  | Pause file hint. (world does it: part) | replace with guide | open · in flux |
+| W546 | Where do the penguins come from? | story.js:55 | Green Cheese file (pause), dim hint | DIRECTION · WAY |  |  | Pause file hint. (world does it: part) | replace with guide | open · in flux |
+| W547 | The night shift keeps a log. Some of it needs clearance. | story.js:56 | Green Cheese file (pause), dim hint | DIRECTION · WAY |  |  | Pause file hint. (world does it: part) | replace with guide | open · in flux |
+| W548 | Follow a glowing mouse home. | story.js:57 | Green Cheese file (pause), dim hint | DIRECTION · WAY |  |  | Pause file hint; the mice already run home. (world does it: part) | replace with guide | open · in flux |
+| W549 | “The way down is behind a painting.” — D. | story.js:58 | Green Cheese file (pause) + toast | DIRECTION · WAY |  |  | Pause file hint. (world does it: part) | replace with guide | open · in flux |
+| W550 | The mice have the Director’s key. | story.js:58 | Green Cheese file (pause), dim hint | DIRECTION · WAY |  |  | Pause file hint. (world does it: part) | replace with guide | open · in flux |
+| W551 | The Director’s whiteboard names a picture. | story.js:59 | Green Cheese file (pause), dim hint | DIRECTION · WAY |  |  | Pause file hint. (world does it: part) | replace with guide | open · in flux |
+| W552 | Behind the painting, a lift goes down. | story.js:60 | Green Cheese file (pause), dim hint | DIRECTION · WAY |  |  | Pause file hint. (world does it: part) | replace with guide | open · in flux |
+| W553 | Something green races at night. | story.js:61 | Green Cheese file (pause), dim hint | DIRECTION · WAY |  |  | Pause file hint. (world does it: part) | replace with guide | open · in flux |
+| W554 | A keycard, a blast door, a tunnel east. | story.js:62 | Green Cheese file (pause), dim hint | DIRECTION · WAY |  |  | Pause file hint. (world does it: part) | replace with guide | open · in flux |
+| W555 | A page for the Green Cheese file. It is in the pause menu. | story.js:349 | toast, 5 s | DIRECTION · KEY | _found: n === 1 |  | The trophy-style card for the file page already shows; the pause menu’s file button pulses. (world does it: part) | cut | open · in flux |
+| W556 | [null \| A note, signed D. E to read it.] | story.js:399 | Green Cheese file (pause), dim hint | DIRECTION · KEY | near: A && this.noteG && this.noteG.visible && Math.abs(p.y - A.y) &lt; … |  |  (world does it: yes) | cut | open |
+
+<details><summary>Feedback, story and control lines (62)</summary>
+
+| id | text | file:line | channel | class | when it fires | collides with | replacement in the world | action | status |
+|---|---|---|---|---|---|---|---|---|---|
+| W557 | [{E.spec.back} \|\| {cap(E.spec.name)} is back in its painting.] | escapes.js:240 | toast, 5 s | FEEDBACK | _arrive: how === 'toy' |  |  | keep as feedback | open |
+| W558 | Lights off: harder to spot. | guards.js:720 | toast once a game, 3.5 s | FEEDBACK · DANGER | _step: lamp |  | The lights go dark; the robot slows: feedback, no words. | cut | open · in flux |
+| W559 | INTRUDER ALERT | guards.js:753 | callout (big, mid-screen), 2.2 s | FEEDBACK | _step: now - b.seenAt &lt; 0.35 && !other |  |  | keep as feedback | open |
+| W560 | WARNING! WARNING! | guards.js:764 | callout (big, mid-screen), 2.2 s | FEEDBACK | _step: b.seen && b.cool &lt;= 0 && this._dist3(b, p) &lt; BOT.reach |  |  | keep as feedback | open |
+| W561 | SHAKEN OFF | guards.js:767 | callout (big, mid-screen), 2.2 s | FEEDBACK | _step: b.chaseT > 2.5 |  |  | keep as feedback | open |
+| W562 | CAUGHT · Being escorted out of the building… | guards.js:918 | caught card | FEEDBACK | caught by a robot |  |  | keep as feedback | open · in flux |
+| W563 | THROWN OUT | guards.js:989 | callout (big, mid-screen), 2.2 s | FEEDBACK | _sequence: u >= 1 |  |  | keep as feedback | open |
+| W564 | Caged, carried out and binned. It cost you nothing but the heist, and the room is waiting as you left it.[ The vent hood in front of you goes straigh… | guards.js:992 | toast once a game (jumps the queue), 8 s | FEEDBACK · WAY | _sequence: !G.told.has('binned-heist') |  | The bin and the vent hood are in front of you; cut the second half. In flux. | shorten | open · in flux |
+| W565 | You’re thrown out. | guards.js:996 | toast, 4 s | FEEDBACK | _sequence: S.why === 'vault' |  |  | keep as feedback | open |
+| W566 | You’re thrown out.[ −{fine} chips. \| ][ The vent hood is a way back in. \| ] | guards.js:1002 | toast once a game (jumps the queue), 6 s | FEEDBACK · WAY | _sequence: !G.told.has('binned') |  | The vent hood glows. In flux. | shorten | open · in flux |
+| W567 | You’re thrown out.[ −{fine} chips. \| ] | guards.js:1003 | toast, 4 s | FEEDBACK | _sequence: !G.told.has('binned') |  |  | keep as feedback | open |
+| W568 | MICE {this.tally.count} / {this.tally.total} | mice.js:527 | callout (big, mid-screen), 2.2 s | FEEDBACK | _home: this.tally.add(m.id) |  |  | keep as feedback | open |
+| W569 | THE DIRECTOR’S DESK KEY | nests.js:541 | callout (big, mid-screen), 2.2 s | FEEDBACK | _read: c.kind === 'key' |  |  | keep as feedback | open |
+| W570 | NEST {got} / {this.list.length} | nests.js:542 | callout (big, mid-screen), 2.2 s | FEEDBACK | _read: c.kind === 'key' |  |  | keep as feedback | open |
+| W571 | Locked. A little brass keyhole. The Director keeps the key somewhere. | nests.js:588 | toast, 5 s | FEEDBACK · WAY | _openDesk: !this.state.key |  | The keyhole card; "the Director keeps the key somewhere" points at the nests: the guide mouse can. | shorten | open · in flux |
+| W572 | THE DIRECTOR’S DESK | nests.js:591 | callout (big, mid-screen), 2.2 s | FEEDBACK | _openDesk: k.find('deskkey') |  |  | keep as feedback | open |
+| W573 | The key turns. There is a folder inside. | nests.js:592 | toast, 5 s | FEEDBACK | _openDesk |  |  | keep as feedback | open |
+| W574 | [{WRONG_DESK} {E.where} \| Locked. A little brass keyhole.] | nests.js:630 | toast (jumps the queue), 6 s | FEEDBACK | act: E && Math.abs(p.y - E.y) &lt; 0.8 && Math.hypot(Math.max(E.top.x0 -… |  |  | keep as feedback | open |
+| W575 | That is {NEED} of the guard’s notes read. | notes.js:174 | toast, 5 s | FEEDBACK | update: this.tally.count === NEED |  |  | keep as feedback | open |
+| W576 | One of the night guard’s notes. There are {this.list.length} of them about the building. | notes.js:175 | toast once a game, 4 s | FEEDBACK | update: this.tally.count &lt; NEED |  |  | keep as feedback | open |
+| W577 | SCANNING | scanholo.js:137 | scan hologram (in world) | FEEDBACK | scan: this.mode !== 'scan' |  |  | keep as feedback | open |
+| W578 | NO ANOMALY DETECTED | scanholo.js:143 | scan hologram (in world) | FEEDBACK | miss |  |  | keep as feedback | open |
+| W579 | CRYSTAL DETECTED | scanholo.js:147 | scan hologram (in world) | FEEDBACK | found |  |  | keep as feedback | open |
+| W580 | MARKED FOR TRANSPORT | scanholo.js:151 | scan hologram (in world) | FEEDBACK | marked |  |  | keep as feedback | open |
+| W581 | The grille gives. A short way out. | scavengers.js:843 | toast (jumps the queue), 4 s | FEEDBACK | _inside: Math.abs(p.z - m.z) &lt; 0.7 && p.x &lt; m.x + 1.5 && Math.abs(p.y… |  |  | keep as feedback | open |
+| W582 | From under the snow: five notes, very faint. | story.js:234 | toast, 6 s | FEEDBACK | _ringTick: !story.has('ring') |  |  | keep as feedback | open |
+| W583 | {{ head: `The Green Cheese file · ${n} of} | story.js:348 | trophy/secret card (top left), 4 s | FEEDBACK | _found |  |  | keep as feedback | open |
+| W584 | {story.count} OF {story.total} FOUND | story.js:387 | panel / HUD text | FEEDBACK | _openFile |  |  | keep as feedback | open |
+| W585 | {E.spec.line} (a line for each escapee from a painting) | escapes.js:192 | toast once a game, 6 s | STORY | an escapee appears |  |  | keep as story | open |
+| W586 | It got home without you. It will be back. | mice.js:523 | toast once a game, 4 s | STORY | _home: !m.followed |  |  | keep as story | open |
+| W587 | Every nest found. Whatever is under the museum, the mice have been into it. | nests.js:544 | toast, 5 s | STORY | _read: got >= this.list.length && k.find('nests') |  |  | keep as story | open |
+| W588 | [The Director’s desk. You have its key. \| null] | nests.js:625 | toast once, on pulling up (feature hint), 6 s | STORY | near: !this.state.desk |  |  | keep as story | open |
+| W589 | A mouse nest. Paper, fluff, and things that glow. | nests.js:662 | toast once a game, 4 s | STORY | update: !v.inTold |  |  | keep as story | open |
+| W590 | Something is back in the entrance hall. | probe.js:607 | toast, 5 s | STORY | _due: k.room && !this._near(k) |  |  | keep as story | open |
+| W591 | Up, and gone. Not a sound. | probe.js:803 | toast, 4 s | STORY | _finale: t > 7.6 |  |  | keep as story | open |
+| W592 | A hut at the foot of the light. Something on the step. | probe.js:804 | toast, 5 s | STORY | _finale: !story.has('lighthouse') |  |  | keep as story | open |
+| W593 | Clarice. She watched the museum from out here. | probe.js:836 | toast, 5 s | STORY | _read: story.add('lighthouse') |  |  | keep as story | open |
+| W594 | They went into the duct. | scavengers.js:725 | toast (jumps the queue), 4 s | STORY | _end |  |  | keep as story | open |
+| W595 | The vent over Sub-level 9. | scavengers.js:806 | toast, 3 s | STORY | _inside: this.lookKey !== key |  |  | keep as story | open |
+| W596 | A mouse’s stash. | scavengers.js:841 | toast (jumps the queue), 4 s | STORY | _inside: !st.stash && this.stashAt && Math.hypot(p.x - this.stashAt.x… |  |  | keep as story | open |
+| W597 | Between the bars and gone. | scavengers.js:897 | toast, 4 s | STORY | _lead: Ld.through && Ld.s >= L + 1.5 |  |  | keep as story | open |
+| W598 | The saucer from the entrance hall came back, still scorched from the bolt, and gave the toy’s lamp its green. It wants the pictures awake. It cannot … | story.js:49 | Green Cheese file (pause) + toast | STORY |  |  |  | keep as story | open · in flux |
+| W599 | The harbour keeper watched the museum at night. Crates going down. Five notes off the water. Then she was gone. | story.js:50 | Green Cheese file (pause) + toast | STORY |  |  |  | keep as story | open · in flux |
+| W600 | A green light fell towards the park. Not a sound. | story.js:51 | Green Cheese file (pause) + toast | STORY |  |  |  | keep as story | open · in flux |
+| W601 | A party on the roof for guests from the stars. “They’re coming back tonight. Keep the fireworks ready.” — D. | story.js:52 | Green Cheese file (pause) + toast | STORY |  |  |  | keep as story | open · in flux |
+| W602 | Three mice took a security robot to pieces and left by a duct. It ends at a vent that does not open, over a store twelve metres down: a flying saucer… | story.js:53 | Green Cheese file (pause) + toast | STORY |  |  |  | keep as story | open · in flux |
+| W603 | Rings melted into Butler Field, five marks round them, five colours. The call again, under the snow. | story.js:54 | Green Cheese file (pause) + toast | STORY |  |  |  | keep as story | open · in flux |
+| W604 | Pinned beside a hole in the air at the back of the Tuxedo Shop: “I don’t know what to do about these penguins.” — G. | story.js:55 | Green Cheese file (pause) + toast | STORY |  |  |  | keep as story | open · in flux |
+| W605 | Security’s own log of the night it came down. It sang, five notes. The Director hummed them back, and it stopped. | story.js:56 | Green Cheese file (pause) + toast | STORY |  |  |  | keep as story | open · in flux |
+| W606 | TOP SECRET pages the mice carried up from somewhere. {n} of 5 nests. | story.js:57 | Green Cheese file (pause) + toast | STORY |  |  |  | keep as story | open · in flux |
+| W607 | The wall turns, picture and all. Behind it, a way down. | story.js:59 | Green Cheese file (pause) + toast | STORY |  |  |  | keep as story | open · in flux |
+| W608 | Twelve metres down and on nobody’s drawings. Jars. A star chart. A keycard. | story.js:60 | Green Cheese file (pause) + toast | STORY |  |  |  | keep as story | open · in flux |
+| W609 | Dropped by a racer that glowed. Warm, and it hums when it faces the park. | story.js:61 | Green Cheese file (pause) + toast | STORY |  |  |  | keep as story | open · in flux |
+| W610 | A base under Butler Field. In the hangar, it is waiting. | story.js:62 | Green Cheese file (pause) + toast | STORY |  |  |  | keep as story | open · in flux |
+| W611 | A green light, falling towards the park. Not a sound. | story.js:196 | toast, 6 s | STORY | _skyTick: S.seen && story.add('lights') |  |  | keep as story | open |
+| W612 | Rings melted into the snow. Five marks round them, five colours. | story.js:232 | toast, 6 s | STORY | _ringTick: !story.has('ring') |  |  | keep as story | open · in flux |
+| W613 | A note on the floor, under a little saucer. | story.js:275 | toast once a game, 4 s | STORY | _office: !st.note && Math.hypot(p.x - this.noteAt.x, p.z - this.noteA… |  |  | keep as story | open |
+| W614 | The Director. Whoever D. was, they meant to send it home. | story.js:399 | toast, 6 s | STORY | act: !st.note |  |  | keep as story | open · in flux |
+| W615 | Twenty awake. Somewhere, something has room for exactly twenty. | twenty.js:136 | toast, 7 s | STORY | the twentieth waking |  |  | keep as story | open |
+| W616 | The Director’s desk / [You have its key. \| Locked. It needs the Director’s key.] / [open it \| try it] | nests.js:625 | action card (foot of screen), while near | CONTROL | near: !this.state.desk |  |  | keep | open |
+| W617 | The Director’s desk / A folder in the drawer. / read it | nests.js:626 | action card (foot of screen), while near | CONTROL | near: D && Math.abs(p.y - D.at.y) &lt; 0.8 && Math.hypot(Math.max(D.top.… |  |  | keep | open |
+| W618 | [null \| A note / {NOTES[n.id].by} / read it] | staffnotes.js:121 | action card (foot of screen), while near | CONTROL | near |  | The action card is the model: name, line, key and verb, only while near. | keep | open |
+
+</details>
+
+### Sub-level 9
+
+33 lines, 4 of them directions.
+
+**Directions**
+
+| id | text | file:line | channel | class | when it fires | collides with | replacement in the world | action | status |
+|---|---|---|---|---|---|---|---|---|---|
+| W620 | [TAKE \| {KEY}] to take it. Nobody is looking. | main.js:1612 | toast once a game, 6 s | DIRECTION · KEY | play frame: G.ufoNear (the saucer on its pedestal) |  | The USE button already shows the verb, and the card at the foot of the screen names the thing and its verb; a glyph of the key on the object itself (as the scan hologram… (world does it: yes) | cut | open |
+| W621 | A goods lift. Drive in and stop: the doors close by themselves. | secret.js:408 | toast, 6 s | DIRECTION · WAY | update: !this.toldLift && room && room.id === 'X-pass' && this.lift.o… |  | The lift doors stand open and lit; they close when the toy stops inside (the doing is the lesson). (world does it: yes) | cut | open |
+| W622 | On the pedestal, turning by itself: a flying saucer, about the size of a dustbin lid. Go up to it. | secret.js:432 | toast, 8 s | DIRECTION · WAY | update: !this.taken && !this.told && !(this.G.vault && this.G.vault.w… |  | The saucer turning on its pedestal under a spotlight; cut "Go up to it." (world does it: yes) | shorten | open |
+| W623 | E to tap the glass. | specimens.js:482 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near |  | The card at the foot says "tap the glass". In flux (alien families). (world does it: yes) | cut | open |
+
+<details><summary>Feedback, story and control lines (29)</summary>
+
+| id | text | file:line | channel | class | when it fires | collides with | replacement in the world | action | status |
+|---|---|---|---|---|---|---|---|---|---|
+| W624 | SOMETHING IS MOVING | secret.js:167,169 | callout (big, mid-screen), 2.2 s | FEEDBACK | find: this.panelArt |  |  | keep as feedback | open |
+| W625 | There is a way through, and it goes down. | secret.js:175 | toast, 7 s | FEEDBACK | find: this.panelArt |  |  | keep as feedback | open |
+| W626 | SUB-LEVEL 9 | secret.js:287 | callout (big, mid-screen), 2.2 s | FEEDBACK | _arrive |  |  | keep as feedback | open |
+| W627 | IT IS YOURS | secret.js:367 | callout (big, mid-screen), 2.2 s | FEEDBACK | take |  |  | keep as feedback | open |
+| W628 | {this.count} OF {this.total} FOUND | secrets.js:62 | panel / HUD text | FEEDBACK | open |  |  | keep as feedback | open |
+| W629 | INTRUDER ALERT | vaultguard.js:123 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: this.state === 'march' && inside && !taken && G.state === 'pl… |  |  | keep as feedback | open |
+| W630 | WARNING! WARNING! | vaultguard.js:130 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: this.spotT >= WARN - 0.9 && !this.warned |  |  | keep as feedback | open |
+| W631 | Stone on stone. The wall the picture hangs on has turned, picture and all. | secret.js:167 | toast, 7 s | STORY | find: this.panelArt |  |  | keep as story | open |
+| W632 | Behind it, a passage, and at the end of it a goods lift. | secret.js:167 | toast, 7 s | STORY | find: this.panelArt |  |  | keep as story | open |
+| W633 | Stone on stone. A piece of the {wall} wall is turning aside. | secret.js:174 | toast, 8 s | STORY | find: this.panelArt |  |  | keep as story | open |
+| W634 | Sub-level 9. | secret.js:283 | toast, 3 s | STORY | _arrive: this.arrived |  |  | keep as story | open |
+| W635 | Twelve metres under the street, and on nobody’s drawings. Somebody has been keeping things down here. | secret.js:288 | toast, 9 s | STORY | _arrive |  |  | keep as story | open |
+| W636 | It lifts off the pedestal, turns once, and hangs there. There is one your size on the title screen now, with the other toys. | secret.js:368 | toast, 10 s | STORY | take |  |  | keep as story | open |
+| W637 | What do they want?? | specimens.js:41 | jar clipboard card / toast | STORY |  |  |  | keep as story | open |
+| W638 | A wave. Every time, a wave. | specimens.js:41 | jar clipboard card / toast | STORY |  |  |  | keep as story | open |
+| W639 | DO NOT TAP THE GLASS. | specimens.js:42 | jar clipboard card / toast | STORY |  |  |  | keep as story | open |
+| W640 | It liked being tapped. | specimens.js:42 | jar clipboard card / toast | STORY |  |  |  | keep as story | open |
+| W641 | It drew a mouse. Who told it about the mice? | specimens.js:42 | jar clipboard card / toast | STORY |  |  |  | keep as story | open |
+| W642 | It watches the door. All night. | specimens.js:43 | jar clipboard card / toast | STORY |  |  |  | keep as story | open |
+| W643 | Packing chips. A perfect spiral. Again. | specimens.js:43 | jar clipboard card / toast | STORY |  |  |  | keep as story | open |
+| W644 | Hums when the lift comes down. | specimens.js:44 | jar clipboard card / toast | STORY |  |  |  | keep as story | open |
+| W645 | A portrait. Of you, apparently. | specimens.js:44 | jar clipboard card / toast | STORY |  |  |  | keep as story | open |
+| W646 | Asleep since we found it. Let it sleep. | specimens.js:45 | jar clipboard card / toast | STORY |  |  |  | keep as story | open |
+| W647 | It made the tarp into a swan. Why a swan. | specimens.js:45 | jar clipboard card / toast | STORY |  |  |  | keep as story | open |
+| W648 | It liked being tapped. | specimens.js:554 | toast (jumps the queue), 3 s | STORY | _tap: first && s.sp.id === 'bell' |  |  | keep as story | open |
+| W649 | Five works, made for you. | specimens.js:619 | toast, 5 s | STORY | _playing: this.seen.size >= SPECIES.length && k.find('specimens') |  |  | keep as story | open |
+| W650 | Watch. | specimens.js:480 | toast once, on pulling up (feature hint), 6 s | CONTROL | near: this.play && this.play.s === best |  |  | keep | open · in flux |
+| W651 | {best.sp.title} / It is busy. / watch | specimens.js:480 | action card (foot of screen), while near | CONTROL | near: this.play && this.play.s === best |  |  | keep | open · in flux |
+| W652 | {best.sp.title} / {note} / tap the glass | specimens.js:482 | action card (foot of screen), while near | CONTROL | near |  | The action card is the model: name, line, key and verb, only while near. | keep | open |
+
+</details>
+
+### The base run
+
+43 lines, 12 of them directions.
+
+**Directions**
+
+| id | text | file:line | channel | class | when it fires | collides with | replacement in the world | action | status |
+|---|---|---|---|---|---|---|---|---|---|
+| W653 | Alarms. Drive! | baserun.js:401 | toast, 3 s | DIRECTION · DANGER | _alarmOn | W665 | Alarm siren, red lights, LOCKDOWN callout: "Drive!" adds nothing. (world does it: yes) | cut | open · in flux |
+| W654 | Stun it three times. | baserun.js:595 | toast, 4 s | DIRECTION · RULES | _wake |  | Blaster removed: the loader must be beaten by the world (in flux). (world does it: no) | cut | open · in flux |
+| W655 | The shutter is down. Go! | baserun.js:614 | toast, 3 s | DIRECTION · WAY | _landed |  | The shutter crashing down is the go; cut "Go!". (world does it: yes) | shorten | open · in flux |
+| W656 | Shutter coming down! | baserun.js:625 | toast, 2.5 s | DIRECTION · DANGER | _tickShutters: s.state === 'up' && past && !beyond && this.alarm |  | The shutter’s klaxon and its stripes moving. (world does it: part) | cut | open · in flux |
+| W657 | No power. Three breakers in the generator hall. | baserun.js:640 | toast once a game, 4 s | DIRECTION · WAY | _tickBreakers: s2 && Math.hypot(k.pos.x - (s2.o.x0 + s2.o.x1) / 2, k.… |  | The breakers glow red down the hall; the guide mouse runs to the first. (world does it: part) | replace with guide | open · in flux |
+| W658 | Faster! Or blast it. | baserun.js:669 | toast once a game, 2.5 s | DIRECTION · DANGER | _tickBreakables: !b.touch |  | Blaster removed; the robot’s light is the threat. (world does it: part) | cut | open · in flux |
+| W659 | A crystal blaster. E to take it. | baserun.js:709 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near: k.close(B, 1.8, 1.4) |  | Blaster removed. (world does it: no) | cut | open · in flux |
+| W660 | Shut tight. Something in the lab? | baserun.js:711 | toast once a game, 3.5 s | DIRECTION · WAY | near: s1 && !s1.o.gate.off && k.close({ x: s1.o.x0, y: s1.ry, z: (s1.… |  | Blaster removed; the lab door glows. (world does it: no) | cut | open · in flux |
+| W661 | {key} to fire. It stuns robots. | baserun.js:720 | toast, 4 s | DIRECTION · CTRL | _take |  | Blaster removed. (world does it: no) | cut | open · in flux |
+| W662 | A keycard on a stand. TAKE it. | finale.js:259 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near: this.cardAt && !this.save.card && k.close(this.cardAt, 1.6, 1.3) |  | A keycard on a lit stand; the card at the foot says TAKE. (world does it: yes) | cut | open |
+| W663 | Swipe the card. OPEN. | finale.js:261 | toast once, on pulling up (feature hint), 6 s | DIRECTION · KEY | near: this.save.card |  | The reader blinks red; the card at the foot says OPEN. (world does it: yes) | cut | open |
+| W664 | A blast door, and a card reader. It wants a card. | finale.js:262 | toast once a game, 5 s | DIRECTION · WAY | near: this.readerAt && !this.save.door && k.close(this.readerAt, 2.0,… |  | The reader blinks red; the keycard on SL9 is under a spotlight. (world does it: part) | cut | open |
+
+<details><summary>Feedback, story and control lines (31)</summary>
+
+| id | text | file:line | channel | class | when it fires | collides with | replacement in the world | action | status |
+|---|---|---|---|---|---|---|---|---|---|
+| W665 | LOCKDOWN | baserun.js:401 | callout (big, mid-screen), 2.2 s | FEEDBACK | _alarmOn | W619 W653 |  | keep as feedback | open · in flux |
+| W666 | The alarm stops. | baserun.js:409 | toast, 3 s | FEEDBACK | _alarmOff: was |  |  | keep as feedback | open |
+| W667 | Caught. Back to the checkpoint. | baserun.js:535 | toast, 3 s | FEEDBACK · DANGER | _caught | W287 W511 | Being replaced by the SL9 bin (THROWN OUT). | shorten | open · in flux |
+| W668 | THE LOADER | baserun.js:595 | callout (big, mid-screen), 2.2 s | FEEDBACK | _wake |  |  | keep as feedback | open · in flux |
+| W669 | THROUGH | baserun.js:614 | callout (big, mid-screen), 2.2 s | FEEDBACK | _landed |  |  | keep as feedback | open · in flux |
+| W670 | POWER ON | baserun.js:649 | callout (big, mid-screen), 2.2 s | FEEDBACK | _throw: n >= 3 && !this.st.power |  |  | keep as feedback | open |
+| W671 | ALIEN BLASTER | baserun.js:718 | callout (big, mid-screen), 2.2 s | FEEDBACK | _take |  |  | keep as feedback | open |
+| W672 | ACCESS GRANTED | finale.js:238 | callout (big, mid-screen), 2.2 s | FEEDBACK | _openBlast |  |  | keep as feedback | open |
+| W673 | KEYCARD | finale.js:247 | callout (big, mid-screen), 2.2 s | FEEDBACK | _takeCard |  |  | keep as feedback | open |
+| W674 | A keycard. PROJECT GREEN CHEESE, it says. And a map of a tunnel, going east. | finale.js:248 | toast, 7 s | FEEDBACK | _takeCard |  |  | keep as feedback | open |
+| W675 | Five pads, dark. Nothing answers yet. | finale.js:266 | toast, 5 s | FEEDBACK | act: typeof c.onUse === 'function' |  |  | keep as feedback | open · in flux |
+| W676 | PROJECT GREEN CHEESE | finale.js:804 | callout (big, mid-screen), 2.2 s | FEEDBACK | _arrive: first time in B-check | W143 |  | keep as feedback | open · in flux |
+| W677 | THE HANGAR | finale.js:814 | callout (big, mid-screen), 2.2 s | FEEDBACK | _arrive: first time in B-hangar |  |  | keep as feedback | open · in flux |
+| W678 | [One. \| Two.] | baserun.js:603,650 | toast, 1.5 s | STORY | _hitGiant: g.hits &lt; 3 |  |  | keep as story | open |
+| W679 | Timber! | baserun.js:605 | toast, 2 s | STORY | _hitGiant |  |  | keep as story | open |
+| W680 | The service way is open. | baserun.js:649 | toast, 3 s | STORY | _throw: n >= 3 && !this.st.power |  |  | keep as story | open |
+| W681 | The blast door rolls aside. A tunnel runs east, a long way. | finale.js:239 | toast, 6 s | STORY | _openBlast |  |  | keep as story | open |
+| W682 | Five keys. A mouse on top. | finale.js:266 | toast once, on pulling up (feature hint), 6 s | STORY | near: c && c.near(v) |  | Said again by the room line and the mouse in the chair (C3). | cut | open · in flux |
+| W683 | Under the railway, under Columbus Drive. The lights know you are coming. | finale.js:385 | toast, 6 s | STORY | _tunnelTick: inside && !this.told('tunnel') | W511 |  | keep as story | open |
+| W684 | Oh. Only a mouse. A glowing one, in the big chair. | finale.js:793 | toast, 5 s | STORY | _baseTick: this.chairTurn >= 1 | W287 |  | keep as story | open |
+| W685 | A base, under Butler Field. The guard on duty has not moved in years. | finale.js:804 | toast, 6 s | STORY | _arrive: first time in B-check | W287 |  | keep as story | open · in flux |
+| W686 | Crystals in jars, glowing. One jar is empty, and something small chewed its way out. | finale.js:805 | toast, 6 s | STORY | _arrive: first time in B-labB |  | Contradicts the new story (the mice are the visitors’ pets, not made by crystals): being rewritten. | shorten | open · in flux |
+| W687 | A laboratory. Somebody left in a hurry. | finale.js:806 | toast, 6 s | STORY | _arrive: first time in B-labA |  |  | keep as story | open · in flux |
+| W688 | Robots on their chargers. Most of them are asleep. | finale.js:807 | toast, 6 s | STORY | _arrive: first time in B-bay |  |  | keep as story | open · in flux |
+| W689 | The mess. There is cheese. It is green. | finale.js:808 | toast, 6 s | STORY | _arrive: first time in B-mess |  |  | keep as story | open · in flux |
+| W690 | Whatever this runs on, it is still running. | finale.js:809 | toast, 6 s | STORY | _arrive: first time in B-power |  |  | keep as story | open · in flux |
+| W691 | The Director had another office. | finale.js:810 | toast, 6 s | STORY | _arrive: first time in B-office |  |  | keep as story | open · in flux |
+| W692 | A table with the whole park on it, and a square in the ballfield marked SILO. | finale.js:811 | toast, 6 s | STORY | _arrive: first time in B-sit |  |  | keep as story | open · in flux |
+| W693 | A console with five keys, and a mouse on it. | finale.js:812 | toast, 6 s | STORY | _arrive: first time in B-ctrl |  |  | keep as story | open · in flux |
+| W694 | Twenty easels. On {n} of them, living pictures you woke upstairs. RECOVERED, say the crates. | finale.js:813 | toast, 6 s | STORY | _arrive: first time in B-archive |  |  | keep as story | open · in flux |
+| W695 | It is real, and it is full size. | finale.js:814 | toast, 6 s | STORY | _arrive: first time in B-hangar |  |  | keep as story | open · in flux |
+
+</details>
+
+### Control room and launch
+
+31 lines, 8 of them directions.
+
+**Directions**
+
+| id | text | file:line | channel | class | when it fires | collides with | replacement in the world | action | status |
+|---|---|---|---|---|---|---|---|---|---|
+| W696 | CRAFT: AWAKE / USE TO CALL IT | finalelaunch.js:207 | in-world screen (control room) | DIRECTION · KEY | _hook: fin.save.state === 'played' |  | In-world screen. The console pads glow; the mouse sits by the first pad (it does now). (world does it: part) | cut | open · in flux |
+| W697 | Down to the hangar floor, into the beam. | finalelaunch.js:213 | toast, 5 s | DIRECTION · WAY | use: this.run === 'cue' |  | The beam is the brightest thing in the hangar; the guide mouse runs down the stairs to it. (world does it: part) | replace with guide | open · in flux |
+| W698 | Wake them with the green lamp: hold E at a painting. | finalelaunch.js:239 | toast, 5 s | DIRECTION · KEY | _room: !this.toldLiving |  | The green motes on sleeping works, and the hold-ring on the frame. (world does it: part) | cut | open · in flux |
+| W699 | Your turn · {P.n} notes | finalelaunch.js:283 | tones panel line | DIRECTION · RULES | _call |  | Rhythm game: the notes coming down the lanes ARE "your turn". (world does it: no) | cut | open · in flux |
+| W700 | YOUR TURN / {P.n} NOTES | finalelaunch.js:283 | in-world screen (control room) | DIRECTION · RULES | _call |  | Rhythm game: the notes coming down the lanes ARE "your turn". (world does it: no) | cut | open · in flux |
+| W701 | YOUR TURN | finalelaunch.js:454 | callout (big, mid-screen), 2.2 s | DIRECTION · WAY | _cue | W722 | The beam brightening for you; the mouse waves. (world does it: part) | cut | open · in flux |
+| W702 | It wants you too. Down to the hangar floor, into the beam. | finalelaunch.js:455 | toast, 7 s | DIRECTION · WAY | _cue |  | As 213. (world does it: part) | replace with guide | open · in flux |
+| W703 | [CRAFT: AWAKE / USE TO CALL IT \| CRAFT: ASLEEP / AWAITING TONES _] | finalelaunch.js:1245 | in-world screen (control room) | DIRECTION · KEY | reset |  | As 207. (world does it: part) | cut | open · in flux |
+
+<details><summary>Feedback, story and control lines (23)</summary>
+
+| id | text | file:line | channel | class | when it fires | collides with | replacement in the world | action | status |
+|---|---|---|---|---|---|---|---|---|---|
+| W704 | CRAFT: AWAY / LUNAR BASE | finalelaunch.js:208,658 | in-world screen (control room) | FEEDBACK | _hook: past(fin.save.state, 'launched') |  |  | keep as feedback | open |
+| W705 | The craft is still loaded. Off it goes again. | finalelaunch.js:222 | toast, 5 s | FEEDBACK | use: s && s.stage === 'home' && !voyageFinished() && !G.voyage |  |  | keep as feedback | open |
+| W706 | Five pads, dark. Nothing answers. | finalelaunch.js:225 | toast, 5 s | FEEDBACK | use: !this.consoleApi |  |  | keep as feedback | open |
+| W707 | PICTURES {n} / {c.want} / LIVING WORKS ONLY | finalelaunch.js:235 | in-world screen (control room) | FEEDBACK | _room |  |  | keep as feedback | open |
+| W708 | The craft wants {WORDS[more] \|\| more} more living works. | finalelaunch.js:238 | toast, 5 s | FEEDBACK · WAY | _room |  | The console’s PICTURES n / 20 already says it. | cut | open · in flux |
+| W709 | [Again, from where you were. \| Listen.] | finalelaunch.js:251 | tones panel line | FEEDBACK | openTones |  |  | keep as feedback | open |
+| W710 | CRAFT: LISTENING / PHRASE {this.phrase}1 OF 3 | finalelaunch.js:252 | in-world screen (control room) | FEEDBACK | openTones |  |  | keep as feedback | open |
+| W711 | Phrase {this.phrase}1 of 3 · listen | finalelaunch.js:277 | tones panel line | FEEDBACK | _call |  |  | keep as feedback | open |
+| W712 | CRAFT: CALLING / PHRASE {this.phrase}1 OF 3 | finalelaunch.js:278 | in-world screen (control room) | FEEDBACK | _call |  |  | keep as feedback | open |
+| W713 | Not quite. Again. | finalelaunch.js:293 | tones panel line | FEEDBACK | press: i !== want |  |  | keep as feedback | open |
+| W714 | NOT QUITE / AGAIN | finalelaunch.js:294 | in-world screen (control room) | FEEDBACK | press: i !== want |  |  | keep as feedback | open |
+| W715 | [It knows you. \| Yes.] | finalelaunch.js:309 | tones panel line | FEEDBACK | _answer |  |  | keep as feedback | open |
+| W716 | [CRAFT: AWAKE / HELLO \| ANSWERED / PHRASE {this.phrase}2 OF 3] | finalelaunch.js:310 | in-world screen (control room) | FEEDBACK | _answer |  |  | keep as feedback | open |
+| W717 | CRAFT: AWAKE / LOADING | finalelaunch.js:410 | in-world screen (control room) | FEEDBACK | startBeam |  |  | keep as feedback | open |
+| W718 | It wakes. | finalelaunch.js:417 | toast, 5 s | FEEDBACK | startBeam |  |  | keep as feedback | open |
+| W719 | PASSENGER / HANGAR FLOOR | finalelaunch.js:452 | in-world screen (control room) | FEEDBACK | _cue |  |  | keep as feedback | open |
+| W720 | CRAFT: ASLEEP / AWAITING TONES _ | finalelaunch.js:1263 | in-world screen (control room) | FEEDBACK | fresh: this._artBack(0) |  |  | keep as feedback | open |
+| W721 | The pads are dark. The craft is resting. | finalelaunch.js:223 | toast, 5 s | STORY | use: past(st, 'launched') |  |  | keep as story | open |
+| W722 | [Five pads. You know this tune: the mice, the snow. \| Five pads. The craft has something to say.] | finalelaunch.js:255 | toast once a game, 5 s | STORY | openTones | W701 |  | shorten | open · in flux |
+| W723 | Books from the reading room. | finalelaunch.js:440 | toast, 5 s | STORY | _cargoIn: books.length |  |  | keep as story | open |
+| W724 | [And the lost thing you handed in. \| And the lost property you handed in.] | finalelaunch.js:441 | toast, 5 s | STORY | _cargoIn: items.length |  |  | keep as story | open |
+| W725 | null | finalelaunch.js:479 | tones panel line | STORY | _take |  |  | keep as story | open |
+| W726 | SKIP&lt;kbd data-key="Space" data-pad="X">[X \| Space]&lt;/kbd> | finalelaunch.js:902 | panel / HUD text | CONTROL · CTRL | _ui |  | SKIP button with its key: keep. | keep | open · in flux |
+
+</details>
+
+### Space, the Moon and the endings
+
+42 lines, 6 of them directions.
+
+**Directions**
+
+| id | text | file:line | channel | class | when it fires | collides with | replacement in the world | action | status |
+|---|---|---|---|---|---|---|---|---|---|
+| W727 | The Moon is yours. Fly home whenever you like. | voyage.js:335 | voyage caption (upper middle), 4–6 s | DIRECTION · KEY | _act: a === 'explore' |  | The FLY HOME button is on screen. (world does it: yes) | shorten | open |
+| W728 | [Fly round the cabin. The craft flies itself. \| Drive round the cabin. The craft flies itself.] | voyage.js:371 | voyage key line (bottom), while set | DIRECTION · CTRL | _space |  | The autopilot chip says it; the cabin is the invitation. (world does it: yes) | cut | open |
+| W729 | [W S fly · A D turn · ↑ ↓ climb · the mice carry the art · into the dome when you are ready \| W A S D drive · Space jump (hold it: higher) · R back t… | voyage.js:509 | voyage key line (bottom), while set | DIRECTION · CTRL | _outOnTheMoon |  | A key list over the Moon. The mice carrying art and the lit dome door do it; keys go to Controls. (world does it: part) | cut | open |
+| W730 | [null \| W S forward and back · A D turn · ↑ ↓ climb · C view · T auto pilot] | voyage.js:808 | voyage key line (bottom), while set | DIRECTION · CTRL | _wheel: on |  | Manual-control key list: show only in manual mode, as glyphs at the screen edge, or on Controls. (world does it: part) | shorten | open |
+| W731 | [One-sixth gravity. Fly out: the mice will carry the art in. \| One-sixth gravity. Drive out: the mice will carry the art in.] | voyage.js:881 | voyage caption (upper middle), 4–6 s | DIRECTION · WAY | _frameMoon: this.ph > 3.4 |  | The ramp lowering and the mice streaming out lead you. (world does it: part) | shorten | open |
+| W732 | The mice built you a track. Through the arch to start. | voyage.js:926 | voyage caption (upper middle), 4–6 s | DIRECTION · GOAL | _trackTick: !this._trackSeen && toStart &lt; 26 |  | The arch is lit and the mice cheer at it. (world does it: part) | shorten | open |
+
+<details><summary>Feedback, story and control lines (36)</summary>
+
+| id | text | file:line | channel | class | when it fires | collides with | replacement in the world | action | status |
+|---|---|---|---|---|---|---|---|---|---|
+| W733 | The Moon · Lunar Base | voyage.js:335,489 | voyage stage line (top left), while set | FEEDBACK | _act: a === 'explore' |  |  | keep as feedback | open |
+| W734 | [Back aboard. The art is safe on the walls. \| The Moon, ahead. The art is aboard.] | voyage.js:370 | voyage caption (upper middle), 4–6 s | FEEDBACK | _space |  |  | keep as feedback | open |
+| W735 | The Museum is Open, and the Moon is yours. | voyage.js:490 | voyage caption (upper middle), 4–6 s | FEEDBACK | _toMoon: stage === 'opened' |  |  | keep as feedback | open |
+| W736 | Back on the Moon. The mice have the art on their carts. | voyage.js:492 | voyage caption (upper middle), 4–6 s | FEEDBACK | _toMoon: stage === 'opened' |  |  | keep as feedback | open |
+| W737 | Back on Butler Field. Below you, the silo closes. | voyage.js:671 | toast, 6 s | FEEDBACK | end: G.features && G.features.kit && G.features.kit.say |  |  | keep as feedback | open |
+| W738 | The ramp is going down. | voyage.js:876 | voyage caption (upper middle), 4–6 s | FEEDBACK | _frameMoon: this.ph >= T |  |  | keep as feedback | open |
+| W739 | THE MOUSE TRACK | voyage.js:926 | voyage big call, 3.5 s | FEEDBACK | _trackTick: !this._trackSeen && toStart &lt; 26 |  |  | keep as feedback | open |
+| W740 | LAP {fmt(e.lap)} | voyage.js:930 | voyage big call, 3.5 s | FEEDBACK | _trackTick: e.kind === 'lap' |  |  | keep as feedback | open |
+| W741 | Best lap. | voyage.js:930 | voyage caption (upper middle), 4–6 s | FEEDBACK | _trackTick: e.best |  |  | keep as feedback | open |
+| W742 | THE MOUSE HANGAR | voyage.js:999 | voyage big call, 3.5 s | FEEDBACK | _arrive: first time in the base's hangar |  |  | keep as feedback | open |
+| W743 | THE CONTROL ROOM | voyage.js:1000 | voyage big call, 3.5 s | FEEDBACK | _arrive: first time in the base's control |  |  | keep as feedback | open |
+| W744 | FOR YOU | voyage.js:1001 | voyage big call, 3.5 s | FEEDBACK | _arrive: first time in the base's monument |  |  | keep as feedback | open |
+| W745 | THE SCULPTURE HALL | voyage.js:1002 | voyage big call, 3.5 s | FEEDBACK | _arrive: first time in the base's hall |  |  | keep as feedback | open |
+| W746 | THE MOON GARDEN | voyage.js:1003 | voyage big call, 3.5 s | FEEDBACK | _arrive: first time in the base's garden |  |  | keep as feedback | open |
+| W747 | THE LANDING PAD | voyage.js:1004 | voyage big call, 3.5 s | FEEDBACK | _arrive: first time in the base's pad |  |  | keep as feedback | open |
+| W748 | The mice have noticed the lights. | voyage.js:1105 | voyage caption (upper middle), 4–6 s | FEEDBACK | _ending: t > 1.2 && !this._filed |  |  | keep as feedback | open |
+| W749 | Over the Earth · night side | voyage.js:368 | voyage stage line (top left), while set | STORY | _space |  |  | keep as story | open |
+| W750 | Lunar Base, ahead. | voyage.js:448 | voyage caption (upper middle), 4–6 s | STORY | _autoMoon |  |  | keep as story | open |
+| W751 | Landing · Lunar Base | voyage.js:449 | voyage stage line (top left), while set | STORY | _autoMoon |  |  | keep as story | open |
+| W752 | Lunar Base | voyage.js:480,492 | voyage stage line (top left), while set | STORY | _toMoon: stage === 'landing' |  |  | keep as story | open |
+| W753 | The Moon. Lunar Base, and its museum, waiting. | voyage.js:481 | voyage caption (upper middle), 4–6 s | STORY | _toMoon: stage === 'landing' |  |  | keep as story | open |
+| W754 | Welcome to the Lunar Museum of Art. | voyage.js:519 | voyage caption (upper middle), 4–6 s | STORY | _deliver |  |  | keep as story | open |
+| W755 | THE MUSEUM IS OPEN | voyage.js:566 | voyage big call, 3.5 s | STORY | _open |  |  | keep as story | open |
+| W756 | [ \| Home, then.] | voyage.js:636 | voyage caption (upper middle), 4–6 s | STORY | _home |  |  | keep as story | open |
+| W757 | [Nearing the Moon \| [Over the Earth · night side \| Between the Earth and the Moon]] | voyage.js:714 | voyage stage line (top left), while set | STORY | _frameSpace: this.phase === 'space' |  |  | keep as story | open |
+| W758 | One-sixth gravity: a hop here lasts as long as six at home. | voyage.js:894 | voyage caption (upper middle), 4–6 s | STORY | _frameMoon: v.landed.air > 3 && !this._bigAir |  |  | keep as story | open |
+| W759 | GO | voyage.js:928 | voyage big call, 3.5 s | STORY | _trackTick: e.kind === 'start' |  |  | keep as story | open |
+| W760 | The Moon · {Z.name} | voyage.js:992 | voyage stage line (top left), while set | STORY | _baseTick: Z && Z.id !== this._zone |  |  | keep as story | open |
+| W761 | [The Moon · Lunar Base \| Lunar Base] | voyage.js:994 | voyage stage line (top left), while set | STORY | _baseTick: !Z && this._zone |  |  | keep as story | open |
+| W762 | A way down, under the cheese. The mice made it, and they want to show you. | voyage.js:998 | voyage caption (upper middle), 4–6 s | STORY | _arrive: first time in the base's mouth |  |  | keep as story | open |
+| W763 | Their saucers, small and mouse-shaped, home in their bays. Up the shaft they go, on errands. | voyage.js:999 | voyage caption (upper middle), 4–6 s | STORY | _arrive: first time in the base's hangar |  |  | keep as story | open |
+| W764 | Every errand on the board. THE VISITOR: OUR FRIEND, it says. | voyage.js:1000 | voyage caption (upper middle), 4–6 s | STORY | _arrive: first time in the base's control |  |  | keep as story | open |
+| W765 | A monument to every toy you drove tonight, carved in cheese. The mice made it for you. | voyage.js:1001 | voyage caption (upper middle), 4–6 s | STORY | _arrive: first time in the base's monument |  |  | keep as story | open |
+| W766 | Their own art: the museum’s lions, a few famous pictures done again, a mouse holding up a saucer. | voyage.js:1002 | voyage caption (upper middle), 4–6 s | STORY | _arrive: first time in the base's hall |  |  | keep as story | open |
+| W767 | Plants that glow, a pond of light, and fish in it: moonfish. [You have caught one before, on Monroe Harbor.] | voyage.js:1003 | voyage caption (upper middle), 4–6 s | STORY | _arrive: first time in the base's garden |  |  | keep as story | open |
+| W768 | Errands in, errands out, all day long. | voyage.js:1004 | voyage caption (upper middle), 4–6 s | STORY | _arrive: first time in the base's pad |  |  | keep as story | open |
+
+</details>
+
+### Menus and panels (UI)
+
+17 lines, 0 of them directions.
+
+**Directions**
+
+| id | text | file:line | channel | class | when it fires | collides with | replacement in the world | action | status |
+|---|---|---|---|---|---|---|---|---|---|
+
+<details><summary>Feedback, story and control lines (17)</summary>
+
+| id | text | file:line | channel | class | when it fires | collides with | replacement in the world | action | status |
+|---|---|---|---|---|---|---|---|---|---|
+| W769 | {G.museum.seenCount} of {G.museum.arts.length} works seen | main.js:854 | panel / HUD text | FEEDBACK | openNotebook |  |  | keep as feedback | open |
+| W770 | [{G.twenty.glyph(n)}No. {n} \| ] | main.js:1202 | panel / HUD text | FEEDBACK | numberLabel |  |  | keep as feedback | open |
+| W771 | [ALT {(v.pos.y - (v.floor \|\| 0.07) +} M \| [{G.airMsg.text} \| [LIGHTS ON \| LIGHTS OFF]]] | main.js:1357 | panel / HUD text | FEEDBACK | hud: frame % 6 === 0 |  |  | keep as feedback | open |
+| W772 | {d.toLocaleTimeString(undefined, { hour: }&lt;br>{d.toLocaleDateString(undefined, { month:} | main.js:1370 | panel / HUD text | FEEDBACK | hud: G.view === 'fpv' |  |  | keep as feedback | open |
+| W773 | [Continue \| Start] | main.js:644 | panel / HUD text | STORY | titleButtons |  |  | keep as story | open |
+| W774 | [Art viewed: {score.looked.toLocaleString()} \| {m.arts.length.toLocaleString()} works on view tonight] | main.js:646 | panel / HUD text | STORY | titleButtons |  |  | keep as story | open |
+| W775 | {b(p)} patron[ has \| s have] enjoyed {b(w)} art piece[ \| s] &lt;span class="alltime">(all time)&lt;/span> | main.js:672 | panel / HUD text | STORY | admired: ask && ask.then |  |  | keep as story | open |
+| W776 | [looked at once \| looked at {n} times] | main.js:870 | panel / HUD text | STORY | openNotebook |  |  | keep as story | open |
+| W777 | See it at artic.edu ↗ | main.js:1237 | panel / HUD text | STORY | endStudy |  |  | keep as story | open |
+| W778 | [[UFO \| DRONE] \| CAR] {String(kmh).padStart(2, ' ')} KM/H | main.js:1356 | panel / HUD text | STORY | hud: frame % 6 === 0 |  |  | keep as story | open |
+| W779 | The building would not open: {err.message} | main.js:2068,2069 | panel / HUD text | STORY |  |  |  | keep as story | open |
+| W780 | [Sourced from the live API. \| Sourced from a saved cache.] Images are public domain; data is CC0. A fan project, not affiliated with the museum. The … | main.js:457 | panel / HUD text | CONTROL | boot |  |  | keep | open |
+| W781 | [[fly \| [hold to go \| drive]] \| [climb · turn \| throttle]] | main.js:501 | panel / HUD text | CONTROL | setVehicle |  |  | keep | open |
+| W782 | [fly \| steer] | main.js:502 | panel / HUD text | CONTROL | setVehicle |  |  | keep | open |
+| W783 | Pull up to a work and look closer. It will be kept here. | main.js:863 | panel / HUD text | CONTROL · KEY | openNotebook: !G.seen.length && !learnt.length |  | The notebook’s empty state: keep, it is in a menu. | keep | open |
+| W784 | [TOUCH \| {KEY}] | main.js:1215 | panel / HUD text | CONTROL | setLabel: yes |  |  | keep | open |
+| W785 | touch {sec.clue.part} | main.js:1215 | panel / HUD text | CONTROL | setLabel: yes |  |  | keep | open |
+
+</details>
+
+## The first two minutes of each run
+
+Each run started from a ?at= jump (or the cold opening) and drove a fixed pattern for about two minutes: forward,
+turns, a jump, the USE key, at 1280×720 (and 844×390 for the two phone runs). Every element with text was polled five
+times a second. "Two or more up at once" counts the moments when two separate elements had text at the same time. The
+jump itself adds a "Jumped to …" toast and a few trophy cards at the start that a real player would not see together.
+The cold opening ran slowly headless: its first toasts came at about 222 s of game time, after the entrance-hall cutscene,
+and the run ended before driving began.
+
+<details><summary>The cold opening (no ?at, Start pressed): 4 lines, 0 moments with two or more up at once · NO PLAY</summary>
+
+| game time (s) | element | text | row |
+|---|---|---|---|
+| 221.8 | #toast | W A S D or the arrows to drive | W127 |
+| 226.0 | #toast | Locked. There is an air vent low in the wall, left of the doors. | W128 |
+| 232.6 | #toast | Somebody has left ramps out. And a loop. | W129 |
+| 240.0 | #toast | Space to jump. Steer in the air for tricks. | W130 |
+
+</details>
+
+<details><summary>?at=museum &amp;n=20: 22 lines, 19 moments with two or more up at once</summary>
+
+| game time (s) | element | text | row |
+|---|---|---|---|
+| 0.7 | #toast | Jumped to museum: 20 awake. | W619 (jump only) |
+| 1.5 | #trophyToast | TROPHY EARNED Rise and Shine |  |
+| 2.5 | #room | MICHIGAN AVENUE LOBBY |  |
+| 3.6 | #room | GALLERY 200 Rodin · Stati · Sullivan |  |
+| 4.3 | #toast | A green ? on the map: where to look next. | W525 |
+| 4.4 | #placard | Portrait of Mme Lisle and Mme Loubens Hilaire Germain Edgar Degas, c. 1867 E look closer | W300 |
+| 5.9 | #trophyToast | TROPHY EARNED Way In |  |
+| 10.0 | #toast | A museum map, by the doors. | W273 |
+| 13.6 | #placard | Nocturne: Blue and Gold—Southampton Water James McNeill Whistler, 1872 E look closer | W300 |
+| 13.8 | #toast | A security robot! Duck behind the coat check till it passes. | W522 |
+| 14.9 | #placard | Portrait of Mme Lisle and Mme Loubens Hilaire Germain Edgar Degas, c. 1867 E look closer | W300 |
+| 15.1 | #placard | Portrait of Charles Lawrence Hutchinson Julius Gari Melchers, c. 1902 E look closer | W300 |
+| 15.3 | #placard | Sorrow Auguste Rodin, Modeled 1882, cast c. 1913–23 E look closer | W300 |
+| 15.7 | #placard | Portrait of Charles Lawrence Hutchinson Julius Gari Melchers, c. 1902 E look closer | W300 |
+| 16.4 | #placard | Sorrow Auguste Rodin, Modeled 1882, cast c. 1913–23 E look closer | W300 |
+| 19.8 | #toast | Light switch by the door. | W143 |
+| 27.8 | #trick | 1.3 SECONDS OF AIR | W287 |
+| 28.4 | #room | MICHIGAN AVENUE LOBBY |  |
+| 28.4 | #toast | A light switch, with a second one at skirting height for people your size. E works it. | W146 |
+| 30.2 | #room | OUTSIDE It is snowing. |  |
+| 58.7 | #trick | 1.3 SECONDS OF AIR | W287 |
+| 89.3 | #trick | 1.3 SECONDS OF AIR | W287 |
+
+</details>
+
+<details><summary>?at=museum &amp;n=3: 22 lines, 13 moments with two or more up at once</summary>
+
+| game time (s) | element | text | row |
+|---|---|---|---|
+| 0.7 | #toast | Jumped to museum: 3 awake. | W619 (jump only) |
+| 1.5 | #trophyToast | TROPHY EARNED Rise and Shine |  |
+| 4.3 | #toast | A green ? on the map: where to look next. | W525 |
+| 6.4 | #room | MICHIGAN AVENUE LOBBY |  |
+| 6.8 | #trophyToast | TROPHY EARNED Way In |  |
+| 7.5 | #room | GALLERY 200 Rodin · Stati · Sullivan |  |
+| 10.1 | #toast | A museum map, by the doors. | W273 |
+| 13.9 | #toast | Light switch by the door. | W143 |
+| 14.7 | #placard | Nocturne: Blue and Gold—Southampton Water James McNeill Whistler, 1872 E look closer | W300 |
+| 18.7 | #toast | A security robot! Duck behind the coat check till it passes. | W522 |
+| 19.6 | #placard | Portrait of Mme Lisle and Mme Loubens Hilaire Germain Edgar Degas, c. 1867 E look closer | W300 |
+| 19.8 | #placard | Portrait of Charles Lawrence Hutchinson Julius Gari Melchers, c. 1902 E look closer | W300 |
+| 33.6 | #trick | 1.4 SECONDS OF AIR | W287 |
+| 55.7 | #room | LOBBY, NORTH SIDE |  |
+| 56.4 | #toast | A glowing mouse, right out in the open! Follow it home. | W526 |
+| 65.6 | #trick | 1.4 SECONDS OF AIR | W287 |
+| 70.6 | #placard | Light switch Lobby, north side · the lights are off E lights on | W511 |
+| 70.8 | #toast | A light switch, with a second one at skirting height for people your size. E works it. | W146 |
+| 87.7 | #room | OUTSIDE It is snowing. |  |
+| 97.5 | #trick | 1.4 SECONDS OF AIR | W287 |
+| 116.3 | #room | LOBBY, NORTH SIDE |  |
+| 119.3 | #room | OUTSIDE It is snowing. |  |
+
+</details>
+
+<details><summary>?at=museum &amp;n=3 · phone 844×390: 23 lines, 16 moments with two or more up at once</summary>
+
+| game time (s) | element | text | row |
+|---|---|---|---|
+| 0.6 | #toast | Jumped to museum: 3 awake. | W619 (jump only) |
+| 1.6 | #trophyToast | TROPHY EARNED Rise and Shine |  |
+| 3.5 | #trick | MICHIGAN AVENUE LOBBY · ALL 1 SEEN |  |
+| 3.7 | #placard | Valley of Aosta: Snowstorm, Avalanche, and Thunderstorm Joseph Mallord William Turner, 1836–37 E look closer | W300 |
+| 4.4 | #toast | A green ? on the map: where to look next. | W525 |
+| 6.2 | #trophyToast | TROPHY EARNED Way In |  |
+| 10.2 | #toast | A museum map, by the doors. | W273 |
+| 10.8 | #trophyToast | TROPHY EARNED The Whole Room |  |
+| 13.9 | #toast | A security robot! Duck behind the coat check till it passes. | W522 |
+| 19.7 | #toast | Light switch by the door. | W143 |
+| 24.6 | #toast | Lost & Found. Bring back what visitors dropped: 0 of 30 returned. | W125 |
+| 26.9 | #trick | 1.3 SECONDS OF AIR | W287 |
+| 58.4 | #trick | 1.4 SECONDS OF AIR | W287 |
+| 75.6 | #placard | Light switch Michigan Avenue Lobby · the lights are off E lights on | W511 |
+| 75.7 | #toast | A light switch, with a second one at skirting height for people your size. E works it. | W146 |
+| 89.1 | #trick | 1.3 SECONDS OF AIR | W287 |
+| 111.4 | #toast | The museum map. Open it to see the whole building. | W122 |
+| 111.8 | #placard | Light switch Michigan Avenue Lobby · the lights are off E lights on | W511 |
+| 112.4 | #placard | Light switch Michigan Avenue Lobby · the lights are on E lights off | W511 |
+| 117.0 | #toast | Lights on. |  |
+| 120.6 | #placard | Light switch Michigan Avenue Lobby · the lights are on E lights off | W511 |
+| 120.6 | #trick | 1.3 SECONDS OF AIR | W287 |
+| 121.6 | #room | OUTSIDE It is snowing. |  |
+
+</details>
+
+<details><summary>?at=sl9 &amp;n=20: 14 lines, 7 moments with two or more up at once</summary>
+
+| game time (s) | element | text | row |
+|---|---|---|---|
+| 0.4 | #toast | Light switch by the door. | W143 |
+| 0.4 | #trophyToast | SECRET 1 OF 121 Sub-level 9 |  |
+| 3.8 | #trophyToast | TROPHY EARNED Way In |  |
+| 5.0 | #toast | Jumped to sl9: 20 awake. | W619 (jump only) |
+| 8.2 | #trophyToast | TROPHY EARNED Rise and Shine |  |
+| 8.8 | #toast | A green ? on the map: where to look next. | W525 |
+| 14.5 | #toast | A blast door, and a card reader. It wants a card. | W664 |
+| 32.3 | #trick | 1.3 SECONDS OF AIR | W287 |
+| 50.5 | #toast | A whiteboard somebody has left written on. E to read it. | W136 |
+| 52.7 | #placard | Light switch Debriefing room · the lights are off E lights on | W511 |
+| 56.1 | #toast | A light switch, with a second one at skirting height for people your size. E works it. | W146 |
+| 63.1 | #trick | 1.3 SECONDS OF AIR | W287 |
+| 83.6 | #trophyToast | SECRET 2 OF 123 A monitor left on, a long way down: Outpost Nine |  |
+| 94.0 | #trick | 1.3 SECONDS OF AIR | W287 |
+
+</details>
+
+<details><summary>?at=tunnel &amp;n=20: 27 lines, 6 moments with two or more up at once</summary>
+
+| game time (s) | element | text | row |
+|---|---|---|---|
+| 0.1 | #trophyToast | SECRET 1 OF 121 Sub-level 9 |  |
+| 0.6 | #toast | Jumped to tunnel: 20 awake. | W619 (jump only) |
+| 3.0 | #trophyToast | TROPHY EARNED Way In |  |
+| 4.2 | #toast | Under the railway, under Columbus Drive. The lights know you are coming. | W683 |
+| 7.8 | #trophyToast | TROPHY EARNED Rise and Shine |  |
+| 10.0 | #toast | A green ? on the map: where to look next. | W525 |
+| 18.9 | #trick | LOCKDOWN | W665 |
+| 19.3 | #toast | Alarms. Drive! | W653 |
+| 25.6 | #toast | Caught. Back to the checkpoint. | W667 |
+| 31.2 | #toast | Caught. Back to the checkpoint. | W667 |
+| 37.4 | #toast | Caught. Back to the checkpoint. | W667 |
+| 42.8 | #trick | 1.3 SECONDS OF AIR | W287 |
+| 48.0 | #toast | Caught. Back to the checkpoint. | W667 |
+| 54.4 | #toast | Caught. Back to the checkpoint. | W667 |
+| 62.0 | #toast | Caught. Back to the checkpoint. | W667 |
+| 69.4 | #toast | Caught. Back to the checkpoint. | W667 |
+| 74.2 | #trick | 1.4 SECONDS OF AIR | W287 |
+| 79.6 | #toast | Caught. Back to the checkpoint. | W667 |
+| 86.2 | #toast | Caught. Back to the checkpoint. | W667 |
+| 92.4 | #toast | Caught. Back to the checkpoint. | W667 |
+| 100.6 | #toast | Caught. Back to the checkpoint. | W667 |
+| 104.9 | #trick | 1.2 SECONDS OF AIR | W287 |
+| 109.7 | #toast | Caught. Back to the checkpoint. | W667 |
+| 116.3 | #toast | Caught. Back to the checkpoint. | W667 |
+| 123.3 | #toast | Caught. Back to the checkpoint. | W667 |
+| 130.7 | #toast | Caught. Back to the checkpoint. | W667 |
+| 135.7 | #trick | 1.4 SECONDS OF AIR | W287 |
+
+</details>
+
+<details><summary>?at=check &amp;n=20: 30 lines, 14 moments with two or more up at once</summary>
+
+| game time (s) | element | text | row |
+|---|---|---|---|
+| 0.2 | #trick | LOCKDOWN | W665 |
+| 0.2 | #trophyToast | SECRET 1 OF 121 Sub-level 9 |  |
+| 0.4 | #toast | Light switch by the door. | W143 |
+| 0.6 | #trick | PROJECT GREEN CHEESE | W676 |
+| 3.8 | #trophyToast | TROPHY EARNED Way In |  |
+| 5.0 | #toast | Jumped to check: 20 awake. | W619 (jump only) |
+| 8.5 | #trophyToast | TROPHY EARNED Rise and Shine |  |
+| 8.7 | #toast | Alarms. Drive! | W653 |
+| 11.6 | #toast | Under the railway, under Columbus Drive. The lights know you are coming. | W683 |
+| 12.8 | #trophyToast | THE GREEN CHEESE FILE · 4 OF 14 Project Green Cheese |  |
+| 13.8 | #placard | Light switch Security checkpoint · the lights are off E lights on | W511 |
+| 17.4 | #toast | A green ? on the map: where to look next. | W525 |
+| 23.2 | #toast | A base, under Butler Field. The guard on duty has not moved in years. | W685 |
+| 25.8 | #trick | 1.3 SECONDS OF AIR | W287 |
+| 28.9 | #toast | Caught. Back to the checkpoint. | W667 |
+| 31.7 | #toast | A light switch, with a second one at skirting height for people your size. E works it. | W146 |
+| 56.9 | #trick | 1.3 SECONDS OF AIR | W287 |
+| 57.1 | #toast | Caught. Back to the checkpoint. | W667 |
+| 66.2 | #toast | Caught. Back to the checkpoint. | W667 |
+| 74.6 | #placard | Light switch Security checkpoint · the lights are off E lights on | W511 |
+| 75.4 | #toast | Caught. Back to the checkpoint. | W667 |
+| 84.3 | #toast | Caught. Back to the checkpoint. | W667 |
+| 87.3 | #trick | 1.3 SECONDS OF AIR | W287 |
+| 93.2 | #toast | Caught. Back to the checkpoint. | W667 |
+| 102.2 | #toast | Caught. Back to the checkpoint. | W667 |
+| 105.6 | #room | TUNNEL |  |
+| 107.7 | #room | SECURITY CHECKPOINT |  |
+| 108.0 | #toast | Caught. Back to the checkpoint. | W667 |
+| 117.0 | #toast | Caught. Back to the checkpoint. | W667 |
+| 119.0 | #trick | 1.4 SECONDS OF AIR | W287 |
+
+</details>
+
+<details><summary>?at=lab &amp;n=20: 19 lines, 10 moments with two or more up at once</summary>
+
+| game time (s) | element | text | row |
+|---|---|---|---|
+| 0.3 | #trick | LOCKDOWN | W665 |
+| 0.3 | #trophyToast | SECRET 1 OF 121 Sub-level 9 |  |
+| 0.7 | #toast | Jumped to lab: 20 awake. | W619 (jump only) |
+| 3.8 | #trophyToast | TROPHY EARNED Way In |  |
+| 4.3 | #toast | Alarms. Drive! | W653 |
+| 7.0 | #toast | A green ? on the map: where to look next. | W525 |
+| 8.2 | #trophyToast | TROPHY EARNED Rise and Shine |  |
+| 12.8 | #trophyToast | THE GREEN CHEESE FILE · 4 OF 14 Project Green Cheese |  |
+| 12.9 | #toast | Shut tight. Something in the lab? | W660 |
+| 26.5 | #trick | 1.3 SECONDS OF AIR | W287 |
+| 36.4 | #toast | Light switch by the door. | W143 |
+| 36.5 | #room | LABORATORY |  |
+| 41.1 | #toast | A laboratory. Somebody left in a hurry. | W687 |
+| 56.1 | #trick | 1.2 SECONDS OF AIR | W287 |
+| 86.6 | #trick | 1.2 SECONDS OF AIR | W287 |
+| 97.4 | #room | CONCOURSE |  |
+| 97.4 | #toast | A light switch, with a second one at skirting height for people your size. E works it. | W146 |
+| 108.0 | #room | LABORATORY |  |
+| 118.4 | #trick | 1.4 SECONDS OF AIR | W287 |
+
+</details>
+
+<details><summary>?at=crates &amp;n=20: 19 lines, 12 moments with two or more up at once</summary>
+
+| game time (s) | element | text | row |
+|---|---|---|---|
+| 0.2 | #trick | LOCKDOWN | W665 |
+| 0.2 | #trophyToast | SECRET 1 OF 121 Sub-level 9 |  |
+| 0.6 | #toast | Jumped to crates: 20 awake. | W619 (jump only) |
+| 3.8 | #trophyToast | TROPHY EARNED Way In |  |
+| 4.2 | #toast | Alarms. Drive! | W653 |
+| 7.0 | #toast | A green ? on the map: where to look next. | W525 |
+| 8.1 | #trophyToast | TROPHY EARNED Rise and Shine |  |
+| 12.6 | #trophyToast | THE GREEN CHEESE FILE · 4 OF 14 Project Green Cheese |  |
+| 12.8 | #toast | Caught. Back to the checkpoint. | W667 |
+| 26.9 | #trick | 1.2 SECONDS OF AIR | W287 |
+| 55.9 | #placard | Light switch Concourse · the lights are off E lights on | W511 |
+| 56.1 | #toast | A light switch, with a second one at skirting height for people your size. E works it. | W146 |
+| 57.5 | #placard | Light switch Concourse · the lights are off E lights on | W511 |
+| 57.5 | #trick | 1.4 SECONDS OF AIR | W287 |
+| 59.5 | #room | ROBOT BAY |  |
+| 62.7 | #toast | Light switch by the door. | W143 |
+| 67.5 | #toast | Robots on their chargers. Most of them are asleep. | W688 |
+| 73.3 | #toast | The Light Run: through the arch to start the clock. | W013 |
+| 91.3 | #trick | 1.4 SECONDS OF AIR | W287 |
+
+</details>
+
+<details><summary>?at=power &amp;n=20: 14 lines, 8 moments with two or more up at once</summary>
+
+| game time (s) | element | text | row |
+|---|---|---|---|
+| 0.3 | #trick | LOCKDOWN | W665 |
+| 0.3 | #trophyToast | SECRET 1 OF 121 Sub-level 9 |  |
+| 0.7 | #toast | Jumped to power: 20 awake. | W619 (jump only) |
+| 3.4 | #trophyToast | TROPHY EARNED Way In |  |
+| 4.2 | #toast | Alarms. Drive! | W653 |
+| 7.0 | #toast | A green ? on the map: where to look next. | W525 |
+| 8.0 | #trophyToast | TROPHY EARNED Rise and Shine |  |
+| 12.5 | #trophyToast | THE GREEN CHEESE FILE · 4 OF 14 Project Green Cheese |  |
+| 16.8 | #toast | Caught. Back to the checkpoint. | W667 |
+| 27.4 | #trick | 1.4 SECONDS OF AIR | W287 |
+| 46.8 | #toast | Caught. Back to the checkpoint. | W667 |
+| 58.0 | #trick | 1.4 SECONDS OF AIR | W287 |
+| 78.8 | #toast | Caught. Back to the checkpoint. | W667 |
+| 89.2 | #trick | 1.4 SECONDS OF AIR | W287 |
+
+</details>
+
+<details><summary>?at=way &amp;n=20: 27 lines, 12 moments with two or more up at once</summary>
+
+| game time (s) | element | text | row |
+|---|---|---|---|
+| 0.1 | #trick | LOCKDOWN | W665 |
+| 0.1 | #trophyToast | SECRET 1 OF 121 Sub-level 9 |  |
+| 0.6 | #toast | Jumped to way: 20 awake. | W619 (jump only) |
+| 3.4 | #trophyToast | TROPHY EARNED Way In |  |
+| 4.2 | #toast | Alarms. Drive! | W653 |
+| 7.0 | #toast | A green ? on the map: where to look next. | W525 |
+| 8.0 | #trophyToast | TROPHY EARNED Rise and Shine |  |
+| 12.7 | #trophyToast | THE GREEN CHEESE FILE · 4 OF 14 Project Green Cheese |  |
+| 12.9 | #toast | Caught. Back to the checkpoint. | W667 |
+| 20.3 | #toast | Caught. Back to the checkpoint. | W667 |
+| 22.6 | #placard | Light switch Service way · the lights are off E lights on | W511 |
+| 22.8 | #toast | A light switch, with a second one at skirting height for people your size. E works it. | W146 |
+| 23.6 | #room | CONCOURSE |  |
+| 24.1 | #room | SERVICE WAY |  |
+| 35.2 | #trick | 1.3 SECONDS OF AIR | W287 |
+| 41.4 | #placard | Light switch Service way · the lights are off E lights on | W511 |
+| 46.2 | #toast | Caught. Back to the checkpoint. | W667 |
+| 52.4 | #toast | Caught. Back to the checkpoint. | W667 |
+| 66.4 | #trick | 1.3 SECONDS OF AIR | W287 |
+| 85.8 | #toast | Caught. Back to the checkpoint. | W667 |
+| 92.0 | #toast | Caught. Back to the checkpoint. | W667 |
+| 97.5 | #trick | 1.3 SECONDS OF AIR | W287 |
+| 98.5 | #toast | Caught. Back to the checkpoint. | W667 |
+| 105.7 | #toast | Caught. Back to the checkpoint. | W667 |
+| 112.0 | #toast | Caught. Back to the checkpoint. | W667 |
+| 117.8 | #toast | Caught. Back to the checkpoint. | W667 |
+| 124.0 | #toast | Caught. Back to the checkpoint. | W667 |
+
+</details>
+
+<details><summary>?at=console &amp;n=20: 15 lines, 10 moments with two or more up at once</summary>
+
+| game time (s) | element | text | row |
+|---|---|---|---|
+| 0.2 | #toast | Light switch by the door. | W143 |
+| 0.2 | #trophyToast | SECRET 1 OF 121 Sub-level 9 |  |
+| 3.5 | #trophyToast | TROPHY EARNED Way In |  |
+| 4.8 | #toast | Jumped to console: 20 awake. | W619 (jump only) |
+| 8.2 | #trophyToast | TROPHY EARNED Rise and Shine |  |
+| 8.8 | #toast | Five keys. A mouse on top. | W682 |
+| 14.5 | #toast | A console with five keys, and a mouse on it. | W693 |
+| 20.3 | #toast | A green ? on the map: where to look next. | W525 |
+| 25.7 | #trick | 1.3 SECONDS OF AIR | W287 |
+| 26.3 | #toast | Oh. Only a mouse. A glowing one, in the big chair. | W684 |
+| 55.9 | #trick | 1.3 SECONDS OF AIR | W287 |
+| 77.9 | #tones | LEAVE LISTEN. 1 2 3 4 5 |  |
+| 78.1 | #toast | Five pads. The craft has something to say. | W722 |
+| 78.8 | #tones | LEAVE PHRASE 1 OF 3 · LISTEN 1 2 3 4 5 |  |
+| 80.9 | #tones | LEAVE YOUR TURN · 3 NOTES 1 2 3 4 5 | W701 |
+
+</details>
+
+<details><summary>?at=console &amp;n=20 · phone 844×390: 15 lines, 9 moments with two or more up at once</summary>
+
+| game time (s) | element | text | row |
+|---|---|---|---|
+| 0.3 | #toast | Light switch by the door. | W143 |
+| 0.3 | #trophyToast | SECRET 1 OF 121 Sub-level 9 |  |
+| 3.9 | #trophyToast | TROPHY EARNED Way In |  |
+| 4.9 | #toast | Jumped to console: 20 awake. | W619 (jump only) |
+| 8.5 | #trophyToast | TROPHY EARNED Rise and Shine |  |
+| 8.7 | #toast | Five keys. A mouse on top. | W682 |
+| 14.5 | #toast | A console with five keys, and a mouse on it. | W693 |
+| 20.3 | #toast | A green ? on the map: where to look next. | W525 |
+| 26.3 | #toast | Oh. Only a mouse. A glowing one, in the big chair. | W684 |
+| 26.7 | #trick | 1.3 SECONDS OF AIR | W287 |
+| 57.1 | #trick | 1.2 SECONDS OF AIR | W287 |
+| 79.7 | #tones | LEAVE LISTEN. 1 2 3 4 5 |  |
+| 80.0 | #toast | Five pads. The craft has something to say. | W722 |
+| 80.8 | #tones | LEAVE PHRASE 1 OF 3 · LISTEN 1 2 3 4 5 |  |
+| 82.6 | #tones | LEAVE YOUR TURN · 3 NOTES 1 2 3 4 5 | W701 |
+
+</details>
+
+<details><summary>?at=space &amp;n=20: 20 lines, 1 moments with two or more up at once</summary>
+
+| game time (s) | element | text | row |
+|---|---|---|---|
+| 0.2 | #trophyToast | SECRET 1 OF 121 Sub-level 9 |  |
+| 0.2 | #voyage | OVER THE EARTH · NIGHT SIDE Auto pilot engaged MANUAL CONTROLT Stacks of Wheat (Sunset, Snow Effect) Claude Monet, 1890–91 Elook closer Dri… | W728 |
+| 0.9 | #voyage | OVER THE EARTH · NIGHT SIDE Auto pilot engaged MANUAL CONTROLT Stacks of Wheat (Sunset, Snow Effect) Claude Monet, 1890–91 Elook closer The… | W728 |
+| 13.9 | #voyage | OVER THE EARTH · NIGHT SIDE Auto pilot engaged MANUAL CONTROLT Stacks of Wheat (Sunset, Snow Effect) Claude Monet, 1890–91 Elook closer The… | W734 |
+| 14.5 | #voyage | OVER THE EARTH · NIGHT SIDE Auto pilot engaged MANUAL CONTROLT The Moon, ahead. The art is aboard. | W734 |
+| 16.9 | #voyage | OVER THE EARTH · NIGHT SIDE Auto pilot engaged MANUAL CONTROLT Stacks of Wheat (Sunset, Snow Effect) Claude Monet, 1890–91 Elook closer The… | W734 |
+| 19.4 | #voyage | OVER THE EARTH · NIGHT SIDE Auto pilot engaged MANUAL CONTROLT Stacks of Wheat (Sunset, Snow Effect) Claude Monet, 1890–91 Elook closer The… | W734 |
+| 26.7 | #voyage | OVER THE EARTH · NIGHT SIDE Auto pilot engaged MANUAL CONTROLT Stacks of Wheat (Sunset, Snow Effect) Claude Monet, 1890–91 Elook closer The… | W734 |
+| 43.9 | #voyage | BETWEEN THE EARTH AND THE MOON Auto pilot engaged MANUAL CONTROLT Stacks of Wheat (Sunset, Snow Effect) Claude Monet, 1890–91 Elook closer … | W734 |
+| 44.3 | #voyage | BETWEEN THE EARTH AND THE MOON Auto pilot engaged MANUAL CONTROLT The Moon, ahead. The art is aboard. | W734 |
+| 46.5 | #voyage | BETWEEN THE EARTH AND THE MOON Auto pilot engaged MANUAL CONTROLT Stacks of Wheat (Sunset, Snow Effect) Claude Monet, 1890–91 Elook closer … | W734 |
+| 49.3 | #voyage | BETWEEN THE EARTH AND THE MOON Auto pilot engaged MANUAL CONTROLT Stacks of Wheat (Sunset, Snow Effect) Claude Monet, 1890–91 Elook closer … | W734 |
+| 53.7 | #voyage | NEARING THE MOON Auto pilot engaged MANUAL CONTROLT Stacks of Wheat (Sunset, Snow Effect) Claude Monet, 1890–91 Elook closer The Moon, ahea… | W734 |
+| 57.1 | #voyage | NEARING THE MOON Auto pilot engaged MANUAL CONTROLT Stacks of Wheat (Sunset, Snow Effect) Claude Monet, 1890–91 Elook closer The Moon, ahea… | W734 |
+| 72.1 | #voyage | LANDING · LUNAR BASE Auto pilot engaged Lunar Base, ahead. | W750 |
+| 80.2 | #voyage | LUNAR BASE Lunar Base, ahead. | W750 |
+| 81.3 | #voyage | LUNAR BASE The Moon. Lunar Base, and its museum, waiting. | W753 |
+| 89.2 | #voyage | LUNAR BASE The ramp is going down. | W738 |
+| 92.6 | #voyage | LUNAR BASE One-sixth gravity. Drive out: the mice will carry the art in. W A S D drive · Space jump (hold it: higher) · R back to the ramp … | W729 |
+| 106.6 | #voyage | LUNAR BASE One-sixth gravity. Drive out: the mice will carry the art in. | W731 |
+
+</details>
+
+<details><summary>?at=landed &amp;n=20: 5 lines, 1 moments with two or more up at once</summary>
+
+| game time (s) | element | text | row |
+|---|---|---|---|
+| 0.3 | #trophyToast | SECRET 1 OF 121 Sub-level 9 |  |
+| 0.3 | #voyage | LUNAR BASE W A S D drive · Space jump (hold it: higher) · R back to the ramp · the mice carry the art · into the dome when you are ready | W729 |
+| 0.4 | #voyage | LUNAR BASE Back on the Moon. The mice have the art on their carts. W A S D drive · Space jump (hold it: higher) · R back to the ramp · the … | W729 |
+| 13.6 | #voyage | LUNAR BASE Back on the Moon. The mice have the art on their carts. | W736 |
+| 32.0 | #voyage | LUNAR BASE One-sixth gravity: a hop here lasts as long as six at home. | W758 |
+
+</details>
+
+<details><summary>?at=opened &amp;n=20: 4 lines, 1 moments with two or more up at once</summary>
+
+| game time (s) | element | text | row |
+|---|---|---|---|
+| 0.2 | #trophyToast | SECRET 1 OF 121 Sub-level 9 |  |
+| 0.2 | #voyage | THE MOON · LUNAR BASE FLY HOME |  |
+| 0.3 | #voyage | THE MOON · LUNAR BASE FLY HOME The Museum is Open, and the Moon is yours. | W735 |
+| 39.6 | #voyage | THE MOON · LUNAR BASE FLY HOME One-sixth gravity: a hop here lasts as long as six at home. | W758 |
+
+</details>
