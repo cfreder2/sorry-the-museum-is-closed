@@ -152,6 +152,7 @@ export class Piano {
 
   open(P) {
     P = P || this.list[0]; if (this.on || !P) return;
+    if (this.auto && P !== this.cur) this._stopAuto();      // (still playing on another piano, left: it stops for this one)
     this.on = true; this.cur = P; this.G.state = 'paused'; this.el.hidden = false; this.base = 48; this._label();
     this.el.querySelector('.name').textContent = `The piano in the ${P.name}`;
     if (this.sound && this.sound.unlock) this.sound.unlock();
@@ -166,7 +167,11 @@ export class Piano {
   }
   close() {
     if (!this.on) return;
-    this.on = false; this.auto = null; this.hush(); this.el.hidden = true; this.el.querySelector('[data-act=listen]').classList.remove('on');
+    // Left while it plays by itself: it plays the tune to the end, quieter the further away the toy goes (the owner,
+    // 2026-12-04). Only the player's own keys are let go.
+    this.on = false; this.el.hidden = true;
+    if (this.auto) { for (const [m, set] of this.held) { for (const w of [...set]) if (w !== 'auto') this.release(m, w); } this.ptr.clear(); this.keysDown.clear(); }
+    else this.hush();
     if (this.stage && this.stage.on) this.stage.leave();
     if (this.resume) this.resume();
   }
@@ -186,9 +191,10 @@ export class Piano {
     const b = this.el.querySelector('[data-act=pedal]'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
     if (!on) for (const v of this.voices) if (v.sustained && !v.released && !this.held.has(v.midi)) this._end(v, 0.14);
   }
+  _stopAuto() { if (!this.auto) return; for (const [m] of this.auto.live) this.release(m, 'auto'); this.auto = null; this.el.querySelector('[data-act=listen]').classList.remove('on'); }
   listen() {
     const b = this.el.querySelector('[data-act=listen]');
-    if (this.auto) { for (const [m] of this.auto.live) this.release(m, 'auto'); this.auto = null; b.classList.remove('on'); return; }
+    if (this.auto) return this._stopAuto();
     this.base = 48; this._label(); this.auto = { t: -0.25, i: 0, live: new Map() }; b.classList.add('on');
   }
 
@@ -203,7 +209,7 @@ export class Piano {
     while (this.voices.filter(o => !o.released).length > 16) this._end(this.voices.find(o => !o.released), 0.025);      // the oldest goes
     if (c && c.state === 'running') {
       const lo = Math.pow(2, -(m - 21) / 24), tau = 0.32 + 2.3 * lo, peak = 0.2 * vel * (0.55 + 0.45 * lo);
-      const env = c.createGain(), lp = c.createBiquadFilter(), out = S.dry || S.master;
+      const env = c.createGain(), lp = c.createBiquadFilter(), out = this._bus(c, S.dry || S.master);
       lp.type = 'lowpass'; lp.Q.value = 0.4; lp.frequency.setValueAtTime(Math.min(14000, f * 9 + 1800 * vel), t); lp.frequency.setTargetAtTime(Math.min(9000, f * 2.2 + 260), t + 0.01, tau * 0.45);
       env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(peak, t + 0.005); env.gain.setTargetAtTime(0, t + 0.006, tau);
       const oscs = [];
@@ -211,12 +217,16 @@ export class Piano {
       // the knock of the hammer: a very short, bright blip
       { const o = c.createOscillator(), og = c.createGain(); o.type = 'sine'; o.frequency.value = Math.min(9000, f * 5.02); og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(0.18, t + 0.003); og.gain.setTargetAtTime(0, t + 0.004, 0.03); o.connect(og); og.connect(lp); o.start(t); o.stop(t + 0.3); }
       lp.connect(env); env.connect(out);
-      if (S.verb) { const send = c.createGain(); send.gain.value = 0.28; env.connect(send); send.connect(S.verb); }
+      if (S.verb) { const send = c.createGain(); send.gain.value = 0.28; env.connect(send); send.connect(this._vbus(c, S.verb)); }
       v.nodes = { env, lp, oscs, end: t + tau * 7 };
       for (const o of oscs) o.stop(t + tau * 7 + 0.2);
     }
     return v;
   }
+  // Everything the piano sounds goes through one gain, which follows how far the toy is from the piano once it has been left
+  // playing by itself (src: update).
+  _bus(c, out) { if (!this.bus || this.bus.context !== c) { this.bus = c.createGain(); this.bus.connect(out); } return this.bus; }
+  _vbus(c, verb) { if (!this.vbus || this.vbus.context !== c) { this.vbus = c.createGain(); this.vbus.connect(verb); } return this.vbus; }
   _end(v, tau) {
     if (!v || v.released) return; v.released = true; v.dead = performance.now() + (tau * 6 + 0.05) * 1000;
     const S = this.sound, c = S && S.ctx, n = v.nodes; if (!c || !n) return;
@@ -240,9 +250,18 @@ export class Piano {
     }
     const now = performance.now(), ctx = this.sound && this.sound.ctx;
     if (this.voices.length) this.voices = this.voices.filter(v => !(v.released && now > v.dead) && !(v.nodes && ctx && ctx.currentTime > v.nodes.end) && !(!v.nodes && now - v.t0 > 8000));
+    // how loud, from where the toy is: full at the stool, gone by 30 m (and up and down a floor, quieter still)
+    if (this.bus) {
+      let g = 1; const V = this.G.vehicle, P = this.cur;
+      if (!this.on && P && V && V.pos) { const d = Math.hypot(V.pos.x - P.O.x, V.pos.z - P.O.z) + 3 * Math.max(0, Math.abs(V.pos.y - P.O.y) - 2); g = Math.max(0, 1 - d / 30); g *= g; }
+      const t = this.bus.context.currentTime; this.bus.gain.setTargetAtTime(g, t, 0.15); this.vbus && this.vbus.gain.setTargetAtTime(g, t, 0.15);
+    }
+    this._auto(dt);
     if (!this.on) return;
     if (this.stage && this.stage.on && this.stage.centre) { const c = this._centre(this._c || (this._c = new THREE.Vector3())); this.stage.centre.lerp(c, Math.min(1, dt * 9)); }
-    // playing by itself
+  }
+  // playing by itself (on, or left playing)
+  _auto(dt) {
     const A = this.auto;
     if (A) {
       const step = 0.2; A.t += dt;
