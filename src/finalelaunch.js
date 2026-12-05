@@ -644,7 +644,7 @@ feature({
     this._beamOff(); this._amber(false); this._sirens(false); this._hum(0);
     if (this.snowM) this.snowM.visible = false; if (this.trail) this.trail.visible = false; if (this.flare) this.flare.visible = false;
     this._flatDrop();
-    const s = h.saucer; fin.baseG.attach(s); s.rotation.set(0, 0, 0); s.position.set(fin.F.cx, fin.F.platformTop, fin.F.cz);
+    const s = h.saucer; fin.baseG.attach(s); s.rotation.set(0, 0, 0); s.position.set(fin.F.cx, fin.F.platformTop + (fin.F.hover || 0), fin.F.cz);
     h.platform.set(0); h.craft.set(0); h.doors.set(0);
     fin.rampTo = 0; fin.rampU = 0; if (fin.craft) fin.craft.setRamp(0); fin.F.setRamp(true);
     const t = k.tint('B-hangar'); if (t) t.off(0.1);

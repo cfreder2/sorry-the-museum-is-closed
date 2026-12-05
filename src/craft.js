@@ -66,11 +66,11 @@ export function buildCraftBody() {
   const shine = canvas(PW, PH, (c, w, h) => {
     c.fillStyle = '#2f373e'; c.fillRect(0, 0, w, h);
     for (const [x, y, cw, ch, q] of cells) { c.fillStyle = `rgba(255,255,255,${0.02 + q * 0.05})`; c.fillRect(x + 2, y + 2, cw - 4, ch - 4); }
-    for (const sy of [seams[1], seams[3]]) { c.fillStyle = '#7fe8ff'; c.fillRect(0, sy * h - 1.5, w, 3); c.fillStyle = 'rgba(127,232,255,.25)'; c.fillRect(0, sy * h - 6, w, 12); }
+    for (const sy of [seams[1], seams[3]]) { c.fillStyle = '#3f8ea0'; c.fillRect(0, sy * h - 1, w, 2); }      // (a thin cold line: it had a halo twelve texels wide, and close to it the hull read as a bar of glare)
     c.fillStyle = '#9dffbe'; for (let i = 0; i < 9; i++) { const x0 = (i + 0.3) * w / 9, y0 = seams[2] * h + 14; for (let j = 0; j < 6; j++) { const kk = (i * 7 + j * 3) % 5; c.fillRect(x0 + j * 16, y0 + (kk % 2) * 6, 10, kk > 2 ? 10 : 4); } }
   }).tex;
   panel.wrapS = shine.wrapS = THREE.RepeatWrapping;
-  const hull = new THREE.MeshStandardMaterial({ color: 0xffffff, map: panel, roughness: 0.26, metalness: 0.72, emissive: 0xffffff, emissiveMap: shine, emissiveIntensity: 0.95, side: THREE.DoubleSide });
+  const hull = new THREE.MeshStandardMaterial({ color: 0xffffff, map: panel, roughness: 0.26, metalness: 0.72, emissive: 0xffffff, emissiveMap: shine, emissiveIntensity: 0.6, side: THREE.DoubleSide });
   const dark = new THREE.MeshStandardMaterial({ color: 0x23282e, roughness: 0.45, metalness: 0.6, emissive: 0x15191d, emissiveIntensity: 0.6, side: THREE.DoubleSide });
   const door = DOOR_T, gap = C.door;
   const lathe = (pts, mat, cut = true) => { const geo = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 96, cut ? door + gap : 0, cut ? TAU - 2 * gap : TAU); const m = new THREE.Mesh(geo, mat); body.add(m); return m; };
@@ -80,7 +80,9 @@ export function buildCraftBody() {
   lathe([[C.R, C.rimLow], [C.R + 0.08, C.rimLow + 0.05], [C.R + 0.08, C.rim - 0.05], [C.R, C.rim]], dark);
   // light along the rim band's two edges, cold white; under the craft a ring of the visitors' green round the belly and a
   // fainter one out on the skirt, so that from below it is a lit thing, not a lid
-  const edgeLit = glow(1.2, 1.9, 2.3), greenLit = glow(0.35, 2.1, 1.0), greenDim = glow(0.18, 1.0, 0.55);
+  // (toned down, the owner, 2026-12-05: at the rim the edges and the lamps were one blown-out band. Each is a thin line of
+  // light now, under the bloom's threshold but for the lamps themselves.)
+  const edgeLit = glow(0.45, 0.72, 0.85), greenLit = glow(0.16, 0.95, 0.45), greenDim = glow(0.08, 0.45, 0.25);
   body.add(ringOf(C.R + 0.1, C.rimLow + 0.07, 0.025, edgeLit), ringOf(C.R + 0.1, C.rim - 0.07, 0.025, edgeLit));
   body.add(ringOf(C.bellyR + 0.55, C.belly + 0.16, 0.06, greenLit, false), ringOf(C.skirtR - 0.15, C.skirtY - 0.03, 0.045, greenDim, false), ringOf(7.6, 2.31, 0.03, greenDim));
   const up = []; for (let i = 0; i <= 14; i++) { const r = C.R - (C.R - C.domeR) * i / 14; up.push([r, hullY(r)]); }
@@ -110,12 +112,12 @@ export function buildCraftBody() {
   const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.95, 1.0, 24), dark); ped.position.y = C.floor + 0.5; body.add(ped);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.04, 6, 32), glow(0.4, 2.0, 1.3)); ring.rotation.x = Math.PI / 2; ring.position.y = C.floor + 1.0; body.add(ring);
   for (const a of [0.6, -0.6]) { const s = new THREE.Group(), seat = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.12, 0.7), dark), bk = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 0.12), dark); seat.position.y = 0.5; bk.position.set(0, 0.95, -0.35); s.add(seat, bk); s.position.set(Math.sin(a) * 2.2, C.floor, Math.cos(a) * 2.2); s.rotation.y = a + Math.PI; body.add(s); }
-  const strip = new THREE.Mesh(new THREE.TorusGeometry(6.4, 0.05, 6, 96), glow(0.3, 1.4, 1.6)); strip.rotation.x = Math.PI / 2; strip.position.y = hullY(6.4) - 0.3; body.add(strip);
+  const strip = new THREE.Mesh(new THREE.TorusGeometry(6.4, 0.05, 6, 96), glow(0.15, 0.6, 0.7)); strip.rotation.x = Math.PI / 2; strip.position.y = hullY(6.4) - 0.3; body.add(strip);
   // the port underneath, where the beam comes from
-  const port = new THREE.Mesh(new THREE.CircleGeometry(2.0, 40), glow(0.25, 1.25, 0.7)); port.rotation.x = Math.PI / 2; port.position.y = C.belly - 0.01; body.add(port);
+  const port = new THREE.Mesh(new THREE.CircleGeometry(2.0, 40), glow(0.14, 0.7, 0.4)); port.rotation.x = Math.PI / 2; port.position.y = C.belly - 0.01; body.add(port);
   const portRim = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.08, 6, 48), dark); portRim.rotation.x = Math.PI / 2; portRim.position.y = C.belly - 0.02; body.add(portRim);
   // rim lamps
-  const n = 30, lamps = new THREE.InstancedMesh(new THREE.SphereGeometry(0.24, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), n);
+  const n = 30, lamps = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), n);      // (each a lamp of its own: bigger, they ran together)
   { const M4 = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(1, 1, 1), c = new THREE.Color(1, 1, 1); for (let i = 0; i < n; i++) { const a = door + gap + 0.12 + (TAU - 2 * gap - 0.24) * i / (n - 1); lamps.setMatrixAt(i, M4.compose(V.set(Math.sin(a) * (C.R + 0.24), (C.rimLow + C.rim) / 2, Math.cos(a) * (C.R + 0.24)), Q, S)); lamps.setColorAt(i, c); } }
   lamps.frustumCulled = false; body.add(lamps);
   // legs, clear of the doorway (each in a group of its own, so that the flight can draw it up into the hull: setLegs)
@@ -132,7 +134,8 @@ export function buildCraftBody() {
     g.add(leg); legs.push(leg);
   }
   // the ramp: hinged at the sill; down, it lies at its slope to the floor; up, it is drawn level and slid into the hull
-  const rampG = new THREE.Group(), Lr = Math.hypot(C.rampLen, C.floor - 0.02), th = Math.atan2(C.floor - 0.02, C.rampLen);
+  const rampG = new THREE.Group(), Lr = Math.hypot(C.rampLen, C.floor - 0.02);
+  let th = Math.atan2(C.floor - 0.02, C.rampLen), rampU = 0;
   rampG.position.set(-(C.R - 0.4), C.floor, 0); g.add(rampG);
   const plank = new THREE.Group(); rampG.add(plank);
   // its tread: ribs across it. Nothing on it points.
@@ -141,12 +144,14 @@ export function buildCraftBody() {
   top.position.set(-Lr / 2, -0.06, 0); plank.add(top);
   for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(Lr, 0.06, 0.08), glow(0.95, 0.72, 0.2)); e.position.set(-Lr / 2, 0.01, s * (C.rampW / 2 - 0.04)); plank.add(e); }
   const setRamp = u => {      // 0: down; 1: stowed
-    const a = Math.min(1, u * 2), b = Math.max(0, u * 2 - 1);
+    rampU = u; const a = Math.min(1, u * 2), b = Math.max(0, u * 2 - 1);
     plank.rotation.z = th * (1 - a); plank.position.set(Lr * b, -0.3 * a, 0);
   };
   setRamp(0);
   return {
     group: g, body, lamps, port, ramp: rampG, setRamp, dome, legs, hull, dark,
+    // the ramp let down to a floor this much further below the legs' foot (the hangar's craft hovers: src/finaleplan.js HOVER)
+    rampDrop(d) { th = Math.asin(Math.min(0.95, (C.floor - 0.02 + d) / Lr)); setRamp(rampU); },
     // 1: standing on them; 0: drawn up into the hull (in flight)
     setLegs(k) { for (const l of legs) l.position.y = (1 - Math.max(0, Math.min(1, k))) * 1.45; },
   };
