@@ -16,7 +16,10 @@ import { furMaterial } from './mice.js';
 
 const TAU = Math.PI * 2, V3 = THREE.Vector3;
 // The pilot: a mouse sitting up in the seat, leaning back a little, paws out to the stick; how big, and where it sits
-const PILOT = { s: 2.15, at: [0, 0.11, -0.07], pitch: -0.85 };
+const PILOT = { s: 2.0, at: [0, 0.11, -0.05], pitch: -0.85 };
+// The canopy: a dome this wide and this much taller than round, so the pilot's ears never poke through the glass, however its
+// head turns (the owner, 2026-12-05: "their ears stick out"). Checked: the whole mouse within 70% of it at any turn.
+const CANOPY = { r: 0.3, k: 1.35 };
 const COLS = ['#7dffa8', '#7ad8ff', '#ffd27a', '#d7a0ff', '#ff9fc0', '#a8ffef'];
 const paint = (g, hex) => { g = g.index ? g.toNonIndexed() : g; const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); if (g.attributes.uv) g.deleteAttribute('uv'); return g; };
 // The saucer, about a metre across: +z is its nose.
@@ -28,7 +31,7 @@ function hullGeo() {
   p.push(paint(new THREE.BoxGeometry(0.17, 0.04, 0.14).translate(0, 0.13, -0.07), 0x3a2a4a), paint(new THREE.BoxGeometry(0.17, 0.16, 0.035).rotateX(-0.25).translate(0, 0.2, -0.15), 0x3a2a4a));
   p.push(paint(new THREE.CylinderGeometry(0.008, 0.01, 0.12, 6).rotateX(0.35).translate(0, 0.17, 0.08), 0x9aa3ab), paint(new THREE.SphereGeometry(0.02, 8, 6).translate(0, 0.225, 0.1), 0xe8423a));
   p.push(paint(new THREE.BoxGeometry(0.22, 0.05, 0.03).rotateX(0.6).translate(0, 0.14, 0.2), 0x1c2026));
-  for (const s of [-1, 1]) { p.push(paint(new THREE.CylinderGeometry(0.1, 0.1, 0.025, 14).rotateX(Math.PI / 2).rotateY(s * 0.3).translate(s * 0.21, 0.36, -0.06), 0xc6ced4)); p.push(paint(new THREE.CylinderGeometry(0.065, 0.065, 0.03, 12).rotateX(Math.PI / 2).rotateY(s * 0.3).translate(s * 0.21, 0.36, -0.04), 0xf7a8c4)); }      // two round ears either side of the canopy
+  for (const s of [-1, 1]) { p.push(paint(new THREE.CylinderGeometry(0.1, 0.1, 0.025, 14).rotateX(Math.PI / 2).rotateY(s * 0.3).translate(s * 0.24, 0.41, -0.06), 0xc6ced4)); p.push(paint(new THREE.CylinderGeometry(0.065, 0.065, 0.03, 12).rotateX(Math.PI / 2).rotateY(s * 0.3).translate(s * 0.24, 0.41, -0.04), 0xf7a8c4)); }      // two round ears either side of the canopy
   p.push(paint(new THREE.SphereGeometry(0.035, 8, 6).translate(0, 0.0, 0.56), 0xff9cb8));        // a pink nose at the front of the rim
   return mergeGeometries(p);
 }
@@ -77,8 +80,8 @@ export class Fleet {
       const bt = mergeGeometries([F.body, F.tail.clone().translate(0, 0.024, -0.064)]);
       this.pilot = new THREE.InstancedMesh(bt, fur, n); this.pilotHead = new THREE.InstancedMesh(F.head, fur, n);
       const glass = new THREE.MeshStandardMaterial({ color: 0xcfeeff, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.4, depthWrite: false, emissive: 0x2a4a5a, emissiveIntensity: 0.25 });
-      this.canopy = new THREE.InstancedMesh(new THREE.SphereGeometry(0.28, 20, 10, 0, TAU, 0, Math.PI / 2).translate(0, 0.1, 0), glass, n); this.canopy.renderOrder = 6;
-      const rimG = new THREE.TorusGeometry(0.28, 0.018, 6, 28).rotateX(Math.PI / 2).translate(0, 0.1, 0);
+      this.canopy = new THREE.InstancedMesh(new THREE.SphereGeometry(CANOPY.r, 20, 10, 0, TAU, 0, Math.PI / 2).scale(1, CANOPY.k, 1).translate(0, 0.1, 0), glass, n); this.canopy.renderOrder = 6;
+      const rimG = new THREE.TorusGeometry(CANOPY.r, 0.018, 6, 28).rotateX(Math.PI / 2).translate(0, 0.1, 0);
       this.canopyRim = new THREE.InstancedMesh(rimG, new THREE.MeshStandardMaterial({ color: 0xc6ced4, roughness: 0.3, metalness: 0.7, emissive: 0x3a444d, emissiveIntensity: 0.6 }), n); }
     this.group = new THREE.Group(); this.group.name = 'mouse saucers';
     for (const m of [this.hulls, this.glow, this.carry, this.tails, this.pilot, this.pilotHead, this.canopyRim, this.canopy]) { m.frustumCulled = false; this.group.add(m); }

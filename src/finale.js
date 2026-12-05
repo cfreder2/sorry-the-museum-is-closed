@@ -45,7 +45,7 @@ import * as THREE from 'three';
 import { once } from './budget.js';      // (a canvas painted once: on a phone it is let go once it is on the graphics card)
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { feature, features } from './features.js';
-import { CRAFT, DOOR } from './finaleplan.js';
+import { CRAFT, DOOR, BEAM_Y } from './finaleplan.js';
 import { BLABELS } from './finalefit.js';
 import { beat } from './guardplan.js';
 import { Geo } from './geo.js';
@@ -56,6 +56,7 @@ import { MOTIF_COLOURS } from './motif.js';
 import { buildCraftBody } from './craft.js';
 import { artSafe } from './probe.js';       // (light in the air that never lies over a picture: it is scaled by the frame's alpha)
 import { keepTrue } from './finish.js';     // (the pictures on the easels are works of art: alpha 0, shown as they are)      // (the craft: the same one the voyage flies)
+import { ctrlRoom } from './ctrlroom.js';      // (the control room's signal wall, and the vent the console's mouse comes out of)
 
 const KEY = 'after-hours.finale';
 export const ROOM = 20;                   // the pictures the craft carries
@@ -488,6 +489,8 @@ feature({
       const geo = new THREE.PlaneGeometry(pt.w, pt.d); geo.rotateX(-Math.PI / 2); geo.rotateY(Math.PI / 2 - Math.atan2(pt.fz, pt.fx));      // its width across the table, its depth out from the back
       const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.1, 1.1, 1.1) })); m.position.set(pt.x, pt.y + 0.004, pt.z); g.add(m);
     }
+    // The control room's signal wall and the mouse's vent (src/ctrlroom.js).
+    try { this.ctrl = ctrlRoom(k, g, marks, this.consoleApi); } catch (e) { console.error('finale: control room', e); this.ctrl = null; }
     // The green cheese on the mess table is lit already. Some things want no explaining.
   },
   // Little glowing footprints from the cracked jar to a hole at the foot of the wall.
@@ -515,7 +518,7 @@ feature({
     g.add(sh.mesh(shaftM));
     const trim = new Geo(), hz = new Geo(), lit = new Geo();
     for (const y of [yb + 1.5, yb + 3, yb + 4.5]) { trim.box(sq.x0, sq.x1, y, y + 0.12, sq.z0, sq.z0 + 0.1); trim.box(sq.x0, sq.x1, y, y + 0.12, sq.z1 - 0.1, sq.z1); trim.box(sq.x0, sq.x0 + 0.1, y, y + 0.12, sq.z0, sq.z1); trim.box(sq.x1 - 0.1, sq.x1, y, y + 0.12, sq.z0, sq.z1); }
-    for (const [x, z] of [[sq.x0 + 0.3, sq.z0 + 0.3], [sq.x1 - 0.3, sq.z0 + 0.3], [sq.x0 + 0.3, sq.z1 - 0.3], [sq.x1 - 0.3, sq.z1 - 0.3]]) trim.box(x - 0.18, x + 0.18, H.y, yt, z - 0.18, z + 0.18);      // the platform's guide rails, floor to top
+    for (const [x, z] of [[sq.x0 + 0.3, sq.z0 + 0.3], [sq.x1 - 0.3, sq.z0 + 0.3], [sq.x0 + 0.3, sq.z1 - 0.3], [sq.x1 - 0.3, sq.z1 - 0.3]]) { trim.box(x - 0.18, x + 0.18, H.y, yt, z - 0.18, z + 0.18); P.obstacles.push({ x0: x - 0.2, x1: x + 0.2, z0: z - 0.2, z1: z + 0.2, y0: H.y, y1: yt }); }      // the platform's guide rails, floor to top (solid: "I can drive through this pillar", the owner, 2026-12-05)
     for (let y = yb + 0.2; y < yt - 0.3; y += 0.35) trim.box(cx - 0.3, cx + 0.3, y, y + 0.04, sq.z1 - 0.18, sq.z1 - 0.1);       // a ladder up the south wall
     for (const x of [cx - 0.3, cx + 0.3]) trim.box(x - 0.03, x + 0.03, yb, yt, sq.z1 - 0.2, sq.z1 - 0.08);
     for (const [y0, y1] of [[yt - 0.7, yt - 0.35], [yb + 0.05, yb + 0.4]]) { hz.quad([sq.x0, y0, sq.z0 + 0.01], [sq.x1, y0, sq.z0 + 0.01], [sq.x1, y1, sq.z0 + 0.01], [sq.x0, y1, sq.z0 + 0.01], [0, 0, 1], [[0, 0], [32, 0], [32, 0.5], [0, 0.5]]); hz.quad([sq.x0, y0, sq.z1 - 0.01], [sq.x1, y0, sq.z1 - 0.01], [sq.x1, y1, sq.z1 - 0.01], [sq.x0, y1, sq.z1 - 0.01], [0, 0, -1], [[0, 0], [32, 0], [32, 0.5], [0, 0.5]]); hz.quad([sq.x0 + 0.01, y0, sq.z0], [sq.x0 + 0.01, y0, sq.z1], [sq.x0 + 0.01, y1, sq.z1], [sq.x0 + 0.01, y1, sq.z0], [1, 0, 0], [[0, 0], [32, 0], [32, 0.5], [0, 0.5]]); hz.quad([sq.x1 - 0.01, y0, sq.z0], [sq.x1 - 0.01, y0, sq.z1], [sq.x1 - 0.01, y1, sq.z1], [sq.x1 - 0.01, y1, sq.z0], [-1, 0, 0], [[0, 0], [32, 0], [32, 0.5], [0, 0.5]]); }
@@ -542,13 +545,19 @@ feature({
     // A crane beam across the south end, high up (solid: a drone up there hits it).
     { const cb = new Geo(), zc = H.z1 - 3.5, yc = H.y + H.h - 1.6; cb.box(H.x0, H.x1, yc, yc + 0.6, zc - 0.3, zc + 0.3); cb.box(cx + 6, cx + 8, yc - 0.5, yc, zc - 0.5, zc + 0.5); const hk = new THREE.CylinderGeometry(0.02, 0.02, 3, 4); g.add(cb.mesh(self(0xc9a23a, 0.3))); const hm = new THREE.Mesh(hk, this.M.steel); hm.position.set(cx + 7, yc - 2, zc); g.add(hm);
       P.obstacles.push({ x0: H.x0, x1: H.x1, z0: zc - 0.3, z1: zc + 0.3, y0: yc, y1: yc + 0.6 }); }
-    // The control room's window, and a rail at its foot.
+    // The control room's window: one sheet of glass, hardly tinted, leaning out over the hangar at its foot (a control
+    // tower's), so that from the glass and from the console you look down past it onto the craft (the owner, 2026-12-05:
+    // "it's clear from the control room's glass you can see the space ship below"). Thin frames; a steel sill at its foot.
     if (F.window) {
-      const w = F.window, zm = (w.z0 + w.z1) / 2, gl = new Geo(), fr = new Geo();
-      gl.box(w.x0, w.x1, w.y, w.y + w.h, zm - 0.012, zm + 0.012);
-      for (let x = w.x0; x <= w.x1 + 1e-6; x += (w.x1 - w.x0) / 8) fr.box(x - 0.04, x + 0.04, w.y, w.y + w.h, zm - 0.05, zm + 0.05);
-      fr.box(w.x0, w.x1, w.y, w.y + 0.12, zm - 0.06, zm + 0.06); fr.box(w.x0, w.x1, w.y + w.h - 0.08, w.y + w.h, zm - 0.06, zm + 0.06);
-      g.add(gl.mesh(this.M.glass), fr.mesh(this.M.steelD));
+      const w = F.window, zm = (w.z0 + w.z1) / 2, out = Math.sign(F.cz - zm) * 0.6, gl = new Geo(), fr = new Geo(), mull = [];
+      gl.quad([w.x0, w.y, zm + out], [w.x1, w.y, zm + out], [w.x1, w.y + w.h, zm], [w.x0, w.y + w.h, zm], [0, out / 0.6 * 0.23, -out / 0.6 * 0.97]);
+      const L = Math.hypot(w.h, out), tilt = Math.atan2(out, w.h);
+      for (let i = 0; i <= 4; i++) { const x = w.x0 + (w.x1 - w.x0) * i / 4, b = new THREE.BoxGeometry(0.05, L, 0.05); b.rotateX(-tilt); b.translate(x, w.y + w.h / 2, zm + out / 2); mull.push(b); }
+      fr.box(w.x0, w.x1, w.y + w.h - 0.05, w.y + w.h, zm - 0.03, zm + 0.03);      // the head
+      fr.box(w.x0, w.x1, w.y - 0.04, w.y + 0.03, Math.min(zm, zm + out) - 0.02, Math.max(zm, zm + out) + 0.04);      // the sill
+      const pane = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.45, 0.8, 0.9), transparent: true, opacity: 0.05, depthWrite: false, side: THREE.DoubleSide });
+      g.add(gl.mesh(pane), fr.mesh(this.M.steelD), new THREE.Mesh(mergeGeometries(mull), this.M.steelD));
+      P.obstacles.push({ x0: w.x0, x1: w.x1, z0: Math.min(zm, zm + out), z1: Math.max(zm, zm + out), y0: w.y - 0.05, y1: w.y + w.h * 0.6, glass: true });      // (its foot, leaning out over the hangar: a drone hits it)
     }
     // The platform, and the craft on it.
     const plat = this.platG = new THREE.Group(); plat.position.set(cx, F.fl, cz); g.add(plat);
@@ -558,7 +567,13 @@ feature({
     const edge = this.padLamps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.28, 0.03, 0.12), new THREE.MeshBasicMaterial({ color: 0xffffff }), 36);
     { const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1), c = new THREE.Color(2.2, 1.3, 0.25); for (let i = 0; i < 36; i++) { const a = i / 36 * TAU; Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a); edge.setMatrixAt(i, M4.compose(V.set(Math.cos(a) * (CRAFT.pad - 0.3), 0.035, Math.sin(a) * (CRAFT.pad - 0.3)), Q, S)); edge.setColorAt(i, c); } }
     edge.frustumCulled = false; plat.add(edge);
-    const craft = this.craft = buildCraftBody(); craft.group.position.set(cx, F.platformTop, cz); g.add(craft.group);
+    const craft = this.craft = buildCraftBody(); craft.group.position.set(cx, F.platformTop + (F.hover || 0), cz); g.add(craft.group);
+    for (const l of craft.legs) l.visible = false;      // (the voyage keeps them, for the Moon: here it hovers on its beams)
+    craft.rampDrop(F.hover || 0);
+    // (the cabin's lines of light, turned down here: in the hangar they bloomed far brighter than in space. Their material
+    // is this craft's own, src/craft.js buildCabin, so the voyage's cabin keeps its own)
+    if (craft.cabin) craft.cabin.traverse(o => { if (o.isMesh && o.material && o.material.isMeshBasicMaterial && o.material.vertexColors) o.material.color.setScalar(0.7); });
+    this._beams(craft);
     this.rampU = 0; this.rampTo = 0;
     const me = this, beam = new THREE.Vector3();
     this.hangar = {
@@ -577,27 +592,20 @@ feature({
     this._placeCraft();
   },
   // ---- the hangar dressed: steel ribs up its walls, a gantry round two of them, flood rigs on the shaft's lip with their
-  // light hanging in the air, two umbilical towers with their hoses to the hull (let go as the craft lifts), and the bay's
-  // marks on the floor. All of it drawn, none of it lit for real: glows are emissive, the light in the air additive.
+  // light hanging in the air, the catwalk's grating, and the bay's marks on the floor. All of it drawn, none of it lit for real: glows are emissive, the light in the air additive.
   _dress(k, H, sq, cx, cz) {
     const P = k.plan, F = this.F, g = this.baseG, y0 = H.y, y1 = H.y + H.h, M = this.M;
-    // what to keep clear on each wall: its doorways, and on the north the control room's window
-    const keep = { w: [], e: [], n: [], s: [] };
-    for (const d of P.doors) {
-      if (d.a !== H.id && d.b !== H.id) continue;
-      if (d.along === 'x') keep[Math.abs((d.x0 + d.x1) / 2 - H.x0) < 1 ? 'w' : 'e'].push([d.z0 - 1.4, d.z1 + 1.4]);
-      else keep[Math.abs((d.z0 + d.z1) / 2 - H.z0) < 1 ? 'n' : 's'].push([d.x0 - 1.4, d.x1 + 1.4]);
-    }
-    if (F.window) keep.n.push([F.window.x0 - 0.6, F.window.x1 + 0.6]);
-    const clear = (side, u) => !keep[side].some(([a, b]) => u > a && u < b);
+    // the ribs: the plan's (src/finaleplan.js), solid there, clear of the doorways, the window, the stair and the catwalk
     const rib = new Geo(), band = new Geo();
-    for (let z = H.z0 + 2; z <= H.z1 - 2; z += 4) { if (clear('w', z)) rib.box(H.x0, H.x0 + 0.3, y0, y1, z - 0.18, z + 0.18); if (clear('e', z)) rib.box(H.x1 - 0.3, H.x1, y0, y1, z - 0.18, z + 0.18); }
-    for (let x = H.x0 + 2; x <= H.x1 - 2; x += 4) { if (clear('n', x)) rib.box(x - 0.18, x + 0.18, y0, y1, H.z0, H.z0 + 0.3); if (clear('s', x)) rib.box(x - 0.18, x + 0.18, y0, y1, H.z1 - 0.3, H.z1); }
+    for (const r of F.ribs || []) rib.box(r.x0, r.x1, y0, y1, r.z0, r.z1);
     band.box(H.x0, H.x0 + 0.4, y1 - 0.7, y1 - 0.2, H.z0, H.z1); band.box(H.x1 - 0.4, H.x1, y1 - 0.7, y1 - 0.2, H.z0, H.z1); band.box(H.x0, H.x1, y1 - 0.7, y1 - 0.2, H.z0, H.z0 + 0.4); band.box(H.x0, H.x1, y1 - 0.7, y1 - 0.2, H.z1 - 0.4, H.z1);
     g.add(rib.mesh(M.steelD), band.mesh(M.steelD));
     // the gantry: a deck round the east and south walls, six metres up, its railing, the struts under it, a lit edge
     const yg = y0 + 6.2, deck = new Geo(), rail = new Geo(), edgeL = new Geo(), stripe = new Geo(), struts = [];
-    const runs = [{ x0: H.x1 - 1.4, x1: H.x1, z0: H.z0 + 0.6, z1: H.z1 }, { x0: H.x0 + 0.6, x1: H.x1, z0: H.z1 - 1.4, z1: H.z1 }];
+    // (the east run starts south of the stair: it stood over the stair's head and across the catwalk's end, a tilt and a wall
+    // there, and its lit edge a bar of light at a toy's eye on the catwalk: the owner, 2026-12-05, "This catwalk is not done well")
+    const stairEnd = Math.max(H.z0, ...P.ramps.filter(q => q.room === H.id && q.x1 >= H.x1 - 0.05).map(q => q.z1));
+    const runs = [{ x0: H.x1 - 1.4, x1: H.x1, z0: stairEnd + 0.8, z1: H.z1 }, { x0: H.x0 + 0.6, x1: H.x1, z0: H.z1 - 1.4, z1: H.z1 }];
     for (const r of runs) {
       deck.box(r.x0, r.x1, yg - 0.1, yg, r.z0, r.z1); P.obstacles.push({ x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1, y0: yg - 0.12, y1: yg + 1.05 });
       const alongZ = r.x1 - r.x0 < r.z1 - r.z0, inner = alongZ ? r.x0 : r.z0;
@@ -608,35 +616,24 @@ feature({
         if (alongZ) b.translate(H.x1 - 0.65, yg - 0.75, u); else b.translate(u, yg - 0.75, H.z1 - 0.65); struts.push(b);
       }
     }
-    g.add(deck.mesh(M.steel), rail.mesh(M.steelD), edgeL.mesh(glow(1.5, 1.7, 1.9)), stripe.mesh(M.haz), new THREE.Mesh(mergeGeometries(struts), M.steelD));
+    g.add(deck.mesh(M.steel), rail.mesh(M.steelD), edgeL.mesh(glow(0.55, 0.62, 0.7)), stripe.mesh(M.haz), new THREE.Mesh(mergeGeometries(struts), M.steelD));
     // flood rigs on the lip of the shaft, three to a side, aimed down at the craft's back; their light in the air
     const heads = new Geo(), lens = new Geo(), cones = [], yl = y1 - 0.75, aim = new THREE.Vector3(), tgtY = F.platformTop + 3.4;
     const rigs = [];
     for (const o of [-9, 0, 9]) rigs.push([sq.x0 - 0.7, cz + o], [sq.x1 + 0.7, cz + o], [cx + o, sq.z0 - 0.7], [cx + o, sq.z1 + 0.7]);
     for (const [x, z] of rigs) {
-      heads.box(x - 0.32, x + 0.32, yl, yl + 0.55, z - 0.32, z + 0.32); heads.box(x - 0.05, x + 0.05, yl + 0.55, y1 - 0.15, z - 0.05, z + 0.05);
+      const north = z < sq.z0;      // (the row on the window's side: its light hung between the glass and the craft)
+      heads.box(x - 0.32, x + 0.32, yl, yl + 0.55, z - 0.32, z + 0.32); heads.box(x - 0.05, x + 0.05, yl + 0.55, y1 - 0.15, z - 0.05, z + 0.05); P.obstacles.push({ x0: x - 0.34, x1: x + 0.34, z0: z - 0.34, z1: z + 0.34, y0: yl - 0.05, y1 });
       lens.box(x - 0.24, x + 0.24, yl - 0.03, yl, z - 0.24, z + 0.24);
       const dx = cx - x, dz = cz - z, dd = Math.hypot(dx, dz) || 1; aim.set(cx - dx / dd * 4.5, tgtY, cz - dz / dd * 4.5);
-      cones.push(coneGeo(new THREE.Vector3(x, yl - 0.05, z), aim, 0.26, 2.6));
+      if (!north) cones.push(coneGeo(new THREE.Vector3(x, yl - 0.05, z), aim, 0.26, 2.6));
     }
     g.add(heads.mesh(M.steelD), lens.mesh(glow(2.2, 2.25, 2.3)));
-    const hz = this.hazeMat = hazeMaterial(0xcfe3ff, 0.16), haze = new THREE.Mesh(mergeGeometries(cones), hz); haze.renderOrder = 8; haze.frustumCulled = false; g.add(haze);
+    const hz = this.hazeMat = hazeMaterial(0xcfe3ff, 0.1), haze = new THREE.Mesh(mergeGeometries(cones), hz); haze.renderOrder = 8; haze.frustumCulled = false; g.add(haze);
     // a faint column of cold light down the shaft from the doors
-    { const col = new THREE.Mesh(coneGeo(new THREE.Vector3(cx, -0.6, cz), new THREE.Vector3(cx, y1 - 0.2, cz), 13, 15), hazeMaterial(0x9fb8d8, 0.05)); col.renderOrder = 8; col.frustumCulled = false; g.add(col); }
-    // umbilical towers, east and south of the pad, each with two hoses to the hull
-    const tw = new Geo(), tb = new Geo(), tl = new Geo(), hoses = [], hull = this.craft.group.position;
-    for (const [dx, dz] of [[1, 0], [0, 1]]) {
-      const x = cx + dx * 12.6, z = cz + dz * 12.6;
-      tw.box(x - 0.45, x + 0.45, y0, y0 + 4.6, z - 0.45, z + 0.45); tb.box(x - 0.47, x + 0.47, y0 + 0.4, y0 + 0.9, z - 0.47, z + 0.47); tl.box(x - 0.12, x + 0.12, y0 + 4.6, y0 + 4.78, z - 0.12, z + 0.12);
-      P.obstacles.push({ x0: x - 0.5, x1: x + 0.5, z0: z - 0.5, z1: z + 0.5, y0, y1: y0 + 4.7 });
-      for (const off of [-0.5, 0.5]) {
-        const a = new THREE.Vector3(x - dx * 0.45 + dz * off * 0.6, y0 + 3.9, z - dz * 0.45 + dx * off * 0.6), b = new THREE.Vector3(cx + dx * 7.7 + dz * off * 1.6, F.platformTop + 2.3, cz + dz * 7.7 + dx * off * 1.6);
-        const m = a.clone().lerp(b, 0.5); m.y = Math.min(a.y, b.y) - 1.6;
-        hoses.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a, a.clone().lerp(m, 0.5).setY(m.y + 0.5), m, m.clone().lerp(b, 0.5).setY(m.y + 0.4), b]), 40, 0.09, 8, false));
-      }
-    }
-    g.add(tw.mesh(M.steelD), tb.mesh(M.haz), tl.mesh(glow(2.4, 1.3, 0.2)));
-    this.hoses = new THREE.Mesh(mergeGeometries(hoses), self(0x1a1c1f, 0.15, { roughness: 0.55 })); g.add(this.hoses); void hull;
+    { const col = new THREE.Mesh(coneGeo(new THREE.Vector3(cx, -0.6, cz), new THREE.Vector3(cx, y1 - 0.2, cz), 13, 15), hazeMaterial(0x9fb8d8, 0.03)); col.renderOrder = 8; col.frustumCulled = false; g.add(col); }
+    // (no umbilical towers and hoses: it hovers, on nothing but its beams. The owner, 2026-12-05: "I don't think it needs the brown legs")
+    this._catwalk(P, H);
     // the bay's marks on the floor: a dashed ring out round the hazard ring, and BAY 9 by the archive's way in
     { const dash = new Geo(), R = CRAFT.pad + 2.6; for (let i = 0; i < 64; i++) { const a = i / 64 * TAU, b = a + TAU / 64 * 0.55; const p0 = [cx + Math.cos(a) * R, cz + Math.sin(a) * R], p1 = [cx + Math.cos(b) * R, cz + Math.sin(b) * R]; dash.quad([p0[0], y0 + 0.006, p0[1]], [p1[0], y0 + 0.006, p1[1]], [p1[0] + Math.cos(b) * 0.18, y0 + 0.006, p1[1] + Math.sin(b) * 0.18], [p0[0] + Math.cos(a) * 0.18, y0 + 0.006, p0[1] + Math.sin(a) * 0.18], [0, 1, 0]); }
       g.add(dash.mesh(new THREE.MeshStandardMaterial({ color: 0xd8a418, roughness: 0.7, emissive: 0x6a5410, emissiveIntensity: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
@@ -647,8 +644,95 @@ feature({
   _placeCraft() {
     const F = this.F;
     if (this.platG) { this.platG.position.y = F.fl + F.platformLift; this.padMesh.scale.y = Math.max(0.03, F.platformLift + 0.03); this.padMesh.position.y = 0.03 - this.padMesh.scale.y / 2; }
-    if (this.craft) { this.craft.group.position.y = F.platformTop + F.platformLift + F.craftLift; this.craft.group.updateMatrixWorld(true); }
-    if (this.hoses) this.hoses.visible = F.craftLift < 0.05 && F.platformLift < 0.05;      // (the hoses let go as it lifts)
+    if (this.craft) { this.craft.group.position.y = F.platformTop + F.platformLift + F.craftLift + (F.hover || 0); this.craft.group.updateMatrixWorld(true); }
+  },
+  // ---- the three beams it hovers on: light from three emitters under the hull down to the platform, with rings of light
+  // running down them (the owner, 2026-12-05: "three photon beams ... the beams could have like rings of lights in them").
+  // Additive and scaled by the frame's alpha (artSafe), no lights. In the body, so they ride its bob; each frame (_hover)
+  // they reach the platform, and fade as the craft lifts off it.
+  _beams(craft) {
+    const F = this.F, U = this.beamsU = { uT: { value: 0 }, uK: { value: 1 }, uLen: { value: 1 } };
+    const at = F.beams.map(b => [b.x - F.cx, b.z - F.cz]), cyl = [], hous = [], lit = [];
+    for (const [x, z] of at) {
+      const c = new THREE.CylinderGeometry(0.2, 0.34, 1, 20, 1, true); c.translate(x, -0.5, z); cyl.push(c);
+      const h = new THREE.CylinderGeometry(0.42, 0.3, 0.3, 18); h.translate(x, 0.08, z); hous.push(h);
+      const r = new THREE.TorusGeometry(0.27, 0.035, 6, 24); r.rotateX(Math.PI / 2); r.translate(x, -0.08, z); lit.push(r);
+      const d = new THREE.CircleGeometry(0.2, 20); d.rotateX(Math.PI / 2); d.translate(x, -0.075, z); lit.push(d);
+    }
+    const mat = artSafe(new THREE.ShaderMaterial({
+      uniforms: U, side: THREE.DoubleSide,
+      vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * mv; }',
+      fragmentShader: `uniform float uT; uniform float uK; uniform float uLen; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+        void main() {
+          float d = (1.0 - vUv.y) * uLen;                                   // metres down from the emitter
+          float face = abs(dot(normalize(vN), normalize(vV)));
+          float core = pow(face, 1.4);                                      // soft at its silhouette
+          float f = fract(d / 0.55 - uT * 0.8);                             // rings of light running down it
+          float ring = exp(-pow((f - 0.5) * 11.0, 2.0)) * (0.35 + 0.65 * smoothstep(0.0, 0.6, 1.0 - face));
+          float top = 0.55 + 0.45 * exp(-d * 1.6), foot = smoothstep(0.0, 0.12, uLen - d);
+          float a = (0.16 * core * top + 0.55 * ring) * foot * uK;
+          gl_FragColor = vec4(vec3(0.45, 1.0, 0.92) * a, 1.0);
+        }`,
+    }));
+    const beams = this.beamsMesh = new THREE.Mesh(mergeGeometries(cyl), mat); beams.renderOrder = 8; beams.frustumCulled = false; beams.position.y = BEAM_Y;
+    const em = new THREE.Group(); em.position.y = BEAM_Y;
+    em.add(new THREE.Mesh(mergeGeometries(hous), craft.dark), new THREE.Mesh(mergeGeometries(lit), this.beamsLit = glow(0.45, 1.5, 1.35)));
+    craft.body.add(beams, em);
+    // where each meets the platform, a pool of the same light
+    const feet = this.beamFeet = new THREE.Mesh(mergeGeometries(at.map(([x, z]) => { const q = new THREE.PlaneGeometry(1.8, 1.8); q.rotateX(-Math.PI / 2); q.translate(x, 0.045, z); return q; })),
+      new THREE.MeshBasicMaterial({ map: TX.radial(0, 1.4), color: new THREE.Color(0.25, 0.6, 0.55), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, fog: false }));
+    feet.renderOrder = 5; this.platG.add(feet);
+  },
+  // Each frame: the hover's slow bob and sway (none with Reduce motion; hardly any with a toy aboard or under it), and
+  // the beams down to the platform, stretching as it lifts and gone once it flies free.
+  _hover(dt, k) {
+    const F = this.F, cr = this.craft, b = cr.body, t = this.t, P = k.pos;
+    const aboard = Math.hypot(P.x - F.cx, P.z - F.cz) < CRAFT.R + 0.5 && P.y > F.platformTop + F.platformLift - 0.3;
+    const want = k.G.set && k.G.set.reduce ? 0 : aboard ? 0.25 : 1;
+    this.hoverK = (this.hoverK == null ? want : this.hoverK) + (want - (this.hoverK == null ? want : this.hoverK)) * Math.min(1, dt * 1.5);
+    const h = this.hoverK;
+    b.position.y = h * (0.035 * Math.sin(t * 0.9) + 0.012 * Math.sin(t * 2.3 + 1));
+    b.rotation.x = h * 0.006 * Math.sin(t * 0.53 + 0.7); b.rotation.z = h * 0.006 * Math.sin(t * 0.41);
+    if (cr.cabin) { cr.cabin.position.y = CRAFT.floor + b.position.y; cr.cabin.rotation.x = b.rotation.x; cr.cabin.rotation.z = b.rotation.z; }      // (the cabin rides with the hull)
+    // (it wakes and lifts on them, and goes up the shaft on them with the platform; free of the platform, they go out)
+    const free = cr.group.parent !== this.baseG, len = F.hover + F.craftLift + b.position.y;
+    this.beamFade = free ? Math.max(0, (this.beamFade == null ? 1 : this.beamFade) - dt * 2.5) : 1;
+    const fade = this.beamFade;
+    this.beamsMesh.visible = this.beamFeet.visible = fade > 0.01;
+    if (!(k.G.set && k.G.set.reduce)) this.ringT = (this.ringT || 0) + dt;      // (Reduce motion: the rings stand still)
+    this.beamsU.uK.value = fade * (0.92 + 0.08 * Math.sin(t * 7.3)); this.beamsU.uLen.value = len + BEAM_Y; this.beamsU.uT.value = this.ringT || 0;
+    this.beamsMesh.scale.y = len + BEAM_Y;
+    this.beamFeet.material.color.setRGB(0.25 * fade, 0.6 * fade, 0.55 * fade);
+    this.beamsLit.color.setRGB(0.45 * (0.3 + 0.7 * fade), 1.5 * (0.3 + 0.7 * fade), 1.35 * (0.3 + 0.7 * fade));
+  },
+  // ---- the catwalk (a deck marked grate in the layout): steel grating you see down through, its stringers and brackets to
+  // the wall, toe plates along its open sides (src/museum.js draws its handrails, and no slab for it). The owner, 2026-12-05:
+  // "This catwalk is not done well."
+  _catwalk(P, H) {
+    const ds = P.decks.filter(d => d.grate && d.room === H.id); if (!ds.length) return;
+    const g = this.baseG, { tex } = canvas(128, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#c8d0d6'; for (let x = 0; x < w; x += 16) c.fillRect(x, 0, 3, h); for (let y = 0; y < h; y += 42) c.fillRect(0, y, w, 3); });
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.NoColorSpace;
+    const top = new Geo(), steel = new Geo(), toe = new Geo(), br = [], S = 0.34;
+    for (const d of ds) {
+      const { x0, x1, z0, z1, y } = d, alongX = x1 - x0 >= z1 - z0;
+      top.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], [0, 1, 0], [[x0 / S, z1 / S], [x1 / S, z1 / S], [x1 / S, z0 / S], [x0 / S, z0 / S]]);
+      // the stringers along its edges, cross members every metre and a half
+      steel.box(x0, x1, y - 0.16, y - 0.005, z0, z0 + 0.07); steel.box(x0, x1, y - 0.16, y - 0.005, z1 - 0.07, z1); steel.box(x0, x0 + 0.07, y - 0.16, y - 0.005, z0, z1); steel.box(x1 - 0.07, x1, y - 0.16, y - 0.005, z0, z1);
+      if (alongX) for (let x = x0 + 1.5; x < x1 - 0.5; x += 1.5) steel.box(x - 0.03, x + 0.03, y - 0.12, y - 0.005, z0, z1);
+      else for (let z = z0 + 1.5; z < z1 - 0.5; z += 1.5) steel.box(x0, x1, y - 0.12, y - 0.005, z - 0.03, z + 0.03);
+      // toe plates under its handrails (the plan's: they leave the stair's head open)
+      for (const o of P.obstacles) if (o.rail && !o.kit && !o.gate && Math.abs(o.y0 - 0.03 - y) < 0.02 && o.x0 >= x0 - 0.01 && o.x1 <= x1 + 0.01 && o.z0 >= z0 - 0.01 && o.z1 <= z1 + 0.01) toe.box(Math.max(x0, o.x0), Math.min(x1, o.x1), y, y + 0.09, Math.max(z0, o.z0), Math.min(z1, o.z1));
+      // brackets under it to the wall it runs along, every three metres
+      const wallN = Math.abs(z0 - H.z0) < 0.05, wallS = Math.abs(z1 - H.z1) < 0.05;
+      if (alongX && (wallN || wallS)) for (let x = x0 + 1; x < x1 - 0.5; x += 3) {
+        const zw = wallN ? z0 : z1, zo = wallN ? z1 - 0.25 : z0 + 0.25, dz = zo - zw, L = Math.hypot(dz, 1.4), b = new THREE.BoxGeometry(0.07, L, 0.07);
+        b.rotateX(Math.atan2(dz, 1.4)); b.translate(x, y - 0.16 - 0.7, zw + dz / 2); br.push(b);
+        steel.box(x - 0.05, x + 0.05, y - 1.0, y - 0.005, wallN ? zw : zw - 0.08, wallN ? zw + 0.08 : zw);
+      }
+    }
+    const grate = new THREE.MeshStandardMaterial({ map: tex, alphaMap: tex, alphaTest: 0.5, transparent: false, side: THREE.DoubleSide, color: 0x8f989f, roughness: 0.5, metalness: 0.5, emissive: 0x3a4249, emissiveIntensity: 0.7 });
+    g.add(top.mesh(grate), steel.mesh(this.M.steelD), toe.mesh(this.M.haz));
+    if (br.length) g.add(new THREE.Mesh(mergeGeometries(br), this.M.steelD));
   },
 
   // ---- the archive: easels, and the pictures on them
@@ -772,13 +856,15 @@ feature({
   // ---------------------------------------------------------------- in the base, each frame
   _baseTick(dt, k, p, cam) {
     const t = this.t, F = this.F;
+    if (this.ctrl) this.ctrl.tick(dt);
     // The rim lights chase round; the beacons and the console's screen breathe.
     if (this.craft && Math.abs(cam.x - F.cx) < 90 && Math.abs(cam.z - F.cz) < 90) {
       const L = this.craft.lamps, c = this._c2 || (this._c2 = new THREE.Color());
-      for (let i = 0; i < L.count; i++) { const o = this.rimFn && this.rimFn(i, t); if (o) L.setColorAt(i, o); else { const q = 0.5 + 0.5 * Math.sin(t * 2.2 - i * 0.55); L.setColorAt(i, c.setRGB(0.25 + 1.6 * q, 1.2 + 0.9 * q, 0.6 + 1.4 * (1 - q))); } }
+      for (let i = 0; i < L.count; i++) { const o = this.rimFn && this.rimFn(i, t); if (o) L.setColorAt(i, o); else { const q = 0.5 + 0.5 * Math.sin(t * 2.2 - i * 0.55); L.setColorAt(i, c.setRGB(0.14 + 0.85 * q, 0.62 + 0.48 * q, 0.32 + 0.74 * (1 - q))); } }
       L.instanceColor.needsUpdate = true;
-      this.craft.port.material.color.setRGB(0.15, 0.6 + 0.25 * Math.sin(t * 1.7), 0.4);
+      this.craft.port.material.color.setRGB(0.1, 0.4 + 0.15 * Math.sin(t * 1.7), 0.27);
     }
+    if (this.craft && this.beamsMesh) this._hover(dt, k);
     if (this.xtalMat) { const q = 0.8 + 0.2 * Math.sin(t * 1.4); this.xtalMat.color.setRGB(q, q, q); }
     // The chair: when you come up behind it, it turns round.
     if (this.chair) {

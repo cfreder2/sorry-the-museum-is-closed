@@ -201,7 +201,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.11.25.117';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.11.25.128';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
@@ -1204,7 +1204,7 @@ function numberLabel(art) {
   if (n) el.setAttribute('aria-label', `Number ${n} of the ${ROOM} woken`);
 }
 G.numberLabel = numberLabel;
-G.showLabel = () => setLabel(true);      // (src/greenlamp.js: "No anomaly." is said on the label)
+G.showLabel = () => setLabel(true);      // (the label brought back up: for anything that has something to say on it)
 
 function setLabel(on) {
   const s = G.study;
@@ -1278,7 +1278,10 @@ function studyCam(dt) {
   camLook.lerpVectors(s.look, tmp, e);
   camera.up.set(0, 1, 0);
   camera.lookAt(camLook);
-  camera.fov = s.fov + (((fc && fc.fov) || fov) - s.fov) * e;
+  // (and wider for a moment while the green lamp's readout hangs under the work and needs the room: src/scanholo.js zoomFov)
+  const base = s.fov + (((fc && fc.fov) || fov) - s.fov) * e;
+  s.zk = (s.zk || 0) + (Math.max(0, (s.zoomFov || 0) - base) - (s.zk || 0)) * Math.min(1, dt * 4);
+  camera.fov = base + s.zk;
   camera.updateProjectionMatrix();
 }
 
@@ -1626,7 +1629,7 @@ function play(dt, real) {
     if (simonNear) { once('simon', 'Four lit pads on a pedestal, under the coloured roof. ' + (input.usedTouch ? 'PLAY' : E()) + ' to play.', 7); $('bLook').hidden = false; $('bLook').lastElementChild.textContent = 'PLAY'; if (simonTap) G.simon.open(); }
     if (pianoNear) { once('piano', 'A grand piano, lid up, stool out. ' + (input.usedTouch ? 'PLAY' : E()) + ' to play.', 7); $('bLook').hidden = false; $('bLook').lastElementChild.textContent = 'PLAY'; if (pianoTap) G.piano.open(pianoNear); }
     if (giftNear != null) { once('parcel', 'A parcel with nobody\u2019s name on it. ' + (input.usedTouch ? 'OPEN' : E()) + ' to open it.', 6); $('bLook').hidden = false; $('bLook').lastElementChild.textContent = 'OPEN'; if (giftTap) { const what = G.presents.open(giftNear); tm.event('present', what); } }
-    { const st = G.roomId && G.museum.rooms[G.roomId]; if (st && st.room.kind === 'room' && !st.room.passage && st.sw !== true) once('dark', 'Dark in here. There is a light switch by the door: pull up to it.', 8); }
+    { const st = G.roomId && G.museum.rooms[G.roomId]; if (st && st.room.kind === 'room' && !st.room.passage && st.sw !== true) once('dark', 'Light switch by the door.', 5); }
     // Secrets are found by coming across them.
     {
       if (G.arcadeNear && G.arcadeNear.bonus) secrets.find('outpost');
