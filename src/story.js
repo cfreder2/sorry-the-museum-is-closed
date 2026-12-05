@@ -46,20 +46,20 @@ const GREEN = new THREE.Color(0.32, 1, 0.42);
 // A page is kept by its id, not its place: a page put in (as the green lamp's was, first, making twelve thirteen) leaves a
 // returning player's pages as they were, numbered afresh where they now stand.
 export const ENTRIES = [
-  { id: 'greenlamp', title: 'The lamp’s green', line: 'The saucer from the entrance hall came back, still scorched from the bolt, and gave the toy’s lamp its green. Its people copy pictures by looking at them, and they are shut away below. Wake a picture and the lamp copies it for them. It showed twenty.', hint: 'Green motes rise round some of the frames. Go near one.' },      // (src/greenlamp.js, at the power-up)
-  { id: 'lighthouse', title: 'Clarice’s log', line: 'The harbour keeper watched the museum at night. Crates going down. Five notes off the water. Then she was gone.', hint: 'Look at a few pictures, then go back to the entrance hall. Follow what comes in.' },
-  { id: 'lights', title: 'Lights over the lake', line: 'A green light fell towards the park. Not a sound.', hint: 'Watch the sky over the lake.' },
-  { id: 'party', optional: true, title: 'The welcome party', line: 'A party on the roof for guests from the stars. “They’re coming back tonight. Keep the fireworks ready.”  — D.', hint: 'Somebody is expecting visitors on the roof.' },
-  { id: 'overlook', title: 'Through the vent', line: 'Three mice took a security robot to pieces and left by a duct. It ends at a vent that does not open, over a store twelve metres down: a flying saucer on a pedestal, and robots going round it that never leave. These are switched off only from the security desk, on Sub-level 1.', hint: 'Something has happened to a security robot, in a gallery on the second floor.' },      // (src/scavengers.js, at the vent)
-  { id: 'ring', title: 'Rings in the snow', line: 'Rings melted into Butler Field, five marks round them, five colours. The call again, under the snow.', hint: 'Where did the light come down?' },
-  { id: 'portal', optional: true, title: 'The groundskeeper’s note', line: 'Pinned beside a hole in the air at the back of the Tuxedo Shop: “I don’t know what to do about these penguins.”  — G.', hint: 'Where do the penguins come from?' },      // (src/tuxportal.js)
-  { id: 'nightlog', optional: true, title: 'The first night', line: 'Security’s own log of the night it came down. It sang, five notes. The Director hummed them back, and it stopped.', hint: 'The night shift keeps a log. Some of it needs clearance.' },      // (src/secdesk.js: the locked folder on the security desk's computer)
-  { id: 'nests', title: 'The chewed file', line: n => `TOP SECRET pages, carried up by the pets that got away. ${n} of 5 nests.`, hint: 'Follow a glowing mouse home.' },
-  { id: 'desk', title: 'The Director’s desk', line: '“The way down is behind a painting.”  — D.', hint: 'The mice have the Director’s key.' },
-  { id: 'passage', title: 'Behind the painting', line: 'The wall turns, picture and all. Behind it, a way down.', hint: 'The Director’s whiteboard names a picture.' },
-  { id: 'sublevel9', title: 'Sub-level 9', line: 'Twelve metres down and on nobody’s drawings. The visitors, in jars. A star chart. A keycard.', hint: 'Behind the painting, a lift goes down.' },
-  { id: 'alienracer', optional: true, title: 'The green racer’s charm', line: 'Dropped by a racer that glowed. Warm, and it hums when it faces the park.', hint: 'Something green races at night.' },
-  { id: 'base', title: 'Project Green Cheese', line: 'A base under Butler Field. In the hangar, it is waiting.', hint: 'A keycard, a blast door, a tunnel east.' },
+  { id: 'greenlamp', title: 'The lamp’s green', line: 'The saucer gave the lamp its green. Each picture you wake, it copies for the visitors below. It showed twenty.' },      // (src/greenlamp.js, at the power-up)
+  { id: 'lighthouse', title: 'Clarice’s log', line: 'The harbour keeper watched the museum at night. Crates going down. Five notes off the water. Then she was gone.' },
+  { id: 'lights', title: 'Lights over the lake', line: 'A green light fell towards the park. Not a sound.' },
+  { id: 'party', optional: true, title: 'The welcome party', line: 'A party on the roof for guests from the stars. “They’re coming back tonight. Keep the fireworks ready.”  — D.' },
+  { id: 'overlook', title: 'Through the vent', line: 'Three mice took a robot apart and left by a duct. At its end, twelve metres down: a flying saucer, and robots going round it.' },      // (src/scavengers.js, at the vent)
+  { id: 'ring', title: 'Rings in the snow', line: 'Rings melted into Butler Field, five marks round them, five colours. The call again, under the snow.' },
+  { id: 'portal', optional: true, title: 'The groundskeeper’s note', line: 'Pinned beside a hole in the air at the back of the Tuxedo Shop: “I don’t know what to do about these penguins.”  — G.' },      // (src/tuxportal.js)
+  { id: 'nightlog', optional: true, title: 'The first night', line: 'Security’s own log of the night it came down. It sang, five notes. The Director hummed them back, and it stopped.' },      // (src/secdesk.js: the locked folder on the security desk's computer)
+  { id: 'nests', title: 'The chewed file', line: n => `TOP SECRET pages, carried up by the pets that got away. ${n} of 5 nests.` },
+  { id: 'desk', title: 'The Director’s desk', line: '“Nobody goes below.”  — D.' },
+  { id: 'passage', title: 'Behind the painting', line: 'The wall turns, picture and all. Behind it, a way down.' },
+  { id: 'sublevel9', title: 'Sub-level 9', line: 'Twelve metres down and on nobody’s drawings. The visitors, in jars. A star chart. A keycard.' },
+  { id: 'alienracer', optional: true, title: 'The green racer’s charm', line: 'Dropped by a racer that glowed. Warm, and it hums when it faces the park.' },
+  { id: 'base', title: 'Project Green Cheese', line: 'A base under Butler Field. In the hangar, it is waiting.' },
 ];
 const BY = Object.fromEntries(ENTRIES.map(e => [e.id, e]));
 
@@ -346,7 +346,6 @@ feature({
     const k = this.k, e = BY[id], n = story.count, of = story.total;
     const sting = () => this._call(k, { transpose: 12, gain: 0.03, beat: 0.17, notes: Math.min(5, n), lp: 5000 });
     setTimeout(() => toast({ head: `The Green Cheese file · ${n} of ${of}`, name: e.title, tier: 'file', icon: SAUCER, sound: sting, hold: 4600 }), id === 'lights' || id === 'ring' ? 200 : 1800);
-    if (n === 1) k.say('A page for the Green Cheese file. It is in the pause menu.', 5.5, 5);
   },
 
   // ---------------------------------------------------------------- the file, on screen
@@ -376,12 +375,11 @@ feature({
       addEventListener('keydown', e => { if (!this.el.hidden && e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); this._closeFile(); } }, true);
     }
     const ol = this.el.querySelector('ol'); ol.textContent = '';
-    let hinted = false;
     story.entries.forEach((e, i) => {
       const got = story.has(e.id), li = document.createElement('li'), num = document.createElement('i'), b = document.createElement('b'), sp = document.createElement('span');
       num.textContent = String(i + 1);
       if (got) { b.textContent = e.title; sp.textContent = typeof e.line === 'function' ? e.line(this.nestsRead || 1) : e.line; }
-      else { li.className = 'no'; b.textContent = '? ? ?'; if (!hinted && !e.optional) { hinted = true; sp.textContent = e.hint; } }
+      else { li.className = 'no'; b.textContent = '? ? ?'; }
       li.append(num, b); if (sp.textContent) li.append(sp); ol.append(li);
     });
     this.el.querySelector('.n').textContent = `${story.count} OF ${story.total} FOUND`;
@@ -396,7 +394,7 @@ feature({
     if (k.G.racing) return null;
     const p = k.pos;
     const A = this.noteAt;
-    if (A && this.noteG && this.noteG.visible && Math.abs(p.y - A.y) < 0.8 && Math.hypot(p.x - A.x, p.z - A.z) < 0.9) return { verb: 'READ', hint: st.note ? null : 'A note, signed D. E to read it.', act: () => { if (this.showing) { this._showNote(false); return; } this._showNote(true); if (!st.note) { st.note = true; save(); k.say('The Director. Whoever D. was, they meant to send it home.', 0.6, 6); } } };
+    if (A && this.noteG && this.noteG.visible && Math.abs(p.y - A.y) < 0.8 && Math.hypot(p.x - A.x, p.z - A.z) < 0.9) return { verb: 'READ', act: () => { if (this.showing) { this._showNote(false); return; } this._showNote(true); if (!st.note) { st.note = true; save(); k.say('The Director. Whoever D. was, they meant to send it home.', 0.6, 6); } } };
     return null;
   },
   active(k) { return !k.G.racing; },

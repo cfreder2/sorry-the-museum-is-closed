@@ -256,14 +256,13 @@ feature({
   near(v, k) {
     if (!this.F || v.pos.y > -5) return null;
     const p = v.pos;
-    if (this.cardAt && !this.save.card && k.close(this.cardAt, 1.6, 1.3)) return { verb: 'TAKE', hint: 'A keycard on a stand. TAKE it.', act: () => this._takeCard() };
+    if (this.cardAt && !this.save.card && k.close(this.cardAt, 1.6, 1.3)) return { verb: 'TAKE', act: () => this._takeCard() };
     if (this.readerAt && !this.save.door && k.close(this.readerAt, 2.0, 1.5)) {
-      if (this.save.card) return { verb: 'OPEN', hint: 'Swipe the card. OPEN.', act: () => this._openBlast(false) };
-      k.once('finale-door', 'A blast door, and a card reader. It wants a card.', 5);
+      if (this.save.card) return { verb: 'OPEN', act: () => this._openBlast(false) };
       return null;
     }
     const c = this.consoleApi;
-    if (c && c.near(v)) return { verb: 'USE', hint: 'Five keys. A mouse on top.', act: () => { if (typeof c.onUse === 'function') c.onUse(); else k.say('Five pads, dark. Nothing answers yet.', 4); } };
+    if (c && c.near(v)) return { verb: 'USE', act: () => { if (typeof c.onUse === 'function') c.onUse(); else k.say('Five pads, dark. Nothing answers yet.', 4); } };
     return null;
   },
 

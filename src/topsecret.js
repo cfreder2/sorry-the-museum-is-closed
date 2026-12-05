@@ -195,7 +195,7 @@ feature({
   },
   near(v, k) {
     const r = this._facing(v); if (!r) return null;
-    return { verb: 'OPEN', hint: 'TOP SECRET. E to open.', act: () => this._open(r, k) };
+    return { verb: 'OPEN', card: ['TOP SECRET', 'Eyes only', 'open it'], act: () => this._open(r, k) };
   },
   _open(r, k) {
     if (r.open) return;

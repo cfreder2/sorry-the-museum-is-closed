@@ -437,7 +437,6 @@ export const mice = feature({
         else toYaw(m.look, 2.5);
       }
       if (m.state === 'peek') {
-        if (d < SEE) k.once('mouse-first', 'A glowing mouse, right out in the open! Follow it home.', 4, true);      // (at once: in its turn it came up behind the first minute's hints, seconds before the mouse was home)
         if (d < BOLT) { m.state = 'run'; m.t = 0; m.spd = 3; m.stop = 0; m.chase = 0; m.bg = null; m.begK = m.begRun = 0; k.synth.note(2600, 0.05, { type: 'sine', vol: 0.02 }); k.synth.note(3100, 0.04, { type: 'sine', vol: 0.02, at: 0.07 }); }
       }
     } else if (m.state === 'run' || m.state === 'wait' || m.state === 'sit') {
@@ -457,7 +456,7 @@ export const mice = feature({
         if (next != null && m.s >= next && !m.alone) { m.stop++; if (d > SCARE) { m.state = 'sit'; m.t = 0; m.hold = 1.3 + Math.random() * 0.9; m.squeak = 0.25; } }
         else if (next != null && m.s >= next) m.stop++;
         if (m.state !== 'run') { /* it has stopped to look */ }
-        else if (d > LAG && !m.alone) { m.state = 'wait'; m.t = 0; m.squeak = 0.4; k.once('mouse-wait', 'It waits for you. Keep up!', 3); }
+        else if (d > LAG && !m.alone) { m.state = 'wait'; m.t = 0; m.squeak = 0.4; }
         else if (m.s >= m.len - 0.01) { m.state = 'duck'; m.t = 0; this._home(m, k, d); }
       } else {
         // stopped: turn round, sit up, glow and squeak; at a stop, until the toy comes close; fallen behind, until it catches up
@@ -580,7 +579,6 @@ export const mice = feature({
       k.synth.chime([1568, 2093, 2637], { vol: 0.045, gap: 0.11, dur: 0.9 });
       k.callout(`MICE ${this.tally.count} / ${this.tally.total}`);
       if (this.tally.done) k.find('mice');
-      k.once('mouse-vent', `It went into the vent. ${k.key('OPEN')} to open.`, 5, true);      // (the key in the player's hands: features.js k.key)
     }
   },
   // Its squeak is two notes of the craft's call (src/motif.js), three octaves up, and the next two at the next stop:
