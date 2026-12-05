@@ -1,627 +1,437 @@
-// The specimens: what floats in the five jars on Sub-level 9, and what each of them makes for you when you tap the glass.
+// The visitors on Sub-level 9: the two who came in the craft, caught by the Director, kept in two glass cylinders. Alive,
+// unhurt, adrift in the green. They love pictures (their dreaming is what wakes the paintings upstairs: they look at a
+// work and copy it, they never take one), and they paint by thinking.
 //
-// Five jars (src/secretfit.js stands them: three along the store's north wall, two out on the specimen room's floor; the
-// glass, the green and the rising bubbles are src/secret.js's), and in each a different being, modelled for the game:
-//   the long one     tall and thin, lavender-grey, a crest at the back of a big head, two great almond eyes
-//   the bell         a jelly: a bell of light, a bright core, tendrils that trail and sway
-//   the watcher      small and round and amber, seven eyes on stalks, every one of them on you
-//   the geode        faceted, violet, a body of crystals that turn
-//   the sleeper      rose-pink, curled round its own tail, asleep: it wakes when tapped
-// Pull up to a jar and TAP the glass (the look button: E, a pad's A, TAP on glass). A knock, a burst of bubbles, the thing
-// turns to the toy and its eyes light; then, right there in the air in front of its jar, things lift by themselves and
-// come together into a picture: the long one raises crystal shards from the floor into a great wave with a mountain under
-// it (after Hokusai); the bell lets its bubbles out of the jar and sets them as stars, a constellation of a mouse; the
-// watcher stacks packing chips into a turning golden spiral; the geode swirls motes of paint into a portrait of the toy;
-// the sleeper folds scraps of tarp into a swan. It holds a while, and lets it all drift down. About fifteen seconds; a
-// tap afterwards makes it again. Reduce motion: everything slower, nothing flickers.
+//   the elder      in the store, a cylinder against the north wall, an easel beside it. Tap the glass: it looks up, comes to
+//                  the glass, puts a hand flat to it; then turns to the easel and paints, by thinking, the Moon with the Earth
+//                  over it and your toy on it, as it is tonight.
+//   the young one  next door in Observation 2, the Director's room for showing it pictures: its cylinder, an easel with a
+//                  blank canvas, a stand in front of the glass to hold a picture up to it, the booth's dark window, the log.
+//                  Tap: the same look and hand; then it paints home, a family of them holding hands outside a museum.
+//                  Show it a postcard (carry one to the stand, E): it looks at it, and paints that picture on the canvas.
+// Every picture they paint comes in stroke by stroke, and then lives (src/livecanvas.js), and stays: the last card shown is
+// on the young one's canvas from then on.
 //
-// And the Director's notes: a clipboard leant on each jar's plinth, read as you pull up (few words, the Director's own),
-// and a line from the same notes when the picture is finished. Seeing all five makes a secret ('specimens').
+// The postcards: five, of pictures hung tonight (living ones first), lying about where a toy can reach them: the
+// debriefing room's table, the store near the elder, the observation desk (with a note on it: TRY ANOTHER), and the
+// Museum Shop's two rooms. Pull up, E: it rides on the toy (src/features.js, carry), and a little card shows at the top
+// right. The clues to the room (in the world, the Director's few words): chalk arrows across the store to its door, the
+// door's sign, the clipboards, the log on the screen, the whiteboard (src/boardtext.js).
 //
-// How the pictures are made: each is drawn as a small painting on a canvas (the portrait from the toy's own meshes, as it
-// is that night) and sampled into a thousand-odd pieces, more along its outlines; they fly in with a little overshoot,
-// glint as they land, glow while it holds, and drift down like leaves. Where: _frame() looks round the jar for a spot in
-// the air and a place for the camera with open room behind the picture, not a board, a sign or a stack of crates.
-// What it costs. Built once, the first time the toy is down there; drawn only while it is (active()). Each being is a
-// dozen or so small meshes with its own shading (a key, the jar's green round its edges, a glow when it works); the glass
-// a shell of edges; each picture one cloud of points, moved only while it plays (drawing and sampling it at the tap: 2 to
-// 5 ms, the portrait about 15). No light is added: everything here is unlit colour, the glows additive.
+// Kept between visits: what each has painted, the cards shown, the last one. Telepathy, not light: nothing here lights
+// the room (the canvases and the beings are their own colour, the sheen and the stream of thought additive).
 //
-// For tests: G.specimens = { list: [{ id, room, x, z }], tap(i), playing, seen }.
+// For tests: G.specimens = { list, tap(i), cards, take(i), show(), state }.
+// For the end (the mice break the glass): import { buildVisitor, VISITORS } from './visitor.js'.
 
 import * as THREE from 'three';
 import { feature } from './features.js';
+import { buildVisitor, VISITORS } from './visitor.js';
+import { livingCanvas, paintMoonAndToy, paintHome } from './livecanvas.js';
+import { imageUrl } from './collection.js';
 
-const KEY = 'after-hours.specimens';
+const KEY = 'after-hours.visitors';
 const TAU = Math.PI * 2;
-const T = { lift: 1.5, fly: 2.6, spread: 3.2, hold: 11.2, end: 15.0 };      // the picture's beats, seconds from the tap
-
-// (Their colours deep and saturated: the jar's green is added over them, and paler ones came out white.)
-const SPECIES = [
-  { id: 'long', title: 'The long one', note: 'What do they want??', after: 'A wave. Every time, a wave.', skin: [0.28, 0.25, 0.48], glow: [0.85, 0.75, 1.6], art: 'wave' },
-  { id: 'bell', title: 'The bell', note: 'DO NOT TAP THE GLASS.', again: 'It liked being tapped.', after: 'It drew a mouse. Who told it about the mice?', skin: [0.12, 0.55, 0.85], glow: [0.6, 1.4, 1.7], art: 'stars' },
-  { id: 'watcher', title: 'The watcher', note: 'It watches the door. All night.', after: 'Packing chips. A perfect spiral. Again.', skin: [0.78, 0.36, 0.06], glow: [1.7, 1.2, 0.5], art: 'spiral' },
-  { id: 'geode', title: 'The geode', note: 'Hums when the lift comes down.', after: 'A portrait. Of you, apparently.', skin: [0.42, 0.16, 0.78], glow: [1.2, 0.8, 1.8], art: 'portrait' },
-  { id: 'sleeper', title: 'The sleeper', note: 'Asleep since we found it. Let it sleep.', after: 'It made the tarp into a swan. Why a swan.', skin: [0.8, 0.28, 0.42], glow: [1.6, 0.9, 1.0], art: 'swan' },
-];
-
-// ------------------------------------------------------------------ geometry helpers
-// Colour every vertex, lit from above and a little in front (these are unlit materials: the shading is in the colours).
-function tint(geo, rgb, lo = 0.5) {
-  const n = geo.attributes.normal, c = new Float32Array(n.count * 3);
-  for (let i = 0; i < n.count; i++) {
-    const f = lo + (1 - lo) * Math.max(0, Math.min(1, 0.55 + 0.35 * n.getY(i) + 0.25 * n.getZ(i)));
-    c[i * 3] = rgb[0] * f; c[i * 3 + 1] = rgb[1] * f; c[i * 3 + 2] = rgb[2] * f;
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); return geo;
-}
-const glintMat = (() => { let m = null; return () => m || (m = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.6, 1.6), toneMapped: false })); })();
-const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const mesh = (geo, mat, x = 0, y = 0, z = 0, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (parent) parent.add(m); return m; };
-const cyl = (r0, r1, h, seg = 10) => new THREE.CylinderGeometry(r0, r1, h, seg);
-const ball = (r, s = 16) => new THREE.SphereGeometry(r, s, Math.max(8, s * 0.75 | 0));
-
-// Each builder: the being in its own frame (feet at y 0, facing +z), and what moves when it lives.
-function buildLong(sp) {
-  const g = new THREE.Group(), mat = skinMaterial(undefined, sp.glow), skin = sp.skin, dark = [0.05, 0.05, 0.08];
-  const eyeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.04, 0.05, 0.07) });
-  for (const s of [-1, 1]) mesh(tint(cyl(0.028, 0.022, 0.56), skin), mat, s * 0.055, 0.28, 0, g);                        // legs
-  mesh(tint(cyl(0.075, 0.1, 0.52, 14), skin), mat, 0, 0.82, 0, g);                                                    // body
-  mesh(tint(ball(0.1, 14).scale(1, 0.55, 0.8), skin), mat, 0, 1.07, 0, g);                                            // shoulders
-  mesh(tint(cyl(0.028, 0.034, 0.16), skin), mat, 0, 1.18, 0, g);                                                       // neck
-  const head = new THREE.Group(); head.position.set(0, 1.34, 0.01); g.add(head);
-  mesh(tint(ball(0.15, 22).scale(1, 1.22, 0.96), skin), mat, 0, 0.02, 0, head);
-  for (const [z, y, s] of [[-0.1, 0.12, 1], [-0.13, 0.03, 0.8], [-0.12, -0.06, 0.6]]) { const f = mesh(tint(new THREE.BoxGeometry(0.012, 0.09 * s, 0.07 * s), mix(skin, [0.5, 0.4, 0.8], 0.5)), mat, 0, y, z, head); f.rotation.x = 0.6; }      // the crest
-  const eyes = [];
-  for (const s of [-1, 1]) {
-    const e = mesh(ball(0.055, 16).scale(1.35, 0.72, 0.42), eyeMat, s * 0.062, 0.02, 0.118, head); e.rotation.z = -s * 0.42; eyes.push(e);
-    mesh(ball(0.011, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), s * 0.052, 0.04, 0.142, head);           // a glint in each
-  }
-  mesh(tint(new THREE.BoxGeometry(0.04, 0.004, 0.01), dark), mat, 0, -0.1, 0.135, head);                              // a mouth, just
-  const arms = [];
-  for (const s of [-1, 1]) {
-    const a = new THREE.Group(); a.position.set(s * 0.1, 1.06, 0); g.add(a); arms.push(a);
-    mesh(tint(cyl(0.022, 0.016, 0.62), skin), mat, 0, -0.31, 0, a);
-    for (let f = -1; f <= 1; f++) { const fi = mesh(tint(cyl(0.007, 0.004, 0.12, 5), skin), mat, f * 0.012, -0.67, 0, a); fi.rotation.z = f * 0.18; }
-  }
-  return { g, head, eyes, eyeMat, arms, mats: [mat],
-    live(t, w) { g.rotation.z = Math.sin(t * 0.5) * 0.04; head.rotation.x = -0.12 + Math.sin(t * 0.37) * 0.06 - w * 0.12; for (const [i, a] of arms.entries()) { a.rotation.z = (i ? -1 : 1) * (0.06 + w * 1.15); a.rotation.x = -w * 0.5; } } };
-}
-function buildBell(sp) {
-  const g = new THREE.Group(), skin = sp.skin;
-  const bellMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(...skin).multiplyScalar(0.55), transparent: true, opacity: 0.74, side: THREE.DoubleSide, depthWrite: false });
-  const coreMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.8, 1.6, 1.8), toneMapped: false });
-  const tMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(...skin).multiplyScalar(0.7), transparent: true, opacity: 0.75, depthWrite: false });
-  const body = new THREE.Group(); body.position.y = 1.05; g.add(body);
-  const bell = mesh(new THREE.SphereGeometry(0.33, 28, 12, 0, TAU, 0, Math.PI / 2).scale(1, 0.82, 1), bellMat, 0, 0, 0, body);
-  mesh(new THREE.TorusGeometry(0.32, 0.018, 6, 36).rotateX(Math.PI / 2), tMat, 0, 0.0, 0, body);
-  const core = mesh(ball(0.09, 14), coreMat, 0, 0.11, 0, body);
-  const eyes = [];
-  for (const s of [-1, 1]) eyes.push(mesh(ball(0.028, 10), coreMat, s * 0.1, 0.1, 0.24, body));
-  const tendrils = [];
-  for (let i = 0; i < 9; i++) {
-    const a = i / 9 * TAU, p = new THREE.Group(); p.position.set(Math.cos(a) * 0.27, 0, Math.sin(a) * 0.27); body.add(p);
-    const len = 0.55 + (i % 3) * 0.18; mesh(cyl(0.014, 0.003, len, 5), tMat, 0, -len / 2, 0, p); tendrils.push({ p, a, ph: i * 0.9 });
-  }
-  for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.4, p = new THREE.Group(); p.position.set(Math.cos(a) * 0.08, -0.02, Math.sin(a) * 0.08); body.add(p); mesh(cyl(0.03, 0.006, 0.8, 6), bellMat, 0, -0.4, 0, p); tendrils.push({ p, a, ph: i * 1.7, arm: true }); }
-  return { g, head: body, eyes, eyeMat: coreMat, mats: [bellMat, coreMat, tMat],
-    live(t, w) {
-      const pulse = Math.sin(t * (1.6 + w * 1.4));
-      bell.scale.set(1 + pulse * 0.06, 1 - pulse * 0.08, 1 + pulse * 0.06); body.position.y = 1.05 + Math.sin(t * 0.8) * 0.05 + pulse * 0.02;
-      core.scale.setScalar(1 + w * 0.5);
-      for (const q of tendrils) { q.p.rotation.x = Math.sin(t * 1.3 + q.ph) * (q.arm ? 0.18 : 0.3) * (1 + w); q.p.rotation.z = Math.cos(t * 1.1 + q.ph) * 0.22 * (1 + w); }
-    } };
-}
-function buildWatcher(sp) {
-  const g = new THREE.Group(), mat = skinMaterial(undefined, sp.glow), skin = sp.skin;
-  const white = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.95, 0.95, 0.88) }), pupil = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.04, 0.03, 0.03) });
-  const body = new THREE.Group(); body.position.y = 0.72; g.add(body);
-  mesh(tint(ball(0.25, 24).scale(1, 0.92, 1), skin, 0.45), mat, 0, 0, 0, body);
-  for (let i = 0; i < 40; i++) { const a = i * 2.4, yy = -0.8 + (i / 40) * 1.6, r = Math.sqrt(1 - yy * yy); const n = new THREE.Vector3(Math.cos(a) * r, yy, Math.sin(a) * r); mesh(tint(ball(0.03, 6), mix(skin, [0.6, 0.3, 0.1], 0.4)), mat, n.x * 0.24, n.y * 0.22, n.z * 0.24, body); }      // tufts
-  mesh(tint(new THREE.TorusGeometry(0.07, 0.014, 6, 16, Math.PI), [0.25, 0.08, 0.05]), mat, 0, -0.07, 0.235, body).rotation.z = Math.PI;      // a mouth, smiling
-  for (const [x, z] of [[-0.12, 0.08], [0.12, 0.08], [0, -0.13]]) mesh(tint(ball(0.06, 10).scale(1, 0.6, 1.3), mix(skin, [0.3, 0.15, 0.05], 0.4)), mat, x, -0.24, z, body);      // feet
-  const stalks = [];
-  for (let i = 0; i < 7; i++) {
-    const a = -1.2 + i / 6 * 2.4, up = 0.55 + (i % 2) * 0.3, s = new THREE.Group();
-    s.position.set(Math.sin(a) * 0.15, 0.16, Math.cos(a) * 0.1); s.rotation.set(-0.2 - (i % 2) * 0.15, 0, -a * 0.7); body.add(s);
-    const len = 0.14 + up * 0.18; mesh(tint(cyl(0.014, 0.02, len, 6), skin), mat, 0, len / 2, 0, s);
-    const eye = new THREE.Group(); eye.position.y = len + 0.04; s.add(eye);
-    mesh(ball(0.045, 12), white, 0, 0, 0, eye); mesh(ball(0.02, 8), pupil, 0, 0, 0.036, eye); mesh(ball(0.006, 6), glintMat(), 0.007, 0.008, 0.054, eye);
-    stalks.push({ s, eye, ph: i * 1.3 });
-  }
-  const eyeMat = white;
-  return { g, head: body, eyes: stalks.map(q => q.eye), eyeMat, mats: [mat, white, pupil], stalks,
-    live(t, w, look) {
-      body.position.y = 0.72 + Math.sin(t * 2.2) * 0.03 * (1 + w); body.rotation.y = Math.sin(t * 0.4) * 0.2;
-      g.updateMatrixWorld(true);
-      for (const q of stalks) { q.s.rotation.x = -0.25 + Math.sin(t * 1.7 + q.ph) * 0.12; if (look) q.eye.lookAt(look); }
-    } };
-}
-function buildGeode(sp) {
-  const g = new THREE.Group(), mat = skinMaterial([0.5, 1.1, 0.75], sp.glow), skin = sp.skin;
-  const eyeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, 0.95, 1.6), toneMapped: false });
-  const facet = (geo, base, seed) => { geo = geo.index ? geo.toNonIndexed() : geo; geo.computeVertexNormals(); const n = geo.attributes.position.count, c = new Float32Array(n * 3);
-    for (let i = 0; i < n; i += 3) { const k = 0.55 + 0.45 * Math.abs(Math.sin((i + seed) * 12.9898)), e = Math.max(0, geo.attributes.normal.getY(i)) * 0.25; for (let q = 0; q < 3; q++) { c[(i + q) * 3] = base[0] * (k + e); c[(i + q) * 3 + 1] = base[1] * (k + e); c[(i + q) * 3 + 2] = base[2] * (k + e); } }
-    geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); return geo; };
-  mesh(facet(new THREE.IcosahedronGeometry(0.24, 0).scale(0.85, 1.25, 0.7), skin, 1), mat, 0, 0.82, 0, g);              // body
-  for (const s of [-1, 1]) mesh(facet(new THREE.OctahedronGeometry(0.1, 0).scale(0.6, 2.4, 0.6), mix(skin, [0.3, 0.2, 0.6], 0.3), 3 + s), mat, s * 0.07, 0.3, 0, g);      // legs
-  const head = new THREE.Group(); head.position.set(0, 1.27, 0); g.add(head);
-  mesh(facet(new THREE.OctahedronGeometry(0.15, 0).scale(1, 1.15, 0.9), mix(skin, [0.9, 0.8, 1], 0.25), 5), mat, 0, 0, 0, head);
-  const eyes = []; for (const s of [-1, 1]) eyes.push(mesh(new THREE.OctahedronGeometry(0.022, 0), eyeMat, s * 0.05, 0.02, 0.115, head));
-  const shards = [];
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * TAU, p = new THREE.Group(); p.position.set(Math.cos(a) * 0.18, 1.0 + (i % 3) * 0.12, Math.sin(a) * 0.12); p.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.8); g.add(p);
-    mesh(facet(new THREE.OctahedronGeometry(0.06, 0).scale(0.5, 2.6, 0.5), mix(skin, [1, 0.9, 1], i % 2 ? 0.15 : 0.4), 7 + i), mat, 0, 0.12, 0, p); shards.push({ p, a, ph: i });
-  }
-  const arms = [];
-  for (const s of [-1, 1]) { const a = new THREE.Group(); a.position.set(s * 0.2, 1.02, 0); g.add(a); mesh(facet(new THREE.OctahedronGeometry(0.06, 0).scale(0.7, 4.2, 0.7), skin, 11 + s), mat, 0, -0.24, 0, a); a.rotation.z = s * 0.25; arms.push(a); }
-  return { g, head, eyes, eyeMat, mats: [mat, eyeMat], arms,
-    live(t, w) {
-      for (const q of shards) q.p.rotation.y = t * (0.25 + w * 1.2) + q.ph;
-      head.rotation.y = Math.sin(t * 0.33) * 0.25; for (const [i, a] of arms.entries()) a.rotation.z = (i ? -1 : 1) * (0.25 + w * 0.9);
-    } };
-}
-function buildSleeper(sp) {
-  const g = new THREE.Group(), mat = skinMaterial(undefined, sp.glow), skin = sp.skin;
-  const eyeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.08, 0.05, 0.06) }), lid = mat;
-  const curl = new THREE.Group(); curl.position.y = 0.82; g.add(curl);
-  const body = mesh(tint(new THREE.TorusGeometry(0.24, 0.12, 16, 32, Math.PI * 1.45), skin, 0.45), mat, 0, 0, 0, curl); body.rotation.z = 0.5;
-  const tail = mesh(tint(new THREE.TorusGeometry(0.13, 0.035, 8, 20, Math.PI * 1.3), mix(skin, [0.8, 0.4, 0.5], 0.3)), mat, 0.05, -0.02, 0.05, curl); tail.rotation.z = 2.4;
-  const head = new THREE.Group(); head.position.set(0.15, 0.2, 0.02); curl.add(head);
-  mesh(tint(ball(0.15, 18).scale(1, 0.92, 0.95), skin, 0.45), mat, 0, 0, 0, head);
-  for (const s of [-1, 1]) { const e = mesh(tint(new THREE.ConeGeometry(0.05, 0.1, 8), mix(skin, [1, 0.4, 0.5], 0.3)), mat, s * 0.08, 0.13, -0.02, head); e.rotation.z = -s * 0.4; }
-  const shut = [], eyes = [];
-  for (const s of [-1, 1]) {
-    shut.push(mesh(tint(new THREE.TorusGeometry(0.028, 0.006, 4, 10, Math.PI), [0.2, 0.08, 0.1]), lid, s * 0.055, 0.01, 0.135, head));
-    const e = mesh(ball(0.026, 10), eyeMat, s * 0.055, 0.015, 0.132, head); e.visible = false; eyes.push(e); mesh(ball(0.007, 6), glintMat(), 0.008, 0.01, 0.022, e);
-  }
-  for (const s of [-1, 1]) mesh(tint(ball(0.045, 8).scale(1, 0.7, 1.2), skin), mat, s * 0.1, -0.12, 0.13, curl);      // paws, folded
-  return { g, head, eyes, eyeMat, mats: [mat, eyeMat], shut,
-    live(t, w) {
-      curl.scale.setScalar(1 + Math.sin(t * 0.9) * 0.025); curl.rotation.z = w * 0.55; head.rotation.x = -w * 0.35;
-      for (const e of this.eyes) e.visible = w > 0.15; for (const s of this.shut) s.visible = w <= 0.15;
-    } };
-}
-const BUILD = { long: buildLong, bell: buildBell, watcher: buildWatcher, geode: buildGeode, sleeper: buildSleeper };
-
-// ------------------------------------------------------------------ the pictures: where each piece ends up
-// Each picture is drawn first, as a small painting on a canvas (paths, fills, strokes: the shape plainly what it is), and
-// the canvas is then sampled: a piece for every few pixels of what is drawn, more of them along the edges, each the colour
-// of its pixel. So the swan is a swan and the wave a wave, made of a thousand-odd pieces (sampled(), below). In the
-// picture's own frame: u across (-0.7 to 0.7), v up (0 to 1.4), w towards the camera.
-const R1 = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7);
-const PW = 1.4, PH = 1.4, PX = 200;            // the frame, in metres, and the canvas it is drawn on, in pixels
-const _c0 = new THREE.Color();
-const lin = (r, g, b) => { _c0.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace); return [_c0.r, _c0.g, _c0.b]; };
-// draw(g) paints the picture; N pieces are taken from it, edgeShare of them from its outlines
-function sampled(draw, N, edgeShare = 0.4) {
-  const cv = document.createElement('canvas'); cv.width = cv.height = PX; const g = cv.getContext('2d', { willReadFrequently: true });
-  g.lineCap = g.lineJoin = 'round'; draw(g);
-  const d = g.getImageData(0, 0, PX, PX).data, A = i => d[i * 4 + 3] > 140, fill = [], edge = [];
-  for (let y = 1; y < PX - 1; y++) for (let x = 1; x < PX - 1; x++) { const i = y * PX + x; if (!A(i)) continue; (A(i - 1) && A(i + 1) && A(i - PX) && A(i + PX) ? fill : edge).push(i); }
-  const ne = Math.min(edge.length, Math.round(N * edgeShare)), nf = N - ne, out = [];
-  const take = (list, n, isEdge) => { if (!list.length) return; for (let k = 0; k < n; k++) { const i = list[Math.floor((k + R1() * 0.9) * list.length / n) % list.length], x = i % PX, y = (i / PX) | 0;
-    out.push({ u: ((x + R1()) / PX - 0.5) * PW, v: (1 - (y + R1()) / PX) * PH, w: (R1() - 0.5) * 0.03, c: lin(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]), edge: isEdge }); } };
-  take(edge, ne, true); take(fill.length ? fill : edge, nf, false);
-  return out;
-}
-const DRAW = {
-  // the great wave off the coast, and the mountain small in its trough (after Hokusai): the wave's body in Prussian blue
-  // with a paler band inside it, the lip of foam breaking into claws, a smaller wave in front, Fuji white-capped
-  wave: (g) => {
-    g.fillStyle = '#16325f'; g.beginPath(); g.moveTo(4, 196); g.bezierCurveTo(30, 140, 52, 64, 118, 34); g.bezierCurveTo(160, 16, 196, 40, 182, 72); g.bezierCurveTo(172, 94, 146, 92, 150, 72); g.bezierCurveTo(132, 74, 108, 112, 116, 196); g.closePath(); g.fill();
-    g.fillStyle = '#3f72ad'; g.beginPath(); g.moveTo(30, 196); g.bezierCurveTo(48, 150, 70, 96, 112, 64); g.bezierCurveTo(98, 100, 86, 150, 92, 196); g.closePath(); g.fill();
-    g.fillStyle = '#f2f4f1';
-    for (let k = 0; k < 26; k++) { const t = k / 25, x = 70 + t * 108, y = 58 - Math.sin(t * Math.PI) * 30 + t * 10; g.beginPath(); g.arc(x, y, 5 + 3 * Math.sin(t * 9), 0, TAU); g.fill();
-      g.beginPath(); g.moveTo(x - 3, y); g.quadraticCurveTo(x + 2, y + 14, x + 9, y + 12); g.quadraticCurveTo(x + 4, y + 8, x + 4, y); g.fill(); }      // the claws of foam
-    g.fillStyle = '#16325f'; g.beginPath(); g.moveTo(96, 198); g.bezierCurveTo(108, 168, 126, 158, 146, 160); g.bezierCurveTo(138, 170, 136, 184, 150, 198); g.closePath(); g.fill();
-    g.fillStyle = '#f2f4f1'; for (let k = 0; k < 7; k++) { g.beginPath(); g.arc(110 + k * 5.5, 162 - Math.sin(k / 6 * Math.PI) * 6, 3.2, 0, TAU); g.fill(); }
-    g.fillStyle = '#7c8aa6'; g.beginPath(); g.moveTo(150, 196); g.lineTo(172, 150); g.lineTo(196, 196); g.closePath(); g.fill();
-    g.fillStyle = '#f2f4f1'; g.beginPath(); g.moveTo(164, 166); g.lineTo(172, 150); g.lineTo(181, 167); g.lineTo(176, 163); g.lineTo(172, 168); g.lineTo(168, 163); g.closePath(); g.fill();
-  },
-  // a mouse sitting up, drawn in starlight: the outline as fine strokes of stars, its brightest stars joined (NODES)
-  stars: (g) => {
-    g.strokeStyle = '#d8f2ff'; g.lineWidth = 2.2;
-    const S = (f) => { g.beginPath(); f(); g.stroke(); };
-    S(() => g.ellipse(98, 128, 38, 50, 0.05, 0, TAU)); S(() => g.arc(96, 64, 25, 0, TAU)); S(() => g.arc(73, 40, 14, 0, TAU)); S(() => g.arc(120, 40, 14, 0, TAU));
-    S(() => { g.moveTo(130, 168); g.bezierCurveTo(172, 182, 186, 136, 160, 116); g.bezierCurveTo(150, 108, 150, 98, 158, 94); });
-    S(() => { g.moveTo(76, 70); g.lineTo(48, 64); g.moveTo(76, 74); g.lineTo(50, 80); g.moveTo(116, 70); g.lineTo(140, 62); g.moveTo(116, 74); g.lineTo(140, 80); });
-    S(() => { g.moveTo(74, 120); g.quadraticCurveTo(86, 108, 92, 116); g.moveTo(104, 116); g.quadraticCurveTo(112, 106, 122, 118); });
-  },
-  // the swan on the water, made of the tarp's scraps: white body and lifted wing, the neck's S, black knob and orange bill
-  swan: (g) => {
-    g.fillStyle = '#e9e6dd'; g.beginPath(); g.ellipse(112, 140, 58, 24, -0.05, 0, TAU); g.fill();
-    g.fillStyle = '#f7f5ef'; g.beginPath(); g.moveTo(74, 132); g.bezierCurveTo(88, 78, 140, 66, 176, 92); g.bezierCurveTo(168, 104, 160, 112, 168, 124); g.bezierCurveTo(140, 140, 104, 146, 74, 132); g.fill();
-    g.strokeStyle = '#b9b6ad'; g.lineWidth = 2; for (let k = 0; k < 5; k++) { g.beginPath(); g.moveTo(100 + k * 14, 128 - k * 4); g.quadraticCurveTo(116 + k * 12, 104 - k * 3, 136 + k * 8, 96 - k * 2); g.stroke(); }      // the feathers
-    g.strokeStyle = '#f2efe7'; g.lineWidth = 13; g.beginPath(); g.moveTo(66, 138); g.bezierCurveTo(40, 112, 84, 82, 64, 52); g.stroke();
-    g.fillStyle = '#f2efe7'; g.beginPath(); g.arc(60, 46, 10, 0, TAU); g.fill();
-    g.fillStyle = '#e88a2c'; g.beginPath(); g.moveTo(52, 42); g.lineTo(30, 50); g.lineTo(52, 51); g.closePath(); g.fill();
-    g.fillStyle = '#17181a'; g.beginPath(); g.arc(52, 46, 4.5, 0, TAU); g.fill(); g.beginPath(); g.arc(61, 43, 2, 0, TAU); g.fill();
-    g.strokeStyle = '#3a78b2'; g.lineWidth = 3; for (let k = 0; k < 4; k++) { g.beginPath(); for (let x = 20 + k * 8; x < 190 - k * 10; x += 4) { const y = 170 + k * 8 + Math.sin(x * 0.12 + k) * 2.5; if (x === 20 + k * 8) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke(); }
-  },
-};
-// the bright stars of the mouse, joined in this order (canvas pixels); a jump where the next is far
-const NODES = [[73, 26], [60, 40], [73, 54], [86, 40], [96, 39], [110, 40], [120, 26], [134, 40], [120, 54], [121, 64], [112, 85], [96, 89], [78, 82], [71, 64], [60, 128], [70, 170], [98, 178], [128, 168], [136, 128], [130, 168], [172, 170], [166, 116], [158, 94]];
-// The toy as it is tonight, from the side: its own meshes flattened onto the canvas far side first, each triangle in its
-// own colour, a little lighter where it faces up and towards us. Its nose to the right.
-function drawToy(g, k) {
-  const V = k && k.G && k.G.vehicle, grp = V && V.group;
-  if (!grp) { g.fillStyle = '#c8261c'; g.fillRect(30, 110, 140, 40); g.fillStyle = '#111'; g.beginPath(); g.arc(60, 152, 16, 0, TAU); g.arc(140, 152, 16, 0, TAU); g.fill(); return; }
-  grp.updateMatrixWorld(true);
-  const inv = new THREE.Matrix4().copy(grp.matrixWorld).invert(), M = new THREE.Matrix4(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), tris = [];
-  grp.traverse(o => {
-    if (!o.isMesh || !o.visible || !o.geometry || !o.geometry.attributes.position || o.isInstancedMesh) return;
-    const mat = Array.isArray(o.material) ? o.material[0] : o.material; if (!mat || (mat.transparent && mat.opacity < 0.4)) return;
-    M.multiplyMatrices(inv, o.matrixWorld); const P = o.geometry.attributes.position, I = o.geometry.index, C = mat.vertexColors && o.geometry.attributes.color, base = mat.color || new THREE.Color(0.8, 0.2, 0.2);
-    const n3 = (I ? I.count : P.count) / 3, stepT = Math.max(1, Math.floor(n3 / 6000));
-    for (let t = 0; t < n3; t += stepT) {
-      const ia = I ? I.getX(t * 3) : t * 3, ib = I ? I.getX(t * 3 + 1) : t * 3 + 1, ic = I ? I.getX(t * 3 + 2) : t * 3 + 2;
-      a.fromBufferAttribute(P, ia).applyMatrix4(M); b.fromBufferAttribute(P, ib).applyMatrix4(M); c.fromBufferAttribute(P, ic).applyMatrix4(M);
-      n.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a)).normalize();
-      const col = C ? new THREE.Color(C.getX(ia), C.getY(ia), C.getZ(ia)).multiply(base) : base.clone();
-      tris.push({ p: [a.z, a.y, b.z, b.y, c.z, c.y], x: (a.x + b.x + c.x) / 3, col, f: 0.62 + 0.3 * Math.max(0, n.y) + 0.22 * Math.max(0, -n.x) });
-    }
-  });
-  if (!tris.length) return;
-  let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const T2 of tris) for (let q = 0; q < 6; q += 2) { u0 = Math.min(u0, T2.p[q]); u1 = Math.max(u1, T2.p[q]); v0 = Math.min(v0, T2.p[q + 1]); v1 = Math.max(v1, T2.p[q + 1]); }
-  const sc = Math.min(190 / (u1 - u0), 150 / (v1 - v0)), ox = 100 - (u0 + u1) / 2 * sc, oy = 100 + (v1 - v0) * sc / 2;      // (as big as the frame takes, in its middle)
-  tris.sort((p2, q2) => q2.x - p2.x);      // far side (+x, the toy's left) first
-  for (const T2 of tris) { g.fillStyle = T2.col.clone().multiplyScalar(Math.min(1.25, T2.f)).getStyle(); g.strokeStyle = g.fillStyle; g.lineWidth = 0.6; g.beginPath(); g.moveTo(ox + T2.p[0] * sc, oy - (T2.p[1] - v0) * sc); g.lineTo(ox + T2.p[2] * sc, oy - (T2.p[3] - v0) * sc); g.lineTo(ox + T2.p[4] * sc, oy - (T2.p[5] - v0) * sc); g.closePath(); g.fill(); g.stroke(); }
-}
-// what each picture is made of: how many pieces, how big, how they move there, and what they make
-const ARTS = {
-  wave: { N: 1150, size: 0.034, from: 'floor', path: 'arc', make: N => sampled(DRAW.wave, N, 0.35) },
-  stars: { N: 900, size: 0.026, from: 'jar', path: 'stream', add: true, make: N => {
-    const pts = sampled(DRAW.stars, N - NODES.length - 140, 1).map(q => ({ ...q, c: [0.55, 0.85, 1.05] }));
-    for (const [x, y] of NODES) pts.push({ u: (x / PX - 0.5) * PW, v: (1 - y / PX) * PH, w: 0.01, c: [1.6, 1.9, 2.1], edge: true, big: 2.6, node: true });
-    for (let k = 0; k < 140; k++) pts.push({ u: (R1() - 0.5) * PW * 1.1, v: R1() * PH, w: (R1() - 0.5) * 0.3, c: [0.25, 0.35, 0.45], edge: false, big: 0.6 });
-    return pts; } },
-  spiral: { N: 950, size: 0.03, from: 'floor', path: 'hop', spin: true, make: N => Array.from({ length: N }, (_, i) => {
-    const t = i / (N - 1), th = t * TAU * 3.1, r = 0.04 + 0.52 * Math.pow(t, 1.25), wid = (R1() - 0.5) * (0.03 + 0.08 * t), gold = 0.55 + 0.45 * Math.sin(t * 9 + R1());
-    return { u: Math.cos(th) * (r + wid), v: 0.06 + t * 1.18 + (R1() - 0.5) * 0.03, w: Math.sin(th) * (r + wid), c: [1.05 * gold + 0.25, 0.72 * gold + 0.12, 0.22 * gold], edge: i % 9 === 0 }; }) },
-  portrait: { N: 1250, size: 0.03, from: 'floor', path: 'vortex', make: (N, k) => sampled(g => drawToy(g, k), N, 0.45) },
-  swan: { N: 1100, size: 0.033, from: 'floor', path: 'flutter', make: N => sampled(DRAW.swan, N, 0.35) },
-};
-// The pieces: one cloud of points, each a little rounded chip of its colour that turns as it flies (a squashed disc),
-// catches the light as it lands (a glint: four fine rays, brief) and glows with the picture while it holds (a band of light
-// runs across it once). Unlit: its colours are its own.
-function pieceMaterial(add) {
-  return new THREE.ShaderMaterial({
-    uniforms: { uScale: { value: 800 }, uHold: { value: 0 }, uSweep: { value: -1 }, uCalm: { value: 0 } },
-    vertexShader: /* glsl */`
-      uniform float uScale; uniform float uHold; uniform float uSweep;
-      attribute vec3 aCol; attribute float aSize; attribute float aGlint; attribute float aA; attribute float aU; attribute float aSpin;
-      varying vec3 vCol; varying float vGlint; varying float vA; varying float vSpin;
-      void main() {
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        float sweep = exp(-pow((aU - uSweep) * 5.0, 2.0));
-        vCol = aCol * (1.0 + 0.3 * uHold + 0.9 * sweep * uHold); vGlint = aGlint; vA = aA; vSpin = aSpin;
-        gl_PointSize = max(1.5, aSize * uScale / max(0.1, -mv.z) * (1.0 + 0.6 * aGlint));
-        gl_Position = projectionMatrix * mv;
-      }`,
-    fragmentShader: /* glsl */`
-      uniform float uCalm; varying vec3 vCol; varying float vGlint; varying float vA; varying float vSpin;
-      void main() {
-        vec2 q = gl_PointCoord * 2.0 - 1.0;
-        float cs = cos(vSpin), sn = sin(vSpin); vec2 p = vec2(cs * q.x - sn * q.y, sn * q.x + cs * q.y);
-        float flt = 0.45 + 0.55 * abs(cos(vSpin * 1.7));                                  // a chip turning edge-on as it flies
-        float d = length(vec2(p.x, p.y / flt)); float body = 1.0 - smoothstep(0.86, 1.0, d * 1.15);
-        float rays = (exp(-abs(q.x) * 22.0) * (1.0 - abs(q.y)) + exp(-abs(q.y) * 22.0) * (1.0 - abs(q.x))) * vGlint * (1.0 - uCalm * 0.7);
-        float a = max(body, rays) * vA; if (a < 0.02) discard;
-        vec3 col = vCol * (0.82 + 0.3 * (1.0 - d)) + vec3(1.0) * (rays * 1.3 + vGlint * body * 0.6);
-        gl_FragColor = vec4(col, a);
-      }`,
-    transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: false, fog: false,
-  });
-}
-
-// The beings' skin: lit by nothing in the scene, so the shading is its own — a key from above and in front, the jar's green
-// coming round its edges (a rim), a little light through its thin parts, and a glow from inside that rises when it works
-// (uWake). Eyes, glints and the like keep their own plain colours.
-function skinMaterial(rim = [0.32, 1.15, 0.55], glow = [0.6, 0.6, 0.6]) {
-  return new THREE.ShaderMaterial({
-    uniforms: { uWake: { value: 0 }, uRim: { value: new THREE.Color(...rim) }, uGlow: { value: new THREE.Color(...glow) } },
-    vertexShader: /* glsl */`
-      attribute vec3 color; varying vec3 vC; varying vec3 vN; varying vec3 vV;
-      void main() { vC = color; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: /* glsl */`
-      uniform float uWake; uniform vec3 uRim; uniform vec3 uGlow; varying vec3 vC; varying vec3 vN; varying vec3 vV;
-      void main() {
-        vec3 n = normalize(vN), v = normalize(vV);
-        float key = 0.42 + 0.58 * max(0.0, dot(n, normalize(vec3(0.35, 0.8, 0.55))));
-        float fr = pow(1.0 - max(0.0, dot(n, v)), 2.4);
-        float sss = pow(max(0.0, dot(-n, normalize(vec3(-0.2, -0.3, -1.0)))), 2.0) * 0.25;
-        vec3 col = vC * key * 1.05 + uRim * fr * (0.42 + 0.4 * uWake) + vC * sss + uGlow * uWake * (0.2 + 0.45 * fr);
-        gl_FragColor = vec4(col, 1.0);
-      }`,
-    fog: false,
-  });
-}
-// The glass: a shell just outside each jar that shows only at its edges and in a bright streak down its side, as a glass
-// cylinder does, with a slow ripple of light in it (additive: it lightens, never veils).
-function glassMaterial() {
-  return new THREE.ShaderMaterial({
-    uniforms: { uT: { value: 0 } },
-    vertexShader: /* glsl */`varying vec3 vN; varying vec3 vV; varying float vY; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vY = position.y; gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: /* glsl */`
-      uniform float uT; varying vec3 vN; varying vec3 vV; varying float vY;
-      void main() {
-        vec3 n = normalize(vN); float f = pow(1.0 - abs(dot(n, normalize(vV))), 3.0);
-        float streak = exp(-pow((n.x - 0.62) * 10.0, 2.0)) * 0.5 + exp(-pow((n.x + 0.5) * 16.0, 2.0)) * 0.16;
-        float caustic = 0.05 * (0.5 + 0.5 * sin(vY * 9.0 - uT * 1.3 + n.x * 6.0));
-        vec3 col = vec3(0.55, 1.0, 0.75) * f * 0.7 + vec3(0.9, 1.0, 0.95) * streak + vec3(0.3, 0.9, 0.5) * caustic;
-        gl_FragColor = vec4(col, 1.0);
-      }`,
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
-  });
-}
-
-// ------------------------------------------------------------------ the Director's notes on the plinths
-function noteTex(text) {
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 320; const c = cv.getContext('2d');
-  c.fillStyle = '#6b4a2a'; c.fillRect(0, 0, 256, 320);                                  // the board
-  c.fillStyle = '#f2ecdc'; c.fillRect(18, 38, 220, 266);                                // the paper
-  c.fillStyle = 'rgba(80,110,160,.25)'; for (let y = 78; y < 300; y += 26) c.fillRect(26, y, 204, 1.5);
-  c.fillStyle = '#8f949a'; c.fillRect(84, 14, 88, 34); c.fillStyle = '#5c6066'; c.fillRect(100, 22, 56, 10);      // the clip
-  c.fillStyle = '#1d2a4a'; c.font = 'bold 28px "Marker Felt", "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive'; c.textBaseline = 'alphabetic';
-  const words = text.split(' '), lines = []; let line = '';
-  for (const w of words) { const t = line ? line + ' ' + w : w; if (c.measureText(t).width > 196 && line) { lines.push(line); line = w; } else line = t; }
-  if (line) lines.push(line);
-  lines.slice(0, 6).forEach((l, i) => c.fillText(l, 30, 100 + i * 34));
-  c.font = 'italic 24px Georgia, serif'; c.fillText('— D.', 168, 290);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-
-const _v = new THREE.Vector3(), _c = new THREE.Color();
+const SL9 = new Set(['X-vault', 'X-lab', 'X-brief', 'X-stair', 'X-lift9']);      // where they can be seen from
+const NOTE = { elder: 'It isn’t stealing them. It copies them.', young: 'Paintings move when it dreams.' };
+const LOOK = 3.0, PAINT = { own: 9.5, card: 7.5 }, ADMIRE = 2.6;
+const CARD_ROOMS = ['X-brief', 'X-vault', 'X-lab', 'F1-shop', 'F1-shopS'];
+const takes = a => a && a.work && !a.work.c && a.work.img && !a.obj && !a.mini && a.w > 0.2 && a.h > 0.2;
 const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
-const settleE = t => { t = Math.max(0, Math.min(1, t)); const c1 = 1.45, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };      // (to its place with a little overshoot, and back)
+const angD = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+const _v = new THREE.Vector3(), _w = new THREE.Vector3();
+
+// ---------------------------------------------------------------- small textures
+function canvasTex(w, h, draw, srgb = true) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+const HAND = '"Marker Felt", "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive';
+// a clipboard with the Director's note on it
+function noteTex(text) {
+  return canvasTex(256, 320, (c) => {
+    c.fillStyle = '#6b4a2a'; c.fillRect(0, 0, 256, 320); c.fillStyle = '#f2ecdc'; c.fillRect(18, 38, 220, 266);
+    c.fillStyle = 'rgba(80,110,160,.25)'; for (let y = 78; y < 300; y += 26) c.fillRect(26, y, 204, 1.5);
+    c.fillStyle = '#8f949a'; c.fillRect(84, 14, 88, 34); c.fillStyle = '#5c6066'; c.fillRect(100, 22, 56, 10);
+    c.fillStyle = '#1d2a4a'; c.font = `bold 30px ${HAND}`;
+    const words = text.split(' '), lines = []; let line = '';
+    for (const w of words) { const t = line ? line + ' ' + w : w; if (c.measureText(t).width > 196 && line) { lines.push(line); line = w; } else line = t; }
+    if (line) lines.push(line);
+    lines.slice(0, 6).forEach((l, i) => c.fillText(l, 30, 104 + i * 36));
+    c.font = 'italic 24px Georgia, serif'; c.fillText('— D.', 168, 290);
+  });
+}
+// the log on the observation desk's screen
+function logTex() {
+  return canvasTex(512, 320, (c, w, h) => {
+    c.fillStyle = '#031208'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#1c3a26'; for (let y = 0; y < h; y += 4) c.fillRect(0, y, w, 1);
+    c.font = 'bold 30px "Courier New", monospace'; c.fillStyle = '#7dffa8'; c.fillText('OBSERVATION 2 · LOG', 22, 46);
+    c.font = '24px "Courier New", monospace';
+    [['21:02', 'shown: a card'], ['21:04', 'it painted it'], ['21:05', 'the paint MOVES'], ['22:40', 'upstairs: paintings moving'], ['23:15', 'counts to twenty. again.'], ['23:58', 'shown: nothing. nothing.']]
+      .forEach(([t, s], i) => { c.fillStyle = '#4fa06a'; c.fillText(t, 22, 94 + i * 36); c.fillStyle = i === 2 ? '#d8ffe4' : '#8fe8a8'; c.fillText(s, 116, 94 + i * 36); });
+    c.fillStyle = '#7dffa8'; c.fillRect(116, 94 + 5 * 36 + 10, 14, 4);
+  });
+}
+// the yellow sticky note on the desk, by the card the Director tried
+function stickyTex() {
+  return canvasTex(160, 160, (c, w, h) => { c.fillStyle = '#f3df5a'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(0, 0, w, 20); c.fillStyle = '#c8241e'; c.font = `bold 34px ${HAND}`; c.textAlign = 'center'; c.fillText('TRY', w / 2, 70); c.fillText('ANOTHER', w / 2, 112); c.strokeStyle = '#c8241e'; c.lineWidth = 4; c.beginPath(); c.moveTo(24, 130); c.lineTo(w - 24, 126); c.stroke(); });
+}
+// chalk on the floor: arrows, and the name of the room they point to
+function chalkTex(word) {
+  return canvasTex(256, 128, (c, w, h) => {
+    c.strokeStyle = 'rgba(235,238,230,0.85)'; c.lineCap = 'round'; c.lineJoin = 'round';
+    for (let k = 0; k < 2; k++) { c.lineWidth = 7 - k * 3; c.beginPath(); c.moveTo(20 + k, 64 + k); c.lineTo(200, 62 - k); c.moveTo(168, 30 + k); c.lineTo(214, 63); c.lineTo(170, 96 - k); c.stroke(); }
+    if (word) { c.fillStyle = 'rgba(235,238,230,0.8)'; c.font = `bold 30px ${HAND}`; c.fillText(word, 30, 40); }
+  });
+}
 
 feature({
   id: 'specimens',
-  secrets: [['specimens', 'Five works, made for you']],
+  secrets: [['specimens', 'Two visitors, two pictures']],
 
   init(k) {
-    this.k = k; this.t = 0; this.built = false;
-    const P = k.plan;
-    this.jars = (P.marks || []).filter(m => m.kind === 'jar' && P.byId[m.room] && P.byId[m.room].secret).sort((a, b) => (a.room < b.room ? -1 : a.room > b.room ? 1 : a.x - b.x || a.z - b.z));
-    this.rooms = new Set(this.jars.map(j => j.room));
-    // what a picture is kept clear of, seen behind it: the boards, the lettering, and anything tall standing in the room
-    this.walls = (P.marks || []).filter(m => m.kind !== 'jar' && this.rooms.has(m.room));
-    this.tall = (P.obstacles || []).filter(o => o.y1 - o.y0 > 0.9 && this.jars.some(j => j.room && o.x1 > (P.byId[j.room].x0 - 0.1) && o.x0 < (P.byId[j.room].x1 + 0.1) && o.z1 > (P.byId[j.room].z0 - 0.1) && o.z0 < (P.byId[j.room].z1 + 0.1) && Math.abs(o.y0 - j.y) < 3));
+    this.k = k; this.t = 0; this.built = false; this.play = null; this.cards = [];
+    const P = k.plan, M = P.marks || [], sec = m => P.byId[m.room] && P.byId[m.room].secret;
+    this.jars = M.filter(m => m.kind === 'jar' && m.who && sec(m));
+    this.easels = M.filter(m => m.kind === 'easel' && sec(m));
+    this.stand = M.find(m => m.kind === 'cardstand' && sec(m)) || null;
+    this.logMark = M.find(m => m.kind === 'log' && sec(m)) || null;
     let st = null; try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { st = null; }
-    this.seen = new Set(st && Array.isArray(st.seen) ? st.seen : []); this.tapped = new Set(st && Array.isArray(st.tapped) ? st.tapped : []);
+    this.st = { painted: [], shown: [], last: null, ...(st || {}) };
     const me = this;
-    k.G.specimens = { get list() { return me.jars.map((j, i) => ({ id: SPECIES[i % SPECIES.length].id, room: j.room, x: j.x, y: j.y, z: j.z, fx: j.fx || 0, fz: j.fz == null ? 1 : j.fz })); }, tap: i => me._tap(me.list && me.list[i]), get playing() { return me.play ? me.play.s.sp.id : null; }, get seen() { return [...me.seen]; }, get frame() { return me.play ? { O: me.play.O.toArray(), F: me.play.F.toArray(), cam: me.play.cam && me.play.cam.at.toArray(), look: me.play.cam && me.play.cam.look.toArray() } : null; } };
+    k.G.specimens = {
+      get list() { return (me.vis || me.jars.map(j => ({ j }))).map(s => ({ who: s.j.who, room: s.j.room, x: s.j.x, y: s.j.y, z: s.j.z, fx: s.j.fx, fz: s.j.fz, mode: s.mode || 'drift', easel: s.e ? { x: s.e.x, y: s.e.y, z: s.e.z, fx: s.e.fx, fz: s.e.fz } : null, reveal: s.reveal, life: s.life })); },
+      tap: i => { if (!me.built) me._build(k); const s = me.vis[i]; if (s) me._tap(s); return !!s; },
+      get cards() { return me.cards.map(c => ({ id: c.work.id, title: c.work.t, room: c.room, x: c.at.x, y: c.at.y, z: c.at.z, state: c.state, img: !!(c.work._cardTex && c.work._cardTex.image && c.work._cardTex.image.width) })); },
+      take: i => { const c = me.cards[i]; if (c && c.state === 'spot') return me._take(c); return false; },
+      show: () => { if (!me.built) me._build(k); const s = me.vis && me.vis.find(q => q.j.who === 'young'), c = me.cards.find(q => q.state === 'carried'); if (s && c) { me._show(s, c); return true; } return false; },
+      get state() { return JSON.parse(JSON.stringify(me.st)); },
+      set cam(c) { me.testCam = c; },
+      get chalk() { return me.chalkN || 0; },
+      get playing() { return me.vis ? me.vis.filter(s => s.mode !== 'drift').map(s => s.j.who + ':' + s.mode) : []; },
+    };
+    // the postcards: once every feature is up (the living works are known by then)
+    setTimeout(() => { try { this._cards(k); } catch (e) { console.error('specimens: cards', e); } }, 0);
   },
-  _save() { try { localStorage.setItem(KEY, JSON.stringify({ seen: [...this.seen], tapped: [...this.tapped] })); } catch { /* a private window: it lasts the visit */ } },
+  _save() { try { localStorage.setItem(KEY, JSON.stringify(this.st)); } catch { /* a private window: it lasts the visit */ } },
 
-  // Built the first time the toy is down there: the beings, the notes, the glass, the pictures' pieces.
+  // ---------------------------------------------------------------- the postcards
+  _cards(k) {
+    const P = k.plan, arts = (k.museum.arts || []).filter(takes), seen = new Set(), pool = [];
+    for (const a of arts) { if (seen.has(a.work.id)) continue; seen.add(a.work.id); pool.push(a); }
+    const living = pool.filter(a => !!a.floorFrame);      // (src/paintlife.js frames every living work's look: the ones that come alive)
+    const pick = (living.length >= 5 ? living : pool).slice().sort((a, b) => a.work.id - b.work.id);
+    if (!pick.length) return;
+    const step = Math.max(1, Math.floor(pick.length / CARD_ROOMS.length));
+    const g = this.cardGroup = new THREE.Group(); g.name = 'postcards'; k.group.add(g);
+    const glintT = canvasTex(64, 64, (c) => { const r = c.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.3, 'rgba(200,255,220,.5)'); r.addColorStop(1, 'rgba(200,255,220,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); });
+    this.glintMat = new THREE.SpriteMaterial({ map: glintT, color: new THREE.Color(0.6, 1.0, 0.75), transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    CARD_ROOMS.forEach((rid, i) => {
+      const R = P.byId[rid], art = pick[(i * step + 3) % pick.length]; if (!R || !art) return;
+      const at = this._surface(k, R, rid);
+      const c = { i, room: rid, art, work: art.work, at, state: 'spot', try: rid === 'X-lab' };
+      if (this.st.shown.includes(art.work.id)) c.state = 'shown';
+      c.mesh = this._cardMesh(c, 0.2); c.mesh.position.copy(at); c.mesh.rotation.set(-Math.PI / 2, (i * 2.3) % TAU, 0, 'YXZ');
+      c.glint = new THREE.Sprite(this.glintMat); c.glint.scale.setScalar(0.32); c.glint.position.set(at.x, at.y + 0.06, at.z);
+      g.add(c.mesh, c.glint);
+      if (c.try) { const s = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.11), new THREE.MeshBasicMaterial({ map: stickyTex(), color: new THREE.Color(0.85, 0.85, 0.85) })); s.rotation.set(-Math.PI / 2, 0, 0.3); s.position.set(at.x + 0.15, at.y + 0.004, at.z + 0.03); g.add(s); c.sticky = s; }
+      c.mesh.visible = c.glint.visible = c.state === 'spot';
+      this.cards.push(c);
+    });
+    this._chip();
+  },
+  // Where a card lies in a room: on the top of a table or a desk or a crate a toy can pull up to (in the store, the one
+  // nearest the elder; in Observation 2, the log desk; elsewhere the one nearest the middle), or failing that the floor.
+  _surface(k, R, rid) {
+    const y0 = R.y, cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2;
+    let ref = { x: cx, z: cz };
+    if (rid === 'X-vault') { const j = this.jars.find(q => q.room === rid); if (j) ref = j; }
+    if (rid === 'X-lab' && this.logMark) ref = this.logMark;
+    let best = null, bd = 1e9;
+    for (const o of k.plan.obstacles) {
+      if (o.shut || o.x1 < R.x0 || o.x0 > R.x1 || o.z1 < R.z0 || o.z0 > R.z1) continue;
+      const top = o.y1 - y0; if (top < 0.55 || top > 1.3 || o.y0 - y0 > 0.5) continue;
+      const w = o.x1 - o.x0, d = o.z1 - o.z0; if (w < 0.35 || d < 0.35 || w * d > 12) continue;
+      const ox = (o.x0 + o.x1) / 2, oz = (o.z0 + o.z1) / 2, dist = Math.hypot(ox - ref.x, oz - ref.z) + (rid === 'X-vault' && Math.hypot(ox - ref.x, oz - ref.z) < 1.6 ? 5 : 0);
+      if (dist < bd) { bd = dist; best = o; }
+    }
+    if (!best) return new THREE.Vector3(cx + (R.x1 - cx) * 0.3, y0 + 0.012, cz);
+    // on its top, towards the middle of the room (where a toy will come from)
+    const x = Math.max(best.x0 + 0.14, Math.min(best.x1 - 0.14, cx)), z = Math.max(best.z0 + 0.14, Math.min(best.z1 - 0.14, cz));
+    const px = (best.x0 + best.x1) / 2 + (x - (best.x0 + best.x1) / 2) * 0.6, pz = (best.z0 + best.z1) / 2 + (z - (best.z0 + best.z1) / 2) * 0.6;
+    return new THREE.Vector3(px, best.y1 + 0.006, pz);
+  },
+  _workTex(work) {
+    if (work._cardTex) return work._cardTex;
+    const t = new THREE.TextureLoader().load(imageUrl(work, 400), undefined, undefined, () => { if (work.lq) new THREE.TextureLoader().load(work.lq, q => { q.colorSpace = THREE.SRGBColorSpace; t.image = q.image; t.needsUpdate = true; }); });
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    return (work._cardTex = t);
+  },
+  // A postcard: the picture on a white card with a margin (it is a reproduction: the picture whole, nothing on it).
+  _cardMesh(c, w) {
+    const asp = (c.work.w && c.work.h) ? c.work.w / c.work.h : (c.art.w / c.art.h || 1), long = w, pw = asp >= 1 ? long : long * asp, ph = asp >= 1 ? long / asp : long;
+    const g = new THREE.Group();
+    const card = new THREE.Mesh(new THREE.BoxGeometry(pw + 0.024, ph + 0.024, 0.003), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.78, 0.76, 0.7) }));
+    const pic = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map: this._workTex(c.work), color: new THREE.Color(0.9, 0.9, 0.9) })); pic.position.z = 0.0021;
+    g.add(card, pic); g.userData.size = [pw, ph];
+    return g;
+  },
+  _take(c) {
+    const k = this.k, item = { id: 'card:' + c.work.id, mesh: this._cardMesh(c, 0.13), lift: 0.05, card: c };
+    item.mesh.rotation.set(-0.35, Math.PI, 0); item.mesh.userData.notToy = true; item.mesh.traverse(o => { o.userData.notToy = true; });
+    if (!k.carry.take(item)) return false;
+    c.state = 'carried'; c.mesh.visible = c.glint.visible = false; if (c.sticky) c.sticky.visible = true;
+    k.synth.note(1320, 0.12, { type: 'sine', vol: 0.04 }); k.synth.note(1760, 0.16, { type: 'sine', vol: 0.03, at: 0.08 });
+    k.say(c.try ? 'A postcard. Somebody tried this one.' : 'A postcard.', 0, 2.5, true);
+    this._chip();
+    return true;
+  },
+  // The small card at the top right while one is carried.
+  _chip() {
+    const c = this.cards.find(q => q.state === 'carried');
+    let el = this.chipEl;
+    if (!el) {
+      el = this.chipEl = document.createElement('div'); el.className = 'cardchip'; el.setAttribute('aria-hidden', 'true');
+      const css = document.createElement('style');
+      css.textContent = '.cardchip{position:fixed;right:16px;top:132px;width:46px;height:58px;background:#efe9dc;border-radius:3px;box-shadow:0 2px 10px rgba(0,0,0,.5);padding:4px;box-sizing:border-box;pointer-events:none;z-index:30;transform:rotate(4deg);transition:opacity .3s}.cardchip img{width:100%;height:100%;object-fit:cover;display:block}.cardchip[hidden]{display:none}@media (max-width:900px),(max-height:500px){.cardchip{width:32px;height:40px;top:96px;right:10px;padding:3px}}';
+      document.head.appendChild(css); el.appendChild(document.createElement('img')); document.body.appendChild(el);
+    }
+    el.hidden = !c;
+    if (c) { const img = el.firstChild; img.alt = c.work.t || ''; const src = imageUrl(c.work, 200); if (img.src !== src) img.src = src; }
+  },
+
+  // ---------------------------------------------------------------- the visitors, built the first time anyone is down there
   _build(k) {
     this.built = true;
-    const g = this.group = new THREE.Group(); g.name = 'the specimens'; g.userData.always = true; k.group.add(g);
-    this.glassMat = glassMaterial();
-    this.list = this.jars.map((j, i) => {
-      const sp = SPECIES[i % SPECIES.length], b = BUILD[sp.id](sp), face = Math.atan2(j.fx || 0, j.fz || 1);
-      const k2 = Math.min(1, (j.h - 0.35) / 1.6);      // (a smaller jar, a smaller being)
-      const baseY = j.y + 0.18 + (j.h - 0.35 - 1.6 * k2) * 0.4;
-      b.g.scale.setScalar(k2 * 0.95); b.g.position.set(j.x, baseY, j.z); b.g.rotation.y = face; g.add(b.g);
-      const skins = []; b.g.traverse(o => { if (o.material && o.material.uniforms && o.material.uniforms.uWake && !skins.includes(o.material)) skins.push(o.material); });
-      const eyes0 = (b.eyes || []).map(e => e.scale.y);
-      // the glass's own edges
-      const shell = new THREE.Mesh(new THREE.CylinderGeometry(j.r * 1.015, j.r * 1.015, j.h * 0.98, 32, 1, true), this.glassMat); shell.position.set(j.x, j.y + j.h / 2, j.z); shell.renderOrder = 7; g.add(shell);
-      // the clipboard, leant on the plinth's front
-      const note = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.325), new THREE.MeshBasicMaterial({ map: noteTex(sp.note), color: new THREE.Color(0.78, 0.8, 0.76) }));
-      const fx = j.fx || 0, fz = j.fz == null ? 1 : j.fz, fl = j.y - (j.big === false ? 0.5 : 0.22);
-      note.position.set(j.x + fx * (j.r + 0.13), fl + 0.18, j.z + fz * (j.r + 0.13)); note.rotation.order = 'YXZ'; note.rotation.y = face; note.rotation.x = -0.32; g.add(note);
-      // the picture's pieces: one cloud of points, made ready when the glass is tapped
-      const A = ARTS[sp.art], pg = new THREE.BufferGeometry(), n = A.N;
-      for (const [name, size] of [['position', 3], ['aCol', 3], ['aSize', 1], ['aGlint', 1], ['aA', 1], ['aU', 1], ['aSpin', 1]]) { const at = new THREE.BufferAttribute(new Float32Array(n * size), size); if (name !== 'aCol' && name !== 'aSize' && name !== 'aU') at.setUsage(THREE.DynamicDrawUsage); pg.setAttribute(name, at); }
-      const pts = new THREE.Points(pg, pieceMaterial(!!A.add)); pts.frustumCulled = false; pts.renderOrder = 8; g.add(pts);
-      let lines = null;
-      if (A.add) { const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NODES.length * 2 * 3), 3)); lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: new THREE.Color(0.55, 0.95, 1.1), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); lines.frustumCulled = false; g.add(lines); }
-      return { j, sp, b, face, fl, baseY, skins, eyes0, pts, lines, A, w: 0, yaw: face, i, blinkAt: 2 + i * 1.3 };
+    const g = this.group = new THREE.Group(); g.name = 'the visitors'; g.userData.always = true; k.group.add(g);
+    const P = k.plan;
+    this.vis = this.jars.map((j, i) => {
+      const who = j.who, fig = buildVisitor(who), face = Math.atan2(j.fx || 0, j.fz == null ? 1 : j.fz);
+      fig.g.position.set(j.x, j.y + 0.14, j.z); fig.g.rotation.y = face; g.add(fig.g);
+      // the easel in the same room, the canvas on it
+      const e = this.easels.find(q => q.room === j.room) || null, cv = livingCanvas();
+      if (e) {
+        cv.mesh.position.set(e.x, e.y, e.z); cv.mesh.rotation.set(-0.07, Math.atan2(e.fx, e.fz), 0, 'YXZ'); g.add(cv.mesh);
+      }
+      // the Director's clipboard, leant on the plinth beside its plate
+      const fx = j.fx || 0, fz = j.fz == null ? 1 : j.fz, sx = fz, sz = -fx;
+      const note = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.325), new THREE.MeshBasicMaterial({ map: noteTex(NOTE[who] || ''), color: new THREE.Color(0.8, 0.8, 0.78) }));
+      note.position.set(j.x + fx * (j.r + 0.17) + sx * 0.42, j.y - 0.24 + 0.2, j.z + fz * (j.r + 0.17) + sz * 0.42); note.rotation.set(-0.3, face, 0, 'YXZ'); g.add(note);
+      const s = { i, j, who, fig, face, e, cv, mode: 'drift', t: 0, w: 0, think: 0, reach: 0, paint: 0, off: new THREE.Vector2(), yaw: face, reveal: 0, life: 0, pic: null, R: P.byId[j.room] };
+      // what it has painted already (kept): there on the canvas, alive
+      if (who === 'young' && this.st.last) this._putCard(s, this.st.last, 1);
+      else if (this.st.painted.includes(who)) this._putOwn(s, 1);
+      return s;
     });
-    // a burst of bubbles for the jar that has been tapped
+    // the stand's clipboard, the log, the chalk across the store, and what is held up on the stand
+    if (this.stand) {
+      const m = this.stand, face = Math.atan2(m.fx, m.fz);
+      const clip = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.3), new THREE.MeshBasicMaterial({ map: noteTex('Subject paints what it is shown.'), color: new THREE.Color(0.8, 0.8, 0.78) }));
+      clip.position.set(m.x - m.fx * 0.32, m.y - 0.25, m.z - m.fz * 0.32); clip.rotation.set(0.1, face + Math.PI, 0, 'YXZ'); g.add(clip);
+      this.held = new THREE.Group(); this.held.position.set(m.x + m.fx * 0.02, m.y + 0.02, m.z + m.fz * 0.02); this.held.rotation.set(-0.3, face, 0, 'YXZ'); g.add(this.held);
+      if (this.st.last) this._hold(this.st.last);
+    }
+    if (this.logMark) {
+      const m = this.logMark, scr = new THREE.Mesh(new THREE.PlaneGeometry(m.w, m.h), new THREE.MeshBasicMaterial({ map: logTex(), color: new THREE.Color(1.1, 1.1, 1.1), toneMapped: false }));
+      scr.position.set(m.x + m.fx * 0.004, m.y, m.z + m.fz * 0.004); scr.rotation.y = Math.atan2(m.fx, m.fz); g.add(scr);
+    }
+    this._chalk(k, g);
+    // the stream of thought, from the brow to the canvas (one at a time paints)
+    const N = 70, pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    this.stream = new THREE.Points(pg, new THREE.PointsMaterial({ color: new THREE.Color(0.75, 0.6, 1.4), size: 0.045, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    this.stream.frustumCulled = false; this.stream.visible = false; g.add(this.stream);
+    this.streamP = Array.from({ length: N }, (_, i) => ({ ph: i / N, u: Math.random() - 0.5, v: Math.random() - 0.5, a: Math.random() * TAU }));
+    // bubbles off a tap
     const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(40 * 3), 3));
     this.burst = new THREE.Points(bg, new THREE.PointsMaterial({ color: new THREE.Color(0.8, 1.5, 1.0), size: 0.06, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-    this.burst.frustumCulled = false; g.add(this.burst);
+    this.burst.frustumCulled = false; this.burst.visible = false; g.add(this.burst);
     this.bub = Array.from({ length: 40 }, () => ({ a: Math.random() * TAU, r: Math.random(), sp: 0.6 + Math.random() * 0.8, ph: Math.random() }));
-    // (everything shown while it is compiled, then the pieces put away)
-    const hide = () => { for (const s of this.list) { s.pts.visible = false; if (s.lines) s.lines.visible = false; } this.burst.visible = false; };
+    const hide = () => { this.stream.visible = false; this.burst.visible = false; };
+    this.stream.visible = this.burst.visible = true;
     if (k.G.warm) { const p = k.G.warm(g); if (p && p.then) p.then(hide, hide); else hide(); } else hide();
+  },
+  // Chalk on the store's floor: arrows from the debriefing room's door across to the door of Observation 2, and its name.
+  _chalk(k, g) {
+    const P = k.plan, door = (a, b) => P.doors.find(d => (d.a === a && d.b === b) || (d.a === b && d.b === a));
+    const d1 = door('X-vault', 'X-brief'), d2 = door('X-lab', 'X-vault'), V = P.byId['X-vault']; if (!d1 || !d2 || !V) return;
+    const ax = (d1.x0 + d1.x1) / 2 - 1.6, az = (d1.z0 + d1.z1) / 2, bx = (d2.x0 + d2.x1) / 2 + 1.6, bz = (d2.z0 + d2.z1) / 2;
+    const n = 4, plain = chalkTex(''), named = chalkTex('OBS 2'), yaw = Math.atan2(bx - ax, bz - az);
+    for (let i = 0; i < n; i++) {
+      const f = (i + 0.5) / n, x = ax + (bx - ax) * f, z = az + (bz - az) * f;
+      if (k.plan.obstacles.some(o => !o.shut && x > o.x0 - 0.5 && x < o.x1 + 0.5 && z > o.z0 - 0.3 && z < o.z1 + 0.3 && o.y0 < V.y + 0.3 && o.y1 > V.y)) continue;      // (not under a crate)
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.55), new THREE.MeshBasicMaterial({ map: i === n - 1 ? named : plain, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, color: new THREE.Color(0.8, 0.8, 0.8) }));
+      m.position.set(x, V.y + 0.012, z); m.rotation.set(-Math.PI / 2, yaw - Math.PI / 2, 0, 'YXZ'); m.renderOrder = 2; g.add(m); this.chalkN = (this.chalkN || 0) + 1;
+    }
   },
 
   active(k) {
-    const on = this.jars.length > 0 && !!k.room && this.rooms.has(k.room.id) && k.G.state !== 'title';
-    if (on && !this.built) this._build(k);
+    const on = !!k.room && SL9.has(k.room.id) && k.G.state !== 'title';
+    if (on && !this.built && this.jars.length) this._build(k);
     if (this.group && this.group.visible !== on) this.group.visible = on;
     return on;
+  },
+
+  // ---------------------------------------------------------------- the pictures
+  _fit(s, aspect) { const e = s.e, mw = (e && e.maxW) || 1.2, mh = (e && e.maxH) || 1.05; let w = mw, h = w / aspect; if (h > mh) { h = mh; w = h * aspect; } s.cv.size(w, h); s.cv.mesh.position.set(e.x, e.y + h / 2, e.z); s.cv.mesh.position.x += e.fx * 0.02; s.cv.mesh.position.z += e.fz * 0.02; s.cw = w; s.ch = h; },
+  _putOwn(s, done) {
+    if (!s.e) return;
+    const pic = s.who === 'elder' ? paintMoonAndToy(this.k.G) : paintHome();
+    if (s.pic && s.pic.own) { s.pic.tex.dispose(); s.pic.mask.dispose(); }
+    s.pic = { ...pic, own: true }; this._fit(s, pic.aspect); s.cv.set(pic.tex, pic.mask); s.reveal = done ? 1 : 0; s.life = done ? 1 : 0;
+  },
+  _putCard(s, w, done) {
+    if (!s.e) return;
+    const work = this._workOf(w), tex = this._workTex(work), asp = work.w && work.h ? work.w / work.h : 1.25;
+    s.pic = { tex, mask: null, aspect: asp, own: false, id: work.id }; this._fit(s, asp); s.cv.set(tex, null); s.reveal = done ? 1 : 0; s.life = done ? 1 : 0;
+  },
+  _workOf(w) { const a = (this.k.museum.arts || []).find(q => q.work && q.work.id === w.id); return a ? a.work : w; },
+  _hold(w) {
+    if (!this.held) return;
+    for (const c of [...this.held.children]) this.held.remove(c);
+    const work = this._workOf(w), m = this._cardMesh({ work, art: { w: work.w || 1, h: work.h || 1 } }, 0.3); m.position.y = m.userData.size[1] / 2 + 0.01; this.held.add(m);
+  },
+
+  // ---------------------------------------------------------------- tap the glass, show a card
+  _knock(s) {
+    const k = this.k;
+    k.synth.note(1850, 0.06, { type: 'sine', vol: 0.05 }); k.synth.note(1650, 0.07, { type: 'sine', vol: 0.045, at: 0.13 }); k.synth.noise(0.05, { vol: 0.03, lp: 3200 }); k.synth.noise(0.05, { vol: 0.025, lp: 3200, at: 0.13 });
+    for (let i = 0; i < 8; i++) k.synth.note(500 + i * 90 + Math.random() * 60, 0.05, { type: 'sine', vol: 0.012, at: 0.25 + i * 0.07 });
+    this.burstAt = { s, t: 0 }; this.burst.visible = true;
+  },
+  _tap(s) {
+    if (!s || s.mode !== 'drift') return;
+    this._knock(s);
+    s.mode = 'look'; s.t = 0; s.target = 'toy';
+    s.next = this.st.painted.includes(s.who) ? null : 'own';
+    try { const G = this.k.G; if (G.tm && G.tm.event) G.tm.event('specimen', s.who, {}); } catch { /* fine */ }
+  },
+  _show(s, c) {
+    if (!s || s.mode === 'paint') return;
+    const k = this.k; k.carry.drop('card:' + c.work.id);
+    c.state = 'shown'; if (!this.st.shown.includes(c.work.id)) this.st.shown.push(c.work.id);
+    this.st.last = { id: c.work.id, img: c.work.img, t: c.work.t, w: c.work.w, h: c.work.h, lq: c.work.lq }; this._save();
+    this._hold(c.work); this._chip();
+    k.synth.note(880, 0.12, { type: 'sine', vol: 0.03 });
+    s.mode = 'look'; s.t = 0; s.target = 'stand'; s.next = 'card'; s.card = c.work;
+  },
+  _startPaint(s) {
+    const k = this.k;
+    if (s.next === 'own') this._putOwn(s, 0); else if (s.next === 'card') this._putCard(s, s.card, 0);
+    s.mode = 'paint'; s.t = 0; s.dur = s.next === 'own' ? PAINT.own : PAINT.card;
+    [392, 494, 587].forEach((f, i) => k.synth.note(f * (s.who === 'young' ? 1.12 : 1), 1.6, { type: 'sine', vol: 0.022, at: i * 0.22 }));
+  },
+  _done(s) {
+    const k = this.k, first = !this.st.painted.includes(s.who);
+    if (s.next === 'own' && first) { this.st.painted.push(s.who); if (s.who === 'young') { this.st.last = null; if (this.held) for (const c of [...this.held.children]) this.held.remove(c); } this._save(); }
+    k.synth.chime([523, 659, 784, 1047].map(f => f * (s.who === 'young' ? 1.12 : 1)), { gap: 0.12, dur: 1.6, vol: 0.022 });
+    if (s.next === 'own') k.say(s.who === 'elder' ? 'It painted you.' : 'Home.', 0, 3, true);
+    else if (s.next === 'card') k.once('visitor-card', 'It paints what it is shown.', 3);
+    if (s.next === 'own' && this.st.painted.length >= 2 && k.find('specimens')) k.say('Two visitors, two pictures.', 3);
+    s.mode = 'admire'; s.t = 0;
+  },
+
+  near(v, k) {
+    if (!k.room || Math.hypot(v.vel.x, v.vel.z) > 3) return null;
+    const rid = k.room.id;
+    // a postcard to pick up
+    let card = null, cd = 1.5;
+    for (const c of this.cards) { if (c.state !== 'spot' || c.room !== rid || Math.abs(v.pos.y - c.at.y) > 1.6) continue; const d = Math.hypot(v.pos.x - c.at.x, v.pos.z - c.at.z); if (d < cd) { cd = d; card = c; } }
+    // a cylinder
+    let best = null, bd = 2.3;
+    if (this.built && SL9.has(rid)) for (const s of this.vis) { if (s.j.room !== rid || Math.abs(v.pos.y - s.j.y) > 1.4) continue; const d = Math.hypot(v.pos.x - s.j.x, v.pos.z - s.j.z); if (d < bd) { bd = d; best = s; } }
+    if (card && (!best || cd < bd - 0.6)) return { verb: 'TAKE', hint: 'E to take the postcard.', card: [card.work.t || 'A postcard', card.try ? 'A postcard, and a note: TRY ANOTHER.' : 'A postcard.', 'take it'], act: () => this._take(card) };
+    if (!best) return null;
+    const title = best.who === 'elder' ? 'Subject 1' : 'Subject 2';
+    if (best.mode !== 'drift') return { verb: 'TAP', hint: 'Watch.', card: [title, 'It is busy.', 'watch'], act: () => {} };
+    const held = this.cards.find(c => c.state === 'carried');
+    if (best.who === 'young' && held) return { verb: 'SHOW', hint: 'E to show it the postcard.', card: [title, held.work.t || 'A postcard', 'show it'], act: () => this._show(best, held) };
+    return { verb: 'TAP', hint: 'E to tap the glass.', card: [title, NOTE[best.who], 'tap the glass'], act: () => this._tap(best) };
   },
 
   update(dt, k) {
     const calm = !!(k.G.set && k.G.set.reduce), rate = calm ? 0.7 : 1;
     this.t += dt; const t = this.t, p = k.pos;
-    if (this.glassMat) this.glassMat.uniforms.uT.value = calm ? 0 : t;
-    const look = _v.set(p.x, p.y + 0.2, p.z);
-    for (const s of this.list) {
-      if (s.j.room !== k.room.id) continue;
-      const playing = this.play && this.play.s === s, pt = playing ? this.play.t : 0;
-      // its life: woken by the tap, turned to the toy, then settling back
-      const want = playing ? (pt < 0.6 ? 0.4 : pt < T.hold + 1.5 ? 1 : 0.3) : 0;
-      s.w += (want - s.w) * Math.min(1, dt * (playing ? 2.2 : 0.6));
-      const toYaw = playing ? Math.atan2(p.x - s.j.x, p.z - s.j.z) : s.face + Math.sin(t * 0.21 + s.i) * 0.35;
-      let dy = toYaw - s.yaw; while (dy > Math.PI) dy -= TAU; while (dy < -Math.PI) dy += TAU; s.yaw += dy * Math.min(1, dt * (playing ? 1.8 : 0.4));
-      s.b.g.rotation.y = s.yaw;
-      // afloat: it drifts a little in the fluid and breathes
-      s.b.g.position.y = s.baseY + Math.sin(t * 0.55 * rate + s.i * 1.7) * (calm ? 0.012 : 0.03);
-      const br = 1 + Math.sin(t * 1.2 * rate + s.i) * 0.012; s.b.g.scale.set(s.b.g.scale.x, s.b.g.scale.x * br, s.b.g.scale.x);
-      s.b.live(t * rate, s.w, s.sp.id === 'watcher' ? look : null);
-      // it blinks now and then (not the sleeper while it sleeps; the bell has no lids)
-      if (s.b.eyes && s.sp.id !== 'bell') {
-        if (t > s.blinkAt + 0.16) s.blinkAt = t + 2.5 + ((s.i * 7.3 + t * 3.1) % 3);
-        const shut = t > s.blinkAt && t < s.blinkAt + 0.16 ? Math.sin((t - s.blinkAt) / 0.16 * Math.PI) : 0;
-        s.b.eyes.forEach((e, q) => { e.scale.y = s.eyes0[q] * (1 - 0.9 * shut); });
+    if (!this.vis) return;
+    let painting = null;
+    for (const s of this.vis) {
+      s.t += dt;
+      const j = s.j, fig = s.fig;
+      // where it looks: the toy, the stand, the canvas
+      const toy = _v.set(p.x, p.y + 0.2, p.z);
+      let look = null, want = { w: 0, think: 0, reach: 0, paint: 0, glass: 0 };
+      if (s.mode === 'look') {
+        const T = s.t; look = s.target === 'stand' && this.held ? this.held.getWorldPosition(_w) : toy;
+        want = { w: 1, think: s.target === 'stand' ? ease(T / 1.5) : 0.2, reach: s.target === 'toy' && T > 0.9 && T < 2.6 ? 1 : 0, paint: 0, glass: s.target === 'toy' ? 1 : 0.6 };
+        if (T > LOOK) { if (s.next) this._startPaint(s); else { s.mode = 'admire'; s.t = 0; } }
+      } else if (s.mode === 'paint') {
+        const T = s.t; look = s.e ? _w.set(s.cv.mesh.position.x, s.cv.mesh.position.y, s.cv.mesh.position.z) : toy;
+        want = { w: 1, think: 1, reach: 0, paint: Math.min(1, T * 2), glass: 0.35 };
+        s.reveal = ease(T / s.dur); s.life = 0; painting = s;
+        if (T >= s.dur) { s.reveal = 1; this._done(s); }
+      } else if (s.mode === 'admire') {
+        look = toy; want = { w: 0.8, think: 0.25, reach: 0, paint: 0, glass: 0.4 };
+        if (s.t > ADMIRE) { s.mode = 'drift'; s.t = 0; }
       }
-      for (const m of s.skins) m.uniforms.uWake.value = s.w;
-      // its eyes light up when it works (steadily: no flashing)
-      const eg = s.sp.glow, e = s.w;
-      if (s.sp.id === 'long' || s.sp.id === 'sleeper') s.b.eyeMat.color.setRGB(0.04 + eg[0] * e * 0.9, 0.05 + eg[1] * e * 0.9, 0.07 + eg[2] * e * 0.9);
-      else if (s.sp.id === 'bell' || s.sp.id === 'geode') s.b.eyeMat.color.setRGB(eg[0] * (0.6 + 0.6 * e), eg[1] * (0.6 + 0.6 * e), eg[2] * (0.6 + 0.6 * e));
+      if (s.pic && s.mode !== 'paint') s.life = Math.min(1, s.life + dt / 2.2);
+      const k1 = Math.min(1, dt * (calm ? 1.4 : 2.6));
+      s.w += (want.w - s.w) * k1; s.think += (want.think - s.think) * k1; s.reach += (want.reach - s.reach) * Math.min(1, dt * 3.5); s.paint += (want.paint - s.paint) * k1;
+      // to the glass, towards what it looks at (inside the cylinder: it floats)
+      let gx = 0, gz = 0;
+      if (look && want.glass) { const dx = look.x - j.x, dz = look.z - j.z, dl = Math.hypot(dx, dz) || 1, rr = (j.r - 0.25) * want.glass; gx = dx / dl * rr; gz = dz / dl * rr; }
+      s.off.x += (gx - s.off.x) * Math.min(1, dt * 1.6); s.off.y += (gz - s.off.y) * Math.min(1, dt * 1.6);
+      fig.g.position.set(j.x + s.off.x, j.y + 0.14 + Math.sin(t * 0.55 * rate + s.i * 1.7) * (calm ? 0.012 : 0.03), j.z + s.off.y);
+      // the body turns to it; the head does the rest
+      const toYaw = look ? Math.atan2(look.x - fig.g.position.x, look.z - fig.g.position.z) : s.face + Math.sin(t * 0.13 + s.i) * 0.35;
+      s.yaw += angD(toYaw, s.yaw) * Math.min(1, dt * (look ? 1.8 : 0.4)); fig.g.rotation.y = s.yaw;
+      let lp = 0; if (look) { const hy = fig.g.position.y + fig.spec.h * 0.9, hd = Math.hypot(look.x - fig.g.position.x, look.z - fig.g.position.z); lp = Math.atan2(hy - look.y, Math.max(0.3, hd)); }
+      fig.live(t * rate, { wake: s.w, think: s.think, reach: s.reach, paint: s.paint, lookYaw: look ? angD(toYaw, s.yaw) : 0, lookPitch: lp * 0.85, lean: look ? Math.min(0.12, lp * 0.15) : 0, calm }, dt);
+      if (s.e) s.cv.tick(calm ? t * 0.5 : t, s.reveal, s.life, calm ? 0.5 : 1);
     }
-    if (this.play) this._playing(dt * rate, k, calm);
+    // the stream of thought, while one paints: from its brow to where the strokes are going down
+    if (painting && painting.e) {
+      const s = painting, P = this.stream.geometry.attributes.position, b = s.fig.brow.getWorldPosition(_v), C = s.cv.mesh.position, yaw = Math.atan2(s.e.fx, s.e.fz), ux = Math.cos(yaw), uz = -Math.sin(yaw);
+      this.stream.visible = true; this.stream.material.opacity = 0.85 * Math.min(1, s.t) * Math.min(1, (s.dur - s.t) * 2);
+      this.streamP.forEach((q, i) => {
+        const f = (q.ph + t * (calm ? 0.25 : 0.45)) % 1; if (f < 0.02) { q.u = Math.random() - 0.5; q.v = Math.random() - 0.5; }
+        const tx = C.x + ux * q.u * s.cw + s.e.fx * 0.05, ty = C.y + q.v * s.ch, tz = C.z + uz * q.u * s.cw + s.e.fz * 0.05;
+        const mx = (b.x + tx) / 2, my = Math.max(b.y, ty) + 0.35, mz = (b.z + tz) / 2, iu = 1 - f, wob = Math.sin(t * 3 + q.a) * 0.03 * (calm ? 0 : 1);
+        P.setXYZ(i, iu * iu * b.x + 2 * iu * f * mx + f * f * tx + wob, iu * iu * b.y + 2 * iu * f * my + f * f * ty, iu * iu * b.z + 2 * iu * f * mz + f * f * tz - wob);
+      });
+      P.needsUpdate = true;
+      // the camera stands back to see it painted, the cylinder and the canvas both, while the toy is near
+      if (Math.hypot(p.x - s.j.x, p.z - s.j.z) < 4.5 && k.G.view !== 'fpv') k.camClose = this._shot(s);
+    } else if (this.stream.visible) this.stream.visible = false;
+    if (this.testCam) k.camClose = this.testCam;
+    // bubbles off the tap
+    if (this.burstAt) {
+      const B = this.burstAt, j = B.s.j; B.t += dt; const pos = this.burst.geometry.attributes.position;
+      this.bub.forEach((q, i) => { const f = (q.ph + B.t * q.sp) % 1, a = q.a + f * 3; pos.setXYZ(i, j.x + Math.cos(a) * j.r * 0.8 * q.r, j.y + 0.1 + f * j.h * 0.9, j.z + Math.sin(a) * j.r * 0.8 * q.r); });
+      pos.needsUpdate = true; this.burst.material.opacity = 0.9 * (1 - Math.min(1, B.t / 2.2)); if (B.t > 2.3) { this.burst.visible = false; this.burstAt = null; }
+    }
+  },
+  // Where the camera stands while a picture is painted: out in front of the cylinder and the easel, both in the shot.
+  _shot(s) {
+    const j = s.j, C = s.cv.mesh.position, nx = s.e.fx, nz = s.e.fz, R = s.R;
+    const mx = (j.x + C.x) / 2, mz = (j.z + C.z) / 2, d = 3.3 + Math.hypot(C.x - j.x, C.z - j.z) * 0.35;
+    let ax = mx + nx * d, az = mz + nz * d;
+    if (R) { ax = Math.max(R.x0 + 0.4, Math.min(R.x1 - 0.4, ax)); az = Math.max(R.z0 + 0.4, Math.min(R.z1 - 0.4, az)); }
+    return { at: { x: ax, y: j.y + 1.25, z: az }, look: { x: mx, y: j.y + 1.25, z: mz }, fov: 58 };
   },
 
-  // ------------------------------------------------------------------ a tap, and the picture
-  near(v, k) {
-    if (!this.built || !k.room || !this.rooms.has(k.room.id) || Math.hypot(v.vel.x, v.vel.z) > 3) return null;
-    let best = null, bd = 1.9;
-    for (const s of this.list) { if (s.j.room !== k.room.id || Math.abs(v.pos.y - s.fl) > 1.2) continue; const d = Math.hypot(v.pos.x - s.j.x, v.pos.z - s.j.z); if (d < bd) { bd = d; best = s; } }
-    if (!best) return null;
-    if (this.play && this.play.s === best) return { verb: 'TAP', hint: 'Watch.', card: [best.sp.title, 'It is busy.', 'watch'], act: () => {} };
-    const note = best.sp.again && this.tapped.has(best.sp.id) ? best.sp.again : best.sp.note;
-    return { verb: 'TAP', hint: 'E to tap the glass.', card: [best.sp.title, note, 'tap the glass'], act: () => this._tap(best) };
+  spots() {
+    const out = (this.jars || []).map(j => ({ kind: 'secret', id: 'specimens', name: `${j.who === 'elder' ? 'The elder' : 'The young one'}: tap the glass`, x: j.x, y: j.y, z: j.z }));
+    for (const c of this.cards) out.push({ kind: 'thing', id: 'card', name: `Postcard: ${c.work.t}`, x: c.at.x, y: c.at.y, z: c.at.z });
+    return out;
   },
-  // Where the picture goes, and where the camera stands to see it: the picture in the air beside the jar, the camera a few
-  // metres off, both in the room, nothing between them, the jar in the shot too; and behind the picture, as the camera sees
-  // it, as much empty room as there is (no board, no lettering, no shelves or crates there), so it reads against the dark.
-  _frame(s, k) {
-    const j = s.j, R = k.plan.byId[j.room], inR = (x, z, m) => !R || (x > R.x0 + m && x < R.x1 - m && z > R.z0 + m && z < R.z1 - m);
-    const hitWall = (x, z, dx, dz) => { if (!R) return 30; let t = 99; if (dx > 1e-6) t = Math.min(t, (R.x1 - x) / dx); if (dx < -1e-6) t = Math.min(t, (R.x0 - x) / dx); if (dz > 1e-6) t = Math.min(t, (R.z1 - z) / dz); if (dz < -1e-6) t = Math.min(t, (R.z0 - z) / dz); return t; };
-    const segBox = (ax, az, bx, bz, o, m) => { for (let q = 0; q <= 10; q++) { const x = ax + (bx - ax) * q / 10, z = az + (bz - az) * q / 10; if (x > o.x0 - m && x < o.x1 + m && z > o.z0 - m && z < o.z1 + m) return true; } return false; };
-    let best = null;
-    // (a jar stood against a wall leaves no room to stand back square to it: the camera may come nearer, or stand off at a
-    // slant along the wall and look out into the room, and the picture may stand further out from the jar)
-    for (let a = 0; a < 32; a++) {
-      const pa = (a % 16) / 16 * TAU, pr = j.r + (a < 16 ? 1.05 : 1.6), px = j.x + Math.cos(pa) * pr, pz = j.z + Math.sin(pa) * pr;
-      if (!inR(px, pz, 0.85)) continue;
-      if (this.tall.some(o => px > o.x0 - 0.75 && px < o.x1 + 0.75 && pz > o.z0 - 0.75 && pz < o.z1 + 0.75 && o.y0 < s.fl + 2)) continue;      // (the picture's own room in the air)
-      const mx = (px + j.x) / 2, mz = (pz + j.z) / 2;
-      for (let c = 0; c < 48; c++) {
-        const cd = [2.8, 3.3, 3.9][c % 3], ca = Math.floor(c / 3) / 16 * TAU, cx = mx + Math.cos(ca) * cd, cz = mz + Math.sin(ca) * cd;
-        if (!inR(cx, cz, 0.3) || this.tall.some(o => cx > o.x0 - 0.35 && cx < o.x1 + 0.35 && cz > o.z0 - 0.35 && cz < o.z1 + 0.35 && o.y0 < s.fl + 1.6)) continue;      // (not standing in a crate)
-        // the picture faces the camera; the jar must not stand in front of it, nor the picture in front of the jar
-        const vx = px - cx, vz = pz - cz, vl = Math.hypot(vx, vz), ux = vx / vl, uz = vz / vl;
-        if (vl < 2.7) continue;      // (stood back far enough to see the whole picture)
-        const jx = j.x - cx, jz = j.z - cz, along = jx * ux + jz * uz, off = Math.abs(jx * uz - jz * ux);
-        if (off < j.r + 0.75) continue;
-        if (this.tall.some(o => o.y0 < s.fl + 1.8 && segBox(cx, cz, px, pz, o, 0.15))) continue;
-        // what is seen behind it, out to the wall
-        const dx = mx - cx, dz = mz - cz, dl = Math.hypot(dx, dz), bx = dx / dl, bz = dz / dl, far = hitWall(mx, mz, bx, bz), hx = mx + bx * far, hz = mz + bz * far;
-        let pen = 0;
-        // (a board or a sign close behind it is the worst; a stencilled crate across the room, small and dim, hardly counts)
-        for (const m of this.walls) { if (m.room !== j.room) continue; const qx = m.x - mx, qz = m.z - mz, al = qx * bx + qz * bz; if (al < 0) continue; const side = Math.abs(qx * bz - qz * bx), spread = 1.0 + al * 0.35, near2 = Math.max(0.1, 1 - al / 7); if (side < spread) pen += (m.kind === 'board' ? 4 : 1.2) * near2 * (1 - side / spread); }
-        for (const o of this.tall) { const ox = (o.x0 + o.x1) / 2 - mx, oz = (o.z0 + o.z1) / 2 - mz, al = ox * bx + oz * bz; if (al < 0 || al > far + 0.5) continue; const side = Math.abs(ox * bz - oz * bx), spread = 0.9 + al * 0.35 + Math.max(o.x1 - o.x0, o.z1 - o.z0) / 2; if (side < spread) pen += 2.0 * Math.max(0.1, 1 - al / 7) * (1 - side / spread); }
-        if (far < 2.5) pen += (2.5 - far) * 1.5;      // (a wall right behind it: whatever is on it is in the picture's way)
-        const toyBehind = Math.hypot(k.pos.x - cx, k.pos.z - cz) < 1.2 ? 0.5 : 0;
-        const score = pen * 4 - Math.min(far, 14) * 0.5 - toyBehind + Math.abs(cd - 3.3) * 0.3;
-        if (!best || score < best.score) best = { score, px, pz, cx, cz, hx, hz };
-      }
-    }
-    if (!best) { const fx = j.fx || 0, fz = j.fz == null ? 1 : j.fz; best = { px: j.x + fz * (j.r + 1.1), pz: j.z - fx * (j.r + 1.1), cx: j.x + fx * 3.4, cz: j.z + fz * 3.4 }; }
-    return best;
+  // A new night: postcards not shown go back where they were; anyone mid-picture finishes it at once.
+  reset() {
+    for (const c of this.cards) if (c.state === 'carried') { c.state = 'spot'; c.mesh.visible = c.glint.visible = true; }
+    this._chip();
+    if (this.vis) for (const s of this.vis) { if (s.mode === 'paint') { s.reveal = 1; s.life = 1; } s.mode = 'drift'; s.t = 0; }
   },
-  _tap(s) {
-    if (!s || (this.play && this.play.t < T.end)) return;
-    const k = this.k, j = s.j;
-    // the glass: two knocks, and the bubbles go up
-    k.synth.note(1850, 0.06, { type: 'sine', vol: 0.05 }); k.synth.note(1650, 0.07, { type: 'sine', vol: 0.045, at: 0.13 }); k.synth.noise(0.05, { vol: 0.03, lp: 3200 }); k.synth.noise(0.05, { vol: 0.025, lp: 3200, at: 0.13 });
-    for (let i = 0; i < 8; i++) k.synth.note(500 + i * 90 + Math.random() * 60, 0.05, { type: 'sine', vol: 0.012, at: 0.25 + i * 0.07 });
-    const R = k.plan.byId[j.room], fr = this._frame(s, k);
-    const O = new THREE.Vector3(fr.px, s.fl + 0.55, fr.pz), fx0 = fr.cx - fr.px, fz0 = fr.cz - fr.pz, fl0 = Math.hypot(fx0, fz0) || 1;
-    const F = new THREE.Vector3(fx0 / fl0, 0, fz0 / fl0), Rt = new THREE.Vector3(F.z, 0, -F.x), U = new THREE.Vector3(0, 1, 0);
-    const cam = { at: new THREE.Vector3(fr.cx, s.fl + 1.15, fr.cz), look: new THREE.Vector3((fr.px + j.x) / 2, s.fl + 1.15, (fr.pz + j.z) / 2) };
-    // the pieces: what they make (drawn now, so the portrait is of the toy as it is), where each starts, its size and colour
-    const A = s.A, shape = A.make(A.N, k), n = Math.min(A.N, shape.length), geo = s.pts.geometry;
-    const pos = geo.attributes.position, col = geo.attributes.aCol, size = geo.attributes.aSize, uu = geo.attributes.aU, aA = geo.attributes.aA, gl = geo.attributes.aGlint;
-    const from = [], to = [], delay = [], spin0 = [];
-    for (let q = 0; q < n; q++) {
-      const sh = shape[q];
-      if (A.from === 'jar') from.push(new THREE.Vector3(j.x + (Math.random() - 0.5) * j.r, j.y + 0.3 + Math.random() * (j.h - 0.5), j.z + (Math.random() - 0.5) * j.r));
-      else { const a = Math.random() * TAU, r = 0.4 + Math.sqrt(Math.random()) * 1.7; let x = O.x + Math.cos(a) * r, z = O.z + Math.sin(a) * r; if (R) { x = Math.max(R.x0 + 0.2, Math.min(R.x1 - 0.2, x)); z = Math.max(R.z0 + 0.2, Math.min(R.z1 - 0.2, z)); } from.push(new THREE.Vector3(x, s.fl + 0.02, z)); }
-      to.push(O.clone().addScaledVector(Rt, sh.u).addScaledVector(U, sh.v).addScaledVector(F, sh.w || 0));
-      // the order they come in: an outline first, then the fill, sweeping across (the bell's stars stream out of the jar)
-      const sweep = (sh.u / PW + 0.5) * 0.55 + (1 - sh.v / PH) * 0.25;
-      delay.push((A.path === 'stream' ? q / n : (sh.edge ? 0.15 : 0.45) * Math.random() + sweep * 0.55) * T.spread);
-      spin0.push(Math.random() * TAU);
-      col.setXYZ(q, sh.c[0], sh.c[1], sh.c[2]); size.setX(q, A.size * (sh.big || (sh.edge ? 1.05 : 0.95)) * (0.85 + Math.random() * 0.3)); uu.setX(q, sh.u / PW + 0.5); aA.setX(q, 0); gl.setX(q, 0);
-      pos.setXYZ(q, from[q].x, from[q].y, from[q].z);
-    }
-    geo.setDrawRange(0, n);
-    for (const a of [pos, col, size, uu, aA, gl]) a.needsUpdate = true;
-    this.play = { s, t: 0, O, F, Rt, U, from, to, delay, spin0, n, cam, fall: null, said: false };
-    s.pts.visible = true; this.burst.visible = true;
-    const first = !this.tapped.has(s.sp.id); this.tapped.add(s.sp.id); this._save();
-    if (first && s.sp.id === 'bell') k.say('It liked being tapped.', 0, 3, true);
-    [392, 523, 659].forEach((f, i) => k.synth.note(f * (1 + s.i * 0.06), 1.4, { type: 'sine', vol: 0.025, at: T.lift + i * 0.18 }));      // (and as the pieces lift, its own three notes)
-    try { const G = k.G; if (G.tm && G.tm.event) G.tm.event('specimen', s.sp.id, {}); } catch { /* fine */ }
+  fresh() {
+    this.st = { painted: [], shown: [], last: null }; this._save();
+    for (const c of this.cards) { c.state = 'spot'; c.mesh.visible = c.glint.visible = true; }
+    if (this.held) for (const c of [...this.held.children]) this.held.remove(c);
+    if (this.vis) for (const s of this.vis) { s.cv.set(null, null); s.pic = null; s.reveal = 0; s.life = 0; s.mode = 'drift'; }
+    this._chip();
   },
-  _playing(dt, k, calm) {
-    const P = this.play, s = P.s, A = s.A, j = s.j; P.t += dt; const t = P.t, n = P.n;
-    // the bubbles off the tap
-    { const pos = this.burst.geometry.attributes.position, f0 = Math.min(1, t / 2.2);
-      this.bub.forEach((b, i) => { const f = (b.ph + t * b.sp) % 1, a = b.a + f * 3; pos.setXYZ(i, j.x + Math.cos(a) * j.r * 0.8 * b.r, j.y + 0.1 + f * j.h * 0.9, j.z + Math.sin(a) * j.r * 0.8 * b.r); });
-      pos.needsUpdate = true; this.burst.material.opacity = 0.9 * (1 - f0); if (t > 2.3) this.burst.visible = false; }
-    // the pieces
-    const geo = s.pts.geometry, pos = geo.attributes.position, aA = geo.attributes.aA, gl = geo.attributes.aGlint, sp = geo.attributes.aSpin, out = t > T.hold;
-    if (out && !P.fall) P.fall = P.to.map(() => ({ vx: (Math.random() - 0.5) * 0.25, vz: (Math.random() - 0.5) * 0.25, sway: Math.random() * TAU, at: null, wait: Math.random() * 1.2 }));
-    const spinA = A.spin ? Math.max(0, t - T.lift - T.fly - T.spread * 0.5) * (calm ? 0.18 : 0.35) : 0, cS = Math.cos(spinA), sS = Math.sin(spinA);
-    for (let q = 0; q < n; q++) {
-      const st = t - T.lift - P.delay[q], from = P.from[q], to = P.to[q];
-      let x, y, z, alpha = 1, glint = 0, spin = P.spin0[q];
-      if (st <= 0) { x = from.x; y = from.y; z = from.z; alpha = A.from === 'jar' ? 0 : 0.85; }
-      else {
-        const f = st < T.fly ? ease(st / T.fly) : 1, g2 = settleE(Math.min(1, st / T.fly));
-        // up and over, the way this being moves things: an arc, a stream out of the jar, a whirl, hops, a flutter
-        const mid = _v.set((from.x + to.x) / 2, Math.max(from.y, to.y) + 0.55, (from.z + to.z) / 2);
-        if (A.path === 'vortex' || A.path === 'stream') { const a = (1 - f) * (A.path === 'vortex' ? 6 : 3) + q * 0.37, rr = (1 - f) * 0.8; mid.x = P.O.x + Math.cos(a) * rr; mid.z = P.O.z + Math.sin(a) * rr; mid.y = P.O.y + 0.7; }
-        const iu = 1 - f; x = iu * iu * from.x + 2 * iu * f * mid.x + f * f * to.x; y = iu * iu * from.y + 2 * iu * f * mid.y + f * f * to.y; z = iu * iu * from.z + 2 * iu * f * mid.z + f * f * to.z;
-        // the last of the way: into place with a little follow-through
-        if (st > T.fly * 0.7) { const k3 = (g2 - 1) * 0.12; x += (to.x - from.x) * k3 * 0.15; y += (to.y - from.y) * k3; z += (to.z - from.z) * k3 * 0.15; }
-        if (A.path === 'flutter' && f < 1) { x += Math.sin(st * 7 + q) * 0.07 * (1 - f) * P.Rt.x; z += Math.sin(st * 7 + q) * 0.07 * (1 - f) * P.Rt.z; y += Math.sin(st * 5.3 + q * 2) * 0.05 * (1 - f); }
-        if (A.path === 'hop' && f < 1) y += Math.abs(Math.sin(f * Math.PI * 3)) * 0.12 * (1 - f);
-        spin += st < T.fly ? st * (A.path === 'flutter' ? 6 : 9) : T.fly * 9;
-        // a glint as it lands
-        const land = st - T.fly; if (land > 0 && land < 0.6) glint = (1 - land / 0.6) * (calm ? 0.35 : 1);
-        if (!calm && land > 0 && !out) y += Math.sin(t * 2 + q * 0.7) * 0.004;      // (held: breathing, a little)
-      }
-      if (A.spin && st > T.fly) { const dx0 = x - P.O.x, dz0 = z - P.O.z; x = P.O.x + dx0 * cS - dz0 * sS; z = P.O.z + dx0 * sS + dz0 * cS; }
-      // let go: it drifts down, swaying like leaves, and fades as it settles
-      if (out) {
-        const fl = P.fall[q]; if (fl.at == null) fl.at = [x, y, z];
-        const dtf = Math.max(0, t - T.hold - fl.wait), drop = (A.add ? 0.12 : 0.35) * Math.pow(dtf, 1.5);
-        x = fl.at[0] + fl.vx * dtf + Math.sin(dtf * 2.2 + fl.sway) * 0.05 * Math.min(1, dtf); z = fl.at[2] + fl.vz * dtf; y = Math.max(s.fl + 0.015, fl.at[1] - drop);
-        alpha = Math.max(0, 1 - Math.max(0, t - (T.end - 1.6)) / 1.6); spin += dtf * 3;
-      }
-      pos.setXYZ(q, x, y, z); aA.setX(q, alpha); gl.setX(q, glint); sp.setX(q, spin);
-    }
-    pos.needsUpdate = aA.needsUpdate = gl.needsUpdate = sp.needsUpdate = true;
-    // held: the picture glows, and a band of light runs across it once
-    { const U2 = s.pts.material.uniforms, h0 = T.lift + T.spread + T.fly; U2.uCalm.value = calm ? 1 : 0;
-      U2.uHold.value = t < h0 ? 0 : t < T.hold ? Math.min(1, (t - h0) / 0.8) : Math.max(0, 1 - (t - T.hold) / 1.0);
-      U2.uSweep.value = calm ? -1 : t < h0 ? -1 : -0.3 + (t - h0) / 2.4 * 1.6;
-      const r = k.G.renderer, c = k.G.camera; if (r && c) U2.uScale.value = r.getContext().drawingBufferHeight / (2 * Math.tan(c.fov * Math.PI / 360)); }
-    // the bell's brightest stars joined, while it holds
-    if (s.lines) {
-      const show = t > T.lift + T.spread + T.fly && t < T.hold + 0.6;
-      s.lines.visible = show;
-      if (show) { const lp = s.lines.geometry.attributes.position, base = n - NODES.length - 140; let w = 0;
-        for (let q = 0; q < NODES.length - 1; q++) { const a = P.to[base + q], b = P.to[base + q + 1]; if (!a || !b) continue; const jump = Math.hypot(NODES[q][0] - NODES[q + 1][0], NODES[q][1] - NODES[q + 1][1]) > 46; lp.setXYZ(w * 2, a.x, a.y, a.z); lp.setXYZ(w * 2 + 1, jump ? a.x : b.x, jump ? a.y : b.y, jump ? a.z : b.z); w++; }
-        lp.needsUpdate = true; s.lines.geometry.setDrawRange(0, w * 2);
-        s.lines.material.opacity = Math.min(0.5, (t - (T.lift + T.spread + T.fly)) * 0.35) * (t > T.hold ? Math.max(0, 1 - (t - T.hold) / 0.6) : 1); }
-    }
-    // the camera stands back to see it while it is made (unless the toy has gone off)
-    const p = k.pos, near = Math.hypot(p.x - j.x, p.z - j.z) < 3.4;
-    if (near && t < T.hold + 1.2 && k.G.view !== 'fpv') k.camClose = { at: P.cam.at, look: P.cam.look, fov: 60 };
-    // finished: a line from the Director's notes; all five seen, a secret
-    if (!P.said && t > T.hold - 1.5) {
-      P.said = true; k.say(s.sp.after, 0, 4, true);
-      k.synth.chime([523, 659, 784, 1047].map(f => f * (1 + s.i * 0.06)), { gap: 0.12, dur: 1.6, vol: 0.022 });
-      if (!this.seen.has(s.sp.id)) { this.seen.add(s.sp.id); this._save(); if (this.seen.size >= SPECIES.length && k.find('specimens')) k.say('Five works, made for you.', 3); }
-    }
-    if (t >= T.end) { s.pts.visible = false; if (s.lines) s.lines.visible = false; this.play = null; }
-  },
-
-  spots() { return (this.jars || []).map((j, i) => ({ kind: 'secret', id: 'specimens', name: `${SPECIES[i % SPECIES.length].title}: tap the glass`, x: j.x, y: j.y, z: j.z })); },
-  reset() { if (this.play) { this.play.s.pts.visible = false; if (this.play.s.lines) this.play.s.lines.visible = false; this.play = null; } if (this.burst) this.burst.visible = false; },
-  fresh() { this.seen.clear(); this.tapped.clear(); this._save(); },
 });

@@ -18,6 +18,7 @@ export const LABELS = [
   { t: 'DANGER', s: 'NOT OF THIS EARTH', kind: 'sign' }, { t: 'EYES ONLY', s: 'AND NOT MANY OF THOSE', kind: 'sign' }, { t: 'NO PHOTOGRAPHS', s: 'NO QUESTIONS', kind: 'sign' }, { t: 'DO NOT TAP', s: 'THE GLASS', kind: 'sign' },
   { t: 'HERE', kind: 'plate' }, { t: 'ROSWELL', kind: 'plate' }, { t: 'TUNGUSKA', kind: 'plate' }, { t: 'RENDLESHAM', kind: 'plate' }, { t: 'ZETA RETICULI', kind: 'plate' },
   { t: 'OBJECT 9', s: 'DO NOT SIT IN IT', kind: 'sign' }, { t: 'FRAGILE', kind: 'stencil' }, { t: 'ITEM 12', kind: 'plate' },
+  { t: 'OBSERVATION 2', s: 'SUBJECT INSIDE', kind: 'sign' }, { t: 'SUBJECT 1', kind: 'plate' }, { t: 'SUBJECT 2', kind: 'plate' },
 ];
 
 export function installSecretFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
@@ -36,13 +37,61 @@ export function installSecretFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     g.s(u - rad - 0.08, u + rad + 0.08, 0, base + h + 0.2, d - rad - 0.08, d + rad + 0.08);
     g.mark('jar', u, d, base, { r: rad, h, big });
   });
-  // Shelves of small jars, each with something green or violet in it.
+  // A visitor's cylinder (src/specimens.js puts one of the two in it: o.who, 'elder' or 'young'): taller and wider than a
+  // jar, a plinth with a plate on it, the lid with its pipes. The glass, the green and the bubbles are src/secret.js's.
+  def('xCylinder', 1.8, 1.8, (g, w, r, o = {}) => {
+    const rad = 0.64, h = 2.55, base = 0.24, u = 0, d = 0.9;
+    g.c(u, base / 2, d, rad + 0.1, base, 'y', X.steelD, 'metal', 18); g.c(u, base - 0.02, d, rad + 0.12, 0.04, 'y', X.steel, 'metal', 18);
+    g.c(u, base + h + 0.08, d, rad + 0.08, 0.16, 'y', X.steelD, 'metal', 18); g.c(u, base + h + 0.2, d, rad * 0.45, 0.09, 'y', X.steel, 'metal', 12);
+    g.c(u - rad * 0.3, (base + h + 0.24 + g.H) / 2, d - rad * 0.25, 0.04, g.H - base - h - 0.24, 'y', X.steel, 'metal', 6); g.c(u + rad * 0.3, (base + h + 0.24 + g.H) / 2, d - rad * 0.25, 0.024, g.H - base - h - 0.24, 'y', C.copper, 'metal', 6);
+    g.c(u, base + 0.012, d, rad - 0.02, 0.02, 'y', X.green, 'glow', 18);                       // lit from underneath
+    g.s(u - rad - 0.12, u + rad + 0.12, 0, base + h + 0.24, d - rad - 0.12, d + rad + 0.12);
+    g.mark('jar', u, d, base, { r: rad, h, big: true, who: o.who || 'elder' });
+    g.mark('label', 0, d + rad + 0.125, base * 0.55, { k: o.who === 'young' ? 18 : 17, w: 0.5, h: 0.13 });
+  });
+  // An easel for the picture a visitor paints from its cylinder: no picture on it (the canvas is src/specimens.js's).
+  def('xEasel', 1.4, 0.9, (g) => {
+    const c = C.wood, h = 2.05;
+    for (const u of [-0.32, 0.32]) { g.b(u - 0.025, u + 0.025, 0, h, 0.3, 0.35, c); g.b(u - 0.03, u + 0.03, 0, 0.06, 0.08, 0.72, c); }
+    g.b(-0.03, 0.03, 0.3, h + 0.2, 0.28, 0.33, c, 'matte', true); g.b(-0.5, 0.5, 0.74, 0.79, 0.34, 0.5, c, 'matte', true);
+    g.b(-0.04, 0.04, 0.3, h, 0.08, 0.12, c, 'matte', true);                                    // the back leg
+    g.s(-0.5, 0.5, 0, h, 0.1, 0.6);
+    g.mark('easel', 0, 0.42, 0.79, { maxW: 1.2, maxH: 1.05 });
+  });
+  // A stand to hold up a picture for the subject to see: a post, a tilted ledge, a clipboard on its back.
+  def('xCardStand', 0.7, 0.6, (g) => {
+    g.c(0, 0.02, 0.3, 0.2, 0.04, 'y', X.steelD, 'metal', 10); g.c(0, 0.5, 0.3, 0.025, 1.0, 'y', X.steel, 'metal', 6);
+    g.b(-0.24, 0.24, 0.98, 1.0, 0.24, 0.44, X.steelD, 'metal', true); g.b(-0.24, 0.24, 1.0, 1.04, 0.42, 0.45, X.steelD, 'metal', true);
+    g.s(-0.22, 0.22, 0, 1.05, 0.12, 0.48);
+    g.mark('cardstand', 0, 0.34, 1.0, {});
+  });
+  // The window of the booth they watch from: dark glass in a steel frame, a red light over it for recording.
+  def('xObsWindow', 2.6, 0.12, (g) => {
+    g.b(-1.25, 1.25, 0.95, 2.25, 0, 0.03, 0x0b1016, 'metal'); g.b(-1.3, 1.3, 0.9, 0.95, 0, 0.1, X.steel, 'metal'); g.b(-1.3, 1.3, 2.25, 2.3, 0, 0.1, X.steel, 'metal');
+    for (const u of [-1.3, -0.02, 1.25]) g.b(u, u + 0.05, 0.95, 2.25, 0, 0.08, X.steel, 'metal');
+    g.b(1.0, 1.16, 2.38, 2.46, 0, 0.04, X.red, 'glow');
+    g.s(-1.3, 1.3, 0.9, 2.3, 0, 0.1);
+  });
+  // A steel desk with one screen on it: the observation log (src/specimens.js writes it).
+  def('xLogDesk', 1.6, 0.8, (g) => {
+    g.b(-0.78, 0.78, 0.72, 0.76, 0.02, 0.78, X.alloy, 'metal', true);
+    for (const u of [-0.74, 0.74]) for (const d of [0.08, 0.72]) g.b(u - 0.025, u + 0.025, 0, 0.72, d - 0.025, d + 0.025, X.steelD, 'metal');
+    g.b(-0.36, 0.36, 0.84, 1.3, 0.12, 0.17, X.black, 'metal'); g.b(-0.05, 0.05, 0.76, 0.84, 0.13, 0.17, X.black, 'metal'); g.b(-0.2, 0.2, 0.76, 0.775, 0.1, 0.3, X.steelD, 'metal');
+    g.b(0.4, 0.62, 0.76, 0.775, 0.35, 0.65, C.white);                                          // papers
+    g.s(-0.78, 0.78, 0, 0.76, 0.02, 0.78); g.s(-0.36, 0.36, 0.76, 1.3, 0.12, 0.17);
+    g.mark('log', 0, 0.172, 1.07, { w: 0.66, h: 0.42 });
+  });
+  // Shelves of bottles and boxes: reagents, labelled, nothing in them that moves.
   def('xShelfJars', 1.6, 0.42, (g, w, r) => {
     const e = w / 2;
     for (const u of [-e + 0.02, e - 0.02]) g.bs(u - 0.02, u + 0.02, 0, 1.9, 0.02, 0.4, X.steelD, 'metal');
     for (const y of [0.3, 0.75, 1.2, 1.65]) {
       g.b(-e, e, y - 0.03, y, 0.02, 0.4, X.steel, 'metal', true);
-      for (let u = -e + 0.14; u < e - 0.1; u += 0.17 + r() * 0.1) { const hh = 0.12 + r() * 0.14, rr = 0.04 + r() * 0.03, c = pick(r, [X.green, X.green, X.green, X.violet, X.amber, X.cyan]); g.c(u, y + hh / 2, 0.21, rr, hh, 'y', c, 'glow', 8); g.c(u, y + hh + 0.012, 0.21, rr + 0.004, 0.024, 'y', X.steelD, 'metal', 8); }
+      for (let u = -e + 0.14; u < e - 0.1; u += 0.17 + r() * 0.1) {
+        if (r() < 0.3) { const bw = 0.14 + r() * 0.12, bh = 0.1 + r() * 0.16; g.b(u - bw / 2, u + bw / 2, y, y + bh, 0.08, 0.36, pick(r, [C.card, C.cardD, C.white])); u += bw * 0.4; continue; }      // a box of something
+        const hh = 0.12 + r() * 0.14, rr = 0.035 + r() * 0.03, c = pick(r, [0x5a3414, 0x6b4a22, 0x9aa3a8, 0x3c4a2a, 0x5a3414]);
+        g.c(u, y + hh / 2, 0.21, rr, hh, 'y', c, 'metal', 8); g.c(u, y + hh + 0.012, 0.21, rr * 0.55, 0.024, 'y', X.black, 'matte', 8); g.b(u - rr * 0.7, u + rr * 0.7, y + hh * 0.35, y + hh * 0.7, 0.21 + rr, 0.21 + rr + 0.003, C.white);
+      }
     }
     g.s(-e, e, 0, 1.9, 0.02, 0.4);
   });
@@ -56,21 +105,19 @@ export function installSecretFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     g.mark('ufo', 0, d, 0.56, {});
     g.mark('label', 0, 1.906, 0.3, { k: 13, w: 0.7, h: 0.3, lean: 0 });
   });
-  // A rack of ray guns: three shelves, each with a row of them on pegs, no two quite alike.
-  def('xGunRack', 2.0, 0.5, (g, w, r) => {
+  // A rack of the Director's "thinking caps": helmets on pegs, aerials on top, wires hanging. For reading minds. They
+  // don't work. (Ray guns stood here once: the owner, 2026-12-05, wants no guns in the game.)
+  def('xCapRack', 2.0, 0.5, (g, w, r) => {
     const e = w / 2;
     for (const u of [-e + 0.025, e - 0.025]) g.bs(u - 0.025, u + 0.025, 0, 1.75, 0.02, 0.46, X.steelD, 'metal');
-    g.b(-e, e, 0.1, 1.7, 0.02, 0.05, X.steelD, 'metal');                                       // the back board
+    g.b(-e, e, 0.1, 1.7, 0.02, 0.05, X.steelD, 'metal');
     for (const y of [0.32, 0.8, 1.28]) {
       g.b(-e, e, y - 0.03, y, 0.02, 0.46, X.steel, 'metal', true);
-      for (let u = -e + 0.3; u < e - 0.22; u += 0.44) {
-        const c = pick(r, [0xb9383a, X.alloy, 0x2f8f8a, 0xc9a23a, 0x6a4fb0]), tip = pick(r, [X.green, X.red, X.cyan, X.violet, X.amber]), y0 = y + 0.12, dd = 0.26;
-        g.b(u - 0.13, u + 0.06, y0, y0 + 0.07, dd - 0.03, dd + 0.03, c, 'metal');                                    // the body
-        g.b(u - 0.1, u - 0.05, y0 - 0.1, y0, dd - 0.022, dd + 0.022, X.black);                                       // the grip
-        g.c(u + 0.13, y0 + 0.035, dd, 0.018, 0.16, 'u', X.alloy, 'metal', 6);                                        // the barrel
-        for (const k of [0.09, 0.13, 0.17]) g.c(u + k, y0 + 0.035, dd, 0.034 - (k - 0.09) * 0.12, 0.012, 'u', c, 'metal', 8);      // cooling rings
-        g.c(u + 0.215, y0 + 0.035, dd, 0.024, 0.02, 'u', tip, 'glow', 8);                                            // the business end
-        g.c(u - 0.04, y0 + 0.09, dd, 0.025, 0.04, 'y', tip, 'glow', 6);                                              // a little lit cell on top
+      for (let u = -e + 0.3; u < e - 0.22; u += 0.46) {
+        const c = pick(r, [X.alloy, 0xb9383a, 0x2f6f8a, X.oliveD]), dd = 0.26;
+        g.c(u, y + 0.1, dd, 0.13, 0.18, 'y', c, 'metal', 12); g.c(u, y + 0.015, dd, 0.135, 0.03, 'y', X.black, 'matte', 12);         // the helmet
+        g.c(u, y + 0.26, dd, 0.008, 0.14, 'y', X.alloy, 'metal', 5); g.c(u, y + 0.34, dd, 0.02, 0.02, 'y', pick(r, [X.green, X.violet, X.amber]), 'glow', 6);      // its aerial
+        g.b(u + 0.12, u + 0.13, y - 0.12, y + 0.08, dd - 0.005, dd + 0.005, pick(r, [X.red, X.haz, C.copper]));                                  // a wire, dangling
       }
     }
     g.b(-e + 0.2, e - 0.2, 1.72, 1.76, 0.02, 0.46, X.steel, 'metal', true);
@@ -147,7 +194,8 @@ export function installSecretFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
   def('xTable', 2.0, 1.0, (g, w, r) => {
     g.b(-0.9, 0.9, 0.82, 0.86, 0.1, 0.9, X.alloy, 'metal', true);
     for (const u of [-0.84, 0.84]) for (const d of [0.16, 0.84]) g.bs(u - 0.025, u + 0.025, 0, 0.82, d - 0.025, d + 0.025, X.steelD, 'metal');
-    g.b(-0.6, 0.45, 0.86, 0.98, 0.3, 0.7, C.tissue); g.b(-0.72, -0.5, 0.86, 1.06, 0.36, 0.64, C.tissue); g.b(0.3, 0.52, 0.86, 0.94, 0.42, 0.5, X.greenD);      // a hand has slipped out from under the sheet: three long fingers
+    g.b(-0.62, -0.1, 0.86, 0.88, 0.3, 0.7, C.white); g.b(-0.58, -0.14, 0.88, 0.9, 0.34, 0.66, C.card);      // papers, and a chart on them
+    g.b(0.0, 0.32, 0.86, 1.02, 0.4, 0.62, X.steelD, 'metal'); g.c(0.16, 1.08, 0.51, 0.03, 0.12, 'y', X.alloy, 'metal', 8); g.b(0.04, 0.12, 1.02, 1.04, 0.44, 0.58, X.cyan, 'glow');      // a scope of some kind
     g.b(0.6, 0.85, 0.86, 0.88, 0.25, 0.55, X.steel, 'metal'); for (let i = 0; i < 4; i++) g.b(0.63 + i * 0.05, 0.65 + i * 0.05, 0.88, 0.89, 0.28, 0.5, X.alloy, 'metal');
     g.c(-0.85, 1.3, 0.15, 0.015, 0.9, 'y', X.steelD, 'metal', 6); g.b(-0.86, -0.3, 1.74, 1.76, 0.14, 0.5, X.steelD, 'metal', true); g.c(-0.3, 1.7, 0.5, 0.16, 0.08, 'y', X.steelD, 'metal', 10); g.c(-0.3, 1.655, 0.5, 0.13, 0.008, 'y', X.cyan, 'glow', 10);
     g.s(-0.9, 0.9, 0.8, 1.06, 0.1, 0.9);
@@ -161,18 +209,29 @@ export function installSecretFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     // it: src/specimens.js), with racks between. (There were six in a row, and more about the floor: the owner, 2026-12-04,
     // "we don't need so many".) The boards and the clocks are on the west wall: beside the jars, every picture a jar made
     // was hung over a board.
-    R.walls(['xGunRack', ['xJar', 1.6], 'xGunRack', ['xJar', 1.6], 'xGunRack', ['xJar', 1.6], 'xGunRack'], { walls: 'side0', gap: 2.2, once: true });
-    R.walls(['xGunRack', 'filing', 'filing', 'whiteboard', ['xSign', 1.2, { k: 5 }], 'xClocks', ['whiteboard', 2.1], 'xDevice', 'xCrate'], { walls: 'end0', gap: 0.25, once: true });
-    R.walls(['xCrate', 'xDevice', 'xCrate', ['xSign', 1.2, { k: 4 }], 'serverRack', 'serverRack', 'xGunRack', 'xCrate', 'xDevice'], { walls: 'end1', gap: 0.25, once: true });
+    // (Five jars stood along here, a different being in each; then the owner, 2026-12-05: two visitors in all, one in each
+    // of two cylinders. The elder is here, its easel beside it; the young one is next door, in Observation 2.)
+    { const ld = (R.entries || []).find(e => e[0] < 0.8); if (ld) R.force(['xSign', 1.2, { k: 16 }], 0.02, Math.max(0.8, ld[1] - 1.7), 'a+'); }      // beside the door to Observation 2
+    R.walls(['xCapRack', ['xCylinder', 1.8, { who: 'elder' }], ['xEasel', 1.4], 'xDevice', 'xCapRack'], { walls: 'side0', gap: 1.2, once: true });
+    R.walls(['xCapRack', 'filing', 'filing', 'whiteboard', ['xSign', 1.2, { k: 5 }], 'xClocks', ['whiteboard', 2.1], 'xDevice', 'xCrate'], { walls: 'end0', gap: 0.25, once: true });
+    R.walls(['xCrate', 'xDevice', 'xCrate', ['xSign', 1.2, { k: 4 }], 'serverRack', 'serverRack', 'xCapRack', 'xCrate', 'xDevice'], { walls: 'end1', gap: 0.25, once: true });
     R.walls(['xCrate', 'filing', 'filing', 'xCrate', ['xSign', 1.2, { k: 6 }], 'xDevice', 'extinguisher', 'xCrate', 'xCrate', 'filing', 'xDevice', 'xCrate'], { walls: 'side1', gap: 0.3, once: true });
     for (const [a, b, f] of [[5.2, W - 5.4, 'b-'], [L - 5.2, W - 5.4, 'b-'], [5.2, 5.4, 'b+']]) if (R.putC('xWreck', a, b, f, 0.3)) break;
     R.scatter(['xCrate', 'xDevice', 'xCrate', 'xDevice', 'xCrate', 'xCrate'], 9, { gap: 0.9 });
     R.services('coldlights', 'pipes', 'pipes2');
   };
+  // Observation 2: the Director's room for showing pictures to a visitor. The young one's cylinder against the far wall
+  // from the door, its easel beside it with a blank canvas, a stand in front of the glass to hold a picture up to it, the
+  // booth's dark window with a stool before it, and a desk with the log on its screen.
   RECIPES.xLab = R => {
-    R.walls(['whiteboard', 'xShelfJars', 'sink', 'xShelfJars', ['xSign', 1.2, { k: 7 }], 'xShelfJars', 'workbench', 'xShelfJars', 'filing'], { gap: 0.2, once: true });
-    // two jars, out on the floor with room to drive round them (a grid of them stood here)
-    R.scatter([['xJar', 1.6], ['xJar', 1.6], 'xTable', 'xDevice'], 4, { gap: 0.8 });
+    const { L, W } = R, mid = W / 2;
+    R.force(['xCylinder', 1.8, { who: 'young' }], 0.95, mid - 0.6, 'a+');
+    R.force(['xEasel', 1.4], 0.5, mid + 1.75, 'a+');
+    R.force('xCardStand', 2.85, mid - 0.6, 'a-');
+    R.force('xObsWindow', L * 0.58, W - 0.06, 'b-');
+    R.force('stool', L * 0.58, W - 1.1, 'b-');
+    R.force('xLogDesk', L * 0.62, 0.41, 'b+');
+    R.walls(['whiteboard', 'sink', 'filing', ['xSign', 1.2, { k: 7 }], 'xShelfJars', 'workbench'], { gap: 0.25, once: true });
     R.services('coldlights', 'pipes');
   };
   RECIPES.xBrief = R => {
@@ -181,6 +240,6 @@ export function installSecretFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     R.services('coldlights');
   };
   OPTS.xBrief = { side: true };
-  FITOUT.unshift([/^Sub-level 9/i, 'xVault'], [/^Specimen room/i, 'xLab'], [/^Debriefing room/i, 'xBrief']);
+  FITOUT.unshift([/^Sub-level 9/i, 'xVault'], [/^Observation/i, 'xLab'], [/^Debriefing room/i, 'xBrief']);
   installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick });      // and further on, the base under Butler Field (src/finalefit.js)
 }
