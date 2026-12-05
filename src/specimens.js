@@ -26,7 +26,7 @@
 
 import * as THREE from 'three';
 import { feature } from './features.js';
-import { buildVisitor, VISITORS } from './visitor.js';
+import { buildVisitor, linkVisitors, VISITORS } from './visitor.js';
 import { livingCanvas, paintMoonAndToy, paintHome } from './livecanvas.js';
 import { imageUrl } from './collection.js';
 
@@ -223,6 +223,7 @@ feature({
       else if (this.st.painted.includes(who)) this._putOwn(s, 1);
       return s;
     });
+    if (this.vis.length > 1) linkVisitors(this.vis[0].fig, this.vis[1].fig);      // the two, across the store: the colour passes between them
     // the stand's clipboard, the log, the chalk across the store, and what is held up on the stand
     if (this.stand) {
       const m = this.stand, face = Math.atan2(m.fx, m.fz);
