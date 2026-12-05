@@ -413,7 +413,7 @@ export function buildVisitor(who = 'elder', opts = {}) {
 
   // ---- the glows: the spot at the brow (and its halo), and the ripple of a thought leaving or arriving
   const browMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 0.18, 0.3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-  const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+  const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });      // (as browMat, so the one shader serves both: warmed with the brow, though the ring is hidden then)
   const bd = new THREE.Vector3(0, 0.5, 0.86).normalize(), bp = new THREE.Vector3(HC.x, HC.y + bd.y * hr * 1.3, HC.z + bd.z * hr * 0.95).sub(headB.userData.rest);
   const brow = new THREE.Mesh(ball(0.008 * s * hs, 10, 8), browMat); brow.position.copy(bp); brow.scale.z = 0.5; headB.add(brow);
   const halo = new THREE.Mesh(ball(0.017 * s * hs, 12, 8), browMat); halo.position.copy(bp).add(new THREE.Vector3(0, 0, -0.004 * s)); halo.scale.set(1, 1, 0.3); headB.add(halo);
