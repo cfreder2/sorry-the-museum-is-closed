@@ -104,12 +104,13 @@ export function addRun(plan, F) {
   shutter('s1', s1x - 0.15, s1x + 0.15, cz0, cz1, cy, C.h || 5, 'x', null, 0, true).gate.off = false;
   R.loader = { home: { x: s1x - 6, z: czm, y: cy }, fall: { x0: s1x - 5.5, x1: s1x + 1.5, z0: cz0, z1: czm - 0.4 }, s1x };
   // the laboratory: two long benches inside its door, a gap at the far end of each (round them), and
-  // a row of specimen tanks glowing along the back
+  // a long bench along the back (five specimen tanks stood there: the owner, 2026-12-05, wants only the two visitors
+  // captive in the whole game, on Sub-level 9)
   { const ld = plan.doors.find(d => (d.a === 'B-conc' && d.b === LA.id) || (d.b === 'B-conc' && d.a === LA.id)), dx = ld ? (ld.x0 + ld.x1) / 2 : (LA.x0 + LA.x1) / 2;
     const left = dx < (LA.x0 + LA.x1) / 2, zA = LA.z1 - 4.2, zB = (LA.z0 + LA.z1) / 2 + 5.6;
     if (left) { prop('bench', LA.x0 + 0.4, LA.x1 - 4.2, zA - 0.45, zA + 0.45, LA.y, 0.95); prop('bench', LA.x0 + 4.2, LA.x1 - 0.4, zB - 0.45, zB + 0.45, LA.y, 0.95); }
     else { prop('bench', LA.x0 + 4.2, LA.x1 - 0.4, zA - 0.45, zA + 0.45, LA.y, 0.95); prop('bench', LA.x0 + 0.4, LA.x1 - 4.2, zB - 0.45, zB + 0.45, LA.y, 0.95); }
-    for (let i = 0; i < 5; i++) { const x = LA.x0 + 3 + i * (LA.x1 - LA.x0 - 6) / 4; prop('tank', x - 0.45, x + 0.45, LA.z0 + 0.4, LA.z0 + 1.3, LA.y, 2.2); } }
+    prop('bench', LA.x0 + 2.4, LA.x1 - 2.4, LA.z0 + 0.4, LA.z0 + 1.3, LA.y, 0.95); }
   rt(s1x - 4, cz1 - 1.6); rt(s1x + 2, cz1 - 1.6);
   // a maze of crate stacks: from one wall or the other, then a full wall of them to shoot or smash through
   const cr = (x, from, len) => {

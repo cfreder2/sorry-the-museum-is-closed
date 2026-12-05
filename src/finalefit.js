@@ -119,7 +119,7 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
   RECIPES.bCrystal = R => {
     const { L, W } = R;
     R.force(['bCrystalJar', 1.6, { big: true, col: 'green' }], L / 2, W * 0.72, 'b-', 1.6);
-    R.walls(['xShelfJars', ['bSign', 1.2, { k: 1 }], 'xShelfJars', 'xShelfJars', 'labBench', 'xShelfJars', 'gasBottles', 'xShelfJars'], { gap: 0.2, once: true });
+    R.walls([['xSecret', 2.0, { kind: 'cage' }], ['bSign', 1.2, { k: 1 }], 'xShelfJars', 'xShelfJars', 'labBench', 'xShelfJars', 'gasBottles', 'xShelfJars'], { gap: 0.2, once: true });      // (TOP SECRET, the pets' cages: src/topsecret.js)
     R.grid(['bCrystalJar', 1.2], { da: 2.6, db: 2.2, face: 'a+', rows: 1, ma: 2 });
     R.putC(['bCrystalJar', 1.2, { cracked: true, col: 'green' }], 2.2, W - 2.4, 'b-', 0.3);       // and one that has been got into
     R.services('coldlights', 'pipes');
@@ -148,12 +148,14 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     R.services('coldlights', 'tray');
   };
   RECIPES.bRecords = R => {
+    R.walls([['xSecret', 2.0, { kind: 'scanner' }]], { gap: 0.4, once: true });      // (TOP SECRET, the replication scanner: src/topsecret.js)
     R.grid(['stack', 1, { k: 'archive' }], { da: 1.9, db: 0.95, face: 'a+', fit: true, mb: 0.05, ma: 0.9 });
     R.walls(['filing', 'filing', 'filing', ['bSign', 1.2, { k: 0 }], 'filing', 'cardcatalogue', 'filing'], { gap: 0.1, once: true });
     R.scatter(['booktrolley', 'kickstool'], 2);
     R.services('lights', 'pipes');
   };
   RECIPES.bStores = R => {
+    R.walls([['xSecret', 2.0, { kind: 'robots' }]], { gap: 0.4, once: true });      // (TOP SECRET, robots on charge: src/topsecret.js)
     R.walls([['shelf', 1.2, { k: 'boxes' }], 'bCrate', 'crates', ['shelf', 1.2, { k: 'objects' }], 'bCrate', 'gasBottles', 'bCrate', 'crate', 'foldedTables'], { gap: 0.3, skip: 0.2 });
     R.grid('bCrate', { da: 3.4, db: 2.2, face: 'in', rows: 2, skip: 0.3 });
     R.scatter(['pallettruck', 'pallets', 'trolley', 'ladder'], 4);
@@ -163,6 +165,7 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     const e = R.quietEnd();
     R.rug(e ? 0.72 : 0.28, 0.5, 4.6, 3.2);
     R.end(['desk', 2.4, { grand: true }], e, 1.2, true);
+    R.walls([['xSecret', 2.0, { kind: 'amp' }]], { gap: 0.4, once: true });      // (TOP SECRET, the amplifier: src/topsecret.js)
     R.walls(['bookcase', 'bookcase', 'pictureWall', 'sideboard', 'plant', 'bookcase', 'filing', 'pictureWall', 'noticeboard'], { gap: 0.3, once: true });
     R.scatter(['armchair', 'armchair', 'coffeeTable', 'plant'], 4);
     R.services('lights');

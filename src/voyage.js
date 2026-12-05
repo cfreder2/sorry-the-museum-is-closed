@@ -30,6 +30,8 @@ import { buildCraft, framedArt, CRAFT, cabinPlan, cabinOpen } from './craft.js';
 import { moonPlan, buildMoon, moonH, Dust, TyreTracks, DOME, SAUCER, MOON_G } from './moon.js';
 import { MoonMice, mouseFigure, NECK as MOUSE_NECK, TAIL_AT as MOUSE_TAIL } from './moonmice.js';
 import { furMaterial } from './mice.js';
+import { GreenMagic } from './moonmagic.js';
+import { lifeElsewhere } from './paintlife.js';
 import { Fleet, makeCart } from './moonfleet.js';
 import { MOUTH, PAD, SHAFT, PIECES, CAVE, inCave, inTunnel, TUN, zoneAt } from './moonbase.js';
 import { Track, samples as trackSamples } from './moontrack.js';
@@ -124,8 +126,11 @@ function cargoOf(G, c) {
 
 // ------------------------------------------------------------------ styles --
 const CSS = `
-body.voyaging #hud > :not(#tx):not(#drive):not(#toast) { display: none !important; }
-body.voyaging #bLook { display: none !important; }
+body.voyaging #hud > :not(#tx):not(#drive):not(#toast):not(#label):not(#placard):not(#studyBar) { display: none !important; }
+body.voyaging:not(.vdomelook) #bLook { display: none !important; }
+body.voyaging #placard .hint { display: none !important; }
+body.voyaging:not(.vdomestudy) #studyBar { display: none !important; }
+body.vdomestudy #drive { display: none !important; }
 body.vcine #hud, body.vcine #voyage .vhint { display: none !important; }
 #voyage { position: fixed; inset: 0; pointer-events: none; z-index: 20; font-family: var(--serif); color: var(--cream); }
 #voyage[hidden] { display: none; }
@@ -350,7 +355,7 @@ class Voyage {
     else if (a === 'new') { this._menu(null); this._home(true); }
     else if (a === 'skip') { if (this.phase === 'credits') this._summary(); }
     else if (a === 'skipintro') { if (this.phase === 'intro') this._introEnd(); }
-    else if (a === 'explore') { this.$('.vsum').hidden = true; this.open = null; this._setPhase('explore'); this._stage('The Moon · Lunar Base'); this.$('[data-v="home"]').hidden = false; this._cap('The Moon is yours. Fly home whenever you like.', 5); }
+    else if (a === 'explore') { this.$('.vsum').hidden = true; this.open = null; this._setPhase('explore'); this._stage('The Moon · Lunar Base'); this.$('[data-v="home"]').hidden = false; this._cap('The Moon is yours.', 4); }      // (FLY HOME is on the screen: docs/ON-SCREEN-WORDS.md W727)
   }
   _menu(name) {
     for (const n of ['vlook', 'vpause']) this.$('.' + n).hidden = n !== name;
@@ -393,7 +398,8 @@ class Voyage {
   // The first words aboard, and how to drive round the cabin.
   _aboard(resumed) {
     this._cap(resumed ? 'Back aboard. The art is safe on the walls.' : 'The Moon, ahead. The art is aboard.', 5, 1);
-    this._hint(this.v.kind === 'drone' ? 'Fly round the cabin. The craft flies itself.' : 'Drive round the cabin. The craft flies itself.'); clearTimeout(this._hintT); this._hintT = setTimeout(() => { if (this.phase === 'space') this._hint(null); }, 14000);
+    this._hint(null); clearTimeout(this._hintT);      // (no key line: the autopilot chip says it, the cabin is the invitation; W728)
+    this._hintT = setTimeout(() => { if (this.phase === 'space') this._hint(null); }, 14000);
   }
 
   // ---- the arrival (the owner, 2026-12-05: "You can't see Earth, you can't see the Moon, you can't see your ship, none of the
@@ -557,7 +563,7 @@ class Voyage {
       const Gg = G.garage, ids = Gg ? [...(Gg.driven && Gg.driven.size ? Gg.driven : Gg.open || [])].filter(id => VEHICLES.some(q => q.id === id && !(q.secret && !Gg.open.has(id)))) : [];
       const mine = Gg && Gg.sel ? Gg.sel[this.v.kind] : null; if (mine && !ids.includes(mine)) ids.unshift(mine);
       this.driven = ids.slice(0, 12); this.caught = glowCaught();
-      this.P = G.moonPlan = moonPlan(n, { monument: this.driven.length }); this.moonW = buildMoon(this.P, n, { lowmem: LOWMEM, driven: this.driven, caught: this.caught }); this.near.add(this.moonW.group);
+      this.P = G.moonPlan = moonPlan(n, { monument: this.driven.length }); this.moonW = buildMoon(this.P, n, { lowmem: LOWMEM, driven: this.driven, caught: this.caught, books: this.cargo.books.length, items: this.cargo.items.length }); this.near.add(this.moonW.group);
       this._miceAndSaucers();
       this.dust = new Dust(900, G.renderer.getPixelRatio()); this.near.add(this.dust.points);
       this.tyres = new TyreTracks(LOWMEM ? 3000 : 8000); this.near.add(this.tyres.mesh);      // (the car's tracks in the regolith: they stay)
@@ -578,6 +584,7 @@ class Voyage {
       if (stage === 'opened') {
         for (const q of this.items) this._place(q, true);
         this.delivered = true; this.opened = true;
+        for (const c of this.carts || []) this._cartPark(c, true);
         this.moonW.setSign(1); this.moonW.setLights(1); this.mice.settle(this.moonW.layout.slots, DOME); this.mice.gather(this.v.pos);
         this._setPhase('explore'); this._stage('The Moon · Lunar Base'); this.$('[data-v="home"]').hidden = false;
         this._cap('The Museum is Open, and the Moon is yours.', 5, 0.5); this._hint(null);
@@ -599,44 +606,52 @@ class Voyage {
     // the mice come out to meet you; their saucers unload the art onto hover carts
     if (resumed) this.mice.gather(v.pos); else this.mice.arrive({ x: MOUTH.x, z: MOUTH.z }, v.pos);
     this._unload(resumed);
-    this._hint(v.kind === 'drone' ? 'W S fly · A D turn · ↑ ↓ climb · the mice carry the art · into the dome when you are ready' : 'W A S D drive · Space jump (hold it: higher) · R back to the ramp · the mice carry the art · into the dome when you are ready');
+    // (no key line over the Moon: the mice carrying the art lead you, and one runs ahead to the dome's door, _leadTick; W729)
+    this._hint(null); this._led = false;
     save('landed', this);
     clearTimeout(this._hintT); this._hintT = setTimeout(() => this._hint(null), 14000);
   }
 
-  // Into the dome, everything goes to its place: pictures to the wall, books to the shelves, lost things to the cabinet.
+  // Into the dome, everything goes to its place: pictures to the wall, books to the shelves, lost things to the cabinet. The
+  // mice move them by green magic (the owner, 2026-12-05): a mouse runs to stand below a picture's place, sits up and raises
+  // its paws, and green light streams from them to the picture, which lifts off its cart, floats round to face the room,
+  // and settles on the wall, a soft glow round it fading as it does. Books and the lost property go the same way, quicker.
   _deliver() {
     if (this.delivered) return;
     this.delivered = true; this._setPhase('deliver');
-    const L = this.moonW.layout; let delay = 0.3, note = 0;
+    let delay = 0.4, note = 0;
     this._cap('Welcome to the Lunar Museum of Art.', 5);
+    const calm = !!this.G.set.reduce;
     for (const q of this.items) {
       if (q.state === 'placed') continue;
-      const to = this._slotFor(q);
-      q.fly = { from: this._worldPos(q), to, t: -delay, T: q.kind === 'art' ? 2.4 : 1.6, note: q.kind === 'art' ? note++ : -1, fromQ: q.obj.getWorldQuaternion(new THREE.Quaternion()) };
+      const to = this._slotFor(q), art = q.kind === 'art';
+      q.fly = { from: this._worldPos(q), to, t: -delay, T: art ? (calm ? 4.2 : 3.2) : q.kind === 'book' ? 1.1 : 1.5, note: art ? note++ : -1, fromQ: q.obj.getWorldQuaternion(new THREE.Quaternion()), wait: 0 };
       q.state = 'fly';
       if (q.obj.parent !== this.near) this.near.attach(q.obj);
-      delay += q.kind === 'art' ? 0.55 : q.kind === 'book' ? 0.14 : 0.32;
+      if (art) this._clean(q.obj, true);      // (drawn after the magic: no green ever over the picture)
+      delay += art ? 0.7 : q.kind === 'book' ? 0.16 : 0.3;
     }
-    void L;
   }
   _worldPos(q) { return q.obj.getWorldPosition(new V3()); }
+  // Where a thing goes: { pos, rot, scale } and, for a picture, how big it hangs (q.disp: its canvas and frame, metres).
+  // A picture hangs half as big again as it is, or a metre and a half tall if it is smaller, where it fits its bay (this is a
+  // big room, and the owner wanted the art to hold its walls),
+  // in the middle of its bay on the line.
   _slotFor(q) {
-    const M = this.moonW, D = DOME;
+    const M = this.moonW;
     if (q.kind === 'art') {
-      const s = M.layout.slots[q.i], a = q.a, k = Math.min(s.tall / a.h, s.room / a.w, 2.4);
-      if (!q.scaled) { const h = this.craft.hangAt(this.cargo.arts.length)[q.i]; q.scaleTo = k / Math.min(h.tall / a.h, h.room / a.w, 1); q.scaled = true; }
+      const s = M.layout.slots[q.i], a = q.a, k = Math.min(s.tall / a.h, s.room / a.w, Math.max(1.45, 1.55 / a.h));
+      if (!q.scaled) { const h = this.craft.hangAt(this.cargo.arts.length)[q.i], kc = Math.min(h.tall / a.h, h.room / a.w, 1), wc = a.w * kc, hc = a.h * kc; q.scaleTo = k / kc; q.disp = { w: a.w * k, h: a.h * k, f: Math.min(0.09, 0.05 + 0.02 * Math.max(wc, hc)) * k / kc }; q.scaled = true; }
       return { pos: new V3(s.x, s.y, s.z), rot: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, s.rot, 0)), scale: q.scaleTo };
     }
     if (q.kind === 'book') {
-      const spots = M.shelfSpots, per = 26, sp = spots[Math.floor(q.i / per) % spots.length], j = q.i % per;
-      const p = new V3(-sp.w / 2 + 0.1 + j * 0.105, sp.y + 0.02, 0.02); sp.unit.localToWorld(p);
-      const rot = new THREE.Quaternion(); sp.unit.getWorldQuaternion(rot); rot.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0)));
-      return { pos: p, rot, scale: 1 };
+      const sp = M.shelfSpots[q.i];
+      if (sp) return { pos: sp.pos.clone(), rot: sp.rot.clone(), scale: 1 };
+      const L = M.shelfSpots[M.shelfSpots.length - 1];      // (more than the case was made for: lying on the top, in a pile)
+      return { pos: L.pos.clone().add(new V3(0, 0.62 + (q.i - M.shelfSpots.length) * 0.04, 0)), rot: L.rot.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2))), scale: 1 };
     }
-    const spots = M.cabSpots, sp = spots[q.i % spots.length], j = Math.floor(q.i / spots.length), n = Math.ceil(this.cargo.items.length / spots.length);
-    const p = new V3(D.x - sp.w / 2 + (j + 0.5) * sp.w / Math.max(1, n), sp.y, D.z);
-    return { pos: p, rot: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.4 + q.i, 0)), scale: q.obj.userData.base ? Math.min(q.obj.userData.base * 1.25, 0.55 / Math.max(0.2, 1)) / q.obj.userData.base : 1 };
+    const sp = M.cabSpots[q.i % M.cabSpots.length], j = Math.floor(q.i / M.cabSpots.length);
+    return { pos: sp.pos.clone().add(new V3(0, 0, -j * 0.12)), rot: sp.rot.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), q.i * 0.9)), scale: 1.5 };
   }
   // Straight to its place (a game picked up later).
   _place(q, quick) {
@@ -644,6 +659,47 @@ class Voyage {
     if (q.obj.parent !== this.near) this.near.attach(q.obj);
     q.obj.position.copy(to.pos); q.obj.quaternion.copy(to.rot); if (to.scale && to.scale !== 1) q.obj.scale.multiplyScalar(to.scale);
     q.state = 'placed'; void quick;
+    if (q.kind === 'art') this._hung(q);
+  }
+  // A picture on its wall: its light, its label, the glow round it (src/moondome.js hang)
+  _hung(q) {
+    const H = this.moonW.hang; if (!H || !q.disp) return;
+    H.put(q.i, q.disp, q.a.work);
+    // its picture light is solid, as everything drawn here is: short boxes along the bar, out from the wall (the drone)
+    if (q.solid) return; q.solid = true;
+    const s = this.moonW.layout.slots[q.i], D = DOME, a = s.a, w = Math.min(1.3, Math.max(0.32, q.disp.w * 0.6)), y = s.y + q.disp.h / 2 + q.disp.f + 0.14, r = D.IN - 0.12, rx = -Math.cos(a), rz = Math.sin(a);
+    for (let k = 0, n = Math.max(1, Math.round(w / 0.4)); k < n; k++) { const u = (k + 0.5) / n * w - w / 2, x = D.x + Math.sin(a) * r + rx * u, z = D.z + Math.cos(a) * r + rz * u; this.P.obstacles.push({ x0: x - 0.2, x1: x + 0.2, z0: z - 0.2, z1: z + 0.2, y0: y - 0.1, y1: y + 0.08 }); }
+  }
+  // A picture's frame, in the world: the point on its edge nearest p (for a stream to end at), and a point on it at random
+  // (for a sparkle), never on the canvas.
+  _edge(q, p, out) {
+    const o = q.obj, w = o.userData.w, h = o.userData.h, f = q.disp ? q.disp.f / (q.scaleTo || 1) : 0.06, L = o.worldToLocal(out.copy(p));
+    const x = clamp(L.x, -w / 2 - f, w / 2 + f), y = clamp(L.y, -h / 2 - f, h / 2 + f), inX = Math.abs(L.x) < w / 2, inY = Math.abs(L.y) < h / 2;
+    if (inX && inY) L.set(x, -h / 2 - f * 0.6, 0.03);
+    else L.set(inX ? x : Math.sign(L.x) * (w / 2 + f * 0.6), inY ? y : Math.sign(L.y) * (h / 2 + f * 0.6), 0.03);
+    return o.localToWorld(L);
+  }
+  _rim(q, out) {
+    const o = q.obj, w = o.userData.w, h = o.userData.h, f = q.disp ? q.disp.f / (q.scaleTo || 1) : 0.06, u = Math.random() * 2 * (w + h), off = f * (0.4 + Math.random() * 1.4);
+    if (u < w) out.set(-w / 2 + u, -h / 2 - off, 0.03); else if (u < 2 * w) out.set(-w / 2 + u - w, h / 2 + off, 0.03); else if (u < 2 * w + h) out.set(-w / 2 - off, -h / 2 + u - 2 * w, 0.03); else out.set(w / 2 + off, -h / 2 + u - 2 * w - h, 0.03);
+    return o.localToWorld(out);
+  }
+  // Where a mouse stands to move something by magic: on the floor in front of it, a little to one side
+  _standFor(q, to) {
+    const D = DOME;
+    if (q.kind === 'art') { const s = this.moonW.layout.slots[q.i], a = s.a + (q.i % 2 ? 0.05 : -0.05), r = D.IN - 2.1; return { x: D.x + Math.sin(a) * r, z: D.z + Math.cos(a) * r }; }
+    const dx = to.pos.x - D.x, dz = to.pos.z - D.z, r = Math.hypot(dx, dz), k = Math.max(0, r - (q.kind === 'book' ? 2.2 : 2.0)) / r;
+    return { x: D.x + dx * k + (q.kind === 'book' ? 0.35 : -0.35), z: D.z + dz * k };
+  }
+  // A mouse for the work: a follower not already at some, the nearest to where it must stand; one keeps to the books, one
+  // to the cabinet, the others share the pictures.
+  _caster(q, stand) {
+    const busy = new Set(this.items.filter(o => o.caster).map(o => o.caster));
+    if (q.kind !== 'art') { const keep = q.kind === 'book' ? this._bookMouse : this._itemMouse; if (keep && !keep.hidden) return keep; }
+    let best = null, bd = 1e9;
+    for (const m of this.mice.list) { if (m.role !== 'follow' && m.role !== 'gallery' || m.hidden || busy.has(m) || m === this._bookMouse && q.kind === 'art' || m === this._itemMouse && q.kind === 'art') continue; const d = Math.hypot(m.x - stand.x, m.z - stand.z); if (d < bd) { bd = d; best = m; } }
+    if (best && q.kind === 'book') this._bookMouse = best; else if (best && q.kind === 'item') this._itemMouse = best;
+    return best;
   }
 
   // The opening: lights, visitors, the sign, the motif in full, and then the credits.
@@ -741,7 +797,9 @@ class Voyage {
     this.music.stop();
     for (const t of [G.car, G.drone]) { if (!t) continue; t.plan = G.plan; t.gravity = GRAVITY; G.scene.add(t.group); if (t.shadow) G.scene.add(t.shadow); t.group.scale.setScalar(1); }
     G.renderer.autoClear = true;
-    document.body.classList.remove('voyaging', 'vcine');
+    if (this.dlook) this._endLook();
+    this._facing(null);
+    document.body.classList.remove('voyaging', 'vcine', 'vdomelook', 'vdomestudy');
     G.sound.musicOn = this.was.music !== false;
     G.voyage = null; G.moonPlan = null;
     G.state = 'play';
@@ -777,7 +835,7 @@ class Voyage {
     if (G.input.took('back') && this.helm && this.phase === 'space' && !this.open) this._wheel(false);
     if (G.input.took('camera') && this.where === 'space' && this.phase === 'space') this.view = this.view === 'cabin' ? 'outside' : 'cabin';      // (on the auto pilot too: out to see the craft, the Earth and the Moon)
     if (G.input.took('swap') && this.phase === 'space' && !this.open) this._wheel(!this.helm);      // (a pad's left bumper: no toys to swap up here)
-    if (G.input.took('look') && this.where === 'space' && this.phase === 'space') { if (this.open === 'vlook') this._menu(null); else if (!this.open) this._use(); }
+    if (this.where === 'space' && this.phase === 'space' && G.input.took('look')) { if (this.open === 'vlook') this._menu(null); else if (!this.open) this._use(); }
     const driving = this.where === 'space' && this.phase === 'space' && !this.helm;      // (the toy, round the cabin)
     const inp0 = G.input.read(this.where === 'moon' || driving ? this.v.kind === 'drone' : true);
     let inp = G.testInput || inp0;
@@ -1006,7 +1064,7 @@ class Voyage {
       if (this.ph < ER) { if (!this._er) { this._er = 1; this._shot = false; } const at = new V3(SAUCER.x + 6, 1.15, SAUCER.z - 16); this._camShot(at, at.clone().addScaledVector(MOON_EARTH, 100).add(new V3(0, -8, 0)), dt, 0.6); }
       else { if (this._er === 1) { this._er = 2; this._shot = false; } this._camShot(new V3(SAUCER.x + 14, 3.4, SAUCER.z - 12), new V3(SAUCER.x, 2, SAUCER.z - 6), dt, 1.2); }
       C.setRamp(ease((this.ph - ER) / 3.2));
-      if (this.ph > ER + 3.4) { this.P.rampOn(true); this._outOnTheMoon(false); this._cap(v.kind === 'drone' ? 'One-sixth gravity. Fly out: the mice will carry the art in.' : 'One-sixth gravity. Drive out: the mice will carry the art in.', 6); }
+      if (this.ph > ER + 3.4) { this.P.rampOn(true); this._outOnTheMoon(false); this._cap('One-sixth gravity.', 4); }
     } else {
       // driving (or flying) on the Moon
       const cine = ph === 'ending' || ph === 'credits' || ph === 'summary';
@@ -1015,7 +1073,10 @@ class Voyage {
       if (cine) { const vf = v.vel.x * Math.sin(v.yaw) + v.vel.z * Math.cos(v.yaw); i = v.kind === 'drone' ? { pitch: 0, roll: 0, yaw: 0, climb: 0 } : { throttle: Math.abs(vf) > 0.3 ? -Math.sign(vf) * 0.5 : 0, steer: 0 }; }
       else if (v.kind === 'car' && i.coast && !G.testInput) { const vf = v.vel.x * Math.sin(v.yaw) + v.vel.z * Math.cos(v.yaw); i = { ...i, throttle: vf > 0.4 ? -0.45 : 0 }; }
       if (reset && !cine) { const s = this.P.reset || this.P.spawn; v.vel.set(0, 0, 0); if (v.kind === 'drone') v.place(s.x, s.z, Math.PI, 1.5); else v.place(s.x, s.z, Math.PI, 0); }
+      if (this.dlook || cine) this._endLookIf(cine);
+      if (this.dlook) i = v.kind === 'drone' ? STILL : { throttle: 0, steer: 0 };
       v.update(dt, i);
+      this._domeKeep();
       if (v.kind === 'car') {
         if (v.landed && v.landed.air > 0.25) {
           this.lastAir = v.landed; this.stats.maxAir = Math.max(this.stats.maxAir, v.landed.air); this.airShow = this.t + 3.5;
@@ -1034,13 +1095,15 @@ class Voyage {
         const h = v.pos.y - moonH(v.pos.x, v.pos.z);
         if (h < 1.4 && !this._inDome(v.pos) && Math.random() < 0.7) { const a = Math.random() * Math.PI * 2, s = 1.5 * (1.4 - h); this.dust.puff(v.pos.x, moonH(v.pos.x, v.pos.z) + 0.02, v.pos.z, Math.cos(a) * s, 0.3, Math.sin(a) * s, 0.06, 1.5); }
       }
-      this._unloadTick(dt); this._baseTick(dt); this._trackTick(dt);
+      this._unloadTick(dt); this._baseTick(dt); this._trackTick(dt); this._leadTick();
       if (!this.delivered && this._inDome(v.pos, 1.2) && v.pos.y < 3) this._deliver();
       if (ph === 'deliver' && this.items.every(q => q.state === 'placed') && this.ph > 1) { this._setPhase('ending'); this.endT = 0; }
       if (ph === 'ending') this._ending(dt);
       else if (ph === 'credits') { this._creditsCam(dt); this._rollTick(); if (this.ph > this.creditsT + 1) this._summary(); }
       else if (ph === 'summary') this._creditsCam(dt);
+      else if (this.dlook) this._lookCam(dt);
       else this._camMoon(dt);
+      if (!cine) this._looksTick(dt);
     }
     if (this.mice && this.where === 'moon') this._miceTick(dt);
     if (this.dust) this.dust.update(dt);
@@ -1052,7 +1115,7 @@ class Voyage {
     if (!T || !this.moonW || !(ph === 'moon' || ph === 'deliver' || ph === 'explore')) return;
     T.update(dt, p.x, p.z, p.y - moonH(p.x, p.z));
     const S0 = trackSamples()[0], toStart = Math.hypot(p.x - S0.x, p.z - S0.z), fmt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
-    if (!this._trackSeen && toStart < 26) { this._trackSeen = true; this._call('THE MOUSE TRACK', 3); this._cap('The mice built you a track. Through the arch to start.', 6, 0.8); this._cheer(); }
+    if (!this._trackSeen && toStart < 26) { this._trackSeen = true; this._call('THE MOUSE TRACK', 3); this._cap('The mice built you a track.', 5, 0.8); this._cheer(); }
     for (const e of T.events.splice(0)) {
       if (e.kind === 'start') { this._call('GO', 1.4); this._chime(0); this._cheer(); }
       else if (e.kind === 'gate') { this._chime(e.n); if (this.mice) this.mice.squeak(2, 0.012); }
@@ -1068,6 +1131,165 @@ class Voyage {
     }
   }
   _cheer() { if (!this.crowd) return; for (const m of this.crowd) { m.cheer = 2.5; this.mice.hop(m, 1.3); } this.mice.squeak(4, 0.016); }
+  // ---- the dome is solid from inside: the toy (and the camera behind it) stays under it. The plan has its ceiling as a slab
+  // (src/moon.js); this is the last word, on the sphere itself, for a toy that comes at it fast (the owner: no flying through).
+  _domeKeep() {
+    const D = DOME, v = this.v, p = v.pos, dx = p.x - D.x, dz = p.z - D.z, dy = p.y - D.WALL, hd = Math.hypot(dx, dz), r = Math.hypot(hd, dy), lim = D.IN - 0.4;
+    if (dy > 0 && (this._wasIn || r < D.IN) && r > lim) {
+      const nx = dx / r, ny = dy / r, nz = dz / r, car = v.kind === 'car', vy = car ? v.vy : v.vel.y, vn = v.vel.x * nx + vy * ny + v.vel.z * nz;
+      p.set(D.x + nx * lim, D.WALL + ny * lim, D.z + nz * lim);
+      if (vn > 0) { v.vel.x -= nx * vn; v.vel.z -= nz * vn; if (car) v.vy -= ny * vn; else v.vel.y -= ny * vn; }
+      if (v.group) v.group.position.copy(p);
+    }
+    const h2 = Math.hypot(p.x - D.x, p.z - D.z), y2 = p.y - D.WALL;
+    this._wasIn = y2 <= 0 ? h2 < D.IN : Math.hypot(h2, y2) < D.IN + 0.01;
+  }
+  _inShell(q, m) {
+    const D = DOME, dx = q.x - D.x, dy = q.y - D.WALL, dz = q.z - D.z, r = Math.hypot(dx, dy, dz), lim = D.IN - m;
+    if (dy > 0 && r > lim) { const k = lim / r; q.set(D.x + dx * k, D.WALL + dy * k, D.z + dz * k); }
+    const hd = Math.hypot(q.x - D.x, q.z - D.z); if (q.y > D.WALL - 0.5 && hd > lim) { const k = lim / hd; q.x = D.x + (q.x - D.x) * k; q.z = D.z + (q.z - D.z) * k; }
+  }
+
+  // ---- looks in the Moon museum (the owner, 2026-12-05: "I should be able to look at the paintings in the Moon museum, and
+  // see the animation"). The museum's look, the same: E (a pad's X, LOOK on glass) at a picture, the label card, the look's
+  // camera (main.js studyPose), INFO and BACK; and a living work's show (src/paintlife.js lifeElsewhere), on the wall here.
+  _domeArts() {
+    if (this._arts && this._arts.n === this.items.length) return this._arts;
+    const D = DOME, list = [];
+    for (const q of this.items) {
+      if (q.kind !== 'art' || q.state !== 'placed' || !q.disp) continue;
+      const s = this.moonW.layout.slots[q.i], c = q.obj.localToWorld(new V3(0, 0, 0.035)), nx = Math.sin(s.rot), nz = Math.cos(s.rot);
+      list.push({ x: c.x, y: c.y, z: c.z, w: q.disp.w, h: q.disp.h, frame: q.disp.f, rot: s.rot, nx, nz, work: q.a.work, room: 'moon:dome', fy: this._floorY(), roam: true, arts: [], mesh: null, q });
+    }
+    for (const a of list) a.arts = [a, ...list.filter(b => b !== a).sort((b, c) => ((b.x - a.x) ** 2 + (b.z - a.z) ** 2) - ((c.x - a.x) ** 2 + (c.z - a.z) ** 2))].slice(0, 8);
+    list.n = list.length === this.items.filter(q => q.kind === 'art').length ? this.items.length : -1;      // (until every one is up: asked again)
+    void D;
+    return (this._arts = list);
+  }
+  _floorY() { if (this._fy == null) this._fy = groundAt(this.P, DOME.x + 9, DOME.z, 2, 0.3); return this._fy; }
+  // the picture the toy is at, stopped and facing it: its placard, and LOOK
+  _faceArt() {
+    const v = this.v; if (!this.delivered || !this._inDome(v.pos) || Math.hypot(v.vel.x, v.vel.z) > 2.5 || v.air) return null;
+    const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw); let best = null, bs = 0;
+    for (const a of this._domeArts()) {
+      const dx = v.pos.x - a.x, dz = v.pos.z - a.z, out = dx * a.nx + dz * a.nz, along = Math.abs(dx * a.nz - dz * a.nx);
+      if (out < 0.3 || out > 4.2 || along > a.w / 2 + 0.7 || v.pos.y > a.y + a.h / 2 + 0.5) continue;
+      const f = -(fx * a.nx + fz * a.nz); if (f < 0.55) continue;
+      const sc = f / (0.5 + out); if (sc > bs) { bs = sc; best = a; }
+    }
+    return best;
+  }
+  _facing(a) {
+    if (a === this._face) return; this._face = a;
+    const pl = document.getElementById('placard'), bl = document.getElementById('bLook'); if (!pl || !bl) return;
+    pl.hidden = !a; bl.hidden = !a; document.body.classList.toggle('vdomelook', !!a);
+    if (a) { pl.querySelector('.t').textContent = a.work.t; pl.querySelector('.a').textContent = [a.work.a, a.work.d].filter(Boolean).join(', '); bl.classList.remove('locked'); bl.lastElementChild.textContent = 'LOOK'; }
+  }
+  _looksTick(dt) {
+    const G = this.G, I = G.input;
+    if (!this.dlook) {
+      const a = this.phase === 'explore' || this.phase === 'deliver' && this.items.every(q => q.state === 'placed') ? this._faceArt() : null;
+      this._facing(a);
+      if (a && I.took('look')) this._beginLook(a);
+    } else {
+      const s = this.dlook; s.t += dt;
+      if (I.took('info')) this._lookLabel(!s.label); else if (s.label && s.t > s.hideAt) this._lookLabel(false);
+      const st = I.sticks, lk = I.took('look'), bk = I.took('back');
+      if (lk || bk || Math.abs(st.ly) + Math.abs(st.rx) + Math.abs(st.lx) + Math.abs(st.ry) > 0.6 && s.t > 0.8) this._endLook();
+    }
+    // the shows: the one looked at, and any still going back into its picture
+    for (const L of this._lives ? this._lives.values() : []) { if (!L) continue; const on = !!this.dlook && this.dlook.life === L; if (L.state !== 'off' || on) L.step(dt, on); L.tended(dt); }
+  }
+  _beginLook(a) {
+    const G = this.G, cam = this.cam, brief = G.input.usedTouch || innerHeight <= 520;
+    this._facing(null);
+    this.dlook = { art: a, q: a.q, t: 0, from: cam.position.clone(), look: (this._look || cam.position).clone(), fov: cam.fov, label: true, wide: innerWidth > 720 ? 0.72 : 1, brief, hideAt: brief ? 6 : Infinity, life: this._lifeFor(a) };
+    try { G.fillLabel(a.q.a); } catch (e) { console.error('dome look label', e); }
+    { const vl = document.getElementById('label').querySelector('.v'); if (vl) vl.textContent = ''; }      // (how often looked at: the museum's count, not kept here)
+    const el = document.getElementById('label'); el.hidden = false;
+    for (const id of ['bWay', 'bScan', 'bPoke', 'touchKey']) { const b = document.getElementById(id); if (b) b.hidden = true; }
+    const bk = document.getElementById('backKey'); if (bk) { const kb = bk.firstElementChild; kb.dataset.key = 'E'; kb.dataset.pad = 'X'; kb.textContent = G.input.pad ? 'X' : 'E'; }
+    this._lookLabel(true);
+    document.getElementById('hud').classList.add('studying'); document.body.classList.add('vdomestudy');
+    const v = this.v; v.vel.set(0, 0, 0); if (v.kind === 'car') v.vy = Math.min(0, v.vy || 0);
+    v.group.visible = false; if (v.shadow) v.shadow.visible = false;
+    if (this.mice) this.mice.group.visible = true;
+    G.sound.bell && G.sound.bell(293.66, 0, 0.05, 3.5);
+  }
+  _lookLabel(on) { const s = this.dlook; if (!s) return; s.label = on; if (on && s.brief) s.hideAt = s.t + 7; document.getElementById('label').classList.toggle('away', !on); document.getElementById('bInfo').setAttribute('aria-pressed', on); }
+  _endLookIf(cine) { if (cine) this._endLook(); }
+  _endLook() {
+    const s = this.dlook; if (!s) return;
+    this.dlook = null;
+    const el = document.getElementById('label'); el.hidden = true; el.classList.remove('away');
+    document.getElementById('hud').classList.remove('studying'); document.body.classList.remove('vdomestudy');
+    const v = this.v; v.group.visible = true; if (v.shadow) v.shadow.visible = true;
+    this._moonCam = true; this._look = s.lookNow ? s.lookNow.clone() : this._look;
+    this._trimLives();
+  }
+  // the look's camera: where main.js's look would stand for this picture, eased in from where the camera was
+  _lookCam(dt) {
+    const s = this.dlook, a = s.art, cam = this.cam, want = this._lw || (this._lw = new V3()), at = this._la || (this._la = new V3());
+    s.wide += ((s.label && innerWidth > 720 ? 0.72 : 1) - s.wide) * Math.min(1, dt * 2.5);
+    const fc = this.G.studyPose ? this.G.studyPose(a, s, cam.aspect, null, want, at) : null;
+    if (!this.G.studyPose) { want.set(a.x + a.nx * 2.4, a.y, a.z + a.nz * 2.4); at.set(a.x, a.y, a.z); }
+    this._inShell(want, 0.3);
+    const k = Math.min(1, s.t / 1.7), e = k * k * (3 - 2 * k);
+    cam.position.lerpVectors(s.from, want, e);
+    const look = s.lookNow || (s.lookNow = new V3()); look.lerpVectors(s.look, at, e);
+    cam.up.set(0, 1, 0); cam.lookAt(look);
+    cam.fov = s.fov + (((fc && fc.fov) || 46) - s.fov) * e;
+  }
+  // A picture's show, here: one Life of its own per work (lifeElsewhere), built the first time it is looked at; on a
+  // phone at most three kept built (the rest let go as they finish).
+  _lifeFor(a) {
+    const id = a.work.id, M = this._lives || (this._lives = new Map());
+    if (M.has(id)) { const L = M.get(id); if (L && L.made === false) L.prepare(); return L; }
+    let L = null;
+    try { const k = this._lookKit(); L = k ? lifeElsewhere(id, a, k) : null; if (L) L.prepare(); } catch (e) { console.error('dome life ' + id, e); L = null; }
+    M.set(id, L);
+    return L;
+  }
+  _trimLives() {
+    if (!this._lives) return;
+    const keep = LOWMEM ? 3 : 8, made = [...this._lives.values()].filter(L => L && L.made === true).sort((p, q) => (q.usedAt || 0) - (p.usedAt || 0));
+    for (const L of made.slice(keep)) L.release();
+  }
+  // the kit a show is given here: the museum's own (src/features.js), with this scene, this camera, this look, and a stand-in
+  // for the gallery it hangs in at home (a room marked virtual, no doors, no benches, no other works)
+  _lookKit() {
+    if (this._k2 !== undefined) return this._k2;
+    const G = this.G, V = this, base = G.features && G.features.kit;
+    if (!base) return (this._k2 = null);
+    const D = DOME, fy = this._floorY();
+    const room = { id: 'moon:dome', virtual: true, x0: D.x - D.IN, x1: D.x + D.IN, z0: D.z - D.IN, z1: D.z + D.IN, y: fy, h: D.WALL, ceil: D.WALL, arts: [] };
+    const plan = { byId: { 'moon:dome': room }, doorsOf: () => [], obstacles: [], benches: [], rooms: [room], slabs: [], surfaces: [] };
+    const museum = Object.create(G.museum, { floors: { value: [], writable: true }, arts: { value: [] }, cards: { value: null }, rooms: { value: {} } });
+    const G2 = Object.create(G, {
+      camera: { get: () => V.cam }, scene: { get: () => V.near }, study: { get: () => V.dlook }, state: { get: () => (V.dlook ? 'study' : 'voyage') },
+      mirror: { value: null }, museum: { value: museum }, plan: { value: plan }, roomId: { value: null }, secret: { value: null }, boards: { value: null },
+      warm: { value: o => (G.renderer.compileAsync ? G.renderer.compileAsync(o, V.cam, V.near) : Promise.resolve()) },
+    });
+    const none = () => false;
+    return (this._k2 = Object.create(base, {
+      G: { value: G2 }, plan: { value: plan }, museum: { value: museum }, group: { value: this.near },
+      looking: { get: () => (V.dlook ? V.dlook.art : null) }, room: { get: () => null }, inRoom: { value: none },
+      say: { value: () => {} }, once: { value: none }, callout: { value: () => {} }, find: { value: none },
+    }));
+  }
+  // A mouse leads the way to the museum (the owner, 2026-12-05: the mice guide the player, not words): once the art is in the
+  // dome (a cart parked there) or a while has gone by, one of the followers runs to the dome's porch and waits there, turned
+  // to the toy, waving now and then; the toy near, it goes in through the door, and stops just inside. Done when you are in.
+  _leadTick() {
+    if (!this.mice || this.where !== 'moon') return;
+    const want = !this.delivered && this.phase === 'moon' && (!!(this.carts && this.carts.some(c => c.state === 'parked')) || this.ph > 20);
+    let m = this._leader;
+    if (!want) { if (m) { m.lead = null; this._leader = null; } return; }
+    if (!m || m.hidden) { m = this._leader = this.mice.of('follow').find(q => !q.hidden && !q.cast); if (!m) return; }
+    const D = DOME, v = this.v, out = { x: D.x + 0.7, z: D.z + D.OUT + D.PORCH + 1.4 }, inn = { x: D.x + 0.5, z: D.z + D.IN - 2.6 };
+    if (!this._led && Math.hypot(v.pos.x - out.x, v.pos.z - out.z) < 5) this._led = true;
+    m.lead = this._led ? inn : out;
+  }
   _inDome(p, margin = 0) { return Math.hypot(p.x - DOME.x, p.z - DOME.z) < DOME.IN - margin; }
 
   // ---- the mice and their saucers ------------------------------------------------------------------------------------
@@ -1082,8 +1304,9 @@ class Voyage {
     this.track = new Track(); this.crowd = [];
     for (const st of this.moonW.track.stands) for (let k = 0; k < (low ? 2 : 4); k++) { const m = this.mice.add('work'); if (!m) break; const o = (k - 1.5) * 0.75, a = Math.atan2(st.face.x - st.x, st.face.z - st.z); this.mice.work(m, [{ x: st.x + Math.cos(a) * o, z: st.z - Math.sin(a) * o, wait: 1e6, face: st.face, up: 0.35 }]); this.crowd.push(m); }
     this.near.add(this.mice.group);
+    this.magic = new GreenMagic({ lowmem: low, max: 10 }); this.near.add(this.magic.group);
     const bays = PIECES.bays.map(b => ({ x: b.x, z: b.z, y: CAVE.y + 0.06 }));
-    this.fleet = new Fleet({ n: low ? 14 : 36, synth, reduce: () => !!G.set.reduce, places: { mouth: MOUTH, pad: { ...PAD, y: 0.1 }, dome: { x: DOME.x, y: 18, z: DOME.z }, lawn: { x: DOME.x + 13, z: DOME.z + 16, ground: (x, z) => groundAt(P, x, z, 5, 0.3) }, craft: { x: SAUCER.x, y: 9, z: SAUCER.z }, park: { x: 96, y: 4, z: 2 }, shaft: SHAFT, bays } });
+    this.fleet = new Fleet({ n: low ? 14 : 36, synth, reduce: () => !!G.set.reduce, places: { mouth: MOUTH, pad: { ...PAD, y: 0.1 }, dome: { x: DOME.x, y: DOME.WALL + DOME.OUT, z: DOME.z }, lawn: { x: DOME.x + 13, z: DOME.z + 16, ground: (x, z) => groundAt(P, x, z, 5, 0.3) }, craft: { x: SAUCER.x, y: 9, z: SAUCER.z }, park: { x: 96, y: 4, z: 2 }, shaft: SHAFT, bays } });
     this.near.add(this.fleet.group);
     this.baseSeen = new Set(); try { for (const id of JSON.parse(localStorage.getItem(BASE_SAVE) || '[]')) this.baseSeen.add(id); } catch { /* none */ }
   }
@@ -1114,7 +1337,7 @@ class Voyage {
     const deep = under && c.x < TUN.open - 3;      // (well under the cheese: the plain's heavy pieces are not drawn)
     if (deep !== this._deep) { this._deep = deep; for (const m of this.moonW.heavy) m.visible = !deep; this.moonW.dome.visible = !deep; }
     B.update(dt, this.t, !!this.G.set.reduce);
-    if (this.moonW.update) this.moonW.update(dt, this.t, !!this.G.set.reduce);      // (the searchlights over the museum, src/moon.js)
+    if (this.moonW.update) this.moonW.update(dt, this.t, !!this.G.set.reduce, this.cam, this.G.renderer.domElement.height);      // (the searchlights over the museum, src/moon.js)
     if (this.phase === 'ending' || this.phase === 'credits' || this.phase === 'summary') return;
     const Z = zoneAt(v.pos.x, v.pos.z, v.pos.y);
     if (Z && Z.id !== this._zone) {
@@ -1178,16 +1401,90 @@ class Voyage {
     const D = DOME, k = c.i - (this.carts.length - 1) / 2, porch = D.z + D.OUT + D.PORCH + 2.5;
     c.state = 'go'; c.path = [new V3(c.g.position.x, 0, c.g.position.z - 3), new V3(D.x + k * 1.0 + 3, 0, porch + 2), new V3(D.x + k * 0.9, 0, porch), new V3(D.x + k * 0.9, 0, D.z + D.IN - 3.2), new V3(D.x + k * 1.5, 0, D.z + D.IN - 5.5 - Math.abs(k) * 0.4)];
   }
-  // into the dome: each thing on its way from wherever it was to its place on the wall, the shelves, the cabinet
+  // Out of the dome, the work done: in a row beside the porch, outside (now: straight there)
+  _cartPark(c, now) {
+    const D = DOME, k = c.i - (this.carts.length - 1) / 2, porch = D.z + D.OUT + D.PORCH + 2.5, end = new V3(D.x + 7.5 + c.i * 1.7, 0, porch + 1.5);
+    if (now) { c.g.position.set(end.x, groundAt(this.P, end.x, end.z, 3, 0.3) + 0.38, end.z); c.g.rotation.y = 0; c.state = 'away'; c.path = []; return; }
+    c.state = 'out'; c.path = [new V3(D.x + k * 0.9, 0, D.z + D.IN - 3.2), new V3(D.x + k * 0.9, 0, porch), end];
+  }
+  // into the dome: each thing on its way from wherever it was to its place on the wall, the shelves, the cabinet, by the
+  // mice's green magic. A picture waits on its cart until its mouse is there with its paws up (a little while at most).
   _flyTick(dt) {
+    const m0 = q => !!(q.caster && this.mice);
+    const calm = !!this.G.set.reduce, MG = this.magic, H = this.moonW && this.moonW.hang, paw = this._pawV || (this._pawV = new V3()), e = this._edgeV || (this._edgeV = new V3());
+    if (MG) MG.begin();
     for (const q of this.items) {
+      if (q.state === 'placed') {
+        // settled: the glow round it fades; then it is drawn as any picture is again
+        if (q.glowT > 0) { q.glowT = Math.max(0, q.glowT - dt / (calm ? 3.5 : 2.4)); if (H) H.glow(q.i, q.glowT * q.glowT); if (q.glowT === 0 && q.kind === 'art') this._clean(q.obj, false); }
+        continue;
+      }
       if (q.state !== 'fly') continue;
       const f = q.fly; f.t += dt; if (f.t < 0) continue;
-      const u = ease(f.t / f.T), pos = f.from.clone().lerp(f.to.pos, u); pos.y += Math.sin(u * Math.PI) * (q.kind === 'art' ? 2.4 : 1.2);
-      q.obj.position.copy(pos); q.obj.quaternion.copy(f.fromQ).slerp(f.to.rot, u);
+      if (!f.stand) {
+        f.stand = this._standFor(q, f.to); q.caster = this.mice ? this._caster(q, f.stand) : null;
+        // (still outside, on a cart or in the saucer: in through the door first, past the porch, low; then the magic)
+        const D = DOME, p0 = f.from;
+        if (Math.hypot(p0.x - D.x, p0.z - D.z) > D.IN - 1) { const to = new V3(D.x + ((q.i % 5) - 2) * 0.45, 1.3 + (q.i % 3) * 0.25, D.z + D.IN - 2.2), c = new V3(D.x + ((q.i % 5) - 2) * 0.3, 1.6, D.z + D.OUT + D.PORCH + 3); f.pre = { from: p0.clone(), c, to, t: 0, T: 0.8 + (p0.distanceTo(c) + c.distanceTo(to)) / (calm ? 9 : 14) }; f.from = to.clone(); }
+      }
+      if (f.pre && f.pre.t < f.pre.T) {
+        const P = f.pre; P.t += dt; const u = ease(Math.min(1, P.t / P.T)), a = 1 - u;
+        q.obj.position.set(0, 0, 0).addScaledVector(P.from, a * a).addScaledVector(P.c, 2 * a * u).addScaledVector(P.to, u * u);
+        if (!calm && q.kind === 'art') q.obj.rotateY(dt * 0.6 * (1 - u));
+        f.t = 0; f.fromQ.copy(q.obj.quaternion);
+        if (m0(q)) this.mice.cast(q.caster, q.kind === 'art' ? { x: f.to.pos.x, y: f.to.pos.y, z: f.to.pos.z } : q.obj.position, f.stand);
+        continue;
+      }
+      const m = q.caster;
+      if (m) this.mice.cast(m, q.kind === 'art' ? { x: f.to.pos.x, y: f.to.pos.y, z: f.to.pos.z } : q.obj.position, f.stand);
+      // (it waits for its mouse: up to a couple of seconds)
+      if (m && !m.casting && f.wait < 3) { f.wait += dt; f.t = 0; f.fromQ.copy(q.obj.quaternion); continue; }
+      const u = ease(f.t / f.T), lift = q.kind === 'art' ? 1.1 : 0.5;
+      // the way: up off the cart, out in front of its place, and in to it; a turn on the way round to face the room
+      const p0 = f.from, p3 = f.to.pos, n = new V3(0, 0, 1).applyQuaternion(f.to.rot), a = 1 - u;
+      const p1 = p0.clone().add(new V3(0, lift, 0)), p2 = p3.clone().addScaledVector(n, q.kind === 'art' ? 1.4 : 0.5).add(new V3(0, q.kind === 'art' ? 0.35 : 0.15, 0));
+      const pos = new V3().addScaledVector(p0, a * a * a).addScaledVector(p1, 3 * a * a * u).addScaledVector(p2, 3 * a * u * u).addScaledVector(p3, u * u * u);
+      q.obj.position.copy(pos);
+      q.obj.quaternion.copy(f.fromQ).slerp(f.to.rot, ease(u * 1.15)); if (!calm && q.kind === 'art') q.obj.rotateZ(Math.sin(u * Math.PI) * 0.08 * Math.sin(f.t * 2.2));
       if (f.to.scale && f.to.scale !== 1) { const s0 = q.s0 || (q.s0 = q.obj.scale.x); q.obj.scale.setScalar(s0 * (1 + (f.to.scale - 1) * u)); }
-      if (u >= 1) { q.state = 'placed'; if (f.note >= 0) this._chime(f.note); else if (q.kind === 'item') this.G.sound.tick(0.05, 2600); }
+      // the magic: from the mouse's paws to the edge of the frame (or to the book, the thing), sparkles round the frame
+      if (m && MG) { this.mice.paw(m, paw); const end = q.kind === 'art' ? this._edge(q, paw, e) : e.copy(q.obj.position); MG.stream(paw, end, Math.min(1, f.t * 3) * (1 - ease((u - 0.85) / 0.15) * 0.6), q.i + (q.kind === 'book' ? 50 : q.kind === 'item' ? 90 : 0), calm);
+        if (q.kind === 'art' && !calm && Math.random() < dt * 14) { const r = this._rim(q, e); MG.sparkle(r.x, r.y, r.z, 1, 0.02); } }
+      if (u >= 1) {
+        q.state = 'placed'; if (m) this.mice.cast(m, null); q.caster = null;
+        if (f.note >= 0) this._chime(f.note); else if (q.kind === 'item') this.G.sound.tick(0.05, 2600); else this.G.sound.tick && this.G.sound.tick(0.03, 3200);
+        if (q.kind === 'art') { this._hung(q); q.glowT = 1; if (H) H.glow(q.i, 1); if (MG && !calm) for (let j = 0; j < 22; j++) { const r = this._rim(q, e); MG.sparkle(r.x, r.y, r.z, 1, 0.02); } }
+      }
     }
+    if (this.opened) this._tendTick(dt);
+    if (MG) MG.end(dt, this.cam, this.G.renderer.domElement.height, calm);
+  }
+  // After the opening, now and then a mouse sees a frame a hair out of true and puts it straight: up on its haunches below
+  // it, a small green flicker at the frame's edge, the frame eased level (Reduce motion: gentler, and no flicker).
+  _tendTick(dt) {
+    const T = this._tend, calm = !!this.G.set.reduce, v = this.v;
+    if (!T) {
+      this._tendIn = (this._tendIn ?? 6) - dt;
+      if (this._tendIn > 0 || this.phase !== 'explore' || !this._inDome(v.pos)) return;
+      this._tendIn = 12 + Math.random() * 14;
+      const arts = this.items.filter(q => q.kind === 'art' && q.state === 'placed' && !(q.glowT > 0) && (!this.dlook || this.dlook.q !== q));
+      // one the toy can see: in front of it, not too far
+      const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), seen = arts.filter(q => { const dx = q.obj.position.x - v.pos.x, dz = q.obj.position.z - v.pos.z, d = Math.hypot(dx, dz); return d < 14 && d > 3 && (dx * fx + dz * fz) / d > 0.4; });
+      const q = seen[Math.floor(Math.random() * seen.length)]; if (!q) return;
+      const stand = this._standFor(q, { pos: q.obj.position }), m = this.mice.nearest('gallery', stand.x, stand.z) || this.mice.nearest('follow', stand.x, stand.z);
+      if (!m || Math.hypot(m.x - stand.x, m.z - stand.z) > 9) return;
+      this._tend = { q, m, stand, t: 0, tilt: (Math.random() < 0.5 ? -1 : 1) * (calm ? 0.012 : 0.03), base: q.obj.quaternion.clone() };
+      return;
+    }
+    const { q, m, stand } = T; T.t += dt;
+    this.mice.cast(m, { x: q.obj.position.x, y: q.obj.position.y, z: q.obj.position.z }, stand);
+    if (!m.casting && T.t < 6) { q.obj.quaternion.copy(T.base).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 0, 1), T.tilt * Math.min(1, T.t))); return; }      // (a hair out of true, as it comes)
+    if (!T.go) { T.go = T.t; this._clean(q.obj, true); }
+    const u = ease((T.t - T.go) / (calm ? 2.6 : 1.6));
+    q.obj.quaternion.copy(T.base).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 0, 1), T.tilt * (1 - u) + (calm ? 0 : Math.sin(u * Math.PI * 3) * 0.004 * (1 - u))));
+    const paw = this._pawV, e = this._edgeV;
+    if (this.magic) { this.mice.paw(m, paw); this.magic.stream(paw, this._edge(q, paw, e), (calm ? 0.35 : 0.7) * Math.sin(Math.min(1, u * 1.2) * Math.PI), 7, calm); if (!calm && Math.random() < dt * 10) { const r = this._rim(q, e); this.magic.sparkle(r.x, r.y, r.z, 1, 0.02); } }
+    if (u >= 1) { q.obj.quaternion.copy(T.base); this.mice.cast(m, null); this._clean(q.obj, false); this._tend = null; }
   }
   _unloadTick(dt) {
     this._flyTick(dt);
@@ -1196,10 +1493,11 @@ class Voyage {
     // the carts: waiting, or gliding in a line into the dome, a mouse riding each
     for (const c of this.carts) {
       const g = c.g, hov = 0.36 + 0.04 * Math.sin(this.t * 2.2 + c.i);
-      if (c.state === 'go' && c.path.length) {
+      if (c.state === 'parked' && this.delivered && this.items.every(q => q.state === 'placed' || q.kind !== 'art')) this._cartPark(c, false);
+      if ((c.state === 'go' || c.state === 'out') && c.path.length) {
         const p = c.path[0], dx = p.x - g.position.x, dz = p.z - g.position.z, d = Math.hypot(dx, dz), st = Math.min(d, (calm ? 1.4 : 2.4) * dt);
         if (d < 0.15) c.path.shift(); else { g.position.x += dx / d * st; g.position.z += dz / d * st; const a = Math.atan2(dx, dz); g.rotation.y += Math.atan2(Math.sin(a - g.rotation.y), Math.cos(a - g.rotation.y)) * Math.min(1, dt * 3); }
-        if (!c.path.length) c.state = 'parked';
+        if (!c.path.length) c.state = c.state === 'out' ? 'away' : 'parked';
       }
       g.position.y = groundAt(this.P, g.position.x, g.position.z, g.position.y + 0.5, 0.3) + hov;
     }
@@ -1268,6 +1566,7 @@ class Voyage {
     const look = new V3(v.pos.x + Math.sin(v.yaw) * 2.2, v.pos.y + (drone ? 0 : 0.4), v.pos.z + Math.cos(v.yaw) * 2.2);
     if (!this._moonCam) { cam.position.copy(want); this._look = look.clone(); this._moonCam = true; }
     cam.position.lerp(want, 1 - Math.exp(-dt * 9)); this._look.lerp(look, 1 - Math.exp(-dt * 14));
+    if (this._wasIn) this._inShell(cam.position, 0.3);
     cam.up.set(0, 1, 0); cam.lookAt(this._look);
     const fov = 70 + Math.min(14, Math.abs(v.speed || 0) * 1.1); cam.fov += (fov - cam.fov) * Math.min(1, dt * 5);
   }

@@ -118,7 +118,7 @@ feature({
   near(v, k) {
     const n = this._facing(v); if (!n) return null;
     const open = this.showing === n;
-    return { verb: open ? 'CLOSE' : 'READ', hint: open ? 'E to put it down.' : 'A note. E to read.', card: open ? null : ['A note', NOTES[n.id].by, 'read it'], act: () => this._read(n, k) };
+    return { verb: open ? 'CLOSE' : 'READ', card: open ? null : ['A note', NOTES[n.id].by, 'read it'], act: () => this._read(n, k) };
   },
   _read(n, k) {
     if (this.showing === n) { this._show(null); return; }
