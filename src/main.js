@@ -1203,7 +1203,7 @@ function numberLabel(art) {
   if (n) el.setAttribute('aria-label', `Number ${n} of the ${ROOM} woken`);
 }
 G.numberLabel = numberLabel;
-G.showLabel = () => setLabel(true);      // (src/greenlamp.js: "No anomaly." is said on the label)
+G.showLabel = () => setLabel(true);      // (the label brought back up: for anything that has something to say on it)
 
 function setLabel(on) {
   const s = G.study;
@@ -1277,7 +1277,10 @@ function studyCam(dt) {
   camLook.lerpVectors(s.look, tmp, e);
   camera.up.set(0, 1, 0);
   camera.lookAt(camLook);
-  camera.fov = s.fov + (((fc && fc.fov) || fov) - s.fov) * e;
+  // (and wider for a moment while the green lamp's readout hangs under the work and needs the room: src/scanholo.js zoomFov)
+  const base = s.fov + (((fc && fc.fov) || fov) - s.fov) * e;
+  s.zk = (s.zk || 0) + (Math.max(0, (s.zoomFov || 0) - base) - (s.zk || 0)) * Math.min(1, dt * 4);
+  camera.fov = base + s.zk;
   camera.updateProjectionMatrix();
 }
 
