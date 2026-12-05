@@ -144,6 +144,11 @@ export function buildCraft() {
     return { mesh: p, base: new THREE.Color(nn.colour) };
   });
   const light = new THREE.PointLight(0xdff4ff, 14, 16, 1.6); light.position.set(0, 2.4, 0); cabin.add(light);
+  // ---- the star map, on the pedestal's top behind the pads: a screen the voyage draws on (src/voyage.js _chart): where
+  // the craft is between the Earth and the Moon, heading up
+  const chart = canvas(512, 512, (c, w, h) => { c.fillStyle = '#06101a'; c.fillRect(0, 0, w, h); });
+  { const m = new THREE.Mesh(new THREE.CircleGeometry(0.34, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: chart.tex, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    m.position.set(0, 1.006, 0.12); cabin.add(m); }
 
   // where the art hangs: round the well's wall, clear of the door and of the back (the books and the net are there)
   const BACK = 0.5, runs = [[BACK, DOOR_T - gapA - 0.22], [DOOR_T + gapA + 0.22, TAU - BACK]];
@@ -158,7 +163,7 @@ export function buildCraft() {
 
   const N = B.lamps.count;
   return {
-    group: g, hull: B.group, cabin, lamps: B.lamps, legs: B.legs, ramp: B.ramp, pads, light, glass: B.dome.material, port: B.port, hangAt,
+    group: g, hull: B.group, cabin, lamps: B.lamps, legs: B.legs, ramp: B.ramp, pads, light, glass: B.dome.material, port: B.port, hangAt, chart,
     // 0: stowed, 1: down to the ground
     setRamp(k) { B.setRamp(1 - Math.max(0, Math.min(1, k))); },
     // 0: drawn up, 1: standing on them
@@ -190,3 +195,41 @@ export function framedArt(tex, w, h) {
   return g;
 }
 const FRAME = new THREE.MeshStandardMaterial({ color: 0xc9a24e, roughness: 0.35, metalness: 0.75, emissive: 0x3a2a08, emissiveIntensity: 0.6 });
+
+// ---------------------------------------------------------------- the cabin, to drive in --
+// What a toy driven round the cabin in flight stands on and runs into (src/voyage.js), in the cabin's own frame (its floor
+// at y = 0, forward -z, the door at -x), in the shape the vehicles read a plan in (src/plan.js groundAt, confine): the
+// floor of the well and of the passage out to the door; the well's wall; the passage's walls; the door, shut in flight;
+// the pedestal, the two seats, the book rack and the net; and the glass over it all, for a drone. The same numbers as the
+// Moon's plan of the craft (src/moon.js moonPlan), less its outside.
+const NOWHERE = -1e9;
+export function cabinPlan() {
+  const C = CRAFT, H = HC, door = -Math.PI / 2, angDist = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+  const inSlot = (x, z) => angDist(Math.atan2(x, z), door) < C.DOOR + 0.01;
+  const P = {
+    made: 'cabin', cabin: true,
+    rooms: [], floors: [], surfaces: [], roofs: null, boxes: [], masses: [], obstacles: [], doors: [], skylights: [], slabs: [],
+    wells: [], pits: [{ x0: -1e5, x1: 1e5, z0: -1e5, z1: 1e5 }], paved: [], ice: [], decals: [], puddles: [], loops: [], lifts: [], ramps: [],
+    street: null, cut: null, allow: [], byId: {}, under: null, locked: false, secretOpen: true, grounds: {}, outdoorArt: [], lamps: [],
+    bounds: { x0: -12, x1: 12, z0: -12, z1: 12 },
+  };
+  const R = C.HINGE + 0.1;
+  const floor = { x0: -R, x1: R, z0: -R, z1: R, axis: null, thick: 0.4, skin: 'craft', fixed: true, fn: (x, z) => { const r = Math.hypot(x, z); return r < C.PIT + 0.2 || (inSlot(x, z) && r < C.HINGE) ? 0 : NOWHERE; } };
+  P.surfaces.push(floor); P.slabs.push(floor);
+  const top = H.top - H.floor, sill = C.SILL;
+  const glass = { x0: -H.domeR, x1: H.domeR, z0: -H.domeR, z1: H.domeR, axis: null, thick: 0.3, skin: 'craft', fixed: true, fn: (x, z) => { const r = Math.hypot(x, z); return r > H.domeR ? NOWHERE : sill + (top - sill) * Math.sqrt(Math.max(0, 1 - (r / H.domeR) ** 2)); } };
+  P.surfaces.push(glass); P.slabs.push(glass);
+  const O = P.obstacles, box = (x, z, hx, hz, y0, y1) => O.push({ x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz, y0, y1 });
+  // the well's wall (up to the glass), the gap at the door
+  { const r = C.PIT + 0.1, n = Math.ceil(TAU * r / 0.19); for (let i = 0; i < n; i++) { const a = i / n * TAU; if (angDist(a, door) < C.DOOR + 0.03) continue; box(Math.sin(a) * r, Math.cos(a) * r, 0.12, 0.12, -0.15, sill + 0.05); } }
+  // the passage's walls, and the door at its end, shut
+  for (const sg of [-1, 1]) { const a = door + sg * (C.DOOR + 0.012); for (let r = C.PIT + 0.1; r < C.HINGE; r += 0.22) box(Math.sin(a) * r, Math.cos(a) * r, 0.1, 0.1, -0.1, hullY(r) - H.floor + 0.05); }
+  { const r = C.HINGE - 0.15, half = C.HINGE * Math.tan(C.DOOR) + 0.2; box(-r, 0, 0.1, half, -0.1, 2); }
+  // the pedestal, the seats, the rack and the net (src/voyage.js _cargoAboard puts those two at the back)
+  box(0, 0, 0.85, 0.85, -0.1, 1.03);
+  for (const sg of [-1, 1]) box(sg * Math.sin(0.6) * 2.2, Math.cos(0.6) * 2.2, 0.42, 0.42, -0.1, 1.42);
+  box(0.3, C.PIT - 0.75, 0.82, 0.27, -0.1, 0.95);
+  box(-1.25, C.PIT - 1.0, 0.47, 0.47, -0.1, 0.55);
+  P.spawn = { x: 0, z: -2.2, yaw: Math.PI, y: 0 };
+  return P;
+}

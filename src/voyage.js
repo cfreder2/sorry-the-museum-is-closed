@@ -25,7 +25,7 @@ import { GRAVITY, confine, groundAt } from './plan.js';
 import { imageUrl } from './collection.js';
 import { loadBooks } from './books.js';
 import { KINDS } from './lostfound.js';
-import { buildCraft, framedArt, CRAFT } from './craft.js';
+import { buildCraft, framedArt, CRAFT, cabinPlan } from './craft.js';
 import { moonPlan, buildMoon, moonH, Dust, DOME, SAUCER, MOON_G } from './moon.js';
 import { MoonMice } from './moonmice.js';
 import { Fleet, makeCart } from './moonfleet.js';
@@ -47,11 +47,17 @@ const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
 // ---- the solar system, as laid out for the voyage (metres, in its own frame; the craft starts at the origin)
 const EARTH_C = new V3(0, -3000, 0), EARTH_R = 2600;
-const MOON_C = dirAE(0, 5).multiplyScalar(12000), MOON_R = 700;
+// How near the Earth the craft may come: its pictures (assets/space, 2048 texels round) hold up on screen to about one
+// texel a pixel at 1080p, which is this far above it (the shader's fine layer, cosmos.js uDetail, carries it a little
+// nearer). A soft limit the craft slides along, never a wall (_keepClear).
+const MIN_ALT = 5000;
+// Where the flight starts: over the Earth, at that height, facing the Moon, which is ahead and plain to see.
+const START = new V3(0, EARTH_C.y + EARTH_R + MIN_ALT + 200, 0);
+const MOON_C = new V3(0, START.y + 900, -7600), MOON_R = 800;
 const SUN_DIR = dirAE(78, -16);
 const PLANETS = [['mercury', 88, -6, 15000, 140], ['venus', 56, -3, 9000, 240], ['mars', -58, 9, 7600, 170], ['jupiter', -112, 20, 24000, 1150], ['saturn', 148, 17, 30000, 900], ['uranus', -158, 31, 42000, 520], ['neptune', 118, 38, 52000, 500]];
 // on the Moon: the Sun low in the east, the Earth over the dome
-const MOON_SUN = dirAE(100, 13), MOON_EARTH = dirAE(-12, 31);
+const MOON_SUN = dirAE(100, 13), MOON_EARTH = dirAE(-12, 16);      // (lower and bigger than it was, _skyFor: a large half-lit Earth over the dome, not cut off above it)
 
 // ---------------------------------------------------------------- saving --
 export function voyageSaved() { try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'); return s && ['space', 'landed', 'opened', 'home'].includes(s.stage) && s.cargo && typeof s.cargo === 'object' ? s : null; } catch { return null; } }      // (a stage the voyage itself writes, and a cargo: anything else truthy sent Continue straight into a voyage with nothing aboard)
@@ -129,6 +135,16 @@ body.vcine #hud, body.vcine #voyage .vhint { display: none !important; }
 #voyage .vcall.on { opacity: 1; }
 #voyage .vhint { position: absolute; left: 0; right: 0; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 130px); text-align: center; font: 12px var(--mono); letter-spacing: .08em; color: #cfc8b6; text-shadow: 0 1px 6px #000; opacity: 0; transition: opacity 1s; }
 #voyage .vhint.on { opacity: .9; }
+#voyage .vlabel { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 156px); max-width: min(560px, 92vw); padding: 10px 16px; border-radius: 4px; border: 1px solid rgba(226,205,148,.45); background: rgba(10,12,18,.86); color: var(--cream); font: 15px var(--serif); text-align: left; pointer-events: auto; }
+#voyage .vlabel[hidden] { display: none; }
+#voyage .vlabel i { color: var(--gilt); } #voyage .vlabel small { display: block; margin-top: 3px; font: 11px var(--mono); letter-spacing: .1em; color: #cfc8b6; }
+#voyage .vlabel kbd { font-size: 10px; padding: 1px 5px; margin-right: 6px; }
+.touch #voyage .vlabel kbd { display: none; }
+#voyage .vart { width: min(760px, 100%); text-align: center; }
+#voyage .vart img { max-width: 100%; max-height: 62vh; display: block; margin: 0 auto 12px; box-shadow: 0 6px 30px rgba(0,0,0,.6); }
+#voyage .vart h2 { font-size: 20px; letter-spacing: .04em; text-transform: none; font-style: italic; }
+#voyage .vart p { margin: 4px 0 12px; color: #cfc8b6; }
+#voyage .vart button { height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid rgba(226,205,148,.5); background: rgba(8,9,14,.62); color: var(--gilt); font: 700 12px var(--mono); letter-spacing: .12em; }
 .touch #voyage .vhint { display: none; }
 #voyage .vpanel { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(4,5,9,.72); pointer-events: auto; padding: 16px; }
 #voyage .vpanel[hidden] { display: none; }
@@ -262,13 +278,17 @@ class Voyage {
     if (this.moonW && this.where === 'moon') for (const q of this.items) if (q.kind === 'book' && q.state === 'aboard') { if (this.delivered) this._place(q, true); else if (this.carts) this._toCart(q, true); }
   }
 
-  // the toy: parked in the cabin (the car), or docked on the console (the drone)
+  // The toy, aboard: on the cabin floor, to be driven (or flown) round it, the art on the walls, the control panel in the
+  // middle (the owner, 2026-12-04: "You should be able to drive around the saucer, or take the wheel"). Its plan is the
+  // cabin's (src/craft.js cabinPlan) and its gravity the craft's own, Earth's; it lives in the cabin's frame, so it goes
+  // where the craft goes.
   _dockToy() {
-    const v = this.v, C = this.craft;
+    const v = this.v, C = this.craft, P = this.cabinP = cabinPlan(), s = P.spawn;
     v.group.visible = true; if (v.shadow) v.shadow.visible = false;
-    C.cabin.add(v.group);
-    if (v.kind === 'drone') { v.group.position.set(0, 1.03, 0.1); v.group.rotation.set(0, Math.PI, 0); if (v.body) v.body.rotation.set(0, 0, 0); }      // (docked on the pedestal, behind its pads)
-    else { v.group.position.set(1.9, 0, -1.1); v.group.rotation.set(0, -Math.PI / 2, 0); }      // (parked in the well, facing the door)
+    C.cabin.add(v.group); v.group.scale.setScalar(1);
+    v.plan = P; v.gravity = GRAVITY;
+    if (v.kind === 'drone') v.place(s.x, s.z, s.yaw, 0.6); else v.place(s.x, s.z, s.yaw, s.y);
+    this.helm = false; this.tcam = null;
     if (this.G.lamp) this.G.lamp.intensity = 0;
   }
 
@@ -277,11 +297,10 @@ class Voyage {
     if (!document.getElementById('voyageCss')) { const st = document.createElement('style'); st.id = 'voyageCss'; st.textContent = CSS; document.head.append(st); }
     const el = this.el = document.createElement('div'); el.id = 'voyage';
     el.innerHTML = `<div class="vtop"><button class="chip" data-v="menu" aria-label="Menu">II</button><div class="vstage" role="status"></div><div class="vbtns">
-      <button class="vbtn" data-v="view">VIEW<kbd>C</kbd></button><button class="vbtn gold" data-v="dest">DESTINATION<kbd>T</kbd></button><button class="vbtn" data-v="home" hidden>FLY HOME</button></div></div>
+      <button class="vbtn" data-v="view" hidden>VIEW<kbd>C</kbd></button><button class="vbtn" data-v="wheel" hidden>TAKE THE WHEEL<kbd>E</kbd></button><button class="vbtn gold" data-v="dest" hidden>FLY TO DESTINATION<kbd>T</kbd></button><button class="vbtn" data-v="home" hidden>FLY HOME</button></div></div>
+      <button class="vlabel" data-v="label" hidden></button>
       <div class="vcap" role="status" aria-live="polite"></div><div class="vcall" aria-live="assertive"></div><div class="vhint"></div>
-      <section class="vpanel vdest" hidden role="dialog" aria-modal="true" aria-label="Destination"><div class="vbox"><div class="over">Destination</div><h2>Where to?</h2><div class="col">
-        <button data-v="moon" data-first><b>The Moon: Lunar Base</b><span>The way home for the art.</span></button>
-        <button data-v="close"><b>Not yet</b><span>Keep flying.</span></button></div></div></section>
+      <section class="vpanel vlook" hidden role="dialog" aria-modal="true" aria-label="A picture" data-v="close"><div class="vbox vart"><img alt=""><h2></h2><p></p><button data-v="close" data-first>BACK<kbd>E</kbd></button></div></section>
       <section class="vpanel vpause" hidden role="dialog" aria-modal="true" aria-label="Paused"><div class="vbox"><div class="over">Paused</div><h2>The voyage</h2><div class="col">
         <button data-v="resume" data-first><b>Carry on</b></button><button data-v="home"><b>Fly home</b><span>Back to Butler Field. The night carries on.</span></button><button data-v="new"><b>New game</b><span>Start the night over.</span></button></div></div></section>
       <div class="vcredits" hidden><div class="roll"></div><button class="vskip" data-v="skip">SKIP</button></div>
@@ -294,18 +313,19 @@ class Voyage {
   _act(a) {
     const G = this.G;
     G.sound.unlock && G.sound.unlock();
-    if (a === 'dest') { if (this.phase === 'space') this._menu('vdest'); }
+    if (a === 'dest') { if (this.phase === 'space') this._autoMoon(); }
+    else if (a === 'wheel') this._wheel(!this.helm);
+    else if (a === 'label') this._use();
     else if (a === 'close' || a === 'resume') this._menu(null);
     else if (a === 'menu') this._menu(this.open === 'vpause' ? null : 'vpause');
     else if (a === 'view') this.view = this.view === 'cabin' ? 'outside' : 'cabin';
-    else if (a === 'moon') { this._menu(null); this._autoMoon(); }
     else if (a === 'home') { if (!this.opened) return; this._menu(null); this._home(false); }      // (not before the Moon museum has opened: see _menu)
     else if (a === 'new') { this._menu(null); this._home(true); }
     else if (a === 'skip') { if (this.phase === 'credits') this._summary(); }
     else if (a === 'explore') { this.$('.vsum').hidden = true; this.open = null; this._setPhase('explore'); this._stage('The Moon · Lunar Base'); this.$('[data-v="home"]').hidden = false; this._cap('The Moon is yours. Fly home whenever you like.', 5); }
   }
   _menu(name) {
-    for (const n of ['vdest', 'vpause']) this.$('.' + n).hidden = n !== name;
+    for (const n of ['vlook', 'vpause']) this.$('.' + n).hidden = n !== name;
     // Fly home is offered once the museum on the Moon has opened, here as in the top bar. Taken sooner it saved the voyage as
     // over with the ending not reached, and nothing started one again.
     if (name === 'vpause') this.$('.vpause [data-v="home"]').hidden = !this.opened;
@@ -315,8 +335,7 @@ class Voyage {
   }
   _key(e) {
     if (!this.on() || e.repeat) return;
-    if (e.code === 'KeyT' && this.phase === 'space') { e.preventDefault(); this._menu(this.open === 'vdest' ? null : 'vdest'); }
-    else if (this.open === 'vdest' && e.code === 'Digit1') { e.preventDefault(); this._act('moon'); }
+    if (e.code === 'KeyT' && this.phase === 'space' && !this.open) { e.preventDefault(); this._autoMoon(); }
   }
   on() { return this.G.voyage === this; }
   _stage(text) { const s = this.$('.vstage'); if (s.textContent !== text) s.textContent = text; }
@@ -332,14 +351,14 @@ class Voyage {
 
   // ---------------------------------------------------------------- space --
   _space(resumed) {
-    const k = this.k; k.pos.set(0, 0, 0); k.vel.set(0, 0, -30); k.yaw = 0;
-    this.where = 'space'; this._setPhase('space'); this.view = 'cabin';
+    const k = this.k; k.pos.copy(START); k.vel.set(0, 0, -30); k.yaw = 0;      // (facing the Moon, -z)
+    this.where = 'space'; this._setPhase('space'); this.view = 'cabin'; this.helm = false;
     this._skyFor('space');
     this.music.setMode('space');
     this._stage('Over the Earth · night side');
     document.body.classList.add('flying');
-    this._cap(resumed ? 'Back aboard. The art is safe on the walls.' : 'Clear of the Earth. The art is aboard.', 5, 1);
-    this._hint('W S forward and back · A D turn · ↑ ↓ climb and dive · ← → slide · C view · T destination'); clearTimeout(this._hintT); this._hintT = setTimeout(() => { if (this.phase === 'space') this._hint(null); }, 20000);
+    this._cap(resumed ? 'Back aboard. The art is safe on the walls.' : 'The Moon, ahead. The art is aboard.', 5, 1);
+    this._hint(this.v.kind === 'drone' ? 'Fly round the cabin · E at the panel: take the wheel' : 'Drive round the cabin · E at the panel: take the wheel'); clearTimeout(this._hintT); this._hintT = setTimeout(() => { if (this.phase === 'space') this._hint(null); }, 14000);
     save('space', this);
   }
   _skyFor(where) {
@@ -347,10 +366,10 @@ class Voyage {
     this.earth.visible = true; this.moonBall.visible = solar; for (const p of this.planets) p.visible = solar;
     const E = this.earth.userData;
     if (where === 'moon') {
-      this.earth.position.copy(MOON_EARTH).multiplyScalar(60000); this.earth.scale.setScalar(2300 / EARTH_R);
+      this.earth.position.copy(MOON_EARTH).multiplyScalar(60000); this.earth.scale.setScalar(3500 / EARTH_R);
       E.mat.uniforms.uSun.value.copy(MOON_SUN);
       this.sun.position.copy(MOON_SUN).multiplyScalar(300000);
-      this.sunLight.position.copy(MOON_SUN); this.sunLight.intensity = 3.0; this.hemi.intensity = 0.75; this.hemi.color.set(0x6a7894);
+      this.sunLight.position.copy(MOON_SUN); this.sunLight.intensity = 3.0; this.hemi.intensity = 0.25; this.hemi.color.set(0x6a7894);      // (little fill: hard lunar light, the shadow sides dark)
       this.earth.userData.earth.rotation.x = -0.4;
     } else {
       this.earth.position.copy(EARTH_C); this.earth.scale.setScalar(1); E.mat.uniforms.uSun.value.copy(SUN_DIR);
@@ -373,7 +392,11 @@ class Voyage {
   }
   // Not into the Earth, the Moon or a planet: pushed out to just above it, and what was going inwards is lost.
   _keepClear() {
-    const k = this.k, bodies = [[EARTH_C, EARTH_R + 120], ...this.planets.map(p => [p.position, p.userData.r * 1.15])];
+    const k = this.k, bodies = this.planets.map(p => [p.position, p.userData.r * 1.15]);
+    // the Earth: a soft limit MIN_ALT over it (its pictures smear any nearer): pushed gently back out, and whatever was
+    // going down towards it eased away, so the craft slides along the limit rather than bumping it
+    { const d = k.pos.clone().sub(EARTH_C), l = d.length() || 1, low = EARTH_R + MIN_ALT - l;
+      if (low > 0) { d.divideScalar(l); const dt = this._dt || 1 / 60; k.pos.addScaledVector(d, low * Math.min(1, dt * 2.5)); const into = k.vel.dot(d); if (into < 0) k.vel.addScaledVector(d, -into * Math.min(1, dt * 5)); if (low > 600) k.pos.addScaledVector(d, low - 600); } }
     if (this.phase === 'space') bodies.push([MOON_C, MOON_R * 1.2]);
     for (const [c, R] of bodies) {
       const d = k.pos.clone().sub(c), l = d.length();
@@ -394,6 +417,7 @@ class Voyage {
     const fwd = k.vel.lengthSq() > 100 ? k.vel.clone().normalize() : new V3(-Math.sin(k.yaw), 0, -Math.cos(k.yaw));
     this.path = { p0: from, p1: from.clone().addScaledVector(fwd, dist * 0.3), p2: Q.clone().addScaledVector(n, dist * 0.28), p3: Q, T: clamp(dist / 900, 8, 15) };
     this._setPhase('auto'); this._menu(null); this._hint(null);
+    this.helm = false; this.nearIs = null; this._label(null); this._buttons();      // (the toy stays where it is; the autopilot has the craft)
     this._cap('Course set: Lunar Base.', 4);
     this._stage('Autopilot · to the Moon');
     G_bell(this, 2);
@@ -440,7 +464,7 @@ class Voyage {
         this.v.place(DOME.x + 3, DOME.z + DOME.OUT + DOME.PORCH + 4, Math.PI * 0.85);
       } else { this._cap('Back on the Moon. The mice have the art on their carts.', 5, 0.5); this._stage('Lunar Base'); }
     }
-    this.$('[data-v="dest"]').hidden = true; this.$('[data-v="view"]').hidden = true;
+    this.$('[data-v="dest"]').hidden = true; this.$('[data-v="view"]').hidden = true; this.$('[data-v="wheel"]').hidden = true; this.$('.vlabel').hidden = true; this.helm = false;
   }
 
   // The toy is let out: its plan and its gravity are the Moon's from now until it flies home.
@@ -619,11 +643,16 @@ class Voyage {
     if (G.tm) G.tm.play += dt;
     G.input.capture = !this.open;
     if (!this.near) { G.renderer.setRenderTarget(null); G.renderer.clear(); return; }
-    const inp0 = G.input.read(this.where === 'moon' ? this.v.kind === 'drone' : true);
+    this._dt = dt;
+    // (the keys first: one of them can take or leave the wheel, and what is read below is the toy's or the craft's)
+    if (G.input.took('pause')) { if (this.open === 'vsum') { /* stays */ } else if (this.open === 'vlook') this._menu(null); else if (!this.open && this.helm && this.phase === 'space') this._wheel(false); else this._menu(this.open ? null : 'vpause'); }
+    if (G.input.took('back') && this.helm && this.phase === 'space' && !this.open) this._wheel(false);
+    if (G.input.took('camera') && this.where === 'space' && this.helm) this.view = this.view === 'cabin' ? 'outside' : 'cabin';
+    if (G.input.took('look') && this.where === 'space' && this.phase === 'space') { if (this.open === 'vlook') this._menu(null); else if (!this.open) this._use(); }
+    const driving = this.where === 'space' && this.phase === 'space' && !this.helm;      // (the toy, round the cabin)
+    const inp0 = G.input.read(this.where === 'moon' || driving ? this.v.kind === 'drone' : true);
     let inp = G.testInput || inp0;
-    if (G.input.took('pause')) { if (this.open === 'vsum') { /* stays */ } else this._menu(this.open ? null : 'vpause'); }
-    if (G.input.took('camera') && this.where === 'space') this.view = this.view === 'cabin' ? 'outside' : 'cabin';
-    if (this.open) inp = this.where === 'moon' && this.v.kind === 'car' ? { throttle: 0, steer: 0 } : { pitch: 0, roll: 0, yaw: 0, climb: 0 };
+    if (this.open) inp = (this.where === 'moon' || driving) && this.v.kind === 'car' ? { throttle: 0, steer: 0 } : { pitch: 0, roll: 0, yaw: 0, climb: 0 };
     const reset = G.input.took('reset');
     const k = this.k, C = this.craft;
     C.animate(this.t, this.lit != null ? this.lit : -1, 1);
@@ -631,7 +660,7 @@ class Voyage {
     else this._frameMoon(dt, inp, reset);
     this.music.update();
     // the motor: the saucer's hum in space, the toy's own on the Moon
-    const hum = this.where === 'space' || this.phase === 'landing' || this.phase === 'ramp';
+    const hum = this.where === 'space' && !driving || this.phase === 'landing' || this.phase === 'ramp';
     G.sound.update(hum ? { kind: 'drone', spec: { hum: 'ufo' }, thrust: this.thrust || 0.4, landed: false, vel: k.vel } : this.v, !this.open && this.phase !== 'summary');
     this._lcd(inp0);
     this._render();
@@ -642,10 +671,13 @@ class Voyage {
     const k = this.k, C = this.craft, G = this.G;
     const ph = this.phase;
     if (ph === 'space') {
-      this._pilot(dt, inp);
+      // at the wheel, flown as before; else the craft holds its course (slowing, as it does with nothing pushed) and the toy
+      // is driven round the cabin
+      if (this.helm) this._pilot(dt, inp.pitch === undefined ? STILL : inp); else { this._pilot(dt, STILL); this._driveCabin(dt, inp.throttle === undefined && this.v.kind === 'car' ? { throttle: 0, steer: 0 } : inp); }
       if (k.pos.distanceTo(MOON_C) < MOON_R * 1.9) this._autoMoon();
-      this._stage(k.pos.distanceTo(MOON_C) < 5000 ? 'Nearing the Moon' : k.pos.distanceTo(EARTH_C) < EARTH_R + 1500 ? 'Over the Earth · night side' : 'Between the Earth and the Moon');
-      if (this.ph > 14 && !this._told) { this._told = true; this._cap('DESTINATION when you are ready. Or fly out to the planets first.', 6); }
+      this._stage(k.pos.distanceTo(MOON_C) < 3000 ? 'Nearing the Moon' : k.pos.distanceTo(EARTH_C) < EARTH_R + MIN_ALT + 1500 ? 'Over the Earth · night side' : 'Between the Earth and the Moon');
+      if (this.helm && this.ph > 14 && !this._told) { this._told = true; this._cap('FLY TO DESTINATION when you are ready. Or out to the planets first.', 6); }
+      this._buttons();
     } else if (ph === 'auto') {
       const P = this.path, u = ease(this.ph / P.T), d = new V3();
       this._bez(u, k.pos, d);
@@ -664,7 +696,9 @@ class Voyage {
     const k = this.k, C = this.craft, cam = this.cam;
     C.group.updateMatrixWorld(true);
     const want = new V3(), look = new V3();
-    if (this.view === 'cabin' && this.phase !== 'auto') {
+    this._chart(dt);
+    if (this.phase === 'space' && !this.helm) this._camCabin(dt);
+    else if (this.view === 'cabin' && this.phase !== 'auto') {
       want.set(0, 1.95, 2.15); C.group.localToWorld(want);      // (in the well under the dome, between the two seats)
       look.set(0, 1.2, -8); C.group.localToWorld(look);
       cam.position.copy(want); cam.up.set(0, 1, 0); cam.lookAt(look);
@@ -681,7 +715,109 @@ class Voyage {
       cam.fov += (66 - cam.fov) * Math.min(1, dt * 3);
     }
     this.skyAt = cam.position;
+    // the Earth's fine layer, in as the camera comes down towards the limit
+    { const alt = cam.position.distanceTo(EARTH_C) - EARTH_R, u = this.earth.userData.mat.uniforms; if (u.uDetail) u.uDetail.value = 1 - clamp((alt - MIN_ALT * 0.85) / (MIN_ALT * 1.4), 0, 1); }
   }
+
+  // ---- aboard: the toy in the cabin, the wheel, the panel ----------------------------------------------------------------
+  _driveCabin(dt, inp) {
+    const v = this.v;
+    if (this.open) inp = v.kind === 'car' ? { throttle: 0, steer: 0 } : { pitch: 0, roll: 0, yaw: 0, climb: 0 };
+    else if (v.kind === 'car' && inp.coast && !this.G.testInput) { const vf = v.vel.x * Math.sin(v.yaw) + v.vel.z * Math.cos(v.yaw); inp = { ...inp, throttle: vf > 0.4 ? -0.45 : 0 }; }
+    v.update(dt, inp);
+    if (v.jumped) v.jumped = false;
+    // (fallen out somehow: back on its spot)
+    if (v.pos.y < -3 || Math.hypot(v.pos.x, v.pos.z) > CRAFT.HINGE + 1) { const s = this.cabinP.spawn; v.place(s.x, s.z, s.yaw, v.kind === 'drone' ? 0.6 : 0); }
+    const n = this._near();
+    if (n !== this.nearIs) { this.nearIs = n; this._label(n); }
+  }
+  // What the toy has pulled up to: a picture on the wall (the nearest it is facing), or the control panel; or nothing.
+  _near() {
+    const v = this.v, p = v.pos, fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
+    if (Math.hypot(v.vel.x, v.vel.z) > 3) return null;
+    let best = null, bd = 1.7;
+    for (const q of this.items) {
+      if (q.kind !== 'art' || q.state !== 'aboard' || q.obj.parent !== this.craft.cabin) continue;
+      const dx = q.obj.position.x - p.x, dz = q.obj.position.z - p.z, d = Math.hypot(dx, dz);
+      if (d < bd && (dx * fx + dz * fz) / (d || 1) > 0.45) { bd = d; best = q; }
+    }
+    if (best) return best;
+    const r = Math.hypot(p.x, p.z);
+    if (r < 1.9 && (-p.x * fx - p.z * fz) / (r || 1) > 0.2) return 'panel';
+    return null;
+  }
+  _label(n) {
+    const L = this.$('.vlabel'), esc = t => String(t || '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+    if (!n) { L.hidden = true; return; }
+    if (n === 'panel') L.innerHTML = '<i>The star map</i><small><kbd>E</kbd>take the wheel</small>';
+    else { const w = n.a.work; L.innerHTML = `<i>${esc(w.t)}</i><br>${esc([w.a, w.d].filter(Boolean).join(', '))}<small><kbd>E</kbd>look closer</small>`; }
+    L.hidden = false;
+  }
+  // E (or the label tapped): a picture looked at, or the wheel taken (or let go).
+  _use() {
+    if (this.helm) return this._wheel(false);
+    const n = this.nearIs;
+    if (n === 'panel') return this._wheel(true);
+    if (n && n.a) {
+      const a = n.a, w = a.work, box = this.$('.vlook'), img = box.querySelector('img');
+      img.src = a.url || imageUrl(w, 843); img.alt = w.t || '';
+      box.querySelector('h2').textContent = w.t || ''; box.querySelector('p').textContent = [w.a, w.d].filter(Boolean).join(', ');
+      this._menu('vlook');
+    }
+  }
+  // The wheel: taken, the craft is flown as before (its controls, its two views); let go, the toy is driven again, and the
+  // craft keeps on as it was.
+  _wheel(on) {
+    if (this.phase !== 'space' || !!on === !!this.helm) return;
+    this.helm = !!on; this.view = 'cabin'; this._label(null); this.nearIs = null;
+    if (on) { this.v.vel.set(0, 0, 0); this._hint('W S forward and back · A D turn · ↑ ↓ climb · C view · T fly to destination · E leave the wheel'); }
+    else this._hint(null);
+    clearTimeout(this._hintT); if (on) this._hintT = setTimeout(() => { if (this.phase === 'space') this._hint(null); }, 12000);
+    G_bell(this, on ? 2 : 1);
+    this._buttons();
+  }
+  _buttons() {
+    const wheel = this.$('[data-v="wheel"]'), atPanel = this.helm || this.nearIs === 'panel', sp = this.phase === 'space';
+    const t = this.helm ? 'LEAVE THE WHEEL' : 'TAKE THE WHEEL';
+    if (wheel.firstChild.nodeValue !== t) wheel.firstChild.nodeValue = t;
+    wheel.hidden = !(sp && atPanel); this.$('[data-v="dest"]').hidden = !(sp && atPanel); this.$('[data-v="view"]').hidden = !(sp && this.helm);
+  }
+  // The camera, with the toy in the cabin: behind it and a little over it, kept inside the well and off the pedestal, in
+  // the cabin's own frame, turned with the craft.
+  _camCabin(dt) {
+    const v = this.v, C = this.craft, cam = this.cam, p = v.pos, fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), drone = v.kind === 'drone';
+    const want = new V3(p.x - fx * (drone ? 1.25 : 1.4), p.y + (drone ? 0.45 : 0.7), p.z - fz * (drone ? 1.25 : 1.4));
+    const r = Math.hypot(want.x, want.z), lim = CRAFT.PIT - 0.35;
+    if (r > lim && Math.hypot(p.x, p.z) < CRAFT.PIT) { want.x *= lim / r; want.z *= lim / r; }
+    if (Math.hypot(want.x, want.z) < 1.05) want.y = Math.max(want.y, 1.45);      // (over the pedestal, not in it)
+    want.y = clamp(want.y, 0.3, CRAFT.SILL + 1.2);
+    if (!this.tcam) this.tcam = want.clone(); else this.tcam.lerp(want, 1 - Math.exp(-dt * 6));
+    const look = new V3(p.x + fx * 1.3, p.y + 0.3, p.z + fz * 1.3);
+    const w = C.cabin.localToWorld(this.tcam.clone()), l = C.cabin.localToWorld(look);
+    cam.position.copy(w); cam.up.set(0, 1, 0).applyQuaternion(C.group.quaternion); cam.lookAt(l);
+    cam.fov += (70 - cam.fov) * Math.min(1, dt * 3);
+  }
+  // The star map on the pedestal's top: the Earth, the Moon, the craft between them, heading up; the autopilot's course.
+  _chart(dt) {
+    this._chartT = (this._chartT || 0) - dt; if (this._chartT > 0) return; this._chartT = 0.2;
+    const ch = this.craft.chart; if (!ch) return;
+    const c = ch.ctx, W = ch.w, k = this.k, cy = Math.cos(k.yaw), sy = Math.sin(k.yaw);
+    const mid = EARTH_C.clone().lerp(MOON_C, 0.5), span = Math.hypot(MOON_C.x - EARTH_C.x, MOON_C.z - EARTH_C.z) + 2 * EARTH_R + 1500, sc = W * 0.8 / span;
+    // world (x, z) to the chart: about the midpoint, turned so the craft's heading (its -z) is up
+    const at = (x, z) => { const dx = x - mid.x, dz = z - mid.z, rx = dx * cy - dz * sy, rz = dx * sy + dz * cy; return [W / 2 + rx * sc, W / 2 + rz * sc]; };
+    c.fillStyle = '#06101a'; c.fillRect(0, 0, W, W);
+    c.strokeStyle = 'rgba(120,255,190,.18)'; c.lineWidth = 2; for (const r of [0.16, 0.3, 0.44]) { c.beginPath(); c.arc(W / 2, W / 2, r * W, 0, 7); c.stroke(); }
+    const [ex, ez] = at(EARTH_C.x, EARTH_C.z), [mx, mz] = at(MOON_C.x, MOON_C.z), [px, pz] = at(k.pos.x, k.pos.z);
+    c.setLineDash([10, 10]); c.strokeStyle = 'rgba(226,205,148,.45)'; c.beginPath(); c.moveTo(ex, ez); c.lineTo(mx, mz); c.stroke(); c.setLineDash([]);
+    if (this.phase === 'auto' && this.path) { c.strokeStyle = 'rgba(120,255,190,.8)'; c.lineWidth = 4; c.beginPath(); const q = new V3(); for (let i = 0; i <= 24; i++) { this._bez(i / 24, q); const [x, z] = at(q.x, q.z); if (i) c.lineTo(x, z); else c.moveTo(x, z); } c.stroke(); }
+    c.fillStyle = '#2d6fd8'; c.beginPath(); c.arc(ex, ez, EARTH_R * sc, 0, 7); c.fill();
+    c.fillStyle = '#e8c86a'; for (let i = 0; i < 18; i++) { const a = i * 2.4, r = EARTH_R * sc * (0.2 + 0.6 * ((i * 37) % 10) / 10); c.fillRect(ex + Math.cos(a) * r, ez + Math.sin(a) * r, 3, 3); }
+    c.fillStyle = '#c9c4b4'; c.beginPath(); c.arc(mx, mz, Math.max(10, MOON_R * sc), 0, 7); c.fill();
+    c.font = 'bold 26px monospace'; c.textAlign = 'center'; c.fillStyle = '#e2cd94'; c.fillText('EARTH', ex, ez + EARTH_R * sc + 30); c.fillText('MOON', mx, mz - Math.max(10, MOON_R * sc) - 14);
+    c.save(); c.translate(px, pz); c.fillStyle = '#7dffb0'; c.beginPath(); c.moveTo(0, -18); c.lineTo(12, 12); c.lineTo(0, 5); c.lineTo(-12, 12); c.closePath(); c.fill(); c.restore();      // (heading up, always)
+    ch.tex.needsUpdate = true;
+  }
+
 
   _frameMoon(dt, inp, reset) {
     const G = this.G, C = this.craft, v = this.v, M = this.moonW, ph = this.phase;
@@ -959,6 +1095,7 @@ class Voyage {
   }
 }
 const ORIGIN = new V3();
+const STILL = { pitch: 0, roll: 0, yaw: 0, climb: 0 };
 const ITEM_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, emissive: 0x202020, emissiveIntensity: 0.4 });
 function G_bell(v, n) { const m = v.music; if (!m.ctx || !m.out) return; const t = m.ctx.currentTime; for (let i = 0; i < n; i++) m.bell(MOTIF[i % 5].midi + 12, t + i * 0.18, 0.03, 1.6, 0.3); }
 function mergeGeos(list) { return mergeGeometries(list.map(g => { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'color') q.deleteAttribute(k); return q; })); }

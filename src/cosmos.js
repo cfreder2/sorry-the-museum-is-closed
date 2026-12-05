@@ -219,11 +219,24 @@ export function earthTextures(W = 2048, H = 1024) {
 
 const EARTH_V = `varying vec2 vUv; varying vec3 vN; varying vec3 vW;
 void main() { vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
-const EARTH_F = `uniform sampler2D uDay; uniform sampler2D uNight; uniform vec3 uSun; uniform float uLights; varying vec2 vUv; varying vec3 vN; varying vec3 vW;
+// uDetail (0..1, the voyage sets it from how near the camera is): a fine layer under the pictures' own texels, so that close
+// to the Earth what is seen is grain rather than smear: small-scale noise on land and sea, and the night map's lit areas
+// broken into points of light, as a city is from above.
+const EARTH_F = `uniform sampler2D uDay; uniform sampler2D uNight; uniform vec3 uSun; uniform float uLights; uniform float uDetail; varying vec2 vUv; varying vec3 vN; varying vec3 vW;
+float h21(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
 void main() {
   vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
   float l = dot(n, uSun), dayK = smoothstep(-0.1, 0.22, l);
   vec3 d = texture2D(uDay, vUv).rgb, nt = texture2D(uNight, vUv).rgb;
+  if (uDetail > 0.001) {
+    vec2 q = vUv * vec2(8192.0, 4096.0);
+    float g = (vn(q) - 0.5) * 0.6 + (vn(q * 2.7 + 17.0) - 0.5) * 0.4;
+    d *= 1.0 + uDetail * 0.22 * g;
+    float lit = smoothstep(0.03, 0.25, max(nt.r, max(nt.g, nt.b)));
+    float pt = step(0.72, h21(floor(q * 1.6))), glow = 0.55 + 1.0 * pt + 0.2 * vn(q * 0.6);      // (about 1 on average: the lit areas no brighter, only broken up)
+    nt *= mix(1.0, glow, uDetail * lit);
+  }
   vec3 col = d * (0.02 + 1.05 * max(l, 0.0)) * dayK + d * vec3(0.05, 0.065, 0.1) * (1.0 - dayK) + nt * uLights * (1.0 - smoothstep(-0.08, 0.12, l));
   float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6);
   col += vec3(0.22, 0.48, 1.0) * rim * (0.06 + 0.9 * smoothstep(-0.25, 0.45, l));
@@ -237,7 +250,7 @@ void main() { vec3 n = normalize(vN), v = normalize(cameraPosition - vW); float 
 // The Earth, turned so that Chicago is straight up (+y) and north is ahead (-z). `sun` is the direction to the Sun.
 export function makeEarth(radius, sun, textures) {
   const T = textures || earthTextures();
-  const mat = new THREE.ShaderMaterial({ vertexShader: EARTH_V, fragmentShader: EARTH_F, uniforms: { uDay: { value: T.day }, uNight: { value: T.night }, uSun: { value: sun.clone().normalize() }, uLights: { value: 1.6 } } });
+  const mat = new THREE.ShaderMaterial({ vertexShader: EARTH_V, fragmentShader: EARTH_F, uniforms: { uDay: { value: T.day }, uNight: { value: T.night }, uSun: { value: sun.clone().normalize() }, uLights: { value: 1.6 }, uDetail: { value: 0 } } });
   const earth = new THREE.Mesh(new THREE.SphereGeometry(radius, 96, 64), mat);
   const halo = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.03, 64, 40), new THREE.ShaderMaterial({ vertexShader: EARTH_V, fragmentShader: HALO_F, uniforms: { uSun: mat.uniforms.uSun }, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   const g = new THREE.Group(); g.add(earth, halo);
