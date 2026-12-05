@@ -57,7 +57,7 @@ const MOON_C = new V3(0, START.y + 900, -7600), MOON_R = 800;
 const SUN_DIR = dirAE(78, -16);
 const PLANETS = [['mercury', 88, -6, 15000, 140], ['venus', 56, -3, 9000, 240], ['mars', -58, 9, 7600, 170], ['jupiter', -112, 20, 24000, 1150], ['saturn', 148, 17, 30000, 900], ['uranus', -158, 31, 42000, 520], ['neptune', 118, 38, 52000, 500]];
 // on the Moon: the Sun low in the east, the Earth over the dome
-const MOON_SUN = dirAE(100, 13), MOON_EARTH = dirAE(-12, 16);      // (lower and bigger than it was, _skyFor: a large half-lit Earth over the dome, not cut off above it)
+const MOON_SUN = dirAE(100, 13), MOON_EARTH = dirAE(-38, 18);      // (lower, bigger and off to the dome's left, _skyFor: a large half-lit Earth beside the dome, not cut off above it nor hidden behind it)
 
 // ---------------------------------------------------------------- saving --
 export function voyageSaved() { try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'); return s && ['space', 'landed', 'opened', 'home'].includes(s.stage) && s.cargo && typeof s.cargo === 'object' ? s : null; } catch { return null; } }      // (a stage the voyage itself writes, and a cargo: anything else truthy sent Continue straight into a voyage with nothing aboard)
@@ -135,7 +135,7 @@ body.vcine #hud, body.vcine #voyage .vhint { display: none !important; }
 #voyage .vcall.on { opacity: 1; }
 #voyage .vhint { position: absolute; left: 0; right: 0; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 130px); text-align: center; font: 12px var(--mono); letter-spacing: .08em; color: #cfc8b6; text-shadow: 0 1px 6px #000; opacity: 0; transition: opacity 1s; }
 #voyage .vhint.on { opacity: .9; }
-#voyage .vlabel { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 156px); max-width: min(560px, 92vw); padding: 10px 16px; border-radius: 4px; border: 1px solid rgba(226,205,148,.45); background: rgba(10,12,18,.86); color: var(--cream); font: 15px var(--serif); text-align: left; pointer-events: auto; }
+#voyage .vlabel { position: absolute; left: max(14px, env(safe-area-inset-left)); top: calc(max(14px, env(safe-area-inset-top)) + 52px); max-width: min(560px, 92vw); padding: 10px 16px; border-radius: 4px; border: 1px solid rgba(226,205,148,.45); background: rgba(10,12,18,.86); color: var(--cream); font: 15px var(--serif); text-align: left; pointer-events: auto; }
 #voyage .vlabel[hidden] { display: none; }
 #voyage .vlabel i { color: var(--gilt); } #voyage .vlabel small { display: block; margin-top: 3px; font: 11px var(--mono); letter-spacing: .1em; color: #cfc8b6; }
 #voyage .vlabel kbd { font-size: 10px; padding: 1px 5px; margin-right: 6px; }
