@@ -29,6 +29,13 @@ const TYPES = {
   round: { r: 0.44, w: 0.42, h: 0.76, m: 4, lie: 0.4, tip: 5.2, foot: 0.27 },
   square: { r: 0.46, w: 0.42, h: 0.76, m: 4.5, lie: 0.4, tip: 5.4, foot: 0.27 },
   round4: { r: 0.62, w: 0.6, h: 0.76, m: 6.5, lie: 0.58, tip: 6.4, foot: 0.36 },
+  // the back rooms' odds and ends (src/furnish.js leaves a note of each): an office chair on its five feet, a cardboard box,
+  // a traffic cone, a stack of papers, a mop bucket on castors
+  swivel: { r: 0.3, w: 0.25, h: 0.95, m: 1.0, lie: 0.22, tip: 2.6 },
+  box: { r: 0.22, w: 0.17, h: 0.32, m: 0.5, lie: 0.16, tip: 1.5 },
+  cone: { r: 0.17, w: 0.12, h: 0.52, m: 0.3, lie: 0.1, tip: 0.8 },
+  papers: { r: 0.18, w: 0.1, h: 0.12, m: 0.3, lie: 0.09, tip: 1.3 },
+  bucket: { r: 0.21, w: 0.19, h: 0.42, m: 0.8, lie: 0.19, tip: 1.7 },
 };
 
 const DARK = [0.12, 0.125, 0.135], WHITE = [1, 1, 1], STEEL = [0.5, 0.52, 0.56];
@@ -48,6 +55,18 @@ function shape(type) {
     p.push(cy(0.16, 0.13, 0.46, 0, 0.23, 0, WHITE, 10), cy(0.165, 0.165, 0.04, 0, 0.48, 0, DARK, 10));
   } else if (type === 'wetfloor') {                     // two boards leaning on each other
     for (const sg of [-1, 1]) p.push(tint(new THREE.BoxGeometry(0.3, 0.66, 0.02).rotateX(sg * 0.3).translate(0, 0.31, -sg * 0.1), WHITE), tint(new THREE.BoxGeometry(0.2, 0.2, 0.004).rotateX(sg * 0.3).translate(0, 0.38, -sg * 0.112), DARK));
+  } else if (type === 'swivel') {                       // seat, back, the column and five feet with their castors
+    p.push(bx(0.46, 0.07, 0.44, 0, 0.47, 0.02), bx(0.44, 0.48, 0.06, 0, 0.78, -0.2), bx(0.04, 0.26, 0.04, 0, 0.6, -0.19, DARK), cy(0.03, 0.03, 0.34, 0, 0.27, 0, STEEL, 6));
+    for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5; p.push(tint(new THREE.BoxGeometry(0.035, 0.03, 0.27).translate(0, 0.07, 0.135).rotateY(a), DARK), cy(0.025, 0.025, 0.04, Math.sin(a) * 0.26, 0.025, Math.cos(a) * 0.26, DARK, 6)); }
+  } else if (type === 'box') {                          // brown card, its flaps taped
+    p.push(bx(0.38, 0.3, 0.32, 0, 0.15, 0, [0.62, 0.46, 0.28]), bx(0.06, 0.004, 0.33, 0, 0.302, 0, [0.82, 0.74, 0.55]));
+  } else if (type === 'cone') {                         // orange, a white band, a black square foot
+    p.push(tint(new THREE.CylinderGeometry(0.03, 0.12, 0.48, 12).translate(0, 0.28, 0), [0.98, 0.42, 0.08]), cy(0.075, 0.09, 0.08, 0, 0.3, 0, [0.96, 0.96, 0.94], 12), bx(0.3, 0.03, 0.3, 0, 0.015, 0, DARK));
+  } else if (type === 'papers') {                       // a stack of paper, a folder on top
+    p.push(bx(0.3, 0.1, 0.22, 0, 0.05, 0, [0.93, 0.92, 0.88]), bx(0.31, 0.015, 0.23, 0.004, 0.107, -0.003, [0.42, 0.55, 0.72]));
+  } else if (type === 'bucket') {                       // a janitor's bucket, yellow, the wringer on its rim
+    p.push(cy(0.19, 0.16, 0.32, 0, 0.2, 0, [0.85, 0.65, 0.1], 12), bx(0.22, 0.1, 0.12, 0, 0.38, -0.12, [0.42, 0.44, 0.47]));
+    for (const [x, z] of [[0.11, 0.11], [-0.11, 0.11], [0.11, -0.11], [-0.11, -0.11]]) p.push(cy(0.025, 0.025, 0.04, x, 0.02, z, DARK, 6));
   } else if (type === 'post') {
     p.push(cy(0.022, 0.022, 0.9, 0, 0.47, 0, STEEL, 8), cy(0.16, 0.17, 0.035, 0, 0.018, 0, DARK, 12), cy(0.04, 0.04, 0.05, 0, 0.93, 0, WHITE, 8));
   } else {
@@ -140,6 +159,19 @@ export class Loose {
     }
     // Going over, and the top meets the wall first: it stops there and leans on it.
     if (b.tip < b.to - 0.05 && o.t > 0.6 && o.x * S.dx + o.z * S.dz < 0) { b.to = b.tip; b.lean = b.lean || { x: 0, z: 0 }; b.lean.x = nx; b.lean.z = nz; }
+  }
+  // Come to rest in a doorway (or right in front of one), it is slid back into its room, clear of the way through: a box
+  // knocked into the door of an office must not shut it for good.
+  _outOfDoorway(b) {
+    const R = b.set.R; if (!R || !this.plan.doorsOf || !R.x1) return;
+    const ds = b.set.doors || (b.set.doors = this.plan.doorsOf(R.id).filter(d => Math.abs((d.y || 0) - R.y) < 1.2)), m = 0.55 + b.T.r;
+    for (const d of ds) {
+      if (b.x < d.x0 - m || b.x > d.x1 + m || b.z < d.z0 - m || b.z > d.z1 + m) continue;
+      // the door's wall runs along its long side: out from it, into the room, until it is a stride clear
+      if (d.x1 - d.x0 < d.z1 - d.z0) { const wx = (d.x0 + d.x1) / 2, inX = (R.x0 + R.x1) / 2 > wx ? 1 : -1; b.x = wx + inX * Math.max(Math.abs(b.x - wx), m + 0.3); }
+      else { const wz = (d.z0 + d.z1) / 2, inZ = (R.z0 + R.z1) / 2 > wz ? 1 : -1; b.z = wz + inZ * Math.max(Math.abs(b.z - wz), m + 0.3); }
+      this._clear(b); this._place(b);
+    }
   }
   _wake(b) {
     if (!b.rest) return; b.rest = false; this.awake++; b.set.awake++;
@@ -252,7 +284,7 @@ export class Loose {
         this._shape(b, S);
       }
       if (pushed && this._clear(b, S)) this._bounce(b, S, knock);
-      if (b.y <= g + 1e-4 && b.vy === 0 && Math.hypot(b.vx, b.vz) < 0.07 && Math.abs(b.to - b.tip) < 0.03) { b.vx = b.vz = 0; b.av = 0; b.tip = b.to; b.rest = true; this.awake--; s.awake--; }
+      if (b.y <= g + 1e-4 && b.vy === 0 && Math.hypot(b.vx, b.vz) < 0.07 && Math.abs(b.to - b.tip) < 0.03) { b.vx = b.vz = 0; b.av = 0; b.tip = b.to; b.rest = true; this.awake--; s.awake--; this._outOfDoorway(b); }
       this._place(b);
     } }
   }

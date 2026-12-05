@@ -87,6 +87,8 @@ import './finalelaunch.js';      // the five notes, the tractor beam and the lau
 import './story.js';             // the Green Cheese file: the hooks that lead to all that, and the file that keeps them (after the finale: it reads it)
 import './racespots.js';         // rival toys waiting about the building and the grounds, each with a course to race them round
 import './probe.js';             // the little saucer, back in the entrance hall: herded out and away to the harbour light, and the keeper's log there
+import './officepc.js';          // the office computers: each office's one desk with a screen, logged in (mail, a note)
+import './boilerroom.js';        // the boiler room at work: firebox, gauge, the pressure valve and its steam
 import './secdesk.js';           // the computers in the security control rooms: a terminal, the robot tracker, a donut game
 import { lifeOf } from './paintlife.js';      // (telemetry: was a look at a living work long enough to see it come alive)
 import './life/index.js';        // paintings that come alive while you look at them (src/paintlife.js, docs/PAINTING-ANIMATIONS.md)

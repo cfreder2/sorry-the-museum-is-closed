@@ -157,9 +157,14 @@ export function fitoutOf(room) {
 
 const RECIPES = {
   office(R) {
-    R.grid('desk', { da: 2.3, db: 2.2, face: 'out', rows: 2 });
-    R.walls(['bookcase', 'filing', 'filing', 'plant', 'noticeboard', 'printer', 'filing', 'coatstand', 'bookcase', 'whiteboard', 'filing', 'pictureWall'], { skip: 0.2, gap: 0.2 });
-    R.scatter(['bin', 'bin', 'plant'], 3);
+    // One desk to a small office and two to a big one (rows of them read as a call centre, not a curator's room); the one
+    // computer in it is a terminal that can be used (src/officepc.js), the other desk has papers and a lamp.
+    const big = R.L * R.W > 42;
+    R.grid(['desk', 1.6, { pc: true }], { da: 2.3, db: 2.2, face: 'out', rows: 1, max: 1 });
+    if (big) R.grid('desk', { da: 2.3, db: 2.2, face: 'out', rows: 1, max: 1 });
+    R.walls(['bookcase', 'filing', 'plant', 'noticeboard', 'printer', 'coatstand', 'filing', 'whiteboard', 'pictureWall'], { skip: 0.25, gap: 0.45 });
+    R.scatter(['plant'], 1);
+    R.looseScatter(['bin', 'papers', 'box', 'bin', 'papers'], big ? 5 : 3);
     R.services('lights');
   },
   directorsOffice(R) {
@@ -168,6 +173,7 @@ const RECIPES = {
     if (R.end(['desk', 2.2, { grand: true }], e, 1.0, true)) R.room.desk = R.last;      // where the Director's desk is, for its drawer (src/nests.js)
     R.walls(['bookcase', 'bookcase', 'pictureWall', 'sofa', 'plant', 'bookcase', 'sideboard', 'pictureWall'], { gap: 0.25 });
     R.scatter(['armchair', 'armchair', 'coffeeTable', 'plant'], 4);
+    R.looseScatter(['bin', 'papers'], 2);
     R.services('lights');
   },
   reception(R) {
@@ -201,6 +207,7 @@ const RECIPES = {
     R.walls(['pigeonholes', 'pigeonholes', 'workbench', ['shelf', 1.2, { k: 'boxes' }], 'pigeonholes', 'printer', ['shelf', 1.2, { k: 'boxes' }]], { gap: 0.1 });
     R.grid(['worktable', 2.2, { k: 'parcels' }], { da: 3, db: 2.4, face: 'a+', rows: 1 });
     R.scatter(['rollcage', 'trolley', 'parcels', 'bin'], 5);
+    R.looseScatter(['box', 'box', 'papers', 'bin', 'box'], 5);
     R.services('lights');
   },
   messRoom(R) {
@@ -281,6 +288,7 @@ const RECIPES = {
     R.walls(['crates', 'crates', 'crate', 'crates', 'sheetRack'], { gap: 0.25 });
     R.grid('crates', { da: 2.6, db: 2, face: 'in', rows: 1, skip: 0.3 });
     R.scatter(['pallettruck', 'crate', 'pallets', 'ladder', 'pallettruck'], 5);
+    R.looseScatter(['box', 'cone'], 3);
     R.services('lights', 'pipes');
   },
   quarantine(R) {
@@ -293,6 +301,7 @@ const RECIPES = {
     R.walls([['shelf', 1.2, { k: 'boxes' }], ['shelf', 1.2, { k: 'boxes' }], 'crates', ['shelf', 1.2, { k: 'objects' }], 'stackedChairs', 'crate', 'planchest', 'foldedTables', 'tempWall'], { gap: 0.3, skip: 0.3 });
     R.grid(['shelf', 1.2, { k: 'boxes' }], { da: 4.4, db: 1.2, face: 'a+', ma: 2, skip: 0.45, fit: true, rows: 5 });
     R.scatter(['crate', 'pallets', 'trolley', 'ladder', 'plinth', 'plinth', 'rollcage', 'palletFigure', 'pallettruck', 'wrappedFurniture'], 6 + Math.floor(R.L * R.W / 60));
+    R.looseScatter(['box', 'box', 'cone', 'box'], 4);
     R.services('lights', 'pipes');
   },
 
@@ -345,6 +354,7 @@ const RECIPES = {
     R.grid('tableSaw', { da: 7, db: 2.4, face: 'a+', rows: 1, side: 0 });
     R.grid(['workbench', 2.2, { island: true }], { da: 5, db: 2.4, face: 'a+', rows: 1, side: 1 });
     R.scatter(['sawhorses', 'plinth', 'bin', 'plinth', 'sawhorses'], 5);
+    R.looseScatter(['box', 'bin', 'cone'], 3);
     R.services('lights', 'duct');
   },
   paintShop(R) {
@@ -352,6 +362,7 @@ const RECIPES = {
     R.walls([['shelf', 1.2, { k: 'tins' }], ['shelf', 1.2, { k: 'tins' }], 'sink', 'workbench', 'dryingRack', 'sheetRack'], { gap: 0.2 });
     R.grid('plinth', { da: 2.2, db: 1.8, face: 'in', rows: 1, skip: 0.35, ...R.back(2.6) });
     R.scatter(['sawhorses', 'bucket', 'ladder', 'bucket', 'tempWall'], 5);
+    R.looseScatter(['bucket', 'box', 'cone'], 3);
     R.services('lights', 'duct');
   },
   plexiShop(R) {
@@ -364,6 +375,7 @@ const RECIPES = {
     R.grid('tempWall', { da: 6.5, db: 2.6, face: 'in', rows: 1, skip: 0.35 });
     R.walls(['crates', 'plinth', 'crate', 'vitrine', 'plinth', 'crates', 'ladder', ['shelf', 1.2, { k: 'lights' }]], { gap: 1.2, skip: 0.3 });
     R.scatter(['scissorLift', 'aframe', 'plinth', 'bucket', 'trolley', 'vitrine', 'sawhorses'], 7);
+    R.looseScatter(['box', 'box', 'cone', 'papers'], 4);
     R.services('track');
   },
   lightingStore(R) {
@@ -376,12 +388,14 @@ const RECIPES = {
     R.walls(['truck', 'dockDoor', 'truck', 'dockDoor'], { walls: 'long', gap: 2.2, once: true });
     R.walls(['crates', 'rollcage', 'rollcage', 'pallets', 'extinguisher', 'crate', 'noticeboard'], { gap: 0.5 });
     R.scatter(['forklift', 'pallettruck', 'bollard', 'crate', 'bollard', 'rollcage', 'pallets', 'pallettruck'], 8);
+    R.looseScatter(['cone', 'cone', 'box', 'bin'], 4);
     R.services('lights', 'pipes', 'tray');
   },
   packing(R) {
     R.grid(['worktable', 2.8, { k: 'packing' }], { da: 4.2, db: 2.5, face: 'a+', rows: 1 });
     R.walls(['wrapRack', 'crates', ['shelf', 1.2, { k: 'boxes' }], 'foamStack', 'crate', 'wrapRack', 'sheetRack', 'scales'], { gap: 0.3 });
     R.scatter(['crate', 'rollcage', 'pallettruck', 'aframe', 'trolley', 'bin'], 6);
+    R.looseScatter(['box', 'box', 'papers', 'box'], 5);
     R.services('lights', 'pipes');
   },
   liftLobby(R) {
@@ -397,16 +411,19 @@ const RECIPES = {
   boilerRoom(R) {
     R.grid('boiler', { da: 3.8, db: 2.2, face: 'a+', rows: 1, max: 4, mb: 0.05, ma: 1 });
     R.walls(['tank', 'pumpSet', 'switchgear', 'tank', 'pumpSet', 'gasBottles', 'extinguisher'], { gap: 0.4 });
+    R.looseScatter(['cone', 'bucket', 'box'], 3);
     R.services('lights', 'pipes', 'pipes2');
   },
   chillerPlant(R) {
     R.grid('chiller', { da: 4.6, db: 2.0, face: 'in', rows: 1, max: 4, mb: 0.05 });
     R.walls(['pumpSet', 'tank', 'switchgear', 'pumpSet', 'ahu', 'extinguisher'], { gap: 0.4 });
+    R.looseScatter(['cone', 'box', 'bucket'], 3);
     R.services('lights', 'pipes', 'pipes2');
   },
   switchRoom(R) {
     R.walls([['switchgear', 2.4], ['switchgear', 2.4], 'transformer', ['switchgear', 1.6], 'batteryRack', 'extinguisher'], { gap: 0.25 });
     R.scatter(['rubberMat'], 1);
+    R.looseScatter(['cone', 'box'], 2);
     R.services('lights', 'tray', 'tray2');
   },
   serverRoom(R) {
@@ -431,6 +448,7 @@ const RECIPES = {
     R.grid('tank', { da: big ? 3.2 : 2.2, db: big ? 3.2 : 1.7, face: 'in', skip: 0.2, side: 1, mb: 0.05 });
     if (big) R.grid('chiller', { da: 6, db: 14, face: 'in', side: 1, mb: 0.05, rows: 1, ma: 3 });
     R.walls(['pumpSet', 'switchgear', 'tank', 'pumpSet', 'valveSet', 'switchgear', 'extinguisher', 'riser'], { gap: 0.35 });
+    R.looseScatter(['cone', 'box'], 2);
     R.services('lights', 'pipes', 'duct', 'pipes2');
   },
 
@@ -438,6 +456,7 @@ const RECIPES = {
     R.walls(['lockerRun'], { gap: 0.02 });
     R.grid('bench', { da: 2.4, db: 1.6, face: 'a+', rows: 1, turn: true });
     R.scatter(['bin'], 1);
+    R.looseScatter(['bin', 'box'], 2);
     R.services('lights');
   },
   coatStore(R) {
@@ -450,6 +469,7 @@ const RECIPES = {
   housekeeping(R) {
     R.walls([['shelf', 1.2, { k: 'supplies' }], ['shelf', 1.2, { k: 'supplies' }], 'sink', 'janitorCart', ['shelf', 1.2, { k: 'linen' }], 'wheelieBins'], { gap: 0.2 });
     R.scatter(['scrubber', 'mopBucket', 'janitorCart', 'mopBucket', 'vacuum', 'wetFloor'], 6);
+    R.looseScatter(['bucket', 'bin', 'cone', 'box'], 4);
     R.services('lights', 'pipes');
   },
   chairStore(R) {
@@ -983,11 +1003,15 @@ def('desk', 1.6, 1.5, (g, w, r, o = {}) => {
   g.bs(pu - 0.21, pu + 0.21, 0.04, h - 0.035, 0.12, 0.76, o.grand ? C.woodD : C.greyL);
   for (const y of [0.26, 0.48]) g.b(pu - 0.2, pu + 0.2, y, y + 0.012, 0.76, 0.765, C.steelD);
   if (o.grand) { g.b(-e + 0.03, e - 0.03, 0.12, h - 0.035, 0.03, 0.06, C.woodD); g.s(-e, e, 0, h, 0.02, 0.07); }
-  monitor(g, -p * 0.12, 0.24, h, 1, r, o.grand); if (r() < 0.4 && w > 1.5) monitor(g, -p * 0.12 + p * 0.58, 0.22, h, 1, r);
-  g.q(-p * 0.12, 0.56, 0.42, 0.14, h, h + 0.015, C.black);
+  // One screen, and only on the desk that has the room's computer (o.pc; the Director's has one too), which can be sat
+  // down at (src/officepc.js finds it by its mark). Any other desk has its papers and lamp and nothing to log into.
+  const pc = o.pc || o.grand;
+  if (pc) { monitor(g, -p * 0.12, 0.24, h, 1, r, o.grand); g.q(-p * 0.12, 0.56, 0.42, 0.14, h, h + 0.015, C.black); g.mark('officePC', -p * 0.12, 0.24, h, { grand: !!o.grand }); }
+  else { r(); g.q(-p * 0.12, 0.5, 0.5, 0.34, h, h + 0.02 + r() * 0.04, C.white); g.q(-p * 0.12 + 0.05, 0.48, 0.46, 0.3, h + 0.03, h + 0.034, C.card); }
   g.q(pu, 0.36, 0.22, 0.3, h, h + 0.008 + r() * 0.05, C.white); if (r() < 0.6) g.c(-p * (e - 0.14), h + 0.05, 0.62, 0.04, 0.1, 'y', pick(r, MERCH), 'matte', 6);
   if (r() < 0.5) lampArm(g, -p * (e - 0.1), 0.1, h, 0.3);
-  chair(g, -p * 0.1 + (r() - 0.5) * 0.3, 1.08 + r() * 0.12, -1, o.grand ? C.leather : pick(r, [C.fabric, C.black, C.fabric, C.greenD]));
+  // the chair is not fixed down: it is pushed back, and the toy can shove it about (src/loose.js)
+  { const cu = -p * 0.1 + (r() - 0.5) * 0.3, cd = 1.1 + r() * 0.12, col = o.grand ? 0x4a2a1c : pick(r, [0x35465c, 0x19191b, 0x35465c, 0x2c4a3a]); g.loose('swivel', cu, cd, -1, col); }
   g.s(-e, e, h - 0.06, h + 0.5, 0, 0.8);
 });
 def('filing', 0.47, 0.62, (g, w, r) => {
@@ -1469,6 +1493,7 @@ def('boiler', 2.0, 3.0, (g, w, r) => {
   g.q(0, 2.83, 0.5, 0.3, 0.6, 1.2, C.red, 'metal'); g.c(0, 0.9, 2.95, 0.12, 0.1, 'd', C.steelD, 'metal', 8); g.q(0.5, 2.7, 0.25, 0.04, 1.3, 1.6, C.cream, 'metal'); g.b(0.42, 0.58, 1.42, 1.52, 2.72, 2.724, C.ledA, 'glow');
   g.c(0, (1.9 + g.H) / 2, 0.6, 0.22, g.H - 1.9, 'y', C.galv, 'metal', 10); g.c(-0.5, (1.7 + g.H) / 2, 2.0, 0.07, g.H - 1.7, 'y', C.red, 'metal', 6); g.c(0.5, (1.7 + g.H) / 2, 2.0, 0.07, g.H - 1.7, 'y', C.lagging, 'metal', 6);
   g.c(0.3, 1.95, 1.4, 0.08, 0.1, 'y', C.white, 'matte', 8); g.s(-0.85, 0.85, 0, 1.9, 0.2, 2.9);
+  g.mark('boiler', 0, 0, 0);                                            // its firebox, gauge, valve and steam: src/boilerroom.js
 });
 def('chiller', 3.6, 1.8, (g, w, r) => {
   g.bs(-1.7, 1.7, 0, 0.14, 0.1, 1.7, C.steelD, 'metal'); g.c(0, 0.6, 0.55, 0.42, 3.2, 'u', C.blueL, 'metal', 12); g.c(0, 0.6, 1.3, 0.38, 3.2, 'u', C.lagging, 'metal', 12);
@@ -1978,6 +2003,25 @@ class Room {
       }
     }
     return n;
+  }
+  // Things that are not fixed down (src/loose.js: a box, a cone, a bin, papers, a mop bucket) here and there on the floor,
+  // clear of the aisle, the doorways and whatever stands: they are only noted, and the toy can knock them about. Called
+  // last in a recipe (they take their floor from what is left).
+  looseScatter(list, n) {
+    const { L, W } = this, rnd = this.rnd, COL = { bin: [0x6c7076, 0x2c4f8a, 0x3d6b3a], box: [0xffffff], cone: [0xffffff], papers: [0xffffff], bucket: [0xffffff], swivel: [0x19191b, 0x35465c] };
+    let done = 0;
+    for (let i = 0; i < n; i++) {
+      const type = list[i % list.length], h = 0.3;
+      for (let t = 0; t < 16; t++) {
+        const a = 0.5 + rnd() * (L - 1), b = 0.5 + rnd() * (W - 1), q = this.rect(a - h, a + h, b - h, b + h);
+        if (!this.free(q, 0.12)) continue;
+        this.taken.push(q);
+        const [x, z] = this.xz(a, b), c = COL[type] || [0xffffff];
+        this.out.marks.push({ kind: 'loose', room: this.room.id, type, x, y: this.y, z, yaw: rnd() * 6.28, col: c[Math.floor(rnd() * c.length)] });
+        done++; break;
+      }
+    }
+    return done;
   }
   scatter(list, n, o = {}) {
     const { L, W } = this, rnd = this.rnd; let done = 0;
