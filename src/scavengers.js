@@ -5,7 +5,7 @@
 //   * The set, there from the start of a game, in the north-east corner of the room (plan.scav.scene, 7.8 m by 7.4 m):
 //     the robot (the building's own: src/guards.js's body and head, toppled, dented, its lamp and visor dark, a scorch of
 //     the visitors' green on its flank, a spark from its opened panel now and then), its head rolled a little way off,
-//     its service plate (UNIT 7, and where it is run from), and three display cases that were standing EMPTY when it
+//     its service plate (UNIT 7, nothing more), and three display cases that were standing EMPTY when it
 //     happened: two smashed, one on its side, each with its card, "OBJECT TEMPORARILY REMOVED". No work of art is in
 //     them or near them: the room's own cases and its picture are where they were, whole, and nothing here is drawn on
 //     or over a work.
@@ -102,12 +102,9 @@ function lettering() {
   // the plate: engraved steel, screwed on at its corners
   c.fillStyle = '#b9bfc4'; c.fillRect(0, 0, 512, 256); c.strokeStyle = '#3a4046'; c.lineWidth = 6; c.strokeRect(10, 10, 492, 236);
   for (const [x, y] of [[28, 28], [484, 28], [28, 228], [484, 228]]) { c.fillStyle = '#5a6168'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.strokeStyle = '#2a2e33'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 5, y - 5); c.lineTo(x + 5, y + 5); c.stroke(); }
+  // (only its number: the owner, 2026-12-04, "it can be labeled unit 7"; where it is switched off is not said here)
   c.fillStyle = '#16191d'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = '700 22px Helvetica, Arial, sans-serif'; c.fillText('MUSEUM SECURITY · PATROL ROBOT', 256, 44);
-  c.font = '900 84px "Arial Black", Arial, sans-serif'; c.fillText('UNIT 7', 256, 112);
-  c.fillRect(60, 158, 392, 3);
-  c.font = '700 21px Helvetica, Arial, sans-serif'; c.fillText('RUN FROM, AND SWITCHED OFF AT:', 256, 180);
-  c.font = '900 23px "Arial Black", Arial, sans-serif'; c.fillText('SECURITY CONTROL · SUB-LEVEL 1', 256, 214, 440);
+  c.font = '900 112px "Arial Black", Arial, sans-serif'; c.fillText('UNIT 7', 256, 132, 440);
   // the card: the museum's own cream, a rule, plain words
   c.fillStyle = '#efe6cf'; c.fillRect(0, 256, 512, 256); c.strokeStyle = '#1d3a2c'; c.lineWidth = 5; c.strokeRect(14, 270, 484, 228);
   c.fillStyle = '#1d3a2c'; c.font = '600 54px "Iowan Old Style", Palatino, Georgia, serif'; c.fillText('OBJECT', 256, 326); c.fillText('TEMPORARILY', 256, 384); c.fillText('REMOVED', 256, 442);
@@ -139,8 +136,6 @@ body.scine #hud > :not(#sskip) { display: none !important; }
 #scope .ret::after { top: 50%; left: -14%; height: 2px; width: 128%; margin-top: -1px; -webkit-mask: linear-gradient(90deg, #000 0 22%, transparent 22% 78%, #000 78%); mask: linear-gradient(90deg, #000 0 22%, transparent 22% 78%, #000 78%); }
 #scope .ret.lock { border-color: #fff; box-shadow: 0 0 22px rgba(120,255,160,.95), inset 0 0 18px rgba(120,255,160,.5); }
 #scope .tag { position: absolute; left: 0; top: 0; transform: translate(13vmin, -14vmin); font: 700 clamp(10px, 1.7vmin, 15px) var(--mono, ui-monospace, Menlo, monospace); letter-spacing: .18em; color: rgba(160,255,185,.95); text-shadow: 0 0 8px rgba(60,255,120,.8); white-space: nowrap; }
-#plateCard { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); width: min(76vmin, 420px); aspect-ratio: 2; pointer-events: none; opacity: 0; transition: opacity .25s; z-index: 30; box-shadow: 0 10px 30px rgba(0,0,0,.5); background-size: 100% 200%; background-position: 0 0; border-radius: 4px; }
-#plateCard.on { opacity: 1; }
 `;
 
 let st = load();
@@ -521,7 +516,6 @@ feature({
     const f = this.fadeEl = document.createElement('div'); f.id = 'sfade'; document.body.append(f);
     const s = this.scopeEl = document.createElement('div'); s.id = 'scope'; s.innerHTML = '<i class="ret"></i><b class="tag">CONTACT</b>'; document.body.append(s);
     this.retEl = s.querySelector('.ret'); this.tagEl = s.querySelector('.tag');
-    const pc = this.plateEl = document.createElement('div'); pc.id = 'plateCard'; pc.setAttribute('role', 'status'); document.body.append(pc);
   },
   _begin(k) {
     if (this.run || !this.S || !this._mice(k)) return false;
@@ -670,9 +664,7 @@ feature({
       if ((this.sparkT -= dt) <= 0 && !this.run) { this.sparkT = (G.set.reduce ? 9 : 3) + Math.random() * 5; this._spark(k, G.set.reduce ? 2 : 6); }
       this.sparks.update(dt);
     }
-    // ---- the service plate, read from beside it
-    { const pl = this.plate, near = !this.run && G.state === 'play' && inRoom && pl && Math.hypot(p.x - pl.x, p.z - pl.z) < 1.5 && (p.x - pl.x) * this.plateN.x + (p.z - pl.z) * this.plateN.z > 0.15 && Math.hypot(v.vel.x, v.vel.z) < 2.5;
-      if (near !== !!this.plateOn) { this.plateOn = near; this._ui(); if (near && !this.plateImg) { this.plateImg = this.textTex.image.toDataURL(); this.plateEl.style.backgroundImage = `url(${this.plateImg})`; } this.plateEl.classList.toggle('on', near); if (near) k.once('scav-plate', 'UNIT 7. Switched off at Security Control, Sub-level 1.', 5); } }
+    // (The plate is read on the robot itself: no card over the screen and no line about it, the owner, 2026-12-04.)
     // ---- in the duct
     this._inside(dt, k);
     if (this.rotor && this.rotor.visible !== false) this.rotor.rotation.y += dt * (G.set.reduce ? 2 : 17);
@@ -809,7 +801,7 @@ feature({
       { kind: 'thing', id: 'scav-out', name: 'The duct’s way out, in the service corridor', x: S.mouths[1].x - 0.6, y: S.levels.out, z: S.mouths[1].z }];
   },
   // A new night: nothing of the scene is left running.
-  reset(k) { if (this.run) this._end(k, true); if (this.far0 != null && k.G.camera) { k.G.camera.far = this.far0; k.G.camera.updateProjectionMatrix(); } this.inDuct = false; this.atLook = false; this.lead = null; if (this.plateEl) this.plateEl.classList.remove('on'); this.plateOn = false; },
+  reset(k) { if (this.run) this._end(k, true); if (this.far0 != null && k.G.camera) { k.G.camera.far = this.far0; k.G.camera.updateProjectionMatrix(); } this.inDuct = false; this.atLook = false; this.lead = null; },
   // A new game: the mice back on the wreck, both grilles shut.
   fresh(k) {
     st = { seen: false, in: false, led: false, look: false, out: false, stash: false }; save(); this.lookKey = null; this.lead = null;

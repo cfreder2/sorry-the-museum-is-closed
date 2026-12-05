@@ -4,9 +4,9 @@
 // are their own thing: set down by hand in a few fixed places, counted by nothing, and they say in plain words what the
 // robots' off switch is and where. One comes up on the screen only when asked: pull up to it and press E (the owner,
 // 2026-12-04: never opened before you ask; the robot board is clear enough without it popping up over the screen).
-//   * Jim the Janitor's, on a page from a lined pad, taped to his mop bucket: one bucket by the wrecked robot in
-//     Gallery 227 (src/scavengers.js; the scuffs on the boards there are what he means), and one out in the bin yard
-//     beside the air intake, where a toy thrown out by the robots comes to (src/guards.js, src/ventplan.js).
+//   * Jim the Janitor's, on a page from a lined pad, taped to his mop bucket out in the bin yard beside the air intake,
+//     where a toy thrown out by the robots comes to (src/guards.js, src/ventplan.js). (There was a second by the wrecked
+//     robot in Gallery 227: the owner took it out, 2026-12-04.)
 //   * Dave's (the day shift's security officer: the handover in the control room's computer has more to say about
 //     him, src/secfiles.js), on a pink sticky note stuck on each board of robot patrol control (src/robotctl.js). (There
 //     was one at the foot of the staff vent too, seen as you come down it: the owner found that too much, 2026-12-04.) The game he
@@ -76,8 +76,8 @@ feature({
       const nx = Math.sin(yaw), nz = Math.cos(yaw); sheet(id, x + nx * 0.178, y + 0.19, z + nz * 0.178, nx, nz, 0.17, -0.06);
       this.solids.push({ x0: x - 0.19, x1: x + 0.19, z0: z - 0.19, z1: z + 0.19, y0: y, y1: y + 0.5, scav: true });
     };
-    // Jim's: by the wreck in Gallery 227, facing the room; and in the bin yard, facing whoever has just been thrown out.
-    const S = P.scav; if (S) { const sc = S.scene; stand('jim', sc.x1 - 5.0, sc.y, sc.z0 + 6.85, -2.2); }
+    // Jim's: in the bin yard, facing whoever has just been thrown out. (Not by the wreck in Gallery 227 any more: the owner,
+    // 2026-12-04, "I don't need the mop in here".)
     const V = P.staffVent;
     if (V) {
       stand('jim', V.x1 - 0.3, 0, V.hood.z0 - 0.42, Math.PI / 2);
