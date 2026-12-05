@@ -20,7 +20,9 @@ export function addRun(plan, F) {
   const T = plan.byId['B-tunnel'], CK = plan.byId['B-check'], C = plan.byId['B-conc'], W = plan.byId['B-way'], LA = plan.byId['B-labA'], PW = plan.byId['B-power'], BAY = plan.byId['B-bay'];
   if (!T || !CK || !C || !W || !LA || !PW) return;
   const O = plan.obstacles, S = plan.surfaces, y = T.y;
-  const R = F.run = { barriers: [], ramps: [], rubble: [], breakables: [], shutters: [], breakers: [], beacons: [], checkpoints: [], route: [], zones: [] };
+  const R = F.run = { barriers: [], ramps: [], rubble: [], breakables: [], shutters: [], breakers: [], beacons: [], checkpoints: [], route: [], zones: [], props: [] };
+  // a fixed thing of a room's set piece: solid, never goes, drawn by src/baserun.js by its kind
+  const prop = (kind, x0, x1, z0, z1, ry, h, extra = {}) => { const o = solid({ x0, x1, z0, z1, y0: ry, y1: ry + h }); delete o.gate; R.props.push({ kind, x0, x1, z0, z1, y: ry, h, ...extra }); return o; };
   const tz0 = T.z0, tz1 = T.z1, tzm = (tz0 + tz1) / 2;
   const solid = (o, extra = {}) => { const g = { off: false }; const ob = { ...o, gate: g, run: true, ...extra }; O.push(ob); return ob; };
 
@@ -42,8 +44,12 @@ export function addRun(plan, F) {
     const s = { skin: 'run', run: true, fixed: true, x0, x1, z0, z1, axis, h0: dir > 0 ? ry : ry + h, h1: dir > 0 ? ry + h : ry, thick: h };
     S.push(s); R.ramps.push({ ...s, dir, h }); return s;
   };
-  ramp(166.2, 168.8, tz0, tz1 - 0.85, 0.5);
-  { const o = solid({ x0: 171.2, x1: 173.6, z0: tz0, z1: tz1 - 0.85, y0: y, y1: y + 0.42 }); delete o.gate; R.rubble.push({ x0: o.x0, x1: o.x1, z0: o.z0, z1: o.z1, y }); }
+  // (A kicker 0.9 m high, a short fall of rubble and a down-ramp to land on: the toys top out near 7 m/s, and at that the old
+  // 0.5 m ramp threw them into the side of 2.4 m of rubble. Driven at full throttle out of the last lane of the slalom this
+  // clears it with a metre to spare and comes down on the down-ramp; a careful driver takes the squeeze lane.)
+  ramp(166.2, 168.8, tz0, tz1 - 0.85, 0.9);
+  { const o = solid({ x0: 169.4, x1: 171.4, z0: tz0, z1: tz1 - 0.85, y0: y, y1: y + 0.42 }); delete o.gate; R.rubble.push({ x0: o.x0, x1: o.x1, z0: o.z0, z1: o.z1, y }); }
+  ramp(171.4, 174.6, tz0, tz1 - 0.85, 0.5, 'x', -1);
   rt(166, tz1 - 0.42); rt(176, tz1 - 0.42); rt(179, tzm);
   // the gauntlet: things to crash through (solid until hit hard enough, or shot)
   const brk = (kind, x0, x1, z0, z1, h, extra = {}) => { const o = solid({ x0, x1, z0, z1, y0: y, y1: y + h }, { brk: kind }); R.breakables.push({ kind, o, ...extra }); return o; };
@@ -57,9 +63,10 @@ export function addRun(plan, F) {
   for (const x of [210, 216, 222]) { const lz = across(x, k++ % 2 ? 's' : 'n', R.barriers); rt(x - 2.2, (lz + tzm) / 2); rt(x - 0.9, lz); rt(x + 0.9, lz); rt(x + 2.2, (lz + tzm) / 2); }
   rt(227, tzm);
   // jump two: a maintenance cart parked in the middle, its loading ramp left down in front of it (round it either side)
-  ramp(230.2, 232.6, tzm - 1.1, tzm + 1.1, 0.46);
-  { const o = solid({ x0: 234.4, x1: 237.0, z0: tzm - 1.15, z1: tzm + 1.15, y0: y, y1: y + 0.55 }); delete o.gate; R.cart = { x0: o.x0, x1: o.x1, z0: o.z0, z1: o.z1, y }; }
-  rt(229.5, tz0 + 0.55); rt(238.5, tz0 + 0.55); rt(241, tzm);
+  ramp(228.6, 231.2, tzm - 1.1, tzm + 1.1, 0.9);
+  { const o = solid({ x0: 231.8, x1: 234.0, z0: tzm - 1.15, z1: tzm + 1.15, y0: y, y1: y + 0.55 }); delete o.gate; R.cart = { x0: o.x0, x1: o.x1, z0: o.z0, z1: o.z1, y }; }
+  ramp(234.0, 237.2, tzm - 1.1, tzm + 1.1, 0.5, 'x', -1);
+  rt(228, tz0 + 0.55); rt(238.5, tz0 + 0.55); rt(241, tzm);
   // a shutter that comes down ahead as you go by (and goes up again if you are left behind it)
   const shutter = (id, x0, x1, z0, z1, ry, h, along, trigger, secs, keep) => {
     const o = solid({ x0, x1, z0, z1, y0: ry, y1: ry + h }); o.gate.off = true;
@@ -72,9 +79,16 @@ export function addRun(plan, F) {
   soft('curtain', 292.9, 293.1, tz0, tz1, 3.2);
   rt(T.x1 - 0.5, tzm);
 
-  // ---- the checkpoint room: through the turnstile lane
+  // ---- the checkpoint room: a security queue to weave through (two belted lines across the room, each with a gap at the
+  // other end), a scanner arch over the turnstile lane, an X-ray belt beside it (the owner: "more turns and winding instead
+  // of big empty rooms")
   const lane = F.check ? (F.check.lane[0] + F.check.lane[1]) / 2 : 75.1;
-  rt(CK.x0 + 4, tzm); rt(F.check ? F.check.x - 2 : CK.x1 - 6, lane); rt(F.check ? F.check.x + 2 : CK.x1 - 2, lane);
+  { const cy0 = CK.y, gA = [78.2, 81.4], gB = [68.4, 71.6];
+    for (const [x, g] of [[CK.x0 + 4.5, gA], [CK.x0 + 9.5, gB]]) { prop('belt', x - 0.06, x + 0.06, CK.z0 + 0.3, g[0], cy0, 0.95); prop('belt', x - 0.06, x + 0.06, g[1], CK.z1 - 0.3, cy0, 0.95); }
+    if (F.check) { prop('arch', F.check.x - 1.6, F.check.x - 1.3, F.check.lane[0] - 0.55, F.check.lane[0] - 0.25, cy0, 2.3, { span: [F.check.lane[0] - 0.55, F.check.lane[1] + 0.55] }); prop('arch', F.check.x - 1.6, F.check.x - 1.3, F.check.lane[1] + 0.25, F.check.lane[1] + 0.55, cy0, 2.3, { post: true });
+      prop('xray', F.check.x - 4.2, F.check.x - 1.9, F.check.lane[1] + 1.1, F.check.lane[1] + 2.0, cy0, 1.1); }
+    rt(CK.x0 + 2, tzm); rt(CK.x0 + 4.5, (gA[0] + gA[1]) / 2); rt(CK.x0 + 7, (gA[0] + gB[1]) / 2); rt(CK.x0 + 9.5, (gB[0] + gB[1]) / 2); rt(CK.x0 + 12, lane); }
+  rt(F.check ? F.check.x - 2 : CK.x1 - 6, lane); rt(F.check ? F.check.x + 2 : CK.x1 - 2, lane);
 
   // ---- the concourse (runs +x)
   const cz0 = C.z0, cz1 = C.z1, czm = (cz0 + cz1) / 2, cy = C.y;
@@ -84,12 +98,19 @@ export function addRun(plan, F) {
   shutter('s1', s1x - 0.15, s1x + 0.15, cz0, cz1, cy, C.h || 5, 'x', null, 0, true).gate.off = false;
   R.loader = { home: { x: s1x - 6, z: czm, y: cy }, fall: { x0: s1x - 5.5, x1: s1x + 1.5, z0: cz0, z1: czm - 0.4 }, s1x };
   R.blaster = { x: (LA.x0 + LA.x1) / 2, z: (LA.z0 + LA.z1) / 2 + 3, y: LA.y, room: LA.id };
+  // the laboratory: two long benches between its door and the blaster, a gap at the far end of each (round them to it), and
+  // a row of specimen tanks glowing along the back
+  { const ld = plan.doors.find(d => (d.a === 'B-conc' && d.b === LA.id) || (d.b === 'B-conc' && d.a === LA.id)), dx = ld ? (ld.x0 + ld.x1) / 2 : (LA.x0 + LA.x1) / 2;
+    const left = dx < (LA.x0 + LA.x1) / 2, zA = LA.z1 - 4.2, zB = R.blaster.z + 2.6;
+    if (left) { prop('bench', LA.x0 + 0.4, LA.x1 - 4.2, zA - 0.45, zA + 0.45, LA.y, 0.95); prop('bench', LA.x0 + 4.2, LA.x1 - 0.4, zB - 0.45, zB + 0.45, LA.y, 0.95); }
+    else { prop('bench', LA.x0 + 4.2, LA.x1 - 0.4, zA - 0.45, zA + 0.45, LA.y, 0.95); prop('bench', LA.x0 + 0.4, LA.x1 - 4.2, zB - 0.45, zB + 0.45, LA.y, 0.95); }
+    for (let i = 0; i < 5; i++) { const x = LA.x0 + 3 + i * (LA.x1 - LA.x0 - 6) / 4; prop('tank', x - 0.45, x + 0.45, LA.z0 + 0.4, LA.z0 + 1.3, LA.y, 2.2); } }
   rt(s1x - 4, cz1 - 1.6); rt(s1x + 2, cz1 - 1.6);
   // a maze of crate stacks: from one wall or the other, then a full wall of them to shoot or smash through
   const cr = (x, from, len) => {
     if (from === 'all') return brk('crates', x - 0.6, x + 0.6, cz0, cz1, 1.0);
     const z0 = from === 'n' ? cz0 : cz1 - len, z1 = from === 'n' ? cz0 + len : cz1;
-    return brk('crates', x - 0.6, x + 0.6, z0, z1, 1.0);
+    const o = brk('crates', x - 0.6, x + 0.6, z0, z1, 1.0); o.stack = true; return o;      // (a stack from one wall: robots go round it)
   };
   const mz = s1x + 8;
   cr(mz, 'n', 4.6); rt(mz - 2, czm + 1.6); rt(mz, cz1 - 1.1);
@@ -112,6 +133,10 @@ export function addRun(plan, F) {
     { x: PW.x1 - 0.12, z: PW.z0 + (PW.z1 - PW.z0) * 0.55, y: PW.y + 1.4, nx: -1, nz: 0 },
   ];
   R.power = { room: PW.id, x0: PW.x0, x1: PW.x1, z0: PW.z0, z1: PW.z1, y: PW.y };
+  // the generator hall: a turbine set in the middle of it, humming, two transformers beside it: round it to the breakers
+  { const cx = (PW.x0 + PW.x1) / 2, cz = (PW.z0 + PW.z1) / 2;
+    prop('turbine', cx - 3.4, cx + 3.4, cz - 1.3, cz + 1.3, PW.y, 2.8);
+    prop('xformer', cx - 2.0, cx - 0.6, cz + 2.4, cz + 3.6, PW.y, 1.8); prop('xformer', cx + 0.6, cx + 2.0, cz - 3.6, cz - 2.4, PW.y, 1.8); }
 
   // ---- the service way (runs +z)
   const wx0 = W.x0, wx1 = W.x1, wxm = (wx0 + wx1) / 2, wy = W.y;
@@ -124,8 +149,9 @@ export function addRun(plan, F) {
   { const lx = acrossZ(W.z0 + 13, 'w'); rt(lx, W.z0 + 12.1); rt(lx, W.z0 + 13.9); }
   { const lx = acrossZ(W.z0 + 21, 'e'); rt(lx, W.z0 + 20.1); rt(lx, W.z0 + 21.9); }
   rt(wxm, W.z0 + 26);
-  ramp(wx0, wx1 - 1.0, W.z0 + 29, W.z0 + 31.6, 0.5, 'z');
-  { const o = solid({ x0: wx0, x1: wx1 - 1.0, z0: W.z0 + 34, z1: W.z0 + 36.4, y0: wy, y1: wy + 0.42 }); delete o.gate; R.rubble.push({ x0: o.x0, x1: o.x1, z0: o.z0, z1: o.z1, y: wy }); }
+  ramp(wx0, wx1 - 1.0, W.z0 + 29, W.z0 + 31.6, 0.9, 'z');
+  { const o = solid({ x0: wx0, x1: wx1 - 1.0, z0: W.z0 + 32.2, z1: W.z0 + 34.2, y0: wy, y1: wy + 0.42 }); delete o.gate; R.rubble.push({ x0: o.x0, x1: o.x1, z0: o.z0, z1: o.z1, y: wy }); }
+  ramp(wx0, wx1 - 1.0, W.z0 + 34.2, W.z0 + 37.4, 0.5, 'z', -1);
   rt(wx1 - 0.5, W.z0 + 28.5); rt(wx1 - 0.5, W.z0 + 37.5); rt(wxm, W.z0 + 40);
   { const z = W.z0 + 44; const o = solid({ x0: wx0, x1: wx1, z0: z - 0.6, z1: z + 0.6, y0: wy, y1: wy + 1.0 }, { brk: 'crates' }); R.breakables.push({ kind: 'crates', o }); }
   R.breakables.push({ kind: 'curtain', soft: true, o: { x0: wx0, x1: wx1, z0: W.z0 + 52.9, z1: W.z0 + 53.1, y0: wy, y1: wy + 3.2, gate: { off: false } } });

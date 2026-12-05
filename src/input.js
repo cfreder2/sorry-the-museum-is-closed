@@ -167,7 +167,10 @@ export class Input {
     return !!this.btn[action];
   }
   took(action) { const had = this.queue.has(action); this.queue.delete(action); return had; }
-  endFrame() { this.queue.clear(); }
+  // The features update after the frame's presses are cleared (src/main.js, tick): what was pressed and not taken this
+  // frame, for them (the alien blaster's fire, src/baserun.js). One frame's worth; the next endFrame replaces it.
+  tookLate(action) { const L = this.late; if (!L || !L.has(action)) return false; L.delete(action); return true; }
+  endFrame() { this.late = new Set(this.queue); this.queue.clear(); }
 
   // Of two opposite keys both held, the one pressed later counts: a key whose let-go was lost never locks out the other.
   _axis(neg, pos) {
