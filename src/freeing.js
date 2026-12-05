@@ -496,7 +496,7 @@ feature({
       // Observation 2: the young one's
       young: dolly(V(74.9, -11.05, 77.2), V(71.1, -10.8, 74.15), V(74.5, -11.0, 76.8), V(71.2, -10.9, 74.15), 8, 55),
       // the store again, down its clear lane toward the briefing room's door: the two coming, the mice streaming past
-      together: t => { const a = this.vs[0] && this.vs[0].fig.g.position, b = this.vs[1] && this.vs[1].fig.g.position, mid = a && b ? a.clone().add(b).multiplyScalar(0.5) : V(86, FLOOR, 74); mid.y = FLOOR + 0.85; return { at: V(calm ? 95.6 : Math.min(98.5, mid.x + 5.0), -11.0, 75.7), look: mid, fov: 50 }; },      // (backing ahead of them down the clear lane; Reduce motion: held, only turning)
+      together: t => { const a = this.vs[0] && this.vs[0].fig.g.position, b = this.vs[1] && this.vs[1].fig.g.position, mid = a && b ? a.clone().add(b).multiplyScalar(0.5) : V(86, FLOOR, 74); mid.y = FLOOR + 0.85; return { at: V(calm ? 95.6 : Math.min(98.5, mid.x + 5.0), -11.0, 75.0), look: mid, fov: 50 }; },      // (backing ahead of them down the clear lane; Reduce motion: held, only turning)
     };
     this.shot = name; this.cam = shots[name]; this.camT0 = this.t;
   },
