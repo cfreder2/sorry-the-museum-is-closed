@@ -157,19 +157,21 @@ export function installSecretFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
   RECIPES.xVault = R => {
     const { L, W } = R;
     R.force('xPedestal', L / 2, W / 2, 'b+', 3.2);            // and 3 m of clear floor all round it
-    // The north wall, which is what you see from the door: jars in a row, the clocks, and two boards.
-    R.walls([['xJar', 1.4], ['xJar', 1.4], 'whiteboard', ['xJar', 1.4], 'xClocks', ['xJar', 1.4], ['whiteboard', 2.1], ['xJar', 1.4], ['xJar', 1.4], 'xGunRack'], { walls: 'side0', gap: 0.45, once: true });
+    // The north wall, which is what you see from the door: three jars spaced out along it (each with something different in
+    // it: src/specimens.js), the clocks, and two boards. (There were six in a row, and more about the floor: the owner,
+    // 2026-12-04, "we don't need so many".)
+    R.walls([['xJar', 1.6], 'whiteboard', 'xClocks', ['xJar', 1.6], ['whiteboard', 2.1], 'xGunRack', ['xJar', 1.6]], { walls: 'side0', gap: 0.9, once: true });
     R.walls(['xGunRack', ['xSign', 1.2, { k: 5 }], 'xGunRack', 'filing', 'filing', 'filing', 'xDevice', 'xGunRack', 'xCrate'], { walls: 'end0', gap: 0.25, once: true });
     R.walls(['xCrate', 'xDevice', 'xCrate', ['xSign', 1.2, { k: 4 }], 'serverRack', 'serverRack', 'xGunRack', 'xCrate', 'xDevice'], { walls: 'end1', gap: 0.25, once: true });
     R.walls(['xCrate', 'filing', 'filing', 'xCrate', ['xSign', 1.2, { k: 6 }], 'xDevice', 'extinguisher', 'xCrate', 'xCrate', 'filing', 'xDevice', 'xCrate'], { walls: 'side1', gap: 0.3, once: true });
     for (const [a, b, f] of [[5.2, W - 5.4, 'b-'], [L - 5.2, W - 5.4, 'b-'], [5.2, 5.4, 'b+']]) if (R.putC('xWreck', a, b, f, 0.3)) break;
-    R.scatter(['xCrate', 'xDevice', ['xJar', 1.4, { size: 'mid' }], 'xCrate', 'xDevice', 'xCrate', ['xJar', 1.4, { size: 'mid' }], 'xCrate'], 9, { gap: 0.9 });
+    R.scatter(['xCrate', 'xDevice', 'xCrate', 'xDevice', 'xCrate', 'xCrate'], 9, { gap: 0.9 });
     R.services('coldlights', 'pipes', 'pipes2');
   };
   RECIPES.xLab = R => {
     R.walls(['whiteboard', 'xShelfJars', 'sink', 'xShelfJars', ['xSign', 1.2, { k: 7 }], 'xShelfJars', 'workbench', 'xShelfJars', 'filing'], { gap: 0.2, once: true });
-    R.grid(['xJar', 1.4, { size: 'mid' }], { da: 2.1, db: 1.8, face: 'a+', rows: 1, ma: 1.4 });
-    R.scatter(['xTable', ['xJar', 1.4], 'xDevice'], 3, { gap: 0.5 });
+    // two jars, out on the floor with room to drive round them (a grid of them stood here)
+    R.scatter([['xJar', 1.6], ['xJar', 1.6], 'xTable', 'xDevice'], 4, { gap: 0.8 });
     R.services('coldlights', 'pipes');
   };
   RECIPES.xBrief = R => {

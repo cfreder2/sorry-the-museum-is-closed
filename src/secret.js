@@ -312,18 +312,17 @@ export class Secret {
       m.position.set(this.centre.x, vault.y + Math.min(vault.h - 1.05, 3.55), vault.z0 + 0.015); m.name = 'Sub-level 9, on the wall'; deep.add(m);
     }
 
-    // The jars. Glass and the green in them: one instanced cylinder. What floats in them: one instanced figure. Bubbles: one cloud of points.
+    // The jars. Glass and the green in them: one instanced cylinder. Bubbles: one cloud of points. (What floats in them, a
+    // different being in each, and what each makes when the glass is tapped: src/specimens.js.)
     const jars = this.jars = marks.filter(m => m.kind === 'jar');
     if (jars.length) {
       const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), V = new THREE.Vector3();
-      const glass = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 20, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.75, 0.32), transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), jars.length * 2);
+      const glass = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 20, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.75, 0.32), transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), jars.length * 2);      // (fainter than it was: the beings in it are to be seen, src/specimens.js)
       jars.forEach((j, i) => {
         glass.setMatrixAt(i * 2, M.compose(V.set(j.x, j.y + j.h / 2, j.z), Q.identity(), S.set(j.r, j.h, j.r)));
         glass.setMatrixAt(i * 2 + 1, M.compose(V.set(j.x, j.y + j.h * 0.46, j.z), Q.identity(), S.set(j.r * 0.9, j.h * 0.92, j.r * 0.9)));      // the green stops short of the lid
       });
       glass.renderOrder = 6; glass.frustumCulled = false; deep.add(glass);
-      const fig = this.figs = new THREE.InstancedMesh(alienGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(0.8, 1.05, 0.85) }), jars.length);
-      fig.frustumCulled = false; fig.instanceMatrix.setUsage(THREE.DynamicDrawUsage); deep.add(fig);
       const N = 9, pos = new Float32Array(jars.length * N * 3);
       this.bub = jars.flatMap((j, i) => Array.from({ length: N }, (_, k) => ({ j, a: (i * 7 + k * 2.4) % 6.283, rr: j.r * (0.25 + 0.6 * ((k * 37 + i * 11) % 10) / 10), ph: ((k * 53 + i * 17) % 100) / 100, sp: 0.16 + ((k * 29 + i) % 10) * 0.02 })));
       const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -415,16 +414,9 @@ export class Secret {
     if (this.lamp) this.lamp.intensity += ((deepDown ? 26 : 0) - this.lamp.intensity) * Math.min(1, dt * 3);
     if (!deepDown) return;
     if (room && room.secret && room.y < -6 && room.use === 'secret' && !this.arrived) this._arrive(true);      // (in the store by some other way than the lift: still the arrival)
-    // Things in jars sway; bubbles rise; the saucer turns.
+    // Bubbles rise in the jars; the saucer turns. (What is in the jars moves itself: src/specimens.js.)
     const t = this.t;
-    if (this.figs) {
-      const M = _M, Q = _Q, S = _S, V = _V, E = _E;
-      this.jars.forEach((j, i) => {
-        const k = j.h * 0.58 / 0.92, sway = Math.sin(t * 0.6 + i * 1.7);
-        E.set(Math.sin(t * 0.4 + i) * 0.06, Math.atan2(j.fx, j.fz) + sway * 0.5 + (i % 3 - 1) * 0.3, Math.cos(t * 0.5 + i * 2.1) * 0.08); Q.setFromEuler(E);
-        this.figs.setMatrixAt(i, M.compose(V.set(j.x, j.y + j.h * 0.2 + Math.sin(t * 0.8 + i * 2.3) * j.h * 0.035, j.z), Q, S.set(k, k, k)));
-      });
-      this.figs.instanceMatrix.needsUpdate = true;
+    if (this.bubbles) {
       const p = this.bubbles.geometry.attributes.position;
       this.bub.forEach((b, i) => { const f = (b.ph + t * b.sp) % 1, a = b.a + f * 2.5; p.setXYZ(i, b.j.x + Math.cos(a) * b.rr, b.j.y + 0.05 + f * b.j.h * 0.86, b.j.z + Math.sin(a) * b.rr); });
       p.needsUpdate = true;
@@ -440,30 +432,6 @@ export class Secret {
       if (!this.taken && !this.told && !(this.G.vault && this.G.vault.watching) && Math.hypot(v.pos.x - u.x, v.pos.z - u.z) < 7 && room && room.id === 'X-vault') { this.told = true; this.ui.say('On the pedestal, turning by itself: a flying saucer, about the size of a dustbin lid. Go up to it.', 0, 8); }
     }
   }
-}
-const _M = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _S = new THREE.Vector3(), _V = new THREE.Vector3(), _E = new THREE.Euler();
-
-// A grey, about 0.9 m from toe to crown: a big head, big black eyes, not much else. One geometry, coloured by vertex.
-function alienGeometry() {
-  const parts = [], skin = [0.5, 0.58, 0.5], dark = [0.02, 0.03, 0.02], pale = [0.6, 0.68, 0.58];
-  const add = (geo, col, x, y, z, rx = 0, rz = 0, sx = 1, sy = 1, sz = 1) => {
-    geo.scale(sx, sy, sz); if (rx) geo.rotateX(rx); if (rz) geo.rotateZ(rz); geo.translate(x, y, z);
-    const n = geo.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.set(col, i * 3);
-    geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); parts.push(geo);
-  };
-  add(new THREE.SphereGeometry(0.17, 14, 10), pale, 0, 0.74, 0, 0, 0, 1, 1.2, 0.95);                 // the head
-  add(new THREE.SphereGeometry(0.1, 10, 8), skin, 0, 0.6, 0.02, 0, 0, 0.9, 1, 0.85);                  // and its small chin
-  for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.058, 10, 8), dark, s * 0.075, 0.73, 0.125, 0, s * 0.5, 1, 1.55, 0.5);
-  add(new THREE.CylinderGeometry(0.028, 0.028, 0.1, 6), skin, 0, 0.5, 0);
-  add(new THREE.CylinderGeometry(0.085, 0.055, 0.3, 8), skin, 0, 0.31, 0);
-  for (const s of [-1, 1]) {
-    add(new THREE.CylinderGeometry(0.018, 0.014, 0.36, 5), skin, s * 0.13, 0.29, 0.02, 0, s * 0.35);                     // arms, hanging
-    add(new THREE.SphereGeometry(0.03, 6, 5), pale, s * 0.19, 0.11, 0.02, 0, 0, 1, 1.4, 0.6);
-    add(new THREE.CylinderGeometry(0.024, 0.018, 0.3, 5), skin, s * 0.045, 0.02, 0, 0, s * 0.08);                        // legs
-  }
-  const g = mergeGeometries(parts.map(p => { p.deleteAttribute('uv'); return p; }));
-  g.translate(0, -0.33, 0);
-  return g;
 }
 
 // The sheet of lettering: every label once, and where each is on it.
