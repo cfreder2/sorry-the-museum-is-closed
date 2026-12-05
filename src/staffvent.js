@@ -10,6 +10,7 @@
 // In the duct the camera goes in with the toy (k.camClose).
 
 import * as THREE from 'three';
+import { louvre as grilleOf } from './grille.js';      // (the same grille as every other vent's)
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { feature } from './features.js';
 import * as TX from './textures.js';
@@ -38,12 +39,7 @@ function quad(a, b, c, d, ru = 1, rv = 1) {
 }
 // A louvred panel in the x-y plane, w by h, its foot on y = 0 and centred on x = 0: a frame, the blades (tilted to shed
 // the snow), two stiles. Faces +z.
-function louvre(w, h, blades, hex = GALV, frame = GALV2) {
-  const parts = [box(-w / 2, w / 2, 0, 0.04, -0.02, 0.02, frame), box(-w / 2, w / 2, h - 0.04, h, -0.02, 0.02, frame), box(-w / 2, -w / 2 + 0.04, 0, h, -0.02, 0.02, frame), box(w / 2 - 0.04, w / 2, 0, h, -0.02, 0.02, frame)];
-  for (let i = 0; i < blades; i++) { const y = 0.04 + (h - 0.08) * (i + 0.5) / blades, g = new THREE.BoxGeometry(w - 0.08, 0.008, (h - 0.08) / blades * 1.25); g.rotateX(-0.72); g.translate(0, y, 0); parts.push(paint(g, hex)); }
-  parts.push(box(-0.012, 0.012, 0.04, h - 0.04, -0.03, -0.012, frame));
-  return mergeGeometries(parts);
-}
+const louvre = (w, h, blades, hex = GALV, frame = GALV2) => grilleOf(w, h, blades, hex, frame, 0.04);
 function stencil(lines, fg = 'rgba(232,226,200,.86)') {
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const c = cv.getContext('2d');
   c.clearRect(0, 0, 512, 128); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';

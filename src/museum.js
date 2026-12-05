@@ -6,6 +6,7 @@ import * as TX from './textures.js';
 import { T, HW, SPRING, VAULT_R, SLAB, LIFT, wallPoint, hang, heightOf, roomAt, ceilingAt, carve, streetY, groundOpenings } from './plan.js';
 import { imageUrl } from './collection.js';
 import { Geo } from './geo.js';
+import { louvre as louvreGeo } from './grille.js';
 import { buildSnowfield } from './snowfield.js';
 import * as KL from './kitlook.js';      // how the stunt kit is built and what it is made of
 import { STEP as STEP_LAND, landAt } from './land.js';
@@ -1050,11 +1051,10 @@ export class Museum {
       for (let x = xm + SEC * 2; x < v.x1 - 0.2; x += SEC * 2) glow.box(x - 0.02, x + 0.02, v.h - 0.035, v.h - 0.015, v.z0 + 0.2, v.z1 - 0.2);     // a work light every other section
       this.group.add(duct.mesh(alu), rim.mesh(bare), glow.mesh(new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.1, 1.3) })));
       // The grille, still on its hinges on the far side of the opening and swung wide.
-      const grille = new THREE.Group(), gh = v.h - 0.04;
-      const bar = (bw, bh, bd, x, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), bare); m.position.set(x, y, 0); grille.add(m); return m; };
-      bar(w, 0.05, 0.04, w / 2, 0.025); bar(w, 0.05, 0.04, w / 2, gh - 0.025); bar(0.05, gh, 0.04, 0.025, gh / 2); bar(0.05, gh, 0.04, w - 0.025, gh / 2);
-      for (let y = 0.1; y < gh - 0.06; y += 0.075) bar(w - 0.08, 0.012, 0.06, w / 2, y).rotation.x = 0.7;       // louvres
-      for (const hy of [0.14, gh - 0.14]) { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.12, 8), bare); h.position.set(0, hy, 0); grille.add(h); }
+      // (the same grille as the building's other vents, src/grille.js: pale bars, lit, read from across the street as a pane of glass)
+      const grille = new THREE.Group(), gh = v.h - 0.04, gm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.4, emissive: 0x262b31, emissiveIntensity: 1 });
+      { const lg = new THREE.Mesh(louvreGeo(w, gh, 9), gm); lg.position.set(w / 2, 0, 0); grille.add(lg); }
+      for (const hy of [0.14, gh - 0.14]) { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.12, 8), gm); h.position.set(0, hy, 0); grille.add(h); }
       grille.position.set(xm - 0.03, 0.02, v.z0 - f); grille.rotation.y = Math.PI - 0.42;
       this.group.add(grille);
       // The grille is solid, and so are the sides of the length of duct that sticks out of the wall.

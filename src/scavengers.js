@@ -59,6 +59,7 @@ import { mice, mouseGeometry, poseTail, TAIL_ROOT } from './mice.js';
 import { MOTIF, hz } from './motif.js';
 import { story } from './story.js';
 import * as TX from './textures.js';
+import { louvre } from './grille.js';      // (the same grille as every other vent's)
 
 const KEY = 'after-hours.scav';
 const GALV = 0x9aa3ab, GALV2 = 0x7b848d, DARK = 0x3a3f46, IRON = 0x2a2d32, BRASS = 0x8a7340, PLINTH = 0x2b2927, SOOT = 0x0b0d0c, COPPER = 0xb8733a, PLASTER = 0xcfc8b8;
@@ -100,12 +101,6 @@ class Sheets {
   mesh(mat) { const m = new THREE.Mesh(this.geo(), mat); m.matrixAutoUpdate = false; return m; }
 }
 // A louvred leaf in the x-y plane, w by h, its foot on y = 0 and centred on x = 0, facing +z: a frame, blades, a stile.
-function louvre(w, h, blades, hex = GALV, frame = DARK) {
-  const parts = [box(-w / 2, w / 2, 0, 0.045, -0.02, 0.02, frame), box(-w / 2, w / 2, h - 0.045, h, -0.02, 0.02, frame), box(-w / 2, -w / 2 + 0.045, 0, h, -0.02, 0.02, frame), box(w / 2 - 0.045, w / 2, 0, h, -0.02, 0.02, frame)];
-  for (let i = 0; i < blades; i++) { const y = 0.045 + (h - 0.09) * (i + 0.5) / blades, g = new THREE.BoxGeometry(w - 0.09, 0.008, (h - 0.09) / blades * 1.25); g.rotateX(-0.72); g.translate(0, y, 0); parts.push(paint(g, hex)); }
-  parts.push(box(-0.014, 0.014, 0.045, h - 0.045, -0.03, -0.012, frame));
-  return mergeGeometries(parts);
-}
 // The lettering: the robot's service plate, and the card left in each empty case. One sheet.
 function lettering() {
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512; const c = cv.getContext('2d');
