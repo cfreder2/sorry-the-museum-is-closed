@@ -144,8 +144,8 @@ export function buildRooms(run) {
   // ================================================================ the Crystal laboratory: the resonance plate
   for (const m of mk('resonate')) {
     const g = group('resonance');
-    const ringM = add(0.7, 0.45, 1.8), ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.0, 64), ringM); ring.rotation.x = -Math.PI / 2; ring.position.set(m.x, m.y + 0.04, m.z); ring.visible = false; g.add(ring);
-    const ring2 = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.0, 64), add(0.4, 1.4, 0.8)); ring2.rotation.x = -Math.PI / 2; ring2.position.copy(ring.position); ring2.visible = false; g.add(ring2);
+    const ringM = add(0.7, 0.45, 1.8), ring = new THREE.Mesh(new THREE.RingGeometry(0.985, 1.0, 96), ringM); ring.rotation.x = -Math.PI / 2; ring.position.set(m.x, m.y + 0.04, m.z); ring.visible = false; g.add(ring);
+    const ring2 = new THREE.Mesh(new THREE.RingGeometry(0.985, 1.0, 96), add(0.4, 1.4, 0.8)); ring2.rotation.x = -Math.PI / 2; ring2.position.copy(ring.position); ring2.visible = false; g.add(ring2);
     const col = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.9, 3.2, 24, 1, true), new THREE.MeshBasicMaterial({ map: TX.radial(0, 1.2), color: new THREE.Color(0.6, 0.4, 1.6), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     col.position.set(m.x, m.y + 1.6, m.z); g.add(col);
     const T = { room: m.room, t: 99, cool: 0 };
@@ -159,7 +159,7 @@ export function buildRooms(run) {
       const on = T.t < 2.2; ring.visible = ring2.visible = on;
       if (on) {
         const e = T.t / 2.2, r = 1 + e * 13; ring.scale.setScalar(r); ring2.scale.setScalar(Math.max(1, r - 2.2));
-        ringM.opacity = 1 - e; ring2.material.opacity = Math.max(0, 1 - e * 1.3);
+        ringM.opacity = 0.8 * (1 - e); ring2.material.opacity = 0.5 * Math.max(0, 1 - e * 1.3);      // (a thin band: scaled, its width grows with it)
       }
       col.material.opacity = T.t < 3 ? 0.55 * Math.max(0, 1 - T.t / 3) : 0.06 + 0.04 * Math.sin(run.t * 2);      // (a faint shimmer over the plate, always: something is there)
     };
@@ -201,8 +201,8 @@ export function buildRooms(run) {
 
   // ================================================================ the Mess hall: the drinks machine
   for (const m of mk('vendo')) {
-    const g = group('cans', true), N = 16, geo = new THREE.CylinderGeometry(0.033, 0.033, 0.12, 10); geo.rotateZ(Math.PI / 2);
-    const cansM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.7, emissive: 0x222222 });
+    const g = group('cans', true), N = 16, geo = new THREE.CylinderGeometry(0.055, 0.055, 0.17, 10); geo.rotateZ(Math.PI / 2);
+    const cansM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.5, emissive: 0x555555 });
     const inst = new THREE.InstancedMesh(geo, cansM, N); inst.count = 0; inst.frustumCulled = false; g.add(inst);
     const cols = [0x3ad0ff, 0x4dff8a, 0xffb347, 0xb07bff, 0xff4a3a], c3 = new THREE.Color();
     for (let i = 0; i < N; i++) inst.setColorAt(i, c3.setHex(cols[i % cols.length]));
@@ -224,13 +224,13 @@ export function buildRooms(run) {
       if (!cans.length) return;
       for (const c of cans) {
         const sp = Math.hypot(c.vx, c.vz);
-        if (sp > 0.01) { const f = Math.max(0, 1 - dt * 0.9); c.vx *= f; c.vz *= f; c.x += c.vx * dt; c.z += c.vz * dt; c.roll += sp * dt / 0.033; c.yaw = Math.atan2(c.vx, c.vz) + Math.PI / 2; }
+        if (sp > 0.01) { const f = Math.max(0, 1 - dt * 0.9); c.vx *= f; c.vz *= f; c.x += c.vx * dt; c.z += c.vz * dt; c.roll += sp * dt / 0.055; c.yaw = Math.atan2(c.vx, c.vz) + Math.PI / 2; }
         if (R) { if (c.x < R.x0 + 0.2 || c.x > R.x1 - 0.2) { c.vx = -c.vx * 0.5; c.x = Math.max(R.x0 + 0.2, Math.min(R.x1 - 0.2, c.x)); } if (c.z < R.z0 + 0.2 || c.z > R.z1 - 0.2) { c.vz = -c.vz * 0.5; c.z = Math.max(R.z0 + 0.2, Math.min(R.z1 - 0.2, c.z)); } }
         // a robot running over one: its feet go
         robots(c.x, m.y, c.z, 0.45, r => { if ((r.speed || 0) > 1.2) { run._down(r, k, 'slip'); c.vx += (Math.random() - 0.5) * 3; c.vz += (Math.random() - 0.5) * 3; } });
       }
       inst.count = cans.length;
-      cans.forEach((c, i) => { e.set(c.roll, c.yaw, 0, 'YXZ'); q.setFromEuler(e); pos.set(c.x, m.y - 0.12 + 0.033, c.z); mat.compose(pos, q, one); inst.setMatrixAt(i, mat); });
+      cans.forEach((c, i) => { e.set(c.roll, c.yaw, 0, 'YXZ'); q.setFromEuler(e); pos.set(c.x, m.y - 0.12 + 0.055, c.z); mat.compose(pos, q, one); inst.setMatrixAt(i, mat); });
       inst.instanceMatrix.needsUpdate = true; if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
     };
     T.rearm = () => { cans.length = 0; inst.count = 0; T.state = 'ready'; };
@@ -361,7 +361,7 @@ export function buildRooms(run) {
     const g = group('plan table'), W = 1024, Hh = 600, cv = document.createElement('canvas'); cv.width = W; cv.height = Hh;
     const cx = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
     // (standing up off the table, as a picture of light: its top is above a toy's eye, so a sheet laid on it was never seen)
-    const HW = Math.min(3.4, m.w * 0.85), HH = HW * Hh / W;
+    const HW = Math.min(2.4, m.w * 0.6), HH = HW * Hh / W;
     const over = new THREE.Mesh(new THREE.PlaneGeometry(HW, HH), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     over.rotation.y = Math.atan2(m.fx, m.fz); over.position.set(m.x, m.y + 0.08 + HH / 2, m.z); over.renderOrder = 4; g.add(over);
     const beam = new THREE.Mesh(new THREE.PlaneGeometry(HW, 0.05), add(0.3, 1.4, 0.8)); beam.rotation.copy(over.rotation); beam.position.set(m.x, m.y + 0.06, m.z); beam.visible = false; g.add(beam);
@@ -372,9 +372,9 @@ export function buildRooms(run) {
     const sc = Math.min((W - 60) / (bx1 - bx0), (Hh - 60) / (bz1 - bz0)), X = x => 30 + (x - bx0) * sc, Z = z => 30 + (z - bz0) * sc;
     const route = (run.R && run.R.route) || [], brk = (run.R && run.R.breakers) || [], H = plan.byId['B-hangar'];
     const draw = (t) => {
-      cx.clearRect(0, 0, W, Hh);
-      cx.strokeStyle = 'rgba(90,200,255,.75)'; cx.lineWidth = 2; for (const r of B) cx.strokeRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * sc, (r.z1 - r.z0) * sc);
-      cx.setLineDash([14, 10]); cx.lineDashOffset = -t * 40; cx.strokeStyle = 'rgba(110,255,160,.95)'; cx.lineWidth = 6; cx.beginPath();
+      cx.clearRect(0, 0, W, Hh); cx.fillStyle = 'rgba(20,70,60,.35)'; cx.fillRect(0, 0, W, Hh); cx.strokeStyle = 'rgba(110,255,200,.6)'; cx.lineWidth = 6; cx.strokeRect(3, 3, W - 6, Hh - 6);
+      cx.strokeStyle = 'rgba(90,200,255,.9)'; cx.lineWidth = 4; for (const r of B) cx.strokeRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * sc, (r.z1 - r.z0) * sc);
+      cx.setLineDash([14, 10]); cx.lineDashOffset = -t * 40; cx.strokeStyle = 'rgba(110,255,160,.95)'; cx.lineWidth = 12; cx.beginPath();
       route.forEach((q, i) => { if (i) cx.lineTo(X(q.x), Z(q.z)); else cx.moveTo(X(q.x), Z(q.z)); });
       if (H) { const e = route[route.length - 1]; if (e) { cx.lineTo(X(e.x), Z(H.z0 + 2)); cx.lineTo(X((H.x0 + H.x1) / 2), Z((H.z0 + H.z1) / 2)); } }
       cx.stroke(); cx.setLineDash([]);

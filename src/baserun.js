@@ -850,7 +850,7 @@ feature({
   // out of its lane. Any steer or throttle after half a second gives the camera back. (A still framing: Reduce motion too.)
   _loaderCam(dt, k) {
     const g = this.giant, L = this.R.loader, p = k.pos, inp = k.G.inp || {};
-    const want = g && !this.lcamSkip && ((g.state === 'awake' && g.mode === 'charge' && g.p.x > L.s1x - 10) || (g.state === 'awake' && g.mode === 'recoil') || g.state === 'falling' || this.beatT > 0.4);
+    const want = g && !this.lcamSkip && k.G.roomId === 'B-conc' && Math.abs(p.x - L.s1x) < 24 && ((g.state === 'awake' && g.mode === 'charge' && g.p.x > L.s1x - 10) || (g.state === 'awake' && g.mode === 'recoil') || g.state === 'falling' || this.beatT > 0.4);
     if (!want) { this.lcam = 0; return; }
     if (g.state === 'awake' && g.mode === 'charge' && Math.abs(p.z - L.home.z) < L.lane.z1 - L.home.z) return;      // (the toy in its lane: the chase camera, to get out of the way)
     this.lcam = (this.lcam || 0) + dt;
