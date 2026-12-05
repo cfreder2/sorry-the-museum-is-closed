@@ -23,7 +23,7 @@
 //     alarm stops.
 // The lockdown, as the owner asked on 2026-12-05 ("it's not clear what you are running from, and it doesn't catch you in a
 // meaningful way. You can't see how close it is behind you"):
-//   * THE REVEAL: the first time the alarm goes off in a game, a two-second cut (any key or tap skips it) to the robots
+//   * THE REVEAL: every time the alarm goes off, a two-second cut (any key or tap skips it) to the robots
 //     bursting out of a hatch in the wall behind the toy, sirens turning: SECURITY ROBOTS. Then back to the toy, as it was.
 //   * HOW CLOSE: each robot rumbles as it comes, louder the nearer (k.loop), and the nearest beeps, quicker as it closes,
 //     as a parking sensor does; a red glow comes up along the foot of the screen within a few metres (#runEdge); each is a
@@ -85,6 +85,8 @@ feature({
       cp: i => me._back(i), reset: () => me.fresh(k), build: () => me._build(), down: (i, how) => me._down(me.chasers[i], k, how || 'test'),
       // (src/devstart.js: the run's progress set as if played that far, before it is built)
       set: o => { Object.assign(me.st, o); me._store(); me._applySaved(); },
+      // (src/guards.js: one of these robots, made fresh, to carry a caught toy to the bin on Sub-level 9 and toss it in)
+      porter: () => (me.built && me.M ? L.robotModel(me.M) : null),
     };
     // the radar's red dots (src/map.js draws what this gives, on the toy's level)
     k.G.radarDots = () => (this.alarm ? this.chasers.filter(c => c.on && !c.down && c.grp.visible).map(c => ({ x: c.p.x, y: c.p.y, z: c.p.z, dim: c.stun > 0 })) : null);
@@ -423,7 +425,9 @@ feature({
   },
   _alarmOn() {
     const k = this.k; this.alarm = true; this.hot = false;
-    if (!this.st.reveal && k.G.state === 'play' && !k.G.held && this._reveal(k)) { /* the cut says it: SECURITY ROBOTS */ }
+    // (every time the alarm goes off, not only the first: the owner, 2026-12-05, "after the 1st time, you don't see the robot
+    // cut scene". After a catch the alarm comes back on in the tunnel, and they come out of the wall again.)
+    if (k.G.state === 'play' && !k.G.held && this._reveal(k)) { /* the cut says it: SECURITY ROBOTS */ }
     else k.callout('LOCKDOWN');      // (no "Drive!": the sirens, the beacons and the robots say it)
     this.alarmT = this.t;
     if (k.G.soundtrack) k.G.soundtrack.action('lockdown', 1);
