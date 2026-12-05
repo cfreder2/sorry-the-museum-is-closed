@@ -47,6 +47,7 @@ import { confine } from './plan.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from './textures.js';
 import * as L from './baserunlook.js';      // (what it is all made of)
+import { buildRooms } from './baserooms.js';      // (each room's one thing: docs/BASE-ROOMS.md)
 
 const KEY = 'after-hours.baserun';
 const TAU = Math.PI * 2;
@@ -79,6 +80,8 @@ feature({
       get st() { return me.st; }, get alarm() { return me.alarm; }, get chasers() { return me.chasers.map(c => ({ x: c.p.x, z: c.p.z, stun: c.stun, on: c.on, down: !!c.down })); },
       get giant() { return me.giant ? { state: me.giant.state, mode: me.giant.mode, wait: me.giant.wait, stun: me.giant.stun, x: me.giant.p.x, z: me.giant.p.z } : null; },
       lead: () => (me.built ? me.lead(k) : null), get beat() { return !!me.beat; },
+      get rooms() { return me.rooms ? me.rooms.things.map(T => ({ room: T.room, state: T.state || null, used: !!T.used })) : null; }, get hidden() { return me.hidden > me.t; }, get roomsMs() { return me.roomsMs || 0; },
+      roomsDraws: () => { let n = 0; if (me.rooms) for (const c of me.root.children) if (/rig|reson|clock|cans|charge|domino|box trap|plan table|foam/.test(c.name || '')) c.traverse(o => { if ((o.isMesh || o.isSprite) && o.visible) n++; }); return n; },
       cp: i => me._back(i), reset: () => me.fresh(k), build: () => me._build(), down: (i, how) => me._down(me.chasers[i], k, how || 'test'),
       // (src/devstart.js: the run's progress set as if played that far, before it is built)
       set: o => { Object.assign(me.st, o); me._store(); me._applySaved(); },
@@ -201,6 +204,8 @@ feature({
     this.breakers.forEach(b => this._setBreaker(b, b.on));
     // the loader
     this.giant = this._giant();
+    // each room's one thing (after the furnishing's marks are in: they are what it is placed by)
+    try { this.rooms = buildRooms(this); } catch (e) { console.warn('base rooms', e); this.rooms = null; }
     // the chase robots: a pool
     for (let i = 0; i < 7; i++) this.chasers.push(this._robot());
     // dust, debris: pools
@@ -405,12 +410,13 @@ feature({
     off.length = 0;
     for (const c of this.root.children) {
       let z = Z.get(c);
-      if (!z) { const b = new THREE.Box3().setFromObject(c); z = { x0: b.min.x, x1: b.max.x, cx: (b.min.x + b.max.x) / 2, cz: (b.min.z + b.max.z) / 2, small: Math.max(b.max.x - b.min.x, b.max.z - b.min.z) < 6, px: c.position.x, pz: c.position.z, ok: !b.isEmpty() && isFinite(b.min.x + b.max.x) && b.max.x - b.min.x < 60 }; Z.set(c, z); }
+      if (!z) { const b = new THREE.Box3().setFromObject(c); z = { x0: b.min.x, x1: b.max.x, cx: (b.min.x + b.max.x) / 2, cz: (b.min.z + b.max.z) / 2, small: Math.max(b.max.x - b.min.x, b.max.z - b.min.z) < 6, px: c.position.x, pz: c.position.z, ok: !c.userData.moves && !b.isEmpty() && isFinite(b.min.x + b.max.x) && b.max.x - b.min.x < 60 }; Z.set(c, z); }      // (moves: its parts go about inside it, src/baserooms.js)
       if (z.ok && (c.position.x !== z.px || c.position.z !== z.pz)) z.ok = false;      // (it moves: always drawn from now on)
       if (z.ok && (!(tunnel ? z.x0 < DOOR + REACH : z.x1 > DOOR - REACH) || (z.small && Math.hypot(z.cx - cam.x, z.cz - cam.z) > FAR))) off.push(c);      // (and a small thing a hundred metres off down the tunnel: a few pixels)
     }
   },
   _tickShared(dt, k) {
+    if (this.rooms && this.root.visible) { const t0 = performance.now(); this.rooms.tick(dt); this.roomsMs = (this.roomsMs || 0) * 0.95 + (performance.now() - t0) * 0.05; }      // (its cost, kept: the FPS panel's)
     this._tickPuffs(dt); this._tickShake(dt, k);
     this._tickDebris(dt);
     this._tickBreakables(dt, k);
@@ -506,8 +512,9 @@ feature({
       c.body.rotation.x = 0;
       c.eye.material.color.setRGB(2.6, 0.15, 0.08); c.eye.position.z = Math.sin(this.t * 4 + c.ph) * 0.13;      // the sensor sweeping
       if (c.guard && this.beat) { this._place(c); continue; }      // (the loader's guard: stands in its lane, looking your way, until it is flattened)
+      if (c.lure && c.lure.until > this.t) { this._step(c, c.lure.x, c.lure.z, c.top * 0.7, dt, 2); continue; } else c.lure = null;      // (gone to see what is ringing: the crew quarters' clock, src/baserooms.js)
       { const calm = G.set && G.set.reduce; c.sirenFan.visible = !calm; c.sirenFan.rotation.y += dt * 7; const f = calm ? 1 : (Math.sin(this.t * 14 + c.ph) > 0 ? 1 : 0.35); c.siren.material.color.setRGB(2.4 * f, 0.15 * f, 0.08 * f); }
-      const d = Math.hypot(p.x - c.p.x, p.z - c.p.z), close = d < 7 && Math.abs(p.y - c.p.y) < 1.5;
+      const d = Math.hypot(p.x - c.p.x, p.z - c.p.z), close = d < 7 && Math.abs(p.y - c.p.y) < 1.5 && !(this.hidden > this.t);      // (hidden: under the stores' box, src/baserooms.js)
       // How quick: one behind keeps GAP back along the run, as quick as that takes (up to a little over the toy's top
       // speed), and closes in on a stalled toy; after a near miss it drops back for a moment. One coming the other way, or
       // a room's own, goes at its own pace.
@@ -531,7 +538,7 @@ feature({
       }
       // through anything breakable in its way
       for (const b of this.R.breakables) if (!b.o.gate.off && !b.soft && c.p.x > b.o.x0 - 0.5 && c.p.x < b.o.x1 + 0.5 && c.p.z > b.o.z0 - 0.5 && c.p.z < b.o.z1 + 0.5) this._break(b, k, false);
-      if (d < CATCH && Math.abs(p.y - c.p.y) < 0.8 && !G.held && !(this.free > 0) && !this.beat && G.state === 'play') { this._grabbed(c, k); return; }
+      if (d < CATCH && Math.abs(p.y - c.p.y) < 0.8 && !G.held && !(this.free > 0) && !this.beat && !(this.hidden > this.t) && G.state === 'play') { this._grabbed(c, k); return; }
     }
     // never two in one place: a pack on your tail is seen as a pack (they ran stacked into one). And a crash: one coming
     // head on into one going the other way, or one at speed into a wreck or into one dazed from being shaken off: down, both.
@@ -1058,6 +1065,8 @@ feature({
     for (const b of this.R.breakables) { b.o.gate.off = false; if (b.mesh) b.mesh.visible = true; if (b.parts) for (const c of b.parts) c.gone = false; }
     if (this.fallen) { const i = k.plan.obstacles.indexOf(this.fallen); if (i >= 0) k.plan.obstacles.splice(i, 1); this.fallen = null; }
     this._applySaved();
+    if (this.rooms) this.rooms.fresh();
+    this.hidden = 0;
     if (this.built) {
       for (const s of this.R.shutters) { if (s.keep) { s.state = 'down'; this._setShutter(s, 1); s.mesh.rotation.z = 0; } else { s.state = 'up'; this._setShutter(s, 0); s.o.gate.off = true; } }
       const s1 = this._shutter('s1'); if (s1) { const o = s1.o; s1.mesh.position.set((o.x0 + o.x1) / 2, s1.ry, (o.z0 + o.z1) / 2); }

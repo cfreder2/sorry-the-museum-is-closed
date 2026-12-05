@@ -104,6 +104,66 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
   // A wheel of cheese on a little table. It is green.
   def('bCheese', 0.9, 0.9, (g) => { g.bs(-0.4, 0.4, 0, 0.5, 0.05, 0.85, C.woodL); g.c(0, 0.6, 0.45, 0.3, 0.2, 'y', X.cheese, 'glow', 16); g.b(0.05, 0.3, 0.5, 0.7, 0.4, 0.42, X.steelD); });
 
+  // ---- each room's one thing (the owner, 2026-12-05: "every room must do SOMETHING"; docs/BASE-ROOMS.md). What stands still
+  // is drawn here; what moves is src/baserooms.js's, at the marks.
+  // The Laboratory's reaction rig: a big glass vat of green on a steel base, a tall bench beside it with a blue flask on its
+  // very edge, a little chute from the bench to the vat. Knock the bench and the flask goes in.
+  def('bReactionRig', 3.6, 2.4, (g) => {
+    const vu = 0.8, vd = 1.3, vr = 0.72;
+    g.c(vu, 0.08, vd, vr + 0.14, 0.16, 'y', X.steelD, 'metal', 20); hazard(g, vu - vr - 0.1, vu + vr + 0.1, 0.02, 0.1, vd + vr + 0.14);
+    g.c(vu, 1.27, vd, vr + 0.06, 0.06, 'y', X.steel, 'metal', 20); g.c(vu, 0.2, vd, vr + 0.06, 0.06, 'y', X.steel, 'metal', 20);
+    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.4; g.c(vu + Math.cos(a) * (vr + 0.05), 0.74, vd + Math.sin(a) * (vr + 0.05), 0.025, 1.08, 'y', X.steel, 'metal', 6); }
+    g.s(vu - vr - 0.14, vu + vr + 0.14, 0, 1.32, vd - vr - 0.14, vd + vr + 0.14);
+    // the tall bench, the flask's
+    for (const u of [-1.65, -0.38]) for (const d of [0.95, 1.65]) g.bs(u - 0.03, u + 0.03, 0, 1.42, d - 0.03, d + 0.03, X.steelD, 'metal');
+    g.b(-1.7, -0.33, 1.42, 1.47, 0.9, 1.7, X.alloy, 'metal', true); g.b(-1.66, -0.37, 0.4, 0.44, 0.92, 1.68, X.steelD, 'metal');
+    g.s(-1.7, -0.33, 0.38, 1.47, 0.9, 1.7);
+    // racks of little bottles at the back of the bench, and the chute: a steel trough from its edge down to the vat's lip
+    for (let i = 0; i < 5; i++) g.c(-1.55 + i * 0.2, 1.55, 1.0, 0.04, 0.16, 'y', [X.violet, X.amber, X.green, X.cyan, X.red][i], 'glow', 8);
+    g.b(-0.36, 0.1, 1.38, 1.42, 1.22, 1.38, X.steel, 'metal');
+    g.mark('rigflask', -0.42, 1.3, 1.47, {}); g.mark('rigvat', vu, vd, 0.2, { r: vr, h: 1.06 }); g.mark('rigbench', -1.02, 1.3, 0, { hw: 0.7, hd: 0.42 });
+    // gauges and a gas bottle chained to the vat's base: what it is a reaction of
+    for (const u of [1.75, 2.0]) { g.c(u - 0.2, 0.7, 0.35, 0.12, 1.4, 'y', u > 1.8 ? X.green : X.cyan, 'matte', 10); g.c(u - 0.2, 1.45, 0.35, 0.05, 0.1, 'y', X.steelD, 'metal', 8); }
+    g.s(1.4, 1.95, 0, 1.5, 0.2, 0.5);
+  });
+  // The Crystal laboratory's resonance plate: a ring on the floor in front of the big jar, a tuning post at its back.
+  def('bResonator', 2.0, 2.0, (g) => {
+    g.c(0, 0.012, 1.0, 0.92, 0.024, 'y', X.steelD, 'metal', 28); g.c(0, 0.026, 1.0, 0.95, 0.006, 'y', X.violet, 'glow', 28); g.c(0, 0.027, 1.0, 0.55, 0.004, 'y', X.violet, 'glow', 24);
+    g.c(0, 0.028, 1.0, 0.5, 0.004, 'y', X.steelD, 'metal', 24);
+    g.bs(-0.06, 0.06, 0, 0.9, 0.02, 0.12, X.alloy, 'metal'); for (const u of [-0.09, 0.09]) g.b(u - 0.025, u + 0.025, 0.9, 1.5, 0.04, 0.1, X.alloy, 'metal');
+    g.mark('resonate', 0, 1.0, 0, { r: 0.85 });
+  });
+  // Crew quarters: a footlocker in the middle of the room with a big wind-up alarm clock on it (the clock is src/baserooms.js's).
+  def('bAlarmClock', 1.0, 0.6, (g) => {
+    g.bs(-0.45, 0.45, 0, 0.42, 0.05, 0.55, X.olive); g.b(-0.47, 0.47, 0.42, 0.46, 0.03, 0.57, X.oliveD); g.b(-0.08, 0.08, 0.3, 0.38, 0.55, 0.57, X.steel, 'metal');
+    g.mark('alarmclock', 0.05, 0.3, 0.46, {});
+  });
+  // The mess hall's drinks machine: red, lit, rows of cans behind its glass, a flap at the foot where they come out.
+  def('bVendo', 1.0, 0.85, (g) => {
+    g.bs(-0.48, 0.48, 0, 1.9, 0, 0.8, X.red); g.b(-0.4, 0.2, 0.55, 1.75, 0.8, 0.805, X.navy);
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) g.c(-0.32 + c * 0.15, 0.7 + r * 0.22, 0.79, 0.045, 0.13, 'y', [X.cyan, X.green, X.amber, X.violet][(r + c) % 4], 'glow', 8);
+    g.b(0.26, 0.42, 1.2, 1.6, 0.8, 0.81, X.black); g.b(0.29, 0.39, 1.45, 1.55, 0.81, 0.815, X.green, 'glow');
+    g.b(-0.4, 0.4, 0.15, 0.4, 0.8, 0.82, X.black);
+    g.mark('vendo', 0, 0.95, 0.12, {});
+  });
+  // The robot bay's charging plate: a big plate with a lightning stripe, two coil posts at its sides.
+  def('bChargePad', 1.8, 1.8, (g) => {
+    g.b(-0.8, 0.8, 0, 0.03, 0.1, 1.7, X.steelD, 'metal'); hazard(g, -0.8, 0.8, 0.005, 0.03, 1.7); hazard(g, -0.8, 0.8, 0.005, 0.03, 0.1);
+    const bolt = [[-0.1, 0.35, 0.18, 0.8], [-0.18, 0.18, 0.78, 0.98], [-0.12, 0.12, 0.96, 1.45]];
+    for (const [u0, u1, d0, d1] of bolt) g.b(u0, u1, 0.03, 0.035, d0, d1, X.cyan, 'glow');
+    for (const u of [-0.85, 0.85]) { g.bs(u - 0.08, u + 0.08, 0, 1.1, 0.82, 0.98, X.steel, 'metal'); for (let i = 0; i < 6; i++) g.c(u, 0.3 + i * 0.13, 0.9, 0.11, 0.05, 'y', X.amber, 'metal', 10); g.c(u, 1.16, 0.9, 0.06, 0.12, 'y', X.cyan, 'glow', 10); }
+    g.mark('chargepad', 0, 0.9, 0, { r: 0.7 });
+  });
+  // The records room's dominoes: a row of tall filing cabinets standing on their own, nobody knows why. src/baserooms.js
+  // draws them (they fall) and makes them solid while they stand; here, only the floor they need.
+  def('bDomino', 6.0, 0.9, (g) => { g.mark('domino', 0, 0.45, 0, { n: 7, w: 6.0 }); });
+  // The stores' box trap: a big cardboard box hung on a rope over a square of hazard tape. Under it, it drops on you.
+  def('bBoxTrap', 1.6, 1.6, (g) => {
+    hazard(g, -0.75, 0.75, 0.003, 0.012, 0.05); hazard(g, -0.75, 0.75, 0.003, 0.012, 1.55);
+    for (const u of [-0.75, 0.72]) g.b(u, u + 0.03, 0.003, 0.012, 0.05, 1.55, X.haz);
+    g.mark('boxtrap', 0, 0.8, 0, {});
+  });
+
   // ---- the rooms ----
   RECIPES.bCheck = R => {
     R.walls(['counter', 'monitorWall', 'keyCabinet', ['bSign', 1.2, { k: 0 }], 'lockerRun', 'lockerRun', 'radios', 'extinguisher', 'noticeboard', 'filing'], { gap: 0.4, once: true });
@@ -111,9 +171,13 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     R.services('coldlights', 'tray');
   };
   RECIPES.bLab = R => {
-    R.walls(['fumecupboard', 'labBench', 'sink', 'labBench', 'xShelfJars', 'microscopeBench', 'gasBottles', ['bSign', 1.2, { k: 1 }], 'labBench', 'fridge', 'xShelfJars'], { gap: 0.15, once: true });
-    R.grid(['xTable', 2.0], { da: 3.4, db: 2.6, face: 'a+', rows: 1 });
-    R.scatter(['stool', 'stool', 'xDevice', 'xDevice'], 4);
+    const { L, W } = R;
+    // (the owner, 2026-12-05: "I'm not sure what is the point of the laboratory room, it's giant, and repetitive ... you can
+    // combine two beakers to make an explosion". The rig is the room: src/baserooms.js. Round it, things in ones and twos.)
+    R.force(['bReactionRig', 3.6], L / 2, W / 2 + 0.6, 'b-', 2.2);
+    R.walls(['fumecupboard', 'sink', 'xShelfJars', 'microscopeBench', 'gasBottles', ['bSign', 1.2, { k: 1 }], 'fridge', 'xShelfJars', 'washTank', 'dryingRack'], { gap: 0.6, once: true });
+    for (const [a, b, f, it] of [[0.22, 0.28, 'a+', ['xTable', 2.0]], [0.8, 0.7, 'a-', ['xTable', 1.6]], [0.3, 0.8, 'b-', 'lightTable'], [0.74, 0.24, 'b+', 'xrayTable'], [0.16, 0.6, 'a+', 'leadScreen'], [0.86, 0.46, 'a-', 'microscopeBench']]) R.putC(it, L * a, W * b, f, 0.3);
+    R.scatter(['stool', 'stool', 'xDevice', 'xDevice', 'taboret'], 5);
     R.services('coldlights', 'duct');
   };
   RECIPES.bCrystal = R => {
@@ -122,15 +186,17 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     R.walls([['xSecret', 2.0, { kind: 'cage' }], ['bSign', 1.2, { k: 1 }], 'xShelfJars', 'xShelfJars', 'labBench', 'xShelfJars', 'gasBottles', 'xShelfJars'], { gap: 0.2, once: true });      // (TOP SECRET, the pets' cages: src/topsecret.js)
     R.grid(['bCrystalJar', 1.2], { da: 2.6, db: 2.2, face: 'a+', rows: 1, ma: 2 });
     R.putC(['bCrystalJar', 1.2, { cracked: true, col: 'green' }], 2.2, W - 2.4, 'b-', 0.3);       // and one that has been got into
+    R.force(['bResonator', 2.0], L / 2, W * 0.72 - 2.6, 'b-', 1.1);      // (the room's one thing: src/baserooms.js)
     R.services('coldlights', 'pipes');
   };
   RECIPES.bCrew = R => {
+    R.force('bAlarmClock', R.L / 2, R.W / 2, 'b-', 0.9);      // (the room's one thing: src/baserooms.js)
     R.walls(['bBunk', 'bBunk', 'lockerRun', 'bBunk', 'bBunk', 'lockerRun', 'coatstand', 'bBunk', 'bBunk', 'lockerRun'], { walls: 'long', gap: 0.35 });
     R.scatter(['armchair', 'coffeeTable', 'bin', 'armchair'], 4);
     R.services('lights');
   };
   RECIPES.bMess = R => {
-    R.walls(['kitchenette', 'fridge', 'vending', 'waterCooler', 'noticeboard', 'kitchenette', 'trayReturn', 'bin'], { gap: 0.3, once: true });
+    R.walls(['bVendo', 'kitchenette', 'fridge', 'waterCooler', 'noticeboard', 'kitchenette', 'trayReturn', 'bin'], { gap: 0.3, once: true });      // (bVendo: the room's one thing, src/baserooms.js)
     R.grid(['cafeTable', 1.9, { square: true }], { da: 3.0, db: 3.0, face: 'a+', rows: 2, max: 8 });
     R.scatter(['bCheese'], 1, { gap: 0.6 });
     R.services('lights');
@@ -142,6 +208,7 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     R.services('coldlights', 'pipes', 'pipes2', 'tray');
   };
   RECIPES.bBay = R => {
+    R.force(['bChargePad', 1.8], R.L / 2, R.W / 2, 'b-', 1.3);      // (the room's one thing: src/baserooms.js)
     R.walls([['bSign', 1.2, { k: 3 }], 'bDock', 'bDock', 'bDock', 'bDock', 'bDock', 'bDock', 'bDock', 'bDock'], { walls: 'side0', gap: 1.0, once: true });
     R.walls(['toolchest', 'workbench', 'batteryRack', 'serverRack', 'workbench', 'toolchest', 'extinguisher', 'bCrate'], { gap: 0.4, once: true });
     R.scatter(['trolley', 'rollcage'], 2);
@@ -149,6 +216,7 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
   };
   RECIPES.bRecords = R => {
     R.walls([['xSecret', 2.0, { kind: 'scanner' }]], { gap: 0.4, once: true });      // (TOP SECRET, the replication scanner: src/topsecret.js)
+    R.force(['bDomino', 6.0], R.L / 2, R.W * 0.6, 'b-', 0);      // (the room's one thing: src/baserooms.js)
     R.grid(['stack', 1, { k: 'archive' }], { da: 1.9, db: 0.95, face: 'a+', fit: true, mb: 0.05, ma: 0.9 });
     R.walls(['filing', 'filing', 'filing', ['bSign', 1.2, { k: 0 }], 'filing', 'cardcatalogue', 'filing'], { gap: 0.1, once: true });
     R.scatter(['booktrolley', 'kickstool'], 2);
@@ -156,6 +224,7 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
   };
   RECIPES.bStores = R => {
     R.walls([['xSecret', 2.0, { kind: 'robots' }]], { gap: 0.4, once: true });      // (TOP SECRET, robots on charge: src/topsecret.js)
+    R.force(['bBoxTrap', 1.6], R.L * 0.5, R.W * 0.5, 'b-', 1.3);      // (the room's one thing: src/baserooms.js)
     R.walls([['shelf', 1.2, { k: 'boxes' }], 'bCrate', 'crates', ['shelf', 1.2, { k: 'objects' }], 'bCrate', 'gasBottles', 'bCrate', 'crate', 'foldedTables'], { gap: 0.3, skip: 0.2 });
     R.grid('bCrate', { da: 3.4, db: 2.2, face: 'in', rows: 2, skip: 0.3 });
     R.scatter(['pallettruck', 'pallets', 'trolley', 'ladder'], 4);
