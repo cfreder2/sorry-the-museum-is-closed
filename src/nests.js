@@ -5,7 +5,8 @@
 // pull up to it and E swings it open on its hinge. Behind it, inside the wall (or, on the lower level, in the earth) a
 // short run goes to the nest: shredded paper and fluff, all of it glowing faintly green, and among it what the mice
 // have carried off from below, things that are not from anywhere near here: a cracked crystal still lit from inside,
-// a shard of some alloy, a chip off a circuit, a smear of goo. That is what has made them glow.
+// a shard of some alloy, a chip off a circuit, a smear of goo. (They glow on their own: they are the visitors' pets, who
+// came in the craft and got away from the Director. The owner, 2026-12-05.)
 //
 // And in each nest one thing to read, a step on the way to the saucer: three chewed pages of a TOP SECRET file, a
 // photograph of something under a tarp, and a key ring with a little saucer on it and the key to the Director's desk.
@@ -42,8 +43,10 @@ const CLUES = {
   // ({next}: where the next nest on the ring is, the room's own name, filled in at the start: each clue says where to go
   // next in so many words. "Samples sent to the Rice ####" asked the player to know the museum's buildings: the owner,
   // 2026-12-04, "not sure what it means. We need a smarter clue.")
-  north: { kind: 'file', title: 'PROJECT GREEN CHEESE · p.1', lines: ['Recovered craft held at', 'SUB-LEVEL 9.', 'Crystals leaking. Rodent', 'traps set in {next}.'], say: 'Page one of a chewed-up file.' },
-  south: { kind: 'file', title: 'PROJECT GREEN CHEESE · p.2', lines: ['The mice glow now.', 'They steal shiny things.', 'One ran off with a sample:', 'last seen in {next}.'], say: 'The mice carry it all off.' },
+  // (The story, the owner, 2026-12-05: the visitors came with their pets; the Director has the visitors in jars below; the
+  // pets got away, and want help. The pages are the Director's.)
+  north: { kind: 'file', title: 'PROJECT GREEN CHEESE · p.1', lines: ['Craft held at SUB-LEVEL 9.', 'Passengers: two families.', 'Their pets got out.', 'Traps set in {next}.'], say: 'Page one of a chewed-up file.' },
+  south: { kind: 'file', title: 'PROJECT GREEN CHEESE · p.2', lines: ['The pets glow. They beg.', 'They want their people.', 'DO NOT HELP THEM.', 'Last seen in {next}.'], say: 'The mice carry it all off.' },
   rice: { kind: 'painting', title: 'A little painting', lines: ['The night it came in.  — D.', 'P.S. Mice in {next} again!'], say: 'The moon, and a green shooting star. Signed D.' },      // (a chewed oil sketch, not the photograph of a tarp it was: the owner, 2026-12-04)
   modern: { kind: 'file', title: 'PROJECT GREEN CHEESE · p.3', lines: ['Only the Director goes down.', 'Spare desk key: LOST,', 'chewed off its ring in {next}.'], say: 'A lost key.' },
   lower: { kind: 'key', title: 'DIRECTOR · DESK', lines: ['A tiny silver saucer on a key ring,', 'warm to the touch.'], say: 'The key to the Director’s desk.' },

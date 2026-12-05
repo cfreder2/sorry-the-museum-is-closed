@@ -369,9 +369,13 @@ north, old building south, the Rice
 building, the Modern Wing, and down here.
 
 They glow. Their footprints glow. They are
-afraid of nobody. They steal anything that
-shines: two keys, a teaspoon, my lucky
+afraid of nobody. They carry off anything
+that shines: two keys, a teaspoon, my lucky
 quarter, and I think a page of something.
+
+One sat up and begged at me. Paws
+together. Then it looked at the floor,
+as if there was something under it.
 
 Each goes home through a little grille,
 low on a wall. The grilles are shut. We
@@ -380,6 +384,8 @@ did not fit them.
 Follow one all the way home and its grille
 opens after it. So I am told. I have never
 kept up.
+
+One had a collar on. A tiny one. Whose?
 
 Pest control's advice: "stop phoning".
 ` },
@@ -517,18 +523,20 @@ was crooked.
 9    OBJECT 9. No engine. No fuel. No
      door. Follows whoever goes near.
      DO NOT SIT IN IT.
-10   Crystals, green, ██████. LEAKING.
-     See: rodents.
+10   Its passengers. Two families, in
+     jars. Alive. Very polite.
 11   Jar 4. ████████████. It waves.
      Nobody is to wave back.
 12   ██████ ████. AT LARGE. Likes the
      lift. Plays cards. Wins.
-13   Star chart. 39 light years, give or
+13   Their pets: 31. Small, green, they
+     glow. ESCAPED. All 31. See: rodents.
+14   Star chart. 39 light years, give or
      take. Annotated: "they ask to see
      the picture".
-14   Keycard, PROJECT █████ ██████.
+15   Keycard, PROJECT █████ ██████.
      Opens the east door.
-15   ████████████████████████████████
+16   ████████████████████████████████
      ████████ under the ████field.
 ` },
   [LOCKED + '/access_log.txt']: { text: `SL9 · WHO WENT DOWN            CLEARANCE 9
@@ -557,6 +565,8 @@ Note from the lift engineer:
   chased it, the robot was faulty.
 - The pictures do not move. If one has
   moved, it was being cleaned.
+- Nothing has been stolen.
+  (True. They only copy. Do not say so.)
 - The harbour keeper is "on holiday".
   ████████████████ the five notes ████
   ██████ her window ███████████████.
@@ -583,6 +593,10 @@ NIGHT LOG · THE FIRST NIGHT · 19██
       Director had somewhere ready.
       Nobody asked how long it had
       been ready.
+04:20 Inside it: passengers. Two
+      families, tall, very polite. And
+      small green animals. Pets. Dozens.
+      All of them to the jars.
 04:40 It sang. Five notes. We wrote them
       down. The Director hummed them back
       and it stopped, as if that was
@@ -593,6 +607,23 @@ NIGHT LOG · THE FIRST NIGHT · 19██
 
       Signed for the night shift, ██████
       Countersigned,  — D.
+` },
+  [LOCKED + '/observations.txt']: { text: `THE VISITORS · OBSERVATIONS   CLEARANCE 9
+------------------------------------------
+1  They do not speak. They think, and
+   you hear it. So do the pictures.
+2  It paints what it is shown. Show it
+   a card: it paints the card, and then
+   the painting moves. See: the
+   experiment room. Bring cards.
+3  Their thinking goes up through the
+   floors. Upstairs, the pictures wake.
+4  They have taken nothing. Every
+   picture is still on its wall. The
+   craft only keeps copies.
+5  The craft is counting. It wants
+   twenty. Then, I think, it goes home.
+6  It must not get twenty.         — D.
 ` },
 };
 

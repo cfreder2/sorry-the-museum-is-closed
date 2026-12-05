@@ -415,7 +415,8 @@ feature({
       const bot = robotMesh(this.M, false); bot.position.set(C.robot.x, ck.y, C.robot.z); bot.rotation.set(0.42, 2.2, 0.15); bot.position.y += 0.05; g.add(bot); this.deadBot = bot;
       const sg = plate([['CHECKPOINT', '#e9e2c8', 70], ['SHOW YOUR CARD', '#ffb347', 40]], 1.8, 0.8); sg.position.set(C.x + 0.12, ck.y + 1.6, (l0 + l1) / 2 + 2.2); sg.rotation.y = -Math.PI / 2; g.add(sg);
     }
-    // Crystals in their jars (the source of the glowing mice), and the one that has been got into.
+    // Crystals in their jars, and the one that has been got into. (Not where the glowing mice come from: they are the visitors'
+    // pets, kept in the cages here and got away. The owner's story, 2026-12-05; the cages are a TOP SECRET shutter, src/topsecret.js.)
     const cr = marks.filter(m => m.kind === 'crystal');
     if (cr.length) {
       const glassG = new THREE.CylinderGeometry(1, 1, 1, 18, 1, true), xtal = new THREE.OctahedronGeometry(1, 0);
@@ -803,7 +804,7 @@ feature({
   _arrive(id, k) {
     const line = {
       'B-check': ['PROJECT GREEN CHEESE', 'A base, under Butler Field. The guard on duty has not moved in years.'],
-      'B-labB': [null, 'Crystals in jars, glowing. One jar is empty, and something small chewed its way out.'],
+      'B-labB': [null, 'The pets were kept here. Something small chewed out.'],
       'B-labA': [null, 'A laboratory. Somebody left in a hurry.'],
       'B-bay': [null, 'Robots on their chargers. Most of them are asleep.'],
       'B-mess': [null, 'The mess. There is cheese. It is green.'],

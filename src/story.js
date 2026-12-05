@@ -46,7 +46,7 @@ const GREEN = new THREE.Color(0.32, 1, 0.42);
 // A page is kept by its id, not its place: a page put in (as the green lamp's was, first, making twelve thirteen) leaves a
 // returning player's pages as they were, numbered afresh where they now stand.
 export const ENTRIES = [
-  { id: 'greenlamp', title: 'The lamp’s green', line: 'The saucer from the entrance hall came back, still scorched from the bolt, and gave the toy’s lamp its green. It wants the pictures awake. It cannot wake them all itself. It showed twenty.', hint: 'Green motes rise round some of the frames. Go near one.' },      // (src/greenlamp.js, at the power-up)
+  { id: 'greenlamp', title: 'The lamp’s green', line: 'The saucer from the entrance hall came back, still scorched from the bolt, and gave the toy’s lamp its green. Its people copy pictures by looking at them, and they are shut away below. Wake a picture and the lamp copies it for them. It showed twenty.', hint: 'Green motes rise round some of the frames. Go near one.' },      // (src/greenlamp.js, at the power-up)
   { id: 'lighthouse', title: 'Clarice’s log', line: 'The harbour keeper watched the museum at night. Crates going down. Five notes off the water. Then she was gone.', hint: 'Look at a few pictures, then go back to the entrance hall. Follow what comes in.' },
   { id: 'lights', title: 'Lights over the lake', line: 'A green light fell towards the park. Not a sound.', hint: 'Watch the sky over the lake.' },
   { id: 'party', optional: true, title: 'The welcome party', line: 'A party on the roof for guests from the stars. “They’re coming back tonight. Keep the fireworks ready.”  — D.', hint: 'Somebody is expecting visitors on the roof.' },
@@ -54,10 +54,10 @@ export const ENTRIES = [
   { id: 'ring', title: 'Rings in the snow', line: 'Rings melted into Butler Field, five marks round them, five colours. The call again, under the snow.', hint: 'Where did the light come down?' },
   { id: 'portal', optional: true, title: 'The groundskeeper’s note', line: 'Pinned beside a hole in the air at the back of the Tuxedo Shop: “I don’t know what to do about these penguins.”  — G.', hint: 'Where do the penguins come from?' },      // (src/tuxportal.js)
   { id: 'nightlog', optional: true, title: 'The first night', line: 'Security’s own log of the night it came down. It sang, five notes. The Director hummed them back, and it stopped.', hint: 'The night shift keeps a log. Some of it needs clearance.' },      // (src/secdesk.js: the locked folder on the security desk's computer)
-  { id: 'nests', title: 'The chewed file', line: n => `TOP SECRET pages the mice carried up from somewhere. ${n} of 5 nests.`, hint: 'Follow a glowing mouse home.' },
+  { id: 'nests', title: 'The chewed file', line: n => `TOP SECRET pages, carried up by the pets that got away. ${n} of 5 nests.`, hint: 'Follow a glowing mouse home.' },
   { id: 'desk', title: 'The Director’s desk', line: '“The way down is behind a painting.”  — D.', hint: 'The mice have the Director’s key.' },
   { id: 'passage', title: 'Behind the painting', line: 'The wall turns, picture and all. Behind it, a way down.', hint: 'The Director’s whiteboard names a picture.' },
-  { id: 'sublevel9', title: 'Sub-level 9', line: 'Twelve metres down and on nobody’s drawings. Jars. A star chart. A keycard.', hint: 'Behind the painting, a lift goes down.' },
+  { id: 'sublevel9', title: 'Sub-level 9', line: 'Twelve metres down and on nobody’s drawings. The visitors, in jars. A star chart. A keycard.', hint: 'Behind the painting, a lift goes down.' },
   { id: 'alienracer', optional: true, title: 'The green racer’s charm', line: 'Dropped by a racer that glowed. Warm, and it hums when it faces the park.', hint: 'Something green races at night.' },
   { id: 'base', title: 'Project Green Cheese', line: 'A base under Butler Field. In the hangar, it is waiting.', hint: 'A keycard, a blast door, a tunnel east.' },
 ];
@@ -95,7 +95,7 @@ export const story = {
 
 // ---------------------------------------------------------------- the Director's last note
 // Cream paper, a hand in fountain pen, signed D.; a faint green paw print where a mouse sat on it.
-const D_NOTE = ['It calls every night:', 'five notes, a question.', 'I never found the answer.', 'If you have, play it back', 'and take it home. Take the', 'pictures too. That is', 'what they came for.'];
+const D_NOTE = ['It calls every night:', 'five notes, a question.', 'I never found the answer.', 'If you have, play it back', 'and send it home, copies', 'and all. They never took', 'a thing. They only looked.'];
 function noteCard() {
   const W = 520, H = 600, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
   g.fillStyle = '#efe7d2'; g.fillRect(16, 16, W - 32, H - 32);
