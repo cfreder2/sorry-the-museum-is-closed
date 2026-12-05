@@ -128,6 +128,7 @@ function cargoOf(G, c) {
 const CSS = `
 body.voyaging #hud > :not(#tx):not(#drive):not(#toast):not(#label):not(#placard):not(#studyBar) { display: none !important; }
 body.voyaging:not(.vdomelook) #bLook { display: none !important; }
+body.voyaging #placard .hint { display: none !important; }
 body.voyaging:not(.vdomestudy) #studyBar { display: none !important; }
 body.vdomestudy #drive { display: none !important; }
 body.vcine #hud, body.vcine #voyage .vhint { display: none !important; }
@@ -354,7 +355,7 @@ class Voyage {
     else if (a === 'new') { this._menu(null); this._home(true); }
     else if (a === 'skip') { if (this.phase === 'credits') this._summary(); }
     else if (a === 'skipintro') { if (this.phase === 'intro') this._introEnd(); }
-    else if (a === 'explore') { this.$('.vsum').hidden = true; this.open = null; this._setPhase('explore'); this._stage('The Moon · Lunar Base'); this.$('[data-v="home"]').hidden = false; this._cap('The Moon is yours. Fly home whenever you like.', 5); }
+    else if (a === 'explore') { this.$('.vsum').hidden = true; this.open = null; this._setPhase('explore'); this._stage('The Moon · Lunar Base'); this.$('[data-v="home"]').hidden = false; this._cap('The Moon is yours.', 4); }      // (FLY HOME is on the screen: docs/ON-SCREEN-WORDS.md W727)
   }
   _menu(name) {
     for (const n of ['vlook', 'vpause']) this.$('.' + n).hidden = n !== name;
@@ -397,7 +398,8 @@ class Voyage {
   // The first words aboard, and how to drive round the cabin.
   _aboard(resumed) {
     this._cap(resumed ? 'Back aboard. The art is safe on the walls.' : 'The Moon, ahead. The art is aboard.', 5, 1);
-    this._hint(this.v.kind === 'drone' ? 'Fly round the cabin. The craft flies itself.' : 'Drive round the cabin. The craft flies itself.'); clearTimeout(this._hintT); this._hintT = setTimeout(() => { if (this.phase === 'space') this._hint(null); }, 14000);
+    this._hint(null); clearTimeout(this._hintT);      // (no key line: the autopilot chip says it, the cabin is the invitation; W728)
+    this._hintT = setTimeout(() => { if (this.phase === 'space') this._hint(null); }, 14000);
   }
 
   // ---- the arrival (the owner, 2026-12-05: "You can't see Earth, you can't see the Moon, you can't see your ship, none of the
@@ -604,7 +606,8 @@ class Voyage {
     // the mice come out to meet you; their saucers unload the art onto hover carts
     if (resumed) this.mice.gather(v.pos); else this.mice.arrive({ x: MOUTH.x, z: MOUTH.z }, v.pos);
     this._unload(resumed);
-    this._hint(v.kind === 'drone' ? 'W S fly · A D turn · ↑ ↓ climb · the mice carry the art · into the dome when you are ready' : 'W A S D drive · Space jump (hold it: higher) · R back to the ramp · the mice carry the art · into the dome when you are ready');
+    // (no key line over the Moon: the mice carrying the art lead you, and one runs ahead to the dome's door, _leadTick; W729)
+    this._hint(null); this._led = false;
     save('landed', this);
     clearTimeout(this._hintT); this._hintT = setTimeout(() => this._hint(null), 14000);
   }
@@ -1061,7 +1064,7 @@ class Voyage {
       if (this.ph < ER) { if (!this._er) { this._er = 1; this._shot = false; } const at = new V3(SAUCER.x + 6, 1.15, SAUCER.z - 16); this._camShot(at, at.clone().addScaledVector(MOON_EARTH, 100).add(new V3(0, -8, 0)), dt, 0.6); }
       else { if (this._er === 1) { this._er = 2; this._shot = false; } this._camShot(new V3(SAUCER.x + 14, 3.4, SAUCER.z - 12), new V3(SAUCER.x, 2, SAUCER.z - 6), dt, 1.2); }
       C.setRamp(ease((this.ph - ER) / 3.2));
-      if (this.ph > ER + 3.4) { this.P.rampOn(true); this._outOnTheMoon(false); this._cap(v.kind === 'drone' ? 'One-sixth gravity. Fly out: the mice will carry the art in.' : 'One-sixth gravity. Drive out: the mice will carry the art in.', 6); }
+      if (this.ph > ER + 3.4) { this.P.rampOn(true); this._outOnTheMoon(false); this._cap('One-sixth gravity.', 4); }
     } else {
       // driving (or flying) on the Moon
       const cine = ph === 'ending' || ph === 'credits' || ph === 'summary';
@@ -1092,7 +1095,7 @@ class Voyage {
         const h = v.pos.y - moonH(v.pos.x, v.pos.z);
         if (h < 1.4 && !this._inDome(v.pos) && Math.random() < 0.7) { const a = Math.random() * Math.PI * 2, s = 1.5 * (1.4 - h); this.dust.puff(v.pos.x, moonH(v.pos.x, v.pos.z) + 0.02, v.pos.z, Math.cos(a) * s, 0.3, Math.sin(a) * s, 0.06, 1.5); }
       }
-      this._unloadTick(dt); this._baseTick(dt); this._trackTick(dt);
+      this._unloadTick(dt); this._baseTick(dt); this._trackTick(dt); this._leadTick();
       if (!this.delivered && this._inDome(v.pos, 1.2) && v.pos.y < 3) this._deliver();
       if (ph === 'deliver' && this.items.every(q => q.state === 'placed') && this.ph > 1) { this._setPhase('ending'); this.endT = 0; }
       if (ph === 'ending') this._ending(dt);
@@ -1112,7 +1115,7 @@ class Voyage {
     if (!T || !this.moonW || !(ph === 'moon' || ph === 'deliver' || ph === 'explore')) return;
     T.update(dt, p.x, p.z, p.y - moonH(p.x, p.z));
     const S0 = trackSamples()[0], toStart = Math.hypot(p.x - S0.x, p.z - S0.z), fmt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
-    if (!this._trackSeen && toStart < 26) { this._trackSeen = true; this._call('THE MOUSE TRACK', 3); this._cap('The mice built you a track. Through the arch to start.', 6, 0.8); this._cheer(); }
+    if (!this._trackSeen && toStart < 26) { this._trackSeen = true; this._call('THE MOUSE TRACK', 3); this._cap('The mice built you a track.', 5, 0.8); this._cheer(); }
     for (const e of T.events.splice(0)) {
       if (e.kind === 'start') { this._call('GO', 1.4); this._chime(0); this._cheer(); }
       else if (e.kind === 'gate') { this._chime(e.n); if (this.mice) this.mice.squeak(2, 0.012); }
@@ -1273,6 +1276,19 @@ class Voyage {
       looking: { get: () => (V.dlook ? V.dlook.art : null) }, room: { get: () => null }, inRoom: { value: none },
       say: { value: () => {} }, once: { value: none }, callout: { value: () => {} }, find: { value: none },
     }));
+  }
+  // A mouse leads the way to the museum (the owner, 2026-12-05: the mice guide the player, not words): once the art is in the
+  // dome (a cart parked there) or a while has gone by, one of the followers runs to the dome's porch and waits there, turned
+  // to the toy, waving now and then; the toy near, it goes in through the door, and stops just inside. Done when you are in.
+  _leadTick() {
+    if (!this.mice || this.where !== 'moon') return;
+    const want = !this.delivered && this.phase === 'moon' && (!!(this.carts && this.carts.some(c => c.state === 'parked')) || this.ph > 20);
+    let m = this._leader;
+    if (!want) { if (m) { m.lead = null; this._leader = null; } return; }
+    if (!m || m.hidden) { m = this._leader = this.mice.of('follow').find(q => !q.hidden && !q.cast); if (!m) return; }
+    const D = DOME, v = this.v, out = { x: D.x + 0.7, z: D.z + D.OUT + D.PORCH + 1.4 }, inn = { x: D.x + 0.5, z: D.z + D.IN - 2.6 };
+    if (!this._led && Math.hypot(v.pos.x - out.x, v.pos.z - out.z) < 5) this._led = true;
+    m.lead = this._led ? inn : out;
   }
   _inDome(p, margin = 0) { return Math.hypot(p.x - DOME.x, p.z - DOME.z) < DOME.IN - margin; }
 

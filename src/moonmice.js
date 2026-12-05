@@ -211,6 +211,12 @@ export class MoonMice {
         if (d > 0.15) { tx = st.x; tz = st.z; sp = Math.max(2.6, m.speed * 1.4); m.casting = false; }
         else { if (!m.casting || !m.act || m.act.k !== 'reach') this.pose(m, 'reach', Infinity); m.casting = true; }
         face = m.cast.at;
+      } else if (m.lead) {
+        // leading the way (src/voyage.js _leadTick): to its place ahead, then up on its haunches turned to the toy, a wave now
+        // and then while the toy is still far off
+        const L = m.lead, d = Math.hypot(L.x - m.x, L.z - m.z);
+        if (d > 0.3) { tx = L.x; tz = L.z; sp = Math.max(3.4, m.speed * 1.3); m.waiting = false; }
+        else { face = toy; sitW = 0.55; unhurried = true; if (!m.waiting) { m.waiting = true; m.waveT = 1; } if ((m.waveT -= dt) < 0) { m.waveT = 4 + R() * 2.5; if (dT > 4) this.pose(m, 'wave', 1.2); } }
       } else if (m.role === 'follow') {
         if (m.state === 'come') {
           if (m.wait <= 0) { tx = toy.x; tz = toy.z; sp = 4.5; if (dT < 3.5) { m.state = 'follow'; m.cheer = 1.4 + R() * 0.9; m.cheerAt = T + R() * 0.3; if (!this.met) { this.met = true; this.squeak(3, 0.018); } } }
