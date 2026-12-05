@@ -108,7 +108,8 @@ import './staffnotes.js';        // Jim the Janitor's note and Dave's, about the
 import { ROOM, rowSVG } from './glyphs.js';
 import './exhibits-egypt.js';      // the hands-on exhibits in the Egyptian rooms (src/exhibits.js, docs/EXHIBITS.md): after everything dealt, which they must not move
 import './exhibits-africa.js';     // and those in Gallery 227: brass casting, the talking drum, kente (clear of the scavengers' corner: after scavengers.js)
-import { lessons } from './learned.js';      // what was learned at them, for the notebook
+import { lessons } from './learned.js';
+import { Seal } from './seal.js';        // nothing of the world above drawn while shut in down below      // what was learned at them, for the notebook
 import './look.js';              // the look pass over the finished world: the snow's drifts, soft shadows under what moves (last: src/finish.js)
 
 const $ = id => document.getElementById(id);
@@ -1948,7 +1949,7 @@ function tick(now) {
     if (!G.vis) G.makeVis();
     else if ((G._vreg = (G._vreg || 0) + 1) % 30 === 0) G.bake.filing(() => G.vis.register());      // (the batched pieces filed as they are: src/bake.js)
     camera.updateMatrixWorld();
-    G.vis.update(camera.position, G.vehicle && G.vehicle.pos, !!G.cineEye || !!G.cutscene || stage.on, mirror.enabled ? G.floorY || 0 : null, !!(G.live && G.live.live));
+    G.vis.update(camera.position, G.vehicle && G.vehicle.pos, !!G.cineEye || !!G.cutscene || stage.on, mirror.enabled && !(G.seal && G.seal.sealed(G, camera.position)) ? G.floorY || 0 : null, !!(G.live && G.live.live));      // (shut in down below, the floor's reflection sees no further than the view: what the view cannot see is hidden from both)
   }
   // The chrome toy shows the room it is in, when there are frames to spare (src/livemirror.js).
   if (G.state === 'play' && G.vehicle) { const live = G.live || (G.live = new LiveMirror(renderer, scene)); const chrome = G.vehicle.kind === 'drone' && garage.on.drone === 'manta'; if (live.onToy !== garage.on.drone) { live.reset(); live.onToy = garage.on.drone; } live.update(dt, G.fps || 0, G.vehicle.group, G.vehicle.pos, chrome); }
@@ -1965,6 +1966,7 @@ function tick(now) {
   // must not leave the world's matrices switched off for the title, a pause, or a feature's own picture of the scene.)
   if (frame % 30 === 0 || selfMoved.key !== (selfMoved.key = G.state + (G.plan.stripped ? 1 : 0))) { selfMoved.length = 0; scene.traverse(o => { if (o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) selfMoved.push(o); }); }
   scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;
+  (G.seal || (G.seal = new Seal(scene))).begin(G, camera.position, frame);      // (deep in the tunnel or the base: nothing of the world above is drawn, src/seal.js)
   try {
     // (Not while the opening is in her bedroom: the floors it mirrors are the museum's own, and none is in sight from her window. It was
     // half of that frame, the whole scene drawn a second time for nothing: 30 frames a second at the window where the close-ups ran at 100.)
@@ -1974,7 +1976,7 @@ function tick(now) {
     for (const o of selfMoved) o.updateWorldMatrix(false, false);
     composer.render();
     waitForCard();
-  } finally { scene.matrixWorldAutoUpdate = true; }
+  } finally { scene.matrixWorldAutoUpdate = true; G.seal.end(); }
   quality.busy += (performance.now() - began - quality.busy) * 0.05;      // (for govern: how much of the frame is this function's)
 }
 

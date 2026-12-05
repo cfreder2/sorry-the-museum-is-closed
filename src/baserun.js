@@ -332,6 +332,8 @@ feature({
     const deep = cam.y < -6 && cam.x > 100 && cam.x < 470 && cam.z > 40 && cam.z < 160;
     if (!this.built) { if (!(p.y < -6 && p.x > 100 && G.finale && G.finale.doorOpen)) return; this._build(); }
     this.root.visible = deep;
+    if (deep) this._zones(cam); else if (this.off) this.off.length = 0;
+    G.runOff = this.off;
     this.t += dt; this.cool = Math.max(0, this.cool - dt);
     const id = G.roomId || '', inRun = /^B-(tunnel|check|conc|labA|power|way)$/.test(id), armed = this._armed();
     // the blaster on the toy
@@ -369,6 +371,22 @@ feature({
     const hot = this.chasers.some(c => c.on && !c.stun && Math.hypot(c.p.x - p.x, c.p.z - p.z) < 14) || (this.giant && this.giant.state === 'awake');
     if (this.alarm && G.soundtrack && hot !== this.hot) G.soundtrack.action('lockdown', hot ? 2 : 1);
     this.hot = hot;
+  },
+  // Only what is in the camera's half of the run is drawn: the tunnel's things from the tunnel, the base's from the base, and
+  // either side's within reach of the door between them (the checkpoint, through its door at x 299.6). From one end of the
+  // tunnel every crate, curtain and cone of the base was drawn behind the walls, twice (the floor's reflection). Whatever
+  // moves (the robots, the loader, flying pieces) and the long merged parts are always drawn. The list is only a list: the
+  // frame's two drawings leave them out and put them straight back (src/seal.js), so nothing here fights the run's own
+  // showing and hiding of a crate that has been smashed.
+  _zones(cam) {
+    const Z = this._zb || (this._zb = new Map()), off = this.off || (this.off = []), tunnel = cam.x < 300, DOOR = 299.6, REACH = 14, FAR = 100;
+    off.length = 0;
+    for (const c of this.root.children) {
+      let z = Z.get(c);
+      if (!z) { const b = new THREE.Box3().setFromObject(c); z = { x0: b.min.x, x1: b.max.x, cx: (b.min.x + b.max.x) / 2, cz: (b.min.z + b.max.z) / 2, small: Math.max(b.max.x - b.min.x, b.max.z - b.min.z) < 6, px: c.position.x, pz: c.position.z, ok: !b.isEmpty() && isFinite(b.min.x + b.max.x) && b.max.x - b.min.x < 60 }; Z.set(c, z); }
+      if (z.ok && (c.position.x !== z.px || c.position.z !== z.pz)) z.ok = false;      // (it moves: always drawn from now on)
+      if (z.ok && (!(tunnel ? z.x0 < DOOR + REACH : z.x1 > DOOR - REACH) || (z.small && Math.hypot(z.cx - cam.x, z.cz - cam.z) > FAR))) off.push(c);      // (and a small thing a hundred metres off down the tunnel: a few pixels)
+    }
   },
   _tickShared(dt, k) {
     this._tickRings(dt, k); this._tickPuffs(dt); this._tickShake(dt, k);
