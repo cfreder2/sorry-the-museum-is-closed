@@ -86,7 +86,7 @@ import './lightshow.js';
 import './bandshell.js';        // the band shell on Butler Field, and Snow Ball, the dance game on its stage
 import './finale.js';
 import './finalelaunch.js';
-import './baserun.js';          // the run to the ship: the lockdown, the tunnel's jumps and crash-throughs, the blaster, the loader (src/baserunplan.js)      // the five notes, the tractor beam and the launch (docs/FINALE.md, phase 3)
+import './baserun.js';          // the run to the ship: the lockdown, the tunnel's jumps and crash-throughs, the loader (src/baserunplan.js)      // the five notes, the tractor beam and the launch (docs/FINALE.md, phase 3)
 import './story.js';             // the Green Cheese file: the hooks that lead to all that, and the file that keeps them (after the finale: it reads it)
 import './guide.js';             // the guide mouse: runs ahead to where the green ? is, when you seem lost (no words telling you where: src/words.js)
 import './racespots.js';         // rival toys waiting about the building and the grounds, each with a course to race them round
@@ -204,7 +204,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.11.25.131';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.11.25.133';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
@@ -898,7 +898,8 @@ function chase(dt, snap) {
     if (!set.reduce) camera.rotateZ(-(v.roll || 0) * (drone ? 0.9 : 1.4));
   } else {
     const fx = Math.sin(G.camYaw), fz = Math.cos(G.camYaw);
-    const dist = drone ? 1.35 : 1.3, up = drone ? 0.34 : 0.46;
+    // (G.camPull, 0 to 1: the base's lockdown, src/baserun.js, stands it further back and higher, so a robot on your tail is in the picture)
+    const pull = G.camPull || 0, dist = (drone ? 1.35 : 1.3) * (1 + 0.75 * pull), up = (drone ? 0.34 : 0.46) + 0.55 * pull;      // (high enough to see over one on the toy's tail)
     want.set(v.pos.x - fx * dist, v.pos.y + up, v.pos.z - fz * dist);
     tmp.set(v.pos.x + Math.sin(v.yaw) * 2.2, v.pos.y + (drone ? 0.0 : 0.42), v.pos.z + Math.cos(v.yaw) * 2.2);
     let rate = 10;
@@ -975,7 +976,7 @@ function chase(dt, snap) {
     camera.lookAt(camLook);
   }
   const ccFov = G.features && G.features.kit.camClose && G.features.kit.camClose.fov;      // (a feature standing the camera somewhere can narrow it too)
-  const fov = ccFov || (G.view === 'fpv' ? 84 : 70) + (set.reduce ? 0 : Math.min(14, Math.abs(v.speed) * 1.1));
+  const fov = ccFov || (G.view === 'fpv' ? 84 : 70) + (set.reduce ? 0 : Math.min(14, Math.abs(v.speed) * 1.1)) + (G.view === 'fpv' ? 0 : 6 * (G.camPull || 0));
   camera.fov += (fov - camera.fov) * (snap ? 1 : Math.min(1, dt * 5));
   camera.updateProjectionMatrix();
 }
@@ -1111,7 +1112,7 @@ function flight(v, real, racing) {
   renderer.toneMappingExposure = 1.15 - 0.3 * slow.boost;
   const showing = slow.live || G.t < slow.until;
   document.body.classList.toggle('flyby', showing);
-  document.body.classList.toggle('cine', showing && !racing && !calmAir());
+  document.body.classList.toggle('cine', (showing && !racing && !calmAir()) || !!G.hideHud);      // (G.hideHud: a cut of a feature's own, src/baserun.js's reveal)
   sound.setSlow(slow.k);
 }
 
@@ -1135,14 +1136,22 @@ function beginStudy(art) {
   G.vehicle.group.visible = false; G.car.shadow.visible = G.drone.shadow.visible = false; G.museum.kit.visible = false; G.props.group.visible = false;
   if (art.obj) { const dx = G.vehicle.pos.x - art.x, dz = G.vehicle.pos.z - art.z, d = Math.hypot(dx, dz) || 1; art.nx = dx / d; art.nz = dz / d; art.rot = Math.atan2(art.nx, art.nz); }
   if (art.wakeAt < 0) { art.wakeAt = G.museum.time; G.museum._waking.add(art); }
-  const w = art.work;
+  const w = art.work, el = $('label');
   if (!G.seen.some(s => s.id === w.id)) {
     G.seen.push({ id: w.id, t: w.t, a: w.a, img: w.img });
     try { localStorage.setItem('after-hours.seen', JSON.stringify(G.seen)); } catch { /* fine */ }
   }
-  const el = $('label');
-  // How often you have looked at it, and, when the server can say, how often everybody has.
   score.look(art);
+  fillLabel(art);
+  el.hidden = false;
+  $('placard').hidden = true;
+  $('hud').classList.add('studying');
+  sound.bell(293.66, 0, 0.05, 3.5);
+}
+// The label card's words for a work (a museum art): the look's, here; and the Moon museum's (src/voyage.js), the same card.
+function fillLabel(art) {
+  const el = $('label'), w = art.work;
+  // How often you have looked at it, and, when the server can say, how often everybody has.
   { const line = el.querySelector('.v'); line.textContent = score.yours(w.id); score.everyone(w.id).then(n => { if (n > 0 && G.study && G.study.art === art) line.textContent = `${score.yours(w.id)} \u00b7 Seen ${n.toLocaleString()} time${n === 1 ? '' : 's'} by everyone`; }).catch(() => {}); }
   el.querySelector('.t').textContent = w.t;
   el.querySelector('.a').textContent = [w.a, w.d].filter(Boolean).join(', ');
@@ -1153,11 +1162,8 @@ function beginStudy(art) {
   el.querySelector('.z').textContent = '';
   numberLabel(art);
   el.querySelector('a').href = pageUrl(w);
-  el.hidden = false;
-  $('placard').hidden = true;
-  $('hud').classList.add('studying');
-  sound.bell(293.66, 0, 0.05, 3.5);
 }
+G.fillLabel = fillLabel;
 
 // The dogs at their poker, on the roof: looked at like any other picture, but it is not one of the
 // museum's, so nothing about it is counted, kept in the notebook or sent anywhere.
@@ -1222,11 +1228,26 @@ function endStudy() {
 function studyCam(dt) {
   const s = G.study, a = s.art;
   s.t += dt;
-  const fov = 46, tan = Math.tan(fov * Math.PI / 360);
   // Leave room for the label beside the work while it is up; once it has gone, the work takes the middle.
   s.wide += ((s.label && innerWidth > 720 ? 0.72 : 1) - s.wide) * Math.min(1, dt * 2.5);
-  const wide = s.wide;
-  let dist = Math.max(a.h * 1.3 / (2 * tan), a.w * 1.3 / (2 * tan * camera.aspect * wide), a.mini ? 0.75 : a.obj ? a.half + 0.5 : 1.1);
+  const fc = studyPose(a, s, camera.aspect, G.plan, want, tmp);
+  const k = Math.min(1, s.t / 1.7), e = k * k * (3 - 2 * k);
+  camera.position.lerpVectors(s.from, want, e);
+  camLook.lerpVectors(s.look, tmp, e);
+  camera.up.set(0, 1, 0);
+  camera.lookAt(camLook);
+  // (and wider for a moment while the green lamp's readout hangs under the work and needs the room: src/scanholo.js zoomFov)
+  const base = s.fov + (((fc && fc.fov) || 46) - s.fov) * e;
+  s.zk = (s.zk || 0) + (Math.max(0, (s.zoomFov || 0) - base) - (s.zk || 0)) * Math.min(1, dt * 4);
+  camera.fov = base + s.zk;
+  camera.updateProjectionMatrix();
+}
+// Where the look stands and what it looks at, for a work at s.t into the look (s.wide: the room left for the label): into
+// at and look; returns the work's own look camera, if it has one (a living work's: its fov). The museum's looks, and the
+// Moon museum's (src/voyage.js), the same framing.
+function studyPose(a, s, aspect, plan, at, look) {
+  const fov = 46, tan = Math.tan(fov * Math.PI / 360), wide = s.wide;
+  let dist = Math.max(a.h * 1.3 / (2 * tan), a.w * 1.3 / (2 * tan * aspect * wide), a.mini ? 0.75 : a.obj ? a.half + 0.5 : 1.1);
   dist *= 1 - 0.07 * Math.min(1, s.t / 30);          // and drift in, very slowly
   // On a wide screen, stand a little to one side so the label does not cover the work,
   // but stay square to the wall.
@@ -1237,7 +1258,7 @@ function studyCam(dt) {
   const fl = a.floorFrame;
   let eyeY = a.y, lookY = a.y;
   if (fl) {
-    const ch = fl.y + 1.45, top = a.y + a.h / 2 + (fl.above || 0.12) - ch, low = fl.y - ch, half = Math.max(a.w / 2 + 0.15, fl.half), room = tan * camera.aspect * wide * 0.92;
+    const ch = fl.y + 1.45, top = a.y + a.h / 2 + (fl.above || 0.12) - ch, low = fl.y - ch, half = Math.max(a.w / 2 + 0.15, fl.half), room = tan * aspect * wide * 0.92;
     let d = dist;
     for (; d < 12; d += 0.05) if (Math.atan2(top, d) - Math.atan2(low, d - fl.out) <= fov * Math.PI / 180 * 0.9 && half / (d - fl.out) <= room * 1.4 && half / d <= room) break;
     dist = d * (1 - 0.07 * Math.min(1, s.t / 30));
@@ -1247,23 +1268,15 @@ function studyCam(dt) {
   // lookU, lookOut, lookH, fov }: out from the wall, along it, above the floor; and the point looked at): low, near, a little
   // to one side, so what comes out onto the floor fills the view and the work is still there above it.
   const fc = fl && fl.cam;
-  if (fc) want.set(a.x + a.nx * fc.dist * (1 - 0.05 * Math.min(1, s.t / 30)) + tx * fc.side, fl.y + fc.height, a.z + a.nz * fc.dist * (1 - 0.05 * Math.min(1, s.t / 30)) + tz * fc.side);
-  else want.set(a.x + a.nx * dist - tx * side, eyeY, a.z + a.nz * dist - tz * side);
-  confine(G.plan, want, 0.25, true, null, true);
-  if (a.obj) want.y = a.y;
-  const k = Math.min(1, s.t / 1.7), e = k * k * (3 - 2 * k);
-  camera.position.lerpVectors(s.from, want, e);
-  if (fc) tmp.set(a.x + a.nx * fc.lookOut + tx * fc.lookU, fl.y + fc.lookH, a.z + a.nz * fc.lookOut + tz * fc.lookU);
-  else tmp.set(want.x - a.nx * dist, lookY, want.z - a.nz * dist);
-  camLook.lerpVectors(s.look, tmp, e);
-  camera.up.set(0, 1, 0);
-  camera.lookAt(camLook);
-  // (and wider for a moment while the green lamp's readout hangs under the work and needs the room: src/scanholo.js zoomFov)
-  const base = s.fov + (((fc && fc.fov) || fov) - s.fov) * e;
-  s.zk = (s.zk || 0) + (Math.max(0, (s.zoomFov || 0) - base) - (s.zk || 0)) * Math.min(1, dt * 4);
-  camera.fov = base + s.zk;
-  camera.updateProjectionMatrix();
+  if (fc) at.set(a.x + a.nx * fc.dist * (1 - 0.05 * Math.min(1, s.t / 30)) + tx * fc.side, fl.y + fc.height, a.z + a.nz * fc.dist * (1 - 0.05 * Math.min(1, s.t / 30)) + tz * fc.side);
+  else at.set(a.x + a.nx * dist - tx * side, eyeY, a.z + a.nz * dist - tz * side);
+  if (plan) confine(plan, at, 0.25, true, null, true);
+  if (a.obj) at.y = a.y;
+  if (fc) look.set(a.x + a.nx * fc.lookOut + tx * fc.lookU, fl.y + fc.lookH, a.z + a.nz * fc.lookOut + tz * fc.lookU);
+  else look.set(at.x - a.nx * dist, lookY, at.z - a.nz * dist);
+  return fc || null;
 }
+G.studyPose = studyPose;
 
 function attract(dt) {
   // Out on the avenue in the snow, drifting towards the front door and the lions.
@@ -1433,6 +1446,7 @@ function play(dt, real) {
   if (G.cutscene) { try { G.cutscene(input); } catch (e) { console.error('cutscene', e); G.cutscene = null; } }      // a cutscene has the controls (src/entry.js): it takes what was pressed, to be skipped by it or to ignore it      // (one that throws is over: left on, it threw every frame before anything was drawn)
   if (G.auto && racing) inp = autopilot(v, R, dt);
   if (G.testInput) inp = G.testInput;
+  G.inp = inp;      // (what was asked of the toy this frame, before a robot's grip takes it: src/baserun.js reads the steering that shakes one off)
   if (v.kind === 'car') {
     if (inp.coast && !G.testInput && !G.ride) { const vf = v.vel.x * Math.sin(v.yaw) + v.vel.z * Math.cos(v.yaw); inp.throttle = vf > 0.4 ? -0.45 : 0; }      // thumb off: it pulls up
     v.gentle = !!(garage.sel.car === 'buggy' ? set.gentle1 : set.gentle);      // the red RC Car is gentle as it comes (Settings, Driving); the others only if asked

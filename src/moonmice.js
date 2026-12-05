@@ -204,7 +204,20 @@ export class MoonMice {
       let tx = m.x, tz = m.z, sp = 0, face = null, sitW = 0, unhurried = false;
       const dT = Math.hypot(toy.x - m.x, toy.z - m.z), near = dT < 7 && Math.abs(toy.y - m.y) < 3;
       if (m.wait > 0) m.wait -= dt;
-      if (m.role === 'follow') {
+      if (m.cast) {
+        // at the green magic (src/moonmagic.js, src/voyage.js): to its place below what it is moving, then up on its
+        // haunches, both paws raised to it, head up, until let go
+        const st = m.cast.stand, d = Math.hypot(st.x - m.x, st.z - m.z);
+        if (d > 0.15) { tx = st.x; tz = st.z; sp = Math.max(2.6, m.speed * 1.4); m.casting = false; }
+        else { if (!m.casting || !m.act || m.act.k !== 'reach') this.pose(m, 'reach', Infinity); m.casting = true; }
+        face = m.cast.at;
+      } else if (m.lead) {
+        // leading the way (src/voyage.js _leadTick): to its place ahead, then up on its haunches turned to the toy, a wave now
+        // and then while the toy is still far off
+        const L = m.lead, d = Math.hypot(L.x - m.x, L.z - m.z);
+        if (d > 0.3) { tx = L.x; tz = L.z; sp = Math.max(3.4, m.speed * 1.3); m.waiting = false; }
+        else { face = toy; sitW = 0.55; unhurried = true; if (!m.waiting) { m.waiting = true; m.waveT = 1; } if ((m.waveT -= dt) < 0) { m.waveT = 4 + R() * 2.5; if (dT > 4) this.pose(m, 'wave', 1.2); } }
+      } else if (m.role === 'follow') {
         if (m.state === 'come') {
           if (m.wait <= 0) { tx = toy.x; tz = toy.z; sp = 4.5; if (dT < 3.5) { m.state = 'follow'; m.cheer = 1.4 + R() * 0.9; m.cheerAt = T + R() * 0.3; if (!this.met) { this.met = true; this.squeak(3, 0.018); } } }
           face = toy;
@@ -282,6 +295,12 @@ export class MoonMice {
       else if (cheerK === 'twirl') { const y0 = m.yaw; m.yaw += (m.i % 2 ? 1 : -1) * TAU / 0.55 * dt; turning = angD(m.yaw, y0) / Math.max(dt, 1e-4); }
       else if (face && !(m.startle > 0)) { const y0 = m.yaw, want2 = angD(Math.atan2(face.x - m.x, face.z - m.z), m.yaw); if (Math.abs(want2) > 0.35 || m.turning) { m.turning = Math.abs(want2) > 0.08; m.yaw += want2 * ease(5); } turning = angD(m.yaw, y0) / Math.max(dt, 1e-4); }      // (it turns its body to what it faces in shuffles, not a smooth spin; the head leads)
       if (toy.kind === 'car' && dT < 0.55 && dT > 1e-3 && Math.abs(toy.y - m.y) < 0.8) { m.x -= (toy.x - m.x) / dT * (0.55 - dT); m.z -= (toy.z - m.z) / dT * (0.55 - dT); }
+      // the toy coming through at any pace: a mouse in its way steps aside, to whichever side it is on already (the owner,
+      // 2026-12-05: fewer of them in the toy's way). (Fast and straight at it, it is startled instead, above.)
+      if (toy.speed > 0.6 && !m.cast && !(m.dash > 0) && Math.abs(toy.y - m.y) < 0.8 && dT < 4) {
+        const fx = Math.sin(toy.yaw), fz = Math.cos(toy.yaw), rx = m.x - toy.x, rz = m.z - toy.z, ahead = rx * fx + rz * fz, side = rx * fz - rz * fx, reach = 1.2 + toy.speed * 0.45;
+        if (ahead > -0.2 && ahead < reach && Math.abs(side) < 0.75) { const sg = side >= 0 ? 1 : -1, st = Math.min(0.75 - Math.abs(side), dt * (2.5 + toy.speed)); m.x += fz * sg * st; m.z -= fx * sg * st; m.act = null; }
+      }
       const gy = this.ground(m.x, m.z, m.y + 0.6);
       if (m.air) { m.vy -= G * dt; m.y += m.vy * dt; if (m.y <= gy) { m.y = gy; m.air = false; m.vy = 0; } }
       else m.y = gy;
@@ -394,6 +413,14 @@ export class MoonMice {
     }
     for (const q of [this.body, this.head, this.tail, this.halo, this.pool]) q.instanceMatrix.needsUpdate = true;
     for (const q of [this.body, this.head, this.tail]) { const a = q.geometry.attributes; a.iA.needsUpdate = true; if (q === this.body) a.iB.needsUpdate = true; }
+  }
+  /** Set a mouse to work the green magic: to stand at `stand` ({ x, z }), up on its haunches, paws raised to `at` ({ x, y,
+   * z }, which may move); null: let go. m.casting: it is there, paws up. */
+  cast(m, at, stand) { if (!m) return; if (!at) { if (m.cast) { m.cast = null; m.casting = false; m.act = null; } return; } if (m.cast) { m.cast.at = at; m.cast.stand = stand; } else m.cast = { at, stand }; }
+  /** Where its raised paws are, into out (the magic streams from there). */
+  paw(m, out) {
+    const k = m.sit || 0, fx = Math.sin(m.yaw), fz = Math.cos(m.yaw), f = SC * (0.035 - 0.012 * k), up = SC * (0.035 + 0.06 * k);
+    return out.set(m.x + fx * f, m.y + up + (m.bounce || 0), m.z + fz * f);
   }
   /** The nearest of a role to a point. */
   nearest(role, x, z) { let best = null, bd = 1e9; for (const m of this.list) if (m.role === role && !m.hidden) { const d = Math.hypot(m.x - x, m.z - z); if (d < bd) { bd = d; best = m; } } return best; }
