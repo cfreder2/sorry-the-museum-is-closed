@@ -1,11 +1,17 @@
 // Project Green Cheese, phase 3: the five notes, the tractor beam and the launch (docs/FINALE.md, beats 4 to 6).
 //
 // The tone console in the control room (src/finale.js draws it and calls G.finale.console.onUse; this file sets it).
-//   * The five notes. The craft plays a phrase of its five notes (src/motif.js) and you play it back, Simon-style, on the
-//     console's five pads (or keys 1 to 5, or the five big buttons at the foot of the screen). Three phrases, each
-//     longer and faster, new every time (callPhrases): three notes, four, then five ending on the held violet. Each one right, and the
-//     hangar and the saucer's rim answer in the notes' colours, and the archive's pictures light up on their easels,
-//     one to a note, in time. A wrong note: a soft sour chord, and the same phrase again. Nothing is ever lost.
+//   * The five notes, as a little rhythm game (the owner, 2026-12-05: "start slower, 'bum bum' ... like Guitar Hero").
+//     The craft's call is seven of its five notes (src/motif.js), new every game (callPhrases), learnt a phrase at a
+//     time: the first two, slow, then three, four, five, six, then the whole call ending on the held violet, a little
+//     quicker each time (PHRASES). The notes fall down five lanes onto the deck's five keys (and as beads of light down the
+//     columns over the console's pads), a soft beat under them; play each as it lands (keys 1 to 5, the keys on the
+//     screen, the console's pads with a pad's A). The timing is generous. A note let go by or a slip: a soft sour tone,
+//     and the mouse runs to lead the rest of the phrase; then the phrase comes again, a little slower. A phrase right and
+//     the craft plays it back: the hangar and the saucer's rim answer in the notes' colours, the rim fills phrase by
+//     phrase, and the archive's pictures light up on their easels, a few to a note. Nothing is said and nothing is lost.
+//     The mouse teaches by doing: out of its vent the first time, it stamps each note of the first phrase on its pad as it
+//     lands (and rides it down the lane on the deck); after that it bops to the beat at the end of the console.
 //     Done, the finale's state is 'played' (saved): a reload picks up at the beam.
 //   * The beam. The ramp comes up and the saucer lifts off its cradle. A beam reaches out through the archive door
 //     and takes the lit pictures one by one up into the craft; then a few books from the reading room and whatever
@@ -21,7 +27,8 @@
 // Nothing here is built or run until the base is: then only while one of these is going on, and its few meshes are
 // built as each part begins. The music is the game's own (src/motif.js); the call is original.
 //
-// For tests: G.finale.launch = { open(), press(i), skip(), beam(), mode, run, phrase, cargo, want, lt (the launch's clock), flat (her window shown) }.
+// For tests: G.finale.launch = { open(), press(i), skip(), beam(), mode, run, phrase, phrases, done, slow, chart, auto (set: plays
+// every note perfectly), cargo, want (the pad of the next note to play), lt (the launch's clock), flat (her window shown) }.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -40,26 +47,41 @@ import { keepTrue } from './finish.js';      // (a picture hung in the cabin: sh
 const KEY = 'after-hours.launch';                                  // { toy, cargo }: kept at the launch, for a reload before the voyage saves
 const ORDER = ['locked', 'found', 'played', 'launched', 'landed', 'opened'];
 const past = (s, t) => ORDER.indexOf(s) >= ORDER.indexOf(t);
-// The three phrases: how many notes of the call, and how quick (seconds a beat). The last is the whole call.
-const PHRASES = [{ n: 3, beat: 0.62 }, { n: 4, beat: 0.5 }, { n: 5, beat: 0.42 }];
-const NOTES = PHRASES.reduce((s, p) => s + p.n, 0);
-// What the craft plays: three phrases of the five notes, new each time, never the pads in order (1, 12, 123, 1234, 12345
-// was too easy to see coming: the owner, 2026-12-04). No note twice running, no three in a row stepping up or down the
-// pads, and the whole call ends on the violet, held, as the motif does.
+// The call, learnt a phrase at a time, as a little rhythm game (the owner, 2026-12-05: "start slower, 'bum bum', then
+// gradually increase ... like Guitar Hero, giving players plenty of time"). The call is seven notes, new every game; each
+// phrase is the first n of them, so it grows from two notes to the whole call, the last the held violet. Notes fall down
+// five lanes onto the keys (and down the five columns of light over the console's pads) and are played as they land.
+//   n     notes in the phrase (the first n of the call)
+//   beat  seconds between its notes (it quickens a little each phrase)
+//   win   how near the line a press still counts, either side, in seconds (generous; tighter as it goes)
+// A note takes fallOf(beat) seconds to fall from the top of its lane to the line. A phrase with a miss in it is played
+// again, a little slower each time (SLOW, to SLOW_MAX), the mouse stamping every note of it; nothing is ever lost.
+const PHRASES = [
+  { n: 2, beat: 1.00, win: 0.30 },
+  { n: 3, beat: 0.90, win: 0.27 },
+  { n: 4, beat: 0.82, win: 0.25 },
+  { n: 5, beat: 0.75, win: 0.22 },
+  { n: 6, beat: 0.68, win: 0.20 },
+  { n: 7, beat: 0.62, win: 0.18 },
+];
+const CALL_N = PHRASES[PHRASES.length - 1].n;
+const NOTES = PHRASES.reduce((s, p) => s + p.n, 0);      // (every note of every phrase: the archive's pictures light a few to a note)
+const HOLD = 3;                                         // the last note of the whole call: held, three beats
+const SLOW = 1.12, SLOW_MAX = 1.36;
+const fallOf = beat => Math.max(1.75, beat * 2.4);
+// What the craft plays: never the pads in order (1, 12, 123, 1234, 12345 was too easy to see coming: the owner,
+// 2026-12-04). No note twice running, no three in a row stepping up or down the pads, at least four of the five in it,
+// and it ends on the violet, held, as the motif does.
 function callPhrases() {
-  return PHRASES.map((P, p) => {
-    for (;;) {
-      const s = [];
-      for (let j = 0; j < P.n; j++) s.push(p === PHRASES.length - 1 && j === P.n - 1 ? 4 : Math.floor(Math.random() * 5));
-      let ok = true;
-      for (let j = 1; j < s.length && ok; j++) if (s[j] === s[j - 1]) ok = false;
-      for (let j = 2; j < s.length && ok; j++) { const a = s[j - 1] - s[j - 2], b = s[j] - s[j - 1]; if (Math.abs(a) === 1 && a === b) ok = false; }
-      if (ok && new Set(s).size >= Math.min(P.n, 3)) return s;
-    }
-  });
+  for (;;) {
+    const s = [];
+    for (let j = 0; j < CALL_N; j++) s.push(j === CALL_N - 1 ? 4 : Math.floor(Math.random() * 5));
+    let ok = s[CALL_N - 2] !== 4;
+    for (let j = 1; j < s.length && ok; j++) if (s[j] === s[j - 1]) ok = false;
+    for (let j = 2; j < s.length && ok; j++) { const a = s[j - 1] - s[j - 2], b = s[j] - s[j - 1]; if (Math.abs(a) === 1 && a === b) ok = false; }
+    if (ok && new Set(s).size >= 4) return PHRASES.map(P => s.slice(0, P.n));
+  }
 }
-// how long a note of a phrase is held, in beats: the last of the whole call long, every other one beat
-const beatsOf = (S, j) => (S === undefined ? 1 : (j === S.length - 1 && S.length === PHRASES[PHRASES.length - 1].n && S[j] === 4 ? 3 : 1));
 const LIFT = 1.6;
 const CROSS = 9.4;      // seconds from the platform's top to over the lake (3 of them climbing out of the field: seen from her window)
 const PAD_U = i => (i - 2) * 0.72, REST_U = 2.15, PAD_D = 0.12, BESIDE_D = -0.25;      // (BESIDE_D: just behind a pad, towards the window, where the mouse waits by the one to press without hiding it)
@@ -73,7 +95,8 @@ const AMBER = new THREE.Color(2.6, 1.3, 0.15), WHITE = new THREE.Color(1, 1, 1),
 
 const CSS = `
 body.fcine #hud > :not(#toast):not(#trick) { display: none !important; }
-body.fflat #toast { visibility: hidden !important; }      /* her window: no words over it (the owner wants it wordless) */
+body.fflat #toast { visibility: hidden !important; }
+body.ftones #toast { visibility: hidden !important; }      /* the console's game: no words over it (the notes, the lights and the mouse say it) */      /* her window: no words over it (the owner wants it wordless) */
 #tones { position: fixed; left: 0; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 25; display: flex; flex-direction: column; align-items: center; pointer-events: none; padding: 0 10px; user-select: none; -webkit-user-select: none; }
 #tones[hidden], #fskip[hidden] { display: none; }
 #tones .tdeck { pointer-events: auto; position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px clamp(12px, 3vw, 22px) 14px; border-radius: 24px;
@@ -83,15 +106,12 @@ body.fflat #toast { visibility: hidden !important; }      /* her window: no word
 #tones .thead { display: flex; align-items: center; gap: 12px; min-height: 18px; }
 #tones .tphr { display: flex; gap: 5px; }
 #tones .tphr i { width: 18px; height: 3px; border-radius: 2px; background: rgba(170,210,230,.22); transition: background .3s; }
-#tones .tphr i.now { background: rgba(225,245,255,.85); }
+#tones .tphr i.now { background: rgba(225,245,255,.85); animation: tbreathe 1.6s ease-in-out infinite; }
+@keyframes tbreathe { 50% { opacity: .45; } }
 #tones .tphr i.done { background: #7dffa0; }
-#tones .tsay { font: 600 12px var(--mono, ui-monospace, monospace); letter-spacing: .2em; text-transform: uppercase; color: #dff3ff; text-shadow: 0 0 12px rgba(120,210,255,.45); text-align: center; max-width: 80vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#tones .tdots { display: flex; gap: 6px; min-height: 8px; }
-#tones .tdots b { width: 7px; height: 7px; border-radius: 50%; border: 1px solid rgba(220,240,255,.45); transition: background .15s, box-shadow .15s; }
-#tones .tdots b.on { background: var(--c, #fff); border-color: var(--c, #fff); box-shadow: 0 0 8px var(--c, #fff); }
-#tones .tscope { width: min(520px, 86vw); height: 46px; display: block; }
+#tones .thwy { display: block; width: min(520px, 86vw); height: clamp(130px, 27vh, 230px); margin-bottom: -6px; }
 #tones .tpads { display: flex; gap: clamp(7px, 2.2vw, 16px); }
-#tones .tpads button { position: relative; width: clamp(52px, 14.5vw, 82px); height: clamp(74px, 20vw, 116px); border-radius: 18px 18px 22px 22px; padding: 0; color: var(--c); font: 700 12px var(--mono, ui-monospace, monospace); touch-action: manipulation; cursor: pointer;
+#tones .tpads button { position: relative; width: clamp(52px, 14.5vw, 82px); height: clamp(60px, 12vh, 96px); border-radius: 18px 18px 22px 22px; padding: 0; color: var(--c); font: 700 12px var(--mono, ui-monospace, monospace); touch-action: manipulation; cursor: pointer;
   background: radial-gradient(130% 80% at 50% 115%, color-mix(in srgb, var(--c) 30%, transparent), rgba(6,10,14,.92) 72%), linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,0) 40%);
   border: 1.5px solid color-mix(in srgb, var(--c) 55%, transparent);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -14px 26px color-mix(in srgb, var(--c) 16%, transparent), 0 6px 16px rgba(0,0,0,.5);
@@ -121,7 +141,8 @@ body.fflat #toast { visibility: hidden !important; }      /* her window: no word
 /* Reduce motion: the fade is a slow dip to dark. Never a cut (style.css turns transitions off under .reduce: a hard flash), and never to white. */
 .reduce #ffade { transition: opacity .9s linear !important; }
 .reduce #ffade.white { background: #0a0c12; }
-@media (max-height: 430px) { #tones { gap: 6px; } #tones .tsay { font-size: 11px; padding: 3px 10px; } }
+@media (max-height: 430px) { #tones .tdeck { gap: 4px; padding: 7px 12px 9px; border-radius: 18px; } #tones .thwy { height: clamp(96px, 31vh, 130px); } #tones .tpads button { height: 56px; border-radius: 14px 14px 18px 18px; } #tones .tpads button .gl { width: 46%; } }
+.reduce #tones .tphr i.now { animation: none; }
 `;
 
 feature({
@@ -131,8 +152,9 @@ feature({
     this.k = k; this.fin = features.find(f => f.id === 'finale');
     if (!this.fin || !this.fin.F) { this.fin = null; return; }
     this.run = null;          // 'tones' | 'beam' | 'cue' | 'take' | 'launch' while something is going on
-    this.mode = null;         // in the tones: 'call' | 'echo' | 'sour' | 'answer'
-    this.phrase = 0; this.idx = 0; this.lit = 0;
+    this.mode = null;         // in the tones: 'play' (notes falling) | 'between' (a phrase over) | 'answer' (the craft plays it back)
+    this.phrase = 0; this.idx = 0; this.lit = 0; this.done = 0; this.slow = 1; this.again = false;
+    this.chart = null; this.groove = null; this.auto = false; this.laneK = [0, 0, 0, 0, 0]; this.beatK = 0;
     this.q = []; this.clock = 0; this.tw = []; this.flights = [];
     this.padK = [0, 0, 0, 0, 0]; this.rim = { mode: 'chase', c: new THREE.Color(), k: 0 };
     this.booted = false; this.hooked = false; this.autoTried = false; this.artGone = false;
@@ -142,7 +164,13 @@ feature({
     k.G.finale.launch = {
       open: () => this.use(), press: i => this.press(i), skip: () => this.skip(), beam: () => this.startBeam(),
       get run() { return me.run; }, get mode() { return me.mode; }, get phrase() { return me.phrase; }, get idx() { return me.idx; },
-      get want() { return me.mode === 'echo' && me.seq && me.idx < PHRASES[me.phrase].n ? me.seq[me.phrase][me.idx] : null; }, get cargo() { return me.cargo; }, get lit() { return me.lit; }, get lt() { return me.run === 'launch' ? me.lt : -1; }, get flat() { return !!(me.flat && me.flat.room.visible); },
+      get want() { const n = me.mode === 'play' && me.chart && me.chart.notes.find(q => q.st === 0); return n ? n.i : null; },
+      // (tests: auto = true plays every note perfectly as it lands; chart: the phrase now, its notes' pads, times and states)
+      get auto() { return me.auto; }, set auto(v) { me.auto = !!v; },
+      get frozen() { return !!me.frozen; }, set frozen(v) { me.frozen = !!v; },      // (tests: the console's clock stops, for a still at an exact moment)
+      get chart() { const C = me.chart; return C && { now: me.clock, beat: C.beat, win: C.win, fall: C.fall, guided: C.guided, notes: C.notes.map(n => ({ i: n.i, at: n.at, st: n.st, hold: n.hold })) }; },
+      get phrases() { return PHRASES.length; }, get done() { return me.done; }, get slow() { return me.slow; },
+      get cargo() { return me.cargo; }, get lit() { return me.lit; }, get lt() { return me.run === 'launch' ? me.lt : -1; }, get flat() { return !!(me.flat && me.flat.room.visible); },
       get flights() { return me.flights.map(f => f.kind + ' ' + f.obj.position.toArray().map(v => v.toFixed(1)).join(',') + (f.obj.visible ? '' : ' hidden')); },
     };
   },
@@ -171,20 +199,23 @@ feature({
     }
     if (!fin.built) return;
     if (!this.hooked) this._hook(k);
+    if (this.frozen) { if (this.run === 'tones') { this._hwyDraw(); this._beads(); } return; }
     if (!this.run) {
       if (st === 'played' && !this.autoTried && /^B-(ctrl|hangar|archive)$/.test(G.roomId || '')) { this.autoTried = true; this._after(1.2, () => { if (!this.run && fin.save.state === 'played') this.startBeam(); }); }
       if (past(st, 'launched')) this._artGone();
       if (!this.q.length && !this.padK.some(v => v > 0)) { this.clock += dt; this._consoleIdle(k); this._teachTick(dt); return; }      // (nothing queued, no pad still fading: only the console's mouse and display)
     }
     // The clock, the queue of things to happen, the things in motion.
-    this.clock += dt;
+    this.clock += dt; this._fNow = performance.now();
     while (this.q.length && this.q[0].t <= this.clock) this.q.shift().fn();
+    if (this.run === 'tones') this._rhythmTick();
     for (let i = this.tw.length - 1; i >= 0; i--) { const w = this.tw[i]; w.t += dt; const u = Math.min(1, w.t / w.dur); w.fn(u, dt); if (u >= 1) { this.tw.splice(i, 1); if (w.done) w.done(); } }
     if (this.flights.length) this._fly(dt);
     // The pads fade, the rim answers.
     for (let i = 0; i < 5; i++) {
-      if (this.padK[i] > 0) { this.padK[i] = Math.max(0, this.padK[i] - dt * 2.2); }
-      const p = this.consoleApi && this.consoleApi.pads[i]; if (p) p.light(Math.max(this.padK[i], this.run === 'tones' && this.mode === 'echo' ? 0.12 : 0.04));
+      if (this.holdPad && this.holdPad.i === i) this.padK[i] = 1;      // (the held note: its pad stays lit while it sounds)
+      else if (this.padK[i] > 0) { this.padK[i] = Math.max(0, this.padK[i] - dt * 2.2); }
+      const p = this.consoleApi && this.consoleApi.pads[i]; if (p) p.light(Math.max(this.padK[i], this.run === 'tones' && this.mode === 'play' ? 0.2 : 0.04));
     }
     this.rim.k = Math.max(0, this.rim.k - dt * 1.6);
     this._teachTick(dt);
@@ -243,92 +274,148 @@ feature({
   },
   // ---------------------------------------------------------------- the five notes
   openTones() {
-    const k = this.k, G = k.G;
+    const k = this.k;
     this._ui();
-    this.run = 'tones'; this.mode = null; this.idx = 0;
-    if (!this.seq) this.seq = callPhrases();      // (kept until the call has been answered or the game starts again: a wrong note hears the same phrase)
+    this.run = 'tones'; this.mode = null; this.idx = 0; this.chart = null;
+    if (!this.seq) this.seq = callPhrases();      // (kept until the call has been answered or the game starts again)
     this._grip(true);
-    this.tonesEl.hidden = false; document.body.classList.add('fcine'); this._scopeLoop(); this._pips();
-    this._say(this.phrase ? 'Again, from where you were.' : 'Listen.');
-    this._screen(['CRAFT: LISTENING', `PHRASE ${this.phrase + 1} OF 3`]);
+    this.tonesEl.hidden = false; document.body.classList.add('fcine', 'ftones'); this._hwyLayout(); this._pips();
+    this._screenProg('CRAFT: LISTENING');
     this._consoleCam();
-    this._after(1.0, () => this._call());
-    k.once('finale-tones', G.story && G.story.heard ? 'Five pads. You know this tune: the mice, the snow.' : 'Five pads. The craft has something to say.', 5);      // (src/story.js: heard on the way here)
-    void G;
+    this._after(0.8, () => this._startPhrase());
+    k.sound.unlock && k.sound.unlock();
   },
-  closeTones(why) {
+  closeTones() {
     if (this.run !== 'tones') return;
-    this.run = null; this.mode = null; this.q.length = 0;
-    this.tonesEl.hidden = true; document.body.classList.remove('fcine');
+    this.run = null; this.mode = null; this.q.length = 0; this.chart = null; this.groove = null; this.holdPad = null;
+    this.tonesEl.hidden = true; document.body.classList.remove('fcine', 'ftones');
     this._grip(false); this.cam = null; this.k.G.cineEye = null; this._chair(true);
-    if (why) this.k.say(why, 3);
+    this._beads(); if (this.teach) this._teachRun([{ u: REST_U, at: this.clock + 0.6 }], 0.6);
   },
   _consoleCam() {
-    const c = this.consoleApi.position, m = this.consoleApi.mark;
-    // From behind where the toy stands: the pads and the screen, the window, and the craft beyond it. (The big chair is put
-    // away while you play, as the furniture is while you read a board: it stands right in the way.)
-    const at = V(c.x, c.y + 2.1, c.z - 1.05), look = V(m.x - 1.2, -16.4, 176);
-    this.cam = { t: 0, fn: () => ({ at, look, fov: 60 }) };
+    const m = this.consoleApi.mark;
+    // From up behind where the toy stands, looking down on the console: all five pads and the notes landing on them sit
+    // above the deck of keys on the screen, the window and the hangar beyond. (The big chair is put away while you play,
+    // as the furniture is while you read a board: it stands right in the way.)
+    const at = V(m.x + m.fx * 3.6, m.y + 2.0, m.z + m.fz * 3.6), look = V(m.x - m.fx * 2.0, m.y - 1.8, m.z - m.fz * 2.0);
+    this.cam = { t: 0, fn: () => ({ at, look, fov: 58 }) };
     this._chair(false);
   },
   _chair(on) { if (this.fin.chair) this.fin.chair.visible = on; },
-  _call() {
-    const P = PHRASES[this.phrase];
-    this.mode = 'call'; this.idx = 0; this._padsWait(true);
-    this._say(`Phrase ${this.phrase + 1} of 3 · listen`);
-    this._screen(['CRAFT: CALLING', `PHRASE ${this.phrase + 1} OF 3`]);
-    let t = 0;
-    const S = this.seq[this.phrase], way = [];
-    for (let j = 0; j < P.n; j++) { const i = S[j], dur = beatsOf(S, j) * P.beat; way.push({ u: PAD_U(i), at: this.clock + t, stamp: true }); this._after(t, () => this._note(i, dur, true)); t += Math.max(dur, P.beat); }
-    way.push({ u: REST_U, at: this.clock + t + 0.7 }); this._teachRun(way, 0.55);      // (it is at the first pad as the first note sounds, and goes back to watch)
-    this._after(t + 0.1, () => { this.mode = 'echo'; this.idx = 0; this._padsWait(false); this._say(`Your turn · ${P.n} notes`); this._screen(['YOUR TURN', `${P.n} NOTES`]); this._hint(); });
+  // A phrase: its notes start falling at once, the beat pulsing under them from the first that shows. The first phrase (and
+  // any phrase played again after a miss) the mouse stamps every note on its pad as it lands; otherwise it bops to the beat
+  // at the end of the console, and only after a miss runs to lead the rest.
+  _startPhrase() {
+    if (this.run !== 'tones') return;
+    const P = PHRASES[this.phrase], calm = !!this.k.G.set.reduce, slow = (this.slow || 1) * (calm ? 1.15 : 1);
+    const beat = P.beat * slow, fall = fallOf(beat) * (calm ? 1.1 : 1), win = P.win * Math.min(1.3, slow);
+    const S = this.seq[this.phrase], last = this.phrase === PHRASES.length - 1, h0 = this.clock + 0.5 + fall;
+    const notes = S.map((i, j) => ({ i, j, at: h0 + j * beat, hold: last && j === S.length - 1 ? HOLD * beat : 0, st: 0, ht: 0 }));
+    let b = h0; while (b - beat >= this.clock + 0.5 - 1e-6) b -= beat;
+    const end = notes[notes.length - 1].at;
+    this.chart = { beat, fall, win, notes, h0, beatAt: b, beatEnd: end + 1e-6, guided: this.phrase === 0 || !!this.again, missed: false, slip: false, end };
+    this.mode = 'play'; this.idx = 0; this._padsWait(false); this._pips();
+    this.groove = { beat, at: h0 };
+    this._consoleCam(); this._screenProg('CRAFT: LISTENING');
+    if (this.chart.guided) this._lead(notes);
+    else if (this.teach) this._teachRun([{ u: REST_U, at: this.clock + 0.5 }], 0.5);
   },
+  // The mouse leads: on each pad as its note lands, a stamp; then back to the end to watch.
+  _lead(notes) {
+    const way = notes.filter(n => n.st === 0).map(n => ({ u: PAD_U(n.i), at: n.at, stamp: true }));
+    if (!way.length) return;
+    way.push({ u: REST_U, at: way[way.length - 1].at + 0.9 });
+    this._teachRun(way, 0.6);
+  },
+  // The game's clock now, between frames too: a key pressed half a frame after it was drawn is judged then.
+  _now() { return this.clock + Math.max(0, Math.min(0.05, (performance.now() - (this._fNow || 0)) / 1000)); },
   press(i) {
     if (this.run !== 'tones' || i < 0 || i > 4) return;
-    if (this.mode !== 'echo') return;
-    const P = PHRASES[this.phrase], want = this.seq[this.phrase][this.idx];
-    if (i !== want) {
-      this._note(i, 0.3, false); if (this.teach) this.teach.shrugT = this.clock;
-      this.mode = 'sour'; this._padsWait(true); this.missed = true; this.hintTok = (this.hintTok || 0) + 1;
-      this._after(0.22, () => this._sour());
-      this._say('Not quite. Again.');
-      this._screen(['NOT QUITE', 'AGAIN']);
-      this._after(2.0, () => this._call());
+    this.k.sound.unlock && this.k.sound.unlock();
+    const C = this.chart;
+    this.laneK[i] = Math.max(this.laneK[i], 0.5);
+    if (this.mode !== 'play' || !C) { this._key(i, 140); return; }      // (between phrases, or while the craft answers: the key lights, nothing sounds)
+    const t = this._now();
+    let best = null;
+    for (const n of C.notes) if (n.st === 0 && n.i === i && Math.abs(n.at - t) <= C.win && (!best || Math.abs(n.at - t) < Math.abs(best.at - t))) best = n;
+    if (best) { this._hit(best, t); return; }
+    // Not a note there: a soft sour tone. If a note was at the line in another lane, it was a slip, and the phrase comes again.
+    this._key(i, 140);
+    const near = C.notes.find(n => n.st === 0 && Math.abs(n.at - t) <= C.win);
+    if (near) { C.slip = true; this._sour(true); if (this.teach) this.teach.shrugT = this.clock; }
+    else this._sour(true, 0.5);
+  },
+  _hit(n, t) {
+    const C = this.chart;
+    n.st = 1; n.ht = this.clock; n.off = t - n.at;
+    this.idx = C.notes.filter(q => q.st !== 0).length; this._pips();
+    this._note(n.i, n.hold ? n.hold + 0.2 : Math.min(0.55, C.beat * 0.85), false);
+    if (n.hold) this.holdPad = { i: n.i, until: this.clock + n.hold };
+    this.streak = (this.streak || 0) + 1;
+  },
+  _miss(n) {
+    const C = this.chart;
+    n.st = -1; n.ht = this.clock; C.missed = true; this.streak = 0;
+    this.idx = C.notes.filter(q => q.st !== 0).length; this._pips();
+    this._sour(true);
+    // The mouse to the rescue: it runs to lead what is left of the phrase, stamping each note on its pad as it lands.
+    if (!C.guided) { C.guided = true; this._lead(C.notes); }
+    if (this.teach) this.teach.shrugT = this.clock;
+  },
+  // Every frame of a phrase: the beat, notes let go by, a perfect player for tests, the end of the phrase, the drawing.
+  _rhythmTick() {
+    const C = this.chart, now = this.clock;
+    if (C && this.mode === 'play') {
+      while (C.beatAt <= now && C.beatAt <= C.beatEnd) { this._pulse(C.beatAt < C.h0 - 1e-6); C.beatAt += C.beat; }
+      for (const n of C.notes) {
+        if (n.st !== 0) continue;
+        if (this.auto && now >= n.at) { this._hit(n, now); continue; }
+        if (now > n.at + C.win) this._miss(n);
+      }
+      const last = C.notes[C.notes.length - 1];
+      if (C.notes.every(n => n.st !== 0) && now > last.at + Math.max(C.win, last.hold * (last.st > 0 ? 0.85 : 0)) + 0.3) this._phraseDone();
+    }
+    if (this.holdPad && now > this.holdPad.until) this.holdPad = null;
+    this._hwyDraw(); this._beads();
+  },
+  _phraseDone() {
+    const C = this.chart; this.mode = 'between'; this._padsWait(true);
+    if (C.missed || C.slip) {
+      // Again, a little slower, the mouse leading it. (Nothing said: the notes come again.)
+      this.slow = Math.min(SLOW_MAX, (this.slow || 1) * SLOW); this.again = true;
+      this._after(1.3, () => { this.chart = null; this._after(0.5, () => this._startPhrase()); });
       return;
     }
-    this._note(i, this.idx === P.n - 1 && this.phrase === PHRASES.length - 1 ? 1.1 : 0.34, false);
-    this.idx++; this._pips();
-    if (this.idx < P.n) { this._hint(); return; }
-    this.hintTok = (this.hintTok || 0) + 1; this.missed = false;
-    this.mode = 'answer'; this._padsWait(true);
-    this._after(0.45, () => this._answer());
+    this.slow = 1; this.again = false; this.groove = null;
+    this._after(0.35, () => { this.chart = null; this._answer(); });
   },
-  // Right: the craft plays the phrase back, and the hangar, the rim and the archive answer in colour, a picture to a note.
+  // Right: the craft plays the phrase back, and the hangar, the rim and the archive answer in colour, a few pictures to a note.
   _answer() {
     const k = this.k, G = k.G, P = PHRASES[this.phrase], last = this.phrase === PHRASES.length - 1;
+    this.mode = 'answer';
     if (this.teach) this.teach.hopT = this.clock;
-    this._say(last ? 'It knows you.' : 'Yes.');
-    this._screen(last ? ['CRAFT: AWAKE', 'HELLO'] : ['ANSWERED', `PHRASE ${this.phrase + 2} OF 3`]);
+    this.done = this.phrase + 1; this._pips();
+    this._screenProg(last ? 'CRAFT: AWAKE' : 'CRAFT: ANSWERING');
     if (G.lights && G.lights.active && !G.lights.isOn('B-hangar')) G.lights.set('B-hangar', true);
-    this._answerCam(this.phrase);
-    const easels = this._easels(), E = easels.length;
+    this._answerCam(last ? 2 : this.phrase % 2);
+    const easels = this._easels(), E = easels.length, beat = P.beat * 1.05;
     let t = 0.6;
     const S = this.seq[this.phrase];
     for (let j = 0; j < P.n; j++) {
-      const i = S[j], dur = beatsOf(S, j) * P.beat * 1.15, g = this.lit + j, some = easels.slice(Math.floor(g * E / NOTES), Math.floor((g + 1) * E / NOTES));      // (twelve notes in all, twenty pictures: a note lights one or two)
+      const i = S[j], dur = (last && j === P.n - 1 ? HOLD : 1) * beat, g = this.lit + j, some = easels.slice(Math.floor(g * E / NOTES), Math.floor((g + 1) * E / NOTES));      // (27 notes in all, twenty pictures: most notes light one)
       this._after(t, () => { this._note(i, dur, true, true); for (const e of some) this._lightEasel(e, i); });
-      t += Math.max(dur, P.beat * 1.15);
+      t += Math.max(dur, beat);
     }
     this.lit += P.n;
     if (!last) {
-      this._after(t + 1.1, () => { if (this.run !== 'tones') return; this.phrase++; this._consoleCam(); this._after(0.7, () => this._call()); });
+      this._after(t + 0.9, () => { if (this.run !== 'tones') return; this.phrase++; this._pips(); this._consoleCam(); this._screenProg('CRAFT: LISTENING'); this._after(0.6, () => this._startPhrase()); });
       return;
     }
     // The whole call: it is awake.
     this._after(t + 0.4, () => { this.rim.mode = 'bands'; k.sound.finish && k.sound.finish(); });
     this._after(t + 1.8, () => {
       this.fin.setState('played'); this.autoTried = true;
-      this.tonesEl.hidden = true; this.run = null; this.mode = null; this._chair(true);
+      this.tonesEl.hidden = true; document.body.classList.remove('ftones'); this.run = null; this.mode = null; this.groove = null; this._chair(true); this._beads();
       this.startBeam(true);
     });
   },
@@ -345,28 +432,40 @@ feature({
   // One note: its pad, its colour on the rim and in the hangar, its sound. `craft`: the craft's own voice (louder, ringing).
   _note(i, dur, craft, answer = false) {
     const k = this.k;
-    this.padK[i] = 1;
-    const b = this.tonesEl && this.tonesEl.querySelector(`[data-tone="${i}"]`);
-    if (b) { b.classList.add('lit'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('lit'), Math.max(160, dur * 800)); }
+    this.padK[i] = 1; if (this.laneK) this.laneK[i] = 1;
+    this._key(i, Math.max(160, dur * 800));
     this.rim.mode = 'flash'; this.rim.c.copy(COL[i]); this.rim.k = craft ? 1 : 0.6;
-    this._scopeNote(i, dur);
     { const hm = this.fin.hazeMat; if (hm && answer) { hm.uniforms.uCol.value.copy(WHITE).lerp(COL[i], 0.6); hm.uniforms.uK.value = 0.3; } }      // (the light in the hangar's air takes the note's colour, and settles back)
     if (answer) { const t = k.tint('B-hangar'); if (t) { t.set(WHITE.clone().lerp(COL[i], 0.55), 0.08); clearTimeout(this._tintT); this._tintT = setTimeout(() => t.off(0.9), Math.max(250, dur * 900)); } }
     const out = this._out(); if (!out) return;
     const c = this.k.sound.ctx;
-    motifVoice(c, out, MOTIF[i].midi, c.currentTime + 0.005, dur, craft ? 0.07 : 0.05);
+    motifVoice(c, out, MOTIF[i].midi, c.currentTime + 0.005, dur, craft ? 0.07 : 0.06);
     if (craft && answer) motifVoice(c, out, MOTIF[i].midi - 12, c.currentTime + 0.005, dur, 0.03);
   },
-  // A gentle sour chord: a cluster round the D, soft and low.
-  _sour() {
+  // A key of the deck lit for a moment.
+  _key(i, ms) {
+    const b = this.tonesEl && this.tonesEl.querySelector(`[data-tone="${i}"]`);
+    if (b) { b.classList.add('lit'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('lit'), ms); }
+  },
+  // A gentle sour chord: a cluster round the D, soft and low. `soft`: shorter and quieter (a note let go by, a stray key).
+  _sour(soft = false, k2 = 1) {
     const out = this._out(); if (!out) return;
-    const c = this.k.sound.ctx, t = c.currentTime;
+    const c = this.k.sound.ctx, t = c.currentTime, peak = (soft ? 0.018 : 0.03) * k2, len = soft ? 0.45 : 1.6;
     for (const m of [61, 62, 66.5]) {
       const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
       o.type = 'triangle'; o.frequency.value = hz(m - 12); f.type = 'lowpass'; f.frequency.value = 900;
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.03, t + 0.06); g.gain.setTargetAtTime(0.0001, t + 0.35, 0.25);
-      o.connect(f); f.connect(g); g.connect(out); o.start(t); o.stop(t + 1.6);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 0.04); g.gain.setTargetAtTime(0.0001, t + (soft ? 0.12 : 0.35), soft ? 0.1 : 0.25);
+      o.connect(f); f.connect(g); g.connect(out); o.start(t); o.stop(t + len);
     }
+  },
+  // The beat: a soft low pulse. The count-in (before the first note lands) a little quieter.
+  _pulse(count) {
+    this.beatK = 1;
+    const out = this._out(); if (!out) return;
+    const c = this.k.sound.ctx, t = c.currentTime + 0.003, g = c.createGain(), o = c.createOscillator();
+    o.type = 'sine'; o.frequency.setValueAtTime(96, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.16);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(count ? 0.05 : 0.07, t + 0.008); g.gain.setTargetAtTime(0.0001, t + 0.03, 0.06);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.4);
   },
   _easels() {
     if (this._order) return this._order;
@@ -863,7 +962,7 @@ feature({
     if (dir) this.sel = Math.max(0, Math.min(4, this.sel + dir));
     this._sel(this.sel);
     if (I.took('look')) this.press(this.sel);
-    if (I.took('back')) this.closeTones('The pads go quiet. Come back any time.');
+    if (I.took('back')) this.closeTones();
   },
   _sel(i) { if (i === this._selOn || !this.tonesEl) return; this._selOn = i; this.tonesEl.querySelectorAll('.tpads button').forEach((b, n) => b.classList.toggle('sel', n === i)); },
   _shadow(v, on) { if (v.shadow) v.shadow.visible = on; },
@@ -877,7 +976,7 @@ feature({
         if (this.run === 'tones') {
           const m = /^(Digit|Numpad)([1-5])$/.exec(code);
           if (m) { if (!e.repeat) this.press(+m[2] - 1); }
-          else if (code === 'Escape') this.closeTones('The pads go quiet. Come back any time.');
+          else if (code === 'Escape') this.closeTones();
           else if (!/^(Arrow|Key[WASD]$)/.test(code)) return;
         } else if (code === 'Escape' || code === 'Space' || code === 'Enter' || code === 'KeyE') { if (!e.repeat) this.skip(); }
         e.preventDefault(); e.stopPropagation();
@@ -891,12 +990,12 @@ feature({
     if (this.tonesEl) return;
     const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
     const el = this.tonesEl = document.createElement('section'); el.id = 'tones'; el.hidden = true; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'The tone console');
-    // An instrument, not five round buttons: a deck of dark glass; at its head the three phrases as bars and what is said;
-    // the notes of this phrase as dots; a scope that draws each note as it sounds, in its colour; and five keys of lit
-    // glass, each with the visitors' numeral for it, that light up, rise and ring out as they play.
+    // An instrument: a deck of dark glass; at its head the phrases as bars of light (no words: done, now, to come); the
+    // highway, five lanes the notes fall down onto the keys; and five keys of lit glass, each with the visitors' numeral for
+    // it, that light up, rise and ring out as they play.
     el.innerHTML = `<button class="tleave" data-tone="leave">LEAVE</button><div class="tdeck">
-      <div class="thead"><span class="tphr" aria-hidden="true">${PHRASES.map(() => '<i></i>').join('')}</span><div class="tsay" role="status" aria-live="polite"></div></div>
-      <div class="tdots" aria-hidden="true"></div><canvas class="tscope" aria-hidden="true"></canvas>
+      <div class="thead"><span class="tphr" aria-hidden="true">${PHRASES.map(() => '<i></i>').join('')}</span></div>
+      <canvas class="thwy" aria-hidden="true"></canvas>
       <div class="tpads">${MOTIF.map((n, i) => `<button data-tone="${i}" style="--c:${n.colour}" aria-label="Pad ${i + 1}">${glyphSVG(i + 1)}<span class="tring"></span><kbd>${i + 1}</kbd></button>`).join('')}</div></div>`;
     document.body.append(el);
     // (pointerdown, so a thumb already down on the glass does not stop the tap; data-tone, so the game's own button handler leaves them alone)
@@ -905,18 +1004,20 @@ feature({
       const b = e.target.closest('button'); if (!b || this.k.G.state !== 'play') return;
       // (No preventDefault on a pointerdown: it would cancel the focus a click gives, and in itch's frame the keys would never arrive. Nothing is lost by it: style.css already stops text being selected and the page being dragged, for every element.)
       this.k.sound.unlock && this.k.sound.unlock();
-      if (b.dataset.tone === 'leave') this.closeTones('The pads go quiet. Come back any time.');
+      if (b.dataset.tone === 'leave') this.closeTones();
       else this.press(+b.dataset.tone);
     });
     const sk = this.skipEl = document.createElement('button'); sk.id = 'fskip'; sk.hidden = true; sk.dataset.tone = 'skip'; sk.innerHTML = `SKIP<kbd data-key="Space" data-pad="X">${this.k.G.input && this.k.G.input.pad ? 'X' : 'Space'}</kbd>`;      // (data-pad: main.js keycaps() swaps the caption when a pad is picked up)
     sk.addEventListener('pointerdown', () => { if (!document.hasFocus()) window.focus(); if (this.k.G.state === 'play') this.skip(); });      // (no preventDefault: as the pads, above)
     document.body.append(sk);
     const fd = this.fadeEl = document.createElement('div'); fd.id = 'ffade'; document.body.append(fd);
+    addEventListener('resize', () => { if (this.tonesEl && !this.tonesEl.hidden) this._hwyLayout(); });
   },
   // ---- the mouse on the console: it shows the call. One of the museum's mice, three times life size, on the console's
-  // top in front of the pads. When the craft calls it runs to each coloured pad in turn and stamps on it as its note
-  // sounds; while you answer it sits at the end and watches; a phrase right, it hops; a wrong note, it shrugs; asked to
-  // fly with too few pictures, it runs to the display, points at the empty slots and shakes its head.
+  // top in front of the pads. In the first phrase (and any phrase played again) it runs to each coloured pad in turn and
+  // stamps on it as its note lands; otherwise it bops to the beat at the end of the console, and runs to lead the rest of a
+  // phrase the moment a note is let go by; a phrase right, it hops; a slip, it shrugs; asked to fly with too few
+  // pictures, it runs to the display, points at the empty slots and shakes its head.
   _teacher() {
     if (this.teach || !this.consoleApi || !this.fin.baseG) return this.teach;
     const m = this.consoleApi.mark, ux = m.fz, uz = -m.fx;
@@ -970,16 +1071,6 @@ feature({
     T.B.legs.forEach((l, i) => { l.rotation.x = moving ? Math.sin(T.ph + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI / 2 : 0)) * 0.7 : 0; });
     poseTail(T.B.tail.geometry, T.ph, moving ? 0.012 : 0.03, 0.02, 0.022);
   },
-  // While you answer: it stands by the pad to press. The whole of the first phrase; after that only once you have missed a
-  // note of the phrase, or have waited a while (a nudge), so the call is still yours to remember.
-  _hint() {
-    if (this.run !== 'tones' || this.mode !== 'echo') return;
-    const S = this.seq[this.phrase], i = S[this.idx], tok = this.hintTok = (this.hintTok || 0) + 1, go = () => {
-      if (tok !== this.hintTok || this.run !== 'tones' || this.mode !== 'echo') return;
-      this._teachRun([{ u: PAD_U(i), d: BESIDE_D, at: this.clock + 0.32, hop: true }], 0.32);
-    };
-    if (this.phrase === 0 || this.missed) go(); else this._after(2.6, go);
-  },
   _teachTick(dt) {
     const T = this.teach; if (!T) return;
     if (T.pending) return;
@@ -988,10 +1079,10 @@ feature({
     while (T.plan.length && T.plan[0].at <= now) { const w = T.plan.shift(); T.u = w.u; T.d = w.d ?? PAD_D; T.leave = now + (w.stamp ? 0.08 : 0); if (w.stamp) T.stampT = now; }
     let u = T.u, d = T.d ?? PAD_D, run = 0, hopArc = 0;
     if (T.plan.length) {
-      const w = T.plan[0], d0 = T.d ?? PAD_D, wd = w.d ?? PAD_D, dist = Math.hypot(w.u - T.u, wd - d0), start = Math.max(T.leave, w.at - Math.max(0.16, dist / 5.5));
+      const w = T.plan[0], d0 = T.d ?? PAD_D, wd = w.d ?? PAD_D, dist = Math.hypot(w.u - T.u, wd - d0), start = Math.max(T.leave, w.at - Math.max(w.stamp ? 0.3 : 0.16, dist / (w.stamp ? 4 : 5.5)));
       if (now > start && dist > 0.001) {
         const k2 = Math.min(1, (now - start) / Math.max(0.05, w.at - start)); u = T.u + (w.u - T.u) * ease(k2); d = d0 + (wd - d0) * ease(k2);
-        if (w.hop) hopArc = Math.sin(Math.PI * k2) * (calm ? 0.03 : 0.11); else run = k2 < 1 ? 1 : 0;
+        if (w.hop || w.stamp) hopArc = Math.sin(Math.PI * k2) * (calm ? 0.04 : w.stamp ? 0.16 : 0.11); else run = k2 < 1 ? 1 : 0;      // (a stamp: it jumps onto the pad and lands as the note does)
         T.dir = Math.sign(w.u - T.u) || T.dir || 1;
       }
     }
@@ -999,8 +1090,10 @@ feature({
     let y = m.y + 0.06 + hopArc, yaw = run ? Math.atan2(T.ux * T.dir, T.uz * T.dir) : T.face, roll = 0, pitch = 0;
     T.ph += dt * (run ? 22 : 3);
     if (run) y += Math.abs(Math.sin(T.ph)) * 0.035;
-    if (beside && !calm) { const b = Math.abs(Math.sin(now * 5.2)); y += b * 0.05; pitch = 0.18 * b; }      // (by the pad to press: bobbing, nodding at it)
-    if (sinceStamp < 0.22) { const q = sinceStamp / 0.22; y += Math.sin(Math.PI * q) * 0.05; pitch = -0.25 * Math.sin(Math.PI * q); }
+    const gr = this.run === 'tones' && this.groove && !T.plan.length && !run ? this.groove : null;
+    if (gr) { const b = Math.abs(Math.sin(Math.PI * (now - gr.at) / gr.beat)); y += b * (calm ? 0.015 : 0.06); pitch = (calm ? 0.05 : 0.16) * (1 - b); }      // (between notes it bops to the beat: down on each beat, nodding)
+    else if (beside && !calm) { const b = Math.abs(Math.sin(now * 5.2)); y += b * 0.05; pitch = 0.18 * b; }      // (by the pad to press: bobbing, nodding at it)
+    if (sinceStamp < 0.24) { const q = sinceStamp / 0.24; y -= Math.sin(Math.PI * q) * 0.025; pitch = -0.3 * Math.sin(Math.PI * q); }      // (landed on the pad: a squash, its nose down at it)
     if (sinceHop < 1.0 && !calm) y += Math.abs(Math.sin(sinceHop * Math.PI * 2)) * 0.16 * (1 - sinceHop);
     if (sinceShrug < 1.0) roll = Math.sin(sinceShrug * 14) * 0.3 * (1 - sinceShrug) * (calm ? 0.4 : 1);
     if (sinceNo < 2.2) { yaw = T.face + Math.PI + Math.sin(sinceNo * 9) * 0.45 * (1 - sinceNo / 2.2); pitch = -0.2; }      // (its back to the room, looking up at the display, shaking its head)
@@ -1056,44 +1149,131 @@ feature({
     c.fillStyle = 'rgba(0,0,0,.2)'; for (let y = 0; y < h; y += 3) c.fillRect(0, y, w, 1);
     d.tex.needsUpdate = true;
   },
-  _say(t) { const s = this.tonesEl && this.tonesEl.querySelector('.tsay'); if (s) { s.textContent = t || ''; s.hidden = !t; } this._pips(); },
-  // The three phrases as bars (done, now, to come), and this phrase's notes as dots, each filled in its colour as it is played.
+  _say() { this._pips(); },      // (nothing is said at the console now: the notes, the lights and the mouse do it)
+  // The phrases as bars of light at the deck's head: done (green), now (white, breathing on the beat), to come (dim).
   _pips() {
     const el = this.tonesEl; if (!el) return;
-    el.querySelectorAll('.tphr i').forEach((b, i) => { b.className = i < this.phrase ? 'done' : i === this.phrase ? 'now' : ''; });
-    const d = el.querySelector('.tdots'), P = PHRASES[this.phrase], S = this.seq && this.seq[this.phrase]; if (!d || !P) return;
-    const shown = this.mode === 'echo' || this.mode === 'answer' ? this.idx : this.mode === 'call' ? P.n : 0, open = this.mode === 'echo' || this.mode === 'answer';
-    d.innerHTML = Array.from({ length: P.n }, (_, j) => { const on = open ? j < shown : false; return `<b class="${on ? 'on' : ''}"${on && S ? ` style="--c:${MOTIF[S[j]].colour}"` : ''}></b>`; }).join('');
+    el.querySelectorAll('.tphr i').forEach((b, i) => { b.className = i < this.done ? 'done' : i === this.phrase && this.run === 'tones' ? 'now' : ''; });
   },
-  // The scope: a line across the deck that each note sets ringing in its colour, dying away as the note does. Drawn only
-  // while the pads are up. Reduce motion: no running wave, a still band of the colour that fades.
-  _scopeNote(i, dur) { this.scopeN = { i, t0: performance.now(), dur: Math.max(0.25, dur) }; },
-  _scopeLoop() {
-    if (this._scopeOn) return; this._scopeOn = true;
-    const cv = this.tonesEl.querySelector('.tscope'), c = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
-    const tick = () => {
-      if (!this.tonesEl || this.tonesEl.hidden) { this._scopeOn = false; return; }
-      const W = cv.clientWidth, H = cv.clientHeight; if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-      c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
-      const n = this.scopeN, now = performance.now(), calm = !!this.k.G.set.reduce, mid = H / 2;
-      const age = n ? (now - n.t0) / 1000 : 9, env = n ? Math.max(0, age < 0.04 ? age / 0.04 : 1 - (age - 0.04) / (n.dur + 0.5)) : 0;
-      const col = n ? MOTIF[n.i].colour : '#9fd8ff';
-      c.lineWidth = 1; c.strokeStyle = 'rgba(160,220,255,.16)'; c.beginPath(); c.moveTo(0, mid); c.lineTo(W, mid); c.stroke();
-      if (env > 0.002) {
-        if (calm) { const g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, 'transparent'); g.addColorStop(0.5, col); g.addColorStop(1, 'transparent'); c.globalAlpha = 0.55 * env; c.fillStyle = g; c.fillRect(0, mid - 3, W, 6); c.globalAlpha = 1; }
-        else {
-          const f = 2.2 + n.i * 0.9, t = now / 1000, amp = (H * 0.4) * env;
-          for (const [w, a] of [[6, 0.18], [2.2, 0.95]]) {
-            c.lineWidth = w; c.strokeStyle = col; c.globalAlpha = a; c.shadowColor = col; c.shadowBlur = w > 3 ? 0 : 10; c.beginPath();
-            for (let x = 0; x <= W; x += 3) { const u = x / W, win = Math.sin(Math.PI * u); const y = mid + Math.sin(u * f * Math.PI * 2 - t * 9) * amp * win * (0.75 + 0.25 * Math.sin(u * 17 + t * 3)); x ? c.lineTo(x, y) : c.moveTo(x, y); }
-            c.stroke();
-          }
-          c.globalAlpha = 1; c.shadowBlur = 0;
-        }
+  // Where the five lanes are: over the middle of each key, measured from the keys themselves (they size with the screen).
+  _hwyLayout() {
+    const el = this.tonesEl; if (!el) return;
+    const cv = el.querySelector('.thwy'), pads = el.querySelector('.tpads'); if (!cv || !pads) return;
+    const pw = pads.getBoundingClientRect().width; if (pw > 0) cv.style.width = `${Math.round(pw)}px`;
+    const cr = cv.getBoundingClientRect();
+    this.lanes = [...pads.querySelectorAll('button')].map(b => { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2 - cr.left, w: r.width }; });
+    this.hwyW = 0;      // (the canvas is resized at the next draw)
+  },
+  // The highway: five lanes falling onto the keys. A note is a gem in its lane's colour, falling at an even speed so it
+  // lands on the line at its time; the held last note trails a bar of its colour. Lines across the lanes mark the beats.
+  // Hit, a ring of the colour at the line (Reduce motion: a glow that fades, no ring growing); let go by, it slides on
+  // past the line, grey, and fades. In a phrase the mouse leads, a small mouse rides the next note down.
+  _hwyDraw() {
+    const el = this.tonesEl; if (!el || el.hidden) return;
+    const cv = el.querySelector('.thwy'); if (!cv) return;
+    if (!this.lanes || !this.lanes.length) this._hwyLayout();
+    const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+    if (this.hwyW !== W || this.hwyH !== H) { this.hwyW = W; this.hwyH = H; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); this._hwyLayout(); this.hwyW = W; this.hwyH = H; }
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+    const L = this.lanes, C = this.chart, now = this.clock, calm = !!this.k.G.set.reduce, dt = Math.max(0, Math.min(0.1, now - (this.hwyT ?? now))); this.hwyT = now;
+    const hitY = H - 12, top = 4, span = hitY - top, gemR = Math.max(9, Math.min(17, (L[0] ? L[0].w : 60) * 0.24));
+    const yAt = at => hitY - (at - now) / (C ? C.fall : 2) * span;
+    for (let i = 0; i < 5; i++) this.laneK[i] = Math.max(0, this.laneK[i] - dt * 2.6);
+    this.beatK = Math.max(0, (this.beatK || 0) - dt * 3.2);
+    // the lanes: a soft column of each colour, brighter as a note of it lands or it is pressed
+    L.forEach((ln, i) => {
+      const col = MOTIF[i].colour, lw = ln.w * 0.62, g = c.createLinearGradient(0, top, 0, hitY);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, col);
+      c.globalAlpha = 0.07 + 0.22 * this.laneK[i]; c.fillStyle = g; c.fillRect(ln.x - lw / 2, top, lw, span);
+      c.globalAlpha = 0.16; c.fillStyle = col; c.fillRect(ln.x - lw / 2, top, 1, span); c.fillRect(ln.x + lw / 2 - 1, top, 1, span);
+    });
+    c.globalAlpha = 1;
+    // the beats: a faint line across the lanes on each, from the first that shows to the last note
+    if (C) {
+      const x0 = L[0].x - L[0].w * 0.36, x1 = L[4].x + L[4].w * 0.36;
+      for (let b = C.h0 - Math.ceil((C.h0 - now + 0.2) / C.beat) * C.beat, k2 = 0; k2 < 40; b += C.beat, k2++) {
+        if (b > C.end + 1e-6) break;
+        const y = yAt(b); if (y < top || y > hitY + 1) continue;
+        c.fillStyle = `rgba(200,235,255,${b < C.h0 - 1e-6 ? 0.08 : 0.14})`; c.fillRect(x0, Math.round(y), x1 - x0, 1);
       }
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
+    }
+    // the line, and a ring on it for each key
+    c.fillStyle = `rgba(225,245,255,${0.32 + 0.25 * (calm ? 0 : this.beatK)})`; c.fillRect(L[0].x - L[0].w * 0.45, hitY - 1, L[4].x - L[0].x + L[0].w * 0.9, 2);
+    L.forEach((ln, i) => {
+      const col = MOTIF[i].colour; c.lineWidth = 2; c.strokeStyle = col; c.globalAlpha = 0.45 + 0.55 * this.laneK[i];
+      c.beginPath(); c.arc(ln.x, hitY, gemR + 3, 0, TAU2); c.stroke();
+      if (this.laneK[i] > 0.02) { c.globalAlpha = 0.35 * this.laneK[i]; c.fillStyle = col; c.fill(); }
+    });
+    c.globalAlpha = 1;
+    if (!C) return;
+    // the notes
+    let lead = null;
+    for (const n of C.notes) {
+      const ln = L[n.i]; if (!ln) continue;
+      const col = MOTIF[n.i].colour;
+      if (n.st === 1) {      // hit: a ring at the line (or a glow), the held note's bar draining into it
+        const age = now - n.ht;
+        if (n.hold) { const left = Math.max(0, n.hold - age); if (left > 0) { const y1 = hitY - left / C.fall * span; c.globalAlpha = 0.8; c.fillStyle = col; roundBar(c, ln.x, y1, hitY, gemR * 0.55); } }
+        if (age < 0.45) {
+          const q = age / 0.45; c.globalAlpha = (1 - q) * 0.9; c.strokeStyle = col; c.lineWidth = 3;
+          c.beginPath(); c.arc(ln.x, hitY, calm ? gemR + 2 : gemR + 2 + q * gemR * 1.4, 0, TAU2); c.stroke();
+          if (calm) { c.globalAlpha = (1 - q) * 0.4; c.fillStyle = col; c.fill(); }
+        }
+        continue;
+      }
+      let y = yAt(n.at), a = 1;
+      if (n.st === -1) { const age = now - n.ht; a = Math.max(0, 1 - age / 0.5); if (a <= 0) continue; }
+      if (y < top - gemR * 2) continue;
+      if (n.hold) { const y1 = yAt(n.at + n.hold); c.globalAlpha = 0.55 * a; c.fillStyle = n.st === -1 ? '#7a8590' : col; roundBar(c, ln.x, Math.max(top, y1), Math.min(y, H), gemR * 0.55); }
+      gem(c, ln.x, Math.min(y, H + gemR), gemR, n.st === -1 ? '#6b7682' : col, a);
+      if (n.st === 0 && !lead) lead = { x: ln.x, y };
+    }
+    c.globalAlpha = 1;
+    // the mouse riding the next note down, in a phrase it leads
+    if (C.guided && lead && lead.y > top) drawMouse(c, lead.x, lead.y - gemR - 1, gemR * 0.95, calm ? 0 : Math.abs(Math.sin(Math.PI * (now - C.h0) / C.beat)));
+  },
+  // The same notes in the world: beads of light falling down the columns over the console's pads, landing as they do on the
+  // deck. One instanced mesh (additive: it lights nothing), shown only while a phrase is falling.
+  _beads() {
+    const c = this.consoleApi, C = this.run === 'tones' && this.mode === 'play' ? this.chart : null;
+    if (!c || !this.fin.baseG) return;
+    if (!this.beadM) {
+      if (!C) return;
+      const N = 12, m = this.beadM = new THREE.InstancedMesh(new THREE.SphereGeometry(0.11, 16, 10).scale(1, 1.7, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }), N);
+      m.name = 'tone beads'; m.frustumCulled = false; m.renderOrder = 8; m.count = 0;
+      const k0 = new THREE.Color(0, 0, 0); for (let i = 0; i < N; i++) m.setColorAt(i, k0);
+      this.fin.baseG.add(m); if (this.k.G.warm) this.k.G.warm(m);
+      this._bm = new THREE.Matrix4(); this._bq = new THREE.Quaternion(); this._bs = new THREE.Vector3(1, 1, 1); this._bp = new THREE.Vector3(); this._bc = new THREE.Color();
+    }
+    const m = this.beadM; if (!C) { m.count = 0; m.visible = false; return; }
+    m.visible = true;
+    const now = this.clock, top = 0.95, base = c.mark.y + 0.2;
+    let n2 = 0;
+    for (const n of C.notes) {
+      if (n2 >= m.instanceMatrix.count) break;
+      const left = n.at - now, pad = c.pads[n.i] && c.pads[n.i].mesh; if (!pad) continue;
+      if (n.st === 1 || left > C.fall) continue;
+      let h = Math.max(0, left / C.fall) * top, k2 = 2.4, s = 1;
+      if (n.st === -1) { const age = now - n.ht; if (age > 0.4) continue; k2 *= 0.4 * (1 - age / 0.4); h = 0; }
+      else if (left < 0) { h = 0; s = 1 + Math.min(0.5, -left * 2); }
+      else if (left < 0.25) s = 1 + (0.25 - left) * 1.6;      // (it swells a little as it lands)
+      this._bp.set(pad.position.x, base + h, pad.position.z); this._bs.set(s, s, s);
+      m.setMatrixAt(n2, this._bm.compose(this._bp, this._bq, this._bs)); m.setColorAt(n2, this._bc.copy(COL[n.i]).multiplyScalar(k2)); n2++;
+    }
+    m.count = n2; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  },
+  // The console's own screen: what the craft is doing, in two words, and under it the phrases as blocks of the call's
+  // colours, lit as they are answered (no instructions: the state of the thing).
+  _screenProg(head) {
+    const s = this.consoleApi && this.consoleApi.screen; if (!s) return;
+    this._screen([head, '']);
+    const c = s.ctx, n = PHRASES.length, bw = 52, gap = 10, x0 = 22, y0 = 126;
+    for (let p = 0; p < n; p++) {
+      const x = x0 + p * (bw + gap), on = p < this.done, now = p === this.phrase && !on;
+      c.fillStyle = on ? MOTIF[p % 5].colour : now ? 'rgba(200,255,220,.55)' : 'rgba(60,255,138,.16)';
+      c.fillRect(x, y0, bw, 18);
+    }
+    s.tex.needsUpdate = true;
   },
   _padsWait(w) { const p = this.tonesEl && this.tonesEl.querySelector('.tpads'); if (p) p.classList.toggle('wait', w); },
   _fade(on, white = false) { const f = this.fadeEl; if (!f) return; f.classList.toggle('white', !!white); f.style.opacity = on ? '1' : '0'; },
@@ -1122,6 +1302,11 @@ feature({
       const q = this.k.G.set.reduce ? 0.5 : Math.max(0, Math.sin(t * 6 - i * 0.9)); return c.copy(this.lt < 11 ? AMBER : COL[Math.floor(i / 6) % 5]).multiplyScalar(0.35 + 1.4 * q);      // (Reduce motion: lit evenly, no chase round the rim)
     }
     if (r.mode === 'flash' && r.k > 0) return c.copy(r.c).multiplyScalar(0.4 + 2.2 * r.k);
+    // Playing the call: the rim comes up phrase by phrase, its lamps lit round from the front in the call's colours, the rest dark.
+    if (this.run === 'tones' && this.fin.save.state !== 'played') {
+      const N = (this.hangar && this.hangar.rim.lamps && this.hangar.rim.lamps.count) || 30, on = Math.round(N * this.done / PHRASES.length);
+      return i < on ? c.copy(COL[Math.floor(i * 5 / N) % 5]).multiplyScalar(1.3 + 0.3 * Math.sin(t * 3 - i * 0.4)) : c.setRGB(0.06, 0.07, 0.08);
+    }
     if (r.mode === 'flash' || r.mode === 'bands' || this.fin.save.state === 'played') {
       const j = Math.floor(((i + t * 6) % 30) / 6) % 5, q = 0.6 + 0.4 * Math.sin(t * 3 - i * 0.5);
       return c.copy(COL[j]).multiplyScalar(0.9 + 1.0 * q * (r.mode === 'flash' ? 0.6 : 1));
@@ -1266,7 +1451,7 @@ feature({
     try { localStorage.removeItem(KEY); } catch { /* fine */ }
     if (this.run === 'tones') this.closeTones(); else if (this.run) this._reset();
     this._chair(true);
-    this.phrase = 0; this.lit = 0; this.autoTried = false; this.artGone = false; this.mode = null; this.seq = null;
+    this.phrase = 0; this.lit = 0; this.autoTried = false; this.artGone = false; this.mode = null; this.seq = null; this.done = 0; this.slow = 1; this.again = false; this.chart = null; this.groove = null;
     if (this._artBack(0)) {
       if (this.poolMesh) { this.poolMesh.visible = true; for (let i = 0; i < this.poolOn.length; i++) { this.poolOn[i] = -1; this._poolsTo(i, 0); } }
       this._screen(['CRAFT: ASLEEP', 'AWAITING TONES  _']);
@@ -1290,3 +1475,37 @@ function pickBooks(B, works, n = 8) {
 // Points along curves.
 function bezQ(out, a, b, c, u) { const v = 1 - u; return out.set(v * v * a.x + 2 * v * u * b.x + u * u * c.x, v * v * a.y + 2 * v * u * b.y + u * u * c.y, v * v * a.z + 2 * v * u * b.z + u * u * c.z); }
 function bez(out, a, b, c, u) { return bezQ(out, a, b, c, u); }
+// The highway's pieces, drawn on its canvas.
+const TAU2 = Math.PI * 2;
+// A note: a round gem of its colour, a bright core, a rim of light.
+function gem(c, x, y, r, col, a = 1) {
+  c.globalAlpha = a;
+  const g = c.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, col); g.addColorStop(1, col);
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU2); c.fill();
+  c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.75)'; c.stroke();
+  c.globalAlpha = 1;
+}
+// A held note's bar, from y0 down to y1, rounded at its top.
+function roundBar(c, x, y0, y1, w) {
+  if (y1 - y0 < 1) return;
+  const r = w / 2; c.beginPath(); c.moveTo(x - r, y0 + r); c.arc(x, y0 + r, r, Math.PI, 0); c.lineTo(x + r, y1); c.lineTo(x - r, y1); c.closePath(); c.fill();
+}
+// A little glowing mouse, sitting up on the note it is riding down: body, head, two round ears, a curl of tail.
+// `bop` (0 to 1) bobs it on the beat.
+function drawMouse(c, x, y, s, bop = 0) {
+  y -= bop * s * 0.18;
+  c.save(); c.translate(x, y); c.globalAlpha = 1;
+  c.shadowColor = 'rgba(120,255,150,.9)'; c.shadowBlur = 8;
+  c.fillStyle = '#b8f5b0';
+  c.beginPath(); c.ellipse(0, -s * 0.42, s * 0.52, s * 0.46, 0, 0, TAU2); c.fill();                    // body
+  c.beginPath(); c.arc(s * 0.08, -s * 1.02, s * 0.34, 0, TAU2); c.fill();                              // head
+  for (const e of [-1, 1]) { c.beginPath(); c.arc(s * 0.08 + e * s * 0.3, -s * 1.36, s * 0.2, 0, TAU2); c.fill(); }      // ears
+  c.shadowBlur = 0;
+  c.fillStyle = '#ffb0c8'; for (const e of [-1, 1]) { c.beginPath(); c.arc(s * 0.08 + e * s * 0.3, -s * 1.36, s * 0.11, 0, TAU2); c.fill(); }
+  c.fillStyle = '#123018'; for (const e of [-1, 1]) { c.beginPath(); c.arc(s * 0.08 + e * s * 0.12, -s * 1.05, s * 0.05, 0, TAU2); c.fill(); }      // eyes
+  c.fillStyle = '#ff9cb8'; c.beginPath(); c.arc(s * 0.08, -s * 0.9, s * 0.06, 0, TAU2); c.fill();      // nose
+  c.strokeStyle = '#b8f5b0'; c.lineWidth = Math.max(1.5, s * 0.08); c.lineCap = 'round';
+  c.beginPath(); c.moveTo(-s * 0.4, -s * 0.15); c.quadraticCurveTo(-s * 1.0, -s * 0.05, -s * 0.85, -s * 0.6); c.stroke();      // tail
+  c.restore();
+}
