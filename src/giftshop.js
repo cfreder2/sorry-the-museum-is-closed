@@ -4,7 +4,8 @@
 //   * The till at the back: chips buy flags for the car's aerial, a hot chocolate (with marshmallows) for a burst
 //     of speed, and little things for your own shelf behind the counter.
 //   * A showroom corner: the special toys for sale (garage.js VEHICLES marked `showroom`, or failing that the ones
-//     with a shop price), each turning on its plinth.
+//     with a shop price), each turning on its plinth. One bought is parked in the garage down the west wall
+//     (src/showroom.js), where every toy you own waits and toys are changed.
 // Everything is built here (furnish.js leaves this room empty). Purchases are kept in localStorage.
 import * as THREE from 'three';
 import { fitText } from './textures.js';
@@ -490,7 +491,7 @@ feature({
       garage.buy(id); if (k.G.shop.onBuy) k.G.shop.onBuy(s.v);
       s.card.material.map = this._priceTex(s.v); s.card.material.needsUpdate = true;
       k.synth.chime([523, 659, 784, 1046], { gap: 0.08, dur: 0.6, vol: 0.05 });
-      return this._draw(`The ${s.v.name} is yours.`);
+      return this._draw(`The ${s.v.name} is yours: it is parked in your garage, along the wall.`);      // (src/showroom.js)
     }
   },
   spots() {

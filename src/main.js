@@ -76,6 +76,7 @@ import './guards.js';
 import './staffvent.js';        // the bin yard round the back and the vent down to the staff entrance (src/ventplan.js)
 import './lobby.js';
 import './giftshop.js';
+import './showroom.js';      // the garage in the Museum Shop, the one place toys are changed
 import './bookshop.js';          // the books in the shop's south room, and its revolving racks
 import './butlerfield.js';
 import './parkdress.js';
@@ -215,7 +216,7 @@ const stage = G.stage = new Stage(camera, on => { if (G.vehicle) { G.vehicle.gro
 const secrets = G.secrets = new Secrets({ onFind: f => { toast({ head: `Secret ${f.count} of ${f.total}`, name: f.name, sound: () => sound.lap() }); tm.event('secret', f.id); } });
 const garage = G.garage = new Garage();
 trophies.onEarn = t => { toast({ tier: t.tier, head: t.tier === 'platinum' ? 'Platinum trophy earned' : 'Trophy earned', name: t.name, sound: () => (t.tier === 'platinum' ? sound.finish() : sound.perfect()), hold: t.tier === 'platinum' ? 6500 : 4200 }); tm.event('trophy', t.id, { tier: t.tier }); };
-garage.onUnlock = v => { toast({ head: 'Vehicle unlocked', name: v.name, sound: () => sound.lap() }); tm.event('unlock', v.id); };
+garage.onUnlock = v => { toast({ head: 'New toy · in the shop’s garage', name: v.name, sound: () => sound.lap() }); tm.event('unlock', v.id); };      // (it waits parked there: src/showroom.js)
 function stuntCall(c, big) {
   const el = $('stunt');
   el.querySelector('.h').textContent = c.head + (c.tags ? '  \u00b7  ' + c.tags : '');
@@ -354,7 +355,7 @@ async function boot() {
   G.paint = new Paint(G, { museum: G.museum, plan, stage, resume: () => act('resume'), say, onHang: () => { tm.event('paint'); if (G.nav && G.nav.target && G.nav.target.paint) G.nav.clear(); } });
   // The stall beside the card table: two toys for sale, for chips won at it (src/shop.js).
   G.shop = new Shop(G, { museum: G.museum, plan, garage, poker: G.poker, sound, stage, resume: () => act('resume'), thumb: id => garage.thumbs[id],
-    onBuy: v => { garage.sel[v.kind] = v.id; garage.shown = v.id; garage.save(); garage.apply(G.car, G.drone); tm.event('buy', v.id); } });
+    onBuy: v => { tm.event('buy', v.id); } });      // (a toy bought is parked in the garage, in the Museum Shop, and changed into there: src/showroom.js)
   await loading(84, 'Closing the café', 85);
   // The café: furniture that can be knocked about (src/loose.js), and the machines that sell paint (src/vending.js).
   G.loose = new Loose(G.museum, plan, sound); scene.add(G.loose.group);
@@ -782,21 +783,14 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   sound.unlock();
-  if (b.dataset.step) choose(b.closest('.sel').dataset.sel, +b.dataset.step);
-  else if (b.dataset.act) act(b.dataset.act);
+  if (b.dataset.act) act(b.dataset.act);
 });
 
-// The title screen's one choice: the vehicle, chosen in the garage, locked ones and all. (There is one way to play: the
-// races are found in the building, src/racespots.js.)
+// The title screen shows the toy you are driving, and nothing to choose: toys are changed in the garage, in the Museum
+// Shop (src/showroom.js; the owner, 2026-12-04). (There is one way to play: the races are found in the building, src/racespots.js.)
 const pick = G.pick = { toy: 'car' };
-function choose(key, step) { garage.step(step, pick); if (G.museum) titleButtons(); }
-choose('toy', 0);
-addEventListener('keydown', e => {
-  if (shown !== 'title' || (e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') || $('title').classList.contains('first')) return;      // (a first visit shows no chooser: nothing to step)
-  const row = document.activeElement && document.activeElement.closest('.sel');
-  choose(row ? row.dataset.sel : 'toy', e.code === 'ArrowLeft' ? -1 : 1);
-  e.preventDefault();
-});
+function choose() { garage.chooseKind(garage.kind, pick); if (G.museum) titleButtons(); }
+choose();
 
 function act(a) {
   switch (a) {

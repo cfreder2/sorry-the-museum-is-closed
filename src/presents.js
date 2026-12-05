@@ -66,7 +66,7 @@ export class Presents {
     this._unwrap(b, i, false);
     if (this.sound && this.sound.perfect) this.sound.perfect();
     const what = this.what[i];
-    if (what === 'car') { this.callout('A CAR!'); this.say('A red car trimmed in white, with candy canes on it and a tree in the back. It is yours: pick it on the title screen.', 0.4, 9); if (this.garage && !this.garage.isOpen('xmas')) this.garage.buy('xmas'); }
+    if (what === 'car') { this.callout('A CAR!'); this.say('A red car trimmed in white, with candy canes on it and a tree in the back. It is parked in your garage, in the Museum Shop.', 0.4, 9); if (this.garage && !this.garage.isOpen('xmas')) this.garage.buy('xmas'); }
     else if (what === 'chips') { this.callout('500 CHIPS'); this.say('A stack of chips, for the card game on the roof. Somebody knows what you get up to.', 0.4, 8); if (this.poker) this.poker.spend(-500); }
     else if (what === 'map') { const to = this.routeTo && this.routeTo(); this.callout('A MAP'); this.say(to ? `A map, drawn in crayon. It shows the way to ${to}.` : 'A map, drawn in crayon, of places you have already found.', 0.4, 8); }
     else if (what === 'crown') { this.callout('A PAPER CROWN'); this.say('A paper crown from a cracker, and a joke that is not funny. 250 points for wearing it.', 0.4, 8); if (this.score) this.score.add(250); }
