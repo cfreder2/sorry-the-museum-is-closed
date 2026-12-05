@@ -21,13 +21,15 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MOTIF } from './motif.js';
 import { CRAFT as HC, hullY } from './finaleplan.js';
+import { CABIN, hangSpots, fitIn, recessFrame, cabinSolids, cabinClear } from './cabinlayout.js';
+export { fitIn };
 
 const TAU = Math.PI * 2;
 // The voyage's numbers, from the hangar's (src/finaleplan.js CRAFT, heights there off the foot of the legs).
 export const CRAFT = {
   LEG: HC.floor,               // the floor stands this high over the ground on its legs
   R: HC.R,                     // the rim
-  PIT: 3.5,                    // the cabin's wall, round under the dome
+  PIT: CABIN.PIT,              // the cabin's wall, round under the dome (src/cabinlayout.js)
   SILL: HC.domeY - HC.floor,   // how high it is: where the glass begins
   DOOR: HC.door,               // half the angle of the slot the door and the passage are in
   HINGE: HC.R - 0.4,           // the ramp's hinge, out along -x at floor height
@@ -96,21 +98,13 @@ export function buildCraftBody() {
     const crown = new THREE.Mesh(new THREE.TorusGeometry(crownR, 0.05, 6, 24), dark); crown.rotation.x = Math.PI / 2; crown.position.y = C.domeY + H * Math.sin(phTop); body.add(crown);
     const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.55, 8), dark); mast.position.y = C.top + 0.22; body.add(mast);
     const bea = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), glow(2.4, 0.35, 0.25)); bea.position.y = C.top + 0.52; body.add(bea); }
-  // a ring of light round the inside of the dome's foot, so the cabin under the glass is lit and seen
-  body.add(ringOf(C.domeR - 0.12, C.domeY - 0.12, 0.04, glow(1.4, 1.8, 1.7), false, 96));
   // the doorway's sides, and its sill
   for (const s of [-1, 1]) {
     const a = door + s * gap, j = new THREE.Mesh(new THREE.BoxGeometry(0.08, C.rim + 0.6 - C.rimLow, C.R - C.cabinR + 0.4), dark);
     j.position.set(Math.sin(a) * (C.R + C.cabinR) / 2, (C.rimLow + C.rim + 0.6) / 2, Math.cos(a) * (C.R + C.cabinR) / 2); j.rotation.y = a; body.add(j);
   }
-  // the cabin: its floor, lit in rings, a pedestal of controls under the dome, two seats, a strip of light round the edge
-  const floorT = canvas(512, 512, (c, w, h) => { c.fillStyle = '#20262c'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(120,255,190,.5)'; c.lineWidth = 3; for (const r of [0.2, 0.36, 0.5]) { c.beginPath(); c.arc(w / 2, h / 2, r * w, 0, 7); c.stroke(); } c.strokeStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 24; i++) { const a = i / 24 * 7; c.beginPath(); c.moveTo(w / 2, h / 2); c.lineTo(w / 2 + Math.cos(a) * w / 2, h / 2 + Math.sin(a) * w / 2); c.stroke(); } }).tex;
-  const fl = new THREE.Mesh(new THREE.CircleGeometry(C.cabinR + 0.4, 64), new THREE.MeshStandardMaterial({ map: floorT, roughness: 0.5, metalness: 0.4, emissiveMap: floorT, emissive: 0xffffff, emissiveIntensity: 0.5 }));
-  fl.rotation.x = -Math.PI / 2; fl.position.y = C.floor + 0.004; body.add(fl);
-  const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.95, 1.0, 24), dark); ped.position.y = C.floor + 0.5; body.add(ped);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.04, 6, 32), glow(0.4, 2.0, 1.3)); ring.rotation.x = Math.PI / 2; ring.position.y = C.floor + 1.0; body.add(ring);
-  for (const a of [0.6, -0.6]) { const s = new THREE.Group(), seat = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.12, 0.7), dark), bk = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 0.12), dark); seat.position.y = 0.5; bk.position.set(0, 0.95, -0.35); s.add(seat, bk); s.position.set(Math.sin(a) * 2.2, C.floor, Math.cos(a) * 2.2); s.rotation.y = a + Math.PI; body.add(s); }
-  const strip = new THREE.Mesh(new THREE.TorusGeometry(6.4, 0.05, 6, 96), glow(0.3, 1.4, 1.6)); strip.rotation.x = Math.PI / 2; strip.position.y = hullY(6.4) - 0.3; body.add(strip);
+  // the cabin inside it (buildCabin, below): the same here as on the voyage and the Moon
+  const cab = buildCabin(dark); cab.cabin.position.y = C.floor; g.add(cab.cabin);
   // the port underneath, where the beam comes from
   const port = new THREE.Mesh(new THREE.CircleGeometry(2.0, 40), glow(0.25, 1.25, 0.7)); port.rotation.x = Math.PI / 2; port.position.y = C.belly - 0.01; body.add(port);
   const portRim = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.08, 6, 48), dark); portRim.rotation.x = Math.PI / 2; portRim.position.y = C.belly - 0.02; body.add(portRim);
@@ -146,7 +140,7 @@ export function buildCraftBody() {
   };
   setRamp(0);
   return {
-    group: g, body, lamps, port, ramp: rampG, setRamp, dome, legs, hull, dark,
+    group: g, body, lamps, port, ramp: rampG, setRamp, dome, legs, hull, dark, ...cab,
     // 1: standing on them; 0: drawn up into the hull (in flight)
     setLegs(k) { for (const l of legs) l.position.y = (1 - Math.max(0, Math.min(1, k))) * 1.45; },
   };
@@ -157,51 +151,13 @@ export function buildCraft() {
   const C = CRAFT, g = new THREE.Group(); g.name = 'craft';
   const B = buildCraftBody(); B.group.position.y = -HC.floor; g.add(B.group);
   B.setRamp(1);      // (stowed: in flight the ramp is in, until the landing lets it down. Built down, it stuck out all the way to the Moon: the owner, 2026-12-04)
-  const cabin = new THREE.Group(); g.add(cabin);
-  const dark = B.dark;
-  // ---- the well under the dome: its wall, as deep as the hull, from the floor to where the glass begins; a gap at the door
-  const gapA = C.DOOR, H = C.SILL + 0.02;
-  const wallIn = std(0x9ea8b1, { roughness: 0.6, metalness: 0.35, side: THREE.BackSide, emissive: 0x141a20, emissiveIntensity: 0.5 });
-  const wall = new THREE.CylinderGeometry(C.PIT, C.PIT, H, 72, 1, true, DOOR_T + gapA, TAU - 2 * gapA); wall.translate(0, H / 2, 0);
-  cabin.add(new THREE.Mesh(wall, wallIn));
-  const cap = new THREE.RingGeometry(C.PIT - 0.05, HC.domeR + 0.06, 72, 1, DOOR_T + gapA - Math.PI / 2, TAU - 2 * gapA); cap.rotateX(-Math.PI / 2); cap.translate(0, H, 0);
-  cabin.add(new THREE.Mesh(cap, dark));
-  // ---- the passage out to the door, along the slot in the hull: its two walls, each as high as the hull over it
-  const pass = [];
-  for (const s of [-1, 1]) {
-    const a = DOOR_T + s * gapA, sx = Math.sin(a), sz = Math.cos(a), pos = [], idx = [], N = 10;
-    for (let i = 0; i <= N; i++) { const r = C.PIT + (C.HINGE + 0.05 - C.PIT) * i / N, y = hullY(r) - HC.floor - 0.03; pos.push(sx * r, 0, sz * r, sx * r, y, sz * r); if (i < N) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); pass.push(geo);
-  }
-  cabin.add(new THREE.Mesh(mergeGeometries(pass), std(0x8c969f, { roughness: 0.6, metalness: 0.35, side: THREE.DoubleSide, emissive: 0x141a20, emissiveIntensity: 0.5 })));
-  cabin.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 2 * C.HINGE * Math.tan(gapA)).translate(-C.HINGE + 0.15, 0.01, 0), dark));      // the threshold, out to the hinge
-  // ---- the five pads of the call, on the pedestal's top, in an arc at its front (left to right as you sit facing forward)
-  const pads = MOTIF.map((nn, i) => {
-    const a = Math.PI - (i - 2) * 0.27, m = new THREE.MeshBasicMaterial({ color: new THREE.Color(nn.colour).multiplyScalar(0.55) });
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.025, 20), m); p.position.set(Math.sin(a) * 0.5, 1.012, Math.cos(a) * 0.5); cabin.add(p);
-    return { mesh: p, base: new THREE.Color(nn.colour) };
-  });
-  const light = new THREE.PointLight(0xdff4ff, 14, 16, 1.6); light.position.set(0, 2.4, 0); cabin.add(light);
-  // ---- the star map, on the pedestal's top behind the pads: a screen the voyage draws on (src/voyage.js _chart): where
-  // the craft is between the Earth and the Moon, heading up
-  const chart = canvas(512, 512, (c, w, h) => { c.fillStyle = '#06101a'; c.fillRect(0, 0, w, h); });
-  { const m = new THREE.Mesh(new THREE.CircleGeometry(0.34, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: chart.tex, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-    m.position.set(0, 1.006, 0.12); cabin.add(m); }
-
-  // where the art hangs: round the well's wall, clear of the door and of the back (the books and the net are there)
-  const BACK = 0.5, runs = [[BACK, DOOR_T - gapA - 0.22], [DOOR_T + gapA + 0.22, TAU - BACK]];
-  const hangAt = n => {
-    const total = runs.reduce((s, [a, b]) => s + (b - a), 0), out = [];
-    for (let i = 0; i < n; i++) {
-      let u = (i + 0.5) / n * total;
-      for (const [a, b] of runs) { if (u <= b - a) { out.push(a + u); break; } u -= b - a; }
-    }
-    return out.map(t => ({ t, x: Math.sin(t) * (C.PIT - 0.04), z: Math.cos(t) * (C.PIT - 0.04), y: 0.6, rot: t + Math.PI, room: Math.min(1.3, total * C.PIT / n - 0.12), tall: 0.9 }));
-  };
-
-  const N = B.lamps.count;
+  const cabin = B.cabin;
+  const light = new THREE.PointLight(0xdff4ff, 14, 16, 1.6); light.position.set(0, 2.4, 0); cabin.add(light);      // (the voyage's own: the hangar has its lamps)
+  const N = B.lamps.count, pads = B.pads;
   return {
-    group: g, hull: B.group, cabin, lamps: B.lamps, legs: B.legs, ramp: B.ramp, pads, light, glass: B.dome.material, port: B.port, hangAt, chart,
+    group: g, hull: B.group, cabin, lamps: B.lamps, legs: B.legs, ramp: B.ramp, pads, light, glass: B.dome.material, port: B.port, chart: B.chart,
+    gallery: B.gallery, shelf: B.shelf, bay: B.bay, pilot: B.pilot,
+    hangAt: n => hangSpots(n, C.DOOR),
     // 0: stowed, 1: down to the ground
     setRamp(k) { B.setRamp(1 - Math.max(0, Math.min(1, k))); },
     // 0: drawn up, 1: standing on them
@@ -215,6 +171,210 @@ export function buildCraft() {
       B.port.material.color.setRGB(0.15 + 0.05 * Math.sin(t * 3), 0.7 + 0.25 * Math.sin(t * 3), 0.4);
     },
   };
+}
+
+// ---------------------------------------------------------------- the cabin --
+// The inside of the craft, built once for both places it is seen (the hangar's craft, src/finale.js, and the voyage's), to
+// the numbers in src/cabinlayout.js: the floor, with a ring path round the middle to drive along; the well's wall, a gallery
+// wall, lit along its foot and its top; the passage out to the door, the books on shelves let into one wall and the lost
+// things strapped in a bay let into the other; the helm at the front, a low desk the toy's camera sees over, the five pads
+// on its slope and the star map standing over it as a hologram; and the frames, empty until the pictures come aboard
+// (gallery.hang), each with its lamp and its plate. Lit by its own glow only (no lights). Its frame: the floor at y = 0.
+const ROOF = r => hullY(r) - HC.floor;                                                                   // the hull's underside over the floor at r
+const GLASS = r => CRAFT.SILL + (HC.top - HC.domeY) * Math.sqrt(Math.max(0, 1 - (r / HC.domeR) ** 2));      // the dome's
+const plain = geo => { geo = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal') geo.deleteAttribute(k); return geo; };
+const tint = (geo, r, g, b) => {      // (a piece of the one glowing mesh: its colour in its vertices)
+  geo = plain(geo);
+  const n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([r, g, b], i * 3);
+  geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo;
+};
+const MAXART = 24;
+function buildCabin(dark) {
+  const cabin = new THREE.Group(); cabin.name = 'the cabin';
+  const PIT = CABIN.PIT, door = HC.door, DT = CABIN.DOOR_T, hinge = CRAFT.HINGE, H = CABIN.HELM, sill = CRAFT.SILL;
+  const glowG = [], darkG = [], wallG = [], nookG = [];
+  const arc = (r, y, a0, a1, tube, seg) => new THREE.TubeGeometry(new Arc(r, y, a0, a1), seg, tube, 5, false);
+  const gap0 = DT + door + 0.02, gap1 = DT + TAU - door - 0.02;      // (round the wall, the door's gap left out)
+
+  // ---- the floor: slate plates in rings, a ring path of brass round the middle between two lines of the visitors' green, a
+  // medallion at the centre with the five colours of the call, and amber marks down the passage to the door
+  const FR = HC.cabinR + 0.4, TW = 1024, m = TW / 2, px = m / FR, rnd = (() => { let a = 31; return () => (a = (a * 16807) % 2147483647) / 2147483647; })();
+  const sector = (c, r0, r1, a0, a1) => { c.beginPath(); c.arc(m, m, r1 * px, a0, a1); c.arc(m, m, r0 * px, a1, a0, true); c.closePath(); };
+  const floorT = canvas(TW, TW, c => {
+    c.fillStyle = '#1b2127'; c.fillRect(0, 0, TW, TW);
+    for (const [r0, r1, n] of [[0.95, 1.75, 16], [2.35, 3.0, 30], [3.0, PIT + 0.2, 40], [PIT + 0.2, FR, 48]]) for (let i = 0; i < n; i++) {
+      const a0 = i / n * TAU + (n % 3) * 0.05, a1 = a0 + TAU / n; sector(c, r0, r1, a0, a1); c.fillStyle = `hsl(205, 9%, ${13 + rnd() * 5}%)`; c.fill();
+      c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 2; c.stroke();
+    }
+    // the ring path
+    sector(c, 1.75, 2.35, 0, TAU); c.fillStyle = '#4d4638'; c.fill();
+    c.strokeStyle = 'rgba(20,16,10,.7)'; c.lineWidth = 3; for (let i = 0; i < 64; i++) { const a = i / 64 * TAU; c.beginPath(); c.moveTo(m + Math.cos(a) * 1.8 * px, m + Math.sin(a) * 1.8 * px); c.lineTo(m + Math.cos(a) * 2.3 * px, m + Math.sin(a) * 2.3 * px); c.stroke(); }
+    // the medallion
+    c.fillStyle = '#262d35'; c.beginPath(); c.arc(m, m, 0.95 * px, 0, TAU); c.fill();
+    c.strokeStyle = '#a8843a'; c.lineWidth = 5; for (const r of [0.92, 0.34]) { c.beginPath(); c.arc(m, m, r * px, 0, TAU); c.stroke(); }
+    c.lineWidth = 2; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - Math.PI / 2, r = i % 2 ? 0.5 : 0.86; c.beginPath(); c.moveTo(m + Math.cos(a) * 0.36 * px, m + Math.sin(a) * 0.36 * px); c.lineTo(m + Math.cos(a) * r * px, m + Math.sin(a) * r * px); c.stroke(); }
+  }).tex;
+  const floorG = canvas(TW, TW, c => {      // (what of it glows)
+    c.fillStyle = '#0c0f12'; c.fillRect(0, 0, TW, TW);
+    c.strokeStyle = '#2a8a5c'; c.lineWidth = 2.5; for (const r of [1.75, 2.35]) { c.beginPath(); c.arc(m, m, r * px, 0, TAU); c.stroke(); }
+    MOTIF.forEach((nn, i) => { const a = i / 5 * TAU - Math.PI / 2; c.globalAlpha = 0.55; c.fillStyle = nn.colour; c.beginPath(); c.arc(m + Math.cos(a) * 0.62 * px, m + Math.sin(a) * 0.62 * px, 0.045 * px, 0, TAU); c.fill(); c.globalAlpha = 1; });
+    c.fillStyle = '#2f9f68'; c.beginPath(); c.arc(m, m, 0.07 * px, 0, TAU); c.fill();
+    c.fillStyle = '#f2b640'; for (let r = PIT + 0.4; r < FR - 0.3; r += 0.6) c.fillRect(m - r * px - 0.12 * px, m - 0.03 * px, 0.24 * px, 0.06 * px);      // (to the door: -x)
+  }).tex;
+  const fl = new THREE.Mesh(new THREE.CircleGeometry(FR, 72), new THREE.MeshStandardMaterial({ map: floorT, roughness: 0.5, metalness: 0.35, emissive: 0xffffff, emissiveMap: floorG, emissiveIntensity: 0.7 }));
+  fl.rotation.x = -Math.PI / 2; fl.position.y = 0.004; cabin.add(fl);
+
+  // ---- the well's wall: a gallery wall, dark blue-green cloth over a skirting with a brass line, the door's gap in it
+  const wallT = canvas(128, 128, (c, w, h) => {
+    c.fillStyle = '#2a3b44'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 700; i++) { c.fillStyle = `rgba(${rnd() < 0.5 ? '255,255,255' : '0,0,0'},.05)`; c.fillRect(rnd() * w, rnd() * h, 1, 2 + rnd() * 3); }      // (the weave)
+    c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, 0, 2, h);                                                                                          // (a seam a panel)
+    c.fillStyle = '#12171b'; c.fillRect(0, h * 0.94, w, h * 0.06); c.fillStyle = '#a8843a'; c.fillRect(0, h * 0.935, w, 2);                           // (the skirting)
+  }).tex;
+  wallT.wrapS = THREE.RepeatWrapping; wallT.repeat.set(24, 1);
+  const WH = sill + 0.02;
+  const wall = new THREE.CylinderGeometry(PIT, PIT, WH, 96, 1, true, gap0 - 0.02, TAU - 2 * door); wall.translate(0, WH / 2, 0);
+  cabin.add(new THREE.Mesh(wall, new THREE.MeshStandardMaterial({ map: wallT, roughness: 0.9, metalness: 0, side: THREE.BackSide, emissive: 0x0e171c, emissiveIntensity: 0.8 })));
+  const cap = new THREE.RingGeometry(PIT - 0.05, HC.domeR + 0.06, 96, 1, gap0 - 0.02 - Math.PI / 2, TAU - 2 * door); cap.rotateX(-Math.PI / 2); cap.translate(0, WH, 0);
+  darkG.push(cap);
+  // light along the wall's foot (the visitors' green) and under its top (cold white): the room's own light
+  glowG.push(tint(arc(PIT - 0.035, 0.03, gap0, gap1, 0.016, 160), 0.3, 1.5, 0.85), tint(arc(PIT - 0.035, WH - 0.045, gap0, gap1, 0.02, 160), 1.15, 1.45, 1.4));
+  darkG.push(arc(PIT - 0.05, WH - 0.015, gap0, gap1, 0.035, 160));      // (the cornice the light is under)
+
+  // ---- the passage out to the door: its two walls, each as high as the hull over it, the two recesses let into them
+  const passMat = std(0x8c969f, { roughness: 0.6, metalness: 0.35, side: THREE.DoubleSide, emissive: 0x141a20, emissiveIntensity: 0.5 });
+  const strip = (a, ra, rb, yb) => {
+    const sx = Math.sin(a), sz = Math.cos(a), pos = [], idx = [], N = Math.max(2, Math.ceil((rb - ra) / 0.4));
+    for (let i = 0; i <= N; i++) { const r = ra + (rb - ra) * i / N, y = ROOF(r) - 0.03; pos.push(sx * r, yb, sz * r, sx * r, y, sz * r); if (i < N) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); return plain(geo);
+  };
+  const recess = {};
+  for (const sg of [-1, 1]) {
+    const R = sg === CABIN.SHELF.side ? CABIN.SHELF : CABIN.BAY, a = DT + sg * door;
+    wallG.push(strip(a, PIT, R.r0, 0), strip(a, R.r0, R.r1, R.h), strip(a, R.r1, hinge + 0.05, 0));
+    const f = recessFrame(R, door), grp = new THREE.Group(); grp.position.set(f.x, 0, f.z); grp.rotation.y = f.rotY; cabin.add(grp); grp.updateMatrix();
+    const M = grp.matrix, L = f.len, D = R.depth, put = (list, geo) => list.push(plain(geo).applyMatrix4(M));
+    put(nookG, new THREE.BoxGeometry(L, R.h, 0.02).translate(0, R.h / 2, -D));                                    // its back
+    put(nookG, new THREE.BoxGeometry(L, 0.02, D).translate(0, R.h, -D / 2));                                       // its top
+    for (const e of [-1, 1]) put(nookG, new THREE.BoxGeometry(0.02, R.h, D).translate(e * L / 2, R.h / 2, -D / 2));     // its ends
+    put(darkG, new THREE.BoxGeometry(L, 0.02, D).translate(0, 0.01, -D / 2));                                      // its floor
+    glowG.push(tint(new THREE.BoxGeometry(L - 0.06, 0.012, 0.025).translate(0, R.h - 0.02, -0.035).applyMatrix4(M), 1.7, 1.35, 0.9));      // a lamp along its top
+    recess[R === CABIN.SHELF ? 'shelf' : 'bay'] = grp;
+  }
+  // the shelf: a board across it, halfway up; the bay: two straps across its front, amber, as the ramp's edges
+  { const R = CABIN.SHELF, grp = recess.shelf;
+    grp.add(new THREE.Mesh(new THREE.BoxGeometry(R.r1 - R.r0 - 0.04, 0.025, R.depth - 0.02).translate(0, 0.38, -R.depth / 2), std(0x4a3526, { roughness: 0.7, emissive: 0x1a120a, emissiveIntensity: 0.6 })));
+    grp.userData.rows = [0.022, 0.395]; }
+  { const R = CABIN.BAY, M = recess.bay.matrix;
+    for (const y of [0.2, 0.44]) glowG.push(tint(new THREE.BoxGeometry(R.r1 - R.r0 - 0.02, 0.035, 0.012).translate(0, y, -0.012).applyMatrix4(M), 0.95, 0.66, 0.16));
+    for (const e of [-1, 1]) for (const y of [0.2, 0.44]) darkG.push(plain(new THREE.BoxGeometry(0.05, 0.06, 0.03).translate(e * ((R.r1 - R.r0) / 2 - 0.03), y, -0.012)).applyMatrix4(M));      // (their buckles)
+  }
+  darkG.push(new THREE.BoxGeometry(0.5, 0.02, 2 * hinge * Math.tan(door)).translate(-hinge + 0.15, 0.01, 0));      // the threshold, out to the hinge
+
+  // ---- the helm: a low curved desk against the wall at the front, a ledge along its front and its top sloping up away from
+  // you, so the toy's camera sees over it; the five pads on the slope (left to right as you face forward)
+  const a0 = H.a - H.half, a1 = H.a + H.half, slopeR = 3.3, prof = [[H.r0, 0], [H.r0, H.lip], [H.ledge, H.lip], [slopeR, H.top], [H.r1, H.top], [H.r1, 0]];
+  const deskMat = std(0x2b333b, { roughness: 0.6, metalness: 0.25, emissive: 0x111a22, emissiveIntensity: 0.8, side: THREE.DoubleSide });
+  { const parts = [plain(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 40, a0, a1 - a0))];
+    const sh = new THREE.Shape(prof.map(([r, y]) => new THREE.Vector2(r, y)));
+    for (const a of [a0, a1]) parts.push(plain(new THREE.ShapeGeometry(sh).rotateY(a - Math.PI / 2)));
+    cabin.add(new THREE.Mesh(mergeGeometries(parts), deskMat)); }
+  glowG.push(tint(arc(H.r0 + 0.004, H.lip + 0.004, a0 + 0.01, a1 - 0.01, 0.012, 48), 0.35, 1.9, 1.0), tint(arc(H.r1 - 0.06, H.top + 0.006, a0 + 0.01, a1 - 0.01, 0.01, 48), 0.35, 1.9, 1.0), tint(arc(H.r0 - 0.01, 0.02, a0, a1, 0.014, 48), 0.3, 1.5, 0.85));
+  const slope = Math.atan2(H.top - H.lip, slopeR - H.ledge), padR = 3.0, padY = H.lip + (padR - H.ledge) / (slopeR - H.ledge) * (H.top - H.lip);
+  const pads = MOTIF.map((nn, i) => {
+    const a = H.a - (i - 2) * 0.15, mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(nn.colour).multiplyScalar(0.55) });
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.02, 24), mat); p.rotation.set(-slope, a, 0, 'YXZ'); p.position.set(Math.sin(a) * padR, padY + 0.012, Math.cos(a) * padR); cabin.add(p);
+    p.updateMatrix(); darkG.push(plain(new THREE.TorusGeometry(0.1, 0.014, 6, 24).rotateX(Math.PI / 2).applyMatrix4(p.matrix)));      // (its bezel)
+    return { mesh: p, base: new THREE.Color(nn.colour) };
+  });
+  // ---- the star map, standing over the desk's back: a hologram the voyage draws on (src/voyage.js _chart), the course from
+  // the Earth to the Moon (and, in flight, who is flying); its projector under it
+  const chart = canvas(512, 512, (c, w) => drawChart(c, w));
+  const hx = Math.sin(H.a), hz = Math.cos(H.a), holoR = 0.44, holoAt = new THREE.Vector3(hx * 3.02, 1.1, hz * 3.02);
+  const holo = new THREE.Mesh(new THREE.CircleGeometry(holoR, 48), new THREE.MeshBasicMaterial({ map: chart.tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+  holo.position.copy(holoAt); holo.rotation.set(-0.2, H.a + Math.PI, 0, 'YXZ'); holo.renderOrder = 6; cabin.add(holo); holo.updateMatrix();
+  glowG.push(tint(new THREE.TorusGeometry(holoR + 0.015, 0.008, 5, 48).applyMatrix4(holo.matrix), 0.3, 1.6, 0.9));
+  const proj = new THREE.Vector3(hx * 3.3, H.top, hz * 3.3);
+  darkG.push(new THREE.CylinderGeometry(0.08, 0.1, 0.05, 16).translate(proj.x, proj.y + 0.025, proj.z));
+  glowG.push(tint(new THREE.CircleGeometry(0.06, 16).rotateX(-Math.PI / 2).translate(proj.x, proj.y + 0.052, proj.z), 0.5, 2.2, 1.2));
+  // where a mouse stands at the helm (src/voyage.js): on the ledge in the middle, and aside, at its end
+  const ledgeR = (H.r0 + H.ledge) / 2, pilot = { at: new THREE.Vector3(hx * ledgeR, H.lip, hz * ledgeR), yaw: H.a, aside: new THREE.Vector3(Math.sin(H.a - 0.36) * ledgeR, H.lip, Math.cos(H.a - 0.36) * ledgeR), asideYaw: H.a - 0.36 + Math.PI };
+
+  // ---- the crown: a ring of light hung under the top of the dome on three rods
+  { const y = GLASS(0.8) - 0.75;
+    glowG.push(tint(new THREE.TorusGeometry(0.8, 0.025, 6, 64).rotateX(Math.PI / 2).translate(0, y, 0), 1.0, 1.5, 1.35));
+    for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.5, x = Math.sin(a) * 0.8, z = Math.cos(a) * 0.8, h = GLASS(0.8) - 0.05 - y; darkG.push(new THREE.CylinderGeometry(0.008, 0.008, h, 4).translate(x, y + h / 2, z)); } }
+
+  // ---- the gallery: the frames round the wall (empty, waiting, until a picture is hung in one), a lamp over each and a
+  // small plate under it. Four instanced meshes for all of them; the pictures hung are each their own (framedArt).
+  const unit = new THREE.BoxGeometry(1, 1, 1);
+  const bars = new THREE.InstancedMesh(unit, FRAME, MAXART * 4), backs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), std(0x161b20, { roughness: 0.95, emissive: 0x0a2016, emissiveIntensity: 0.5 }), MAXART);
+  const hoods = new THREE.InstancedMesh(unit, std(0x9a7a3a, { roughness: 0.35, metalness: 0.8, emissive: 0x2a1e08, emissiveIntensity: 0.6 }), MAXART * 3);
+  const bulbs = new THREE.InstancedMesh(unit, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.85, 1.2), toneMapped: false }), MAXART);
+  for (const im of [bars, backs, hoods, bulbs]) { im.frustumCulled = false; cabin.add(im); }
+  const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), S = new THREE.Vector3(), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+  const put = (im, i, s, lx, ly, lz, sx, sy, sz) => { Q.setFromAxisAngle(Y, s.rot); V.set(lx, ly, lz).applyQuaternion(Q).add(S.set(s.x, 0, s.z)); im.setMatrixAt(i, M4.compose(V, Q, S.set(sx, sy, sz))); };
+  const slots = [], hung = [];
+  const gallery = {
+    slots,
+    /** Lay the wall out for n pictures (sizes: [w, h] in metres each, or empty frames of a plain shape), emptying it. */
+    lay(n, sizes = []) {
+      this.clear(); n = Math.min(MAXART, n); slots.length = 0;
+      const spots = hangSpots(Math.max(1, n), door);
+      for (let i = 0; i < MAXART; i++) {
+        if (i >= n) { for (let j = 0; j < 4; j++) bars.setMatrixAt(i * 4 + j, ZERO); backs.setMatrixAt(i, ZERO); for (let j = 0; j < 3; j++) hoods.setMatrixAt(i * 3 + j, ZERO); bulbs.setMatrixAt(i, ZERO); continue; }
+        const s = spots[i], [w0, h0] = sizes[i] || [s.room * 0.86, s.tall * 0.86], k = fitIn(s, w0, h0), w = w0 * k, h = h0 * k, f = Math.min(0.09, 0.05 + 0.02 * Math.max(w, h));
+        slots.push({ s, w, h, f });
+        this.empty(i, true);
+        const top = s.y + h / 2 + f, lw = Math.max(0.22, w * 0.55), ly = Math.min(top + 0.06, WH - 0.1);
+        put(hoods, i * 3, s, 0, ly, 0.1, lw, 0.03, 0.055); put(hoods, i * 3 + 1, s, 0, ly + 0.01, 0.045, 0.025, 0.02, 0.09);
+        put(bulbs, i, s, 0, ly - 0.018, 0.1, lw - 0.03, 0.006, 0.03);
+        put(hoods, i * 3 + 2, s, 0, Math.max(0.09, s.y - h / 2 - f - 0.055), 0.006, 0.16, 0.045, 0.012);      // the plate
+      }
+      for (const im of [bars, backs, hoods, bulbs]) im.instanceMatrix.needsUpdate = true;
+      return spots;
+    },
+    /** Show (or hide) slot i's empty frame. */
+    empty(i, on) {
+      const q = slots[i]; if (!q) return;
+      const { s, w, h, f } = q, d = 0.06;
+      if (!on) { for (let j = 0; j < 4; j++) bars.setMatrixAt(i * 4 + j, ZERO); backs.setMatrixAt(i, ZERO); }
+      else {
+        put(bars, i * 4, s, 0, s.y + h / 2 + f / 2, d / 2, w + 2 * f, f, d); put(bars, i * 4 + 1, s, 0, s.y - h / 2 - f / 2, d / 2, w + 2 * f, f, d);
+        put(bars, i * 4 + 2, s, -w / 2 - f / 2, s.y, d / 2, f, h, d); put(bars, i * 4 + 3, s, w / 2 + f / 2, s.y, d / 2, f, h, d);
+        put(backs, i, s, 0, s.y, 0.012, w, h, 1);
+      }
+      bars.instanceMatrix.needsUpdate = backs.instanceMatrix.needsUpdate = true;
+    },
+    /** Hang a picture in slot i (tex, its size in metres): a framed picture in place of the empty frame. Returns it. */
+    hang(i, tex, w0, h0) {
+      const q = slots[i]; if (!q) return null;
+      if (hung[i]) hung[i].removeFromParent();
+      const k = fitIn(q.s, w0, h0), obj = framedArt(tex, w0 * k, h0 * k);
+      obj.position.set(q.s.x, q.s.y, q.s.z); obj.rotation.y = q.s.rot; cabin.add(obj);
+      hung[i] = obj; this.empty(i, false); return obj;
+    },
+    /** Every picture taken down (those still in the cabin), the frames empty again. */
+    clear() { for (let i = 0; i < hung.length; i++) { if (hung[i] && hung[i].parent === cabin) hung[i].removeFromParent(); hung[i] = null; this.empty(i, true); } },
+  };
+  gallery.lay(ROOM);
+
+  cabin.add(new THREE.Mesh(mergeGeometries(wallG), passMat));
+  cabin.add(new THREE.Mesh(mergeGeometries(nookG), std(0x6a5038, { roughness: 0.8, emissive: 0x3a2814, emissiveIntensity: 0.9 })));      // (the recesses: lined in wood)
+  cabin.add(new THREE.Mesh(mergeGeometries(darkG.map(plain)), dark));
+  cabin.add(new THREE.Mesh(mergeGeometries(glowG), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
+  return { cabin, pads, chart, gallery, shelf: recess.shelf, bay: recess.bay, pilot, holo };
+}
+const ROOM = 20;      // (the pictures the craft carries: src/finale.js ROOM)
+// The star map as it stands before the voyage draws on it: the course from the Earth up to the Moon.
+function drawChart(c, W) {
+  c.fillStyle = '#000000'; c.fillRect(0, 0, W, W);
+  c.strokeStyle = 'rgba(120,255,190,.3)'; c.lineWidth = 2; for (const r of [0.16, 0.3, 0.44]) { c.beginPath(); c.arc(W / 2, W / 2, r * W, 0, 7); c.stroke(); }
+  const ex = W * 0.5, ey = W * 0.8, mx = W * 0.5, my = W * 0.2;
+  c.setLineDash([12, 10]); c.strokeStyle = 'rgba(120,255,190,.85)'; c.lineWidth = 4; c.beginPath(); c.moveTo(ex, ey); c.lineTo(mx, my); c.stroke(); c.setLineDash([]);
+  c.fillStyle = '#2d6fd8'; c.beginPath(); c.arc(ex, ey, W * 0.07, 0, 7); c.fill();
+  c.fillStyle = '#c9c4b4'; c.beginPath(); c.arc(mx, my, W * 0.04, 0, 7); c.fill();
+  c.font = 'bold 34px monospace'; c.textAlign = 'center'; c.fillStyle = '#e2cd94'; c.fillText('MOON', mx, my - W * 0.06);
 }
 
 // A picture for the voyage: the work's image on a panel, in a plain gilt frame. `w` and `h` in metres.
@@ -237,10 +397,10 @@ const FRAME = new THREE.MeshStandardMaterial({ color: 0xc9a24e, roughness: 0.35,
 // ---------------------------------------------------------------- the cabin, to drive in --
 // What a toy driven round the cabin in flight stands on and runs into (src/voyage.js), in the cabin's own frame (its floor
 // at y = 0, forward -z, the door at -x), in the shape the vehicles read a plan in (src/plan.js groundAt, confine): the
-// floor of the well and of the passage out to the door; the well's wall; the passage's walls; the door, shut in flight;
-// the pedestal, the two seats, the book rack and the net; and the glass over it all, for a drone. The same numbers as the
-// Moon's plan of the craft (src/moon.js moonPlan), less its outside.
+// floor of the well and of the passage out to the door; the well's wall, the passage's walls and the helm (src/cabinlayout.js
+// cabinSolids, the same as the hangar's and the Moon's); the door, shut in flight; and the glass over it all, for a drone.
 const NOWHERE = -1e9;
+const SOLIDS = () => cabinSolids({ sill: CRAFT.SILL, door: CRAFT.DOOR, hinge: CRAFT.HINGE, roof: r => hullY(r) - HC.floor });
 export function cabinPlan() {
   const C = CRAFT, H = HC, door = -Math.PI / 2, angDist = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
   const inSlot = (x, z) => angDist(Math.atan2(x, z), door) < C.DOOR + 0.01;
@@ -257,17 +417,13 @@ export function cabinPlan() {
   const top = H.top - H.floor, sill = C.SILL;
   const glass = { x0: -H.domeR, x1: H.domeR, z0: -H.domeR, z1: H.domeR, axis: null, thick: 0.3, skin: 'craft', fixed: true, fn: (x, z) => { const r = Math.hypot(x, z); return r > H.domeR ? NOWHERE : sill + (top - sill) * Math.sqrt(Math.max(0, 1 - (r / H.domeR) ** 2)); } };
   P.surfaces.push(glass); P.slabs.push(glass);
-  const O = P.obstacles, box = (x, z, hx, hz, y0, y1) => O.push({ x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz, y0, y1 });
-  // the well's wall (up to the glass), the gap at the door
-  { const r = C.PIT + 0.1, n = Math.ceil(TAU * r / 0.19); for (let i = 0; i < n; i++) { const a = i / n * TAU; if (angDist(a, door) < C.DOOR + 0.03) continue; box(Math.sin(a) * r, Math.cos(a) * r, 0.12, 0.12, -0.15, sill + 0.05); } }
-  // the passage's walls, and the door at its end, shut
-  for (const sg of [-1, 1]) { const a = door + sg * (C.DOOR + 0.012); for (let r = C.PIT + 0.1; r < C.HINGE; r += 0.22) box(Math.sin(a) * r, Math.cos(a) * r, 0.1, 0.1, -0.1, hullY(r) - H.floor + 0.05); }
-  { const r = C.HINGE - 0.15, half = C.HINGE * Math.tan(C.DOOR) + 0.2; box(-r, 0, 0.1, half, -0.1, 2); }
-  // the pedestal, the seats, the rack and the net (src/voyage.js _cargoAboard puts those two at the back)
-  box(0, 0, 0.85, 0.85, -0.1, 1.03);
-  for (const sg of [-1, 1]) box(sg * Math.sin(0.6) * 2.2, Math.cos(0.6) * 2.2, 0.42, 0.42, -0.1, 1.42);
-  box(0.3, C.PIT - 0.75, 0.82, 0.27, -0.1, 0.95);
-  box(-1.25, C.PIT - 1.0, 0.47, 0.47, -0.1, 0.55);
-  P.spawn = { x: 0, z: -2.2, yaw: Math.PI, y: 0 };
+  P.obstacles.push(...SOLIDS());
+  // the door at the passage's end, shut
+  { const r = C.HINGE - 0.15, half = C.HINGE * Math.tan(C.DOOR) + 0.2; P.obstacles.push({ x0: -r - 0.1, x1: -r + 0.1, z0: -half, z1: half, y0: -0.1, y1: 2 }); }
+  P.spawn = { x: 0, z: -1.2, yaw: Math.PI, y: 0 };      // (in the middle, facing the helm)
   return P;
 }
+/** The cabin's solids (src/cabinlayout.js cabinSolids) with the voyage's numbers: for the Moon's plan of the craft. */
+export const craftSolids = SOLIDS;
+/** Is a point in the cabin (its frame) clear of its walls by `pad`: for the camera (src/voyage.js _camCabin). */
+export const cabinOpen = (x, y, z, pad) => cabinClear(x, y, z, pad, { door: CRAFT.DOOR, hinge: CRAFT.HINGE, roof: r => hullY(r) - HC.floor, glass: GLASS });

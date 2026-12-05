@@ -16,6 +16,7 @@
 // No three.js and no DOM in here: it runs in node (tools/check_layout.mjs builds the plan).
 
 import { addRun } from './baserunplan.js';
+import { cabinSolids } from './cabinlayout.js';      // (the craft's cabin: its walls and its helm)
 
 export const SILO_SIZE = 32;
 // The craft, in metres off the top of its platform. R: across the rim; floor: the cabin floor; rim: the top of the
@@ -132,6 +133,8 @@ export function addFinale(plan) {
     const top = P + hullY((r0 + r1) / 2);
     disc(r0, r1, 1.2, (x0, x1, z0, z1) => surf({ skin: 'craft', craft: 'hull', x0, x1, z0, z1, axis: null, h0: top, h1: top, thick: 0.22 }, 'craft'));
   }
+  // The cabin inside (src/cabinlayout.js, as src/craft.js builds it): the well's wall, the passage's walls, the helm.
+  for (const b of cabinSolids({ sill: C.domeY - C.floor, door: C.door, hinge: C.R - 0.4, roof: r => hullY(r) - C.floor })) obst({ x0: cx + b.x0, x1: cx + b.x1, z0: cz + b.z0, z1: cz + b.z1, y0: P + C.floor + b.y0, y1: P + C.floor + b.y1, craft: true }, 'craft');
   // Four legs, clear of the ramp.
   for (const a of [Math.PI / 4, 3 * Math.PI / 4, 5 * Math.PI / 4, 7 * Math.PI / 4]) { const x = cx + Math.cos(a) * C.legR, z = cz + Math.sin(a) * C.legR; obst({ x0: x - 0.3, x1: x + 0.3, z0: z - 0.3, z1: z + 0.3, y0: P - 0.03, y1: P + C.belly + 0.4, craft: true, leg: true }, 'craft'); }
   // The ramp, let down from the doorway to the floor (src/finale.js lowers and raises it: up, it is not there to drive on).
