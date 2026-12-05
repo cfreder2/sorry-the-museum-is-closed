@@ -172,6 +172,8 @@ body.vcine #hud, body.vcine #voyage .vhint { display: none !important; }
 #voyage .vfade.white { background: #f6f8ff; }
 #voyage .vcredits { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(90deg, rgba(0,0,0,.55), rgba(0,0,0,0) 45%); }
 #voyage .vcredits[hidden] { display: none; }
+#voyage .vtitle { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 400; font-size: clamp(34px, 7vw, 84px); letter-spacing: .1em; color: var(--gilt); text-shadow: 0 2px 18px #000, 0 0 40px rgba(0,0,0,.6); opacity: 0; transition: opacity 1.2s ease; pointer-events: none; }
+#voyage .vtitle.on { opacity: 1; }
 #voyage .roll { position: absolute; left: max(24px, 7vw); width: min(440px, 80vw); top: 100%; text-shadow: 0 2px 10px #000; }
 #voyage .roll h3 { margin: 34px 0 6px; font: 11px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--gilt-dim); font-weight: 400; }
 #voyage .roll h1 { margin: 0 0 10px; font-weight: 400; font-size: clamp(26px, 4vw, 40px); letter-spacing: .1em; color: var(--gilt); }
@@ -312,7 +314,7 @@ class Voyage {
       <section class="vpanel vlook" hidden role="dialog" aria-modal="true" aria-label="A picture" data-v="close"><div class="vbox vart"><img alt=""><h2></h2><p></p><button data-v="close" data-first>BACK<kbd>E</kbd></button></div></section>
       <section class="vpanel vpause" hidden role="dialog" aria-modal="true" aria-label="Paused"><div class="vbox"><div class="over">Paused</div><h2>The voyage</h2><div class="col">
         <button data-v="resume" data-first><b>Carry on</b></button><button data-v="home"><b>Fly home</b><span>Back to Butler Field. The night carries on.</span></button><button data-v="new"><b>New game</b><span>Start the night over.</span></button></div></div></section>
-      <div class="vcredits" hidden><div class="roll"></div><button class="vskip" data-v="skip">SKIP</button></div>
+      <div class="vcredits" hidden><div class="vtitle">The Museum is Open</div><div class="roll"></div><button class="vskip" data-v="skip">SKIP</button></div>
       <section class="vpanel vsum" hidden role="dialog" aria-modal="true" aria-label="Your night"><div class="vbox"></div></section>
       <div class="vfade"></div>`;
     document.body.append(el);
@@ -572,8 +574,9 @@ class Voyage {
     const arts = this.cargo.arts.map(a => `<p>${esc(a.work.t)}<br><i>${esc(a.work.a || 'Unknown maker')}${a.work.d ? ', ' + esc(a.work.d) : ''}</i></p>`).join('');
     const books = this.cargo.books.slice(0, 20).map(b => `<p>${esc(b.t)}<br><i>${esc(b.a || '')}</i></p>`).join('');
     const items = this.cargo.items.map(i => `<p>${esc(i.name.replace(/^(a|an|somebody’s) /i, s => s[0].toUpperCase() + s.slice(1)))}</p>`).join('');
-    roll.innerHTML = `<h1>Sorry, the Museum<br>is Closed</h1><p><i>The Museum is Open.</i></p>
-      <h3>The collection on the Moon</h3>${arts || '<p>The walls are waiting.</p>'}
+    // First the one line, alone and large; then the credits roll (the owner, 2026-12-05: "This should just say 'The Museum
+    // is Open' and then roll credits").
+    roll.innerHTML = `<h3>The collection on the Moon</h3>${arts || '<p>The walls are waiting.</p>'}
       ${books ? `<h3>On the shelves</h3>${books}` : ''}${items ? `<h3>Curiosities from Earth</h3>${items}` : ''}
       <h3>The art</h3><p>The Art Institute of Chicago, from its open API.</p><p><i>Images are public domain; data is CC0.</i></p>
       <h3>The books</h3><p>Open Library</p>
@@ -582,12 +585,19 @@ class Voyage {
       <h3>The mice</h3><p>Themselves</p>
       <h3>&nbsp;</h3><p><i>A fan project, not affiliated with the museum.</i></p><p>Thank you for visiting.</p><p style="height:40vh"></p>`;
     c.hidden = false;
-    const dur = this.G.set.reduce ? 60 : 44;
+    const dur = this.G.set.reduce ? 60 : 44, TITLE = 5.5, title = this.$('.vtitle');
     roll.style.transition = 'none'; roll.style.transform = 'translateY(0)';
     void roll.offsetHeight;
-    roll.style.transition = `transform ${dur}s linear`;
-    roll.style.transform = `translateY(calc(-100% - 100vh))`;
-    this.creditsT = dur;
+    title.classList.add('on');
+    this.roll = { title, roll, dur, TITLE, off: false, on: false };      // (on the phase's clock, _rollTick: it stands still in the pause menu)
+    this.creditsT = dur + TITLE;
+  }
+
+  // The title alone for TITLE seconds (fading out over the last 1.3), then the roll.
+  _rollTick() {
+    const R = this.roll; if (!R) return;
+    if (!R.off && this.ph > R.TITLE - 1.3) { R.off = true; R.title.classList.remove('on'); }
+    if (!R.on && this.ph > R.TITLE) { R.on = true; R.roll.style.transition = `transform ${R.dur}s linear`; R.roll.style.transform = 'translateY(calc(-100% - 100vh))'; }
   }
 
   _summary() {
@@ -899,7 +909,7 @@ class Voyage {
       if (!this.delivered && this._inDome(v.pos, 1.2) && v.pos.y < 3) this._deliver();
       if (ph === 'deliver' && this.items.every(q => q.state === 'placed') && this.ph > 1) { this._setPhase('ending'); this.endT = 0; }
       if (ph === 'ending') this._ending(dt);
-      else if (ph === 'credits') { this._creditsCam(dt); if (this.ph > this.creditsT + 1) this._summary(); }
+      else if (ph === 'credits') { this._creditsCam(dt); this._rollTick(); if (this.ph > this.creditsT + 1) this._summary(); }
       else if (ph === 'summary') this._creditsCam(dt);
       else this._camMoon(dt);
     }
