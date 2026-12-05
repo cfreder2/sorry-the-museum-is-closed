@@ -120,7 +120,8 @@ export function createWords(G, { toastEl, callEl, alarm = () => false }) {
         else if (!e.now && e.room != null && e.room !== G.roomId && age > ROOM_STALE) { queue.splice(i, 1); drop(e, 'left the room'); }
       }
       // the next: an urgent one as soon as the line up has been read; any other when it has had its time
-      let i = queue.findIndex(e => e.now && G.t >= e.at);
+      let i = queue.findIndex(e => e.kind === 'call' && !e.minor && G.t >= e.at);      // (a big callout first: it is the event)
+      if (i < 0) i = queue.findIndex(e => e.now && G.t >= e.at);
       const urgent = i >= 0;
       if (!urgent) i = queue.findIndex(e => G.t >= e.at);
       if (i < 0) return;
