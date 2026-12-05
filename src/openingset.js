@@ -265,6 +265,23 @@ const planetsTex = () => canvasTex(256, 352, (c, w, h) => {
   c.strokeStyle = '#e9e4d6'; c.lineWidth = 8; c.strokeRect(0, 0, w, h);
 });
 
+// The room's light (the set's U): lamp, hall (the warm light in from the hall and the television), dark (her eyes used to
+// it, 0 to 1), w (the show's clock). Used by the opening (src/opening.js _light) and the launch's look from her window
+// (src/finalelaunch.js), so the room is lit one way.
+export function lightRoom(U, { lamp = 0, warm = 0, dark = 1, w = 0 } = {}) {
+  const lerp = (a, b, t) => a + (b - a) * t;
+  U.uLamp.value.setRGB(1.7, 1.2, 0.72).multiplyScalar(lamp);
+  U.uWarm.value.setRGB(1.5, 0.95, 0.5).multiplyScalar(warm);
+  U.uCool.value.setRGB(0.36, 0.5, 0.95).multiplyScalar(1 - 0.5 * dark);
+  U.uAmb.value.setRGB(0.02, 0.024, 0.036).multiplyScalar(1 + dark);
+  U.uBulb.value = 0.8 + 0.5 * dark;
+  // the show in the park, on her ceiling: three colours that come and go
+  const k = 0.4 + 2.3 * dark, mix = (c, a, b, m, g) => c.value.setRGB(lerp(a[0], b[0], m), lerp(a[1], b[1], m), lerp(a[2], b[2], m)).multiplyScalar(k * g);
+  mix(U.uShowA, [1.0, 0.14, 0.08], [1.0, 0.6, 0.16], 0.5 + 0.5 * Math.sin(w * 0.43), 0.65 + 0.35 * Math.sin(w * 0.9 + 1));
+  mix(U.uShowB, [0.12, 0.9, 0.3], [1.0, 0.84, 0.52], 0.5 + 0.5 * Math.sin(w * 0.31 + 2), 0.65 + 0.35 * Math.sin(w * 0.7 + 3));
+  mix(U.uShowC, [0.18, 0.4, 1.0], [0.9, 0.2, 0.8], 0.5 + 0.5 * Math.sin(w * 0.37 + 4), 0.65 + 0.35 * Math.sin(w * 1.1 + 5));
+}
+
 export function buildSet(G, { eye, aim }) {
   const scene = G.scene, W = ROOM.win, tex = [], mats = [], geos = [];
   const keepT = t => (tex.push(t), t), keepM = m => (mats.push(m), m), keepG = g => (geos.push(g), g);
