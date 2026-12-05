@@ -398,7 +398,7 @@ feature({
     } catch { /* no storage */ }
     for (const f of FLOORS) this.offK[f] = this.off[f] ? 1 : 0;
     const me = this; k.G.robots = { get dark() { return me.dark; }, floorDark: f => !!me.off[f], setFloor: (f, on) => me.setFloor(k, f, on), get vaultDark() { return me.vaultOff; }, setVault: on => me.setVault(k, on),
-      get count() { return (me.bots || []).length; }, get on() { return k.G.mode === 'explore' && k.G.set.guards !== false && !me.dark; }, shutdown: () => me.shutdown(k), zap: (from, o) => me.zap(from, o), get modes() { return (me.bots || []).map(b => b.mode); } };
+      get count() { return (me.bots || []).length; }, get on() { return k.G.mode === 'explore' && k.G.set.guards !== false && !me.dark; }, shutdown: () => me.shutdown(k), zap: (from, o) => me.zap(from, o), get modes() { return (me.bots || []).map(b => b.mode); }, get seq() { const S = me.seq; return S ? { stage: S.stage, t: S.t, ct: S.ct, short: !!S.short, why: S.why } : null; }, get baseBin() { const B = me.binB; return B ? { x: B.x, z: B.z, nx: B.nx, nz: B.nz } : null; } };
     this.root = new THREE.Group(); this.root.name = 'security robots'; k.group.add(this.root);
     this.root.userData.always = true;      // (they move about: not for src/stream.js, which would go by where each stood when it was counted and hide it on a phone)
     this.sfx = voices(k);
@@ -517,24 +517,35 @@ feature({
     return B;
   },
   // The bin on Sub-level 9 that the base's security robots throw the toy into (src/baserun.js; the owner, 2026-12-05: "when
-  // caught it should toss you into a trash can inside sub level 9, and you should be thrown out again"). In the Debriefing room
-  // against its east wall, beside the blast door, so the way back into the tunnel is right in front. Made the first time it is
-  // wanted (it is in no plan the culling table was made from).
+  // caught it should toss you into a trash can inside sub level 9, and you should be thrown out again"). In the Debriefing room,
+  // off to the side (the owner, 2026-12-05, of it beside the blast door: "the location of this needs to be like off to the
+  // side"): against a side wall, as far from the way across the room (its door to the blast door) as it will go, and not
+  // near either door; set down in front of it facing the blast door. Made the first time it is wanted (it is in no plan the
+  // culling table was made from).
   _baseBin() {
     if (this.binB !== undefined) return this.binB;
     this.binB = null;
     const k = this.k, P = k.plan, R = P.byId['X-brief'], F = P.finale, bd = F && F.blast;
     if (!R || !bd) return null;
     const y = R.y, clear = (x, z) => x > R.x0 + 0.3 && x < R.x1 - 0.3 && z > R.z0 + 0.3 && z < R.z1 - 0.3 && !P.obstacles.some(o => !(o.gate && o.gate.off) && x > o.x0 - 0.25 && x < o.x1 + 0.25 && z > o.z0 - 0.25 && z < o.z1 + 0.25 && o.y0 < y + 1.3 && o.y1 > y + 0.05);
-    // Against a wall of the room, its front to the room, as near the blast door as there is room (the east wall, beside
-    // the door, has cabinets along it): clear of the furniture, of every doorway, and with room in front to land the toy.
+    // Against a wall of the room, its front to the room, clear of the furniture, of every doorway, and with room in front to
+    // land the toy. Ranked by how far it is from the way across (the segment between the doorways' middles), and from the
+    // doors themselves (a corner by the blast door is off the line, but still in the way of the tunnel's mouth).
+    // The bay the room's fit-out keeps bare for it (src/finalefit.js), if it is there and clear.
+    if (R.binBay) {
+      const { x, z, nx, nz } = R.binBay, yaw = Math.atan2(nx, nz);
+      if (clear(x, z)) return (this.binB = this._binAt({ x, y, z, nx, nz, yaw, hole: 'X-brief', indoor: true, face: { x: bd.x, z: bd.z } }));
+    }
     const doors = [...(P.doors || []).filter(d => d.a === 'X-brief' || d.b === 'X-brief'), bd.door].filter(Boolean);
+    const mids =doors.map(d => ({ x: (d.x0 + d.x1) / 2, z: (d.z0 + d.z1) / 2 }));
+    const toSeg = (x, z, a, b) => { const dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz || 1, u = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / L2)); return Math.hypot(x - a.x - dx * u, z - a.z - dz * u); };
+    const offWay = (x, z) => { let w = Infinity; for (let i = 0; i < mids.length; i++) for (let j = i + 1; j < mids.length; j++) w = Math.min(w, toSeg(x, z, mids[i], mids[j])); for (const m of mids) w = Math.min(w, 0.8 * Math.hypot(x - m.x, z - m.z)); return w; };
     const walls = [{ nx: -1, nz: 0, x: R.x1 - DD / 2 - 0.12, z: null }, { nx: 1, nz: 0, x: R.x0 + DD / 2 + 0.12, z: null }, { nx: 0, nz: -1, x: null, z: R.z1 - DD / 2 - 0.12 }, { nx: 0, nz: 1, x: null, z: R.z0 + DD / 2 + 0.12 }];
     const spots = [];
     for (const w of walls) for (let t = 0; ; t += 0.4) {
       const x = w.x != null ? w.x : R.x0 + 0.4 + t, z = w.z != null ? w.z : R.z0 + 0.4 + t;
       if (x > R.x1 - 0.4 || z > R.z1 - 0.4) break;
-      spots.push({ x, z, nx: w.nx, nz: w.nz, d: Math.hypot(x - bd.x, z - bd.z) });
+      spots.push({ x, z, nx: w.nx, nz: w.nz, d: -offWay(x, z) });
     }
     spots.sort((p, q) => p.d - q.d);
     for (const { x, z, nx, nz } of spots) {
@@ -914,6 +925,7 @@ feature({
     this.sfx.crack(true); this.sfx.buzz(1.05);
     this._fx(k.G.set.reduce ? 0.35 : 0.85, k.G.set.reduce ? '#1a2540' : '#cfe0ff');
     for (const q of this.bots) { if (q !== b && (q.mode === 'chase' || q.mode === 'charge' || q.mode === 'alert')) this._return(q); q.sus = 0; }
+    this._skippable(k);
   },
   // A robot that is not one of these has caught the toy (the detail round the saucer on Sub-level 9, src/vaultguard.js):
   // the same bolt, from where its prong is, and the same way out. `o.why`: 'vault'. False if it cannot be done.
@@ -929,6 +941,7 @@ feature({
     this.sfx.crack(true); this.sfx.buzz(1.05);
     this._fx(G.set.reduce ? 0.35 : 0.85, G.set.reduce ? '#1a2540' : '#cfe0ff');
     for (const q of this.bots || []) { if (q.mode === 'chase' || q.mode === 'charge' || q.mode === 'alert') this._return(q); q.sus = 0; }
+    this._skippable(k);
     return true;
   },
   // Somebody else has caught the toy (the heist's cage, src/heist.js): it is carried out the same way, to the same
@@ -940,7 +953,58 @@ feature({
     G.held = true; v.vel.set(0, 0, 0); if (v.kind === 'car') { v.air = false; v.airT = 0; v.vy = 0; v.rail = null; v.flip = v.spin = 0; }
     this.seq = { t: 0, b: null, B: this.bin, hx: v.pos.x, hy: v.pos.y, hz: v.pos.z, yaw: v.yaw, stage: 'fade', popT: -1, spark: 0, own: true, fine: o.fine == null ? FINE : o.fine, why: o.why || '' };
     for (const q of this.bots || []) { if (q.mode === 'chase' || q.mode === 'charge' || q.mode === 'alert') this._return(q); q.sus = 0; }
+    this._skippable(k);
     return true;
+  },
+  // From the bolt to the toy set down by the bin it is a cutscene: Space, Enter, any key, a pad's button or a tap skips to
+  // the toy set down (the lid still to bang shut). (No preventDefault on the tap: in an iframe that would eat the keyboard.)
+  _skippable(k) {
+    const G = k.G;
+    this._cut = inp => { if (inp.queue && inp.queue.size) this._skipIt(); if (inp.queue) inp.queue.clear(); };
+    G.cutscene = this._cut;
+    // (no action card while it plays: the toy carried past a whiteboard is not pulled up to it)
+    if (!document.getElementById('binnedCss')) { const st = document.createElement('style'); st.id = 'binnedCss'; st.textContent = 'body.binned #placard, body.binned #bLook { visibility: hidden !important; }'; document.head.appendChild(st); }
+    document.body.classList.add('binned');
+    if (!this._skipTap) this._skipTap = () => this._skipIt();
+    window.addEventListener('pointerdown', this._skipTap);
+  },
+  _unskippable(k) {
+    const G = k.G;
+    if (G.cutscene && G.cutscene === this._cut) G.cutscene = null;
+    this._cut = null; document.body.classList.remove('binned');
+    if (this._skipTap) window.removeEventListener('pointerdown', this._skipTap);
+  },
+  _skipIt() { const S = this.seq; if (S && S.stage !== 'out' && S.t > 0.3) S.skip = true; },
+  // Skipped: straight to the toy set down in front of the bin (the pop's last frame), the lid up, to bang shut as ever.
+  _skipTo(k) {
+    const S = this.seq, v = k.v; if (!S) return false;
+    if (S.stage === 'zap' && S.b) this._home(S.b, 0);
+    if (!S.B) { S.stage = 'done'; this._release(false); return true; }
+    v.group.rotation.z = 0; v.group.rotation.x = 0;
+    if (this.porterM && S.stage === 'carry') { this.porterM.group.visible = false; this.porterM.body.rotation.z = 0; }
+    this._msg(null); this._fx(0); S.B.group.position.y = S.B.y || 0;
+    S.stage = 'pop'; S.popT = 5; S.t = 4.0;      // (u = 1 on this frame: set down, THROWN OUT)
+    return false;
+  },
+  // The robot that carries the toy to the bin on Sub-level 9 and tosses it in (one of the base's own, src/baserun.js porter;
+  // made once, kept, hidden between catches).
+  _porter(k) {
+    if (this.porterM === undefined) {
+      const R = k.G.baserun && k.G.baserun.porter ? k.G.baserun.porter() : null;
+      this.porterM = R || null;
+      if (R) { R.group.name = 'the robot that bins the toy'; R.group.visible = false; k.group.add(R.group); if (k.G.warm) k.G.warm(R.group).catch(() => {}); }
+    }
+    return this.porterM;
+  },
+  _porterPose(R, x, y, z, yaw) { R.group.position.set(x, y, z); R.group.rotation.y = yaw - Math.PI / 2; },      // (its model faces +x)
+  // After the toss: it backs off, turns and rolls away out of the shot, then is put away.
+  _porterAway(dt, k) {
+    const S = this.seq, R = this.porterM; if (!S || !R || !S.away || !R.group.visible) return;
+    const A = S.away; A.t += dt;
+    const sp = Math.min(1.6, A.t * 2.5); A.x += Math.sin(A.yaw) * sp * dt; A.z += Math.cos(A.yaw) * sp * dt;
+    this._porterPose(R, A.x, S.B.y || 0, A.z, A.yaw);
+    R.sirenFan.rotation.y += dt * 7;
+    if (A.t > 2.2) R.group.visible = false;
   },
   // The screen: a flash, a fade to black and back.
   // While you are carried out, the place you are carried to is made ready (stream.js): on a phone that can take a few
@@ -969,6 +1033,7 @@ feature({
   },
   _sequence(dt, k) {
     const S = this.seq, G = k.G, v = k.v, calm = !!G.set.reduce;
+    if (S.skip) { S.skip = false; if (this._skipTo(k)) return; }
     S.t += dt; const t = S.t;
     const hold = () => { v.pos.set(S.hx, S.hy, S.hz); v.vel.set(0, 0, 0); if (v.speed !== undefined) v.speed = 0; v.yaw = S.yaw; v.sync(0); };
     if (S.stage === 'fade') {
@@ -988,21 +1053,69 @@ feature({
       else this._fx(0);
       if (t > 1.6) {
         v.group.rotation.z = 0;
-        S.stage = 'carried'; this.sfx.carried(); this._prepare(k);
         // Back on its beat, the one that did it.
         if (S.b) this._home(S.b, 0);
         if (!S.B) { S.stage = 'done'; this._release(false); return; }
+        // Caught by the base's robots: one carries it to the bin, in sight, and tosses it in (the owner, 2026-12-05: "when
+        // they catch you, it's really odd"; never a silent jump to the bin). The first time the long way, then shorter.
+        const R = S.why === 'base' && S.B.indoor ? this._porter(k) : null;
+        if (R) { S.stage = 'carry'; S.ct = 0; S.short = (this.carries = (this.carries || 0) + 1) > 1; this._prepare(k); }
+        else { S.stage = 'carried'; this.sfx.carried(); this._prepare(k); }
       }
       return;
     }
     const B = S.B, by = B.y || 0, fx = B.x + B.nx * 3.5 + B.ax * 1.2, fz = B.z + B.nz * 3.5 + B.az * 1.2;
     k.camClose = { at: { x: fx, y: by + 1.45, z: fz }, look: { x: B.x + B.nx * 0.7 - B.ax * 0.2, y: by + 0.85, z: B.z + B.nz * 0.7 - B.az * 0.2 } };
+    if (S.stage !== 'carry') this._porterAway(dt, k);
+    if (S.stage === 'carry') {
+      // Out of the dark on the bin: the robot comes in with the toy held up on its arms, rolls up to the bin, rears and
+      // flings it over the lip (the left lid flies up for it), the lid bangs down, and the robot backs off and goes. Then the
+      // bin's own: a thump inside, and the toy pops out. First time about 3.4 s; after that about 2 s.
+      const R = this.porterM, c = S.ct += dt, sh = S.short;
+      const IN = sh ? 0.25 : 0.35, AR = sh ? 0.85 : 1.8, F0 = AR + (sh ? 0.08 : 0.15), F1 = F0 + (sh ? 0.38 : 0.5), DROP = F1 + 0.18, SLAM = DROP + 0.12, END = SLAM + (sh ? 0.45 : 0.85);
+      this._fx(c < IN ? 1 - c / IN : 0); this._msg(null);
+      const s0 = this._local(-DW / 4 - (sh ? 1.3 : 2.4), 0, DD / 2 + (sh ? 1.7 : 2.7), this.v3), e = this._local(-DW / 4, 0, DD / 2 + 0.62, this.v3b);
+      const s0x = s0.x, s0z = s0.z, ex = e.x, ez = e.z;
+      const u = Math.min(1, c / AR), m = u * u * (3 - 2 * u), px = s0x + (ex - s0x) * m, pz = s0z + (ez - s0z) * m;
+      const inYaw = Math.atan2(-B.nx, -B.nz), goYaw = Math.atan2(ex - s0x, ez - s0z), ry = u < 0.75 ? goYaw : goYaw + wrap(inYaw - goYaw) * Math.min(1, (u - 0.75) / 0.25);
+      R.group.visible = true; this._porterPose(R, px, by, pz, ry);
+      R.sirenFan.visible = !calm; R.sirenFan.rotation.y += dt * 7;
+      const rear = calm ? 0 : Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (c - F0 + 0.1) / 0.45))));
+      R.body.rotation.z = 0.32 * rear; R.body.position.y = u < 1 && !calm ? Math.abs(Math.sin(c * 18)) * 0.012 : 0;
+      v.group.visible = true; if (v.shadow) v.shadow.visible = false;
+      const fwx = Math.sin(ry), fwz = Math.cos(ry), hx = px + fwx * 0.56, hz = pz + fwz * 0.56, hy = by + 0.62 + 0.25 * rear;
+      if (c < F0) { v.pos.set(hx, hy, hz); v.yaw = ry; }
+      else if (c < F1) {
+        // up and over: from its arms to over the open lid, high
+        const w = (c - F0) / (F1 - F0), top = this._local(-DW / 4, DH + 0.25, 0, this.v3);
+        v.pos.set(hx + (top.x - hx) * w, hy + (top.y - hy) * w + 0.9 * 4 * w * (1 - w), hz + (top.z - hz) * w); v.yaw = ry + (calm ? 0 : w * 2.4);
+        if (!calm && v.kind === 'car') v.group.rotation.x = -w * 2.2;
+      } else {
+        // and down into it, out of sight
+        const w = Math.min(1, (c - F1) / (DROP - F1)), top = this._local(-DW / 4, DH + 0.25, 0, this.v3), bot = this._local(-DW / 4, 0.55, 0, this.v3b);
+        v.pos.set(top.x, top.y + (bot.y - top.y) * w, top.z);
+        if (w >= 1) { v.group.visible = false; v.group.rotation.x = 0; }
+      }
+      v.vel.set(0, 0, 0); v.sync(0);
+      // the left lid: up as it is flung, down with a bang once it is in
+      if (c > F0 - 0.1 && c < SLAM) B.lid.rotation.x = -2.0 * Math.min(1, (c - F0 + 0.1) / 0.2) ** 0.6;
+      else if (c >= SLAM) { const q = Math.min(1, (c - SLAM) / 0.12); B.lid.rotation.x = -2.0 * (1 - q * q); if (q >= 1 && !S.slammed) { S.slammed = true; B.lid.rotation.x = 0; this.sfx.slam(); } }
+      if (c >= F0 && !S.flung) { S.flung = true; this.sfx.thump(); }
+      if (!calm && S.slammed) B.group.position.y = by + (c < SLAM + 0.32 ? Math.sin((c - SLAM - 0.12) * 60) * 0.012 : 0);
+      if (c >= END) {
+        B.group.position.y = by; v.group.visible = false; v.group.rotation.x = 0; R.body.rotation.z = 0;
+        this._local(-DW / 4, 0.55, 0, v.pos); v.yaw = B.yaw; v.sync(0);
+        S.away = { yaw: Math.atan2(s0x - ex, s0z - ez), x: px, z: pz, t: 0 };
+        S.stage = 'carried'; S.t = 3.4; S.jolt = false;      // (the bin's own from here: a thump inside at 3.55, out at 4.0)
+      }
+      return;
+    }
     if (S.stage === 'carried') {
       // In the bin, out of sight, lid down.
       this._local(-DW / 4, 0.55, 0, v.pos); v.vel.set(0, 0, 0); v.yaw = B.yaw; v.sync(0); v.group.visible = false; if (v.shadow) v.shadow.visible = false;
       this._fx(1);
       // (the place round the bin is still being made ready, on a phone: the dark holds, and says what is happening)
-      if (S.prep && !S.prep.done && t > 2.75) { S.t = 2.75; this._msg(S.prep.p); return; }
+      if (S.prep && !S.prep.done && t > 2.75 && !S.away) { S.t = 2.75; this._msg(S.prep.p); return; }      // (after the carry the bin has been in sight all along: no going back to black)
       this._msg(null);
       if (t > 2.8) this._fx(1 - (t - 2.8) / 0.6);
       if (t > 3.55 && !S.jolt) { S.jolt = true; this.sfx.thump(); }
@@ -1027,7 +1140,7 @@ feature({
         G.camYaw = yaw;
         if (!B.indoor) G.museum.winter.burst(L.x, 0.05, L.z, 24, 1.4); this.sfx.thump();
         S.stage = 'out'; S.outT = 0;
-        G.held = false;
+        G.held = false; this._unskippable(k);
         this.grace = G.t + 8;
         const fine = S.fine == null ? FINE : S.fine, fined = fine > 0 ? k.chips(-fine) : false, vent = !!k.plan.staffVent;
         k.callout('THROWN OUT');
@@ -1072,7 +1185,9 @@ feature({
   _release(quiet) {
     const G = this.k.G;
     if (this.seq) { const v = this.k.v; v.group.rotation.z = 0; v.group.rotation.x = 0; v.group.visible = true; if (v.shadow) v.shadow.visible = true; if (this.seq.stage === 'carried' && quiet) { /* left in the bin by a new night: start() puts the toy where it belongs */ } }
-    this.seq = null; G.held = false;
+    this.seq = null; G.held = false; this._unskippable(this.k);
+    if (this.porterM) { this.porterM.group.visible = false; this.porterM.body.rotation.z = 0; }
+    if (this.msgEl) this.msgEl.hidden = true;
     if (this.fxEl) this._fx(0);
     for (const B of [this.bin, this.binB]) if (B && B.group) { B.lid.rotation.x = 0; B.group.position.y = B.y || 0; }
   },

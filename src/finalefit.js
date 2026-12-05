@@ -197,6 +197,14 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
   RECIPES.xBrief = R => {
     const { W } = R;
     for (const a of [1.5, 1.2, 1.8, 7.5]) if (R.put('bMapStand', a, W, 'b-', 0.05)) break;
+    // A bay kept bare for the bin the base's robots throw the toy into (src/guards.js _baseBin): against the south wall, half
+    // way along, off the way across the room from its door to the blast door (the owner, 2026-12-05: "the location of this
+    // needs to be like off to the side"), with nothing hung over it and the floor in front of it clear to land the toy on.
+    // Room for the bin (1.9 m), the bags beside it (1 m) and a margin; its middle and which way it faces kept on the room.
+    const r = R.room, bx = r.x0 + 2.8, bz = r.z0;
+    R.taken.push({ x0: bx - 1.25, x1: bx + 2.15, z0: bz, z1: bz + 1.35 });
+    R.clear.push({ x0: bx - 1.25, x1: bx + 1.0, z0: bz + 1.35, z1: bz + 2.4 });
+    r.binBay = { x: bx, z: bz + 0.55 + 0.12, nx: 0, nz: 1 };
     brief(R);
   };
   FITOUT.unshift([/^Security checkpoint$/i, 'bCheck'], [/^Laboratory$/i, 'bLab'], [/^Crystal laboratory/i, 'bCrystal'], [/^Crew quarters/i, 'bCrew'], [/^Mess hall/i, 'bMess'], [/^Generator hall/i, 'bPower'],

@@ -267,6 +267,9 @@ export class Lights {
         for (const o of w.openings) {
           const d = o.door;
           if (d.vent) continue;
+          // (not beside the blast door on Sub-level 9's side: the card and its reader are there, and the room has its switch by
+          // the door you come in at. The owner, 2026-12-05: "There is no reason for a light switch in the same spot as the keycard.")
+          if (d.blast && !/^B-/.test(r.id)) continue;
           stats.doorways++;
           const Y = r.y + o.y, side = w.horiz ? -w.nz : w.nx, inward = w.horiz ? w.nz : w.nx;      // side +1: the right-hand jamb as you come in is at o.hi
           // Where to try, in order: the wall to the right of the door, to the left, the stone of the surround either side, and, for a
