@@ -49,7 +49,7 @@ const KEY = 'after-hours.launch';                                  // { toy, car
 const ORDER = ['locked', 'found', 'played', 'launched', 'landed', 'opened'];
 const past = (s, t) => ORDER.indexOf(s) >= ORDER.indexOf(t);
 // The call, learnt a phrase at a time, as a little rhythm game (the owner, 2026-12-05: "start slower, 'bum bum', then
-// gradually increase ... like Guitar Hero, giving players plenty of time"). The call is seven notes, new every game; each
+// gradually increase ... like Guitar Hero, giving players plenty of time"). The call is five notes (seven before 2026-12-05), new every game; each
 // phrase is the first n of them, so it grows from two notes to the whole call, the last the held violet. Notes fall down
 // five lanes onto the keys (and down the five columns of light over the console's pads) and are played as they land.
 //   n     notes in the phrase (the first n of the call)
@@ -57,13 +57,14 @@ const past = (s, t) => ORDER.indexOf(s) >= ORDER.indexOf(t);
 //   win   how near the line a press still counts, either side, in seconds (generous; tighter as it goes)
 // A note takes fallOf(beat) seconds to fall from the top of its lane to the line. A phrase with a miss in it is played
 // again, a little slower each time (SLOW, to SLOW_MAX), the mouse stamping every note of it; nothing is ever lost.
+// The owner, 2026-12-05: "I don't like how large the Guitar Hero game has become; it's now too hard to complete. I need the
+// kids to be able to finish it." So four short phrases (14 notes, was 27 in six), barely quickening, wide windows; a phrase
+// with a miss comes again once, slower, the mouse leading, and the second time it counts whatever happens (_phraseDone).
 const PHRASES = [
-  { n: 2, beat: 1.00, win: 0.30 },
-  { n: 3, beat: 0.90, win: 0.27 },
-  { n: 4, beat: 0.82, win: 0.25 },
-  { n: 5, beat: 0.75, win: 0.22 },
-  { n: 6, beat: 0.68, win: 0.20 },
-  { n: 7, beat: 0.62, win: 0.18 },
+  { n: 2, beat: 1.05, win: 0.40 },
+  { n: 3, beat: 1.00, win: 0.38 },
+  { n: 4, beat: 0.95, win: 0.36 },
+  { n: 5, beat: 0.90, win: 0.34 },
 ];
 const CALL_N = PHRASES[PHRASES.length - 1].n;
 const NOTES = PHRASES.reduce((s, p) => s + p.n, 0);      // (every note of every phrase: the archive's pictures light a few to a note)
@@ -381,8 +382,9 @@ feature({
   },
   _phraseDone() {
     const C = this.chart; this.mode = 'between'; this._padsWait(true);
-    if (C.missed || C.slip) {
-      // Again, a little slower, the mouse leading it. (Nothing said: the notes come again.)
+    if (C.missed && !this.again) {
+      // Again, once, a little slower, the mouse leading it. (Nothing said: the notes come again.) A wrong key alone does not
+      // send it round again, and a second go counts whatever happens: a child always gets through.
       this.slow = Math.min(SLOW_MAX, (this.slow || 1) * SLOW); this.again = true;
       this._after(1.3, () => { this.chart = null; this._after(0.5, () => this._startPhrase()); });
       return;
