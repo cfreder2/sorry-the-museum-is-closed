@@ -129,7 +129,7 @@ body.vcine #hud, body.vcine #voyage .vhint { display: none !important; }
 #voyage .vtop { position: absolute; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); display: flex; gap: 12px; align-items: center; }
 #voyage .vstage { font: 12px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--gilt); text-shadow: 0 1px 8px #000; flex: 1; }
 #voyage .vst { flex: 1; min-width: 0; }
-#voyage .vauto { display: block; margin-top: 3px; font: 700 11px/1.3 var(--mono); letter-spacing: .14em; color: #8dffb0; text-shadow: 0 1px 6px #000; }
+#voyage .vauto { display: block; margin-top: 4px; font: 700 14px/1.3 var(--mono); letter-spacing: .14em; color: #8dffb0; text-shadow: 0 1px 6px #000; }
 #voyage .vauto::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 7px; vertical-align: 1px; box-shadow: 0 0 6px currentColor; }
 #voyage .vauto.man { color: #ffcf7a; }
 #voyage .vauto:empty { display: none; }
@@ -178,7 +178,7 @@ body.vcine #hud, body.vcine #voyage .vhint { display: none !important; }
 #voyage .roll p { margin: 3px 0; font-size: 16px; line-height: 1.4; }
 #voyage .roll p i { color: #cfc8b6; }
 #voyage .vskip { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid rgba(226,205,148,.5); background: rgba(8,9,14,.62); color: var(--gilt); font: 700 12px var(--mono); letter-spacing: .12em; }
-@media (max-width: 560px) { #voyage .vbtn { height: 36px; padding: 0 10px; font-size: 11px; } #voyage .vstage { font-size: 10px; } #voyage .vauto { font-size: 10px; } }
+@media (max-width: 560px) { #voyage .vbtn { height: 36px; padding: 0 10px; font-size: 11px; } #voyage .vstage { font-size: 10px; } #voyage .vauto { font-size: 12px; } }
 .reduce #voyage .roll { transition: transform 60s linear !important; }      /* (Reduce motion: the credits roll slowly, the 60 s _credits() asks for. It was 'none' here, which put the whole roll off the top of the screen at once: they could not be read at all.) */
 /* Reduce motion: every fade here is a half-second dip to dark. Never a cut (style.css turns transitions off under .reduce, which made each one a hard flash), and never to white. */
 .reduce #voyage .vfade { transition: opacity .5s linear !important; }
