@@ -51,6 +51,8 @@ export async function jump(G, at, n, h) {
   if (G.entry && G.entry.pass) G.entry.pass();
   if (G.greenlamp && !G.greenlamp.given) G.greenlamp.give();
   const woke = wakeTo(G, find('paintlife'), n);
+  // Past the museum, Sub-level 9 has been found: the hidden wall open, the store arrived in (the map shows it from then on).
+  if (at !== 'museum' && G.secret && !G.secret.found) { G.secret._setFound(true); G.secret.arrived = true; G.secret._save(); if (G.secrets) G.secrets.find('vault'); }
   const v = G.vehicle, fin = G.finale, run = G.baserun, plan = G.plan.finale;
   const put = (x, z, yaw, y) => { v.place(x, z, yaw, G.toy === 'drone' ? y + 0.6 : y); G.camYaw = yaw; };
   if (at === 'sl9' && plan && plan.blast) {
