@@ -800,12 +800,13 @@ class Life {
 }
 
 // ------------------------------------------------------------------ the exposed works' labels --
-// A work the visitors' green light has woken gives it back, faintly, round the edges of its wall label, as if the card
-// were lit from behind. Only the label: never the work. A ring with the card’s own shape cut out of it, 1 cm in front of
-// the card’s plane (clear of the wall: no shimmer), breathing slowly (still when motion is reduced). Only the woken works
-// have it (the owner, 2026-12-04: lit on every living work from the start, it had players look at those and nothing else;
+// A work the visitors' green light has woken gives it back, faintly, at the edges of its wall label: a thin line of green
+// light round the card's rim, as the edge of a lit sheet of acrylic glows, and only a breath of it beyond (it used to be
+// a soft green box round the card, which read as a screen's glow, not a thing on a wall). Only the label: never the work.
+// A ring with the card’s own shape cut out of it, laid a hair in front of the card's face, breathing slowly (still when
+// motion is reduced). Only the woken works have it (the owner, 2026-12-04: lit on every living work from the start, it had players look at those and nothing else;
 // a sleeping one is found by looking, src/greenlamp.js).
-const GLOW = 0.55, GLOW_RIM = 0.06, WHITE = new THREE.Color(1, 1, 1), FLUT = new THREE.Color();
+const GLOW = 0.55, GLOW_RIM = 0.01, WHITE = new THREE.Color(1, 1, 1), FLUT = new THREE.Color();
 function exposedCards(museum, arts) {
   const cards = museum && museum.cards; if (!cards || !arts.length) return null;
   const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
@@ -817,21 +818,26 @@ function exposedCards(museum, arts) {
     a.glowI = pos.length;                                        // (which glow is this work's: flutter(), below)
     // Out into the room along the work's normal (the card is a hair off the wall; its own +z is no guide).
     at.set(a, pos.length);
-    pos.push([P.clone().add(new THREE.Vector3(a.nx, 0, a.nz).multiplyScalar(0.01)), Q.clone(), S.x, S.y]);
+    pos.push([P.clone().add(new THREE.Vector3(a.nx, 0, a.nz).multiplyScalar(0.0015)), Q.clone(), S.x, S.y]);
   }
   if (!pos.length) return null;
-  const cw = pos[0][2], ch = pos[0][3], W = cw + 2 * GLOW_RIM, H = ch + 2 * GLOW_RIM, px = 900;
+  const cw = pos[0][2], ch = pos[0][3], W = cw + 2 * GLOW_RIM, H = ch + 2 * GLOW_RIM, px = 2400;
   const tex = canvasTexture(Math.round(W * px), Math.round(H * px), (g, w, h) => {
-    const img = g.createImageData(w, h), hx = cw * px / 2 + 1.5, hy = ch * px / 2 + 1.5, s = GLOW_RIM * px * 0.62;
+    // (by the distance from the card's edge, in metres, less inside it: the line is 1.2 mm in and 1.3 mm out, crisp, then a
+    // faint few millimetres of light falling away)
+    const img = g.createImageData(w, h), hx = cw * px / 2, hy = ch * px / 2;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const dx = Math.max(0, Math.abs(x + 0.5 - w / 2) - hx), dy = Math.max(0, Math.abs(y + 0.5 - h / 2) - hy), d = Math.hypot(dx, dy);
+      const qx = Math.abs(x + 0.5 - w / 2) - hx, qy = Math.abs(y + 0.5 - h / 2) - hy;
+      const d = (Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0)) / px;
+      const line = 1 - Math.min(1, Math.max(0, (Math.abs(d - 0.00005) - 0.00125) * px));
+      const fall = d > 0 ? 0.32 * Math.exp(-Math.pow(d / 0.004, 2)) : 0;
       const o = (y * w + x) * 4; img.data[o] = img.data[o + 1] = img.data[o + 2] = 255;
-      img.data[o + 3] = dx === 0 && dy === 0 ? 0 : Math.round(255 * Math.exp(-(d / s) * (d / s)) * Math.min(1, (d + 0.6) / 2));
+      img.data[o + 3] = Math.round(255 * Math.max(line, fall));
     }
     g.putImageData(img, 0, 0);
   }, false);
   // Normal blending, not additive: added to a lit cream wall a faint green vanishes into the white.
-  const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0.2, 1.0, 0.36), transparent: true, opacity: GLOW, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0.2, 1.0, 0.36), transparent: true, opacity: GLOW, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), mat, pos.length);
   pos.forEach(([p, q], i) => { m.setMatrixAt(i, M.compose(p, q, S.set(W, H, 1))); m.setColorAt(i, WHITE); });
   m.frustumCulled = false; m.renderOrder = 5; m.userData.glow = GLOW;
