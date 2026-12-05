@@ -15,6 +15,8 @@
 //
 // No three.js and no DOM in here: it runs in node (tools/check_layout.mjs builds the plan).
 
+import { addRun } from './baserunplan.js';
+
 export const SILO_SIZE = 32;
 // The craft, in metres off the top of its platform. R: across the rim; floor: the cabin floor; rim: the top of the
 // rim band; dome: where the dome sits on the hull, and its radius; top: the crown. Its door and ramp face -x (west),
@@ -140,6 +142,7 @@ export function addFinale(plan) {
   F.setPlatform = y => setPlatform(plan, y);
   F.setCraft = y => setCraft(plan, y);
   F.setRamp = down => setRamp(plan, down);
+  addRun(plan, F);      // the run to the ship: barriers, jumps, things to crash through, shutters (src/baserunplan.js)
 }
 
 // The doors, k from 0 (shut) to 1 (open): for the first fifth of it they sink, then they slide apart under the field.
