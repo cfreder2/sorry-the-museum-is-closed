@@ -1,6 +1,7 @@
 // The run to the ship, on paper: what stands in the way from the blast door to the control room (src/baserun.js draws it
 // and plays it). The owner, 2026-12-04: "There is a lot of just DEAD hallways, and giant empty rooms on the way ... we need
-// a more interesting pathway to the ship" — and, offered a lockdown run, a blaster battle or a stunt run, "a mix".
+// a more interesting pathway to the ship" — and, offered a lockdown run, a blaster battle or a stunt run, "a mix". (The
+// blaster went on 2026-12-05: no guns. The robots are brought down by the world instead: src/baserun.js.)
 //
 // The rooms are the layout's (tools/build_layout.mjs 8a: B-tunnel, B-check, B-conc, B-labA, B-bay, B-power, B-way, B-ctrl);
 // nothing of them is reshaped. What is added:
@@ -102,11 +103,10 @@ export function addRun(plan, F) {
   const s1x = Math.min(LA.x1 + 2, 348);
   shutter('s1', s1x - 0.15, s1x + 0.15, cz0, cz1, cy, C.h || 5, 'x', null, 0, true).gate.off = false;
   R.loader = { home: { x: s1x - 6, z: czm, y: cy }, fall: { x0: s1x - 5.5, x1: s1x + 1.5, z0: cz0, z1: czm - 0.4 }, s1x };
-  R.blaster = { x: (LA.x0 + LA.x1) / 2, z: (LA.z0 + LA.z1) / 2 + 3, y: LA.y, room: LA.id };
-  // the laboratory: two long benches between its door and the blaster, a gap at the far end of each (round them to it), and
+  // the laboratory: two long benches inside its door, a gap at the far end of each (round them), and
   // a row of specimen tanks glowing along the back
   { const ld = plan.doors.find(d => (d.a === 'B-conc' && d.b === LA.id) || (d.b === 'B-conc' && d.a === LA.id)), dx = ld ? (ld.x0 + ld.x1) / 2 : (LA.x0 + LA.x1) / 2;
-    const left = dx < (LA.x0 + LA.x1) / 2, zA = LA.z1 - 4.2, zB = R.blaster.z + 2.6;
+    const left = dx < (LA.x0 + LA.x1) / 2, zA = LA.z1 - 4.2, zB = (LA.z0 + LA.z1) / 2 + 5.6;
     if (left) { prop('bench', LA.x0 + 0.4, LA.x1 - 4.2, zA - 0.45, zA + 0.45, LA.y, 0.95); prop('bench', LA.x0 + 4.2, LA.x1 - 0.4, zB - 0.45, zB + 0.45, LA.y, 0.95); }
     else { prop('bench', LA.x0 + 4.2, LA.x1 - 0.4, zA - 0.45, zA + 0.45, LA.y, 0.95); prop('bench', LA.x0 + 0.4, LA.x1 - 4.2, zB - 0.45, zB + 0.45, LA.y, 0.95); }
     for (let i = 0; i < 5; i++) { const x = LA.x0 + 3 + i * (LA.x1 - LA.x0 - 6) / 4; prop('tank', x - 0.45, x + 0.45, LA.z0 + 0.4, LA.z0 + 1.3, LA.y, 2.2); } }
@@ -167,7 +167,7 @@ export function addRun(plan, F) {
   const cp = (id, x, z, ry, yaw) => R.checkpoints.push({ id, x, z, y: ry, yaw });
   cp('tunnel', T.x0 + 5, tzm, y, Math.PI / 2);
   cp('check', CK.x0 + 3, tzm, y, Math.PI / 2);
-  cp('lab', (LA.x0 + LA.x1) / 2 - 1, czm + 1.5, cy, Math.PI / 2);
+  cp('lab', (LA.x0 + LA.x1) / 2 - 1, czm + 2.6, cy, Math.PI / 2);      // (beside the loader's lane, not in it: it charges along the middle)
   cp('crates', s1x + 3, czm, cy, Math.PI / 2);
   cp('power', wd ? (wd.x0 + wd.x1) / 2 - 4 : C.x1 - 16, czm, cy, Math.PI / 2);
   cp('way', wxm, W.z0 + 4, wy, 0);

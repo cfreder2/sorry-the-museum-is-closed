@@ -86,7 +86,7 @@ import './lightshow.js';
 import './bandshell.js';        // the band shell on Butler Field, and Snow Ball, the dance game on its stage
 import './finale.js';
 import './finalelaunch.js';
-import './baserun.js';          // the run to the ship: the lockdown, the tunnel's jumps and crash-throughs, the blaster, the loader (src/baserunplan.js)      // the five notes, the tractor beam and the launch (docs/FINALE.md, phase 3)
+import './baserun.js';          // the run to the ship: the lockdown, the tunnel's jumps and crash-throughs, the loader (src/baserunplan.js)      // the five notes, the tractor beam and the launch (docs/FINALE.md, phase 3)
 import './story.js';             // the Green Cheese file: the hooks that lead to all that, and the file that keeps them (after the finale: it reads it)
 import './racespots.js';         // rival toys waiting about the building and the grounds, each with a course to race them round
 import './probe.js';             // the little saucer, back in the entrance hall: herded out and away to the harbour light, and the keeper's log there
@@ -916,7 +916,7 @@ function chase(dt, snap) {
   } else {
     const fx = Math.sin(G.camYaw), fz = Math.cos(G.camYaw);
     // (G.camPull, 0 to 1: the base's lockdown, src/baserun.js, stands it further back and higher, so a robot on your tail is in the picture)
-    const pull = G.camPull || 0, dist = (drone ? 1.35 : 1.3) * (1 + 0.75 * pull), up = (drone ? 0.34 : 0.46) + 0.32 * pull;
+    const pull = G.camPull || 0, dist = (drone ? 1.35 : 1.3) * (1 + 0.75 * pull), up = (drone ? 0.34 : 0.46) + 0.55 * pull;      // (high enough to see over one on the toy's tail)
     want.set(v.pos.x - fx * dist, v.pos.y + up, v.pos.z - fz * dist);
     tmp.set(v.pos.x + Math.sin(v.yaw) * 2.2, v.pos.y + (drone ? 0.0 : 0.42), v.pos.z + Math.cos(v.yaw) * 2.2);
     let rate = 10;
