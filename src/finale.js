@@ -53,17 +53,35 @@ import { outfield } from './ballpark.js';      // (the outfield's checker, for t
 import * as TX from './textures.js';
 import { imageUrl } from './collection.js';
 import { MOTIF_COLOURS } from './motif.js';
-import { buildCraftBody } from './craft.js';      // (the craft: the same one the voyage flies)
+import { buildCraftBody } from './craft.js';
+import { artSafe } from './probe.js';       // (light in the air that never lies over a picture: it is scaled by the frame's alpha)
+import { keepTrue } from './finish.js';     // (the pictures on the easels are works of art: alpha 0, shown as they are)      // (the craft: the same one the voyage flies)
 
 const KEY = 'after-hours.finale';
 export const ROOM = 20;                   // the pictures the craft carries
 export const STATES = ['locked', 'found', 'played', 'launched', 'landed', 'opened'];
 const PAD_COLOURS = MOTIF_COLOURS;          // the call's own colours, a pad to a note (src/motif.js), so the console, the rim and the music agree
 const ease = t => t * t * (3 - 2 * t);
+// Light hanging in the air of the base: a cone, brightest at the lamp and fading down it, soft at its silhouette. Additive,
+// scaled by the frame's alpha (artSafe), so it is never laid over a picture (the easels' are drawn with alpha 0).
+function hazeMaterial(col, k) {
+  return artSafe(new THREE.ShaderMaterial({
+    uniforms: { uCol: { value: new THREE.Color(col) }, uK: { value: k } },
+    vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform vec3 uCol; uniform float uK; varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main() { float v = clamp(vUv.y, 0.0, 1.0); float edge = pow(abs(dot(normalize(vN), normalize(vV))), 1.6); float a = pow(v, 1.5) * edge * smoothstep(0.0, 0.08, 1.0 - v) * uK; gl_FragColor = vec4(uCol * a, 1.0); }',
+    side: THREE.DoubleSide,
+  }));
+}
+// A cone from `from` to `to`, `r0` across at the lamp and `r1` at the far end, its uv.y 1 at the lamp.
+function coneGeo(from, to, r0, r1) {
+  const d = new THREE.Vector3().subVectors(to, from), L = d.length(), g = new THREE.CylinderGeometry(r0, r1, L, 22, 4, true);
+  g.translate(0, -L / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.normalize())); g.translate(from.x, from.y, from.z);
+  return g;
+}
 const TAU = Math.PI * 2;
 const self = (hex, k = 0.28, o = {}) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.7, metalness: 0.15, emissive: hex, emissiveIntensity: k, ...o });
 const glow = (r, g, b) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b) });
-const canvas = (w, h, draw) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'); draw(c, w, h); const t = new THREE.CanvasTexture(once(cv)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return { tex: t, ctx: c, cv, w, h }; };
+const canvas = (w, h, draw, live = false) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'); draw(c, w, h); const t = new THREE.CanvasTexture(live ? cv : once(cv)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return { tex: t, ctx: c, cv, w, h }; };      // (live: drawn on again later, so never let go: src/budget.js once)
 
 feature({
   id: 'finale',
@@ -244,7 +262,7 @@ feature({
       return null;
     }
     const c = this.consoleApi;
-    if (c && c.near(v)) return { verb: 'USE', hint: 'A console with five dark pads.', act: () => { if (typeof c.onUse === 'function') c.onUse(); else k.say('Five pads, dark. Nothing answers yet.', 4); } };
+    if (c && c.near(v)) return { verb: 'USE', hint: 'Five keys. A mouse on top.', act: () => { if (typeof c.onUse === 'function') c.onUse(); else k.say('Five pads, dark. Nothing answers yet.', 4); } };
     return null;
   },
 
@@ -427,17 +445,40 @@ feature({
     const tc = marks.find(m => m.kind === 'toneconsole');
     if (tc) {
       const ux = tc.fz, uz = -tc.fx, pads = [];
+      // The instrument: a deck of black glass across the console's top, edged in light, and on it five keys, each a lit disc
+      // under a glass cap in a ring of its own colour, with its note's colour standing up over it in the air when it sounds.
+      { const deck = new Geo(), edge = new Geo(), yd = tc.y + 0.005, W2 = 1.95, D0 = -0.28, D1 = 0.48;
+        const at = (u, d) => [tc.x + ux * u + tc.fx * d, tc.z + uz * u + tc.fz * d];
+        const [ax, az] = at(-W2, D0), [bx, bz] = at(W2, D1); deck.box(Math.min(ax, bx), Math.max(ax, bx), yd - 0.03, yd, Math.min(az, bz), Math.max(az, bz));
+        for (const d of [D0, D1]) { const [p0, q0] = at(-W2, d - 0.02), [p1, q1] = at(W2, d + 0.02); edge.box(Math.min(p0, p1), Math.max(p0, p1), yd, yd + 0.012, Math.min(q0, q1), Math.max(q0, q1)); }
+        for (const u of [-W2, W2]) { const [p0, q0] = at(u - 0.02, D0), [p1, q1] = at(u + 0.02, D1); edge.box(Math.min(p0, p1), Math.max(p0, p1), yd, yd + 0.012, Math.min(q0, q1), Math.max(q0, q1)); }
+        g.add(deck.mesh(new THREE.MeshStandardMaterial({ color: 0x0b0e12, roughness: 0.08, metalness: 0.6, emissive: 0x0a1418, emissiveIntensity: 0.6 })), edge.mesh(glow(0.5, 1.5, 1.7))); }
+      const capGeo = new THREE.CylinderGeometry(0.27, 0.29, 0.07, 32), capMat = new THREE.MeshStandardMaterial({ color: 0xcfe8f2, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.22, depthWrite: false });
       PAD_COLOURS.forEach((hex, i) => {
-        const base = new THREE.Color(hex), mat = new THREE.MeshBasicMaterial({ color: base.clone().multiplyScalar(0.16) });
-        const u = (i - 2) * 0.72, m = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.05, 24), mat);
-        m.position.set(tc.x + ux * u + tc.fx * 0.1, tc.y + 0.03, tc.z + uz * u + tc.fz * 0.1); g.add(m);
-        pads.push({ colour: hex, mesh: m, mat, light(k2) { mat.color.copy(base).multiplyScalar(0.16 + 2.2 * Math.max(0, Math.min(1, k2))); } });
+        const base = new THREE.Color(hex), mat = new THREE.MeshBasicMaterial({ color: base.clone().multiplyScalar(0.16) }), bezM = new THREE.MeshBasicMaterial({ color: base.clone().multiplyScalar(0.35) });
+        const u = (i - 2) * 0.72, px = tc.x + ux * u + tc.fx * 0.1, pz = tc.z + uz * u + tc.fz * 0.1, m = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.05, 24), mat);
+        m.position.set(px, tc.y + 0.03, pz); g.add(m);
+        const cap = new THREE.Mesh(capGeo, capMat); cap.position.set(px, tc.y + 0.075, pz); cap.renderOrder = 6; g.add(cap);
+        const bez = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.022, 6, 40), bezM); bez.rotation.x = Math.PI / 2; bez.position.set(px, tc.y + 0.06, pz); g.add(bez);
+        const hz = hazeMaterial(hex, 0), col = new THREE.Mesh(coneGeo(new THREE.Vector3(px, tc.y + 0.95, pz), new THREE.Vector3(px, tc.y + 0.08, pz), 0.05, 0.3), hz);
+        col.geometry.attributes.uv.array.forEach((v, j, arr) => { if (j % 2) arr[j] = 1 - v; }); col.renderOrder = 7; g.add(col);      // (brightest at the key: the light stands up out of it)
+        // and the same key on the console's front, big, facing whoever pulls up: the top is above a toy's eye
+        const fm = new THREE.MeshBasicMaterial({ color: base.clone().multiplyScalar(0.2) }), fk = new THREE.Mesh(new THREE.CircleGeometry(0.17, 32), fm), fr = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.215, 40), bezM);
+        for (const q of [fk, fr]) { q.position.set(tc.x + ux * u + tc.fx * 0.026, tc.y - 0.4, tc.z + uz * u + tc.fz * 0.026); q.rotation.y = Math.atan2(tc.fx, tc.fz); g.add(q); }
+        pads.push({ colour: hex, mesh: m, mat, light(k2) { const q = Math.max(0, Math.min(1, k2)); mat.color.copy(base).multiplyScalar(0.16 + 2.2 * q); fm.color.copy(base).multiplyScalar(0.2 + 2.4 * q); bezM.color.copy(base).multiplyScalar(0.35 + 1.6 * q); hz.uniforms.uK.value = 0.9 * q * q; } });
       });
-      const scr = canvas(512, 160, (c, w, h) => { c.fillStyle = '#04110a'; c.fillRect(0, 0, w, h); c.fillStyle = '#3cff8a'; c.font = 'bold 40px ui-monospace, Menlo, monospace'; c.fillText('CRAFT: ASLEEP', 22, 62); c.font = '28px ui-monospace, Menlo, monospace'; c.fillText('AWAITING TONES  _', 22, 116); });
+      // The cargo display, standing up at the back of the console's top, facing the room: the twenty slots in the
+      // visitors' numerals, lit for the works woken, and what the craft still wants (src/finalelaunch.js draws it).
+      const disp = canvas(1024, 160, (c, w, h) => { c.fillStyle = '#020806'; c.fillRect(0, 0, w, h); }, true);
+      const dm = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.53), new THREE.MeshBasicMaterial({ map: disp.tex, color: new THREE.Color(1.25, 1.25, 1.25) }));
+      // (high enough that the console's top does not hide its words from a toy's eye, and over the console's own screen)
+      dm.name = 'cargo display'; dm.position.set(tc.x - tc.fx * 0.47, tc.y + 0.66, tc.z - tc.fz * 0.47); dm.rotation.y = Math.atan2(tc.fx, tc.fz); dm.rotateX(-0.12); g.add(dm);
+      { const fr = new Geo(); const bw = 3.5, bh = 0.62; fr.box(-bw / 2, bw / 2, -bh / 2, bh / 2, -0.05, -0.01); const f2 = fr.mesh(this.M.steelD); f2.matrixAutoUpdate = true; f2.position.copy(dm.position); f2.rotation.copy(dm.rotation); g.add(f2); }
+      const scr = canvas(512, 160, (c, w, h) => { c.fillStyle = '#04110a'; c.fillRect(0, 0, w, h); c.fillStyle = '#3cff8a'; c.font = 'bold 40px ui-monospace, Menlo, monospace'; c.fillText('CRAFT: ASLEEP', 22, 62); c.font = '28px ui-monospace, Menlo, monospace'; c.fillText('AWAITING TONES  _', 22, 116); }, true);
       const sm = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.5), new THREE.MeshBasicMaterial({ map: scr.tex, color: new THREE.Color(1.3, 1.3, 1.3) }));
       sm.position.set(tc.x - tc.fx * 0.52, tc.y + 0.3, tc.z - tc.fz * 0.52); sm.rotation.y = Math.atan2(tc.fx, tc.fz); sm.rotateX(-0.2); g.add(sm);
       const stand = new THREE.Vector3(tc.x + tc.fx * 1.6, tc.y - 0.86, tc.z + tc.fz * 1.6);      // in front of it, beside the chair
-      this.consoleApi = { position: stand, pads, screen: scr, onUse: null, mark: tc, near: (v = k.G.vehicle) => !!v && Math.abs(v.pos.y - stand.y) < 1.5 && Math.hypot(v.pos.x - stand.x, v.pos.z - stand.z) < 2.3 };
+      this.consoleApi = { position: stand, pads, screen: scr, display: disp, onUse: null, mark: tc, near: (v = k.G.vehicle) => !!v && Math.abs(v.pos.y - stand.y) < 1.5 && Math.hypot(v.pos.x - stand.x, v.pos.z - stand.z) < 2.3 };
       F.console = { x: stand.x, y: stand.y, z: stand.z };
     }
     // The plan table in the situation room.
@@ -532,12 +573,82 @@ feature({
       ramp: { group: craft.ramp, get down() { return me.rampU === 0 && me.rampTo === 0; }, get moving() { return me.rampU !== me.rampTo; }, lower() { me.rampTo = 0; me.k.sound.grind(2); }, raise() { me.rampTo = 1; F.setRamp(false); me.k.sound.grind(2); } },
       easels: [],
     };
+    this._dress(k, H, sq, cx, cz);
     this._placeCraft();
+  },
+  // ---- the hangar dressed: steel ribs up its walls, a gantry round two of them, flood rigs on the shaft's lip with their
+  // light hanging in the air, two umbilical towers with their hoses to the hull (let go as the craft lifts), and the bay's
+  // marks on the floor. All of it drawn, none of it lit for real: glows are emissive, the light in the air additive.
+  _dress(k, H, sq, cx, cz) {
+    const P = k.plan, F = this.F, g = this.baseG, y0 = H.y, y1 = H.y + H.h, M = this.M;
+    // what to keep clear on each wall: its doorways, and on the north the control room's window
+    const keep = { w: [], e: [], n: [], s: [] };
+    for (const d of P.doors) {
+      if (d.a !== H.id && d.b !== H.id) continue;
+      if (d.along === 'x') keep[Math.abs((d.x0 + d.x1) / 2 - H.x0) < 1 ? 'w' : 'e'].push([d.z0 - 1.4, d.z1 + 1.4]);
+      else keep[Math.abs((d.z0 + d.z1) / 2 - H.z0) < 1 ? 'n' : 's'].push([d.x0 - 1.4, d.x1 + 1.4]);
+    }
+    if (F.window) keep.n.push([F.window.x0 - 0.6, F.window.x1 + 0.6]);
+    const clear = (side, u) => !keep[side].some(([a, b]) => u > a && u < b);
+    const rib = new Geo(), band = new Geo();
+    for (let z = H.z0 + 2; z <= H.z1 - 2; z += 4) { if (clear('w', z)) rib.box(H.x0, H.x0 + 0.3, y0, y1, z - 0.18, z + 0.18); if (clear('e', z)) rib.box(H.x1 - 0.3, H.x1, y0, y1, z - 0.18, z + 0.18); }
+    for (let x = H.x0 + 2; x <= H.x1 - 2; x += 4) { if (clear('n', x)) rib.box(x - 0.18, x + 0.18, y0, y1, H.z0, H.z0 + 0.3); if (clear('s', x)) rib.box(x - 0.18, x + 0.18, y0, y1, H.z1 - 0.3, H.z1); }
+    band.box(H.x0, H.x0 + 0.4, y1 - 0.7, y1 - 0.2, H.z0, H.z1); band.box(H.x1 - 0.4, H.x1, y1 - 0.7, y1 - 0.2, H.z0, H.z1); band.box(H.x0, H.x1, y1 - 0.7, y1 - 0.2, H.z0, H.z0 + 0.4); band.box(H.x0, H.x1, y1 - 0.7, y1 - 0.2, H.z1 - 0.4, H.z1);
+    g.add(rib.mesh(M.steelD), band.mesh(M.steelD));
+    // the gantry: a deck round the east and south walls, six metres up, its railing, the struts under it, a lit edge
+    const yg = y0 + 6.2, deck = new Geo(), rail = new Geo(), edgeL = new Geo(), stripe = new Geo(), struts = [];
+    const runs = [{ x0: H.x1 - 1.4, x1: H.x1, z0: H.z0 + 0.6, z1: H.z1 }, { x0: H.x0 + 0.6, x1: H.x1, z0: H.z1 - 1.4, z1: H.z1 }];
+    for (const r of runs) {
+      deck.box(r.x0, r.x1, yg - 0.1, yg, r.z0, r.z1); P.obstacles.push({ x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1, y0: yg - 0.12, y1: yg + 1.05 });
+      const alongZ = r.x1 - r.x0 < r.z1 - r.z0, inner = alongZ ? r.x0 : r.z0;
+      if (alongZ) { rail.box(inner, inner + 0.05, yg + 0.95, yg + 1.0, r.z0, r.z1); rail.box(inner, inner + 0.04, yg + 0.5, yg + 0.54, r.z0, r.z1); edgeL.box(inner - 0.02, inner + 0.02, yg - 0.14, yg - 0.1, r.z0, r.z1); stripe.box(inner, inner + 0.18, yg, yg + 0.006, r.z0, r.z1); for (let z = r.z0; z <= r.z1; z += 1.5) rail.box(inner, inner + 0.05, yg, yg + 1.0, z - 0.025, z + 0.025); }
+      else { rail.box(r.x0, r.x1, yg + 0.95, yg + 1.0, inner, inner + 0.05); rail.box(r.x0, r.x1, yg + 0.5, yg + 0.54, inner, inner + 0.04); edgeL.box(r.x0, r.x1, yg - 0.14, yg - 0.1, inner - 0.02, inner + 0.02); stripe.box(r.x0, r.x1, yg, yg + 0.006, inner, inner + 0.18); for (let x = r.x0; x <= r.x1; x += 1.5) rail.box(x - 0.025, x + 0.025, yg, yg + 1.0, inner, inner + 0.05); }
+      for (let u = (alongZ ? r.z0 : r.x0) + 2; u < (alongZ ? r.z1 : r.x1); u += 4) {
+        const b = new THREE.BoxGeometry(0.1, 1.9, 0.1); b.rotateZ(alongZ ? 0.62 : 0); b.rotateX(alongZ ? 0 : -0.62);
+        if (alongZ) b.translate(H.x1 - 0.65, yg - 0.75, u); else b.translate(u, yg - 0.75, H.z1 - 0.65); struts.push(b);
+      }
+    }
+    g.add(deck.mesh(M.steel), rail.mesh(M.steelD), edgeL.mesh(glow(1.5, 1.7, 1.9)), stripe.mesh(M.haz), new THREE.Mesh(mergeGeometries(struts), M.steelD));
+    // flood rigs on the lip of the shaft, three to a side, aimed down at the craft's back; their light in the air
+    const heads = new Geo(), lens = new Geo(), cones = [], yl = y1 - 0.75, aim = new THREE.Vector3(), tgtY = F.platformTop + 3.4;
+    const rigs = [];
+    for (const o of [-9, 0, 9]) rigs.push([sq.x0 - 0.7, cz + o], [sq.x1 + 0.7, cz + o], [cx + o, sq.z0 - 0.7], [cx + o, sq.z1 + 0.7]);
+    for (const [x, z] of rigs) {
+      heads.box(x - 0.32, x + 0.32, yl, yl + 0.55, z - 0.32, z + 0.32); heads.box(x - 0.05, x + 0.05, yl + 0.55, y1 - 0.15, z - 0.05, z + 0.05);
+      lens.box(x - 0.24, x + 0.24, yl - 0.03, yl, z - 0.24, z + 0.24);
+      const dx = cx - x, dz = cz - z, dd = Math.hypot(dx, dz) || 1; aim.set(cx - dx / dd * 4.5, tgtY, cz - dz / dd * 4.5);
+      cones.push(coneGeo(new THREE.Vector3(x, yl - 0.05, z), aim, 0.26, 2.6));
+    }
+    g.add(heads.mesh(M.steelD), lens.mesh(glow(2.2, 2.25, 2.3)));
+    const hz = this.hazeMat = hazeMaterial(0xcfe3ff, 0.16), haze = new THREE.Mesh(mergeGeometries(cones), hz); haze.renderOrder = 8; haze.frustumCulled = false; g.add(haze);
+    // a faint column of cold light down the shaft from the doors
+    { const col = new THREE.Mesh(coneGeo(new THREE.Vector3(cx, -0.6, cz), new THREE.Vector3(cx, y1 - 0.2, cz), 13, 15), hazeMaterial(0x9fb8d8, 0.05)); col.renderOrder = 8; col.frustumCulled = false; g.add(col); }
+    // umbilical towers, east and south of the pad, each with two hoses to the hull
+    const tw = new Geo(), tb = new Geo(), tl = new Geo(), hoses = [], hull = this.craft.group.position;
+    for (const [dx, dz] of [[1, 0], [0, 1]]) {
+      const x = cx + dx * 12.6, z = cz + dz * 12.6;
+      tw.box(x - 0.45, x + 0.45, y0, y0 + 4.6, z - 0.45, z + 0.45); tb.box(x - 0.47, x + 0.47, y0 + 0.4, y0 + 0.9, z - 0.47, z + 0.47); tl.box(x - 0.12, x + 0.12, y0 + 4.6, y0 + 4.78, z - 0.12, z + 0.12);
+      P.obstacles.push({ x0: x - 0.5, x1: x + 0.5, z0: z - 0.5, z1: z + 0.5, y0, y1: y0 + 4.7 });
+      for (const off of [-0.5, 0.5]) {
+        const a = new THREE.Vector3(x - dx * 0.45 + dz * off * 0.6, y0 + 3.9, z - dz * 0.45 + dx * off * 0.6), b = new THREE.Vector3(cx + dx * 7.7 + dz * off * 1.6, F.platformTop + 2.3, cz + dz * 7.7 + dx * off * 1.6);
+        const m = a.clone().lerp(b, 0.5); m.y = Math.min(a.y, b.y) - 1.6;
+        hoses.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a, a.clone().lerp(m, 0.5).setY(m.y + 0.5), m, m.clone().lerp(b, 0.5).setY(m.y + 0.4), b]), 40, 0.09, 8, false));
+      }
+    }
+    g.add(tw.mesh(M.steelD), tb.mesh(M.haz), tl.mesh(glow(2.4, 1.3, 0.2)));
+    this.hoses = new THREE.Mesh(mergeGeometries(hoses), self(0x1a1c1f, 0.15, { roughness: 0.55 })); g.add(this.hoses); void hull;
+    // the bay's marks on the floor: a dashed ring out round the hazard ring, and BAY 9 by the archive's way in
+    { const dash = new Geo(), R = CRAFT.pad + 2.6; for (let i = 0; i < 64; i++) { const a = i / 64 * TAU, b = a + TAU / 64 * 0.55; const p0 = [cx + Math.cos(a) * R, cz + Math.sin(a) * R], p1 = [cx + Math.cos(b) * R, cz + Math.sin(b) * R]; dash.quad([p0[0], y0 + 0.006, p0[1]], [p1[0], y0 + 0.006, p1[1]], [p1[0] + Math.cos(b) * 0.18, y0 + 0.006, p1[1] + Math.sin(b) * 0.18], [p0[0] + Math.cos(a) * 0.18, y0 + 0.006, p0[1] + Math.sin(a) * 0.18], [0, 1, 0]); }
+      g.add(dash.mesh(new THREE.MeshStandardMaterial({ color: 0xd8a418, roughness: 0.7, emissive: 0x6a5410, emissiveIntensity: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
+      const { tex } = canvas(512, 256, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = 'rgba(226,190,90,.92)'; c.font = '900 150px Impact, "Arial Black", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('BAY 9', w / 2, h / 2 + 8); c.globalCompositeOperation = 'destination-out'; for (let x = 30; x < w; x += 58) c.fillRect(x, 0, 6, h); });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.5), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.8, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+      m.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); m.position.set(cx - CRAFT.pad - 4.6, y0 + 0.008, cz + 9); g.add(m); }
   },
   _placeCraft() {
     const F = this.F;
     if (this.platG) { this.platG.position.y = F.fl + F.platformLift; this.padMesh.scale.y = Math.max(0.03, F.platformLift + 0.03); this.padMesh.position.y = 0.03 - this.padMesh.scale.y / 2; }
     if (this.craft) { this.craft.group.position.y = F.platformTop + F.platformLift + F.craftLift; this.craft.group.updateMatrixWorld(true); }
+    if (this.hoses) this.hoses.visible = F.craftLift < 0.05 && F.platformLift < 0.05;      // (the hoses let go as it lifts)
   },
 
   // ---- the archive: easels, and the pictures on them
@@ -556,10 +667,15 @@ feature({
       legs.box(x + 0.02, x + 0.16, y + 0.78, y + 0.84, z - 0.5, z + 0.5);                                                         // the ledge
     }
     g.add(legs.mesh(this.M.wood));
+    // a spot on the ceiling for each easel, in front of it, and its warm light hanging in the air down to the picture
+    { const AR = k.plan.byId['B-archive'], top = (AR ? AR.y + AR.h : list[0].y + 5.5) - 0.12, heads = new Geo(), lensG = new Geo(), cones = [];
+      for (const e of list) { const hx = e.x + 2.4, hzz = e.z; heads.box(hx - 0.14, hx + 0.14, top - 0.34, top - 0.06, hzz - 0.14, hzz + 0.14); heads.box(hx - 0.02, hx + 0.02, top - 0.06, top + 0.12, hzz - 0.02, hzz + 0.02); lensG.box(hx - 0.1, hx + 0.1, top - 0.36, top - 0.34, hzz - 0.1, hzz + 0.1); cones.push(coneGeo(new THREE.Vector3(hx - 0.05, top - 0.36, hzz), new THREE.Vector3(e.x + 0.12, e.y + 1.35, e.z), 0.1, 0.95)); }
+      g.add(heads.mesh(this.M.steelD), lensG.mesh(glow(2.4, 2.1, 1.6)));
+      const hz = this.archHaze = hazeMaterial(0xffd9a8, 0.1), m = new THREE.Mesh(mergeGeometries(cones), hz); m.renderOrder = 8; m.frustumCulled = false; g.add(m); }
     const unit = new THREE.PlaneGeometry(1, 1); this.blank = TX.flat(40, 36, 32);
     const easels = this.hangar.easels;
     list.forEach(e => {
-      const mat = new THREE.MeshStandardMaterial({ color: 0x4c4c4c, map: this.blank, emissiveMap: this.blank, emissive: 0xffffff, emissiveIntensity: 0.22, roughness: 0.6 });
+      const mat = keepTrue(new THREE.MeshStandardMaterial({ color: 0x4c4c4c, map: this.blank, emissiveMap: this.blank, emissive: 0xffffff, emissiveIntensity: 0.22, roughness: 0.6 }));      // (a work of art: nothing graded, glowed or hazed over it)
       const mesh = new THREE.Mesh(unit, mat); mesh.rotation.y = Math.PI / 2; mesh.visible = false; g.add(mesh);
       const art = { work: null, mesh, mat, w: 1, h: 1, obj: false, tex: null, tier: 0, url: null, busy: false };
       easels.push({ art, at: e, position: new THREE.Vector3(e.x + 0.14, e.y + 1.5, e.z), normal: new THREE.Vector3(1, 0, 0), light(k2) { mat.emissiveIntensity = 0.22 + 0.9 * Math.max(0, Math.min(1, k2)); } });
@@ -690,7 +806,7 @@ feature({
       'B-power': [null, 'Whatever this runs on, it is still running.'],
       'B-office': [null, 'The Director had another office.'],
       'B-sit': [null, 'A table with the whole park on it, and a square in the ballfield marked SILO.'],
-      'B-ctrl': [null, 'A console with five dark pads. A chair faces the window.'],
+      'B-ctrl': [null, 'A console with five keys, and a mouse on it.'],
       'B-archive': [null, this._archiveLine()],
       'B-hangar': ['THE HANGAR', 'It is real, and it is full size.'],
     }[id];

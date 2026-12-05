@@ -33,11 +33,12 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     g.bs(-e, e, 0, 0.78, 0, 0.62, X.navy, 'metal'); g.b(-e, e, 0.78, 0.84, -0.02, 0.98, X.steelD, 'metal', true);
     g.s(-e, e, 0.78, 0.84, -0.02, 0.98);
     hazard(g, -e + 0.05, e - 0.05, 0.05, 0.13, 0.621);
-    for (let i = 0; i < 9; i++) g.b(-e + 0.25 + i * 0.55, -e + 0.33 + i * 0.55, 0.5, 0.56, 0.62, 0.624, [X.green, X.amber, X.red, X.cyan][i % 4], 'glow');
+    // (no row of little lamps on its front any more: the five keys are there now, big, lit with the pads: src/finale.js)
     g.b(-e + 0.1, e - 0.1, 0.84, 1.3, 0.0, 0.08, X.black); for (let i = 0; i < 6; i++) g.b(-e + 0.2 + i * 0.78, -e + 0.9 + i * 0.78, 0.9, 1.24, 0.08, 0.084, pick(r, [0x1d3a5a, 0x183a2a, 0x2a2a44]), 'glow');
     g.mark('toneconsole', 0, 0.6, 0.86, { w });
   });
-  // The chair at it: a footprint only, drawn and turned by src/finale.js.
+  // The chair at it: a footprint only, drawn and turned by src/finale.js. Pushed back to the console's end, out of the
+  // way: stood in front of the pads, it hid them from the toy pulled up to play (the owner, 2026-12-04).
   def('bSwivel', 0.9, 0.9, (g) => { g.s(-0.3, 0.3, 0, 0.5, 0.15, 0.75); g.mark('swivel', 0, 0.45, 0, {}); });
   // A crystal in a jar: the plinth it stands on and the lid; the glass and what glows in it are src/finale.js's.
   def('bCrystalJar', 1.2, 1.2, (g, w, r, o = {}) => {
@@ -168,7 +169,7 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
   RECIPES.bCtrl = R => {
     const { L, W } = R;
     // the console under the window, the chair at it with its back to the room
-    for (const a of [L / 2 + 2, L / 2 - 4, L / 2 + 4]) if (R.put(['bToneConsole', 5.0], a, W - 1.75, 'b-')) { R.force('bSwivel', a, W - 3.55, 'b+', 0.5); break; }      // (clear of the way in to each door)
+    for (const a of [L / 2 + 2, L / 2 - 4, L / 2 + 4]) if (R.put(['bToneConsole', 5.0], a, W - 1.75, 'b-')) { R.force('bSwivel', a + 2.15, W - 3.3, 'b+', 0.5); break; }      // (clear of the way in to each door)
     R.walls(['monitorWall', 'serverRack', 'serverRack', 'radios', 'monitorWall', 'serverRack', 'keyCabinet', ['bSign', 1.2, { k: 12 }]], { walls: 'side0', gap: 0.4, once: true });
     R.walls(['serverRack', 'console', 'extinguisher'], { walls: 'short', gap: 0.4, once: true });
     R.services('coldlights', 'tray');
