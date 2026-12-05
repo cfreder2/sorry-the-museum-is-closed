@@ -1,4 +1,4 @@
-// Sound-book entries: the clocks' music (music.js; the galleries' tunes of time and place went on 2026-12-04), the light show's carols and the Light Run (carols.js, lightshow.js),
+// Sound-book entries: the clocks' music (music.js; the galleries' tunes of time and place went on 2026-12-04), the score below ground and the action (soundtrack.js), the light show's carols and the Light Run (carols.js, lightshow.js),
 // Snow Ball (bandshell.js, snowballsongs.js), the voyage music (cosmicmusic.js, motif.js) and the slow chords (audio.js).
 // (Written by gen-music.mjs once; that is gone, so this is edited by hand now.)
 export const entries = [
@@ -11,6 +11,33 @@ export const entries = [
     // without turning on S.musicOn, so the slow chords stay out of it. One time through; the game then rests 7 s and loops.
     trigger: async sb => { const f = sb.feat('music'); sb.patch(f, 'want', () => 'clock'); },
     note: 'One time through the tune (the game loops it with 7 s between).',
+  },
+  {
+    id: 'soundtrack-below', group: 'Music', music: true,
+    title: 'Sub-level 9 (the score below ground)',
+    when: 'In any room on no drawing: the store, the Debriefing room, the goods lift, the tunnel and the base under Butler Field, when nothing is chasing you.',
+    src: 'src/soundtrack.js:1', secs: 50,
+    // A Soundtrack of the game's own, on this page's Sound, driven every 40 ms as main.js drives it in a secret room.
+    trigger: async sb => {
+      const { Soundtrack } = await sb.mod('soundtrack.js');
+      const T = new Soundtrack(sb.S), iv = setInterval(() => T.drive({ below: true }), 40); T.drive({ below: true });
+      sb.later(() => { clearInterval(iv); T.drive({ below: false }); const g = T.bus; if (g) setTimeout(() => { try { g.disconnect(); } catch { /* gone */ } }, 4000); });
+    },
+    note: 'D lydian, 72 bpm: a low pulse on D, a glass arpeggio, a theremin-like line every other cycle, and the visitors\u2019 call at bar 13.',
+  },
+  {
+    id: 'soundtrack-action', group: 'Music', music: true,
+    title: 'Lockdown (the action cue), its three levels',
+    when: 'A robot chasing you, the vault\u2019s robots spotting you, a race, the heist, and the run to the ship. Here: four bars at each of the lower two levels, eight at the top, then it winds down.',
+    src: 'src/soundtrack.js:1', secs: 32,
+    trigger: async sb => {
+      const { Soundtrack } = await sb.mod('soundtrack.js');
+      const T = new Soundtrack(sb.S), BAR = 4 * 60 / 156, t0 = performance.now();
+      const step = () => { const s = (performance.now() - t0) / 1000; T.drive({ level: s < 4 * BAR ? 0 : s < 8 * BAR ? 1 : s < 16 * BAR ? 2 : -1 }); };
+      const iv = setInterval(step, 40); step();
+      sb.later(() => { clearInterval(iv); T.drive({ level: -1 }); const g = T.bus; if (g) setTimeout(() => { try { g.disconnect(); } catch { /* gone */ } }, 6000); });
+    },
+    note: 'D minor, 156 bpm. 0: bass and hats. 1: kick, clap, octave bass, pad. 2: sixteenth hats, stabs, and the call as a riff.',
   },
   {
     id: 'music-clock-tick', group: 'Music',

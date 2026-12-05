@@ -28,6 +28,7 @@ import { FloorMirror } from './reflect.js';
 import { Car, Drone } from './vehicles.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
+import { Soundtrack } from './soundtrack.js';      // Sub-level 9's theme and the action cue, over the slow chords
 import { Race, clockText, ordinal } from './race.js';
 import { Props } from './props.js';
 import { Poker } from './poker.js';
@@ -176,6 +177,7 @@ resize();
 
 const input = new Input(canvas);
 const sound = new Sound();
+const soundtrack = new Soundtrack(sound);      // (G.soundtrack.action(key, level) / calm(key): the run to the ship asks for the action cue)
 input.onGesture = () => sound.unlock();
 
 // Settings, kept between visits. Reduced motion starts off everywhere, whatever the system says (the owner: always off; a
@@ -196,11 +198,12 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.11.25.107';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.11.25.108';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
 // The test handle. Anything that reaches for it is not a person playing, and the telemetry is told so.
+G.soundtrack = soundtrack;
 Object.defineProperty(window, '__ah', { configurable: true, get() { tm.handleTouched = true; return G; } });
 try { const s = JSON.parse(localStorage.getItem('after-hours.seen') || '[]'); if (Array.isArray(s)) G.seen = s.filter(w => w && typeof w === 'object' && w.id != null); } catch { /* no storage */ }      // (only what note() writes: a record of another shape threw at every look, and in the notebook)
 
@@ -1912,6 +1915,7 @@ function tick(now) {
     sound.update(G.vehicle, false);
   }
   input.endFrame();
+  soundtrack.tick(G);
   if (G.poker && G.state !== 'paused') G.poker.update(dt, G.t, set.reduce);
   if (G.shop) G.shop.update(dt);
   if (G.museum && G.museum.trains && G.state !== 'paused') G.museum.trains.update(dt, G, sound, secrets);
