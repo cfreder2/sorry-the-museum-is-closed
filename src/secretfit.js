@@ -158,10 +158,11 @@ export function installSecretFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     const { L, W } = R;
     R.force('xPedestal', L / 2, W / 2, 'b+', 3.2);            // and 3 m of clear floor all round it
     // The north wall, which is what you see from the door: three jars spaced out along it (each with something different in
-    // it: src/specimens.js), the clocks, and two boards. (There were six in a row, and more about the floor: the owner,
-    // 2026-12-04, "we don't need so many".)
-    R.walls([['xJar', 1.6], 'whiteboard', 'xClocks', ['xJar', 1.6], ['whiteboard', 2.1], 'xGunRack', ['xJar', 1.6]], { walls: 'side0', gap: 0.9, once: true });
-    R.walls(['xGunRack', ['xSign', 1.2, { k: 5 }], 'xGunRack', 'filing', 'filing', 'filing', 'xDevice', 'xGunRack', 'xCrate'], { walls: 'end0', gap: 0.25, once: true });
+    // it: src/specimens.js), with racks between. (There were six in a row, and more about the floor: the owner, 2026-12-04,
+    // "we don't need so many".) The boards and the clocks are on the west wall: beside the jars, every picture a jar made
+    // was hung over a board.
+    R.walls(['xGunRack', ['xJar', 1.6], 'xGunRack', ['xJar', 1.6], 'xGunRack', ['xJar', 1.6], 'xGunRack'], { walls: 'side0', gap: 2.2, once: true });
+    R.walls(['xGunRack', 'filing', 'filing', 'whiteboard', ['xSign', 1.2, { k: 5 }], 'xClocks', ['whiteboard', 2.1], 'xDevice', 'xCrate'], { walls: 'end0', gap: 0.25, once: true });
     R.walls(['xCrate', 'xDevice', 'xCrate', ['xSign', 1.2, { k: 4 }], 'serverRack', 'serverRack', 'xGunRack', 'xCrate', 'xDevice'], { walls: 'end1', gap: 0.25, once: true });
     R.walls(['xCrate', 'filing', 'filing', 'xCrate', ['xSign', 1.2, { k: 6 }], 'xDevice', 'extinguisher', 'xCrate', 'xCrate', 'filing', 'xDevice', 'xCrate'], { walls: 'side1', gap: 0.3, once: true });
     for (const [a, b, f] of [[5.2, W - 5.4, 'b-'], [L - 5.2, W - 5.4, 'b-'], [5.2, 5.4, 'b+']]) if (R.putC('xWreck', a, b, f, 0.3)) break;

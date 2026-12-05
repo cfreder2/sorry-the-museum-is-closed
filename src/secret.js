@@ -317,7 +317,7 @@ export class Secret {
     const jars = this.jars = marks.filter(m => m.kind === 'jar');
     if (jars.length) {
       const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), V = new THREE.Vector3();
-      const glass = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 20, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.75, 0.32), transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), jars.length * 2);      // (fainter than it was: the beings in it are to be seen, src/specimens.js)
+      const glass = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 20, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.08, 0.62, 0.3), transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide, fog: false }), jars.length * 2);      // (a green tint laid over what is in it, not light added: added, it washed the beings out to white; the glass's own edges are src/specimens.js's)
       jars.forEach((j, i) => {
         glass.setMatrixAt(i * 2, M.compose(V.set(j.x, j.y + j.h / 2, j.z), Q.identity(), S.set(j.r, j.h, j.r)));
         glass.setMatrixAt(i * 2 + 1, M.compose(V.set(j.x, j.y + j.h * 0.46, j.z), Q.identity(), S.set(j.r * 0.9, j.h * 0.92, j.r * 0.9)));      // the green stops short of the lid
