@@ -138,14 +138,14 @@ export function moonPlan(nArts = 12, opts = {}) {
   for (const s of [-1, 1]) P.obstacles.push({ x0: D.x + s * pw + (s < 0 ? -0.3 : 0), x1: D.x + s * pw + (s > 0 ? 0.3 : 0), z0: pz0, z1: pz1, y0: -1, y1: D.DOOR_H + 0.3 });
   const porchRoof = { x0: D.x - pw - 0.35, x1: D.x + pw + 0.35, z0: pz0, z1: pz1 + 0.1, axis: null, h0: D.DOOR_H + 0.3, h1: D.DOOR_H + 0.3, thick: 0.3, skin: 'porch', fixed: true };
   P.surfaces.push(porchRoof); P.slabs.push(porchRoof);
-  P.obstacles.push({ x0: D.x - 3.7, x1: D.x + 3.7, z0: pz1 - 0.15, z1: pz1 + 0.12, y0: D.DOOR_H + 0.6, y1: D.DOOR_H + 2.0, sign: true });   // the sign on the porch
+  P.obstacles.push({ x0: D.x - 3.7, x1: D.x + 3.7, z0: pz1 - 0.15, z1: pz1 + 0.12, y0: D.DOOR_H - 0.05, y1: D.DOOR_H + 2.0, sign: true });   // the sign on the porch
   // inside: the two bookcases (in short pieces, so their boxes keep close to them) and the cabinet on its plinth
   const L = domeLayout(nArts);
   for (const sh of L.shelves) {
     const a = sh.a, cx = D.x + Math.sin(a) * (D.IN - sh.d / 2 - 0.05), cz = D.z + Math.cos(a) * (D.IN - sh.d / 2 - 0.05), tx = Math.cos(a), tz = -Math.sin(a);
     for (let i = 0; i < 4; i++) { const u = (i + 0.5) / 4 * sh.w - sh.w / 2, x = cx + tx * u, z = cz + tz * u, hx = Math.abs(tx) * sh.w / 8 + Math.abs(Math.sin(a)) * sh.d / 2, hz = Math.abs(tz) * sh.w / 8 + Math.abs(Math.cos(a)) * sh.d / 2; P.obstacles.push({ x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz, y0: -1, y1: sh.h }); }
   }
-  { const c = L.cabinet; P.surfaces.push(shell(c.x, c.z, 0, c.plinth, () => 0.22, 0.4)); P.obstacles.push({ x0: c.x - c.w / 2, x1: c.x + c.w / 2, z0: c.z - c.d / 2, z1: c.z + c.d / 2, y0: 0, y1: c.h + 0.22 }); }
+  { const c = L.cabinet; P.surfaces.push(shell(c.x, c.z, 0, c.plinth + 0.1, () => 0.22, 0.4)); P.obstacles.push({ x0: c.x - c.w / 2, x1: c.x + c.w / 2, z0: c.z - c.d / 2, z1: c.z + c.d / 2, y0: 0, y1: c.h + 0.22 }); }
 
   // ---- the saucer on its legs, door to the dome: the hangar's plan of it (src/finaleplan.js), with the voyage's cabin in it
   // (src/craft.js buildCraft): the well under the dome and the passage out to the door, along the slot in the hull
@@ -356,7 +356,7 @@ export function buildMoon(P, nArts = 12, opts = {}) {
   floorM.position.y = 0.004; d.add(floorM);
   // lamps round the top of the wall: they come up when the museum opens
   const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.45, 0.35) });
-  const lampGeos = []; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; if (angDist(a, 0) < DOOR_A + 0.05) continue; lampGeos.push(new THREE.SphereGeometry(0.16, 10, 6).translate(Math.sin(a) * (D.IN - 0.3), D.WALL - 0.25, Math.cos(a) * (D.IN - 0.3))); }
+  const lampGeos = []; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; if (angDist(a, 0) < DOOR_A + 0.05) continue; lampGeos.push(new THREE.SphereGeometry(0.16, 10, 6).translate(Math.sin(a) * (D.IN - 0.3), D.WALL - 0.25, Math.cos(a) * (D.IN - 0.3))); const lx = D.x + Math.sin(a) * (D.IN - 0.25), lz = D.z + Math.cos(a) * (D.IN - 0.25); P.obstacles.push({ x0: lx - 0.22, x1: lx + 0.22, z0: lz - 0.22, z1: lz + 0.22, y0: D.WALL - 0.45, y1: D.WALL + 0.2 }); }
   d.add(new THREE.Mesh(mergeGeometries(lampGeos), lampMat));
   const light = new THREE.PointLight(0xfff0d8, 30, 46, 1.2); light.position.set(D.x, 9, D.z); g.add(light);      // (beside the dome's group, not in it: the dome is put away while the camera is under the cheese, and a light that comes and goes changes every material)
   // the shelves and the cabinet
@@ -392,7 +392,7 @@ export function buildMoon(P, nArts = 12, opts = {}) {
     for (let i = 0; i < cp.count; i++) cp.setY(i, moonH(cp.getX(i), cp.getZ(i)) + 0.025);
     const carpet = new THREE.Mesh(cg, std(0xffffff, { map: red, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); carpet.renderOrder = 1; gala.add(carpet); }
   const brass = std(0xc9a24e, { metalness: 0.75, roughness: 0.3 }), posts = [], lampHeads = [];
-  for (let z = porchZ + 2.5; z < porchZ + carpetL; z += 3.4) for (const sx of [-1, 1]) { const x = D.x + sx * 1.9; posts.push(new THREE.CylinderGeometry(0.035, 0.05, 1.5, 8).translate(x, moonH(x, z) + 0.75, z), new THREE.CylinderGeometry(0.12, 0.12, 0.04, 12).translate(x, moonH(x, z) + 0.02, z)); lampHeads.push(new THREE.SphereGeometry(0.13, 12, 8).translate(x, moonH(x, z) + 1.6, z)); }
+  for (let z = porchZ + 2.5; z < porchZ + carpetL; z += 3.4) for (const sx of [-1, 1]) { const x = D.x + sx * 1.9; posts.push(new THREE.CylinderGeometry(0.035, 0.05, 1.5, 8).translate(x, moonH(x, z) + 0.75, z), new THREE.CylinderGeometry(0.12, 0.12, 0.04, 12).translate(x, moonH(x, z) + 0.02, z)); lampHeads.push(new THREE.SphereGeometry(0.13, 12, 8).translate(x, moonH(x, z) + 1.6, z)); P.obstacles.push({ x0: x - 0.14, x1: x + 0.14, z0: z - 0.14, z1: z + 0.14, y0: -1, y1: moonH(x, z) + 1.75, post: true }); }
   // the banners' poles, either side of the porch, and their banners: the museum's name, and the night
   const banTex = (top, bot) => canvasTex(256, 768, (x, w, h) => { x.fillStyle = '#0f1d33'; x.fillRect(0, 0, w, h); x.strokeStyle = '#c9a24e'; x.lineWidth = 10; x.strokeRect(10, 10, w - 20, h - 20); x.fillStyle = '#e2cd94'; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.font = '700 40px "Iowan Old Style", Palatino, Georgia, serif'; top.forEach((t, i) => x.fillText(t, w / 2, 110 + i * 52)); x.fillStyle = '#6dff9e'; x.beginPath(); x.arc(w / 2, h * 0.55, 56, 0, TAU); x.fill(); x.fillStyle = '#0f1d33'; x.beginPath(); x.arc(w / 2 + 22, h * 0.55 - 14, 50, 0, TAU); x.fill();
@@ -400,7 +400,7 @@ export function buildMoon(P, nArts = 12, opts = {}) {
   const bans = [banTex(['LUNAR', 'MUSEUM', 'OF ART'], ['Opening', 'night']), banTex(['THE ART', 'OF THE', 'EARTH'], ['brought by', 'a friend'])];
   [-1, 1].forEach((sx, k) => { const x = D.x + sx * 5.6, z = porchZ + 0.6, y0 = moonH(x, z);
     posts.push(new THREE.CylinderGeometry(0.06, 0.08, 7.2, 10).translate(x, y0 + 3.6, z), new THREE.SphereGeometry(0.14, 10, 8).translate(x, y0 + 7.3, z), new THREE.BoxGeometry(1.4, 0.05, 0.24).translate(x, y0 + 6.6, z + 0.08));      // (the crossarm reaches forward: the banner hangs in front of its pole, not threaded on it)
-    const b = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 3.9), new THREE.MeshStandardMaterial({ map: bans[k], side: THREE.DoubleSide, roughness: 0.8, emissive: 0xffffff, emissiveMap: bans[k], emissiveIntensity: 0.25 })); b.position.set(x, y0 + 4.6, z + 0.2); gala.add(b);
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 3.9), new THREE.MeshStandardMaterial({ map: bans[k], side: THREE.DoubleSide, roughness: 0.8, emissive: 0xffffff, emissiveMap: bans[k], emissiveIntensity: 0.25 })); b.position.set(x, y0 + 4.6, z + 0.2); gala.add(b); P.obstacles.push({ x0: x - 0.67, x1: x + 0.67, z0: z + 0.1, z1: z + 0.3, y0: y0 + 2.6, y1: y0 + 6.7 });      // (the cloth, solid for a drone)
     P.obstacles.push({ x0: x - 0.15, x1: x + 0.15, z0: z - 0.15, z1: z + 0.15, y0: -1, y1: y0 + 7.4 }); });
   gala.add(new THREE.Mesh(mergeGeometries(posts), brass));
   gala.add(new THREE.Mesh(mergeGeometries(lampHeads), lampMat));
@@ -431,6 +431,7 @@ export function buildMoon(P, nArts = 12, opts = {}) {
       arms.push(new THREE.BoxGeometry(0.04, 0.04, 0.36).rotateY(a).translate(x + ox * 0.18, y, z + oz * 0.18));
       bars.push(new THREE.CylinderGeometry(0.045, 0.045, w, 10).rotateZ(Math.PI / 2).rotateY(a).translate(x + ox * 0.36, y - 0.03, z + oz * 0.36));
       pools.push(new THREE.PlaneGeometry(2.4, 1.8).rotateX(-Math.PI / 2).rotateY(a).translate(x + ox * 1.5, 0.012, z + oz * 1.5));
+      for (let k = 0, n = Math.max(1, Math.round(w / 0.4)); k < n; k++) { const u = (k + 0.5) / n * w - w / 2, bx = D.x + x + ox * 0.3 + Math.cos(a) * u, bz = D.z + z + oz * 0.3 - Math.sin(a) * u; P.obstacles.push({ x0: bx - 0.24, x1: bx + 0.24, z0: bz - 0.24, z1: bz + 0.24, y0: y - 0.12, y1: y + 0.06 }); }
     }
     d.add(new THREE.Mesh(mergeGeometries(arms), brass), new THREE.Mesh(mergeGeometries(bars), lampMat));
     const poolMat = new THREE.MeshBasicMaterial({ map: canvasTex(64, 64, (x, w, h) => { const gr = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, w, h); }), color: new THREE.Color(0.1, 0.08, 0.05), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
@@ -491,11 +492,12 @@ export function buildMoon(P, nArts = 12, opts = {}) {
   ps.add(new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.75).translate(0, 1.6, 0), new THREE.MeshStandardMaterial({ map: parkSign, emissiveMap: parkSign, emissive: 0xffffff, emissiveIntensity: 0.4, side: THREE.DoubleSide })));
   ps.add(new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.3, 0.08).translate(0, 0.62, -0.02), edge));
   P.obstacles.push({ x0: 39.8, x1: 40.2, z0: 7.8, z1: 8.2, y0: -1, y1: 2 });
+  for (let k = 0; k < 6; k++) { const u = (k + 0.5) / 6 * 2.4 - 1.2, bx = 40 + Math.cos(ps.rotation.y) * u, bz = 8 - Math.sin(ps.rotation.y) * u, y = moonH(40, 8); P.obstacles.push({ x0: bx - 0.24, x1: bx + 0.24, z0: bz - 0.24, z1: bz + 0.24, y0: y + 1.15, y1: y + 2.05 }); }
 
   // the mice's track
   const track = buildTrack(P, (x, z) => moonH(x, z) + bankAt(x, z)); g.add(track.group);
   // the mice's base: its pieces on the plain, and the cavern under it
-  const base = buildMoonBase(P, opts); g.add(base.surface, base.cave);
+  const base = buildMoonBase(P, { ...opts, ground: moonH }); g.add(base.surface, base.cave);
 
   return {
     group: g, terrainMats: [ground.material, far.material, g.userData.collarMat], dome: d, base, track, heavy: [ground, far, rocks, pebbles, track.group], sign, board, signFront, signBack, light, lampMat, ceilMat, wallInMat, doorLamp, shelfSpots, cabSpots, cabinet: cab, layout: L,
@@ -543,4 +545,102 @@ export class Dust {
     this.live = live;
     const geo = this.points.geometry; geo.attributes.position.needsUpdate = true; geo.attributes.alpha.needsUpdate = true; geo.attributes.size.needsUpdate = true;
   }
+}
+
+// ----------------------------------------------------------- the tyre tracks --
+// The car leaves its tracks in the regolith (the owner, 2026-12-05, "I need to leave tracks in the moon"): two lines of
+// tread behind the back wheels that stay, as tracks on the Moon do, with no wind to fill them. One instanced strip of
+// short pieces in a ring: the oldest go when it comes round (faded out over the last of them, not popped). Deeper and
+// darker on the soft plain than on the mice's packed track; wider and darker where the car slides; a gap where it flew,
+// and a scuff where it came down. None on the carpet, the porch, the pad, the ramp's deck, or in the dome.
+export class TyreTracks {
+  constructor(n = 4000) {
+    this.n = n; this.i = 0; this.seq = 0; this.prev = null;
+    const tex = canvasTex(64, 64, (x, w, h) => {
+      // (its colour is light, times the material's grey: a pale lip of pushed-up dust either side, the groove dark between)
+      x.clearRect(0, 0, w, h);
+      // left half: the tread (tiles along its length): soft lips, the groove, chevrons pressed in it
+      const q = w / 2, lip = (x0, x1) => { const gr = x.createLinearGradient(x0, 0, x1, 0); gr.addColorStop(0, 'rgba(220,220,220,0)'); gr.addColorStop(1, 'rgba(220,220,220,0.35)'); x.fillStyle = gr; x.fillRect(Math.min(x0, x1), 0, Math.abs(x1 - x0), h); };
+      lip(3, 8); lip(q - 3, q - 8);
+      x.fillStyle = 'rgba(30,29,27,0.85)'; x.fillRect(8, 0, q - 16, h);
+      x.fillStyle = 'rgba(10,10,10,0.95)';
+      for (let k = 0; k < 4; k++) { const y = k * h / 4; x.beginPath(); x.moveTo(8, y + 9); x.lineTo(q / 2, y + 3); x.lineTo(q - 8, y + 9); x.lineTo(q - 8, y + 13); x.lineTo(q / 2, y + 7); x.lineTo(8, y + 13); x.closePath(); x.fill(); }
+      // right half: a scuff, where it came down: dark in the middle, dust thrown pale round it
+      const sc = x.createRadialGradient(w * 0.75, h / 2, 0, w * 0.75, h / 2, w / 4); sc.addColorStop(0, 'rgba(25,24,22,0.9)'); sc.addColorStop(0.55, 'rgba(60,58,54,0.6)'); sc.addColorStop(0.8, 'rgba(255,255,255,0.35)'); sc.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = sc; x.fillRect(w / 2, 0, w / 2, h);
+    }, false);
+    tex.wrapT = THREE.RepeatWrapping; tex.magFilter = THREE.LinearFilter;
+    const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    this.aA = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); this.aK = new THREE.InstancedBufferAttribute(new Float32Array(n), 1);
+    this.aL = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); this.aS = new THREE.InstancedBufferAttribute(new Float32Array(n), 1);
+    for (const a of [this.aA, this.aK, this.aL, this.aS]) a.setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('aA', this.aA); g.setAttribute('aK', this.aK); g.setAttribute('aL', this.aL); g.setAttribute('aS', this.aS);
+    const m = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0.62, 0.6, 0.56), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    this.u = { uHead: { value: 0 }, uN: { value: n } };
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, this.u);
+      sh.vertexShader = 'attribute float aA; attribute float aK; attribute float aL; attribute float aS; uniform float uHead; uniform float uN; varying float vA;\n' + sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+  vMapUv = vec2(vMapUv.x * 0.5 + aK * 0.5, aK > 0.5 ? vMapUv.y : vMapUv.y * aL);
+  vA = aA * clamp((aS - (uHead - uN)) / (uN * 0.2), 0.0, 1.0);`);
+      sh.fragmentShader = 'varying float vA;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.a *= vA;');
+    };
+    m.customProgramCacheKey = () => 'moontyres';
+    this.mesh = new THREE.InstancedMesh(g, m, n); this.mesh.name = 'tyre tracks';
+    this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.renderOrder = 1;
+    this._m = new THREE.Matrix4(); this._n = new THREE.Vector3(); this._t = new THREE.Vector3(); this._s = new THREE.Vector3();
+  }
+  // where the ground takes a mark (and how well): 0 none, else how deep
+  static soft(x, z) {
+    const D = DOME;
+    if (Math.hypot(x - D.x, z - D.z) < D.OUT + 0.4) return 0;                                              // the dome
+    const pz1 = D.z + D.OUT + D.PORCH; if (Math.abs(x - D.x) < D.DOOR_W / 2 + 0.6 && z < pz1 + 0.2) return 0;   // its porch
+    if (Math.abs(x - D.x) < 1.6 && z > pz1 - 0.4 && z < pz1 + 13) return 0;                                  // the red carpet
+    if (opening(x, z) || Math.hypot(x - PAD.x, z - PAD.z) < PAD.r + 0.3) return 0;                            // the ramp's deck; the pad
+    return onTrack(x, z) ? 0.45 : 1;                                                                         // the mice's track is packed hard
+  }
+  _put(x0, z0, x1, z1, w, a, kind) {
+    const dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz) || 0.01, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, e = 0.25;
+    const G = (x, z) => moonH(x, z) + bankAt(x, z);
+    const y = G(mx, mz), n = this._n.set(G(mx - e, mz) - G(mx + e, mz), 2 * e, G(mx, mz - e) - G(mx, mz + e)).normalize();
+    const t = this._t.set(dx / len, 0, dz / len); t.y = -(n.x * t.x + n.z * t.z) / n.y; t.normalize();
+    const s = this._s.crossVectors(n, t).normalize(), L = kind ? len : len + 0.012;
+    this._m.set(s.x * w, n.x, t.x * L, mx, s.y * w, n.y, t.y * L, y + 0.03, s.z * w, n.z, t.z * L, mz, 0, 0, 0, 1);
+    const i = this.i; this.mesh.setMatrixAt(i, this._m); this.aA.array[i] = a; this.aK.array[i] = kind; this.aL.array[i] = L / 0.1; this.aS.array[i] = this.seq;
+    this.i = (i + 1) % this.n; this.seq++; if (this.mesh.count < this.n) this.mesh.count++;
+    this._dirty = this._dirty < 0 ? i : Math.min(this._dirty, i); this._dirtyHi = Math.max(this._dirtyHi, i);
+  }
+  /** Each frame, for the car: v (src/vehicles.js Car). */
+  update(v) {
+    this._dirty = -1; this._dirtyHi = -1;
+    const c = Math.cos(v.yaw), sn = Math.sin(v.yaw), k = v.group ? v.group.scale.x : 1;
+    const back = (v.wheels || []).filter(q => !q.front); const hx = back.length ? Math.abs(back[0].pivot.position.x) * k : 0.135, bz = back.length ? back[0].pivot.position.z * k : -0.14, ww = back.length ? Math.max(0.05, back[0].r * 0.95 * k) : 0.065;
+    const wheel = side => ({ x: v.pos.x + c * side * hx + sn * bz, z: v.pos.z - sn * side * hx + c * bz });
+    const onGround = !v.air && (!v.on || v.on.skin === 'regolith') && !v.rail && Math.abs(v.pos.y - (moonH(v.pos.x, v.pos.z) + bankAt(v.pos.x, v.pos.z))) < 0.08;
+    if (v.landed && v.landed.air > 0.25 && onGround) {      // the scuff where it came down
+      const f = TyreTracks.soft(v.pos.x, v.pos.z), big = Math.min(1, 0.4 + v.landed.impact * 0.25);
+      if (f) for (const sd of [-1, 1]) { const p = wheel(sd); this._put(p.x - sn * 0.12, p.z - c * 0.12, p.x + sn * 0.12, p.z + c * 0.12, ww * 3.2 * (0.8 + big * 0.4), 0.55 * f * big + 0.15, 1); }
+    }
+    if (!onGround) { this.prev = null; return this._flush(); }
+    const L = wheel(-1), R = wheel(1);
+    if (!this.prev) { this.prev = { L, R }; return this._flush(); }
+    const d = Math.hypot(L.x - this.prev.L.x, L.z - this.prev.L.z);
+    if (d > 3) { this.prev = { L, R }; return this._flush(); }                          // put down somewhere else: no line to it
+    if (d < 0.15) return this._flush();
+    const mx = (L.x + R.x) / 2, mz = (L.z + R.z) / 2, f = TyreTracks.soft(mx, mz);
+    if (f) {
+      const slide = Math.abs(v.vel.x * c - v.vel.z * sn), w = ww * 1.8 * (1 + Math.min(0.6, slide * 0.25)), a = Math.min(1, (0.75 + Math.min(0.25, slide * 0.1)) * f + 0.1);
+      this._put(this.prev.L.x, this.prev.L.z, L.x, L.z, w, a, 0); this._put(this.prev.R.x, this.prev.R.z, R.x, R.z, w, a, 0);
+    }
+    this.prev = { L, R }; this._flush();
+  }
+  _flush() {
+    if (this._dirty < 0) return;
+    this.u.uHead.value = this.seq;
+    const lo = this._dirty, hi = this._dirtyHi, im = this.mesh.instanceMatrix;
+    // (a wrap round the ring in one frame marks the whole run: rare, and only the cost of one upload)
+    im.clearUpdateRanges(); im.addUpdateRange(lo * 16, (hi - lo + 1) * 16); im.needsUpdate = true;
+    for (const a of [this.aA, this.aK, this.aL, this.aS]) { a.clearUpdateRanges(); a.addUpdateRange(lo, hi - lo + 1); a.needsUpdate = true; }
+  }
+  /** Started again (a new night): no tracks yet. */
+  clear() { this.mesh.count = 0; this.i = 0; this.seq = 0; this.prev = null; }
 }
