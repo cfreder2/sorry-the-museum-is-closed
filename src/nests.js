@@ -5,7 +5,8 @@
 // pull up to it and E swings it open on its hinge. Behind it, inside the wall (or, on the lower level, in the earth) a
 // short run goes to the nest: shredded paper and fluff, all of it glowing faintly green, and among it what the mice
 // have carried off from below, things that are not from anywhere near here: a cracked crystal still lit from inside,
-// a shard of some alloy, a chip off a circuit, a smear of goo. That is what has made them glow.
+// a shard of some alloy, a chip off a circuit, a smear of goo. (They glow on their own: they are the visitors' pets, who
+// came in the craft and got away from the Director. The owner, 2026-12-05.)
 //
 // And in each nest one thing to read, a step on the way to the saucer: three chewed pages of a TOP SECRET file, a
 // photograph of something under a tarp, and a key ring with a little saucer on it and the key to the Director's desk.
@@ -42,8 +43,10 @@ const CLUES = {
   // ({next}: where the next nest on the ring is, the room's own name, filled in at the start: each clue says where to go
   // next in so many words. "Samples sent to the Rice ####" asked the player to know the museum's buildings: the owner,
   // 2026-12-04, "not sure what it means. We need a smarter clue.")
-  north: { kind: 'file', title: 'PROJECT GREEN CHEESE · p.1', lines: ['Recovered craft held at', 'SUB-LEVEL 9.', 'Crystals leaking. Rodent', 'traps set in {next}.'], say: 'Page one of a chewed-up file.' },
-  south: { kind: 'file', title: 'PROJECT GREEN CHEESE · p.2', lines: ['The mice glow now.', 'They steal shiny things.', 'One ran off with a sample:', 'last seen in {next}.'], say: 'The mice carry it all off.' },
+  // (The story, the owner, 2026-12-05: the visitors came with their pets; the Director has the visitors in jars below; the
+  // pets got away, and want help. The pages are the Director's.)
+  north: { kind: 'file', title: 'PROJECT GREEN CHEESE · p.1', lines: ['Craft held at SUB-LEVEL 9.', 'Passengers: two. Alive.', 'Their pets got out.', 'Traps set in {next}.'], say: 'Page one of a chewed-up file.' },
+  south: { kind: 'file', title: 'PROJECT GREEN CHEESE · p.2', lines: ['The pets glow. They beg.', 'They want their people.', 'DO NOT HELP THEM.', 'Last seen in {next}.'], say: 'The mice carry it all off.' },
   rice: { kind: 'painting', title: 'A little painting', lines: ['The night it came in.  — D.', 'P.S. Mice in {next} again!'], say: 'The moon, and a green shooting star. Signed D.' },      // (a chewed oil sketch, not the photograph of a tarp it was: the owner, 2026-12-04)
   modern: { kind: 'file', title: 'PROJECT GREEN CHEESE · p.3', lines: ['Only the Director goes down.', 'Spare desk key: LOST,', 'chewed off its ring in {next}.'], say: 'A lost key.' },
   lower: { kind: 'key', title: 'DIRECTOR · DESK', lines: ['A tiny silver saucer on a key ring,', 'warm to the touch.'], say: 'The key to the Director’s desk.' },
@@ -526,7 +529,6 @@ feature({
     const k = this.k;
     v.want = OPEN; this.state.open[v.n.wing] = true; this.save();
     k.synth.note(520, 0.08, { type: 'square', vol: 0.025 }); k.synth.noise(0.25, { vol: 0.04, lp: 2500, at: 0.04 }); k.synth.note(330, 0.3, { type: 'triangle', vol: 0.03, at: 0.12 });
-    k.once('nest-open', 'Squeeze in. Something glows in there.', 4);
   },
   _read(v) {
     if (!this.state.read[v.n.wing]) v.clue = this._clue(v.n.wing, this.k.plan);      // (where the next mouse is, as it is now)
@@ -585,7 +587,7 @@ feature({
   },
   _openDesk() {
     const k = this.k, D = this.desk;
-    if (!this.state.key) { D.rattle = 0.4; k.synth.noise(0.12, { vol: 0.04, lp: 1800 }); k.say('Locked. A little brass keyhole. The Director keeps the key somewhere.', 4); return; }
+    if (!this.state.key) { D.rattle = 0.4; k.synth.noise(0.12, { vol: 0.04, lp: 1800 }); k.say('Locked. A little brass keyhole.', 4); return; }
     D.want = 1; this.state.desk = true; this.save();
     k.synth.note(1400, 0.05, { type: 'square', vol: 0.02 }); k.synth.noise(0.3, { vol: 0.03, lp: 900, at: 0.08 });
     if (k.find('deskkey')) k.callout('THE DIRECTOR’S DESK');
@@ -608,14 +610,14 @@ feature({
       // (Anywhere in the run, not only within 0.75 m of the page: short of that the button went to a picture hanging on the
       // gallery side of the wall instead, and what the mouse had could not be read.)
       if (v.item && this._inside(v, p)) {
-        return { verb: v.clue.kind === 'key' && !this.state.read[n.wing] ? 'TAKE' : 'READ', hint: this.state.read[n.wing] ? null : 'Something the mice have kept. E to read it.', act: () => this._read(v) };
+        return { verb: v.clue.kind === 'key' && !this.state.read[n.wing] ? 'TAKE' : 'READ', act: () => this._read(v) };
       }
       // at the grille, in front of it
       if (v.want === OPEN) continue;
       const ahead = (p.x - n.vent.x) * n.nx + (p.z - n.vent.z) * n.nz, along = (p.x - n.vent.x) * v.L[0] + (p.z - n.vent.z) * v.L[1];
       if (ahead > -0.05 && ahead < 1.2 && Math.abs(along) < 0.9) {
-        if (mice.seenHome(n.wing)) return { verb: 'OPEN', hint: 'The vent the mouse went into. E to open it.', act: () => this._open(v) };
-        return { verb: 'OPEN', act: () => { v.rattle = 0.45; k.synth.noise(0.1, { vol: 0.035, lp: 2600 }); k.say('Stuck fast. Something small and green lives in there: see it home first.', 4); } };
+        if (mice.seenHome(n.wing)) return { verb: 'OPEN', act: () => this._open(v) };
+        return { verb: 'OPEN', act: () => { v.rattle = 0.45; k.synth.noise(0.1, { vol: 0.035, lp: 2600 }); k.say('Stuck fast.', 4); } };
       }
     }
     const D = this._desk();
@@ -665,10 +667,6 @@ feature({
     // the desk drawer
     const D = this.desk;
     if (D) {
-      // From a few metres off (the door of the office, mostly): what it is, and what it wants. Said once each time you come in.
-      const inOffice = !!k.room && k.room === D.room, far = Math.hypot(Math.max(D.top.x0 - p.x, 0, p.x - D.top.x1), Math.max(D.top.z0 - p.z, 0, p.z - D.top.z1));
-      if (!inOffice) this.deskTold = false;
-      else if (!this.state.desk && !this.deskTold && Math.abs(p.y - D.at.y) < 0.8 && far < 4.5 && k.G.state === 'play') { this.deskTold = true; k.say(this.state.key ? 'You have the Director’s key. Drive up to the desk to open it.' : 'The Director’s desk. Locked: it needs the Director’s key.', 0, 6, true); }
       D.glint.visible = !this.state.desk && D.out < 0.05;
       if (D.glint.visible) { const calm = !!(k.G.set && k.G.set.reduce), q = calm ? 0.5 : 0.5 + 0.5 * Math.sin(this.t * (this.state.key ? 5 : 2.4)); D.glint.material.opacity = (this.state.key ? 0.75 : 0.5) * (0.55 + 0.45 * q); D.glint.scale.setScalar((this.state.key ? 0.085 : 0.07) * (0.9 + 0.1 * q)); }
       if (D.out !== D.want) { D.out = Math.min(1, D.out + dt * 2.2); D.drawer.position.z = 0.32 * D.out * D.out * (3 - 2 * D.out); }
