@@ -21,6 +21,7 @@ import { fbm, dirAE } from './cosmos.js';
 import { moonBasePlan, buildMoonBase, opening, SHAFT, PAD, TUN, MOUTH } from './moonbase.js';      // (the mice's own base, under the cheese)
 import { trackPlan, buildTrack, onTrack, bankAt } from './moontrack.js';      // (the track the mice built you, in the jump park)
 import { buildDomeInside } from './moondome.js';      // (the museum's room, under the dome)
+import { Beacon } from './moonfleet.js';      // (the saucer over the museum, the crystal rising up its beam)
 
 export const MOON_G = 9.8 / 6;
 export const DOME = { x: 0, z: -22, R: 16, IN: 15.75, OUT: 16.25, WALL: 4.8, DOOR_W: 5, DOOR_H: 3.0, PORCH: 3.4 };      // (WALL: the drum, tall enough for the art with room above and below it: src/moondome.js)
@@ -247,8 +248,26 @@ function regolith() {
 const gN = fbm(44), mN = fbm(61);
 export function groundColour(x, z, y) {
   const w = gN(x * 0.012 + 9, z * 0.012 + 9, 3), mare = smooth(0.46, 0.64, mN(x * 0.0045 + 3, z * 0.0045 + 7, 2));
-  const k = (1.02 + 0.34 * w) * (1 - 0.3 * mare) + Math.max(0, y - 0.6) * 0.05 - Math.max(0, -y) * 0.06;
+  let k = (1.02 + 0.34 * w) * (1 - 0.3 * mare) + Math.max(0, y - 0.6) * 0.05 - Math.max(0, -y) * 0.06;
+  // the bigger craters' rays: streaks of bright ejecta flung out across the plain, and a bright apron round the rim
+  for (let i = 0; i < RAYED.length; i++) { const c = RAYED[i], dx = x - c[0], dz = z - c[1], d = Math.sqrt(dx * dx + dz * dz) / c[2];
+    if (d < 0.85 || d > 7.5) continue;
+    const a = Math.atan2(dz, dx), ray = Math.pow(Math.max(0, 0.55 * Math.sin(a * 7 + i * 1.7) + 0.45 * Math.sin(a * 13 + i * 0.6 + 1.3)), 5);
+    k += (ray * 0.42 * Math.exp(-(d - 1) * 0.5) + 0.16 * Math.exp(-(d - 1) * 2.2)) * smooth(0.85, 1.05, d); }
   return [k, k * 0.975, k * 0.93];
+}
+const RAYED = CRATERS.filter(c => c[2] >= 14);
+// The regolith's grain at three scales, so it never shows its tiles: the texture as it is, a broad drift of it (lighter and
+// darker patches tens of metres across) and a fine grain under the wheels. (One program for the near ground, the far and
+// the collars.)
+function detailed(m) {
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
+  vec4 sampledDiffuseColor = texture2D( map, vMapUv );
+  vec3 broad = texture2D( map, vMapUv * 0.123 + 0.31 ).rgb, fine = texture2D( map, vMapUv * 4.7 + 0.17 ).rgb;
+  sampledDiffuseColor.rgb *= mix( vec3( 1.0 ), broad * 5.2, 0.5 ) * mix( vec3( 1.0 ), fine * 5.2, 0.3 );
+  diffuseColor *= sampledDiffuseColor;
+#endif`); };
+  m.customProgramCacheKey = () => 'moonground'; return m;
 }
 function terrain(size, seg, drop = null, rep = 60, tex, cut = null) {
   const g = new THREE.PlaneGeometry(size, size, seg, seg); g.rotateX(-Math.PI / 2);
@@ -302,51 +321,210 @@ function rampGeo(s) {
   const ng = g.toNonIndexed(); ng.computeVertexNormals(); void parts; return ng;
 }
 
-function rockGeo() {
+function rockGeo(seed = 5, ao = false) {
   // (angular: few faces, pushed about hard, as broken rock is; flat-shaded where it is drawn)
-  const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position, n = fbm(5), v = new THREE.Vector3();
+  const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position, n = fbm(seed), v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 0.62 + 0.7 * n(v.x * 2.6 + 3, v.y * 2.6 + v.z * 2.1 + 3, 1); v.multiplyScalar(k); if (v.y < -0.2) v.y = -0.2 + (v.y + 0.2) * 0.3; p.setXYZ(i, v.x, v.y, v.z); }
-  g.computeVertexNormals(); return g;
+  g.computeVertexNormals();
+  // (ao: darker low down where it sits in the dust, lighter on its crown, a few lighter flecks: vertex colour)
+  if (ao) { const c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const y = p.getY(i), f = (0.5 + 0.55 * smooth(-0.2, 0.9, y)) * (0.9 + 0.2 * n(p.getX(i) * 5, p.getZ(i) * 5 + y, 1)); c.set([f, f, f * 0.97], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+  return g;
+}
+
+// The mountains of the far side of the great crater, round the whole horizon (the owner, 2026-12-05: "Improve the landscape
+// of the entire scene"): a ring of peaks well past the crater's wall, ridged and sharp, grey in the low Sun, one mesh.
+function mountains(lowmem) {
+  const NA = lowmem ? 240 : 480, R0 = 1150, R1 = 1900, rows = [0, 0.1, 0.22, 0.34, 0.46, 0.6, 0.78, 1], n = fbm(83), m = fbm(17);
+  const pos = [], col = [], idx = [];
+  for (let i = 0; i <= NA; i++) {
+    const a = i / NA * TAU, ca = Math.cos(a), sa = Math.sin(a);
+    const ridge = 1 - Math.abs(2 * n(ca * 2.2 + 5, sa * 2.2 + 5, 4) - 1), big = m(ca * 0.9 + 2, sa * 0.9 + 2, 2);
+    const H = 30 + 230 * Math.pow(ridge, 2.4) * (0.4 + big);
+    for (const u of rows) {
+      const r = R0 + (R1 - R0) * u, prof = u < 0.46 ? Math.pow(u / 0.46, 1.3) : 1 - 0.45 * (u - 0.46) / 0.54;
+      const jag = 1 + 0.3 * (n(ca * 17 + u * 3, sa * 17 - u * 2, 2) - 0.5);
+      const y = -6 + H * prof * jag;
+      pos.push(sa * r, y, -ca * r);
+      const g = (0.42 + 0.3 * n(ca * 24 + u * 2, sa * 24, 2)) * (0.75 + 0.25 * prof); col.push(g, g * 0.98, g * 0.95);
+    }
+  }
+  const NR = rows.length;
+  for (let i = 0; i < NA; i++) for (let j = 0; j < NR - 1; j++) { const a = i * NR + j, b = a + NR; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, std(0x9a9894, { vertexColors: true, roughness: 1, side: THREE.DoubleSide }));
+  mesh.name = 'far mountains'; mesh.frustumCulled = false; return mesh;
+}
+
+// ------------------------------------------------------------ glows, the dome outside --
+const EARTH_DIR = dirAE(27, 15);      // (as src/voyage.js MOON_EARTH: the Earth's light falls on the dome's far side)
+
+// Soft glows round the lamps (there is no bloom here): one draw call of additive points, each [x, y, z, size (metres),
+// r, g, b, kind]. kind 0 always lit; 1 comes up with the house lights (setLights); 2 twinkles a little (not in Reduce motion).
+export function makeHalos(list) {
+  const n = list.length, pos = new Float32Array(n * 3), tint = new Float32Array(n * 3), size = new Float32Array(n), kind = new Float32Array(n), ph = new Float32Array(n);
+  list.forEach((h, i) => { pos.set(h.slice(0, 3), i * 3); size[i] = h[3]; tint.set(h.slice(4, 7), i * 3); kind[i] = h[7] || 0; ph[i] = i * 2.39; });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('tint', new THREE.BufferAttribute(tint, 3)); g.setAttribute('size', new THREE.BufferAttribute(size, 1)); g.setAttribute('kind', new THREE.BufferAttribute(kind, 1)); g.setAttribute('ph', new THREE.BufferAttribute(ph, 1));
+  const U = { uScale: { value: 600 }, uOpen: { value: 0 }, uT: { value: 0 }, uCalm: { value: 0 } };
+  const m = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec3 tint; attribute float size, kind, ph; uniform float uScale, uOpen, uT, uCalm; varying vec3 vC;
+      void main() { float on = kind > 0.5 && kind < 1.5 ? 0.25 + 0.75 * uOpen : 1.0; float tw = kind > 1.5 ? (1.0 - uCalm) * 0.3 * sin(uT * 2.3 + ph) : 0.0;
+        vC = tint * on * (1.0 + tw); vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(size * uScale / max(0.1, -mv.z), 0.0, 256.0); }`,
+    fragmentShader: `varying vec3 vC; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - d), 2.4) * 0.7 + 0.8 * pow(max(0.0, 1.0 - d * 3.0), 2.0); if (a < 0.004) discard; gl_FragColor = vec4(vC * a, 1.0); }` });
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 9; pts.name = 'halos'; pts.userData.u = U;
+  return pts;
+}
+
+// The dome from outside (the owner, 2026-12-05, of the plain grey grid ball: "the dome itself appears weak from the
+// outside; overall, it isn't impressive"). An observatory of glass and brass on a drum of pale stone: brass ribs over the
+// glass that catch the low Sun; the glass dark, with the galaxy map inside glimmering through it high up and the cove's warm
+// light washing up it low down; tall arched windows round the drum, the warm red room and the gilt of a frame in each; a
+// cornice and a plinth; a lantern on the crown, lit, a copper cap and a crystal on it; lamps set in the ground round the
+// foot washing up the pilasters; the Earth's blue-white on the side that faces it, and a rim of it round the silhouette
+// against the black. The porch: a portico of columns, an entablature under the sign, a pediment over it, marble steps.
+// No light of its own (emissive, additive and painted only); the lamps come up with setLights.
+function domeOutside(d, D, lampMat, P, halos) {
+  const R = D.OUT, Y0 = D.WALL, NB = 22, span = TAU - 2 * DOOR_A, mats = [];
+  let s = 3; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  // ---- the glass
+  const paneTex = canvasTex(1024, 512, (x, w, h) => {
+    x.fillStyle = '#000'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 80; i++) { const px = rnd() * w, py = rnd() * h * 0.78, rad = 18 + rnd() * 80, c = rnd() < 0.5 ? '130,95,210' : '70,125,230', gr = x.createRadialGradient(px, py, 0, px, py, rad); gr.addColorStop(0, `rgba(${c},${0.16 + rnd() * 0.2})`); gr.addColorStop(1, `rgba(${c},0)`); x.fillStyle = gr; x.fillRect(px - rad, py - rad, rad * 2, rad * 2); }
+    for (let i = 0; i < 320; i++) { x.fillStyle = `rgba(235,238,255,${0.3 + rnd() * 0.6})`; const z = rnd() < 0.1 ? 2.5 : 1.5; x.fillRect(rnd() * w, rnd() * h * 0.85, z, z); }
+    const gr = x.createLinearGradient(0, h, 0, h * 0.6); gr.addColorStop(0, 'rgba(255,184,104,0.8)'); gr.addColorStop(0.35, 'rgba(225,120,70,0.25)'); gr.addColorStop(1, 'rgba(160,60,40,0)'); x.fillStyle = gr; x.fillRect(0, h * 0.6, w, h * 0.4);
+    x.strokeStyle = 'rgba(0,0,0,0.92)'; x.lineWidth = 3;      // (the glazing bars between the ribs: the ribs are geometry)
+    for (let i = 0; i < 48; i++) { x.beginPath(); x.moveTo(i * w / 48 + 0.5, h * 0.12); x.lineTo(i * w / 48 + 0.5, h); x.stroke(); }
+    for (const th of [15, 35, 55, 75, 84]) { const y = th / 90 * h; x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); }
+  });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x1d2836, roughness: 0.16, metalness: 0.55, emissive: 0xffffff, emissiveMap: paneTex, emissiveIntensity: 0.75 }); mats.push(glass);
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 28, 0, TAU, 0, Math.PI / 2), glass); shell.position.y = Y0; shell.name = 'dome glass'; d.add(shell);
+  // ---- the drum: pale stone, a pilaster at each bay's edge, an arched window in each, lit from within
+  const win = (x, w, h) => { const x0 = w * 0.3, x1 = w * 0.7, ya = h * 0.3, y1 = h * 0.8; x.beginPath(); x.moveTo(x0, y1); x.lineTo(x0, ya); x.arc(w / 2, ya, (x1 - x0) / 2, Math.PI, 0); x.lineTo(x1, y1); x.closePath(); };
+  const drumTex = canvasTex(256, 256, (x, w, h) => {
+    x.fillStyle = '#e6dcc6'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = 'rgba(120,100,70,0.3)'; x.lineWidth = 1.5;
+    for (let j = 1; j < 9; j++) { const y = j * h / 9; x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); for (let i = 0; i < 4; i++) { const xx = (i + (j % 2) * 0.5) * w / 4; x.beginPath(); x.moveTo(xx, y - h / 9); x.lineTo(xx, y); x.stroke(); } }
+    for (let i = 0; i < 700; i++) { const v = rnd() < 0.5 ? '255,250,235' : '110,95,70'; x.fillStyle = `rgba(${v},${0.06 + rnd() * 0.1})`; x.fillRect(rnd() * w, rnd() * h, 2, 2); }
+    for (const [x0, dir] of [[0, 1], [w, -1]]) { x.fillStyle = '#f3ebdb'; x.fillRect(dir > 0 ? 0 : w - 24, 0, 24, h); x.fillStyle = 'rgba(80,62,36,0.4)'; x.fillRect(dir > 0 ? 24 : w - 27, 0, 3, h); void x0; }
+    x.fillStyle = '#cbbd9d'; x.fillRect(0, h - 20, w, 20); x.fillStyle = '#d6c9ac'; x.fillRect(0, 0, w, 12);
+    x.fillStyle = '#16110e'; win(x, w, h); x.fill(); x.strokeStyle = '#b48d43'; x.lineWidth = 5; win(x, w, h); x.stroke();
+    x.fillStyle = '#d7caa9'; x.fillRect(w * 0.27, h * 0.8, w * 0.46, 8);      // (the sill)
+  });
+  const drumGlow = canvasTex(256, 256, (x, w, h) => {
+    x.fillStyle = '#000'; x.fillRect(0, 0, w, h);
+    x.save(); win(x, w, h); x.clip();
+    const gr = x.createLinearGradient(0, h * 0.2, 0, h * 0.8); gr.addColorStop(0, '#ffd590'); gr.addColorStop(0.4, '#b8503a'); gr.addColorStop(1, '#5e2216'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#ffd27a'; x.lineWidth = 6; x.strokeRect(w * 0.38, h * 0.42, w * 0.24, h * 0.22);      // (the gilt of a frame on the far wall, no more: the picture is not drawn)
+    x.fillStyle = '#2a0c08'; x.fillRect(w * 0.4, h * 0.44, w * 0.2, h * 0.18);
+    x.fillStyle = 'rgba(0,0,0,0.85)'; x.fillRect(w * 0.495, 0, 4, h); x.fillRect(0, h * 0.52, w, 4);      // (the window's bars)
+    x.restore();
+    for (const cx of [0, w]) { const g2 = x.createRadialGradient(cx, h, 0, cx, h, h * 0.85); g2.addColorStop(0, 'rgba(255,196,120,0.62)'); g2.addColorStop(0.5, 'rgba(255,170,90,0.18)'); g2.addColorStop(1, 'rgba(255,160,80,0)'); x.fillStyle = g2; x.fillRect(0, 0, w, h); }      // (the lamp in the ground below each pilaster, washing up it)
+  });
+  for (const t of [drumTex, drumGlow]) { t.wrapS = THREE.RepeatWrapping; t.repeat.set(NB, 1); }
+  const drum = new THREE.MeshStandardMaterial({ map: drumTex, emissive: 0xffffff, emissiveMap: drumGlow, emissiveIntensity: 0.6, roughness: 0.78, metalness: 0.02 }); mats.push(drum);
+  const wallGeo = new THREE.CylinderGeometry(R, R, Y0, 132, 1, true, DOOR_A, span); wallGeo.translate(0, Y0 / 2, 0);
+  d.add(new THREE.Mesh(wallGeo, drum));
+  const stone = std(0xe9e1cd, { roughness: 0.72, metalness: 0.02, emissive: 0x2c261a, emissiveIntensity: 0.6, side: THREE.DoubleSide }); mats.push(stone);
+  const brass = std(0xd2a850, { metalness: 0.7, roughness: 0.3, emissive: 0x3a2808, emissiveIntensity: 0.7 }); mats.push(brass);
+  const copper = std(0x5fa48e, { metalness: 0.45, roughness: 0.42, emissive: 0x0d2a22, emissiveIntensity: 0.7 }); mats.push(copper);
+  const V2 = (r, y) => new THREE.Vector2(r, y);
+  const stoneParts = [
+    new THREE.LatheGeometry([V2(R - 0.02, Y0 - 0.38), V2(R + 0.12, Y0 - 0.34), V2(R + 0.14, Y0 - 0.2), V2(R + 0.34, Y0 - 0.1), V2(R + 0.38, Y0 + 0.08), V2(R + 0.2, Y0 + 0.14), V2(R + 0.02, Y0 + 0.2)], 132),      // the cornice
+    new THREE.LatheGeometry([V2(R - 0.02, 0), V2(R + 0.24, 0), V2(R + 0.24, 0.3), V2(R + 0.1, 0.4), V2(R - 0.02, 0.44)], 120, DOOR_A + 0.02, span - 0.04),      // the plinth
+  ];
+  // ---- the ribs over the glass: meridians from the cornice to the lantern, rings across them
+  const ribs = [], rr = R + 0.05, thL = Math.asin(2.0 / rr);
+  for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, pts = []; for (let k = 0; k <= 18; k++) { const th = thL + (Math.PI / 2 - thL) * k / 18; pts.push(new THREE.Vector3(Math.sin(a) * Math.sin(th) * rr, Y0 + Math.cos(th) * rr, Math.cos(a) * Math.sin(th) * rr)); } ribs.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 18, 0.11, 5, false)); }
+  for (const deg of [25, 45, 65]) { const th = deg * Math.PI / 180; ribs.push(new THREE.TorusGeometry(Math.sin(th) * rr, 0.09, 5, 96).rotateX(Math.PI / 2).translate(0, Y0 + Math.cos(th) * rr, 0)); }
+  // ---- the lantern on the crown: a ring, eight brass posts round lit glass, a copper cap, a crystal on a spike
+  const yb = Y0 + Math.sqrt(R * R - 1.95 * 1.95);
+  ribs.push(new THREE.CylinderGeometry(2.05, 2.15, 0.5, 32).translate(0, yb + 0.1, 0), new THREE.CylinderGeometry(1.9, 1.9, 0.24, 32).translate(0, yb + 2.2, 0));
+  for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * TAU; ribs.push(new THREE.BoxGeometry(0.16, 1.75, 0.16).translate(Math.sin(a) * 1.66, yb + 1.22, Math.cos(a) * 1.66)); }
+  const yCap = yb + 2.32, yTip = yCap + 1.25 + 1.0;
+  ribs.push(new THREE.ConeGeometry(0.1, 1.0, 8).translate(0, yCap + 1.25 + 0.4, 0));
+  d.add(new THREE.Mesh(new THREE.SphereGeometry(1.98, 28, 8, 0, TAU, 0, Math.PI / 2).scale(1, 0.64, 1).translate(0, yCap, 0), copper));
+  const lanternMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.75, 0.55, 0.3) }); mats.push(lanternMat);
+  d.add(new THREE.Mesh(new THREE.CylinderGeometry(1.58, 1.58, 1.75, 24, 1, true).translate(0, yb + 1.22, 0), lanternMat));
+  const orbMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.7, 1.0, 0.82) }); mats.push(orbMat);
+  d.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.34, 0).scale(0.8, 1.5, 0.8).translate(0, yTip, 0), orbMat));
+  halos.push([D.x, yb + 1.2, D.z, 9, 0.55, 0.36, 0.16, 1], [D.x, yTip, D.z, 3.2, 0.35, 0.8, 0.55, 0]);
+  P.obstacles.push({ x0: D.x - 2.15, x1: D.x + 2.15, z0: D.z - 2.15, z1: D.z + 2.15, y0: yb - 0.4, y1: yTip + 0.5 });
+  // ---- the lamps in the ground round the foot, one under each pilaster, and their pools on the regolith
+  const fixtures = [], pools = [];
+  for (let k = 1; k < NB; k++) { const a = DOOR_A + k * span / NB, sx = Math.sin(a), sz = Math.cos(a), r = R + 0.7;
+    ribs.push(new THREE.CylinderGeometry(0.2, 0.24, 0.07, 12).translate(sx * r, 0.035, sz * r)); fixtures.push(new THREE.CylinderGeometry(0.13, 0.13, 0.08, 10).translate(sx * r, 0.045, sz * r));
+    pools.push(new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2).translate(sx * (R + 0.9), 0.03, sz * (R + 0.9)));
+    halos.push([D.x + sx * (R + 0.75), 0.3, D.z + sz * (R + 0.75), 1.1, 0.9, 0.62, 0.34, 1]); }
+  // ---- the portico: four columns, an entablature under the sign, a pediment over it, marble steps before the door
+  const pw = D.DOOR_W / 2, pz0 = R - 0.2, pz1 = R + D.PORCH, cz = pz1 - 0.35;
+  stoneParts.push(
+    new THREE.BoxGeometry(0.3, D.DOOR_H + 0.3, pz1 - pz0).translate(-pw - 0.15, (D.DOOR_H + 0.3) / 2, (pz0 + pz1) / 2),
+    new THREE.BoxGeometry(0.3, D.DOOR_H + 0.3, pz1 - pz0).translate(pw + 0.15, (D.DOOR_H + 0.3) / 2, (pz0 + pz1) / 2),
+    new THREE.BoxGeometry(D.DOOR_W + 0.7, 0.3, pz1 - pz0 + 0.1).translate(0, D.DOOR_H + 0.15, (pz0 + pz1) / 2 + 0.05),
+    new THREE.BoxGeometry(9.4, 0.36, 0.9).translate(0, 3.44, cz));
+  { const sh = new THREE.Shape(); sh.moveTo(-4.8, 0); sh.lineTo(4.8, 0); sh.lineTo(0, 1.55); sh.closePath();
+    stoneParts.push(new THREE.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: false }).translate(0, 5.25, cz - 0.45));
+    ribs.push(new THREE.BoxGeometry(9.7, 0.08, 0.6).translate(0, 5.25, cz - 0.15), new THREE.TorusGeometry(0.38, 0.06, 6, 24).translate(0, 5.8, cz + 0.08)); }
+  for (const sx of [-1, 1]) for (const cx of [3.25, 4.2]) { const x = sx * cx;
+    stoneParts.push(new THREE.CylinderGeometry(0.2, 0.24, 2.86, 16).translate(x, 0.26 + 1.43, cz), new THREE.BoxGeometry(0.62, 0.26, 0.62).translate(x, 0.13, cz), new THREE.BoxGeometry(0.6, 0.16, 0.6).translate(x, 3.22, cz));
+    ribs.push(new THREE.CylinderGeometry(0.3, 0.22, 0.1, 16).translate(x, 3.09, cz));
+    P.obstacles.push({ x0: D.x + x - 0.32, x1: D.x + x + 0.32, z0: D.z + cz - 0.32, z1: D.z + cz + 0.32, y0: -1, y1: 3.4 }); }
+  for (const sx of [-1, 1]) { fixtures.push(new THREE.SphereGeometry(0.17, 12, 8).translate(sx * 4.2, 3.95, cz + 0.1)); ribs.push(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 6).translate(sx * 4.2, 3.72, cz + 0.1)); halos.push([D.x + sx * 4.2, 3.95, D.z + cz + 0.15, 2.6, 0.9, 0.66, 0.36, 1]); }
+  fixtures.push(new THREE.SphereGeometry(0.16, 12, 8).translate(0, 5.8, cz + 0.08));      // (a lamp in the pediment's brass ring)
+  halos.push([D.x, 5.8, D.z + cz + 0.2, 1.8, 0.7, 0.5, 0.26, 1], [D.x, 1.7, D.z + pz1 - 0.6, 5.0, 0.32, 0.2, 0.1, 1]);      // (and the warm of the open door)
+  const steps = canvasTex(256, 64, (x, w, h) => { x.fillStyle = '#ece6da'; x.fillRect(0, 0, w, h); for (let i = 0; i < 300; i++) { x.fillStyle = `rgba(150,140,125,${0.08 + rnd() * 0.12})`; x.fillRect(rnd() * w, rnd() * h, 3, 1); } x.fillStyle = 'rgba(90,80,64,0.65)'; x.fillRect(0, h * 0.48, w, 2); x.fillRect(0, h - 3, w, 3); x.fillStyle = 'rgba(255,252,240,0.9)'; x.fillRect(0, h * 0.5, w, 2); x.fillRect(0, 0, w, 2); });
+  const stepMat = std(0xffffff, { map: steps, roughness: 0.4, emissive: 0x2a2620, emissiveIntensity: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); mats.push(stepMat);
+  const st = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 1.4).rotateX(-Math.PI / 2).translate(0, 0.012, pz1 + 0.68), stepMat); st.renderOrder = 0; d.add(st);
+  d.add(new THREE.Mesh(mergeGeometries(stoneParts.map(q => q.index ? q.toNonIndexed() : q)), stone));
+  d.add(new THREE.Mesh(mergeGeometries(ribs.map(q => q.index ? q.toNonIndexed() : q)), brass));
+  d.add(new THREE.Mesh(mergeGeometries(fixtures.map(q => q.index ? q.toNonIndexed() : q)), lampMat));
+  const poolMat = new THREE.MeshBasicMaterial({ map: canvasTex(64, 64, (x, w, h) => { const gr = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, w, h); }), color: new THREE.Color(0.2, 0.13, 0.06), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); mats.push(poolMat);
+  const pm = new THREE.Mesh(mergeGeometries(pools), poolMat); pm.renderOrder = 2; d.add(pm);
+  // ---- the Earth's light on the side that faces it, and a rim of it (and of the Sun, and of the lamps) round the silhouette
+  const rimU = { uE: { value: EARTH_DIR.clone() }, uS: { value: SUN.clone() }, uOpen: { value: 0 } };
+  const rimM = new THREE.ShaderMaterial({ uniforms: rimU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'varying vec3 vN, vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform vec3 uE, uS; uniform float uOpen; varying vec3 vN, vW;
+      void main() { vec3 n = normalize(vN), v = normalize(cameraPosition - vW); float f = 1.0 - abs(dot(n, v)), fr = f * f * f;
+        float e = max(0.0, dot(n, uE)), s = max(0.0, dot(n, uS));
+        vec3 c = vec3(0.42, 0.6, 1.0) * (e * e * 0.2 + fr * e * 1.2) + vec3(1.0, 0.86, 0.62) * fr * s * 0.3 + vec3(1.0, 0.58, 0.3) * fr * (0.06 + 0.14 * uOpen) * (1.0 - s);
+        gl_FragColor = vec4(c, 1.0); }` }); mats.push(rimM);
+  const rim = new THREE.Mesh(mergeGeometries([new THREE.SphereGeometry(R + 0.17, 64, 16, 0, TAU, 0, Math.PI / 2).translate(0, Y0, 0), new THREE.CylinderGeometry(R + 0.4, R + 0.4, Y0, 72, 1, true, DOOR_A + 0.3, span - 0.6).translate(0, Y0 / 2, 0)]), rimM);
+  rim.renderOrder = 3; rim.name = 'dome rim'; d.add(rim);
+  return { mats, top: new THREE.Vector3(D.x, yTip + 0.4, D.z), cz, pz1, poolMat,
+    setLights(k) { glass.emissiveIntensity = 0.55 + 0.4 * k; drum.emissiveIntensity = 0.35 + 0.55 * k; lanternMat.color.setRGB(0.6 + 0.4 * k, 0.42 + 0.4 * k, 0.22 + 0.3 * k); poolMat.color.setRGB(0.08 + 0.22 * k, 0.05 + 0.15 * k, 0.02 + 0.07 * k); rimU.uOpen.value = k; } };
 }
 
 // What stands on the Moon. `P` is moonPlan(); `arts` how many slots the dome needs.
 /** opts: what the mice's base needs (src/moonbase.js buildMoonBase): lowmem, driven, caught. */
 export function buildMoon(P, nArts = 12, opts = {}) {
   const g = new THREE.Group(); g.name = 'moon';
-  const tex = regolith();
+  const tex = regolith(), extraMats = [];
   // (the cut: a triangle whose box meets a hole's, grown by a margin the collars laid round them cover, src/moonbase.js)
   const hole = m => (x0, x1, z0, z1) => (x1 > TUN.open - m && x0 < TUN.x1 + m && z1 > TUN.z0 - m && z0 < TUN.z1 + m) || (Math.max(Math.abs(Math.max(x0, Math.min(SHAFT.x, x1)) - SHAFT.x), 0) ** 2 + (Math.max(z0, Math.min(SHAFT.z, z1)) - SHAFT.z) ** 2 < (SHAFT.r + m) ** 2);
   const ground = terrain(600, 240, null, 70, tex, (x0, x1, z0, z1) => hole(1.0)((x0 + x1) / 2, (x0 + x1) / 2, (z0 + z1) / 2, (z0 + z1) / 2)); g.add(ground);
   const far = terrain(3000, 75, 300, 300, tex, hole(2)); far.position.y = -0.02; g.add(far);
+  const hills = mountains(opts.lowmem); g.add(hills);
+  for (const m of [ground.material, far.material]) detailed(m);
   // collars of ground laid round the holes, over the ragged edge the grid leaves (the plain is flat there): the same colour and grain
   { const parts = [], add = geo => { const p = geo.attributes.position, col = new Float32Array(p.count * 3), uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, 0.006); col.set(groundColour(x, z, 0), i * 3); uv[i * 2] = (x + 300) / 600 * 70; uv[i * 2 + 1] = (300 - z) / 600 * 70; } geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); parts.push(geo.index ? geo.toNonIndexed() : geo); };
     const m = 3.2, x0 = TUN.open, x1 = TUN.x1, z0 = TUN.z0, z1 = TUN.z1;
     for (const [ax, bx, az, bz] of [[x0 - m, x1 + m, z1, z1 + m], [x0 - m, x1 + m, z0 - m, z0], [x0 - m, x0, z0, z1], [x1, x1 + m, z0, z1]]) add(new THREE.PlaneGeometry(bx - ax, bz - az, 4, 2).rotateX(-Math.PI / 2).translate((ax + bx) / 2, 0, (az + bz) / 2));
     add(new THREE.RingGeometry(SHAFT.r, SHAFT.r + m, 40, 2).rotateX(-Math.PI / 2).translate(SHAFT.x, 0, SHAFT.z));
-    const cm = ground.material.clone(); cm.polygonOffset = true; cm.polygonOffsetFactor = -1; cm.polygonOffsetUnits = -1;
+    const cm = detailed(ground.material.clone()); cm.polygonOffset = true; cm.polygonOffsetFactor = -1; cm.polygonOffsetUnits = -1;
     const collar = new THREE.Mesh(mergeGeometries(parts), cm); collar.geometry.computeVertexNormals(); g.add(collar); g.userData.collarMat = cm; }
 
   // ---- the dome
   const D = DOME, d = new THREE.Group(); d.position.set(D.x, 0, D.z); g.add(d);
-  const white = std(0xe4e6e8, { roughness: 0.55, metalness: 0.1 });      // (painted metal in hard sun: bright on the sunny side, dark on the other)
-  const panelTex = canvasTex(512, 256, (x, w, h) => { x.fillStyle = '#e8ebee'; x.fillRect(0, 0, w, h); x.strokeStyle = '#a9b1b8'; x.lineWidth = 3; for (let i = 0; i <= 16; i++) { x.beginPath(); x.moveTo(i * w / 16, 0); x.lineTo(i * w / 16, h); x.stroke(); } for (let j = 0; j <= 8; j++) { x.beginPath(); x.moveTo(0, j * h / 8); x.lineTo(w, j * h / 8); x.stroke(); } });
-  panelTex.wrapS = THREE.RepeatWrapping; panelTex.repeat.set(3, 1);
-  const shellOut = new THREE.Mesh(new THREE.SphereGeometry(D.OUT, 64, 20, 0, TAU, 0, Math.PI / 2), std(0xf0f0f0, { map: panelTex, roughness: 0.5, metalness: 0.15 }));
-  shellOut.position.y = D.WALL; d.add(shellOut);
-  const wallGeo = new THREE.CylinderGeometry(D.OUT, D.OUT, D.WALL, 96, 1, true, DOOR_A, TAU - 2 * DOOR_A); wallGeo.translate(0, D.WALL / 2, 0);
-  d.add(new THREE.Mesh(wallGeo, white));
+  const white = std(0xe9e1cd, { roughness: 0.72, metalness: 0.02, emissive: 0x2c261a, emissiveIntensity: 0.6 });      // (the stone over the door)
+  const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.45, 0.35) });
+  const halos = [], outside = domeOutside(d, D, lampMat, P, halos);
   // (the inside, the room and the galaxy map on the dome over it: src/moondome.js, below)
-  // over the door, and its jambs
+  // over the door
   const lintel = new THREE.CylinderGeometry(D.OUT, D.OUT, D.WALL - D.DOOR_H, 8, 1, true, -DOOR_A, 2 * DOOR_A); lintel.translate(0, D.DOOR_H + (D.WALL - D.DOOR_H) / 2, 0);
   d.add(new THREE.Mesh(lintel, white));
-  // the porch: two walls, a roof, the sign on it
-  const pw = D.DOOR_W / 2, pz0 = D.OUT - 0.2, pz1 = D.OUT + D.PORCH;
-  const porch = mergeGeometries([
-    new THREE.BoxGeometry(0.3, D.DOOR_H + 0.3, pz1 - pz0).translate(-pw - 0.15, (D.DOOR_H + 0.3) / 2, (pz0 + pz1) / 2),
-    new THREE.BoxGeometry(0.3, D.DOOR_H + 0.3, pz1 - pz0).translate(pw + 0.15, (D.DOOR_H + 0.3) / 2, (pz0 + pz1) / 2),
-    new THREE.BoxGeometry(D.DOOR_W + 0.7, 0.3, pz1 - pz0 + 0.1).translate(0, D.DOOR_H + 0.15, (pz0 + pz1) / 2 + 0.05),
-  ]);
-  d.add(new THREE.Mesh(porch, white));
+  const pz1 = D.OUT + D.PORCH;
   const doorLamp = new THREE.Mesh(new THREE.BoxGeometry(D.DOOR_W, 0.06, 0.12).translate(0, D.DOOR_H - 0.05, pz1 - 0.05), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.3, 0.8) }));
   d.add(doorLamp);
   const sign = new THREE.Group(); sign.position.set(0, D.DOOR_H + 1.3, pz1); d.add(sign);
@@ -357,8 +535,7 @@ export function buildMoon(P, nArts = 12, opts = {}) {
   const board = new THREE.Mesh(new THREE.BoxGeometry(7, 1.31, 0.12), [edge, edge, edge, edge, signFront, signBack]);
   sign.add(board);
   for (const s of [-1, 1]) d.add(new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.0, 0.1).translate(s * 3.2, D.DOOR_H + 0.55, pz1), edge));
-  // lamps: the cove along the cornice, the picture lights, the cabinet's: they come up when the museum opens
-  const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.45, 0.35) });
+  // lamps: the cove along the cornice, the picture lights, the cabinet's: they come up when the museum opens (lampMat, above)
   const light = new THREE.PointLight(0xfff0d8, 30, 46, 1.2); light.position.set(D.x, 9, D.z); g.add(light);      // (beside the dome's group, not in it: the dome is put away while the camera is under the cheese, and a light that comes and goes changes every material)
   // the room: walls, the hang, the bays, the centre, the floor, the galaxy map over it all
   const L = domeLayout(nArts);
@@ -372,13 +549,21 @@ export function buildMoon(P, nArts = 12, opts = {}) {
   // a pool of warm light on the floor before it, two benches, and a chandelier of the mice's crystal under the crown.
   const gala = new THREE.Group(); gala.name = 'opening night'; g.add(gala);
   const porchZ = D.z + D.OUT + D.PORCH, carpetL = 13;
-  { const red = canvasTex(64, 512, (x, w, h) => { x.fillStyle = '#7a1018'; x.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '160,30,40' : '60,6,10'},${0.2 + Math.random() * 0.25})`; x.fillRect(Math.random() * w, Math.random() * h, 1, 2); } x.fillStyle = '#c9a24e'; x.fillRect(0, 0, 4, h); x.fillRect(w - 4, 0, 4, h); });
+  { const red = canvasTex(64, 512, (x, w, h) => { x.fillStyle = '#7a1018'; x.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '160,30,40' : '60,6,10'},${0.2 + Math.random() * 0.25})`; x.fillRect(Math.random() * w, Math.random() * h, 1, 2); } x.fillStyle = '#d9b25a'; x.fillRect(0, 0, 5, h); x.fillRect(w - 5, 0, 5, h); x.fillStyle = '#5a0a10'; x.fillRect(6, 0, 2, h); x.fillRect(w - 8, 0, 2, h); x.fillStyle = 'rgba(217,178,90,0.8)'; x.fillRect(9, 0, 1, h); x.fillRect(w - 10, 0, 1, h); });
     red.wrapT = THREE.RepeatWrapping; red.repeat.set(1, 4);
     const cg = new THREE.PlaneGeometry(2.8, carpetL, 1, 16).rotateX(-Math.PI / 2).translate(D.x, 0, porchZ + carpetL / 2 - 0.2), cp = cg.attributes.position;
     for (let i = 0; i < cp.count; i++) cp.setY(i, moonH(cp.getX(i), cp.getZ(i)) + 0.025);
     const carpet = new THREE.Mesh(cg, std(0xffffff, { map: red, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); carpet.renderOrder = 1; gala.add(carpet); }
   const brass = std(0xc9a24e, { metalness: 0.75, roughness: 0.3 }), posts = [], lampHeads = [];
-  for (let z = porchZ + 2.5; z < porchZ + carpetL; z += 3.4) for (const sx of [-1, 1]) { const x = D.x + sx * 1.9; posts.push(new THREE.CylinderGeometry(0.035, 0.05, 1.5, 8).translate(x, moonH(x, z) + 0.75, z), new THREE.CylinderGeometry(0.12, 0.12, 0.04, 12).translate(x, moonH(x, z) + 0.02, z)); lampHeads.push(new THREE.SphereGeometry(0.13, 12, 8).translate(x, moonH(x, z) + 1.6, z)); P.obstacles.push({ x0: x - 0.14, x1: x + 0.14, z0: z - 0.14, z1: z + 0.14, y0: -1, y1: moonH(x, z) + 1.75, post: true }); }
+  const rope = [], cpools = [], line = { [-1]: [], [1]: [] };
+  for (let z = porchZ + 2.5; z < porchZ + carpetL; z += 3.4) for (const sx of [-1, 1]) { const x = D.x + sx * 1.9, y = moonH(x, z); posts.push(new THREE.CylinderGeometry(0.035, 0.05, 1.5, 8).translate(x, y + 0.75, z), new THREE.CylinderGeometry(0.12, 0.12, 0.04, 12).translate(x, y + 0.02, z), new THREE.CylinderGeometry(0.09, 0.05, 0.1, 10).translate(x, y + 1.47, z)); lampHeads.push(new THREE.SphereGeometry(0.13, 12, 8).translate(x, y + 1.6, z)); P.obstacles.push({ x0: x - 0.14, x1: x + 0.14, z0: z - 0.14, z1: z + 0.14, y0: -1, y1: y + 1.75, post: true });
+    line[sx].push(new THREE.Vector3(x, y, z)); halos.push([x, y + 1.6, z, 1.5, 0.95, 0.7, 0.4, 1]); cpools.push(new THREE.PlaneGeometry(2.2, 2.2).rotateX(-Math.PI / 2).translate(x - sx * 0.5, y + 0.04, z)); }
+  // the velvet rope between the posts, hung from a brass ring on each, from the porch's columns down the carpet (opening night)
+  for (const sx of [-1, 1]) { const L = [new THREE.Vector3(D.x + sx * 3.25, moonH(D.x + sx * 3.25, porchZ - 0.35), porchZ - 0.35), ...line[sx]];
+    for (let i = 0; i + 1 < L.length; i++) { const a = L[i], b = L[i + 1], pts = []; for (let k = 0; k <= 10; k++) { const u = k / 10, p = a.clone().lerp(b, u); p.y = a.y + (b.y - a.y) * u + 0.95 - Math.sin(u * Math.PI) * 0.32; if (i === 0 && u === 0) p.x -= sx * 0.22; pts.push(p); } rope.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, 0.03, 5, false)); }
+    for (const q of line[sx]) posts.push(new THREE.TorusGeometry(0.05, 0.012, 4, 10).translate(q.x, q.y + 0.95, q.z)); }
+  { const velvet = std(0x8a1420, { roughness: 0.9, emissive: 0x2a0408, emissiveIntensity: 0.8 }); gala.add(new THREE.Mesh(mergeGeometries(rope), velvet)); gala.userData.fresh = [velvet]; }
+  { const cp = new THREE.Mesh(mergeGeometries(cpools), outside.poolMat); cp.renderOrder = 2; gala.add(cp); }
   // the banners' poles, either side of the porch, and their banners: the museum's name, and the night
   const banTex = (top, bot) => canvasTex(256, 768, (x, w, h) => { x.fillStyle = '#0f1d33'; x.fillRect(0, 0, w, h); x.strokeStyle = '#c9a24e'; x.lineWidth = 10; x.strokeRect(10, 10, w - 20, h - 20); x.fillStyle = '#e2cd94'; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.font = '700 40px "Iowan Old Style", Palatino, Georgia, serif'; top.forEach((t, i) => x.fillText(t, w / 2, 110 + i * 52)); x.fillStyle = '#6dff9e'; x.beginPath(); x.arc(w / 2, h * 0.55, 56, 0, TAU); x.fill(); x.fillStyle = '#0f1d33'; x.beginPath(); x.arc(w / 2 + 22, h * 0.55 - 14, 50, 0, TAU); x.fill();
@@ -401,13 +586,20 @@ export function buildMoon(P, nArts = 12, opts = {}) {
     gala.add(new THREE.Mesh(mergeGeometries(flags), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0.15 }))); }
   // the searchlights: two drums on stands behind the dome, their beams up into the sky, crossing and parting
   const beams = [];
-  { const bg = new THREE.CylinderGeometry(1.6, 0.35, 120, 20, 1, true).translate(0, 60, 0), bc = [];
-    { const p = bg.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) / 120, a = (1 - t) * (1 - t) * 0.5; bc.push(a, a * 0.97, a * 0.9); } bg.setAttribute('color', new THREE.Float32BufferAttribute(bc, 3)); }
-    const bm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  // (a soft cone of light, not a flat strip: bright down its middle, fading to nothing at its edges and along its length,
+  // slow ripples of light running up it; the owner, 2026-12-05, of the two flat white beams)
+  const searchU = { t: { value: 0 }, k: { value: 1 } };
+  { const bg = new THREE.CylinderGeometry(4.2, 0.4, 150, 24, 1, true).translate(0, 75, 0);
+    const bm = new THREE.ShaderMaterial({ uniforms: searchU, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      vertexShader: 'varying float vA; varying vec3 vN, vW; void main() { vA = uv.y; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: `uniform float t, k; varying float vA; varying vec3 vN, vW;
+        void main() { vec3 v = normalize(cameraPosition - vW); float e = abs(dot(normalize(vN), v)), core = pow(e, 3.0);
+          float along = pow(1.0 - vA, 2.2) * smoothstep(0.0, 0.02, vA), rip = 0.78 + 0.22 * sin(vA * 46.0 - t * 1.4);
+          gl_FragColor = vec4(vec3(1.0, 0.95, 0.84) * core * along * rip * 0.16 * k, 1.0); }` });
     const drum = [];
     for (const sx of [-1, 1]) { const x = D.x + sx * 9, z = D.z - D.OUT - 4, y0 = moonH(x, z);
       drum.push(new THREE.CylinderGeometry(0.55, 0.55, 0.9, 16).rotateX(Math.PI / 2).translate(x, y0 + 1.3, z), new THREE.BoxGeometry(0.2, 1.0, 0.6).translate(x, y0 + 0.5, z), new THREE.CylinderGeometry(0.7, 0.8, 0.2, 14).translate(x, y0 + 0.1, z));
-      const b = new THREE.Mesh(bg, bm); b.position.set(x, y0 + 1.3, z); b.renderOrder = 8; gala.add(b); beams.push({ b, ph: sx > 0 ? 0 : Math.PI });
+      const b = new THREE.Mesh(bg, bm); b.position.set(x, y0 + 1.3, z); b.renderOrder = 8; gala.add(b); beams.push({ b, ph: sx > 0 ? 0 : Math.PI }); halos.push([x, y0 + 1.6, z, 2.6, 0.9, 0.86, 0.75, 0]);
       P.obstacles.push({ x0: x - 0.9, x1: x + 0.9, z0: z - 0.9, z1: z + 0.9, y0: -1, y1: y0 + 1.9 }); }
     gala.add(new THREE.Mesh(mergeGeometries(drum), std(0x2a2e33, { metalness: 0.6, roughness: 0.4 }))); }
   // inside: a pool of warm light on the floor before each picture (its lamp is the hang's, src/moondome.js)
@@ -420,10 +612,12 @@ export function buildMoon(P, nArts = 12, opts = {}) {
   // ---- the jump park's kickers, the rocks, a board saying what it is
   const kick = std(0xb9bec4, { roughness: 0.75, metalness: 0.1, emissive: 0x3a3f46, emissiveIntensity: 0.8, side: THREE.DoubleSide });
   g.add(new THREE.Mesh(mergeGeometries(P.kickers.map(rampGeo)), kick));
-  const rocks = new THREE.InstancedMesh(rockGeo(), std(0x8b8985, { roughness: 1, flatShading: true }), P.rocks.length);      // (grey rock, as the Moon's)
-  { const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-    P.rocks.forEach((r, i) => { Q.setFromAxisAngle(up, r.yaw); M.compose(V.set(r.x, r.h + r.s * 0.12, r.z), Q, S.set(r.s, r.s * 0.78, r.s * 0.9)); rocks.setMatrixAt(i, M); }); }
-  g.add(rocks);
+  // the boulders: three shapes of broken rock, each sunk a little into the dust, a shade of its own (vertex-shaded darker
+  // where it sits, lighter on its crown)
+  const rockMat = std(0xffffff, { roughness: 1, flatShading: true, vertexColors: true }); extraMats.push(rockMat);
+  const rockSets = [0, 1, 2].map(k => { const list = P.rocks.filter((r, i) => i % 3 === k), m = new THREE.InstancedMesh(rockGeo([5, 23, 57][k], true), rockMat, Math.max(1, list.length)); m.count = list.length; return { m, list }; });
+  { const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Euler(), C = new THREE.Color();
+    for (const { m, list } of rockSets) { list.forEach((r, i) => { E.set((r.yaw * 7 % 1 - 0.5) * 0.35, r.yaw, (r.yaw * 13 % 1 - 0.5) * 0.35); Q.setFromEuler(E); M.compose(V.set(r.x, r.h - r.s * 0.06, r.z), Q, S.set(r.s * (0.9 + (r.yaw * 3 % 0.3)), r.s * (0.62 + (r.yaw * 5 % 0.3)), r.s * 0.9)); m.setMatrixAt(i, M); const v = 0.5 + (r.yaw * 11 % 1) * 0.14; m.setColorAt(i, C.setRGB(v, v * 0.985, v * 0.95)); }); g.add(m); } }
   // and the shadow each one throws, long and black across the ground away from the low Sun (laid on the ground, tipped to
   // its slope; the ground's own shadows are baked into it, terrain() above)
   { const st = canvasTex(64, 256, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,0.92)'); gr.addColorStop(0.75, 'rgba(0,0,0,0.85)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.beginPath(); x.ellipse(w / 2, h * 0.08, w * 0.46, h * 0.08, 0, Math.PI, 0); x.lineTo(w * 0.96, h * 0.7); x.quadraticCurveTo(w / 2, h * 1.02, w * 0.04, h * 0.7); x.closePath(); x.fill(); }, false);
@@ -440,15 +634,25 @@ export function buildMoon(P, nArts = 12, opts = {}) {
   // the holes in the cheese, drawn over the ground's dip in them (its grid is too coarse for their clean round edges): a
   // smooth bowl, deeper gold in the middle, a soft shadow inside the lip on the side away from the low sun
   { const eye = canvasTex(256, 256, (x, w, h) => {
-      const gr = x.createRadialGradient(w * 0.5, h * 0.5, 0, w * 0.5, h * 0.5, w * 0.5); gr.addColorStop(0, '#b8862e'); gr.addColorStop(0.58, '#d9a94a'); gr.addColorStop(0.76, '#e9c46c'); gr.addColorStop(0.86, '#8e8b86'); gr.addColorStop(0.97, 'rgba(142,139,134,0.6)'); gr.addColorStop(1, 'rgba(142,139,134,0)');      // (the grey dust to its lip, the cheese showing under it)
+      // the dust to the lip; under it a rind of darker, waxier cheese; inside, the cheese itself, pale gold, mottled, with
+      // smaller holes in it (it is Swiss: holes in the holes); the side towards the low Sun in shadow, the far side lit
+      let sd = 13; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+      const c = w / 2, gr = x.createRadialGradient(c, c, 0, c, c, c);
+      gr.addColorStop(0, '#c89234'); gr.addColorStop(0.45, '#e2b14e'); gr.addColorStop(0.7, '#f0c868'); gr.addColorStop(0.76, '#c4802c'); gr.addColorStop(0.8, '#8c4f18'); gr.addColorStop(0.83, '#6c6660'); gr.addColorStop(0.88, '#8e8b86'); gr.addColorStop(0.97, 'rgba(142,139,134,0.6)'); gr.addColorStop(1, 'rgba(142,139,134,0)');
       x.fillStyle = gr; x.fillRect(0, 0, w, h);
-      const sh = x.createRadialGradient(w * 0.62, h * 0.5, w * 0.3, w * 0.5, h * 0.5, w * 0.47); sh.addColorStop(0, 'rgba(70,40,8,0)'); sh.addColorStop(0.8, 'rgba(70,40,8,0.38)'); sh.addColorStop(1, 'rgba(70,40,8,0)');
+      x.save(); x.beginPath(); x.arc(c, c, w * 0.37, 0, TAU); x.clip();
+      for (let i = 0; i < 260; i++) { x.fillStyle = r() < 0.5 ? 'rgba(150,95,30,0.18)' : 'rgba(255,236,170,0.16)'; const q = 1 + r() * 3; x.fillRect(r() * w, r() * h, q, q); }
+      for (let i = 0; i < 7; i++) { const a = r() * TAU, d = r() * w * 0.27, hx = c + Math.cos(a) * d, hy = c + Math.sin(a) * d, hr = 4 + r() * 11;
+        x.fillStyle = 'rgba(255,232,160,0.55)'; x.beginPath(); x.ellipse(hx - hr * 0.18, hy, hr * 1.08, hr * 1.02, 0, 0, TAU); x.fill();
+        const hg = x.createRadialGradient(hx + hr * 0.25, hy, 0, hx, hy, hr); hg.addColorStop(0, '#5a3208'); hg.addColorStop(0.7, '#8a5416'); hg.addColorStop(1, '#b8792a'); x.fillStyle = hg; x.beginPath(); x.arc(hx, hy, hr, 0, TAU); x.fill(); }
+      x.restore();
+      const sh = x.createRadialGradient(w * 0.64, h * 0.5, w * 0.26, w * 0.5, h * 0.5, w * 0.42); sh.addColorStop(0, 'rgba(60,30,4,0)'); sh.addColorStop(0.75, 'rgba(60,30,4,0.55)'); sh.addColorStop(1, 'rgba(60,30,4,0)');
       x.globalCompositeOperation = 'source-atop'; x.fillStyle = sh; x.fillRect(0, 0, w, h);
-      x.fillStyle = 'rgba(255,240,200,0.14)'; x.beginPath(); x.ellipse(w * 0.33, h * 0.5, w * 0.06, h * 0.26, 0, 0, TAU); x.fill();       // a glint on the far wall, where the sun reaches
+      x.fillStyle = 'rgba(255,244,210,0.22)'; x.beginPath(); x.ellipse(w * 0.31, h * 0.5, w * 0.05, h * 0.25, 0, 0, TAU); x.fill();       // a glint on the far wall, where the sun reaches
     });
     const parts = [];
     for (const [hx, hz, R] of HOLES) { const c = new THREE.CircleGeometry(R * 1.04, 28, 0, TAU).rotateX(-Math.PI / 2), p = c.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) + hx, z = p.getZ(i) + hz; p.setXYZ(i, x, moonH(x, z) + 0.03, z); } c.rotateY(0); parts.push(c); }
-    const holes = new THREE.Mesh(mergeGeometries(parts), std(0xffffff, { map: eye, transparent: true, depthWrite: false, roughness: 0.55, emissive: 0x4a3410, emissiveIntensity: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    const holes = new THREE.Mesh(mergeGeometries(parts), std(0xffffff, { map: eye, transparent: true, depthWrite: false, roughness: 0.42, emissive: 0x3a280c, emissiveIntensity: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     holes.renderOrder = 1; g.add(holes); }
   // the craters' rims, crumbly: small lumps of cheese broken off round each lip (too small to stop a toy: as the pebbles)
   { let n = 0; for (const c of CRATERS) n += Math.round(c[2] * 2.2);
@@ -467,15 +671,19 @@ export function buildMoon(P, nArts = 12, opts = {}) {
   const track = buildTrack(P, (x, z) => moonH(x, z) + bankAt(x, z)); g.add(track.group);
   // the mice's base: its pieces on the plain, and the cavern under it
   const base = buildMoonBase(P, { ...opts, ground: moonH }); g.add(base.surface, base.cave);
+  // the beacon over the museum: a saucer on a beam down to the lantern, crystal rising up it (src/moonfleet.js); the glows
+  const beacon = new Beacon({ top: outside.top, lowmem: opts.lowmem }); g.add(beacon.group);
+  const halo = makeHalos(halos); g.add(halo);
+  const fresh = [...outside.mats, ...beacon.materials, halo.material, ...(gala.userData.fresh || []), ...extraMats];      // (new tonight: warmed before they are first seen, src/voyage.js)
 
   return {
-    group: g, terrainMats: [ground.material, far.material, g.userData.collarMat], dome: d, base, track, heavy: [ground, far, rocks, pebbles, track.group], sign, board, signFront, signBack, light, lampMat, ceilMat, wallInMat, doorLamp, shelfSpots, cabSpots, layout: L, room, hang: room.hang,
+    group: g, fresh, beacon, halo, terrainMats: [ground.material, far.material, g.userData.collarMat], dome: d, base, track, heavy: [ground, far, ...rockSets.map(q => q.m), pebbles, track.group, hills], sign, board, signFront, signBack, light, lampMat, ceilMat, wallInMat, doorLamp, shelfSpots, cabSpots, layout: L, room, hang: room.hang,
     // the sign turns over: 0 closed, 1 open
     setSign(k) { const e = k * k * (3 - 2 * k); board.rotation.y = e * Math.PI; board.position.y = Math.sin(e * Math.PI) * 0.25; signBack.emissiveIntensity = 0.25 + 0.6 * e; },
     // the searchlights sweeping (Reduce motion: still, crossed); the galaxy map turning, the armillary (src/moondome.js)
-    update(dt, t, calm, cam, pxH) { room.update(dt, t, calm, cam, pxH); for (const B of beams) { const a = calm ? 0.35 : 0.42 * Math.sin(t * 0.23 + B.ph), b = calm ? 0.1 : 0.18 * Math.cos(t * 0.31 + B.ph); B.b.rotation.set(b, 0, (B.ph ? 1 : -1) * 0.18 + a); } },
+    update(dt, t, calm, cam, pxH) { room.update(dt, t, calm, cam, pxH); beacon.update(dt, calm, cam, pxH); const hu = halo.userData.u; hu.uT.value = t; hu.uCalm.value = calm ? 1 : 0; if (cam) hu.uScale.value = (pxH || 720) / 2 / Math.tan(cam.fov * Math.PI / 360); searchU.t.value += dt * (calm ? 0.1 : 1); for (const B of beams) { const a = calm ? 0.35 : 0.42 * Math.sin(t * 0.23 + B.ph), b = calm ? 0.1 : 0.18 * Math.cos(t * 0.31 + B.ph); B.b.rotation.set(b, 0, (B.ph ? 1 : -1) * 0.18 + a); } },
     // the house lights: 0 the night light, 1 open
-    setLights(k) { if (gala.userData.poolMat) gala.userData.poolMat.color.setRGB(0.1 + 0.5 * k, 0.08 + 0.38 * k, 0.05 + 0.22 * k); if (gala.userData.chM) gala.userData.chM.emissiveIntensity = 0.6 + 1.4 * k; light.intensity = 30 + 170 * k; lampMat.color.setRGB(0.5 + 2.2 * k, 0.45 + 1.8 * k, 0.35 + 1.1 * k); room.lights(k); wallInMat.emissiveIntensity = 0.5 + 0.5 * k; void ceilMat; },
+    setLights(k) { outside.setLights(k); halo.userData.u.uOpen.value = k; if (gala.userData.poolMat) gala.userData.poolMat.color.setRGB(0.1 + 0.5 * k, 0.08 + 0.38 * k, 0.05 + 0.22 * k); if (gala.userData.chM) gala.userData.chM.emissiveIntensity = 0.6 + 1.4 * k; light.intensity = 30 + 170 * k; lampMat.color.setRGB(0.5 + 2.2 * k, 0.45 + 1.8 * k, 0.35 + 1.1 * k); room.lights(k); wallInMat.emissiveIntensity = 0.5 + 0.5 * k; void ceilMat; },
   };
 }
 

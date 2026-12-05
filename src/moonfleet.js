@@ -70,10 +70,10 @@ export class Fleet {
     this.carry = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.1, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }), n);
     // the tails of light: K points behind each, fading
     const K = this.K = 14, N = n * K;
-    this.tp = new Float32Array(N * 3); this.ta = new Float32Array(N); this.tc = new Float32Array(N * 3);
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.tp, 3)); g.setAttribute('alpha', new THREE.BufferAttribute(this.ta, 1)); g.setAttribute('color', new THREE.BufferAttribute(this.tc, 3));
+    this.tp = new Float32Array(N * 3); this.ta = new Float32Array(N); this.tc = new Float32Array(N * 3); this.tb = new Float32Array(N); for (let i = 0; i < n; i++) this.tb[i * K] = 1;      // (the first of each tail is the saucer's own light: seen from across the base)
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.tp, 3)); g.setAttribute('alpha', new THREE.BufferAttribute(this.ta, 1)); g.setAttribute('color', new THREE.BufferAttribute(this.tc, 3)); g.setAttribute('big', new THREE.BufferAttribute(this.tb, 1));
     this.tails = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { uScale: { value: 260 * Math.min(2, window.devicePixelRatio || 1) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true,
-      vertexShader: 'attribute float alpha; varying float vA; varying vec3 vC; uniform float uScale; void main() { vA = alpha; vC = color; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = 0.22 * uScale / max(0.3, -mv.z) * (0.4 + alpha); }',
+      vertexShader: 'attribute float alpha; attribute float big; varying float vA; varying vec3 vC; uniform float uScale; void main() { vA = alpha; vC = color * (1.0 + big * 0.8); vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float d = max(0.3, -mv.z); gl_PointSize = big > 0.5 ? max(4.0 * alpha, 1.1 * uScale / d * alpha) : 0.22 * uScale / d * (0.4 + alpha); }',
       fragmentShader: 'varying float vA; varying vec3 vC; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = smoothstep(1.0, 0.0, d) * vA; if (a < 0.01) discard; gl_FragColor = vec4(vC * a, 1.0); }' }));
     // the pilots: a mouse in each, under clear glass, its head turning into the turns (body and tail one piece, the head apart)
     { const F = mouseFigure(), fur = furMaterial();
@@ -197,13 +197,109 @@ export class Fleet {
       PE.set(-PILOT.pitch * 0.85 - (moving ? 0.1 : 0.2), moving ? -s.bank * 1.2 : Math.sin(this.t * 0.7 + s.i) * 0.6, moving ? s.bank * 0.3 : 0); PQ.setFromEuler(PE); HM.compose(PV.set(NECK[0], NECK[1], NECK[2]), PQ, one).premultiply(PM);
       this.pilotHead.setMatrixAt(s.i, HM);
       if (s.carry >= 0 && s.mode !== 'rest') { M.compose(this._v.copy(s.p).add({ x: 0, y: -0.32, z: 0 }), Q, S.set(1, 1, 1)); this.carry.setMatrixAt(s.i, M); } else this.carry.setMatrixAt(s.i, hide);
-      for (let k = 0; k < K; k++) { const q = s.trail[k], j = s.i * K + k; this.tp[j * 3] = q.x; this.tp[j * 3 + 1] = q.y; this.tp[j * 3 + 2] = q.z; this.ta[j] = moving ? (1 - k / K) * 0.75 * (k ? 1 : 0.6) : 0; }
+      for (let k = 0; k < K; k++) { const q = s.trail[k], j = s.i * K + k; this.tp[j * 3] = q.x; this.tp[j * 3 + 1] = q.y; this.tp[j * 3 + 2] = q.z; this.ta[j] = k ? (moving ? (1 - k / K) * 0.75 : 0) : (moving ? (pulse ? 0.45 + 0.55 * Math.pow(Math.max(0, Math.sin(this.t * 2.6 + s.i * 1.7)), 3) : 0.75) : 0); }      // (its light: a slow blink, steady in Reduce motion)
       void pulse;
     }
     for (const m of [this.hulls, this.glow, this.carry, this.canopy, this.canopyRim, this.pilot, this.pilotHead]) m.instanceMatrix.needsUpdate = true;
     const g = this.tails.geometry; g.attributes.position.needsUpdate = true; g.attributes.alpha.needsUpdate = true;
   }
 }
+
+// ------------------------------------------------------------------- the beacon --
+// Over the museum, one of the mice's saucers holds station on a beam down to the crystal on the dome's lantern, and the
+// mice's green crystal rises up it into the saucer, one after another (the owner, 2026-12-05: "the small crystals that rise
+// to the top through the ray ... appear weak"). The beam is a soft cone of light, brightest down its middle, ripples
+// running up it, motes rising in it; each crystal is cut (flat facets that catch the low Sun as it turns), turning slowly
+// on its way up a gentle spiral, a glint of light on it and a faint trail below it; at the top, a small flare in the
+// saucer's port and its rim lights up. The saucer bobs, turns slowly, the lights round its rim running round.
+// Reduce motion: slower, no spin, no ripple, the flare a soft swell and the rim lights steady.
+// Draw calls: the saucer (hull, ring, canopy), the beam, the crystals, the points: six.
+const BEACON = { up: 21, scale: 6.5 };
+export class Beacon {
+  /** top: the point on the lantern the beam comes down to (world). */
+  constructor({ top, lowmem = false }) {
+    this.top = top.clone(); this.t = 0; this.group = new THREE.Group(); this.group.name = 'beacon';
+    const k = BEACON.scale;
+    this.saucer = new THREE.Group(); this.group.add(this.saucer); this.saucer.scale.setScalar(k);
+    this.hullMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.6, emissive: 0x3a444d, emissiveIntensity: 0.8 });
+    this.ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 1.0, 0.78) });
+    this.glassMat = new THREE.MeshStandardMaterial({ color: 0xcfeeff, transparent: true, opacity: 0.35, roughness: 0.05, metalness: 0.4, depthWrite: false, emissive: 0x3a7a6a, emissiveIntensity: 0.6 });
+    this.saucer.add(new THREE.Mesh(hullGeo(), this.hullMat), new THREE.Mesh(glowGeo(), this.ringMat));
+    const can = new THREE.Mesh(new THREE.SphereGeometry(CANOPY.r, 20, 10, 0, TAU, 0, Math.PI / 2).scale(1, CANOPY.k, 1).translate(0, 0.1, 0), this.glassMat); can.renderOrder = 6; this.saucer.add(can);
+    // the beam: a cone a metre high, scaled to the gap each frame (its top at the port, its foot round the crystal)
+    this.U = { t: { value: 0 }, k: { value: 1 } };
+    const bg = new THREE.CylinderGeometry(0.9, 2.4, 1, 28, 1, true).translate(0, -0.5, 0);
+    this.beam = new THREE.Mesh(bg, new THREE.ShaderMaterial({ uniforms: this.U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: 'varying float vA; varying vec3 vN, vW; void main() { vA = uv.y; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * vec3(normal.x, 0.0, normal.z)); gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: `uniform float t, k; varying float vA; varying vec3 vN, vW;
+        void main() { vec3 v = normalize(cameraPosition - vW); float e = abs(dot(normalize(vN), v)), soft = pow(e, 1.7), core = pow(e, 9.0);
+          float rip = 0.72 + 0.28 * sin(vA * 34.0 - t * 3.2) * sin(vA * 9.0 - t * 1.1 + 1.3), ends = smoothstep(0.0, 0.08, vA) * smoothstep(1.0, 0.9, vA);
+          vec3 c = vec3(0.4, 1.0, 0.72) * soft * rip * 0.3 + vec3(0.85, 1.0, 0.92) * core * 0.35;
+          gl_FragColor = vec4(c * ends * k, 1.0); }` }));
+    this.beam.renderOrder = 7; this.beam.frustumCulled = false; this.group.add(this.beam);
+    // the crystals
+    const n = this.n = lowmem ? 4 : 6;
+    this.crys = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0).scale(0.34, 0.8, 0.34), new THREE.MeshStandardMaterial({ color: 0xc8ffe6, emissive: 0x3ddc9a, emissiveIntensity: 0.85, roughness: 0.12, metalness: 0.25, flatShading: true }), n);
+    this.crys.frustumCulled = false; this.group.add(this.crys);
+    // the light: glints and trails of the crystals, motes in the beam, the flare, the rim's lights; one set of points
+    this.TR = 7; this.NM = lowmem ? 36 : 70; this.NR = 10;
+    const np = this.np = n * (1 + this.TR) + this.NM + this.NR + 3;
+    this.pp = new Float32Array(np * 3); this.pc = new Float32Array(np * 3); this.ps = new Float32Array(np);
+    const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(this.pp, 3).setUsage(THREE.DynamicDrawUsage)); pg.setAttribute('tint', new THREE.BufferAttribute(this.pc, 3).setUsage(THREE.DynamicDrawUsage)); pg.setAttribute('size', new THREE.BufferAttribute(this.ps, 1).setUsage(THREE.DynamicDrawUsage));
+    this.pts = new THREE.Points(pg, new THREE.ShaderMaterial({ uniforms: { uScale: { value: 600 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: 'attribute vec3 tint; attribute float size; uniform float uScale; varying vec3 vC; void main() { vC = tint; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(size * uScale / max(0.1, -mv.z), 0.0, 256.0); }',
+      fragmentShader: 'varying vec3 vC; void main() { vec2 q = gl_PointCoord - 0.5; float d = length(q) * 2.0; float a = pow(max(0.0, 1.0 - d), 2.2) * 0.6 + 0.9 * pow(max(0.0, 1.0 - d * 3.2), 2.0) + 0.35 * max(0.0, 1.0 - abs(q.x) * 18.0) * max(0.0, 1.0 - abs(q.y) * 2.2) + 0.35 * max(0.0, 1.0 - abs(q.y) * 18.0) * max(0.0, 1.0 - abs(q.x) * 2.2); if (a < 0.004) discard; gl_FragColor = vec4(vC * a, 1.0); }' }));
+    this.pts.frustumCulled = false; this.pts.renderOrder = 9; this.group.add(this.pts);
+    this.motes = Array.from({ length: this.NM }, (_, i) => ({ r: Math.sqrt(((i * 0.618) % 1)) * 1.4, a: i * 2.4, u: (i * 0.377) % 1, sp: 0.05 + ((i * 0.71) % 1) * 0.08 }));
+    this.flare = 0; this.port = new V3(); this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(); this._s = new V3(); this._p = new V3();
+  }
+  get materials() { return [this.hullMat, this.ringMat, this.glassMat, this.beam.material, this.crys.material, this.pts.material]; }
+  // where a crystal is at u (0 at the lantern, 1 at the port): up the beam, easing in and out, on a gentle spiral
+  _at(u, i, out) {
+    const a = this.top, b = this.port, e = u * u * (3 - 2 * u), r = 0.55 * Math.sin(Math.PI * Math.min(1, Math.max(0, u))), w = u * TAU * 1.5 + i * 2.1;
+    return out.set(a.x + (b.x - a.x) * e + Math.cos(w) * r, a.y + (b.y - a.y) * e, a.z + (b.z - a.z) * e + Math.sin(w) * r);
+  }
+  update(dt, calm, cam, pxH = 720) {
+    const t = (this.t += dt), k = BEACON.scale, s = this.saucer;
+    // the saucer, holding station: a bob, a slow turn
+    s.position.set(this.top.x + (calm ? 0 : Math.sin(t * 0.37) * 0.35), this.top.y + BEACON.up + (calm ? 0 : Math.sin(t * 0.8) * 0.3), this.top.z + (calm ? 0 : Math.cos(t * 0.29) * 0.3));
+    s.rotation.set(calm ? 0 : Math.sin(t * 0.5) * 0.025, t * (calm ? 0.03 : 0.12), calm ? 0 : Math.cos(t * 0.43) * 0.025);
+    this.port.set(s.position.x, s.position.y - 0.15 * k, s.position.z);
+    const L = this.port.y - this.top.y + 0.3;
+    this.beam.position.copy(this.port); this.beam.scale.set(1, L, 1); this.U.t.value += dt * (calm ? 0.15 : 1);
+    // the crystals, staggered up the beam
+    const T = calm ? 12 : 6.5, P = this.pp, C = this.pc, S = this.ps, M = this._m, Q = this._q, E = this._e, SC = this._s, p = this._p;
+    let o = 0; const put = (x, y, z, r, g, b, size) => { P[o * 3] = x; P[o * 3 + 1] = y; P[o * 3 + 2] = z; C[o * 3] = r; C[o * 3 + 1] = g; C[o * 3 + 2] = b; S[o] = size; o++; };
+    for (let i = 0; i < this.n; i++) {
+      const ph = t / T + i / this.n, u = ph % 1, cyc = Math.floor(ph);
+      if (this._cyc && this._cyc[i] !== undefined && this._cyc[i] !== cyc) this.flare = 1;      // (one arrived: the port flares)
+      (this._cyc || (this._cyc = []))[i] = cyc;
+      const grow = Math.min(1, u / 0.08) * Math.min(1, (1 - u) / 0.05);
+      this._at(u, i, p);
+      E.set(calm ? 0.1 : 0.25 * Math.sin(t * 0.9 + i), calm ? i : t * 1.6 + i * 1.7, calm ? 0 : 0.2 * Math.cos(t * 0.7 + i)); Q.setFromEuler(E);
+      M.compose(p, Q, SC.setScalar(0.25 + 0.95 * grow)); this.crys.setMatrixAt(i, M);
+      // its glint: brighter as a facet comes round to the Sun (a little sparkle; Reduce motion steady)
+      const gl = calm ? 0.55 : 0.35 + 0.65 * Math.pow(Math.max(0, Math.sin(t * 3.2 + i * 2.3)), 6);
+      put(p.x, p.y, p.z, 0.45 * gl * grow, 1.0 * gl * grow, 0.75 * gl * grow, 1.6 + 1.6 * gl);
+      for (let j = 1; j <= this.TR; j++) { const uu = u - j * 0.012; if (uu <= 0) { put(0, -1e4, 0, 0, 0, 0, 0); continue; } this._at(uu, i, p); const f = (1 - j / (this.TR + 1)) * grow * 0.5; put(p.x, p.y, p.z, 0.3 * f, 0.9 * f, 0.6 * f, 0.7 * (1 - j / (this.TR + 2))); }
+    }
+    this.crys.instanceMatrix.needsUpdate = true;
+    // motes rising in the beam
+    for (const m of this.motes) { m.u = (m.u + dt * m.sp * (calm ? 0.4 : 1)) % 1; const e = m.u, w = 0.7 + 1.6 * (1 - e), a = m.a + e * 3; const f = Math.sin(Math.PI * e) * 0.55; put(this.top.x + (this.port.x - this.top.x) * e + Math.cos(a) * m.r * w, this.top.y + (this.port.y - this.top.y) * e, this.top.z + (this.port.z - this.top.z) * e + Math.sin(a) * m.r * w, 0.35 * f, 0.9 * f, 0.65 * f, 0.35); }
+    // the flare in the port, the glow at the foot of the beam
+    this.flare = Math.max(0, this.flare - dt * (calm ? 0.8 : 1.8));
+    const fl = calm ? this.flare * 0.4 : this.flare * this.flare;
+    put(this.port.x, this.port.y - 0.1, this.port.z, 0.5 + 1.2 * fl, 1.0 + 0.6 * fl, 0.8 + 0.8 * fl, 4 + 10 * fl);
+    put(this.top.x, this.top.y - 0.2, this.top.z, 0.35, 0.8, 0.6, 5.5);
+    put(s.position.x, s.position.y + 0.25 * k, s.position.z, 0.25, 0.5, 0.45, 5);      // (the canopy, lit from within)
+    // the rim's lights, running round (steady in Reduce motion)
+    for (let i = 0; i < this.NR; i++) { const a = i / this.NR * TAU + s.rotation.y, run = calm ? 0.6 : 0.25 + 0.75 * Math.pow(Math.max(0, Math.cos(a * 1 - t * 2.4)), 8); put(s.position.x + Math.sin(a) * 0.55 * k, s.position.y, s.position.z + Math.cos(a) * 0.55 * k, COLS_V[i % COLS_V.length][0] * run, COLS_V[i % COLS_V.length][1] * run, COLS_V[i % COLS_V.length][2] * run, 1.1); }
+    const g = this.pts.geometry; g.attributes.position.needsUpdate = true; g.attributes.tint.needsUpdate = true; g.attributes.size.needsUpdate = true;
+    this.ringMat.color.setRGB(0.5 + 0.5 * fl, 1.0, 0.75 + 0.25 * fl);
+    if (cam) this.pts.material.uniforms.uScale.value = pxH / 2 / Math.tan(cam.fov * Math.PI / 360);
+  }
+}
+const COLS_V = COLS.map(h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; });
 
 // ---------------------------------------------------------------- hover carts --
 // A low floating tray with a rail round it, a soft glow underneath, and a mouse riding at the back (the mice put it there).

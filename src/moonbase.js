@@ -100,8 +100,9 @@ void STANDS;
 
 // ---------------------------------------------------------------- materials --
 // Cheese lit by its own glow: a colour per vertex, worked out once from where the lights of the place are.
-function bake(geo, base, lights, amb = 0.13, cheesy = true) {
+function bake(geo, base, lights, amb = 0.13, cheesy = true, tint = null) {
   geo = geo.index ? geo.toNonIndexed() : geo; geo.computeVertexNormals();
+  const keepUV = !!tint;
   const p = geo.attributes.position, nn = geo.attributes.normal, col = new Float32Array(p.count * 3), c = new THREE.Color(base), n = fbm(91);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -111,8 +112,9 @@ function bake(geo, base, lights, amb = 0.13, cheesy = true) {
     const T = v => 1 - Math.exp(-1.25 * v);      // (a soft knee: lit up close, never washed out to white)
     const k2 = hole * (cheesy ? 0.55 : 1);      // (the cavern's own stone kept dim, so its lights and the mice stand out in it)
     col[i * 3] = c.r * T(r) * k2; col[i * 3 + 1] = c.g * T(g) * k2; col[i * 3 + 2] = c.b * T(b) * k2;
+    if (tint) { const q = tint(x, y, z); col[i * 3] *= q[0]; col[i * 3 + 1] *= q[1]; col[i * 3 + 2] *= q[2]; }
   }
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); if (geo.attributes.uv) geo.deleteAttribute('uv');
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); if (geo.attributes.uv && !keepUV) geo.deleteAttribute('uv');
   return geo;
 }
 const basic = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -254,15 +256,37 @@ export function buildMoonBase(P, opts = {}) {
   }
   // ---- the tunnel: walls, roof, the floor of the ramp drawn; the open cut's sides, a kerb along its top
   {
-    const wallsG = [], n = 26;
+    // The cut through the cheese, seen from the plain (the owner, 2026-12-05: it "should not look like orange paint"): a crust of
+    // grey dust on top, under it the rind, darker and waxy, and then the cheese, pale gold and full of holes. Its walls in
+    // rows at those depths, so the bands are clean; the holes a texture over the cheese (its uv the wall's metres).
+    const wallsG = [], bandG = [], n = 26, RIND = -0.08, DUST = 0.14;
+    const wall = (zs, y0f, y1f, ys, out) => {
+      const pos = [], uv = [], idx = [], m = ys.length;
+      for (let i = 0; i <= n; i++) { const x = TUN.x0 - 0.5 + (TUN.x1 - TUN.x0 + 0.5) * i / n, lo = y0f(x), hi = y1f(x);
+        for (let j = 0; j < m; j++) { const y = Math.max(lo, Math.min(hi, ys[j](lo, hi))); pos.push(x, y, zs); uv.push(x * 0.36, y * 0.36); }
+        if (i < n) for (let j = 0; j < m - 1; j++) { const k = i * m + j; idx.push(k, k + m, k + 1, k + 1, k + m, k + m + 1); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); out.push(g);
+    };
+    const topOf = x => x > TUN.open ? 0.42 : -1.25;
     for (const zs of [TUN.z0, TUN.z1]) {
-      const pos = [], idx = [];
-      for (let i = 0; i <= n; i++) { const x = TUN.x0 - 0.5 + (TUN.x1 - TUN.x0 + 0.5) * i / n, top = x > TUN.open ? 0.42 : -1.25; pos.push(x, rampH(x) - 0.4, zs, x, top, zs); if (i < n) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); wallsG.push(g);
+      wall(zs, x => rampH(x) - 0.4, x => Math.min(topOf(x), RIND), [(lo) => lo, (lo, hi) => lo + (hi - lo) * 0.5, (lo, hi) => hi], wallsG);
+      wall(zs, () => RIND, x => Math.max(RIND, topOf(x)), [() => RIND, () => 0.0, () => DUST, () => 0.3, (lo, hi) => hi], bandG);
     }
-    wallsG.push(new THREE.BoxGeometry(0.4, 2.02, TUN.z1 - TUN.z0 + 1).translate(TUN.open - 0.2, -0.59, (TUN.z0 + TUN.z1) / 2));      // the face over the mouth
-    for (const [z0, z1] of [[TUN.z0 - 0.5, TUN.z0], [TUN.z1, TUN.z1 + 0.5]]) wallsG.push(new THREE.BoxGeometry(TUN.x1 - TUN.open + 0.6, 0.42, z1 - z0).translate((TUN.x1 + TUN.open) / 2 - 0.3, 0.21, (z0 + z1) / 2));      // the kerb on the plain
-    surface.add(new THREE.Mesh(bake(merge(wallsG), cheese, L.concat([{ x: TUN.x1, y: 4, z: 7, r: 14, k: 1.6, c: [1, 0.95, 0.85] }]), 0.18), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+    const band = (x, y) => y > DUST + 0.02 ? [0.5, 0.49, 0.47] : y > 0.02 ? [0.62, 0.27, 0.07] : [0.46, 0.2, 0.05];      // (the dust grey, the rind a deep brown-orange, darker at its foot)
+    const holesT = canvasTex(256, 256, (x, w, h) => {
+      x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h);
+      let sd = 31; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+      for (let i = 0; i < 900; i++) { x.fillStyle = r() < 0.5 ? 'rgba(170,140,90,0.16)' : 'rgba(255,250,235,0.3)'; const q = 1 + r() * 3; x.fillRect(r() * w, r() * h, q, q); }
+      for (let i = 0; i < 16; i++) { const hx = r() * w, hy = r() * h, hr = 5 + Math.pow(r(), 1.6) * 26;
+        for (const [ox, oy] of [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h]]) { const cx = hx + ox, cy = hy + oy;
+          x.fillStyle = 'rgba(255,248,220,0.9)'; x.beginPath(); x.ellipse(cx, cy + hr * 0.16, hr * 1.06, hr * 1.04, 0, 0, Math.PI * 2); x.fill();
+          const g = x.createRadialGradient(cx, cy - hr * 0.3, 0, cx, cy, hr); g.addColorStop(0, 'rgba(70,46,14,1)'); g.addColorStop(0.75, 'rgba(120,84,34,1)'); g.addColorStop(1, 'rgba(190,150,90,1)'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, hr, 0, Math.PI * 2); x.fill(); } }
+    }); holesT.wrapS = holesT.wrapT = THREE.RepeatWrapping; holesT.colorSpace = THREE.NoColorSpace;
+    const lit = L.concat([{ x: TUN.x1, y: 4, z: 7, r: 14, k: 1.6, c: [1, 0.95, 0.85] }]);
+    surface.add(new THREE.Mesh(bake(mergeGeometries(wallsG), cheese, lit, 0.18, true, () => [1, 1, 1]), new THREE.MeshBasicMaterial({ vertexColors: true, map: holesT, side: THREE.DoubleSide })));
+    const lips = [new THREE.BoxGeometry(0.4, 2.02, TUN.z1 - TUN.z0 + 1).translate(TUN.open - 0.2, -0.59, (TUN.z0 + TUN.z1) / 2)];      // the face over the mouth
+    for (const [z0, z1] of [[TUN.z0 - 0.5, TUN.z0], [TUN.z1, TUN.z1 + 0.5]]) lips.push(new THREE.BoxGeometry(TUN.x1 - TUN.open + 0.6, 0.42, z1 - z0, 8, 3, 1).translate((TUN.x1 + TUN.open) / 2 - 0.3, 0.21, (z0 + z1) / 2));      // the kerb on the plain
+    surface.add(new THREE.Mesh(bake(merge([...bandG, ...lips]), 0xffffff, lit, 0.35, false, (x, y) => band(x, y)), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
     const rf = new THREE.PlaneGeometry(TUN.open - TUN.x0, TUN.z1 - TUN.z0 + 1, 12, 3); rf.rotateX(Math.PI / 2); rf.translate((TUN.open + TUN.x0) / 2, -1.25, (TUN.z0 + TUN.z1) / 2);
     cave.add(new THREE.Mesh(bake(rf, 0xd0ad5a, L, 0.05), basic));
     const fl = new THREE.PlaneGeometry(TUN.x1 - TUN.x0, TUN.z1 - TUN.z0, 24, 2); fl.rotateX(-Math.PI / 2); const fp = fl.attributes.position; for (let i = 0; i < fp.count; i++) { const x = fp.getX(i) + (TUN.x1 + TUN.x0) / 2; fp.setXYZ(i, x, rampH(x) + 0.004, fp.getZ(i) + (TUN.z0 + TUN.z1) / 2); }

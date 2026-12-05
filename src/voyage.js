@@ -580,6 +580,7 @@ class Voyage {
       const mine = Gg && Gg.sel ? Gg.sel[this.v.kind] : null; if (mine && !ids.includes(mine)) ids.unshift(mine);
       this.driven = ids.slice(0, 12); this.caught = glowCaught();
       this.P = G.moonPlan = moonPlan(n, { monument: this.driven.length }); this.moonW = buildMoon(this.P, n, { lowmem: LOWMEM, driven: this.driven, caught: this.caught, books: this.cargo.books.length, items: this.cargo.items.length }); this.near.add(this.moonW.group);
+      { const R = G.renderer; if (R.compileAsync && this.moonW.fresh) R.compileAsync(this.moonW.group, this.cam, this.near).catch(() => {}); }      // (the Moon's new looks warmed, as the voyage draws them: to the screen, with its own lights)
       this._miceAndSaucers();
       this.dust = new Dust(900, G.renderer.getPixelRatio()); this.near.add(this.dust.points);
       this.tyres = new TyreTracks(LOWMEM ? 3000 : 8000); this.near.add(this.tyres.mesh);      // (the car's tracks in the regolith: they stay)
