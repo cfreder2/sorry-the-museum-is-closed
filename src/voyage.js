@@ -30,6 +30,7 @@ import { moonPlan, buildMoon, moonH, Dust, DOME, SAUCER, MOON_G } from './moon.j
 import { MoonMice } from './moonmice.js';
 import { Fleet, makeCart } from './moonfleet.js';
 import { MOUTH, PAD, SHAFT, PIECES, CAVE, inCave, inTunnel, TUN, zoneAt } from './moonbase.js';
+import { Track, samples as trackSamples } from './moontrack.js';
 import { LOWMEM } from './budget.js';
 import { glowCaught } from './fishkit.js';
 import { VEHICLES } from './garage.js';
@@ -861,7 +862,7 @@ class Voyage {
         const h = v.pos.y - moonH(v.pos.x, v.pos.z);
         if (h < 1.4 && !this._inDome(v.pos) && Math.random() < 0.7) { const a = Math.random() * Math.PI * 2, s = 1.5 * (1.4 - h); this.dust.puff(v.pos.x, moonH(v.pos.x, v.pos.z) + 0.02, v.pos.z, Math.cos(a) * s, 0.3, Math.sin(a) * s, 0.06, 1.5); }
       }
-      this._unloadTick(dt); this._baseTick(dt);
+      this._unloadTick(dt); this._baseTick(dt); this._trackTick(dt);
       if (!this.delivered && this._inDome(v.pos, 1.2) && v.pos.y < 3) this._deliver();
       if (ph === 'deliver' && this.items.every(q => q.state === 'placed') && this.ph > 1) { this._setPhase('ending'); this.endT = 0; }
       if (ph === 'ending') this._ending(dt);
@@ -873,19 +874,44 @@ class Voyage {
     if (this.dust) this.dust.update(dt);
     this.skyAt = ORIGIN;
   }
+  // ---- the mice's track: the lap and the best, the board, the crowd, three saucers pacing you round ---------------------------
+  _trackTick(dt) {
+    const T = this.track, v = this.v, p = v.pos, ph = this.phase;
+    if (!T || !this.moonW || !(ph === 'moon' || ph === 'deliver' || ph === 'explore')) return;
+    T.update(dt, p.x, p.z, p.y - moonH(p.x, p.z));
+    const S0 = trackSamples()[0], toStart = Math.hypot(p.x - S0.x, p.z - S0.z), fmt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+    if (!this._trackSeen && toStart < 26) { this._trackSeen = true; this._call('THE MOUSE TRACK', 3); this._cap('The mice built you a track. Through the arch to start.', 6, 0.8); this._cheer(); }
+    for (const e of T.events.splice(0)) {
+      if (e.kind === 'start') { this._call('GO', 1.4); this._chime(0); this._cheer(); }
+      else if (e.kind === 'gate') { this._chime(e.n); if (this.mice) this.mice.squeak(2, 0.012); }
+      else if (e.kind === 'lap') { this._call(`LAP ${fmt(e.lap)}`, 4); if (e.best) this._cap('Best lap.', 3, 0.6); this._chime(4); this._cheer(); }
+    }
+    this.moonW.track.show(T.on ? T.t : T.last, T.best, T.on);
+    // three of the mice's saucers pace you round while you are on a lap, a little ahead and up, then go back to their errands
+    if (T.on && this.fleet && !this.pacers) this.pacers = this.fleet.crew(3);
+    if (this.pacers) {
+      if (!T.on) { this._paceOff = (this._paceOff || 0) + dt; if (this._paceOff > 3) { for (const s of this.pacers) this.fleet.release(s); this.pacers = null; this._paceOff = 0; } }
+      else this._paceOff = 0;
+      if (this.pacers) this.pacers.forEach((s, j) => { const q = T.pace(1.4 + j * 0.9), side = (j - 1) * 2.2; s.target.set(q.x - q.tz * side, moonH(q.x, q.z) + 4.5 + j * 0.8, q.z + q.tx * side); });
+    }
+  }
+  _cheer() { if (!this.crowd) return; for (const m of this.crowd) { m.cheer = 2.5; this.mice.hop(m, 1.3); } this.mice.squeak(4, 0.016); }
   _inDome(p, margin = 0) { return Math.hypot(p.x - DOME.x, p.z - DOME.z) < DOME.IN - margin; }
 
   // ---- the mice and their saucers ------------------------------------------------------------------------------------
   _miceAndSaucers() {
     const G = this.G, low = LOWMEM, P = this.P, synth = G.features && G.features.kit ? G.features.kit.synth : null;
     const ground = (x, z, y) => groundAt(P, x, z, y, 0.3);
-    this.mice = new MoonMice({ max: low ? 30 : 48, ground, synth, reduce: () => !!G.set.reduce, inDome: (x, z) => Math.hypot(x - DOME.x, z - DOME.z) < DOME.OUT + 0.5 });
+    this.mice = new MoonMice({ max: low ? 36 : 60, ground, synth, reduce: () => !!G.set.reduce, inDome: (x, z) => Math.hypot(x - DOME.x, z - DOME.z) < DOME.OUT + 0.5 });
     for (let i = 0; i < (low ? 8 : 10); i++) this.mice.add('follow');
     for (let i = 0; i < (low ? 8 : 16); i++) this.mice.add('gallery');
     for (const st of this.moonW.base.stations) { const m = this.mice.add('work'); if (m) this.mice.work(m, st); }
+    // the crowd at the track's start, on the stands either side of the arch (src/moontrack.js)
+    this.track = new Track(); this.crowd = [];
+    for (const st of this.moonW.track.stands) for (let k = 0; k < (low ? 2 : 4); k++) { const m = this.mice.add('work'); if (!m) break; const o = (k - 1.5) * 0.75, a = Math.atan2(st.face.x - st.x, st.face.z - st.z); this.mice.work(m, [{ x: st.x + Math.cos(a) * o, z: st.z - Math.sin(a) * o, wait: 1e6, face: st.face, up: 0.35 }]); this.crowd.push(m); }
     this.near.add(this.mice.group);
     const bays = PIECES.bays.map(b => ({ x: b.x, z: b.z, y: CAVE.y + 0.06 }));
-    this.fleet = new Fleet({ n: low ? 14 : 36, synth, reduce: () => !!G.set.reduce, places: { mouth: MOUTH, pad: { ...PAD, y: 0.1 }, dome: { x: DOME.x, y: 18, z: DOME.z }, craft: { x: SAUCER.x, y: 9, z: SAUCER.z }, park: { x: 96, y: 4, z: 2 }, shaft: SHAFT, bays } });
+    this.fleet = new Fleet({ n: low ? 14 : 36, synth, reduce: () => !!G.set.reduce, places: { mouth: MOUTH, pad: { ...PAD, y: 0.1 }, dome: { x: DOME.x, y: 18, z: DOME.z }, lawn: { x: DOME.x + 13, z: DOME.z + 16, ground: (x, z) => groundAt(P, x, z, 5, 0.3) }, craft: { x: SAUCER.x, y: 9, z: SAUCER.z }, park: { x: 96, y: 4, z: 2 }, shaft: SHAFT, bays } });
     this.near.add(this.fleet.group);
     this.baseSeen = new Set(); try { for (const id of JSON.parse(localStorage.getItem(BASE_SAVE) || '[]')) this.baseSeen.add(id); } catch { /* none */ }
   }
@@ -916,6 +942,7 @@ class Voyage {
     const deep = under && c.x < TUN.open - 3;      // (well under the cheese: the plain's heavy pieces are not drawn)
     if (deep !== this._deep) { this._deep = deep; for (const m of this.moonW.heavy) m.visible = !deep; this.moonW.dome.visible = !deep; }
     B.update(dt, this.t, !!this.G.set.reduce);
+    if (this.moonW.update) this.moonW.update(dt, this.t, !!this.G.set.reduce);      // (the searchlights over the museum, src/moon.js)
     if (this.phase === 'ending' || this.phase === 'credits' || this.phase === 'summary') return;
     const Z = zoneAt(v.pos.x, v.pos.z, v.pos.y);
     if (Z && Z.id !== this._zone) {
@@ -1077,7 +1104,7 @@ class Voyage {
     if (!a || this.G.t % 0.1 > 0.05) return;
     let A, B;
     if (this.where === 'space') { A = `SAUCER ${Math.round(this.k.vel.length() * 3.6).toLocaleString()} KM/H`; B = this.phase === 'space' ? `MOON ${Math.max(0, (this.k.pos.distanceTo(MOON_C) - MOON_R) / 1000).toFixed(1)} KM` : 'AUTOPILOT'; }
-    else { const v = this.v; A = `${v.kind === 'drone' ? 'DRONE' : 'CAR'} ${Math.round(Math.hypot(v.vel.x, v.vel.z) * 3.6)} KM/H · 1/6 G`; B = this.lastAir && this.t < this.airShow ? `AIR ${this.lastAir.air.toFixed(2)} S  ${this.lastAir.dist.toFixed(1)} M` : v.kind === 'drone' ? `ALT ${(v.pos.y - moonH(v.pos.x, v.pos.z)).toFixed(1)} M` : 'LUNAR BASE'; }
+    else { const v = this.v; A = `${v.kind === 'drone' ? 'DRONE' : 'CAR'} ${Math.round(Math.hypot(v.vel.x, v.vel.z) * 3.6)} KM/H · 1/6 G`; B = this.track && this.track.on ? `LAP ${Math.floor(this.track.t / 60)}:${(this.track.t % 60).toFixed(1).padStart(4, '0')}` : this.lastAir && this.t < this.airShow ? `AIR ${this.lastAir.air.toFixed(2)} S  ${this.lastAir.dist.toFixed(1)} M` : v.kind === 'drone' ? `ALT ${(v.pos.y - moonH(v.pos.x, v.pos.z)).toFixed(1)} M` : 'LUNAR BASE'; }
     if (a.textContent !== A) a.textContent = A; if (b.textContent !== B) b.textContent = B;
     // the sticks drawn as they are held
     const st = G.input.sticks, kk = G.input.usedTouch ? 38 : 30, kl = document.querySelector('#stickL i'), kr = document.querySelector('#stickR i');

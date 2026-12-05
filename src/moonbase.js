@@ -20,7 +20,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { fbm } from './cosmos.js';
 import { buildVehicle, VEHICLES } from './garage.js';
 import { buildKind, Fish } from './fishkit.js';
-import { mouseFigure, NECK } from './moonmice.js';
+import { mouseFigure, NECK, TAIL_AT } from './moonmice.js';
 
 const TAU = Math.PI * 2, NOWHERE = -1e9;
 export const CAVE = { x: -78, z: 8, rx: 28, rz: 34, y: -8 };
@@ -232,8 +232,9 @@ export function buildMoonBase(P, opts = {}) {
   const fig = mouseFigure(), mouse = (pitch, s, x, y, z, yaw, headUp = 0) => {
     const M = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ')), new THREE.Vector3(s, s, s));
     const b = fig.body.clone().applyMatrix4(M), h = fig.head.clone().applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...NECK), new THREE.Quaternion().setFromEuler(new THREE.Euler(-headUp, 0, 0)), new THREE.Vector3(1, 1, 1)).premultiply(M));
-    for (const g of [b, h]) g.deleteAttribute('color');
-    return [b, h];
+    const t = fig.tail.clone().applyMatrix4(new THREE.Matrix4().makeTranslation(...TAIL_AT).premultiply(M));      // (its tail, apart in the figure now: src/moonmice.js)
+    for (const g of [b, h, t]) g.deleteAttribute('color');
+    return [b, h, t];
   };
   const carved = [], rock = [], plaques = [];
   const plinth = (x, z, w, h, list = carved) => list.push(new THREE.BoxGeometry(w, h, w).translate(x, Y + h / 2, z));
