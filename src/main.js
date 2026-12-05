@@ -915,7 +915,8 @@ function chase(dt, snap) {
     if (!set.reduce) camera.rotateZ(-(v.roll || 0) * (drone ? 0.9 : 1.4));
   } else {
     const fx = Math.sin(G.camYaw), fz = Math.cos(G.camYaw);
-    const dist = drone ? 1.35 : 1.3, up = drone ? 0.34 : 0.46;
+    // (G.camPull, 0 to 1: the base's lockdown, src/baserun.js, stands it further back and higher, so a robot on your tail is in the picture)
+    const pull = G.camPull || 0, dist = (drone ? 1.35 : 1.3) * (1 + 0.75 * pull), up = (drone ? 0.34 : 0.46) + 0.32 * pull;
     want.set(v.pos.x - fx * dist, v.pos.y + up, v.pos.z - fz * dist);
     tmp.set(v.pos.x + Math.sin(v.yaw) * 2.2, v.pos.y + (drone ? 0.0 : 0.42), v.pos.z + Math.cos(v.yaw) * 2.2);
     let rate = 10;
@@ -992,7 +993,7 @@ function chase(dt, snap) {
     camera.lookAt(camLook);
   }
   const ccFov = G.features && G.features.kit.camClose && G.features.kit.camClose.fov;      // (a feature standing the camera somewhere can narrow it too)
-  const fov = ccFov || (G.view === 'fpv' ? 84 : 70) + (set.reduce ? 0 : Math.min(14, Math.abs(v.speed) * 1.1));
+  const fov = ccFov || (G.view === 'fpv' ? 84 : 70) + (set.reduce ? 0 : Math.min(14, Math.abs(v.speed) * 1.1)) + (G.view === 'fpv' ? 0 : 6 * (G.camPull || 0));
   camera.fov += (fov - camera.fov) * (snap ? 1 : Math.min(1, dt * 5));
   camera.updateProjectionMatrix();
 }
@@ -1130,7 +1131,7 @@ function flight(v, real, racing) {
   renderer.toneMappingExposure = 1.15 - 0.3 * slow.boost;
   const showing = slow.live || G.t < slow.until;
   document.body.classList.toggle('flyby', showing);
-  document.body.classList.toggle('cine', showing && !racing && !calmAir());
+  document.body.classList.toggle('cine', (showing && !racing && !calmAir()) || !!G.hideHud);      // (G.hideHud: a cut of a feature's own, src/baserun.js's reveal)
   sound.setSlow(slow.k);
 }
 
@@ -1449,6 +1450,7 @@ function play(dt, real) {
   if (G.cutscene) { try { G.cutscene(input); } catch (e) { console.error('cutscene', e); G.cutscene = null; } }      // a cutscene has the controls (src/entry.js): it takes what was pressed, to be skipped by it or to ignore it      // (one that throws is over: left on, it threw every frame before anything was drawn)
   if (G.auto && racing) inp = autopilot(v, R, dt);
   if (G.testInput) inp = G.testInput;
+  G.inp = inp;      // (what was asked of the toy this frame, before a robot's grip takes it: src/baserun.js reads the steering that shakes one off)
   if (v.kind === 'car') {
     if (inp.coast && !G.testInput && !G.ride) { const vf = v.vel.x * Math.sin(v.yaw) + v.vel.z * Math.cos(v.yaw); inp.throttle = vf > 0.4 ? -0.45 : 0; }      // thumb off: it pulls up
     v.gentle = !!(garage.sel.car === 'buggy' ? set.gentle1 : set.gentle);      // the red RC Car is gentle as it comes (Settings, Driving); the others only if asked

@@ -986,6 +986,9 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
     drawLiving(c, ly, 1 / s, t, v.yaw - Math.PI, 11 * W / Math.max(1, radarEl.clientWidth || W), 46, v.pos.x, v.pos.z);      // (11 pixels on the screen, whatever the radar's size)
     drawMarks(c, ly, 1 / s, t, v.yaw - Math.PI);
     drawRaces(c, ly, 1 / s, false);
+    // Whatever is after the toy (the base's security robots, src/baserun.js G.radarDots): red dots, pulsing; dim while dazed.
+    { const dots = G.radarDots && G.radarDots(); if (dots && dots.length) { const pulse = 0.75 + 0.25 * Math.sin(t * 9); c.lineWidth = 1.6 / s; c.strokeStyle = '#000';
+      for (const d of dots) { if (Math.abs(d.y - ly) > 3) continue; c.fillStyle = d.dim ? 'rgba(140,50,40,.8)' : `rgba(255,${Math.round(50 * pulse)},40,${pulse.toFixed(2)})`; c.beginPath(); c.arc(d.x, d.z, 6 / s, 0, TAU); c.fill(); c.stroke(); } } }
     c.restore();
     if (!G.roomId && !G.ducted && Math.abs(ly) < 1) { c.save(); c.beginPath(); c.arc(R, R, R - 2, 0, TAU); c.clip(); radarNames(c, v, R, s); c.restore(); }      // out of doors, the streets' names
     // Whatever is off the edge is pinned to the rim: the next turn of the route, the race's next gate.
