@@ -89,6 +89,7 @@ import './racespots.js';         // rival toys waiting about the building and th
 import './probe.js';             // the little saucer, back in the entrance hall: herded out and away to the harbour light, and the keeper's log there
 import './officepc.js';          // the office computers: each office's one desk with a screen, logged in (mail, a note)
 import './boilerroom.js';        // the boiler room at work: firebox, gauge, the pressure valve and its steam
+import './specimens.js';         // the five jars on Sub-level 9: a different being in each, and what it makes when you tap the glass
 import './secdesk.js';           // the computers in the security control rooms: a terminal, the robot tracker, a donut game
 import { lifeOf } from './paintlife.js';      // (telemetry: was a look at a living work long enough to see it come alive)
 import './life/index.js';        // paintings that come alive while you look at them (src/paintlife.js, docs/PAINTING-ANIMATIONS.md)
