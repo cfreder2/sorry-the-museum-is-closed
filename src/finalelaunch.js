@@ -12,15 +12,16 @@
 //     lost property you handed in. Then a cue, and it is your turn: down to the hangar floor, and the beam takes the
 //     toy too (the car rides up it; the drone flies up and docks).
 //   * The launch, a cinematic you can skip (a key, or SKIP): sirens and amber lamps, the silo doors part and snow
-//     pours down the shaft, the platform carries the saucer up and out over Butler Field, it hangs over the lake a
-//     moment, then streaks up. The state is 'launched' (saved) and the voyage takes over: startVoyage (src/voyage.js)
+//     pours down the shaft, the platform carries the saucer up; a cut to her bedroom window across Monroe Street (the
+//     opening's room, dark, the bulbs round the window) as it climbs out of the ballfield and goes east; then over Butler
+//     Field, it hangs over the lake a moment, then streaks up. The state is 'launched' (saved) and the voyage takes over: startVoyage (src/voyage.js)
 //     with the cargo: { arts: work records, books, items: [{ kind, name }] }. A reload in 'launched' goes straight
 //     back to the voyage (src/voyage.js resumeVoyage, or from the cargo kept here if the voyage had not yet saved).
 //
 // Nothing here is built or run until the base is: then only while one of these is going on, and its few meshes are
 // built as each part begins. The music is the game's own (src/motif.js); the call is original.
 //
-// For tests: G.finale.launch = { open(), press(i), skip(), beam(), mode, run, phrase, cargo, want }.
+// For tests: G.finale.launch = { open(), press(i), skip(), beam(), mode, run, phrase, cargo, want, lt (the launch's clock), flat (her window shown) }.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -31,7 +32,9 @@ import { loadBooks, booksFor } from './books.js';
 import { startVoyage, voyageSaved, voyageFinished } from './voyage.js';
 import * as TX from './textures.js';
 import { glyphSVG, drawGlyph } from './glyphs.js';      // (the keys carry the visitors' numerals, one to five; the cargo display all twenty)
-import { mice, buildMouse, poseTail } from './mice.js';      // (the mouse on the console is one of the museum's own: their make, their coat)
+import { mice, buildMouse, poseTail } from './mice.js';
+import { buildSet, lightRoom } from './openingset.js';      // (her bedroom: the launch is seen for a moment from her window)
+import { EYE as FLAT_EYE } from './opening.js';      // (the mouse on the console is one of the museum's own: their make, their coat)
 
 const KEY = 'after-hours.launch';                                  // { toy, cargo }: kept at the launch, for a reload before the voyage saves
 const ORDER = ['locked', 'found', 'played', 'launched', 'landed', 'opened'];
@@ -57,6 +60,7 @@ function callPhrases() {
 // how long a note of a phrase is held, in beats: the last of the whole call long, every other one beat
 const beatsOf = (S, j) => (S === undefined ? 1 : (j === S.length - 1 && S.length === PHRASES[PHRASES.length - 1].n && S[j] === 4 ? 3 : 1));
 const LIFT = 1.6;
+const CROSS = 9.4;      // seconds from the platform's top to over the lake (3 of them climbing out of the field: seen from her window)
 const PAD_U = i => (i - 2) * 0.72, REST_U = 2.15;      // (where along the console each pad is, and where the mouse sits and watches)                                                  // how far the craft hovers off its cradle while the beam works
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
@@ -135,7 +139,7 @@ feature({
     k.G.finale.launch = {
       open: () => this.use(), press: i => this.press(i), skip: () => this.skip(), beam: () => this.startBeam(),
       get run() { return me.run; }, get mode() { return me.mode; }, get phrase() { return me.phrase; }, get idx() { return me.idx; },
-      get want() { return me.mode === 'echo' && me.seq && me.idx < PHRASES[me.phrase].n ? me.seq[me.phrase][me.idx] : null; }, get cargo() { return me.cargo; }, get lit() { return me.lit; },
+      get want() { return me.mode === 'echo' && me.seq && me.idx < PHRASES[me.phrase].n ? me.seq[me.phrase][me.idx] : null; }, get cargo() { return me.cargo; }, get lit() { return me.lit; }, get lt() { return me.run === 'launch' ? me.lt : -1; }, get flat() { return !!(me.flat && me.flat.room.visible); },
       get flights() { return me.flights.map(f => f.kind + ' ' + f.obj.position.toArray().map(v => v.toFixed(1)).join(',') + (f.obj.visible ? '' : ' hidden')); },
     };
   },
@@ -393,6 +397,7 @@ feature({
     if (!this.hooked) this._hook(k);
     this.run = 'beam'; this.mode = null; this.q.length = 0; this.tw.length = 0;
     this._ui(); this._grip(true);
+    this._flatBuild();      // (her room, for the launch: built now and its shaders warmed while the beam works, so the cut does not stall)
     document.body.classList.add('fcine'); this.tonesEl.hidden = true; this.skipEl.hidden = false;
     if (G.lights && G.lights.active && !G.lights.isOn('B-hangar')) G.lights.set('B-hangar', true);      // (the archive is left to its spots: its own lights on, the beam crossed a flat grey room)
     for (const e of this._easels()) e.light(1);
@@ -486,12 +491,13 @@ feature({
       [0.6, () => h.doors.open(5.2)],
       [1.8, () => { this.snowT = 0; this.snowM.visible = true; }],
       [5.6, () => { this._shot('field'); this.rise = 0; }],
-      [11.2, () => { this._shot('over'); this._flyFree(); }],
-      [16.8, () => { this._shot('lake'); this._sirens(false); }],
-      [19.3, () => this._callOver()],
-      [23.2, () => { this.streak = 0; this._swell(); }],
-      [26.2, () => this._fade(true, true)],
-      [27.4, () => this._toVoyage()],
+      [11.2, () => { this._flyFree(); if (this.flat) { this._flatShow(true); this._shot('flat'); } else this._shot('over'); }],      // from her window, across the street: up it comes out of the ballfield
+      [16.2, () => { if (this.flat && this.flat.room.visible) { this._flatShow(false); this._shot('over'); } }],
+      [19.6, () => { this._shot('lake'); this._sirens(false); }],
+      [21.6, () => this._callOver()],
+      [25.4, () => { this.streak = 0; this._swell(); }],
+      [28.4, () => this._fade(true, true)],
+      [29.6, () => this._toVoyage()],
     ];
   },
   _launchTick(dt, k) {
@@ -536,10 +542,39 @@ feature({
     }
     // free of the platform: up, out over the field, over the lake; then up and away
     if (this.free) this._freeTick(dt);
+    if (this.flat && this.flat.room.visible) this._flatTick(dt, k);
     // the toy goes where the craft goes, inside it
     const s = h.saucer.position; v.pos.set(s.x, s.y + 2.9, s.z); v.vel.set(0, 0, 0);
     this._rimOwn(true);
   },
+  // ---- her window, for the launch: the opening's own room (src/openingset.js), turned to face the silo (from outside nobody
+  // sees which way her window faces), lit as the house is asleep, its outdoor things (the penguins, the dancing lights) hidden.
+  // Built at the beam and warmed; shown for one shot; thrown away with the launch.
+  _flatBuild() {
+    if (this.flat) return;
+    const G = this.k.G, F = this.fin.F;
+    try { this.flat = buildSet(G, { eye: V(...FLAT_EYE), aim: V(F.cx + 40, 10, F.cz - 6) }); } catch (e) { console.error('launch: her room', e); this.flat = null; return; }
+    const f = this.flat; f.out.visible = false; f.rig.visible = false; f.room.visible = false; f.frost.material.opacity = 0.5;
+    lightRoom(f.U, { dark: 1 }); f.U.uGain.value = 0.3; f.held.value = 0.3;      // (darker than the opening's night: the house asleep, only the bulbs and the park's colours)
+    f.room.visible = true; (G.warm ? G.warm(f.room) : Promise.resolve()).catch(() => {}); f.room.visible = false;
+  },
+  _flatShow(on) {
+    const f = this.flat; if (!f) return;
+    f.room.visible = !!on; f.breath.visible = false; this.flatT = 0;
+    if (!on && this.flare && this.streak == null) this.flare.visible = false;
+  },
+  _flatTick(dt, k) {
+    const f = this.flat, t = (this.flatT += dt), calm = !!k.G.set.reduce, U = f.U;
+    lightRoom(U, { dark: 1, w: calm ? 0 : t + 7 });
+    // the craft's green on her ceiling as it clears the field, and gone again as it goes
+    const g = Math.min(1, Math.max(0, (t - 0.6) / 1.4)) * (1 - Math.min(1, Math.max(0, (t - 3.6) / 1.4)));
+    U.uShowB.value.lerp(new THREE.Color(0.25, 1.6, 0.6), g * 0.8);
+    f.twinkle(calm ? 0 : t);
+    // the craft, two hundred metres off: its light, so that it reads at that distance (the launch's own flare, small)
+    const fl = this.flare, sp = this.hangar.saucer.position;
+    if (fl) { fl.visible = true; fl.position.copy(sp).add(V(0, 1.2, 0)); const q = 11 + (calm ? 0 : 1.5 * Math.sin(t * 5)); fl.scale.set(q, q, 1); }
+  },
+  _flatDrop() { if (this.flat) { this.flat.dispose(); this.flat = null; } },
   _flyFree() {
     const h = this.hangar, s = h.saucer, F = this.fin.F;
     // From here the craft is moved by itself, not with its collision (nobody can drive into it up there): out of the base's
@@ -553,8 +588,8 @@ feature({
     const f = this.free, s = this.hangar.saucer; f.t += dt;
     const [a, b, c, d] = f.path, t = f.t;
     if (t < 3) { const u = ease(t / 3); s.position.lerpVectors(a, b, u); }
-    else if (t < 8) { const u = ease((t - 3) / 5); bez(s.position, b, c, d, u); }
-    else if (this.streak == null) { s.position.copy(d); s.position.y += Math.sin((t - 8) * 2.2) * 0.35; }
+    else if (t < CROSS) { const u = ease((t - 3) / (CROSS - 3)); bez(s.position, b, c, d, u); }
+    else if (this.streak == null) { s.position.copy(d); s.position.y += Math.sin((t - CROSS) * 2.2) * 0.35; }
     if (this.streak != null) {
       this.streak += dt;
       const u = this.streak, rise = 14 * u * u * u + 4 * u * u;
@@ -606,6 +641,7 @@ feature({
     this._grip(false);
     this._beamOff(); this._amber(false); this._sirens(false); this._hum(0);
     if (this.snowM) this.snowM.visible = false; if (this.trail) this.trail.visible = false; if (this.flare) this.flare.visible = false;
+    this._flatDrop();
     const s = h.saucer; fin.baseG.attach(s); s.rotation.set(0, 0, 0); s.position.set(fin.F.cx, fin.F.platformTop, fin.F.cz);
     h.platform.set(0); h.craft.set(0); h.doors.set(0);
     fin.rampTo = 0; fin.rampU = 0; if (fin.craft) fin.craft.setRamp(0); fin.F.setRamp(true);
@@ -766,6 +802,10 @@ feature({
       hangarUp: dolly(V(418.6, -17.3, 193.4), V(432, -6, 176.4), V(419.4, -17.0, 192.6), V(432, -4, 176.2), 6, 74),
       // out on the field, by the hole: up it comes
       field: { t: 0, fn: t => ({ at: V(456 - mv(t) * 0.15, 1.7 + mv(t) * 0.1, 182 + mv(t) * 0.1), look: V(432, Math.max(-2, s().y + 3.2), 176), fov: 66 }) },
+      // her bedroom, dark, across Monroe Street and eight floors up: the window and its bulbs framing the view, the craft
+      // coming up out of the ballfield and climbing away east. From the middle of the room, narrow, so the craft reads at
+      // that distance; the eye goes slowly towards the glass. (The window looks at the silo: _flatBuild.)
+      flat: { t: 0, fn: t => { const f = this.flat, z = 2.5 - 0.08 * Math.min(5, mv(t)); return { at: f.L(0.05, 1.25, z, V(0, 0, 0)), look: f.L(0.05, 1.25 - 0.017 * (z + 10), -10, V(0, 0, 0)), fov: 30 }; } },      // (her eye under the window's transom: the craft climbs in the lower pane)
       // over Butler Field, the museum and the city behind it
       over: { t: 0, fn: t => ({ at: V(522 - mv(t) * 1.2, 18 + mv(t) * 0.5, 232 - mv(t) * 0.6), look: s().clone().add(V(0, 2, 0)), fov: 58 }) },
       // out over the lake, looking back at the city; then up

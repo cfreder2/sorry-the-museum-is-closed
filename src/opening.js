@@ -24,7 +24,7 @@
 //
 // The set is src/openingset.js, the sounds src/openingsound.js.
 
-import { buildSet, DOORWAY } from './openingset.js';
+import { buildSet, lightRoom, DOORWAY } from './openingset.js';
 import { OpeningSound } from './openingsound.js';
 import { flyWarm } from './flywarm.js';
 
@@ -34,7 +34,7 @@ const span = (t, a, b) => ease((t - a) / (b - a));
 const TAU = Math.PI * 2;
 
 // Where she lives: a flat across Monroe Street from the lights, eight floors up, its window looking south-west.
-const EYE = [415, 25, -50], AIM = [290, 4, 55];
+export const EYE = [415, 25, -50], AIM = [290, 4, 55];      // (EYE: src/finalelaunch.js looks from her window too)
 const TREE = [352, 12, -3], STAR = [352, 21.5, -3], INTO = [240, 11, 8];      // the Singing Tree; where the lights go in
 const MUSEUM = [234, 9, 12];
 const PENGUINS = { x: 371, z: -8 };
@@ -450,16 +450,7 @@ export class Opening {
     const lamp = !night || T < N.lamp ? 1 : 0.3 * (1 - span(T, N.lamp, N.lamp + 1.3));         // (a click, and the glow going out of it)
     const hall = !night ? 1 : 1 - span(T, N.hall, N.hall + 0.45);
     const dark = night ? span(T, N.lamp, N.hall + 1.8) : 0;                                    // her eyes getting used to it
-    U.uLamp.value.setRGB(1.7, 1.2, 0.72).multiplyScalar(lamp);
-    U.uWarm.value.setRGB(1.5, 0.95, 0.5).multiplyScalar((!night || T < N.tv ? this._tv : 0.8) * hall);
-    U.uCool.value.setRGB(0.36, 0.5, 0.95).multiplyScalar(1 - 0.5 * dark);
-    U.uAmb.value.setRGB(0.02, 0.024, 0.036).multiplyScalar(1 + dark);
-    U.uBulb.value = 0.8 + 0.5 * dark;
-    // the show in the park, on her ceiling: three colours that come and go
-    const k = 0.4 + 2.3 * dark, mix = (c, a, b, m, g) => c.value.setRGB(lerp(a[0], b[0], m), lerp(a[1], b[1], m), lerp(a[2], b[2], m)).multiplyScalar(k * g);
-    mix(U.uShowA, [1.0, 0.14, 0.08], [1.0, 0.6, 0.16], 0.5 + 0.5 * Math.sin(w * 0.43), 0.65 + 0.35 * Math.sin(w * 0.9 + 1));
-    mix(U.uShowB, [0.12, 0.9, 0.3], [1.0, 0.84, 0.52], 0.5 + 0.5 * Math.sin(w * 0.31 + 2), 0.65 + 0.35 * Math.sin(w * 0.7 + 3));
-    mix(U.uShowC, [0.18, 0.4, 1.0], [0.9, 0.2, 0.8], 0.5 + 0.5 * Math.sin(w * 0.37 + 4), 0.65 + 0.35 * Math.sin(w * 1.1 + 5));
+    lightRoom(U, { lamp, warm: (!night || T < N.tv ? this._tv : 0.8) * hall, dark, w });
     this.lampK = lamp; this.darkK = dark;
   }
 
