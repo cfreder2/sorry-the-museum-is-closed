@@ -156,16 +156,6 @@ export function loaderModel(M) {
   const exhaust = new THREE.Vector3(-1.3, 2.95, 0.6);
   return { group: grp, body, forks, eyes, beacon, exhaust };
 }
-// The crystal blaster, mounted: a clamp, a turret, three coils round a long green crystal. About 0.2 m long.
-export function blasterModel(M) {
-  const grp = new THREE.Group();
-  grp.add(new THREE.Mesh(merge([B(0.09, 0.04, 0.12, 0, 0, -0.02), new THREE.CylinderGeometry(0.035, 0.045, 0.05, 12).translate(0, 0.04, -0.02)]), M.steel));
-  const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.035, 0), M.crystal); crystal.scale.set(0.8, 0.8, 3.0); crystal.position.set(0, 0.07, 0.07); grp.add(crystal);
-  const coils = [];
-  for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.03 - i * 0.004, 0.006, 6, 18), M.coil); r.position.set(0, 0.07, 0.02 + i * 0.045); grp.add(r); coils.push(r); }
-  grp.userData = { crystal, coils, muzzle: new THREE.Vector3(0, 0.07, 0.18) };
-  return grp;
-}
 // a barrier arm's post (its cabinet), the arm, a lamp at its tip. Arm along local z from the post.
 export function armGeos(L) {
   const post = merge([B(0.26, 0.9, 0.26, 0, 0.45, -L / 2 - 0.13), B(0.3, 0.06, 0.3, 0, 0.93, -L / 2 - 0.13)]);

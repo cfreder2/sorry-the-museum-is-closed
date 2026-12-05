@@ -8,7 +8,7 @@
 
 const KEYS = {
   look: ['KeyE', 'Enter', 'KeyF'], info: ['KeyI'], camera: ['KeyC'], swap: ['KeyV'], pause: ['Escape', 'KeyP'],
-  reset: ['KeyR'], notebook: ['KeyN'], lights: ['KeyL'], map: ['KeyM', 'Tab', 'KeyG'], fire: ['KeyB', 'KeyJ'],      // (fire: the alien blaster on the way to the ship, src/baserun.js)      // (music is in Settings, not on a key)
+  reset: ['KeyR'], notebook: ['KeyN'], lights: ['KeyL'], map: ['KeyM', 'Tab', 'KeyG'],      // (music is in Settings, not on a key)
 };
 // A gamepad's buttons while driving, by their numbers in the standard layout (the owner's layout, set on a ROG Ally): A
 // jumps (see read), B changes the view (and steps back from a work or a board), X looks closer and does things, Y the
@@ -16,7 +16,7 @@ const KEYS = {
 // map too, down the lights, left a work's label, right stops the toy (in a race, back on the course). The triggers are
 // the pedals (see read). The stick clicks do nothing: a thumb leaning hard on a stick presses them without meaning to.
 // ('left' and 'right': the D-pad as it lies, for the one thing played with it while driving, the five pads of src/finalelaunch.js)
-const PAD = { 1: ['camera', 'back'], 2: ['look', 'fire'], 3: ['lights'], 4: ['swap'], 5: ['map'], 8: ['notebook'], 9: ['pause'], 12: ['map'], 13: ['lights'], 14: ['info', 'left'], 15: ['right', 'reset'] };
+const PAD = { 1: ['camera', 'back'], 2: ['look'], 3: ['lights'], 4: ['swap'], 5: ['map'], 8: ['notebook'], 9: ['pause'], 12: ['map'], 13: ['lights'], 14: ['info', 'left'], 15: ['right', 'reset'] };
 // Anywhere else (a menu, a card table, an arcade cabinet) the pad is a keyboard, so whatever works with keys works with
 // it: the D-pad or the left stick are the arrows, A is Enter, B and Menu are Escape, X and Y the two spare buttons.
 const PADKEY = { 0: 'Enter', 1: 'Escape', 2: 'KeyF', 3: 'Space', 9: 'Escape', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' };
@@ -167,10 +167,7 @@ export class Input {
     return !!this.btn[action];
   }
   took(action) { const had = this.queue.has(action); this.queue.delete(action); return had; }
-  // The features update after the frame's presses are cleared (src/main.js, tick): what was pressed and not taken this
-  // frame, for them (the alien blaster's fire, src/baserun.js). One frame's worth; the next endFrame replaces it.
-  tookLate(action) { const L = this.late; if (!L || !L.has(action)) return false; L.delete(action); return true; }
-  endFrame() { this.late = new Set(this.queue); this.queue.clear(); }
+  endFrame() { this.queue.clear(); }
 
   // Of two opposite keys both held, the one pressed later counts: a key whose let-go was lost never locks out the other.
   _axis(neg, pos) {

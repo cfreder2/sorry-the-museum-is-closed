@@ -483,13 +483,21 @@ feature({
       if (this.bin) break;
     }
     if (!this.bin) return;
-    const B = this.bin, g = this.binGroup = new THREE.Group(); g.position.set(B.x, 0, B.z); g.rotation.y = B.yaw; g.name = 'dumpster';
+    this.bin.y = 0; this._binAt(this.bin, { snow: true });
+    this.binGroup = this.bin.group; this.lid = this.bin.lid; this.lidSnow = this.bin.lidSnow;      // (the yard's: kept by these names for reset())
+  },
+  // A dumpster built at B ({ x, y, z, nx, nz, yaw }: its front faces n): its body, two lids (the left one flies open), the bags
+  // beside it, the stencil, and solid in the plan. snow: snow lying on its lids (out of doors). Fills in B.group, B.lid,
+  // B.lidSnow, B.ax, B.az. (The yard's, and the one on Sub-level 9 the base's robots throw the toy into: _baseBin.)
+  _binAt(B, { snow = false } = {}) {
+    const k = this.k, P = k.plan, by = B.y || 0;
+    const g = B.group = new THREE.Group(); g.position.set(B.x, by, B.z); g.rotation.y = B.yaw; g.name = 'dumpster';
     const mat = selfLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.1 }), 0.42);
     const body = new THREE.Mesh(dumpsterGeo(), mat);
     // Two lids, hinged along the back: the left one is the one that flies open. Its snow is a separate piece, to come off.
-    this.lid = new THREE.Group(); this.lid.position.set(-DW / 4, DH, -DD / 2 - 0.02); this.lid.add(new THREE.Mesh(lidGeo(false), mat));
-    this.lidSnow = new THREE.Mesh(mergeGeometries(snowGeo(DW / 2 - 0.04)), mat); this.lid.add(this.lidSnow);
-    const lid2 = new THREE.Group(); lid2.position.set(DW / 4, DH, -DD / 2 - 0.02); lid2.add(new THREE.Mesh(lidGeo(true), mat));
+    B.lid = new THREE.Group(); B.lid.position.set(-DW / 4, DH, -DD / 2 - 0.02); B.lid.add(new THREE.Mesh(lidGeo(false), mat));
+    B.lidSnow = snow ? new THREE.Mesh(mergeGeometries(snowGeo(DW / 2 - 0.04)), mat) : null; if (B.lidSnow) B.lid.add(B.lidSnow);
+    const lid2 = new THREE.Group(); lid2.position.set(DW / 4, DH, -DD / 2 - 0.02); lid2.add(new THREE.Mesh(lidGeo(snow), mat));      // (indoors, no snow)
     const bags = new THREE.Mesh(bagsGeo(), mat); bags.position.set(DW / 2 + 0.45, 0, -0.1);
     const poly = new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: 0.22, metalness: 0.0, emissive: 0x1c2026, emissiveIntensity: 1 });
     const bag1 = new THREE.Mesh(bagGeo(0.27, 0.8, 1.3), poly), bag2 = new THREE.Mesh(bagGeo(0.22, 0.75, 4.1), poly);
@@ -497,16 +505,49 @@ feature({
     // On the front, between the ribs: the stencil and the grime of a working bin.
     const decal = new THREE.Mesh(new THREE.PlaneGeometry(DW - 0.2, DH - 0.36), new THREE.MeshStandardMaterial({ map: binDecal(), transparent: true, depthWrite: false, roughness: 0.8, emissiveMap: binDecal(), emissive: 0xffffff, emissiveIntensity: 0.32, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     decal.position.set(0, 0.14 + (DH - 0.14) / 2, DD / 2 + 0.002);
-    g.add(body, this.lid, lid2, bags, bag1, bag2, decal); k.group.add(g);
+    g.add(body, B.lid, lid2, bags, bag1, bag2, decal); k.group.add(g);
     // Solid: the bin and the bags (in the bin's frame, turned into the plan's).
-    const foot = (lx0, lx1, lz0, lz1, top) => { const cs = [[lx0, lz0], [lx1, lz0], [lx0, lz1], [lx1, lz1]].map(([a, b]) => ({ x: B.x + B.tx * a + B.nx * b, z: B.z + B.tz * a + B.nz * b })); P.obstacles.push({ x0: Math.min(...cs.map(c => c.x)), x1: Math.max(...cs.map(c => c.x)), z0: Math.min(...cs.map(c => c.z)), z1: Math.max(...cs.map(c => c.z)), y0: 0, y1: top }); };
     // (the plan's x along the bin is -t: the group's +x is the tangent turned by its yaw)
     const ax = Math.cos(B.yaw), az = -Math.sin(B.yaw); B.ax = ax; B.az = az;      // the group's local +x in the world
     B.tx = ax; B.tz = az;
+    const foot = (lx0, lx1, lz0, lz1, top) => { const cs = [[lx0, lz0], [lx1, lz0], [lx0, lz1], [lx1, lz1]].map(([a, b]) => ({ x: B.x + B.tx * a + B.nx * b, z: B.z + B.tz * a + B.nz * b })); P.obstacles.push({ x0: Math.min(...cs.map(c => c.x)), x1: Math.max(...cs.map(c => c.x)), z0: Math.min(...cs.map(c => c.z)), z1: Math.max(...cs.map(c => c.z)), y0: by, y1: by + top }); };
     foot(-DW / 2 - 0.05, DW / 2 + 0.05, -DD / 2 - 0.05, DD / 2 + 0.05, DH + 0.05);
     foot(DW / 2 + 0.1, DW / 2 + 1.02, -0.47, 0.32, 0.55);      // (the bags and the box)
+    if (B.indoor && k.G.warm) k.G.warm(g).catch(() => {});      // (made mid-game: its shaders compiled before the lid flies open)
+    return B;
   },
-  _local(lx, ly, lz, out) { const B = this.bin; return out.set(B.x + B.ax * lx + B.nx * lz, ly, B.z + B.az * lx + B.nz * lz); },
+  // The bin on Sub-level 9 that the base's security robots throw the toy into (src/baserun.js; the owner, 2026-12-05: "when
+  // caught it should toss you into a trash can inside sub level 9, and you should be thrown out again"). In the Debriefing room
+  // against its east wall, beside the blast door, so the way back into the tunnel is right in front. Made the first time it is
+  // wanted (it is in no plan the culling table was made from).
+  _baseBin() {
+    if (this.binB !== undefined) return this.binB;
+    this.binB = null;
+    const k = this.k, P = k.plan, R = P.byId['X-brief'], F = P.finale, bd = F && F.blast;
+    if (!R || !bd) return null;
+    const y = R.y, clear = (x, z) => x > R.x0 + 0.3 && x < R.x1 - 0.3 && z > R.z0 + 0.3 && z < R.z1 - 0.3 && !P.obstacles.some(o => !(o.gate && o.gate.off) && x > o.x0 - 0.25 && x < o.x1 + 0.25 && z > o.z0 - 0.25 && z < o.z1 + 0.25 && o.y0 < y + 1.3 && o.y1 > y + 0.05);
+    // Against a wall of the room, its front to the room, as near the blast door as there is room (the east wall, beside
+    // the door, has cabinets along it): clear of the furniture, of every doorway, and with room in front to land the toy.
+    const doors = [...(P.doors || []).filter(d => d.a === 'X-brief' || d.b === 'X-brief'), bd.door].filter(Boolean);
+    const walls = [{ nx: -1, nz: 0, x: R.x1 - DD / 2 - 0.12, z: null }, { nx: 1, nz: 0, x: R.x0 + DD / 2 + 0.12, z: null }, { nx: 0, nz: -1, x: null, z: R.z1 - DD / 2 - 0.12 }, { nx: 0, nz: 1, x: null, z: R.z0 + DD / 2 + 0.12 }];
+    const spots = [];
+    for (const w of walls) for (let t = 0; ; t += 0.4) {
+      const x = w.x != null ? w.x : R.x0 + 0.4 + t, z = w.z != null ? w.z : R.z0 + 0.4 + t;
+      if (x > R.x1 - 0.4 || z > R.z1 - 0.4) break;
+      spots.push({ x, z, nx: w.nx, nz: w.nz, d: Math.hypot(x - bd.x, z - bd.z) });
+    }
+    spots.sort((p, q) => p.d - q.d);
+    for (const { x, z, nx, nz } of spots) {
+      if (doors.some(d => x > Math.min(d.x0, d.x1) - DW / 2 - 0.9 && x < Math.max(d.x0, d.x1) + DW / 2 + 0.9 && z > Math.min(d.z0, d.z1) - DW / 2 - 0.9 && z < Math.max(d.z0, d.z1) + DW / 2 + 0.9)) continue;
+      const yaw = Math.atan2(nx, nz), ax = Math.cos(yaw), az = -Math.sin(yaw), at = (a, b) => ({ x: x + ax * a + nx * b, z: z + az * a + nz * b });
+      const pts = [at(0, 0), at(DW / 2, 0), at(-DW / 2, 0), at(DW / 2 + 0.9, 0), at(-DW / 4, DD / 2 + 1.5), at(-DW / 4, DD / 2 + 3.2)];
+      if (!pts.every(q => clear(q.x, q.z))) continue;
+      return (this.binB = this._binAt({ x, y, z, nx, nz, yaw, hole: 'X-brief', indoor: true, face: { x: bd.x, z: bd.z } }));
+    }
+    console.warn('guards: no room for the bin on Sub-level 9');
+    return null;
+  },
+  _local(lx, ly, lz, out, B = (this.seq && this.seq.B) || this.bin) { return out.set(B.x + B.ax * lx + B.nx * lz, (B.y || 0) + ly, B.z + B.az * lx + B.nz * lz); },
 
   reset(k) {
     this._release(true);
@@ -866,7 +907,7 @@ feature({
   _capture(b, k) {
     const G = k.G, v = k.v, e = this._emitter(b, this.v3);
     G.held = true; v.vel.set(0, 0, 0); if (v.kind === 'car') { v.air = false; v.airT = 0; v.vy = 0; v.rail = null; v.flip = v.spin = 0; }
-    this.seq = { t: 0, b, hx: v.pos.x, hy: v.pos.y, hz: v.pos.z, yaw: v.yaw, stage: 'zap', popT: -1, spark: 0 };
+    this.seq = { t: 0, b, B: this.bin, hx: v.pos.x, hy: v.pos.y, hz: v.pos.z, yaw: v.yaw, stage: 'zap', popT: -1, spark: 0 };
     this.sparkFloor = groundAt(k.plan, v.pos.x, v.pos.z, v.pos.y + 0.3);
     this.bolt.fire(e, this.v3b.set(v.pos.x, v.pos.y + 0.1, v.pos.z), 1.05);
     this.sparks.burst(v.pos.x, v.pos.y + 0.12, v.pos.z, 26, 2.4);
@@ -878,9 +919,10 @@ feature({
   // the same bolt, from where its prong is, and the same way out. `o.why`: 'vault'. False if it cannot be done.
   zap(from, o = {}) {
     const k = this.k, G = k.G, v = k.v;
-    if (!this.bin || this.seq || G.held || G.mode !== 'explore' || (o.why === 'vault' ? this.vaultOff : this.dark)) return false;      // (the saucer's three are on their own switch: a floor's board does not stop them)
+    const base = o.why === 'base', B = base ? this._baseBin() : this.bin;      // (the base's robots, src/baserun.js: into the bin on Sub-level 9, and on no switch of the museum's)
+    if (!B || this.seq || G.held || G.mode !== 'explore' || (o.why === 'vault' ? this.vaultOff : !base && this.dark)) return false;      // (the saucer's three are on their own switch: a floor's board does not stop them)
     G.held = true; v.vel.set(0, 0, 0); if (v.kind === 'car') { v.air = false; v.airT = 0; v.vy = 0; v.rail = null; v.flip = v.spin = 0; }
-    this.seq = { t: 0, b: null, hx: v.pos.x, hy: v.pos.y, hz: v.pos.z, yaw: v.yaw, stage: 'zap', popT: -1, spark: 0, why: o.why || '', fine: o.fine };
+    this.seq = { t: 0, b: null, B, hx: v.pos.x, hy: v.pos.y, hz: v.pos.z, yaw: v.yaw, stage: 'zap', popT: -1, spark: 0, why: o.why || '', fine: o.fine };
     this.sparkFloor = groundAt(k.plan, v.pos.x, v.pos.z, v.pos.y + 0.3);
     this.bolt.fire(this.v3.copy(from), this.v3b.set(v.pos.x, v.pos.y + 0.1, v.pos.z), 1.05);
     this.sparks.burst(v.pos.x, v.pos.y + 0.12, v.pos.z, 26, 2.4);
@@ -896,7 +938,7 @@ feature({
     const k = this.k, G = k.G, v = k.v;
     if (!this.bin || this.seq || G.mode !== 'explore') return false;
     G.held = true; v.vel.set(0, 0, 0); if (v.kind === 'car') { v.air = false; v.airT = 0; v.vy = 0; v.rail = null; v.flip = v.spin = 0; }
-    this.seq = { t: 0, b: null, hx: v.pos.x, hy: v.pos.y, hz: v.pos.z, yaw: v.yaw, stage: 'fade', popT: -1, spark: 0, own: true, fine: o.fine == null ? FINE : o.fine, why: o.why || '' };
+    this.seq = { t: 0, b: null, B: this.bin, hx: v.pos.x, hy: v.pos.y, hz: v.pos.z, yaw: v.yaw, stage: 'fade', popT: -1, spark: 0, own: true, fine: o.fine == null ? FINE : o.fine, why: o.why || '' };
     for (const q of this.bots || []) { if (q.mode === 'chase' || q.mode === 'charge' || q.mode === 'alert') this._return(q); q.sus = 0; }
     return true;
   },
@@ -904,9 +946,9 @@ feature({
   // While you are carried out, the place you are carried to is made ready (stream.js): on a phone that can take a few
   // seconds, and the screen says so rather than sitting black.
   _prepare(k) {
-    const S = this.seq, G = k.G, B = this.bin; if (!S || !B || !G.stream) return;
+    const S = this.seq, G = k.G, B = S && S.B; if (!S || !B || !G.stream) return;
     S.prep = { p: 0, done: false, t0: performance.now() };
-    G.stream.prepareAt(new THREE.Vector3(B.x + B.nx * 2.5, 0.5, B.z + B.nz * 2.5), G.camera, G.scene, p => { S.prep.p = p; }).then(() => { S.prep.done = true; }, () => { S.prep.done = true; });
+    G.stream.prepareAt(new THREE.Vector3(B.x + B.nx * 2.5, (B.y || 0) + 0.5, B.z + B.nz * 2.5), G.camera, G.scene, p => { S.prep.p = p; }).then(() => { S.prep.done = true; }, () => { S.prep.done = true; });
   },
   _msg(p) {
     if (!this.fxEl) return;
@@ -949,12 +991,12 @@ feature({
         S.stage = 'carried'; this.sfx.carried(); this._prepare(k);
         // Back on its beat, the one that did it.
         if (S.b) this._home(S.b, 0);
-        if (!this.bin) { S.stage = 'done'; this._release(false); return; }
+        if (!S.B) { S.stage = 'done'; this._release(false); return; }
       }
       return;
     }
-    const B = this.bin, fx = B.x + B.nx * 3.5 + B.ax * 1.2, fz = B.z + B.nz * 3.5 + B.az * 1.2;
-    k.camClose = { at: { x: fx, y: 1.45, z: fz }, look: { x: B.x + B.nx * 0.7 - B.ax * 0.2, y: 0.85, z: B.z + B.nz * 0.7 - B.az * 0.2 } };
+    const B = S.B, by = B.y || 0, fx = B.x + B.nx * 3.5 + B.ax * 1.2, fz = B.z + B.nz * 3.5 + B.az * 1.2;
+    k.camClose = { at: { x: fx, y: by + 1.45, z: fz }, look: { x: B.x + B.nx * 0.7 - B.ax * 0.2, y: by + 0.85, z: B.z + B.nz * 0.7 - B.az * 0.2 } };
     if (S.stage === 'carried') {
       // In the bin, out of sight, lid down.
       this._local(-DW / 4, 0.55, 0, v.pos); v.vel.set(0, 0, 0); v.yaw = B.yaw; v.sync(0); v.group.visible = false; if (v.shadow) v.shadow.visible = false;
@@ -964,24 +1006,26 @@ feature({
       this._msg(null);
       if (t > 2.8) this._fx(1 - (t - 2.8) / 0.6);
       if (t > 3.55 && !S.jolt) { S.jolt = true; this.sfx.thump(); }
-      if (!calm && S.jolt) this.binGroup.position.y = t < 3.75 ? Math.sin((t - 3.55) * 60) * 0.015 : 0;
-      if (t > 4.0) { S.stage = 'pop'; S.popT = 0; this._fx(0); this.sfx.clang(); this.sfx.boing(); this.lidSnow.visible = false; this.sparkFloor = 0; const sn = this._local(-DW / 4, DH + 0.15, 0.2, this.v3); G.museum.winter.burst(sn.x, sn.y, sn.z, 50, 1.8); }
+      if (!calm && S.jolt) B.group.position.y = by + (t < 3.75 ? Math.sin((t - 3.55) * 60) * 0.015 : 0);
+      if (t > 4.0) { S.stage = 'pop'; S.popT = 0; this._fx(0); this.sfx.clang(); this.sfx.boing(); this.sparkFloor = by; if (B.lidSnow) { B.lidSnow.visible = false; const sn = this._local(-DW / 4, DH + 0.15, 0.2, this.v3); G.museum.winter.burst(sn.x, sn.y, sn.z, 50, 1.8); } }
       return;
     }
     if (S.stage === 'pop') {
       S.popT += dt; const u = Math.min(1, S.popT / 0.8);
       // The lid flies open, and the toy comes out of it head over heels.
-      this.lid.rotation.x = -2.0 * Math.min(1, S.popT / 0.2) ** 0.6;
+      B.lid.rotation.x = -2.0 * Math.min(1, S.popT / 0.2) ** 0.6;
       const a = this._local(-DW / 4, 0.7, 0, this.v3), L = this._local(-DW / 4, 0, DD / 2 + 1.5, this.v3b);
       const y = a.y + (0 - a.y) * u + 4 * 1.25 * u * (1 - u);
       v.group.visible = true; if (v.shadow) v.shadow.visible = v.kind === 'car' || v.kind === 'drone';
-      v.pos.set(a.x + (L.x - a.x) * u, Math.max(0, y) + (v.kind === 'drone' ? u * 0.9 : 0), a.z + (L.z - a.z) * u); v.vel.set(0, 0, 0); v.yaw = B.yaw; v.sync(0);
+      v.pos.set(a.x + (L.x - a.x) * u, Math.max(by, y) + (v.kind === 'drone' ? u * 0.9 : 0), a.z + (L.z - a.z) * u); v.vel.set(0, 0, 0); v.yaw = B.yaw; v.sync(0);
       if (!calm && v.kind === 'car') v.group.rotation.x = -TAU * ease(u);
       if (u >= 1) {
         v.group.rotation.x = 0;
-        if (v.kind === 'drone') v.place(L.x, L.z, B.yaw, 0.9); else v.place(L.x, L.z, B.yaw, 0);
-        G.camYaw = B.yaw;
-        G.museum.winter.burst(L.x, 0.05, L.z, 24, 1.4); this.sfx.thump();
+        // (out of the base's bin, set down facing the blast door: the way back is right in front)
+        const yaw = B.face ? Math.atan2(B.face.x - L.x, B.face.z - L.z) : B.yaw;
+        if (v.kind === 'drone') v.place(L.x, L.z, yaw, by + 0.9); else v.place(L.x, L.z, yaw, by);
+        G.camYaw = yaw;
+        if (!B.indoor) G.museum.winter.burst(L.x, 0.05, L.z, 24, 1.4); this.sfx.thump();
         S.stage = 'out'; S.outT = 0;
         G.held = false;
         this.grace = G.t + 8;
@@ -990,6 +1034,12 @@ feature({
         if (S.why === 'heist') {
           // Out of the heist's cage: it costs nothing but the heist, and the way back to the button is right in front.
           if (!G.told.has('binned-heist')) k.once('binned-heist', `Caged, carried out and binned. It cost you nothing but the heist, and the room is waiting as you left it.${vent ? ' The vent hood in front of you goes straight back down to security.' : ''}`, 8, true);
+        } else if (S.why === 'base') {
+          // Out of the run to the ship, by the base's own robots (src/baserun.js): into the bin on Sub-level 9. THROWN OUT, and
+          // no line besides (the robot that had it, and its bolt, were seen; the bin is the rest).
+          if (G.trophies) G.trophies.flag('binned');
+          try { if (G.tm && G.tm.event) G.tm.event('base-caught', null, { play: Math.round((G.tm && G.tm.play) || 0) }); } catch { /* fine */ }
+          try { window.dispatchEvent(new CustomEvent('museum:robots', { detail: { event: 'thrown', why: 'base' } })); } catch { /* fine */ }
         } else if (S.why === 'vault') {
           // Out of Sub-level 9, by the detail that guards the saucer (src/vaultguard.js). It says so and no more (the owner,
           // 2026-12-03: "It should simply say, You're thrown out. The unnecessary, rambling sentences detract from the game.").
@@ -1010,11 +1060,11 @@ feature({
     if (S.stage === 'out') {
       S.outT += dt;
       // The lid drops back, with a bang; the camera goes back to following you.
-      if (S.outT < 0.8) k.camClose = { at: { x: fx, y: 1.45, z: fz }, look: { x: v.pos.x, y: 0.4, z: v.pos.z } };
+      if (S.outT < 0.8) k.camClose = { at: { x: fx, y: by + 1.45, z: fz }, look: { x: v.pos.x, y: by + 0.4, z: v.pos.z } };
       else k.camClose = null;
       const c = Math.max(0, (S.outT - 0.5) / 0.45);
-      this.lid.rotation.x = -2.0 * (1 - c * c);
-      if (c >= 1 && !S.banged) { S.banged = true; this.lid.rotation.x = 0; this.sfx.slam(); }
+      B.lid.rotation.x = -2.0 * (1 - c * c);
+      if (c >= 1 && !S.banged) { S.banged = true; B.lid.rotation.x = 0; this.sfx.slam(); }
       if (S.outT > 1.2) { this.seq = null; }
     }
   },
@@ -1024,8 +1074,7 @@ feature({
     if (this.seq) { const v = this.k.v; v.group.rotation.z = 0; v.group.rotation.x = 0; v.group.visible = true; if (v.shadow) v.shadow.visible = true; if (this.seq.stage === 'carried' && quiet) { /* left in the bin by a new night: start() puts the toy where it belongs */ } }
     this.seq = null; G.held = false;
     if (this.fxEl) this._fx(0);
-    if (this.lid) this.lid.rotation.x = 0;
-    if (this.binGroup) this.binGroup.position.y = 0;
+    for (const B of [this.bin, this.binB]) if (B && B.group) { B.lid.rotation.x = 0; B.group.position.y = B.y || 0; }
   },
 
   // ---------------------------------------------------------------- drawing one

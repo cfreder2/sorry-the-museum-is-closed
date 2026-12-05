@@ -1,6 +1,7 @@
 // The run to the ship, on paper: what stands in the way from the blast door to the control room (src/baserun.js draws it
 // and plays it). The owner, 2026-12-04: "There is a lot of just DEAD hallways, and giant empty rooms on the way ... we need
-// a more interesting pathway to the ship" — and, offered a lockdown run, a blaster battle or a stunt run, "a mix".
+// a more interesting pathway to the ship" — and, offered a lockdown run, a blaster battle or a stunt run, "a mix". (The
+// blaster went on 2026-12-05: no guns. The robots are brought down by the world instead: src/baserun.js.)
 //
 // The rooms are the layout's (tools/build_layout.mjs 8a: B-tunnel, B-check, B-conc, B-labA, B-bay, B-power, B-way, B-ctrl);
 // nothing of them is reshaped. What is added:
@@ -44,11 +45,16 @@ export function addRun(plan, F) {
     const s = { skin: 'run', run: true, fixed: true, x0, x1, z0, z1, axis, h0: dir > 0 ? ry : ry + h, h1: dir > 0 ? ry + h : ry, thick: h };
     S.push(s); R.ramps.push({ ...s, dir, h }); return s;
   };
+  // The top of a block between a kicker and its down-ramp (the rubble, the cart) is ground: a toy that comes down short lands
+  // on it and drives on down the ramp. (It was only a solid block, which is no ground: a slow jump came down on it, was pushed
+  // off its far end and fell through the top of the down-ramp to the floor inside it, stuck there. The owner, 2026-12-05: "when
+  // you land you fall inside of a ramp".) The block stays, for the robots, its top just under the deck.
+  const deck = (o, top) => { o.y1 = top - 0.04; S.push({ skin: 'run', run: true, fixed: true, deck: true, x0: o.x0, x1: o.x1, z0: o.z0, z1: o.z1, axis: 'x', h0: top, h1: top, thick: top - o.y0 }); };
   // (A kicker 0.9 m high, a short fall of rubble and a down-ramp to land on: the toys top out near 7 m/s, and at that the old
   // 0.5 m ramp threw them into the side of 2.4 m of rubble. Driven at full throttle out of the last lane of the slalom this
   // clears it with a metre to spare and comes down on the down-ramp; a careful driver takes the squeeze lane.)
   ramp(166.2, 168.8, tz0, tz1 - 0.85, 0.9);
-  { const o = solid({ x0: 169.4, x1: 171.4, z0: tz0, z1: tz1 - 0.85, y0: y, y1: y + 0.42 }); delete o.gate; R.rubble.push({ x0: o.x0, x1: o.x1, z0: o.z0, z1: o.z1, y }); }
+  { const o = solid({ x0: 169.4, x1: 171.4, z0: tz0, z1: tz1 - 0.85, y0: y, y1: y + 0.42 }); delete o.gate; R.rubble.push({ x0: o.x0, x1: o.x1, z0: o.z0, z1: o.z1, y }); deck(o, y + 0.44); }
   ramp(171.4, 174.6, tz0, tz1 - 0.85, 0.5, 'x', -1);
   rt(166, tz1 - 0.42); rt(176, tz1 - 0.42); rt(179, tzm);
   // the gauntlet: things to crash through (solid until hit hard enough, or shot)
@@ -64,7 +70,7 @@ export function addRun(plan, F) {
   rt(227, tzm);
   // jump two: a maintenance cart parked in the middle, its loading ramp left down in front of it (round it either side)
   ramp(228.6, 231.2, tzm - 1.1, tzm + 1.1, 0.9);
-  { const o = solid({ x0: 231.8, x1: 234.0, z0: tzm - 1.15, z1: tzm + 1.15, y0: y, y1: y + 0.55 }); delete o.gate; R.cart = { x0: o.x0, x1: o.x1, z0: o.z0, z1: o.z1, y }; }
+  { const o = solid({ x0: 231.8, x1: 234.0, z0: tzm - 1.15, z1: tzm + 1.15, y0: y, y1: y + 0.55 }); delete o.gate; R.cart = { x0: o.x0, x1: o.x1, z0: o.z0, z1: o.z1, y }; deck(o, y + 0.55); }
   ramp(234.0, 237.2, tzm - 1.1, tzm + 1.1, 0.5, 'x', -1);
   rt(228, tz0 + 0.55); rt(238.5, tz0 + 0.55); rt(241, tzm);
   // a shutter that comes down ahead as you go by (and goes up again if you are left behind it)
@@ -97,12 +103,11 @@ export function addRun(plan, F) {
   const s1x = Math.min(LA.x1 + 2, 348);
   shutter('s1', s1x - 0.15, s1x + 0.15, cz0, cz1, cy, C.h || 5, 'x', null, 0, true).gate.off = false;
   R.loader = { home: { x: s1x - 6, z: czm, y: cy }, fall: { x0: s1x - 5.5, x1: s1x + 1.5, z0: cz0, z1: czm - 0.4 }, s1x };
-  R.blaster = { x: (LA.x0 + LA.x1) / 2, z: (LA.z0 + LA.z1) / 2 + 3, y: LA.y, room: LA.id };
-  // the laboratory: two long benches between its door and the blaster, a gap at the far end of each (round them to it), and
+  // the laboratory: two long benches inside its door, a gap at the far end of each (round them), and
   // a long bench along the back (five specimen tanks stood there: the owner, 2026-12-05, wants only the two visitors
   // captive in the whole game, on Sub-level 9)
   { const ld = plan.doors.find(d => (d.a === 'B-conc' && d.b === LA.id) || (d.b === 'B-conc' && d.a === LA.id)), dx = ld ? (ld.x0 + ld.x1) / 2 : (LA.x0 + LA.x1) / 2;
-    const left = dx < (LA.x0 + LA.x1) / 2, zA = LA.z1 - 4.2, zB = R.blaster.z + 2.6;
+    const left = dx < (LA.x0 + LA.x1) / 2, zA = LA.z1 - 4.2, zB = (LA.z0 + LA.z1) / 2 + 5.6;
     if (left) { prop('bench', LA.x0 + 0.4, LA.x1 - 4.2, zA - 0.45, zA + 0.45, LA.y, 0.95); prop('bench', LA.x0 + 4.2, LA.x1 - 0.4, zB - 0.45, zB + 0.45, LA.y, 0.95); }
     else { prop('bench', LA.x0 + 4.2, LA.x1 - 0.4, zA - 0.45, zA + 0.45, LA.y, 0.95); prop('bench', LA.x0 + 0.4, LA.x1 - 4.2, zB - 0.45, zB + 0.45, LA.y, 0.95); }
     prop('bench', LA.x0 + 2.4, LA.x1 - 2.4, LA.z0 + 0.4, LA.z0 + 1.3, LA.y, 0.95); }
@@ -151,7 +156,7 @@ export function addRun(plan, F) {
   { const lx = acrossZ(W.z0 + 21, 'e'); rt(lx, W.z0 + 20.1); rt(lx, W.z0 + 21.9); }
   rt(wxm, W.z0 + 26);
   ramp(wx0, wx1 - 1.0, W.z0 + 29, W.z0 + 31.6, 0.9, 'z');
-  { const o = solid({ x0: wx0, x1: wx1 - 1.0, z0: W.z0 + 32.2, z1: W.z0 + 34.2, y0: wy, y1: wy + 0.42 }); delete o.gate; R.rubble.push({ x0: o.x0, x1: o.x1, z0: o.z0, z1: o.z1, y: wy }); }
+  { const o = solid({ x0: wx0, x1: wx1 - 1.0, z0: W.z0 + 32.2, z1: W.z0 + 34.2, y0: wy, y1: wy + 0.42 }); delete o.gate; R.rubble.push({ x0: o.x0, x1: o.x1, z0: o.z0, z1: o.z1, y: wy }); deck(o, wy + 0.44); }
   ramp(wx0, wx1 - 1.0, W.z0 + 34.2, W.z0 + 37.4, 0.5, 'z', -1);
   rt(wx1 - 0.5, W.z0 + 28.5); rt(wx1 - 0.5, W.z0 + 37.5); rt(wxm, W.z0 + 40);
   { const z = W.z0 + 44; const o = solid({ x0: wx0, x1: wx1, z0: z - 0.6, z1: z + 0.6, y0: wy, y1: wy + 1.0 }, { brk: 'crates' }); R.breakables.push({ kind: 'crates', o }); }
@@ -163,7 +168,7 @@ export function addRun(plan, F) {
   const cp = (id, x, z, ry, yaw) => R.checkpoints.push({ id, x, z, y: ry, yaw });
   cp('tunnel', T.x0 + 5, tzm, y, Math.PI / 2);
   cp('check', CK.x0 + 3, tzm, y, Math.PI / 2);
-  cp('lab', (LA.x0 + LA.x1) / 2 - 1, czm + 1.5, cy, Math.PI / 2);
+  cp('lab', (LA.x0 + LA.x1) / 2 - 1, czm + 2.6, cy, Math.PI / 2);      // (beside the loader's lane, not in it: it charges along the middle)
   cp('crates', s1x + 3, czm, cy, Math.PI / 2);
   cp('power', wd ? (wd.x0 + wd.x1) / 2 - 4 : C.x1 - 16, czm, cy, Math.PI / 2);
   cp('way', wxm, W.z0 + 4, wy, 0);
