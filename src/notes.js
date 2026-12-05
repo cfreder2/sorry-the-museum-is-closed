@@ -18,7 +18,7 @@ const HINTS = [
   { g: 243, text: '243: the haystacks change with the light. so does the lily pond?? ask me in spring.' },
   { g: 242, text: '242: somebody hums the can-can in there after midnight. it is not me.' },
   { g: 231, text: 'clocks in 231: every one of them wrong. set them right and they all strike. probably.' },
-  { g: 220, text: 'lion count so far: 7. there are more. start with the Delacroix, 220.' },
+  { g: 220, text: 'the Delacroix in 220 is the loudest quiet picture in the building.' },
   { g: 239, text: 'the armour in 239 turned its head at me. I am not making this up. it wants a joust.' },
   { g: 237, text: '237: keep clear of St George’s dragon after dark. it is not as dead as it looks.' },
   { g: 141, text: 'Shiva, 141: do NOT touch the ring of fire. drive round it. (how many times?)' },

@@ -275,13 +275,7 @@ export const entries = [
     trigger: async sb => { sb.patch(sb.k, 'find', () => true); sb.feat('clocks231').midnight(sb.k); },
     after: async sb => { sb.feat('clocks231').reset(sb.k); },
   },
-  {
-    id: 'lionhunt-found', group: GL, title: 'Lion found',
-    when: 'Anywhere in the building during the lion hunt, coming up to one of the twelve lions.',
-    src: 'src/feature-upstairs.js:564', secs: 1.5,
-    trigger: async sb => { sb.k.synth.noise(0.8, { vol: 0.06, lp: 380 }); sb.k.synth.note(68, 0.9, { type: 'sawtooth', vol: 0.03, attack: 0.18 }); sb.k.synth.note(52, 1.1, { type: 'sawtooth', vol: 0.025, attack: 0.3, at: 0.2 }); },
-    note: 'Replayed from the source lines.',
-  },
+
 
   // ================================================================ life/27992-la-grande-jatte.js (on the kit, src/paintlife.js)
   {
