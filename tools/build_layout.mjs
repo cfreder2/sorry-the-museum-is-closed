@@ -574,7 +574,8 @@ function BASE(brief, sec, door) {
   // beside it, both onto the gantry that runs along that wall; a stair down the east wall to the hangar floor.
   door({ a: ctrl.id, b: hangar.id, along: 'z', x0: 421, x1: 437, z0: ctrl.z1, z1: hangar.z0, y: DEEP, h: 2.6, window: true });
   door({ a: ctrl.id, b: hangar.id, along: 'z', x0: 439, x1: 440.8, z0: ctrl.z1, z1: hangar.z0, y: DEEP, h: 2.6 });
-  deck('B-gantry', hangar.id, { x0: hangar.x0, x1: hangar.x1, z0: hangar.z0, z1: hangar.z0 + 3 }, DEEP, ['s']);
+  // (only from the door east to the stair: along the window it stood in the way of the view down onto the craft, the owner, 2026-12-05)
+  deck('B-gantry', hangar.id, { x0: 438, x1: hangar.x1, z0: hangar.z0, z1: hangar.z0 + 3 }, DEEP, ['s', 'w']); decks[decks.length - 1].grate = true;      // (steel grating, drawn by src/finale.js)
   ramp('B-hangar-stair', hangar.id, hangar.x1 - 3.2, hangar.x1, hangar.z0 + 3, hangar.z0 + 21.2, 'z', DEEP, LOWER);
   // And from the hangar floor, wide open, into the archive beside it.
   { const [z0, z1] = midz(archive, 20); door({ a: archive.id, b: hangar.id, along: 'x', x0: archive.x1, x1: hangar.x0, z0, z1, y: LOWER, h: 5 }); }

@@ -34,7 +34,8 @@ import * as TX from './textures.js';
 import { glyphSVG, drawGlyph } from './glyphs.js';      // (the keys carry the visitors' numerals, one to five; the cargo display all twenty)
 import { mice, buildMouse, poseTail } from './mice.js';
 import { buildSet, lightRoom } from './openingset.js';      // (her bedroom: the launch is seen for a moment from her window)
-import { EYE as FLAT_EYE } from './opening.js';      // (the mouse on the console is one of the museum's own: their make, their coat)
+import { EYE as FLAT_EYE } from './opening.js';
+import { keepTrue } from './finish.js';      // (a picture hung in the cabin: shown as it is)      // (the mouse on the console is one of the museum's own: their make, their coat)
 
 const KEY = 'after-hours.launch';                                  // { toy, cargo }: kept at the launch, for a reload before the voyage saves
 const ORDER = ['locked', 'found', 'played', 'launched', 'landed', 'opened'];
@@ -421,6 +422,7 @@ feature({
   _cargoArts() {
     const arts = this.beamArts = this._easels().filter(e => e.art.work && !e.art.work.c && e.art.mesh.visible);
     this.cargo.arts = arts.map(e => compact(e.art.work));
+    const gal = this.fin.craft && this.fin.craft.gallery; if (gal && arts.length) gal.lay(arts.length, arts.map(e => [e.art.w, e.art.h]));      // (the cabin's frames, laid out for these, empty)
     loadBooks().then(B => { if (B && !this.cargo.books.length) this.cargo.books = pickBooks(B, arts.map(e => e.art.work)); }).catch(() => {});
     return arts;
   },
@@ -607,15 +609,15 @@ feature({
     s.rotation.y += dt * (0.4 + (this.streak || 0) * 3);
     s.updateMatrixWorld(true);
   },
-  _toVoyage() {
+  _toVoyage(intro = true) {      // (intro: the flight out past the Earth to the Moon, src/voyage.js _intro; not after a skip)
     const k = this.k, G = k.G, v = G.vehicle, toy = this.toy || v.kind;
     this.fin.setState('launched');
     try { localStorage.setItem(KEY, JSON.stringify({ toy, cargo: this.cargo })); } catch { /* fine */ }
     this._reset();
     v.group.visible = true; this._shadow(v, true);
     const H = this.hangar.hangarRoom; if (v.kind === 'drone') v.place(H.x0 + 4, (H.z0 + H.z1) / 2, Math.PI / 2, H.y + 0.6); else v.place(H.x0 + 4, (H.z0 + H.z1) / 2, Math.PI / 2, H.y);
-    startVoyage(G, { cargo: this.cargo, toy, stage: 'space' });
-    setTimeout(() => this._fade(false), 300);
+    startVoyage(G, { cargo: this.cargo, toy, stage: 'space', intro });
+    setTimeout(() => this._fade(false, intro), 300);      // (out of the flare the white stays white as it clears: dropping .white here turned it black for a moment)
   },
   // Skip: the tones are not skipped; the beam goes straight to the cue (everything aboard); the launch straight to the voyage.
   skip() {
@@ -624,7 +626,7 @@ feature({
       if (!this.beamArts) this._cargoArts();
       const h = this.hangar; h.craft.set(LIFT);
       if (h.ramp.down) h.ramp.raise(); this._hum(1);      // (skipped before the ramp came up and the hum began)
-      for (const e of this.beamArts || []) { e.art.mesh.visible = false; if (e.fly) { this.fin.baseG.attach(e.art.mesh); e.art.mesh.visible = false; e.fly.parent && e.fly.parent.remove(e.fly); } }
+      for (const e of this.beamArts || []) { e.art.mesh.visible = false; if (e.fly) { this.fin.baseG.attach(e.art.mesh); e.art.mesh.visible = false; e.fly.parent && e.fly.parent.remove(e.fly); } this._aboard(e); }
       if (this.hangar.frames) this.hangar.frames.visible = false;
       this._clearThings();
       if (!this.beam) this._beamOn();
@@ -634,7 +636,7 @@ feature({
     if (this.run === 'take' && this.toyPath) { this.toyPath.t = this.toyPath.dur; return; }
     if (this.run === 'launch' && !this.skipping) {
       this.skipping = true; this._fade(true);
-      this._after(0.9, () => { this.skipping = false; if (this.run !== 'launch') return; this.script = []; this._sirens(false); this._toVoyage(); });      // (on the launch's own clock, which stands still in the pause menu: a wall-clock timer started the voyage under it)
+      this._after(0.9, () => { this.skipping = false; if (this.run !== 'launch') return; this.script = []; this._sirens(false); this._toVoyage(false); });      // (on the launch's own clock, which stands still in the pause menu: a wall-clock timer started the voyage under it)
     }
   },
   // Everything back as it was (the craft on its platform, the platform down, the doors shut, the ramp down), drawn
@@ -648,9 +650,10 @@ feature({
     this._beamOff(); this._amber(false); this._sirens(false); this._hum(0);
     if (this.snowM) this.snowM.visible = false; if (this.trail) this.trail.visible = false; if (this.flare) this.flare.visible = false;
     this._flatDrop();
-    const s = h.saucer; fin.baseG.attach(s); s.rotation.set(0, 0, 0); s.position.set(fin.F.cx, fin.F.platformTop, fin.F.cz);
+    const s = h.saucer; fin.baseG.attach(s); s.rotation.set(0, 0, 0); s.position.set(fin.F.cx, fin.F.platformTop + (fin.F.hover || 0), fin.F.cz);
     h.platform.set(0); h.craft.set(0); h.doors.set(0);
     fin.rampTo = 0; fin.rampU = 0; if (fin.craft) fin.craft.setRamp(0); fin.F.setRamp(true);
+    if (fin.craft && fin.craft.gallery) fin.craft.gallery.lay(20);      // (the pictures are on their way: the frames empty again)
     const t = k.tint('B-hangar'); if (t) t.off(0.1);
     for (const b of fin.beacons || []) b.material.color.setRGB(0.5, 0.3, 0.05);
     this.rimOwn = false; this.rim.mode = 'chase';
@@ -776,11 +779,17 @@ feature({
       }
       if (u >= 1) {
         this.flights.splice(i, 1);
-        if (f.kind === 'art') { o.visible = false; f.e.art.mesh.visible = false; }
+        if (f.kind === 'art') { o.visible = false; f.e.art.mesh.visible = false; this._aboard(f.e); }
         else { o.parent && o.parent.remove(o); }
         this._portFlash(); this._chime(f.note, f.kind === 'art' ? 0.05 : 0.025);
       }
     }
+  },
+  // A picture come up the beam: into its frame in the cabin (src/craft.js gallery), a work of art there as on its easel.
+  _aboard(e) {
+    const gal = this.fin.craft && this.fin.craft.gallery, i = (this.beamArts || []).indexOf(e);
+    if (!gal || i < 0 || !e.art.mat.map) return;
+    const o = gal.hang(i, e.art.mat.map, e.art.w, e.art.h); if (o) keepTrue(o.userData.mat);
   },
   _clearThings() { for (const o of this.things || []) if (o.parent) o.parent.remove(o); this.things = []; },
   _items() {
