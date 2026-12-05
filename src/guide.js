@@ -22,7 +22,7 @@ import { buildMouse, furMaterial, poseTail, TAIL_ROOT } from './mice.js';
 import * as TX from './textures.js';
 import { MOTIF, hz } from './motif.js';
 
-const SCALE = 1.75;
+const SCALE = 2.2;
 const GREEN = new THREE.Color(0.45, 1, 0.55);
 const LEAD = 4.2;            // how far ahead of the toy it likes to be, along the way
 const WAIT = 7.5;            // further ahead than this, it stops and looks back
@@ -61,9 +61,9 @@ feature({
   // ---- where next: the story's mark nearest you on your own level (or, outside before ever being in, the vent)
   _target() {
     const G = this.k.G, p = this.k.pos;
-    if (G.plan.locked) {
-      const v = (G.plan.doors || []).find(d => d.vent && d.out);
-      if (v) return { x: (v.x0 + v.x1) / 2 - 1.2, y: 0, z: (v.z0 + v.z1) / 2, key: 'vent' };      // (just outside the hole in the wall)
+    if (G.plan.locked && !this.k.room) {      // (shut out in the snow; once in by the vent, the story's marks lead)
+      const v = G.plan.vent;      // (src/plan.js: the lobby's vent, x0 out in the snow, x1 the lobby's west wall)
+      if (v) return { x: Math.min(v.x0, v.x1) - 1.2, y: 0, z: (v.z0 + v.z1) / 2, key: 'vent' };      // (just outside the hole in the wall)
     }
     let best = null, bd = Infinity;
     for (const m of G.mapMarks || []) {
@@ -76,7 +76,7 @@ feature({
   _busy() {
     const G = this.k.G;
     return G.state !== 'play' || !!G.cutscene || !!G.study || !!G.voyage || !!(G.baserun && G.baserun.alarm) || !!(G.race && G.race.active) || !!(G.heist && G.heist.active)
-      || !!(G.entry && G.entry.busy) || !!(G.finale && G.finale.launch && G.finale.launch.run);
+      || !!(G.entry && G.entry.busy && G.entry.stage !== 'wait') || !!(G.finale && G.finale.launch && G.finale.launch.run);
   },
   _far(t) { const p = this.k.pos; return Math.hypot(t.x - p.x, t.z - p.z) + Math.abs(t.y - p.y) * 4; },
 
@@ -100,7 +100,7 @@ feature({
       }
     }
     if (this.state === 'away') return;
-    if (this._busy() || !this.target) { this._in(); return; }
+    if (this._busy() || !this.target) this._in();      // (and it fades out below: never left half there)
     this._run(dt, k);
   },
 
@@ -109,10 +109,10 @@ feature({
     const G = this.k.G, t = this.target || this._target();
     if (!t || (!force && this._busy()) || !G.nav) return false;
     const p = this.k.pos;
-    let path = null;
-    try { path = G.nav.route({ x: p.x, y: p.y, z: p.z }, { x: t.x, y: t.y, z: t.z }); } catch (e) { path = null; }
+    let path = null;      // (route gives { pts: [{ x, y, z, i?, how?, thru? }], length, ... }: src/map.js)
+    try { const r = G.nav.route({ x: p.x, y: p.y, z: p.z }, { x: t.x, y: t.y, z: t.z }); path = r && r.pts; } catch (e) { path = null; }
     if (!path || path.length < 2) { this.cool = 12; return false; }
-    const P = path.map(q => ({ x: q.x, y: q.y, z: q.z, stop: !!q.how || q.i != null })), C = [0];
+    const P = path.map(q => ({ x: q.x, y: q.y, z: q.z, stop: !!q.how || !!q.thru })), C = [0];
     for (let i = 1; i < P.length; i++) C.push(C[i - 1] + Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z) + Math.abs(P[i].y - P[i - 1].y));
     this.P = P; this.C = C; this.len = C[C.length - 1];
     if (this.len < NEAR_GOAL + 1) { this.cool = 15; return false; }
