@@ -61,7 +61,10 @@ const CRUISE = { k: 50, min: 80, max: 900 };
 const SUN_DIR = dirAE(78, -16);
 const PLANETS = [['mercury', 88, -6, 15000, 140], ['venus', 56, -3, 9000, 240], ['mars', -58, 9, 7600, 170], ['jupiter', -112, 20, 24000, 1150], ['saturn', 148, 17, 30000, 900], ['uranus', -158, 31, 42000, 520], ['neptune', 118, 38, 52000, 500]];
 // on the Moon: the Sun low in the east, the Earth over the dome
-const MOON_SUN = dirAE(100, 13), MOON_EARTH = dirAE(-38, 18);      // (lower, bigger and off to the dome's left, _skyFor: a large half-lit Earth beside the dome, not cut off above it nor hidden behind it)
+const MOON_SUN = dirAE(100, 13), MOON_EARTH = dirAE(27, 15);      // (low over the horizon to the right of the dome as the toy comes down the ramp facing it, clear of the dome, never overhead)
+// How big the Earth hangs over the Moon: cheated for wonder (the owner, 2026-12-05: "Shouldn't I be able to see Earth from the Moon, and it
+// should be wonderful"), about eight degrees across its radius, so some thirty full Moons as seen from home, a lit crescent-half towards the Sun.
+const MOON_EARTH_D = 60000, MOON_EARTH_R = MOON_EARTH_D * Math.tan(8 * Math.PI / 180);
 
 // ---------------------------------------------------------------- saving --
 export function voyageSaved() { try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'); return s && ['space', 'landed', 'opened', 'home'].includes(s.stage) && s.cargo && typeof s.cargo === 'object' ? s : null; } catch { return null; } }      // (a stage the voyage itself writes, and a cargo: anything else truthy sent Continue straight into a voyage with nothing aboard)
@@ -92,9 +95,9 @@ export async function testCargo(G) {
 }
 
 /** Take the game over. Returns the voyage (also G.voyage). */
-export function startVoyage(G, { cargo = {}, toy = 'car', stage = 'space' } = {}) {
+export function startVoyage(G, { cargo = {}, toy = 'car', stage = 'space', intro = false } = {}) {
   if (G.voyage) return G.voyage;
-  const v = G.voyage = new Voyage(G, cargo, toy === 'drone' ? 'drone' : 'car', stage);
+  const v = G.voyage = new Voyage(G, cargo, toy === 'drone' ? 'drone' : 'car', stage, intro && stage === 'space');
   return v;
 }
 
@@ -189,7 +192,8 @@ body.vcine #hud, body.vcine #voyage .vhint { display: none !important; }
 
 // ---------------------------------------------------------------- voyage --
 class Voyage {
-  constructor(G, cargo, toy, stage) {
+  constructor(G, cargo, toy, stage, intro = false) {
+    this.wantIntro = !!intro;      // (a fresh launch: the arrival in space is shown, _intro; a reload never shows it again)
     this.G = G; this.toy = toy; this.t = 0; this.cargo = cargoOf(G, cargo);
     this.phase = 'boot'; this.view = 'cabin'; this.ph = 0;            // ph: seconds in this phase
     this.k = { pos: new V3(0, 0, 0), vel: new V3(), yaw: 0, yawRate: 0, bank: 0, tilt: 0 };
@@ -199,7 +203,7 @@ class Voyage {
     this.stats = { maxAir: 0, earthAir: 0.62 };
     this.lastAir = null; this.trail = []; this.items = [];
     this._ui();
-    this._fade(1, false, 0);                                           // black while the scenes are built
+    this._fade(1, this.wantIntro, 0);                                  // black while the scenes are built (white, out of the launch's flare)
     G.state = 'voyage';
     document.body.classList.add('voyaging');
     G.sound.musicOn = false;
@@ -237,8 +241,8 @@ class Voyage {
     if (this.cargo.bookKeys.length) loadBooks().then(B => { if (!B) return; for (const k of this.cargo.bookKeys) { const b = B.all.find(q => q.k === k); if (b) this.cargo.books.push(b); } this._booksAboard(); }).catch(() => {});
     // and off
     if (stage === 'landed' || stage === 'opened') this._toMoon(stage);
-    else this._space(stage === 'space' && voyageSaved());
-    this._fade(0, false, 1.2);
+    else this._space(stage === 'space' && !this.wantIntro && voyageSaved(), this.wantIntro);
+    this._fade(0, this.wantIntro, this.wantIntro ? 1.6 : 1.2);
   }
 
   _loadArt() {
@@ -315,6 +319,7 @@ class Voyage {
       <section class="vpanel vpause" hidden role="dialog" aria-modal="true" aria-label="Paused"><div class="vbox"><div class="over">Paused</div><h2>The voyage</h2><div class="col">
         <button data-v="resume" data-first><b>Carry on</b></button><button data-v="home"><b>Fly home</b><span>Back to Butler Field. The night carries on.</span></button><button data-v="new"><b>New game</b><span>Start the night over.</span></button></div></div></section>
       <div class="vcredits" hidden><div class="vtitle">The Museum is Open</div><div class="roll"></div><button class="vskip" data-v="skip">SKIP</button></div>
+      <button class="vskip vintro" data-v="skipintro" hidden>SKIP<kbd>Space</kbd></button>
       <section class="vpanel vsum" hidden role="dialog" aria-modal="true" aria-label="Your night"><div class="vbox"></div></section>
       <div class="vfade"></div>`;
     document.body.append(el);
@@ -332,6 +337,7 @@ class Voyage {
     else if (a === 'home') { if (!this.opened) return; this._menu(null); this._home(false); }      // (not before the Moon museum has opened: see _menu)
     else if (a === 'new') { this._menu(null); this._home(true); }
     else if (a === 'skip') { if (this.phase === 'credits') this._summary(); }
+    else if (a === 'skipintro') { if (this.phase === 'intro') this._introEnd(); }
     else if (a === 'explore') { this.$('.vsum').hidden = true; this.open = null; this._setPhase('explore'); this._stage('The Moon · Lunar Base'); this.$('[data-v="home"]').hidden = false; this._cap('The Moon is yours. Fly home whenever you like.', 5); }
   }
   _menu(name) {
@@ -346,6 +352,7 @@ class Voyage {
   _key(e) {
     if (!this.on() || e.repeat) return;
     if (e.code === 'KeyT' && this.phase === 'space' && !this.open) { e.preventDefault(); this._wheel(!this.helm); }      // (manual control, or the auto pilot back)
+    if (this.phase === 'intro' && !this.open && (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE')) { e.preventDefault(); this._introEnd(); }      // (the arrival skipped)
   }
   on() { return this.G.voyage === this; }
   _stage(text) { const s = this.$('.vstage'); if (s.textContent !== text) s.textContent = text; }
@@ -360,23 +367,96 @@ class Voyage {
   _setPhase(p) { this.phase = p; this.ph = 0; }
 
   // ---------------------------------------------------------------- space --
-  _space(resumed) {
+  _space(resumed, intro = false) {
     const k = this.k; k.pos.copy(START); k.vel.set(0, 0, -30); k.yaw = 0;      // (facing the Moon, -z)
     this.where = 'space'; this._setPhase('space'); this.view = 'cabin'; this.helm = false; this._pilotLine();
     this._skyFor('space');
     this.music.setMode('space');
     this._stage('Over the Earth · night side');
     document.body.classList.add('flying');
+    save('space', this);
+    if (intro) return this._intro();
+    this._aboard(resumed);
+  }
+  // The first words aboard, and how to drive round the cabin.
+  _aboard(resumed) {
     this._cap(resumed ? 'Back aboard. The art is safe on the walls.' : 'The Moon, ahead. The art is aboard.', 5, 1);
     this._hint(this.v.kind === 'drone' ? 'Fly round the cabin. The craft flies itself.' : 'Drive round the cabin. The craft flies itself.'); clearTimeout(this._hintT); this._hintT = setTimeout(() => { if (this.phase === 'space') this._hint(null); }, 14000);
-    save('space', this);
+  }
+
+  // ---- the arrival (the owner, 2026-12-05: "You can't see Earth, you can't see the Moon, you can't see your ship, none of the
+  // wonder of space is possible in the current transition"). Out of the launch's white flare, three shots, no words:
+  //   1. over the Earth: the craft climbing, the night side's cities filling the bottom of the frame, its blue limb;
+  //   2. round the craft as it turns for the Moon, closing to a long lens, the Moon big beyond it;
+  //   3. up over the dome and down through the glass to the toy in the cabin, where the cabin's own camera takes over.
+  // About thirteen seconds; SKIP, Space, Enter or E ends it. Reduce motion: the first two held still, cut between, then
+  // the cabin. Only on a fresh launch (and ?at=space): a reload mid-flight never shows it again.
+  _intro() {
+    const k = this.k, red = !!this.G.set.reduce;
+    this.intro = { red, T: red ? 8 : 13.5, p0: START.clone().add(new V3(-420, -160, 160)), y0: -1.45, qA: new THREE.Quaternion(), qB: new THREE.Quaternion(), pA: new V3(), pB: new V3(), m: new THREE.Matrix4() };
+    k.pos.copy(this.intro.p0); k.yaw = this.intro.y0; k.vel.set(30, 12, 0); k.bank = 0; k.tilt = 0;
+    this._setPhase('intro'); this.view = 'cabin'; this.tcam = null;
+    document.body.classList.add('vcine'); this.$('.vintro').hidden = false;
+    this._buttons(); this._pilotLine();
+    // the music swells as the white clears: the call's own notes, low and wide
+    const m = this.music;
+    if (m.ctx && m.out) { const t = m.ctx.currentTime + 0.2; m.pad([MOTIF[0].midi - 12, MOTIF[2].midi - 12, MOTIF[4].midi - 12, MOTIF[2].midi], t, 9, 0.026, 2.2); m.bass(MOTIF[0].midi - 24, t, 8, 0.05); for (let i = 0; i < 5; i++) m.bell(MOTIF[i].midi + 12, t + 1.2 + i * 0.32, 0.024, 2.8, 0.45); }
+  }
+  // A camera pose: at `at`, looking at `look`, with the world's up (written into p and q).
+  _pose(at, look, p, q) { const I = this.intro; p.copy(at); I.m.lookAt(at, look, UP); q.setFromRotationMatrix(I.m); }
+  _introTick(dt) {
+    const I = this.intro, k = this.k, t = this.ph, cam = this.cam, C = this.craft;
+    // the craft: climbing over the Earth and turning for the Moon, onto its course by the time the camera goes aboard
+    const e = ease(t / (I.red ? 5 : 9.5)), prev = k.pos.clone();
+    k.pos.lerpVectors(I.p0, START, e); k.vel.copy(k.pos).sub(prev).divideScalar(Math.max(dt, 1e-3));
+    const yw = I.y0 * (1 - e); k.yawRate = angDiff(yw, k.yaw) / Math.max(dt, 1e-3); k.yaw = yw;
+    k.bank += (clamp(-k.yawRate * 0.55, -0.32, 0.32) - k.bank) * Math.min(1, dt * 2); k.tilt += ((e < 1 ? -0.07 : 0) - k.tilt) * Math.min(1, dt * 2);
+    this.thrust = 0.9;
+    this._placeCraftSpace(); C.group.updateMatrixWorld(true);
+    // the two outside poses, from where the craft is now
+    const p = k.pos, f = new V3(-Math.sin(k.yaw), 0, -Math.cos(k.yaw)), side = new V3(Math.cos(k.yaw), 0, -Math.sin(k.yaw)), md = MOON_C.clone().sub(p).normalize();
+    const drift = I.red ? 0 : Math.min(t, 6);
+    // A: high over the craft's shoulder, looking down past it to the Earth's night side and its limb
+    const aAt = p.clone().addScaledVector(side, 22 - drift * 0.8).addScaledVector(UP, 24 + drift * 1.2).addScaledVector(f, -16 + drift * 1.5);
+    this._pose(aAt, p.clone().addScaledVector(f, 14).addScaledVector(UP, -34), I.pA, I.qA);
+    // B: behind it and over it on the line to the Moon, a long lens: the craft low in the frame, the Moon big above it
+    const bAt = p.clone().addScaledVector(md, -30).addScaledVector(UP, 9);
+    this._pose(bAt, p.clone().addScaledVector(md, 40), I.pB, I.qB);
+    let fov;
+    if (t < (I.red ? 4 : 4.5)) { cam.position.copy(I.pA); cam.quaternion.copy(I.qA); fov = 64; }
+    else if (I.red || t < 9) {
+      if (I.red && t >= I.T) return this._introEnd();
+      const s = I.red ? 1 : ease((t - 4.5) / 4.5), oa = I.pA.clone().sub(p), ob = I.pB.clone().sub(p), la = oa.length(), lb = ob.length();
+      cam.position.copy(p).add(oa.divideScalar(la).lerp(ob.divideScalar(lb), s).normalize().multiplyScalar(la + (lb - la) * s));
+      cam.quaternion.slerpQuaternions(I.qA, I.qB, s); fov = 64 + (44 - 64) * s;
+    } else {
+      // over the dome and in through the glass: the cabin's own camera, worked out where it will be, is where this ends
+      if (t >= I.T) return this._introEnd();
+      if (!I.inT) { I.inT = true; this.tcam = null; }
+      this._camCabin(dt); const pc = cam.position.clone(), qc = cam.quaternion.clone(), fc = cam.fov;
+      const s = ease((t - 9) / (I.T - 9)), top = C.group.localToWorld(new V3(0, CRAFT.SILL + 7, 1.5)), a = 1 - s;
+      cam.position.set(0, 0, 0).addScaledVector(I.pB, a * a).addScaledVector(top, 2 * a * s).addScaledVector(pc, s * s);
+      cam.quaternion.slerpQuaternions(I.qB, qc, ease(clamp((s - 0.15) / 0.85, 0, 1))); fov = 44 + (fc - 44) * s;
+    }
+    cam.up.set(0, 1, 0); cam.fov = fov;
+    this.skyAt = cam.position; this._chart(dt);
+    { const alt = cam.position.distanceTo(EARTH_C) - EARTH_R, u = this.earth.userData.mat.uniforms; if (u.uDetail) u.uDetail.value = 1 - clamp((alt - MIN_ALT * 0.85) / (MIN_ALT * 1.4), 0, 1); }
+  }
+  // Aboard: the craft on its course, the toy the player's, the auto pilot's line, and the first words.
+  _introEnd() {
+    if (this.phase !== 'intro') return;
+    const k = this.k; k.pos.copy(START); k.yaw = 0; k.yawRate = 0; k.bank = 0; k.tilt = 0; k.vel.set(0, 0, -30);
+    this.intro = null; this._setPhase('space'); this.view = 'cabin';
+    document.body.classList.remove('vcine'); this.$('.vintro').hidden = true;
+    this._pilotLine(); this._buttons();
+    this._aboard(false);
   }
   _skyFor(where) {
     const solar = where === 'space';
     this.earth.visible = true; this.moonBall.visible = solar; for (const p of this.planets) p.visible = solar;
     const E = this.earth.userData;
     if (where === 'moon') {
-      this.earth.position.copy(MOON_EARTH).multiplyScalar(60000); this.earth.scale.setScalar(3500 / EARTH_R);
+      this.earth.position.copy(MOON_EARTH).multiplyScalar(MOON_EARTH_D); this.earth.scale.setScalar(MOON_EARTH_R / EARTH_R);
       E.mat.uniforms.uSun.value.copy(MOON_SUN);
       this.sun.position.copy(MOON_SUN).multiplyScalar(300000);
       this.sunLight.position.copy(MOON_SUN); this.sunLight.intensity = 3.0; this.hemi.intensity = 0.25; this.hemi.color.set(0x6a7894);      // (little fill: hard lunar light, the shadow sides dark)
@@ -682,7 +762,7 @@ class Voyage {
     // (the keys first: one of them can take or leave the wheel, and what is read below is the toy's or the craft's)
     if (G.input.took('pause')) { if (this.open === 'vsum') { /* stays */ } else if (this.open === 'vlook') this._menu(null); else if (!this.open && this.helm && this.phase === 'space') this._wheel(false); else this._menu(this.open ? null : 'vpause'); }
     if (G.input.took('back') && this.helm && this.phase === 'space' && !this.open) this._wheel(false);
-    if (G.input.took('camera') && this.where === 'space' && this.helm) this.view = this.view === 'cabin' ? 'outside' : 'cabin';
+    if (G.input.took('camera') && this.where === 'space' && this.phase === 'space') this.view = this.view === 'cabin' ? 'outside' : 'cabin';      // (on the auto pilot too: out to see the craft, the Earth and the Moon)
     if (G.input.took('swap') && this.phase === 'space' && !this.open) this._wheel(!this.helm);      // (a pad's left bumper: no toys to swap up here)
     if (G.input.took('look') && this.where === 'space' && this.phase === 'space') { if (this.open === 'vlook') this._menu(null); else if (!this.open) this._use(); }
     const driving = this.where === 'space' && this.phase === 'space' && !this.helm;      // (the toy, round the cabin)
@@ -694,6 +774,7 @@ class Voyage {
     C.animate(this.t, this.lit != null ? this.lit : -1, 1);
     if (this.where === 'space') this._frameSpace(dt, inp);
     else this._frameMoon(dt, inp, reset);
+    if (this.where === 'moon' && this.earth.userData.earth) this.earth.userData.earth.rotation.y += dt * 0.012;      // (the Earth over the Moon, turning slowly)
     this.music.update();
     // the motor: the saucer's hum in space, the toy's own on the Moon
     const hum = this.where === 'space' && !driving || this.phase === 'landing' || this.phase === 'ramp';
@@ -706,6 +787,7 @@ class Voyage {
   _frameSpace(dt, inp) {
     const k = this.k, C = this.craft, G = this.G;
     const ph = this.phase;
+    if (ph === 'intro') return this._introTick(dt);
     if (ph === 'space') {
       // at the wheel, flown as before; else the craft holds its course (slowing, as it does with nothing pushed) and the toy
       // is driven round the cabin
@@ -732,7 +814,10 @@ class Voyage {
     C.group.updateMatrixWorld(true);
     const want = new V3(), look = new V3();
     this._chart(dt);
-    if (this.phase === 'space' && !this.helm) this._camCabin(dt);
+    const wonder = this.phase === 'space' && !this.helm && this.view === 'outside';
+    if (!wonder) this._wonInit = false;
+    if (wonder) this._camWonder(dt);
+    else if (this.phase === 'space' && !this.helm) this._camCabin(dt);
     else if (this.view === 'cabin' && this.phase !== 'auto') {
       want.set(0, 1.95, 2.15); C.group.localToWorld(want);      // (in the well under the dome, between the two seats)
       look.set(0, 1.2, -8); C.group.localToWorld(look);
@@ -752,6 +837,27 @@ class Voyage {
     this.skyAt = cam.position;
     // the Earth's fine layer, in as the camera comes down towards the limit
     { const alt = cam.position.distanceTo(EARTH_C) - EARTH_R, u = this.earth.userData.mat.uniforms; if (u.uDetail) u.uDetail.value = 1 - clamp((alt - MIN_ALT * 0.85) / (MIN_ALT * 1.4), 0, 1); }
+  }
+
+  // VIEW on the auto pilot: outside, a slow drift round the craft that looks down past it to the Earth, then round
+  // behind it to the Moon beyond, and back (about forty seconds a turn). Reduce motion: held behind it, the Moon ahead.
+  _camWonder(dt) {
+    const k = this.k, cam = this.cam, p = k.pos, red = !!this.G.set.reduce;
+    const md = MOON_C.clone().sub(p).normalize(), ed = EARTH_C.clone().sub(p).normalize(), f = new V3(-Math.sin(k.yaw), 0, -Math.cos(k.yaw)), side = new V3(Math.cos(k.yaw), 0, -Math.sin(k.yaw));
+    if (!this._wonInit) this._wonT = 0;      // (each time out: from the Earth first)
+    this._wonT += dt;
+    const s = red ? 1 : 0.5 - 0.5 * Math.cos(this._wonT * Math.PI * 2 / 40);      // 0: the Earth; 1: the Moon
+    // A: over the craft's shoulder on the far side from the Earth, looking down past it to the Earth; B: behind it on the line
+    // to the Moon, the Moon beyond it. Held as offsets from the craft (it is doing a hundred metres a second: a camera chasing
+    // a point lags thirty metres behind it).
+    const oa = side.clone().multiplyScalar(20).addScaledVector(ed, -22).addScaledVector(f, -12), aLook = ed.clone().multiplyScalar(30).addScaledVector(f, 10);
+    const ob = md.clone().multiplyScalar(-30).addScaledVector(UP, 9), bLook = md.clone().multiplyScalar(40);
+    const la = oa.length(), lb = ob.length();
+    const off = oa.divideScalar(la).lerp(ob.divideScalar(lb), s).normalize().multiplyScalar(la + (lb - la) * s);
+    if (!this._wonInit || this._snap) { this._wonOff = off.clone(); this._wonInit = true; this._snap = false; } else this._wonOff.lerp(off, 1 - Math.exp(-dt * 3));
+    cam.position.copy(p).add(this._wonOff);
+    cam.up.set(0, 1, 0); cam.lookAt(p.clone().add(aLook.lerp(bLook, s)));
+    cam.fov += ((64 + (46 - 64) * s) - cam.fov) * Math.min(1, dt * 3);
   }
 
   // ---- aboard: the toy in the cabin, the wheel, the panel ----------------------------------------------------------------
@@ -817,7 +923,7 @@ class Voyage {
     const t = this.helm ? 'AUTO PILOT' : 'MANUAL CONTROL';
     if (b.firstChild.nodeValue !== t) b.firstChild.nodeValue = t;
     b.classList.toggle('gold', this.helm);
-    b.hidden = !sp; this.$('[data-v="view"]').hidden = !(sp && this.helm);
+    b.hidden = !sp; this.$('[data-v="view"]').hidden = !sp;
   }
   // The steady line under the stage: who is flying.
   _pilotLine() {
@@ -876,9 +982,13 @@ class Voyage {
       if (this.ph >= T) { G.sound.bump && G.sound.bump(5); this._setPhase('ramp'); save('landed', this); this._cap('The ramp is going down.', 3); G.sound.grind && G.sound.grind(3); }
       this._camShot(new V3(SAUCER.x + 42, 8, SAUCER.z + 52), C.group.position.clone().lerp(new V3(SAUCER.x, 0, SAUCER.z), 0.55), dt, 1.5);
     } else if (ph === 'ramp') {
-      C.setRamp(ease(this.ph / 3.2));
-      this._camShot(new V3(SAUCER.x + 14, 3.4, SAUCER.z - 12), new V3(SAUCER.x, 2, SAUCER.z - 6), dt, 1.2);
-      if (this.ph > 3.4) { this.P.rampOn(true); this._outOnTheMoon(false); this._cap(v.kind === 'drone' ? 'One-sixth gravity. Fly out: the mice will carry the art in.' : 'One-sixth gravity. Drive out: the mice will carry the art in.', 6); }
+      // Earthrise: down, the dust settling, the camera low on the ground holds on the Earth over the horizon a moment; then
+      // round to the ramp coming down.
+      const ER = this.G.set.reduce ? 2 : 2.8;
+      if (this.ph < ER) { if (!this._er) { this._er = 1; this._shot = false; } const at = new V3(SAUCER.x + 6, 1.15, SAUCER.z - 16); this._camShot(at, at.clone().addScaledVector(MOON_EARTH, 100).add(new V3(0, -8, 0)), dt, 0.6); }
+      else { if (this._er === 1) { this._er = 2; this._shot = false; } this._camShot(new V3(SAUCER.x + 14, 3.4, SAUCER.z - 12), new V3(SAUCER.x, 2, SAUCER.z - 6), dt, 1.2); }
+      C.setRamp(ease((this.ph - ER) / 3.2));
+      if (this.ph > ER + 3.4) { this.P.rampOn(true); this._outOnTheMoon(false); this._cap(v.kind === 'drone' ? 'One-sixth gravity. Fly out: the mice will carry the art in.' : 'One-sixth gravity. Drive out: the mice will carry the art in.', 6); }
     } else {
       // driving (or flying) on the Moon
       const cine = ph === 'ending' || ph === 'credits' || ph === 'summary';
@@ -1114,8 +1224,9 @@ class Voyage {
     if (this.flipAt && t > this.flipAt + 14) this._credits();
   }
   _creditsCam(dt) {
-    const D = DOME, a = 0.6 + this.ph * 0.03, r = 46 + Math.min(30, this.ph * 0.6), h = 9 + Math.min(22, this.ph * 0.4);
-    this._camShot(new V3(D.x + Math.sin(a) * r, h, D.z + Math.cos(a) * r), new V3(D.x, 6, D.z), dt, 0.8);
+    // (round the porch side, the gaze turning through the Earth over the horizon as it goes: it looks along az -a, MOON_EARTH is az 27)
+    const D = DOME, a = -0.15 - this.ph * 0.012, r = 46 + Math.min(30, this.ph * 0.6), h = 9 + Math.min(16, this.ph * 0.3);      // (a lower crane than it was, its gaze lifting: the Earth kept in the top of the frame)
+    this._camShot(new V3(D.x + Math.sin(a) * r, h, D.z + Math.cos(a) * r), new V3(D.x, 6 + Math.min(8, this.ph * 0.25), D.z), dt, 0.8);
   }
   _camShot(at, look, dt, rate = 2) {
     const cam = this.cam;
@@ -1157,14 +1268,14 @@ class Voyage {
 
   _render() {
     const R = this.G.renderer, cam = this.cam, sc = this.skyCam, w = innerWidth, h = innerHeight;
-    cam.aspect = w / h; cam.near = this.where === 'space' && this.view === 'outside' ? 0.5 : 0.05; cam.far = this.where === 'space' ? 9000 : 6000; cam.updateProjectionMatrix();
+    cam.aspect = w / h; cam.near = this.where === 'space' && (this.view === 'outside' || (this.phase === 'intro' && this.ph < 9)) ? 0.5 : 0.05; cam.far = this.where === 'space' ? 9000 : 6000; cam.updateProjectionMatrix();
     sc.aspect = cam.aspect; sc.fov = cam.fov; sc.position.copy(this.skyAt || ORIGIN); sc.quaternion.copy(cam.quaternion); sc.updateProjectionMatrix();
     this.stars.position.copy(sc.position);
     R.autoClear = false; R.setRenderTarget(null); R.clear();
     R.render(this.sky, sc); R.clearDepth(); R.render(this.near, cam);
   }
 }
-const ORIGIN = new V3();
+const ORIGIN = new V3(), UP = new V3(0, 1, 0);
 const STILL = { pitch: 0, roll: 0, yaw: 0, climb: 0 };
 const ITEM_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, emissive: 0x202020, emissiveIntensity: 0.4 });
 function G_bell(v, n) { const m = v.music; if (!m.ctx || !m.out) return; const t = m.ctx.currentTime; for (let i = 0; i < n; i++) m.bell(MOTIF[i % 5].midi + 12, t + i * 0.18, 0.03, 1.6, 0.3); }

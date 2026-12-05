@@ -607,15 +607,15 @@ feature({
     s.rotation.y += dt * (0.4 + (this.streak || 0) * 3);
     s.updateMatrixWorld(true);
   },
-  _toVoyage() {
+  _toVoyage(intro = true) {      // (intro: the flight out past the Earth to the Moon, src/voyage.js _intro; not after a skip)
     const k = this.k, G = k.G, v = G.vehicle, toy = this.toy || v.kind;
     this.fin.setState('launched');
     try { localStorage.setItem(KEY, JSON.stringify({ toy, cargo: this.cargo })); } catch { /* fine */ }
     this._reset();
     v.group.visible = true; this._shadow(v, true);
     const H = this.hangar.hangarRoom; if (v.kind === 'drone') v.place(H.x0 + 4, (H.z0 + H.z1) / 2, Math.PI / 2, H.y + 0.6); else v.place(H.x0 + 4, (H.z0 + H.z1) / 2, Math.PI / 2, H.y);
-    startVoyage(G, { cargo: this.cargo, toy, stage: 'space' });
-    setTimeout(() => this._fade(false), 300);
+    startVoyage(G, { cargo: this.cargo, toy, stage: 'space', intro });
+    setTimeout(() => this._fade(false, intro), 300);      // (out of the flare the white stays white as it clears: dropping .white here turned it black for a moment)
   },
   // Skip: the tones are not skipped; the beam goes straight to the cue (everything aboard); the launch straight to the voyage.
   skip() {
@@ -634,7 +634,7 @@ feature({
     if (this.run === 'take' && this.toyPath) { this.toyPath.t = this.toyPath.dur; return; }
     if (this.run === 'launch' && !this.skipping) {
       this.skipping = true; this._fade(true);
-      this._after(0.9, () => { this.skipping = false; if (this.run !== 'launch') return; this.script = []; this._sirens(false); this._toVoyage(); });      // (on the launch's own clock, which stands still in the pause menu: a wall-clock timer started the voyage under it)
+      this._after(0.9, () => { this.skipping = false; if (this.run !== 'launch') return; this.script = []; this._sirens(false); this._toVoyage(false); });      // (on the launch's own clock, which stands still in the pause menu: a wall-clock timer started the voyage under it)
     }
   },
   // Everything back as it was (the craft on its platform, the platform down, the doors shut, the ramp down), drawn
