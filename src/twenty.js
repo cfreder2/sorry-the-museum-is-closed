@@ -150,7 +150,7 @@ feature({
       if (!cards || S.x < 0.01) { P.set(a.x - a.nx * 0.03, a.y - a.h / 2 - (a.frame || 0.1) - 0.2, a.z - a.nz * 0.03); S.set(0.16, 0.11, 1); }
       y = P.y - S.y / 2 - 0.022 - D / 2;
       if (y < (L.y || 0) + 0.3) y = P.y + S.y / 2 + 0.022 + D / 2;      // (a label low on the wall: over it instead)
-      P.set(P.x + a.nx * 0.011, y, P.z + a.nz * 0.011);
+      P.set(P.x - a.nx * 0.0085, y, P.z - a.nz * 0.0085);      // (on the wall itself, 1.5 mm off it: the label's board stands 1 cm out, and a tag out level with its face hung in the air)
       Q.setFromEuler(E.set(0, Math.atan2(a.nx, a.nz), 0));
       m.setMatrixAt(i, M.compose(P, Q, S.set(D, D, 1)));
       A.setX(i, n - 1);

@@ -18,7 +18,8 @@ import { furnish, MATERIALS } from './furnish.js';
 import { withDetail } from './fitdetail.js';
 import { buildSetPieces } from './setpieces.js';
 import { keepTrue, roomShade, relief, ShadeSet, shadeMaterial } from './finish.js';
-import { LOWMEM } from './budget.js';      // (a phone: the works from the stores at the smaller size, _stream)
+import { LOWMEM } from './budget.js';
+import { cardGeometry, cardMaterial, makeAtlas, WallLabels } from './labels.js';      // the wall labels, printed      // (a phone: the works from the stores at the smaller size, _stream)
 const AUDIT = typeof location !== 'undefined' && /[?&]audit\b/.test(location.search);      // a test switch: keep geometry readable so openings can be checked by ray (tools/audit_openings.md)
 
 // ---------------------------------------------------------------- geometry --
@@ -1315,7 +1316,9 @@ export class Museum {
     this.lamps = inst(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }), Math.max(1, paintings));
     this.washes = inst(unit, additive(TX.lampWash()), Math.max(1, paintings));
     this.pools = inst(unit, additive(TX.radial(0, 1)), n);
-    this.cards = inst(unit, new THREE.MeshBasicMaterial({ color: 0xffffff }), n);
+    this.cardAtlas = makeAtlas();
+    this.cards = inst(cardGeometry(), cardMaterial(this.cardAtlas), n);      // (a few millimetres of board, its face out of one sheet: src/labels.js)
+    this.cards.userData.always = true;      // (never streamed out: its sheet is sent up once and filled a cell at a time, and could not be sent again whole: src/stream.js)
     this.pools.renderOrder = 4; this.washes.renderOrder = 4;
     // Track lights on a gallery's ceiling, a can on the track for each painting, aimed at it: the can's lens glows when the
     // room wakes. (No beam is drawn: nothing ever lies over a painting.)
@@ -1420,6 +1423,8 @@ export class Museum {
       return art;
     });
     this._freeCards();
+    this._cardShadows();
+    this.labels = new WallLabels(this, this.cardAtlas);
     this.lamps.count = Math.max(1, lampIdx); this.washes.count = Math.max(1, lampIdx);
     this.cans.count = Math.max(1, canIdx); this.canLens.count = Math.max(1, canIdx); if (!canIdx) this.cans.visible = this.canLens.visible = false;
     for (const run of runs.values()) {
@@ -1463,6 +1468,20 @@ export class Museum {
   // at eye height; the left; the right and then the left at the foot of its own frame; just under the frame (in the
   // middle, to the left, to the right, a card lower). If none
   // will do, the first that is clear and on the wall, else it stays put.
+  // Each label stands a few millimetres off its wall (or its case's plinth): a crisp shadow falls under it, the light being
+  // overhead. (Not a miniature's: its card is on the dark passage's wall, unlit.)
+  _cardShadows() {
+    const M = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), X = new THREE.Vector3(), Z = new THREE.Vector3();
+    for (const a of this.arts) {
+      if (a.mini) continue;
+      this.cards.getMatrixAt(a.i, M); M.decompose(V, Q, S);
+      if (S.x < 0.01) continue;
+      X.set(1, 0, 0).applyQuaternion(Q); Z.set(0, 0, 1).applyQuaternion(Q);
+      const hw = S.x / 2, hh = S.y / 2, back = 0.0055;      // (on the wall, 4.5 mm behind the board's back; dropped 7 mm, as a lamp above throws it)
+      this.shade.soft([V.x - Z.x * back, V.y, V.z - Z.z * back], [X.x, X.y, X.z], [0, 1, 0], -hw + 0.002, hw, -hh - 0.007, hh - 0.008, 0.005, 0.007, 0.012, 0.002, 0.6);
+    }
+  }
+
   _freeCards() {
     const pics = this.arts.filter(a => !a.obj && !a.mini), M = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
     const wallOf = a => `${a.room}|${a.nx.toFixed(2)}|${a.nz.toFixed(2)}`, walls = new Map();
@@ -1504,9 +1523,10 @@ export class Museum {
     if (a.can >= 0) this.canLens.setColorAt(a.can, c.setRGB(0.06 + 3.4 * l, 0.05 + 2.6 * l, 0.04 + 1.6 * l));
     const k = a.mini ? 0.22 : 0.21;
     this.pools.setColorAt(a.i, c.setRGB(k * l, k * 0.76 * l, k * 0.48 * l));
-    // The label stays dark until you have seen the work; then it is lit, and stays lit.
-    if (a.seen) this.cards.setColorAt(a.i, c.setRGB(1.55, 1.2, 0.5));
-    else this.cards.setColorAt(a.i, c.setRGB(0.03, 0.029, 0.027));
+    // The label stays in shadow until you have seen the work; then it is lit, and stays lit: off-white board under the
+    // gallery's warm light, never a glow.
+    if (a.seen) this.cards.setColorAt(a.i, c.setRGB(0.86, 0.82, 0.74));
+    else this.cards.setColorAt(a.i, c.setRGB(0.15, 0.142, 0.13));
     this._dirty = true;
   }
 
@@ -2020,6 +2040,7 @@ export class Museum {
   // Called every frame with wherever the vehicle is.
   update(dt, pos, roomId, cam) {
     this.time += dt;
+    if (this.labels) this.labels.update(dt, cam || pos);
     const t = this.time;
     const state = roomId && this.rooms[roomId];
     if (state && !this.visited.has(roomId)) { this.visited.add(roomId); try { localStorage.setItem('after-hours.rooms', JSON.stringify([...this.visited])); } catch { /* fine */ } }
