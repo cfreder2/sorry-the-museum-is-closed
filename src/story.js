@@ -336,6 +336,18 @@ feature({
     if (S && S.arrived) return F && F.cardAt ? { ...F.cardAt } : null;
     if (S && S.open) return null;                                   // (the wall has its own red mark until you are through)
     if (S && S.clueRead && S.clue && S.clue.art) { const a = S.clue.art; return { x: a.x, y: a.y, z: a.z }; }
+    // The short way, first (the owner, 2026-12-06: "I want an 8 year old to solve this game"): the monkey on the lead. It
+    // sits under the bench in the clue picture's room; drive up and it runs to the Director's whiteboard; read that, and the
+    // mark goes on the picture (above). Three stops, where the nests, the key and the desk were seven. The nests are still
+    // there for whoever follows a mouse home, and their pages still go in the file; the "?" no longer waits on them.
+    if (S && S.enabled && S.clue && S.clue.art) {
+      const B = G.boards && G.boards.byId && G.boards.byId.clue, board = B ? { x: B.x, y: B.y - 1.6, z: B.z } : null;
+      const PL = this._feat('paintlife'), L = PL && PL.lives && PL.lives.find(q => q.art === S.clue.art);
+      if (L && L.abroad) return board;                                // (it is running to the whiteboard: so is the mark)
+      const room = G.plan.byId[S.clue.art.room], bench = room && (G.plan.benches || []).find(q => q.room === room.id);
+      if (L && bench) return { x: bench.x, y: room.y, z: bench.z };   // (under the bench, waiting to be chased)
+      if (board) return board;
+    }
     if (ns && ns.desk) { const b = G.boards && G.boards.byId && G.boards.byId.clue; return b ? { x: b.x, y: b.y - 1.6, z: b.z } : null; }
     if (ns && ns.key && N._desk) { const D = N._desk(); return D ? { x: D.at.x, y: D.at.y, z: D.at.z } : null; }
     if (!ns || !mice.list || !mice.list.length) return null;
