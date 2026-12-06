@@ -29,7 +29,8 @@
 // behind it, out over the right and the back, never curving up the wall: his turquoise grey, darker than the path
 // and the haze, with a slow shading of swell across it, the green breaks and a few rose lights, and white only in
 // the crests and the foam at the cliff's foot. It is solid all round the cliff's foot; its outline is lobed on every
-// side, and only at the far outer edge it thins over a narrow band of scattered level dabs to nothing (as in his
+// side, swinging in and out every 0.4 m or so, and only at the far outer edge it thins over a narrow band of short
+// scattered level dabs to nothing (as in his
 // picture: the house left of the middle on the edge, the sea to the right and beyond). The drop from the house to
 // the water is the cliff's whole height. The sea spreads out from the cliff's foot as the cliff rises, pearled under
 // the haze, and its green shows where the haze goes off it. The house, at 0.6 scale, is a second: painted faces, his
@@ -40,7 +41,8 @@
 //
 // Where it reaches: the headland lies from 1.3 m left of the picture's middle to 0.1 m right and 1.32 m out; the sea
 // on the floor inside 1.29 m left and right and 1.3 m out (its last dabs); the haze never higher than 0.9 m, and
-// near the back low enough to lie on the floor from the look camera, never against the skirting; all under
+// near the back low enough to lie on the floor from the look camera, never against the skirting; every veil, at rest
+// and drifting, over the land or the solid sea, never over bare floor; all under
 // the frame's rail at 1.21 m. Nothing is solid: the toy drives through the haze and over the cliff. Nothing else in
 // Gallery 283 is alive.
 //
@@ -91,11 +93,14 @@ const landTop = (u, o) => HT + 0.05 * (fbm(u * 1.8 + 1.3, o * 1.8 + 4.1) - 0.5) 
 const landH = (u, o) => landTop(u, o) * sm(rimSD(u, o) + 0.02 * (vn(u * 18, o * 18) - 0.5), -0.004, 0.06)
   * sm(u + 0.16 * (vn(o * 4, 2.2) - 0.5) - 0.06 * Math.sin(o * 5.1), -1.38, -0.98) * (1 - sm(o + 0.1 * (vn(u * 4, 6.1) - 0.5) + 0.04 * Math.sin(u * 3.3 + 1.0), 0.97, 1.33));
 // how far the sea reaches from the cliff's foot: lobed, so its outline has no straight side anywhere
-const seaReach = (u, o) => 0.62 + 0.5 * fbm(u * 2.2 + 2.1, o * 2.2 + 5.3) + 0.1 * Math.sin(u * 5.3 + o * 3.7 + 0.7);
-// (its last dabs end 0.25 out from seaEdge = 0, inside the piece and its mesh: every side of it lobed, none straight;
-// solid all round the cliff's foot)
-const seaEdge = (u, o) => Math.min(1.04 - Math.abs(u) - 0.2 * vn(o * 4.3 + 1.0, 2.2), o - 0.1 - 0.2 * vn(u * 2.7 + 0.4, 3.1),
-  1.05 - o - 0.16 * vn(u * 3.7, 6.6) + 0.05 * (1 - sm(u, -0.1, 0.4)), seaReach(u, o) - Math.max(0, -rimSD(u, o)));
+const swing = (x, k, s) => 0.5 + 0.5 * Math.sin(x * k + s + 1.6 * vn(x * 2.5 + s, s * 1.7));
+const seaReach = (u, o) => 1.12 + 0.2 * fbm(u * 2.2 + 2.1, o * 2.2 + 5.3) - 0.34 * swing(Math.atan2(o - 0.75, u - 0.1), 6.5, 2.2);
+// (its last dabs end 0.22 out from seaEdge = 0 (0.11 at the back), inside the piece and its mesh: each side swings in
+// and out by about 0.17 m every 0.4 m, so none is straight; solid all round the cliff's foot, its front corner too)
+const seaEdge = (u, o) => Math.min(1.07 - Math.abs(u) - 0.3 * swing(o, 7.5, 1.3),
+  (o - 0.08 - 0.13 * swing(u, 7.0, 3.1)) * 2.0 - 0.22,
+  1.08 - o - 0.3 * swing(u, 7.0, 0.4) * sm(u, 0.15, 0.5) + 0.1 * (1 - sm(u, 0.05, 0.4)),
+  seaReach(u, o) - Math.max(0, -rimSD(u, o)));
 // the haze's ceiling: under the picture's sightline from the floor in front of it (the toy's eye), so from down there
 // it never stands in front of the canvas, and lower out to the sides (the same from low down at either side)
 const hazeCap = (u, o) => Math.min(0.16 + 0.6 * (1.7 - o), lerp(0.9, 0.66, sm(Math.abs(u), 0.5, 0.9)));
@@ -262,14 +267,14 @@ lifeFor(16542, {
     const pos = [], uo = [], hs = [], qq = [], ww = [], rr = [], v = new THREE.Vector3(), idx = [];
     // the sea first (the land is drawn over it): flat on the floor round the headland and behind it, its edge broken
     // into dabs that thin into the floor. aUO: u, o, 1; aHS: how far in from its edge it is, and how far from the cliff
-    { const NU = 66, NO = 34, b0 = pos.length / 3, E = [];
+    { const NU = 66, NO = 36, b0 = pos.length / 3, E = [];
       for (let j = 0; j <= NO; j++) for (let i = 0; i <= NU; i++) {
-        const u = lerp(-1.3, 1.3, i / NU), o = lerp(0.03, 1.3, j / NO), ed = seaEdge(u, o);
+        const u = lerp(-1.3, 1.3, i / NU), o = lerp(0.03, 1.4, j / NO), ed = seaEdge(u, o);
         L.floor(u, o, v); v.y += 0.006; pos.push(v.x, v.y, v.z); uo.push(u, o, 1); hs.push(ed, Math.max(0, -rimSD(u, o))); qq.push(u, o); ww.push(0); rr.push(0); E.push([ed, landH(u, o)]);
       }
       for (let j = 0; j < NO; j++) for (let i = 0; i < NU; i++) {
         const a = j * (NU + 1) + i, q = [a, a + 1, a + NU + 1, a + NU + 2];
-        if (Math.max(...q.map(k => E[k][0])) < -0.27 || Math.min(...q.map(k => E[k][1])) > 0.03) continue;      // (beyond its edge, or under the land)
+        if (Math.max(...q.map(k => E[k][0])) < -0.24 || Math.min(...q.map(k => E[k][1])) > 0.03) continue;      // (beyond its edge, or under the land)
         idx.push(b0 + q[0], b0 + q[2], b0 + q[1], b0 + q[1], b0 + q[2], b0 + q[3]);
       } }
     // the headland: a heightfield over the floor, rows from the wall outwards (so the near ones are drawn last). Its paint
@@ -334,7 +339,7 @@ lifeFor(16542, {
     // his sea: level touches of pale grey with a little green and lilac, and white loaded into all of it
     const sea = soften(strokes({
       size: 512, seed: 16544, n: 3000, len: [18, 56], width: [5, 12], bend: 0.15, lift: 0.14, base: css('#94a6ac'),
-      colors: [['#8ea2ae', 3], ['#9cacb4', 3], ['#859aa4', 2.4], ['#9a9cb2', 1.2], ['#8fb2a8', 1.6], ['#a29aae', 0.8], ['#b4bcc0', 0.9]].map(([c, w]) => [css(c), w]),
+      colors: [['#8ea2ae', 3], ['#9cacb4', 3], ['#859aa4', 2.4], ['#9a9cb2', 1.2], ['#8eaebb', 1.6], ['#a29aae', 0.8], ['#b4bcc0', 0.9]].map(([c, w]) => [css(c), w]),
       angle: (x, y, r) => 0.03 * Math.sin(y * TAU) + (r() - 0.5) * 0.12,
     }), 1);
     // the green under it, which the knife finds
@@ -347,7 +352,7 @@ lifeFor(16542, {
     const crest = strokes({ size: 256, seed: 16546, n: 150, len: [10, 26], width: [3, 5], bend: 0.3, lift: 0, base: '#000', colors: [['#f2f1ec', 3], ['#e4ece8', 2], ['#f0e8e6', 1]], angle: (x, y, r) => (r() - 0.5) * 0.2 });
     const touch = strokes({ size: 256, seed: 16547, n: 70, len: [8, 18], width: [4, 7], bend: 0.4, lift: 0.1, base: '#000', colors: [['#7fcdb0', 3], ['#95d6bd', 2], ['#6cbf9f', 1.4]], angle: (x, y, r) => (r() - 0.5) * 0.5 });
     const u = this.gu = Object.assign({}, this.U, { tGrass: { value: grass }, tGrassU: { value: grassU }, tPath: { value: path }, tRock: { value: rock }, tSea: { value: sea }, tUnder: { value: under }, tCrest: { value: crest }, tTouch: { value: touch },
-      cHorizon: { value: col('#b2aab8', 0.1) }, cAqua: { value: col('#6f9c98', 0.1) }, cDeep: { value: col('#6a8790', 0.1) }, cRose: { value: col('#cfa6b0', 0.1) }, cShade: { value: col('#3f5f5c', 0.1) }, cBram: { value: col('#7a5c66', 0.1) }, uTop: { value: this.TOP } });
+      cHorizon: { value: col('#b2aab8', 0.1) }, cAqua: { value: col('#6a9ab4', 0.1) }, cDeep: { value: col('#66859a', 0.1) }, cRose: { value: col('#cfa6b0', 0.1) }, cShade: { value: col('#3f5f5c', 0.1) }, cBram: { value: col('#7a5c66', 0.1) }, uTop: { value: this.TOP } });
     const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: true, fog: false, side: THREE.DoubleSide });
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
@@ -402,8 +407,10 @@ if (vUO.z < 0.5 || vUO.z > 1.5) {
   vec2 p = vUO.xy; float ed = vHS.x, dr = vHS.y;
   vec4 ts = texture2D(tSea, p / vec2(0.95, 0.42)), ts2 = texture2D(tSea, p / vec2(0.46, 0.19) + vec2(0.31, 0.17));
   // (a narrow band at the outer edge where there are fewer and fewer of his level touches, each whole)
-  float dens = smoothstep(-0.25, 0.03, ed + (ts2.a - 0.6) * 0.1), th = 1.1 - dens * 0.95;
-  float sh = smoothstep(th, th + 0.03, ts.a);
+  // (there his touches are shorter, so from low down they never fan out like a combed fringe)
+  vec4 tsb = texture2D(tSea, p / vec2(0.34, 0.42) + vec2(0.53, 0.29));
+  float dens = smoothstep(-0.22, 0.03, ed + (ts2.a - 0.6) * 0.1), th = 1.1 - dens * 0.95;
+  float sh = smoothstep(th, th + 0.03, dens > 0.97 ? ts.a : tsb.a);
   // it spreads out from the cliff's foot as the cliff rises
   float come = smoothstep(0.0, 0.12, uRise * uRise * uRise * 1.3 - dr * 0.95 - 0.06 + (ts2.a - 0.6) * 0.15);
   hA = sh * come * (0.35 + 0.65 * uRise);
@@ -415,26 +422,26 @@ if (vUO.z < 0.5 || vUO.z > 1.5) {
   // the swell: a slow broad shading across it, so from low down it reads as a surface
   float sw = vno(vec2(p.x * 2.2 + p.y * 0.8 - uT * 0.05, p.y * 4.5 + uT * 0.08));
   c *= 0.8 + 0.34 * sw;
+  c = greyed(c, 0.8) * 0.72;
   // where the haze has gone off the water, his breaks in the grey: the bright green under it, in broken level streaks
   float n = 0.6 * ts.a + 0.4 * ts2.a, cs = clr(p.x, n, uFrontS);
   vec4 tu = texture2D(tUnder, vec2(p.x / 0.62, p.y / 0.11) + vec2(0.2, 0.5));
   float patchy = texture2D(tSea, vec2(p.x / 2.6 + 0.4, p.y / 0.55 + 0.2)).a;
   float brk = smoothstep(0.72 - 0.06 * uTouch, 0.84 - 0.05 * uTouch, patchy * 0.75 + ts2.a * 0.25 + 0.04) * cs;
-  c = mix(c, greyed(tu.rgb, 0.6) * 0.92, brk * 0.6);
+  c = mix(c, greyed(tu.rgb, 0.8) * 0.82, brk * 0.65);
   // a few rose lights on the water, further out
-  c = mix(c, cRose * (0.9 + 0.2 * ts2.r), 0.4 * uWarm * cs * smoothstep(0.64, 0.8, vno(p * vec2(2.0, 3.4) + 7.7)) * smoothstep(0.1, 0.5, far));
+  c = mix(c, cRose * (0.7 + 0.16 * ts2.r), 0.4 * uWarm * cs * smoothstep(0.64, 0.8, vno(p * vec2(2.0, 3.4) + 7.7)) * smoothstep(0.1, 0.5, far));
   // his green touches laid on after, only in patches, each its own strength
   vec4 tt = texture2D(tTouch, vec2(p.x / 0.5, p.y / 0.3) + vec2(0.1, 0.3));
   float tm = smoothstep(0.05, 0.2, max(tt.r, max(tt.g, tt.b))) * step(tt.a, 0.25 + uTouch * 0.8) * smoothstep(0.5, 0.72, vno(p * 3.3 + 2.0));
-  c = mix(c, greyed(tt.rgb, 0.6) * 0.92, tm * (0.35 + 0.45 * ts2.r) * step(0.001, uTouch));
+  c = mix(c, greyed(tt.rgb, 0.75) * 0.8, tm * (0.35 + 0.45 * ts2.r) * step(0.001, uTouch));
   // the crests, coming in to the cliff, slow, each in its own time; the foam working at the cliff's foot (the only white)
   vec4 tc = texture2D(tCrest, vec2(p.x / 0.7, p.y / 0.3 + uT * 0.018));
   float cm = max(tc.r, max(tc.g, tc.b)) * (0.35 + 0.65 * (1.0 - far)) * (0.62 + 0.38 * sin(uT * 0.7 + tc.a * 40.0)) * smoothstep(0.3, 0.7, sw * 0.6 + patchy * 0.4);
   vec4 tf = texture2D(tCrest, vec2(p.x / 0.3 + 0.5, p.y / 0.12 + uT * 0.03));
   float swell = 0.5 + 0.5 * sin(uT * 0.9 - p.x * 2.2 - p.y * 3.0);
-  float foam = 1.0 - smoothstep(0.02, 0.07 + 0.035 * swell, dr - 0.03 * tf.g);
+  float foam = (1.0 - smoothstep(0.02, 0.07 + 0.035 * swell, dr - 0.03 * tf.g)) * dens;      // (none where the sea is thin)
   cm = max(cm, foam * (0.55 + 0.45 * max(tf.r, tf.g)));
-  c = greyed(c, 0.78) * 0.64;
   c = mix(c, vec3(0.86, 0.88, 0.86), clamp(cm * 1.2, 0.0, 1.0) * uLive * 0.85);
   // the haze, as his dabs over a pearl film, heavy until it has gone off the water
   float hd = uHazeW * (1.0 - cs) * (0.55 + 0.45 * cloud(p));
@@ -633,7 +640,7 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     const vol = blobs.map(b => b[3] * b[4]), vt = vol.reduce((a, b) => a + b, 0);
     const inHouse = (u, o, pad) => { const du = (u - G[0]) / HS, dO = (o - G[1]) / HS, x = du * DX[0] + dO * DX[1], z = du * DZ[0] + dO * DZ[1]; pad /= HS; return x > -OV - pad && x < LEN + OV + pad && Math.abs(z) < DEP / 2 + OV + pad; };
     this.veil = [];
-    for (let tries = 0; this.veil.length < 130 && tries < 4000; tries++) {
+    for (let tries = 0; this.veil.length < 130 && tries < 12000; tries++) {
       let x = R() * vt, bi = 0; while ((x -= vol[bi]) > 0 && bi < blobs.length - 1) bi++;
       const [bu, bo, bh, ru, ro, rh] = blobs[bi], px = RR(-1, 1), py = RR(-1, 1), pz = RR(-1, 1), r = Math.hypot(px, pz);
       if (r > 1 || R() > 1 - 0.5 * r * r) continue;
@@ -642,9 +649,14 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
       let h = bh + py * rh; const floorH = (inHouse(u, o, 0.1) ? BASE + (RH + 0.14) * HS + 0.03 : landH(u, o)) + wid * 0.6;
       // (and low enough near the back that from the look camera it lies on the floor, never against the skirting)
       h = Math.min(Math.max(h, floorH), Math.min(top, hazeCap(u, o), 0.6 * o - 0.06) - wid * 0.6); if (h < floorH) continue;
+      // (the whole card, at rest and drifting off as it lifts and stretches, lies over the solid sea or the land, never
+      // over bare floor: it is the haze over this place)
+      const drift = RR(0.22, 0.42), over = (x, y) => landH(x, y) > 0.2 * HT || seaEdge(x, y) > -0.04;
+      let fits = true; for (const qe of [0, 0.25, 0.5, 0.75, 1]) { const cu = u + drift * qe, hl = len * (1 + 0.5 * qe) / 2; if (!over(cu - hl, o) || !over(cu, o) || !over(cu + hl, o)) { fits = false; break; } }
+      if (!fits) continue;
       const d = clamp01(o * 0.7 + Math.abs(u) * 0.35 + (top - h) * 0.3);
       this.veil.push({ u, o, h, len, wid, c: tint().clone().multiplyScalar(RR(0.96, 1.05) * EXPOSE * 0.9), a: RR(0.7, 0.92) * (1 - 0.45 * r * r), cut: 0.03 + 0.2 * r,
-        ph: R() * TAU, rise: RR(0.85, 1.15), drift: RR(0.22, 0.42), d, tilt: RR(-0.06, 0.06), floorH, lift0: liftAt(u) });
+        ph: R() * TAU, rise: RR(0.85, 1.15), drift, umax: u + drift, d, tilt: RR(-0.06, 0.06), floorH, lift0: liftAt(u) });
     }
     this.veil.sort((a, b) => a.o - b.o);
     for (const q of S) {
@@ -726,10 +738,10 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
       const qe = q * q * (3 - 2 * q), wander = (1 - qe) * sway, pe = 1 - (1 - pour) * (1 - pour);
       let u = w.u + w.drift * qe + 0.03 * Math.sin(t * 0.4 + w.ph) * wander, o = w.o, h = w.h + qe * (0.06 + 0.05 * w.rise) + 0.006 * Math.sin(t * 0.7 + w.ph * 1.3) * wander;
       const sz = 1 + 0.5 * qe;
-      // (coming out: it comes down and out from under the frame, settling where it will lie)
-      u = lerp(w.u * 0.55, u, pe); o = lerp(Math.min(w.o, 0.25), o, pe); h = lerp(lerp(top - w.wid * 0.6, w.h, 0.45), h, pe);
+      // (coming out: it comes down and out from under the frame, low and away from the wall, settling where it will lie)
+      u = lerp(w.u * 0.55, u, pe); o = lerp(Math.max(0.3, w.o * 0.7), o, pe); h = lerp(lerp(top - w.wid * 0.6, w.h, 0.75), h, pe);
       // (once out, it keeps low near the back, so it never stands against the skirting, lifting or not)
-      h = Math.min(Math.max(h, w.floorH * rise), Math.min(top, hazeCap(u, o), lerp(top, 0.6 * o - 0.06, pe)) - w.wid * 0.6); if (u > 1.05) u = 1.05;
+      h = Math.min(Math.max(h, w.floorH * rise), Math.min(top, hazeCap(u, o), 0.6 * o - 0.06) - w.wid * 0.6); if (u > w.umax) u = w.umax;
       const a = w.a * sm(pour, 0, 0.4) * (1 - sm(q, 0.3, 0.95));
       if (a < 0.01) continue;
       const bl = 0.55 + 0.45 * pe;
