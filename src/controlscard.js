@@ -66,7 +66,7 @@ const MOUSE = `<svg width="78" height="48" viewBox="0 0 78 48" aria-hidden="true
 function padPicture() {
   const T = (x, y, t, a = 'middle') => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="11" fill="#f3ead6" font-family="ui-monospace, monospace">${t}</text>`;
   const L = (x1, y1, x2, y2) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="#b9ad95" stroke-width="1"/>`;
-  return `<svg width="100%" viewBox="0 0 440 214" style="max-width:520px" role="img" aria-label="A gamepad and what each button does">
+  return `<svg width="100%" viewBox="-36 0 500 216" style="max-width:560px" role="img" aria-label="A gamepad and what each button does">
 <path d="M130 70 Q150 52 220 56 Q290 52 310 70 L344 150 Q352 182 324 182 Q304 182 288 156 L268 132 H172 L152 156 Q136 182 116 182 Q88 182 96 150 Z" fill="#2a2620" stroke="#6b5f4a" stroke-width="2"/>
 <rect x="132" y="46" width="44" height="10" rx="4" fill="#3a342b" stroke="#6b5f4a"/><rect x="264" y="46" width="44" height="10" rx="4" fill="#3a342b" stroke="#6b5f4a"/>
 <rect x="138" y="30" width="34" height="14" rx="6" fill="#3a342b" stroke="#6b5f4a"/><rect x="268" y="30" width="34" height="14" rx="6" fill="#3a342b" stroke="#6b5f4a"/>
@@ -80,7 +80,7 @@ ${L(140, 50, 90, 40)}${T(84, 44, 'LB  swap toy', 'end')}${L(300, 50, 350, 40)}${
 ${L(146, 98, 90, 74)}${T(84, 78, 'left stick  steer', 'end')}
 ${L(196, 140, 90, 200)}${T(84, 204, 'D-pad  map · lights', 'end')}
 ${L(252, 148, 252, 204)}${T(258, 208, 'right stick  look round', 'start')}
-${L(206, 84, 150, 4)}${T(212, 8, 'view  notebook', 'start')}${L(236, 84, 300, 4)}
+${L(211, 80, 211, 12)}${T(218, 12, 'view  notebook', 'start')}
 ${L(321, 98, 360, 86)}${T(364, 90, 'B  camera', 'start')}${L(307, 84, 360, 66)}${T(364, 70, 'Y  lights', 'start')}
 ${L(279, 98, 268, 172)}${T(300, 188, 'X  look closer', 'start')}${L(307, 112, 360, 116)}${T(364, 120, 'A  jump', 'start')}
 ${T(364, 140, 'menu  pause', 'start')}
