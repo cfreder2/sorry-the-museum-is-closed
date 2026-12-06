@@ -314,23 +314,24 @@ function paintMan(g, R, C, v) {
   // ---------------- the head: a pale tan face in profile, composed; the turban
   inRegion(g, R.head, g => {
     // the neck, short, and the round neck of the jama about it
-    fillLine(g, [[-0.011, -0.022], [0.014, -0.022], [0.017, 0.03], [-0.011, 0.04]], C.skin, C.ink, LI);
-    g.save(); g.globalAlpha = 0.45; g.fillStyle = C.skinLo; g.fillRect(-0.011, -0.022, 0.028, 0.034); g.restore();
+    fillLine(g, [[-0.009, -0.022], [0.012, -0.022], [0.0145, 0.033], [-0.009, 0.043]], C.skin, C.ink, LI);
+    g.save(); g.globalAlpha = 0.28; g.fillStyle = C.skinLo; g.fillRect(-0.009, -0.022, 0.024, 0.032); g.restore();
     fillLine(g, [[-0.017, -0.03], [0.024, -0.03], [0.025, 0.001], [0.004, 0.006], [-0.017, 0.002]], C.muslin, C.ink, LI);
     // (the profile: chin, lips, the straight nose from its tip up to the brow, the forehead up under the turban)
-    const face = [[-0.022, 0.05], [-0.004, 0.032], [0.012, 0.026], [0.024, 0.031], [0.0322, 0.0378], [0.0352, 0.0438], [0.0352, 0.049], [0.0372, 0.0528], [0.0398, 0.0578], [0.0466, 0.0612], [0.0478, 0.0636], [0.0458, 0.0694], [0.0438, 0.0752], [0.0418, 0.081], [0.0414, 0.0858], [0.0422, 0.091], [0.0412, 0.0985], [0.034, 0.106], [0.0, 0.108], [-0.03, 0.095]];
+    const face = [[-0.02, 0.052], [-0.004, 0.0355], [0.012, 0.0295], [0.024, 0.0332], [0.0322, 0.0378], [0.0352, 0.0438], [0.0352, 0.049], [0.0372, 0.0528], [0.0398, 0.0578], [0.0466, 0.0612], [0.0478, 0.0636], [0.0458, 0.0694], [0.0438, 0.0752], [0.0418, 0.081], [0.0414, 0.0858], [0.0422, 0.091], [0.0412, 0.0985], [0.034, 0.106], [0.0, 0.108], [-0.03, 0.095]];
     fillLine(g, face, C.skin, null);
     g.save(); shapeOf(g, face); g.clip();
     // (a soft shade under the jaw and behind the cheek, the eye's hollow; the cheek a little lighter)
     g.filter = 'blur(4px)'; g.fillStyle = C.skinLo;
-    for (const [x, y, rx, ry, a] of [[0.004, 0.034, 0.024, 0.008, 0.3], [-0.004, 0.068, 0.012, 0.026, 0.2], [0.031, 0.084, 0.008, 0.0035, 0.25]]) { g.globalAlpha = a; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); }
+    for (const [x, y, rx, ry, a] of [[0.004, 0.037, 0.022, 0.007, 0.16], [-0.004, 0.068, 0.012, 0.026, 0.2], [0.031, 0.084, 0.008, 0.0035, 0.25]]) { g.globalAlpha = a; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); }
     g.fillStyle = C.skinHi; g.globalAlpha = 0.45; g.beginPath(); g.ellipse(0.024, 0.066, 0.011, 0.008, 0.3, 0, TAU); g.fill();
     g.filter = 'none'; g.globalAlpha = 1;
     g.restore();
     fillLine(g, face.slice(1, 18), null, C.ink, 0.0012, false);
     // the moustache: small, fine, drooping at its end
-    // the moustache: small and fine, level, its end only just drooping
-    g.save(); g.fillStyle = C.hair; g.beginPath(); g.moveTo(0.0396, 0.0574); g.bezierCurveTo(0.0366, 0.0566, 0.0328, 0.0564, 0.0306, 0.0558); g.bezierCurveTo(0.0296, 0.0555, 0.0293, 0.055, 0.0296, 0.0546); g.bezierCurveTo(0.0308, 0.0548, 0.0328, 0.0552, 0.0352, 0.0552); g.bezierCurveTo(0.0372, 0.0552, 0.0386, 0.0556, 0.04, 0.056); g.closePath(); g.fill(); g.restore();
+    // the moustache: fine and level, clearly drawn, its end only just turned down
+    g.save(); g.fillStyle = C.hair; g.beginPath(); g.moveTo(0.0402, 0.0578); g.bezierCurveTo(0.037, 0.0574, 0.0332, 0.0572, 0.0302, 0.0566); g.bezierCurveTo(0.029, 0.0563, 0.0286, 0.0556, 0.029, 0.055); g.bezierCurveTo(0.0302, 0.0553, 0.0326, 0.0556, 0.0352, 0.0556); g.bezierCurveTo(0.0374, 0.0556, 0.039, 0.0558, 0.0404, 0.0562); g.closePath(); g.fill();
+    g.strokeStyle = C.hair; g.lineWidth = 0.0005; g.stroke(); g.restore();
     // the mouth, closed: a short line
     g.save(); g.strokeStyle = C.lip; g.lineWidth = 0.0008; g.beginPath(); g.moveTo(0.0356, 0.0497); g.lineTo(0.0326, 0.0499); g.stroke(); g.restore();
     // the nostril
@@ -351,7 +352,10 @@ function paintMan(g, R, C, v) {
     g.lineWidth = 0.0007; g.strokeStyle = C.ink; g.beginPath(); g.moveTo(0.0236, 0.0806); g.quadraticCurveTo(0.0295, 0.0796, 0.0362, 0.0818); g.stroke();
     g.strokeStyle = C.hair; g.lineWidth = 0.0019; g.beginPath(); g.moveTo(0.0205, 0.0888); g.bezierCurveTo(0.027, 0.0918, 0.0345, 0.0918, 0.0404, 0.0894); g.stroke(); g.restore();
     // the hair at the nape, under the turban
-    fillLine(g, [[-0.03, 0.088], [-0.035, 0.074], [-0.028, 0.064], [-0.018, 0.067], [-0.012, 0.08], [-0.016, 0.088]], C.hairSoft, null);
+    // (a small soft tuft, not a knot)
+    g.save(); g.filter = 'blur(1.5px)'; g.globalAlpha = 0.8;
+    fillLine(g, [[-0.027, 0.087], [-0.03, 0.079], [-0.026, 0.072], [-0.02, 0.074], [-0.017, 0.081], [-0.019, 0.087]], C.hairSoft, null);
+    g.restore();
     // the turban: wound above the brow, the forehead clear under it, full at the back, in bands; its end tucked up behind
     const tUp = x => 0.003 + 0.004 * clamp01((x + 0.03) / 0.07), TUP = ([x, y]) => [x, y + tUp(x)];
     const tb = [[0.042, 0.093], [0.047, 0.104], [0.044, 0.117], [0.032, 0.128], [0.012, 0.134], [-0.012, 0.134], [-0.032, 0.128], [-0.046, 0.114], [-0.048, 0.098], [-0.04, 0.084], [-0.026, 0.08], [-0.012, 0.086], [0.004, 0.092], [0.024, 0.095]].map(TUP);
@@ -397,7 +401,7 @@ function paintMan(g, R, C, v) {
     sideLines(top, bot, 0.0, 0.13);
     g.save(); g.strokeStyle = C.ink; g.lineWidth = LI; g.beginPath(); g.moveTo(0.124, 0.0084); g.quadraticCurveTo(0.131, 0, 0.124, -0.0084); g.stroke(); g.restore();
     // (the shoulder end thins away into the body, so no round cap stands above his shoulder)
-    g.save(); g.globalCompositeOperation = 'destination-out'; const gr = g.createLinearGradient(-0.032, 0, 0.006, 0); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(-0.032, -0.018, 0.038, 0.036); g.restore();
+    g.save(); g.globalCompositeOperation = 'destination-out'; const gr = g.createLinearGradient(-0.032, 0, 0.006, 0); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.45, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(-0.032, -0.018, 0.038, 0.036); g.restore();
   });
   const fore = (R, dark) => inRegion(g, R, g => {
     const top = [[-0.012, 0.0113], [0.01, 0.0111], [0.06, 0.0096], [0.098, 0.0082], [0.104, 0.0078]];
@@ -594,27 +598,27 @@ lifeFor(210513, {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDim; varying float vFade; varying vec3 vWet; varying float vH; varying float vPass;')
         .replace('#include <map_fragment>', `#include <map_fragment>
   if (vH < 0.0) discard;
-  // (the marking copy: where the part is solid, and he is there at all, its depth and nothing else)
-  if (vPass < 0.5) { if (diffuseColor.a < 0.5 || vFade < 0.02) discard; gl_FragColor = vec4(0.0); return; }
-  // (coming and going he is whole, all of him at once, one alpha over every part: he goes into his own jet's colour,
-  // saffron or rose, as a powder haze, and thins away as the colour in the air does, so neither his head nor his skirt
-  // is ever there without the rest; the haze is light and laid on more than over, so no part of him ever darkens to a
-  // figure in shadow (only at its very faintest is it paler still); what is under the wash is gone, and the colour
+  // (the marking copy, only while he is coming or going: where the part is wholly solid, its depth and nothing else;
+  // the ends the painter thinned, at the shoulder and the elbow, are left unmarked, so what is under them still shows)
+  if (vPass < 0.5) { if (diffuseColor.a < 0.98 || vFade < 0.02 || vFade > 0.98) discard; gl_FragColor = vec4(0.0); return; }
+  // (coming and going he is whole, all of him at once, one alpha over every part, and he stays a painting of himself:
+  // his own jet's colour, saffron or rose, comes over him by half at most, so his line, his face and his patka read
+  // until he is nearly gone; and at the last he goes as powder does, grain by grain, in a grain laid on his own sheet;
+  // neither his head nor his skirt is ever there without the rest; what is under the wash is gone, and the colour
   // stands where he meets it)
   diffuseColor.rgb /= max(diffuseColor.a, 1.0e-4);
   float f = clamp(vFade, 0.0, 1.0), gone = 1.0 - f;
-  float hz = step(vPass, 1.5), wk = hz * max(min(1.0, gone * 1.8), (1.0 - smoothstep(0.0, 0.07, vH)) * min(1.0, gone * 4.0));
-  diffuseColor.rgb = mix(diffuseColor.rgb * uDim, mix(vWet, vec3(1.0), 0.22 + 0.33 * (1.0 - smoothstep(0.02, 0.2, f))), wk);
-  float fa = f * f * (3.0 - 2.0 * f);
-  // (at the very last he does not dim, which over the dark wall would be a shadow: he scatters, a fine grain of the
-  // haze at a time, as powder does)
-  vec2 bq = mod(floor(gl_FragCoord.xy), 4.0); float bt = (mod(bq.x + bq.y * 2.0, 4.0) * 4.0 + mod(bq.x * 3.0 + bq.y, 4.0) + 0.5) / 16.0;
-  if (hz > 0.5 && fa < 0.05 * bt) discard;
-  float fe = mix(fa, max(fa, 0.05), hz);
-  diffuseColor.a *= fe;
-  diffuseColor.rgb *= mix(1.0, pow(fe, -0.85), hz);`);
+  float hz = step(vPass, 1.5), wk = hz * max(0.5 * min(1.0, gone * 1.6), (1.0 - smoothstep(0.0, 0.07, vH)) * min(1.0, gone * 4.0));
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vWet, vec3(1.0), 0.25), wk) * uDim;
+  // (his alpha comes up from nothing quickly and then eases, so the faint part of the fade lasts a frame or two)
+  float fx = clamp((f - 0.1) / 0.9, 0.0, 1.0), fa = 1.0 - (1.0 - fx) * (1.0 - fx);
+  // (the powder: an uneven grain of about two millimetres on his sheet; below a third of him, grains drop away)
+  vec2 gc = floor(vMapUv * vec2(${Math.round(AW / 3)}.0, ${Math.round(AH / 3)}.0));
+  float gr = fract(sin(dot(gc, vec2(12.9898, 78.233))) * 43758.5453) * 0.7 + 0.3 * fract(sin(dot(gc, vec2(39.346, 11.135))) * 24634.6345);
+  if (hz > 0.5 && gr > fa * 3.0) discard;
+  diffuseColor.a *= fa;`);
     };
-    fm.customProgramCacheKey = () => 'holi-figures-4';
+    fm.customProgramCacheKey = () => 'holi-figures-5';
     const fmesh = this.fmesh = new THREE.Mesh(fg, fm); fmesh.renderOrder = 6; fmesh.frustumCulled = false; L.add(fmesh);
     this.fpos = pos; this.ffade = fade; this.fgeo = fg;
 
@@ -739,7 +743,7 @@ lifeFor(210513, {
     const F = this.wu.uFeet.value;
     const bk = ret ? 1 - ease.inOut(ramp(L.ret, 0.1, 0.36)) : ease.inOut(ramp(t, 0.4, 1.3));
     for (let m = 0; m < 2; m++) {
-      const k = ret ? 1 - ease.inOut(ramp(L.ret, 0.0, 0.3)) : ease.inOut(ramp(t, T.rise[m][0], T.rise[m][1]));
+      const k = ret ? 1 - ramp(L.ret, 0.0, 0.3) : ramp(t, T.rise[m][0], T.rise[m][1]);
       this.placeMan(L, m, t, k, bk, lc, (1 - k) * 0.2, (1 - bk) * 0.06);
       const M = MEN[m]; F[m].set(M.u, M.out + 0.01, 0.1, 0.5 * k); F[2 + m].set(M.u + M.s * BOWL_X * SC, M.out + 0.04, 0.14, 0.45 * bk);
     }
