@@ -32,7 +32,7 @@
 // boughs on the fir, hanging on the weeping tree, and in the meadow short dashes slanting this way and that, yellow and
 // pale green among the olive, with a few longer upright ones). The turn is the stroke itself turning over. Two draw
 // calls: the garden (ground, grass, flowers, every stroke and leaf, one mesh, all its motion worked out in its shader
-// from the show's clock), and two soft pools of light (his sky behind the trees, and a little of it on the floor).
+// from the show's clock), and a soft pool of light (his sky on the wall behind the trees).
 //
 // With "Reduce motion and flashing" on, the strokes turn over at half speed, the strands and the grass sway half as far
 // and half as fast, the leaves turn over slowly as they fall, and his sky comes up over two seconds.
@@ -106,11 +106,9 @@ lifeFor(14586, {
     this.L = L; this.tc = 0; this.calm = false;
     this.T3 = new THREE.Vector3(L.tx, 0, L.tz); this.N3 = new THREE.Vector3(L.nx, 0, L.nz);
     this.buildGarden(L, col);
-    // his yellow sky, low on the wall behind the trees (kept below the frame and its label), and a little of it on the
-    // garden
+    // his yellow sky, low on the wall behind the trees (kept below the frame and its label)
     this.lights = L.glows([
       { wall: true, u: 0.05, v: L.y + 0.5 - L.cy, w: 3.6, d: 1.0, color: 0xd8b040, strength: 0.85 },
-      { u: 0.05, out: 0.5, w: 2.4, d: 1.7, color: 0xf0d070, strength: 0.1 },
     ]);
     this.band = this.makeScore(L, false); this.bandCalm = this.makeScore(L, true);
     this.air = L.voice().loop({ lp: 520, hp: 110 });
@@ -314,17 +312,39 @@ lifeFor(14586, {
         stroke(p, V((R() - 0.5) * 0.5, 1, 0), V(0, 0, 1), 0.07 + 0.03 * R(), 0.016, c, c, c, [tg0 + 0.68, NO, NO, KIND.card], [R(), 0, 0, ret(p.z)]); }
     }
 
-    // -- the round clipped bush: strokes going out from its middle, so its edge bristles; its top catches the lemon light
+    // -- the round clipped bush: a few bulges on a flatter base, its strokes at random points over them, each going out
+    // from the middle of it as you face it (so its edge bristles) but turned its own way, no rings; its top catches the
+    // lemon light
     { const tg0 = reach(BUSH.u, BUSH.o) + 0.2, bd = ['#323a24', '#383f26', '#34402e', '#2e3624'].map(g), bm = ['#4e5a2a', '#5a682e', '#4c5a32', '#62702e'].map(g),
         bl = ['#727e34', '#7e8838', '#8a903c'].map(g), lemon = ['#8e8e3a', '#9a963e', '#88883c', '#a29c42'].map(g), rust = ['#94582e', '#86502c'].map(g);
-      lobe(BUSH.u, BUSH.h, BUSH.o, BUSH.r[0], BUSH.r[1], BUSH.r[2], 430, {
-        len: [0.06, 0.1], wid: [0.018, 0.026], back: -0.7, core: 0.6, dir: fromFront,
-        colour: (N, p, k, inner) => {
-          const l = litK(N), b = inner ? pick(bd) : k < 0.25 && R() < 0.1 ? pick(rust) : l > 0.8 ? pick(bl) : l > 0.45 ? pick(bm) : pick(bd);
-          return [vary(b), !inner && l > 0.7 && k > 0.52 ? vary(pick(lemon), 0.06) : vary(b)];
-        },
-        when: (N, p, k) => [tg0 + 0.5 * k, T_BUSH + 0.55 * (1 - k)],
-      });
+      const S = BUSH, lo = S.h - S.r[1], hi = S.h + S.r[1] + 0.05;
+      // its bulges [along, up, out, rx, ry, rz]
+      const B = [[0, S.h, 0, S.r[0], S.r[1], S.r[2]], [-0.14, S.h + 0.08, 0.04, 0.15, 0.15, 0.14], [0.13, S.h + 0.1, 0.02, 0.15, 0.14, 0.14],
+        [0.02, S.h + 0.16, 0.05, 0.13, 0.11, 0.12], [0.2, S.h - 0.06, 0.07, 0.11, 0.11, 0.12], [-0.21, S.h - 0.07, 0.05, 0.1, 0.11, 0.11]];
+      const inside = (x, y, z, skip) => B.some((c, j) => j !== skip && ((x - c[0]) / c[3]) ** 2 + ((y - c[1]) / c[4]) ** 2 + ((z - c[2]) / c[5]) ** 2 < 0.8);
+      const vol = B.map(c => c[3] * c[4]), vt = vol.reduce((a, v) => a + v, 0);
+      const pickB = () => { let r = R() * vt; for (let j = 0; j < B.length; j++) if ((r -= vol[j]) <= 0) return j; return 0; };
+      for (let i = 0, made = 0; made < 360 && i < 3000; i++) {
+        const j = pickB(), c = B[j], z0 = R() * 2 - 1, ph = R() * TAU, q = Math.sqrt(1 - z0 * z0), nx = Math.cos(ph) * q, ny = z0, nz = Math.sin(ph) * q;
+        if (nz < -0.7) continue;
+        const inner = R() < 0.21, sc = inner ? 0.76 : 0.94 + 0.1 * R();
+        const x = c[0] + nx * c[3] * sc, z = c[2] + nz * c[5] * sc; let y = c[1] + ny * c[4] * sc;
+        if (y < 0.04 || (!inner && inside(x, y, z, j))) continue;
+        y = Math.max(y, 0.04 + 0.45 * (y - 0.04));                             // (a flatter base)
+        const p = V(S.u + x, y, S.o + z), N = V(nx / c[3], ny / c[4], nz / c[5]).normalize(), k = clamp01((y - lo) / (hi - lo)), l = litK(N);
+        const d = fromFront(N).applyAxisAngle(N, (R() - 0.5) * 1.0);
+        const b = inner ? pick(bd) : k < 0.25 && R() < 0.1 ? pick(rust) : l > 0.8 ? pick(bl) : l > 0.45 ? pick(bm) : pick(bd);
+        const A = vary(b), Bc = !inner && l > 0.7 && k > 0.52 ? vary(pick(lemon), 0.06) : vary(b);
+        stroke(p, tangent(d, N), N, (0.06 + 0.04 * R()) * (inner ? 1.2 : 1), (0.018 + 0.008 * R()) * (inner ? 1.3 : 1), A, Bc, Bc,
+          [tg0 + 0.5 * k, T_BUSH + 0.55 * (1 - k), NO, KIND.card], [R(), 0, 0, ret(p.z)]);
+        made++;
+      }
+      // its body: larger, darker strokes all through, so no wall shows through it
+      for (let i = 0; i < 146; i++) {
+        const c = B[pickB()], N = V(R() - 0.5, R() - 0.5, R() * 0.8 - 0.2).normalize(), f = 0.3 + 0.5 * Math.cbrt(R());
+        const p = V(S.u + c[0] + N.x * c[3] * f, Math.max(0.05, c[1] + N.y * c[4] * f), S.o + c[2] + N.z * c[5] * f), col0 = vary(pick(bd)).multiplyScalar(0.8);
+        stroke(p, tangent(fromFront(N), N), N, (0.1 + R() * 0.1) * 0.9, 0.026 * (1.2 + 0.6 * R()), col0, col0, col0, [tg0 + 0.5 * clamp01((p.y - lo) / (hi - lo)), NO, NO, KIND.card], [R(), 0, 0, ret(p.z)]);
+      }
     }
 
     // -- the oleander in the middle: a lumpy, uneven mass of grey-green strokes laid every which way (a few bulges on a
@@ -586,7 +606,7 @@ varying vec2 vQ; varying vec3 vCol; varying vec4 vK; varying vec2 vLoc;` + COMMO
     L.add(mesh);
   },
 
-  hideAll() { this.garden.visible = false; this.lights.visible = false; this.lights.set(0, 0); this.lights.set(1, 0); this.U.uGrow.value = 0; },
+  hideAll() { this.garden.visible = false; this.lights.visible = false; this.lights.set(0, 0); this.U.uGrow.value = 0; },
   start(L, resumed) {
     if (!resumed) { this.tc = 0; this.hideAll(); }
     this.band.from(this.tc); this.bandCalm.from(this.tc);
@@ -609,9 +629,9 @@ varying vec2 vQ; varying vec3 vCol; varying vec4 vK; varying vec2 vLoc;` + COMMO
     U.uTime.value = t; U.uRet.value = R;
     U.uGrow.value = back ? this.growFrom * (1 - ease.inOut(ramp(R, 0.15, 1))) : GROW * ease.out(ramp(t, 0.05, 1.6));
     this.garden.visible = U.uGrow.value > 0.005 || (!back && t > 0.05);
-    // his yellow sky round the frame, and a little of it on the garden
+    // his yellow sky, behind the trees
     const sky = back ? this.skyFrom * (1 - sm(R, 0, 0.7)) : calm ? sm(t, T_SKY[0], T_SKY[0] + 2.0) : sm(t, T_SKY[0], T_SKY[1]);
-    this.sky = sky; this.lights.set(0, sky); this.lights.set(1, sky * clamp01(U.uGrow.value / GROW)); this.lights.visible = sky > 0.002;
+    this.sky = sky; this.lights.set(0, sky); this.lights.visible = sky > 0.002;
     // the toy, if it drives into the garden while it lingers
     const toy = L.k.G.vehicle, tl = toy && ph === 'linger' && Math.abs(toy.pos.y - L.y) < 0.5 ? L.local(toy.pos.x, toy.pos.z) : null;
     if (tl) U.uPush.value.set(tl.u, tl.out, 0.34, 1); else U.uPush.value.set(0, 0, 0, 0);
