@@ -327,14 +327,41 @@ lifeFor(14586, {
       });
     }
 
-    // -- the oleander in the middle: grey-green strokes every way, and its flowers, which come out pink
+    // -- the oleander in the middle: a lumpy, uneven mass of grey-green strokes laid every which way (a few bulges on a
+    // flatter base, no rings), and its flowers, which come out in pale pink-white clumps on its upper front
     { const tg0 = reach(OLEANDER.u, OLEANDER.o) + 0.25, og = ['#6e7a5e', '#7a866a', '#66725a', '#86907a', '#5a664e'].map(g), pinks = ['#e4bcc0', '#eccccc', '#d8a8b0', '#f0dcd8', '#e0b4b8', '#f2e4e0'].map(h => col(h, 0.04));
-      lobe(OLEANDER.u, OLEANDER.h, OLEANDER.o, OLEANDER.r[0], OLEANDER.r[1], OLEANDER.r[2], 360, {
-        len: [0.055, 0.09], wid: [0.019, 0.027], back: -0.5, fill: 0.5,
-        dir: N => V(R() - 0.5, 0.6 + R(), R() - 0.5).normalize(),
-        colour: (N, p, k, inner) => { const b = vary(pick(og).clone().multiplyScalar(inner ? 0.6 : 0.75 + 0.35 * litK(N))); return [b, !inner && N.z > -0.2 && k > 0.2 && R() < 0.55 + 0.35 * clamp01(N.z) ? vary(pick(pinks), 0.05) : b]; },
-        when: (N, p, k) => [tg0 + 0.4 * k, T_MID + 0.1 + 0.5 * R()],
-      });
+      const O = OLEANDER, top = O.h + O.r[1] + 0.06;
+      // its bulges [along, up, out, rx, ry, rz], round the main mass
+      const B = [[0, O.h, 0, O.r[0], O.r[1], O.r[2]], [-0.17, O.h + 0.06, 0.02, 0.14, 0.15, 0.12], [0.15, O.h + 0.09, 0.0, 0.13, 0.15, 0.12],
+        [0.05, O.h + 0.17, 0.02, 0.12, 0.1, 0.1], [0.24, O.h - 0.04, 0.03, 0.1, 0.11, 0.1], [-0.27, O.h - 0.06, 0.02, 0.09, 0.1, 0.09]];
+      const inside = (x, y, z, skip) => B.some((b, j) => j !== skip && ((x - b[0]) / b[3]) ** 2 + ((y - b[1]) / b[4]) ** 2 + ((z - b[2]) / b[5]) ** 2 < 0.8);
+      const vol = B.map(b => b[3] * b[4]), vt = vol.reduce((a, v) => a + v, 0);
+      const pickB = () => { let r = R() * vt; for (let j = 0; j < B.length; j++) if ((r -= vol[j]) <= 0) return j; return 0; };
+      // the blossom: a handful of clumps on its upper front
+      const CL = Array.from({ length: 9 }, () => { const a = (0.15 + 0.7 * R()) * Math.PI, e = 0.25 + 0.6 * R(); return V(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e) * 0.9 + 0.1).normalize(); });
+      const bloom = (p, N) => { const d = V((p.x) / 0.3, (p.y - O.h) / 0.22, p.z / 0.2).normalize(); let m = 0; for (const c of CL) m = Math.max(m, 1 - d.distanceTo(c) / 0.5); return m; };
+      for (let i = 0, made = 0; made < 360 && i < 3000; i++) {
+        const j = pickB(), b = B[j], z0 = R() * 2 - 1, ph = R() * TAU, q = Math.sqrt(1 - z0 * z0);
+        let nx = Math.cos(ph) * q, ny = z0, nz = Math.sin(ph) * q;
+        if (nz < -0.45) continue;
+        const sc = 0.92 + 0.12 * R();
+        let x = b[0] + nx * b[3] * sc, y = b[1] + ny * b[4] * sc, z = b[2] + nz * b[5] * sc;
+        if (y < 0.05 || inside(x, y, z, j)) continue;
+        y = Math.max(y, 0.05 + 0.4 * (y - 0.05));                              // (a flatter base)
+        const p = V(O.u + x, y, O.o + z), N = V(nx / b[3], ny / b[4], nz / b[5]).normalize(), k = clamp01(y / top);
+        const d = tangent(V(R() - 0.5, R() - 0.5, R() - 0.5).normalize().add(V(0, 0.35, 0)), N);
+        const base = vary(pick(og).clone().multiplyScalar(0.75 + 0.35 * litK(N)));
+        const bl = bloom(V(x, y, z), N), flower = R() < 1.4 * bl - 0.1;
+        stroke(p, d.lengthSq() < 1e-6 ? V(1, 0, 0) : d, N, 0.055 + 0.035 * R(), 0.019 + 0.008 * R(), base, flower ? vary(pick(pinks), 0.05) : base, flower ? vary(pick(pinks), 0.05) : base,
+          [tg0 + 0.4 * k + 0.05 * R(), T_MID + 0.1 + 0.5 * R(), NO, KIND.card], [R(), 0, 0, ret(p.z)]);
+        made++;
+      }
+      // its body: darker strokes all through, so the wall never shows through it
+      for (let i = 0; i < 170; i++) {
+        const b = B[pickB()], N = V(R() - 0.5, R() - 0.5, R() * 0.8 - 0.2).normalize(), f = 0.3 + 0.5 * Math.cbrt(R());
+        const p = V(O.u + b[0] + N.x * b[3] * f, Math.max(0.05, b[1] + N.y * b[4] * f), O.o + b[2] + N.z * b[5] * f), c = vary(pick(og), 0.08).multiplyScalar(0.55);
+        stroke(p, V(R() - 0.5, R() - 0.2, R() - 0.5), N, 0.08 + 0.05 * R(), 0.026 + 0.012 * R(), c, c, c, [tg0 + 0.4 * clamp01(p.y / top), NO, NO, KIND.card], [R(), 0, 0, ret(p.z)]);
+      }
     }
 
     // -- the weeping tree: its red trunk, a wide dome, and the strands hanging from it to the grass in short dark strokes.
