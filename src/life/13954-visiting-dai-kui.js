@@ -47,15 +47,16 @@
 // root to tip), and the boat in two parts (the hull with its awning, and the sweep, a stroke that sculls on its pin)
 // drawn in by uShow (wash, then strokes, then line); the hull's strakes are long brush lines
 // that lift here and there, and the mat awning is his hatching, small squares of short strokes laid each the other way
-// to the next. (2) The water: some five hundred of his level lines in bands of two to four, thickest and darkest along
+// to the next. (2) The water: some two hundred and forty of his level lines in bands of two to four, thickest and darkest along
 // the boat's way and close by the banks, each a flat brush line on the floor that bends and breaks, drifting slowly,
-// over washes a little cooler and darker than the boards, broken and ragged at their edges, laid thick along the boat's
-// way so that from a toy's height the boat sits on water and not on the boards; seen low across the floor the lines
-// thin and pale, as far water does. And the boat's own marks, placed each frame from the boat's clock: a soft dark
+// over one wash, a single quad whose ragged edge and breaks are drawn in its shader, reaching past the turning circle:
+// seen from high up it is light and warm, near his silk-brown water; seen low, from a toy's height or the chase camera,
+// it is cooler and nearly opaque, as water seen low is, so the boat sits on water and not on the boards. And the boat's
+// own marks, placed each frame from the boat's clock: a soft dark
 // reflection under the hull in a wider cool wash of stirred water, its waterline, a wake in pairs of lines spreading in
 // a V and fading over four seconds, the stirred track behind it, the curl at the blade, the lap round it at rest. Away
-// from the boat's way the washes thin out and the boards show between them, as the silk does in the picture, so it
-// reads as his water and is never a rug and never a pool. (3) The snow and the two figures, in one: flat soft round
+// from the boat's way the wash breaks and the boards show through it, seen from high up, as the silk does in the picture,
+// so it reads as his water and is never a rug and never a pool. (3) The snow and the two figures, in one: flat soft round
 // flakes that face the eye, falling from under 0.8 m in front of the scroll (well under its rail at 0.85 m; a little
 // higher only out beside it, where nothing hangs), fading in as they come out of the dark and melting as they meet the
 // water; and the figures' painted cards with the ink rims behind them (see the figures, below). The boat's journey is
@@ -132,8 +133,8 @@ const STROKE = 1.05;                            // seconds a stroke of the sweep
 const KB = 1.35, HL = 0.38 * KB, HB = 0.085 * KB;      // the boat's size, its half length and half beam as drawn
 
 // ---------------------------------------------------------------- the water: lines on the floor
-const NLANE = 84, NWASH = NLANE + 36, NF = 520, NW = 64;     // washes (along the boat's way, and elsewhere); his level lines; the boat's own marks
-const NSNOW = 210, NFIG = 4;                                 // flakes; the two figures' cards and their rims
+const NWASH = 1, NF = 240, NW = 48;                          // the river's wash; his level lines; the boat's own marks
+const NSNOW = 130, NFIG = 4;                                 // flakes; the two figures' cards and their rims
 
 function curve(pts) { const c = new THREE.CatmullRomCurve3(pts.map(([u, o]) => V(u, 0, o)), false, 'centripetal'); c.arcLengthDivisions = 200; c.updateArcLengths(); return c; }
 const angTo = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -360,35 +361,29 @@ function sweepGeo(c) {
 }
 // ================================================================ the water, and the snow with the figures: two instanced shaders
 // The water. His water is the silk itself with level lines drawn over it, in bands: three or four fine wavy lines
-// together, a gap, another band. So here: washes a little cooler and darker than the boards, separate strokes with
-// ragged ends and edges, laid thick along the boat's way (they hide the boards' joints there) and thin elsewhere; over
-// them his lines in bands, each a brush line that is pressed in the middle, lifted at the ends and breaks here and
-// there, drifting slowly with the water, thinner and paler where they are seen low across the floor; and the boat's own
-// marks, placed each frame (kind 1: its lines; kind 3: the soft washes of its reflection and the water it stirs).
+// together, a gap, another band. So here: one wash under all of it, a single quad whose ragged edge and breaks are drawn
+// in its shader (it reaches out past the turning circle, where the bow swings, and fades at the banks and the far edge);
+// over it his lines in bands, each a brush line that is pressed in the middle, lifted at the ends and breaks here and
+// there, drifting slowly with the water; and the boat's own marks, placed each frame (kind 1: its lines; kind 3: the
+// soft washes of its reflection and of the water it stirs). The wash is seen as water is: from the look camera, high
+// up, it is light and warm, near his silk; seen low across the floor, from a toy or the chase camera behind it, it is
+// cooler and nearly opaque, and the boards' joints are gone under it.
 function waterMesh(L, c, R) {
   const base = new THREE.PlaneGeometry(1, 1, 8, 1), n = NWASH + NF + NW;
   const aA = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), aB = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
   aA.setUsage(THREE.DynamicDrawUsage); aB.setUsage(THREE.DynamicDrawUsage);
   const open = (u, o) => bankH(u, o) < 0.003 && bankH(u - 0.1, o) < 0.02 && bankH(u + 0.1, o) < 0.02;
-  const lane = o => Math.exp(-Math.pow((o - 0.76) / 0.22, 2));
-  // the washes: thick along the boat's way, between the banks; broad and faint elsewhere
-  for (let i = 0; i < NWASH; i++) {
-    const thick = i < NLANE; let u = 0, o = 0;
-    for (let k = 0; k < 40; k++) {
-      if (thick) { u = -0.98 + 2.0 * R(); o = 0.74 + (R() + R() + R() - 1.5) * 0.36; } else { u = (R() * 2 - 1) * 1.12; o = 0.06 + R() * 1.1; }
-      if (open(u, o)) break;
-    }
-    if (thick) { aA.setXYZW(i, u, o, 0.55 + 0.55 * R(), 0.2 + 0.14 * R()); aB.setXYZW(i, (R() - 0.5) * 0.05, (0.8 + 0.2 * R()) * (0.7 + 0.3 * lane(o)), R(), 2); }
-    else { aA.setXYZW(i, u, o, 0.6 + 0.7 * R(), 0.11 + 0.1 * R()); aB.setXYZW(i, (R() - 0.5) * 0.06, 0.4 + 0.2 * R(), R(), 2); }
-  }
+  const lane = o => Math.exp(-Math.pow((o - 0.8) / 0.3, 2));
+  // the wash: one quad over the whole river, from the wall out past the turning circle (its edge is in the shader)
+  aA.setXYZW(0, 0, 0.72, 3.0, 1.62); aB.setXYZW(0, 0, 1, R(), 2);
   // his lines, in bands: thickest and darkest where the boat goes and close along the banks, where water meets land
   const near = (u, o) => { for (const [du, dd] of [[0.1, 0], [-0.1, 0], [0, 0.08], [0, -0.08], [0.18, 0.05], [-0.18, 0.05]]) if (bankH(u + du, o + dd) > 0.003) return 1; return 0; };
   let i = NWASH;
   for (let k = 0; i < NWASH + NF && k < 6000; k++) {
-    const u0 = (R() * 2 - 1) * 1.3, o0 = 0.04 + Math.pow(R(), 1.1) * 1.28; if (!open(u0, o0)) continue;
+    const u0 = (R() * 2 - 1) * 1.3, o0 = 0.04 + Math.pow(R(), 1.1) * 1.36; if (!open(u0, o0)) continue;
     const by = Math.min(1, lane(o0) * (1 - 0.4 * Math.abs(u0) / 1.3) + near(u0, o0));
     if (R() > (0.35 + 0.65 * by) * (1 - 0.35 * Math.abs(u0) / 1.3)) continue;
-    const lines = 2 + Math.floor(R() * 3), gap = 0.03 + 0.015 * R(), len = 0.3 + 0.4 * R(), ang = (R() - 0.5) * 0.06, seed = R(), dark = 0.62 + 0.36 * by;
+    const lines = 2 + Math.floor(R() * 3), gap = 0.03 + 0.015 * R(), len = 0.4 + 0.45 * R(), ang = (R() - 0.5) * 0.06, seed = R(), dark = 0.62 + 0.36 * by;
     for (let j = 0; j < lines && i < NWASH + NF; j++, i++) {
       aA.setXYZW(i, u0 + (R() - 0.5) * 0.08 + j * 0.02, o0 + j * gap, len * (0.7 + 0.45 * R()), 0.0068 + 0.0035 * R());
       aB.setXYZW(i, ang + (R() - 0.5) * 0.02, dark * (0.82 + 0.2 * R()), (seed + j * 0.137) % 1, 0);
@@ -398,7 +393,7 @@ function waterMesh(L, c, R) {
   base.setAttribute('aA', aA); base.setAttribute('aB', aB);
   const u = {
     uTime: { value: 0 }, uSpread: { value: 0 }, uY: { value: L.y + 0.011 }, uO: { value: L.floor(0, 0) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) },
-    cInk: { value: c('#1d1711', 0.06) }, cWash: { value: c('#57534a', 0.05) }, uCalm: { value: 0 },
+    cInk: { value: c('#1d1711', 0.06) }, cWash: { value: c('#57534a', 0.05) }, cSilk: { value: c('#8a7a5e', 0.06) }, uCalm: { value: 0 },
   };
   // (pulled towards the eye a little more than the room's floor and its oak overlay are, which are pulled too: seen low
   // across the floor, from a toy or the chase camera, the floor would otherwise win and the water vanish)
@@ -407,48 +402,51 @@ function waterMesh(L, c, R) {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', /* glsl */`#include <common>
 attribute vec4 aA; attribute vec4 aB; uniform float uTime, uSpread, uY, uCalm; uniform vec3 uO; uniform vec4 uAx;
-varying float vS; varying float vQ; varying float vAl; varying float vSeed; varying float vKind;`)
+varying float vS; varying float vQ; varying float vAl; varying float vSeed; varying float vKind; varying vec2 vUO; varying vec3 vW;`)
       .replace('#include <project_vertex>', /* glsl */`
   float s = position.x + 0.5, q = position.y * 2.0, kind = aB.w;
   float u = aA.x, o = aA.y, al = aB.y;
-  if (kind == 0.0 || kind == 2.0) {
-    // his lines drift slowly along with the water (the washes hardly); both are drawn out from the wall as it comes
-    float sp = (kind > 1.5 ? 0.002 : 0.012) * (0.6 + 0.8 * aB.z) * (1.0 - 0.5 * uCalm);
+  if (kind == 0.0) {
+    // his lines drift slowly along with the water, and are drawn out from the wall as it comes
+    float sp = 0.012 * (0.6 + 0.8 * aB.z) * (1.0 - 0.5 * uCalm);
     u = mod(u + uTime * sp + 1.4, 2.8) - 1.4;
-    float edge = length(vec2(u / 1.38, (o - 0.05) / 1.3)) + 0.06 * sin(u * 7.0 + o * 5.0 + aB.z * 9.0);
-    al *= 1.0 - smoothstep(kind > 1.5 ? 0.7 : 0.8, 1.0, edge);
-    al *= clamp((uSpread * 1.45 - o) * 5.0 - s * 1.5 + 1.0, 0.0, 1.0);
+    float edge = length(vec2(u / 1.38, (o - 0.05) / 1.45)) + 0.06 * sin(u * 7.0 + o * 5.0 + aB.z * 9.0);
+    al *= 1.0 - smoothstep(0.82, 1.0, edge);
+    al *= clamp((uSpread * 1.6 - o) * 5.0 - s * 1.5 + 1.0, 0.0, 1.0);
   }
-  // (a line seen low across the floor thins and pales, as far water does)
-  vec3 at = vec3(uO.x + uAx.x * u + uAx.z * o, uY, uO.z + uAx.y * u + uAx.w * o);
-  float gz = smoothstep(0.05, 0.6, abs(normalize(cameraPosition - at).y)), line = kind < 1.5 ? 1.0 : 0.0;
-  al *= mix(1.0, mix(0.28, 1.0, gz), line);
   float wsh = pow(max(sin(3.14159 * s), 0.0), 0.7);
   float wave = kind > 1.5 ? 0.0 : sin(s * 3.14159 * 2.2 + aB.z * 40.0 + (kind < 0.5 ? uTime * 0.7 * (1.0 - 0.5 * uCalm) : 0.0)) * (0.004 + 0.012 * aA.z);
-  float across = position.y * aA.w * (kind > 1.5 ? 1.0 : (0.25 + 0.75 * wsh) * mix(0.45, 1.0, gz)) + wave, along = position.x * aA.z;
+  float across = position.y * aA.w * (kind > 1.5 ? 1.0 : 0.25 + 0.75 * wsh) + wave, along = position.x * aA.z;
   float ca = cos(aB.x), sa = sin(aB.x);
   float lu = u + along * ca - across * sa, lo = o + along * sa + across * ca;
-  vec3 wp = vec3(uO.x + uAx.x * lu + uAx.z * lo, uY + 0.0004 * aB.z + (kind > 1.5 ? -0.002 : 0.0), uO.z + uAx.y * lu + uAx.w * lo);
+  vec3 wp = vec3(uO.x + uAx.x * lu + uAx.z * lo, uY + 0.0004 * aB.z + (kind == 2.0 ? -0.002 : kind > 2.5 ? -0.001 : 0.0), uO.z + uAx.y * lu + uAx.w * lo);
   vec4 mvPosition = viewMatrix * vec4(wp, 1.0);
   gl_Position = projectionMatrix * mvPosition;
-  vS = s; vQ = q; vAl = al; vSeed = aB.z; vKind = kind;`);
+  vS = s; vQ = q; vAl = al; vSeed = aB.z; vKind = kind; vUO = vec2(lu, lo); vW = wp;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
-uniform vec3 cInk, cWash; varying float vS; varying float vQ; varying float vAl; varying float vSeed; varying float vKind;`)
+uniform vec3 cInk, cWash, cSilk; uniform float uSpread, uY, uTime;
+varying float vS; varying float vQ; varying float vAl; varying float vSeed; varying float vKind; varying vec2 vUO; varying vec3 vW;
+float wh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float wn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wh(i), wh(i + vec2(1.0, 0.0)), f.x), mix(wh(i + vec2(0.0, 1.0)), wh(i + vec2(1.0, 1.0)), f.x), f.y); }
+float wf(vec2 p) { return 0.55 * wn(p) + 0.3 * wn(p * 2.13 + 5.1) + 0.15 * wn(p * 4.7 + 1.7); }`)
       .replace('#include <color_fragment>', /* glsl */`
   float a; vec3 col;
-  if (vKind > 2.5) {
+  if (vKind == 2.0) {
+    // the river's wash: lying level (its breaks drawn out along the water), ragged at the far edge and at the banks
+    float u = vUO.x, o = vUO.y, nb = wf(vec2(u * 1.7 + uTime * 0.006, o * 7.5)), ne = wf(vec2(u * 3.1, o * 2.3 + 4.0));
+    float body = smoothstep(1.5, 1.28, o + 0.24 * (ne - 0.5)) * smoothstep(1.44, 1.16, abs(u) + 0.22 * (ne - 0.5)) * smoothstep(-0.02, 0.07, o);
+    body *= clamp((uSpread * 1.6 - o) * 4.0 + 0.6 * (ne - 0.5) + 1.0, 0.0, 1.0);
+    // seen low (a low eye, or a glancing look) water is darker, cooler and nearly opaque; from high up, light and warm
+    vec3 dv = cameraPosition - vW; float sn = abs(dv.y) / max(length(dv), 1e-3);
+    float low = max(1.0 - smoothstep(0.17, 0.4, sn), 1.0 - smoothstep(0.45, 0.85, cameraPosition.y - uY));
+    float brk = smoothstep(0.3, 0.64, nb);
+    a = body * mix(mix(0.42, 0.82, low), 1.0, brk) * mix(0.58, 0.94, low);
+    col = mix(cSilk, cWash, low) * (0.93 + 0.14 * nb);
+  } else if (vKind > 2.5) {
     // the boat's reflection and the water it stirs: a soft blot, ragged round its edge, streaked along (vSeed: how dark)
     float d = length(vec2((vS - 0.5) * 2.0, vQ)), rag = 0.82 + 0.1 * sin(atan(vQ, vS - 0.5) * 5.0 + vSeed * 7.0) + 0.05 * sin(vS * 31.0);
     a = vAl * (1.0 - smoothstep(rag * 0.4, rag, d)) * (0.8 + 0.2 * sin(vS * 23.0 + vQ * 3.0));
     col = mix(cWash, cInk, vSeed);
-  } else if (vKind > 1.5) {
-    // a wash: soft across, ragged along both edges and at the ends, uneven
-    float rag = 0.62 + 0.2 * sin(vS * 17.0 + vSeed * 40.0) + 0.12 * sin(vS * 43.0 + vSeed * 13.0);
-    a = vAl * (1.0 - smoothstep(rag * 0.45, rag, abs(vQ))) * smoothstep(0.0, 0.22 + 0.1 * sin(vQ * 5.0 + vSeed * 9.0), vS) * smoothstep(1.0, 0.75 + 0.1 * sin(vQ * 4.0 + vSeed * 7.0), vS);
-    a *= 0.8 + 0.2 * sin(vS * 9.0 + vQ * 2.0 + vSeed * 20.0);
-    // (a wash on silk is never even: it thins in streaks along the water)
-    a *= 0.7 + 0.3 * smoothstep(-0.3, 0.6, sin(vQ * 7.0 + vSeed * 30.0 + 2.0 * sin(vS * 5.0 + vSeed * 11.0)));
-    col = cWash;
   } else {
     // a brush line: pressed in the middle, lifted at both ends, a little dry (it breaks here and there)
     float br = 1.0 - smoothstep(0.4, 1.0, abs(vQ));
@@ -531,8 +529,7 @@ varying vec2 vP; varying float vA; varying float vSeed; varying float vFig; vary
     }
   } else {
     // a flake as a flick of white from the brush: a soft round blot
-    float an = atan(vP.y, vP.x), e = 0.8 + 0.035 * sin(an * 5.0 + vSeed * 9.0);
-    float r = length(vP), a = vA * (1.0 - smoothstep(e * 0.5, e, r));
+    float r = length(vP), a = vA * (1.0 - smoothstep(0.4, 0.8, r));
     if (a < 0.02) discard;
     diffuseColor = vec4(cSnow * (0.92 + 0.12 * (1.0 - r)), a * 0.95);
   }`);
@@ -577,10 +574,15 @@ function paintFigures(g, R) {
     }
     g.fillStyle = col; g.beginPath(); g.moveTo(L[0][0], L[0][1]); for (const q of L) g.lineTo(q[0], q[1]); for (let i = Rr.length - 1; i >= 0; i--) g.lineTo(Rr[i][0], Rr[i][1]); g.closePath(); g.fill();
   };
-  // a wash: a soft-edged fill of thin colour
+  // a wash: a soft-edged fill of thin colour. (Softened by drawing only its shadow, blurred: the shape itself is drawn far
+  // off the canvas and its shadow is thrown back into place. ctx.filter would be simpler, but Safari before 18 ignores
+  // it and the washes would come out hard-edged; shadowBlur works everywhere. The path is put in the canvas's own pixels
+  // first, as shadows are not turned or moved by the transform.)
+  const OFF = 4096;
   const wash = (pts, col, blur = 1.2) => {
-    g.save(); g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath();
-    const N = pts.length * 6; for (let i = 0; i <= N; i++) { const p = cr([...pts, pts[0]], i / N); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }
+    const m = g.getTransform(), N = pts.length * 6, ring = [...pts, pts[0]];
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.shadowColor = col; g.shadowBlur = blur * 2; g.shadowOffsetX = OFF; g.shadowOffsetY = 0; g.fillStyle = '#000'; g.beginPath();
+    for (let i = 0; i <= N; i++) { const p = cr(ring, i / N), x = m.a * p[0] + m.c * p[1] + m.e - OFF, y = m.b * p[0] + m.d * p[1] + m.f; i ? g.lineTo(x, y) : g.moveTo(x, y); }
     g.closePath(); g.fill(); g.restore();
   };
   // a dot of the brush's tip (the pupil of an eye)
@@ -624,12 +626,15 @@ function paintFigures(g, R) {
       // the head, turned up: the hat behind it first, pushed back and hanging on its cord
       turn(126, 118, -0.4, () => {
         turn(104, 84, -0.5, () => {
-          // a broad flat cone seen from a little below: the brim's underside, the cone, the ink round it, ribs from its crown
-          wash([[40, 88], [70, 98], [100, 104], [130, 98], [160, 88], [100, 92]], HAT2, 0.8);
-          wash([[40, 88], [80, 70], [100, 62], [120, 70], [160, 88], [100, 92]], HAT, 0.8);
-          brush([[40, 88], [100, 95], [160, 88]], 2.8); brush([[42, 89], [70, 99], [100, 105], [130, 99], [158, 89]], 1.8, INK2);
-          brush([[40, 88], [78, 70], [100, 62]], 2.4); brush([[100, 62], [122, 71], [160, 88]], 2.4);
-          for (let k = 0; k < 8; k++) { const f = (k + 0.5) / 8; brush([[100, 64], [44 + f * 112, 90 + Math.sin(f * 3.1) * 4]], 1, INK2, { a: 0.1, b: 0.3 }); }
+          // a broad, flat, worn straw hat seen from a little below, a little lop-sided: the brim's underside, the shallow
+          // crown, an ink line round it that the brush lifts from here and there, and the plaiting in short broken strokes
+          wash([[24, 92], [62, 100], [104, 103], [146, 97], [182, 86], [104, 93]], HAT2, 0.9);
+          wash([[24, 92], [60, 80], [94, 72], [112, 73], [150, 79], [182, 86], [104, 93]], HAT, 0.9);
+          brush([[24, 92], [50, 94], [74, 95]], 2.6); brush([[82, 95], [112, 94], [140, 91]], 2.4); brush([[148, 90], [166, 88], [182, 86]], 2.2);
+          brush([[28, 93], [62, 101], [100, 104]], 1.6, INK2); brush([[110, 103], [146, 98], [178, 88]], 1.4, INK2);
+          brush([[26, 91], [52, 83], [78, 76]], 2.2); brush([[86, 73], [100, 71.5], [112, 72.5]], 2); brush([[122, 74], [152, 80], [180, 86]], 2.2);
+          for (let k = 0; k < 16; k++) { const f = (k + 0.5) / 16 + (R() - 0.5) * 0.03, r = 0.25 + 0.7 * R(), x0 = 98 + (f - 0.5) * 150 * r, y0 = 73 + (92 - 73) * r + Math.abs(f - 0.5) * 6 * r; brush([[x0, y0], [x0 + 6 + 6 * R(), y0 + (f - 0.5) * 6 + 1]], 0.9, INK3, { a: 0.2, b: 0.4 }); }
+          for (const f of [0.18, 0.42, 0.63, 0.84]) brush([[98 + (f - 0.5) * 40, 76 + R() * 3], [24 + f * 158, 92 - f * 4]], 0.8, INK3, { a: 0.2, b: 0.3, tail: 0.1 });
         });
         // the face, in profile to the right: a warm wash and his few lines; his hair dark on the back of the head
         wash([[106, 98], [116, 78], [138, 73], [148, 86], [156, 100], [151, 110], [149, 118], [138, 123], [122, 124], [108, 112]], SK, 0.7);
@@ -683,7 +688,7 @@ function paintFigures(g, R) {
     brush([[96, 400], [108, 436], [104, 472]], 1.9); brush([[132, 404], [140, 440], [136, 476]], 1.7, INK2); brush([[184, 424], [190, 450], [186, 474]], 1.7, INK2);
     brush([[90, 330], [94, 370], [88, 400]], 1.6, INK2);
     // the head, lifted a little when he looks up at the gate
-    turn(146, 282, up ? -0.24 : 0, () => {
+    turn(146, 282, up ? -0.4 : 0, () => {
       // the hood: a pale blue cloth over his head, falling behind on to his shoulders and back
       wash([[96, 306], [92, 260], [104, 222], [128, 198], [156, 194], [176, 208], [180, 236], [166, 270], [150, 296], [120, 312]], BL, 1.0);
       wash([[96, 300], [96, 260], [110, 226], [128, 248], [126, 300]], BL2, 3);
@@ -697,7 +702,7 @@ function paintFigures(g, R) {
       brush([[180, 234], [183, 244], [178, 250], [181, 258], [174, 268], [160, 276]], 2.2);
       brush([[144, 233], [150, 229.5], [158, 231]], 1.3, INK2); brush([[164, 231], [170, 228.6], [176, 230.5]], 1.2, INK2);
       brush([[146.5, 240.5], [152, 238.6], [158.5, 239.8]], 1.7); brush([[165.5, 239.5], [170, 238], [174.5, 239]], 1.5);
-      dot(up ? 153.6 : 152.6, up ? 241.0 : 242.0, 1.9); dot(up ? 171.2 : 170.4, up ? 240.4 : 241.4, 1.7);
+      dot(up ? 154.2 : 152.6, up ? 240.6 : 242.0, 1.9); dot(up ? 171.6 : 170.4, up ? 240.0 : 241.4, 1.7);
       brush([[170, 243], [174, 252], [168, 255]], 1.4, INK2);                          // the nose
       brush([[160, 262.5], [170, 262]], 1.2, INK2);                                    // the mouth
       for (const [x0, x1, y1] of [[158, 155, 281], [163, 162, 284], [168, 169, 280]]) brush([[x0, 268], [x1, y1]], 0.8, INK3, { a: 0.2, b: 0.5, tail: 0.1 });     // (a few hairs of beard)
@@ -795,8 +800,9 @@ lifeFor(13954, {
     const sy = 0.2 * sw * scull, sp = -0.04 * scull * Math.cos(ph * TAU);
     this.child(this.sweep, PIN.x, PIN.y, PIN.z, sy, sp, 0.25 * scull * Math.cos(ph * TAU));
     this.hw.copy(HANDLE).applyMatrix4(MO);                                      // (the handle, where it is now)
-    // the boatman leans into each push of the stroke and stands back from it (his two drawings, changing speck by speck)
-    const lean = scull > 0.08 ? sm((sw * Math.min(1, scull * 2) + 0.12) / 0.3) : 0;
+    // the boatman leans into each push of the stroke and stands back from it: his two drawings, changed at once where
+    // the stroke turns (at either end of the sweep's swing, as the gentleman's head goes up in one move)
+    const lean = scull > 0.15 && Math.cos(ph * TAU) > 0 ? 1 : 0;
     // the gentleman: at the gate he lifts his head and looks up at the gate, then sinks back
     const tau = t >= C0 ? (t - C0) % PERIOD : -1;
     const look = tau < 0 ? 0 : sm((tau - R_LOOK) / 0.5) * (1 - sm((tau - (R_TURN - 0.15)) / 0.55));
@@ -854,8 +860,8 @@ lifeFor(13954, {
       this.put(st.u + hu * HL * 0.97, st.o + ho * HL * 0.97, 0.11, 0.006, st.th + Math.PI / 2, 0.75 * on, 0.4, 1);
       this.put(st.u - hu * HL * 0.95, st.o - ho * HL * 0.95, 0.09, 0.0055, st.th + Math.PI / 2, 0.65 * on, 0.9, 1);
       // its wake: short lines going out in a V behind it from where it has been, fading as they spread
-      for (let k = 1; k <= 14; k++) {
-        const te = t - k * 0.26; if (te < C0) break;
+      for (let k = 1; k <= 10; k++) {
+        const te = t - k * 0.36; if (te < C0) break;
         const p = this.at(te, this.past, calm), age = t - te, f = p.go * Math.pow(Math.max(0, 1 - age / 3.8), 1.2); if (f < 0.03) continue;
         const ph = Math.cos(p.th), pho = Math.sin(p.th), spread = 0.08 + 0.085 * age;
         for (let sd = -1; sd <= 1; sd += 2) {
