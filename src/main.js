@@ -189,10 +189,11 @@ input.onGesture = () => sound.unlock();
 // Settings, kept between visits. Reduced motion starts off everywhere, whatever the system says (the owner: always off; a
 // phone set to reduce motion was given three still pictures for the opening's flight). It is still in the settings, to switch on.
 const SETTINGS = 'after-hours.settings';
-const set = { master: 0.8, motor: 0.5, music: 0.8, reduce: false, slowmo: true, big: false, hold: false, mirror: true, stats: true, gallerymusic: true, guards: true, escapes: true, gentle1: true,
+const set = { master: 0.8, motor: 0.5, music: 0.8, reduce: false, slowmo: true, big: false, hold: false, mirror: true, stats: true, gallerymusic: true, guards: true, escapes: true, gentle1: true, gentle: true,
   autogo: matchMedia('(pointer: coarse)').matches, assist: matchMedia('(pointer: coarse)').matches };      // on a phone the car drives itself and is helped round corners, unless switched off
 try { Object.assign(set, JSON.parse(localStorage.getItem(SETTINGS) || '{}')); } catch { /* no storage */ }
 if (!set.motion2) { set.reduce = false; set.motion2 = true; try { localStorage.setItem(SETTINGS, JSON.stringify(set)); } catch { /* fine */ } }      // (once: it was saved as on wherever the system asked for it; from now on only the player's own switch turns it on)
+if (!set.steer2) { set.gentle = true; set.gentle1 = true; set.steer2 = true; try { localStorage.setItem(SETTINGS, JSON.stringify(set)); } catch { /* fine */ } }      // (once, 2026-12-06: every car steers gently as it comes, for those who had played before too; Settings, Driving, to switch it off)
 for (const k of ['master', 'motor', 'music']) if (!(typeof set[k] === 'number' && set[k] >= 0 && set[k] <= 1)) set[k] = k === 'motor' ? 0.5 : 0.8;      // (a volume that is not a number stopped the sound being built, and then threw every frame)
 
 const G = {
@@ -204,7 +205,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.11.25.148';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.11.25.149';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
@@ -1449,7 +1450,7 @@ function play(dt, real) {
   G.inp = inp;      // (what was asked of the toy this frame, before a robot's grip takes it: src/baserun.js reads the steering that shakes one off)
   if (v.kind === 'car') {
     if (inp.coast && !G.testInput && !G.ride) { const vf = v.vel.x * Math.sin(v.yaw) + v.vel.z * Math.cos(v.yaw); inp.throttle = vf > 0.4 ? -0.45 : 0; }      // thumb off: it pulls up
-    v.gentle = !!(garage.sel.car === 'buggy' ? set.gentle1 : set.gentle);      // the red RC Car is gentle as it comes (Settings, Driving); the others only if asked
+    v.gentle = !!(garage.sel.car === 'buggy' ? set.gentle1 : set.gentle);      // every car is gentle as it comes (Settings, Driving), the red RC Car on its own switch
     if (set.assist && !(G.auto && racing) && !G.ride) steerHelp(v, inp, dt);
   }
   if (G.held) input.latched = false;      // (and by a robot's grip: set down by the bin, the car drove off)
