@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { escapeFor, paint, CELL } from './kit.js';
 import { Cards, flyCards, poseFly, beat, bouquetAtlas } from '../life/64029-bouquet-earthenware-vase.js';
 
-const SPAN = 0.34;                                  // its wingspan, out on the floor (the show's is 0.26)
+const SPAN = 0.34;                                  // its wingspan, out on the floor (a little more than the show's 0.30)
 const FLY_H = 0.5, LIE = 0.012;                     // how high it flies (the middle of its lilt); its body on the floor
 const SHUT = 1.52, FLAT = 0.06;                     // its wings shut over its back; open flat to bask
 const HUES = ['#d2622c', '#c9592a', '#e0753a', '#1f150f', '#2b1f17', '#e9c35b', '#f1ebdd', '#5d86c8', '#8a6a48'];
