@@ -20,6 +20,7 @@
 // frame unless the toy is within 40 m of the shop.
 import * as THREE from 'three';
 import { MOTIF, MOTIF_COLOURS, hz } from './motif.js';
+import { clue } from './cluelog.js';      // the Field-trip notebook's clue log
 import { canvasTex, C } from './glowkit.js';
 import { FINISH_S } from './sledland.js';
 
@@ -292,7 +293,7 @@ export class TuxPortal {
   _showNote(on) { this.cardEl.style.opacity = on ? '1' : '0'; this.showing = on; this.cardAt = on ? { x: this.k.pos.x, z: this.k.pos.z, t: this.t } : null; }
   _read() {
     if (this.showing) { this._showNote(false); return; }
-    this._showNote(true);
+    this._showNote(true); clue('portal:note', 'letter', 'Pinned by the portal', G_NOTE.join('\n') + '\n— G.', this.k.pos);
     const S = this.story || this.k.G.story;
     if (S && S.add('portal')) this.k.say('G. for groundskeeper. He has been shutting that thing for a while.', 0.8, 6);
   }

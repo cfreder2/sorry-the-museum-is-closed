@@ -4,6 +4,7 @@
 // with a sprint time on it (389). And a birthday cake nobody has blown the candles out on.
 import * as THREE from 'three';
 import { feature } from './features.js';
+import { clue } from './cluelog.js';      // the Field-trip notebook's clue log
 import { wallSpots } from './placing.js';
 import { TAU, std, metal, glowMat, canvasTex, lathe, glow, spot, block, rnd, ease } from './level3kit.js';
 
@@ -188,7 +189,7 @@ feature({
     block(k, s.x, s.z, 0.24, 0.27, r.y, r.y + 0.56);
     Object.assign(this, { at: { x: s.x, y: r.y, z: s.z }, pivot, screen, t: -1, look: { at: { x: s.x + 0.62, y: r.y + 0.62, z: s.z - 0.04 }, look: { x: s.x + 0.2, y: r.y + 0.38, z: s.z - 0.04 } }, view: 0 });
   },
-  near(v, k) { return this.at && this.t >= 3 && k.close(this.at, 1.2, 0.6) ? { verb: 'READ', hint: 'A fax. E to read it.', act: () => { this.view = 5; } } : null; },
+  near(v, k) { return this.at && this.t >= 3 && k.close(this.at, 1.2, 0.6) ? { verb: 'READ', hint: 'A fax. E to read it.', act: () => { this.view = 5; clue('l3:fax', 'fax', 'TERZO PIANO', 'TAVOLO PER DUE\nORE 23:00\nCALDO!\nsuonate il campanello al passe'); } } : null; },
   active(k) { return !!this.at && k.inRoom('B3-49', 0.5); },
   update(dt, k) {
     if (this.t < 0 && k.close(this.at, 2.2)) { this.t = 0; for (let i = 0; i < 6; i++) k.synth.note([1300, 2100, 1700, 2400, 1100, 1900][i], 0.12, { type: 'square', vol: 0.02, at: i * 0.13 }); k.synth.noise(1.6, { vol: 0.015, lp: 3000, at: 0.9 }); }
@@ -265,7 +266,7 @@ feature({
     block(k, wx + 0.3, rz, 0.2, 0.2, y, y + 1.8);
     Object.assign(this, { y, cooler: { x: wx + 0.2, z: cz, v: 0 }, rack: { x: wx + 0.3, z: rz, g: sway, a: 0, va: 0 }, view: 0, look: closeLook(this.board, 0.66, 0.85) });
   },
-  near(v, k) { return this.board && k.close({ x: this.board.x + 0.6, y: this.y, z: this.board.z }, 0.7, 0.6) ? { verb: 'READ', hint: 'A notice board. E to read it.', act: () => { this.view = 6; } } : null; },
+  near(v, k) { return this.board && k.close({ x: this.board.x + 0.6, y: this.y, z: this.board.z }, 0.7, 0.6) ? { verb: 'READ', hint: 'A notice board. E to read it.', act: () => { this.view = 6; clue('l3:notice', 'notice', '', ['G389 corridor · record 3.62 s · beat it!', 'SNOW ON THE TERRACE: roll it, stack it', '395: go round it three times', 'Ruth\'s cake · 3:30, office · DON\'T BE LATE'].join('\n')); } } : null; },
   active(k) { return !!this.board && k.inRoom('B3-54', 0.3); },
   update(dt, k) {
     const p = k.pos, v = k.v, sp = Math.hypot(v.vel.x, v.vel.z);

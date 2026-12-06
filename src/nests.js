@@ -22,6 +22,7 @@ import * as THREE from 'three';
 import { once } from './budget.js';      // (a canvas painted once: on a phone it is let go once it is on the graphics card)
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { feature } from './features.js';
+import { clue } from './cluelog.js';      // the Field-trip notebook's clue log
 import { Geo } from './geo.js';
 import { mice } from './mice.js';
 import { roomAt } from './plan.js';
@@ -490,7 +491,7 @@ feature({
   // ---------------------------------------------------------------- the card
   _show(c, at) {
     this.cardEl.innerHTML = '';
-    if (c) { const cv = card(c); cv.style.cssText = 'width:100%;height:auto;display:block'; this.cardEl.appendChild(cv); }
+    if (c) { clue('nest:' + c.title, c.kind === 'file' ? 'page' : 'letter', c.title, c.lines.join('\n'), at); const cv = card(c); cv.style.cssText = 'width:100%;height:auto;display:block'; this.cardEl.appendChild(cv); }
     this.cardEl.style.opacity = c ? '1' : '0'; this.showing = c || null; this.cardAt = c ? { x: at.x, z: at.z, t: this.t } : null;
   },
 

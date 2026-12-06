@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { once } from './budget.js';
 import { BOARD, plainText } from './boardtext.js';
+import { clue } from './cluelog.js';      // the Field-trip notebook's clue log
 
 const KEY = 'after-hours.boards';
 const FONT = '"Marker Felt", "Bradley Hand", "Segoe Print", "Chalkboard SE", "Comic Sans MS", "Comic Neue", cursive';
@@ -203,6 +204,7 @@ export class Whiteboards {
     const text = plainText(b.lines);
     this.el.querySelector('#bcTitle').textContent = b.title;
     this.el.querySelector('#bcText').textContent = text;
+    clue('board:' + b.id, 'board', b.title, text, b.room);
     this.el.hidden = false;
     this.el.querySelector('button').focus({ preventScroll: true });
     const fresh = !this.read.has(b.id);
