@@ -65,7 +65,7 @@ function logTex() {
     c.fillStyle = '#1c3a26'; for (let y = 0; y < h; y += 4) c.fillRect(0, y, w, 1);
     c.font = 'bold 30px "Courier New", monospace'; c.fillStyle = '#7dffa8'; c.fillText('OBSERVATION 2 · LOG', 22, 46);
     c.font = '24px "Courier New", monospace';
-    [['21:02', 'shown: a card'], ['21:04', 'it painted it'], ['21:05', 'the paint MOVES'], ['22:40', 'upstairs: paintings moving'], ['23:15', 'counts to twenty. again.'], ['23:58', 'shown: nothing. nothing.']]
+    [['21:02', 'shown: a card'], ['21:04', 'it painted it'], ['21:05', 'the paint MOVES'], ['22:40', 'upstairs: paintings moving'], ['23:15', 'counts to ten. again.'], ['23:58', 'shown: nothing. nothing.']]
       .forEach(([t, s], i) => { c.fillStyle = '#4fa06a'; c.fillText(t, 22, 94 + i * 36); c.fillStyle = i === 2 ? '#d8ffe4' : '#8fe8a8'; c.fillText(s, 116, 94 + i * 36); });
     c.fillStyle = '#7dffa8'; c.fillRect(116, 94 + 5 * 36 + 10, 14, 4);
   });
