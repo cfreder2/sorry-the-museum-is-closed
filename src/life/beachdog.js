@@ -236,14 +236,17 @@ const stepOf = (p, duty, stride, hgt, o) => { if (p < duty) { o.z = stride * (0.
 const _sT = { z: 0, y: 0 }, _sG = { z: 0, y: 0 };
 
 export class Dog {
-  constructor(col, S = 1) {
+  // (gain: what its marks are drawn at, where they share a dimmed mesh; its colours are lifted by as much, so it is the
+  // same brown dog in the show and loose)
+  constructor(col, S = 1, gain = 1) {
     this.S = S;
     // his browns: the dark of its shadow side and its underneath, the brown of it, a warmer red-brown, and the top of
     // it where the light from above falls (still a brown, never cream)
     this.c = {
-      dk: col('#170e09'), mid: col('#25170f'), warm: col('#332116'), rust: col('#3e281a'), lt: col('#4a3120'), hi: col('#563a26'),
-      nose: col('#0b0604'), legN: col('#24170f'), legF: col('#190f0a'),
+      dk: col('#1c0d09'), mid: col('#2d1610'), warm: col('#3e2017'), rust: col('#4b281c'), lt: col('#583123'), hi: col('#643a2a'),
+      nose: col('#0d0605'), legN: col('#2b1610'), legF: col('#1d0f0b'),
     };
+    if (gain !== 1) for (const k in this.c) this.c[k].multiplyScalar(1 / gain);
     this.J = {}; for (const k of ['W', 'Hp', 'Cc', 'Br', 'Rc', 'Ln', 'nb', 'hd', 'mz', 'ns', 'sk', 'e0', 'e1', 'e2', 'e3', 'tr', 'tm', 'tt', 'tu']) this.J[k] = V3();
     this.legs = LEGS.map(() => ({ J: V3(), K: V3(), H: V3(), F: V3() }));
     this.t0 = V3(); this.t1 = V3(); this.sp = V3(); this.ax = V3(); this.O = {};
@@ -260,11 +263,11 @@ export class Dog {
   pose(P) {
     const J = this.J, calm = P.calm ? 0.5 : 1;
     const go = ss(0.03, 0.16, P.v), run = ss(0.5, 0.95, P.v), trot = go * (1 - run);
-    const ph = P.ph * TAU, bow = P.bow || 0, sniff = P.sniff || 0, alert = P.alert || 0, bark = P.bark || 0;
+    const ph = P.ph * TAU, bow = this._bow = P.bow || 0, sniff = P.sniff || 0, alert = P.alert || 0, bark = P.bark || 0;
     // the back: low and level; in a gallop it gathers and stretches, and the body rocks fore and aft
     const rock = run * 0.09 * Math.sin(ph), flex = run * 0.02 * Math.cos(ph), lift = run * 0.016 * Math.max(0, Math.sin(ph + 0.6)) + trot * 0.005 * Math.abs(Math.sin(ph * 2));
-    J.W.set(0, 0.15 + lift - rock * 0.1 - 0.065 * bow - 0.01 * sniff, 0.074 + flex + 0.012 * bow);
-    J.Hp.set(0, 0.146 + lift + rock * 0.1 + 0.008 * bow, -0.086 - flex);
+    J.W.set(0, 0.15 + lift - rock * 0.1 - 0.065 * bow - 0.01 * sniff, 0.066 + flex + 0.012 * bow);
+    J.Hp.set(0, 0.146 + lift + rock * 0.1 + 0.008 * bow, -0.078 - flex);
     J.Cc.set(0, J.W.y - 0.046, J.W.z + 0.012);                // the chest
     J.Br.set(0, J.W.y - 0.09, J.W.z + 0.022);                 // the brisket, deep and low in front
     J.Rc.set(0, J.Hp.y - 0.034, J.Hp.z - 0.012);              // the rump
@@ -280,14 +283,14 @@ export class Dog {
     J.ns.copy(J.hd).lerp(J.mz, 0.94);                         // (the nose sits on the end of the muzzle)
     J.sk.set(J.hd.x - sl * 0.008, J.hd.y + 0.018, J.hd.z - cl * 0.008);
     // the ears hang from the top of the head, and flop with its stride; they fly back in a gallop and lift at a bark
-    const ef = run * 0.026 + bark * 0.008 + alert * 0.005, flop = (go * 0.011 + run * 0.006) * Math.sin(ph * 2 + 0.8);
+    const ef = run * 0.01 + bark * 0.008 + alert * 0.005, flop = (go * 0.011 + run * 0.006) * Math.sin(ph * 2 + 0.8);
     for (let e = 0; e < 2; e++) {
       const root = e ? J.e2 : J.e0, tip = e ? J.e3 : J.e1, sd = e ? -1 : 1, fl = flop * (e ? 0.8 : 1);
       root.set(J.hd.x + cl * 0.02 * sd - sl * 0.006, J.hd.y + 0.014, J.hd.z - sl * 0.02 * sd - cl * 0.006);
       tip.set(root.x + cl * (0.012 + 0.006 * Math.abs(fl) / 0.011) * sd - sl * (0.008 + ef), root.y - 0.04 + ef * 0.8 + fl, root.z - sl * 0.012 * sd - cl * (0.008 + ef));
     }
-    // the tail: carried low behind with a curl at the end, wagging; out level behind in a gallop; up in a bow
-    const wag = (P.wag || 0) * (0.45 + 0.25 * calm) * Math.sin(P.wagPh || 0), up = 0.12 - 0.2 * run + 0.45 * bow + 0.15 * alert, curl = 0.38 - 0.25 * run;
+    // the tail: carried low behind with a curl at the end, wagging; trailing down and tucked in a gallop; up in a bow
+    const wag = (P.wag || 0) * (0.45 + 0.25 * calm) * Math.sin(P.wagPh || 0), up = 0.03 - 0.65 * run + 0.5 * bow + 0.2 * alert, curl = 0.38 - 0.5 * run;
     J.tr.set(0, J.Hp.y - 0.004, J.Hp.z - 0.026);
     seg(J.tr, J.tm, up, 0.034, wag); seg(J.tm, J.tt, up + curl, 0.028, wag * 1.3); seg(J.tt, J.tu, up + 2 * curl, 0.02, wag * 1.6);
     // the legs: each foot set down by the stride (a trot, two beats by diagonals; a gallop, four, the hinds together),
@@ -298,16 +301,16 @@ export class Dog {
       stepOf(pT1, 0.58, 0.09, 0.026, _sT); stepOf(pG1, 0.38, 0.18, 0.045, _sG);
       const dz = trot * _sT.z + run * _sG.z, dy = trot * _sT.y + run * _sG.y;
       if (front) {
-        L.J.set(sd * 0.024, J.W.y - 0.05, J.W.z + 0.004);
-        L.F.set(sd * 0.026, 0.008 + dy, J.W.z + 0.012 + dz + 0.055 * bow);
-        knee(L.J, L.F, 0.05, 0.056, -1, L.K); L.K.x = sd * 0.025;
+        L.J.set(sd * 0.03, J.W.y - 0.05, J.W.z + 0.004);
+        L.F.set(sd * 0.032, 0.008 + 0.012 * bow + dy, J.W.z + 0.012 + dz + 0.055 * bow);
+        knee(L.J, L.F, 0.05, 0.056, -1, L.K); L.K.x = sd * 0.031;
         L.H.copy(L.F);
       } else {
-        L.J.set(sd * 0.028, J.Hp.y - 0.03, J.Hp.z + 0.004);
-        L.F.set(sd * 0.028, 0.008 + dy, J.Hp.z - 0.002 + dz);
+        L.J.set(sd * 0.033, J.Hp.y - 0.03, J.Hp.z + 0.004);
+        L.F.set(sd * 0.034, 0.008 + dy, J.Hp.z - 0.002 + dz);
         // the hock stands a little behind the foot and above it; the stifle forward between hip and hock
-        L.H.set(sd * 0.028, L.F.y + 0.036, L.F.z - 0.012 - 0.01 * run);
-        knee(L.J, L.H, 0.05, 0.042, 1, L.K); L.K.x = sd * 0.032;
+        L.H.set(sd * 0.034, L.F.y + 0.036, L.F.z - 0.012 - 0.01 * run);
+        knee(L.J, L.H, 0.05, 0.042, 1, L.K); L.K.x = sd * 0.037;
         L.F.set(L.F.x, L.H.y - 0.036, L.H.z + 0.012 + 0.01 * run);
       }
     }
@@ -355,7 +358,9 @@ export class Dog {
         // (the thigh's coat, a stroke down and back over the haunch)
         this.st(this.w(L.J, sd * 0.02, 0.03, 0.008, A), this.w(L.K, sd * 0.01, 0.014, -0.008, B), 0.013, nr ? c.warm : c.dk, this.so(0, 0.6, 1.25));
       }
-      this.db(this.w(L.F, 0, 0.006, 0.008, A), 0.0125, c.dk, this.sdb(0.2, 0, 1.4));
+      // (in a bow the forelegs lie out along the ground: a touch along each, so the paw is on the end of its leg)
+      if (front && this._bow > 0.15) for (let q = 0.35; q < 0.9; q += 0.3) { this.sp.lerpVectors(L.K, L.F, q); this.db(this.w(this.sp, 0, 0.006, 0, A), 0.016, lo, this.sdb(0.3, 0, 1.3)); }
+      this.db(this.w(L.F, 0, 0.006, front ? 0.004 : 0.008, A), 0.0125, front && this._bow > 0.15 ? lo : c.dk, this.sdb(0.2, 0, 1.4));
     }
     // the body: a dark core a little inside the coat (it fills between the strokes), the belly's dark under it, the
     // deep chest and the rump end-on, then the coat, each stroke coloured by how much its place faces up
@@ -366,7 +371,7 @@ export class Dog {
     const sp = this.sp, ax = this.ax;
     ax.subVectors(J.Cc, J.Rc); const bl = ax.length(); ax.multiplyScalar(1 / bl);
     for (let i = 0; i < this.coat.length; i++) {
-      const m = this.coat[i], t = m.t, rx = (0.036 + 0.004 * t) * m.cap;
+      const m = this.coat[i], t = m.t, rx = (0.042 + 0.004 * t) * m.cap;
       const ry = m.ca > 0 ? 0.03 * m.cap : (0.03 + 0.034 * ss(0.35, 1, t) + 0.008 * (1 - ss(0, 0.3, t))) * m.cap;      // (deep in the chest, tucked up at the waist)
       sp.copy(J.Rc).addScaledVector(ax, t * bl);
       const px = m.sa * rx, py = m.ca * ry - 0.002, half = m.len / 2, drop = 0.28 * Math.abs(m.sa) * half;

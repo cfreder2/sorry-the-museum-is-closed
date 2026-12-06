@@ -26,7 +26,7 @@ escapeFor(71573, {
   line: 'A little dog is out.',
   back: 'The little dog is home.',
   count: 1, speed: 0.32, herd: 0.5, radius: 0.34, height: 0.42, need: 0.4, rest: [5, 10], react: 'off', hold: 2.6, chips: 30,
-  colors: ['#25170f', '#332116', '#3e281a', '#170e09', '#4a3120', '#24170f'],
+  colors: ['#2d1610', '#3e2017', '#4b281c', '#1c0d09', '#583123', '#2b1610'],
   // his short loaded stroke, laid the way it is going
   mark: { cell: KCELL.dab, w: [0.014, 0.024], long: [1.8, 2.6], turn: 0, jit: 0.5 },
   parts(E) { return [{ x: E.x, y: E.y + 0.2, z: E.z, r: 0.2, ry: 0.13 }]; },

@@ -129,8 +129,8 @@ const DOG_CYC = [
   [2.2, -0.64, 1.04, PI], [2.55, -0.62, 1.05, PI],
   [2.8, -0.6, 1.2, PI], [3.3, -0.6, 1.2, PI],                       // a wave at its feet: it skips back, and bows to it
   [3.72, -0.5, 0.93, PI], [4.12, -0.48, 0.9, PI],                   // out after the water as it draws back; nose down; then up, still
-  [4.36, -0.45, 1.0, null], [4.8, -0.34, 1.3, null], [5.22, -0.2, 1.52, null],      // away from the wash
-  [5.45, -0.16, 1.58, 0.5], [5.72, -0.16, 1.58, 1.9], [5.98, -0.15, 1.57, 1.9],     // caught; round to face it
+  [4.36, -0.5, 1.02, null], [4.8, -0.74, 1.3, null], [5.22, -0.32, 1.47, null],     // away from the wash, across the look and never at it
+  [5.45, -0.16, 1.58, 1.0], [5.72, -0.16, 1.58, 1.9], [5.98, -0.15, 1.57, 1.9],     // caught; round to face it
   [6.28, 0.05, 1.5, 1.9], [6.46, 0.07, 1.5, 1.9], [6.62, 0.03, 1.57, 1.9],         // up to the boat; a hop back as it goes
   [7.02, 0.12, 1.3, null], [7.5, 0.22, 1.07, null], [7.86, 0.28, 0.93, null],      // after it
   [8.05, 0.3, 0.9, PI], [8.62, 0.3, 0.9, PI],                       // a bow at the edge of the sea
@@ -208,7 +208,7 @@ lifeFor(71573, {
     const C = this.C = cards(NM, { mirror: true });
     C.u.uY0.value = L.y + Y0; C.u.uGain.value = 0.8;
     L.add(C.mesh); L.add(C.mirror);
-    this.dog = new Dog(h => col(h, 0.08), DOG_S);
+    this.dog = new Dog(h => col(h, 0.08), DOG_S, 0.8);      // (its marks are drawn at the sea's 0.8: lifted back, so it is the loose dog's own brown)
     this.pathW = keyPath(DOG_WAKE); this.pathC = keyPath(DOG_CYC);
     // the dog's stride, counted out once along its whole day (its feet are set down by it, so none slides)
     this.phTab = new Float32Array(Math.ceil((T_CYC + CYCLE) * 120) + 2);
@@ -589,6 +589,8 @@ vec3 V = normalize(cameraPosition - lifeP);
     C.end();
   },
 
+  // (a point in the boat's own frame, about its place this frame)
+  boatAt(x, yy, z, o) { return o.copy(this.bp).addScaledVector(this.Rt, x).addScaledVector(this.Up, yy).addScaledVector(this.Hd, z); },
   drawBoat(L, bt, t, calm) {
     const C = this.C, col = this.cols, U = this.gu;
     const e = this.edgeAt(bt.u), inW = clamp01((e - bt.o) / 0.05);
@@ -600,17 +602,17 @@ vec3 V = normalize(cameraPosition - lifeP);
     this.W(fu, fo, 0, Hd).sub(this.W(0, 0, 0, P)); Hd.y = 0; Hd.normalize();
     Rt.set(-Hd.z, 0, Hd.x);
     Up.set(0, 1, 0).addScaledVector(Rt, Math.sin(heel)).addScaledVector(Hd, Math.sin(pitch)).normalize();
-    const base = this.W(bt.u, bt.o, y, this.bp), at = (x, yy, z, o) => o.copy(base).addScaledVector(Rt, x).addScaledVector(Up, yy).addScaledVector(Hd, z);
+    this.W(bt.u, bt.o, y, this.bp);
     const mir = 0.85 * inW;
     // the hull: a dark red low down, his bright red over it, a light line along its gunwale
-    C.stroke(at(0, 0.008, -0.075, A), at(0, 0.008, 0.07, B), 0.017, col.redDk, this.op(CELL.stroke2, 0.3, mir));
-    C.stroke(at(0, 0.02, -0.07, A), at(0, 0.024, 0.075, B), 0.016, col.red, this.op(CELL.stroke, 1, mir));
-    C.dab(at(0, 0.02, 0.07, A), 0.013, col.red, this.op(CELL.dab, 0.8, mir, 1, 0, 1.1));
-    C.stroke(at(0, 0.033, -0.065, A), at(0, 0.036, 0.06, B), 0.004, col.cream, this.op(CELL.dash, 0.5, mir));
+    C.stroke(this.boatAt(0, 0.008, -0.075, A), this.boatAt(0, 0.008, 0.07, B), 0.017, col.redDk, this.op(CELL.stroke2, 0.3, mir));
+    C.stroke(this.boatAt(0, 0.02, -0.07, A), this.boatAt(0, 0.024, 0.075, B), 0.016, col.red, this.op(CELL.stroke, 1, mir));
+    C.dab(this.boatAt(0, 0.02, 0.07, A), 0.013, col.red, this.op(CELL.dab, 0.8, mir, 1, 0, 1.1));
+    C.stroke(this.boatAt(0, 0.033, -0.065, A), this.boatAt(0, 0.036, 0.06, B), 0.004, col.cream, this.op(CELL.dash, 0.5, mir));
     // the mast, and the white sail on it
-    C.stroke(at(0, 0.03, 0.015, A), at(0, 0.165, 0.015, B), 0.0032, col.mast, this.op(CELL.dash, 0.2, mir));
-    C.stroke(at(0.003, 0.045, -0.035, A), at(0.003, 0.15, 0.008, B), 0.026, col.sail, this.op(CELL.stroke, 1, mir));
-    C.stroke(at(0.003, 0.05, 0.02, A), at(0.003, 0.12, 0.03, B), 0.014, col.sail, this.op(CELL.stroke2, 0.8, mir));
+    C.stroke(this.boatAt(0, 0.03, 0.015, A), this.boatAt(0, 0.165, 0.015, B), 0.0032, col.mast, this.op(CELL.dash, 0.2, mir));
+    C.stroke(this.boatAt(0.003, 0.045, -0.035, A), this.boatAt(0.003, 0.15, 0.008, B), 0.026, col.sail, this.op(CELL.stroke, 1, mir));
+    C.stroke(this.boatAt(0.003, 0.05, 0.02, A), this.boatAt(0.003, 0.12, 0.03, B), 0.014, col.sail, this.op(CELL.stroke2, 0.8, mir));
     U.uShade2.value.set(bt.u + 0.02, bt.o + 0.03, 0.09, 0.8 * clamp01((bt.o + 0.04) / 0.1));
   },
 
