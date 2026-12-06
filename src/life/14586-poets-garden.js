@@ -17,19 +17,22 @@
 // tree, stroke by stroke. On each note of the rising figure the next crown turns, left to right: the dark mass at the
 // left, the top of the round bush in a lemon light, the orange tree at the right, and the oleander's flowers come out
 // pink. Then the high held note: the gold reaches the weeping tree and runs down all its hanging strands at once, top
-// to bottom, the strands swinging out under the weight of it as it goes; where it reaches the grass his small white
-// and blue flowers open in a ring that spreads out over the whole meadow, and the wall round the picture warms to his
-// yellow sky. On the falling notes after it ten gold leaves let go of the crowns one by one and come down turning onto
+// to bottom, the strands swinging out under the weight of it as it goes, and leaves its dome olive-gold; where it
+// reaches the grass his small white and blue flowers open in a ring that spreads out over the whole meadow, and his
+// yellow sky comes up on the wall behind the trees and round the picture. By then every crown along the wall has gone
+// over to gold, ochre, orange and lemon from its top most of the way down: it began as summer and it is plainly autumn.
+// On the falling notes after it ten gold leaves let go of the crowns one by one and come down turning onto
 // the grass. The phrase ends, and it is his picture on the floor under his picture: gold above, green below. While
 // you keep looking the strands sway and the grass moves; if the toy drives in, the grass and the strands part round it.
 // When you stop looking the garden goes back the way it came, the far edge of the meadow first, into the foot of the
 // wall under the frame.
 //
 // Every mark is one of his strokes: a long blunt card of paint, loaded at one end and dragged out into bristle marks at
-// the other, laid along the form as he laid it (round the ball of the bush, flame-like up the crowns, down and out on
-// the fir, hanging on the weeping tree, upright in the grass). The turn is the stroke itself turning over. Three draw
+// the other, laid along the form as he laid it (round the ball of the bush, flame-like up the crowns, in curling dark
+// flames on the fir, hanging on the weeping tree, and in the meadow short dashes slanting this way and that, yellow and
+// pale green among the olive, with a few longer upright ones). The turn is the stroke itself turning over. Two draw
 // calls: the garden (ground, grass, flowers, every stroke and leaf, one mesh, all its motion worked out in its shader
-// from the show's clock), and two soft pools of light (the floor and the wall behind the picture), in one.
+// from the show's clock), and three soft pools of light (the floor, round the picture, his sky behind the trees).
 //
 // With "Reduce motion and flashing" on, the strokes turn over at half speed, the strands and the grass sway half as far
 // and half as fast, the leaves turn over slowly as they fall, and the light round the picture comes up over two seconds.
@@ -72,16 +75,16 @@ const GROW = 2.05;                                                      // how f
 const MEADOW = { u: 0.0, o: 0.58, a: 1.4, b: 1.02 };
 const edgeOf = a => 1 + 0.09 * Math.sin(3 * a + 0.7) + 0.06 * Math.sin(5 * a + 2.1) + 0.035 * Math.sin(11 * a + 0.4);
 const meadowR = (u, o) => { const x = (u - MEADOW.u) / MEADOW.a, y = (o - MEADOW.o) / MEADOW.b; return Math.hypot(x, y) / edgeOf(Math.atan2(y, x)); };
-const FIR = { u: -1.04, o: 0.2, h: 1.02, r: 0.17 };
+const FIR = { u: -1.04, o: 0.2, h: 1.02, r: 0.23 };
 const BUSH = { u: -0.72, o: 0.68, h: 0.25, r: [0.28, 0.25, 0.27] };
 const WEEP = { u: 0.68, o: 0.8, top: 0.98, cr: 0.37, drop: 0.25 };      // the dome's top, its radius, how far it falls to its rim
 const OLEANDER = { u: 0.08, o: 0.5, h: 0.2, r: [0.28, 0.19, 0.17] };
 // the trees along the wall: lobes [along, up, rx, ry, rz], how much of each from the top turns, and when
 const CROWNS = [
-  { id: 'left', u: -0.56, o: 0.18, lobes: [[0, 0.56, 0.26, 0.22, 0.16], [-0.2, 0.42, 0.18, 0.17, 0.14], [0.18, 0.66, 0.17, 0.16, 0.13]], stem: 0.36, t: T_LEFT, gold: 0.5, kind: 'olive' },
-  { id: 'tall', u: -0.1, o: 0.15, lobes: [[0, 0.72, 0.21, 0.27, 0.15], [-0.05, 0.94, 0.13, 0.13, 0.1], [0.12, 0.5, 0.18, 0.17, 0.14]], stem: 0.45, t: T_FIRST, gold: 0.55, kind: 'gold' },
-  { id: 'mid', u: 0.33, o: 0.14, lobes: [[0, 0.6, 0.2, 0.2, 0.14], [0.17, 0.48, 0.16, 0.15, 0.12]], stem: 0.36, t: T_MID, gold: 0.55, kind: 'gold' },
-  { id: 'right', u: 1.04, o: 0.18, lobes: [[0, 0.7, 0.2, 0.24, 0.15], [-0.13, 0.5, 0.16, 0.16, 0.13]], stem: 0.4, t: T_RIGHT, gold: 0.6, kind: 'orange' },
+  { id: 'left', u: -0.56, o: 0.18, lobes: [[0, 0.56, 0.26, 0.22, 0.16], [-0.2, 0.42, 0.18, 0.17, 0.14], [0.18, 0.66, 0.17, 0.16, 0.13]], stem: 0.36, t: T_LEFT, gold: 0.72, kind: 'olive' },
+  { id: 'tall', u: -0.1, o: 0.15, lobes: [[0, 0.72, 0.21, 0.27, 0.15], [-0.05, 0.94, 0.13, 0.13, 0.1], [0.12, 0.5, 0.18, 0.17, 0.14]], stem: 0.45, t: T_FIRST, gold: 0.78, kind: 'gold' },
+  { id: 'mid', u: 0.33, o: 0.14, lobes: [[0, 0.6, 0.2, 0.2, 0.14], [0.17, 0.48, 0.16, 0.15, 0.12]], stem: 0.36, t: T_MID, gold: 0.76, kind: 'gold' },
+  { id: 'right', u: 1.04, o: 0.18, lobes: [[0, 0.7, 0.2, 0.24, 0.15], [-0.13, 0.5, 0.16, 0.16, 0.13]], stem: 0.4, t: T_RIGHT, gold: 0.82, kind: 'orange' },
 ];
 // the dark middle ground under them [along, out, up, rx, ry, rz], and the two pale stems in front of it [along, out, height]
 const SHRUBS = [[-0.4, 0.34, 0.26, 0.24, 0.22, 0.15], [-0.14, 0.3, 0.3, 0.2, 0.22, 0.15], [0.4, 0.3, 0.3, 0.24, 0.22, 0.14], [0.9, 0.3, 0.24, 0.2, 0.2, 0.13]];
@@ -104,8 +107,10 @@ lifeFor(14586, {
     this.T3 = new THREE.Vector3(L.tx, 0, L.tz); this.N3 = new THREE.Vector3(L.nx, 0, L.nz);
     this.buildGarden(L, col);
     this.lights = L.glows([
-      { wall: true, u: 0, v: 0.02, w: 2 * L.hw + 1.4, d: 2 * L.hh + 1.2, color: 0xe8c040, strength: 1.0 },
+      { wall: true, u: 0, v: 0.02, w: 2 * L.hw + 1.6, d: 2 * L.hh + 1.3, color: 0xe8c040, strength: 1.2 },
       { u: 0.05, out: 0.5, w: 2.4, d: 1.7, color: 0xf0d070, strength: 0.22 },
+      // and the sky itself, low on the wall behind the crowns, as it is behind his trees
+      { wall: true, u: 0.05, v: L.y + 0.72 - L.cy, w: 3.8, d: 1.7, color: 0xd8b040, strength: 0.8 },
     ]);
     this.band = this.makeScore(L, false); this.bandCalm = this.makeScore(L, true);
     this.air = L.voice().loop({ lp: 520, hp: 110 });
@@ -155,19 +160,24 @@ lifeFor(14586, {
     { const y = 0.011, w = V(0, 0, 0), q = (u, o) => vert(V(u, y, o), w, w, 0, 0, w, w, w, [0, NO, NO, KIND.ground], [0, 0, 0, 0]);
       const a = q(-1.7, W0), b = q(1.7, W0), c = q(1.7, 1.75), d = q(-1.7, 1.75); idx.push(a, b, c, a, c, d); }
 
-    // ---- the grass: long upright strokes in his olive greens, yellow-green where the light is, dark and blue-green in
-    // the shade; they spring up as the meadow reaches them
-    const gDeep = ['#2e3a22', '#34422a', '#2a3624', '#3a4628'].map(g), gMid = ['#4a5a2c', '#56692f', '#4e6230', '#5e6e32'].map(g),
-      gLight = ['#6e7c3a', '#7e8a44', '#8a9248', '#72823c'].map(g), gBlue = ['#3c5244', '#3a4e46', '#44584a'].map(g);
-    const NB = 2600; let made = 0;
-    for (let tries = 0; made < NB && tries < 50000; tries++) {
+    // ---- the grass: his meadow is short dashes laid every which way, yellow-green and olive, with lemon and pale green
+    // among them, darker under the trees; a few longer upright strokes stand out of it. They spring up as the meadow
+    // reaches them
+    const gDeep = ['#3e4a26', '#44502a', '#3a4626', '#4a5228'].map(g), gMid = ['#5a6a2e', '#647430', '#5e702e', '#6c7632'].map(g),
+      gLight = ['#7e8c38', '#8c963e', '#96a044', '#849438'].map(g), gPale = ['#a8aa4c', '#b4b058', '#9cb05a', '#c0b450', '#a4bc6a'].map(g),
+      gBlue = ['#4a5e46', '#465a48'].map(g);
+    const NB = 3400; let made = 0;
+    for (let tries = 0; made < NB && tries < 60000; tries++) {
       const u = -1.6 + R() * 3.2, o = W0 + 0.005 + R() * 1.7, r = meadowR(u, o);
       if (r > 1.08 || (r > 0.82 && R() > (1.08 - r) / 0.26)) continue;
       const patch = 0.5 + 0.5 * Math.sin(u * 4.1 + o * 2.3) * Math.sin(o * 3.7 - u * 1.5), light = clamp01(0.35 + 0.45 * Math.sin(u * 1.7 - o * 2.4 + 1.2) + 0.2 * (o - 0.5));
-      const k = R(), set = k < 0.14 * (1 - light) + 0.06 ? gBlue : k < 0.42 - 0.18 * light ? gDeep : k < 0.85 ? gMid : gLight;
-      const base = vary(pick(set), 0.1), tip = base.clone().lerp(pick(gLight), 0.15 + 0.35 * light);
-      const H = (0.07 + 0.08 * R()) * (0.8 + 0.45 * patch) * (1 - 0.4 * clamp01(r - 0.8) / 0.28), wd = 0.016 + 0.01 * R();
-      const lean = R() * TAU, la = 0.06 + 0.18 * R(), T = V(Math.cos(lean) * la, H, Math.sin(lean) * la), B = V(wd, R(), 0);
+      const k = R(), set = k < 0.05 * (1 - light) ? gBlue : k < 0.26 - 0.12 * light ? gDeep : k < 0.68 ? gMid : k < 0.91 ? gLight : gPale;
+      const base = vary(pick(set), 0.1), tip = base.clone().lerp(pick(R() < 0.4 ? gPale : gLight), 0.15 + 0.35 * light);
+      // most are short dashes leaning hard their own way; one in six a longer upright stroke
+      const tall = R() < 0.12, edgeK = 1 - 0.4 * clamp01(r - 0.8) / 0.28;
+      const H = (tall ? 0.07 + 0.05 * R() : 0.035 + 0.035 * R()) * (0.85 + 0.3 * patch) * edgeK, wd = (tall ? 0.015 : 0.017) + 0.01 * R();
+      // (the short ones lean to the left or the right as you face them, each its own way, so they read as his slanting dashes)
+      const lean = tall ? R() * TAU : (R() < 0.5 ? 0 : Math.PI) + (R() - 0.5) * 1.1, la = tall ? 0.06 + 0.2 * R() : 0.45 + 0.75 * R(), T = V(Math.cos(lean) * la, H, Math.sin(lean) * la), B = V(wd, R(), 0);
       const tg = reach(u, o) + 0.04 * R(), base0 = pos.length / 3, C = V(u, 0.011, o);
       for (let j = 0; j <= 4; j++) for (const s of [-1, 1]) vert(C, T, B, s, j / 4, base, tip, base, [tg, NO, NO, KIND.blade], [R(), 0, 1, ret(o)]);
       for (let j = 0; j < 4; j++) { const a = base0 + j * 2; idx.push(a, a + 1, a + 3, a, a + 3, a + 2); }
@@ -211,8 +221,8 @@ lifeFor(14586, {
       for (let i = 0, m = Math.round(n * fill); i < m; i++) {
         const N = V(R() - 0.5, R() - 0.5, R() * 0.8 - 0.2).normalize(), f = 0.3 + 0.5 * Math.cbrt(R());
         const p = V(cx + N.x * rx * f, cy + N.y * ry * f, cz + N.z * rz * f); if (p.y < 0.05) continue;
-        const [A] = colour(N, p, (N.y + 1) / 2, true), [tg] = when(N, p, (N.y + 1) / 2, true), c = A.clone().multiplyScalar(0.8);
-        stroke(p, tangent(dir(N, p), N), N, (len[1] + R() * len[1]) * 0.9, wid[1] * (1.2 + 0.6 * R()), c, c, c, [tg, NO, NO, KIND.card], [R(), 0, 0, ret(p.z)]);
+        const [A, Bc] = colour(N, p, (N.y + 1) / 2, true), [tg, tf] = when(N, p, (N.y + 1) / 2, true), c = A.clone().multiplyScalar(0.8), cb = Bc.clone().multiplyScalar(0.8);
+        stroke(p, tangent(dir(N, p), N), N, (len[1] + R() * len[1]) * 0.9, wid[1] * (1.2 + 0.6 * R()), c, cb, cb, [tg, tf, NO, KIND.card], [R(), 0, 0, ret(p.z)]);
       }
     };
     // his strokes on a round mass go out from the middle of it as you face it, so its edge bristles
@@ -233,10 +243,12 @@ lifeFor(14586, {
     };
 
     // -- the trees along the wall: summer green; the top of each turns gold (olive and ochre at the left, orange at the right)
-    const greensDark = ['#2e3a24', '#34402a', '#2c3c30', '#3a4428'].map(g), greensMid = ['#46582e', '#4e6032', '#56662e', '#405434'].map(g),
-      greensLit = ['#687a3a', '#748440', '#62763a'].map(g), teal = ['#3e5a4a', '#3a5246'].map(g);
-    const golds = ['#a8903a', '#b89c40', '#9c8232', '#c0a446', '#8e7a30', '#ae9638'].map(g), oranges = ['#a86a30', '#b47a38', '#9a5e2c', '#bc8a40', '#a06030'].map(g),
-      ochres = ['#7e7434', '#8a7c36', '#746a30', '#96843a'].map(g), olives = ['#5e5a2c', '#6a6230', '#54502a', '#6e5a2e', '#7a4e2c'].map(g);
+    const greensDark = ['#36422a', '#3c4828', '#34402c', '#424a2a'].map(g), greensMid = ['#52622e', '#5a6a32', '#626e2e', '#4c5c32'].map(g),
+      greensLit = ['#748238', '#808e3e', '#6e7e36'].map(g), teal = ['#465a48', '#42564a'].map(g);
+    // what they turn to: the gold, ochre, orange and lemon of the tops of his trees, laid on full
+    const golds = ['#d4aa40', '#dcb84a', '#c89c34', '#e6c656', '#bc9232', '#d8b24a'].map(g), oranges = ['#cc7430', '#d88a38', '#bc642c', '#e29c46', '#c46c2e'].map(g),
+      ochres = ['#b09838', '#bca43e', '#a48e34', '#c8ae46'].map(g), olives = ['#968a34', '#a29438', '#8a7e30', '#a88838', '#b07034'].map(g),
+      lemons = ['#e0d060', '#e8d86a', '#d4c858'].map(g);
     const pale = ['#a4a08a', '#b0aa92', '#94907c'].map(g);
     for (const T of CROWNS) {
       const tg0 = reach(T.u, T.o) + 0.2;
@@ -248,14 +260,16 @@ lifeFor(14586, {
           dir: feather,
           colour: (N, p, k, inner) => {
             const l = litK(N), base = inner ? pick(greensDark) : R() < 0.08 ? pick(teal) : l > 0.75 ? pick(greensLit) : l > 0.4 ? pick(greensMid) : pick(greensDark);
-            const kk = p.y / top, isGold = !inner && kk > 1 - T.gold + 0.08 * (R() - 0.5);
+            const kk = p.y / top, isGold = kk > 1 - T.gold + 0.16 * (R() - 0.5);
             if (!isGold) return [vary(base), vary(base)];
-            const set = T.kind === 'orange' ? (R() < 0.65 ? oranges : golds) : T.kind === 'olive' ? (R() < 0.6 ? olives : ochres) : (R() < 0.55 ? golds : R() < 0.6 ? ochres : greensMid);
-            return [vary(base), vary(pick(set), 0.08).multiplyScalar(0.86 + 0.28 * l)];
+            const r = R(), set = T.kind === 'orange' ? (r < 0.6 ? oranges : r < 0.9 ? golds : ochres)
+              : T.kind === 'olive' ? (r < 0.4 ? olives : r < 0.75 ? ochres : r < 0.9 ? golds : oranges)
+              : (r < 0.55 ? golds : r < 0.8 ? ochres : r < 0.92 ? lemons : greensLit);
+            return [vary(base), vary(pick(set), 0.08).multiplyScalar((0.86 + 0.28 * l) * (inner ? 0.72 : 1))];
           },
           when: (N, p, k, inner) => {
             const kk = p.y / top, tg = tg0 + 0.15 + 0.5 * kk;
-            if (inner || kk <= 1 - T.gold - 0.05) return [tg, NO];
+            if (kk <= 1 - T.gold - 0.09) return [tg, NO];
             const f = (1 - kk) / T.gold;                                      // (0 at the very top)
             // the tall tree: one stroke first (the very top), then the gold runs down it; the others turn in a burst from the top
             if (T.id === 'tall') return [tg, kk > 0.985 ? T_FIRST : T_RUN[0] + 0.15 + (T_RUN[1] - T_RUN[0] - 0.15) * Math.pow(f, 0.85) + 0.12 * R()];
@@ -275,28 +289,40 @@ lifeFor(14586, {
     }
     for (const [u, o, h] of STEMS) stem(u, o, 0, h, 0.022, pale, reach(u, o) + 0.25, 0.02);
 
-    // -- the fir at the left: a dark spire of short strokes angled down and out, lighter at the tips (an evergreen: it
-    // does not turn)
-    { const tg0 = reach(FIR.u, FIR.o) + 0.15, fd = ['#1e2a22', '#242e26', '#1c2828', '#2a342a'].map(g), ft = ['#3a4a3a', '#425236', '#344640'].map(g);
+    // -- the fir at the left: he paints it as dark flames, each a curling run of strokes that goes out from the trunk and
+    // turns up at its end, tier over ragged tier, with a flame of them for its tip (an evergreen: it does not turn)
+    { const tg0 = reach(FIR.u, FIR.o) + 0.15, fd = ['#1c2824', '#222e26', '#1a2626', '#26322a', '#202c2c'].map(g), ft = ['#34483a', '#3e5036', '#32463e', '#465838'].map(g);
       stem(FIR.u, FIR.o, 0, FIR.h * 0.9, 0.02, ['#3a3028', '#2e2824'].map(g), tg0);
-      for (let i = 0; i < 380; i++) {
-        const k = Math.pow(R(), 0.85), y = 0.08 + k * (FIR.h - 0.08), tier = 0.75 + 0.25 * Math.abs(Math.sin(k * 22)), rr = (FIR.r * (1 - k) * tier + 0.015) * (0.75 + 0.35 * R()), a = R() * TAU;
-        if (Math.sin(a) < -0.4) continue;
-        const rad = V(Math.cos(a), 0, Math.sin(a)), p = V(FIR.u + rad.x * rr, y, FIR.o + rad.z * rr);
-        const d = rad.clone().multiplyScalar(0.8).add(V(0, -0.5 - 0.35 * R(), 0)).normalize(), N = rad.clone().add(V(0, 0.4, 0)).normalize();
-        const c = vary(R() < 0.25 + 0.35 * litK(N) ? pick(ft) : pick(fd), 0.1);
-        stroke(p, d, N, 0.05 + 0.05 * R() * (1 - k * 0.5), 0.016 + 0.008 * R(), c, c, c, [tg0 + 0.65 * k, NO, NO, KIND.card], [R(), 0, 0, ret(p.z)]);
+      const flame = (k, a, rr, up0, curl, n) => {
+        const y0 = 0.1 + k * (FIR.h - 0.12), rad = V(Math.cos(a), 0, Math.sin(a)), side = V(-rad.z, 0, rad.x), seg = rr / n * 1.25;
+        const N = rad.clone().add(V(0, 0.3, 0)).normalize(), lit = litK(N);
+        let p = V(FIR.u + rad.x * rr * 0.15, y0, FIR.o + rad.z * rr * 0.15);
+        for (let j = 0; j < n; j++) {
+          const f = j / Math.max(1, n - 1), phi = up0 + (1.25 - up0) * f * f;           // out and a little down, then curling up
+          const d = rad.clone().multiplyScalar(Math.cos(phi)).add(V(0, Math.sin(phi), 0)).add(side.clone().multiplyScalar(curl * f)).normalize();
+          const C = p.clone().addScaledVector(d, seg * 0.5);
+          const c = vary(j === n - 1 && R() < 0.35 + 0.5 * lit ? pick(ft) : R() < 0.15 + 0.3 * lit ? pick(ft) : pick(fd), 0.1);
+          stroke(C, d, N, seg * (1.25 + 0.3 * R()), (0.02 + 0.008 * R()) * (1 - 0.35 * f), c, c, c, [tg0 + 0.65 * k + 0.06 * j, NO, NO, KIND.card], [R(), 0, 0, ret(C.z)]);
+          p.addScaledVector(d, seg);
+        }
+      };
+      for (let i = 0; i < 210; i++) {
+        const k = Math.pow(R(), 0.9), a = R() * TAU; if (Math.sin(a) < -0.45) continue;
+        const tier = 0.6 + 0.4 * Math.abs(Math.sin(k * 19 + 0.6)), rr = (FIR.r * (1 - 0.85 * k) * tier + 0.02) * (0.7 + 0.45 * R());
+        flame(k, a, rr, -0.45 + 0.35 * R(), (R() - 0.5) * 0.9, rr > 0.1 ? 4 : 3);
       }
+      // the tip: a few flames straight up
+      for (let i = 0; i < 9; i++) flame(0.9 + 0.1 * R(), R() * TAU, 0.05 + 0.03 * R(), 0.6 + 0.4 * R(), (R() - 0.5) * 1.2, 3);
     }
 
     // -- the round clipped bush: strokes going out from its middle, so its edge bristles; its top catches the lemon light
-    { const tg0 = reach(BUSH.u, BUSH.o) + 0.2, bd = ['#262e20', '#2c3424', '#28322e', '#222a22'].map(g), bm = ['#3e4a28', '#4a5a2c', '#3c4c34', '#52602e'].map(g),
-        bl = ['#5e6a32', '#687436', '#727a38'].map(g), lemon = ['#7a7e36', '#868638', '#70783a', '#8e8c3e'].map(g), rust = ['#7a5030', '#6e4a2c'].map(g);
+    { const tg0 = reach(BUSH.u, BUSH.o) + 0.2, bd = ['#323a24', '#383f26', '#34402e', '#2e3624'].map(g), bm = ['#4e5a2a', '#5a682e', '#4c5a32', '#62702e'].map(g),
+        bl = ['#727e34', '#7e8838', '#8a903c'].map(g), lemon = ['#b0aa44', '#c0b44c', '#a8a448', '#ccbe52'].map(g), rust = ['#94582e', '#86502c'].map(g);
       lobe(BUSH.u, BUSH.h, BUSH.o, BUSH.r[0], BUSH.r[1], BUSH.r[2], 560, {
         len: [0.06, 0.1], wid: [0.018, 0.026], back: -0.7, core: 0.6, dir: fromFront,
         colour: (N, p, k, inner) => {
           const l = litK(N), b = inner ? pick(bd) : k < 0.25 && R() < 0.1 ? pick(rust) : l > 0.8 ? pick(bl) : l > 0.45 ? pick(bm) : pick(bd);
-          return [vary(b), !inner && l > 0.74 && k > 0.55 ? vary(pick(lemon), 0.06) : vary(b)];
+          return [vary(b), !inner && l > 0.62 && k > 0.45 ? vary(pick(lemon), 0.06) : vary(b)];
         },
         when: (N, p, k) => [tg0 + 0.5 * k, T_BUSH + 0.55 * (1 - k)],
       });
@@ -314,8 +340,9 @@ lifeFor(14586, {
 
     // -- the weeping tree: its red trunk, a wide dome, and the strands hanging from it to the grass in short dark strokes.
     // When the gold comes down it each strand's strokes turn gold from the top and back to green behind it.
-    { const tg0 = reach(WEEP.u, WEEP.o) + 0.3, wd = ['#20261c', '#262e22', '#1e2620', '#2c3626', '#222c28'].map(g), wm = ['#34402a', '#3c4a2e', '#34442e', '#46542e'].map(g),
-        wl = ['#5e6a32', '#6a7236', '#767a3a'].map(g), wtop = ['#7c7a3a', '#88823e', '#706e34'].map(g), lemon = ['#c8b44a', '#d4bc52', '#bcaa44'].map(g),
+    { const tg0 = reach(WEEP.u, WEEP.o) + 0.3, wd = ['#28301e', '#2e3622', '#262e22', '#343e26', '#2a3428'].map(g), wm = ['#3e4a2a', '#46542e', '#3e4c2e', '#525e2e'].map(g),
+        wl = ['#6a7634', '#767e38', '#82863c'].map(g), wtop = ['#8a8a3c', '#969040', '#7e7c36'].map(g), lemon = ['#dcc650', '#e4cc58', '#d0bc4a'].map(g),
+        domeGold = ['#b4a040', '#c0a646', '#a89238', '#c8b04c', '#a07a34'].map(g),
         reds = ['#8a3624', '#7c3020', '#984028', '#6a2a1e'].map(g);
       // the trunk: up, a little to the left, red, seen through the strands
       for (let i = 0; i < 12; i++) {
@@ -332,7 +359,9 @@ lifeFor(14586, {
         const p = V(WEEP.u + Math.cos(a) * rr, domeY(q) + 0.01, WEEP.o + Math.sin(a) * rr * 0.85);
         const rad = V(Math.cos(a), 0, Math.sin(a)), N = V(rad.x * q * 1.2, 1, rad.z * q * 1.2).normalize(), d = rad.clone().add(V(0, -0.6 * q - 0.15, 0)).normalize();
         const l = litK(N), b = vary(l > 0.72 ? pick(wtop) : l > 0.5 ? pick(wl) : pick(wm));
-        stroke(p, d, N, 0.07 + 0.04 * R(), 0.02 + 0.008 * R(), b, vary(pick(lemon), 0.06), b, [tg0 + 0.2 + 0.15 * q, T_POUR + 0.15 * q, T_POUR + 0.5 + 0.15 * q, KIND.card], [R(), 0, 0, ret(p.z)]);
+        // (its top stays turned, olive-gold as he has it; the strands below go back to green after the gold runs down them)
+        const dg = vary(pick(q < 0.75 || R() < 0.5 ? domeGold : lemon), 0.06).multiplyScalar(0.85 + 0.25 * l);
+        stroke(p, d, N, 0.07 + 0.04 * R(), 0.02 + 0.008 * R(), b, dg, dg, [tg0 + 0.2 + 0.15 * q, T_POUR + 0.15 * q, NO, KIND.card], [R(), 0, 0, ret(p.z)]);
       }
       // the strands: from all over the dome, out a little and down, in short strokes; the outer ones reach the grass, and
       // those in front stop short, so the red trunk shows
@@ -378,13 +407,13 @@ lifeFor(14586, {
     this.nQuads = idx.length / 6;
 
     const css = (h, a = 0.12) => col(h, a).getStyle();
-    const groundTex = strokeTex({ size: 512, seed: 14586, n: 2800, base: css('#36422a'), len: [16, 40], width: [4, 8], bend: 0.3, lift: 0.18,
-      colors: [['#3e4e2a', 3], ['#4a5a2c', 3], ['#2e3a24', 2], ['#56662e', 2], ['#3c5244', 1.4], ['#6e7c3a', 1], ['#262e20', 1.2], ['#7e8a44', 0.5]].map(([c, w]) => [css(c, 0.06), w]),
-      angle: (x, y, r) => Math.PI / 2 + (r() - 0.5) * 0.7 });
+    const groundTex = strokeTex({ size: 512, seed: 14586, n: 3200, base: css('#4a5428'), len: [12, 30], width: [4, 8], bend: 0.3, lift: 0.18,
+      colors: [['#56642c', 3], ['#62702e', 3], ['#46522a', 2], ['#6e7a32', 2], ['#4e5e3e', 0.8], ['#86903c', 1.2], ['#3c4626', 1], ['#a0a04a', 0.6], ['#9aac5a', 0.4]].map(([c, w]) => [css(c, 0.06), w]),
+      angle: (x, y, r) => Math.PI / 2 + (r() - 0.5) * 2.2 });
     const U = this.U = {
       tGround: { value: groundTex }, uTime: { value: 0 }, uGrow: { value: 0 }, uRet: { value: 0 }, uSway: { value: 1 }, uFlip: { value: 0.32 }, uTumble: { value: 1 }, uLeaves: { value: 1 },
       uWall: { value: L.wall }, uPush: { value: new THREE.Vector4(0, 0, 0, 0) }, uWeep: { value: new THREE.Vector4(WEEP.u, WEEP.o, T_POUR, POUR) },
-      cShade: { value: col('#1e3028', 0.1) },
+      cShade: { value: col('#2c3820', 0.1) },
     };
     const COMMON = /* glsl */`
 uniform float uTime, uGrow, uRet, uSway, uFlip, uTumble, uWall, uLeaves; uniform vec4 uPush, uWeep;
@@ -491,7 +520,7 @@ varying vec2 vQ; varying vec3 vCol; varying vec4 vK; varying vec2 vLoc;` + COMMO
     vec2 e = (vLoc - vec2(${MEADOW.u.toFixed(3)}, ${MEADOW.o.toFixed(3)})) / vec2(${MEADOW.a.toFixed(3)}, ${MEADOW.b.toFixed(3)}); float an = atan(e.y, e.x);
     float mr = length(e) / (1.0 + 0.09 * sin(3.0 * an + 0.7) + 0.06 * sin(5.0 * an + 2.1) + 0.035 * sin(11.0 * an + 0.4));
     if (mr + (gs.a - 0.62) * 0.3 > 0.97) discard;
-    c = mix(gs.rgb, cShade * 1.6, 0.3) * 0.5 * (1.0 - 0.5 * gShade(vLoc));
+    c = gs.rgb * 0.62 * (1.0 - 0.45 * gShade(vLoc));
     float pd = uPush.z > 0.0 ? max(0.0, 1.0 - length(vLoc - uPush.xy) / (uPush.z * 0.8)) : 0.0;
     c = mix(c, cShade, pd * 0.45);
   } else if (kind < 1.5) {
@@ -514,8 +543,8 @@ varying vec2 vQ; varying vec3 vCol; varying vec4 vK; varying vec2 vLoc;` + COMMO
     if (y > 0.25 && br < smoothstep(0.25, 1.05, y) * 0.75) discard;
     c = vCol * (0.86 + 0.18 * br + 0.12 * smoothstep(0.1, 0.9, x) - 0.08 * smoothstep(-0.9, -0.3, -x));
   }
-  // (the game's film curve lifts and greys a middle tone: laid in a little deeper and richer, it comes out as he painted it)
-  diffuseColor.rgb = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.94) * 0.72;
+  // (the game's film curve lifts and greys a middle tone: laid in a touch richer, it comes out in his high, warm key)
+  diffuseColor.rgb = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.9) * 0.8;
 }`);
     };
     m.customProgramCacheKey = () => 'poets-garden';
@@ -525,7 +554,7 @@ varying vec2 vQ; varying vec3 vCol; varying vec4 vK; varying vec2 vLoc;` + COMMO
     L.add(mesh);
   },
 
-  hideAll() { this.garden.visible = false; this.lights.visible = false; this.lights.set(0, 0); this.lights.set(1, 0); this.U.uGrow.value = 0; },
+  hideAll() { this.garden.visible = false; this.lights.visible = false; this.lights.set(0, 0); this.lights.set(1, 0); this.lights.set(2, 0); this.U.uGrow.value = 0; },
   start(L, resumed) {
     if (!resumed) { this.tc = 0; this.hideAll(); }
     this.band.from(this.tc); this.bandCalm.from(this.tc);
@@ -550,7 +579,7 @@ varying vec2 vQ; varying vec3 vCol; varying vec4 vK; varying vec2 vLoc;` + COMMO
     this.garden.visible = U.uGrow.value > 0.005 || (!back && t > 0.05);
     // his yellow sky round the frame, and a little of it on the garden
     const sky = back ? this.skyFrom * (1 - sm(R, 0, 0.7)) : calm ? sm(t, T_SKY[0], T_SKY[0] + 2.0) : sm(t, T_SKY[0], T_SKY[1]);
-    this.sky = sky; this.lights.set(0, sky); this.lights.set(1, sky * clamp01(U.uGrow.value / GROW)); this.lights.visible = sky > 0.002;
+    this.sky = sky; this.lights.set(0, sky); this.lights.set(1, sky * clamp01(U.uGrow.value / GROW)); this.lights.set(2, sky); this.lights.visible = sky > 0.002;
     // the toy, if it drives into the garden while it lingers
     const toy = L.k.G.vehicle, tl = toy && ph === 'linger' && Math.abs(toy.pos.y - L.y) < 0.5 ? L.local(toy.pos.x, toy.pos.z) : null;
     if (tl) U.uPush.value.set(tl.u, tl.out, 0.34, 1); else U.uPush.value.set(0, 0, 0, 0);
