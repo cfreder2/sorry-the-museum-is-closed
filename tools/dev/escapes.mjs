@@ -17,7 +17,7 @@
 // tracker's dots, reduced motion.
 // A lamp is only filmed where one can come: where no robot's beat reaches the rooms a thing knows, it says so and
 // takes no lamp strip (in play that thing is only ever herded home).
-//   ESC_ONLY=keg,hats      only these (keg hats lambs parasol sketchhorse watchlight slip steam goose)
+//   ESC_ONLY=keg,hats      only these (keg hats lambs parasol sketchhorse watchlight slip steam goose leaves)
 //   ESC_SCENES=loose,lamp  only these scenes (loose lamp herd rules)
 //   ESC_SCENES=film        instead of the stills: one short film of each, <key>.mp4 (getting out, about the rooms, a
 //                          robot's lamp and the going home in strokes, the toy herding it home), 1280 x 720 at 30 a
@@ -53,6 +53,7 @@ const TESTS = [
   { key: 'steam', id: 16571, what: 'Monet, Arrival of the Normandy Train: the engine’s steam', lampAt: [37.5, 113], herdAt: [38.5, 113.5], eye: { d0: 3.0, h: 1.1, lift: 0.5 } },      // (the beats line names BOT-16, whose beat is the lobby; but that is the lobby's own robot, which src/escapes.js never lets tend anything (guard(): b.lobby) and lamp() never brings: so the lamp scene says no beat reaches G200; in play it is herded home, or, out of sight in the lobby after 90 s, sent home unseen)
   { key: 'goose', id: 212492, what: 'Shen Kai, Geese on a Riverbank: the goose from the bank, out for a walk', lampAt: [85, 109.5], herdAt: [84.5, 113], eye: { d0: 2.5, h: 0.9, lift: 0.3 } },
   { key: 'sketchhorse', id: 93781, what: 'Bonheur, Study for The Horse Fair: the chestnut, loose, in her line', lampAt: [56.5, 87.2], herdAt: [56.2, 86.4], eye: { d0: 3.0, h: 1.0, lift: 0.4 } },
+  { key: 'leaves', id: 14586, what: 'van Gogh, The Poet’s Garden: a few of its gold leaves', lampAt: [196, -3.3], herdAt: [195, -1.5], eye: { d0: 2.4, h: 0.9, lift: 0.15 } },
 ].filter(t => !ONLY || ONLY.includes(t.key));
 
 const b = await puppeteer.launch({ headless: 'new', protocolTimeout: 900000, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
