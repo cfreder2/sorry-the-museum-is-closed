@@ -1,0 +1,880 @@
+// Jean-Baptiste Oudry, Still Life with Monkey, Fruits, and Flowers (1724), Gallery 234 (east). The word: snatch.
+//
+// HEADER: written at the end.
+import * as THREE from 'three';
+import { lifeFor, ease, ramp, clamp01, lerp, shape } from '../paintlife.js';
+import { strokes } from './brush.js';
+import { noise } from './stagecraft.js';
+
+const TAU = Math.PI * 2, sm = ease.smooth, ss = THREE.MathUtils.smoothstep;
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const hump = (t, a, b) => (t <= a || t >= b ? 0 : Math.sin(Math.PI * (t - a) / (b - a)));
+const arc = (t, a, b) => sm(ramp(t, a, b));
+
+// ---- the stage: u along the wall from the picture's middle (to the viewer's right), out from the canvas, y up from the floor
+const TOP = 0.3;                                              // the top of his stone ledge: the monkey's ground
+const LEDGE = { u0: -0.86, u1: 0.6, back: -0.045, front: 0.29, lip: 0.026, slab: 0.044 };
+const JAR = { u: -0.3, out: 0.47, a: 0.215, b: 0.1, h: 0.1, foot: 0.022 };      // the silver basket: half length, half depth, height, its feet
+const MELON = { u: 0.12, out: 0.56, r: [0.098, 0.086, 0.094] };
+const PEACH = [[0.3, 0.5, 0.052], [0.39, 0.63, 0.055], [0.25, 0.71, 0.05]];   // the loose peaches: u, out, radius
+const ESC = 1;                                                // the one that can get out (src/escape/peach.js)
+const CUT = [-0.04, 0.8];                                     // the cut peach in front
+const GRAB = V3(-0.165, 0.235, 0.5);                          // (u, y, out) the stalk of the white bunch he takes
+const KEY_S = V3(-0.55, 0.74, 0.4).normalize();              // his light, from the upper left and a little from the room
+const EYE_S = V3(0.15, 0.25, 1).normalize();                  // roughly where the eye is, for the lights on glossy things
+
+// ---- the monkey, in his own metres (made at life size, then K times it): +z the way he faces, +x his left, y up from his ground
+const K = 1.2, kk = a => a.map(x => (Array.isArray(x) ? kk(x) : x * K));
+const HB = 0.235 * K;
+const ROOT = kk([[0.05, -0.006, -0.128], [0.052, 0.01, 0.128], [-0.05, -0.006, -0.128], [-0.052, 0.01, 0.128]]);      // left hind, left fore, right hind, right fore
+const LEN = kk([[0.152, 0.148], [0.142, 0.136], [0.152, 0.148], [0.142, 0.136]]);
+const TRACK = kk([[0.047, -0.118], [0.045, 0.152], [-0.047, -0.118], [-0.045, 0.152]]);
+const PHASE = [0, 0.75, 0.5, 0.25];                           // a monkey's walk: left hind, right fore, right hind, left fore
+const DUTY = 0.64, STRIDE = 0.25 * K;
+const NECK = kk([0, 0.032, 0.165]), PIVOT = kk([0, 0.05, 0.2]), HEADOFF = kk([0, 0.012, 0.045]);
+const NL = 0.07 * K, TAILB = kk([0, 0.036, -0.178]), TN = 11, TL = 0.05 * K, TL0 = 0.05;
+const TR = i => lerp(0.0155, 0.0042, Math.pow(i / TN, 0.85));   // the tail's thickness, root to tip (life size)
+
+// ---- the way he comes, out of the wall at the right end of the ledge and along it to the grapes
+const WAY = [[0.4, -0.36], [0.4, -0.02], [0.35, 0.12], [0.2, 0.172], [0.02, 0.182], [-0.02, 0.182]];
+// ---- the timeline (seconds of show)
+const T_GO = 1.45, SPEED = 0.36;
+const T = {};                                                 // (filled in build, from the way's length)
+
+const h3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+const n3 = (x, y, z) => {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), fx = x - xi, fy = y - yi, fz = z - zi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), w = fz * fz * (3 - 2 * fz);
+  const a = (i, j, k) => h3(xi + i, yi + j, zi + k);
+  return lerp(lerp(lerp(a(0, 0, 0), a(1, 0, 0), u), lerp(a(0, 1, 0), a(1, 1, 0), u), v), lerp(lerp(a(0, 0, 1), a(1, 0, 1), u), lerp(a(0, 1, 1), a(1, 1, 1), u), v), w);
+};
+let TOLD = false;
+
+lifeFor(94126, {
+  title: /^Still Life with Monkey, Fruits/,
+  word: 'snatch',
+  stage: { out: 1.2, half: 1.0, cam: { dist: 2.5, height: 0.46, side: 0.3, fov: 52, lookU: -0.02, lookOut: 0.3, lookH: 0.78 } },
+  wake: 2, ret: 2.3,
+
+  build(L) {
+    const P = L.pal, col = (h, a = 0.16) => P.near(h, a), R = () => L.rand();
+    this.s = { root: new THREE.Matrix4(), loc: new THREE.Matrix4(), body: new THREE.Matrix4(), head: new THREE.Matrix4(), t: new THREE.Matrix4(), t2: new THREE.Matrix4(), e: new THREE.Euler(), q: new THREE.Quaternion(),
+      a: V3(), b: V3(), c: V3(), d: V3(), H: V3(), J: V3(), F: V3(), lat: V3(), fwd: V3(), x: V3(), y: V3(), z: V3(), sc: V3(), up: V3(0, 1, 0), wo: { x: 0, z: 0, yaw: 0 }, w2: { x: 0, z: 0, yaw: 0 }, hand: [new THREE.Matrix4(), new THREE.Matrix4()] };
+    const u0 = { uO: { value: L.floor(0, 0) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) }, uLevel: { value: 9 }, uGate: { value: new THREE.Vector4(0, 0, 0, 0) }, uSpread: { value: 0 }, uSpots: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) } };
+    this.gu = u0;
+
+    // ---------------------------------------------------------- his ground, spilled out under the picture
+    {
+      const earth = strokes({
+        size: 256, seed: 94126, n: 1300, len: [3, 8], width: [3, 6], bend: 0.35, lift: 0.05, base: col('#5d4a33', 0.12).getStyle(),
+        colors: [['#6b5436', 3], ['#5a4630', 3], ['#7a6442', 2], ['#4c3c29', 2], ['#8a7552', 0.8], ['#62604a', 1.6], ['#535540', 1.2], ['#3b3024', 1]].map(([c, w]) => [col(c, 0.12).getStyle(), w]),
+        angle: (x, y, r) => (r() - 0.5) * 1.2,
+      });
+      const F = (u, o) => L.floor(u, o, V3()).toArray(), pos = [];
+      const a = F(-1.15, LEDGE.back), b = F(1.05, LEDGE.back), c = F(1.05, 1.25), d = F(-1.15, 1.25);
+      pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      const u = { ...u0, tEarth: { value: earth } };
+      const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
+      m.onBeforeCompile = sh => {
+        Object.assign(sh.uniforms, u);
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', '#include <common>\nuniform float uSpread; uniform vec3 uO; uniform vec4 uAx; uniform vec4 uSpots[10]; uniform sampler2D tEarth; vec3 fCol; float fA;')
+          .replace('#include <map_fragment>', `#include <map_fragment>
+{
+  vec2 lq = lifeP.xz - uO.xz; float su = dot(lq, uAx.xy), so = dot(lq, uAx.zw);
+  vec4 s1 = texture2D(tEarth, vec2(su, so) / 0.62), s2 = texture2D(tEarth, vec2(su, so) / 1.6 + 0.37);
+  // an irregular round under the still life, and a tongue of it back to the wall under the picture
+  vec2 d = vec2((su + 0.06) / 1.02, (so - 0.42) / 0.62); float ang = atan(d.y, d.x), rr = length(d);
+  float wob = 1.0 + 0.09 * sin(3.0 * ang + 0.4) + 0.06 * sin(5.0 * ang + 2.1) + 0.04 * sin(9.0 * ang + 0.9);
+  float e = rr / wob - 0.45 * exp(-max(so, 0.0) / 0.3) * exp(-pow(su / 0.9, 2.0)) + (s1.a - 0.55) * 0.24;
+  float core = 1.0 - smoothstep(0.62, 0.8, e), rim = 1.0 - smoothstep(0.84, 0.97, e);
+  vec3 c = mix(s1.rgb, s2.rgb, 0.4);
+  // darker under the ledge's lip and in the shade of each thing on it (his shadows lie to the right, from a light at the upper left)
+  float sh = smoothstep(0.42, 0.29, so) * step(-0.9, su) * step(su, 0.64) * 0.5;
+  for (int i = 0; i < 10; i++) { vec4 s = uSpots[i]; if (s.w <= 0.0) continue; vec2 q = vec2(su - s.x, so - s.y) / s.z; q.x -= 0.25; sh = max(sh, s.w * (1.0 - smoothstep(0.35, 1.0, length(q)))); }
+  c *= 1.0 - 0.55 * sh;
+  float grow = length(vec2(su / 1.0, so / 0.9));
+  fA = smoothstep(0.0, 0.04, uSpread * 1.55 - (grow * 0.85 + s1.a * 0.15)) * rim * mix(0.7, 0.96, core);
+  fCol = c * mix(0.82, 1.0, core);
+}`)
+          .replace('#include <opaque_fragment>', '  outgoingLight = fCol; diffuseColor.a = fA;\n#include <opaque_fragment>');
+      };
+      m.customProgramCacheKey = () => 'oudry-earth';
+      this.earth = new THREE.Mesh(g, m); this.earth.position.y = 0.016; this.earth.renderOrder = 5; L.add(this.earth);
+    }
+
+    // ---------------------------------------------------------- shapes: smooth forms under soft dabs of paint
+    const own = (g, c) => {
+      g = g.index ? g.toNonIndexed() : g;
+      for (const n of Object.keys(g.attributes)) if (n !== 'position' && n !== 'normal') g.deleteAttribute(n);
+      if (!g.attributes.normal) g.computeVertexNormals();
+      const a = new Float32Array(g.attributes.position.count * 3), cc = new THREE.Color(c);
+      for (let i = 0; i < a.length; i += 3) { a[i] = cc.r; a[i + 1] = cc.g; a[i + 2] = cc.b; }
+      g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g;
+    };
+    const GREY = new THREE.Color(0.5, 0.5, 0.5);
+    const ell = (C, Rr, detail = 2) => own(shape.move(new THREE.IcosahedronGeometry(1, detail), C[0], C[1], C[2], 0, 0, 0, Rr[0], Rr[1], Rr[2]), GREY);
+    // a limb's core from its top (0,0,0) down its own -y for len, r0 to r1 thick
+    const bone = (len, r0, r1, seg = 9) => { const g = own(new THREE.CylinderGeometry(r0, r1, len, seg, 3, true), GREY); g.translate(0, -len / 2, 0); return g; };
+    // A form lofted along z through stations [z, y, w, hu, hd, e]: one skin, closed at each end.
+    const cat = (a, b, c, d, t) => 0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t);
+    const station = (st, f) => { const n = st.length, i = Math.max(0, Math.min(n - 2, Math.floor(f))), t = f - i; return [0, 1, 2, 3, 4, 5].map(k => cat(st[Math.max(i - 1, 0)][k], st[i][k], st[i + 1][k], st[Math.min(i + 2, n - 1)][k], t)); };
+    const ring = (st, f, a, into) => { const [z, y, w, hu, hd, e] = station(st, f * (st.length - 1)), cs = Math.cos(a), sn = Math.sin(a), pw = 2 / Math.max(1.5, e); return into.set(Math.max(0, w) * Math.sign(cs) * Math.pow(Math.abs(cs), pw), y + Math.max(0, sn > 0 ? hu : hd) * Math.sign(sn) * Math.pow(Math.abs(sn), pw), z); };
+    const loft = (st, rings = 24, seg = 18) => {
+      const pos = [], idx = [], p = V3();
+      for (let i = 0; i <= rings; i++) for (let j = 0; j < seg; j++) { ring(st, i / rings, (j / seg) * TAU, p); if (i === 0 || i === rings) { p.x = 0; p.y = station(st, (i / rings) * (st.length - 1))[1]; } pos.push(p.x, p.y, p.z); }
+      for (let i = 0; i < rings; i++) for (let j = 0; j < seg; j++) { const a = i * seg + j, b = i * seg + (j + 1) % seg, d = a + seg, f = b + seg; idx.push(a, b, d, b, f, d); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      return own(g, GREY);
+    };
+    const skinAt = st => (f, a) => { const p = ring(st, f, a, V3()), d1 = ring(st, f + 0.012, a, V3()).sub(ring(st, f - 0.012, a, V3())), d2 = ring(st, f, a + 0.06, V3()).sub(ring(st, f, a - 0.06, V3())), n = d2.cross(d1).normalize(); if (n.x * p.x + n.y * (p.y - station(st, f * (st.length - 1))[1]) < 0) n.negate(); return { p, n }; };
+    const vpaint = (g, fn) => { const p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, v = V3(), nn = V3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); nn.fromBufferAttribute(n, i); const k = fn(v, nn); c.setXYZ(i, k.r, k.g, k.b); } c.needsUpdate = true; return g; };
+    // Dabs: soft lozenges of paint lying along a surface, a little raised in the middle, the loaded end lifted off it
+    // and lighter. list: { p, n, dir, l, w, lift, lean, c, tip, tipTo }
+    const dabs = list => {
+      const pos = [], nor = [], cl = [], side = V3(), cen = V3(), rim = Array.from({ length: 6 }, () => V3()), lc = new THREE.Color(), tc = new THREE.Color();
+      const RIM = [[-0.44, 0, 0], [-0.04, -0.5, 0.05], [0.42, -0.36, 0.6], [0.6, 0, 1], [0.42, 0.36, 0.6], [-0.04, 0.5, 0.05]];
+      for (let q = list.length - 1; q >= 0; q--) {
+        const s = list[q]; side.crossVectors(s.n, s.dir).normalize();
+        cen.copy(s.p).addScaledVector(s.dir, s.l * 0.08).addScaledVector(s.n, 0.0016 + s.lift * s.l * 0.2);
+        RIM.forEach(([a, b, h], i) => rim[i].copy(s.p).addScaledVector(s.dir, s.l * a).addScaledVector(side, s.w * b + (s.lean || 0) * s.l * h).addScaledVector(s.n, 0.0004 + s.lift * s.l * h));
+        lc.copy(s.c).multiplyScalar(1.03); if (s.tipTo) tc.copy(s.c).lerp(s.tipTo, s.tip == null ? 0.12 : s.tip); else tc.copy(s.c).multiplyScalar(1 + (s.tip == null ? 0.08 : s.tip));
+        const rg = s.w < 0.006 ? [0, 1, 3, 5] : [0, 1, 2, 3, 4, 5], m = rg.length;
+        for (let a = 0; a < m; a++) { const i = rg[a], j = rg[(a + 1) % m]; for (const [qq, k] of [[cen, lc], [rim[i], i >= 2 && i <= 4 ? tc : s.c], [rim[j], j >= 2 && j <= 4 ? tc : s.c]]) { pos.push(qq.x, qq.y, qq.z); nor.push(s.n.x, s.n.y, s.n.z); cl.push(k.r, k.g, k.b); } }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3));
+      return g;
+    };
+    const D = { flow: V3(0, -0.6, -1), l: [0.016, 0.026], w: [0.008, 0.013], lift: [0.03, 0.12], lean: 0.12, jit: 0.14, pj: 0, swirl: 0.3, shift: 0 };
+    const dab = (p, n, o) => {
+      const f = (typeof o.flow === 'function' ? o.flow(p, n) : o.flow).clone(); f.addScaledVector(n, -f.dot(n)); if (f.lengthSq() < 1e-8) return null; f.normalize();
+      if (o.swirl) f.applyAxisAngle(n, (R() - 0.5) * 2 * o.swirl);
+      const c = o.tone(p, n, (R() - 0.5) * o.jit + o.shift).clone();
+      return { p, n, dir: f, l: lerp(o.l[0], o.l[1], R()), w: lerp(o.w[0], o.w[1], R()), lift: lerp(o.lift[0], o.lift[1], R()), lean: (R() - 0.5) * 2 * o.lean, c, tip: o.tip, tipTo: o.tipTo };
+    };
+    const coatSkin = (at, n, o = {}) => { o = { ...D, f: [0.03, 0.97], ...o }; const list = []; for (let i = 0; i < n; i++) { const f = lerp(o.f[0], o.f[1], R()), s = at(f, R() * TAU); if (o.keep && !o.keep(s.p, s.n, f)) continue; const d = dab(s.p, s.n, o); if (d) list.push(d); } return list; };
+    const coatEll = (C, Rr, n, o = {}) => {
+      o = { ...D, ...o }; const list = [];
+      for (let i = 0; i < n; i++) {
+        const y = 1 - 2 * R(), ph = R() * TAU, s = Math.sqrt(Math.max(0, 1 - y * y)), p = V3(C[0] + Rr[0] * s * Math.cos(ph), C[1] + Rr[1] * y, C[2] + Rr[2] * s * Math.sin(ph));
+        const nn = V3((p.x - C[0]) / (Rr[0] * Rr[0]), (p.y - C[1]) / (Rr[1] * Rr[1]), (p.z - C[2]) / (Rr[2] * Rr[2])).normalize();
+        if (o.keep && !o.keep(p, nn)) continue; const d = dab(p, nn, o); if (d) list.push(d);
+      }
+      return list;
+    };
+    // round a bone (from its top down -y), r0 to r1
+    const coatBone = (len, r0, r1, n, o = {}) => {
+      o = { ...D, flow: V3(0, -1, 0), ...o }; const list = [];
+      for (let i = 0; i < n; i++) { const t = R(), ph = R() * TAU, nn = V3(Math.cos(ph), 0, Math.sin(ph)), p = V3(0, -t * len, 0).addScaledVector(nn, lerp(r0, r1, t) * 1.02); if (o.keep && !o.keep(p, nn, t)) continue; const d = dab(p, nn, o); if (d) list.push(d); }
+      return list;
+    };
+
+    // ---------------------------------------------------------- his colours, and his light on them
+    const T4 = (hi, mid, lo, deep, a = 0.14) => ({ hi: col(hi, a), mid: col(mid, a), lo: col(lo, a), deep: col(deep, a) });
+    const TMP = new THREE.Color();
+    const tone4 = (Tn, k, into) => (k < -0.25 ? into.copy(Tn.deep).lerp(Tn.lo, ss(k, -0.9, -0.25)) : k < 0.3 ? into.copy(Tn.lo).lerp(Tn.mid, ss(k, -0.25, 0.3)) : into.copy(Tn.mid).lerp(Tn.hi, ss(k, 0.3, 0.95)));
+    const lit = (key, n, j = 0, amb = 0.12) => n.dot(key) * 0.85 + amb * n.y + j;
+
+    // ================================================================ THE STILL LIFE (one rig)
+    const STILL = {};
+    // ---- the stone ledge: the top step of his plinth, a warm grey stone with its lip catching the light
+    {
+      const Sn = T4('#c2b99c', '#9c937a', '#726b56', '#463f32', 0.1), Sg = T4('#9c9a78', '#77765a', '#55543f', '#33332a', 0.1);
+      const stone = (p, n, j = 0) => {
+        const k = lit(KEY_S, n, j, 0.1) + (n3(p.x * 7, p.y * 7, p.z * 7) - 0.5) * 0.22 - (n.y > 0.5 ? 0 : 0.06);
+        const g = ss(n3(p.x * 3 + 3, p.y * 5, p.z * 3) + (1 - p.y / TOP) * 0.2, 0.6, 0.9);       // (a faint green of weather low on the face)
+        return tone4(Sn, k, new THREE.Color()).lerp(tone4(Sg, k, TMP), g * 0.35);
+      };
+      const W = LEDGE.u1 - LEDGE.u0, cu = (LEDGE.u0 + LEDGE.u1) / 2;
+      const body = own(new THREE.BoxGeometry(W - 0.02, TOP - LEDGE.slab, LEDGE.front - LEDGE.back, 24, 6, 6), GREY); body.translate(cu, (TOP - LEDGE.slab) / 2, (LEDGE.front + LEDGE.back) / 2);
+      const sd = LEDGE.front + LEDGE.lip - LEDGE.back, slab = own(new THREE.BoxGeometry(W + 2 * LEDGE.lip, LEDGE.slab, sd, 28, 3, 8), GREY); slab.translate(cu, TOP - LEDGE.slab / 2, LEDGE.back + sd / 2);
+      // (the slab's front edge a little rounded and worn, not a sharp arris)
+      { const p = slab.attributes.position, fz = LEDGE.front + LEDGE.lip; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), y = p.getY(i); if (z > fz - 0.001) { const tY = (y - (TOP - LEDGE.slab)) / LEDGE.slab; p.setZ(i, z - 0.006 * Math.pow(Math.abs(tY * 2 - 1), 3)); } } slab.computeVertexNormals(); }
+      vpaint(body, (v, n) => stone(v, n).multiplyScalar(0.93)); vpaint(slab, (v, n) => stone(v, n).multiplyScalar(0.96));
+      // his brush over it: broad flat strokes along the face, short ones on the lip, the lit edge broken
+      const ws = [];
+      for (let i = 0; i < 170; i++) { const p = V3(lerp(LEDGE.u0 + 0.02, LEDGE.u1 - 0.02, R()), lerp(0.02, TOP - LEDGE.slab - 0.01, R()), LEDGE.front + 0.0015), n = V3(0, 0, 1); const d = dab(p, n, { ...D, tone: (pp, nn, j) => stone(pp, nn, j), flow: V3(1, 0.1 * (R() - 0.5), 0), l: [0.07, 0.14], w: [0.025, 0.04], lift: [0, 0.005], swirl: 0.08, jit: 0.12 }); if (d) ws.push(d); }
+      for (let i = 0; i < 150; i++) { const p = V3(lerp(LEDGE.u0 - LEDGE.lip + 0.01, LEDGE.u1 + LEDGE.lip - 0.01, R()), lerp(TOP - LEDGE.slab + 0.004, TOP - 0.004, R()), LEDGE.front + LEDGE.lip + 0.0015), n = V3(0, 0, 1); const d = dab(p, n, { ...D, tone: (pp, nn, j) => stone(pp, nn, j), flow: V3(1, 0, 0), l: [0.05, 0.1], w: [0.01, 0.018], lift: [0, 0.005], swirl: 0.05, jit: 0.14 }); if (d) ws.push(d); }
+      for (let i = 0; i < 130; i++) { const p = V3(lerp(LEDGE.u0 - LEDGE.lip + 0.01, LEDGE.u1 + LEDGE.lip - 0.01, R()), TOP + 0.0012, lerp(LEDGE.back + 0.02, LEDGE.front + LEDGE.lip - 0.01, R())), n = V3(0, 1, 0); const d = dab(p, n, { ...D, tone: (pp, nn, j) => stone(pp, nn, j + 0.03), flow: V3(1, 0, 0.15 * (R() - 0.5)), l: [0.07, 0.13], w: [0.02, 0.035], lift: [0, 0.004], swirl: 0.1, jit: 0.12 }); if (d) ws.push(d); }
+      for (let i = 0; i < 110; i++) { const u = lerp(LEDGE.u0 - LEDGE.lip, LEDGE.u1 + LEDGE.lip, R()), p = V3(u, TOP - 0.001, LEDGE.front + LEDGE.lip - 0.003), n = V3(0, 0.75, 0.66).normalize(); const d = dab(p, n, { ...D, tone: (pp, nn, j) => stone(pp, nn, 0.2 + j), flow: V3(1, 0, 0), l: [0.03, 0.08], w: [0.004, 0.008], lift: [0, 0.01], swirl: 0.06, jit: 0.25 }); if (d) ws.push(d); }
+      STILL.ledge = shape.merge([dabs(ws), body, slab]);
+    }
+    // ---- the silver basket: an oblong tub, flared, its rim in scallops, a cartouche on its front, on four scrolled feet
+    const silver = (p, n, j = 0) => {
+      // silver gives back what is round it: the dark of the ledge above, the earth below, the fruit's warmth inside the
+      // rim, and his window as one pale touch where the light comes to the eye
+      const h = V3().copy(KEY_S).add(EYE_S).normalize(), spec = Math.pow(Math.max(0, n.dot(h)), 26), band = n.y;
+      const c = new THREE.Color(col('#a8aca6', 0.05)).lerp(col('#5e625f', 0.05), ss(-band, -0.15, 0.8) * 0.8).lerp(col('#cdd1c8', 0.05), ss(band, 0.1, 0.9) * 0.7);
+      c.lerp(col('#7a6a5a', 0.05), 0.35 * ss(-n.dot(KEY_S), 0.0, 0.8));      // (the shadow side gives back the earth and the fruit)
+      c.multiplyScalar(0.92 + 0.2 * (n3(p.x * 30, p.y * 30, p.z * 30) - 0.5) + j);
+      return c.lerp(col('#f6f7ee', 0.02), Math.min(1, spec * 1.5 + 0.45 * Math.pow(Math.max(0, n.dot(KEY_S)), 4)));
+    };
+    {
+      const SEG = 44, RW = 7, pos = [], idx = [], top = a => JAR.h + 0.012 * Math.pow(Math.abs(Math.sin(a * 3)), 0.6) - 0.004;
+      const pt = (a, f, into) => {
+        const y = JAR.foot + f * (top(a) - JAR.foot * 0.2), fl = lerp(0.8, 1.04, Math.pow(f, 0.8)) + 0.03 * Math.sin(f * Math.PI);
+        const c = Math.cos(a), s = Math.sin(a), e = 0.35;
+        return into.set(JAR.a * fl * Math.sign(c) * Math.pow(Math.abs(c), e), y, JAR.b * fl * Math.sign(s) * Math.pow(Math.abs(s), e));
+      };
+      const p = V3();
+      for (let i = 0; i <= RW; i++) for (let j = 0; j < SEG; j++) { pt((j / SEG) * TAU, i / RW, p); pos.push(p.x, p.y, p.z); }
+      for (let i = 0; i < RW; i++) for (let j = 0; j < SEG; j++) { const a = i * SEG + j, b = i * SEG + (j + 1) % SEG, d = a + SEG, f = b + SEG; idx.push(a, d, b, b, d, f); }
+      const base = pos.length / 3; pos.push(0, JAR.foot, 0); for (let j = 0; j < SEG; j++) idx.push(base, j, (j + 1) % SEG);
+      let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); g = own(g, GREY);
+      vpaint(g, (v, n) => silver(v, n));
+      // a rolled rim, the cartouche, the feet
+      const parts = [g];
+      const rim = []; for (let j = 0; j < SEG; j++) { const a = (j / SEG) * TAU; pt(a, 1, p); rim.push(p.clone()); }
+      { const rc = new THREE.CatmullRomCurve3(rim, true); parts.push(vpaint(own(new THREE.TubeGeometry(rc, 120, 0.0055, 6, true), GREY), (v, n) => silver(v, n, 0.06))); }
+      const mid = []; for (let j = 0; j < SEG; j++) { pt((j / SEG) * TAU, 0.18, p); mid.push(p.clone()); }
+      { const rc = new THREE.CatmullRomCurve3(mid, true); parts.push(vpaint(own(new THREE.TubeGeometry(rc, 100, 0.004, 5, true), GREY), (v, n) => silver(v, n, 0.03))); }
+      const car = ell([0, JAR.h * 0.55, JAR.b * 1.01], [0.034, 0.03, 0.008], 2); vpaint(car, (v, n) => silver(v, n, 0.08)); parts.push(car);
+      const ring2 = own(new THREE.TorusGeometry(0.028, 0.0035, 5, 18), GREY); ring2.scale(1.1, 1, 1); ring2.translate(0, JAR.h * 0.55, JAR.b * 1.03); parts.push(vpaint(ring2, (v, n) => silver(v, n, 0.1)));
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        const f1 = ell([sx * JAR.a * 0.8, JAR.foot * 0.55, sz * JAR.b * 0.72], [0.022, 0.014, 0.016], 1); vpaint(f1, (v, n) => silver(v, n, -0.05)); parts.push(f1);
+        const f2 = own(new THREE.TorusGeometry(0.011, 0.004, 5, 10, Math.PI * 1.4), GREY); f2.rotateY(Math.PI / 2); f2.translate(sx * JAR.a * 0.86, JAR.foot * 0.75, sz * JAR.b * 0.8); parts.push(vpaint(f2, (v, n) => silver(v, n, 0.04)));
+      }
+      const gj = shape.merge(parts.map(q => (q.index ? q.toNonIndexed() : q))); gj.translate(JAR.u, 0, JAR.out);
+      STILL.jar = gj;
+    }
+    // ---- grapes, plums, peaches, the pomegranate and the leaves, heaped in it
+    const grapeBase = own(new THREE.IcosahedronGeometry(1, 1), GREY);
+    const WG = T4('#eef0cc', '#bec690', '#7a8758', '#465036', 0.08), RG = T4('#eec0b2', '#c4837c', '#84444a', '#47242c', 0.08), PL = T4('#97a3c2', '#53608e', '#2f3862', '#191d38', 0.08);
+    const grapeTone = (G0, n, j, glow) => { const k = n.dot(KEY_S) * 0.9 + 0.12 + j; const c = tone4(G0, k, new THREE.Color()); if (glow) c.lerp(G0.mid, glow * ss(-n.dot(KEY_S), 0.1, 0.8) * 0.5); return c; };      // (light comes through a grape on the side away from it)
+    // one grape: its body, and the window as a small round touch where the light comes to the eye
+    const HL = V3().copy(KEY_S).add(EYE_S).normalize();
+    const grape = (c, r, G0, glow = 0.8, j = 0) => {
+      const g = grapeBase.clone(); g.scale(r, r * 1.08, r); g.translate(c.x, c.y, c.z);
+      vpaint(g, (v, n) => grapeTone(G0, n, j, glow));
+      const q = V3().copy(c).addScaledVector(HL, r * 1.0);
+      const hl = dabs([{ p: q, n: HL, dir: V3(1, 0.5, 0).addScaledVector(HL, -V3(1, 0.5, 0).dot(HL)).normalize(), l: r * 0.5, w: r * 0.42, lift: 0, lean: 0, c: G0.hi.clone().lerp(new THREE.Color(1, 1, 0.96), 0.5), tip: 0 }]);
+      return [g, hl];
+    };
+    // a bunch hanging from its stalk at top, along dir: a cone of grapes, fullest near the top
+    const bunch = (top, dir, len, wid, n, G0, glow) => {
+      const out = [], d = dir.clone().normalize(), s1 = V3().crossVectors(Math.abs(d.y) > 0.9 ? V3(1, 0, 0) : V3(0, 1, 0), d).normalize(), s2 = V3().crossVectors(d, s1);
+      for (let i = 0; i < n; i++) {
+        const t = (i + R() * 0.7) / n, rad = wid * Math.sin(Math.PI * Math.min(1, 0.25 + t * 0.95)) * (0.75 + 0.25 * R()), a = i * 2.39996 + R() * 0.4;
+        out.push(...grape(top.clone().addScaledVector(d, 0.012 + t * len).addScaledVector(s1, Math.cos(a) * rad).addScaledVector(s2, Math.sin(a) * rad), lerp(0.0108, 0.0128, R()), G0, glow, (R() - 0.5) * 0.12));
+      }
+      return out;
+    };
+    const PE = T4('#f7dfb6', '#e9bb88', '#bd8258', '#734634', 0.1), BL = T4('#f0a28c', '#d4705e', '#a0403c', '#5c2226', 0.1);
+    // a peach: its cleft, its yellow going to rose on the side he turns to the light, and his soft broad touches over it
+    const peach = (c, r, blushAt, nDabs = 70) => {
+      const g = own(new THREE.IcosahedronGeometry(1, 3), GREY); g.scale(r, r * 0.94, r); g.translate(c.x, c.y, c.z);
+      const cleft = V3(0.3, 0.2, 1).normalize(), bl = blushAt.clone().normalize(), cn = V3().crossVectors(cleft, V3(0, 1, 0)).normalize();
+      const tone = (p, n, j = 0) => {
+        const k = n.dot(KEY_S) * 0.85 + 0.12 + j, d = V3().subVectors(p, c).normalize();
+        const b = ss(d.dot(bl) + (n3(p.x * 55, p.y * 55, p.z * 55) - 0.5) * 0.7, -0.15, 0.85) * 0.8;
+        const cc = tone4(PE, k, new THREE.Color()).lerp(tone4(BL, k, TMP), b);
+        const cl = 1 - ss(Math.abs(d.dot(cn)), 0.0, 0.08);      // (the cleft, a soft dark seam)
+        return cc.multiplyScalar(1 - 0.2 * cl * ss(d.y, -0.4, 0.4));
+      };
+      vpaint(g, (v, n) => tone(v, n).multiplyScalar(0.95));
+      const ws = coatEll([c.x, c.y, c.z], [r, r * 0.94, r], nDabs, { tone, flow: (p, n) => V3(0, 1, 0).cross(n).add(V3(0, 0.3, 0)), l: [r * 0.45, r * 0.75], w: [r * 0.28, r * 0.42], lift: [0, 0.03], swirl: 0.7, jit: 0.2, keep: (p, n) => n.y > -0.5 });
+      ws.push({ p: V3().copy(c).addScaledVector(HL, r * 1.0), n: HL, dir: V3(1, 0.2, 0).normalize(), l: r * 0.34, w: r * 0.22, lift: 0, lean: 0, c: col('#fae6cc', 0.04), tip: 0 });
+      return [g, dabs(ws)];
+    };
+    // a vine leaf: five lobes, a little cupped, its veins lighter, going yellow and then brown at the edges; and a tendril
+    const LV = T4('#9fa060', '#6c6e3c', '#454828', '#272a1a', 0.1), LY = T4('#d2b25c', '#a8843e', '#6e5228', '#3a2a18', 0.1), LBr = T4('#a86a3a', '#7c4628', '#52301e', '#2c1a12', 0.1);
+    const vineLeaf = (c, n, dir, s, age) => {
+      const side = V3().crossVectors(n, dir).normalize(), d = V3().crossVectors(side, n).normalize(), pos = [], cl = [], nor = [], NA = 40, NR = 4;
+      const edge = a => { const lobe = Math.pow(Math.abs(Math.cos(a * 2.5)), 2.2), tooth = 0.06 * Math.pow(Math.abs(Math.sin(a * 19)), 3); return s * (0.42 + 0.58 * lobe - tooth) * (a > 2.75 || a < -2.75 ? 0.35 : 1); };
+      const P3 = (a, f) => { const r = edge(a) * f, x = Math.sin(a) * r, y = Math.cos(a) * r, cup = -0.18 * s * (f * f) + 0.06 * s * Math.sin(a * 2.5) * f; return c.clone().addScaledVector(side, x).addScaledVector(d, y).addScaledVector(n, cup); };
+      const tone = (a, f, k) => { const vein = Math.pow(Math.abs(Math.cos(a * 2.5)), 30) * (1 - f) * 0.5; const g = tone4(LV, k, new THREE.Color()).lerp(tone4(LY, k, TMP), ss(f + age * 0.9 - 0.6, 0, 0.6) * Math.min(1, age * 1.4)); if (age > 0.5) g.lerp(tone4(LBr, k, TMP), ss(f, 0.75, 1) * (age - 0.5) * 1.6); return g.lerp(tone4(LY, k + 0.3, TMP), vein); };
+      const nn = n.clone(), k0 = nn.dot(KEY_S) * 0.8 + 0.1;
+      for (let i = 0; i < NA; i++) for (let j = 0; j < NR; j++) {
+        const a0 = -Math.PI + TAU * i / NA, a1 = -Math.PI + TAU * (i + 1) / NA, f0 = j / NR, f1 = (j + 1) / NR;
+        const q = [[a0, f0], [a1, f0], [a1, f1], [a0, f1]];
+        for (const k of [0, 1, 2, 0, 2, 3]) { const [a, f] = q[k], p = P3(a, f), cc = tone(a, f, k0 + (h3(i, j, 3) - 0.5) * 0.2 + 0.1 * Math.cos(a * 2.5) * f); pos.push(p.x, p.y, p.z); nor.push(nn.x, nn.y, nn.z); cl.push(cc.r, cc.g, cc.b); }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3));
+      return g;
+    };
+    const tendril = (pts, r = 0.0018) => vpaint(own(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, r, 4, false), GREY), (v, n) => tone4(LY, n.dot(KEY_S) * 0.7 + 0.1, new THREE.Color()));
+    {
+      const parts = [], J = V3(JAR.u, 0, JAR.out);
+      // the mound the fruit lies on: a dark core, seen only between them
+      const MC = [JAR.u, 0.085, JAR.out], MR = [JAR.a * 0.92, 0.125, JAR.b * 0.9];
+      const core = ell(MC, MR, 2); vpaint(core, (v, n) => new THREE.Color(col('#4a3e2a', 0.1)).multiplyScalar(0.7 + 0.4 * ss(n.y, -0.2, 1))); parts.push(core);
+      // where things lie on it, by where they are (x: along it from its middle; z: towards the front)
+      const kind = (x, z, y) => (Math.hypot((x - 0.04) / 0.06, (y - 0.2) / 0.06) < 1 && z > -0.02 ? 'peach' : x < -0.13 && z > 0.035 && y < 0.15 ? 'plum' : x < -0.04 ? 'red' : 'white');
+      const took = (p) => p.distanceTo(V3(GRAB.x, GRAB.y - 0.045, GRAB.z + 0.015)) < 0.055;      // (where the bunch he takes lies, a hollow in the heap)
+      const placed = [];
+      for (let i = 0; i < 5000 && placed.length < 190; i++) {
+        const y = R() * 0.98, ph = R() * TAU, s = Math.sqrt(1 - y * y), n = V3(s * Math.cos(ph) / MR[0], y / MR[1], s * Math.sin(ph) / MR[2]).normalize();
+        const p = V3(MC[0] + MR[0] * s * Math.cos(ph), MC[1] + MR[1] * y, MC[2] + MR[2] * s * Math.sin(ph));
+        if (p.y < JAR.h + 0.004) continue;
+        const k = kind(p.x - J.x, p.z - J.z, p.y); if (k === 'peach' || k === 'plum' || took(p)) continue;
+        const r = lerp(0.0108, 0.0126, R()), c = p.clone().addScaledVector(n, r * 0.55);
+        if (placed.some(q => q.distanceToSquared(c) < (r * 1.72) ** 2)) continue;
+        placed.push(c); parts.push(...grape(c, r, k === 'red' ? RG : WG, k === 'red' ? 0.3 : 0.9, (R() - 0.5) * 0.14 + (k === 'white' ? 0.02 : 0)));
+      }
+      // bunches hanging over the rim: white at the front, red over the left end
+      parts.push(...bunch(V3(JAR.u + 0.03, 0.15, JAR.out + 0.075), V3(0.1, -1, 0.55), 0.11, 0.03, 26, WG, 0.9));
+      parts.push(...bunch(V3(JAR.u - 0.16, 0.16, JAR.out + 0.03), V3(-0.8, -1, 0.3), 0.1, 0.028, 22, RG, 0.3));
+      parts.push(...bunch(V3(JAR.u - 0.07, 0.24, JAR.out - 0.02), V3(-0.4, 0.15, 0.6), 0.09, 0.03, 18, RG, 0.3));
+      // the plums at the front left, and their bloom
+      for (const [du, dy, dz] of [[-0.16, 0.115, 0.06], [-0.105, 0.112, 0.072], [-0.19, 0.12, 0.0], [-0.13, 0.135, 0.02]]) {
+        const c = V3(JAR.u + du, dy, JAR.out + dz), g = own(new THREE.IcosahedronGeometry(1, 2), GREY); g.scale(0.024, 0.027, 0.024); g.translate(c.x, c.y, c.z);
+        vpaint(g, (v, n) => tone4(PL, n.dot(KEY_S) * 0.9 + 0.08, new THREE.Color()).lerp(col('#a3adc6', 0.05), 0.3 * ss(n.dot(HL), 0.4, 0.95))); parts.push(g);
+      }
+      // two peaches on top, and the pomegranate split open behind them
+      parts.push(...peach(V3(JAR.u + 0.04, 0.235, JAR.out + 0.015), 0.046, V3(-0.6, 0.5, 0.6), 60));
+      parts.push(...peach(V3(JAR.u + 0.12, 0.185, JAR.out + 0.045), 0.042, V3(-0.4, 0.3, 0.8), 50));
+      {
+        const c = V3(JAR.u - 0.035, 0.275, JAR.out - 0.045), g = own(new THREE.IcosahedronGeometry(1, 2), GREY); g.scale(0.04, 0.038, 0.038); g.translate(c.x, c.y, c.z);
+        const PG = T4('#c99a62', '#9a6a3c', '#643c22', '#352014', 0.1), split = V3(0.2, 0.75, 0.62).normalize();
+        vpaint(g, (v, n) => { const d = V3().subVectors(v, c).normalize(), open = ss(d.dot(split), 0.6, 0.72); return tone4(PG, n.dot(KEY_S) * 0.9 + 0.08, new THREE.Color()).lerp(col('#9c2a36', 0.06).multiplyScalar(0.75 + 0.5 * h3(Math.round(v.x * 400), Math.round(v.y * 400), Math.round(v.z * 400))), open); });
+        const crown = ell([c.x - 0.006, c.y + 0.036, c.z - 0.004], [0.009, 0.011, 0.009], 1); vpaint(crown, (v, n) => tone4(PG, n.dot(KEY_S) * 0.8 - 0.1, new THREE.Color()));
+        parts.push(g, crown);
+      }
+      // vine leaves round it, as he lays them: one at the left going yellow, one up behind, one at the right, one fallen
+      parts.push(vineLeaf(V3(JAR.u - 0.27, 0.14, JAR.out + 0.05), V3(-0.35, 0.55, 0.75).normalize(), V3(-1, 0.25, 0.2).normalize(), 0.075, 0.85));
+      parts.push(vineLeaf(V3(JAR.u - 0.12, 0.3, JAR.out - 0.07), V3(-0.15, 0.4, 0.9).normalize(), V3(-0.3, 1, 0).normalize(), 0.07, 0.35));
+      parts.push(vineLeaf(V3(JAR.u + 0.2, 0.22, JAR.out - 0.03), V3(0.45, 0.45, 0.77).normalize(), V3(0.8, 0.6, 0).normalize(), 0.062, 0.2));
+      parts.push(vineLeaf(V3(JAR.u - 0.33, 0.02, JAR.out + 0.16), V3(-0.1, 0.95, 0.3).normalize(), V3(-1, 0, 0.5).normalize(), 0.07, 0.95));
+      parts.push(tendril([V3(JAR.u - 0.2, 0.26, JAR.out - 0.06), V3(JAR.u - 0.24, 0.31, JAR.out - 0.04), V3(JAR.u - 0.27, 0.33, JAR.out - 0.02), V3(JAR.u - 0.285, 0.31, JAR.out - 0.025), V3(JAR.u - 0.275, 0.3, JAR.out - 0.035)]));
+      parts.push(tendril([V3(JAR.u + 0.17, 0.2, JAR.out + 0.0), V3(JAR.u + 0.23, 0.24, JAR.out + 0.02), V3(JAR.u + 0.27, 0.23, JAR.out + 0.03), V3(JAR.u + 0.28, 0.21, JAR.out + 0.02), V3(JAR.u + 0.27, 0.205, JAR.out + 0.01)]));
+      STILL.heap = shape.merge(parts.map(q => (q.index ? q.toNonIndexed() : q)));
+    }
+    // ---- the melon, cut: a slice out of it at the front, and the slice laid by it with its orange flesh to the room
+    {
+      const MS = T4('#d0c792', '#a29a62', '#6c6642', '#3c3826', 0.1), MF = T4('#f8ae72', '#e87c42', '#b8542c', '#6e2e1a', 0.06);
+      const ribs = 10, rx = MELON.r[0], ry = MELON.r[1], rz = MELON.r[2], W0 = 0.6, W1 = 1.25, WM = (W0 + W1) / 2;      // (the wedge out of it, between these angles)
+      const skinAt = (a, b) => { const rib = 1 - 0.035 * Math.pow(Math.abs(Math.cos(a * ribs / 2)), 0.6); return V3(Math.cos(a) * Math.sin(b) * rx * rib, Math.cos(b) * ry, Math.sin(a) * Math.sin(b) * rz * rib); };
+      // (the netting: a pale lace over it)
+      const net = p => { const a = Math.abs(Math.sin(p.x * 210 + 1.7 * Math.sin(p.y * 90))), b = Math.abs(Math.sin(p.z * 210 + 1.7 * Math.sin(p.x * 80))), c = Math.abs(Math.sin(p.y * 210 + 1.7 * Math.sin(p.z * 70))); return ss(1 - Math.min(a, b, c), 0.86, 0.99); };
+      const skinCol = (p, n, j = 0) => tone4(MS, n.dot(KEY_S) * 0.9 + 0.08 + j, new THREE.Color()).lerp(col('#e6dfb8', 0.05), 0.5 * net(p) * ss(n.dot(KEY_S), -0.4, 0.5));
+      const fleshCol = (p, n, rr) => tone4(MF, n.dot(KEY_S) * 0.5 + 0.35, new THREE.Color()).lerp(col('#dcd8a8', 0.05), ss(rr, 0.88, 0.97) * 0.85).lerp(col('#c99c58', 0.05), (1 - ss(rr, 0.26, 0.38)) * 0.85);
+      const piece = (a0, a1, NA) => {
+        const pos = [], col3 = [], NB = 14, n = V3();
+        const push = (q, c) => { pos.push(q.x, q.y, q.z); col3.push(c.r, c.g, c.b); };
+        for (let i = 0; i < NA; i++) for (let j = 0; j < NB; j++) {
+          const a = [a0 + (a1 - a0) * i / NA, a0 + (a1 - a0) * (i + 1) / NA], b = [Math.PI * j / NB, Math.PI * (j + 1) / NB];
+          const q = [skinAt(a[0], b[0]), skinAt(a[1], b[0]), skinAt(a[1], b[1]), skinAt(a[0], b[1])];
+          for (const k of [0, 2, 1, 0, 3, 2]) { n.copy(q[k]).divide(V3(rx * rx, ry * ry, rz * rz)).normalize(); push(q[k], skinCol(q[k], n)); }
+        }
+        // the two cut faces: fans from the axis, in flesh, the seeds' hollow at the middle
+        for (const [a, s] of [[a0, -1], [a1, 1]]) for (let j = 0; j < NB; j++) {
+          const b = [Math.PI * j / NB, Math.PI * (j + 1) / NB], o0 = V3(0, Math.cos(b[0]) * ry, 0), o1 = V3(0, Math.cos(b[1]) * ry, 0), q0 = skinAt(a, b[0]), q1 = skinAt(a, b[1]);
+          const fn = V3(Math.sin(a), 0, -Math.cos(a)).multiplyScalar(s);
+          const tri = (A, B2, C) => { for (const q of (s > 0 ? [A, C, B2] : [A, B2, C])) { const rr = Math.hypot(q.x, q.z) / Math.hypot(Math.cos(a) * rx, Math.sin(a) * rz); push(q, fleshCol(q, fn, rr)); } };
+          tri(o0, q0, q1); tri(o0, q1, o1);
+        }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col3, 3)); g.computeVertexNormals();
+        return g;
+      };
+      const body = piece(W1, W0 + TAU, 40);
+      const ws = coatEll([0, 0, 0], [rx, ry, rz], 110, { tone: skinCol, flow: () => V3(0, 1, 0), l: [0.028, 0.045], w: [0.009, 0.015], lift: [0, 0.02], swirl: 0.2, jit: 0.1, keep: p => { const a = ((Math.atan2(p.z, p.x) % TAU) + TAU) % TAU; return !(a > W0 - 0.08 && a < W1 + 0.08) && p.y > -ry * 0.6; } });
+      ws.push({ p: V3(HL.x * rx, HL.y * ry, HL.z * rz).multiplyScalar(1.01), n: HL, dir: V3(1, 0.3, 0).normalize(), l: 0.026, w: 0.014, lift: 0, lean: 0, c: col('#f0eacc', 0.04), tip: 0 });
+      const g = shape.merge([dabs(ws), body]); g.rotateY(-0.15); g.translate(MELON.u, ry * 0.96, MELON.out);
+      STILL.melon = g;
+      // the slice: turned so that one cut face looks out to the room, tipped back a little, laid against the melon's right
+      const sl = piece(W0, W1, 8); sl.translate(-Math.cos(WM) * rx * 0.35, 0, -Math.sin(WM) * rz * 0.35);
+      sl.rotateY(W1 - 0.25); sl.rotateX(-0.25); sl.translate(MELON.u + 0.085, ry * 0.9, MELON.out + 0.075);
+      STILL.slice = sl;
+    }
+    // ---- the loose peaches, and the cut one in front, its stone and its red heart
+    STILL.peaches = PEACH.map(([u, o, r], i) => shape.merge(peach(V3(0, r * 0.94, 0), r, V3(-0.5 + 0.3 * i, 0.4, 0.8), 70).map(q => (q.index ? q.toNonIndexed() : q))));
+    {
+      const r = 0.046, g = own(new THREE.SphereGeometry(r, 20, 10, 0, TAU, 0, Math.PI / 2), GREY); g.scale(1, 0.85, 1);
+      const sk = own(new THREE.CircleGeometry(r, 20), GREY); sk.rotateX(-Math.PI / 2); sk.scale(1, 1, 1);
+      vpaint(g, (v, n) => tone4(PE, -n.y * 0.5 + n.dot(KEY_S) * 0.4, new THREE.Color()).lerp(tone4(BL, n.dot(KEY_S) * 0.6, TMP), 0.6)); g.rotateX(Math.PI); g.translate(0, r * 0.85, 0);
+      // (its cut face: cream flesh, red veined round the hollow of the stone, and the stone in it)
+      vpaint(sk, (v) => { const rr = Math.hypot(v.x, v.z) / r, an = Math.atan2(v.z, v.x), vein = 0.5 + 0.5 * Math.sin(an * 9 + rr * 6); return new THREE.Color(col('#f4dcb6', 0.05)).lerp(col('#e6b882', 0.05), ss(rr, 0.8, 1) * 0.6).lerp(col('#b8343e', 0.05), (1 - ss(rr, 0.28, 0.5 + 0.12 * vein)) * 0.9); });
+      sk.translate(0, r * 0.85 + 0.001, 0);
+      const stone = ell([0.004, r * 0.85 + 0.004, 0.002], [r * 0.3, r * 0.12, r * 0.38], 2); vpaint(stone, (v, n) => tone4(T4('#a86a4a', '#7a4630', '#52301e', '#2c1a12', 0.06), n.dot(KEY_S) * 0.8 + 0.1, new THREE.Color()));
+      const tilt = new THREE.Matrix4().makeRotationX(0.32); g.applyMatrix4(tilt); sk.applyMatrix4(tilt); stone.applyMatrix4(tilt);
+      STILL.cut = shape.merge([g, sk, stone]);
+    }
+
+    // ---------------------------------------------------------- the still life's rig
+    const stillMat = this.makeMat(L, 'oudry-still', false);
+    let sv = 0; const sGeos = [STILL.ledge, STILL.jar, STILL.heap, STILL.melon, STILL.slice, ...STILL.peaches, STILL.cut];
+    for (const g of sGeos) sv += g.attributes.position.count;
+    const rig = this.rig = L.rig(16, sv + 16, stillMat);
+    rig.mesh.position.copy(L.floor(0, 0)); rig.mesh.rotation.y = L.yawOut;
+    const sadd = g => { const i = rig.add(rig.geo(g)); rig.show(i, false); return i; };
+    this.I = { ledge: sadd(STILL.ledge), jar: sadd(STILL.jar), heap: sadd(STILL.heap), melon: sadd(STILL.melon), slice: sadd(STILL.slice), peaches: STILL.peaches.map(sadd), cut: sadd(STILL.cut) };
+    this.I.peach = this.I.peaches[ESC];
+    const M = this.s.t;
+    for (const k of ['ledge', 'jar', 'heap', 'melon', 'slice']) rig.mat(this.I[k], M.identity());
+    PEACH.forEach(([u, o], i) => rig.mat(this.I.peaches[i], M.makeRotationY(0.7 * i - 0.4).setPosition(u, 0, o)));
+    rig.mat(this.I.cut, M.makeRotationY(0.3).setPosition(CUT[0], 0, CUT[1]));
+    this.sAll = [this.I.ledge, this.I.jar, this.I.heap, this.I.melon, this.I.slice, ...this.I.peaches, this.I.cut];
+
+    // ================================================================ THE MONKEY (a rig of his own)
+    // His coat as Oudry paints it: an olive brown, darker along the back and down the legs, the light catching a dull gold
+    // on the shoulders and the flank; grizzled; the belly and the inside of the limbs a paler grey-buff; the hands and feet
+    // dark; the face black, with a pale band over the brow and a white ruff round the cheeks.
+    const KEY_M = KEY_S.clone().applyAxisAngle(V3(0, 1, 0), -(-Math.PI / 2 + 0.3));      // (his light, in his own terms as he crouches at the edge)
+    const FUR = T4('#b39858', '#7e693a', '#4d4024', '#282114'), GOLD = T4('#cdb26c', '#a08746', '#6a5630', '#382e1a'), BELLY = T4('#aaa088', '#7e7660', '#555040', '#2e2b22');
+    const DARK = T4('#62584a', '#3e372e', '#26211c', '#141110'), FACE = T4('#6c645b', '#3d3833', '#221f1c', '#100e0d', 0.05), RUFF = T4('#efeadc', '#cdc7b6', '#9a9484', '#605c52', 0.05);
+    const furTone = (p, n, j = 0, into = new THREE.Color()) => {
+      const k = lit(KEY_M, n, j, 0.25) + (n3(p.x * 40 + 3, p.y * 40 + 1, p.z * 40 + 5) - 0.5) * 0.24;
+      tone4(FUR, k, into);
+      const gold = ss(n.y + (n3(p.x * 25, p.y * 25 + 7, p.z * 25) - 0.5) * 0.8, 0.1, 0.8) * ss(p.z, -0.2, 0.08) * 0.6;      // (gold over the shoulders and forequarters)
+      if (gold > 0.01) into.lerp(tone4(GOLD, k, TMP), gold);
+      const bel = ss(-n.y, 0.25, 0.75); if (bel > 0.01) into.lerp(tone4(BELLY, k + 0.15, TMP), bel * 0.75);
+      return into;
+    };
+    const limbTone = (k0, inner) => (p, n, j = 0) => { const k = lit(KEY_M, n, j, 0.2) + k0 + (n3(p.x * 50, p.y * 50, p.z * 50) - 0.5) * 0.2; const c = tone4(FUR, k, new THREE.Color()); if (inner) c.lerp(tone4(BELLY, k, TMP), inner * ss(-n.x * inner, 0.2, 0.8)); return c; };
+    const M_ = {};
+    const vp = (g, fn) => vpaint(g, (v, n) => fn(v, n).multiplyScalar(0.88));
+    // (his fur, as Oudry lays it: long soft strokes along the lie of the hair that close the form, and over them finer, lighter
+    // hairs; only along the spine and under the belly does it stand off him)
+    const FURA = { l: [0.026, 0.04], w: [0.008, 0.012], lift: [0.01, 0.05], swirl: 0.22, jit: 0.1, tip: 0.06 };
+    const FURB = { l: [0.02, 0.034], w: [0.0022, 0.0038], lift: [0.03, 0.1], swirl: 0.3, shift: 0.07, jit: 0.18, tip: 0.16 };
+    // ---- the trunk: a narrow deep chest, a slim waist, round haunches; the hair running back and down
+    {
+      const ST = [[-0.19, 0.012, 0, 0, 0, 2], [-0.176, 0.014, 0.042, 0.04, 0.044, 2.2], [-0.145, 0.014, 0.064, 0.058, 0.06, 2.3], [-0.095, 0.01, 0.066, 0.06, 0.06, 2.2],
+        [-0.03, 0.004, 0.056, 0.054, 0.056, 2.1], [0.035, 0.006, 0.058, 0.058, 0.068, 2.1], [0.095, 0.01, 0.064, 0.062, 0.076, 2.2], [0.145, 0.014, 0.06, 0.058, 0.07, 2.2], [0.182, 0.02, 0.045, 0.045, 0.05, 2.1], [0.2, 0.024, 0, 0, 0, 2]];
+      const at = skinAt(ST), parts = [vp(loft(ST, 22, 16), furTone)];
+      const bumps = [[[0.046, 0.02, 0.135], [0.03, 0.04, 0.04]], [[-0.046, 0.02, 0.135], [0.03, 0.04, 0.04]], [[0.044, 0.004, -0.13], [0.03, 0.05, 0.05]], [[-0.044, 0.004, -0.13], [0.03, 0.05, 0.05]]];
+      for (const [C, Rr] of bumps) parts.push(vp(ell(C, Rr, 1), furTone));
+      const flow = (p, n) => V3(0.3 * Math.sign(p.x) * Math.max(0, n.y), -0.35 - 0.6 * ss(-n.y, -0.2, 0.6), -1);
+      const ws = [];
+      ws.push(...coatSkin(at, 760, { tone: furTone, flow, ...FURA }));
+      ws.push(...coatSkin(at, 560, { tone: furTone, flow, ...FURB }));
+      for (const [C, Rr] of bumps) ws.push(...coatEll(C, Rr, 34, { tone: furTone, flow, ...FURA, keep: (p, n) => n.y > -0.4 }));
+      ws.push(...coatSkin(at, 80, { tone: furTone, f: [0.06, 0.95], keep: (p, n) => n.y > 0.8, flow: V3(0, 0.2, -1), l: [0.018, 0.028], w: [0.0025, 0.0045], lift: [0.1, 0.25], swirl: 0.4 }));
+      ws.push(...coatSkin(at, 60, { tone: furTone, f: [0.15, 0.85], keep: (p, n) => n.y < -0.75, flow: V3(0, -1, -0.4), l: [0.022, 0.034], w: [0.003, 0.006], lift: [0.15, 0.35], swirl: 0.35, shift: -0.04 }));
+      parts.unshift(dabs(ws));
+      M_.trunk = shape.merge(parts.map(q => (q.index ? q.toNonIndexed() : q)));
+    }
+    // ---- the neck: from the shoulders, along +z, NL long at rest (scaled to reach the head)
+    {
+      const ST = [[-0.03, -0.01, 0, 0, 0, 2], [-0.012, -0.008, 0.044, 0.046, 0.05, 2.2], [0.03, -0.004, 0.04, 0.042, 0.046, 2.2], [0.07, 0, 0.036, 0.038, 0.04, 2.1], [0.085, 0.002, 0, 0, 0, 2]];
+      const at = skinAt(ST), flow = () => V3(0, -0.5, -1);
+      const ws = coatSkin(at, 150, { tone: furTone, flow, ...FURA });
+      ws.push(...coatSkin(at, 110, { tone: furTone, flow, ...FURB }));
+      M_.neck = shape.merge([dabs(ws), vp(loft(ST, 8, 12), furTone)]);
+    }
+    // ---- the head, from its middle, +z the face: a round crown; the face black and narrow, the muzzle short; a pale band
+    // over the brow; the eyes amber, close under it; and the white ruff about the cheeks, swept back
+    {
+      const KH = V3(-0.35, 0.65, 0.68).normalize();      // (the light on his face as he looks out to us)
+      const faceAmt = v => ss(v.z, 0.004, 0.028) * (1 - ss(v.y, 0.018, 0.03)) * (1 - ss(Math.abs(v.x), 0.022, 0.032));
+      const faceTone = (n, j = 0) => tone4(FACE, n.dot(KH) * 0.9 + 0.12 * n.y + j, new THREE.Color());
+      const headTone = (v, n, j = 0) => { const c = furTone(v, n, j), f = faceAmt(v), cap = ss(v.z, -0.03, 0.02) * ss(v.y, 0.0, 0.025) * 0.5; if (cap > 0) c.lerp(tone4(DARK, n.dot(KH) * 0.8 + j, TMP), cap); if (f > 0) c.lerp(faceTone(n, j + 0.05), f); return c; };
+      const crown = ell([0, 0.012, -0.012], [0.043, 0.041, 0.046], 3); vpaint(crown, headTone);
+      const muz = ell([0, -0.014, 0.033], [0.0135, 0.0115, 0.0115], 2); vpaint(muz, (v, n) => faceTone(n, 0.08));
+      const bridge = ell([0, -0.003, 0.033], [0.0095, 0.016, 0.0095], 2); vpaint(bridge, (v, n) => faceTone(n, 0.12));
+      const brow = ell([0, 0.015, 0.03], [0.026, 0.008, 0.011], 2); vpaint(brow, (v, n) => faceTone(n, 0.2));
+      const cheeks = [1, -1].map(sx => { const g = ell([sx * 0.016, -0.006, 0.024], [0.0135, 0.0145, 0.0105], 1); return vpaint(g, (v, n) => faceTone(n, 0.04)); });
+      // the eyes: an amber almond, a dark pupil, one small light, set in under the brow
+      const eyes = [];
+      for (const sx of [1, -1]) {
+        const E0 = [sx * 0.0122, 0.0058, 0.0372], g = own(new THREE.SphereGeometry(1, 12, 8), GREY); g.scale(0.0068, 0.0056, 0.0036); g.rotateZ(sx * 0.2); g.translate(E0[0], E0[1], E0[2]);
+        vpaint(g, v => { const d = Math.hypot((v.x - E0[0]) / 0.0068, (v.y - E0[1]) / 0.0056); return new THREE.Color(col('#c4963a', 0.04)).lerp(col('#6e4418', 0.04), ss(d, 0.45, 0.95) * 0.6).lerp(col('#100a06', 0.02), 1 - ss(d, 0.26, 0.4)); });
+        eyes.push(g, dabs([{ p: V3(E0[0] - 0.0018, E0[1] + 0.0016, E0[2] + 0.0036), n: V3(0, 0.2, 1).normalize(), dir: V3(1, 0.3, 0).normalize(), l: 0.0019, w: 0.0016, lift: 0, lean: 0, c: col('#f2eee0', 0.02), tip: 0 }]));
+      }
+      const ears = [1, -1].map(sx => vpaint(ell([sx * 0.041, 0.014, -0.012], [0.006, 0.012, 0.01], 1), (v, n) => tone4(DARK, n.dot(KH) * 0.7, new THREE.Color())));
+      const ws = [];
+      // the crown and the back of the head: short olive hair, laid back
+      const keepCrown = p => faceAmt(p) < 0.15 && (p.z < 0.018 || p.y > 0.024 || Math.abs(p.x) > 0.03);
+      ws.push(...coatEll([0, 0.012, -0.012], [0.043, 0.041, 0.046], 300, { tone: headTone, flow: () => V3(0, 0.15, -1), l: [0.013, 0.02], w: [0.005, 0.008], lift: [0.02, 0.07], swirl: 0.3, jit: 0.1, keep: keepCrown }));
+      ws.push(...coatEll([0, 0.012, -0.012], [0.045, 0.043, 0.048], 160, { tone: headTone, flow: () => V3(0, 0.1, -1), l: [0.012, 0.019], w: [0.0018, 0.0032], lift: [0.04, 0.12], swirl: 0.4, shift: 0.07, jit: 0.18, keep: keepCrown }));
+      // the pale band over the brow
+      for (let i = 0; i < 34; i++) { const a = (i / 33 - 0.5) * 1.7, p = V3(Math.sin(a) * 0.034, 0.025 + 0.002 * R(), Math.cos(a) * 0.03 - 0.002), n = V3(Math.sin(a), 0.7, Math.cos(a)).normalize(); const d = dab(p, n, { ...D, tone: (pp, nn, j) => tone4(RUFF, nn.dot(KH) * 0.7 + 0.15 + j, new THREE.Color()), flow: V3(Math.cos(a) * Math.sign(a || 1), 0.3, -0.3), l: [0.008, 0.012], w: [0.0022, 0.0035], lift: [0.02, 0.08], swirl: 0.25, jit: 0.12 }); if (d) ws.push(d); }
+      // the white ruff: long pale hairs from the cheeks, swept back and out round the jaw, the light on the near ones
+      for (const sx of [1, -1]) for (let i = 0; i < 90; i++) {
+        const a = lerp(-1.25, 0.85, R()), rr = 0.028 + 0.008 * R(), p = V3(sx * (rr * Math.cos(a) + 0.002), -0.006 + rr * 0.8 * Math.sin(a), 0.017 - 0.016 * R()), n = V3(sx * Math.cos(a), Math.sin(a) * 0.6, 0.3).normalize();
+        const d = dab(p, n, { ...D, tone: (pp, nn, j) => tone4(RUFF, nn.dot(KH) * 0.75 + 0.14 + j, new THREE.Color()), flow: V3(sx * 0.55, -0.15 + 0.4 * Math.sin(a), -1), l: [0.02, 0.034], w: [0.0025, 0.0055], lift: [0.08, 0.22], swirl: 0.2, jit: 0.2 }); if (d) ws.push(d);
+      }
+      ws.push(...coatEll([0, -0.03, 0.012], [0.022, 0.011, 0.02], 34, { tone: (pp, nn, j) => tone4(RUFF, nn.dot(KH) * 0.55 + j - 0.05, new THREE.Color()), flow: V3(0, -0.6, -1), l: [0.014, 0.022], w: [0.0022, 0.0045], lift: [0.08, 0.22], keep: (p, n) => n.y < 0 }));
+      M_.head = shape.merge([dabs(ws), crown, muz, bridge, brow, ...cheeks, ...eyes, ...ears].map(q => (q.index ? q.toNonIndexed() : q)));
+      M_.jaw = vpaint(ell([0, -0.024, 0.028], [0.0105, 0.006, 0.011], 2), (v, n) => faceTone(n, 0));
+    }
+    // ---- limbs: two bones each, the joint rounded; dark hands and feet with their long fingers
+    {
+      const limb = (len, r0, r1, n, tone) => {
+        const core = vp(bone(len, r0 * 0.9, r1 * 0.9), tone), knob = vp(ell([0, 0, 0], [r0 * 0.95, r0 * 0.95, r0 * 0.95], 1), tone);
+        const ws = coatBone(len, r0 * 0.9, r1 * 0.9, n, { tone, flow: V3(0, -1, -0.15), ...FURA, l: [0.022, 0.034] });
+        ws.push(...coatBone(len, r0 * 0.92, r1 * 0.92, Math.round(n * 0.7), { tone, flow: V3(0, -1, -0.1), ...FURB, lift: [0.02, 0.07] }));
+        ws.push(...coatEll([0, 0, 0], [r0, r0, r0], 18, { tone, flow: V3(0, -1, 0), ...FURA, l: [0.018, 0.026] }));
+        return shape.merge([dabs(ws), core, knob].map(q => (q.index ? q.toNonIndexed() : q)));
+      };
+      M_.upF = limb(LEN[1][0] / K, 0.021, 0.015, 130, limbTone(0.02, 0.6)); M_.loF = limb(LEN[1][1] / K, 0.015, 0.0105, 110, limbTone(-0.08, 0.5));
+      M_.upH = limb(LEN[0][0] / K, 0.031, 0.018, 170, limbTone(0.0, 0.6)); M_.loH = limb(LEN[0][1] / K, 0.017, 0.0115, 120, limbTone(-0.1, 0.5));
+      const handTone = (v, n) => tone4(DARK, n.dot(V3(-0.3, 0.8, 0.5).normalize()) * 0.8 + 0.08, new THREE.Color());
+      // a hand, from the wrist: +z the fingers, +y its back; the fingers together, a little curled
+      const hand = (L0, W0, fl) => {
+        const parts = [vpaint(ell([0, 0.003, L0 * 0.34], [W0, 0.0068, L0 * 0.38], 1), handTone)];
+        for (let i = 0; i < 4; i++) {
+          const x = lerp(-W0 * 0.7, W0 * 0.7, i / 3), ln = L0 * (0.34 + 0.08 * (1 - Math.abs(i - 1.5) / 1.5)), z0 = L0 * 0.62, c = new THREE.CatmullRomCurve3([V3(x, 0.002, z0), V3(x, 0.0, z0 + ln * 0.55), V3(x, -fl * 0.6, z0 + ln * 0.9), V3(x, -fl, z0 + ln)]);
+          parts.push(vpaint(own(new THREE.TubeGeometry(c, 5, 0.0033, 5, false), GREY), handTone));
+        }
+        const th = new THREE.CatmullRomCurve3([V3(W0 * 0.9, 0, L0 * 0.3), V3(W0 * 1.25, -0.003, L0 * 0.46), V3(W0 * 1.15, -0.006, L0 * 0.58)]);
+        parts.push(vpaint(own(new THREE.TubeGeometry(th, 4, 0.0035, 5, false), GREY), handTone));
+        // the fur comes down over the back of the wrist
+        const ws = coatEll([0, 0.006, 0.0], [W0 * 1.1, 0.011, 0.016], 26, { tone: limbTone(-0.1, 0), flow: V3(0, 0, 1), ...FURA, l: [0.014, 0.02], keep: (p, n) => n.y > -0.2 });
+        parts.push(dabs(ws));
+        return shape.merge(parts.map(q => (q.index ? q.toNonIndexed() : q)));
+      };
+      M_.hand = hand(0.05, 0.0125, 0.008); M_.foot = hand(0.075, 0.014, 0.007);
+    }
+    // ---- the tail: one tapering length per segment, the hair laid towards its tip, darker towards the end
+    const tailGeos = [];
+    for (let i = 0; i < TN; i++) {
+      const r0 = TR(i), r1 = TR(i + 1), len = TL0 * 1.18, k0 = -0.05 - 0.25 * i / TN;
+      const tone = (p, n, j = 0) => { const c = limbTone(k0, 0)(p, n, j); return c.multiplyScalar(1 - 0.25 * i / TN); };
+      const core = vp(bone(len, r0 * 0.9, r1 * 0.9, 7), tone), knob = vp(ell([0, 0, 0], [r0 * 0.92, r0 * 0.92, r0 * 0.92], 0), tone);
+      const ws = coatBone(len, r0 * 0.9, r1 * 0.9, Math.round(lerp(46, 22, i / TN)), { tone, flow: V3(0, -1, 0), l: [0.016, 0.026], w: [lerp(0.007, 0.004, i / TN), lerp(0.011, 0.006, i / TN)], lift: [0.04, 0.14], swirl: 0.25 });
+      ws.push(...coatBone(len, r0 * 0.92, r1 * 0.92, Math.round(lerp(26, 12, i / TN)), { tone, flow: V3(0, -1, 0), l: [0.014, 0.022], w: [0.0025, 0.004], lift: [0.08, 0.22], swirl: 0.35, shift: 0.04, jit: 0.2 }));
+      tailGeos.push(shape.merge([dabs(ws), core, knob].map(q => (q.index ? q.toNonIndexed() : q))));
+    }
+    // ---- the white bunch he takes, from its stalk; and single grapes (four he will eat, three that fall)
+    {
+      const parts = [], top = V3(0, 0, 0);
+      const st = new THREE.CatmullRomCurve3([V3(0, 0.012, 0), V3(0.004, 0.004, 0.002), V3(0, -0.012, 0)]); parts.push(vpaint(own(new THREE.TubeGeometry(st, 4, 0.0022, 4, false), GREY), () => col('#6a5a34', 0.08)));
+      for (let i = 0; i < 34; i++) {
+        const t = Math.pow((i + R() * 0.8) / 34, 0.85), rad = 0.032 * (1 - 0.7 * t) * Math.sqrt(0.4 + 0.6 * R()), a = i * 2.4 + R() * 0.6, r = lerp(0.0105, 0.0125, R());
+        parts.push(...grape(V3(Math.cos(a) * rad, -0.012 - t * 0.1, Math.sin(a) * rad), r, WG, 0.9, (R() - 0.5) * 0.12));
+      }
+      parts.push(dabs([{ p: V3(0.012, 0.0, 0.0), n: V3(0.3, 0.6, 0.7).normalize(), dir: V3(1, 0.4, 0).normalize(), l: 0.04, w: 0.024, lift: 0.1, lean: 0.2, c: col('#8a7a3e', 0.1), tip: 0.1 }]));
+      M_.bunch = shape.merge(parts.map(q => (q.index ? q.toNonIndexed() : q)));
+      M_.grape = shape.merge(grape(V3(0, 0, 0), 0.012, WG, 0.9, 0).map(q => (q.index ? q.toNonIndexed() : q)));
+    }
+
+    // ---------------------------------------------------------- the monkey's rig
+    for (const n of ['trunk', 'neck', 'head', 'jaw', 'upH', 'loH', 'upF', 'loF', 'hand', 'foot']) M_[n].scale(K, K, K);
+    for (const g of tailGeos) g.scale(K, K, K);
+    const monMat = this.makeMat(L, 'oudry-monkey', true);
+    const NAMES = ['trunk', 'neck', 'head', 'jaw', 'upH', 'loH', 'upF', 'loF', 'hand', 'foot', 'bunch', 'grape'];
+    let mv = 0; for (const n of NAMES) mv += M_[n].attributes.position.count; for (const g of tailGeos) mv += g.attributes.position.count;
+    const mon = this.mon = L.rig(48, mv + 16, monMat);
+    mon.mesh.position.copy(L.floor(0, 0)); mon.mesh.rotation.y = L.yawOut;
+    const gi = {}; for (const n of NAMES) gi[n] = mon.geo(M_[n]);
+    const inst = n => { const i = mon.add(gi[n]); mon.show(i, false); return i; };
+    const tg = tailGeos.map(g => mon.geo(g));
+    this.M = { trunk: inst('trunk'), neck: inst('neck'), head: inst('head'), jaw: inst('jaw'),
+      up: [inst('upH'), inst('upF'), inst('upH'), inst('upF')], lo: [inst('loH'), inst('loF'), inst('loH'), inst('loF')], end: [inst('foot'), inst('hand'), inst('foot'), inst('hand')],
+      tail: tg.map(g => { const i = mon.add(g); mon.show(i, false); return i; }), bunch: inst('bunch'), eat: [inst('grape'), inst('grape'), inst('grape'), inst('grape')], fall: [inst('grape'), inst('grape'), inst('grape')] };
+    this.mAll = [this.M.trunk, this.M.neck, this.M.head, this.M.jaw, ...this.M.up, ...this.M.lo, ...this.M.end, ...this.M.tail];
+    // the way he comes
+    const c = new THREE.CatmullRomCurve3(WAY.map(([u, o]) => V3(u, 0, o)), false, 'centripetal'); c.arcLengthDivisions = 200; c.updateArcLengths();
+    this.way = { curve: c, len: c.getLength() };
+    const Ls = STRIDE; this.way.off = 0.012 - (this.way.len / Ls) % 1;
+    T.arr = T_GO + this.way.len / SPEED;
+    T.set = T.arr + 0.55; T.look = T.arr + 0.25; T.peek = T.arr + 1.15; T.look2 = T.arr + 1.6; T.coil = T.arr + 1.7; T.sn = T.arr + 2.05;
+    T.grip = T.sn + 0.17; T.up = T.sn + 0.27; T.held = T.sn + 0.6; T.sit = [T.sn + 0.5, T.sn + 1.35]; T.eat = T.sn + 1.55; T.EAT = 2.6;
+    this.P = { x: 0, z: 0, yaw: 0, bx: 0, by: HB, bz: 0, pitch: 0, roll: 0, feet: [V3(), V3(), V3(), V3()], free: [0, 0, 0, 0], pole: [V3(0, 0, 1), V3(0, 0, -1), V3(0, 0, 1), V3(0, 0, -1)],
+      head: { yaw: 0, pitch: 0.2, roll: 0 }, look: { x: 0, y: 0, z: 0, w: 0 }, jaw: 0, tail: Array.from({ length: TN }, () => [0, 0]), vis: false, bunch: 0, eat: -1, eatK: 0 };
+    this.tmpTail = Array.from({ length: TN }, () => [0, 0]);
+    this.fallen = [[-0.2, 0.0, 0.62, 0.0], [-0.12, 0.0, 0.66, 0.0], [-0.16, 0.0, 0.58, 0.0]];
+    this.cam = V3(this.stage.cam.side, this.stage.cam.height, this.stage.cam.dist);
+  },
+
+  // The paint both rigs are drawn with: his colours, a matt surface, glowing a little in itself (the gallery is dark at
+  // night). The still life rises out of the ground in flakes of paint (uLevel: everything above that height, give or take a
+  // flake, is not there yet); the monkey also comes through the wall in flakes (uGate: from..to along the wall, how deep).
+  makeMat(L, key, gate) {
+    const m = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0.36, side: THREE.DoubleSide });
+    const u = this.gu;
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, { uO: u.uO, uAx: u.uAx, uLevel: u.uLevel, uGate: u.uGate });
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform vec3 uO; uniform vec4 uAx, uGate; uniform float uLevel;')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+  { vec2 lq = lifeP.xz - uO.xz; float su = dot(lq, uAx.xy), so = dot(lq, uAx.zw), hy = lifeP.y - uO.y;
+    vec3 cell = floor(lifeP * 190.0); float hs = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+    if (hy > uLevel + (hs - 0.5) * 0.07) discard;
+    ${gate ? 'if (uGate.z > 0.001 && su > uGate.x && su < uGate.y && so < uGate.z && hs * 0.92 + 0.08 > (so + 0.045) / (uGate.z + 0.045)) discard;' : ''} }`)
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= vColor.rgb;');
+    };
+    m.customProgramCacheKey = () => key;
+    return m;
+  },
+
+  hideAll() {
+    for (const i of this.sAll) this.rig.show(i, false);
+    for (const i of [...this.mAll, this.M.bunch, ...this.M.eat, ...this.M.fall]) this.mon.show(i, false);
+    this.earth.visible = false; this.gu.uSpread.value = 0; this.gu.uLevel.value = 9; this.gu.uGate.value.set(0, 0, 0, 0);
+  },
+  start(L) {
+    this.hideAll(); this.lastT = -1; this.lastShow = 0; this.leap = null; this.lastN = [-99, -99, -99, -99];
+    if (!TOLD && !L.quiet) { TOLD = true; L.k.say('The monkey snatches some grapes.', 3.5); }
+  },
+  back(L) {
+    // where he is now, so the leap home can start from there
+    const P = this.P; this.leap = { x: P.x, z: P.z, yaw: P.yaw, by: P.by, pitch: P.pitch, vis: P.vis && (this.lastShow || 0) > T_GO + 0.4 };
+  },
+  end(L) { this.hideAll(); },
+  reset(L) { this.hideAll(); TOLD = false; },
+
+  // ---------------------------------------------------------------- walking
+  wayAt(w, s, o) {
+    const S = this.s, q = clamp01(s / w.len); w.curve.getPointAt(q, S.a); w.curve.getTangentAt(q, S.b);
+    if (s < 0) S.a.addScaledVector(S.b, s); else if (s > w.len) S.a.addScaledVector(S.b, s - w.len);
+    o.x = S.a.x; o.z = S.a.z; o.yaw = Math.atan2(S.b.x, S.b.z); return o;
+  },
+  print(w, j, n, into) {
+    const Ls = STRIDE, o = this.wayAt(w, (n - w.off - PHASE[j]) * Ls, this.s.w2), lx = TRACK[j][0], lz = TRACK[j][1] + DUTY * Ls / 2, c = Math.cos(o.yaw), s = Math.sin(o.yaw);
+    return into.set(o.x + c * lx + s * lz, TOP, o.z - s * lx + c * lz);
+  },
+  feet(w, s, P) {
+    const Ls = STRIDE; this.nowN = this.nowN || [0, 0, 0, 0];
+    for (let j = 0; j < 4; j++) {
+      const x = s / Ls + w.off + PHASE[j], n = Math.floor(x), c = x - n, f = P.feet[j];
+      this.print(w, j, n, f);
+      if (c > DUTY) { const q = (c - DUTY) / (1 - DUTY); f.lerp(this.print(w, j, n + 1, this.s.c), sm(q)); f.y = TOP + (j % 2 ? 0.03 : 0.026) * Math.sin(Math.PI * q); }
+      this.nowN[j] = n;
+    }
+    return s / Ls + w.off;
+  },
+
+  // ---------------------------------------------------------------- the monkey, put where his pose says
+  ik(H, F, a, b, pole, J) {
+    const S = this.s, dir = S.x.subVectors(F, H); let d = dir.length(); dir.multiplyScalar(1 / Math.max(d, 1e-5));
+    const far = (a + b) * 0.998, near = Math.abs(a - b) + 0.004; if (d > far) { d = far; F.copy(H).addScaledVector(dir, d); } else if (d < near) { d = near; F.copy(H).addScaledVector(dir, d); }
+    const d1 = (a * a - b * b + d * d) / (2 * d), h = Math.sqrt(Math.max(0, a * a - d1 * d1)), perp = S.y.copy(pole).addScaledVector(dir, -pole.dot(dir));
+    if (perp.lengthSq() < 1e-8) perp.set(0, 0, 1); perp.normalize();
+    return J.copy(H).addScaledVector(dir, d1).addScaledVector(perp, h);
+  },
+  boneY(M, o, dir, lat, k = 1) { const S = this.s, y = S.y.copy(dir).normalize().negate(), x = S.x.copy(lat).addScaledVector(y, -lat.dot(y)).normalize(), z = S.z.crossVectors(x, y); return M.makeBasis(x, y, z).scale(S.sc.setScalar(k)).setPosition(o); },
+  // a hand or foot at o: lying flat with its fingers the way he faces (free 0), or carried on along the forearm (free 1)
+  endMat(M, o, fwdFlat, along, free) {
+    const S = this.s, z = S.z.copy(fwdFlat).lerp(along, free).normalize(), x = S.x.crossVectors(S.up, z); if (x.lengthSq() < 1e-6) x.set(1, 0, 0); x.normalize();
+    const y = S.y.crossVectors(z, x).normalize(); return M.makeBasis(x, y, z).setPosition(o);
+  },
+  put(L) {
+    const S = this.s, P = this.P, rig = this.mon, I = this.M;
+    for (const i of this.mAll) rig.show(i, P.vis);
+    if (!P.vis) return;
+    S.root.makeRotationY(P.yaw).setPosition(P.x, TOP, P.z);
+    S.loc.makeRotationFromEuler(S.e.set(P.pitch, 0, P.roll, 'YXZ')).setPosition(P.bx, P.by, P.bz);
+    S.body.multiplyMatrices(S.root, S.loc); rig.mat(I.trunk, S.body);
+    const lat = S.lat.setFromMatrixColumn(S.root, 0).normalize(), fwd = S.fwd.setFromMatrixColumn(S.root, 2).normalize();
+    for (let j = 0; j < 4; j++) {
+      const H = S.H.set(ROOT[j][0], ROOT[j][1], ROOT[j][2]).applyMatrix4(S.body), F = S.F.copy(P.feet[j]);
+      const pole = S.d.copy(P.pole[j]).applyAxisAngle(S.up, P.yaw);
+      this.ik(H, F, LEN[j][0], LEN[j][1], pole, S.J);
+      rig.mat(I.up[j], this.boneY(S.t, H, S.a.subVectors(S.J, H), lat));
+      rig.mat(I.lo[j], this.boneY(S.t, S.J, S.a.subVectors(F, S.J), lat));
+      const M = j === 1 ? S.hand[0] : j === 3 ? S.hand[1] : S.t;
+      this.endMat(M, F, fwd, S.a.subVectors(F, S.J).normalize(), P.free[j]);
+      rig.mat(I.end[j], M);
+    }
+    // the neck from the shoulders to the head; the head, held level as he moves, turned to what he looks at
+    const N0 = S.a.set(NECK[0], NECK[1], NECK[2]).applyMatrix4(S.body), PV = S.b.set(PIVOT[0], PIVOT[1], PIVOT[2]).applyMatrix4(S.body), hd = P.head;
+    let hy = P.yaw + hd.yaw, hp = hd.pitch;
+    if (P.look.w > 0.001) {
+      const dx = P.look.x - PV.x, dy = P.look.y - PV.y, dz = P.look.z - PV.z, ty = Math.atan2(dx, dz), tp = -Math.atan2(dy, Math.hypot(dx, dz));
+      const rel = Math.max(-1.45, Math.min(1.45, wrap(ty - P.yaw)));
+      hy = P.yaw + lerp(hd.yaw, rel, P.look.w); hp = lerp(hd.pitch, tp, P.look.w);
+    }
+    S.head.makeRotationFromEuler(S.e.set(hp, hy, hd.roll, 'YXZ'));
+    S.c.set(HEADOFF[0], HEADOFF[1], HEADOFF[2]).applyMatrix4(S.t2.extractRotation(S.head)).add(PV); S.head.setPosition(S.c); rig.mat(I.head, S.head);
+    S.t2.makeRotationX(0.32 * P.jaw).setPosition(0, -0.006 * P.jaw, 0); rig.mat(I.jaw, S.t.multiplyMatrices(S.head, S.t2));
+    { const z = S.z.subVectors(S.c, N0), len = z.length(); z.multiplyScalar(1 / Math.max(1e-4, len)); const x = S.x.set(0, 1, 0).cross(z).normalize(), y = S.y.crossVectors(z, x);
+      S.t.makeBasis(x, y, z).scale(S.sc.set(1, 1, Math.max(0.3, len / NL))).setPosition(N0); rig.mat(I.neck, S.t); }
+    this.mouth = this.mouth || V3(); this.mouth.set(0, -0.022 * K, 0.05 * K).applyMatrix4(S.head);
+    // the tail, segment by segment, each its elevation and its turn from straight back (in his own level frame)
+    const base = S.H.set(TAILB[0], TAILB[1], TAILB[2]).applyMatrix4(S.body), dir = S.d;
+    for (let i = 0; i < TN; i++) {
+      const [el, az] = P.tail[i], ce = Math.cos(el), rr = TR(i + 1) * K;
+      dir.set(Math.sin(az) * ce, Math.sin(el), -Math.cos(az) * ce).applyAxisAngle(S.up, P.yaw);
+      // (it lies on what is under it, and never goes into the wall)
+      const ex = base.x + dir.x * TL, ez = base.z + dir.z * TL, gy = (ex > LEDGE.u0 - LEDGE.lip && ex < LEDGE.u1 + LEDGE.lip && ez < LEDGE.front + LEDGE.lip ? TOP : 0) + rr + 0.002;
+      if (base.y + dir.y * TL < gy) { dir.y = Math.max(-1, Math.min(1, (gy - base.y) / TL)); const h = Math.hypot(dir.x, dir.z), f = Math.sqrt(Math.max(0, 1 - dir.y * dir.y)) / Math.max(1e-5, h); dir.x *= f; dir.z *= f; }
+      const wz = LEDGE.back + 0.03 + rr; if (base.z + dir.z * TL < wz) { dir.z = Math.max(-1, Math.min(1, (wz - base.z) / TL)); const h = Math.hypot(dir.x, dir.y), f = Math.sqrt(Math.max(0, 1 - dir.z * dir.z)) / Math.max(1e-5, h); dir.x *= f; dir.y *= f; }
+      rig.mat(I.tail[i], this.boneY(S.t, base, dir, lat)); base.addScaledVector(dir, TL);
+    }
+  },
+
+  // ---------------------------------------------------------------- what he does, at show-time t (r: seconds into the Return)
+  tailSet(out, fn) { for (let i = 0; i < TN; i++) { const s = i / (TN - 1), v = fn(s, i); out[i][0] = v[0]; out[i][1] = v[1]; } return out; },
+  tailMix(k, fn) { if (k <= 0.0005) return; const A = this.P.tail, B = this.tailSet(this.tmpTail, fn); for (let i = 0; i < TN; i++) { A[i][0] = lerp(A[i][0], B[i][0], k); A[i][1] = lerp(A[i][1], B[i][1], k); } },
+  pose(L, t, r) {
+    const P = this.P, S = this.s, calm = L.calm, w = this.way, sl = calm ? 0.5 : 1;
+    const tau = T.arr - t, Dd = 0.5;
+    const s = tau <= 0 ? w.len : tau >= Dd ? w.len - SPEED * (tau - Dd / 2) : w.len - SPEED * tau * tau / (2 * Dd), walk = tau <= 0 ? 0 : Math.min(1, tau / Dd);
+    const o = this.wayAt(w, s, S.wo);
+    P.vis = t > T_GO - 0.3 && o.z > -0.3;
+    if (!P.vis && !r) return;
+    P.x = o.x; P.z = o.z; P.yaw = o.yaw;
+    const ph = this.feet(w, s, P), c2 = Math.cos(TAU * 2 * ph), s1 = Math.sin(TAU * ph);
+    for (let j = 0; j < 4; j++) { P.free[j] = 0; P.pole[j].set(0, 0.2, j % 2 ? -1 : 1); }
+    // walking: low and careful, the haunches a little higher than the shoulders
+    P.bx = 0.006 * s1 * walk; P.by = HB - 0.012 + 0.006 * walk * c2; P.bz = 0; P.pitch = 0.07 + 0.015 * walk * Math.sin(TAU * 2 * ph + 0.8); P.roll = 0.03 * s1 * walk;
+    P.head.yaw = 0.1 * Math.sin(TAU * ph * 0.5) * walk; P.head.pitch = 0.32; P.head.roll = 0; P.jaw = 0; P.look.w = 0;
+    const TS = [0.55, 0.45, 0.35, 0.25, 0.15, 0.1, 0.1, 0.25, 0.55, 0.9, 1.25];      // (the S he carries it in: up from the root, level, and the tip curled up)
+    this.tailSet(P.tail, (q, i) => [TS[i] - 0.1 + 0.06 * Math.sin(TAU * ph + i * 0.5) * walk, 0.1 * Math.sin(TAU * ph * 0.5 + i * 0.35)]);
+    // halfway along, he looks out at us, once
+    const g1 = hump(t, T.arr - 1.4, T.arr - 0.55); if (g1 > 0) { P.look.x = this.cam.x; P.look.y = this.cam.y; P.look.z = this.cam.z; P.look.w = sm(g1) * 0.8; }
+
+    // ---- the crouch at the edge, as he is painted: turned a little to the front, the haunches high, the head low over the lip
+    const cr = arc(t, T.arr - 0.05, T.set);
+    if (cr > 0) {
+      const yaw0 = P.yaw, yaw1 = -Math.PI / 2 + 0.36;
+      P.yaw = lerp(yaw0, yaw1, cr); P.x = lerp(P.x, -0.03, cr); P.z = lerp(P.z, 0.17, cr);
+      P.by = lerp(P.by, HB - 0.05, cr); P.pitch = lerp(P.pitch, 0.5, cr); P.bz = lerp(0, 0.01, cr);
+      // each foot steps to its place, one after another
+      const C = [[0.15, 0.24], [-0.21, 0.315], [0.11, 0.08], [-0.25, 0.285]];      // (u, out) left hind, left fore (at the lip), right hind, right fore
+      for (let j = 0; j < 4; j++) {
+        const k = arc(t, T.arr + 0.07 * [2, 0, 3, 1][j], T.arr + 0.07 * [2, 0, 3, 1][j] + 0.3);
+        if (k <= 0) continue;
+        const f = P.feet[j]; S.c.set(C[j][0], TOP + (j === 1 ? 0.004 : 0), C[j][1]); f.lerp(S.c, k); f.y = lerp(f.y, S.c.y, k) + 0.025 * Math.sin(Math.PI * k);
+      }
+      P.free[1] = 0.25 * cr; P.free[3] = 0.15 * cr;
+      this.tailMix(cr, (q, i) => [TS[i] + (calm ? 0 : 0.05) * Math.sin(t * 1.3 + i * 0.6), 0.42 + 0.12 * q]);
+      P.head.pitch = lerp(P.head.pitch, 0.35, cr);
+      // he looks out at us; down at the grapes; at us again
+      const lk = arc(t, T.look, T.look + 0.35) * (1 - arc(t, T.peek, T.peek + 0.2)) + arc(t, T.look2, T.look2 + 0.25) * (1 - arc(t, T.sn - 0.1, T.sn));
+      const pk = arc(t, T.peek, T.peek + 0.2) * (1 - arc(t, T.look2, T.look2 + 0.25)) + arc(t, T.sn - 0.12, T.sn) * (1 - arc(t, T.held, T.held + 0.3));
+      if (lk > pk) { P.look.x = this.cam.x; P.look.y = this.cam.y; P.look.z = this.cam.z; P.look.w = lk; }
+      else if (pk > 0) { P.look.x = GRAB.x; P.look.y = GRAB.y; P.look.z = GRAB.z; P.look.w = pk; }
+      // the coil before he goes: lower, forward, the haunches up, the tail's tip working
+      const coil = arc(t, T.coil, T.sn) * (1 - arc(t, T.up, T.sit[0] + 0.3));
+      P.by -= 0.025 * coil; P.pitch += 0.12 * coil; P.bz += 0.02 * coil;
+      if (coil > 0 && !calm) for (let i = TN - 4; i < TN; i++) P.tail[i][0] += 0.25 * coil * Math.sin(t * 9 + i);
+    }
+    // ---- the snatch: the near hand drops to the bunch, takes it, and comes up with it
+    P.bunch = 0;
+    if (t > T.coil) {
+      const H = P.feet[1], lip = S.c.set(-0.21, TOP + 0.004, 0.315);
+      const cock = arc(t, T.coil + 0.1, T.sn) * 0.03;
+      const down = calm ? ease.inOut(ramp(t, T.sn, T.grip + 0.08)) : ease.in(ramp(t, T.sn, T.grip));
+      const upk = calm ? ease.inOut(ramp(t, T.up, T.held + 0.1)) : ease.out(ramp(t, T.up, T.held));
+      // (down over the lip in an arc, so the arm never goes through the stone)
+      const hx = lerp(lip.x, GRAB.x, down), hz = lerp(lip.z, GRAB.z + 0.005, ss(down, 0, 0.45)), hy = lerp(lip.y + cock, GRAB.y + 0.012, ss(down, 0.25, 1)) + 0.03 * Math.sin(Math.PI * down);
+      H.set(hx, hy, hz);
+      if (upk > 0) { S.d.set(-0.16, TOP + 0.16, 0.25); H.lerp(S.d, upk); H.y += 0.04 * Math.sin(Math.PI * upk); H.z += 0.05 * Math.sin(Math.PI * upk); }
+      P.free[1] = lerp(0.25, 0.95, Math.max(ss(down, 0, 0.3), 0)) * (1 - 0.5 * upk);
+      P.pole[1].set(0.6, 0.3, -1);
+      if (t > T.grip) P.bunch = 1;
+      // the body goes with the reach
+      const rch = hump(t, T.sn - 0.05, T.held);
+      P.pitch += 0.12 * rch; P.by -= 0.02 * rch;
+    }
+    // ---- he sits back on his haunches with it, turned more to us
+    const st = arc(t, T.sit[0], T.sit[1]);
+    if (st > 0) {
+      P.yaw = lerp(P.yaw, -0.62, st); P.x = lerp(P.x, -0.02, st); P.z = lerp(P.z, 0.15, st);
+      P.pitch = lerp(P.pitch, -1.12, st); P.by = lerp(P.by, 0.155, st); P.bz = lerp(P.bz, 0.0, st);
+      const cy = Math.cos(P.yaw), sy = Math.sin(P.yaw), at = (lx, lz, into) => into.set(P.x + cy * lx + sy * lz, TOP, P.z - sy * lx + cy * lz);
+      // the hind feet come forward under him, the knees up; the far hand comes off the stone to the front of his chest
+      for (const [j, lx, lz, d0] of [[0, 0.07, 0.07, 0.0], [2, -0.07, 0.065, 0.12]]) { const k = arc(t, T.sit[0] + d0, T.sit[0] + d0 + 0.45); if (k > 0) { at(lx, lz, S.c); P.feet[j].lerp(S.c, k); P.feet[j].y = TOP + 0.03 * Math.sin(Math.PI * k); } P.pole[j].set(j ? -0.4 : 0.4, 0.5, 1); }
+      // the near hand holds the bunch up before him
+      { at(0.05, 0.12, S.c); S.c.y = TOP + 0.21; P.feet[1].lerp(S.c, st); P.free[1] = lerp(P.free[1], 0.8, st); P.pole[1].set(0.8, -0.2, -0.6); }
+      { const k = arc(t, T.sit[0] + 0.2, T.sit[1] + 0.1); at(-0.045, 0.13, S.c); S.c.y = TOP + 0.17; P.feet[3].lerp(S.c, k); P.free[3] = lerp(P.free[3], 0.85, k); P.pole[3].set(-0.8, -0.2, -0.6); }
+      P.head.pitch = lerp(P.head.pitch, 0.1, st); P.head.yaw = lerp(P.head.yaw, 0, st);
+      // the tail comes round beside him along the stone, its tip lifting
+      this.tailMix(st, (q, i) => [i === 0 ? -0.9 : i === 1 ? -0.5 : (q > 0.8 ? 1.1 * (q - 0.8) / 0.2 : -0.05), 0.9 + 1.4 * ss(q, 0.05, 0.85) + (calm ? 0 : 0.04) * Math.sin(t * 0.9 + i * 0.4)]);
+      // and eats: the far hand to the bunch, a grape, to his mouth; he chews; he looks at us between
+      P.eat = -1;
+      if (t > T.eat) {
+        const e = (t - T.eat) % T.EAT, n = Math.floor((t - T.eat) / T.EAT);
+        const toB = arc(e, 0, 0.35) * (1 - arc(e, 0.45, 0.8)), toM = arc(e, 0.45, 0.8) * (1 - arc(e, 1.0, 1.4));
+        S.d.copy(P.feet[1]); S.d.y -= 0.03; S.d.x += 0.01;
+        if (toB > 0) P.feet[3].lerp(S.d, toB);
+        if (toM > 0 && this.mouth) { S.c.copy(this.mouth); S.c.y -= 0.01; P.feet[3].lerp(S.c, toM); }
+        P.eat = n % 4; P.eatK = e;
+        P.jaw = e > 0.85 && e < 2.0 ? (calm ? 0.5 : 1) * Math.max(0, Math.sin((e - 0.85) * TAU * 2.4 * sl)) * (1 - ss(e, 1.7, 2.0)) : 0;
+        const pk = arc(e, 0, 0.25) * (1 - arc(e, 0.8, 1.1)), lk = arc(e, 1.1, 1.4) * (1 - arc(e, 2.3, 2.6));
+        if (pk > 0.01) { P.look.x = P.feet[1].x; P.look.y = P.feet[1].y - 0.04; P.look.z = P.feet[1].z; P.look.w = pk; }
+        else { P.look.x = this.cam.x; P.look.y = this.cam.y; P.look.z = this.cam.z; P.look.w = lk; }
+        P.head.roll = 0.12 * lk * Math.sin(n * 1.7 + 0.5);
+      } else {
+        const lk = arc(t, T.sit[1] - 0.3, T.sit[1]); if (lk > 0) { P.look.x = this.cam.x; P.look.y = this.cam.y; P.look.z = this.cam.z; P.look.w = lk; }
+      }
+    } else P.eat = -1;
+
+    // ---- the Return: he turns to the wall and is gone into it with the grapes, in one bound
+    if (r > 0) {
+      const lp = this.leap; if (!lp || !lp.vis) { P.vis = false; return; }
+      const k1 = arc(r, 0, 0.3), k2 = calm ? ease.inOut(ramp(r, 0.22, 0.85)) : ease.in(ramp(r, 0.22, 0.62));
+      const dy = wrap(Math.PI - P.yaw) * k1; P.yaw += dy;
+      for (const f of P.feet) { const dx = f.x - P.x, dz = f.z - P.z, c = Math.cos(dy), s2 = Math.sin(dy); f.x = P.x + c * dx + s2 * dz; f.z = P.z - s2 * dx + c * dz; }
+      P.pitch = lerp(P.pitch, 0.15, k1); P.by = lerp(P.by, HB - 0.05, k1);
+      const go = k2 * 0.62; P.z -= go; P.by += 0.1 * Math.sin(Math.PI * Math.min(1, k2 * 1.3));
+      for (let j = 0; j < 4; j++) { P.feet[j].z -= go * (j % 2 ? 1 : 0.85); P.feet[j].y += (j % 2 ? 0.08 : 0.03) * Math.sin(Math.PI * Math.min(1, k2 * 1.2)); }
+      this.tailMix(k2, q => [0.2 + 0.3 * q, 0]);
+      P.vis = P.z > -0.55;
+    }
+  },
+
+  update(L, dt) {
+    const ph = L.phase, showing = ph === 'wake' || ph === 'play', ret = ph === 'return';
+    if (showing) this.lastShow = L.t;
+    const r = ret ? L.ret * L.retDur : 0, t = showing ? L.t : (this.lastShow || 0), calm = L.calm, rig = this.rig, mon = this.mon, S = this.s, u = this.gu;
+    // ---- the ground: out from under the picture; in again at the end, after him
+    const spread = (showing || ret ? ease.out(ramp(t, 0.02, 1.7)) : 0) * (ret ? 1 - ease.inOut(ramp(r, 0.95, 2.25)) : 1);
+    u.uSpread.value = spread; this.earth.visible = spread > 0.002;
+    // ---- the still life comes up out of it, flake by flake; and goes down again
+    const level = (showing || ret ? lerp(-0.05, 0.62, ease.out(ramp(t, 0.35, 1.9))) : -1) - (ret ? 0.7 * ease.in(ramp(r, 0.7, 1.95)) : 0);
+    u.uLevel.value = level >= 0.6 ? 9 : level;
+    const on = level > -0.04;
+    for (const i of this.sAll) rig.show(i, on);
+    const sp = u.uSpots.value; let ns = 0;
+    const spot = (uu, o, rr, k) => { if (ns < 10) sp[ns++].set(uu, o, rr, k); };
+    const lk = ramp(level, 0, 0.15);
+    spot(JAR.u + 0.03, JAR.out + 0.03, 0.27, 0.75 * lk); spot(MELON.u + 0.02, MELON.out + 0.02, 0.12, 0.8 * lk);
+    PEACH.forEach(([pu, po, pr], i) => spot(pu + 0.01, po + 0.01, pr * 1.3, 0.75 * lk * (i === ESC && this.peachOut ? 0 : 1))); spot(CUT[0], CUT[1], 0.055, 0.6 * lk);
+    for (; ns < 10; ns++) sp[ns].set(0, 0, 1, 0);
+    this.peachOut = false;
+    // ---- the gate in the wall he comes through and goes back into
+    const GD = calm ? 0.07 : 0.2;
+    u.uGate.value.set(0.12, 0.62, GD * (1 - sm(ramp(t, T_GO + 0.9, T_GO + 1.7))), 1);
+    if (ret) u.uGate.value.set(-0.6, 0.62, GD * sm(ramp(r, 0.25, 0.55)), 1);
+    // ---- the monkey
+    const P = this.P;
+    this.pose(L, t, r); this.put(L);
+    if (P.eat >= 0) { this.pose(L, t, r); this.put(L); }      // (again, now that his mouth is where it is this frame: the grape goes to it)
+    // the bunch: in its place on the heap until it is taken; then in his hand, hanging and swinging
+    const B = this.M.bunch;
+    mon.show(B, on);
+    if (on) {
+      if (!P.bunch || !P.vis) S.t.makeRotationFromEuler(S.e.set(0.55, -0.5, 0.25, 'YXZ')).setPosition(GRAB.x, GRAB.y, GRAB.z);
+      else {
+        const hm = S.hand[0], tsw = t - T.grip, sw = (calm ? 0.2 : 0.55) * Math.exp(-tsw * 2.2) * Math.sin(tsw * 9) ;
+        S.c.set(0, -0.006 * K, 0.05 * K).applyMatrix4(hm);
+        S.t.makeRotationFromEuler(S.e.set(sw, P.yaw, 0.6 * sw, 'YXZ')).setPosition(S.c);
+      }
+      mon.mat(B, S.t);
+    }
+    // the grapes he eats: four on the bunch's foot, each taken in turn
+    const nE = P.eat >= 0 ? Math.floor((t - T.eat) / T.EAT) : -1;
+    for (let i = 0; i < 4; i++) {
+      const g = this.M.eat[i], inHand = nE >= 0 && nE % 4 === i && P.eatK > 0.4 && P.eatK < 0.95, onBunch = !(nE > i || (nE === i && P.eatK >= 0.4));
+      if (!on || !(inHand || onBunch) || (P.bunch && !P.vis)) { mon.show(g, false); continue; }
+      mon.show(g, true);
+      if (inHand) { S.c.set(0, -0.012 * K, 0.062 * K).applyMatrix4(S.hand[1]); mon.mat(g, S.t2.makeTranslation(S.c.x, S.c.y, S.c.z)); }
+      else { const a = i * 1.7, rr = 0.018; S.c.set(Math.cos(a) * rr, -0.1 + 0.012 * i, Math.sin(a) * rr).applyMatrix4(S.t); mon.mat(g, S.t2.makeTranslation(S.c.x, S.c.y, S.c.z)); }
+    }
+    // three that fall as he takes it, and bounce and roll a little on the earth
+    for (let i = 0; i < 3; i++) {
+      const g = this.M.fall[i], t0 = T.grip + 0.03 + 0.07 * i, f = this.fallen[i];
+      if (!on) { mon.show(g, false); continue; }
+      mon.show(g, true);
+      const st = GRAB, k = t - t0, R0 = 0.012;
+      if (k <= 0) { S.c.set(st.x + 0.02 * (i - 1), st.y - 0.05 - 0.02 * i, st.z + 0.03); }
+      else {
+        const dur = 0.95, q = Math.min(1, k / dur), x = lerp(st.x + 0.02 * (i - 1), f[0], ease.out(q)), z = lerp(st.z + 0.03, f[2], ease.out(q));
+        const y0 = st.y - 0.05 - 0.02 * i; S.c.set(x, R0 + (y0 - R0) * ease.bounce(Math.min(1, k / 0.6)), z);
+      }
+      mon.mat(g, S.t2.makeRotationY(i * 2.1 + Math.min(3, Math.max(0, k)) * 4).setPosition(S.c));
+    }
+    // ---- what you hear
+    if (showing && !L.quiet && this.lastT >= 0) {
+      const at = (T0, f) => { if (this.lastT < T0 && t >= T0) f(); }, v = L.voice();
+      at(0.15, () => noise(v, 0, { d: 1.3, vol: 0.008, lp: 700, attack: 0.5 }));
+      at(T.look + 0.1, () => this.chirr(L, 2));
+      at(T.sn + 0.02, () => noise(v, 0, { d: 0.22, vol: calm ? 0.01 : 0.022, bp: 2600, q: 0.7, attack: calm ? 0.05 : 0.008 }));
+      at(T.grip + 0.02, () => noise(v, 0, { d: 0.02, vol: calm ? 0.01 : 0.02, hp: 2500, attack: 0.002 }));
+      for (let i = 0; i < 3; i++) { const t0 = T.grip + 0.03 + 0.07 * i; for (const [b, k] of [[0, 1], [0.6 / 2.75, 0.4], [0.6 * 0.82, 0.15]]) at(t0 + 0.6 * (1 / 2.75) + b * 0.9, () => { v.note(560 + 60 * i, 0.06, { vol: 0.012 * k * (calm ? 0.6 : 1), type: 'sine', to: 380, attack: 0.004 }); noise(v, 0, { d: 0.025, vol: 0.006 * k, bp: 1500, attack: 0.002 }); }); }
+      at(T.sit[1] - 0.1, () => this.chirr(L, 3));
+      if (t > T.eat) { const e0 = this.lastT < T.eat ? -1 : (this.lastT - T.eat) % T.EAT, e1 = (t - T.eat) % T.EAT; for (const c of [0.95, 1.2, 1.45, 1.7]) if (e0 < c && e1 >= c && e1 > e0) noise(v, 0, { d: 0.04, vol: 0.005, bp: 1300, q: 1.2, attack: 0.004 }); }
+      // his feet on the stone as he comes
+      if (this.nowN && t < T.arr + 0.1) for (let j = 0; j < 4; j++) { if (this.nowN[j] > this.lastN[j] && this.lastN[j] > -90 && P.feet[j].z > 0) noise(v, 0, { d: 0.025, vol: 0.004, bp: 1700, q: 1, attack: 0.003 }); this.lastN[j] = this.nowN[j]; }
+    }
+    L.voice().place();
+    this.lastT = showing ? t : this.lastT;
+  },
+  // a monkey's soft chirr: a few quick little rising chirps, close and quiet
+  chirr(L, n) { const v = L.voice(), k = L.calm ? 0.5 : 1; for (let i = 0; i < n; i++) v.chirp(2100 + 180 * i, 2700 + 120 * i, 0.045, { at: i * 0.075, vol: 0.006 * k }); },
+});
