@@ -1,15 +1,15 @@
 // Henry Ward Ranger, Brooklyn Bridge (1899), Gallery 1, on the lower level. The word: sail.
 //
 // He looks down from a roof in Brooklyn, over chimney pots, smoke and red-brown walls, a yellow warehouse among them,
-// to the East River in his turquoise and cerulean and the bridge laid across it, under a sky streaked with gold. Down
+// to the East River in his grey sea-green and the bridge laid across it, under a sky streaked with gold. Down
 // on the right, at a wharf behind the last roofs, a tall ship stands among the chimneys: three masts and their yards,
 // every sail furled. Out on the river, small under the right-hand span, one boat has a white sail up. The ship in port
 // with her canvas furled is the thing in the picture that is waiting to happen; the white touch on the river says what
 // it is. So the word is sail, and the show is her setting it.
 //
 // What comes out: his roofs and his river, under the picture, and the ship at her wharf. Look at it and they are laid
-// in from the floor up, ragged and wet at the edge: the quay first, then the roofs row by row (the yellow warehouse
-// with the waterfront row, the chimneys smoking), the river spreading out from the wall's foot, and the ship from her
+// in from the floor up, ragged and wet at the edge: the quay first, then the roofs from the river outwards (the yellow
+// warehouse with the waterfront, the chimneys smoking), the river spreading out from the wall's foot, and the ship from her
 // waterline to her trucks. A tug comes out of the river at the wall's foot on the right and goes round to lie ahead of
 // her; her bell is rung, two and two; the mooring lines are let go and the towline comes up straight, and the tug
 // draws her off the wharf into the stream. The towline is let go and the tug turns back into the river at the wall's
@@ -21,28 +21,35 @@
 // laid in at the wharf as the last goes; the caption says it once, as she fills. When you stop, all of it goes back
 // into the strokes where it is.
 //
-// How it is made. The ship, the tug, the city, the quay and the ground are one BatchedMesh in his paint. Every house
-// wears a shell of his dabs (geometry, laid once: a few hundred blobs of rust, ochre, plum and umber over its walls and
-// roofs, a third of them on an edge and hanging over it, so no edge is a ruled line), and its windows are a few
-// touches of gold and dark, never rows; the ship's hull and masts carry his strokes the same way. The shader lays each
-// part in from the water up with a wet light edge, breaks every face's edge, and pulls the tone and colour of each
-// dab from one small tile of his strokes made once (a texture: a phone's GPU is quick at those and slow at noise),
-// with the low sun along the roofs' ridges. The sails are one mesh: fifteen sails (eleven square, the mizzen has no
-// course; two jibs; the spanker) shaped in the vertex shader from their corners: furled, a lumpy bundle of cloth on
-// its yard (a jib's along its stay); hanging slack; or full with the belly low in the middle; the yards braced round.
-// The river is one laid card on two textures painted once: his level strokes in grey-blue, violet and silver (the
-// sky's light in them near the far side, the city's dark by the near bank), drifting slowly left; and its shape, a
-// body of water that thins at every edge into separate strokes lying on the floor. The boats' shadows, bow waves and
-// wakes and the gust's dark ruffled front are worked into it. The smoke (three soft strokes of grey-violet to a
-// chimney, bending with the wind, thinning as they go), the tug's smoke and the crew are the other cards. Three draw
-// calls, about 80 marks, and the update touches the city only while it is being laid in or taken out (about 0.1 ms
-// a frame on a phone-slowed processor).
+// How it is made. The ship, the tug, the city, the quay and the ground are one BatchedMesh in his paint. The city is
+// one tumbling mass of about thirty houses, in twelve knots of two or three that overlap and are each turned a little,
+// so there are no rows and no streets: stepped heights, some with a part carried up higher, broken parapets, flat
+// roofs and a few pitched ones, all in his dark plum, umber and rust with ochre where the low sun falls. Every house
+// wears a shell of his dabs (geometry, laid once: blobs of rust, ochre, plum and umber laid every way over its walls
+// and roofs, a third of them on an edge and hanging over it), more of them stand proud of its roofline, ridges and
+// corners, so no outline is a rectangle; its chimney stacks are dabbed the same way, and its windows are a few touches
+// of gold and dark, never rows. The houses stand on the dark of their streets, a little above the floor (the room's
+// pools of light lie just over it, and would pale their feet). The ship's hull and masts carry his strokes the same
+// way. The shader lays each part in from the water up with a wet light edge, breaks every face's edge, and pulls the
+// tone and colour of each dab from one small tile of his strokes made once (a texture: a phone's GPU is quick at
+// those and slow at noise), with the low sun along the roofs' ridges. The sails are one mesh: fifteen sails (eleven
+// square, the mizzen has no course; two jibs; the spanker) shaped in the vertex shader from their corners: furled, a
+// lumpy bundle of cloth on its yard (a jib's along its stay); hanging slack; or full with the belly low in the middle;
+// the yards braced round. The river is one laid card on two textures painted once: his level strokes in a grey
+// sea-green with grey and silver in it (the sky's light near the far side, the city's dark by the near bank), drifting
+// slowly left, lighter and glassy until the wind comes; and its shape, a body of water that thins at every edge into
+// separate strokes lying on the floor. The boats' shadows, bow waves and wakes and the gust's dark ruffled front are
+// worked into it. Each smoking chimney's smoke is one card too, bent up its length in the vertex shader: one soft
+// tapering stroke of grey-violet that rises to between 0.7 and 0.9 m, leaning a little, its paint going up it, bent
+// over and drawn out when the gust reaches it. The tug's smoke and the crew are the other cards. Three draw calls,
+// about 30 marks, and the update touches the city only while it is being laid in or taken out (about 0.1 ms a frame
+// on a phone-slowed processor).
 //
 // The neighbours: two Chinese scrolls on the same wall 3.74 m either side (Water Pavilion and Flight of Geese, neither
 // alive) are well clear; the funerary urn's case stands 1.8 m to the left, 1.26 m out, and nothing of the show comes
-// within 0.35 m of it (the river ends at 1.6 m left, the roofs at 1.13 m). Nothing is ever drawn over a canvas.
+// within 0.3 m of it (the river ends at 1.6 m left, the roofs at 1.3 m). Nothing is ever drawn over a canvas.
 // Reduce motion: the sails drop and fill smoothly, with no overshoot; no shake in the cloth, no rocking, the smoke
-// rises without waving, the river drifts at half speed and does not shimmer, and every sound comes in softer.
+// rises without swaying, the river drifts at half speed and does not shimmer, and every sound comes in softer.
 // The little white sail on the river is what gets out (src/escape/sailboat.js).
 //
 // It leaves out the bridge itself, the gold sky and the far shore: the museum's own text says he set the bridge into
@@ -73,7 +80,7 @@ const BERTH = [0.9, 0.69], OFF = [0.68, 0.42], LEFT = [0.66, 0.42];
 const RUN = [[0.66, 0.42], [0.2, 0.405], [-0.35, 0.375], [-0.8, 0.32], [-1.15, 0.22], [-1.38, 0.09], [-1.47, -0.02]];
 const TUG_OUT = [1.66, 0.05];
 const bez = (f, a, b, k) => (1 - f) * (1 - f) * a + 2 * (1 - f) * f * k + f * f * b, dz = (f, a, b, k) => 2 * (1 - f) * (k - a) + 2 * f * (b - k);
-const TOWD = 0.86;             // from her middle to the tug's, towing
+const TOWD = 1.08;             // from her middle to the tug's, towing (a towline's length beyond her jib-boom)
 const WIND = [-0.55, 0.85];    // the way the wind blows once it comes (left, out into the room), on the floor
 
 // ---------------------------------------------------------------- the ship (z forward, y up from the water, x to her
@@ -89,7 +96,7 @@ const MASTS = [
   { z: -0.005, top: 0.5, yards: [[0.176, 0.112], [0.287, 0.094], [0.382, 0.073], [0.457, 0.054]] },
   { z: -0.19, top: 0.42, yards: [[0.152, 0.088], [0.247, 0.075], [0.327, 0.058], [0.392, 0.042]] },
 ];
-const SS = 1.2;                // she is built at this scale in her frame (all her measures above are before it)
+const SS = 1.5;                // she is built at this scale in her frame (all her measures above are before it)
 const SHIP_H = 0.52 * SS;      // her height to the main truck (the paint is laid in from the water up to there)
 // The sails: [kind (0 square, 1 a jib, 2 the spanker), group (the mast whose yards brace it), corners: foot left, foot
 // right, head right, head left as [x, y, z], and the order they are let fall in]
@@ -115,37 +122,36 @@ const SAILS = sailList();
 const NS = SAILS.length;
 
 // ---------------------------------------------------------------- the city on the near bank: his roofs
-// [u, o, w (along the wall), d (out), h, roof ('flat' | 'ridge' along the wall | 'gable' end to you), chimneys
-// [[x, z] in the building's own frame, from its middle], wall colour, rows of windows, order laid in]
-const CITY = [
-  // the waterfront row, the yellow warehouse tallest among them, as he has it by the river
-  { u: -1.0, o: 0.95, w: 0.26, d: 0.2, h: 0.12, roof: 'flat', ch: [[-0.08, -0.03], [0.08, 0.04]], wall: 'brick', rows: 2, ord: 0 },
-  { u: -0.73, o: 0.94, w: 0.26, d: 0.18, h: 0.1, roof: 'ridge', ch: [[0.07, 0.0]], wall: 'brickD', rows: 2, ord: 0 },
-  { u: -0.46, o: 0.95, w: 0.28, d: 0.18, h: 0.165, roof: 'flat', ch: [[-0.1, -0.04], [0.1, 0.03]], wall: 'yellow', rows: 3, ord: 1 },
-  { u: -0.19, o: 0.96, w: 0.24, d: 0.2, h: 0.11, roof: 'gable', ch: [[0.05, -0.05]], wall: 'brickL', rows: 2, ord: 1 },
-  { u: 0.03, o: 0.95, w: 0.18, d: 0.18, h: 0.08, roof: 'ridge', ch: [[-0.04, 0.0]], wall: 'brick', rows: 1, ord: 2 },
-  // the next row back
-  { u: -0.98, o: 1.21, w: 0.3, d: 0.24, h: 0.09, roof: 'flat', ch: [[-0.1, 0.05], [0.09, -0.04]], wall: 'brickD', rows: 1, ord: 2 },
-  { u: -0.67, o: 1.2, w: 0.3, d: 0.22, h: 0.13, roof: 'flat', ch: [[-0.09, 0.0], [0.1, 0.05]], wall: 'brick', rows: 2, ord: 2 },
-  { u: -0.37, o: 1.21, w: 0.28, d: 0.24, h: 0.085, roof: 'ridge', ch: [[-0.08, 0.0], [0.09, 0.0]], wall: 'brickD', rows: 1, ord: 3 },
-  { u: -0.08, o: 1.2, w: 0.28, d: 0.22, h: 0.1, roof: 'flat', ch: [[0.09, -0.04]], wall: 'brickL', rows: 2, ord: 3 },
-  // behind the wharf, on the right: lower, the ship's masts standing up among them as his do
-  { u: 0.43, o: 1.11, w: 0.26, d: 0.2, h: 0.075, roof: 'ridge', ch: [[-0.06, 0.0]], wall: 'brickD', rows: 1, ord: 1 },
-  { u: 0.71, o: 1.11, w: 0.3, d: 0.2, h: 0.095, roof: 'flat', ch: [[-0.09, -0.04], [0.08, 0.03]], wall: 'brick', rows: 2, ord: 1 },
-  { u: 1.0, o: 1.12, w: 0.28, d: 0.22, h: 0.085, roof: 'gable', ch: [[0.05, 0.05]], wall: 'brickL', rows: 1, ord: 2 },
-  { u: 1.29, o: 1.11, w: 0.3, d: 0.2, h: 0.11, roof: 'flat', ch: [[-0.1, 0.0], [0.09, -0.05]], wall: 'brick', rows: 2, ord: 2 },
-  { u: 1.55, o: 1.13, w: 0.22, d: 0.24, h: 0.085, roof: 'ridge', ch: [[0.04, 0.0]], wall: 'brickD', rows: 1, ord: 3 },
+// One tumbling mass of them, as he saw it from a roof: no rows and no streets. It is made of knots of two or three
+// houses each, overlapping their neighbours and turned a little every way; a knot is one part of the rig, laid in
+// with the others nearest the river first. [u, o (out from the wall), order laid in, the heights of its houses, how
+// many; the yellow warehouse is the first house of its knot, and a gable end towards you the last of some]
+const KNOTS = [
+  // left of the picture's middle: the waterfront, tallest, the yellow warehouse among them as he has it by the river;
+  // then the roofs going back from it, lower and lower towards you
+  { u: -1.04, o: 0.99, ord: 0, h: [0.09, 0.14], n: 3 },
+  { u: -0.72, o: 0.96, ord: 0, h: [0.09, 0.13], n: 3 },
+  { u: -0.43, o: 1.0, ord: 1, h: [0.08, 0.12], n: 3, yellow: true },
+  { u: -0.13, o: 0.98, ord: 1, h: [0.08, 0.12], n: 2, gable: true },
+  { u: -0.95, o: 1.24, ord: 2, h: [0.06, 0.1], n: 3 },
+  { u: -0.62, o: 1.3, ord: 2, h: [0.06, 0.1], n: 3, gable: true },
+  { u: -0.3, o: 1.27, ord: 3, h: [0.05, 0.09], n: 2 },
+  { u: 0.04, o: 1.21, ord: 2, h: [0.05, 0.09], n: 2 },
+  // right, behind the wharf: lower, the ship's masts standing up among them as his do
+  { u: 0.44, o: 1.19, ord: 1, h: [0.06, 0.1], n: 2 },
+  { u: 0.8, o: 1.24, ord: 1, h: [0.06, 0.1], n: 3, gable: true },
+  { u: 1.16, o: 1.19, ord: 2, h: [0.06, 0.11], n: 3 },
+  { u: 1.5, o: 1.25, ord: 3, h: [0.05, 0.09], n: 2 },
 ];
+// (the room's pools of light lie a centimetre over the floor and pale whatever is lower: so the houses stand on the
+// dark of their streets just above them, and their walls go down behind it)
+const LIFT = 0.014;
 const QUAY = { u0: 0.22, u1: 1.66, o0: 0.775, o1: 1.0, h: 0.028 };
 const BOLLARDS = [0.45, 0.66, 1.06, 1.27];
 
 // ---------------------------------------------------------------- his colours, off the canvas
-// The river: his turquoise and cerulean, laid level, with cream and a little of the sky's gold in it near the far side.
-const WATER = [['#90a98b', 2.0], ['#a3b694', 1.4], ['#3f6a5a', 2.0], ['#4d7a6a', 1.6], ['#7e9e86', 1.4], ['#b4bf98', 0.8], ['#6a6749', 0.6]];
-const GOLDW = ['#c9c48e', '#d8cf9c', '#b8b47e'];
-const WASH = ['#4f7a68', '#557f6c', '#4a7464', '#527c72'];
 const GROUND = ['#373027', '#43382c', '#3a382d', '#494435', '#4a3a2d', '#5b3c2c'];
-const SMOKE = ['#b8b4c0', '#a6a2b2', '#9894a6', '#8a8898'];
+const SMOKE = ['#aca6b8', '#9c98ac', '#8e8aa0', '#827e94'];
 const TSMOKE = ['#2c2a24', '#3f3c33', '#5a584c', '#7a7a6a'];
 
 // ---------------------------------------------------------------- his strokes, made once
@@ -179,26 +185,26 @@ function dabsInto(R, w, h, count, len, wid, tilt, make, put) {
     }
   }
 }
-// The river, painted once: his level strokes in grey-blue, violet and silver, the light of the sky in them near the far
+// The river, painted once: his level strokes in a grey sea-green, with grey and silver in it, the light of the sky in them near the far
 // side and the city's dark in them by the near bank (u across the sheet, repeating, so it can drift; v out from the
 // wall). And its shape: r, where there is water (a body of it, thinning at every edge into separate strokes, so it
 // has no outline); g, a soft unevenness for the gust's ragged front and the laying in.
-const RIVER = [['#5c6670', 3], ['#6a747e', 3], ['#78808a', 2], ['#4e5862', 2.2], ['#6e6a7c', 1.4], ['#7c7888', 1.0], ['#9ca2a6', 1.0], ['#b2b6b4', 0.35], ['#64707a', 1.4], ['#424a54', 1.0]];
-const RIVER_FAR = [['#b8ae8e', 1], ['#c4bc9a', 0.5], ['#a8aaa4', 1.2], ['#9a9ea2', 1]], RIVER_NEAR = [['#3c4248', 1.5], ['#46424a', 1], ['#4a403c', 0.8], ['#383e46', 1.2]];
+const RIVER = [['#58745f', 3], ['#627f69', 3], ['#708a76', 2], ['#4a6454', 2.2], ['#5e6c66', 1.4], ['#728274', 1.0], ['#92a692', 1.0], ['#b0bea8', 0.4], ['#526e5e', 1.4], ['#3c5446', 1.2]];
+const RIVER_FAR = [['#b8b48e', 1], ['#c4c09c', 0.5], ['#a8b6a0', 1.2], ['#9aac98', 1]], RIVER_NEAR = [['#3c4a42', 1.5], ['#464a40', 1], ['#4a4438', 0.8], ['#384640', 1.2]];
 function riverTexture(R) {
   const W = 1024, H = 256, pick = list => { let t = 0; for (const q of list) t += q[1]; let r = R() * t; for (const q of list) if ((r -= q[1]) <= 0) return q[0]; return list[0][0]; };
   const tex = canvasTexture(W, H, g => {
-    g.fillStyle = '#606a74'; g.fillRect(0, 0, W, H); g.lineCap = 'round';
+    g.fillStyle = '#56705e'; g.fillRect(0, 0, W, H); g.lineCap = 'round';
     for (let i = 0; i < 7000; i++) {
       const y = R() * H, v = y / H, x = R() * W, len = 8 + 26 * R() * (v < 0.3 ? 1.5 : 1), wd = 1.6 + 2.6 * R();
       const hex = v < 0.28 && R() < 0.35 * (1 - v / 0.28) + 0.05 ? pick(RIVER_FAR) : v > 0.62 && R() < (v - 0.62) * 1.6 ? pick(RIVER_NEAR) : pick(RIVER);
-      g.strokeStyle = hex; g.globalAlpha = 0.35 + 0.4 * R(); g.lineWidth = wd;
+      g.strokeStyle = hex; g.globalAlpha = 0.45 + 0.4 * R(); g.lineWidth = wd;
       const dy = (R() - 0.5) * 1.5;
       for (const ox of [0, -W, W]) { if (x + ox + len < 0 || x + ox - len > W) continue; g.beginPath(); g.moveTo(x + ox - len / 2, y); g.lineTo(x + ox + len / 2, y + dy); g.stroke(); }
     }
     g.globalAlpha = 1;
   });
-  tex.flipY = false; tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
   return tex;
 }
 function riverShape(R) {
@@ -290,7 +296,7 @@ function boxInto(G, x0, x1, y0, y1, z0, z1, fn, { top = true, back = true } = {}
 // each its colour: the face's own at that height, pulled to one of his.
 const _v = (a, b) => [b[0] - a[0], b[1] - a[1], b[2] - a[2]], _n3 = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 const _x3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-function shell(G, R, n, size, tint) {
+function shell(G, R, n, size, tint, turn = 0.5) {
   const F = G.faces; if (!F.length) return;
   const area = F.map(f => f.w * f.h), tot = area.reduce((x, y) => x + y, 0);
   for (let i = 0; i < n; i++) {
@@ -300,7 +306,7 @@ function shell(G, R, n, size, tint) {
     if (ed < 0.18) ty = 1; else if (ed < 0.26) sx = 0; else if (ed < 0.34) sx = 1;
     const pt = [f.p0[0] + A[0] * sx + Bv[0] * ty, f.p0[1] + A[1] * sx + Bv[1] * ty, f.p0[2] + A[2] * sx + Bv[2] * ty];
     // (turned a little in the face: his dabs are never quite level)
-    const an = (R() - 0.5) * 0.5, ca = Math.cos(an), sa = Math.sin(an);
+    const an = (R() - 0.5) * turn + (R() < 0.12 * turn ? Math.PI / 2 : 0), ca = Math.cos(an), sa = Math.sin(an);
     const a = [a0[0] * ca + b0[0] * sa, a0[1] * ca + b0[1] * sa, a0[2] * ca + b0[2] * sa], b = [b0[0] * ca - a0[0] * sa, b0[1] * ca - a0[1] * sa, b0[2] * ca - a0[2] * sa];
     const w = Math.min(size[0] + (size[1] - size[0]) * R(), f.w * 0.9 + 0.01), h = size[2] + (size[3] - size[2]) * R();
     const k = tint(f, sx, ty, R, nn);
@@ -330,13 +336,152 @@ function hullInto(G, S, paint, nu = 36, nv = 10) {
   }
 }
 
+// ---------------------------------------------------------------- one of his houses
+// In its own frame (x along the wall, z out, y up), into H: its walls and roof; on some, a part carried up higher, so
+// no outline is one rectangle; a parapet broken into lengths; his dabs over all of it, and more of them standing proud
+// along its roofline and at its corners; a few windows; its chimney stacks, dabbed too, a dark pot on each. Returns the
+// tops of its pots. B: { w, d, h, roof, wall, step, ch: [[x, z]], win }; P: { k, WALLS, ROOFS, DAB, street }.
+function houseInto(H, B, R, P) {
+  const { k, DAB } = P, wc = P.WALLS[B.wall], rc = P.ROOFS[Math.floor(R() * P.ROOFS.length)], j = 0.92 + 0.16 * R();
+  const hw = B.w / 2, hd = B.d / 2;
+  const tone = f => {
+    const base = f === 'front' ? wc[0] : f === 'left' ? wc[1] : f === 'right' ? wc[2] : f === 'back' ? wc[3] : rc[0];
+    const top = f === 'top' ? rc[1] : base.clone().multiplyScalar(1.06 * j), foot = f === 'top' ? rc[0] : base.clone().multiplyScalar(0.62 * j);
+    return [foot, top];
+  };
+  const tops = [];      // the flat roofs: [x0, x1, z0, z1, y]
+  let y1 = B.h;
+  H.rec = true;
+  boxInto(H, -hw, hw, -LIFT - 0.004, B.h, -hd, hd, tone, { top: B.roof === 'flat' });
+  if (B.roof === 'flat') {
+    tops.push([-hw, hw, -hd, hd, B.h]);
+    // part of it carried up higher: a back building, a stair tower
+    if (B.step) {
+      const left = R() < 0.5, f = 0.3 + 0.3 * R(), x0 = left ? -hw : hw - B.w * f, x1 = left ? -hw + B.w * f : hw, z0 = -hd, z1 = hd - B.d * (0.25 + 0.35 * R()), yt = B.h + 0.022 + 0.04 * R();
+      boxInto(H, x0, x1, B.h - 0.002, yt, z0, z1, tone);
+      tops.push([x0, x1, z0, z1, yt]); y1 = yt;
+    }
+    // a parapet along the front, in lengths of different heights, lit along its top
+    for (let x = -hw - 0.004; x < hw - 0.008;) {
+      const l = Math.min(hw + 0.004 - x, 0.05 + 0.08 * R()), yt = B.h + 0.006 + 0.014 * R();
+      boxInto(H, x, x + l, B.h - 0.002, yt, hd - 0.012, hd + 0.005, f => f === 'top' ? [k('#6a4a3a'), k('#9a7452')] : f === 'front' ? [wc[0].clone().multiplyScalar(0.7), wc[1]] : tone(f));
+      x += l;
+    }
+    // a bulkhead or a skylight
+    if (R() < 0.6) { const x = (R() - 0.5) * B.w * 0.5; boxInto(H, x - 0.025, x + 0.025, B.h, B.h + 0.02, -hd * 0.6, -hd * 0.6 + 0.045, f => f === 'top' ? [rc[1], rc[3]] : tone(f)); }
+  } else if (B.roof === 'ridge') {
+    // a pitched roof, its ridge along the wall: the slope towards you, the slope away, and the two gable ends
+    const rh = B.d * 0.42, y0 = B.h; y1 = B.h + rh;
+    H.quad([-hw - 0.006, y0, hd + 0.008], [hw + 0.006, y0, hd + 0.008], [hw + 0.006, y1, 0], [-hw - 0.006, y1, 0], rc[0], rc[0], rc[1], rc[1], B.w + 0.012, Math.hypot(rh, hd));
+    H.quad([hw + 0.006, y0, -hd - 0.008], [-hw - 0.006, y0, -hd - 0.008], [-hw - 0.006, y1, 0], [hw + 0.006, y1, 0], rc[2], rc[2], rc[0], rc[0], B.w + 0.012, Math.hypot(rh, hd));
+    const gl = wc[1], gr = wc[2];
+    H.tri([-hw, y0, hd], [-hw, y0, -hd], [-hw, y1, 0], gl, gl, gl.clone().multiplyScalar(1.05), [0, 0, B.d, 1], [B.d, 0, B.d, 1], [B.d / 2, 0.5, B.d, 1]);
+    H.tri([hw, y0, -hd], [hw, y0, hd], [hw, y1, 0], gr, gr, gr, [0, 0, B.d, 1], [B.d, 0, B.d, 1], [B.d / 2, 0.5, B.d, 1]);
+  } else {
+    // a gable end towards you: the two slopes go back from it, the light on the left one
+    const rh = B.w * 0.45, y0 = B.h; y1 = B.h + rh;
+    H.quad([-hw - 0.008, y0, hd + 0.006], [-hw - 0.008, y0, -hd - 0.006], [0, y1, -hd - 0.006], [0, y1, hd + 0.006], rc[1], rc[1], rc[3], rc[3], B.d + 0.012, Math.hypot(rh, hw));
+    H.quad([hw + 0.008, y0, -hd - 0.006], [hw + 0.008, y0, hd + 0.006], [0, y1, hd + 0.006], [0, y1, -hd - 0.006], rc[2], rc[2], rc[0], rc[0], B.d + 0.012, Math.hypot(rh, hw));
+    const gf = wc[0].clone().multiplyScalar(1.04), gb = wc[3];
+    H.tri([-hw, y0, hd], [hw, y0, hd], [0, y1, hd], gf, gf, gf.clone().multiplyScalar(1.1), [0, 0, B.w, 1], [B.w, 0, B.w, 1], [B.w / 2, 0.5, B.w, 1]);
+    H.tri([hw, y0, -hd], [-hw, y0, -hd], [0, y1, -hd], gb, gb, gb, [0, 0, B.w, 1], [B.w, 0, B.w, 1], [B.w / 2, 0.5, B.w, 1]);
+  }
+  // his strokes over all of it: rust, ochre and plum on the walls; the roofs plum, umber and rust, ochre where the low
+  // sun is on them and light along their ridges. Where they hang over an edge the box is gone.
+  const roofDab = (pick, ty) => (ty > 0.93 && pick < 0.45 ? DAB.ridge : pick < 0.32 ? DAB.plum : pick < 0.55 ? DAB.umber : pick < 0.75 ? DAB.rust : pick < 0.84 ? DAB.ochre : DAB.dark);
+  const tint = (f, sx, ty, R2, nn) => {
+    const roof = nn[1] > 0.3, base = f.c0.clone().lerp(f.c2, ty), pick = R2();
+    const to = roof ? roofDab(pick, ty) : (pick < 0.25 ? DAB.rust : pick < 0.42 ? DAB.plum : pick < 0.5 ? DAB.ochre : pick < 0.66 ? DAB.dark : null);
+    const k2 = base.multiplyScalar(0.86 + 0.28 * R2()); return to ? k2.lerp(to, (roof ? 0.3 : 0.14) + (roof ? 0.27 : 0.2) * R2()) : k2;
+  };
+  H.rec = false;
+  const area = H.faces.reduce((a, f) => a + f.w * f.h, 0);
+  shell(H, R, Math.round(40 + 1300 * area), [0.024, 0.055, 0.01, 0.022], tint, 0.7);
+  // his dabs standing proud of the outline: along the roofline, the ridge and the rakes, and at the corners, each in
+  // the plane of its face and half above its edge (so no edge of a house is ever a ruled line against what is behind)
+  const proud = (a0, a1, n, s0, s1, cnt, lit) => {
+    const A = _v(a0, a1), len = Math.hypot(A[0], A[1], A[2]), a = _n3(A); let b = _n3(_x3(n, a)); if (b[1] < 0) b = [-b[0], -b[1], -b[2]];
+    for (let i = 0; i < cnt; i++) {
+      const s = (i + 0.5 + (R() - 0.5) * 0.9) / cnt, w = s0[0] + (s0[1] - s0[0]) * R(), h = s1[0] + (s1[1] - s1[0]) * R(), off = h * (0.12 + 0.3 * R());
+      const pt = [a0[0] + A[0] * s + b[0] * off, a0[1] + A[1] * s + b[1] * off, a0[2] + A[2] * s + b[2] * off], pick = R();
+      const kc = rc[pick < 0.5 ? 0 : 2].clone().lerp(lit && pick > 0.7 ? DAB.ochre : roofDab(R(), 0.5), 0.35 + 0.3 * R()).multiplyScalar(0.85 + 0.3 * R());
+      H.leaf(pt, a, b, n, w, h, kc, kc.clone().multiplyScalar(1.08), 0.0016);
+    }
+  };
+  const per = l => Math.max(1, Math.round(l / 0.03)), SW = [0.016, 0.04], SH = [0.012, 0.028];
+  if (B.roof === 'flat') {
+    for (const [x0, x1, z0, z1, y] of tops) {
+      proud([x1, y, z0], [x0, y, z0], [0, 0, -1], SW, SH, per(x1 - x0), false);
+      proud([x0, y, z0], [x0, y, z1], [-1, 0, 0], SW, SH, per(z1 - z0), true);
+      proud([x1, y, z1], [x1, y, z0], [1, 0, 0], SW, SH, per(z1 - z0), false);
+    }
+    proud([-hw, B.h + 0.014, hd + 0.005], [hw, B.h + 0.014, hd + 0.005], [0, 0, 1], SW, [0.01, 0.02], per(B.w), true);
+  } else if (B.roof === 'ridge') {
+    proud([-hw, y1, 0], [hw, y1, 0], [0, 0, 1], SW, SH, per(B.w), true);
+    for (const sx of [-1, 1]) { proud([sx * hw, B.h, hd], [sx * hw, y1, 0], [sx, 0, 0], SW, SH, per(B.d * 0.6), sx < 0); proud([sx * hw, y1, 0], [sx * hw, B.h, -hd], [sx, 0, 0], SW, SH, per(B.d * 0.6), sx < 0); }
+  } else {
+    proud([0, y1, hd], [0, y1, -hd], [1, 0, 0], SW, SH, per(B.d), true);
+    for (const sz of [-1, 1]) { proud([-hw, B.h, sz * hd], [0, y1, sz * hd], [0, 0, sz], SW, SH, per(B.w * 0.6), true); proud([0, y1, sz * hd], [hw, B.h, sz * hd], [0, 0, sz], SW, SH, per(B.w * 0.6), false); }
+  }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const ys = [B.h * (0.15 + 0.7 * R()), B.h * (0.15 + 0.7 * R())];
+    for (const y of ys) { const wv = 0.014 + 0.016 * R(), kc = wc[sz > 0 ? 0 : 3].clone().lerp(R() < 0.5 ? DAB.rust : DAB.dark, 0.3 * R()).multiplyScalar(0.8 + 0.3 * R()); H.leaf([sx * hw, y, sz * hd], [1, 0, 0], [0, 1, 0], [0, 0, sz], wv, 0.012 + 0.012 * R(), kc, kc, 0.0016); }
+  }
+  // the dark of the street round its foot, in a few broad flat strokes
+  for (const [ax, az, len, ox, oz] of [[1, 0, B.w, 0, hd], [1, 0, B.w, 0, -hd], [0, 1, B.d, hw, 0], [0, 1, B.d, -hw, 0]]) {
+    const nx = ox ? Math.sign(ox) : 0, nz = oz ? Math.sign(oz) : 0;
+    for (let i = 0, cnt = Math.max(2, Math.round((len + 0.08) / 0.045)); i < cnt; i++) {
+      const s = ((i + 0.5) / cnt - 0.5) * (len + 0.08), out = 0.008 + 0.014 * R(), kc = P.street[Math.floor(R() * P.street.length)].clone().multiplyScalar(0.85 + 0.3 * R());
+      H.leaf([ox + ax * s + nx * out, -0.0015, oz + az * s + nz * out], [ax, 0, az], [nx, 0, nz], [0, 1, 0], 0.05 + 0.04 * R(), 0.025 + 0.02 * R(), kc, kc, 0);
+    }
+  }
+  // the windows: a few touches where the sun is in the glass, and a dark one or two; never rows
+  for (let wi = 0, nw = B.win || 1 + Math.floor(R() * 2.5); wi < nw; wi++) {
+    const front = R() < 0.6, along = front ? B.w : B.d, f = (R() - 0.5) * along * 0.75, y = B.h * (0.3 + 0.55 * R()), lit = R() < (front ? 0.45 : 0.7);
+    const kc = (lit ? DAB.win : DAB.glass).clone().multiplyScalar(0.85 + 0.3 * R()), ww = 0.011 + 0.008 * R(), wh = 0.014 + 0.008 * R();
+    if (front) H.leaf([f, y, hd], [1, 0, 0], [0, 1, 0], [0, 0, 1], ww, wh, kc, kc, 0.0035);
+    else H.leaf([-hw, y, f], [0, 0, -1], [0, 1, 0], [-1, 0, 0], ww, wh, kc, kc, 0.0035);
+  }
+  // the chimney stacks: brick in his strokes, lit on the left, a dark pot on top
+  const pots = [];
+  H.faces = []; H.rec = true;
+  for (const [cx, cz] of B.ch) {
+    let y0 = B.h;
+    if (B.roof === 'flat') { for (const [x0, x1, z0, z1, y] of tops) if (cx > x0 && cx < x1 && cz > z0 && cz < z1) y0 = Math.max(y0, y); }
+    else if (B.roof === 'ridge') y0 = B.h + B.d * 0.42 * (1 - Math.abs(cz) / hd);
+    else y0 = B.h + B.w * 0.45 * (1 - Math.abs(cx) / hw);
+    const yt = y0 + 0.03 + 0.03 * R(), s = 0.011 + 0.006 * R(), s2 = s * (0.8 + 0.4 * R());
+    boxInto(H, cx - s, cx + s, y0 - 0.012, yt, cz - s2, cz + s2, f => f === 'top' ? [k('#2a2220'), k('#3a2e28')] : f === 'left' ? [wc[1].clone().multiplyScalar(0.8), wc[1].clone().multiplyScalar(1.15)] : tone(f));
+    const ps = s * 0.4;
+    H.rec = false;
+    boxInto(H, cx - ps, cx + ps, yt - 0.002, yt + 0.006 + 0.005 * R(), cz - ps, cz + ps, f => f === 'left' ? [k('#5a4232'), k('#7a5a40')] : f === 'top' ? [k('#241c18'), k('#241c18')] : [k('#3a2c24'), k('#4a382c')]);
+    H.rec = true;
+    pots.push([cx, yt + 0.008, cz]);
+  }
+  H.rec = false;
+  if (B.ch.length) shell(H, R, 14 * B.ch.length, [0.008, 0.016, 0.004, 0.008], (f, sx, ty, R2, nn) => {
+    const pick = R2(), base = f.c0.clone().lerp(f.c2, ty).multiplyScalar(0.85 + 0.3 * R2());
+    return base.lerp(pick < 0.35 ? DAB.rust : pick < 0.55 ? DAB.plum : pick < 0.75 ? DAB.ochre : DAB.dark, 0.25 + 0.3 * R2());
+  });
+  H.faces = [];
+  return pots;
+}
+// H's points into G, turned by yaw about the up and moved to (x, z)
+function setInto(G, H, x, z, yaw) {
+  const cs = Math.cos(yaw), sn = Math.sin(yaw), P = H.p;
+  for (let i = 0; i < P.length; i += 3) G.p.push(x + P[i] * cs + P[i + 2] * sn, P[i + 1], z - P[i] * sn + P[i + 2] * cs);
+  for (let i = 0; i < H.c.length; i++) G.c.push(H.c[i]);
+  for (let i = 0; i < H.f.length; i++) G.f.push(H.f[i]);
+  return (q => [x + q[0] * cs + q[2] * sn, q[1], z - q[0] * sn + q[2] * cs]);
+}
+
 // ---------------------------------------------------------------- the rig's paint (one material for every solid thing)
 // Unlit: his light is in the vertex colours. The shader scumbles each part in its own frame (so the paint stays put
 // as it moves), breaks every edge into the ragged ends of strokes, and lays each part in from the water up as it is
 // painted, or takes it out the same way: the per-part colour of the batch carries r, how far it is laid in, and g, one
 // over its height.
 function rigMaterial(u) {
-  const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false });
+  const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFace; varying vec4 vFace; varying vec2 vP2; varying float vWy; varying float vNy; varying vec3 vInst;')
@@ -401,6 +546,7 @@ uniform float uFloor; uniform sampler2D tStroke; uniform vec3 cRidge; varying ve
 // and the yards come round to the wind. The light is worked out from the cloth's own curve: gold where the low sun is
 // on it, a cool grey-blue where it is not.
 const NU = 9, NV = 8;
+const PSEG = 14;                // a plume of smoke is one card bent up its length in this many pieces
 const GL = x => (Number.isInteger(x) ? x.toFixed(1) : String(x));
 const SHEET = [-1.6, -0.04, 1.8, 0.92];      // the river's sheet: u0, o0, u1, o1
 // the river's near bank, out from the wall, along it (under the wharf and the houses; it runs in at either end)
@@ -555,83 +701,43 @@ lifeFor(16545, {
   // ---------------------------------------------------------------- the rig: the city, the wharf, the ship, the tug
   buildRig(L, col) {
     this.ru = { uFloor: { value: L.y }, tStroke: { value: strokeTile() }, cRidge: { value: col('#e0b878', 0.06) } };
-    const rig = this.rig = L.rig(44, 72000, rigMaterial(this.ru));
+    const rig = this.rig = L.rig(40, 110000, rigMaterial(this.ru));
     const R = rng(16545);
     const k = (h, a) => col(h, a == null ? 0.12 : a);
-    // ---- his buildings: brick in his reds, the faces to the light warm and loaded, the far faces dark; tar and
-    // slate roofs, gold where the low sun lies along them
+    // ---- his buildings: brick in his reds, the faces to the light warm and loaded, the far faces dark
     const Lc = new THREE.Vector3(-0.7, 0.55, 0.45).normalize();      // (in a building's frame: x along the wall, z out)
     const WALLS = {
       brick: ['#5b3c2c', '#7e4e36', '#3a2a22', '#4a3328'], brickL: ['#614533', '#86573a', '#3e2e24', '#503a2c'],
-      brickD: ['#4f3528', '#6e4630', '#33261f', '#43302a'], yellow: ['#8e7e4d', '#aa9452', '#5e5738', '#6e6542'],
+      brickD: ['#4f3528', '#6e4630', '#33261f', '#43302a'], yellow: ['#8a7240', '#a6884a', '#5a4c30', '#6a5a38'],
     };
-    const ROOFS = [['#43382c', '#635943', '#2f2a24', '#7d7556'], ['#3e3a36', '#5e5852', '#2a2724', '#827a6a'], ['#4a3426', '#6a4a34', '#2e2219', '#8a6a4c'], ['#383a30', '#56584a', '#26271f', '#787a62']];
-    const DAB = { rust: k('#8a4a2e', 0.06), ochre: k('#b08a4a', 0.06), plum: k('#5a3a46', 0.04), dark: k('#2e2420', 0.06), ridge: k('#d8ac6a', 0.05), win: k('#e8b860', 0.04), glass: k('#2a2228', 0.04) };
+    // his roofs: dark plum, umber and rust, ochre where the light falls (no green in them)
+    const ROOFS = [['#4a3036', '#6a4640', '#2c1c20', '#8a6048'], ['#46322a', '#664634', '#2a1e1a', '#8e6a44'], ['#5a3424', '#784a2c', '#331e16', '#9c7044'], ['#3c2a2c', '#5a3e36', '#22181a', '#7a5a40']];
+    const DAB = { rust: k('#8a4a2e', 0.06), ochre: k('#b08a4a', 0.06), plum: k('#5a3a46', 0.04), umber: k('#4a3426', 0.05), dark: k('#2e2420', 0.06), ridge: k('#d8ac6a', 0.05), win: k('#e8b860', 0.04), glass: k('#2a2228', 0.04) };
+    const PH = { k, DAB, street: ['#1e1814', '#261e18', '#2c221a', '#1a1614'].map(h => k(h, 0.04)), WALLS: Object.fromEntries(Object.entries(WALLS).map(([n, l]) => [n, l.map(h => k(h))])), ROOFS: ROOFS.map(l => l.map(h => k(h, 0.03))) };
     this.parts = []; this.city = [];
-    for (const B of CITY) {
-      const G = new Geo(), wc = WALLS[B.wall].map(h => k(h)), rc = ROOFS[Math.floor(R() * ROOFS.length)].map(h => k(h, 0.08)), j = 0.92 + 0.16 * R();
-      const hw = B.w / 2, hd = B.d / 2;
-      const tone = f => {
-        const base = f === 'front' ? wc[0] : f === 'left' ? wc[1] : f === 'right' ? wc[2] : f === 'back' ? wc[3] : rc[0];
-        const top = f === 'top' ? rc[1] : base.clone().multiplyScalar(1.06 * j), foot = f === 'top' ? rc[0] : base.clone().multiplyScalar(0.62 * j);
-        return [foot, top];
-      };
-      // its lot: the dark ground of the streets round it, a little wider than it, ragged at its edge (the lots overlap,
-      // so the houses stand in one dark mass, as his do)
-      const gd = k('#2c2620', 0.08), gl = k('#3d3428', 0.08);
-      boxInto(G, -hw - 0.04, hw + 0.04, -0.004, 0.006, -hd - 0.045, hd + 0.045, f => f === 'top' ? [gd, gl] : [gd, gd]);
-      G.rec = true;
-      boxInto(G, -hw, hw, 0, B.h, -hd, hd, tone, { top: B.roof === 'flat' });
-      if (B.roof === 'flat') {
-        // a parapet and cornice along the front, lit along its top
-        boxInto(G, -hw - 0.004, hw + 0.004, B.h, B.h + 0.012, hd - 0.012, hd + 0.005, f => f === 'top' ? [k('#7a6046'), k('#9a7a56')] : f === 'front' ? [wc[0].clone().multiplyScalar(0.7), wc[1]] : tone(f));
-        // a skylight or a bulkhead on the roof
-        if (R() < 0.7) { const x = (R() - 0.5) * B.w * 0.5; boxInto(G, x - 0.03, x + 0.03, B.h, B.h + 0.022, -hd * 0.6, -hd * 0.6 + 0.05, f => f === 'top' ? [rc[1], rc[3]] : tone(f)); }
-      } else if (B.roof === 'ridge') {
-        // a pitched roof, its ridge along the wall: the slope towards you, the slope away, and the two gable ends
-        const rh = B.d * 0.42, y0 = B.h, y1 = B.h + rh;
-        G.quad([-hw - 0.006, y0, hd + 0.008], [hw + 0.006, y0, hd + 0.008], [hw + 0.006, y1, 0], [-hw - 0.006, y1, 0], rc[0], rc[0], rc[1], rc[1], B.w + 0.012, Math.hypot(rh, hd));
-        G.quad([hw + 0.006, y0, -hd - 0.008], [-hw - 0.006, y0, -hd - 0.008], [-hw - 0.006, y1, 0], [hw + 0.006, y1, 0], rc[2], rc[2], rc[0], rc[0], B.w + 0.012, Math.hypot(rh, hd));
-        const gl = wc[1], gr = wc[2];
-        G.tri([-hw, y0, hd], [-hw, y0, -hd], [-hw, y1, 0], gl, gl, gl.clone().multiplyScalar(1.05), [0, 0, B.d, 1], [B.d, 0, B.d, 1], [B.d / 2, 0.5, B.d, 1]);
-        G.tri([hw, y0, -hd], [hw, y0, hd], [hw, y1, 0], gr, gr, gr, [0, 0, B.d, 1], [B.d, 0, B.d, 1], [B.d / 2, 0.5, B.d, 1]);
-      } else {
-        // a gable end towards you: the two slopes go back from it, the light on the left one
-        const rh = B.w * 0.45, y0 = B.h, y1 = B.h + rh;
-        G.quad([-hw - 0.008, y0, hd + 0.006], [-hw - 0.008, y0, -hd - 0.006], [0, y1, -hd - 0.006], [0, y1, hd + 0.006], rc[1], rc[1], rc[3], rc[3], B.d + 0.012, Math.hypot(rh, hw));
-        G.quad([hw + 0.008, y0, -hd - 0.006], [hw + 0.008, y0, hd + 0.006], [0, y1, hd + 0.006], [0, y1, -hd - 0.006], rc[2], rc[2], rc[0], rc[0], B.d + 0.012, Math.hypot(rh, hw));
-        const gf = wc[0].clone().multiplyScalar(1.04), gb = wc[3];
-        G.tri([-hw, y0, hd], [hw, y0, hd], [0, y1, hd], gf, gf, gf.clone().multiplyScalar(1.1), [0, 0, B.w, 1], [B.w, 0, B.w, 1], [B.w / 2, 0.5, B.w, 1]);
-        G.tri([hw, y0, -hd], [-hw, y0, -hd], [0, y1, -hd], gb, gb, gb, [0, 0, B.w, 1], [B.w, 0, B.w, 1], [B.w / 2, 0.5, B.w, 1]);
+    for (const K of KNOTS) {
+      const G = new Geo(), pots = [];
+      for (let b = 0; b < K.n; b++) {
+        const yel = K.yellow && b === 0, gab = K.gable && b === K.n - 1, rp = R();
+        const w = yel ? 0.27 : 0.12 + 0.12 * R(), d = yel ? 0.19 : 0.12 + 0.1 * R(), h = yel ? 0.165 : K.h[0] + (K.h[1] - K.h[0]) * R();
+        const roof = yel ? 'flat' : gab ? 'gable' : rp < 0.68 ? 'flat' : rp < 0.92 ? 'ridge' : 'gable';
+        const wall = yel ? 'yellow' : ['brick', 'brickL', 'brickD'][Math.floor(R() * 3)];
+        const x = (b - (K.n - 1) / 2) * 0.15 + (R() - 0.5) * 0.07, yaw = (R() - 0.5) * 0.32;
+        let z = (R() - 0.5) * 0.16;
+        // (never into the river, nor onto the wharf; nor further out than the stage)
+        const lim = K.u + x > 0.18 ? QUAY.o1 + 0.02 : nearEdgeU(K.u + x) + 0.05, r = Math.max(w, d) * 0.55;
+        if (K.o + z - r < lim) z = lim - K.o + r;
+        const far = 1.47 + 0.1 * R(); if (K.o + z + r > far) z = far - K.o - r;
+        const ch = []; for (let c = 0, nc = 1 + Math.floor(R() * 1.6); c < nc; c++) ch.push([(R() - 0.5) * w * 0.7, roof === 'ridge' ? (R() - 0.5) * d * 0.3 : (R() - 0.5) * d * 0.6]);
+        const H = new Geo(), tops = houseInto(H, { w, d, h, roof, wall, step: roof === 'flat' && !yel && R() < 0.6, ch, win: yel ? 7 : 0 }, R, PH);
+        const to = setInto(G, H, x, z, yaw);
+        for (const q of tops) pots.push(to(q));
       }
-      // his strokes over all of it: rust, ochre and plum on the walls, the roofs a tumble of warm dabs with the light on
-      // their ridges; where they hang over an edge the box is gone
-      G.rec = false;
-      shell(G, R, Math.round(120 + 1500 * (B.w * B.d + B.w * B.h + B.d * B.h)), [0.026, 0.06, 0.01, 0.022], (f, sx, ty, R2, nn) => {
-        const roof = nn[1] > 0.3, base = f.c0.clone().lerp(f.c2, ty), pick = R2();
-        const to = roof ? (ty > 0.93 && pick < 0.45 ? DAB.ridge : pick < 0.3 ? DAB.plum : pick < 0.6 ? DAB.rust : pick < 0.8 ? DAB.ochre : DAB.dark)
-          : (pick < 0.25 ? DAB.rust : pick < 0.42 ? DAB.plum : pick < 0.55 ? DAB.ochre : pick < 0.7 ? DAB.dark : null);
-        const k2 = base.multiplyScalar(0.86 + 0.28 * R2()); return to ? k2.lerp(to, 0.18 + 0.27 * R2()) : k2;
-      });
-      // the windows: a few touches where the sun is in the glass, and a dark one or two; never rows
-      for (let wi = 0, nw = 1 + Math.floor(R() * (B.rows + 1.5)); wi < nw; wi++) {
-        const front = R() < 0.6, along = front ? B.w : B.d, f = (R() - 0.5) * along * 0.75, y = B.h * (0.3 + 0.55 * R()), lit = R() < (front ? 0.45 : 0.7);
-        const kc = (lit ? DAB.win : DAB.glass).clone().multiplyScalar(0.85 + 0.3 * R()), ww = 0.011 + 0.008 * R(), wh = 0.014 + 0.008 * R();
-        if (front) G.leaf([f, y, hd], [1, 0, 0], [0, 1, 0], [0, 0, 1], ww, wh, kc, kc, 0.0035);
-        else G.leaf([-hw, y, f], [0, 0, -1], [0, 1, 0], [-1, 0, 0], ww, wh, kc, kc, 0.0035);
-      }
-      // the chimney stacks: brick, lit on the left, a dark pot on top
-      const chTop = [];
-      for (const [cx, cz] of B.ch) {
-        const ridge = B.roof === 'flat' ? 0 : B.roof === 'ridge' ? B.d * 0.42 * (1 - Math.abs(cz) / hd) : B.w * 0.45 * (1 - Math.abs(cx) / hw);
-        const y0 = B.h + ridge - 0.01, y1 = B.h + ridge + 0.035 + 0.015 * R(), s = 0.012 + 0.005 * R();
-        boxInto(G, cx - s, cx + s, y0, y1, cz - s, cz + s, f => f === 'top' ? [k('#2a2220'), k('#3a2e28')] : f === 'left' ? [wc[1].clone().multiplyScalar(0.8), wc[1].clone().multiplyScalar(1.15)] : tone(f));
-        chTop.push([cx, y1 + 0.004, cz]);
-      }
-      const g = rig.geo(G.geo()), id = rig.add(g);
+      let top = 0; for (let i = 1; i < G.p.length; i += 3) top = Math.max(top, G.p[i]);
+      const id = rig.add(rig.geo(G.geo()));
       this.parts.push(id);
-      const p = L.floor(B.u, B.o, new THREE.Vector3());
-      this.city.push({ B, id, x: p.x, z: p.z, ch: chTop, r: 0 });
+      const p = L.floor(K.u, K.o, new THREE.Vector3());
+      this.city.push({ B: { u: K.u, o: K.o, ord: K.ord, h: top }, id, x: p.x, z: p.z, ch: pots, r: 0 });
     }
     // ---- the wharf: his dark timber edge to the river, the planks of its deck going back to the street, the posts
     {
@@ -654,7 +760,7 @@ lifeFor(16545, {
     // (laid on the floor in the work's own frame: x along the wall, z out from it)
     {
       const G = new Geo(), GC = GROUND.map(h => k(h, 0.1));
-      const lay = (u, o, len, wid, turn, kc) => { const ca = Math.cos(turn), sa = Math.sin(turn); G.leaf([u, 0.004, o], [ca, 0, sa], [sa, 0, -ca], [0, 1, 0], len, wid, kc, kc.clone().multiplyScalar(1.1), 0.002); };
+      const lay = (u, o, len, wid, turn, kc) => { const ca = Math.cos(turn), sa = Math.sin(turn); G.leaf([u, LIFT + 0.002, o], [ca, 0, sa], [sa, 0, -ca], [0, 1, 0], len, wid, kc, kc.clone().multiplyScalar(1.1), 0.002); };
       for (let i = 0; i < 26; i++) lay(QUAY.u0 - 0.05 + (QUAY.u1 - QUAY.u0 + 0.05) * R(), QUAY.o1 + 0.01 + 0.07 * R(), 0.08 + 0.08 * R(), 0.03 + 0.02 * R(), (R() - 0.5) * 0.3, GC[Math.floor(R() * GC.length)].clone().multiplyScalar(0.8 + 0.3 * R()));
       for (let i = 0; i < 16; i++) { const u = -1.2 + 1.35 * R(); lay(u, nearEdgeU(u) + 0.02 + 0.1 * R(), 0.08 + 0.08 * R(), 0.03 + 0.02 * R(), (R() - 0.5) * 0.3, GC[Math.floor(R() * GC.length)].clone().multiplyScalar(0.8 + 0.3 * R())); }
       this.iGround = rig.add(rig.geo(G.geo())); this.parts.push(this.iGround);
@@ -751,7 +857,7 @@ lifeFor(16545, {
     for (const i of this.boatParts) this.inst(i, 0, SHIP_H);
     this.inst(this.iTug, 0, 0.16);
     // the city and the wharf do not move
-    for (const c of this.city) rig.put(c.id, c.x, L.y, c.z, L.yawOut);
+    for (const c of this.city) rig.put(c.id, c.x, L.y + LIFT, c.z, L.yawOut);
     rig.put(this.iQuay, this.quayP.x, L.y, this.quayP.z, L.yawOut);
     this.inst(this.iGround, 0, 0.06); rig.put(this.iGround, this.groundP.x, L.y, this.groundP.z, L.yawOut);
   },
@@ -813,24 +919,39 @@ lifeFor(16545, {
     }, false);
     // what there is, at most (the river, the ground and the windows are painted once, elsewhere: these are what moves)
     const n = this.NC = 96;
-    const geo = new THREE.PlaneGeometry(1, 1);
+    const geo = new THREE.PlaneGeometry(1, 1, 1, PSEG);
     this.aInfo = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage);
     this.aCol = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aInfo', this.aInfo); geo.setAttribute('aCol', this.aCol);
     const cu = this.cu = {
-      tAtlas: { value: atlas }, tRiver: { value: riverTexture(rng(16547)) }, tShape: { value: riverShape(rng(16548)) }, uTime: { value: 0 }, uSheet: { value: new THREE.Vector4(SHEET[0], SHEET[1], SHEET[2] - SHEET[0], SHEET[3] - SHEET[1]) },
+      tAtlas: { value: atlas }, tStroke: { value: strokeTile() }, tRiver: { value: riverTexture(rng(16547)) }, tShape: { value: riverShape(rng(16548)) }, uTime: { value: 0 }, uSheet: { value: new THREE.Vector4(SHEET[0], SHEET[1], SHEET[2] - SHEET[0], SHEET[3] - SHEET[1]) },
       uGust: { value: new THREE.Vector3(0, 0, -1) }, uS1: { value: new THREE.Vector4() }, uS2: { value: new THREE.Vector4() }, uK: { value: new THREE.Vector4() }, uCalm: { value: 0 },
-      cDarkW: { value: new THREE.Color('#2a2e3a') }, cGoldW: { value: new THREE.Color('#c8bc94') }, cSilver: { value: new THREE.Color('#bcc0c0') },
-      cFoam: { value: new THREE.Color('#e6e6dc') }, cShadW: { value: new THREE.Color('#2c323e') },
+      cDarkW: { value: new THREE.Color('#26332c') }, cGoldW: { value: new THREE.Color('#c8bc94') }, cSilver: { value: new THREE.Color('#c4ccbc') },
+      cFoam: { value: new THREE.Color('#e6e6dc') }, cShadW: { value: new THREE.Color('#2c3830') }, cGlass: { value: new THREE.Color('#a4b8a2') },
     };
     const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, cu);
-      // (aInfo: kind, alpha, turn on the screen, laid: 1 when the matrix lays it in the room, 0 when it faces the eye)
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aInfo; attribute vec3 aCol; varying vec4 vInfo; varying vec3 vCol; varying vec2 vQ;')
+      // (aInfo: kind, alpha, turn on the screen, laid: 1 when the matrix lays it in the room, 0 when it faces the eye, 2
+      // when it is a plume of smoke, whose matrix holds where it goes instead: see plume())
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aInfo; attribute vec3 aCol; varying vec4 vInfo; varying vec3 vCol; varying vec2 vQ; varying vec2 vPl;')
         .replace('#include <project_vertex>', `vec4 mvPosition;
-  vQ = position.xy + 0.5; vInfo = aInfo; vCol = aCol;
-  if (aInfo.w > 0.5) mvPosition = modelViewMatrix * (instanceMatrix * vec4(position, 1.0));
+  vQ = position.xy + 0.5; vInfo = aInfo; vCol = aCol; vPl = vec2(0.0);
+  if (aInfo.w > 1.5) {
+    // a plume: up from the pot, leaning a little always, bent over and drawn out by the wind the higher it is, a slow
+    // sway in it; as wide as it is at that height, turned square to the eye
+    vec4 A = instanceMatrix[0], B = instanceMatrix[1], K = instanceMatrix[2]; vec3 base = instanceMatrix[3].xyz;
+    float s = position.y + 0.5, wind = K.y;
+    vec3 dir = vec3(A.x, 0.0, A.y), side = vec3(-A.y, 0.0, A.x);
+    float sway = B.z * s * sin(K.x * 6.2832 + K.z * 0.9 - s * 3.0);
+    vec3 c = base + vec3(0.0, A.w * s * (1.0 - 0.5 * wind * s), 0.0) + dir * (A.z * s * s) + side * sway;
+    vec3 tg = vec3(0.0, A.w * (1.0 - wind * s), 0.0) + dir * (2.0 * A.z * s) + side * (B.z * sin(K.x * 6.2832 + K.z * 0.9 - s * 3.0));
+    vec3 ac = normalize(cross(normalize(tg), normalize(cameraPosition - c)));
+    c += ac * position.x * mix(B.x, B.y, s) * (0.3 + 0.7 * smoothstep(0.0, 0.2, s));
+    mvPosition = modelViewMatrix * vec4(c, 1.0);
+    vPl = vec2(B.w, K.x);
+  }
+  else if (aInfo.w > 0.5) mvPosition = modelViewMatrix * (instanceMatrix * vec4(position, 1.0));
   else {
     mvPosition = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.0);
     float cs = cos(aInfo.z), sn = sin(aInfo.z); vec2 q = position.xy * vec2(instanceMatrix[0][0], instanceMatrix[1][1]);
@@ -839,9 +960,9 @@ lifeFor(16545, {
   gl_Position = projectionMatrix * mvPosition;`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-uniform sampler2D tAtlas, tRiver, tShape; uniform float uTime, uCalm; uniform vec4 uSheet, uS1, uS2, uK; uniform vec3 uGust;
-uniform vec3 cDarkW, cGoldW, cSilver, cFoam, cShadW;
-varying vec4 vInfo; varying vec3 vCol; varying vec2 vQ;
+uniform sampler2D tAtlas, tStroke, tRiver, tShape; uniform float uTime, uCalm; uniform vec4 uSheet, uS1, uS2, uK; uniform vec3 uGust;
+uniform vec3 cDarkW, cGoldW, cSilver, cFoam, cShadW, cGlass;
+varying vec4 vInfo; varying vec3 vCol; varying vec2 vQ; varying vec2 vPl;
 // the water round a boat: under her shadow, at her bow and in her wake, white (S: u, o, du, dv; sp: her speed, on: her paint)
 vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float n) {
   vec2 d = m - S.xy; float a = dot(d, S.zw), l = abs(d.x * S.w - d.y * S.z);
@@ -861,6 +982,16 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
   else if (kd < 3.5) a = smoothstep(0.04, 0.6, tx.a) * vInfo.y;                                         // smoke
   else if (kd < 4.5) { c = vCol * (0.82 + 0.28 * tx.r); a = smoothstep(0.1, 0.62, tx.a) * vInfo.y; }    // a stroke of the river, or of the ground
   else if (kd < 5.5) a = smoothstep(0.0, 0.9, tx.a) * vInfo.y;                                         // a wash
+  else if (kd > 6.5) {
+    // a plume of smoke: one soft stroke of his grey-violet, its edges lost, the paint in it going up as the smoke
+    // does, thinning as it rises
+    float s = vQ.y, x = vQ.x * 2.0 - 1.0;
+    vec4 n1 = texture2D(tStroke, vec2(vQ.x * 0.22 + vPl.y, s * 0.45 - vPl.x)), n2 = texture2D(tStroke, vec2(vQ.x * 0.4 + vPl.y * 1.7, s * 0.9 - vPl.x * 1.5));
+    float ed = 1.0 - smoothstep(0.3 + 0.3 * n1.b, 0.95, abs(x + 0.35 * (n2.b - 0.5)));
+    float body = smoothstep(0.0, 0.07, s) * (1.0 - smoothstep(0.35, 1.0, s + 0.25 * (n1.a - 0.5)));
+    a = ed * body * (0.45 + 0.75 * n1.b * (0.6 + 0.6 * n2.r)) * (1.0 - 0.45 * s) * vInfo.y;
+    c = vCol * (0.86 + 0.24 * n2.r);
+  }
   else {
     // the river itself: his strokes, painted once, drifting slowly downstream (left); its shape, painted once, still
     vec2 m = uSheet.xy + vQ * uSheet.zw;
@@ -871,10 +1002,12 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
     // ruffled band; behind it, it is broken (a second, finer layer of his strokes over the first) and glitters
     float gd = uGust.z - length(m - uGust.xy) + 0.08 * (sh.g - 0.5), front = uGust.z > 0.0 ? smoothstep(-0.1, 0.03, gd) * (1.0 - smoothstep(0.05, 0.38, gd)) : 0.0, after = uGust.z > 0.0 ? smoothstep(0.05, 0.6, gd) : 0.0;
     float lum = dot(c, vec3(0.3, 0.5, 0.2));
+    // (glassy before the wind: lighter, the sky in it, so the dark front reads when it comes)
+    c = mix(c, cGlass, 0.14 * (1.0 - clamp(after + front * 1.5, 0.0, 1.0)) * (0.5 + 0.5 * sh.g));
     if (after + front > 0.01) { vec3 c2 = texture2D(tRiver, vec2(vQ.x * 1.9 + drift * 2.6 + 0.31, vQ.y * 0.8 + 0.1)).rgb; c = mix(c, c2 * 0.92, 0.5 * after + 0.3 * front); }
-    c = mix(c, cGoldW, smoothstep(0.36, 0.5, lum) * (1.0 - smoothstep(0.05, 0.42, m.y)) * 0.45 * (1.0 - 0.7 * after));
+    c = mix(c, cGoldW, smoothstep(0.24, 0.4, lum) * (1.0 - smoothstep(0.05, 0.42, m.y)) * 0.45 * (1.0 - 0.7 * after));
     c = mix(c, cDarkW, 0.8 * front * (0.65 + 0.35 * sh.g));
-    c = mix(c, cSilver, smoothstep(0.4, 0.52, lum) * after * (1.0 - uCalm) * (0.35 + 0.35 * sin(uTime * 2.3 + m.x * 9.0 + sh.g * 6.0)));
+    c = mix(c, cSilver, smoothstep(0.28, 0.44, lum) * after * (1.0 - uCalm) * (0.35 + 0.35 * sin(uTime * 2.3 + m.x * 9.0 + sh.g * 6.0)));
     c = boat(c, m, uS1, ${GL(SHIP.len / 2 * SS)}, ${GL(SHIP.beam * SS)}, uK.x, uK.y, sh.g);
     c = boat(c, m, uS2, ${GL(TUGH.len / 2)}, ${GL(TUGH.beam)}, uK.z, uK.w, sh.g);
     a = sh.r;
@@ -891,17 +1024,16 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
     this.cM = mesh.instanceMatrix.array; this.n = 0;
     L.add(mesh);
 
-    this.nearEdge = nearEdgeU;
-    // ---- the smoke from the chimneys: a few soft strokes of his grey-violet going up (and over, once the wind comes)
+    // ---- the smoke from the chimneys: one soft stroke of his grey-violet to a chimney, going up (and over, once the wind
+    // comes); not every chimney has its fire lit
     this.SC = SMOKE.map(h => new THREE.Color(h)); this.TC = TSMOKE.map(h => col(h, 0.06));
     this.chim = [];
-    for (const c of this.city) for (const ch of c.ch) if (R() < 0.42) this.chim.push({ i: this.chim.length, c, x: ch[0], y: ch[1], z: ch[2], ph: R(), rate: 0.55 + 0.25 * R(), big: 0.8 + 0.4 * R() });
+    for (const c of this.city) for (const ch of c.ch) if (R() < 0.24 && this.chim.length < 9) this.chim.push({ i: this.chim.length, c, x: ch[0], y: ch[1], z: ch[2], ph: R(), rate: 0.5 + 0.3 * R(), big: 0.8 + 0.4 * R(), k: SMOKE.length * R() });
     this.SR = Array.from({ length: 64 }, () => [R(), R(), R(), R()]);
     // ---- the people aboard, as he would put them in: a dark touch, a smaller one for the head, a fleck of light.
     // Three aloft on the yards, letting the sails fall; one at her wheel.
     this.crew = [{ m: 0, k: 1, x: -0.05 }, { m: 1, k: 1, x: 0.05 }, { m: 2, k: 2, x: -0.03 }];
     this.cMan = col('#241d1a', 0.06); this.cMan2 = col('#3a3440', 0.06); this.cHead = col('#1c1614', 0.06); this.cFleck = col('#d8c49a', 0.08);
-    this.cGlint = col('#fff2c8', 0.04); this.cBow = col('#f4f1e2', 0.04);
   },
 
   // ---------------------------------------------------------------- sound: the bell, the tug's engine, the canvas
@@ -962,6 +1094,16 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
     M[m + 8] = 0; M[m + 9] = 0; M[m + 10] = 0; M[m + 11] = 0; M[m + 12] = x; M[m + 13] = y; M[m + 14] = z; M[m + 15] = 1;
     I[n * 4] = kind; I[n * 4 + 1] = a; I[n * 4 + 2] = 0; I[n * 4 + 3] = 1;
     C3[n * 3] = c.r * k; C3[n * 3 + 1] = c.g * k; C3[n * 3 + 2] = c.b * k;
+  },
+  // a plume of smoke from (x, y, z): its way over with the wind on the floor (dx, dz, unit) and how far over it goes by
+  // its top, how high it rises, its width at the pot and at the top, its sway, how far its paint has gone up it, its
+  // phase, the wind on it (0..1), the time
+  plume(x, y, z, dx, dz, lean, rise, w0, w1, sway, flow, ph, wind, t, a, c) {
+    const n = this.n++, M = this.cM, m = n * 16, I = this.aInfo.array, C3 = this.aCol.array;
+    M[m] = dx; M[m + 1] = dz; M[m + 2] = lean; M[m + 3] = rise; M[m + 4] = w0; M[m + 5] = w1; M[m + 6] = sway; M[m + 7] = flow;
+    M[m + 8] = ph; M[m + 9] = wind; M[m + 10] = t % 1000; M[m + 11] = 0; M[m + 12] = x; M[m + 13] = y; M[m + 14] = z; M[m + 15] = 1;
+    I[n * 4] = 7; I[n * 4 + 1] = a; I[n * 4 + 2] = 0; I[n * 4 + 3] = 2;
+    C3[n * 3] = c.r; C3[n * 3 + 1] = c.g; C3[n * 3 + 2] = c.b;
   },
   // a card on the floor at (u, o): turned `turn` from level along the wall
   floorCard(L, u, o, y, len, wid, turn, kind, a, c, k = 1) {
@@ -1121,29 +1263,18 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
       }
       this.man(L, M, 0.0, SHIP.free + 0.004, -0.33, al, this.cMan, 0, 0);
     }
-    // the chimneys' smoke: a few soft strokes of his grey-violet, going up from the pot in the still air, bent over and
-    // drawn out once the wind has reached them, thinning as they go. Each stroke is laid along the way the smoke is
-    // going at its place, and turned square to the eye.
+    // the chimneys' smoke: one soft stroke of his grey-violet to a chimney, going up from the pot and leaning a little in
+    // the still air, bent over and drawn out once the wind has reached it, thinning as it goes
     {
-      const SC = this.SC, cp = cam.position, wx = T.x * WIND[0] + N.x * WIND[1], wz = T.z * WIND[0] + N.z * WIND[1];
+      const SC = this.SC, wx = T.x * WIND[0] + N.x * WIND[1], wz = T.z * WIND[0] + N.z * WIND[1], wl = Math.hypot(wx, wz);
       for (const ch of this.chim) {
         const B = ch.c.B, rv = sm(ch.c.r, 0.7, 1) * wk; if (rv <= 0.01) continue;
-        if (!ch.p) { L.floor(B.u + ch.x, B.o + ch.z, v); ch.p = [v.x, L.y + ch.y, v.z]; ch.dW = Math.hypot(B.u + ch.x - gU, B.o + ch.z - gO); }
-        const wind = 0.4 + 0.6 * (gR > 0 ? sm(gR - ch.dW, 0, 0.5) : 0), x0 = ch.p[0], y0 = ch.p[1], z0 = ch.p[2];
-        for (let k = 0; k < 3; k++) {
-          const r = this.SR[(ch.i * 3 + k) % 64], life = (t * ch.rate * 0.3 + ch.ph + k / 3) % 1;
-          // (where along the plume, s, and the way it goes there: up, and over with the wind the higher it is)
-          const s0 = 0.08 + 0.92 * life, up = 0.26 * ch.big, lean = wind * 0.22 * ch.big, wv = calm ? 0 : 0.012 * Math.sin(t * 0.9 + r[0] * 6 + life * 3);
-          const px = x0 + wx * lean * s0 * s0 + T.x * wv * s0, pz = z0 + wz * lean * s0 * s0 + T.z * wv * s0, py = y0 + up * s0 * (1 - 0.5 * wind * s0);
-          let ax = wx * lean * 2 * s0, az = wz * lean * 2 * s0, ay = up * (1 - wind * s0); const al = Math.hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al;
-          const ex = cp.x - px, ey = cp.y - py, ez = cp.z - pz; let bx = ay * ez - az * ey, by = az * ex - ax * ez, bz = ax * ey - ay * ex; const bl = Math.hypot(bx, by, bz) || 1;
-          const len = (0.11 + 0.13 * life) * ch.big * (1 + 0.4 * wind), wid = (0.04 + 0.08 * life) * ch.big;
-          bx *= wid / bl; by *= wid / bl; bz *= wid / bl;
-          const a = 0.17 * sm(life, 0, 0.14) * (1 - sm(life, 0.3, 1)) * rv;
-          const ci = Math.min(2.99, life * 2.8 + r[3] * 0.4), i0 = Math.floor(ci);
-          this.kc.copy(SC[i0]).lerp(SC[i0 + 1], ci - i0);
-          this.laid(px, py, pz, ax * len, ay * len, az * len, bx, by, bz, 3, a, this.kc);
-        }
+        if (!ch.p) { L.floor(B.u + ch.x, B.o + ch.z, v); ch.p = [v.x, L.y + LIFT + ch.y, v.z]; ch.dW = Math.hypot(B.u + ch.x - gU, B.o + ch.z - gO); }
+        const wind = 0.3 + 0.7 * (gR > 0 ? sm(gR - ch.dW, 0, 0.6) : 0), i0 = Math.floor(ch.k) % SC.length;
+        // (it rises to between 0.7 and 0.9 m in the still air, under the picture's frame; the wind bends it over, lower)
+        const rise = 0.76 + 0.16 * (ch.big - 0.8) / 0.4 - (ch.p[1] - L.y);
+        this.kc.copy(SC[i0]).lerp(SC[(i0 + 1) % SC.length], ch.k - Math.floor(ch.k));
+        this.plume(ch.p[0], ch.p[1], ch.p[2], wx / wl, wz / wl, (0.06 + 0.5 * wind) * ch.big, rise, 0.022 * ch.big, (0.07 + 0.04 * wind) * ch.big, calm ? 0 : 0.02, t * ch.rate * 0.35, ch.ph, wind, t, 0.2 * rv, this.kc);
       }
     }
     // the tug's smoke: dark, a puff to each beat of the engine, lying back from the funnel

@@ -3,14 +3,16 @@
 // the room in it. The air comes off his river (out of the wall the picture hangs on, wherever it is), so the boom swings
 // out to whichever side is downwind of her, far out when she runs before it, close in when she goes across it; she leans
 // a little away from it, and when she turns through it the boom comes across. Her only water is the strokes her own going
-// makes: thrown off the bow, running down her sides and lying behind her, in his river's blue and the cream he lays over
-// it. Still, or under a robot's lamp, her sail shakes empty and she sits upright; she goes home in his dabs.
+// makes: thrown off the bow, running down her sides and lying behind her, in his river's grey sea-green and the cream he
+// lays over it. Still, or under a robot's lamp, her sail shakes empty and she sits upright; she goes home in his dabs.
 // Nobody is aboard: in the picture she is two touches of white and one of dark, and no person is ever one of these.
 //
 // One draw call: her hull (a lofted body, blue-black under a warm top strake, with his broken strokes laid along it),
-// the mast, and the sail, its boom and gaff (whose few hundred points are set each frame: the belly, the shake when it
-// is empty, the swing about the mast), with dabs of cream, gold and violet-grey on both sides of the cloth. The water is
-// marks of the kit's, in its soft dab; no patch of river goes with her.
+// the mast, and the sail, its boom and gaff, with dabs of cream, gold and violet-grey on both sides of the cloth. The
+// sail is shaped in the vertex shader (each of its points knows where on the cloth it is; four numbers a frame say how
+// the sail lies: the belly, the shake when it is empty, the swing about the mast), so a frame costs nothing on the
+// processor and nothing is sent to the card but those four. The water is marks of the kit's, in its soft dab; no patch
+// of river goes with her.
 
 import * as THREE from 'three';
 import { escapeFor, paint, merge, solid, dabs, col, CELL } from './kit.js';
@@ -23,8 +25,8 @@ const LEN = 0.36, BEAM = 0.13, ZM = 0.1;           // hull length, beam, the mas
 const TACK = [ZM, 0.078], CLEW = [ZM - 0.29, 0.092], THROAT = [ZM, 0.33], PEAK = [ZM - 0.23, 0.46];
 const NU = 8, NV = 9, N_SD = LOW ? 24 : 40;
 const N_WASH = LOW ? 6 : 10;
-// his river: the blue under the bridge, its lighter skin, the cream and the gold he lays over it
-const WATER = ['#4c88aa', '#5a9ec0', '#3f7896', '#6aa6bd', '#79b2c8', '#a6c9cf', '#c9dccf'], WHITE = '#e6e8d8';
+// his river: its grey sea-green under the bridge, its lighter skin, the cream and the gold he lays over it
+const WATER = ['#5e7c66', '#68886f', '#526e5c', '#76927c', '#88a28a', '#a8baa2', '#c6d2bc'], WHITE = '#e6e8d8';
 const WIND = new THREE.Vector2(-1, 0);             // (overwritten from the picture's wall when she is built: the air comes out of it)
 const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -54,7 +56,7 @@ function hull(c) {
 }
 // his strokes laid along her: slate, blue, a violet, and a light one at the water where the river is in her side
 function hullDabs(c, R) {
-  const list = [], H = [['#2c3a4c', 0.45, 0.85], ['#3c5a78', 0.5, 0.85], ['#4a4458', 0.45, 0.8], ['#1c232c', 0.4, 0.75], ['#6f93a8', 0.4, 0.5], ['#a08060', 0.9, 0.97], ['#7a5a3c', 0.9, 0.97]];
+  const list = [], H = [['#2c3a4c', 0.45, 0.85], ['#3c5a78', 0.5, 0.85], ['#4a4458', 0.45, 0.8], ['#1c232c', 0.4, 0.75], ['#7a9a82', 0.4, 0.5], ['#a08060', 0.9, 0.97], ['#7a5a3c', 0.9, 0.97]];
   const n = LOW ? 34 : 56;
   for (let i = 0; i < n; i++) {
     const h = H[i % H.length], f = 0.06 + 0.84 * R(), side = i % 2 ? 1 : -1, hb = halfBeam(f), fr = sheer(f), y = fr * (h[1] + (h[2] - h[1]) * R()), k = y / fr;
@@ -75,7 +77,37 @@ function sailAt(u, v, a, b, s, e, t, out) {
   return out.set(x * ca + dz * sa, y, ZM - x * sa + dz * ca);
 }
 
-// set the sail's points: the cloth, the dabs on it, the boom along its foot and the gaff along its head
+// The same, in the vertex shader: aSail is (u, v, which part, the side of a dab) for the cloth (1) and its dabs (2), and
+// (along, across, which, across) for the boom (3) and the gaff (4); uSail is (a, b, s, e), uSailT the time. Every other
+// point (the hull, its dabs, the mast) has 0 and stays where it is.
+const F = x => (Number.isInteger(x) ? x.toFixed(1) : String(x));
+const SAIL_GLSL = `uniform vec4 uSail; uniform float uSailT; attribute vec4 aSail;
+vec3 sailAt(float u, float v, float b, float e) {
+  float fz = ${F(TACK[0])} + ${F(CLEW[0] - TACK[0])} * u, fy = ${F(TACK[1])} + ${F(CLEW[1] - TACK[1])} * u, hz = ${F(THROAT[0])} + ${F(PEAK[0] - THROAT[0])} * u, hy = ${F(THROAT[1])} + ${F(PEAK[1] - THROAT[1])} * u;
+  float z = fz + (hz - fz) * v, y = fy + (hy - fy) * v;
+  float x = uSail.z * b * 0.075 * sin(PI * min(1.0, u * 1.05)) * (0.55 + 0.45 * sin(PI * (0.12 + 0.88 * v)));
+  x += e * 0.016 * u * sin(u * 8.0 - uSailT * 15.0 + v * 3.0) * (0.6 + 0.4 * sin(uSailT * 3.1 + v * 5.0));
+  float dz = z - ${F(ZM)}, ca = cos(uSail.x), sa = sin(uSail.x);
+  return vec3(x * ca + dz * sa, y, ${F(ZM)} - x * sa + dz * ca);
+}`;
+const SAIL_MAIN = `
+  vec3 sailP = position;
+  if (aSail.z > 0.5) {
+    if (aSail.z < 2.5) {
+      vec3 q = sailAt(aSail.x, aSail.y, uSail.y, uSail.w);
+      vec3 sn = normalize(cross(sailAt(aSail.x + 0.02, aSail.y, uSail.y, uSail.w) - q, sailAt(aSail.x, aSail.y + 0.02, uSail.y, uSail.w) - q));
+      if (aSail.z > 1.5) { sn *= aSail.w; q += sn * 0.0025; }
+      objectNormal = sn; sailP = q * ${F(S)};
+    } else {
+      float top = step(3.5, aSail.z), th = mix(0.0055, 0.0045, top);
+      vec3 q = sailAt(min(1.04, aSail.x * 1.04), top, 0.0, 0.0);
+      q.y += aSail.y * th - 0.002 * (1.0 - top); q.x += aSail.w * th * cos(uSail.x); q.z -= aSail.w * th * sin(uSail.x);
+      sailP = q * ${F(S)};
+    }
+  }`;
+
+// set the sail's points once, on the processor, as it first lies (what the shader does every frame; this is only so the
+// geometry is the sail's shape wherever it is drawn without the shader)
 function setSail(B, t) {
   const g = B.mesh.geometry, P = g.attributes.position, N = g.attributes.normal, a = B.a, s = B.bs, b = B.fill, e = B.flap;
   const q = _q, qu = _qu, qv = _qv, n = _n;
@@ -97,7 +129,7 @@ escapeFor(16545, {
   line: 'The sailboat is out.',
   back: 'The sailboat is home.',
   count: 1, speed: 0.4, herd: 0.95, radius: 0.55, height: 0.7, need: 0.5, rest: [2.5, 6], react: 'still', hold: 1.6, chips: 25,
-  colors: ['#232c38', '#3c5a78', '#4a4458', '#7b5a3c', '#e9e2c8', '#f0d890', '#c8c4b4', '#a8a4b0', '#5a9ec0', '#a6c9cf'],
+  colors: ['#232c38', '#3c5a78', '#4a4458', '#7b5a3c', '#e9e2c8', '#f0d890', '#c8c4b4', '#a8a4b0', '#68886f', '#a8baa2'],
   // his short broken strokes, laid nearly level
   mark: { cell: CELL.dab, w: [0.02, 0.03], long: [1.5, 2.2], turn: Math.PI / 2, jit: 0.5 },
   parts(E) { return [{ x: E.x, y: E.y + 0.05 * S, z: E.z, r: 0.25, ry: 0.06 }, { x: E.x, y: E.y + 0.27 * S, z: E.z, r: 0.2, ry: 0.22 }]; },
@@ -126,8 +158,23 @@ escapeFor(16545, {
     // (where each moving part's points begin in the merged body, and their rest places to set them from)
     const g = merge([...fixed, ...moving]); let at = fixed.reduce((s, q) => s + q.attributes.position.count, 0);
     B.rng = {}; for (const [k, q] of [['cloth', cloth], ['sd', sd], ['boom', boom], ['gaff', gaff]]) { B.rng[k] = [at, q.attributes.position.count, Float32Array.from(q.attributes.position.array)]; at += q.attributes.position.count; }
+    // (where on the sail each moving point is, for the shader)
+    {
+      const aS = new Float32Array(g.attributes.position.count * 4), Q = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
+      { const [o, cnt, rest] = B.rng.cloth; for (let i = 0; i < cnt; i++) aS.set([rest[i * 3] + 0.5, rest[i * 3 + 1] + 0.5, 1, 0], (o + i) * 4); }
+      { const [o] = B.rng.sd; sdl.forEach((d, k) => { const ca = Math.cos(d.ang), sa = Math.sin(d.ang); Q.forEach(([qx, qy], j) => { const ox = qx * d.w / 2, oy = qy * d.h / 2; aS.set([d.u + (ox * ca - oy * sa) / 0.29, d.v + (ox * sa + oy * ca) / 0.38, 2, d.side], (o + k * 6 + j) * 4); }); }); }
+      for (const [key, which] of [['boom', 3], ['gaff', 4]]) { const [o, cnt, rest] = B.rng[key]; for (let i = 0; i < cnt; i++) aS.set([rest[i * 3] + 0.5, rest[i * 3 + 1], which, rest[i * 3 + 2]], (o + i) * 4); }
+      g.setAttribute('aSail', new THREE.BufferAttribute(aS, 4));
+    }
     g.scale(S, S, S);
-    const m = B.mesh = new THREE.Mesh(g, paint({ glow: 0.5, rough: 0.9 })); m.frustumCulled = false; group.add(m);
+    const mat = paint({ glow: 0.5, rough: 0.9 }), was = mat.onBeforeCompile, su = B.su = { uSail: { value: new THREE.Vector4(0.4, 0, 1, 0) }, uSailT: { value: 0 } };
+    mat.onBeforeCompile = (sh, r) => {
+      was.call(mat, sh, r); Object.assign(sh.uniforms, su);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + SAIL_GLSL)
+        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>' + SAIL_MAIN).replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed = sailP;');
+    };
+    mat.customProgramCacheKey = () => 'escapepaint-sail';
+    const m = B.mesh = new THREE.Mesh(g, mat); m.frustumCulled = false; group.add(m);
     B.sdl = sdl; B.R = R; B.yaw = E.yaw; B.a = 0.4; B.s = 1; B.bs = 1; B.fill = 0; B.v0 = 0; B.dist = 0; B.heel = 0; B.flap = 0;
     B.wash = Array.from({ length: N_WASH }, (_, i) => ({ p: (i + R()) / N_WASH, side: i % 2 ? 1 : -1, lane: 0.07 + 0.05 * R(), hex: c(WATER[i % WATER.length], 0.1), white: c(WHITE, 0.06), r: R() }));
     setSail(B, 0);
@@ -153,7 +200,7 @@ escapeFor(16545, {
     if (dt > 0) B.v0 += (E.v - B.v0) * Math.min(1, dt * 3);
     m.position.set(0, (0.004 + (calm ? 0 : 0.002 * Math.sin(t * 2.1))) * S, 0);
     m.quaternion.setFromEuler(_e.set(-0.025 * run * (calm ? 0.5 : 1), B.yaw, B.heel + (calm ? 0 : 0.03 * Math.sin(t * 1.6)), 'YXZ'));
-    setSail(B, calm ? 0 : t);
+    B.su.uSail.value.set(B.a, B.fill, B.bs, B.flap); B.su.uSailT.value = calm ? 0 : t % 1000;
     if (!E.marks || going) return;
     // ---- the water her own going makes: his strokes lying level across her way; white off the stem, his blue down her
     // sides, cream again behind; nearly nothing when she is still
