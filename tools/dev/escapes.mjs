@@ -17,7 +17,7 @@
 // tracker's dots, reduced motion.
 // A lamp is only filmed where one can come: where no robot's beat reaches the rooms a thing knows, it says so and
 // takes no lamp strip (in play that thing is only ever herded home).
-//   ESC_ONLY=keg,hats      only these (keg hats lambs parasol sketchhorse watchlight slip steam goose peach)
+//   ESC_ONLY=keg,hats      only these (keg hats lambs parasol sketchhorse watchlight slip steam goose leaves peach)
 //   ESC_SCENES=loose,lamp  only these scenes (loose lamp herd rules)
 //   ESC_SCENES=film        instead of the stills: one short film of each, <key>.mp4 (getting out, about the rooms, a
 //                          robot's lamp and the going home in strokes, the toy herding it home), 1280 x 720 at 30 a
@@ -54,6 +54,7 @@ const TESTS = [
   { key: 'goose', id: 212492, what: 'Shen Kai, Geese on a Riverbank: the goose from the bank, out for a walk', lampAt: [85, 109.5], herdAt: [84.5, 113], eye: { d0: 2.5, h: 0.9, lift: 0.3 } },
   { key: 'peach', id: 94126, what: 'Oudry, Still Life with Monkey, Fruits, and Flowers: a peach, rolled off the floor', lampAt: [83.5, 154], herdAt: [82.5, 155.5], eye: { d0: 1.8, h: 0.6, lift: 0.1 } },
   { key: 'sketchhorse', id: 93781, what: 'Bonheur, Study for The Horse Fair: the chestnut, loose, in her line', lampAt: [56.5, 87.2], herdAt: [56.2, 86.4], eye: { d0: 3.0, h: 1.0, lift: 0.4 } },
+  { key: 'leaves', id: 14586, what: 'van Gogh, The Poet’s Garden: a few of its gold leaves', lampAt: [196, -3.3], herdAt: [195, -1.5], eye: { d0: 2.4, h: 0.9, lift: 0.15 } },
 ].filter(t => !ONLY || ONLY.includes(t.key));
 
 const b = await puppeteer.launch({ headless: 'new', protocolTimeout: 900000, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
