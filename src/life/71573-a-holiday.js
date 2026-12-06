@@ -23,10 +23,12 @@
 //
 // What it does not do: the children are not moved or brought out (they are children: Care), and the women in the
 // surf stay in the picture; nothing climbs the wall or touches the frame; there is no tune, only what a beach has (the
-// surf, each wave's break and wash, the big one's fall, a small dog's yips). The dog is his few warm strokes built up:
-// a skeleton (deep chest, tuck-up, a muzzle, soft ears that flop as it runs, a tail curled over its back) with his
-// strokes on its bones and a coat of thick strokes over a dark core, each coloured by the light on its place (the
-// light flank, the rust, the dark shadow side), its outline the strokes' own broken edge (src/life/beachdog.js, shared with src/escape/beachdog.js, the dog loose in the building). With Reduce
+// surf, each wave's break and wash, the big one's fall, a small dog's yips). The dog is his few dark warm brown
+// strokes built up: a low, compact skeleton (deep chest, tuck-up, a short neck carried forward and the head low, a
+// muzzle with the nose on its end, soft ears that flop as it runs, round shoulders and haunches, a tail carried low with
+// a curl) with his strokes on its bones and a coat of thick strokes over a dark core, lit from above in its own frame
+// (the top of it a little warmer, the underneath darker), its outline the strokes' own broken edge
+// (src/life/beachdog.js, shared with src/escape/beachdog.js, the dog loose in the building). With Reduce
 // motion the sea runs at three quarters, the break is softer and slower, the spray lower.
 //
 // Three draw calls (the beach sheet, one indexed grid; the marks, one instanced quad each; the marks again as the
@@ -59,17 +61,21 @@ const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 // its furthest; below 0, the water drawn back before it comes).
 const S0 = su => 0.95 + 0.05 * Math.sin(su * 2.1 + 0.4) + 0.03 * Math.sin(su * 5.3 + 1.2) - 0.14 * (1 - sst(-1.5, -0.6, su));
 const shapeB = su => 0.62 + 0.38 * Math.exp(-(((su - 0.2) / 0.9) ** 2)) + 0.03 * Math.sin(su * 6.7 + 0.5);
-const bigEdge = (su, R) => { const s0 = S0(su); return R >= 0 ? s0 + R * (1.62 - s0) * shapeB(su) : s0 + R * 0.45; };
+const edgeOf = (s0, sb, R) => (R >= 0 ? s0 + R * (1.62 - s0) * sb : s0 + R * 0.45);      // (s0 = S0(su), sb = shapeB(su): kept by the marks that sit at one su)
+const bigEdge = (su, R) => edgeOf(S0(su), shapeB(su), R);
 const hBig = su => (0.66 + 0.24 * Math.cos((su - 0.15) * 1.3) + 0.1 * Math.sin(su * 3.7 + 0.8) + 0.05 * Math.sin(su * 8.3 + 2.1)) * (1 - sst(0.9, 1.85, Math.abs(su)));
-function small(k, su, seaT, sup, o) {
+// (s0: S0(su), for how far up the sand it runs; left out where that is not wanted, and not worked out)
+const phSmall = (k, su, seaT) => { const ph = seaT / P_SMALL + 0.5 * k + 0.07 * Math.sin(su * 1.3 + k * 2.0); return ph - Math.floor(ph); };      // (its time alone)
+function small(k, su, seaT, sup, o, s0) {
   const ph = seaT / P_SMALL + 0.5 * k + 0.07 * Math.sin(su * 1.3 + k * 2.0), cyc = Math.floor(ph), p = ph - cyc;
   const n = 0.5 + 0.5 * Math.sin(su * 2.3 + cyc * 1.7 + k * 3.1);
   o.p = p; o.cyc = cyc; o.n = n;
   o.c = 0.06 + 0.42 * sst(0, 0.5, p);
   o.h = (0.04 + 0.03 * n) * sst(0, 0.3, p) * (1 - sst(0.42, 0.58, p)) * (1 - sup);
   o.b = sst(0.36, 0.48, p);
+  if (s0 === undefined) { o.run = 0; return o; }
   const q = clamp01((p - 0.5) / 0.5);
-  o.run = S0(su) + (p >= 0.5 ? (0.12 + 0.12 * n) * Math.sin(PI * Math.pow(q, 0.55)) * (1 - sup) : 0);
+  o.run = s0 + (p >= 0.5 ? (0.12 + 0.12 * n) * Math.sin(PI * Math.pow(q, 0.55)) * (1 - sup) : 0);
   return o;
 }
 const SHORE_GLSL = (P) => /* glsl */`
@@ -131,7 +137,7 @@ const DOG_CYC = [
   [9.25, 0.16, 1.03, null], [10.2, -0.3, 1.08, null], [10.88, -0.58, 1.05, null], [11.2, -0.64, 1.04, PI],
 ];
 const DOG_BOW = [[2.86, 3.28], [7.9, 8.36]], DOG_SNIFF = [[3.38, 3.74], [6.1, 6.44]], DOG_ALERT = [[3.74, 4.14]];
-const DOG_BARK = [2.98, 3.8, 3.98, 5.62, 5.78, 8.06];
+const DOG_BARK = [3.8, 5.62, 8.06];
 const win = (t, list, e = 0.12) => { let k = 0; for (const [a, b] of list) k = Math.max(k, sst(a, a + e, t) * (1 - sst(b - e, b, t))); return k; };
 
 // A path through keys [t, u, o, ...] (cubic, with no overshoot where it stands still): pos(t) -> {u, o}
@@ -195,7 +201,7 @@ lifeFor(71573, {
 
   build(L) {
     const col = (h, k = 0.12) => L.pal.near(h, k);
-    this.L = L; this.O = L.floor(0, 0, V3()); this.Hd = V3(); this.Up = V3(); this.Rt = V3(); this.bp = V3();
+    this.L = L; this.OP = {}; this.aT = 0; this.O = L.floor(0, 0, V3()); this.Hd = V3(); this.Up = V3(); this.Rt = V3(); this.bp = V3();
     this.v = V3(); this.w = V3(); this.e = V3(); this.a = V3(); this.b = V3(); this.c3 = new THREE.Color();
     this.buildGround(L, col);
     // his marks: the surf, the spray, the foam on the wash, the boat and the dog, and the shallows giving them back
@@ -224,6 +230,7 @@ lifeFor(71573, {
     this.front = Array.from({ length: 34 }, (_, i) => ({ u: -1.6 + 3.2 * (i + 0.5) / 34 + (R() - 0.5) * 0.07, s: 0.7 + 0.6 * R(), r: R() }));
     this.lace = Array.from({ length: 22 }, (_, i) => ({ u: -1.5 + 3.0 * (i + 0.5) / 22 + (R() - 0.5) * 0.08, s: 0.8 + 0.4 * R(), r: R() }));
     this.whiteWater = Array.from({ length: 16 }, (_, i) => ({ u: -1.7 + 3.4 * (i + 0.5) / 16 + (R() - 0.5) * 0.1, s: 0.7 + 0.6 * R(), r: R() }));
+    for (const q of [...this.front, ...this.lace, ...this.whiteWater]) { q.s0 = S0(q.u); q.sb = shapeB(q.u); }      // (the shore where each sits, once)
     this.wv = {}; this.bg = {}; this.bt = {}; this.dp = {}; this.pose = { v: 0, ph: 0, bow: 0, bark: 0, sniff: 0, alert: 0, wag: 0, wagPh: 0, look: 0, calm: false };
     // (none of it is drawn into the polished floor's own reflection: the beach is its own floor, and holds its own)
     { const fl = L.k.museum.floors; if (fl) for (const o of [this.ground, C.mesh, C.mirror]) if (!fl.includes(o)) fl.push(o); }
@@ -431,6 +438,9 @@ vec3 V = normalize(cameraPosition - lifeP);
     L.add(mesh);
   },
 
+  // (one options object for every mark, filled as each is laid: nothing is made fresh each frame)
+  op(cell, lift, mirror = 0, alpha = 1, turn = 0, long = 0) { const O = this.OP; O.cell = cell; O.lift = lift; O.mirror = mirror; O.alpha = alpha; O.turn = turn; O.long = long; O.ext = null; return O; },
+
   hide() { this.groundM.visible = false; this.C.mesh.visible = false; this.C.mirror.visible = false; this.C.mesh.material.visible = false; this.C.mirror.material.visible = false; },
   show() { this.groundM.visible = true; this.C.mesh.material.visible = true; this.C.mirror.material.visible = true; },
 
@@ -454,6 +464,7 @@ vec3 V = normalize(cameraPosition - lifeP);
   },
 
   start(L, resumed) {
+    this.aT = 0;
     this.show();
     if (resumed) { this.off = this.T - L.t; this.sc = this.band(L, L.calm, !this.bandOut); this.sc.from(this.T); return; }
     this.T = 0; this.off = 0; this.seaT = 0; this.seaOff = 0; this.calmWas = L.calm; this.retFrom = null;
@@ -469,7 +480,7 @@ vec3 V = normalize(cameraPosition - lifeP);
   reset() { this.hide(); if (this.lap) this.lap.set(0); },
 
   // the water's edge here now, on the processor (without its ragged margin)
-  edgeAt(su) { const S = this.bg, a = small(0, su, this.seaT, S.sup, this.wv).run, b = small(1, su, this.seaT, S.sup, this.wv).run; return Math.max(bigEdge(su, S.R), a, b); },
+  edgeAt(su) { const S = this.bg, s0 = S0(su), a = small(0, su, this.seaT, S.sup, this.wv, s0).run, b = small(1, su, this.seaT, S.sup, this.wv, s0).run; return Math.max(edgeOf(s0, shapeB(su), S.R), a, b); },
   // a point on the stage (along, out, up) in the world
   W(su, so, y, into) { const L = this.L; return into.set(this.O.x + L.tx * su + L.nx * so, this.O.y + y, this.O.z + L.tz * su + L.nz * so); },
 
@@ -493,30 +504,32 @@ vec3 V = normalize(cameraPosition - lifeP);
     U.uBig.value.set(B.c, B.h * bigK * (calm ? 0.7 : 1), B.b, B.lean * bigK * (calm ? 0.6 : 1));
     U.uRun.value.set(B.R * (back ? 1 - ramp(r, 0, 0.45) : 1), B.adv * bigK, B.lace * bigK, B.wet * bigK);
     if (this.sc && showing && !L.quiet) this.sc.play(t);
-    this.lap.set((calm ? 0.006 : 0.009) * spread);
-    L.voice().place();
+    // (the sea's level and where its sound is: eased by the audio itself, so set ten times a second, not every frame)
+    if ((this.aT -= dt) <= 0) { this.aT = 0.1; this.lap.set((calm ? 0.006 : 0.009) * spread); L.voice().place(); }
 
     C.begin();
     const col = this.cols, cc = this.c3, P = this.v, Q = this.w, wv = this.wv, R0 = B.R;
     const seaLift = sst(0, 0.5, spread), SY = L.y + Y0;
     // ---- the small waves: clots of white along each crest as it steepens; tumbling down its face as it breaks
+    const reach = (0.45 + 1.5 * spread) ** 2;
     for (let k = 0; k < 2; k++) for (const q of this.crest) {
-      const w = small(k, q.u, this.seaT, B.sup, wv); if (w.p < 0.3 || w.p > 0.66 || w.h < 0.004) continue;
-      if (q.u * q.u > (0.45 + 1.5 * spread) ** 2) continue;
+      if (q.u * q.u > reach) continue; const p0 = phSmall(k, q.u, this.seaT); if (p0 < 0.3 || p0 > 0.66) continue;
+      const w = small(k, q.u, this.seaT, B.sup, wv); if (w.h < 0.004) continue;
       const brk = clamp01((w.p - 0.42) / 0.2), y = w.h * seaLift * (1 - 0.85 * brk) + 0.006, o = w.c + 0.03 + 0.07 * brk;
       const a = sst(0.3, 0.38, w.p) * (1 - sst(0.56, 0.66, w.p)) * (0.55 + 0.45 * (w.n > q.r ? 1 : 0.4));
       if (a < 0.05) continue;
       cc.copy(col.foam).lerp(col.foamSh, 0.25 * q.r);
       const uu = q.u + 0.03 * Math.sin(w.cyc * 3.1 + q.r * 9), half = 0.06 * q.s, hw = (0.008 + 0.009 * q.s) * (0.6 + 0.6 * w.h / 0.07) * a;
-      C.stroke(this.W(uu - half, o - 0.004 * brk, Y0 + y + 0.004 * (1 - brk), P), this.W(uu + half, o + 0.01 * brk, Y0 + y - 0.004 * brk, Q), hw, cc, { cell: q.r < 0.5 ? CELL.stroke : CELL.stroke2, lift: 1 });
+      C.stroke(this.W(uu - half, o - 0.004 * brk, Y0 + y + 0.004 * (1 - brk), P), this.W(uu + half, o + 0.01 * brk, Y0 + y - 0.004 * brk, Q), hw, cc, this.op(q.r < 0.5 ? CELL.stroke : CELL.stroke2, 1));
     }
     // ---- their white water riding in to the edge, as level strokes on the water
-    for (let k = 0; k < 2; k++) for (const q of this.whiteWater) {
-      const w = small(k, q.u, this.seaT, B.sup, wv); if (w.p < 0.47 || B.sup > 0.9) continue;
+    if (B.sup <= 0.9) for (let k = 0; k < 2; k++) for (const q of this.whiteWater) {
+      if (q.u * q.u > reach || phSmall(k, q.u, this.seaT) < 0.47) continue;
+      const w = small(k, q.u, this.seaT, B.sup, wv, q.s0);
       const qq = clamp01((w.p - 0.47) / 0.5), o = lerp(0.5, Math.max(w.run, 0.62) - 0.04, Math.sqrt(qq)), a = (1 - qq) * (1 - B.sup);
-      if (a < 0.08 || q.u * q.u > (0.45 + 1.5 * spread) ** 2) continue;
+      if (a < 0.08) continue;
       cc.copy(col.foam).lerp(col.aqua, 0.3 * q.r);
-      C.flat(this.W(q.u, o, Y0 + 0.004, P), 0.07 * q.s * L.tx * (0.5 + 0.5 * a), 0.07 * q.s * L.tz * (0.5 + 0.5 * a), 0.02 * q.s * a, cc, { cell: CELL.stroke2, lift: 0.8 });
+      C.flat(this.W(q.u, o, Y0 + 0.004, P), 0.07 * q.s * L.tx * (0.5 + 0.5 * a), 0.07 * q.s * L.tz * (0.5 + 0.5 * a), 0.02 * q.s * a, cc, this.op(CELL.stroke2, 0.8));
     }
     // ---- the big one: white feathering along its crest as it pitches; the lip falling; the burst; spray on the wind
     if (t >= T_CYC && bigK > 0.01) {
@@ -528,9 +541,9 @@ vec3 V = normalize(cameraPosition - lifeP);
         const a = sst(3.5, 3.75, tc) * (1 - sst(4.35, 4.7, tc)) * (0.7 + 0.3 * q.r);
         cc.copy(col.foam).lerp(col.foamSh, 0.35 * q.r * (1 - fall));
         const half = 0.07 * q.s, hw = (0.012 + 0.012 * q.s) * (0.8 + 0.6 * fall) * a;
-        C.stroke(this.W(q.u - half, o - 0.01, Y0 + y + 0.006 * (1 - fall), P), this.W(q.u + half, o + 0.01, Y0 + y - 0.004, Q), hw, cc, { cell: q.r < 0.5 ? CELL.stroke : CELL.stroke2, lift: 1 });
+        C.stroke(this.W(q.u - half, o - 0.01, Y0 + y + 0.006 * (1 - fall), P), this.W(q.u + half, o + 0.01, Y0 + y - 0.004, Q), hw, cc, this.op(q.r < 0.5 ? CELL.stroke : CELL.stroke2, 1));
         // (where it lands, a clot of white)
-        if (fall > 0.3) C.dab(this.W(q.u, o + 0.03, Y0 + 0.02 + 0.02 * q.s, P), (0.022 + 0.018 * q.s) * a * (0.6 + 0.4 * fall), cc, { cell: CELL.clot, lift: 1, turn: (q.r - 0.5) * 0.8 });
+        if (fall > 0.3) C.dab(this.W(q.u, o + 0.03, Y0 + 0.02 + 0.02 * q.s, P), (0.022 + 0.018 * q.s) * a * (0.6 + 0.4 * fall), cc, this.op(CELL.clot, 1, 0, 1, (q.r - 0.5) * 0.8));
       }
       // (the burst: white thrown up from the length of it and carried a little along the wall by the wind)
       for (const q of this.spray) {
@@ -539,21 +552,21 @@ vec3 V = normalize(cameraPosition - lifeP);
         if (q.u * q.u > 1.9) continue;
         const a = (1 - sst(0.3, 0.7, age)) * (calm ? 0.7 : 1);
         cc.copy(col.foam).lerp(col.foamLav, 0.4 * q.r);
-        C.dab(this.W(q.u + q.vu * age, B.c + 0.08 + q.vo * age, Y0 + y + 0.01, P), q.s * 0.42 * (0.5 + 0.5 * a), cc, { cell: q.r < 0.5 ? CELL.dab : CELL.fleck, lift: 0.9, long: 1.3, turn: q.r * 6 });
+        C.dab(this.W(q.u + q.vu * age, B.c + 0.08 + q.vo * age, Y0 + y + 0.01, P), q.s * 0.42 * (0.5 + 0.5 * a), cc, this.op(q.r < 0.5 ? CELL.dab : CELL.fleck, 0.9, 0, 1, q.r * 6, 1.3));
       }
       // (the front of its wash: a rolling white edge while it runs, settling to lace)
       if (tc > 4.12 && tc < 6.6) for (const q of this.front) {
-        const e = bigEdge(q.u, R0); if (q.u * q.u > (0.45 + 1.5 * spread) ** 2) continue;
+        if (q.u * q.u > reach) continue; const e = edgeOf(q.s0, q.sb, R0);
         const a = (sst(4.12, 4.3, tc) * (1 - sst(5.4, 6.4, tc))) * (0.6 + 0.4 * q.r), adv = B.adv;
         cc.copy(col.foam).lerp(col.foamSh, 0.3 * q.r);
         const oo = e - 0.015 - 0.02 * q.r, yy = Y0 + 0.006 + 0.012 * adv * q.s, half = 0.05 * q.s;
-        C.stroke(this.W(q.u - half, oo, yy, P), this.W(q.u + half, oo + 0.006, yy + 0.002, Q), (0.007 + 0.008 * q.s) * (0.6 + 0.6 * adv) * a, cc, { cell: CELL.stroke, lift: 1, mirror: 0.35 });
+        C.stroke(this.W(q.u - half, oo, yy, P), this.W(q.u + half, oo + 0.006, yy + 0.002, Q), (0.007 + 0.008 * q.s) * (0.6 + 0.6 * adv) * a, cc, this.op(CELL.stroke, 1, 0.35));
       }
       // (the lace it leaves where it stopped)
       if (B.lace > 0.02) for (const q of this.lace) {
-        const e = bigEdge(q.u, 1.02) - 0.012; if (q.u * q.u > (0.45 + 1.5 * spread) ** 2) continue;
+        if (q.u * q.u > reach) continue; const e = edgeOf(q.s0, q.sb, 1.02) - 0.012;
         cc.copy(col.foam).lerp(col.cream, 0.4 * q.r);
-        C.flat(this.W(q.u, e, Y0 + 0.002, P), 0.06 * q.s * L.tx, 0.06 * q.s * L.tz, 0.022 * q.s, cc, { cell: CELL.lace, lift: 0.3, alpha: B.lace * (0.7 + 0.3 * q.r) });
+        C.flat(this.W(q.u, e, Y0 + 0.002, P), 0.06 * q.s * L.tx, 0.06 * q.s * L.tz, 0.022 * q.s, cc, this.op(CELL.lace, 0.3, 0, B.lace * (0.7 + 0.3 * q.r)));
       }
     }
 
@@ -590,14 +603,14 @@ vec3 V = normalize(cameraPosition - lifeP);
     const base = this.W(bt.u, bt.o, y, this.bp), at = (x, yy, z, o) => o.copy(base).addScaledVector(Rt, x).addScaledVector(Up, yy).addScaledVector(Hd, z);
     const mir = 0.85 * inW;
     // the hull: a dark red low down, his bright red over it, a light line along its gunwale
-    C.stroke(at(0, 0.008, -0.075, A), at(0, 0.008, 0.07, B), 0.017, col.redDk, { lift: 0.3, mirror: mir, cell: CELL.stroke2 });
-    C.stroke(at(0, 0.02, -0.07, A), at(0, 0.024, 0.075, B), 0.016, col.red, { lift: 1, mirror: mir });
-    C.dab(at(0, 0.02, 0.07, A), 0.013, col.red, { lift: 0.8, mirror: mir, long: 1.1 });
-    C.stroke(at(0, 0.033, -0.065, A), at(0, 0.036, 0.06, B), 0.004, col.cream, { lift: 0.5, mirror: mir, cell: CELL.dash });
+    C.stroke(at(0, 0.008, -0.075, A), at(0, 0.008, 0.07, B), 0.017, col.redDk, this.op(CELL.stroke2, 0.3, mir));
+    C.stroke(at(0, 0.02, -0.07, A), at(0, 0.024, 0.075, B), 0.016, col.red, this.op(CELL.stroke, 1, mir));
+    C.dab(at(0, 0.02, 0.07, A), 0.013, col.red, this.op(CELL.dab, 0.8, mir, 1, 0, 1.1));
+    C.stroke(at(0, 0.033, -0.065, A), at(0, 0.036, 0.06, B), 0.004, col.cream, this.op(CELL.dash, 0.5, mir));
     // the mast, and the white sail on it
-    C.stroke(at(0, 0.03, 0.015, A), at(0, 0.165, 0.015, B), 0.0032, col.mast, { lift: 0.2, mirror: mir, cell: CELL.dash });
-    C.stroke(at(0.003, 0.045, -0.035, A), at(0.003, 0.15, 0.008, B), 0.026, col.sail, { lift: 1, mirror: mir });
-    C.stroke(at(0.003, 0.05, 0.02, A), at(0.003, 0.12, 0.03, B), 0.014, col.sail, { lift: 0.8, mirror: mir, cell: CELL.stroke2 });
+    C.stroke(at(0, 0.03, 0.015, A), at(0, 0.165, 0.015, B), 0.0032, col.mast, this.op(CELL.dash, 0.2, mir));
+    C.stroke(at(0.003, 0.045, -0.035, A), at(0.003, 0.15, 0.008, B), 0.026, col.sail, this.op(CELL.stroke, 1, mir));
+    C.stroke(at(0.003, 0.05, 0.02, A), at(0.003, 0.12, 0.03, B), 0.014, col.sail, this.op(CELL.stroke2, 0.8, mir));
     U.uShade2.value.set(bt.u + 0.02, bt.o + 0.03, 0.09, 0.8 * clamp01((bt.o + 0.04) / 0.1));
   },
 
@@ -637,14 +650,13 @@ vec3 V = normalize(cameraPosition - lifeP);
     if (speed > 0.15) {
       const feet = this.dog.feetAt(base.x, base.z, yaw, pose), col = this.cols, cyc = speed > 0.7 ? 0.62 / speed : 0.2 / Math.max(0.15, speed);
       for (let i = 0; i < 4; i++) {
-        const f = feet[i]; if (f.p > 0.45) continue;
-        const ls = L.local(f.x, f.z); if (this.edgeAt(ls.u) - ls.out < 0.0) continue;
-        const age = f.p * cyc; if (age > 0.32) continue;
+        const f = feet[i], age = f.p * cyc; if (f.p > 0.45 || age > 0.32) continue;
+        const fx = f.x - L.cx, fz = f.z - L.cz; if (this.edgeAt(fx * L.tx + fz * L.tz) - (fx * L.nx + fz * L.nz) < 0.0) continue;
         for (let j = 0; j < (calm ? 1 : 3); j++) {
           const h = hash(i * 7 + j, Math.floor(ph + i * 0.25)), a = h * TAU, vy = 0.55 + 0.4 * h, y = 0.012 + vy * age - 2.6 * age * age;
           if (y < 0.005) continue;
           this.c3.copy(col.foam).lerp(col.aqua, h * 0.6);
-          C.dab(this.a.set(f.x + Math.cos(a) * 0.12 * age, L.y + y, f.z + Math.sin(a) * 0.12 * age), 0.007 + 0.006 * h, this.c3, { cell: CELL.fleck, lift: 1, alpha: 1 - age / 0.32, turn: a });
+          C.dab(this.a.set(f.x + Math.cos(a) * 0.12 * age, L.y + y, f.z + Math.sin(a) * 0.12 * age), 0.007 + 0.006 * h, this.c3, this.op(CELL.fleck, 1, 0, 1 - age / 0.32, a));
         }
       }
     }

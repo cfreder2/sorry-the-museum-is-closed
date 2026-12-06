@@ -9,7 +9,7 @@
 // herding it home needs nothing quick: drive behind it and it trots ahead of the toy. It goes in under its picture by
 // itself. It leaves small damp paw prints the colour of wet sand, that last a while: follow them and it is at the end.
 //
-// One draw call (its marks are one instanced quad each, about 90 of them). Its own work is about 0.03 ms a frame.
+// One draw call (its marks are one instanced quad each, about 75 of them). Its own work is about 0.03 ms a frame.
 import * as THREE from 'three';
 import { escapeFor, CELL as KCELL } from './kit.js';
 import { cards, Dog } from '../life/beachdog.js';
@@ -26,13 +26,13 @@ escapeFor(71573, {
   line: 'A little dog is out.',
   back: 'The little dog is home.',
   count: 1, speed: 0.32, herd: 0.5, radius: 0.34, height: 0.42, need: 0.4, rest: [5, 10], react: 'off', hold: 2.6, chips: 30,
-  colors: ['#5a2e1d', '#7c4229', '#a8643c', '#2f1a12', '#cf9a6c', '#4e2a1c'],
+  colors: ['#25170f', '#332116', '#3e281a', '#170e09', '#4a3120', '#24170f'],
   // his short loaded stroke, laid the way it is going
   mark: { cell: KCELL.dab, w: [0.014, 0.024], long: [1.8, 2.6], turn: 0, jit: 0.5 },
   parts(E) { return [{ x: E.x, y: E.y + 0.2, z: E.z, r: 0.2, ry: 0.13 }]; },
 
   async build(E, L, { group, pal }) {
-    const B = E.build, col = (h, k = 0.15) => (pal ? pal.near(h, k) : new THREE.Color(h));
+    const B = E.build, col = (h, k = 0.06) => (pal ? pal.near(h, k) : new THREE.Color(h));
     B.C = cards(120); group.add(B.C.mesh);
     B.D = new Dog(col, S);
     B.P = { v: 0, ph: 0, bow: 0, bark: 0, sniff: 0, alert: 0, wag: 0, wagPh: 0, look: 0, calm: false };
@@ -80,9 +80,9 @@ escapeFor(71573, {
 
   // one small yip, two at most, now and then; none in a lamp
   voice(E, k, vol) {
-    if (E.lit > 0.02 || Math.random() < 0.45) return;
+    if (E.lit > 0.02 || Math.random() < 0.72) return;
     const B = E.build; if (B) B.yip = 0;
-    const a = E.calm ? 0.04 : 0.004, n = Math.random() < 0.3 ? 2 : 1;
+    const a = E.calm ? 0.04 : 0.004, n = Math.random() < 0.15 ? 2 : 1;
     for (let i = 0; i < n; i++) {
       const f = 740 + Math.random() * 60;
       k.synth.note(f, 0.085, { type: 'square', vol: 0.006 * vol, at: i * 0.16, attack: a, to: f * 0.72 });
