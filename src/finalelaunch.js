@@ -43,6 +43,7 @@ import { mice, buildMouse, poseTail } from './mice.js';
 import { buildSet, lightRoom } from './openingset.js';      // (her bedroom: the launch is seen for a moment from her window)
 import { EYE as FLAT_EYE } from './opening.js';
 import { keepTrue } from './finish.js';
+import { hazeMaterial, coneGeo } from './finale.js';      // (the call's coloured spots in the archive: _spots)
 import './freeing.js';      // (the mice free the visitors, between the toy going up the beam and the launch)      // (a picture hung in the cabin: shown as it is)      // (the mouse on the console is one of the museum's own: their make, their coat)
 
 const KEY = 'after-hours.launch';                                  // { toy, cargo }: kept at the launch, for a reload before the voyage saves
@@ -93,6 +94,8 @@ const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t);
 const easeIn = t => { t = Math.max(0, Math.min(1, t)); return t * t; };
 const easeOut = t => { t = Math.max(0, Math.min(1, t)); return 1 - (1 - t) * (1 - t); };
 const COL = MOTIF.map(n => new THREE.Color(n.colour));
+const VEIL_K = 0.84;                      // how much of the archive's own light goes while the craft is called (_spots)
+const SPOT_K = 0.34;                      // how strong a picture's coloured spot hangs in the dark archive (_spot)
 const AMBER = new THREE.Color(2.6, 1.3, 0.15), WHITE = new THREE.Color(1, 1, 1), HAZE0 = new THREE.Color(0xcfe3ff);
 
 const CSS = `
@@ -261,7 +264,7 @@ feature({
     this.openTones();
   },
 
-  // The craft carries twenty pictures, and wakes only for the living works you have woken with the green lamp (src/finale.js
+  // The craft carries twenty pictures, and wakes only once ten of the living works you have woken with the green lamp (src/finale.js
   // choice(), src/greenlamp.js): until there are enough, the console says how many more.
   _room() {
     const k = this.k, c = this.fin.choice(), n = c.looked, more = c.want - n;
@@ -284,13 +287,14 @@ feature({
     this.tonesEl.hidden = false; document.body.classList.add('fcine', 'ftones'); this._hwyLayout(); this._pips();
     this._screenProg('CRAFT: LISTENING');
     this._consoleCam();
+    this._spots(true);
     this._after(0.8, () => this._startPhrase());
     k.sound.unlock && k.sound.unlock();
   },
   closeTones() {
     if (this.run !== 'tones') return;
     this.run = null; this.mode = null; this.q.length = 0; this.chart = null; this.groove = null; this.holdPad = null;
-    this.tonesEl.hidden = true; document.body.classList.remove('fcine', 'ftones');
+    this.tonesEl.hidden = true; document.body.classList.remove('fcine', 'ftones'); this._spots(false);
     this._grip(false); this.cam = null; this.k.G.cineEye = null; this._chair(true);
     this._beads(); if (this.teach) this._teachRun([{ u: REST_U, at: this.clock + 0.6 }], 0.6);
   },
@@ -478,9 +482,59 @@ feature({
     return (this._order = list);
   },
   _lightEasel(e, i) {
-    this.tw.push({ t: 0, dur: 0.5, fn: u => e.light(ease(u)) });
+    this.tw.push({ t: 0, dur: 0.5, fn: u => { e.light(ease(u)); this._spot(e, i, ease(u)); } });
     this._pools();
     const n = this._easels().indexOf(e); if (n >= 0 && this.poolMesh) { this.poolOn[n] = i; this._poolsTo(n, 1); }
+  },
+  // The archive dark for the call, and a spot of its note's colour on each picture as it lights (the owner, 2026-12-06: "the
+  // lights need to be off where the paintings are so that there is a spotlight effect in the color of each"). The room's own
+  // lights go out (src/lights.js) and the warm haze under its ceiling lamps with them; each picture lit gets a cone of haze in
+  // its note's colour from the lamp over it, and its pool on the floor. No light is added: haze and glow only (artSafe, so
+  // nothing is laid over the picture itself). on false: the room as it was (the call left, the beam done, a reset).
+  _spots(on) {
+    const G = this.k.G, fin = this.fin, L = G.lights, hz = fin && fin.archHaze;
+    if (on) {
+      if (this.darkWas == null && L && L.active && L.isOn) { this.darkWas = !!L.isOn('B-archive'); if (this.darkWas) L.set('B-archive', false); }
+      if (hz) { if (this.warmK == null) this.warmK = hz.uniforms.uK.value; hz.uniforms.uK.value = 0; }
+      this._spotBuild();
+      if (this.veil) { const U = this.veil.material.uniforms.uK; this.veil.visible = true; this.tw.push({ t: 0, dur: 0.8, fn: u => { U.value = VEIL_K * ease(u); } }); }
+      this._easels().forEach((e, n) => { if (!(this.poolOn && this.poolOn[n] >= 0)) e.art.mat.emissiveIntensity = 0.05; });      // (the pictures not yet lit, nearly dark)
+      this.darkOn = true;
+      return;
+    }
+    if (this.darkOn) { this._easels().forEach((e, n) => { if (!(this.poolOn && this.poolOn[n] >= 0)) e.light(0); }); this.darkOn = false; }
+    if (this.veil) { this.veil.visible = false; this.veil.material.uniforms.uK.value = 0; }
+    if (this.darkWas && L && L.active) L.set('B-archive', true);
+    this.darkWas = null;
+    if (hz && this.warmK != null) { hz.uniforms.uK.value = this.warmK; this.warmK = null; }
+    for (const c of this.spotCones || []) { c.material.uniforms.uK.value = 0; c.visible = false; }
+  },
+  _spotBuild() {
+    if (this.spotCones || !this.fin || this.fin.archTop == null) return;
+    const top = this.fin.archTop, grp = new THREE.Group();
+    this.spotCones = this._easels().map(q => {
+      const a = q.at, m = new THREE.Mesh(coneGeo(V(a.x + 2.35, top - 0.36, a.z), V(a.x + 0.12, a.y + 1.2, a.z), 0.12, 1.15), hazeMaterial(0xffffff, 0));
+      m.renderOrder = 8; m.frustumCulled = false; m.visible = false; grp.add(m); return m;
+    });
+    // The dark: a box just inside the archive's walls, floor and ceiling, seen from within (its back faces), that takes most of
+    // the light out of whatever is behind it: the room's own surfaces. Everything standing in the room is in front of it and
+    // untouched: the pictures keep their own colours, the lit ones bright under their spots, the rest let down to a glimmer.
+    { const AR = this.k.plan.byId['B-archive'];
+      if (AR) {
+        const i = 0.03, w = AR.x1 - AR.x0 - 2 * i, d = AR.z1 - AR.z0 - 2 * i, hh = (this.fin.archTop + 0.12) - AR.y - 0.5 - i;      // (its top under the ceiling's strips and lamp heads: they go dark too)
+        const m = new THREE.ShaderMaterial({ uniforms: { uK: { value: 0 } }, vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float uK; void main() { gl_FragColor = vec4(vec3(uK), 1.0); }',
+          side: THREE.BackSide, transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendEquation: THREE.ReverseSubtractEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor,
+          blendEquationAlpha: THREE.AddEquation, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+        const v = this.veil = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), m);
+        v.position.set((AR.x0 + AR.x1) / 2, AR.y + i + hh / 2, (AR.z0 + AR.z1) / 2); v.renderOrder = 4.5; v.frustumCulled = false; v.visible = false; grp.add(v);      // (after the warm pools on the floor, src/finale.js, 4; before the notes' coloured pools, 5, and spots, 8)
+      } }
+    this.fin.baseG.add(grp);
+    if (this.k.G.warm) { const all = [...this.spotCones, ...(this.veil ? [this.veil] : [])]; for (const m of all) m.visible = true; const w = this.k.G.warm(grp); (w && w.then ? w : Promise.resolve()).then(() => { for (const m of this.spotCones) if (m.material.uniforms.uK.value <= 0.001) m.visible = false; if (this.veil && !this.darkOn) this.veil.visible = false; }); }
+  },
+  _spot(e, i, k2) {
+    const n = this._easels().indexOf(e), c = this.spotCones && this.spotCones[n]; if (!c) return;
+    if (i != null) c.material.uniforms.uCol.value.copy(COL[i]);
+    c.material.uniforms.uK.value = SPOT_K * k2; c.visible = k2 > 0.001;
   },
   // A pool of the note's colour on the floor in front of each lit picture.
   _pools() {
@@ -757,7 +811,7 @@ feature({
     this.run = null; this.cam = null; G.cineEye = null; this.free = null; this.streak = null; this.rise = null; this.script = []; this.skipping = false; this.toyPath = null;
     this.q.length = 0; this.tw.length = 0; this.flights.length = 0;
     document.body.classList.remove('fcine'); if (this.skipEl) this.skipEl.hidden = true;
-    this._grip(false);
+    this._grip(false); this._spots(false);
     this._beamOff(); this._amber(false); this._sirens(false); this._hum(0);
     if (this.snowM) this.snowM.visible = false; if (this.trail) this.trail.visible = false; if (this.flare) this.flare.visible = false;
     this._flatDrop();
@@ -840,6 +894,7 @@ feature({
     e.fly = fly;
     if (n === 0 && this.hangar.frames) this.hangar.frames.visible = false;      // (the frames go with their pictures)
     if (this.poolMesh) { const i = this._easels().indexOf(e); if (i >= 0) this._poolsTo(i, 0); }
+    this._spot(e, null, 0);      // (its coloured spot goes with it)
     this._aimAt(fly.position.clone(), 0.6); this.lastArt = fly;
     this.flights.push({ kind: 'art', obj: fly, from: fly.position.clone(), t: 0, dur: 3.3, spin: (n % 2 ? 1 : -1) * (0.6 + (n % 3) * 0.3), note: n % 5, e, size: 1 });
   },

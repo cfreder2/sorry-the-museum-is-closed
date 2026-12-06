@@ -110,11 +110,11 @@ feature({
         this.target = t;
         // a step of the story done: the mark has moved on (not the first mark of the night: that one you are shown by the map)
         if (this.key && t.key !== this.key) { this.best = Infinity; this.idle = 0; this.key = t.key; if (this.state !== 'away') this._in(); this.cool = 0; this.pending = 3; }
-        else if (!this.key) this.key = t.key;
+        else if (!this.key) { this.key = t.key; if (t.key === 'vent') { this.cool = 0; this.pending = 4; } }      // (shut out at the start: it comes for the vent at once; 22 of 45 never got in, 2026-12-06)
         const d = this._far(t);
         if (d < this.best - 1.5) { this.best = d; this.idle = 0; } else this.idle += 1;
         if (this.pending && --this.pending <= 0) { this.pending = 0; if (d > (this.breakers ? 5 : 12) && !(this.breakers && this._chased())) this._out(); }
-        if (this.state === 'away' && this.idle > this.lostAfter && !this.cool && d > 10) this._out();
+        if (this.state === 'away' && this.idle > (t.key === 'vent' ? 12 : this.lostAfter) && !this.cool && d > 10) this._out();
         else if (this.state === 'away' && this.breakers && !this.cool && d > 5 && !this._chased()) this._out();      // (the breakers: out whenever the way is clear)
       }
     }
