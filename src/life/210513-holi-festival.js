@@ -68,7 +68,7 @@ import { noise } from './stagecraft.js';
 const TAU = Math.PI * 2;
 const sstep = (x, a, b) => { const q = clamp01((x - a) / (b - a)); return q * q * (3 - 2 * q); };
 const MIST = 1.25;                                      // how long the cloud where a jet lands hangs (s)
-const PUFF = new Float32Array(16).map((_, i) => (i % 2 ? Math.sin : Math.cos)(Math.floor(i / 2) / 8 * Math.PI * 2));
+const PUFF = new Float32Array(12).map((_, i) => (i % 2 ? Math.sin : Math.cos)(Math.floor(i / 2) / 6 * Math.PI * 2));
 const hash = (a, b = 0) => { const q = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return q - Math.floor(q); };
 
 // ------------------------------------------------------------------ where things stand (stage metres: u along the
@@ -717,13 +717,17 @@ lifeFor(210513, {
     // soft edge is a band whose edges are clear)
     const ribbon = (pts, wFn, cA, cB, aFn, edge = 1) => {
       if (pts.length < 2 || nv + (pts.length - 1) * 12 > this.MAXV) return;
+      const hard = edge >= 1;
       const n1 = pts.length - 1, pv = this.pv || (this.pv = new Float32Array(10));
       for (let i = 0; i <= n1; i++) {
         const p = pts[i], q = pts[Math.min(n1, i + 1)], o = pts[Math.max(0, i - 1)];
         tan.set(q.x - o.x, q.y - o.y, q.z - o.z).normalize(); view.set(cam.x - p.x, cam.y - p.y, cam.z - p.z).normalize();
         side.crossVectors(tan, view).normalize().multiplyScalar(wFn(i / n1) * 0.5);
         const al = aFn(i / n1), c = i % 2 ? cB : cA, ae = al * edge;
-        if (i) {
+        if (i && hard) {
+          put(pv[0], pv[1], pv[2], c, pv[9]); put(pv[3], pv[4], pv[5], c, pv[9]); put(p.x - side.x, p.y - side.y, p.z - side.z, c, al);
+          put(pv[0], pv[1], pv[2], c, pv[9]); put(p.x - side.x, p.y - side.y, p.z - side.z, c, al); put(p.x + side.x, p.y + side.y, p.z + side.z, c, al);
+        } else if (i) {
           put(pv[0], pv[1], pv[2], c, pv[9] * edge); put(p.x + side.x, p.y + side.y, p.z + side.z, c, ae); put(p.x, p.y, p.z, c, al);
           put(pv[0], pv[1], pv[2], c, pv[9] * edge); put(p.x, p.y, p.z, c, al); put(pv[6], pv[7], pv[8], c, pv[9]);
           put(pv[6], pv[7], pv[8], c, pv[9]); put(p.x, p.y, p.z, c, al); put(p.x - side.x, p.y - side.y, p.z - side.z, c, ae);
@@ -734,10 +738,10 @@ lifeFor(210513, {
     };
     // (a soft round of mist facing the eye: clear at its rim)
     const puff = (x, y, z, r, c, a) => {
-      if (nv + 24 > this.MAXV) return;
+      if (nv + 18 > this.MAXV) return;
       view.set(cam.x - x, cam.y - y, cam.z - z).normalize(); side.set(0, 1, 0).cross(view).normalize(); tan.crossVectors(view, side).normalize();
-      for (let k = 0; k < 8; k++) {
-        const c0 = PUFF[k * 2], s0 = PUFF[k * 2 + 1], c1 = PUFF[(k * 2 + 2) % 16], s1 = PUFF[(k * 2 + 3) % 16];
+      for (let k = 0; k < 6; k++) {
+        const c0 = PUFF[k * 2], s0 = PUFF[k * 2 + 1], c1 = PUFF[(k * 2 + 2) % 12], s1 = PUFF[(k * 2 + 3) % 12];
         put(x, y, z, c, a);
         put(x + (side.x * c0 + tan.x * s0) * r, y + (side.y * c0 + tan.y * s0) * r, z + (side.z * c0 + tan.z * s0) * r, c, 0);
         put(x + (side.x * c1 + tan.x * s1) * r, y + (side.y * c1 + tan.y * s1) * r, z + (side.z * c1 + tan.z * s1) * r, c, 0);
@@ -780,17 +784,18 @@ lifeFor(210513, {
         if (core.length > 1) {
           ribbon(core, s => lerp(0.03, 0.062, s), cols[2], cols[2], s => 0.3 * (1 - 0.7 * sstep(s, 0.75, 1)) * Math.min(1, s * 6 + 0.25), 0);
           ribbon(core, s => lerp(0.014, 0.019, s), cols[0], cols[0], s => 0.97 * (1 - 0.85 * sstep(s, 0.82, 1)), 0.45);
-          ribbon(core, s => lerp(0.005, 0.007, s), cols[1], cols[1], s => 0.75 * (1 - sstep(s, 0.6, 0.95)), 0.2);
+          ribbon(core, s => lerp(0.0045, 0.006, s), cols[1], cols[1], s => 0.6 * (1 - sstep(s, 0.6, 0.95)), 1);
         }
         for (let f = 0; f < NS; f++) if (strands[f].length > 1) {
-          ribbon(strands[f], s => lerp(0.016, 0.026, s), cols[2], cols[2], s => 0.22 * Math.min(1, s * 4 + 0.2), 0);
-          ribbon(strands[f], s => lerp(0.0055, 0.0065, s), cols[f % 2], cols[f % 2], s => 0.92 * Math.min(1, s * 4 + 0.3), 0.4);
+          ribbon(strands[f], s => lerp(0.006, 0.008, s), cols[f % 2], cols[f % 2], s => 0.9 * Math.min(1, s * 4 + 0.3), 1);
         }
         core.length = 0; for (const st of strands) st.length = 0;
       };
-      const k0 = Math.ceil((t - te1) / DT - 1e-6); let aired = false;
+      const k0 = Math.ceil((t - te1) / DT - 1e-6), k1 = Math.max(0, k0); let aired = false;
       for (let k = Math.max(0, k0); k < 122; k++) {
         const te = t - k * DT; if (te < J.t0) break;
+        if (k > k1 && (k & 1)) continue;               // (every other drop is enough to draw the stream through)
+        if (k > 57 && k % 4) continue;                  // (by now every drop is down: only the cloud's are wanted)
         const Dd = this.dropOf(J, te, D), tau = t - te; if (Dd.sp <= 0.02) continue;
         Dd.te = te;
         if (tau > Dd.land) {
@@ -798,11 +803,11 @@ lifeFor(210513, {
           if (aired) { aired = false; for (let f = 0; f < NS; f++) if (strands[f].length) strands[f].push(at(Dd, Dd.land, 0, f)); flush(); }
           // (landed: the colour hangs over the place in a small cloud a moment, drifting, and settles on the wash)
           const age = tau - Dd.land;
-          if (age < MIST && (k % 3) === 0) {
+          if (age < MIST && (k % 4) === 0) {
             const h1 = hash(te * 53.1, 1), h2 = hash(te * 17.7, 2), h3 = hash(te * 71.3, 3), w = Math.min(1, Dd.sp / J.speed * 1.6);
             const up = (0.05 + 0.07 * h2) * (1 - Math.exp(-5 * age)) * (1 - sstep(age, 0.7, MIST)), rr = (0.03 + 0.05 * h3) * (0.5 + Math.sqrt(age / MIST));
             const al = (calm ? 0.2 : 0.26) * w * sstep(age, 0, 0.1) * (1 - sstep(age, 0.45, MIST));
-            if (al > 0.004) { W(Dd.x + Dd.vx * Dd.land + (h1 - 0.5) * 0.12 * (0.4 + age), 0.02 + up + rr * 0.4, Dd.o + Dd.vo * Dd.land + (h3 - 0.5) * 0.1 * (0.4 + age), A); puff(A.x, A.y, A.z, rr, cols[(k / 3) % 2 ? 2 : 1], al); }
+            if (al > 0.004) { W(Dd.x + Dd.vx * Dd.land + (h1 - 0.5) * 0.12 * (0.4 + age), 0.02 + up + rr * 0.4, Dd.o + Dd.vo * Dd.land + (h3 - 0.5) * 0.1 * (0.4 + age), A); puff(A.x, A.y, A.z, rr * 1.1, cols[(k / 4) % 2 ? 2 : 1], al); }
           }
           // (and a drop or two springs from the wash, for a moment)
           if (tau < Dd.land + 0.16) {
@@ -816,11 +821,13 @@ lifeFor(210513, {
         if (tau < 0.86 * Dd.land) core.push(at(Dd, tau, blend, -1));
         // (the broom: strands part from the stream as it comes down, wider the longer they have flown, and break into drops)
         if (tau > 0.68 * Dd.land) for (let f = 0; f < NS; f++) { const q = at(Dd, tau, blend, f); strands[f].push(q); if (tau > 0.86 * Dd.land && (k + f * 2) % 3 === 0) dot(q.x, q.y, q.z, 0.0055, cols[f % 2], 0.95); }
-        if (k === Math.max(0, k0)) hissing[J.m] = Math.max(hissing[J.m], Dd.sp / J.speed);
+        if (k === k1) hissing[J.m] = Math.max(hissing[J.m], Dd.sp / J.speed);
       }
       flush();
     }
-    this.jgeo.setDrawRange(0, nv); this.jgeo.attributes.position.needsUpdate = true; this.jgeo.attributes.color.needsUpdate = true;
+    const jp = this.jgeo.attributes.position, jc = this.jgeo.attributes.color;
+    this.jgeo.setDrawRange(0, nv); jp.clearUpdateRanges(); jc.clearUpdateRanges();
+    if (nv) { jp.addUpdateRange(0, nv * 3); jc.addUpdateRange(0, nv * 4); jp.needsUpdate = true; jc.needsUpdate = true; }
     this.landK = landing;
   },
 
