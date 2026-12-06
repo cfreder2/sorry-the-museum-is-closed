@@ -22,25 +22,39 @@ const RAD = 0.15;                                     // (metres: the show's pea
 const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 const _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _ax = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 
-// Its colour at a point of the unit ball: golden yellow on one side, rose on the other, the cleft a dark seam with
-// its two lips catching the light.
+// Its colour at a point of the unit ball: golden yellow on one side, rose on the other, the cleft a band of dark warm
+// brown-rose (from the stalk over the top and down either side) with its two lips catching the light.
 const CLEFT = new THREE.Vector3(0.3, 0.2, 1).normalize(), CN = new THREE.Vector3().crossVectors(CLEFT, _up).normalize(), BLUSH = new THREE.Vector3(-0.4, 0.4, 0.8).normalize();
 function tint(c, x, y, z, j, into, sk = 1) {
   const b = sm(((x * BLUSH.x + y * BLUSH.y + z * BLUSH.z) + 0.55 + j) / 1.15);
   into.copy(c.straw).lerp(c.rose, b * 0.85);
   if (b > 0.75) into.lerp(c.deep, (b - 0.75) * 1.6);
   const d = Math.abs(x * CN.x + y * CN.y + z * CN.z), up = sm((y + 0.6) / 0.8), cl = 1 - sm(d / 0.1), lip = sm(d / 0.1) * (1 - sm((d - 0.1) / 0.12));
-  return into.lerp(c.deep, 0.5 * cl * up * sk).multiplyScalar((1 - 0.45 * cl * up * sk) * (1 + 0.16 * lip * up));
+  return into.lerp(c.seam, 0.75 * cl * up * sk).multiplyScalar((1 - 0.25 * cl * up * sk) * (1 + 0.16 * lip * up));
 }
 
-// The cleft, pressed in: every point drawn in towards the middle by up to an eighth of the way, near the seam's plane
-// and most at the top, where it runs down from the stalk.
+// The cleft, pressed in: a point is drawn in towards the middle by up to a twentieth of the way, near the seam's plane
+// and most at the top, where it runs down from the stalk. kAt: that factor for the direction of (x, y, z).
+function kAt(x, y, z) {
+  const l = Math.hypot(x, y / 0.94, z) || 1, ux = x / l, uy = y / 0.94 / l, uz = z / l, d = Math.abs(ux * CN.x + uy * CN.y + uz * CN.z);
+  return 1 - 0.05 * (1 - sm(d / 0.12)) * sm((uy + 0.6) / 0.8);
+}
+// the body: point by point, which opens the groove
 function press(g) {
   const q = g.attributes.position;
-  for (let i = 0; i < q.count; i++) {
-    const x = q.getX(i), y = q.getY(i), z = q.getZ(i), l = Math.hypot(x, y / 0.94, z) || 1, ux = x / l, uy = y / 0.94 / l, uz = z / l;
-    const d = Math.abs(ux * CN.x + uy * CN.y + uz * CN.z), k = 1 - 0.13 * (1 - sm(d / 0.16)) * sm((uy + 0.6) / 0.8);
-    q.setXYZ(i, x * k, y * k, z * k);
+  for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), k = kAt(x, y, z); q.setXYZ(i, x * k, y * k, z * k); }
+}
+// his touches: each card (six corners) moved whole, by where its middle is, so none is bent into the groove; and near
+// the groove's upper part each is shrunk about its middle until it stops at the groove's lip (those whose middle is in
+// it are taken out), so none lies flat over it and the groove and its dark seam stay open
+function pressCards(g) {
+  const q = g.attributes.position;
+  for (let i = 0; i < q.count; i += 6) {
+    let cx = 0, cy = 0, cz = 0; for (let j = 0; j < 6; j++) { cx += q.getX(i + j) / 6; cy += q.getY(i + j) / 6; cz += q.getZ(i + j) / 6; }
+    const l = Math.hypot(cx, cy / 0.94, cz) || 1, uy = cy / 0.94 / l, d = Math.abs((cx * CN.x + cy / 0.94 * CN.y + cz * CN.z) / l), k = kAt(cx, cy, cz) - 1;
+    let ext = 0; for (let j = 0; j < 6; j++) ext = Math.max(ext, Math.hypot(q.getX(i + j) - cx, q.getY(i + j) - cy, q.getZ(i + j) - cz));
+    const room = uy > -0.45 ? Math.max(0, (d - 0.065) * l) : ext, f = ext > 0 ? Math.min(1, room / ext) : 1;      // (room: how far the card may reach before the lip)
+    for (let j = 0; j < 6; j++) q.setXYZ(i + j, cx * (1 + k) + (q.getX(i + j) - cx) * f, cy * (1 + k) + (q.getY(i + j) - cy) * f, cz * (1 + k) + (q.getZ(i + j) - cz) * f);
   }
 }
 
@@ -49,28 +63,30 @@ escapeFor(94126, {
   line: 'A peach is out.',
   back: 'The peach is home.',
   count: 1, speed: 0.38, herd: 0.6, radius: 0.2, height: 0.32, need: 0.42, rest: [4, 9], react: 'still', hold: 2.2, chips: 30,
-  colors: ['#eab46a', '#dc9a50', '#f0a28c', '#d4705e', '#bd8258', '#a0403c', '#f2cc8a'],
+  colors: ['#eab46a', '#dc9a50', '#f0a28c', '#d4705e', '#bd8258', '#74423a', '#f2cc8a'],
   // his soft, broad touch, a little longer than it is wide
   mark: { cell: CELL.dab, w: [0.02, 0.032], long: [1.1, 1.5], turn: 0, jit: 1.2 },
   parts(E) { return [{ x: E.x, y: E.y + RAD, z: E.z, r: RAD }]; },
 
   async build(E, L, { group, pal }) {
-    const B = E.build, R = B.R = rng(94126), c = { straw: col(pal, '#e6b06a', 0.1), rose: col(pal, '#d8765e', 0.12), deep: col(pal, '#a2443c', 0.1), light: col(pal, '#f2cc86', 0.08) };
+    const B = E.build, R = B.R = rng(94126), c = { straw: col(pal, '#e6b06a', 0.1), rose: col(pal, '#d8765e', 0.12), deep: col(pal, '#a2443c', 0.1), light: col(pal, '#f2cc86', 0.08), seam: col(pal, '#74423a', 0.06) };
     const T = new THREE.Color();
-    const body = solid(new THREE.IcosahedronGeometry(1, 3), 0xffffff, (x, y, z, o) => tint(c, x, y, z, 0, o).multiplyScalar(0.92));
+    const body = solid(new THREE.IcosahedronGeometry(1, 10), 0xffffff, (x, y, z, o) => tint(c, x, y, z, 0, o).multiplyScalar(0.92));
     body.scale(RAD, RAD * 0.94, RAD);
     // the touches: broad ones all over, then smaller lighter ones where the yellow is
-    const broad = ballDabs([0, 0, 0], [RAD, RAD * 0.94, RAD], 150, (x, y, z, Rr) => tint(c, x, y, z, (Rr() - 0.5) * 0.3, T, 0.3).multiplyScalar(0.9 + 0.16 * Rr()), [RAD * 0.36, RAD * 0.52], R, { long: 1.45, out: 1.0 });
-    const fine = ballDabs([0, 0, 0], [RAD, RAD * 0.94, RAD], 70, (x, y, z, Rr) => T.copy(tint(c, x, y, z, -0.2, T, 0.3)).lerp(c.light, 0.2 + 0.15 * Rr()), [RAD * 0.16, RAD * 0.26], R, { long: 1.7, out: 1.012 });
-    // the cleft's seam over them: a line of his small dark touches down the groove from the stalk, either side, each
-    // laid along it (a touch's length runs up the ball, and the seam does too)
+    const broad = ballDabs([0, 0, 0], [RAD, RAD * 0.94, RAD], 150, (x, y, z, Rr) => tint(c, x, y, z, (Rr() - 0.5) * 0.3, T, 0.6).multiplyScalar(0.9 + 0.16 * Rr()), [RAD * 0.36, RAD * 0.52], R, { long: 1.45, out: 1.0 });
+    const fine = ballDabs([0, 0, 0], [RAD, RAD * 0.94, RAD], 70, (x, y, z, Rr) => T.copy(tint(c, x, y, z, -0.2, T, 0.6)).lerp(c.light, 0.2 + 0.15 * Rr()), [RAD * 0.16, RAD * 0.26], R, { long: 1.7, out: 1.012 });
+    press(body); pressCards(broad); pressCards(fine);      // (the body fine enough, 2,420 faces, for the groove and its dark band to come out in it)
+    // the cleft's seam, laid over all of it after the pressing, in the bottom of the groove: a line of his small dark
+    // touches from the stalk over the top and down either side, each laid along it (a touch's length runs up the ball,
+    // and the seam does too)
     const W = new THREE.Vector3().crossVectors(CN, _up).normalize(), seam = [];
-    for (let i = 0; i < 34; i++) {
-      const th = -2.15 + 4.3 * (i + 0.5) / 34, ux = Math.sin(th) * W.x, uy = Math.cos(th), uz = Math.sin(th) * W.z;
-      seam.push({ p: new THREE.Vector3(ux * RAD * 1.06, uy * RAD * 0.94 * 1.06, uz * RAD * 1.06), n: new THREE.Vector3(ux, uy / 0.94, uz).normalize(), s: RAD * (0.1 + 0.03 * R()), l: 2.2, a: (R() - 0.5) * 0.2, c: c.deep.clone().multiplyScalar(0.62 + 0.12 * R()) });
+    for (let i = 0; i < 40; i++) {
+      const th = -1.95 + 3.9 * (i + 0.5) / 40, ux = Math.sin(th) * W.x, uy = Math.cos(th), uz = Math.sin(th) * W.z, k = kAt(ux, uy * 0.94, uz) * 1.012;
+      const n = new THREE.Vector3(ux, uy / 0.94, uz).normalize();      // (over the top a touch's frame turns, so its angle there is set to lie along the seam)
+      seam.push({ p: new THREE.Vector3(ux * RAD * k, uy * RAD * 0.94 * k, uz * RAD * k), n, s: RAD * (0.085 + 0.02 * R()), l: 2.2, a: (Math.abs(n.y) > 0.92 ? Math.atan2(-W.z, W.x) : 0) + (R() - 0.5) * 0.15, c: c.seam.clone().multiplyScalar(0.7 + 0.12 * R()) });
     }
-    const sg = dabs(seam, 0.003, CELL.dab);
-    press(body); press(broad); press(fine); press(sg);      // (the cleft pressed into the body and the touches on it alike, so they lie in it)
+    const sg = dabs(seam, 0.002, CELL.dab);
     // a stub of stalk in its dimple
     const st = new THREE.CylinderGeometry(0.006, 0.008, 0.022, 6); st.translate(0, RAD * 0.94 + 0.006, 0);
     const m = B.mesh = new THREE.Mesh(merge([body, broad, fine, sg, solid(st, col(pal, '#5c4e35', 0.1).getHex())]), paint({ glow: 0.45, rough: 0.85 }));

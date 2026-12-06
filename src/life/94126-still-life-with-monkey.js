@@ -33,7 +33,8 @@
 // tub with a rolled rim, a band, a cartouche and a ring, lit as his silver is (old, tarnished dark in patches, giving
 // back the earth and the fruit round it in browns and ochres); the heap, a core the olive-brown of shadowed leaves
 // packed tight with grapes, under the two peaches too, and a vine leaf in the hollow the bunch he takes lies in, so
-// nothing there reads as a hole when he has it; red at the left and white at the right, with hanging bunches, plums, two peaches, the pomegranate and five-lobed vine leaves going yellow and brown;
+// nothing there reads as a hole when he has it; red at the left and white at the right, with hanging bunches, plums,
+// two peaches, the pomegranate and five-lobed vine leaves going yellow and brown;
 // the melon with its wedge out and the slice on its side (an ochre rind gone grey-green down its grooves and laced
 // with netting under his touches; the cut faces soft orange in fibres from a darker hollow of pale seeds, paling and
 // then green under the rind, wet where the light lies on them); the loose peaches, and the cut one, golden flesh with
@@ -48,10 +49,11 @@
 // it is down); the tail is eleven pieces kept off the stone and out of the wall whatever its pose asks. The flakes
 // are a discard in the two rigs' shader: the still life is kept below a level that rises, the monkey is a scatter of
 // flakes that fills in (uGather). The ledge is 0.3 m high, the monkey about 0.28 m at the shoulder, and the tip of his
-// tail stays below the frame. The look camera stands back far enough (aimed at 0.85 m, 56 degrees) that the whole
-// canvas is in view, the painted monkey reaching into the grapes above ours. From it a few pixels of the show can come up over the bottom
-// edge of the canvas (up to five in the checks), and the kit's guard trims those: it is the guard, not the framing, that
-// keeps the canvas clear. What it costs: about 43,000 triangles drawn (23,000 the still life, 20,000 the monkey). The
+// tail stays below the frame. The look camera stands low (0.4 m) and back (2.05 m), aimed at 0.9 m with a 60-degree
+// view, so that the whole canvas and its frame are in view, the painted monkey reaching into the grapes above ours.
+// From it a few pixels of the show can come up over the bottom edge of the canvas (up to five in the checks), and the
+// kit's guard trims those: it is the guard, not the framing, that keeps the canvas clear. What it costs: about
+// 43,000 triangles drawn (23,000 the still life, 20,000 the monkey). The
 // paint is spent where it is seen: the grapes on the back of the heap are left out and those turned from the eye are
 // plain (twenty faces, rounded by their normals) with only the front ones full; the peaches' touches stop short of
 // their undersides and backs, and the three loose ones are one shape, turned and sized; the fine hairs are kept for
@@ -304,8 +306,8 @@ lifeFor(94126, {
       const car = ell([0, JAR.h * 0.55, JAR.b * 1.01], [0.034, 0.03, 0.008], 2); vpaint(car, (v, n) => silver(v, n, 0.08)); parts.push(car);
       const ring2 = own(new THREE.TorusGeometry(0.028, 0.0035, 5, 18), GREY); ring2.scale(1.1, 1, 1); ring2.translate(0, JAR.h * 0.55, JAR.b * 1.03); parts.push(vpaint(ring2, (v, n) => silver(v, n, 0.1)));
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-        const f1 = ell([sx * JAR.a * 0.8, JAR.foot * 0.55, sz * JAR.b * 0.72], [0.022, 0.014, 0.016], 1); vpaint(f1, (v, n) => silver(v, n, -0.22)); parts.push(f1);
-        const f2 = own(new THREE.TorusGeometry(0.011, 0.004, 4, 8, Math.PI * 1.4), GREY); f2.rotateY(Math.PI / 2); f2.translate(sx * JAR.a * 0.86, JAR.foot * 0.75, sz * JAR.b * 0.8); parts.push(vpaint(f2, (v, n) => silver(v, n, -0.14)));
+        const f1 = ell([sx * JAR.a * 0.8, JAR.foot * 0.55, sz * JAR.b * 0.72], [0.022, 0.014, 0.016], 1); vpaint(f1, (v, n) => silver(v, n, -0.1).multiplyScalar(0.55)); parts.push(f1);
+        const f2 = own(new THREE.TorusGeometry(0.011, 0.004, 4, 8, Math.PI * 1.4), GREY); f2.rotateY(Math.PI / 2); f2.translate(sx * JAR.a * 0.86, JAR.foot * 0.75, sz * JAR.b * 0.8); parts.push(vpaint(f2, (v, n) => silver(v, n, -0.1).multiplyScalar(0.6)));
       }
       const gj = shape.merge(parts.map(q => (q.index ? q.toNonIndexed() : q))); gj.translate(JAR.u, 0, JAR.out);
       STILL.jar = gj;
