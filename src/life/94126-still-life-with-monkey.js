@@ -1,6 +1,53 @@
 // Jean-Baptiste Oudry, Still Life with Monkey, Fruits, and Flowers (1724), Gallery 234 (east). The word: snatch.
 //
-// HEADER: written at the end.
+// Louis XV gave him commission after commission, the museum says, for his animals and his still lifes, and here he puts
+// the two together: "a monkey ... snatches a few grapes". On a stone ledge in a garden, before a sky going pink, a
+// silver jardinière is heaped with red and white grapes, plums, peaches and a split pomegranate under vine leaves; a
+// melon lies cut open beside it, peaches have rolled loose on the ground in front, and one lies halved, its stone
+// showing. Above, an olive-brown monkey with a black face in a white ruff has come along the ledge behind it all,
+// haunches high and tail up in an S; he crouches at the edge with his head low over the lip and his eyes on us, and
+// one long arm goes down over the edge into the white grapes. That instant is the picture, and the word is the
+// museum's own: snatch. It is a plain word for a dining room, which is where, it says, pictures like this one hung.
+//
+// Look at it and his brown ground comes out over the floor under the picture, and a rough stone ledge, the silver
+// basket with its heap, the melon and the peaches gather up out of it, flake by flake, the shadows under them last.
+// A monkey comes through the wall behind the ledge, at the right, flakes of fur first, and walks along the stone at a
+// monkey's walk (feet put down one after another and kept where they are put), glances out at us once on the way,
+// and comes to the place he was painted: turned a little to the front, the haunches high, his head low at the edge.
+// He looks out at us; down at the grapes; at us again. He gathers himself, and the near hand goes down over the lip
+// in one quick arc into the white grapes, closes on a bunch (the leaves rustle, the stalk snaps, three grapes drop and
+// bounce away on the ground) and comes up with it. He sits back on his haunches turned more to us, the bunch hanging
+// from his hand and swinging, and from then on he eats: plucks one, puts it in his mouth, chews, looks at us, and
+// plucks the next, a grape every few seconds for as long as you look. He chirrs twice, softly. When you stop, he
+// turns to the wall and is gone into it with the bunch in one bound, and the still life sinks into the ground after.
+// There is no tune: the sounds are his feet on the stone, the leaves, the stalk, the grapes, his chewing and his chirr.
+// Reduce motion (L.calm, read every frame) keeps the snatch but slows it into an ordinary reach and the bound into a
+// step, swings the bunch less, stills the working of his tail, makes his chewing smaller, narrows the gate he comes
+// through and halves his voice.
+//
+// How it is made: three draw calls. The ground is one flat mesh with one shader (his browns in short touches, the
+// shadows of everything on it as ten soft spots in the same shader, so they cost no call of their own). The still
+// life is one rig of nine parts: a stone ledge painted in low-contrast touches; the jardinière, a scalloped silver
+// tub with a rolled rim, a band, a cartouche and a ring, lit as his silver is (dull, with the warm fruit in it); the
+// heap, a dark core packed tight with grapes so none of it shows between them, red at the left and white at the
+// right, with hanging bunches, plums, two peaches, the pomegranate and five-lobed vine leaves going yellow and brown;
+// the melon with its wedge out and the slice on its side; the loose peaches and the cut one. The monkey is a rig of
+// his own: a plain lofted core a shade darker than his coat (the trunk deep in the chest, slim at the waist, round in
+// the haunch), over which lie about 1,300 of his soft strokes on the trunk alone, broad ones that close the form and
+// finer lighter hairs over them, laid the way the hair runs and toned by his light from the upper left, so that the
+// edge of the monkey is fur and never a line. The face is a flat dark mask with a short muzzle and amber eyes (each
+// with one small light), a pale band over the brow and the white ruff swept back from the cheeks; the jaw is its own
+// part, which is the chewing. Limbs are two bones each, placed by where the hand or foot is (so nothing slides while
+// it is down); the tail is eleven pieces kept off the stone and out of the wall whatever its pose asks. The flakes
+// are a discard in the two rigs' shader: the still life is kept below a level that rises, the monkey is cut where he
+// is still inside the wall. The ledge is 0.3 m high, the monkey about 0.28 m at the shoulder, and the tip of his tail
+// stays well below the frame; from the look camera nothing comes in front of the canvas, and the kit's guard does the
+// rest. What it costs: about 64,000 triangles (36,000 the still life, 28,000 the monkey).
+//
+// What gets out (src/escape/peach.js): the middle one of the loose peaches, rolled off; the show plays on with two.
+//
+// It leaves out the flowers (the vase of tulips and carnations on the plinth at the left, the hollyhocks at the right),
+// the trees and the sky, and the blue and white bowl in the corner, and the monkey never takes anything but grapes.
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp, shape } from '../paintlife.js';
 import { strokes } from './brush.js';
@@ -39,7 +86,7 @@ const TR = i => lerp(0.0155, 0.0042, Math.pow(i / TN, 0.85));   // the tail's th
 // ---- the way he comes, out of the wall at the right end of the ledge and along it to the grapes
 const WAY = [[0.4, -0.36], [0.4, -0.02], [0.35, 0.12], [0.2, 0.172], [0.02, 0.182], [-0.02, 0.182]];
 // ---- the timeline (seconds of show)
-const T_GO = 1.45, SPEED = 0.36;
+const T_GO = 2.0, SPEED = 0.36;
 const T = {};                                                 // (filled in build, from the way's length)
 
 const h3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -681,7 +728,8 @@ lifeFor(94126, {
       // (it lies on what is under it, and never goes into the wall)
       const ex = base.x + dir.x * TL, ez = base.z + dir.z * TL, gy = (ex > LEDGE.u0 - LEDGE.lip && ex < LEDGE.u1 + LEDGE.lip && ez < LEDGE.front + LEDGE.lip ? TOP : 0) + rr + 0.002;
       if (base.y + dir.y * TL < gy) { dir.y = Math.max(-1, Math.min(1, (gy - base.y) / TL)); const h = Math.hypot(dir.x, dir.z), f = Math.sqrt(Math.max(0, 1 - dir.y * dir.y)) / Math.max(1e-5, h); dir.x *= f; dir.z *= f; }
-      const wz = LEDGE.back + 0.03 + rr; if (base.z + dir.z * TL < wz) { dir.z = Math.max(-1, Math.min(1, (wz - base.z) / TL)); const h = Math.hypot(dir.x, dir.y), f = Math.sqrt(Math.max(0, 1 - dir.z * dir.z)) / Math.max(1e-5, h); dir.x *= f; dir.y *= f; }
+      if (i === 0) this.wallOK = base.z > LEDGE.back + 0.04;      // (only while his root is out of the wall: coming and going, the tail goes in after him)
+      const wz = LEDGE.back + 0.03 + rr; if (this.wallOK && base.z + dir.z * TL < wz) { dir.z = Math.max(-1, Math.min(1, (wz - base.z) / TL)); const h = Math.hypot(dir.x, dir.y), f = Math.sqrt(Math.max(0, 1 - dir.z * dir.z)) / Math.max(1e-5, h); dir.x *= f; dir.y *= f; }
       rig.mat(I.tail[i], this.boneY(S.t, base, dir, lat)); base.addScaledVector(dir, TL);
     }
   },
@@ -791,7 +839,8 @@ lifeFor(94126, {
       const dy = wrap(Math.PI - P.yaw) * k1; P.yaw += dy;
       for (const f of P.feet) { const dx = f.x - P.x, dz = f.z - P.z, c = Math.cos(dy), s2 = Math.sin(dy); f.x = P.x + c * dx + s2 * dz; f.z = P.z - s2 * dx + c * dz; }
       P.pitch = lerp(P.pitch, 0.15, k1); P.by = lerp(P.by, HB - 0.05, k1);
-      const go = k2 * 0.62; P.z -= go; P.by += 0.1 * Math.sin(Math.PI * Math.min(1, k2 * 1.3));
+      const go = k2 * 1.4;      // (on, well into the wall, so the tail goes in after him)
+      P.z -= go; P.by += 0.1 * Math.sin(Math.PI * Math.min(1, k2 * 1.3));
       for (let j = 0; j < 4; j++) { P.feet[j].z -= go * (j % 2 ? 1 : 0.85); P.feet[j].y += (j % 2 ? 0.08 : 0.03) * Math.sin(Math.PI * Math.min(1, k2 * 1.2)); }
       this.tailMix(k2, q => [0.2 + 0.3 * q, 0]);
       P.vis = P.z > -0.55;
