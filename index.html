@@ -269,6 +269,7 @@
     <div class="maphead">
       <h2 id="bmH">Map</h2>
       <div id="bmLevels" role="group" aria-label="Level"></div>
+      <button id="bmFind" aria-label="Find a work" aria-expanded="false" aria-controls="bmSearch"><span aria-hidden="true">⌕</span> Find</button>
       <button id="bmOut" aria-label="Zoom out">−</button><button id="bmIn" aria-label="Zoom in">+</button>
       <button id="bmClear" class="quiet" hidden>Clear route</button>
       <button id="bmClose" data-first>Close</button>
@@ -276,9 +277,14 @@
     <div class="mapbody">
       <canvas id="bmCanvas" aria-label="Floor plan. Tap a room for its card."></canvas>
       <button id="bmYou" hidden></button>
+      <div id="bmSearch" hidden role="search">
+        <input id="bmQ" type="search" placeholder="A title or an artist" aria-label="Find a work by its title or its artist" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+        <div id="bmHitsH"></div>
+        <div id="bmHits" role="listbox" aria-label="Works found"></div>
+      </div>
       <div id="bmCard" hidden role="dialog" aria-labelledby="bmCardT">
         <button id="bmCardX" aria-label="Close the card">✕</button>
-        <div id="bmCardT"></div><div id="bmCardS"></div><div id="bmCardN"></div>
+        <div id="bmCardW" hidden></div><div id="bmCardT"></div><div id="bmCardS"></div><div id="bmCardN"></div>
         <button id="bmGo">Show the way</button>
       </div>
     </div>

@@ -354,6 +354,31 @@ legend { font: 11px var(--mono); letter-spacing: .2em; text-transform: uppercase
 #bmGo { margin-top: 10px; width: 100%; height: 40px; border-radius: 8px; border: 0; background: #7fe9f5; color: #04121a; font: 700 13px var(--mono); letter-spacing: .08em; }
 #bmGo:disabled { background: rgba(226,205,148,.25); color: var(--cream); }
 #bmIn, #bmOut { min-width: 40px; font-size: 18px; padding: 0; }
+/* Find a work (src/map.js, findWork): a field and a short list over the top left of the plan */
+#bmFind span { font-size: 17px; line-height: 0; vertical-align: -2px; margin-right: 3px; }
+#bmFind[aria-expanded="true"] { background: rgba(127,233,245,.9); border-color: #7fe9f5; color: #04121a; }
+#bmSearch { position: absolute; top: 8px; left: 8px; z-index: 3; width: min(340px, calc(100% - 16px)); max-height: calc(100% - 16px); display: flex; flex-direction: column; padding: 8px; box-sizing: border-box; border-radius: 10px; border: 1px solid rgba(127,233,245,.55); background: rgba(10,11,17,.96); box-shadow: 0 6px 24px rgba(0,0,0,.7); }
+#bmSearch[hidden] { display: none; }
+#bmQ { width: 100%; height: 40px; box-sizing: border-box; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(226,205,148,.55); background: rgba(0,0,0,.5); color: var(--cream); font: 16px var(--serif); outline: none; }      /* (16px: an iPhone zooms the page into a smaller field) */
+#bmQ:focus { border-color: #7fe9f5; }
+#bmHitsH { font: 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--gilt-dim); margin: 8px 2px 4px; }
+#bmHitsH:empty { display: none; }
+#bmHits { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 3px; }
+#bmHits button { display: block; width: 100%; text-align: left; padding: 6px 9px; border-radius: 7px; border: 1px solid transparent; background: rgba(255,255,255,.04); color: var(--cream); font: 14px/1.25 var(--serif); }
+#bmHits button:hover, #bmHits button:focus, #bmHits button.sel { border-color: #7fe9f5; background: rgba(127,233,245,.12); outline: none; }
+#bmHits b { display: block; font-weight: 600; color: var(--gilt); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#bmHits .by { display: block; font-style: italic; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#bmHits .at { display: block; font: 11px var(--mono); letter-spacing: .03em; color: var(--gilt-dim); margin-top: 1px; }
+#bmHits .at .ok { color: #7fe9f5; margin-left: 6px; }
+#bmCardW { font: italic 600 15px/1.25 var(--serif); color: #7fe9f5; padding-right: 30px; margin-bottom: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#bmCardW[hidden] { display: none; }
+@media (max-height: 520px) {
+  #bmSearch { top: 4px; left: 4px; padding: 6px; width: min(300px, calc(100% - 8px)); max-height: calc(100% - 8px); }
+  #bmQ { height: 34px; }
+  #bmHitsH { margin: 5px 2px 3px; }
+  #bmHits button { padding: 4px 8px; font-size: 13px; }
+  #bmHits .by { font-size: 12px; } #bmHits .at { font-size: 10px; }
+}
 .mapfoot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font: 12px var(--mono); color: var(--gilt); }
 .mapfoot .key { color: var(--gilt-dim); font-size: 10.5px; }
 .mapfoot i { display: inline-block; width: 9px; height: 9px; margin: 0 4px 0 9px; vertical-align: -1px; border: 1px solid rgba(226,205,148,.6); }

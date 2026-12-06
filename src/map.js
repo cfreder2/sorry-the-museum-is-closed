@@ -1060,6 +1060,7 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
     drawLabels(c, ly);
     c.setTransform(s, 0, 0, s, ox, oz);
     drawPath(c, ly, 1 / s, t);
+    drawPin(c, ly, dpr / s, t);
     drawMarks(c, ly, 1 / s, t);
     drawFound(c, ly, dpr / s);
     drawLiving(c, ly, 1 / s, t, 0, 18 * dpr);      // (over the secrets' stars: a numeral is not to be lost under one)
@@ -1101,7 +1102,7 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
   function open() {
     gotSpots = G.foundSpots ? G.foundSpots() : [];
     if (G.state !== 'play') return;
-    G.state = 'paused'; show('bigmap'); card(null);
+    G.state = 'paused'; show('bigmap'); card(null); closeFind();
     if (innerWidth < 900 && state.zoom === 1) state.zoom = 3;            // (a phone: near enough in for the names to fit)
     toYou(); tabs();
     if (!drawing) requestAnimationFrame(drawBig);
@@ -1113,9 +1114,9 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
     layRibbon();
     if (state.path && state.path.jumpIn != null && state.path.jumpIn < 15 && say) { say(state.path.airs[0] && state.path.airs[0].hop ? 'Hop ahead: tap jump at the gap, at a good speed.' : 'Jump ahead: the arrows leave the floor. Take it at speed.'); if (state.path.airs[0]) state.path.airs[0].told = true; }
   }
-  function clear() { state.target = null; state.path = null; layRibbon(); }
+  function clear() { state.target = null; state.path = null; state.pin = null; layRibbon(); }
   // Set a destination from anywhere in the game: { x, y, z, label }.
-  function goTo(target) { state.target = target; refresh(); return !!state.path; }
+  function goTo(target) { if (!target || !target.work) state.pin = null; state.target = target; refresh(); return !!state.path; }      // (the pin is a found work's: another way asked for takes it away)
   // Drag to move the plan, pinch or roll the wheel to zoom, tap (a touch that hardly moves) for a room's card.
   {
     const fingers = new Map(); let moved = 0, pinch = 0;
@@ -1167,8 +1168,10 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
     else if (r && G.museum.visited.has(r.id)) bits.unshift('Visited');
     if (r) { const got = gotSpots.filter(q => q.x >= r.x0 && q.x <= r.x1 && q.z >= r.z0 && q.z <= r.z1 && Math.abs((q.y || 0) - r.y) < 3).map(q => q.name).filter((v, i, a) => a.indexOf(v) === i); if (got.length) bits.push('★ ' + (got.length > 2 ? `${got.slice(0, 2).join(', ')} +${got.length - 2}` : got.join(', '))); }
     document.getElementById('bmCardN').textContent = r ? bits.join(' · ') : '';
-    const go = document.getElementById('bmGo'), inIt = r ? G.roomId === r.id && Math.abs(youY() - at.target.y) < 0.7 : false;
-    go.disabled = inIt; go.textContent = inIt ? '★ You are here' : 'Show the way';
+    // A work found by name (findWork): its title over the room's, and the way to it already shown.
+    cardW.hidden = !at.work; if (at.work) cardW.textContent = `“${shortTitle(at.work.work.t)}”${at.work.work.a ? ' · ' + at.work.work.a : ''}`;
+    const go = document.getElementById('bmGo'), inIt = r ? G.roomId === r.id && Math.abs(youY() - at.target.y) < 0.7 : false, shownWay = !!at.work && state.target === at.target && !!state.path;
+    go.disabled = inIt || shownWay; go.textContent = inIt ? '★ You are here' : shownWay ? 'Way shown' : 'Show the way';
     cardEl.hidden = false;
     // Beside the tap and kept on the plan (on a small screen it may sit over the tap: the room is ringed, so that is fine).
     const box = cardEl.parentElement.getBoundingClientRect(), w = cardEl.offsetWidth, h = cardEl.offsetHeight, m = 8;
@@ -1192,6 +1195,124 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
     // A tap anywhere off the plan and off the card (the heading, the key) puts the card away too.
     else if (!b && state.card && !ev.target.closest('#bmCard') && ev.target !== bc) card(null);
   });
+  // ---- find a work ---------------------------------------------------------------
+  // The owner, 2026-12-06: "On the map, you should be able to search for a painting, see which room it's in, and have the
+  // map draw a line to that location." Type part of a title or an artist (no matter the accents or the capitals): a short
+  // list, each with its room and level. Pick one and the plan goes to its level and room, a pin marks its place on the wall,
+  // the room's card opens with the work's name on it, and the way is shown to the floor in front of it, on the plan and on
+  // the radar (the same route as Show the way). With nothing typed, the works seen lately are offered, so a gamepad can
+  // pick without a keyboard. Only what hangs in the public galleries is listed: nothing beyond the secret stair, nothing
+  // turned to the wall. The pin is on the map only (never anything drawn over a work in the galleries).
+  const findEl = document.getElementById('bmSearch'), qEl = document.getElementById('bmQ'), hitsEl = document.getElementById('bmHits'), hitsH = document.getElementById('bmHitsH'), findBtn = document.getElementById('bmFind'), cardW = document.getElementById('bmCardW');
+  const fold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[‘’“”"'`.,:;!?()[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+  const shortTitle = t => { t = String(t || 'Untitled'); return t.length > 60 ? t.slice(0, 57).replace(/\s+\S*$/, '') + '…' : t; };
+  const levelName = y => { const n = NAMES[levelOf(y).name] || levelOf(y).name; return /^Sub/.test(n) ? n : `${n} level`; };
+  // What may be found: hung in a room on the map, the room open to the public, and the work on show.
+  const findable = a => { const r = a && a.work && G.plan.byId[a.room]; return !!r && !a.away && shown(r) && !r.secret && !/^B-/.test(r.id) && !r.shut && r.y > -8; };
+  let index = null;
+  function indexWorks() {
+    index = (G.museum && G.museum.arts || []).filter(findable).map(a => ({ a, t: fold(a.work.t), by: fold(a.work.a) }));
+    return index;
+  }
+  function search(q) {
+    const words = fold(q).split(' ').filter(Boolean); if (!words.length) return [];
+    const out = [];
+    for (const e of index || indexWorks()) {
+      const hay = e.t + ' | ' + e.by;
+      if (!words.every(w => hay.includes(w))) continue;
+      // Best first: a title that starts with it, a word of the title or the artist's name that starts with it, then anywhere.
+      const w0 = words[0], start = e.t.startsWith(fold(q)) ? 0 : (' ' + e.t).includes(' ' + w0) || (' ' + e.by).includes(' ' + w0) ? 1 : 2;
+      out.push({ e, rank: start * 10 + (e.a.seen ? 0 : 1) + (e.a.kind === 'painting' ? 0 : 0.5) });
+    }
+    out.sort((p, q2) => p.rank - q2.rank || p.e.t.length - q2.e.t.length);
+    return out.slice(0, 8).map(o => o.e.a);
+  }
+  // With nothing typed: the works last seen (in the order they were seen, newest first), as far as they are still findable.
+  function lately() {
+    const byId = new Map((index || indexWorks()).map(e => [e.a.work.id, e.a])), ids = [...(G.museum.seenIds || [])].reverse(), out = [];
+    for (const id of ids) { const a = byId.get(id); if (a && !out.includes(a)) out.push(a); if (out.length >= 6) break; }
+    return out;
+  }
+  let hits = [], sel = -1;
+  function listHits() {
+    const q = qEl.value.trim();
+    hits = q ? search(q) : lately(); sel = -1;
+    hitsH.textContent = q ? (hits.length ? '' : 'Nothing hung here by that name.') : (hits.length ? 'Seen lately' : '');
+    hitsEl.textContent = '';
+    for (const [i, a] of hits.entries()) {
+      const r = G.plan.byId[a.room], b = document.createElement('button');
+      b.type = 'button'; b.dataset.hit = i; b.setAttribute('role', 'option');
+      const t = document.createElement('b'); t.textContent = shortTitle(a.work.t);
+      const by = document.createElement('span'); by.className = 'by'; by.textContent = a.work.a || 'Artist unknown';
+      const at = document.createElement('span'); at.className = 'at'; at.textContent = `${nameOf(r).title} · ${levelName(a.fy ?? r.y)}`;
+      if (a.seen) { const ok = document.createElement('span'); ok.className = 'ok'; ok.textContent = '✓ seen'; at.append(ok); }
+      b.append(t, by, at); hitsEl.append(b);
+    }
+    if (!q && !hits.length) hitsH.textContent = 'Type a title or an artist.';
+  }
+  function showSel() { [...hitsEl.children].forEach((b, i) => b.classList.toggle('sel', i === sel)); if (hitsEl.children[sel]) hitsEl.children[sel].scrollIntoView({ block: 'nearest' }); }
+  function openFind(first = '', focus = true) {
+    card(null);
+    indexWorks();
+    findEl.hidden = false; findBtn.setAttribute('aria-expanded', 'true');
+    if (first) qEl.value = first;
+    listHits();
+    if (focus) { qEl.focus({ preventScroll: true }); const n = qEl.value.length; try { qEl.setSelectionRange(n, n); } catch { /* fine */ } }
+  }
+  function closeFind() { if (findEl.hidden) return; findEl.hidden = true; findBtn.setAttribute('aria-expanded', 'false'); if (document.activeElement === qEl || findEl.contains(document.activeElement)) findBtn.focus({ preventScroll: true }); }
+  // A work picked: its level, its room, the pin, the card, the way.
+  function findWork(a) {
+    const r = G.plan.byId[a.room]; if (!r) return false;
+    const fy = a.fy ?? r.y, n = Math.hypot(a.nx || 0, a.nz || 0) || 1, nx = (a.nx || 0) / n, nz = (a.nz || 0) / n;
+    // Where to stand: on the floor a car's length in front of it, inside the room.
+    const x = Math.max(r.x0 + 0.5, Math.min(r.x1 - 0.5, a.x + nx * 1.4)), z = Math.max(r.z0 + 0.5, Math.min(r.z1 - 0.5, a.z + nz * 1.4));
+    const place = placeAt(x, z, fy) || 'R' + r.id;
+    const target = { x, y: fy, z, place, label: `“${shortTitle(a.work.t)}”`, work: a.work.id };
+    state.pin = { x: a.x, z: a.z, y: fy, nx, nz };
+    goTo(target);
+    closeFind();
+    // The plan: on its level, the room in the middle, near enough in to see it.
+    state.level = levelOf(fy);
+    state.zoom = Math.max(state.zoom, innerWidth < 900 ? 3 : 2.2);
+    state.cx = (r.x0 + r.x1) / 2; state.cz = (r.z0 + r.z1) / 2;
+    tabs(); fit();
+    const { s, ox, oz, dpr } = state.fit;
+    card({ room: r, target, work: a }, (a.x * s + ox) / dpr, (a.z * s + oz) / dpr);
+    return !!state.path;
+  }
+  // The pin on the plan: a small round head on a stalk, its point on the wall where the work hangs, standing out into the room.
+  function drawPin(c, ly, px, t) {
+    const P = state.pin; if (!P || Math.abs(P.y - ly) > 2.4) return;
+    const L = px * 22, hx = P.x + P.nx * L, hz = P.z + P.nz * L, bob = Math.sin(t * 3) * px * 1.5;
+    c.lineCap = 'round';
+    c.strokeStyle = 'rgba(0,0,0,.8)'; c.lineWidth = px * 5; c.beginPath(); c.moveTo(P.x, P.z); c.lineTo(hx, hz + bob); c.stroke();
+    c.strokeStyle = '#ffe08a'; c.lineWidth = px * 2.2; c.beginPath(); c.moveTo(P.x, P.z); c.lineTo(hx, hz + bob); c.stroke();
+    c.fillStyle = '#ffe08a'; c.strokeStyle = '#000'; c.lineWidth = px * 1.6; c.beginPath(); c.arc(hx, hz + bob, px * 7, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = '#04121a'; c.beginPath(); c.arc(hx, hz + bob, px * 2.6, 0, TAU); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(P.x, P.z, px * 2.2, 0, TAU); c.fill();
+  }
+  findBtn.addEventListener('click', () => { if (findEl.hidden) openFind(); else closeFind(); });
+  qEl.addEventListener('input', listHits);
+  hitsEl.addEventListener('click', ev => { const b = ev.target.closest('button[data-hit]'); if (b && hits[+b.dataset.hit]) findWork(hits[+b.dataset.hit]); });
+  qEl.addEventListener('keydown', ev => {
+    if (ev.code === 'ArrowDown' || ev.code === 'ArrowUp') { if (!hits.length) return; ev.preventDefault(); ev.stopPropagation(); sel = (sel + (ev.code === 'ArrowDown' ? 1 : hits.length - 1) + (sel < 0 && ev.code === 'ArrowUp' ? 1 : 0)) % hits.length; showSel(); }
+    else if (ev.code === 'Enter' || ev.code === 'NumpadEnter') { ev.preventDefault(); ev.stopPropagation(); const a = hits[sel < 0 ? 0 : sel]; if (a) findWork(a); }
+  });
+  // Typing on the open map starts a search, with whatever letter it was. (Not M, G or Tab, which shut the map; nor the
+  // keys with a modifier. "/" opens the field empty.)
+  addEventListener('keydown', ev => {
+    if (big.hidden || ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat) return;
+    const tgt = ev.target, typing = tgt && /^(INPUT|SELECT|TEXTAREA)$/.test(tgt.tagName);
+    if (ev.code === 'Escape' && !findEl.hidden) {
+      ev.preventDefault(); ev.stopImmediatePropagation();
+      if (typing && qEl.value) { qEl.value = ''; listHits(); } else closeFind();
+      return;
+    }
+    if (typing || !ev.isTrusted) return;      // (a gamepad's buttons come as made-up keys: its X is an F, src/input.js)
+    if (ev.key === '/') { ev.preventDefault(); ev.stopImmediatePropagation(); openFind(''); return; }
+    if (/^Key[A-Z]$/.test(ev.code) && !/^Key[MG]$/.test(ev.code) && ev.key && ev.key.length === 1) { ev.preventDefault(); ev.stopImmediatePropagation(); qEl.value = ''; openFind(ev.key); }
+  }, true);
+
   const tap = ev => { ev.preventDefault(); open(); };
   radarEl.addEventListener('touchstart', tap, { passive: false });
   radarEl.addEventListener('click', tap);
