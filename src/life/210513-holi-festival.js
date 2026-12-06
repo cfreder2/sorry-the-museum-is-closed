@@ -16,7 +16,7 @@
 // they do in the picture. Look, and the terrace's wash spills out from under the frame across the floor, pale streaks
 // of rose and saffron laid along the wall as he lays them, a few drops of yellow in it; two basins come up out of it, a
 // brass one full of saffron and a painted earthenware one full of rose, and the two men come up after them, each whole
-// at once, out of a pale haze of his own colour (a short rise from the knee at most; never a head alone, never a skirt
+// at once, out of a light powder haze of his own jet's colour (a short rise from the knee at most; never a head alone, never a skirt
 // without one), until he stands there, finished. They are
 // flat, as he paints them, and drawn after the syringe-bearers at the top of his terrace (their proportions, and the
 // syringe carried across the chest in both hands, its nozzle up): each a figure in profile on his own sheet of paint,
@@ -35,7 +35,7 @@
 // dribbles out. They lower their syringes, and both lift their heads to the picture, to the party they came from, and
 // stand so, the head lifted only a little. If you keep looking, every seven seconds one of them fills again and sends a lower arc to a new place on
 // the wash, and the old stains dry paler. When you stop looking the two men go together, quickly and
-// whole: each sinks a little, to the knee at most, as he thins into a pale haze of his own colour, all of him at once,
+// whole: each sinks a little, to the knee at most, as he thins into a light haze of his own jet's colour, all of him at once,
 // then the basins after them, and nothing is left but the colour, which draws back under the frame.
 //
 // How it is made: three draw calls. The figures and the basins are one mesh of flat painted parts on one sheet (a
@@ -337,9 +337,9 @@ function paintMan(g, R, C, v) {
     g.save(); g.strokeStyle = C.ink; g.lineWidth = 0.0007; g.beginPath(); g.moveTo(0.0446, 0.0618); g.quadraticCurveTo(0.0418, 0.0606, 0.042, 0.0632); g.stroke(); g.restore();
     // the ear, and a pearl in it
     // (small, and high: its top at the brow, its lobe at the nose's root)
-    fillLine(g, [[0.0035, 0.0845], [-0.001, 0.0838], [-0.0028, 0.0785], [-0.0008, 0.0738], [0.0032, 0.0752]], C.skin, C.ink, LI);
-    g.save(); g.strokeStyle = C.skinLo; g.lineWidth = 0.0006; g.beginPath(); g.arc(0.0004, 0.0792, 0.0017, -1.2, 1.6); g.stroke(); g.restore();
-    g.fillStyle = C.pearl; g.beginPath(); g.arc(-0.0004, 0.0718, 0.0013, 0, TAU); g.fill(); g.strokeStyle = C.inkSoft; g.lineWidth = 0.0003; g.stroke();
+    fillLine(g, [[0.0029, 0.0834], [-0.0007, 0.0829], [-0.0022, 0.0786], [-0.0006, 0.0749], [0.0026, 0.076]], C.skin, C.ink, LI);
+    g.save(); g.strokeStyle = C.skinLo; g.lineWidth = 0.0005; g.beginPath(); g.arc(0.0004, 0.0792, 0.0013, -1.2, 1.6); g.stroke(); g.restore();
+    g.fillStyle = C.pearl; g.beginPath(); g.arc(-0.0002, 0.0737, 0.0011, 0, TAU); g.fill(); g.strokeStyle = C.inkSoft; g.lineWidth = 0.0003; g.stroke();
     // the eye: his long dark almond, drawn out towards the temple, the lid heavy over a large dark iris; the brow firm
     // and dark, a long low arch
     const eye = [[0.0208, 0.0816], [0.026, 0.0842], [0.032, 0.0852], [0.0376, 0.0828], [0.034, 0.0804], [0.028, 0.0799], [0.0234, 0.0806]];
@@ -561,57 +561,60 @@ lifeFor(210513, {
     };
     const tex = this.tex = canvasTexture(AW, AH, g => paintSheet(g, C)); tex.anisotropy = 4; tex.premultiplyAlpha = true;
 
-    // ---- the figures and the basins: flat parts, one mesh
-    // (per man: far upper arm, far forearm, torso, skirt, head, barrel, rod, near upper arm, near forearm; and his basin)
+    // ---- the figures and the basins: flat parts, one mesh, one draw
+    // (per man: far upper arm, far forearm, torso, skirt, head, barrel, rod, near upper arm, near forearm; and his basin.
+    // Every part is there twice: first a copy that only marks where it is nearest (it writes depth and no colour), then
+    // the painted one, which shows only where it is the nearest; so while he is thin, no part of him shows through
+    // another, and he fades as one flat figure, as a painted one would)
     const ORDER = ['arm1F', 'arm2F', 'up', 'low', 'head', 'barrel', 'rod', 'arm1N', 'arm2N', 'bowl'];
-    const NQ = this.NQ = ORDER.length * 2;
-    const pos = new Float32Array(NQ * 4 * 3), uv = new Float32Array(NQ * 4 * 2), fade = new Float32Array(NQ * 4), wet = new Float32Array(NQ * 4 * 3), idx = [];
+    const NQ = this.NQ = ORDER.length * 2, NV = NQ * 4;
+    const pos = new Float32Array(NV * 2 * 3), uv = new Float32Array(NV * 2 * 2), fade = new Float32Array(NV * 2), wet = new Float32Array(NV * 2 * 3), pass = new Float32Array(NV * 2), idx = [];
     for (let m = 0, q = 0; m < 2; m++) for (let j = 0; j < ORDER.length; j++, q++) {
       const key = ORDER[j], R = key === 'barrel' ? P_BARREL : key === 'rod' ? P_ROD : key === 'bowl' ? P_BOWL[m] : SHEET[m][key];
       const u0 = R.px / AW, u1 = (R.px + R.pw) / AW, vT = 1 - R.py / AH, vB = 1 - (R.py + R.ph) / AH;
-      uv.set([u0, vB, u1, vB, u1, vT, u0, vT], q * 8);
-      const wc = new THREE.Color(MEN[m].wet); for (let k = 0; k < 4; k++) wet.set([wc.r, wc.g, wc.b], (q * 4 + k) * 3);
-      idx.push(q * 4, q * 4 + 1, q * 4 + 2, q * 4, q * 4 + 2, q * 4 + 3);
+      const wc = new THREE.Color(MEN[m].wet);
+      for (const h of [0, NV]) { uv.set([u0, vB, u1, vB, u1, vT, u0, vT], (h + q * 4) * 2); for (let k = 0; k < 4; k++) wet.set([wc.r, wc.g, wc.b], (h + q * 4 + k) * 3); }
+      for (let k = 0; k < 4; k++) pass[q * 4 + k] = key === 'bowl' ? 2 : 1;       // (a basin simply fades: 2)
     }
+    for (const h of [NV, 0]) for (let q = 0; q < NQ; q++) { const b = h + q * 4; idx.push(b, b + 1, b + 2, b, b + 2, b + 3); }
     const fg = new THREE.BufferGeometry();
     fg.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
     fg.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     fg.setAttribute('aFade', new THREE.BufferAttribute(fade, 1).setUsage(THREE.DynamicDrawUsage));
     fg.setAttribute('aWet', new THREE.BufferAttribute(wet, 3));
+    fg.setAttribute('aPass', new THREE.BufferAttribute(pass, 1));
     fg.setIndex(idx);
     // (blended, its sheet premultiplied, so his fine line thins as it goes far instead of breaking into dots)
     const fm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, premultipliedAlpha: true, depthWrite: true, alphaTest: 0.004, side: THREE.DoubleSide, color: 0xffffff, fog: false });
     const fu = this.fu = { uFloor: { value: L.y + 0.012 }, uDim: { value: 0.8 } };
     fm.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, fu);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aFade; attribute vec3 aWet; uniform float uFloor; varying float vFade; varying vec3 vWet; varying float vH;')
-        .replace('#include <project_vertex>', '#include <project_vertex>\n  vFade = aFade; vWet = aWet; vH = position.y - uFloor;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDim; varying float vFade; varying vec3 vWet; varying float vH;\nfloat rh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aFade; attribute vec3 aWet; attribute float aPass; uniform float uFloor; varying float vFade; varying vec3 vWet; varying float vH; varying float vPass;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\n  vFade = aFade; vWet = aWet; vH = position.y - uFloor; vPass = aPass;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDim; varying float vFade; varying vec3 vWet; varying float vH; varying float vPass;')
         .replace('#include <map_fragment>', `#include <map_fragment>
-  // (coming and going he is whole, all of him at once, one alpha over every part: a pale haze of his jet's colour comes
-  // over him and he thins away, so neither his head nor his skirt is ever there without the rest; the haze is light,
-  // laid on more than over, so no part of him ever darkens to a figure in shadow; what is under the wash is gone, and
-  // the colour stands where he meets it)
   if (vH < 0.0) discard;
+  // (the marking copy: where the part is solid, and he is there at all, its depth and nothing else)
+  if (vPass < 0.5) { if (diffuseColor.a < 0.5 || vFade < 0.02) discard; gl_FragColor = vec4(0.0); return; }
+  // (coming and going he is whole, all of him at once, one alpha over every part: he goes into his own jet's colour,
+  // saffron or rose, as a powder haze, and thins away as the colour in the air does, so neither his head nor his skirt
+  // is ever there without the rest; the haze is light and laid on more than over, so no part of him ever darkens to a
+  // figure in shadow (only at its very faintest is it paler still); what is under the wash is gone, and the colour
+  // stands where he meets it)
   diffuseColor.rgb /= max(diffuseColor.a, 1.0e-4);
   float f = clamp(vFade, 0.0, 1.0), gone = 1.0 - f;
-  float wk = max(min(1.0, gone * 1.8), (1.0 - smoothstep(0.0, 0.07, vH)) * min(1.0, gone * 4.0));
-  diffuseColor.rgb = mix(diffuseColor.rgb * uDim, mix(vWet, vec3(1.0), 0.4 + 0.45 * gone) * 0.92, wk);
+  float hz = step(vPass, 1.5), wk = hz * max(min(1.0, gone * 1.8), (1.0 - smoothstep(0.0, 0.07, vH)) * min(1.0, gone * 4.0));
+  diffuseColor.rgb = mix(diffuseColor.rgb * uDim, mix(vWet, vec3(1.0), 0.22 + 0.33 * (1.0 - smoothstep(0.02, 0.2, f))), wk);
   float fa = f * f * (3.0 - 2.0 * f);
-  diffuseColor.a *= fa;
-  diffuseColor.rgb *= pow(max(fa, 1.0e-3), -0.8) * smoothstep(0.0, 0.12, fa);`);
+  // (at the very last he does not dim, which over the dark wall would be a shadow: he scatters, a fine grain of the
+  // haze at a time, as powder does)
+  vec2 bq = mod(floor(gl_FragCoord.xy), 4.0); float bt = (mod(bq.x + bq.y * 2.0, 4.0) * 4.0 + mod(bq.x * 3.0 + bq.y, 4.0) + 0.5) / 16.0;
+  if (hz > 0.5 && fa < 0.05 * bt) discard;
+  float fe = mix(fa, max(fa, 0.05), hz);
+  diffuseColor.a *= fe;
+  diffuseColor.rgb *= mix(1.0, pow(fe, -0.85), hz);`);
     };
-    fm.customProgramCacheKey = () => 'holi-figures-3';
-    // (and before it, his shape in depth only, so that while he is thin only his nearest part shows: an arm never shows
-    // through his body, and he fades as one flat figure, as a painted one would)
-    const dm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, colorWrite: false, depthWrite: true, alphaTest: 0.5, side: THREE.DoubleSide, fog: false });
-    dm.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, { uFloor: fu.uFloor });
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFloor; varying float vH;').replace('#include <project_vertex>', '#include <project_vertex>\n  vH = position.y - uFloor;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;').replace('#include <map_fragment>', '#include <map_fragment>\n  if (vH < 0.0) discard;');
-    };
-    dm.customProgramCacheKey = () => 'holi-figures-depth';
-    const dmesh = this.dmesh = new THREE.Mesh(fg, dm); dmesh.renderOrder = 5.5; dmesh.frustumCulled = false; L.add(dmesh);
+    fm.customProgramCacheKey = () => 'holi-figures-4';
     const fmesh = this.fmesh = new THREE.Mesh(fg, fm); fmesh.renderOrder = 6; fmesh.frustumCulled = false; L.add(fmesh);
     this.fpos = pos; this.ffade = fade; this.fgeo = fg;
 
@@ -717,7 +720,7 @@ lifeFor(210513, {
   },
   back(L) { this.tb = L.t; },
   // (the noises are stopped outright: start() makes them again at the next look)
-  end(L) { this.fmesh.visible = false; this.dmesh.visible = false; this.jgeo.setDrawRange(0, 0); this.wu.uFade.value = 0; this.hiss[0].stop(); this.hiss[1].stop(); this.patter.stop(); },
+  end(L) { this.fmesh.visible = false; this.jgeo.setDrawRange(0, 0); this.wu.uFade.value = 0; this.hiss[0].stop(); this.hiss[1].stop(); this.patter.stop(); },
   reset(L) { this.end(L); },
 
   // ---------------------------------------------------------------- every frame
@@ -726,7 +729,7 @@ lifeFor(210513, {
     this.calm = L.calm;
     const cam = L.k.G.camera.position, lc = this.lc, ex = cam.x - L.cx, ez = cam.z - L.cz;
     lc.u = ex * L.tx + ez * L.tz; lc.out = ex * L.nx + ez * L.nz;
-    this.fmesh.visible = true; this.dmesh.visible = true;
+    this.fmesh.visible = true;
     // ---- the wash: out from the wall; drawn back on the return
     const back = ret ? ease.inOut(ramp(L.ret, 0.42, 1)) : 0;
     this.wu.uSpread.value = 2.15 * ease.out(ramp(t, 0.1, 1.5)) * (1 - back) - 0.2 * back;
@@ -740,6 +743,8 @@ lifeFor(210513, {
       this.placeMan(L, m, t, k, bk, lc, (1 - k) * 0.2, (1 - bk) * 0.06);
       const M = MEN[m]; F[m].set(M.u, M.out + 0.01, 0.1, 0.5 * k); F[2 + m].set(M.u + M.s * BOWL_X * SC, M.out + 0.04, 0.14, 0.45 * bk);
     }
+    // (the marking copies follow the painted ones)
+    const NV = this.NQ * 4; this.fpos.copyWithin(NV * 3, 0, NV * 3); this.ffade.copyWithin(NV, 0, NV);
     this.fgeo.attributes.position.needsUpdate = true; this.fgeo.attributes.aFade.needsUpdate = true;
     // ---- the jets
     this.jets(L, tj, ret, lc);
