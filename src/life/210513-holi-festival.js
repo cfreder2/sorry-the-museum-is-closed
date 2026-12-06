@@ -16,13 +16,14 @@
 // they do in the picture. Look, and the terrace's wash spills out from under the frame across the floor, pale streaks
 // of rose and saffron laid along the wall as he lays them, a few drops of yellow in it; two basins come up out of it, a
 // brass one full of saffron and a painted earthenware one full of rose, and the two men come up after them, each whole
-// at once, slippers to turban, out of a haze of his own colour (a short rise from the knee at most, never a skirt
-// without a head), until he stands there, finished. They are
+// at once, out of a pale haze of his own colour, his feet a breath before his head (a short rise from the knee at most;
+// never a head alone, never a skirt without one), until he stands there, finished. They are
 // flat, as he paints them, and drawn after the syringe-bearers at the top of his terrace (their proportions, and the
 // syringe carried across the chest in both hands, its nozzle up): each a figure in profile on his own sheet of paint,
-// turned a little to you from the side, in his fine pale red-brown line round everything; his pale tan skin, a calm
-// long eye, a small drooping moustache, the mouth closed, a short neck, a pearl at the ear: composed faces, his
-// courtiers, as he paints them; a turban wound low in bands, its end tucked up behind, white for one and rose for the
+// turned a little to you from the side, in his fine pale red-brown line round everything; his pale tan skin, his long
+// dark almond eye under a firm brow, a straight nose, a small fine moustache, the mouth closed, a short neck, a small
+// high ear with a pearl in it: composed faces, his courtiers, as he paints them; a turban wound in bands above the
+// brow, its end tucked up behind, white for one and rose for the
 // other; a cream muslin jama with his fine pink and yellow striping, whose skirt flares to the ankle in soft pleats; the
 // sleeves carry on from the body, gathered at the wrist; a patka in colour at the waist, its end hanging in front with
 // a gold border and a fringe; red slippers; the muslin softly soaked with the day's colour. They face each other across the wash, 0.8 m tall, well out from the wall so a child sees them whole. Each bends to his basin and draws up his syringe (the tip of it goes in behind
@@ -34,7 +35,8 @@
 // dribbles out. They lower their syringes, and both lift their heads to the picture, to the party they came from, and
 // stand so, the head lifted only a little. If you keep looking, every seven seconds one of them fills again and sends a lower arc to a new place on
 // the wash, and the old stains dry paler. When you stop looking the two men go together, quickly and
-// whole: each sinks a little, to the knee at most, as he fades into a haze of his own colour, head and all at once,
+// whole: each sinks a little, to the knee at most, as he thins into a pale haze of his own colour, all of him at once
+// (his head a breath before his feet, never after them),
 // then the basins after them, and nothing is left but the colour, which draws back under the frame.
 //
 // How it is made: three draw calls. The figures and the basins are one mesh of flat painted parts on one sheet (a
@@ -76,6 +78,7 @@ const sstep = (x, a, b) => { const q = clamp01((x - a) / (b - a)); return q * q 
 const DT = 1 / 60, NS = 4;                              // the drops' step (s); the strands of the broom
 const HUSH = 0.0006;                                    // a loop's level held just under hearing (above the kit's 0.0005, where it stops)
 const MIST = 1.25;                                      // how long the cloud where a jet lands hangs (s)
+const DIAM = new Float32Array([1, 0, 0, 1, -1, 0, 0, -1]);
 const PUFF = new Float32Array(12).map((_, i) => (i % 2 ? Math.sin : Math.cos)(Math.floor(i / 2) / 6 * Math.PI * 2));
 const hash = (a, b = 0) => { const q = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return q - Math.floor(q); };
 
@@ -92,7 +95,7 @@ const G_ACC = 7.5;                                      // the fall of water, m/
 
 // ------------------------------------------------------------------ the figure (figure metres: x the way he faces,
 // y up from his soles; the waist is the hinge of the torso, the neck the hinge of the head)
-const WAIST = [0, 0.29], SH = [0.005, 0.135], NECK = [0.012, 0.134];
+const WAIST = [0, 0.29], SH = [0.005, 0.135], NECK = [0.012, 0.13];
 const ARM1 = 0.115, ARM2 = 0.125;                       // upper arm; forearm to the middle of the fist
 const GRIP = 0.15, BARREL = 0.30;                       // where the far hand holds the barrel (from its back end); its length
 const ROD0 = 0.02, ROD = 0.12;                          // the rod out of the barrel's end when pushed home, and its travel
@@ -315,7 +318,8 @@ function paintMan(g, R, C, v) {
     fillLine(g, [[-0.011, -0.022], [0.014, -0.022], [0.017, 0.03], [-0.011, 0.04]], C.skin, C.ink, LI);
     g.save(); g.globalAlpha = 0.45; g.fillStyle = C.skinLo; g.fillRect(-0.011, -0.022, 0.028, 0.034); g.restore();
     fillLine(g, [[-0.017, -0.03], [0.024, -0.03], [0.025, 0.001], [0.004, 0.006], [-0.017, 0.002]], C.muslin, C.ink, LI);
-    const face = [[-0.022, 0.05], [-0.004, 0.032], [0.012, 0.026], [0.024, 0.031], [0.0322, 0.0378], [0.0352, 0.0438], [0.0352, 0.049], [0.0372, 0.0528], [0.0392, 0.0572], [0.0462, 0.0642], [0.0438, 0.0705], [0.0408, 0.0785], [0.0416, 0.0855], [0.039, 0.096], [0.0, 0.1], [-0.03, 0.09]];
+    // (the profile: chin, lips, the straight nose from its tip up to the brow, the forehead up under the turban)
+    const face = [[-0.022, 0.05], [-0.004, 0.032], [0.012, 0.026], [0.024, 0.031], [0.0322, 0.0378], [0.0352, 0.0438], [0.0352, 0.049], [0.0372, 0.0528], [0.0398, 0.0578], [0.0466, 0.0612], [0.0478, 0.0636], [0.0458, 0.0694], [0.0438, 0.0752], [0.0418, 0.081], [0.0414, 0.0858], [0.0422, 0.091], [0.0412, 0.0985], [0.034, 0.106], [0.0, 0.108], [-0.03, 0.095]];
     fillLine(g, face, C.skin, null);
     g.save(); shapeOf(g, face); g.clip();
     // (a soft shade under the jaw and behind the cheek, the eye's hollow; the cheek a little lighter)
@@ -324,36 +328,42 @@ function paintMan(g, R, C, v) {
     g.fillStyle = C.skinHi; g.globalAlpha = 0.45; g.beginPath(); g.ellipse(0.024, 0.066, 0.011, 0.008, 0.3, 0, TAU); g.fill();
     g.filter = 'none'; g.globalAlpha = 1;
     g.restore();
-    fillLine(g, face.slice(1, 15), null, C.ink, 0.0012, false);
+    fillLine(g, face.slice(1, 18), null, C.ink, 0.0012, false);
     // the moustache: small, fine, drooping at its end
-    g.save(); g.fillStyle = C.hair; g.beginPath(); g.moveTo(0.0388, 0.0568); g.bezierCurveTo(0.036, 0.0554, 0.0322, 0.0552, 0.0302, 0.0544); g.bezierCurveTo(0.0292, 0.054, 0.0288, 0.0532, 0.0292, 0.0524); g.bezierCurveTo(0.0302, 0.0532, 0.032, 0.0538, 0.0346, 0.054); g.bezierCurveTo(0.0364, 0.054, 0.0378, 0.0546, 0.0392, 0.0552); g.closePath(); g.fill(); g.restore();
+    // the moustache: small and fine, level, its end only just drooping
+    g.save(); g.fillStyle = C.hair; g.beginPath(); g.moveTo(0.0396, 0.0574); g.bezierCurveTo(0.0366, 0.0566, 0.0328, 0.0564, 0.0306, 0.0558); g.bezierCurveTo(0.0296, 0.0555, 0.0293, 0.055, 0.0296, 0.0546); g.bezierCurveTo(0.0308, 0.0548, 0.0328, 0.0552, 0.0352, 0.0552); g.bezierCurveTo(0.0372, 0.0552, 0.0386, 0.0556, 0.04, 0.056); g.closePath(); g.fill(); g.restore();
     // the mouth, closed: a short line
     g.save(); g.strokeStyle = C.lip; g.lineWidth = 0.0008; g.beginPath(); g.moveTo(0.0356, 0.0497); g.lineTo(0.0326, 0.0499); g.stroke(); g.restore();
     // the nostril
-    g.save(); g.strokeStyle = C.ink; g.lineWidth = 0.0006; g.beginPath(); g.moveTo(0.0428, 0.0616); g.quadraticCurveTo(0.0404, 0.0604, 0.0408, 0.0626); g.stroke(); g.restore();
+    g.save(); g.strokeStyle = C.ink; g.lineWidth = 0.0007; g.beginPath(); g.moveTo(0.0446, 0.0618); g.quadraticCurveTo(0.0418, 0.0606, 0.042, 0.0632); g.stroke(); g.restore();
     // the ear, and a pearl in it
-    fillLine(g, [[0.003, 0.078], [-0.003, 0.0755], [-0.0045, 0.067], [-0.001, 0.062], [0.004, 0.066]], C.skin, C.ink, LI);
-    g.save(); g.strokeStyle = C.skinLo; g.lineWidth = 0.0007; g.beginPath(); g.arc(-0.0008, 0.0695, 0.0024, -1.2, 1.6); g.stroke(); g.restore();
-    g.fillStyle = C.pearl; g.beginPath(); g.arc(-0.0015, 0.0592, 0.0016, 0, TAU); g.fill(); g.strokeStyle = C.inkSoft; g.lineWidth = 0.0003; g.stroke();
-    // the eye: long and quiet, the lid low over the iris; the brow a fine arch
-    fillLine(g, [[0.0245, 0.0812], [0.0298, 0.0834], [0.0358, 0.0822], [0.033, 0.0806], [0.0276, 0.0802]], C.eyeW, null);
-    g.save(); g.beginPath(); g.moveTo(0.0245, 0.0812); g.lineTo(0.0298, 0.0834); g.lineTo(0.0358, 0.0822); g.lineTo(0.033, 0.0806); g.lineTo(0.0276, 0.0802); g.closePath(); g.clip();
-    g.fillStyle = C.iris; g.beginPath(); g.ellipse(0.0322, 0.0812, 0.0017, 0.0019, 0, 0, TAU); g.fill(); g.restore();
-    g.save(); g.strokeStyle = C.hair; g.lineWidth = 0.0011; g.lineCap = 'round'; g.beginPath(); g.moveTo(0.0225, 0.0812); g.bezierCurveTo(0.027, 0.0838, 0.032, 0.0838, 0.0362, 0.0822); g.stroke();
-    g.lineWidth = 0.0005; g.strokeStyle = C.ink; g.beginPath(); g.moveTo(0.0255, 0.0801); g.quadraticCurveTo(0.031, 0.0796, 0.0352, 0.0816); g.stroke();
-    g.strokeStyle = C.hair; g.lineWidth = 0.0009; g.beginPath(); g.moveTo(0.0225, 0.0884); g.quadraticCurveTo(0.03, 0.0908, 0.0392, 0.0886); g.stroke(); g.restore();
+    // (small, and high: its top at the brow, its lobe at the nose's root)
+    fillLine(g, [[0.0035, 0.0845], [-0.001, 0.0838], [-0.0028, 0.0785], [-0.0008, 0.0738], [0.0032, 0.0752]], C.skin, C.ink, LI);
+    g.save(); g.strokeStyle = C.skinLo; g.lineWidth = 0.0006; g.beginPath(); g.arc(0.0004, 0.0792, 0.0017, -1.2, 1.6); g.stroke(); g.restore();
+    g.fillStyle = C.pearl; g.beginPath(); g.arc(-0.0004, 0.0718, 0.0013, 0, TAU); g.fill(); g.strokeStyle = C.inkSoft; g.lineWidth = 0.0003; g.stroke();
+    // the eye: his long dark almond, drawn out towards the temple, the lid heavy over a large dark iris; the brow firm
+    // and dark, a long low arch
+    const eye = [[0.0208, 0.0816], [0.026, 0.0842], [0.032, 0.0852], [0.0376, 0.0828], [0.034, 0.0804], [0.028, 0.0799], [0.0234, 0.0806]];
+    fillLine(g, eye, C.eyeW, null);
+    g.save(); shapeOf(g, eye); g.clip();
+    g.fillStyle = C.iris; g.beginPath(); g.ellipse(0.0326, 0.0824, 0.0032, 0.0034, 0, 0, TAU); g.fill(); g.restore();
+    g.save(); g.strokeStyle = C.hair; g.lineCap = 'round';
+    g.lineWidth = 0.0018; g.beginPath(); g.moveTo(0.0202, 0.0814); g.bezierCurveTo(0.026, 0.0846, 0.0325, 0.0856, 0.0378, 0.0826); g.stroke();
+    g.lineWidth = 0.0007; g.strokeStyle = C.ink; g.beginPath(); g.moveTo(0.0236, 0.0806); g.quadraticCurveTo(0.0295, 0.0796, 0.0362, 0.0818); g.stroke();
+    g.strokeStyle = C.hair; g.lineWidth = 0.0019; g.beginPath(); g.moveTo(0.0205, 0.0888); g.bezierCurveTo(0.027, 0.0918, 0.0345, 0.0918, 0.0404, 0.0894); g.stroke(); g.restore();
     // the hair at the nape, under the turban
     fillLine(g, [[-0.03, 0.088], [-0.035, 0.074], [-0.028, 0.064], [-0.018, 0.067], [-0.012, 0.08], [-0.016, 0.088]], C.hairSoft, null);
-    // the turban: wound low on the brow and full at the back, in bands; its end tucked up behind
-    const tb = [[0.042, 0.093], [0.047, 0.104], [0.044, 0.117], [0.032, 0.128], [0.012, 0.134], [-0.012, 0.134], [-0.032, 0.128], [-0.046, 0.114], [-0.048, 0.098], [-0.04, 0.084], [-0.026, 0.08], [-0.012, 0.086], [0.004, 0.092], [0.024, 0.095]];
-    const tail = [[-0.03, 0.124], [-0.039, 0.13], [-0.045, 0.136], [-0.038, 0.139], [-0.028, 0.134], [-0.021, 0.128]];
+    // the turban: wound above the brow, the forehead clear under it, full at the back, in bands; its end tucked up behind
+    const tUp = x => 0.003 + 0.004 * clamp01((x + 0.03) / 0.07), TUP = ([x, y]) => [x, y + tUp(x)];
+    const tb = [[0.042, 0.093], [0.047, 0.104], [0.044, 0.117], [0.032, 0.128], [0.012, 0.134], [-0.012, 0.134], [-0.032, 0.128], [-0.046, 0.114], [-0.048, 0.098], [-0.04, 0.084], [-0.026, 0.08], [-0.012, 0.086], [0.004, 0.092], [0.024, 0.095]].map(TUP);
+    const tail = [[-0.03, 0.124], [-0.039, 0.13], [-0.045, 0.136], [-0.038, 0.139], [-0.028, 0.134], [-0.021, 0.128]].map(TUP);
     fillLine(g, tail, c.turban, C.ink, LI);
-    g.save(); g.strokeStyle = c.band; g.lineWidth = 0.0008; g.beginPath(); g.moveTo(-0.028, 0.129); g.lineTo(-0.041, 0.136); g.stroke(); g.restore();
+    g.save(); g.strokeStyle = c.band; g.lineWidth = 0.0008; g.beginPath(); g.moveTo(-0.028, 0.129 + tUp(-0.028)); g.lineTo(-0.041, 0.136 + tUp(-0.041)); g.stroke(); g.restore();
     fillLine(g, tb, c.turban, null);
     g.save(); shapeOf(g, tb); g.clip();
     // (the bands: each a fold of the cloth crossing from low at the brow to high at the back, every other one in shade)
     const bandY = [0.074, 0.083, 0.092, 0.101, 0.11, 0.119, 0.128, 0.137];
-    const bandAt = (y, x) => y + (0.047 - x) * 0.32 + 0.012 * Math.sin((x + 0.05) * 30) * 0.15;
+    const bandAt = (y, x) => y + tUp(x) + (0.047 - x) * 0.32 + 0.012 * Math.sin((x + 0.05) * 30) * 0.15;
     for (let i = 0; i < bandY.length - 1; i++) {
       if (i % 2) { g.fillStyle = c.band; g.globalAlpha = 0.5; g.beginPath(); for (let k = 0; k <= 12; k++) { const x = lerp(0.05, -0.05, k / 12); g[k ? 'lineTo' : 'moveTo'](x, bandAt(bandY[i], x)); } for (let k = 12; k >= 0; k--) { const x = lerp(0.05, -0.05, k / 12); g.lineTo(x, bandAt(bandY[i + 1], x)); } g.closePath(); g.fill(); }
     }
@@ -363,8 +373,8 @@ function paintMan(g, R, C, v) {
     g.restore();
     fillLine(g, tb, null, C.ink, 0.0014);
     // the jewel at the front, gold and a pearl
-    g.fillStyle = C.gold; g.beginPath(); g.ellipse(0.0415, 0.111, 0.003, 0.0038, 0, 0, TAU); g.fill(); g.strokeStyle = C.ink; g.lineWidth = 0.0005; g.stroke();
-    g.fillStyle = C.pearl; g.beginPath(); g.arc(0.0415, 0.1058, 0.0013, 0, TAU); g.fill();
+    g.fillStyle = C.gold; g.beginPath(); g.ellipse(0.0415, 0.111 + tUp(0.0415), 0.003, 0.0038, 0, 0, TAU); g.fill(); g.strokeStyle = C.ink; g.lineWidth = 0.0005; g.stroke();
+    g.fillStyle = C.pearl; g.beginPath(); g.arc(0.0415, 0.1058 + tUp(0.0415), 0.0013, 0, TAU); g.fill();
   });
   // ---------------- the arms: cloth, not strips: the sleeve runs on from the shoulder with no line across it, its
   // folds slanting down the arm; the forearm's sleeve laps over the elbow; gathered at the wrist; a tan hand round the
@@ -376,8 +386,8 @@ function paintMan(g, R, C, v) {
   };
   const upper = (R, dark) => inRegion(g, R, g => {
     // (a rounded cap at the shoulder, lapping under the torso's line; the sleeve; a round end at the elbow)
-    const top = [[-0.02, 0.0125], [-0.004, 0.0138], [0.03, 0.0128], [0.08, 0.0116], [0.112, 0.0106], [0.124, 0.0068]];
-    const bot = [[-0.02, -0.0128], [-0.004, -0.0132], [0.03, -0.0122], [0.08, -0.0112], [0.112, -0.0104], [0.124, -0.0068]];
+    const top = [[-0.02, 0.0125], [-0.004, 0.0132], [0.03, 0.0126], [0.08, 0.0118], [0.112, 0.0113], [0.124, 0.0084]];
+    const bot = [[-0.02, -0.0128], [-0.004, -0.013], [0.03, -0.0122], [0.08, -0.0116], [0.112, -0.0112], [0.124, -0.0084]];
     const path = () => { g.beginPath(); g.moveTo(-0.02, 0.0125); spline(g, top, false); g.quadraticCurveTo(0.13, 0, 0.124, -0.0068); for (let i = bot.length - 1; i >= 0; i--) g.lineTo(bot[i][0], bot[i][1]); g.quadraticCurveTo(-0.03, 0, -0.02, 0.0125); g.closePath(); };
     path(); g.fillStyle = dark ? C.muslinShade : C.muslin; g.fill();
     g.save(); path(); g.clip();
@@ -386,11 +396,13 @@ function paintMan(g, R, C, v) {
     g.strokeStyle = C.pleat; g.lineWidth = 0.0007; for (let i = 0; i < 4; i++) { const x = 0.03 + i * 0.024 + r() * 0.006; g.globalAlpha = 0.7; g.beginPath(); g.moveTo(x, 0.012); g.quadraticCurveTo(x + 0.004, 0.002, x + 0.014, -0.011); g.stroke(); }
     g.restore();
     sideLines(top, bot, 0.0, 0.13);
-    g.save(); g.strokeStyle = C.ink; g.lineWidth = LC; g.beginPath(); g.moveTo(0.124, 0.0068); g.quadraticCurveTo(0.13, 0, 0.124, -0.0068); g.stroke(); g.restore();
+    g.save(); g.strokeStyle = C.ink; g.lineWidth = LI; g.beginPath(); g.moveTo(0.124, 0.0084); g.quadraticCurveTo(0.131, 0, 0.124, -0.0084); g.stroke(); g.restore();
+    // (the shoulder end thins away into the body, so no round cap stands above his shoulder)
+    g.save(); g.globalCompositeOperation = 'destination-out'; const gr = g.createLinearGradient(-0.032, 0, 0.006, 0); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(-0.032, -0.018, 0.038, 0.036); g.restore();
   });
   const fore = (R, dark) => inRegion(g, R, g => {
-    const top = [[-0.012, 0.0112], [0.01, 0.0112], [0.06, 0.0096], [0.098, 0.0082], [0.104, 0.0078]];
-    const bot = [[-0.012, -0.0112], [0.01, -0.0112], [0.06, -0.0096], [0.098, -0.0082], [0.104, -0.0078]];
+    const top = [[-0.012, 0.0113], [0.01, 0.0111], [0.06, 0.0096], [0.098, 0.0082], [0.104, 0.0078]];
+    const bot = [[-0.012, -0.0113], [0.01, -0.0111], [0.06, -0.0096], [0.098, -0.0082], [0.104, -0.0078]];
     const path = () => { g.beginPath(); g.moveTo(-0.012, 0.0112); spline(g, top, false); g.lineTo(0.106, -0.0078); for (let i = bot.length - 1; i >= 0; i--) g.lineTo(bot[i][0], bot[i][1]); g.quadraticCurveTo(-0.02, 0, -0.012, 0.0112); g.closePath(); };
     path(); g.fillStyle = dark ? C.muslinShade : C.muslin; g.fill();
     g.save(); path(); g.clip();
@@ -400,6 +412,8 @@ function paintMan(g, R, C, v) {
     g.strokeStyle = C.pleat; g.lineWidth = 0.0007; for (let i = 0; i < 6; i++) { const x = 0.072 + i * 0.0055; g.globalAlpha = 0.75; g.beginPath(); g.moveTo(x, 0.009); g.quadraticCurveTo(x - 0.0025, 0, x, -0.009); g.stroke(); }
     g.globalAlpha = 1; g.restore();
     sideLines(top, bot, 0.008, 0.11);
+    // (its end at the elbow thins into the upper sleeve it laps over, so there is no step there)
+    g.save(); g.globalCompositeOperation = 'destination-out'; const ge = g.createLinearGradient(-0.016, 0, 0.004, 0); ge.addColorStop(0, 'rgba(0,0,0,1)'); ge.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = ge; g.fillRect(-0.016, -0.016, 0.02, 0.032); g.restore();
     g.save(); g.strokeStyle = C.ink; g.lineWidth = LI; g.beginPath(); g.moveTo(0.104, 0.0078); g.lineTo(0.106, -0.0078); g.stroke(); g.restore();
     // the hand, closed round something at (0.125, 0): the back of the hand, the fingers, the thumb across
     const fist = [[0.103, 0.0072], [0.113, 0.0106], [0.126, 0.011], [0.1355, 0.008], [0.139, 0.0015], [0.1368, -0.0064], [0.128, -0.0102], [0.115, -0.0096], [0.104, -0.0072]];
@@ -575,17 +589,30 @@ lifeFor(210513, {
         .replace('#include <project_vertex>', '#include <project_vertex>\n  vFade = aFade; vWet = aWet; vH = position.y - uFloor;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDim; varying float vFade; varying vec3 vWet; varying float vH;\nfloat rh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }')
         .replace('#include <map_fragment>', `#include <map_fragment>
-  // (coming and going he is whole: his jet's colour comes over him and he thins away, in soft patches, as colour does
-  // in water; what is under the wash is gone, and the colour stands where he meets it)
+  // (coming and going he is whole, all of him at once: a pale haze of his jet's colour comes over him and he thins
+  // away; arriving, his feet a breath before his head, and leaving, his head a breath before his feet, so the head never
+  // hangs alone; the haze is light, laid on more than over, so no part of him ever darkens to a figure in shadow; what
+  // is under the wash is gone, and the colour stands where he meets it)
   if (vH < 0.0) discard;
   diffuseColor.rgb /= max(diffuseColor.a, 1.0e-4);
-  float wn = 0.5 + 0.25 * (sin(vMapUv.x * 45.0 + sin(vMapUv.y * 28.0) * 2.0) + sin(vMapUv.y * 52.0 + vMapUv.x * 17.0));
-  float gone = 1.0 - vFade;
-  float wk = max(min(1.0, gone * 1.6) * 0.75, (1.0 - smoothstep(0.0, 0.07, vH)) * min(1.0, gone * 4.0));
-  diffuseColor.rgb = mix(diffuseColor.rgb, vWet * 0.92, wk) * uDim;
-  diffuseColor.a *= clamp((vFade - 0.25 * wn) / 0.75, 0.0, 1.0);`);
+  float f = clamp(vFade * 1.2 - 0.2 * clamp(vH / 0.8, 0.0, 1.0), 0.0, 1.0), gone = 1.0 - f;
+  float wk = max(min(1.0, gone * 1.8), (1.0 - smoothstep(0.0, 0.07, vH)) * min(1.0, gone * 4.0));
+  diffuseColor.rgb = mix(diffuseColor.rgb * uDim, mix(vWet, vec3(1.0), 0.4) * 0.92, wk);
+  float fa = f * f * (3.0 - 2.0 * f);
+  diffuseColor.a *= fa;
+  diffuseColor.rgb *= pow(max(fa, 1.0e-3), -0.7);`);
     };
-    fm.customProgramCacheKey = () => 'holi-figures-2';
+    fm.customProgramCacheKey = () => 'holi-figures-3';
+    // (and before it, his shape in depth only, so that while he is thin only his nearest part shows: an arm never shows
+    // through his body, and he fades as one flat figure, as a painted one would)
+    const dm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, colorWrite: false, depthWrite: true, alphaTest: 0.5, side: THREE.DoubleSide, fog: false });
+    dm.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, { uFloor: fu.uFloor });
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFloor; varying float vH;').replace('#include <project_vertex>', '#include <project_vertex>\n  vH = position.y - uFloor;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;').replace('#include <map_fragment>', '#include <map_fragment>\n  if (vH < 0.0) discard;');
+    };
+    dm.customProgramCacheKey = () => 'holi-figures-depth';
+    const dmesh = this.dmesh = new THREE.Mesh(fg, dm); dmesh.renderOrder = 5.5; dmesh.frustumCulled = false; L.add(dmesh);
     const fmesh = this.fmesh = new THREE.Mesh(fg, fm); fmesh.renderOrder = 6; fmesh.frustumCulled = false; L.add(fmesh);
     this.fpos = pos; this.ffade = fade; this.fgeo = fg;
 
@@ -690,7 +717,8 @@ lifeFor(210513, {
     if (!L.quiet) { this.heard.clear(); noise(L.voice(), 0.05, { d: 1.6, vol: 0.012, lp: 700, hp: 90, attack: 0.5 }); }
   },
   back(L) { this.tb = L.t; },
-  end(L) { this.fmesh.visible = false; this.jgeo.setDrawRange(0, 0); this.wu.uFade.value = 0; for (const h of this.hiss) h.set(0); this.patter.set(0); },
+  // (the noises are stopped outright: start() makes them again at the next look)
+  end(L) { this.fmesh.visible = false; this.dmesh.visible = false; this.jgeo.setDrawRange(0, 0); this.wu.uFade.value = 0; this.hiss[0].stop(); this.hiss[1].stop(); this.patter.stop(); },
   reset(L) { this.end(L); },
 
   // ---------------------------------------------------------------- every frame
@@ -699,7 +727,7 @@ lifeFor(210513, {
     this.calm = L.calm;
     const cam = L.k.G.camera.position, lc = this.lc, ex = cam.x - L.cx, ez = cam.z - L.cz;
     lc.u = ex * L.tx + ez * L.tz; lc.out = ex * L.nx + ez * L.nz;
-    this.fmesh.visible = true;
+    this.fmesh.visible = true; this.dmesh.visible = true;
     // ---- the wash: out from the wall; drawn back on the return
     const back = ret ? ease.inOut(ramp(L.ret, 0.42, 1)) : 0;
     this.wu.uSpread.value = 2.15 * ease.out(ramp(t, 0.1, 1.5)) * (1 - back) - 0.2 * back;
@@ -810,6 +838,7 @@ lifeFor(210513, {
     }
   },
   round(x, y, z, r, c, a, rim) {
+    if (rim > 0) { this.drop(x, y, z, r, c, a, rim); return; }
     if (this.nv + 18 > this.MAXV) return;
     const cam = this.cp, view = this.wv, side = this.sv, tan = this.tv;
     view.set(cam.x - x, cam.y - y, cam.z - z).normalize(); side.set(0, 1, 0).cross(view).normalize(); tan.crossVectors(view, side).normalize();
@@ -822,6 +851,21 @@ lifeFor(210513, {
       for (let e = 0; e < 3; e++) { Q[n + e * 4] = c.r; Q[n + e * 4 + 1] = c.g; Q[n + e * 4 + 2] = c.b; Q[n + e * 4 + 3] = e ? ar : a; }
     }
     this.nv += 18;
+  },
+  // (a drop: so small that four corners round it are enough)
+  drop(x, y, z, r, c, a, rim) {
+    if (this.nv + 12 > this.MAXV) return;
+    const cam = this.cp, view = this.wv, side = this.sv, tan = this.tv;
+    view.set(cam.x - x, cam.y - y, cam.z - z).normalize(); side.set(0, 1, 0).cross(view).normalize(); tan.crossVectors(view, side).normalize();
+    const P = this.jpos, Q = this.jcol, ar = a * rim;
+    for (let k = 0, v = this.nv; k < 4; k++, v += 3) {
+      const c0 = DIAM[k * 2], s0 = DIAM[k * 2 + 1], c1 = DIAM[(k * 2 + 2) % 8], s1 = DIAM[(k * 2 + 3) % 8], j = v * 3, n = v * 4;
+      P[j] = x; P[j + 1] = y; P[j + 2] = z;
+      P[j + 3] = x + (side.x * c0 + tan.x * s0) * r; P[j + 4] = y + (side.y * c0 + tan.y * s0) * r; P[j + 5] = z + (side.z * c0 + tan.z * s0) * r;
+      P[j + 6] = x + (side.x * c1 + tan.x * s1) * r; P[j + 7] = y + (side.y * c1 + tan.y * s1) * r; P[j + 8] = z + (side.z * c1 + tan.z * s1) * r;
+      for (let e = 0; e < 3; e++) { Q[n + e * 4] = c.r; Q[n + e * 4 + 1] = c.g; Q[n + e * 4 + 2] = c.b; Q[n + e * 4 + 3] = e ? ar : a; }
+    }
+    this.nv += 12;
   },
   // (a point of the stream, or of one of its strands (f), for a drop at tau after it left; blend carries the first
   // few centimetres from the drawn tip to the true one)
@@ -856,6 +900,9 @@ lifeFor(210513, {
     const A = this.v3, D = this.Dd, calm = this.calm, core = this.core, strands = this.strands;
     const tEnd = ret && this.tb != null ? this.tb : 1e9;           // (when the look ends, the syringes stop; what is in the air falls)
     const hissing = this.hissK; hissing[0] = hissing[1] = 0; let landing = 0;
+    // (while two streams are in the air, each is drawn through every third drop instead of every other, and its cloud is
+    // fewer, larger rounds: the same arcs, for less)
+    const two = list.length > 1, mistK = two ? 12 : 4, mistA = two ? 1.5 : 1, mistR = two ? 1.25 : 1.1;
     for (let li = 0; li < list.length; li++) {
       const J = list[li], cols = this.jetCol[J.m], M = MEN[J.m];
       // the drawn tip (in his turned sheet) and the true one: the first few centimetres of the jet go from one to the other
@@ -868,7 +915,7 @@ lifeFor(210513, {
       const te1 = Math.min(t, J.t1, tEnd), k0 = Math.ceil((t - te1) / DT - 1e-6), k1 = Math.max(0, k0); let aired = false;
       for (let k = k1; k < 122; k++) {
         const te = t - k * DT; if (te < J.t0) break;
-        if (k > k1 && (k & 1)) continue;               // (every other drop is enough to draw the stream through)
+        if (k > k1 && (two ? k % 3 : k & 1)) continue;  // (every other drop is enough to draw the stream through)
         if (k > 57 && k % 4) continue;                  // (by now every drop is down: only the cloud's are wanted)
         const Dd = this.dropOf(J, te, D), tau = t - te; if (Dd.sp <= 0.02) continue;
         Dd.te = te;
@@ -877,11 +924,11 @@ lifeFor(210513, {
           if (aired) { aired = false; for (let f = 0; f < NS; f++) if (strands[f].length) strands[f].push(this.at(Dd, Dd.land, 0, f)); this.flush(cols); }
           // (landed: the colour hangs over the place in a small cloud a moment, drifting, and settles on the wash)
           const age = tau - Dd.land, lu = Dd.x + Dd.vx * Dd.land, lo = Dd.o + Dd.vo * Dd.land;
-          if (age < MIST && (k % 4) === 0) {
+          if (age < MIST && (k % mistK) === 0) {
             const h1 = hash(te * 53.1, 1), h2 = hash(te * 17.7, 2), h3 = hash(te * 71.3, 3), w = Math.min(1, Dd.sp / J.speed * 1.6);
             const up = (0.05 + 0.07 * h2) * (1 - Math.exp(-5 * age)) * (1 - sstep(age, 0.7, MIST)), rr = (0.03 + 0.05 * h3) * (0.5 + Math.sqrt(age / MIST));
-            const al = (calm ? 0.2 : 0.26) * w * sstep(age, 0, 0.1) * (1 - sstep(age, 0.45, MIST));
-            if (al > 0.004) { const wu = lu + (h1 - 0.5) * 0.12 * (0.4 + age), wo = lo + (h3 - 0.5) * 0.1 * (0.4 + age); A.set(L.cx + L.tx * wu + L.nx * wo, L.y + 0.02 + up + rr * 0.4, L.cz + L.tz * wu + L.nz * wo); this.round(A.x, A.y, A.z, rr * 1.1, cols[(k / 4) % 2 ? 2 : 1], al, 0); }
+            const al = (calm ? 0.2 : 0.26) * mistA * w * sstep(age, 0, 0.1) * (1 - sstep(age, 0.45, MIST));
+            if (al > 0.004) { const wu = lu + (h1 - 0.5) * 0.12 * (0.4 + age), wo = lo + (h3 - 0.5) * 0.1 * (0.4 + age); A.set(L.cx + L.tx * wu + L.nx * wo, L.y + 0.02 + up + rr * 0.4, L.cz + L.tz * wu + L.nz * wo); this.round(A.x, A.y, A.z, rr * mistR, cols[(k / mistK) % 2 ? 2 : 1], al, 0); }
           }
           // (and a drop or two springs from the wash, for a moment)
           if (tau < Dd.land + 0.16) {
