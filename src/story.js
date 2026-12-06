@@ -41,13 +41,14 @@ import { clue } from './cluelog.js';      // the Field-trip notebook's clue log
 
 const KEY = 'after-hours.story';
 const GREEN = new THREE.Color(0.32, 1, 0.42);
+const CRYSTAL_NEAR = 22;          // how near (metres, on your own level) a sleeping living work must be for the "?" to stop at it on the way (_crystal)
 
 
 // The pages of the file, in the order a player usually meets them. `hint` is shown (dimly) for the first page not yet found.
 // A page is kept by its id, not its place: a page put in (as the green lamp's was, first, making twelve thirteen) leaves a
 // returning player's pages as they were, numbered afresh where they now stand.
 export const ENTRIES = [
-  { id: 'greenlamp', title: 'The lamp’s green', line: 'The saucer gave the lamp its green. Each picture you wake, it copies for the visitors below. It showed twenty.' },      // (src/greenlamp.js, at the power-up)
+  { id: 'greenlamp', title: 'The lamp’s green', line: 'The saucer gave the lamp its green. Each picture you wake, it copies for the visitors below. It showed ten.' },      // (src/greenlamp.js, at the power-up)
   { id: 'lighthouse', title: 'Clarice’s log', line: 'The harbour keeper watched the museum at night. Crates going down. Five notes off the water. Then she was gone.' },
   { id: 'lights', title: 'Lights over the lake', line: 'A green light fell towards the park. Not a sound.' },
   { id: 'party', optional: true, title: 'The welcome party', line: 'A party on the roof for guests from the stars. “They’re coming back tonight. Keep the fireworks ready.”  — D.' },
@@ -314,6 +315,10 @@ feature({
       // from the third minute until it had been herded out and followed to the harbour, the chain had none).
       const on = story.count || (!G.plan.locked && !(G.entry && G.entry.busy)), q = on ? this._next() : null, p = on && G.probe ? G.probe.where() : null;
       if (q) out.push(q);
+      // A sleeping living work close by on your own level (its crystals), beside the chain's mark: the mouse and the "?" stop
+      // at it on the way, so the twenty fill as the clues are followed (the owner, 2026-12-06: "we just have to guide players
+      // toward the crystals"). Once the chain is done and the way down is open, _next leads to them instead.
+      { const c = on && !(q && q.crystal) ? this._crystal(false) : null; if (c && !(q && Math.hypot(c.x - q.x, c.z - q.z) < 1)) out.push(c); }
       // (and, from when the robots round the saucer have been seen or have thrown the toy out until they are switched off, the board that does it: src/robotctl.js)
       { const rc = on && G.robotctl && G.robotctl.goal ? G.robotctl.where : null; if (rc) out.push(rc); }
       if (p && !(q && Math.hypot(p.x - q.x, p.z - q.z) < 1 && Math.abs(p.y - q.y) < 1)) out.push(p);      // (the saucer back in the hall, while it is to be followed, and then the keeper's log: src/probe.js)
@@ -325,9 +330,36 @@ feature({
     this.marks = out.map(q => ({ x: q.x, y: q.y, z: q.z, glyph: '?', colour: '#9dffb0', story: true }));
     G.mapMarks = [...keep, ...this.marks];
   },
+  // The nearest sleeping living work (src/twenty.js marks(): n 0 is asleep, its crystals round it), while the craft still
+  // wants more awake; null when it has its twenty, or before the green lamp. any: wherever it is (else only one close by,
+  // on your own level). The metric is the guide's own (src/guide.js _target): a level apart counts as twelve metres a metre.
+  _crystal(any) {
+    const G = this.k.G, T = G.twenty, p = this.k.pos;
+    if (!T || !T.given || !p) return null;
+    const M = T.marks(); if (!M.length || T.count >= Math.min(T.ROOM, M.length)) return null;
+    // (kept once chosen while it sleeps and stays in reach: a mark that hopped to whichever was nearest as you drove sent the
+    // mouse out afresh at every hop)
+    const was = any ? this.cryAny : this.cryNear, held = was && M.find(m => !m.n && m.x === was.x && m.z === was.z);
+    if (held && (any || (Math.abs((held.y || 0) - p.y) < 2.5 && Math.hypot(held.x - p.x, held.z - p.z) < CRYSTAL_NEAR * 1.5))) return was;
+    let best = null, bd = Infinity;
+    for (const m of M) {
+      if (m.n) continue;
+      const r = m.room && G.plan.byId && G.plan.byId[m.room]; if (r && r.secret) continue;
+      const dy = Math.abs((m.y || 0) - p.y), d = Math.hypot(m.x - p.x, m.z - p.z);
+      if (!any && (dy > 2.5 || d > CRYSTAL_NEAR)) continue;
+      const s = d + dy * 12; if (s < bd) { bd = s; best = m; }
+    }
+    const out = best ? { x: best.x, y: best.y || 0, z: best.z, crystal: true } : null;
+    if (any) this.cryAny = out; else this.cryNear = out;
+    return out;
+  },
   _next() {
     const k = this.k, G = k.G, N = this._feat('nests'), S = G.secret, F = this._feat('finale');
     const ns = N && N.state, state = F && F.save ? F.save.state : 'locked';
+    // The way down found and opened, and the craft still short of its twenty: the crystals, not the next door. (A child
+    // who reached the console with three awake was told "seventeen more" at the far end of the base, and nothing led back
+    // up: the 8-year-old audit, 2026-12-06. Opening the way early is fine; the "?" leads to the crystals until it is time.)
+    if (S && (S.open || S.arrived) || state !== 'locked') { const c = this._crystal(true); if (c) return c; }
     if (state !== 'locked') {
       if (state === 'found' && F.built && G.finale) { const c = G.finale.console; if (c && c.position) return { x: c.position.x, y: c.position.y, z: c.position.z }; }
       return null;
