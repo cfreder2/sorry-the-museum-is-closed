@@ -8,6 +8,7 @@
 // typing, nothing kept between visits. The toy stands still while it is up (k.hold); E, Escape or LEAVE puts it away. Nothing is done per frame unless it is open.
 
 import { feature } from './features.js';
+import { clue } from './cluelog.js';      // the Field-trip notebook's clue log
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
@@ -156,10 +157,11 @@ feature({
     if (id === 'mail') {
       this.win.append(el('h3', '', 'INBOX'));
       const list = el('div', 'op-list');
-      for (const [from, subj, text] of p.d.mail) { const m = el('div', 'op-msg'); m.append(el('b', '', subj), el('small', '', 'From: ' + from), el('p', '', text)); list.append(m); }
+      p.d.mail.forEach(([from, subj, text], i) => { const m = el('div', 'op-msg'); m.append(el('b', '', subj), el('small', '', 'From: ' + from), el('p', '', text)); list.append(m); clue(`pc:${p.d.who}:mail:${i}`, 'mail', subj, `From: ${from}\n${text}`, p.name); });
       this.win.append(list);
     } else {
       this.win.append(el('h3', '', 'NOTE.TXT'), el('div', 'op-note', p.d.note.join('\n')));
+      clue(`pc:${p.d.who}:note`, 'desk', 'NOTE.TXT', p.d.note.join('\n'), p.name);
     }
     this._blip(700);
   },

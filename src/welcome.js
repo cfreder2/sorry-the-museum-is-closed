@@ -16,6 +16,7 @@ import { feature } from './features.js';
 import { fitText, twoFaced, SANS, rng } from './textures.js';
 import { MOTIF_COLOURS } from './motif.js';
 import { story } from './story.js';
+import { clue } from './cluelog.js';      // the Field-trip notebook's clue log
 
 const HAND = '"Marker Felt", "Chalkboard SE", "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive';
 const PEN = '"Bradley Hand", "Segoe Print", "Marker Felt", "Comic Sans MS", cursive';
@@ -499,12 +500,12 @@ feature({
   },
   _readNote(k) {
     if (this.showing === 'note') { this._card(null); return; }
-    this._card('note');
+    this._card('note'); clue('party:note', 'letter', 'A note on the bar', NOTE.join('\n') + '\n— D.', k.pos);
     if (story.add('party')) k.say('A party for guests from the stars. And the fireworks are the welcome.', 0.8, 6);
   },
   _readBook(k) {
     if (this.showing === 'book') { this._card(null); return; }
-    this._card('book');
+    this._card('book'); clue('party:book', 'book', 'GUEST BOOK', BOOK.map(([t, by]) => `${t}  — ${by}`).join('\n') + '\n(The last signature is in no alphabet at all, in green ink.)', k.pos);
     if (!this.bookRead) { this.bookRead = true; k.say('The last signature is in no alphabet at all. The ink is green, and still wet.', 0.8, 6); }
   },
 

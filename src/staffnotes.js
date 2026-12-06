@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { feature } from './features.js';
+import { clue } from './cluelog.js';      // the Field-trip notebook's clue log
 import { placingNow } from './placing.js';
 
 const HAND = '"Marker Felt", "Bradley Hand", "Segoe Print", "Chalkboard SE", "Comic Sans MS", "Comic Neue", cursive';
@@ -123,6 +124,7 @@ feature({
   _read(n, k) {
     if (this.showing === n) { this._show(null); return; }
     this._show(n); k.synth.note(700, 0.12, { type: 'triangle', vol: 0.03 });
+    clue('staff:' + n.id, 'staff', NOTES[n.id].by, NOTES[n.id].text, { x: n.x + n.nx * 0.5, y: n.y, z: n.z + n.nz * 0.5 });
     try { if (k.G.tm && k.G.tm.event) k.G.tm.event('staffnote', n.id); } catch { /* fine */ }
   },
   spots() { return placingNow() ? [] : (this.list || []).map(n => ({ kind: 'thing', id: 'staffnote-' + n.id, name: `Staff note (${NOTES[n.id].by}): ${NOTES[n.id].text.slice(0, 40)}`, x: n.x + n.nx * 0.5, y: n.y, z: n.z + n.nz * 0.5 })); },

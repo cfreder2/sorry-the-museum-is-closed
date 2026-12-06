@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { feature } from './features.js';
+import { clue } from './cluelog.js';      // the Field-trip notebook's clue log
 import { wallSpots, sameFloor, rng, galleryNo, claimed, claim, placingNow } from './placing.js';
 
 const FONT = '"Marker Felt", "Bradley Hand", "Segoe Print", "Chalkboard SE", "Comic Sans MS", "Comic Neue", cursive';
@@ -125,6 +126,7 @@ feature({
       if (best) put(best, text, null);
     }
     this._build(); this.placed = true;
+    for (const n of this.list) if (this.tally.has(n.id)) clue('note:' + n.text.slice(0, 60), 'note', '', n.text, n.room);      // (read on an earlier visit, before the notebook kept clues)
   },
 
   _build() {
@@ -169,6 +171,7 @@ feature({
     this._show(at);
     if (at) {
       const now = performance.now(); if (this.readingId !== at.id) { this.readingId = at.id; this.readSince = now; }
+      if (now - this.readSince >= 800) clue('note:' + at.text.slice(0, 60), 'note', '', at.text, at.room);
       if (now - this.readSince >= 800 && this.tally.add(at.id)) {
         k.synth.note(700, 0.12, { type: 'triangle', vol: 0.03 });
         if (this.tally.count === NEED) { k.say(`That is ${NEED} of the guard’s notes read.`, 4); k.find('notes'); }

@@ -18,6 +18,7 @@
 
 import * as THREE from 'three';
 import { feature } from './features.js';
+import { clue } from './cluelog.js';      // the Field-trip notebook's clue log
 
 const KEY = 'after-hours.topsecret';
 const RISE = 2.2;                    // seconds the shutter takes to roll up
@@ -200,6 +201,7 @@ feature({
   _open(r, k) {
     if (r.open) return;
     r.open = true; r.cam = RISE + 1.6; this._save();
+    if (SAYS[r.kind]) clue('plate:' + r.kind, 'plate', 'TOP SECRET', SAYS[r.kind].join('\n') + '\n— D.', r.room || r);
     const s = k.synth;
     if (s) {
       s.note(880, 0.1, { type: 'square', vol: 0.025 }); s.note(660, 0.14, { type: 'square', vol: 0.025, at: 0.12 });       // the lock lets go
