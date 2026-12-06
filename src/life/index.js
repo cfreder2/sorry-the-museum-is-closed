@@ -95,3 +95,4 @@ import './93781-study-for-horse-fair.js'; // 124A Bonheur, Study for The Horse F
 import './257286-breakfast-still-life.js'; // 212  Heda, Breakfast Still Life: window
 import './14586-poets-garden.js';    // 398  van Gogh, The Poet's Garden: autumn
 import './64029-bouquet-earthenware-vase.js'; // 230  Brueghel, Bouquet of Flowers in an Earthenware Vase: alight
+import './71573-a-holiday.js';     // 191  Potthast, A Holiday: wash
