@@ -22,17 +22,20 @@
 // the frame, and the cliff sinks back into the floor.
 //
 // How it is made: three draw calls. The headland and the sea are one mesh with one shader: the headland a heightfield
-// over the floor, 38 cm high, its top flat where the house stands, a cliff face of ochre, rose and violet rock
-// falling sheer to the sea behind and to the right, and a long grass slope down to the floor at the front and left,
+// over the floor on the left half, 22 cm high and low enough to see over, its top flat where the house stands, a
+// cliff face of ochre, rose and violet rock falling sheer to the sea behind it and down the middle of the piece, and a
+// grass slope down to the floor only at the front and left,
 // its strokes and the worn path's laid along the land; the sea lies flat at floor level round the cliff's foot and
-// behind it, never curving up the wall, its outer edge broken into dabs that thin into the floor, so the drop from the
+// behind it and fills the right half, never curving up the wall, its outer edge broken into dabs that thin into the
+// floor (as in his picture: the house left of the middle on the edge, the sea to the right and beyond), so the drop from the
 // house to the water is the cliff's whole height, and it comes up only where the haze has gone off it. The house is a
 // second: painted faces, his
 // rose and orange dabs over the lit stone, blue-violet over the shaded, lilac and rose down the roof. Everything else
 // is one instanced set of marks that face you: the fence's sticks and rail, the brambles (rust, violet and green), the
-// house's edges, and the haze itself, which is also painted as dabs into the ground, the sea and the house.
+// house's edges, and the haze itself, which is also painted into the sea and the house as dabs and over the
+// headland as a thin pearly film.
 //
-// Where it reaches: the headland lies from 1.25 m left of the picture's middle to 0.55 m right and 1.32 m out; the sea
+// Where it reaches: the headland lies from 1.3 m left of the picture's middle to 0.1 m right and 1.32 m out; the sea
 // on the floor from 1.3 m left to 1.3 m right, out to about 1.3 m at most; the haze never higher than 0.9 m, under
 // the frame's rail at 1.21 m. Nothing is solid: the toy drives through the haze and over the cliff. Nothing else in
 // Gallery 283 is alive.
@@ -67,30 +70,30 @@ const fbm = (x, y) => 0.5 * vn(x, y) + 0.3 * vn(x * 2.3 + 5.1, y * 2.1 + 1.7) + 
 // The headland: its top HT high; the cliff's edge (RIM) runs behind it and down its right side (which turns towards
 // you), and the land is in front of and to the left of that line. The sea lies flat on the floor round it and behind
 // it, out to SEAF(u) in front, its edge broken into dabs.
-const HT = 0.38, U0 = -1.25;
-const RIM = [[-1.3, 1.0], [-1.0, 0.92], [-0.98, 0.7], [-0.82, 0.52], [-0.5, 0.45], [-0.1, 0.42], [0.25, 0.45], [0.5, 0.55], [0.53, 0.75], [0.43, 1.0], [0.25, 1.32]];
-const LAND = RIM.concat([[0.25, 3], [-1.7, 3], [-1.7, 1.0]]);
+const HT = 0.22, U0 = -1.25;
+const RIM = [[-1.34, 0.62], [-1.2, 0.52], [-0.95, 0.5], [-0.55, 0.48], [-0.2, 0.5], [0.04, 0.58], [0.1, 0.75], [0.04, 1.0], [-0.12, 1.2], [-0.2, 1.34]];
+const LAND = RIM.concat([[-0.2, 3], [-1.7, 3], [-1.7, 0.62]]);
 function inside(u, o, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > o) !== (yj > o) && u < (xj - xi) * (o - yi) / (yj - yi) + xi) c = !c; } return c; }
 function distPoly(u, o, P) { let d = 9; for (let i = 0; i < P.length - 1; i++) { const [ax, ay] = P[i], [bx, by] = P[i + 1], px = u - ax, py = o - ay, qx = bx - ax, qy = by - ay, k = clamp01((px * qx + py * qy) / (qx * qx + qy * qy)); d = Math.min(d, Math.hypot(px - qx * k, py - qy * k)); } return d; }
 const rimSD = (u, o) => distPoly(u, o, RIM) * (inside(u, o, LAND) ? 1 : -1);
 // The house, in its own frame: x along the ridge from the gable end (which faces the left), z out of the long front wall
 // (which faces the room), y up, all scaled by HS. G is the middle of the gable's foot; its far corner is on the edge.
-const G = [-0.322, 0.825], DX = [0.966, -0.259], DZ = [0.259, 0.966], HS = 0.8;
+const G = [-0.63, 0.87], DX = [0.966, -0.259], DZ = [0.259, 0.966], HS = 0.8;
 const LEN = 0.62, DEP = 0.4, EH = 0.2, RH = 0.38, OV = 0.036, BASE = HT;
 const hu = (x, z) => G[0] + HS * (x * DX[0] + z * DZ[0]), ho = (x, z) => G[1] + HS * (x * DX[1] + z * DZ[1]);
 const HCU = hu(LEN / 2, 0), HCO = ho(LEN / 2, 0);
 // the land's height: flat round the house, a little uneven elsewhere; a steep face at the rim; slopes to the floor
 const landTop = (u, o) => HT + 0.05 * (fbm(u * 1.8 + 1.3, o * 1.8 + 4.1) - 0.5) * sm(Math.hypot((u - HCU) / 0.44, (o - HCO) / 0.34), 0.95, 1.5);
 const landH = (u, o) => landTop(u, o) * sm(rimSD(u, o) + 0.02 * (vn(u * 18, o * 18) - 0.5), -0.004, 0.06)
-  * sm(u + 0.16 * (vn(o * 4, 2.2) - 0.5) - 0.06 * Math.sin(o * 5.1), -1.25, -0.8) * (1 - sm(o + 0.1 * (vn(u * 4, 6.1) - 0.5) + 0.04 * Math.sin(u * 3.3 + 1.0), 0.92, 1.32));
-const SEAF = u => 0.62 + 0.45 * sm(-u, 0.6, 0.95) + 0.62 * sm(u, 0.05, 0.55) + 0.05 * Math.sin(u * 7.3 + 0.4);
+  * sm(u + 0.16 * (vn(o * 4, 2.2) - 0.5) - 0.06 * Math.sin(o * 5.1), -1.38, -0.98) * (1 - sm(o + 0.1 * (vn(u * 4, 6.1) - 0.5) + 0.04 * Math.sin(u * 3.3 + 1.0), 0.97, 1.33));
+const SEAF = u => 0.72 + 0.5 * sm(u, -0.35, 0.3) + 0.05 * Math.sin(u * 7.3 + 0.4);
 const seaEdge = (u, o) => Math.min(1.27 - Math.abs(u), o - 0.06, SEAF(u) - o);
 // the haze's ceiling: under the picture's sightline from the floor in front of it (the toy's eye), so from down there
 // it never stands in front of the canvas, and lower out to the sides (the same from low down at either side)
 const hazeCap = (u, o) => Math.min(0.16 + 0.6 * (1.7 - o), lerp(0.9, 0.66, sm(Math.abs(u), 0.5, 0.9)));
 // the path, worn pink, from the doors down the slope towards you; the fence just in from the cliff's edge
-const PATH = [[-0.07, 0.95], [-0.07, 1.05], [-0.05, 1.15], [-0.03, 1.25], [-0.02, 1.34]];
-const FENCE = [[0.24, 0.53], [0.42, 0.6], [0.45, 0.76], [0.37, 1.0], [0.22, 1.24]];
+const PATH = [[-0.39, 1.0], [-0.39, 1.08], [-0.37, 1.17], [-0.35, 1.26], [-0.34, 1.34]];
+const FENCE = [[-0.1, 0.56], [0.0, 0.63], [0.03, 0.77], [-0.03, 0.99], [-0.17, 1.2]];
 // ---------------------------------------------------------------- the clock
 // The haze pours out and the cliff rises in it; from T_LIFT the wind takes it off, steadily from the left (PEEL seconds a
 // metre), each part going in RISE seconds; where it has gone the cliff top has its colour and the water its green.
@@ -132,6 +135,8 @@ vec3 hazeOver(vec3 c, vec2 q, float dens) {
   c = mix(c, b.rgb, smoothstep(th + 0.04, th + 0.24, b.a) * 0.4);
   return mix(c, cPearl, 0.36 * dens);
 }
+// (on the headland the haze is a film, no dabs: dabs laid in the ground's own coordinates stream down its slope)
+vec3 hazeFilm(vec3 c, float dens, float n) { return mix(c, cPearl * (0.96 + 0.08 * n), clamp(dens * (0.6 + 0.3 * n), 0.0, 0.82)); }
 `;
 
 // ---------------------------------------------------------------- his touches: a sheet of marks for the cards
@@ -262,7 +267,7 @@ lifeFor(16542, {
     // the headland: a heightfield over the floor, rows from the wall outwards (so the near ones are drawn last). Its paint
     // lies where its surface unrolls: along each row and each column the way is measured over the ground, from the
     // house outwards, so a touch on a slope is as long as one on the top and lies the way the slope goes
-    { const NU = 96, NO = 50, U0g = -1.3, U1g = 1.02, O0g = 0.1, O1g = 1.32, b0 = pos.length / 3, H = [], e = 0.01;
+    { const NU = 96, NO = 50, U0g = -1.3, U1g = 0.3, O0g = 0.1, O1g = 1.32, b0 = pos.length / 3, H = [], e = 0.01;
       const UU = i => lerp(U0g, U1g, i / NU), OO = j => lerp(O0g, O1g, j / NO);
       for (let j = 0; j <= NO; j++) for (let i = 0; i <= NU; i++) H.push(landH(UU(i), OO(j)));
       const at = (i, j) => H[j * (NU + 1) + i];
@@ -381,7 +386,7 @@ if (vUO.z < 0.5 || vUO.z > 1.5) {
   c = mix(c, c * 1.08 + vec3(0.0, 0.025, 0.012), uWarm * lk * (1.0 - max(path, rk)) * 0.6);
   c = greyed(c, 0.82);
   // the haze over all of it, as his dabs
-  c = hazeOver(c, pq / 0.6, hazeD(p, tg.a));
+  c = hazeFilm(c, hazeD(p, tg.a), vno(p * 3.1 + vec2(uT * 0.04, 0.0)));
   hCol = c;
 } else {
   // ---- his sea, far below the cliff: flat round its foot and behind it, its edge broken into dabs that thin into the
@@ -589,7 +594,7 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     }
     // ---- the low bushes along the cliff's edge on the left, and one at the house's near corner: the same tangle
     for (let i = 0; i < 12; i++) {
-      const u = lerp(-0.86, -0.5, i / 11) + RR(-0.03, 0.03), o = lerp(0.58, 0.54, i / 11) + 0.03 * Math.sin(i * 1.7), sz = RR(0.07, 0.11);
+      const u = lerp(-1.12, -0.76, i / 11) + RR(-0.03, 0.03), o = lerp(0.6, 0.56, i / 11) + 0.03 * Math.sin(i * 1.7), sz = RR(0.07, 0.11);
       add(u, sz * 0.45, o, RR(-0.4, 0.4), 1, 0, sz * 1.2, sz * 1.2, BRAM + 1, pickB(), { r: 0.15, sway: 1, al: 0.9 });
       if (R() < 0.7) add(u + RR(-0.02, 0.02), sz * 0.8, o + 0.012, RR(-0.5, 0.5), 1, 0, sz * 0.85, sz * 0.9, BRAM, pickB(), { r: 0.35, sway: 1, al: 0.85 });
     }
@@ -609,7 +614,7 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     const top = this.TOP - 0.12;
     const tints = [[col('#b4adb7', 0.08), 3], [col('#aca6b8', 0.08), 2], [col('#b8a8b0', 0.08), 1.4], [col('#a8b2ae', 0.08), 1.1]], tw = tints.reduce((a, b) => a + b[1], 0);
     const tint = () => { let x = R() * tw; for (const [c, w] of tints) if ((x -= w) <= 0) return c; return tints[0][0]; };
-    const blobs = [[HCU, HCO + 0.16, HT + 0.18, 0.55, 0.3, 0.07], [-0.7, 0.8, HT + 0.1, 0.45, 0.32, 0.05], [0.82, 0.8, 0.15, 0.42, 0.42, 0.06], [-0.2, 1.18, 0.3, 0.6, 0.12, 0.06], [-0.1, 0.28, HT + 0.12, 1.05, 0.15, 0.06]];
+    const blobs = [[HCU, HCO + 0.16, HT + 0.18, 0.55, 0.3, 0.07], [-1.0, 0.85, HT + 0.1, 0.32, 0.3, 0.05], [0.6, 0.75, 0.15, 0.55, 0.45, 0.06], [-0.6, 1.18, 0.25, 0.55, 0.12, 0.06], [-0.1, 0.28, HT + 0.12, 1.05, 0.15, 0.06]];
     const vol = blobs.map(b => b[3] * b[4]), vt = vol.reduce((a, b) => a + b, 0);
     const inHouse = (u, o, pad) => { const du = (u - G[0]) / HS, dO = (o - G[1]) / HS, x = du * DX[0] + dO * DX[1], z = du * DZ[0] + dO * DZ[1]; pad /= HS; return x > -OV - pad && x < LEN + OV + pad && Math.abs(z) < DEP / 2 + OV + pad; };
     this.veil = [];
