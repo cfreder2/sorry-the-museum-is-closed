@@ -90,7 +90,7 @@ const boot = async () => {
   await p.goto(`http://127.0.0.1:${port}/?mode=explore&saved&noopen&awake${query ? '&' + query : ''}`, { waitUntil: 'domcontentloaded' });      // (?awake: every living work awake, so a look plays its show and no saucer comes to give the lamp its green: src/greenlamp.js)
   await p.waitForFunction('window.__ah && window.__ah.state === "play" && window.__life && window.__esc', { timeout: 300000, polling: 500 });
   await new Promise(r => setTimeout(r, 3000));
-  await p.addStyleTag({ content: '#room,#topleft,#map,#mapkey,#race,#fpv,#placard,#label,#studyBar,#tx,#drive,#pads,#trophyToast{display:none!important}' });
+  await p.addStyleTag({ content: '#ctlCard,#room,#topleft,#map,#mapkey,#race,#fpv,#placard,#label,#studyBar,#tx,#drive,#pads,#trophyToast{display:none!important}' });
   // ---- the test's own kit, in the page
   await p.evaluate(async () => {
     const G = window.__ah, esc = window.__esc, F = G.escapes, gp = await import('/src/guardplan.js'), { features } = await import('/src/features.js');
