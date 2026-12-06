@@ -74,6 +74,7 @@ import { noise } from './stagecraft.js';
 const TAU = Math.PI * 2;
 const sstep = (x, a, b) => { const q = clamp01((x - a) / (b - a)); return q * q * (3 - 2 * q); };
 const DT = 1 / 60, NS = 4;                              // the drops' step (s); the strands of the broom
+const HUSH = 0.0006;                                    // a loop's level held just under hearing (above the kit's 0.0005, where it stops)
 const MIST = 1.25;                                      // how long the cloud where a jet lands hangs (s)
 const PUFF = new Float32Array(12).map((_, i) => (i % 2 ? Math.sin : Math.cos)(Math.floor(i / 2) / 6 * Math.PI * 2));
 const hash = (a, b = 0) => { const q = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return q - Math.floor(q); };
@@ -620,7 +621,7 @@ lifeFor(210513, {
     this.P = [{}, {}]; this.v3 = new THREE.Vector3(); this.lc = { u: 0, out: 0 };
     this.S2 = [0, 0]; this.N2 = [0, 0]; this.E2 = [0, 0];
     this.sv = new THREE.Vector3(); this.tv = new THREE.Vector3(); this.wv = new THREE.Vector3(); this.cp = new THREE.Vector3();
-    this.Dd = {}; this.tru = {}; this.pv = new Float32Array(10);
+    this.Dd = {}; this.tru = {}; this.pv = new Float32Array(11); this.cv = new Float32Array(11);
     this.vp = Array.from({ length: 600 }, () => new THREE.Vector3()); this.np = 0;
     this.core = []; this.strands = [[], [], [], []]; this.list = []; this.hissK = [0, 0]; this.nv = 0;
     this.jetFloor = [new THREE.Color(C.saffron), new THREE.Color(C.roseWet)];
@@ -632,6 +633,14 @@ lifeFor(210513, {
     this.hiss = [L.voice().loop({ hp: 1700, lp: 5600 }), L.voice().loop({ hp: 1500, lp: 5000 })];
     this.patter = L.voice().loop({ hp: 260, lp: 1500 });
     this.heard = new Set();
+    // (the frame's sums run a couple of hundred times now, while the show is built, so the first push is drawn by code
+    // the browser has already compiled, not by its slow first pass in the middle of the show)
+    this.calm = false;
+    for (let i = 0; i < 200; i++) {
+      const t = i % 5 === 4 ? T_CYC + 2.4 + (i % 20) * 0.05 : PUSH[0][0] + 0.1 + (i % 40) * 0.05;
+      this.jets(L, t, false, this.lc); this.placeMan(L, i & 1, t, 1, 1, this.lc, 0, 0); this.blooms(t, 0);
+    }
+    this.jgeo.setDrawRange(0, 0);
   },
 
   // ---------------------------------------------------------------- the jet's own sums
@@ -674,6 +683,9 @@ lifeFor(210513, {
 
   start(L, resumed) {
     this.tb = null;
+    // (the noises are made now, as the look begins, and held just under hearing, so their making (two seconds of noise
+    // each) does not fall in the frame where the first jet flies)
+    if (!L.quiet) { this.hiss[0].set(HUSH); this.hiss[1].set(HUSH); this.patter.set(HUSH); }
     if (resumed) return;
     if (!L.quiet) { this.heard.clear(); noise(L.voice(), 0.05, { d: 1.6, vol: 0.012, lp: 700, hp: 90, attack: 0.5 }); }
   },
@@ -772,41 +784,45 @@ lifeFor(210513, {
   // ---------------------------------------------------------------- the jets
   // (the mesh's writer: a corner; a band through points facing the eye, its edges at edge times its middle's alpha, so
   // a soft edge is a band whose edges are clear; a soft round of mist; a drop)
-  pt(x, y, z, c, a) { const nv = this.nv, p = this.jpos, q = this.jcol; p[nv * 3] = x; p[nv * 3 + 1] = y; p[nv * 3 + 2] = z; q[nv * 4] = c.r; q[nv * 4 + 1] = c.g; q[nv * 4 + 2] = c.b; q[nv * 4 + 3] = a; this.nv = nv + 1; },
+  // (a corner from a slot of a small array of points, its alpha from another: only arrays and whole numbers are handed
+  // over, so nothing is boxed on the way)
+  pt(A, o, B, ao, c) { const nv = this.nv, p = this.jpos, q = this.jcol; p[nv * 3] = A[o]; p[nv * 3 + 1] = A[o + 1]; p[nv * 3 + 2] = A[o + 2]; q[nv * 4] = c.r; q[nv * 4 + 1] = c.g; q[nv * 4 + 2] = c.b; q[nv * 4 + 3] = B[ao]; this.nv = nv + 1; },
   ribbon(pts, w0, w1, c, mode, edge) {
     const n1 = pts.length - 1; if (n1 < 1 || this.nv + n1 * 12 > this.MAXV) return;
-    const cam = this.cp, tan = this.tv, view = this.wv, side = this.sv, pv = this.pv, hard = edge >= 1;
+    // (pv the last point's left, right and middle and its alphas (middle, edge); cv this one's, laid out the same)
+    const cam = this.cp, tan = this.tv, view = this.wv, side = this.sv, pv = this.pv, cv = this.cv, hard = edge >= 1;
     for (let i = 0; i <= n1; i++) {
       const p = pts[i], q = pts[i < n1 ? i + 1 : n1], o = pts[i > 0 ? i - 1 : 0], s = i / n1;
       tan.set(q.x - o.x, q.y - o.y, q.z - o.z).normalize(); view.set(cam.x - p.x, cam.y - p.y, cam.z - p.z).normalize();
       side.crossVectors(tan, view).normalize().multiplyScalar((w0 + (w1 - w0) * s) * 0.5);
-      const al = bandAlpha(mode, s), ae = al * edge, lx = p.x + side.x, ly = p.y + side.y, lz = p.z + side.z, rx = p.x - side.x, ry = p.y - side.y, rz = p.z - side.z;
+      cv[0] = p.x + side.x; cv[1] = p.y + side.y; cv[2] = p.z + side.z; cv[3] = p.x - side.x; cv[4] = p.y - side.y; cv[5] = p.z - side.z;
+      cv[6] = p.x; cv[7] = p.y; cv[8] = p.z; cv[9] = bandAlpha(mode, s); cv[10] = cv[9] * edge;
       if (i && hard) {
-        this.pt(pv[0], pv[1], pv[2], c, pv[9]); this.pt(pv[3], pv[4], pv[5], c, pv[9]); this.pt(rx, ry, rz, c, al);
-        this.pt(pv[0], pv[1], pv[2], c, pv[9]); this.pt(rx, ry, rz, c, al); this.pt(lx, ly, lz, c, al);
+        this.pt(pv, 0, pv, 9, c); this.pt(pv, 3, pv, 9, c); this.pt(cv, 3, cv, 9, c);
+        this.pt(pv, 0, pv, 9, c); this.pt(cv, 3, cv, 9, c); this.pt(cv, 0, cv, 9, c);
       } else if (i) {
-        const pe = pv[9] * edge;
-        this.pt(pv[0], pv[1], pv[2], c, pe); this.pt(lx, ly, lz, c, ae); this.pt(p.x, p.y, p.z, c, al);
-        this.pt(pv[0], pv[1], pv[2], c, pe); this.pt(p.x, p.y, p.z, c, al); this.pt(pv[6], pv[7], pv[8], c, pv[9]);
-        this.pt(pv[6], pv[7], pv[8], c, pv[9]); this.pt(p.x, p.y, p.z, c, al); this.pt(rx, ry, rz, c, ae);
-        this.pt(pv[6], pv[7], pv[8], c, pv[9]); this.pt(rx, ry, rz, c, ae); this.pt(pv[3], pv[4], pv[5], c, pe);
+        this.pt(pv, 0, pv, 10, c); this.pt(cv, 0, cv, 10, c); this.pt(cv, 6, cv, 9, c);
+        this.pt(pv, 0, pv, 10, c); this.pt(cv, 6, cv, 9, c); this.pt(pv, 6, pv, 9, c);
+        this.pt(pv, 6, pv, 9, c); this.pt(cv, 6, cv, 9, c); this.pt(cv, 3, cv, 10, c);
+        this.pt(pv, 6, pv, 9, c); this.pt(cv, 3, cv, 10, c); this.pt(pv, 3, pv, 10, c);
       }
-      pv[0] = lx; pv[1] = ly; pv[2] = lz; pv[3] = rx; pv[4] = ry; pv[5] = rz; pv[6] = p.x; pv[7] = p.y; pv[8] = p.z; pv[9] = al;
+      pv.set(cv);
     }
   },
   round(x, y, z, r, c, a, rim) {
     if (this.nv + 18 > this.MAXV) return;
     const cam = this.cp, view = this.wv, side = this.sv, tan = this.tv;
     view.set(cam.x - x, cam.y - y, cam.z - z).normalize(); side.set(0, 1, 0).cross(view).normalize(); tan.crossVectors(view, side).normalize();
-    for (let k = 0; k < 6; k++) {
-      const c0 = PUFF[k * 2], s0 = PUFF[k * 2 + 1], c1 = PUFF[(k * 2 + 2) % 12], s1 = PUFF[(k * 2 + 3) % 12];
-      this.pt(x, y, z, c, a);
-      this.pt(x + (side.x * c0 + tan.x * s0) * r, y + (side.y * c0 + tan.y * s0) * r, z + (side.z * c0 + tan.z * s0) * r, c, a * rim);
-      this.pt(x + (side.x * c1 + tan.x * s1) * r, y + (side.y * c1 + tan.y * s1) * r, z + (side.z * c1 + tan.z * s1) * r, c, a * rim);
+    const P = this.jpos, Q = this.jcol, ar = a * rim;
+    for (let k = 0, v = this.nv; k < 6; k++, v += 3) {
+      const c0 = PUFF[k * 2], s0 = PUFF[k * 2 + 1], c1 = PUFF[(k * 2 + 2) % 12], s1 = PUFF[(k * 2 + 3) % 12], j = v * 3, n = v * 4;
+      P[j] = x; P[j + 1] = y; P[j + 2] = z;
+      P[j + 3] = x + (side.x * c0 + tan.x * s0) * r; P[j + 4] = y + (side.y * c0 + tan.y * s0) * r; P[j + 5] = z + (side.z * c0 + tan.z * s0) * r;
+      P[j + 6] = x + (side.x * c1 + tan.x * s1) * r; P[j + 7] = y + (side.y * c1 + tan.y * s1) * r; P[j + 8] = z + (side.z * c1 + tan.z * s1) * r;
+      for (let e = 0; e < 3; e++) { Q[n + e * 4] = c.r; Q[n + e * 4 + 1] = c.g; Q[n + e * 4 + 2] = c.b; Q[n + e * 4 + 3] = e ? ar : a; }
     }
+    this.nv += 18;
   },
-  // (a point on the stage, into a pooled vector)
-  W(u, y, o, out) { const L = this.mL; return out.set(L.cx + L.tx * u + L.nx * o, L.y + y, L.cz + L.tz * u + L.nz * o); },
   // (a point of the stream, or of one of its strands (f), for a drop at tau after it left; blend carries the first
   // few centimetres from the drawn tip to the true one)
   at(Dd, tau, blend, f) {
@@ -816,8 +832,8 @@ lifeFor(210513, {
       const vyt = Dd.vy - G_ACC * tau, vl = Math.hypot(Dd.vx, vyt) || 1, a1 = Math.cos(ang) * spread, a2 = Math.sin(ang) * spread;
       u += -vyt / vl * a1; y += Dd.vx / vl * a1; o += a2;
     }
-    const v = this.vp[this.np < this.vp.length - 1 ? this.np++ : this.np];
-    return this.W(u, Math.max(0.013, y), o, v);
+    const v = this.vp[this.np < this.vp.length - 1 ? this.np++ : this.np], L = this.mL;
+    return v.set(L.cx + L.tx * u + L.nx * o, L.y + Math.max(0.013, y), L.cz + L.tz * u + L.nz * o);
   },
   // (the stream drawn a run at a time: where newer, slower drops are down already and older ones still in the air, it is two)
   flush(cols) {
@@ -865,7 +881,7 @@ lifeFor(210513, {
             const h1 = hash(te * 53.1, 1), h2 = hash(te * 17.7, 2), h3 = hash(te * 71.3, 3), w = Math.min(1, Dd.sp / J.speed * 1.6);
             const up = (0.05 + 0.07 * h2) * (1 - Math.exp(-5 * age)) * (1 - sstep(age, 0.7, MIST)), rr = (0.03 + 0.05 * h3) * (0.5 + Math.sqrt(age / MIST));
             const al = (calm ? 0.2 : 0.26) * w * sstep(age, 0, 0.1) * (1 - sstep(age, 0.45, MIST));
-            if (al > 0.004) { this.W(lu + (h1 - 0.5) * 0.12 * (0.4 + age), 0.02 + up + rr * 0.4, lo + (h3 - 0.5) * 0.1 * (0.4 + age), A); this.round(A.x, A.y, A.z, rr * 1.1, cols[(k / 4) % 2 ? 2 : 1], al, 0); }
+            if (al > 0.004) { const wu = lu + (h1 - 0.5) * 0.12 * (0.4 + age), wo = lo + (h3 - 0.5) * 0.1 * (0.4 + age); A.set(L.cx + L.tx * wu + L.nx * wo, L.y + 0.02 + up + rr * 0.4, L.cz + L.tz * wu + L.nz * wo); this.round(A.x, A.y, A.z, rr * 1.1, cols[(k / 4) % 2 ? 2 : 1], al, 0); }
           }
           // (and a drop or two springs from the wash, for a moment)
           if (tau < Dd.land + 0.16) {
@@ -874,7 +890,7 @@ lifeFor(210513, {
               const lt = tau - Dd.land;
               for (let s = 0; s < 2; s++) {
                 const h1 = hash(te * 91.7, s), h2 = hash(te * 37.3, s + 4), vy = 0.3 + 0.35 * h2, y = vy * lt - 0.5 * G_ACC * lt * lt;
-                if (y > 0) { this.W(lu + (h1 - 0.5) * 0.5 * lt, 0.013 + y, lo + (hash(te * 13.1, s + 9) - 0.5) * 0.4 * lt, A); this.round(A.x, A.y, A.z, 0.005 + 0.003 * h2, cols[1], 0.9, 0.55); }
+                if (y > 0) { const wu = lu + (h1 - 0.5) * 0.5 * lt, wo = lo + (hash(te * 13.1, s + 9) - 0.5) * 0.4 * lt; A.set(L.cx + L.tx * wu + L.nx * wo, L.y + 0.013 + y, L.cz + L.tz * wu + L.nz * wo); this.round(A.x, A.y, A.z, 0.005 + 0.003 * h2, cols[1], 0.9, 0.55); }
               }
             }
           }
@@ -928,7 +944,7 @@ lifeFor(210513, {
       if (lt > 1.2 && !H.has(101 + kk * 2)) { H.add(101 + kk * 2); if (dt > 0 && lt < 1.45) noise(v, 0, { d: 0.4, vol: 0.01 * k, lp: 520, hp: 110, attack: 0.08 }); }
     }
     const cam = L.k.G.camera.position, near = Math.max(0, 1 - Math.hypot(cam.x - L.cx, cam.z - L.cz) / 10);
-    this.hiss[0].set(this.hissK[0] * 0.022 * k * near, 0.06); this.hiss[1].set(this.hissK[1] * 0.022 * k * near, 0.06);
-    this.patter.set(Math.min(1, (this.landK || 0) / 20) * 0.02 * k * near, 0.12);
+    this.hiss[0].set(Math.max(HUSH, this.hissK[0] * 0.022 * k * near), 0.06); this.hiss[1].set(Math.max(HUSH, this.hissK[1] * 0.022 * k * near), 0.06);
+    this.patter.set(Math.max(HUSH, Math.min(1, (this.landK || 0) / 20) * 0.02 * k * near), 0.12);
   },
 });
