@@ -31,9 +31,9 @@
 // cauliflower edge of wet colour, and drops spring from it. As each plunger reaches its end the arc falls short and
 // dribbles out. They lower their syringes, and both lift their heads to the picture, to the party they came from, and
 // stand so. If you keep looking, every seven seconds one of them fills again and sends a lower arc to a new place on
-// the wash, and the old stains dry paler. When you stop looking each man sinks into the wash, the colour standing at
-// the line where he meets it, then the basins after them, and nothing is left but the colour, which draws back under the
-// frame.
+// the wash, and the old stains dry paler. When you stop looking the two men sink into the wash together, quickly, the
+// colour standing at the line where each meets it, then the basins after them, and nothing is left but the colour,
+// which draws back under the frame.
 //
 // How it is made: three draw calls. The figures and the basins are one mesh of flat painted parts on one sheet (a
 // skirt, a torso that bends at the waist, a head that nods on the neck, two arms of two bones each that reach for the
@@ -546,7 +546,7 @@ lifeFor(210513, {
   float wn = 0.35 * rh(floor(vMapUv * 260.0)) + 0.65 * (0.5 + 0.5 * sin(vMapUv.x * 210.0 + sin(vMapUv.y * 90.0) * 2.0));
   float ed = vRev >= 0.0 ? vRev - vH + 0.045 * (wn - 0.5) : vH + 0.03 * (wn - 0.5) - 0.006;
   if (ed < 0.0) discard;
-  diffuseColor.rgb = mix(diffuseColor.rgb, vWet * 0.92, (1.0 - smoothstep(0.0, 0.1, ed)) * 0.9) * uDim;`);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vWet * 0.92, (1.0 - smoothstep(0.0, 0.16, ed)) * 0.95) * uDim;`);
     };
     fm.customProgramCacheKey = () => 'holi-figures';
     const fmesh = this.fmesh = new THREE.Mesh(fg, fm); fmesh.renderOrder = 6; fmesh.frustumCulled = false; L.add(fmesh);
@@ -633,7 +633,7 @@ lifeFor(210513, {
     this.wu.uFade.value = 1;
     // ---- the men and their basins
     // (going back, they do not uncolour: each sinks into the wash, the left one first, and his basin after him)
-    const sinkOf = m => (ret ? ease.in(ramp(L.ret, 0.0 + 0.05 * m, 0.38 + 0.05 * m)) : 0), bowlSinkK = ret ? ease.in(ramp(L.ret, 0.08, 0.4)) : 0;
+    const sinkOf = m => (ret ? ease.in(ramp(L.ret, 0.02 * m, 0.28 + 0.02 * m)) : 0), bowlSinkK = ret ? ease.in(ramp(L.ret, 0.12, 0.34)) : 0;
     const rise = m => (ret ? 1 - sinkOf(m) : ease.inOut(ramp(t, T.rise[m][0], T.rise[m][1])));
     const bowlRise = ret ? 1 - bowlSinkK : ease.inOut(ramp(t, 0.4, 1.3));
     for (let m = 0; m < 2; m++) this.placeMan(L, m, t, ret ? -1 : rise(m) * 0.62 * SC, ret ? -1 : bowlRise * 0.18 * SC, lc, sinkOf(m) * 0.84, bowlSinkK * 0.2);
