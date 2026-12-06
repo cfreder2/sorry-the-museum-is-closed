@@ -112,6 +112,7 @@ import { ROOM, rowSVG, countParts } from './glyphs.js';
 import './exhibits-egypt.js';      // the hands-on exhibits in the Egyptian rooms (src/exhibits.js, docs/EXHIBITS.md): after everything dealt, which they must not move
 import './exhibits-africa.js';     // and those in Gallery 227: brass casting, the talking drum, kente (clear of the scavengers' corner: after scavengers.js)
 import { lessons } from './learned.js';
+import { clues, forgetClues, bindClues, KINDS as CLUE_KINDS } from './cluelog.js';      // the notebook's clue log
 import { createWords, undirected } from './words.js';      // ONE channel for every line said on the screen: one at a time, read before replaced, no directions (src/words.js)
 import { Seal } from './seal.js';        // nothing of the world above drawn while shut in down below      // what was learned at them, for the notebook
 import './look.js';              // the look pass over the finished world: the snow's drifts, soft shadows under what moves (last: src/finish.js)
@@ -213,6 +214,7 @@ $('build').textContent = 'Version ' + BUILD;                 // on the title scr
 G.soundtrack = soundtrack;
 Object.defineProperty(window, '__ah', { configurable: true, get() { tm.handleTouched = true; return G; } });
 try { const s = JSON.parse(localStorage.getItem('after-hours.seen') || '[]'); if (Array.isArray(s)) G.seen = s.filter(w => w && typeof w === 'object' && w.id != null); } catch { /* no storage */ }      // (only what note() writes: a record of another shape threw at every look, and in the notebook)
+bindClues(() => G.plan, () => G.roomId);      // (the clue log names the room a clue was read in)
 
 // ---- art score, trophies and the garage (score.js, trophies.js, garage.js) ----
 const note = w => { if (G.seen.some(s => s.id === w.id)) return; G.seen.push({ id: w.id, t: w.t, a: w.a, img: w.img }); try { localStorage.setItem('after-hours.seen', JSON.stringify(G.seen)); } catch { /* fine */ } };      // into the notebook
@@ -618,7 +620,7 @@ function keep() {
 function newGame() {
   G.museum.forget();
   score.reset();
-  G.seen = []; bestAir = 0; G.perched.clear(); G.told.clear(); G.poker.reset(); G.hockey.reset(); G.roofed = false;
+  G.seen = []; forgetClues(); bestAir = 0; G.perched.clear(); G.told.clear(); G.poker.reset(); G.hockey.reset(); G.roofed = false;
   G.arcade.reset();
   G.lights.reset();
   G.arcade.reset(); G.secret.reset(); G.boards.reset(); G.heist.fresh();
@@ -832,30 +834,70 @@ function pause() {
   show('pause');
 }
 
-function openNotebook() {
+// The Field-trip notebook (the owner, 2026-12-06): three pages. Clues: every clue read, word for word, in the order found
+// (src/cluelog.js). Paintings: the works looked at, each marked if it carries an anomaly (a work the visitors' dreaming
+// can wake, src/paintlife.js: asleep, or already woken), with a filter: All, Anomalies, No anomaly. Exhibits: what was
+// learned at the hands-on exhibits (src/learned.js), shown only once there is some. Every entry is a button, so a pad's
+// d-pad walks down the page and the page scrolls with it; choosing one does nothing more.
+const nb = { tab: null, filter: 'all' };
+function nbAnomalies() {
+  const pl = FEATURES.find(f => f.id === 'paintlife'), m = new Map();
+  for (const L of (pl && pl.lives) || []) if (L.art && L.art.work) m.set(L.art.work.id, { awake: !!L.awake, work: L.art.work });
+  return m;
+}
+const nbEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+function openNotebook(tab) {
+  const found = clues(), learnt = lessons();
+  if (tab) nb.tab = tab;
+  if (!nb.tab || (nb.tab === 'learned' && !learnt.length)) nb.tab = found.length || !G.seen.length ? 'clues' : 'art';
+  for (const b of document.querySelectorAll('#nbTabs [data-nb]')) {
+    const on = b.dataset.nb === nb.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+    b.hidden = b.dataset.nb === 'learned' && !learnt.length;
+  }
+  $('nbFilter').hidden = nb.tab !== 'art';
   const grid = $('nbGrid');
-  grid.textContent = '';
+  grid.textContent = ''; grid.className = 'nb-' + nb.tab; grid.scrollTop = 0;
+  if (nb.tab === 'clues') {
+    $('nbCount').textContent = found.length === 1 ? '1 clue found' : `${found.length} clues found`;
+    if (!found.length) grid.append(nbEl('div', 'empty', 'No clues yet. Notes, files and boards you read are kept here.'));
+    found.forEach((c, i) => {
+      const b = nbEl('button', 'clue'); b.type = 'button';
+      const head = nbEl('span', 'cHead'); head.append(nbEl('span', 'cNo', String(i + 1)), nbEl('span', 'cKind', CLUE_KINDS[c.kind] || 'Note'), c.where ? nbEl('span', 'cWhere', c.where) : '');
+      b.append(head); if (c.title) b.append(nbEl('span', 'cTitle', c.title)); b.append(nbEl('span', 'cText', c.text));
+      grid.append(b);
+    });
+    return show('notebook');
+  }
+  if (nb.tab === 'learned') {
+    $('nbCount').textContent = `${learnt.length} learned at the exhibits`;
+    for (const e of learnt) { const d = nbEl('button', 'lesson'); d.type = 'button'; d.append(nbEl('b', '', e.title), nbEl('small', '', e.where || ''), nbEl('p', '', e.text)); grid.append(d); }
+    return show('notebook');
+  }
+  // Paintings: the works looked at, newest first, and any woken work that somehow is not among them.
+  const anom = nbAnomalies(), list = [...G.seen].reverse();
+  for (const [id, a] of anom) if (a.awake && !list.some(w => w.id === id)) list.push({ id, t: a.work.t, a: a.work.a, img: a.work.img });
+  const nA = list.filter(w => anom.has(w.id)).length, counts = { all: list.length, anom: nA, plain: list.length - nA };
+  for (const b of document.querySelectorAll('#nbFilter [data-nbf]')) {
+    const f = b.dataset.nbf, on = f === nb.filter; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.textContent = `${{ all: 'All', anom: 'Anomalies', plain: 'No anomaly' }[f]} ${counts[f]}`;
+  }
   $('nbCount').textContent = `${G.museum.seenCount} of ${G.museum.arts.length} works seen`;
-  // What was learned at the hands-on exhibits (src/exhibits.js), a line each, above the works seen.
-  const learnt = lessons();
-  for (const e of learnt) {
-    const d = document.createElement('div'), b = document.createElement('b'), w = document.createElement('small'), p = document.createElement('p');
-    d.className = 'lesson'; b.textContent = e.title; w.textContent = e.where || ''; p.textContent = e.text; d.append(b, w, p); grid.append(d);
-  }
-  if (!G.seen.length && !learnt.length) {
-    const d = document.createElement('div'); d.className = 'empty';
-    d.textContent = 'Pull up to a work and look closer. It will be kept here.';
-    grid.append(d);
-  }
-  for (const w of [...G.seen].reverse()) {
-    const f = document.createElement('figure'), img = document.createElement('img'), c = document.createElement('figcaption');
+  const shown = list.filter(w => nb.filter === 'all' || (nb.filter === 'anom') === anom.has(w.id));
+  if (!shown.length) grid.append(nbEl('div', 'empty', !list.length ? 'Pull up to a work and look closer. It will be kept here.' : nb.filter === 'anom' ? 'No anomalies among the works seen yet.' : 'Every work seen so far has an anomaly.'));
+  for (const w of shown) {
+    const f = nbEl('button', 'art'); f.type = 'button';
+    const img = document.createElement('img'), c = nbEl('span', 'cap');
     img.loading = 'lazy'; img.alt = w.t; img.src = imageUrl(w, 200);
     c.textContent = w.t + (w.a ? ', ' + w.a : '');
-    { const n = score.viewsOf(w.id), sm = document.createElement('small'); sm.textContent = n === 1 ? 'looked at once' : `looked at ${n} times`; if (n) c.append(sm); }
+    const a = anom.get(w.id);
+    if (a) c.append(nbEl('small', 'anom' + (a.awake ? ' awake' : ''), a.awake ? 'Anomaly · woken' : 'Anomaly · asleep'));
+    { const n = score.viewsOf(w.id); if (n) c.append(nbEl('small', '', n === 1 ? 'looked at once' : `looked at ${n} times`)); }
     f.append(img, c); grid.append(f);
   }
   show('notebook');
 }
+for (const b of document.querySelectorAll('#nbTabs [data-nb]')) b.addEventListener('click', () => { openNotebook(b.dataset.nb); b.focus({ preventScroll: true }); });
+for (const b of document.querySelectorAll('#nbFilter [data-nbf]')) b.addEventListener('click', () => { nb.filter = b.dataset.nbf; openNotebook('art'); b.focus({ preventScroll: true }); });
 
 // The button a prompt names is the one on whatever is in your hands: E on a keyboard, A on a gamepad.
 const E = () => (input.pad ? 'X' : 'E');      // (the pad's look-closer button: src/input.js, PAD)
