@@ -9,11 +9,11 @@
 // all round and below it the sea, pearl grey, going up into a white horizon. Nothing in it moves but the air. So the
 // word is the thing the picture is made of, haze, and the show is the haze lifting off it.
 //
-// Look at it and his white comes out first: a cloud of his dabs (white, lilac, pale rose, a little green, laid every
-// way, thick in places and thin in others) billows down from under the frame and gathers in a cloud over the floor,
-// and in it the cliff comes up out of the floor, a headland with the house on its edge, growing course by course out
-// of its top. Then the wind off the sea takes the haze, steadily from the left: dab by dab it breaks up, rises and
-// drifts away over the water, and where it has gone the cliff top has its colour back (the grass, the worn path, the
+// Look at it and his white comes out first: pearly veils of it (long level touches, white, lilac, pale rose, thin
+// enough to see through at their edges) come down from under the frame and settle low and flat over the floor, and in
+// them the cliff comes up out of the floor, a headland with the house on its edge, growing course by course out
+// of its top. Then the wind off the sea takes the haze, steadily from the left: veil by veil it thins, lifts a little
+// and drifts away over the water, stretching out, and where it has gone the cliff top has its colour back (the grass, the worn path, the
 // fence and its tangle of brambles, the cliff's face of ochre, rose and lilac falling to the water); the house comes
 // out rose and orange in the light (one low warm note as it does); and the sea below and beyond it clears: the pale
 // grey breaks and the bright green under it shows in level streaks, as he scraped it, with rose light on the water,
@@ -22,17 +22,18 @@
 // the frame, and the cliff sinks back into the floor.
 //
 // How it is made: three draw calls. The headland and the sea are one mesh with one shader: the headland a heightfield
-// over the floor, 32 cm high, its top flat where the house stands, falling steeply at the cliff's edge behind and to
-// the right and sloping down to the floor at the front and left; the sea a sweep that runs from the floor round the
-// headland's foot and curves up the wall to a horizon at 0.8 m, so it lies below the cliff and goes away beyond it
-// (it is never a flat sheet on the floor: it rises from the cliff's foot), and it comes up only where the haze has gone
-// off it. The house is a second: painted faces, his
+// over the floor, 38 cm high, its top flat where the house stands, a cliff face of ochre, rose and violet rock
+// falling sheer to the sea behind and to the right, and a long grass slope down to the floor at the front and left,
+// its strokes and the worn path's laid along the land; the sea lies flat at floor level round the cliff's foot and
+// behind it, never curving up the wall, its outer edge broken into dabs that thin into the floor, so the drop from the
+// house to the water is the cliff's whole height, and it comes up only where the haze has gone off it. The house is a
+// second: painted faces, his
 // rose and orange dabs over the lit stone, blue-violet over the shaded, lilac and rose down the roof. Everything else
 // is one instanced set of marks that face you: the fence's sticks and rail, the brambles (rust, violet and green), the
 // house's edges, and the haze itself, which is also painted as dabs into the ground, the sea and the house.
 //
-// Where it reaches: the headland lies from 1.25 m left of the picture's middle to 0.6 m right and 1.32 m out; the sea
-// from 1.3 m left to 1.3 m right, out to 1.0 m and up to 0.82 m on the wall; the haze never higher than 0.9 m, under
+// Where it reaches: the headland lies from 1.25 m left of the picture's middle to 0.55 m right and 1.32 m out; the sea
+// on the floor from 1.3 m left to 1.3 m right, out to about 1.3 m at most; the haze never higher than 0.9 m, under
 // the frame's rail at 1.21 m. Nothing is solid: the toy drives through the haze and over the cliff. Nothing else in
 // Gallery 283 is alive.
 //
@@ -63,11 +64,12 @@ const vn = (x, y) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix
 const fbm = (x, y) => 0.5 * vn(x, y) + 0.3 * vn(x * 2.3 + 5.1, y * 2.1 + 1.7) + 0.2 * vn(x * 5.3 + 2.2, y * 4.7 + 8.3);
 
 // ---------------------------------------------------------------- the place (u along the wall, h up, o out from it)
-// The headland: its top HT high; the cliff's edge (RIM) runs behind it and down its right side, and the land is in front
-// of and to the left of that line. The sea sweeps from the floor (out to SEA(u)) up to the wall at HC and on up it.
-const HT = 0.32, HC = 0.45, OW = 0.03, U0 = -1.25;
-const RIM = [[-1.35, 0.5], [-0.9, 0.56], [-0.5, 0.47], [-0.1, 0.44], [0.25, 0.47], [0.45, 0.56], [0.55, 0.75], [0.57, 1.0], [0.52, 1.4]];
-const LAND = RIM.concat([[0.52, 3], [-1.7, 3], [-1.7, 0.5]]);
+// The headland: its top HT high; the cliff's edge (RIM) runs behind it and down its right side (which turns towards
+// you), and the land is in front of and to the left of that line. The sea lies flat on the floor round it and behind
+// it, out to SEAF(u) in front, its edge broken into dabs.
+const HT = 0.38, U0 = -1.25;
+const RIM = [[-1.3, 1.0], [-1.0, 0.92], [-0.98, 0.7], [-0.82, 0.52], [-0.5, 0.45], [-0.1, 0.42], [0.25, 0.45], [0.5, 0.55], [0.53, 0.75], [0.43, 1.0], [0.25, 1.32]];
+const LAND = RIM.concat([[0.25, 3], [-1.7, 3], [-1.7, 1.0]]);
 function inside(u, o, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > o) !== (yj > o) && u < (xj - xi) * (o - yi) / (yj - yi) + xi) c = !c; } return c; }
 function distPoly(u, o, P) { let d = 9; for (let i = 0; i < P.length - 1; i++) { const [ax, ay] = P[i], [bx, by] = P[i + 1], px = u - ax, py = o - ay, qx = bx - ax, qy = by - ay, k = clamp01((px * qx + py * qy) / (qx * qx + qy * qy)); d = Math.min(d, Math.hypot(px - qx * k, py - qy * k)); } return d; }
 const rimSD = (u, o) => distPoly(u, o, RIM) * (inside(u, o, LAND) ? 1 : -1);
@@ -79,15 +81,16 @@ const hu = (x, z) => G[0] + HS * (x * DX[0] + z * DZ[0]), ho = (x, z) => G[1] + 
 const HCU = hu(LEN / 2, 0), HCO = ho(LEN / 2, 0);
 // the land's height: flat round the house, a little uneven elsewhere; a steep face at the rim; slopes to the floor
 const landTop = (u, o) => HT + 0.05 * (fbm(u * 1.8 + 1.3, o * 1.8 + 4.1) - 0.5) * sm(Math.hypot((u - HCU) / 0.44, (o - HCO) / 0.34), 0.95, 1.5);
-const landH = (u, o) => landTop(u, o) * sm(rimSD(u, o) + 0.02 * (vn(u * 18, o * 18) - 0.5), -0.004, 0.08)
-  * sm(u + 0.16 * (vn(o * 4, 2.2) - 0.5) - 0.06 * Math.sin(o * 5.1), -1.22, -0.9) * (1 - sm(o + 0.12 * (vn(u * 4, 6.1) - 0.5) + 0.05 * Math.sin(u * 3.3 + 1.0), 1.06, 1.32));
-const SEA = u => lerp(0.75, 1.0, sm(u, 0.4, 0.8));
+const landH = (u, o) => landTop(u, o) * sm(rimSD(u, o) + 0.02 * (vn(u * 18, o * 18) - 0.5), -0.004, 0.06)
+  * sm(u + 0.16 * (vn(o * 4, 2.2) - 0.5) - 0.06 * Math.sin(o * 5.1), -1.25, -0.8) * (1 - sm(o + 0.1 * (vn(u * 4, 6.1) - 0.5) + 0.04 * Math.sin(u * 3.3 + 1.0), 0.92, 1.32));
+const SEAF = u => 0.62 + 0.45 * sm(-u, 0.6, 0.95) + 0.62 * sm(u, 0.05, 0.55) + 0.05 * Math.sin(u * 7.3 + 0.4);
+const seaEdge = (u, o) => Math.min(1.27 - Math.abs(u), o - 0.06, SEAF(u) - o);
 // the haze's ceiling: under the picture's sightline from the floor in front of it (the toy's eye), so from down there
 // it never stands in front of the canvas, and lower out to the sides (the same from low down at either side)
 const hazeCap = (u, o) => Math.min(0.16 + 0.6 * (1.7 - o), lerp(0.9, 0.66, sm(Math.abs(u), 0.5, 0.9)));
 // the path, worn pink, from the doors down the slope towards you; the fence just in from the cliff's edge
-const PATH = [[-0.07, 0.95], [-0.03, 1.05], [0.04, 1.15], [0.09, 1.25], [0.12, 1.34]];
-const FENCE = [[0.24, 0.55], [0.38, 0.61], [0.47, 0.77], [0.5, 1.0], [0.47, 1.28]];
+const PATH = [[-0.07, 0.95], [-0.07, 1.05], [-0.05, 1.15], [-0.03, 1.25], [-0.02, 1.34]];
+const FENCE = [[0.24, 0.53], [0.42, 0.6], [0.45, 0.76], [0.37, 1.0], [0.22, 1.24]];
 // ---------------------------------------------------------------- the clock
 // The haze pours out and the cliff rises in it; from T_LIFT the wind takes it off, steadily from the left (PEEL seconds a
 // metre), each part going in RISE seconds; where it has gone the cliff top has its colour and the water its green.
@@ -96,7 +99,7 @@ const liftAt = u => T_LIFT + (u - U0) * PEEL;                // when the haze ov
 const front = t => (t - T_LIFT - 0.3) / PEEL + U0;            // the line (in u) the ground is clear to, at t
 const T_HOUSE = liftAt(HCU) + 0.4, T_CLEAR = liftAt(1.2) + RISE;
 const SOFT = 0, DRAG = 1, TWIG = 3, BRAM = 4, HAZE = 8;      // (brambles: 4, 5)
-const NC = 560;
+const NC = 360;
 const EXPOSE = 0.72;      // (his values: the gallery's tone lifts unlit paint, and this keeps it at the picture's own)
 
 const glslPoly = (P, name) => `float ${name}(vec2 p) { float d = 9.0; ${P.slice(0, -1).map((a, i) => `d = min(d, seg(p, vec2(${GL(a[0])}, ${GL(a[1])}), vec2(${GL(P[i + 1][0])}, ${GL(P[i + 1][1])})));`).join(' ')} return d; }`;
@@ -125,9 +128,9 @@ vec3 hazeOver(vec3 c, vec2 q, float dens) {
   vec2 dr = vec2(uT * 0.004, uT * 0.0015);
   vec4 a = texture2D(tHaze, q + dr), b = texture2D(tHaze, q * 1.73 + vec2(0.37, 0.61) - dr * 1.4);
   float th = 1.0 - dens * 0.62;
-  c = mix(c, a.rgb, smoothstep(th, th + 0.04, a.a) * 0.92);
-  c = mix(c, b.rgb, smoothstep(th + 0.1, th + 0.14, b.a) * 0.8);
-  return mix(c, cPearl, 0.14 * dens);
+  c = mix(c, a.rgb, smoothstep(th - 0.06, th + 0.16, a.a) * 0.55);
+  c = mix(c, b.rgb, smoothstep(th + 0.04, th + 0.24, b.a) * 0.4);
+  return mix(c, cPearl, 0.36 * dens);
 }
 `;
 
@@ -171,12 +174,13 @@ function markAtlas(rand) {
   cell(TWIG, 5, Y => { let x = R(-3, 3); for (let k = 0; k < 4; k++) { const y0 = Y * (0.9 - k * 0.45), y1 = Y * (0.9 - (k + 1) * 0.45), x1 = x + R(-4, 4); touch(x, y0, x1, y1, R(7, 10), R(110, 170), 1); x = x1; } }, 1.0);
   cell(BRAM, 1.3, Y => bramble(Y, 34), 1.15);
   cell(BRAM + 1, 1.6, Y => bramble(Y, 24), 1.1);
-  // 8: haze: a little cloud of his dabs, short touches laid every way (more of them level), thick in the middle and
-  // broken at the edge, each touch its own strength, so the card's edge is the touches' ends and never a line
-  cell(HAZE, 1.3, Y => {
-    for (let i = 0; i < 46; i++) {
-      const an = R(0, TAU), rd = Math.pow(R(), 0.6), x = Math.cos(an) * 34 * rd, y = Math.sin(an) * Y * 0.78 * rd, a = R() < 0.55 ? R(-0.5, 0.5) : R(0, TAU), l = R(12, 26) * (1 - 0.3 * rd), w = R(8, 14) * (1 - 0.3 * rd);
-      touch(x - Math.cos(a) * l / 2, y - Math.sin(a) * l / 2, x + Math.cos(a) * l / 2, y + Math.sin(a) * l / 2, w, R(165, 225), R(0.6, 1) * (1 - 0.45 * rd));
+  // 8: haze: a veil, long level touches laid side by side along the card (its length is the cell's height), thick
+  // in the middle and thinning to nothing at the ends and the edges, then softened, so it lies on the land as a
+  // translucent film and never as a puff or a blossom
+  cell(HAZE, 3.4, Y => {
+    for (let i = 0; i < 90; i++) {
+      const g = (R() + R() + R()) / 1.5 - 1, x = g * 24, y = R(-0.72, 0.72) * Y, e = Math.max(Math.abs(g), Math.abs(y / Y) / 0.8), a = Math.PI / 2 + R(-0.1, 0.1), l = R(40, 90), w = R(8, 15);
+      touch(x - Math.cos(a) * l / 2, y - Math.sin(a) * l / 2, x + Math.cos(a) * l / 2, y + Math.sin(a) * l / 2, w, R(175, 210), R(0.3, 0.6) * (1 - e * e));
     }
   }, 1.0);
   const c = gl.getImageData(0, 0, W, H).data, d = ga.getImageData(0, 0, W, H).data, out = new Uint8Array(W * H * 4);
@@ -185,6 +189,10 @@ function markAtlas(rand) {
   { const i = SOFT, x0 = (i % 8) * CW, y0 = Math.floor(i / 8) * CHH, T = new Float32Array(CW * CHH);
     for (let y = 0; y < CHH; y++) for (let x = 0; x < CW; x++) T[y * CW + x] = A[(y0 + y) * W + x0 + x];
     blur(T, CW, CHH, 6, 3);
+    for (let y = 0; y < CHH; y++) for (let x = 0; x < CW; x++) A[(y0 + y) * W + x0 + x] = T[y * CW + x]; }
+  { const i = HAZE, x0 = (i % 8) * CW, y0 = Math.floor(i / 8) * CHH, T = new Float32Array(CW * CHH);
+    for (let y = 0; y < CHH; y++) for (let x = 0; x < CW; x++) T[y * CW + x] = A[(y0 + y) * W + x0 + x];
+    blur(T, CW, CHH, 4, 2);
     for (let y = 0; y < CHH; y++) for (let x = 0; x < CW; x++) A[(y0 + y) * W + x0 + x] = T[y * CW + x]; }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, n = 0.6 + 0.4 * (0.66 * vn(x / 9, y / 9) + 0.34 * vn(x / 3.7 + 7, y / 3.7 + 3));
@@ -211,7 +219,7 @@ function soften(t, r, passes = 2) {
 lifeFor(16542, {
   title: /^The Customs House at Varengeville/,
   word: 'haze',
-  stage: { out: 1.3, half: 1.2, cam: { dist: 2.2, height: 1.2, side: 0.25, fov: 58, lookU: -0.05, lookOut: 0.5, lookH: 0.8, floorOut: 0.78 } },
+  stage: { out: 1.3, half: 1.2, cam: { dist: 2.2, height: 1.2, side: 0.5, fov: 58, lookU: 0.0, lookOut: 0.55, lookH: 0.8, floorOut: 0.78 } },
   wake: 2, ret: 2.1,
 
   build(L) {
@@ -238,29 +246,43 @@ lifeFor(16542, {
 
   // ---------------------------------------------------------------- the headland, and the sea round it and beyond it
   buildGround(L, col, css) {
-    const pos = [], uo = [], hs = [], qq = [], v = new THREE.Vector3(), idx = [];
-    // the sea first (the land is drawn over it): a sweep from the floor round the headland's foot up the wall to the
-    // horizon. aUO: u, the way along it in metres, 1; aHS: how far up it is (0 at the near edge, 1 at the horizon), and
-    // where it is on the floor (o)
-    { const NU = 52, NA = 22, NW = 8, top = Math.min(0.82, this.TOP), b0 = pos.length / 3;
-      for (let i = 0; i <= NU; i++) {
-        const u = lerp(-1.3, 1.3, i / NU), of = SEA(u), pts = [];
-        for (let k = 0; k <= NA; k++) { const th = k / NA * Math.PI / 2; pts.push([of - (of - OW) * Math.sin(th), 0.005 + HC * (1 - Math.cos(th))]); }
-        for (let k = 1; k <= NW; k++) pts.push([OW, 0.005 + HC + (top - HC - 0.005) * k / NW]);
-        let S = 0; const Ss = [0]; for (let k = 1; k < pts.length; k++) { S += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); Ss.push(S); }
-        pts.forEach(([o, h], k) => { L.floor(u, o, v); v.y += h; pos.push(v.x, v.y, v.z); uo.push(u, Ss[k], 1); hs.push(Ss[k] / S, o); qq.push(u, Ss[k]); });
-      }
-      const NV = NA + NW + 1;
-      for (let i = 0; i < NU; i++) for (let k = 0; k < NV - 1; k++) { const a = b0 + i * NV + k, b = a + NV, c = a + 1, d = b + 1; idx.push(a, b, c, c, b, d); } }
-    // the headland: a heightfield over the floor, rows from the wall outwards (so the near ones are drawn last)
-    { const NU = 96, NO = 50, U0g = -1.3, U1g = 1.02, O0g = 0.1, O1g = 1.32, b0 = pos.length / 3, H = [], e = 0.01;
+    const pos = [], uo = [], hs = [], qq = [], ww = [], rr = [], v = new THREE.Vector3(), idx = [];
+    // the sea first (the land is drawn over it): flat on the floor round the headland and behind it, its edge broken
+    // into dabs that thin into the floor. aUO: u, o, 1; aHS: how far in from its edge it is, and how far from the cliff
+    { const NU = 66, NO = 34, b0 = pos.length / 3, E = [];
       for (let j = 0; j <= NO; j++) for (let i = 0; i <= NU; i++) {
-        const u = lerp(U0g, U1g, i / NU), o = lerp(O0g, O1g, j / NO), h = landH(u, o);
+        const u = lerp(-1.3, 1.3, i / NU), o = lerp(0.03, 1.3, j / NO), ed = seaEdge(u, o);
+        L.floor(u, o, v); v.y += 0.006; pos.push(v.x, v.y, v.z); uo.push(u, o, 1); hs.push(ed, Math.max(0, -rimSD(u, o))); qq.push(u, o); ww.push(0); rr.push(0); E.push([ed, landH(u, o)]);
+      }
+      for (let j = 0; j < NO; j++) for (let i = 0; i < NU; i++) {
+        const a = j * (NU + 1) + i, q = [a, a + 1, a + NU + 1, a + NU + 2];
+        if (Math.max(...q.map(k => E[k][0])) < -0.12 || Math.min(...q.map(k => E[k][1])) > 0.03) continue;      // (beyond its edge, or under the land)
+        idx.push(b0 + q[0], b0 + q[2], b0 + q[1], b0 + q[1], b0 + q[2], b0 + q[3]);
+      } }
+    // the headland: a heightfield over the floor, rows from the wall outwards (so the near ones are drawn last). Its paint
+    // lies where its surface unrolls: along each row and each column the way is measured over the ground, from the
+    // house outwards, so a touch on a slope is as long as one on the top and lies the way the slope goes
+    { const NU = 96, NO = 50, U0g = -1.3, U1g = 1.02, O0g = 0.1, O1g = 1.32, b0 = pos.length / 3, H = [], e = 0.01;
+      const UU = i => lerp(U0g, U1g, i / NU), OO = j => lerp(O0g, O1g, j / NO);
+      for (let j = 0; j <= NO; j++) for (let i = 0; i <= NU; i++) H.push(landH(UU(i), OO(j)));
+      const at = (i, j) => H[j * (NU + 1) + i];
+      const iC = Math.round((HCU - U0g) / (U1g - U0g) * NU), jC = Math.round((HCO - O0g) / (O1g - O0g) * NO);
+      const SU = new Float32Array(H.length), SO = new Float32Array(H.length);
+      for (let j = 0; j <= NO; j++) {
+        SU[j * (NU + 1) + iC] = UU(iC);
+        for (let i = iC + 1; i <= NU; i++) SU[j * (NU + 1) + i] = SU[j * (NU + 1) + i - 1] + Math.hypot(UU(i) - UU(i - 1), at(i, j) - at(i - 1, j));
+        for (let i = iC - 1; i >= 0; i--) SU[j * (NU + 1) + i] = SU[j * (NU + 1) + i + 1] - Math.hypot(UU(i + 1) - UU(i), at(i + 1, j) - at(i, j));
+      }
+      for (let i = 0; i <= NU; i++) {
+        SO[jC * (NU + 1) + i] = OO(jC);
+        for (let j = jC + 1; j <= NO; j++) SO[j * (NU + 1) + i] = SO[(j - 1) * (NU + 1) + i] + Math.hypot(OO(j) - OO(j - 1), at(i, j) - at(i, j - 1));
+        for (let j = jC - 1; j >= 0; j--) SO[j * (NU + 1) + i] = SO[(j + 1) * (NU + 1) + i] - Math.hypot(OO(j + 1) - OO(j), at(i, j + 1) - at(i, j));
+      }
+      for (let j = 0; j <= NO; j++) for (let i = 0; i <= NU; i++) {
+        const u = UU(i), o = OO(j), h = at(i, j), k = j * (NU + 1) + i;
         const gu = (landH(u + e, o) - landH(u - e, o)) / (2 * e), go = (landH(u, o + e) - landH(u, o - e)) / (2 * e), st = Math.hypot(gu, go);
-        // (on a slope the paint lies along the fall: going down it, the touches go on; on the flat, they lie as they are)
-        const k = sm(st, 0.15, 0.6) * h, wu = Math.abs(gu) / (Math.abs(gu) + Math.abs(go) + 1e-6);
-        L.floor(u, o, v); v.y += h + 0.004; pos.push(v.x, v.y, v.z); uo.push(u, o, 0); hs.push(h, st); H.push(h);
-        qq.push(u + Math.sign(gu) * wu * k, o + Math.sign(go) * (1 - wu) * k);
+        L.floor(u, o, v); v.y += h + 0.004; pos.push(v.x, v.y, v.z); uo.push(u, o, 0); hs.push(h, st);
+        qq.push(SU[k], SO[k]); ww.push(sm(st, 0.2, 0.8) * Math.abs(gu) / (Math.abs(gu) + Math.abs(go) + 1e-6)); rr.push(sm(st, 1.4, 2.6) * (1 - sm(rimSD(u, o), 0.07, 0.12)));
       }
       for (let j = 0; j < NO; j++) for (let i = 0; i < NU; i++) {
         const a = j * (NU + 1) + i, b = a + 1, c = a + NU + 1, d = c + 1;
@@ -272,22 +294,23 @@ lifeFor(16542, {
     { const e = 0.003, ring = [[-e, DEP / 2 + e], [LEN + e, DEP / 2 + e], [LEN + e, -DEP / 2 - e], [-e, -DEP / 2 - e]];
       ring.forEach((a, i) => {
         const c = ring[(i + 1) % ring.length], b = pos.length / 3;
-        for (const [q, t] of [[a, 0], [c, 0], [a, 1], [c, 1]]) { const uu = hu(q[0], q[1]), oo = ho(q[0], q[1]); L.floor(uu, oo, v); v.y += BASE - 0.004 + t * 0.045; pos.push(v.x, v.y, v.z); uo.push(uu, oo, 2 + t); hs.push(BASE, 0); qq.push(uu, oo); }
+        for (const [q, t] of [[a, 0], [c, 0], [a, 1], [c, 1]]) { const uu = hu(q[0], q[1]), oo = ho(q[0], q[1]); L.floor(uu, oo, v); v.y += BASE - 0.004 + t * 0.045; pos.push(v.x, v.y, v.z); uo.push(uu, oo, 2 + t); hs.push(BASE, 0); qq.push(uu, oo); ww.push(0); rr.push(0); }
         idx.push(b, b + 2, b + 1, b + 2, b + 3, b + 1);
       }); }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aUO', new THREE.Float32BufferAttribute(uo, 3)); g.setAttribute('aHS', new THREE.Float32BufferAttribute(hs, 2)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(qq, 2)); g.setIndex(idx);
-    // his grass, 1897: short flicked touches of teal and sea green, with lilac and rose through them
-    const grass = soften(strokes({
-      size: 512, seed: 16542, n: 3000, len: [10, 30], width: [5, 11], bend: 0.35, lift: 0.1, base: css('#68806c', 0.15),
-      colors: [['#5c8468', 3], ['#6a9372', 3], ['#7da583', 1.4], ['#4b6d5e', 2], ['#8d9470', 1.4], ['#9b89a5', 1.6], ['#b58f9c', 1.3], ['#7d7390', 1], ['#5f9488', 1]].map(([c, w]) => [css(c, 0.15), w]),
-      angle: (x, y, r) => -0.7 + (r() - 0.5) * 1.6,
-    }), 1);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aUO', new THREE.Float32BufferAttribute(uo, 3)); g.setAttribute('aHS', new THREE.Float32BufferAttribute(hs, 2)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(qq, 2)); g.setAttribute('aW', new THREE.Float32BufferAttribute(ww, 1)); g.setAttribute('aR', new THREE.Float32BufferAttribute(rr, 1)); g.setIndex(idx);
+    // his grass, 1897: long touches of teal and sea green laid down the slope, a little lilac and rose through them;
+    // one sheet laid one way and one the other, for the ground that falls towards you and the ground that falls aside
+    const gcol = [['#5c8468', 3], ['#6a9372', 3], ['#7da583', 1.4], ['#4b6d5e', 2], ['#8d9470', 1.4], ['#9b89a5', 0.8], ['#b58f9c', 0.5], ['#7d7390', 0.6], ['#5f9488', 1.2]].map(([c, w]) => [css(c, 0.15), w]);
+    const grass = soften(strokes({ size: 512, seed: 16542, n: 2600, len: [20, 48], width: [5, 10], bend: 0.3, lift: 0.1, base: css('#64806a', 0.15), colors: gcol,
+      angle: (x, y, r) => Math.PI / 2 + (r() - 0.5) * 0.7 }), 1);
+    const grassU = soften(strokes({ size: 512, seed: 16553, n: 2600, len: [20, 48], width: [5, 10], bend: 0.3, lift: 0.1, base: css('#64806a', 0.15), colors: gcol,
+      angle: (x, y, r) => (r() - 0.5) * 0.7 }), 1);
     // the worn path: rose and lilac and a little ochre, dragged the way it goes down
     const path = soften(strokes({
       size: 256, seed: 16543, n: 700, len: [16, 44], width: [6, 13], bend: 0.3, lift: 0.12, base: css('#b89ba3', 0.15),
       colors: [['#c4a2a8', 3], ['#b18c9a', 3], ['#d2b2ae', 2], ['#a28da4', 1.5], ['#c7a98f', 1], ['#9aa58f', 0.7]].map(([c, w]) => [css(c, 0.15), w]),
-      angle: (x, y, r) => 1.1 + (r() - 0.5) * 0.8,
+      angle: (x, y, r) => Math.PI / 2 + (r() - 0.5) * 0.5,
     }), 1);
     // the cliff's face: ochre, rose and lilac earth with green through it, dragged down the fall
     const rock = soften(strokes({
@@ -310,22 +333,25 @@ lifeFor(16542, {
     // the white of the crests and the foam, and his green touches laid on top: on black, so the colour is the mark
     const crest = strokes({ size: 256, seed: 16546, n: 150, len: [10, 26], width: [3, 5], bend: 0.3, lift: 0, base: '#000', colors: [['#f2f1ec', 3], ['#e4ece8', 2], ['#f0e8e6', 1]], angle: (x, y, r) => (r() - 0.5) * 0.2 });
     const touch = strokes({ size: 256, seed: 16547, n: 70, len: [8, 18], width: [4, 7], bend: 0.4, lift: 0.1, base: '#000', colors: [['#7fcdb0', 3], ['#95d6bd', 2], ['#6cbf9f', 1.4]], angle: (x, y, r) => (r() - 0.5) * 0.5 });
-    const u = this.gu = Object.assign({}, this.U, { tGrass: { value: grass }, tPath: { value: path }, tRock: { value: rock }, tSea: { value: sea }, tUnder: { value: under }, tCrest: { value: crest }, tTouch: { value: touch },
+    const u = this.gu = Object.assign({}, this.U, { tGrass: { value: grass }, tGrassU: { value: grassU }, tPath: { value: path }, tRock: { value: rock }, tSea: { value: sea }, tUnder: { value: under }, tCrest: { value: crest }, tTouch: { value: touch },
       cHorizon: { value: col('#b2aab8', 0.1) }, cAqua: { value: col('#8fc2b4', 0.1) }, cDeep: { value: col('#7f96a2', 0.1) }, cRose: { value: col('#cfa6b0', 0.1) }, cShade: { value: col('#3f5f5c', 0.1) }, cBram: { value: col('#7a5c66', 0.1) }, uTop: { value: this.TOP } });
     const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: true, fog: false, side: THREE.DoubleSide });
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aUO; attribute vec2 aHS; attribute vec2 aQ; varying vec3 vUO; varying vec2 vHS; varying vec2 vQ; uniform float uRise;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vUO = aUO; vHS = aHS; vQ = aQ; if (aUO.z < 0.5 || aUO.z > 1.5) transformed.y -= aHS.x * (1.0 - uRise);');
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aUO; attribute vec2 aHS; attribute vec2 aQ; attribute float aW; attribute float aR; varying vec3 vUO; varying vec2 vHS; varying vec2 vQ; varying float vW; varying float vR; uniform float uRise;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vUO = aUO; vHS = aHS; vQ = aQ; vW = aW; vR = aR; if (aUO.z < 0.5 || aUO.z > 1.5) transformed.y -= aHS.x * (1.0 - uRise);');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform float uGrow, uLive, uTouch, uTop; uniform sampler2D tGrass, tPath, tRock, tSea, tUnder, tCrest, tTouch; uniform vec3 cHorizon, cAqua, cDeep, cRose, cShade, cBram;
-varying vec3 vUO; varying vec2 vHS; varying vec2 vQ; vec3 hCol; float hA;
+uniform float uGrow, uLive, uTouch, uTop; uniform sampler2D tGrass, tGrassU, tPath, tRock, tSea, tUnder, tCrest, tTouch; uniform vec3 cHorizon, cAqua, cDeep, cRose, cShade, cBram;
+varying vec3 vUO; varying vec2 vHS; varying vec2 vQ; varying float vW; varying float vR; vec3 hCol; float hA;
 ${COMMON}`)
         .replace('#include <map_fragment>', `#include <map_fragment>
 if (vUO.z < 0.5 || vUO.z > 1.5) {
   // ---- the headland
   vec2 p = vUO.xy, pq = vQ; float hh = vHS.x, st = vHS.y;
-  vec4 tg = texture2D(tGrass, pq / vec2(0.62, 0.5) + vec2(0.13, 0.07)), tg2 = texture2D(tGrass, pq / vec2(0.3, 0.24) + vec2(0.41, 0.33)), tp = texture2D(tPath, pq / vec2(0.42, 0.36) + vec2(0.3, 0.1));
+  // (his grass laid down the slope: the sheet laid towards you where the ground falls towards you, the other where it
+  // falls aside; one size of touch, and a slow change of tone over it so no tile shows)
+  vec4 tgV = texture2D(tGrass, pq / vec2(0.7, 0.8) + vec2(0.13, 0.07)), tgU = texture2D(tGrassU, pq / vec2(0.8, 0.7) + vec2(0.41, 0.33));
+  vec4 tg = mix(tgV, tgU, vW), tg2 = tg, tp = texture2D(tPath, pq / vec2(0.42, 0.5) + vec2(0.3, 0.1));
   float sk = vUO.z - 2.0, blade = 0.0;
   if (sk > -0.5) { float sa = p.x * 0.9 + p.y * 0.44; blade = 0.62 * texture2D(tGrass, vec2(0.37 + sk * 0.07, sa / 0.3)).a + 0.38 * texture2D(tGrass, vec2(0.81 + sk * 0.05, sa / 0.09)).a; }
   float r = length(vec2(p.x * 0.55, p.y)) / 1.1;
@@ -333,19 +359,20 @@ if (vUO.z < 0.5 || vUO.z > 1.5) {
   hA *= smoothstep(0.002, 0.012, hh + (tg.a - 0.66) * 0.06 + (tg2.a - 0.66) * 0.03);
   if (sk > -0.5) hA *= 1.0 - smoothstep(-0.14, 0.14, sk - 0.2 - 0.8 * blade);
   if (hA < 0.01) discard;
-  vec3 c = mix(tg.rgb, tg2.rgb, 0.42) * (0.92 + 0.16 * tg.a);
+  vec3 c = tg.rgb * (0.92 + 0.16 * tg.a) * (0.9 + 0.2 * vno(p * 2.3 + 1.7));
+  c = mix(c, c * vec3(0.94, 1.04, 0.98), 0.5 * vno(p * 1.1 + 5.0));
   // darker and greener close round the house; rust and violet under the fence
   c = mix(c, cShade * (0.8 + 0.5 * tg.r), 0.45 * blot(p, vec2(${GL(HCU)}, ${GL(HCO)}), vec2(0.4, 0.3)));
   float df = dFence(p);
   c = mix(c, cBram * (0.85 + 0.5 * tg2.r), 0.32 * (1.0 - smoothstep(0.02, 0.09, df)));
   // the path
   float dp = dPath(p), pw = mix(0.06, 0.13, smoothstep(0.95, 1.3, p.y));
-  float path = 1.0 - smoothstep(0.55, 1.3, dp / pw + (tp.a - 0.6) * 0.9);
+  float path = 1.0 - smoothstep(0.55, 1.3, dp / pw + (tp.a - 0.6) * 0.9 + (tg.a - 0.62) * 1.1);     // (its edges break into the grass)
   path = max(path, 0.85 * (1.0 - smoothstep(0.5, 1.2, length((p - vec2(${GL(hu(0.27, 0.27))}, ${GL(ho(0.27, 0.27))})) / vec2(0.2, 0.09)) + (tp.a - 0.6) * 0.6)));
   c = mix(c, tp.rgb * (0.9 + 0.2 * tg.a), path * 0.92);
   // the cliff's face: his earth down the fall, darker towards the water
   vec4 tr = texture2D(tRock, pq / vec2(0.36, 0.3) + vec2(0.17, 0.4));
-  float rk = smoothstep(1.5, 2.6, st + (tr.a - 0.6) * 1.4) * step(sk, -0.5);
+  float rk = smoothstep(0.3, 0.7, vR + (tr.a - 0.6) * 0.5) * step(sk, -0.5);
   c = mix(c, tr.rgb * mix(0.7, 1.02, smoothstep(0.0, 0.18, hh)), rk);
   if (sk > -0.5) c *= 0.72 + 0.4 * sk;
   // the light, from the house outwards: the rose comes up in the path, the face and the stone, the greens clear
@@ -357,48 +384,45 @@ if (vUO.z < 0.5 || vUO.z > 1.5) {
   c = hazeOver(c, pq / 0.6, hazeD(p, tg.a));
   hCol = c;
 } else {
-  // ---- his sea, seen from the cliff: from the cliff's foot it goes away and up the wall to a horizon lost in the haze
-  vec2 p = vUO.xy; float y = vHS.x, so = vHS.y;
-  vec4 ts = texture2D(tSea, vec2(p.x / 0.95, p.y / 0.42)), ts2 = texture2D(tSea, vec2(p.x / 0.46 + 0.31, p.y / 0.19 + 0.17));
-  vec4 tdz = texture2D(tHaze, vec2(p.x, p.y) / 0.35);
-  float wy = 1.28 - 0.3 * smoothstep(0.45, 1.0, y) + 0.05 * sin(y * 9.0 + 1.3 * sign(p.x));
-  float ex = 1.0 - smoothstep(wy - 0.35, wy, abs(p.x) + (tdz.a - 0.6) * 0.14);
-  float ey = 1.0 - smoothstep(0.84, 0.99, y + 0.03 * sin(p.x * 3.0 + 1.0));
-  float eb = smoothstep(0.0, 0.08, y + (ts.a - 0.62) * 0.1);
-  float sh = ex * ey * eb;
-  float come = smoothstep(0.0, 0.2, uGrow * 1.6 - 0.2 - length(vec2(p.x * 0.55, so)) / 1.1 + (tdz.a - 0.66) * 0.3);
+  // ---- his sea, far below the cliff: flat round its foot and behind it, its edge broken into dabs that thin into the
+  // floor; the cliff's foot is where it works hardest
+  vec2 p = vUO.xy; float ed = vHS.x, dr = vHS.y;
+  vec4 ts = texture2D(tSea, p / vec2(0.95, 0.42)), ts2 = texture2D(tSea, p / vec2(0.46, 0.19) + vec2(0.31, 0.17));
+  vec4 tdz = texture2D(tHaze, p / 0.35);
+  float sh = smoothstep(0.0, 0.16, ed + (tdz.a - 0.6) * 0.24 + (ts.a - 0.62) * 0.12);
+  float come = smoothstep(0.0, 0.2, uGrow * 1.6 - 0.2 - length(vec2(p.x * 0.55, p.y)) / 1.1 + (tdz.a - 0.66) * 0.3);
   float n0 = 0.6 * ts.a + 0.4 * tdz.a;
-  hA = smoothstep(0.04, 0.5, sh + (tdz.a - 0.62) * 0.6 * (1.0 - sh)) * come * clr(p.x, n0, uFrontS + 0.55);
+  hA = sh * come * clr(p.x, n0, uFrontS + 0.55);
   if (hA < 0.01) discard;
+  float far = smoothstep(0.08, 0.8, dr);
   vec3 c = mix(ts.rgb, ts2.rgb, 0.4);
-  c = mix(c, cAqua * (0.88 + 0.24 * ts2.r), 0.12 * (1.0 - smoothstep(0.2, 0.6, y)));
-  c = mix(c, cDeep * (0.9 + 0.2 * ts.r), 0.3 * smoothstep(0.2, 1.0, p.x) * (1.0 - smoothstep(0.3, 0.7, y)));
-  c = mix(c, cHorizon * (0.9 + 0.16 * ts.r), smoothstep(0.86, 0.97, y));
+  c = mix(c, cAqua * (0.84 + 0.26 * ts2.r), 0.22 + 0.3 * (1.0 - far));
+  c = mix(c, cDeep * (0.9 + 0.2 * ts.r), 0.28 * smoothstep(0.2, 1.0, p.x));
+  c = mix(c, cHorizon * (0.9 + 0.16 * ts.r), 0.3 * far);
   // where the haze has gone off the water, his breaks in the grey: the bright green under it, in broken level streaks
   float n = 0.6 * ts.a + 0.4 * ts2.a, cs = clr(p.x, n, uFrontS);
   vec4 tu = texture2D(tUnder, vec2(p.x / 0.62, p.y / 0.11) + vec2(0.2, 0.5));
   float patchy = texture2D(tSea, vec2(p.x / 2.6 + 0.4, p.y / 0.55 + 0.2)).a, fine = texture2D(tSea, vec2(p.x / 2.2 + 0.6, p.y / 0.016 + 0.3)).a;
-  float brk = smoothstep(0.74 - 0.06 * uTouch, 0.84 - 0.05 * uTouch, patchy * 0.6 + fine * 0.4 + 0.04) * (1.0 - smoothstep(0.55, 0.8, y)) * cs;
+  float brk = smoothstep(0.74 - 0.06 * uTouch, 0.84 - 0.05 * uTouch, patchy * 0.6 + fine * 0.4 + 0.04) * cs;
   c = mix(c, greyed(tu.rgb, 0.8), brk * 0.7);
   // the rose of the light on the water, further out
   float rp = texture2D(tSea, vec2(p.x / 1.9 + 0.13, p.y / 0.7 + 0.71)).a;
-  c = mix(c, cRose * (0.9 + 0.2 * ts2.r), 0.42 * uWarm * cs * smoothstep(0.55, 0.75, rp) * smoothstep(0.3, 0.6, y) * (1.0 - smoothstep(0.8, 0.95, y)));
+  c = mix(c, cRose * (0.9 + 0.2 * ts2.r), 0.42 * uWarm * cs * smoothstep(0.55, 0.75, rp) * smoothstep(0.1, 0.5, far));
   // his green touches laid on after, here and there in the water
   vec4 tt = texture2D(tTouch, vec2(p.x / 0.5, p.y / 0.3) + vec2(0.1, 0.3));
-  float tm = smoothstep(0.05, 0.2, max(tt.r, max(tt.g, tt.b))) * step(tt.a, 0.25 + uTouch * 0.8) * (1.0 - smoothstep(0.6, 0.85, y)) * step(0.001, uTouch);
+  float tm = smoothstep(0.05, 0.2, max(tt.r, max(tt.g, tt.b))) * step(tt.a, 0.25 + uTouch * 0.8) * step(0.001, uTouch);
   c = mix(c, greyed(tt.rgb, 0.85), tm * 0.7);
-  // the crests, coming in towards the cliff, slow, each in its own time; the foam working at the cliff's foot
+  // the crests, coming in to the cliff, slow, each in its own time; the foam working at the cliff's foot
   vec4 tc = texture2D(tCrest, vec2(p.x / 0.7, p.y / 0.3 + uT * 0.018));
-  float cm = max(tc.r, max(tc.g, tc.b)) * (0.35 + 0.65 * (1.0 - smoothstep(0.1, 0.75, y))) * (0.62 + 0.38 * sin(uT * 0.7 + tc.a * 40.0));
-  vec4 tf = texture2D(tCrest, vec2(p.x / 0.3 + 0.5, so / 0.12 + uT * 0.03));
-  float swell = 0.5 + 0.5 * sin(uT * 0.9 - p.x * 2.2 - so * 3.0);
-  float foam = (1.0 - smoothstep(0.012, 0.05 + 0.035 * swell, dRim(vec2(p.x, so)) - 0.03 * tf.g));
+  float cm = max(tc.r, max(tc.g, tc.b)) * (0.35 + 0.65 * (1.0 - far)) * (0.62 + 0.38 * sin(uT * 0.7 + tc.a * 40.0));
+  vec4 tf = texture2D(tCrest, vec2(p.x / 0.3 + 0.5, p.y / 0.12 + uT * 0.03));
+  float swell = 0.5 + 0.5 * sin(uT * 0.9 - p.x * 2.2 - p.y * 3.0);
+  float foam = 1.0 - smoothstep(0.02, 0.07 + 0.035 * swell, dr - 0.03 * tf.g);
   cm = max(cm, foam * (0.55 + 0.45 * max(tf.r, tf.g)));
   c = mix(c, vec3(0.84, 0.86, 0.84), clamp(cm * 1.2, 0.0, 1.0) * uLive * 0.85);
-  c = greyed(c, 0.8) * 0.74;
-  // the haze, as his dabs, thinning where it has gone off the water; never quite gone at the horizon
-  float hz = max(uHazeW * (1.0 - cs) * cloud(vec2(p.x, 1.1 - y * 1.1)), 0.42 * smoothstep(0.86, 1.0, y));
-  c = hazeOver(c, vec2(p.x, p.y) / 0.6 + vec2(0.21, 0.4), hz);
+  c = greyed(c, 0.9) * 0.76;
+  // the haze, as his dabs, thinning where it has gone off the water
+  c = hazeOver(c, p / 0.6 + vec2(0.21, 0.4), uHazeW * (1.0 - cs) * cloud(p));
   hCol = c;
 }`)
         .replace('#include <opaque_fragment>', '  outgoingLight = hCol * uExpose; diffuseColor.a = hA;\n#include <opaque_fragment>');
@@ -532,7 +556,7 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
         .replace('#include <map_fragment>', `{
   float cx = mod(vK.x, 8.0), cyy = floor(vK.x / 8.0 + 0.01); vec2 q = clamp(vQ, 0.1, 0.9);
   vec4 tx = texture2D(tAtlas, vec2((cx + q.x) * 0.125, (cyy + 1.0 - q.y) * 0.5));
-  float a = smoothstep(vK.y, vK.y + (vK.x > 7.5 ? 0.2 : 0.5), tx.a) * vK.z;
+  float a = smoothstep(vK.y, vK.y + (vK.x > 7.5 ? 0.6 : 0.5), tx.a) * vK.z;
   if (a < 0.012) discard;
   diffuseColor = vec4(vCol * (0.5 + 1.0 * tx.r), a);
 }`);
@@ -565,7 +589,7 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     }
     // ---- the low bushes along the cliff's edge on the left, and one at the house's near corner: the same tangle
     for (let i = 0; i < 12; i++) {
-      const u = lerp(-1.1, -0.62, i / 11) + RR(-0.03, 0.03), o = lerp(0.6, 0.64, R()) + 0.04 * Math.sin(i * 1.7), sz = RR(0.07, 0.11);
+      const u = lerp(-0.86, -0.5, i / 11) + RR(-0.03, 0.03), o = lerp(0.58, 0.54, i / 11) + 0.03 * Math.sin(i * 1.7), sz = RR(0.07, 0.11);
       add(u, sz * 0.45, o, RR(-0.4, 0.4), 1, 0, sz * 1.2, sz * 1.2, BRAM + 1, pickB(), { r: 0.15, sway: 1, al: 0.9 });
       if (R() < 0.7) add(u + RR(-0.02, 0.02), sz * 0.8, o + 0.012, RR(-0.5, 0.5), 1, 0, sz * 0.85, sz * 0.9, BRAM, pickB(), { r: 0.35, sway: 1, al: 0.85 });
     }
@@ -579,29 +603,33 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     for (const [x, z, c1, c2] of [[0, DEP / 2, cStD, cStC], [LEN, DEP / 2, cStW, cSt]]) for (let i = 0; i < 4; i++) hp(x + (x ? 0.007 : -0.007), (i + 0.5) / 4 * EH, z + 0.007, RR(-0.3, 0.3), 1, 0, 0.05, 0.03, SOFT, i % 2 ? c1 : c2, { r: 0.3 + 0.15 * i, al: 0.8 });
     { const x = LEN * 0.74; hp(x + 0.04, RH + 0.04, 0.046, 0.1, 1, 0, 0.08, 0.045, SOFT, col('#cf968a'), { r: 0.8, al: 0.85 }); hp(x - 0.04, RH + 0.065, 0.045, -0.1, 1, 0, 0.065, 0.04, SOFT, col('#a76a6e'), { r: 0.7, al: 0.85 }); }
 
-    // ---- the haze: a cloud of his dabs over the headland, the house and the water, thick in the middle of each part
-    // and broken at its edges, so its outline is the dabs' ends. Each card is a little cluster of touches of one of his
-    // whites (white, lilac, pale rose, a little green), laid every way, and none of them touches the ground or the house
+    // ---- the haze: low level veils of his dabs over the headland, the house and the water, drifting; each card is a
+    // long band of touches of his sky's pearl (some a little lilac, rose or green), laid along it and thinning to
+    // nothing at its ends and edges, so the land shows through where it is thin; none touches the ground or the house
     const top = this.TOP - 0.12;
-    const tints = [[col('#b8b2ba', 0.08), 3], [col('#aea6be', 0.08), 2], [col('#bea8ae', 0.08), 1.6], [col('#a8b8ae', 0.08), 1.2]], tw = tints.reduce((a, b) => a + b[1], 0);
+    const tints = [[col('#b4adb7', 0.08), 3], [col('#aca6b8', 0.08), 2], [col('#b8a8b0', 0.08), 1.4], [col('#a8b2ae', 0.08), 1.1]], tw = tints.reduce((a, b) => a + b[1], 0);
     const tint = () => { let x = R() * tw; for (const [c, w] of tints) if ((x -= w) <= 0) return c; return tints[0][0]; };
-    const blobs = [[HCU, HCO + 0.12, 0.66, 0.5, 0.34, 0.22], [-0.75, 0.82, 0.56, 0.45, 0.36, 0.2], [0.78, 0.62, 0.48, 0.42, 0.42, 0.26], [-0.2, 1.16, 0.48, 0.6, 0.14, 0.14], [-0.1, 0.34, 0.5, 1.1, 0.13, 0.18]];
-    const vol = blobs.map(b => b[3] * b[4] * b[5]), vt = vol.reduce((a, b) => a + b, 0);
+    const blobs = [[HCU, HCO + 0.16, HT + 0.18, 0.55, 0.3, 0.07], [-0.7, 0.8, HT + 0.1, 0.45, 0.32, 0.05], [0.82, 0.8, 0.15, 0.42, 0.42, 0.06], [-0.2, 1.18, 0.3, 0.6, 0.12, 0.06], [-0.1, 0.28, HT + 0.12, 1.05, 0.15, 0.06]];
+    const vol = blobs.map(b => b[3] * b[4]), vt = vol.reduce((a, b) => a + b, 0);
     const inHouse = (u, o, pad) => { const du = (u - G[0]) / HS, dO = (o - G[1]) / HS, x = du * DX[0] + dO * DX[1], z = du * DZ[0] + dO * DZ[1]; pad /= HS; return x > -OV - pad && x < LEN + OV + pad && Math.abs(z) < DEP / 2 + OV + pad; };
     this.veil = [];
-    for (let tries = 0; this.veil.length < 330 && tries < 6000; tries++) {
+    for (let tries = 0; this.veil.length < 130 && tries < 4000; tries++) {
       let x = R() * vt, bi = 0; while ((x -= vol[bi]) > 0 && bi < blobs.length - 1) bi++;
-      const [bu, bo, bh, ru, ro, rh] = blobs[bi], px = RR(-1, 1), py = RR(-1, 1), pz = RR(-1, 1), r = Math.hypot(px, py, pz);
-      if (r > 1 || R() > 1 - 0.55 * r * r) continue;
-      const u = bu + px * ru, o = Math.max(0.15, bo + pz * ro), wid = RR(0.12, 0.2) * (1 - 0.3 * r), len = wid * RR(1.1, 1.45);
-      if (Math.abs(u) > 1.2 || o > 1.3) continue;
-      let h = bh + py * rh; const floorH = (inHouse(u, o, wid * 0.6) ? BASE + (RH + 0.14) * HS + 0.05 : landH(u, o)) + wid * 0.6;
+      const [bu, bo, bh, ru, ro, rh] = blobs[bi], px = RR(-1, 1), py = RR(-1, 1), pz = RR(-1, 1), r = Math.hypot(px, pz);
+      if (r > 1 || R() > 1 - 0.5 * r * r) continue;
+      const u = bu + px * ru, o = Math.max(0.12, bo + pz * ro), wid = RR(0.1, 0.15), len = wid * RR(2.8, 3.8);
+      if (Math.abs(u) > 1.15 || o > 1.3) continue;
+      let h = bh + py * rh; const floorH = (inHouse(u, o, 0.1) ? BASE + (RH + 0.14) * HS + 0.03 : landH(u, o)) + wid * 0.6;
       h = Math.min(Math.max(h, floorH), Math.min(top, hazeCap(u, o)) - wid * 0.6); if (h < floorH) continue;
       const d = clamp01(o * 0.7 + Math.abs(u) * 0.35 + (top - h) * 0.3);
-      this.veil.push({ u, o, h, len, wid, c: tint().clone().multiplyScalar(RR(0.95, 1.06)), a: RR(0.7, 0.95) * (1 - 0.5 * r * r), cut: 0.03 + 0.25 * r,
-        ph: R() * TAU, rise: RR(0.85, 1.15), drift: RR(0.2, 0.42), d, ang: R() < 0.6 ? RR(-0.6, 0.6) : RR(0, TAU), floorH });
+      this.veil.push({ u, o, h, len, wid, c: tint().clone().multiplyScalar(RR(0.96, 1.05) * EXPOSE * 0.9), a: RR(0.7, 0.92) * (1 - 0.45 * r * r), cut: 0.03 + 0.2 * r,
+        ph: R() * TAU, rise: RR(0.85, 1.15), drift: RR(0.22, 0.42), d, tilt: RR(-0.06, 0.06), floorH, lift0: liftAt(u) });
     }
     this.veil.sort((a, b) => a.o - b.o);
+    for (const q of S) {
+      q.rc = Math.hypot(q.u * 0.55, q.o) / 1.1 + 0.1 * q.h + 0.22 * q.r; q.lu = q.u - 0.15 * q.o; q.nn = q.vary * 3 - 2.4;
+      const c = q.c.clone().multiplyScalar(q.k * q.vary), l = 0.3 * c.r + 0.55 * c.g + 0.15 * c.b; q.cd = new THREE.Color(lerp(l, c.r, 0.85), lerp(l, c.g, 0.85), lerp(l, c.b, 0.85));
+    }
     this.kc = new THREE.Color(); this.tw = new THREE.Color();
   },
 
@@ -632,7 +660,6 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     Z[n * 2] = len; Z[n * 2 + 1] = wid; K[a] = slot; K[a + 1] = cut; K[a + 2] = al; C[a] = c.r; C[a + 1] = c.g; C[a + 2] = c.b;
   },
   // the land comes out from under the picture, from the wall outwards (as the ground's shader has it)
-  came(u, h, o, r) { return sm(this.grow * 1.6 - 0.25 - Math.hypot(u * 0.55, o) / 1.1 - 0.1 * h - 0.22 * r, 0, 0.24); },
   clr(u, n, f) { return sm(f - u + (n - 0.6) * 0.3, -0.05, 0.32); },
 
   update(L, dt) {
@@ -657,37 +684,34 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
 
     // ---- the marks on the land
     this.n = 0; const kc = this.kc, pearl = this.cPearl, hzF = U.uHazeF.value, sway = calm ? 0.5 : 1;
+    const g16 = this.grow * 1.6 - 0.25, hcut = (U.uHouse.value * (RH + 0.2) - 0.04) * HS, wr = this.cWarm, pr = pearl.r, pg = pearl.g, pb = pearl.b;
     for (const q of this.fixed) {
-      const a = this.came(q.u, q.h, q.o, q.r); if (a <= 0) continue;
-      if (q.house && q.h > (U.uHouse.value * (RH + 0.2) - 0.04) * HS) continue;
-      const lk = this.clr(q.u - 0.15 * q.o, q.vary * 3 - 2.4, fr), hz = hzF * (1 - 0.88 * lk) * 0.85;
-      kc.copy(q.c).multiplyScalar(q.k * q.vary);
-      if (warm > 0) kc.multiply(this.tw.set(1, 1, 1).lerp(this.cWarm, warm * lk * 0.7));
-      { const l = 0.3 * kc.r + 0.55 * kc.g + 0.15 * kc.b; kc.setRGB(lerp(l, kc.r, 0.85), lerp(l, kc.g, 0.85), lerp(l, kc.b, 0.85)); }
-      kc.lerp(pearl, Math.min(0.95, hz)).multiplyScalar(EXPOSE);
+      const a = sm(g16 - q.rc, 0, 0.24); if (a <= 0) continue;
+      if (q.house && q.h > hcut) continue;
+      const lk = sm(fr - q.lu + (q.nn - 0.6) * 0.3, -0.05, 0.32), hz = Math.min(0.55, hzF * (1 - 0.88 * lk) * 0.6), wk = warm * lk * 0.7, c = q.cd;
+      kc.setRGB((c.r * (1 + (wr.r - 1) * wk) * (1 - hz) + pr * hz) * EXPOSE, (c.g * (1 + (wr.g - 1) * wk) * (1 - hz) + pg * hz) * EXPOSE, (c.b * (1 + (wr.b - 1) * wk) * (1 - hz) + pb * hz) * EXPOSE);
       const sw = q.sway ? 0.01 * sway * Math.sin(t * 0.7 + q.ph) : 0;
-      this.put(q.u + sw * q.len * 0.3, q.gh * rise + q.h, q.o, q.dx + sw, q.dy, q.dz, q.len, q.wid, q.slot, lerp(0.9, 0.08, ease.inOut(a)), q.al, kc);
+      this.put(q.u + sw * q.len * 0.3, q.gh * rise + q.h, q.o, q.dx + sw, q.dy, q.dz, q.len, q.wid, q.slot, 0.9 - 0.82 * a * a * (3 - 2 * a), q.al, kc);
     }
-    // ---- the haze: it pours down from under the picture and settles in a cloud over the cliff and the water; then the
-    // wind takes it from the left, steadily: each cluster breaks up (its weaker touches go first), rises and drifts
-    // away over the sea, thinning to nothing
+    // ---- the haze: it comes down from under the picture and settles in low level veils over the cliff and the water;
+    // then the wind takes it from the left, steadily: each veil thins (its weaker touches go first), lifts a little and
+    // drifts away over the sea, stretching out, to nothing
     const top = this.TOP - 0.12;
     for (const w of this.veil) {
       const pour = ret ? 1 - sm(Rr, 0.4 + 0.2 * (1 - w.d), 0.68 + 0.14 * (1 - w.d)) : sm(t, 0.3 * w.d, 0.35 + 0.35 * w.d);
       if (pour <= 0.002) continue;
-      const q = ramp(te, liftAt(w.u), liftAt(w.u) + RISE * w.rise), qe = ease.inOut(q);
-      const wander = (1 - qe) * sway;
-      let u = w.u + w.drift * qe + 0.025 * Math.sin(t * 0.45 + w.ph) * wander, o = w.o * (1 - 0.4 * qe), h = w.h + qe * (0.16 + 0.12 * w.rise) + 0.01 * Math.sin(t * 0.7 + w.ph * 1.3) * wander;
-      const sz = 1 + 0.25 * qe;
-      // (coming out: it billows down and out from under the frame, gathering where it will lie)
-      const pe = ease.out(pour);
+      const q = clamp01((te - w.lift0) / (RISE * w.rise));
+      if (q >= 0.95) continue;
+      const qe = q * q * (3 - 2 * q), wander = (1 - qe) * sway, pe = 1 - (1 - pour) * (1 - pour);
+      let u = w.u + w.drift * qe + 0.03 * Math.sin(t * 0.4 + w.ph) * wander, o = w.o * (1 - 0.3 * qe), h = w.h + qe * (0.06 + 0.05 * w.rise) + 0.006 * Math.sin(t * 0.7 + w.ph * 1.3) * wander;
+      const sz = 1 + 0.5 * qe;
+      // (coming out: it comes down and out from under the frame, settling where it will lie)
       u = lerp(w.u * 0.55, u, pe); o = lerp(Math.min(w.o, 0.25), o, pe); h = lerp(lerp(top - w.wid * 0.6, w.h, 0.45), h, pe);
-      h = Math.min(Math.max(h, w.floorH * rise), Math.min(top, hazeCap(u, o)) - w.wid * sz * 0.6); u = Math.min(u, 1.05);
-      const a = w.a * sm(pour, 0, 0.4) * (1 - sm(q, 0.35, 0.95));
+      h = Math.min(Math.max(h, w.floorH * rise), Math.min(top, hazeCap(u, o)) - w.wid * 0.6); if (u > 1.05) u = 1.05;
+      const a = w.a * sm(pour, 0, 0.4) * (1 - sm(q, 0.3, 0.95));
       if (a < 0.01) continue;
-      kc.copy(w.c).multiplyScalar(EXPOSE * 0.82);
-      const bl = lerp(0.55, 1, pe);
-      this.put(u, h, o, Math.cos(w.ang), Math.sin(w.ang), 0, w.len * sz * bl, w.wid * sz * bl, HAZE, w.cut + 0.55 * q + 0.3 * (1 - pour), a, kc);
+      const bl = 0.55 + 0.45 * pe;
+      this.put(u, h, o, 1, w.tilt, 0, w.len * sz * bl, w.wid * bl, HAZE, w.cut + 0.5 * q + 0.3 * (1 - pour), a, w.c);
     }
     const at = this.at; this.cards.count = this.n; this.cards.visible = this.n > 0;
     for (const key in at) at[key].needsUpdate = true;
