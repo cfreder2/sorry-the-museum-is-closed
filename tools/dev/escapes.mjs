@@ -17,7 +17,7 @@
 // tracker's dots, reduced motion.
 // A lamp is only filmed where one can come: where no robot's beat reaches the rooms a thing knows, it says so and
 // takes no lamp strip (in play that thing is only ever herded home).
-//   ESC_ONLY=keg,hats      only these (keg hats lambs parasol sketchhorse watchlight slip steam goose)
+//   ESC_ONLY=keg,hats      only these (keg hats lambs parasol sketchhorse watchlight slip steam goose beachdog)
 //   ESC_SCENES=loose,lamp  only these scenes (loose lamp herd rules)
 //   ESC_SCENES=film        instead of the stills: one short film of each, <key>.mp4 (getting out, about the rooms, a
 //                          robot's lamp and the going home in strokes, the toy herding it home), 1280 x 720 at 30 a
@@ -53,6 +53,7 @@ const TESTS = [
   { key: 'steam', id: 16571, what: 'Monet, Arrival of the Normandy Train: the engine’s steam', lampAt: [37.5, 113], herdAt: [38.5, 113.5], eye: { d0: 3.0, h: 1.1, lift: 0.5 } },      // (the beats line names BOT-16, whose beat is the lobby; but that is the lobby's own robot, which src/escapes.js never lets tend anything (guard(): b.lobby) and lamp() never brings: so the lamp scene says no beat reaches G200; in play it is herded home, or, out of sight in the lobby after 90 s, sent home unseen)
   { key: 'goose', id: 212492, what: 'Shen Kai, Geese on a Riverbank: the goose from the bank, out for a walk', lampAt: [85, 109.5], herdAt: [84.5, 113], eye: { d0: 2.5, h: 0.9, lift: 0.3 } },
   { key: 'sketchhorse', id: 93781, what: 'Bonheur, Study for The Horse Fair: the chestnut, loose, in her line', lampAt: [56.5, 87.2], herdAt: [56.2, 86.4], eye: { d0: 3.0, h: 1.0, lift: 0.4 } },
+  { key: 'beachdog', id: 71573, what: 'Potthast, A Holiday: the little brown dog from the edge of the surf', lampAt: [197.5, 11.5], herdAt: [200.2, 14.2], eye: { d0: 2.3, h: 0.85, lift: 0.2 } },
 ].filter(t => !ONLY || ONLY.includes(t.key));
 
 const b = await puppeteer.launch({ headless: 'new', protocolTimeout: 900000, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
@@ -89,7 +90,7 @@ const boot = async () => {
   await p.goto(`http://127.0.0.1:${port}/?mode=explore&saved&noopen&awake${query ? '&' + query : ''}`, { waitUntil: 'domcontentloaded' });      // (?awake: every living work awake, so a look plays its show and no saucer comes to give the lamp its green: src/greenlamp.js)
   await p.waitForFunction('window.__ah && window.__ah.state === "play" && window.__life && window.__esc', { timeout: 300000, polling: 500 });
   await new Promise(r => setTimeout(r, 3000));
-  await p.addStyleTag({ content: '#room,#topleft,#map,#mapkey,#race,#fpv,#placard,#label,#studyBar,#tx,#drive,#pads,#trophyToast{display:none!important}' });
+  await p.addStyleTag({ content: '#room,#topleft,#map,#mapkey,#race,#fpv,#placard,#label,#studyBar,#tx,#drive,#pads,#trophyToast,#ctlCard{display:none!important}' });
   // ---- the test's own kit, in the page
   await p.evaluate(async () => {
     const G = window.__ah, esc = window.__esc, F = G.escapes, gp = await import('/src/guardplan.js'), { features } = await import('/src/features.js');
