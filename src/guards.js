@@ -655,7 +655,7 @@ feature({
     // A robot comes for the toy only when nothing has happened for a few minutes and the player is on nothing else (the
     // owner, 2026-12-04: "it just needs to happen to you if nothing has happened in a few minutes and you are not on
     // quest"). Until then they go round their beats and see nothing. Then the nearest on the toy's floor comes looking.
-    const busy = G.racing || (G.heist && G.heist.active) || tailing || G.cutscene || G.held || G.ducted || (G.robotctl && G.robotctl.busy) || (G.scav && G.scav.busy) || (G.guide && G.guide.state === 'lead') || (G.roomId && G.plan.byId[G.roomId] && G.plan.byId[G.roomId].secret);
+    const busy = G.racing || (G.heist && G.heist.active) || tailing || G.cutscene || G.held || G.ducted || (G.robotctl && G.robotctl.busy) || (G.scav && G.scav.busy) || (G.roomId && G.plan.byId[G.roomId] && G.plan.byId[G.roomId].secret);
     const quiet = (performance.now() - ((G.tm && G.tm.lastAt) || this.born || (this.born = performance.now()))) / 1000 > QUIET;
     const hunting = this.bots.some(q => q.mode === 'chase' || q.mode === 'charge' || q.mode === 'hold' || q.mode === 'alert');
     const due = !busy && (quiet || hunting);
