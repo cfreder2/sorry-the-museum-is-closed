@@ -23,6 +23,7 @@ const TYPES = {
   highchair: { r: 0.27, w: 0.22, h: 1.3, m: 1.1, lie: 0.21, tip: 2.0 },
   barstool: { r: 0.2, w: 0.2, h: 0.75, m: 0.9, lie: 0.17, tip: 1.6 },
   lowstool: { r: 0.2, w: 0.2, h: 0.5, m: 0.8, lie: 0.17, tip: 2.0 },
+  labstool: { r: 0.2, w: 0.2, h: 0.62, m: 0.8, lie: 0.17, tip: 1.8 },      // (a stool's weight and size: only its look is a laboratory's, Sub-level 9's)
   bin: { r: 0.17, w: 0.165, h: 0.5, m: 0.6, lie: 0.15, tip: 1.6 },
   post: { r: 0.17, w: 0.17, h: 0.95, m: 1.3, lie: 0.05, tip: 2.0 },
   wetfloor: { r: 0.2, w: 0.16, h: 0.64, m: 0.4, lie: 0.04, tip: 1.0 },
@@ -51,6 +52,15 @@ function shape(type) {
   } else if (type === 'stool' || type === 'barstool' || type === 'lowstool') {
     const s = type === 'stool' ? 0.6 : type === 'barstool' ? 0.73 : 0.48;
     p.push(cy(0.17, 0.17, 0.045, 0, s, 0, WHITE, 12), cy(0.025, 0.025, s - 0.04, 0, s / 2, 0, DARK, 6), cy(0.2, 0.2, 0.03, 0, 0.015, 0, DARK, 12), cy(0.13, 0.13, 0.015, 0, 0.24, 0, STEEL, 10));
+  } else if (type === 'labstool') {                    // a laboratory stool: a round vinyl seat on a steel rim, four splayed legs, a ring to rest the feet on
+    const SEAT = [0.2, 0.035, 0.03];
+    p.push(cy(0.165, 0.17, 0.05, 0, 0.6, 0, SEAT, 12), cy(0.15, 0.15, 0.006, 0, 0.628, 0, [0.26, 0.07, 0.05], 12), cy(0.17, 0.17, 0.022, 0, 0.566, 0, STEEL, 12));
+    for (let k = 0; k < 4; k++) {
+      const a = k * Math.PI / 2 + Math.PI / 4, top = 0.07, foot = 0.2, len = Math.hypot(foot - top, 0.56), tilt = Math.atan2(foot - top, 0.56);
+      const leg = new THREE.CylinderGeometry(0.012, 0.012, len, 6).rotateX(-tilt).translate(0, 0.28, (top + foot) / 2).rotateY(a);
+      p.push(tint(leg, STEEL), cy(0.02, 0.02, 0.025, Math.sin(a) * foot, 0.0125, Math.cos(a) * foot, DARK, 6));
+    }
+    p.push(tint(new THREE.TorusGeometry(0.145, 0.009, 4, 14).rotateX(Math.PI / 2).translate(0, 0.24, 0), STEEL));
   } else if (type === 'bin') {
     p.push(cy(0.16, 0.13, 0.46, 0, 0.23, 0, WHITE, 10), cy(0.165, 0.165, 0.04, 0, 0.48, 0, DARK, 10));
   } else if (type === 'wetfloor') {                     // two boards leaning on each other
