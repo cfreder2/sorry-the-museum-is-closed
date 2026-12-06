@@ -17,7 +17,7 @@
 // tracker's dots, reduced motion.
 // A lamp is only filmed where one can come: where no robot's beat reaches the rooms a thing knows, it says so and
 // takes no lamp strip (in play that thing is only ever herded home).
-//   ESC_ONLY=keg,hats      only these (keg hats lambs parasol sketchhorse watchlight slip steam goose)
+//   ESC_ONLY=keg,hats      only these (keg hats lambs parasol sketchhorse watchlight slip steam goose sailboat)
 //   ESC_SCENES=loose,lamp  only these scenes (loose lamp herd rules)
 //   ESC_SCENES=film        instead of the stills: one short film of each, <key>.mp4 (getting out, about the rooms, a
 //                          robot's lamp and the going home in strokes, the toy herding it home), 1280 x 720 at 30 a

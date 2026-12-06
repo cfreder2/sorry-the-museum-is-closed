@@ -29,8 +29,8 @@
 // the belly low in the middle; the yards are braced round to the wind. The water, smoke, windows, touches of light and
 // the crew are one instanced set of cards; the river is one of them, a single laid sheet whose fragment shader paints
 // his level strokes, with the boats' shadows, bow waves and wakes, and the gust, in it, so it is never a slab, and its
-// edges run out raggedly into the wall's foot. The colours are sampled off the canvas. Three draw calls, about 400
-// marks, about 0.13 ms of update a frame.
+// edges run out raggedly into the wall's foot. The colours are sampled off the canvas. Three draw calls, about 270
+// marks (room for 420), under 0.15 ms of update a frame.
 //
 // The neighbours: two Chinese scrolls on the same wall 3.74 m either side (Water Pavilion and Flight of Geese, neither
 // alive) are well clear; the funerary urn's case stands 1.8 m to the left, 1.26 m out, and nothing of the show comes
