@@ -334,6 +334,7 @@ export function buildCar(colour = 0xd2261c) {
 }
 
 // How a car handles, as multiples of the first one's. Every body in the garage starts from these.
+const GENTLE_TURN = 1.4;      // radians a second, about 80 degrees: the gentle car's sharpest turn at any speed
 export const CAR_SPEC = { top: 1, accel: 1, grip: 1, steer: 1, jump: 1, ice: 0 };      // ice: 0, slides like anything else; 1, as if it were snow
 export const DRONE_SPEC = { accel: 1, climb: 1, yaw: 1 };
 
@@ -492,7 +493,10 @@ export class Car {
     this._vf0 = vf;              // speed before the motor has its say (wheels spin on a wet floor)
     const th = inp.throttle;
     this.throttle = th;
-    this.steer += (inp.steer - this.steer) * Math.min(1, dt * 11);
+    // (The gentle car eases into a turn over about a quarter of a second, so a tap is a nudge, and comes straight back
+    // when the key or stick is let go, so nothing carries on turning after the hand has stopped.)
+    const easeIn = this.gentle && Math.abs(inp.steer) > Math.abs(this.steer) && inp.steer * this.steer >= 0;
+    this.steer += (inp.steer - this.steer) * Math.min(1, dt * (easeIn ? 4.5 : 11));
     // The gentle car (Settings, Driving): for a young driver. The same toy, steered by the same hands, but it tops out
     // lower, pulls away instead of leaping, and the faster it goes the less sharply it turns. A driver who holds a key
     // until the car points the right way lets go a third of a second late: at 120 degrees a second that is a 40 degree
@@ -527,6 +531,9 @@ export class Car {
       const crust = !icy ? 0 : typeof sheet.crust === 'function' ? sheet.crust(this.pos.x, this.pos.z) : sheet.crust ? 0.85 : 0;
       if (icy) { const ice = Math.max(S.ice || 0, crust); grip = 0.15 + ice * 2.4 * S.grip; bite *= 0.8 + 0.2 * ice; vf -= (vf - this._vf0) * 0.8 * (1 - ice * 0.85); }
       rate = this.steer * bite * 3.6 * S.steer / (1 + Math.abs(vf) / (gentle ? 4 : 13));
+      // (the owner, 2026-12-06: players still found it turned too fast. It did, at a crawl: about 150 degrees a second at
+      // walking pace, where the speed rule above lets it turn hardest. The gentle car never turns faster than GENTLE_TURN.)
+      if (gentle) rate = Math.max(-GENTLE_TURN, Math.min(GENTLE_TURN, rate));
       this.yaw -= rate * dt;
       this.slip = Math.abs(vl);
       const nfx = Math.sin(this.yaw), nfz = Math.cos(this.yaw);
