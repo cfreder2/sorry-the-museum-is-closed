@@ -187,19 +187,19 @@ lifeFor(14586, {
 
     // ---- the flowers in the grass: small white, some pale blue, a few yellow; they open in a ring from the weeping tree's
     // foot when the gold comes down it
-    const fl = [['#eeeadc', 6], ['#e4e0d6', 3], ['#c0cce0', 3], ['#aebcd8', 1.5], ['#e2d06a', 1.2], ['#e0c4c8', 0.8]];
+    const fl = [['#dedad0', 6], ['#d6d2c8', 3], ['#b8c4d4', 3], ['#a8b6cc', 1.5], ['#d4c468', 1.2], ['#d8c0c2', 0.8]];
     const flTot = fl.reduce((s, f) => s + f[1], 0), flPick = () => { let r = R() * flTot; for (const f of fl) if ((r -= f[1]) <= 0) return col(f[0], 0.04); return col(fl[0][0], 0.04); };
     for (let i = 0, tries = 0; i < 260 && tries < 8000; tries++) {
       const u = -1.35 + R() * 2.7, o = W0 + 0.3 + R() * 1.35; if (meadowR(u, o) > 0.92) continue;
       if (Math.hypot((u - BUSH.u) / 0.3, (o - BUSH.o) / 0.3) < 1 || Math.hypot((u - OLEANDER.u) / 0.3, (o - OLEANDER.o) / 0.2) < 1) continue;
-      const d = Math.hypot(u - WEEP.u, o - WEEP.o), tg = T_RING + d / RING_V + 0.12 * R(), h = 0.06 + 0.07 * R(), s = 0.016 + 0.01 * R(), c = flPick();
+      const d = Math.hypot(u - WEEP.u, o - WEEP.o), tg = T_RING + d / RING_V + 0.12 * R(), h = 0.05 + 0.06 * R(), s = 0.011 + 0.007 * R(), c = flPick();
       quad(V(u, h, o), Z, V(s, R(), 0), c, c, c, [tg, NO, NO, KIND.flower], [R(), 0, 1, ret(o)]);
       i++;
     }
     // (and a few already out at the bush's foot, as he has them)
     for (let i = 0; i < 9; i++) {
       const a = 0.3 + R() * 2.4, u = BUSH.u + Math.cos(a) * 0.3, o = BUSH.o + Math.sin(a) * 0.29, c = flPick();
-      quad(V(u, 0.05 + 0.04 * R(), o), Z, V(0.016 + 0.008 * R(), R(), 0), c, c, c, [reach(u, o) + 0.5, NO, NO, KIND.flower], [R(), 0, 1, ret(o)]);
+      quad(V(u, 0.05 + 0.04 * R(), o), Z, V(0.011 + 0.006 * R(), R(), 0), c, c, c, [reach(u, o) + 0.5, NO, NO, KIND.flower], [R(), 0, 1, ret(o)]);
     }
 
     // ---- the plants, every stroke a card on its surface
@@ -247,9 +247,9 @@ lifeFor(14586, {
     const greensDark = ['#36422a', '#3c4828', '#34402c', '#424a2a'].map(g), greensMid = ['#52622e', '#5a6a32', '#626e2e', '#4c5c32'].map(g),
       greensLit = ['#748238', '#808e3e', '#6e7e36'].map(g), teal = ['#465a48', '#42564a'].map(g);
     // what they turn to: the gold, ochre, orange and lemon of the tops of his trees, laid on full
-    const golds = ['#d4aa40', '#dcb84a', '#c89c34', '#e6c656', '#bc9232', '#d8b24a'].map(g), oranges = ['#cc7430', '#d88a38', '#bc642c', '#e29c46', '#c46c2e'].map(g),
+    const golds = ['#c49a36', '#cca43e', '#b88c30', '#d0aa42', '#ac842e', '#c09838'].map(g), oranges = ['#cc7430', '#d88a38', '#bc642c', '#e29c46', '#c46c2e'].map(g),
       ochres = ['#b09838', '#bca43e', '#a48e34', '#c8ae46'].map(g), olives = ['#968a34', '#a29438', '#8a7e30', '#a88838', '#b07034'].map(g),
-      lemons = ['#e0d060', '#e8d86a', '#d4c858'].map(g);
+      lemons = ['#ccb84c', '#d4c052'].map(g), oliveGold = ['#9a8c34', '#a69636', '#8e8432', '#8a7a2e'].map(g);
     const pale = ['#a4a08a', '#b0aa92', '#94907c'].map(g);
     for (const T of CROWNS) {
       const tg0 = reach(T.u, T.o) + 0.2;
@@ -264,9 +264,9 @@ lifeFor(14586, {
             const kk = p.y / top, isGold = kk > 1 - T.gold + 0.16 * (R() - 0.5);
             if (!isGold) return [vary(base), vary(base)];
             const r = R(), set = T.kind === 'orange' ? (r < 0.6 ? oranges : r < 0.9 ? golds : ochres)
-              : T.kind === 'olive' ? (r < 0.4 ? olives : r < 0.75 ? ochres : r < 0.9 ? golds : oranges)
-              : (r < 0.55 ? golds : r < 0.8 ? ochres : r < 0.92 ? lemons : greensLit);
-            return [vary(base), vary(pick(set), 0.08).multiplyScalar((0.86 + 0.28 * l) * (inner ? 0.72 : 1))];
+              : T.kind === 'olive' ? (r < 0.4 ? olives : r < 0.65 ? ochres : r < 0.78 ? oliveGold : r < 0.9 ? oranges : greensMid)
+              : (r < 0.38 ? golds : r < 0.6 ? ochres : r < 0.74 ? oliveGold : r < 0.8 ? oranges : r < 0.85 ? lemons : greensMid);
+            return [vary(base), vary(pick(set), 0.08).multiplyScalar((0.8 + 0.26 * l) * (inner ? 0.72 : 1))];
           },
           when: (N, p, k, inner) => {
             const kk = p.y / top, tg = tg0 + 0.15 + 0.5 * kk;
@@ -328,11 +328,11 @@ lifeFor(14586, {
     }
 
     // -- the oleander in the middle: grey-green strokes every way, and its flowers, which come out pink
-    { const tg0 = reach(OLEANDER.u, OLEANDER.o) + 0.25, og = ['#5e6a50', '#6a765a', '#54604a', '#76806a', '#48543e'].map(g), pinks = ['#d4a8a8', '#e0bcb4', '#c8949c', '#ead6cc'].map(h => col(h, 0.04));
-      lobe(OLEANDER.u, OLEANDER.h, OLEANDER.o, OLEANDER.r[0], OLEANDER.r[1], OLEANDER.r[2], 240, {
-        len: [0.05, 0.085], wid: [0.017, 0.025], back: -0.5,
+    { const tg0 = reach(OLEANDER.u, OLEANDER.o) + 0.25, og = ['#6e7a5e', '#7a866a', '#66725a', '#86907a', '#5a664e'].map(g), pinks = ['#e4bcc0', '#eccccc', '#d8a8b0', '#f0dcd8', '#e0b4b8', '#f2e4e0'].map(h => col(h, 0.04));
+      lobe(OLEANDER.u, OLEANDER.h, OLEANDER.o, OLEANDER.r[0], OLEANDER.r[1], OLEANDER.r[2], 360, {
+        len: [0.055, 0.09], wid: [0.019, 0.027], back: -0.5, fill: 0.5,
         dir: N => V(R() - 0.5, 0.6 + R(), R() - 0.5).normalize(),
-        colour: (N, p, k, inner) => { const b = vary(pick(og).clone().multiplyScalar(inner ? 0.6 : 0.75 + 0.35 * litK(N))); return [b, !inner && k > 0.4 && R() < 0.4 ? vary(pick(pinks), 0.05) : b]; },
+        colour: (N, p, k, inner) => { const b = vary(pick(og).clone().multiplyScalar(inner ? 0.6 : 0.75 + 0.35 * litK(N))); return [b, !inner && N.z > -0.2 && k > 0.2 && R() < 0.55 + 0.35 * clamp01(N.z) ? vary(pick(pinks), 0.05) : b]; },
         when: (N, p, k) => [tg0 + 0.4 * k, T_MID + 0.1 + 0.5 * R()],
       });
     }
@@ -360,7 +360,7 @@ lifeFor(14586, {
         const l = litK(N), b = vary(l > 0.72 ? pick(wtop) : l > 0.5 ? pick(wl) : pick(wm));
         // (its top stays turned, olive-gold as he has it; the strands below go back to green after the gold runs down them)
         const dg = vary(pick(q < 0.75 || R() < 0.5 ? domeGold : lemon), 0.06).multiplyScalar(0.85 + 0.25 * l);
-        stroke(p, d, N, 0.07 + 0.04 * R(), 0.02 + 0.008 * R(), b, dg, dg, [tg0 + 0.2 + 0.15 * q, T_POUR + 0.15 * q, NO, KIND.card], [R(), 0, 0, ret(p.z)]);
+        stroke(p, d, N, 0.07 + 0.04 * R(), 0.02 + 0.008 * R(), b, dg, dg, [tg0 + 0.32 + 0.1 * q, T_POUR + 0.15 * q, NO, KIND.card], [R(), 0, 0, ret(p.z)]);
       }
       // the strands: from all over the dome, out a little and down, in short strokes; the outer ones reach the grass, and
       // those in front stop short, so the red trunk shows
@@ -378,7 +378,7 @@ lifeFor(14586, {
           const b = vary(hl > 0.55 && R() < 0.55 ? pick(wl) : hl > 0.25 && R() < 0.6 ? pick(wm) : pick(wd), 0.12).multiplyScalar(outer ? 1 : 0.75);
           const tf = T_POUR + 0.18 + (POUR - 0.25) * Math.min(1, (y0 - C.y) / 0.85) + 0.04 * sd;
           stroke(C, dir, rad.clone().add(V(0, 0.05, 0)).normalize(), seg * (1.05 + 0.35 * R()), (0.019 + 0.008 * R()) * (1 - 0.2 * f0),
-            b, vary(pick(lemon), 0.07), b, [tg0 + 0.35 + 0.8 * fm, tf, tf + 0.3, KIND.card], [sd, (y0 - C.y), 1, ret(C.z)]);
+            b, vary(pick(lemon), 0.07), b, [tg0 + 0.3 + 0.8 * fm, tf, tf + 0.3, KIND.card], [sd, (y0 - C.y), 1, ret(C.z)]);
         }
       };
       for (let i = 0; i < 96; i++) { const a = (i / 96) * TAU + (R() - 0.5) * 0.05; if (Math.sin(a) < -0.7) continue; strand(a, 0.92 + 0.1 * R(), true); }
@@ -431,7 +431,10 @@ float gShade(vec2 p) {
   s = max(s, gSh(p, vec2(${FIR.u.toFixed(3)}, ${FIR.o.toFixed(3)}), vec2(0.26, 0.22)) * 0.7);
   return max(s, (1.0 - smoothstep(0.1, 0.5, p.y)) * 0.55);
 }`;
-    const m = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false });
+    // (drawn with the transparent things, fully opaque and writing depth, so it comes after the gallery's additive lamp
+    // pool on the floor and is not washed pale by it)
+    const m = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false, transparent: true, opacity: 1, depthWrite: true });
+    m.forceSinglePass = true;                                            // (three draws a two-sided transparent thing twice otherwise)
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
@@ -530,9 +533,11 @@ varying vec2 vQ; varying vec3 vCol; varying vec4 vK; varying vec2 vLoc;` + COMMO
     if (abs(vQ.x) > 0.96 || (vQ.y > 0.3 && br < smoothstep(0.3, 1.0, vQ.y) * 0.8)) discard;
     c = vCol * (0.84 + 0.16 * br + 0.1 * smoothstep(-0.2, 0.9, vQ.x));
   } else if (kind < 2.5) {
-    float r = length(vQ) + 0.12 * sin(atan(vQ.y, vQ.x) * 5.0 + vK.z * 30.0);
-    if (r > 0.95) discard;
-    c = vCol * (0.8 + 0.25 * (1.0 - r));
+    // a dab: a little lopsided, each its own way round
+    float an = vK.z * 6.2832; vec2 q = mat2(cos(an), -sin(an), sin(an), cos(an)) * vQ; q.x *= 1.0 + 0.45 * fract(vK.z * 7.3);
+    float th = atan(q.y, q.x), r = length(q) + 0.1 * sin(th * 2.0 + vK.z * 17.0) + 0.07 * sin(th * 3.0 + vK.z * 41.0);
+    if (r > 0.86) discard;
+    c = vCol * (0.84 + 0.16 * (1.0 - r));
   } else {
     // a stroke: loaded and blunt where the brush came down (y = -1), its bristles dragging out dry at the other end
     float y = vQ.y, x = vQ.x, sd = vK.z;
@@ -543,8 +548,8 @@ varying vec2 vQ; varying vec3 vCol; varying vec4 vK; varying vec2 vLoc;` + COMMO
     if (y > 0.25 && br < smoothstep(0.25, 1.05, y) * 0.75) discard;
     c = vCol * (0.86 + 0.18 * br + 0.12 * smoothstep(0.1, 0.9, x) - 0.08 * smoothstep(-0.9, -0.3, -x));
   }
-  // (the game's film curve lifts and greys a middle tone: laid in a touch richer, it comes out in his high, warm key)
-  diffuseColor.rgb = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.9) * 0.8;
+  // (a little greyed and held down, so the greens come out his olive and grass green, not a lawn's)
+  diffuseColor.rgb = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.82) * 0.74;
 }`);
     };
     m.customProgramCacheKey = () => 'poets-garden';
