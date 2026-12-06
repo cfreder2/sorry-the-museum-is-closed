@@ -42,27 +42,30 @@
 // third of a metre to the hat. He works the sweep: his card is painted twice, leaning into the stroke and standing back
 // from it, and changes with the stroke; his fists stay on the handle.
 //
-// How it is made: three draw calls. (1) One rig in the ink-and-wash material of src/life/gongbi.js: everything that
-// stands still (both banks, the tree, the gate and fence, the steps, the reeds: one geometry, drawn in by its `birth`,
-// root to tip), and the boat in two parts (the hull with its awning, and the sweep, a stroke that sculls on its pin)
-// drawn in by uShow (wash, then strokes, then line); the hull's strakes are long brush lines
-// that lift here and there, and the mat awning is his hatching, small squares of short strokes laid each the other way
-// to the next. (2) The water: some two hundred and forty of his level lines in bands of two to four, thickest and darkest along
-// the boat's way and close by the banks, each a flat brush line on the floor that bends and breaks, drifting slowly,
-// over one wash, a single quad whose ragged edge and breaks are drawn in its shader, reaching past the turning circle:
-// seen from high up it is light and warm, near his silk-brown water; seen low, from a toy's height or the chase camera,
-// it is cooler and nearly opaque, as water seen low is, so the boat sits on water and not on the boards. And the boat's
-// own marks, placed each frame from the boat's clock: a soft dark
-// reflection under the hull in a wider cool wash of stirred water, its waterline, a wake in pairs of lines spreading in
-// a V and fading over four seconds, the stirred track behind it, the curl at the blade, the lap round it at rest. Away
-// from the boat's way the wash breaks and the boards show through it, seen from high up, as the silk does in the picture,
-// so it reads as his water and is never a rug and never a pool. (3) The snow and the two figures, in one: flat soft round
-// flakes that face the eye, falling from under 0.8 m in front of the scroll (well under its rail at 0.85 m; a little
-// higher only out beside it, where nothing hangs), fading in as they come out of the dark and melting as they meet the
-// water; and the figures' painted cards with the ink rims behind them (see the figures, below). The boat's journey is
-// read from tables made once from its two legs, so any moment can be posed; nothing is allocated per frame. Nothing is
-// solid; the toy drives through all of it. The tallest thing is the tree, at 0.7 m: its boughs spread out under the
-// scroll and never climb in front of it.
+// How it is made: three draw calls. (1) One rig in the ink-and-wash material of src/life/gongbi.js: what stands still
+// (the banks, the gate and fence, the steps and the reeds in one geometry, the tree in another, drawn in by their
+// `birth`, root to tip), and the boat in two parts (the hull with its awning, and the sweep, a stroke that sculls on
+// its pin) drawn in by uShow (wash, then strokes, then line); the hull's strakes are long brush lines that lift here and
+// there, and the mat awning is his hatching, small squares of short strokes laid each the other way to the next. The
+// rig also holds their reflections: the hull, the sweep, and (faintly) the banks and the gate, as mirrored instances.
+// (2) The water: some two hundred and forty of his level lines in bands of two to four, fine and pale grey as his are
+// on the silk, with now and then a band of silvery light, thickest along the boat's way and close by the banks and
+// sparser near the eye, each a flat brush line on the floor that bends and breaks, drifting slowly, over one wash, a
+// single quad whose ragged edge and breaks are drawn in its shader, reaching past the turning circle: seen from high up
+// it is light and warm, near his silk-brown water; seen low, from a toy's height or the chase camera, it is cooler,
+// paler and nearly opaque, as water seen low is, so the boat sits on water and not on the boards. And the boat's own
+// marks, placed each frame from the boat's clock: a wider cool wash of stirred water, its waterline, a wake in pairs of
+// lines spreading in a V and fading over four seconds, the stirred track behind it, the curl at the blade, the lap round
+// it at rest. Away from the boat's way the wash breaks and the boards show through it, seen from high up, as the silk
+// does in the picture, so it reads as his water and is never a rug and never a pool. (3) The snow and the two figures,
+// in one: flat soft round flakes that face the eye, falling from under 0.8 m in front of the scroll (well under its rail
+// at 0.85 m; a little higher only out beside it, where nothing hangs), fading in as they come out of the dark and melting
+// as they meet the water; the figures' painted cards with the ink rims behind them (see the figures, below); and the
+// cards again, upside down, as their reflections. The reflections (see the reflection, below) are drawn on the water,
+// darkened and cooled, fading with depth, and broken into level slivers by the ripples. The boat's journey is read from
+// tables made once from its two legs, so any moment can be posed; nothing is allocated per frame. Nothing is solid; the
+// toy drives through all of it. The tallest thing is the tree, at 0.7 m: its boughs spread out under the scroll and
+// never climb in front of it.
 // With "Reduce motion and flashing" (read as the show runs): the boat rocks a third as much, the snow sways half as
 // much, the turn is a little slower, the knock and every sound are eased in and quieter. Nothing here flashes.
 //
@@ -134,7 +137,41 @@ const KB = 1.35, HL = 0.38 * KB, HB = 0.085 * KB;      // the boat's size, its h
 
 // ---------------------------------------------------------------- the water: lines on the floor
 const NWASH = 1, NF = 240, NW = 48;                          // the river's wash; his level lines; the boat's own marks
-const NSNOW = 130, NFIG = 4;                                 // flakes; the two figures' cards and their rims
+const NSNOW = 130, NFIG = 6;                                 // flakes; the two figures' cards and their rims, and their reflections
+
+// ---------------------------------------------------------------- the reflection in the water
+// What stands on the water is seen again in it, upside down: the hull, the awning, the sweep and the two figures (and,
+// faintly, the banks and the gate where they meet it). Each is a second instance in the mesh it is already drawn by,
+// mirrored about the water (a mirrored matrix is how the shaders know it), so there is no new draw call. A mirrored
+// point lies under the floor, where it cannot be seen; so it is drawn where the eye's ray to it meets the water, at the
+// water's own depth there, a hair nearer than the wash (its material is pulled nearer than the water's is). There it
+// is darkened and cooled towards the water's colour, fading with its depth below the surface, and broken into level
+// slivers by the ripples. None of it is drawn into the floor's own polished reflection (an eye under the floor).
+const REFL_DECL = /* glsl */`
+uniform float uRY, uRD, uRT; uniform vec3 uRO; uniform vec4 uRAx; uniform vec3 cRS, cRW;`;
+const REFL_V = REFL_DECL + /* glsl */`
+// a mirrored point rw (in the world), with its depth zP from the eye: moved in the depth to where its ray meets the water
+vec2 reflPlace(vec3 rw, float zP, inout vec4 gp) {
+  if (cameraPosition.y < uRD) { gp = vec4(2.0, 2.0, 2.0, 1.0); return vec2(0.0); }
+  vec3 d = rw - cameraPosition; float tH = clamp((uRD - cameraPosition.y) / min(d.y, -1.0e-5), 0.0, 1.0);
+  vec3 H = cameraPosition + d * tH;
+  float zH = -(viewMatrix * vec4(H, 1.0)).z, zv = max(zH + (zP - zH) * 0.002, 1.0e-3);
+  gp.z = (-projectionMatrix[2][2] * zv + projectionMatrix[3][2]) / zv * gp.w;
+  return H.xz;
+}`;
+const REFL_F = REFL_DECL + /* glsl */`
+// the colour of a reflected point: c, its own; h, where it is seen on the water; deep, how far below the surface it
+// lies; strong, the boat and the figures (1) or the banks and the gate (0)
+vec3 reflTint(vec3 c, vec2 h, float deep, float strong) {
+  float ru = dot(h - uRO.xz, uRAx.xy), ro = dot(h - uRO.xz, uRAx.zw);
+  float edge = smoothstep(1.42, 1.22, ro) * smoothstep(1.36, 1.1, abs(ru)) * smoothstep(0.0, 0.06, ro);
+  float f = exp(-max(deep, 0.0) / mix(0.035, 0.12, strong)) * edge * mix(0.5, 1.0, strong);
+  float rip = 0.5 + 0.5 * sin(ro * 240.0 + 2.6 * sin(ru * 8.0 + uRT * 0.8) + 1.4 * sin(ru * 21.0 - uRT * 1.3));
+  if (deep < 0.0 || rip > 1.15 * f - 0.08) discard;
+  vec3 dv = cameraPosition - vec3(h.x, uRD, h.y); float sn = abs(dv.y) / max(length(dv), 1.0e-3);
+  float low = max(1.0 - smoothstep(0.17, 0.4, sn), 1.0 - smoothstep(0.45, 0.85, cameraPosition.y - uRD));
+  return mix(mix(cRS, cRW, low), c * vec3(0.4, 0.45, 0.53), mix(0.36, 0.85, f));
+}`;
 
 function curve(pts) { const c = new THREE.CatmullRomCurve3(pts.map(([u, o]) => V(u, 0, o)), false, 'centripetal'); c.arcLengthDivisions = 200; c.updateArcLengths(); return c; }
 const angTo = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -384,16 +421,17 @@ function waterMesh(L, c, R) {
     const by = Math.min(1, lane(o0) * (1 - 0.4 * Math.abs(u0) / 1.3) + near(u0, o0));
     if (R() > (0.35 + 0.65 * by) * (1 - 0.35 * Math.abs(u0) / 1.3)) continue;
     const lines = 2 + Math.floor(R() * 3), gap = 0.03 + 0.015 * R(), len = 0.4 + 0.45 * R(), ang = (R() - 0.5) * 0.06, seed = R(), dark = 0.62 + 0.36 * by;
+    const silver = R() < 0.16;                                      // (now and then a band of light on the water)
     for (let j = 0; j < lines && i < NWASH + NF; j++, i++) {
-      aA.setXYZW(i, u0 + (R() - 0.5) * 0.08 + j * 0.02, o0 + j * gap, len * (0.7 + 0.45 * R()), 0.0068 + 0.0035 * R());
-      aB.setXYZW(i, ang + (R() - 0.5) * 0.02, dark * (0.82 + 0.2 * R()), (seed + j * 0.137) % 1, 0);
+      aA.setXYZW(i, u0 + (R() - 0.5) * 0.08 + j * 0.02, o0 + j * gap, len * (0.7 + 0.45 * R()) * (silver ? 0.7 : 1), 0.0042 + 0.0022 * R());
+      aB.setXYZW(i, ang + (R() - 0.5) * 0.02, (silver ? 0.6 : dark) * (0.82 + 0.2 * R()), (seed + j * 0.137) % 1, silver ? 4 : 0);
     }
   }
   for (; i < n; i++) { aA.setXYZW(i, 0, 0, 0.1, 0.003); aB.setXYZW(i, 0, 0, R(), 1); }
   base.setAttribute('aA', aA); base.setAttribute('aB', aB);
   const u = {
     uTime: { value: 0 }, uSpread: { value: 0 }, uY: { value: L.y + 0.011 }, uO: { value: L.floor(0, 0) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) },
-    cInk: { value: c('#1d1711', 0.06) }, cWash: { value: c('#57534a', 0.05) }, cSilk: { value: c('#8a7a5e', 0.06) }, uCalm: { value: 0 },
+    cInk: { value: c('#1d1711', 0.06) }, cLine: { value: c('#56554f', 0.04) }, cSilver: { value: c('#cfd1cd', 0.04) }, cWash: { value: c('#6b6c66', 0.04) }, cSilk: { value: c('#928a76', 0.05) }, uCalm: { value: 0 },
   };
   // (pulled towards the eye a little more than the room's floor and its oak overlay are, which are pulled too: seen low
   // across the floor, from a toy or the chase camera, the floor would otherwise win and the water vanish)
@@ -406,17 +444,20 @@ varying float vS; varying float vQ; varying float vAl; varying float vSeed; vary
       .replace('#include <project_vertex>', /* glsl */`
   float s = position.x + 0.5, q = position.y * 2.0, kind = aB.w;
   float u = aA.x, o = aA.y, al = aB.y;
-  if (kind == 0.0) {
+  if (kind == 0.0 || kind == 4.0) {
     // his lines drift slowly along with the water, and are drawn out from the wall as it comes
     float sp = 0.012 * (0.6 + 0.8 * aB.z) * (1.0 - 0.5 * uCalm);
     u = mod(u + uTime * sp + 1.4, 2.8) - 1.4;
     float edge = length(vec2(u / 1.38, (o - 0.05) / 1.45)) + 0.06 * sin(u * 7.0 + o * 5.0 + aB.z * 9.0);
     al *= 1.0 - smoothstep(0.82, 1.0, edge);
     al *= clamp((uSpread * 1.6 - o) * 5.0 - s * 1.5 + 1.0, 0.0, 1.0);
+    // (sparser close to the eye: half of them give way within a metre and a half, all of them close up)
+    float near = distance(cameraPosition, vec3(uO.x + uAx.x * u + uAx.z * o, uY, uO.z + uAx.y * u + uAx.w * o));
+    al *= smoothstep(0.25, 0.75, near) * mix(smoothstep(0.7, 1.5, near), 1.0, step(0.5, aB.z));
   }
   float wsh = pow(max(sin(3.14159 * s), 0.0), 0.7);
-  float wave = kind > 1.5 ? 0.0 : sin(s * 3.14159 * 2.2 + aB.z * 40.0 + (kind < 0.5 ? uTime * 0.7 * (1.0 - 0.5 * uCalm) : 0.0)) * (0.004 + 0.012 * aA.z);
-  float across = position.y * aA.w * (kind > 1.5 ? 1.0 : 0.25 + 0.75 * wsh) + wave, along = position.x * aA.z;
+  float wave = (kind > 1.5 && kind < 3.5) ? 0.0 : sin(s * 3.14159 * 2.2 + aB.z * 40.0 + (kind < 0.5 || kind > 3.5 ? uTime * 0.7 * (1.0 - 0.5 * uCalm) : 0.0)) * (0.004 + 0.012 * aA.z);
+  float across = position.y * aA.w * ((kind > 1.5 && kind < 3.5) ? 1.0 : 0.25 + 0.75 * wsh) + wave, along = position.x * aA.z;
   float ca = cos(aB.x), sa = sin(aB.x);
   float lu = u + along * ca - across * sa, lo = o + along * sa + across * ca;
   vec3 wp = vec3(uO.x + uAx.x * lu + uAx.z * lo, uY + 0.0004 * aB.z + (kind == 2.0 ? -0.002 : kind > 2.5 ? -0.001 : 0.0), uO.z + uAx.y * lu + uAx.w * lo);
@@ -424,7 +465,7 @@ varying float vS; varying float vQ; varying float vAl; varying float vSeed; vary
   gl_Position = projectionMatrix * mvPosition;
   vS = s; vQ = q; vAl = al; vSeed = aB.z; vKind = kind; vUO = vec2(lu, lo); vW = wp;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
-uniform vec3 cInk, cWash, cSilk; uniform float uSpread, uY, uTime;
+uniform vec3 cInk, cLine, cSilver, cWash, cSilk; uniform float uSpread, uY, uTime;
 varying float vS; varying float vQ; varying float vAl; varying float vSeed; varying float vKind; varying vec2 vUO; varying vec3 vW;
 float wh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float wn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wh(i), wh(i + vec2(1.0, 0.0)), f.x), mix(wh(i + vec2(0.0, 1.0)), wh(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -448,11 +489,12 @@ float wf(vec2 p) { return 0.55 * wn(p) + 0.3 * wn(p * 2.13 + 5.1) + 0.15 * wn(p 
     a = vAl * (1.0 - smoothstep(rag * 0.4, rag, d)) * (0.8 + 0.2 * sin(vS * 23.0 + vQ * 3.0));
     col = mix(cWash, cInk, vSeed);
   } else {
-    // a brush line: pressed in the middle, lifted at both ends, a little dry (it breaks here and there)
+    // a brush line, fine and pale, as his are on the silk: pressed in the middle, lifted at both ends, a little dry (it
+    // breaks here and there); or (4) a stroke of light on the water
     float br = 1.0 - smoothstep(0.4, 1.0, abs(vQ));
     float dry = smoothstep(0.92, 0.72, 0.5 + 0.5 * sin(vS * 7.0 + vSeed * 31.0) + 0.3 * sin(vS * 19.0 + vSeed * 7.0));
     a = vAl * br * (0.5 + 0.5 * dry) * smoothstep(0.0, 0.1, vS) * smoothstep(1.0, 0.82, vS);
-    col = cInk;
+    col = vKind > 3.5 ? cSilver : cLine;
   }
   if (a < 0.008) discard;
   diffuseColor = vec4(col, a);`);
@@ -466,10 +508,10 @@ float wf(vec2 p) { return 0.55 * wn(p) + 0.3 * wn(p * 2.13 + 5.1) + 0.15 * wn(p 
 // The snow, and the figures in the same draw: the first NFIG instances are the figures' cards (an ink rim, then the
 // card in front of it, for each), placed by their matrices; the rest are flakes, placed from the clock. Figures first:
 // they write the depth the flakes behind them are hidden by.
-function skyMesh(L, c, R) {
+function skyMesh(L, c, R, RU) {
   const n = NFIG + NSNOW, base = new THREE.PlaneGeometry(1, 1), aS = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), aT = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
   aS.setUsage(THREE.DynamicDrawUsage); aT.setUsage(THREE.DynamicDrawUsage);
-  for (let i = 0; i < NFIG; i++) { aS.setXYZW(i, 0, 0, 0, i % 2 ? 0 : 1); aT.setXYZW(i, 0, 0, 0, -1); }
+  for (let i = 0; i < NFIG; i++) { aS.setXYZW(i, 0, 0, 0, i < 4 && i % 2 === 0 ? 1 : 0); aT.setXYZW(i, 0, 0, 0, i < 4 ? -1 : -2); }
   for (let i = NFIG; i < n; i++) {
     const u = (R() * 2 - 1) * 1.4, o = 0.02 + Math.pow(R(), 0.9) * 1.35, top = 0.62 + 0.18 * R() + 0.15 * sm((Math.abs(u) - 0.75) / 0.4);
     aS.setXYZW(i, u, o, R(), 0.07 + 0.06 * R());
@@ -481,19 +523,20 @@ function skyMesh(L, c, R) {
     uTime: { value: 0 }, uAmt: { value: 0 }, uSway: { value: 1 }, uY: { value: L.y }, uO: { value: L.floor(0, 0) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) }, cSnow: { value: c('#ece5d4', 0.06) },
     tFig: { value: tex }, uK: { value: 0 }, uLight: { value: 0.84 }, cInk: { value: new THREE.Color('#221a13') },
   };
-  const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: true, side: THREE.DoubleSide, fog: false });
+  // (pulled nearer, as the rig is, so that the figures' reflections lie on the water and not under the floor)
+  const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: true, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, u);
+    Object.assign(sh.uniforms, u, RU);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', /* glsl */`#include <common>
 attribute vec4 aS; attribute vec4 aT; uniform float uTime, uAmt, uSway, uY; uniform vec3 uO; uniform vec4 uAx;
-varying vec2 vP; varying float vA; varying float vSeed; varying float vFig; varying vec4 vF1; varying vec4 vF2;`)
+varying vec2 vP; varying float vA; varying float vSeed; varying float vFig; varying vec4 vF1; varying vec4 vF2; varying vec2 vRH; varying float vRDeep;${REFL_V}`)
       .replace('#include <project_vertex>', /* glsl */`
   vec4 mvPosition; vF1 = aS; vF2 = aT;
   if (aT.w < 0.0) {
     // a figure's card: where its matrix puts it, its top leaning (aT.y) to keep his hands on the handle
     vec3 tp = position; tp.x += aT.y * (position.y + 0.5);
     mvPosition = modelViewMatrix * instanceMatrix * vec4(tp, 1.0);
-    vFig = 1.0; vP = position.xy + 0.5; vA = 1.0; vSeed = 0.0;
+    vFig = 1.0; vP = position.xy + 0.5; vA = 1.0; vSeed = 0.0; vRH = vec2(0.0); vRDeep = 0.0;
   } else {
     float H = aT.w, fall = fract(aS.z + uTime * aS.w / H), y = H * (1.0 - fall);
     float sw = aT.y * uSway * sin(uTime * (0.5 + 0.6 * aT.z) + aT.z * 31.0), sw2 = aT.y * uSway * 0.6 * cos(uTime * (0.4 + 0.5 * aT.z) + aT.z * 17.0);
@@ -505,10 +548,16 @@ varying vec2 vP; varying float vA; varying float vSeed; varying float vFig; vary
     // out of the dark at the top; melting into the water at the foot; and only as many as the snow has begun
     vA = smoothstep(0.0, 0.14, fall) * smoothstep(0.0, 0.035, y) * clamp((uAmt * 1.15 - aT.z) * 7.0, 0.0, 1.0);
   }
-  gl_Position = projectionMatrix * mvPosition;`);
+  gl_Position = projectionMatrix * mvPosition;
+  if (aT.w < -1.5) {
+    // a figure's reflection: its card mirrored below the water, seen on it
+    vec3 tp = position; tp.x += aT.y * (position.y + 0.5);
+    vec3 rw = (modelMatrix * instanceMatrix * vec4(tp, 1.0)).xyz; vRDeep = uRY - rw.y;
+    vRH = reflPlace(rw, -mvPosition.z, gl_Position);
+  }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
 uniform vec3 cSnow, cInk; uniform sampler2D tFig; uniform float uK, uLight;
-varying vec2 vP; varying float vA; varying float vSeed; varying float vFig; varying vec4 vF1; varying vec4 vF2;`)
+varying vec2 vP; varying float vA; varying float vSeed; varying float vFig; varying vec4 vF1; varying vec4 vF2; varying vec2 vRH; varying float vRDeep;${REFL_F}`)
       .replace('#include <color_fragment>', /* glsl */`
   if (vFig > 0.5) {
     // a figure: one drawing or the other (vF1.xy, vF1.z of the way), and drawn the right way round or mirrored (vF2.z
@@ -525,7 +574,7 @@ varying vec2 vP; varying float vA; varying float vSeed; varying float vFig; vary
       diffuseColor = vec4(cInk, 1.0);
     } else {
       if (tx.a < 0.5) discard;
-      diffuseColor = vec4(tx.rgb * uLight, 1.0);
+      diffuseColor = vec4(vF2.w < -1.5 ? reflTint(tx.rgb * uLight, vRH, vRDeep, 1.0) : tx.rgb * uLight, 1.0);
     }
   } else {
     // a flake as a flick of white from the brush: a soft round blot
@@ -721,6 +770,35 @@ const FIG = [
 
 // ================================================================ the show
 let TOLD = false;
+const WATER_Y = 0.008;                          // the water's surface, above the floor, that things are reflected in
+const MR = new THREE.Matrix4();
+// m mirrored about the water at height y (left in MR)
+function mirrorIn(m, y) { const e = MR.copy(m).elements; e[1] = -e[1]; e[5] = -e[5]; e[9] = -e[9]; e[13] = 2 * y - e[13]; return MR; }
+// The rig's material, taught the reflection: a mirrored instance is drawn on the water (see the reflection, above).
+// Pulled nearer than the water's own material, so a reflection lies over the wash; for everything else in the rig, which
+// stands up off the floor, the pull changes nothing.
+function reflectInk(m, RU) {
+  const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.polygonOffset = true; m.polygonOffsetFactor = -6; m.polygonOffsetUnits = -6;
+  m.onBeforeCompile = (sh, r) => {
+    prev.call(m, sh, r); Object.assign(sh.uniforms, RU);
+    sh.vertexShader = 'varying float vRefl; varying float vRDeep; varying float vRK; varying vec2 vRH;\n' + sh.vertexShader
+      .replace('#include <common>', '#include <common>' + REFL_V)
+      .replace('#include <project_vertex>', `#include <project_vertex>
+  vRefl = 0.0; vRDeep = 0.0; vRK = 0.0; vRH = vec2(0.0);
+  #ifdef USE_BATCHING
+  { float rdet = determinant(mat3(batchingMatrix));
+    // (mirrored: the boat's parts are drawn at its size, 1.35, so theirs is about -2.5; the banks' is -1)
+    if (rdet < 0.0) { vec3 rw = (modelMatrix * batchingMatrix * vec4(transformed, 1.0)).xyz; vRefl = 1.0; vRDeep = uRY - rw.y; vRK = step(1.5, -rdet); vRH = reflPlace(rw, -mvPosition.z, gl_Position); } }
+  #endif`);
+    sh.fragmentShader = 'varying float vRefl; varying float vRDeep; varying float vRK; varying vec2 vRH;\n' + sh.fragmentShader
+      .replace('#include <common>', '#include <common>' + REFL_F)
+      .replace('&& !gl_FrontFacing) discard;', '&& (vRefl > 0.5 ? gl_FrontFacing : !gl_FrontFacing)) discard;')      // (a mirror turns the line's shell inside out)
+      .replace('#include <opaque_fragment>', '  if (vRefl > 0.5) outgoingLight = reflTint(diffuseColor.rgb, vRH, vRDeep, vRK);\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => key + '|13954refl';
+  return m;
+}
 const SB = V(KB, KB, KB), MB = new THREE.Matrix4(), ML = new THREE.Matrix4(), MO = new THREE.Matrix4(), QL = new THREE.Quaternion(), EL = new THREE.Euler(0, 0, 0, 'YXZ'), PL = V(), SL = V(1, 1, 1);
 
 lifeFor(13954, {
@@ -732,15 +810,20 @@ lifeFor(13954, {
   build(L) {
     const P = L.pal, c = (h, k = 0.12) => P.near(h, k), R = () => L.rand();
     this.v = V(); this.w = V();
-    // everything that stands still, in one geometry, drawn root to tip
-    const S = new Ink(); bankGeo(S, c, R); treeGeo(S, c, R); gateGeo(S, c, R);
-    const all = [S.geo(), boatGeo(c, R), sweepGeo(c)];
+    // everything that stands still, drawn root to tip: the banks, the gate and its fence and steps, and the reeds in one
+    // geometry (reflected), the tree in another (not: its boughs stand far back from the water)
+    const S = new Ink(), T = new Ink(); bankGeo(S, c, R); treeGeo(T, c, R); gateGeo(S, c, R);
+    const all = [S.geo(), T.geo(), boatGeo(c, R), sweepGeo(c)];
     let verts = 0; for (const g of all) verts += g.attributes.position.count;
-    const mat = this.mat = inkPaint({ glow: 0.6, edge: 0.58 });
+    // the reflection's uniforms, shared by the rig and the figures
+    const RU = this.RU = { uRY: { value: L.y + WATER_Y }, uRD: { value: L.y + 0.012 }, uRT: { value: 0 }, uRO: { value: L.floor(0, 0) }, uRAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) }, cRS: { value: c('#928a76', 0.05) }, cRW: { value: c('#6b6c66', 0.04) } };
+    const mat = this.mat = reflectInk(inkPaint({ glow: 0.6, edge: 0.58 }), RU);
     const rig = this.rig = L.rig(12, verts + 16, mat), ids = all.map(g => rig.geo(g)); for (const g of all) g.dispose();
-    [this.scene, this.boat, this.sweep] = ids.map(id => rig.add(id));
-    const o = L.floor(0, 0, V()); rig.put(this.scene, o.x, L.y + 0.002, o.z, L.yawOut);
-    this.water = waterMesh(L, c, R); this.sky = skyMesh(L, c, R); this.hw = V(); this.pw = V(); this.mir = [0, 0]; this.snapMir = true; this._n = 0;
+    [this.scene, this.tree, this.boat, this.sweep] = ids.map(id => rig.add(id));
+    [this.sceneR, this.boatR, this.sweepR] = [ids[0], ids[2], ids[3]].map(id => rig.add(id));
+    const o = L.floor(0, 0, V()); rig.put(this.scene, o.x, L.y + 0.002, o.z, L.yawOut); rig.put(this.tree, o.x, L.y + 0.002, o.z, L.yawOut);
+    MB.compose(PL.set(o.x, L.y + 0.002, o.z), QL.setFromEuler(EL.set(0, L.yawOut, 0, 'YXZ')), SL); rig.mat(this.sceneR, mirrorIn(MB, L.y + WATER_Y));
+    this.water = waterMesh(L, c, R); this.sky = skyMesh(L, c, R, RU); this.hw = V(); this.pw = V(); this.mir = [0, 0]; this.snapMir = true; this._n = 0;
     const A = this.tabA = legTable(curve(LEG_A)), B = this.tabB = legTable(curve(LEG_B));
     this.thA0 = A[2]; this.thA1 = A[NT * 3 + 2]; this.thB0 = B[2]; this.thB1 = B[NT * 3 + 2];
     // (the turn at the gate swings the bow through the room: angle up by about a half turn; the turn at home the same way back)
@@ -751,7 +834,7 @@ lifeFor(13954, {
     this.hideAll();
   },
 
-  hideAll() { const r = this.rig; for (const i of [this.scene, this.boat, this.sweep]) r.show(i, false); this.water.visible = false; this.sky.visible = false; this.sky.u.uK.value = 0; },
+  hideAll() { const r = this.rig; for (const i of [this.scene, this.tree, this.boat, this.sweep, this.sceneR, this.boatR, this.sweepR]) r.show(i, false); this.water.visible = false; this.sky.visible = false; this.sky.u.uK.value = 0; },
 
   // ---------------------------------------------------------------- where the boat is at show-time t
   // fills o = { u, o (where its middle is), th (its heading, as an angle in the stage), go (0..1: under way), scull
@@ -795,10 +878,10 @@ lifeFor(13954, {
     const roll = rk * (0.022 * Math.sin(clock * 1.25) + 0.012 * scull * Math.sin(ph * TAU + 0.6) + 0.05 * st.rock), pitch = rk * (0.01 * Math.sin(clock * 0.9 + 1) - 0.012 * st.go + this.knock(t) * 0.04);
     L.floor(st.u, st.o, this.v);
     EL.set(pitch, yaw, roll, 'YXZ'); QL.setFromEuler(EL); MB.compose(PL.set(this.v.x, L.y + 0.005 + 0.004 * rk * Math.sin(clock * 1.7), this.v.z), QL, SB);
-    rig.mat(this.boat, MB);
+    rig.mat(this.boat, MB); rig.mat(this.boatR, mirrorIn(MB, L.y + WATER_Y));
     // the sweep on its pin: side to side, the blade turning in the water
     const sy = 0.2 * sw * scull, sp = -0.04 * scull * Math.cos(ph * TAU);
-    this.child(this.sweep, PIN.x, PIN.y, PIN.z, sy, sp, 0.25 * scull * Math.cos(ph * TAU));
+    this.child(this.sweep, PIN.x, PIN.y, PIN.z, sy, sp, 0.25 * scull * Math.cos(ph * TAU)); rig.mat(this.sweepR, mirrorIn(MO, L.y + WATER_Y));
     this.hw.copy(HANDLE).applyMatrix4(MO);                                      // (the handle, where it is now)
     // the boatman leans into each push of the stroke and stands back from it: his two drawings, changed at once where
     // the stroke turns (at either end of the sweep's swing, as the gentleman's head goes up in one move)
@@ -830,6 +913,8 @@ lifeFor(13954, {
     if (hand) { const want = (hand.x - P.x) * Xx + (hand.z - P.z) * Xz, has = (F.cx + F.hx) * W * sg; shear = Math.max(-0.35, Math.min(0.35, (want - has) / (W * F.hy))); }
     this.slot(2 * f, Xx, Xz, Nx, Nz, W * 1.035, H * 1.035, cx - Nx * 0.004, cy, cz - Nz * 0.004, c0, c1, k, 1, edge, shear, m);
     this.slot(2 * f + 1, Xx, Xz, Nx, Nz, W, H, cx, cy, cz, c0, c1, k, 0, edge, shear, m);
+    // its reflection: the same card turned upside down about the water
+    this.slot(4 + f, Xx, Xz, Nx, Nz, W, -H, cx, 2 * (L.y + WATER_Y) - cy, cz, c0, c1, k, 0, edge, shear, m); this.sky.aT.array[(4 + f) * 4 + 3] = -2;
   },
   slot(j, Xx, Xz, Nx, Nz, W, H, x, y, z, c0, c1, k, rim, edge, shear, m) {
     const M = this.sky.instanceMatrix.array, A = this.sky.aS.array, B = this.sky.aT.array, o = j * 16, q = j * 4;
@@ -851,10 +936,8 @@ lifeFor(13954, {
     const aA = this.water.aA, aB = this.water.aB, N0 = NWASH + NF, N1 = N0 + NW; this._n = N0;
     if (on > 0.01) {
       const hu = Math.cos(st.th), ho = Math.sin(st.th), su = -ho, so = hu;         // (along it, and across it)
-      // the water it stirs, a wider cool wash round it; and its reflection, soft and dark under the hull, a little to the eye
-      const cam = L.k.G.camera.position, O = this.water.u.uO.value, cu = (cam.x - O.x) * L.tx + (cam.z - O.z) * L.tz - st.u, co = (cam.x - O.x) * L.nx + (cam.z - O.z) * L.nz - st.o, cl = Math.hypot(cu, co) || 1;
-      this.put(st.u - hu * 0.04, st.o - ho * 0.04, HL * 3, HB * 7, st.th, 0.6 * on, 0, 3);
-      this.put(st.u + cu / cl * 0.035, st.o + co / cl * 0.035, HL * 2.05, HB * 2.5, st.th, 0.5 * on, 0.55, 3);
+      // the water it stirs, a wider cool wash round it (its reflection is drawn with it: see the reflection, above)
+            this.put(st.u - hu * 0.04, st.o - ho * 0.04, HL * 3, HB * 7, st.th, 0.6 * on, 0, 3);
       // its waterline: an ink line down each side and round the bow and the stern
       for (let sd = -1; sd <= 1; sd += 2) this.put(st.u + su * sd * (HB - 0.002), st.o + so * sd * (HB - 0.002), HL * 1.5, 0.0085, st.th + sd * 0.012, 0.85 * on, sd > 0 ? 0.13 : 0.71, 1);
       this.put(st.u + hu * HL * 0.97, st.o + ho * HL * 0.97, 0.11, 0.006, st.th + Math.PI / 2, 0.75 * on, 0.4, 1);
@@ -905,8 +988,8 @@ lifeFor(13954, {
     const spread = showing ? ease.out(ramp(t, T_WATER[0], T_WATER[1])) : from ? from.spread * (1 - ease.inOut(ramp(rk, 0.45, 1))) : 0;
     const snow = away ? 0 : showing ? ramp(t, T_SNOW[0], T_SNOW[1]) : from ? from.snow * (1 - ramp(rk, 0, 0.5)) : 0;
     mu.uDraw.value = draw; mu.uShow.value = show;
-    rig.show(this.scene, draw > 0.001);
-    const on = show > 0.001; rig.show(this.boat, on); rig.show(this.sweep, on);
+    rig.show(this.scene, draw > 0.001); rig.show(this.tree, draw > 0.001); rig.show(this.sceneR, draw > 0.001);
+    const on = show > 0.001; rig.show(this.boat, on); rig.show(this.sweep, on); rig.show(this.boatR, on); rig.show(this.sweepR, on); this.RU.uRT.value = clock;
     const W = this.water.u; W.uTime.value = clock; W.uSpread.value = spread; W.uCalm.value = calm ? 1 : 0; this.water.visible = spread > 0.002 || on;
     const Sn = this.sky.u; Sn.uTime.value = clock * (calm ? 0.85 : 1); Sn.uAmt.value = snow; Sn.uSway.value = calm ? 0.5 : 1; Sn.uK.value = on ? sm(show * 1.15) : 0; this.sky.visible = snow > 0.002 || on;
 
