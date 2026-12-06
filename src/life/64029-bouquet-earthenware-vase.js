@@ -7,25 +7,29 @@
 // a little blue butterfly with its wings shut, perched on a cut sprig of rose that lies there beside a white rose and
 // its forget-me-nots, a ring and some pearls. Everything alive in it has just alighted, so that is what happens.
 //
-// The two cut sprigs on his table slip off its front edge: each comes out from under the frame where it lies in the
-// picture, its head first, and slides off with its weight, out into the room, turning as it falls, and lands a metre or
-// so out on the floor, bounces and lies still; the little blue butterfly holds on to its sprig all the way down and flicks its wings as it lands. A petal
-// is knocked off the white rose. Then the tortoiseshell comes out from behind the frame's left side, just where it is
-// painted, and comes down in the lilting, wandering way a butterfly flies, looking for somewhere to land; it tries
-// the white rose, its feet nearly on it, and lifts off again, for the blue one has opened its wings. The blue one rises
-// to meet it, and the two go up together in the spiral two butterflies dance, round and round each other, climbing
-// towards the picture; at the top they part. The blue one comes down to its sprig and folds its wings; the
-// tortoiseshell comes round in a wide loop and alights on the white rose, holds its wings shut a moment, and then
-// opens them flat to bask: orange, black and cream, with its blue border. For as long as you keep looking it basks,
-// opening and closing its wings now and then, and the blue one shows its blue now and then; every so often the two go
-// up and dance again. When you stop, the butterflies fly back into the picture and the sprigs float back up under
-// the frame.
+// The two cut sprigs on his table slip off its front edge: each comes out at the foot of the picture, under the place
+// where it lies in it and the size he painted it, its face to you as his table shows it; it is pushed forward over the
+// edge, rocks there a moment, tips, and falls, coming into our size as it falls, turning over once, and lands half a
+// metre out on the floor, bounces and lies still; the little blue butterfly holds on to its sprig all the way down and
+// flicks its wings as it lands. A petal is knocked off the white rose. Then the tortoiseshell comes out from behind the
+// frame's left side, just where it is painted, and comes down in the lilting, wandering way a butterfly flies, looking
+// for somewhere to land; it tries the white rose, its feet nearly on it, and lifts off again, for the blue one has
+// opened its wings. The blue one rises to meet it, and the two come out towards you and dance, round and round each
+// other, climbing, between the foot of the picture and a metre off the floor; at the top they part. The blue one comes
+// down to its sprig and folds its wings; the tortoiseshell comes round in a wide loop and alights on the white rose,
+// holds its wings shut a moment, and then opens them flat to bask: orange, black and cream, with its blue border. For
+// as long as you keep looking it basks, opening and closing its wings now and then, and the blue one shows its blue now
+// and then; every so often the two go up and dance again. When you stop, everything goes back the way it came: the
+// butterflies fly back into the picture, and the sprigs (and the petal) rise from the floor, growing smaller, back over
+// the edge of his table and in.
 //
 // Everything is made of his own touch: flat painted marks (one draw call of cards, each a petal, a leaf, a bud, a
 // wing or a body), painted at the start in small, fine strokes in his clear enamel colour, lit from the upper left as
-// he lit them; the wings in fine scales of colour from the root out, with their veins and fringes, the bodies in hairs.
-// The sprigs are made one and a half times life, the butterflies about five times, so that they read from the floor;
-// the look stands low and back, so the floor where they land and the picture above are seen together.
+// he lit them; the wings in fine scales of colour from the root out, with their veins and fringes, the bodies in hairs;
+// each petal of the white rose a cup and a lip rolled back, cool grey in the hollow and light on the lip.
+// On the floor the sprigs are one and a half times life and the butterflies larger still, as he paints them large
+// against the dark, so that they read. The look stands level with the foot of the picture: the dance, below the
+// picture and in front of it, is seen whole and never over it.
 // Nothing is solid. There is no music: what you hear is the sprigs landing, the petal, and the butterflies' wings.
 // With "Reduce motion and flashing" on, the sprigs turn less as they fall and the dance goes round at half speed.
 //
@@ -262,11 +266,12 @@ export class Cards {
     g.setAttribute('color', new THREE.BufferAttribute(this.col, 3));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
   }
-  // A new card: its cells and tints (THREE.Colors), once.
-  add(f, b = f, tf = null, tb = tf) {
+  // A new card: its cells and tints (THREE.Colors), once; tr = [t0, t1]: only that stretch of the cells, along t.
+  add(f, b = f, tf = null, tb = tf, tr = null) {
+    if (this.count >= this.max) throw new Error('Cards: more than ' + this.max);
     const i = this.count++;
     for (let k = 0; k < 4; k++) {
-      const [s, t] = QUAD[k], a = cellUV(f, s, t), c = cellUV(b, s, t);
+      const [s, t0] = QUAD[k], t = tr ? tr[0] + (t0 + 1) / 2 * (tr[1] - tr[0]) : t0, a = cellUV(f, s, t), c = cellUV(b, s, t);
       this.uv[(i * 8 + k) * 2] = a[0]; this.uv[(i * 8 + k) * 2 + 1] = a[1];
       this.uv[(i * 8 + 4 + k) * 2] = c[0]; this.uv[(i * 8 + 4 + k) * 2 + 1] = c[1];
     }
@@ -340,17 +345,17 @@ export function hideFly(C, i) { for (let k = 0; k < 6; k++) C.hide(i + k); }
 export function beat(ph, lo = -0.35, hi = 1.35) { const x = ph - Math.floor(ph), w = x < 0.42 ? 1 - ease.inOut(x / 0.42) : ease.inOut((x - 0.42) / 0.58); return lo + (hi - lo) * w; }
 
 // ------------------------------------------------------------------ the show --
-const SPAN = { tort: 0.26, blue: 0.18 };           // wingspans (metres): about five times life
+const SPAN = { tort: 0.3, blue: 0.22 };            // wingspans (metres): large, as he paints them large against the dark
 // When things happen (seconds of show)
 const T = {
-  d1: 0.35, d1Out: 0.62, d1Land: 1.18,            // the rose sprig with the blue butterfly: out, off, lands
-  d2: 0.85, d2Out: 1.1, d2Land: 1.68,             // the white rose
-  petal: 1.72, petalDown: 2.75,                   // a petal knocked off it
+  d1: 0.3, d1Out: 0.95, d1Land: 1.5,             // the rose sprig with the blue butterfly: out over his table's edge, off it, lands
+  d2: 0.8, d2Out: 1.45, d2Land: 2.0,              // the white rose
+  petal: 2.04, petalDown: 3.05,                   // a petal knocked off it
   tOut: 2.0,                                      // the tortoiseshell comes out
-  tTry: 3.95, tLift: 4.3,                         // it tries the rose, and lifts off again
-  bFlash: 3.6, bOff: 4.42,                        // the blue one opens its wings; and rises
-  dance: 4.62, danceEnd: 6.45,                    // the two go up round each other
-  bLand: 7.15, tLand: 7.62, tOpen: 8.05,          // and come down, and alight; and it opens its wings to bask
+  tTry: 3.95, tLift: 4.25,                        // it tries the rose, and lifts off again
+  bFlash: 3.5, bOff: 4.15,                        // the blue one opens its wings; and rises
+  dance: 4.95, danceEnd: 6.85,                    // the two go up round each other, out in front of the picture
+  bLand: 7.55, tLand: 8.05, tOpen: 8.5,           // and come down, and alight; and it opens its wings to bask
   again: 15, period: 13,                          // while you keep looking: they dance again, now and then
 };
 const ROSE_UP = new THREE.Vector3(-0.42, 0.72, 0.55).normalize();      // which way the white rose faces as it lies (sprig space)
@@ -382,17 +387,17 @@ function track(keys) {
 lifeFor(64029, {
   title: /^Bouquet of Flowers in an Earthenware Vase/,
   word: 'alight',
-  stage: { out: 1.7, half: 1.2, cam: { dist: 2.65, side: 0.0, height: 0.62, fov: 60, lookU: -0.1, lookOut: 0.8, lookH: 1.0, floorOut: 1.5 } },
+  stage: { out: 1.7, half: 1.2, cam: { dist: 2.45, side: 0.0, height: 1.25, fov: 60, lookU: -0.06, lookOut: 0, lookH: 0.95, floorOut: 0.95 } },
   wake: 2, ret: 1.9,
 
   build(L) {
     const P = L.pal, col = (h, a = 0.12) => P.near(h, a), R = L.rand;
-    const C = this.C = new Cards(140);
+    const C = this.C = new Cards(180);
     const white = new THREE.Color(1, 1, 1);
     this.mesh = L.add(new THREE.Mesh(C.geo, cardPaint()));
     this.shadow = L.blobs(7, { fade: true }); this.shadow.count = 0;
     // the light he lays on his table, warm, from the left: a pool on the floor where the sprigs come to lie
-    this.light = L.glows([{ w: 1.5, d: 1.05, u: -0.34, out: 0.55, color: col('#e9b47a', 0.2), strength: 0.3 }]);
+    this.light = L.glows([{ w: 1.5, d: 0.9, u: -0.2, out: 0.5, color: col('#e9b47a', 0.2), strength: 0.3 }]);
 
     // where things are: u along the wall from the picture's middle, out from it, h above the floor
     const W = this.W = (u, out, h, o = new THREE.Vector3()) => L.at(u, h + L.y - L.cy, out, o);
@@ -404,7 +409,7 @@ lifeFor(64029, {
     // it, y up, z across it; laid on the floor later)
     const v = (x, y, z) => new THREE.Vector3(x * CM, y * CM, z * CM);
     const cards = [];
-    const card = (sprig, f, b, P0, X0, Y0, tf = white, tb = tf, tag = null) => { const i = C.add(f, b, tf, tb); cards.push({ i, sprig, P: P0, X: X0, Y: Y0, tag }); return cards[cards.length - 1]; };
+    const card = (sprig, f, b, P0, X0, Y0, tf = white, tb = tf, tag = null, tr = null) => { const i = C.add(f, b, tf, tb, tr); cards.push({ i, sprig, P: P0, X: X0, Y: Y0, tag }); return cards[cards.length - 1]; };
     // a stalk through points (cm), its flat side up
     const stalk = (sprig, pts, w, cell, tint) => { for (let k = 1; k < pts.length; k++) { const a = v(...pts[k - 1]), b = v(...pts[k]), d = b.clone().sub(a), mid = a.clone().add(b).multiplyScalar(0.5), Y = d.clone().multiplyScalar(0.54), X = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 1, 0)).normalize().multiplyScalar(w * CM / 2); if (X.lengthSq() < 1e-10) X.set(w * CM / 2, 0, 0); card(sprig, cell, cell, mid, X, Y, tint, tint.clone().multiplyScalar(0.8)); } };
     // a leaf from its foot (cm) along dir, len x wid (cm), turned about its own length by roll
@@ -444,28 +449,37 @@ lifeFor(64029, {
     // (2) the white rose, lying with its face turned up towards you, its leaves, two green buds, and the forget-me-nots
     stalk(1, [[24, 0.8, -1.2], [14, 0.9, -0.2], [4, 1.3, 0.4], [-4, 2.4, 1.0], [-9, 4.6, 1.6], [-11.5, 6.8, 2.2]], 1.0, CELL.stem, green);
     const H = v(-14, 9.4, 3.4), A = ROSE_UP.clone();
-    const ring = (n, open, foot, len, wid, cell, back, tint, turn, lift = 0) => {
+    const cool = new THREE.Color(0.84, 0.85, 0.9);
+    const ring = (n, open, foot, len, wid, cell, back, tint, turn, lift = 0, curl = 0.3, flat = false) => {
       const s1 = new THREE.Vector3().crossVectors(A, new THREE.Vector3(1, 0, 0)).normalize(), s2 = new THREE.Vector3().crossVectors(A, s1).normalize(), out = [];
+      const dir = o => (rad) => A.clone().multiplyScalar(Math.cos(o)).addScaledVector(rad, Math.sin(o)).normalize();
       for (let k = 0; k < n; k++) {
         const a = turn + k / n * TAU, rad = s1.clone().multiplyScalar(Math.cos(a)).addScaledVector(s2, Math.sin(a));
-        const o = open * (0.92 + 0.16 * Math.sin(k * 2.3)), d = A.clone().multiplyScalar(Math.cos(o)).addScaledVector(rad, Math.sin(o)).normalize();
-        const tg = new THREE.Vector3().crossVectors(A, rad).normalize(), base = H.clone().addScaledVector(rad, foot * CM).addScaledVector(A, lift * CM);
-        let X = tg.multiplyScalar(wid * CM / 2); const Y = d.clone().multiplyScalar(len * CM / 2);
-        if (new THREE.Vector3().crossVectors(X, Y).dot(rad) > 0) X.negate();      // (its face, the inside of the cup, towards the middle)
+        const o = open * (0.92 + 0.16 * Math.sin(k * 2.3)), tg = new THREE.Vector3().crossVectors(A, rad).normalize(), base = H.clone().addScaledVector(rad, foot * CM).addScaledVector(A, lift * CM);
         const tk = tint.clone().multiplyScalar(0.93 + 0.07 * Math.sin(k * 2.7 + turn * 5));
-        out.push(card(1, cell, back, base.addScaledVector(d, len * CM / 2), X, Y, tk, tk));
+        const side = (X, Y) => { if (new THREE.Vector3().crossVectors(X, Y).dot(rad) > 0) X.negate(); return X; };      // (its face, the inside of the cup, towards the middle)
+        // the whole petal, flat, as it was: the one knocked off falls as this
+        const dF = dir(o)(rad), F = { P: base.clone().addScaledVector(dF, len * CM / 2), X: side(tg.clone().multiplyScalar(wid * CM / 2), dF.clone().multiplyScalar(len * CM / 2)), Y: dF.clone().multiplyScalar(len * CM / 2) };
+        if (flat) { out.push({ cards: [card(1, cell, back, F.P, F.X, F.Y, tk, tk)], F }); continue; }
+        // its foot rising steep, making the cup; its lip turned out and over
+        const d0 = dir(o * 0.6)(rad), d1 = dir(Math.min(PI * 0.62, o * 1.3 + curl))(rad), L0 = len * 0.56 * CM, L1 = len * 0.5 * CM;
+        const lo = card(1, cell, back, base.clone().addScaledVector(d0, L0 / 2), side(tg.clone().multiplyScalar(wid * 0.4 * CM), d0.clone().multiplyScalar(L0 / 2)), d0.clone().multiplyScalar(L0 / 2), tk.clone().multiply(cool), tk.clone().multiply(cool), null, [-1, 0.12]);
+        const m = base.clone().addScaledVector(d0, L0 * 0.94);
+        const hi = card(1, cell, back, m.addScaledVector(d1, L1 / 2), side(tg.clone().multiplyScalar(wid * 0.52 * CM), d1.clone().multiplyScalar(L1 / 2)), d1.clone().multiplyScalar(L1 / 2), tk, tk, null, [0.08, 1]);
+        out.push({ cards: [lo, hi], F });
       }
       return out;
     };
-    ring(5, 1.95, 2.2, 6.4, 1.7, CELL.sepal, CELL.sepal, green, 0.3, -2.4);
-    const outer = ring(7, 1.12, 2.4, 9.2, 8.4, CELL.petal, CELL.petalBack, white, 0.0, -1.6);
-    ring(7, 0.94, 2.0, 8.4, 7.4, CELL.petal, CELL.petalBack, white, 0.22, -1.1);
-    ring(6, 0.72, 1.5, 7.4, 6.8, CELL.petal, CELL.petalBack, col('#fbf6ee', 0.05), 0.45, -0.6);
-    ring(5, 0.34, 0.8, 5.6, 5.2, CELL.petalIn, CELL.petalBack, white, 0.9, 0.3);
+    ring(5, 1.95, 2.2, 6.4, 1.7, CELL.sepal, CELL.sepal, green, 0.3, -2.4, 0, true);
+    const outer = ring(7, 1.12, 2.4, 9.2, 8.4, CELL.petal, CELL.petalBack, white, 0.0, -1.6, 0.42);
+    ring(7, 0.94, 2.0, 8.4, 7.4, CELL.petal, CELL.petalBack, white, 0.22, -1.1, 0.3);
+    ring(6, 0.72, 1.5, 7.4, 6.8, CELL.petal, CELL.petalBack, col('#fbf6ee', 0.05), 0.45, -0.6, 0.18);
+    ring(5, 0.34, 0.8, 5.6, 5.2, CELL.petalIn, CELL.petalBack, white, 0.9, 0.3, -0.05);
     { const s1 = new THREE.Vector3().crossVectors(A, new THREE.Vector3(1, 0, 0)).normalize(), s2 = new THREE.Vector3().crossVectors(A, s1).normalize(); card(1, CELL.heart, CELL.heart, H.clone().addScaledVector(A, 1.6 * CM), s1.multiplyScalar(2.4 * CM), s2.multiplyScalar(2.4 * CM), white, white); }
     this.rose = { H: H.clone(), A: A.clone() };
     // the petal that is knocked off: the outer one nearest you
-    { let best = null, bd = -9; for (const c of outer) { const d = c.P.z; if (d > bd) { bd = d; best = c; } } best.tag = 'petal'; this.petalCard = best; }
+    // (its cup and lip stay on the rose until it is knocked; then one flat petal falls)
+    { let best = null, bd = -9; for (const q of outer) { const d = q.F.P.z; if (d > bd) { bd = d; best = q; } } for (const c of best.cards) c.tag = 'petalOn'; this.petalCard = card(1, CELL.petal, CELL.petalBack, best.F.P, best.F.X, best.F.Y, white, white, 'petal'); }
     stalk(1, [[12, 0.9, -0.1], [11, 1.4, 3.6]], 0.6, CELL.stem, green);
     leafAt(1, [11, 1.4, 3.6], [0.3, 0.14, 1], 8, 4.8, -0.1, CELL.leafGrey, CELL.leafBack, greyT);
     leafAt(1, [11, 1.4, 3.6], [0.95, 0.12, 0.35], 6.5, 4, 0.15, CELL.leafGrey, CELL.leafBack, greyT);
@@ -490,15 +504,15 @@ lifeFor(64029, {
     const restH = 0.004;
     // (lead: which end comes out first, +x or -x: the rose sprig its curling end, the white rose its head)
     this.sprigs = [
-      { u: -0.46, out: 1.0, a: 0.42, from: -0.18, t0: T.d1, tOut: T.d1Out, tLand: T.d1Land, roll: 0.9, lead: 1 },
-      { u: 0.1, out: 1.24, a: -0.2, from: -0.07, t0: T.d2, tOut: T.d2Out, tLand: T.d2Land, roll: -0.8, lead: -1 },
+      { u: -0.44, out: 0.56, a: 0.42, from: -0.15, k0: 0.36, t0: T.d1, tOut: T.d1Out, tLand: T.d1Land, roll: 1.0, lead: 1 },
+      { u: 0.08, out: 0.66, a: -0.2, from: 0.0, k0: 0.4, t0: T.d2, tOut: T.d2Out, tLand: T.d2Land, roll: 0.85, lead: -1 },
     ].map(s => {
       s.rest = W(s.u, s.out, restH); s.restQ = qYaw(s.a);
-      // under the frame, its leading end pointing out into the room
-      s.inQ = qYaw(s.lead * PI / 2);
-      s.tipQ = s.inQ.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -0.32 * s.lead));
-      s.drop = L.rail - L.y - 0.12;
-      s.p = new THREE.Vector3(); s.q = new THREE.Quaternion(); s.M = new THREE.Matrix4();
+      // on his table as he painted it, lying along its front edge, its face to you (his table is seen from above)
+      s.inQ = qYaw(0).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 1.05));
+      s.tipQ = s.inQ.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.55));
+      s.drop = L.rail - L.y - 0.035;
+      s.p = new THREE.Vector3(); s.q = new THREE.Quaternion(); s.M = new THREE.Matrix4(); s.k = 1; s.kv = new THREE.Vector3(1, 1, 1);
       return s;
     });
 
@@ -517,38 +531,38 @@ lifeFor(64029, {
     this.tortHome = W(sideU + 0.05, -L.wall - 0.05, (L.cy - L.y) - 0.02);
     this.blueHome = W(-0.19, -L.wall - 0.04, L.rail - L.y - 0.1);
     const ch = L.cy - L.y - 0.02;
+    this.danceC0 = W(-0.06, 1.85, 1.0); this.danceC1 = W(-0.1, 1.7, 1.17);
     // its way out and down, looking; trying the rose; off to the blue one (the dance takes over from 4.6 s)
     this.tortWay = track([
       [T.tOut, this.tortHome.clone(), true],
       [T.tOut + 0.28, W(sideU - 0.08, 0.08, ch + 0.02)],
-      [T.tOut + 0.62, W(sideU - 0.26, 0.3, ch - 0.14)],
-      [T.tOut + 0.98, W(-0.72, 0.66, ch - 0.5)],
-      [T.tOut + 1.32, W(-0.56, 1.02, 0.8)],
-      [T.tOut + 1.62, W(lo.u + 0.22, lo.out + 0.14, 0.5)],
+      [T.tOut + 0.62, W(sideU - 0.24, 0.3, ch - 0.2)],
+      [T.tOut + 0.98, W(-0.62, 0.62, 1.1)],
+      [T.tOut + 1.32, W(-0.42, 1.2, 0.8)],
+      [T.tOut + 1.62, W(lo.u + 0.2, lo.out + 0.16, 0.45)],
       [T.tTry - 0.15, W(lo.u + 0.06, lo.out + 0.05, hr + 0.15)],
       [T.tTry, W(lo.u, lo.out, hr + 0.06), true],
-      [T.tLift, W(lo.u - 0.1, lo.out + 0.02, hr + 0.22)],
-      [T.dance, W(-0.2, 1.06, 0.36)],
-      [T.danceEnd, W(-0.25, 1.0, 1.0)],
-      [T.danceEnd + 0.4, W(0.06, 1.24, 0.86)],
-      [T.danceEnd + 0.75, W(0.38, 1.32, 0.52)],
-      [T.tLand - 0.32, W(lo.u + 0.16, lo.out + 0.1, hr + 0.24)],
+      [T.tLift, W(lo.u - 0.1, lo.out + 0.1, hr + 0.25)],
+      [T.dance, this.danceC0.clone()],
+      [T.danceEnd, this.danceC1.clone()],
+      [T.danceEnd + 0.4, W(0.16, 1.5, 0.98)],
+      [T.danceEnd + 0.75, W(0.4, 1.12, 0.62)],
+      [T.tLand - 0.32, W(lo.u + 0.16, lo.out + 0.12, hr + 0.24)],
       [T.tLand - 0.1, W(lo.u + 0.04, lo.out + 0.02, hr + 0.07)],
       [T.tLand, rt.clone(), true],
     ]);
     this.blueWay = track([
       [T.bOff, bp.clone(), true],
-      [T.dance, W(lb.u + 0.06, lb.out + 0.07, hb + 0.17)],
-      [T.danceEnd, W(-0.25, 1.0, 1.0)],
-      [T.danceEnd + 0.35, W(-0.56, 0.96, 0.76)],
-      [T.danceEnd + 0.68, W(lb.u - 0.1, lb.out + 0.05, hb + 0.27)],
+      [T.bOff + 0.35, W(lb.u + 0.08, lb.out + 0.2, hb + 0.26)],
+      [T.dance, this.danceC0.clone()],
+      [T.danceEnd, this.danceC1.clone()],
+      [T.danceEnd + 0.35, W(-0.5, 1.3, 0.85)],
+      [T.danceEnd + 0.68, W(lb.u - 0.08, lb.out + 0.08, hb + 0.27)],
       [T.bLand - 0.12, W(lb.u, lb.out + 0.01, hb + 0.06)],
       [T.bLand, bp.clone(), true],
     ]);
-    // the dance: round a line climbing towards the picture, the two always opposite each other
-    this.danceC0 = W(-0.2, 1.06, 0.36); this.danceC1 = W(-0.25, 1.0, 1.0);
     // and a short dance again, now and then, while you keep looking: from where they are, up, round and down
-    this.againC0 = W((lo.u + lb.u) / 2, (lo.out + lb.out) / 2 + 0.06, 0.26); this.againC1 = W((lo.u + lb.u) / 2 - 0.04, (lo.out + lb.out) / 2 + 0.04, 0.72);
+    this.againC0 = W((lo.u + lb.u) / 2, (lo.out + lb.out) / 2 + 0.3, 0.3); this.againC1 = W((lo.u + lb.u) / 2 - 0.04, (lo.out + lb.out) / 2 + 0.45, 0.8);
     this.tortQ = new THREE.Quaternion(); this.blueQ = new THREE.Quaternion(); this.tp = new THREE.Vector3(); this.bpos = new THREE.Vector3(); this.tv = new THREE.Vector3(); this.bv = new THREE.Vector3();
     // how each sits when it has alighted: the blue one along its leaf, the tortoiseshell on the rose, across your view
     { const s = this.sprigs[0], f = this.bluePerch.f.clone().transformDirection(s.M), n = this.bluePerch.n.clone().transformDirection(s.M), r = new THREE.Vector3().crossVectors(n, f).normalize(); f.crossVectors(r, n).normalize(); this.blueRestQ = new THREE.Quaternion().setFromRotationMatrix(tmpM.makeBasis(r, n, f)); this.blueLocalQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(this.bluePerch.n, this.bluePerch.f).normalize(), this.bluePerch.n, new THREE.Vector3().crossVectors(new THREE.Vector3().crossVectors(this.bluePerch.n, this.bluePerch.f).normalize(), this.bluePerch.n))); }
@@ -559,25 +573,28 @@ lifeFor(64029, {
   // A sprig's pose at show-time t: in the wall, out from under the frame head first, off, falling and turning, and on
   // the floor with a bounce. Sets s.p, s.q, s.M; returns how hard it has just landed (for the butterflies to feel).
   place(L, s, t) {
-    const calm = L.calm, half = 22 * CM, edgeOut = half - 0.03, v0 = s.drop - (L.cy - L.y);
+    const calm = L.calm, edgeOut = 0.13, v0 = s.drop - (L.cy - L.y);
     if (t < s.tOut) {
-      // sliding out of the wall under the frame, its leading end first, gathering speed, and tipping as it clears
-      const x = clamp01((t - s.t0) / (s.tOut - s.t0)), e = x * x;
-      L.at(s.from, v0 - 0.03 * e, -L.wall - half - 0.02 + e * (half + 0.02 + edgeOut + L.wall), s.p);
-      s.q.copy(s.inQ).slerp(s.tipQ, e);
+      // the size he painted it, lying on his table: pushed forward over its front edge at the foot of the picture (out
+      // through the frame), slowly and then faster, and tipping forward as it goes over
+      const x = clamp01((t - s.t0) / (s.tOut - s.t0)), e = 0.55 * ease.out(ramp(x, 0, 0.35)) + 0.45 * ease.in(ramp(x, 0.6, 1));
+      L.at(s.from, v0, -0.05 + e * (edgeOut + 0.05), s.p); s.k = s.k0;
+      // (and on the edge a moment, rocking, before it goes over)
+      s.q.copy(s.inQ).slerp(s.tipQ, ease.in(ramp(x, 0.75, 1))).multiply(_sq.setFromAxisAngle(_ax.set(1, 0, 0), 0.12 * Math.sin(PI * ramp(x, 0.35, 0.75) * 2) * (calm ? 0.5 : 1)));
     } else if (t < s.tLand) {
-      // off, and falling with its weight, drifting out to where it will lie, turning over once in the air and back
-      const x = (t - s.tOut) / (s.tLand - s.tOut), start = L.at(s.from, v0 - 0.03, edgeOut, _st);
+      // off, and falling with its weight, out to where it will lie, coming into our size as it falls, turning over once
+      const x = (t - s.tOut) / (s.tLand - s.tOut), start = L.at(s.from, v0, edgeOut, _st);
       const hx = x * (1.3 - 0.3 * x); s.p.x = start.x + (s.rest.x - start.x) * hx; s.p.z = start.z + (s.rest.z - start.z) * hx;
       s.p.y = start.y + (s.rest.y - start.y) * x * x;
+      s.k = s.k0 + (1 - s.k0) * ease.smooth(clamp01(x * 1.15));
       s.q.copy(s.tipQ).slerp(s.restQ, ease.inOut(x)).multiply(_sq.setFromAxisAngle(_ax.set(1, 0, 0), Math.sin(PI * x) * s.roll * (calm ? 0.5 : 1)));
     } else {
       // down: a bounce, a rock, and still
-      const x = t - s.tLand;
+      const x = t - s.tLand; s.k = 1;
       s.p.copy(s.rest); s.p.y += Math.exp(-x * 7) * Math.abs(Math.sin(x * 17)) * 0.035;
       s.q.copy(s.restQ).multiply(_sq.setFromAxisAngle(_ax.set(1, 0, 0), Math.exp(-x * 5) * Math.sin(x * 13) * 0.06 * (calm ? 0.5 : 1)));
     }
-    s.M.compose(s.p, s.q, _one);
+    s.M.compose(s.p, s.q, s.kv.setScalar(s.k));
     return t >= s.tLand ? Math.exp(-(t - s.tLand) * 6) : 0;
   },
 
@@ -613,30 +630,19 @@ lifeFor(64029, {
     this.light.set(0, back ? (1 - s) : ease.smooth(ramp(L.t, 0.2, 2.2)));
     // ---- the sprigs
     let thump = 0;
+    const tEnd = back ? Math.min(this.retFrom.t, T.petalDown + 0.05) : 0, ts = back ? tEnd + (this.sprigs[0].t0 - 0.02 - tEnd) * ease.inOut(L.ret) : t;
     this.sprigs.forEach((sp, j) => {
-      if (back) {
-        const F = this.retFrom.sp[j], home = L.at(sp.from, sp.drop - (L.cy - L.y), -L.wall - 0.3, _c1), mid = _c2.copy(F.p).lerp(home, 0.5); mid.y = Math.max(F.p.y, home.y) + 0.12;
-        const a = 1 - s; sp.p.set(a * a * F.p.x + 2 * a * s * mid.x + s * s * home.x, a * a * F.p.y + 2 * a * s * mid.y + s * s * home.y, a * a * F.p.z + 2 * a * s * mid.z + s * s * home.z);
-        sp.q.copy(F.q).slerp(sp.inQ, ease.smooth(ramp(s, 0.15, 0.85)));
-        sp.M.compose(sp.p, sp.q, _one);
-      } else {
-        const h = this.place(L, sp, t); if (j === 0) thump = h;
-        if (t >= sp.tLand && t < sp.tLand + 0.4 && !this.heard[j]) { this.heard[j] = true; if (v) { noise(v, 0, { d: 0.24, vol: calm ? 0.012 : 0.02, bp: 2600, q: 0.8, attack: 0.004 }); noise(v, 0.04, { d: 0.14, vol: calm ? 0.006 : 0.01, lp: 700 }); } }
-      }
+      const h = this.place(L, sp, ts); if (j === 0 && !back) thump = h;
+      if (!back && t >= sp.tLand && t < sp.tLand + 0.4 && !this.heard[j]) { this.heard[j] = true; if (v) { noise(v, 0, { d: 0.24, vol: calm ? 0.012 : 0.02, bp: 2600, q: 0.8, attack: 0.004 }); noise(v, 0.04, { d: 0.14, vol: calm ? 0.006 : 0.01, lp: 700 }); } }
     });
     if (!back && t >= T.petalDown && t < T.petalDown + 0.4 && !this.heard[2]) { this.heard[2] = true; if (v) noise(v, 0, { d: 0.09, vol: 0.006, bp: 3800, q: 1.2, attack: 0.003 }); }
-    const shown = t >= this.sprigs[0].t0;
+    const shown = ts >= this.sprigs[0].t0;
     for (const c of this.cards) {
       const sp = this.sprigs[c.sprig];
-      if (!shown || t < sp.t0) { C.hide(c.i); continue; }
-      if (c.tag === 'petal' && t >= T.petal) {
-        const x = clamp01((t - T.petal) / (T.petalDown - T.petal));
-        if (!back) { this.petalAt(L, c, sp.M, x); continue; }
-        // (going home it stays where it was and sinks away into the floor's shadow)
-        if (s > 0.55) { C.hide(c.i); continue; }
-        this.petalAt(L, c, this.restM1, x, s * 0.08); continue;
-      }
-      C.set(c.i, _c1.copy(c.P).applyMatrix4(sp.M), _c2.copy(c.X).applyQuaternion(sp.q), _c3.copy(c.Y).applyQuaternion(sp.q));
+      if (!shown || ts < sp.t0) { C.hide(c.i); continue; }
+      if (c.tag === 'petal') { if (ts < T.petal) C.hide(c.i); else this.petalAt(L, c, sp.M, clamp01((ts - T.petal) / (T.petalDown - T.petal))); continue; }
+      if (c.tag === 'petalOn' && ts >= T.petal) { C.hide(c.i); continue; }
+      C.set(c.i, _c1.copy(c.P).applyMatrix4(sp.M), _c2.copy(c.X).applyQuaternion(sp.q).multiplyScalar(sp.k), _c3.copy(c.Y).applyQuaternion(sp.q).multiplyScalar(sp.k));
     }
     // ---- the butterflies
     const tortOn = !loose && t >= T.tOut;
@@ -726,12 +732,12 @@ lifeFor(64029, {
   flyBlue(L, t, back, s, thump, loose = false) {
     const C = this.C, i = this.blue, p = this.bpos, v = this.bv, q = this.blueQ, span = SPAN.blue;
     const sp = this.sprigs[0];
-    if (!back && t < sp.t0) { hideFly(C, i); return; }
-    let open = 1.52;
+    if (t < sp.t0) { hideFly(C, i); return; }
+    let open = 1.52, k = 1;
     const fr = L.calm ? 4.8 : 6.4, again = this.againAt(t);
     if (t < T.bOff) {
       // holding on to its sprig, all the way down; a flick of its wings as it lands; then, a little before it rises, its blue
-      p.copy(this.bluePerch.p).applyMatrix4(sp.M); q.copy(sp.q).multiply(this.blueLocalQ);
+      p.copy(this.bluePerch.p).applyMatrix4(sp.M); q.copy(sp.q).multiply(this.blueLocalQ); k = sp.k;
       open = 1.52 - 0.9 * thump * Math.abs(Math.sin((t - sp.tLand) * 22));
       if (t > T.bFlash) { const x = t - T.bFlash; open = 1.52 - 1.3 * Math.sin(PI * clamp01(x / 0.5)) ** 2 - (x > 0.62 ? 0.7 * Math.sin(PI * clamp01((x - 0.62) / 0.3)) ** 2 : 0); }
     } else if (loose) {
@@ -758,7 +764,7 @@ lifeFor(64029, {
       v.set(2 * a * (mid.x - F.p.x) + 2 * s * (this.blueHome.x - mid.x), 2 * a * (mid.y - F.p.y) + 2 * s * (this.blueHome.y - mid.y), 2 * a * (mid.z - F.p.z) + 2 * s * (this.blueHome.z - mid.z));
       this.aim(q, v); open = beat(L.r * fr, -0.3, 1.4);
     } else this.retBlue = null;
-    poseFly(C, i, p, q, open, span, t * 2.6 + 1);
+    poseFly(C, i, p, q, open, span * k, t * 2.6 + 1);
   },
 
   // how far into a stretch [t0, t1] it is, eased in and out over a third of a second at each end
