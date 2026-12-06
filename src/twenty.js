@@ -27,7 +27,7 @@ import { VIEW } from './visible.js';
 
 const KEY = 'after-hours.twenty';          // { at: play seconds } once the count has reached twenty this game
 const D = 0.1;                             // a numeral on the wall (its dark tag): this many metres across
-const SAY = 'Twenty awake. Somewhere, something has room for exactly twenty.';
+const SAY = 'Ten awake. Somewhere, something is ready.';
 
 let st = load();
 function load() { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') return { at: s.at ?? null }; } catch { /* fresh */ } return { at: null }; }

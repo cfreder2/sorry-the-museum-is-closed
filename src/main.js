@@ -207,7 +207,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.11.25.154';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.11.25.158';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
@@ -488,7 +488,7 @@ async function boot() {
     jump(G, params.get('at'), parseInt(params.get('n') || params.get('paintings') || '20', 10), {
       features: FEATURES, newGame, start, say, startVoyage, clearVoyage,
       setUnlocked: () => { try { localStorage.setItem(IN, '1'); } catch { /* a private window */ } },
-      cargoFor: async G => { const c = await testCargo(G), arts = G.twenty ? G.twenty.order().map(L => L.art).slice(0, ROOM) : []; return arts.length ? { ...c, arts } : c; },
+      cargoFor: async G => { const c = await testCargo(G), arts = G.twenty ? G.twenty.order().map(L => L.art).slice(0, 20) : []; return arts.length ? { ...c, arts } : c; },
     }).catch(e => console.error('jump', e));
   }
 }
