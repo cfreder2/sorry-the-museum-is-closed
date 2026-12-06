@@ -207,7 +207,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.11.25.159';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.11.25.160';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
@@ -2009,7 +2009,7 @@ function tick(now) {
     opening.frame(dt);
   } else if (G.state === 'play') {
     play(dt * slow.k, dt);
-    sound.update(G.vehicle, true);
+    sound.update(G.vehicle, !(G.cineEye || G.cutscene || G.held));      // (a cutscene or a robot's grip has the toy: its speed is frozen where it was, and the motor held that note: the owner, 2026-12-06)
     hud();
   } else if (G.state === 'study') {
     input.read(G.vehicle.kind === 'drone');
