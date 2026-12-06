@@ -50,6 +50,14 @@ export class Input {
     this.padBtn = -1;
     this._pad = {};                  // which of the pad's buttons are down, and
     this._padKey = {};               // which of them is holding a key down (see poll)
+    // Free look (main.js, chase): turned so far since it was last read, and whether anything is turning it now. A mouse
+    // dragged on the picture with either button down; a finger dragged on the empty right side of the glass (the left is
+    // the stick, the buttons are elements of their own); a pad's right stick, for a player driving on the triggers.
+    this._lk = { x: 0, y: 0 }; this._drag = null; this._padLook = { x: 0, y: 0 };
+    surface.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && (e.button === 0 || e.button === 2)) this._drag = { id: e.pointerId }; }, { passive: true });      // (passive, nothing prevented: in an itch iframe a pointerdown's preventDefault keeps the keyboard from the game)
+    addEventListener('pointermove', e => { if (this._drag && e.pointerType === 'mouse') { if (!e.buttons) { this._drag = null; return; } this._lk.x += e.movementX || 0; this._lk.y += e.movementY || 0; } }, { passive: true });
+    addEventListener('pointerup', e => { if (e.pointerType === 'mouse') this._drag = null; }, { passive: true });
+    surface.addEventListener('contextmenu', e => e.preventDefault());      // (the right button drags the view: no menu over the game)
 
     addEventListener('keydown', e => {
       if (!this._synth) this.pad = false;
@@ -96,6 +104,7 @@ export class Input {
       // One thumbstick, wherever the left thumb comes down. The right side of the glass is for the buttons.
       for (const t of e.changedTouches) {
         if (t.clientX < innerWidth * 0.6 && !this.touch.l) this.touch.l = { id: t.identifier, ox: t.clientX, oy: t.clientY, x: 0, y: 0 };
+        else if (t.clientX >= innerWidth * 0.6 && !this.touch.r) this.touch.r = { id: t.identifier, ox: t.clientX, oy: t.clientY, x: 0, y: 0, look: true, px: t.clientX, py: t.clientY };      // (the right side: a drag looks round)
       }
       this._reconcile(e);
     };
@@ -104,6 +113,7 @@ export class Input {
       for (const t of e.changedTouches) for (const side of ['l', 'r']) {
         const s = this.touch[side];
         if (!s || s.id !== t.identifier) continue;
+        if (s.look) { this._lk.x += (t.clientX - s.px) * 1.5; this._lk.y += (t.clientY - s.py) * 1.5; s.px = t.clientX; s.py = t.clientY; continue; }      // (a finger moves further for the same turn than a mouse)
         let dx = (t.clientX - s.ox) / R, dy = (t.clientY - s.oy) / R;
         const l = Math.hypot(dx, dy);
         if (l > 1) { dx /= l; dy /= l; s.ox = t.clientX - dx * R; s.oy = t.clientY - dy * R; }
@@ -165,6 +175,12 @@ export class Input {
     for (const c of KEYS[action] || []) if (this.down.has(c)) return true;
     for (const i in PAD) if (PAD[i].includes(action) && this._pad[i]) return true;
     return !!this.btn[action];
+  }
+  /** Free look since the last call, in radians, and whether it is being held now (dt: for the pad's stick). */
+  look(dt) {
+    const p = this._padLook, k = 0.0052, out = { x: this._lk.x * k + p.x * 2.6 * dt, y: this._lk.y * k + p.y * 1.6 * dt, held: !!this._drag || !!(this.touch.r && this.touch.r.look) || Math.abs(p.x) > 0 || Math.abs(p.y) > 0 };
+    this._lk.x = this._lk.y = 0;
+    return out;
   }
   took(action) { const had = this.queue.has(action); this.queue.delete(action); return had; }
   endFrame() { this.queue.clear(); }
@@ -257,6 +273,7 @@ export class Input {
   // Reads everything into the two sticks. `drone` picks the key layout.
   read(drone) {
     let lx = 0, ly = 0, rx = 0, ry = 0, trig = 0, coast = false;
+    this._padLook.x = this._padLook.y = 0;
     if (drone) {
       ry = this._axis(['KeyS'], ['KeyW']);
       lx = this._axis(['KeyA'], ['KeyD']);
@@ -274,8 +291,12 @@ export class Input {
       if (Math.abs(trig) < 0.06) trig = 0;
       // Driven like a driving game (a trigger pulled), the left stick only steers: a thumb steering hard is not also
       // asking for the brake. Driven like a transmitter (the right stick steering), the left stick is the throttle again.
-      const grx = dz(a[2]);
-      if (trig) this._pedals = true; else if (Math.abs(grx) > 0.5) this._pedals = false;
+      let grx = dz(a[2]);
+      // (Driving on the triggers, the right stick is free: it looks round, main.js chase. Pushing the left stick straight
+      // forward or back with no trigger is driving like a transmitter again, and then the right stick steers.)
+      if (trig) this._pedals = true; else if (Math.abs(dz(a[1])) > 0.8 && Math.abs(dz(a[0])) < 0.3) this._pedals = false; else if (!this._pedals && Math.abs(grx) > 0.5) this._pedals = false;
+      this._padLook.x = this._pedals && !drone ? grx : 0; this._padLook.y = this._pedals && !drone ? dz(a[3]) : 0;
+      if (this._pedals && !drone) grx = 0;
       // (The drone on a pad: the left stick flies forward and back and turns, the right stick climbs and sinks, and slides.)
       let glx = dz(a[0]), gly = this._pedals && !drone ? 0 : -dz(a[1]), gry = -dz(a[3]);
       if (drone) { const t = gly; gly = gry; gry = t; }
