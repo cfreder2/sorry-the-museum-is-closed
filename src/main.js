@@ -112,7 +112,9 @@ import { ROOM, rowSVG, countParts } from './glyphs.js';
 import './exhibits-egypt.js';      // the hands-on exhibits in the Egyptian rooms (src/exhibits.js, docs/EXHIBITS.md): after everything dealt, which they must not move
 import './exhibits-africa.js';     // and those in Gallery 227: brass casting, the talking drum, kente (clear of the scavengers' corner: after scavengers.js)
 import { lessons } from './learned.js';
+import { clues, forgetClues, bindClues, KINDS as CLUE_KINDS } from './cluelog.js';      // the notebook's clue log
 import { createWords, undirected } from './words.js';      // ONE channel for every line said on the screen: one at a time, read before replaced, no directions (src/words.js)
+import { controlsCard } from './controlscard.js';      // the controls, drawn: the card at the start of a new game and the Controls screen
 import { Seal } from './seal.js';        // nothing of the world above drawn while shut in down below      // what was learned at them, for the notebook
 import './look.js';              // the look pass over the finished world: the snow's drifts, soft shadows under what moves (last: src/finish.js)
 
@@ -205,7 +207,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.11.25.149';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.11.25.150';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
@@ -213,6 +215,7 @@ $('build').textContent = 'Version ' + BUILD;                 // on the title scr
 G.soundtrack = soundtrack;
 Object.defineProperty(window, '__ah', { configurable: true, get() { tm.handleTouched = true; return G; } });
 try { const s = JSON.parse(localStorage.getItem('after-hours.seen') || '[]'); if (Array.isArray(s)) G.seen = s.filter(w => w && typeof w === 'object' && w.id != null); } catch { /* no storage */ }      // (only what note() writes: a record of another shape threw at every look, and in the notebook)
+bindClues(() => G.plan, () => G.roomId);      // (the clue log names the room a clue was read in)
 
 // ---- art score, trophies and the garage (score.js, trophies.js, garage.js) ----
 const note = w => { if (G.seen.some(s => s.id === w.id)) return; G.seen.push({ id: w.id, t: w.t, a: w.a, img: w.img }); try { localStorage.setItem('after-hours.seen', JSON.stringify(G.seen)); } catch { /* fine */ } };      // into the notebook
@@ -566,8 +569,9 @@ function start(fresh = false) {
       G.outsideSince += took; G.startedAt += took;
       G.state = 'play'; $('hud').hidden = false;
       input.endFrame(); chase(0, true); canvas.focus({ preventScroll: true });
+      ctlCardShow();
     });
-  }
+  } else ctlCardShow();
 }
 
 // ---- closed ----
@@ -618,7 +622,7 @@ function keep() {
 function newGame() {
   G.museum.forget();
   score.reset();
-  G.seen = []; bestAir = 0; G.perched.clear(); G.told.clear(); G.poker.reset(); G.hockey.reset(); G.roofed = false;
+  G.seen = []; forgetClues(); bestAir = 0; G.perched.clear(); G.told.clear(); G.poker.reset(); G.hockey.reset(); G.roofed = false;
   G.arcade.reset();
   G.lights.reset();
   G.arcade.reset(); G.secret.reset(); G.boards.reset(); G.heist.fresh();
@@ -628,7 +632,7 @@ function newGame() {
   // What a new game does not undo keeps its secret: a collection left finished (features.js, `kept`), and the saucer once taken.
   if (G.features) G.features.kept(); if (G.secret.taken) secrets.keep('ufo');
   garage.fresh(pick);                                 // her own red RC Car, whatever was last driven
-  try { for (const k of [SAVE, IN, 'after-hours.seen', 'after-hours.air', 'after-hours.voyage', 'after-hours.night', 'after-hours.escapes']) localStorage.removeItem(k); } catch { /* fine */ }
+  try { for (const k of [SAVE, IN, CTL_SEEN, 'after-hours.seen', 'after-hours.air', 'after-hours.voyage', 'after-hours.night', 'after-hours.escapes']) localStorage.removeItem(k); } catch { /* fine */ }
 }
 // The title screen offers Continue only when there is a game to continue.
 function titleButtons() {
@@ -832,30 +836,70 @@ function pause() {
   show('pause');
 }
 
-function openNotebook() {
+// The Field-trip notebook (the owner, 2026-12-06): three pages. Clues: every clue read, word for word, in the order found
+// (src/cluelog.js). Paintings: the works looked at, each marked if it carries an anomaly (a work the visitors' dreaming
+// can wake, src/paintlife.js: asleep, or already woken), with a filter: All, Anomalies, No anomaly. Exhibits: what was
+// learned at the hands-on exhibits (src/learned.js), shown only once there is some. Every entry is a button, so a pad's
+// d-pad walks down the page and the page scrolls with it; choosing one does nothing more.
+const nb = { tab: null, filter: 'all' };
+function nbAnomalies() {
+  const pl = FEATURES.find(f => f.id === 'paintlife'), m = new Map();
+  for (const L of (pl && pl.lives) || []) if (L.art && L.art.work) m.set(L.art.work.id, { awake: !!L.awake, work: L.art.work });
+  return m;
+}
+const nbEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+function openNotebook(tab) {
+  const found = clues(), learnt = lessons();
+  if (tab) nb.tab = tab;
+  if (!nb.tab || (nb.tab === 'learned' && !learnt.length)) nb.tab = found.length || !G.seen.length ? 'clues' : 'art';
+  for (const b of document.querySelectorAll('#nbTabs [data-nb]')) {
+    const on = b.dataset.nb === nb.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+    b.hidden = b.dataset.nb === 'learned' && !learnt.length;
+  }
+  $('nbFilter').hidden = nb.tab !== 'art';
   const grid = $('nbGrid');
-  grid.textContent = '';
+  grid.textContent = ''; grid.className = 'nb-' + nb.tab; grid.scrollTop = 0;
+  if (nb.tab === 'clues') {
+    $('nbCount').textContent = found.length === 1 ? '1 clue found' : `${found.length} clues found`;
+    if (!found.length) grid.append(nbEl('div', 'empty', 'No clues yet. Notes, files and boards you read are kept here.'));
+    found.forEach((c, i) => {
+      const b = nbEl('button', 'clue'); b.type = 'button';
+      const head = nbEl('span', 'cHead'); head.append(nbEl('span', 'cNo', String(i + 1)), nbEl('span', 'cKind', CLUE_KINDS[c.kind] || 'Note'), c.where ? nbEl('span', 'cWhere', c.where) : '');
+      b.append(head); if (c.title) b.append(nbEl('span', 'cTitle', c.title)); b.append(nbEl('span', 'cText', c.text));
+      grid.append(b);
+    });
+    return show('notebook');
+  }
+  if (nb.tab === 'learned') {
+    $('nbCount').textContent = `${learnt.length} learned at the exhibits`;
+    for (const e of learnt) { const d = nbEl('button', 'lesson'); d.type = 'button'; d.append(nbEl('b', '', e.title), nbEl('small', '', e.where || ''), nbEl('p', '', e.text)); grid.append(d); }
+    return show('notebook');
+  }
+  // Paintings: the works looked at, newest first, and any woken work that somehow is not among them.
+  const anom = nbAnomalies(), list = [...G.seen].reverse();
+  for (const [id, a] of anom) if (a.awake && !list.some(w => w.id === id)) list.push({ id, t: a.work.t, a: a.work.a, img: a.work.img });
+  const nA = list.filter(w => anom.has(w.id)).length, counts = { all: list.length, anom: nA, plain: list.length - nA };
+  for (const b of document.querySelectorAll('#nbFilter [data-nbf]')) {
+    const f = b.dataset.nbf, on = f === nb.filter; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.textContent = `${{ all: 'All', anom: 'Anomalies', plain: 'No anomaly' }[f]} ${counts[f]}`;
+  }
   $('nbCount').textContent = `${G.museum.seenCount} of ${G.museum.arts.length} works seen`;
-  // What was learned at the hands-on exhibits (src/exhibits.js), a line each, above the works seen.
-  const learnt = lessons();
-  for (const e of learnt) {
-    const d = document.createElement('div'), b = document.createElement('b'), w = document.createElement('small'), p = document.createElement('p');
-    d.className = 'lesson'; b.textContent = e.title; w.textContent = e.where || ''; p.textContent = e.text; d.append(b, w, p); grid.append(d);
-  }
-  if (!G.seen.length && !learnt.length) {
-    const d = document.createElement('div'); d.className = 'empty';
-    d.textContent = 'Pull up to a work and look closer. It will be kept here.';
-    grid.append(d);
-  }
-  for (const w of [...G.seen].reverse()) {
-    const f = document.createElement('figure'), img = document.createElement('img'), c = document.createElement('figcaption');
+  const shown = list.filter(w => nb.filter === 'all' || (nb.filter === 'anom') === anom.has(w.id));
+  if (!shown.length) grid.append(nbEl('div', 'empty', !list.length ? 'Pull up to a work and look closer. It will be kept here.' : nb.filter === 'anom' ? 'No anomalies among the works seen yet.' : 'Every work seen so far has an anomaly.'));
+  for (const w of shown) {
+    const f = nbEl('button', 'art'); f.type = 'button';
+    const img = document.createElement('img'), c = nbEl('span', 'cap');
     img.loading = 'lazy'; img.alt = w.t; img.src = imageUrl(w, 200);
     c.textContent = w.t + (w.a ? ', ' + w.a : '');
-    { const n = score.viewsOf(w.id), sm = document.createElement('small'); sm.textContent = n === 1 ? 'looked at once' : `looked at ${n} times`; if (n) c.append(sm); }
+    const a = anom.get(w.id);
+    if (a) c.append(nbEl('small', 'anom' + (a.awake ? ' awake' : ''), a.awake ? 'Anomaly · woken' : 'Anomaly · asleep'));
+    { const n = score.viewsOf(w.id); if (n) c.append(nbEl('small', '', n === 1 ? 'looked at once' : `looked at ${n} times`)); }
     f.append(img, c); grid.append(f);
   }
   show('notebook');
 }
+for (const b of document.querySelectorAll('#nbTabs [data-nb]')) b.addEventListener('click', () => { openNotebook(b.dataset.nb); b.focus({ preventScroll: true }); });
+for (const b of document.querySelectorAll('#nbFilter [data-nbf]')) b.addEventListener('click', () => { nb.filter = b.dataset.nbf; openNotebook('art'); b.focus({ preventScroll: true }); });
 
 // The button a prompt names is the one on whatever is in your hands: E on a keyboard, A on a gamepad.
 const E = () => (input.pad ? 'X' : 'E');      // (the pad's look-closer button: src/input.js, PAD)
@@ -869,23 +913,91 @@ function keycaps() {
   for (const k of document.querySelectorAll('kbd[data-pad]')) k.textContent = input.pad ? k.dataset.pad : k.dataset.key;
 }
 
-// The controls, as a short list for whatever is in your hands.
+// The controls, drawn, for whatever is in your hands (src/controlscard.js): the Controls screen, from the title, the pause
+// menu and Settings.
+const ctlKind = () => (input.pad ? 'pad' : input.usedTouch || matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys');
 function controlsList() {
-  const touch = !input.pad && (input.usedTouch || matchMedia('(pointer: coarse)').matches);
-  const rows = input.pad
-    ? [['Drive', 'Right trigger to go, left trigger to brake and reverse, left stick to steer. Or like a transmitter: left stick for the throttle, right stick to steer.'], ['Jump', 'A. Hold it in the air and steer to trick.'], ['Fly', 'Left stick flies forward and back and turns, right stick climbs and sinks and slides. The triggers climb and sink too.'], ['Look closer', 'X, to look and to do things. B steps back. D-pad left hides or shows the label.'], ['Camera', 'B'], ['Swap toy', 'Left bumper'], ['Lights', 'Y (or D-pad down)'], ['Map', 'Right bumper (or D-pad up)'], ['Stop', 'D-pad right. In a race it puts you back on the course.'], ['Notebook', 'View'], ['Race', 'X by a waiting car. X again to give up.'], ['Pause', 'Menu'], ['Menus', 'D-pad or left stick to move, A to choose, B to go back.']]
-    : touch
-    ? [['Car', set.autogo ? 'Hold your left thumb down and it goes. Slide to steer, push forward for more speed, let go to stop, pull back to back up. (Settings, Driving, to have the stick work the throttle instead.)' : 'Left thumb: push forward to go, further to go faster. Pull back to brake and reverse. Lean to steer.'], ['Lights', 'LIGHTS'], ['Map', 'Touch the round map for the whole building. Tap a room, then Show the way.'], ['Jump', 'JUMP. Hold it in the air and steer to trick.'], ['Drone', 'Left thumb flies and turns. UP and DOWN to climb.'], ['Look closer', 'LOOK, when you are near a work. INFO brings its label back.'], ['Camera', 'CAM'], ['Swap toy', 'SWAP'], ['Race', 'RACE by a waiting car. Pause to leave.']]
-    : [['Drive', 'W A S D or the arrow keys'], ['Jump', 'Space. Hold it in the air and steer to trick.'], ['Fly', 'W S forward and back, A D turn, ← → slide, ↑ ↓ climb'], ['Look closer', 'E. I hides or shows the label.'], ['Camera', 'C'], ['Swap toy', 'V'], ['Lights', 'L'], ['Map', 'M or Tab, or click the radar. Click a room, then Show the way.'], ['Notebook', 'N'], ['Race', 'E by a waiting car. E or Esc to give up.'], ['Pause', 'Esc'], ['Gamepad', 'Press any button on it and this list changes to its buttons.']];
-  $('ctlList').replaceChildren(...rows.flatMap(([k, v]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; return [dt, dd]; }));
+  $('ctlList').replaceChildren(controlsCard(ctlKind(), { autogo: !!set.autogo }));
+}
+
+// The card at the start of a new game (the owner, 2026-12-06: "nobody really knows how they work"). Over the play, once per
+// new game; gone at the first key, tap, click or pad button, or as soon as the toy moves. A pad press while it shows the
+// keyboard first turns it to the pad's buttons. ?ctl shows it on any start (for checking it); a jump (?at=) skips it.
+const CTL_SEEN = 'after-hours.controls-seen';
+const ctlCard = { on: false, kind: null, t: 0, busy: false };
+function ctlSeen() { try { return localStorage.getItem(CTL_SEEN) === '1'; } catch { return false; } }
+function ctlCardShow() {
+  if (ctlCard.on || (!params.has('ctl') && (ctlSeen() || params.has('at')))) return;
+  try { localStorage.setItem(CTL_SEEN, '1'); } catch { /* fine */ }
+  ctlCard.on = true; ctlCard.t = 0; ctlCard.kind = null; ctlCard.busy = true;
+  const el = $('ctlCard'); el.classList.remove('going'); el.hidden = false;
+  ctlCardDraw();
+  const go = () => ctlCardHide();
+  ctlCard.off = () => { removeEventListener('keydown', go, true); document.removeEventListener('touchstart', go, true); document.removeEventListener('mousedown', go, true); };
+  setTimeout(() => { if (!ctlCard.on) return; addEventListener('keydown', go, true); document.addEventListener('touchstart', go, { capture: true, passive: true }); document.addEventListener('mousedown', go, true); }, 350);      // (not the key that started the game)
+}
+function ctlCardDraw() {
+  const k = ctlKind(); if (k === ctlCard.kind) return; ctlCard.kind = k;
+  $('ccBody').replaceChildren(controlsCard(k, { autogo: !!set.autogo, foot: k === 'pad' ? 'Any button' : k === 'touch' ? 'Tap to start' : 'Any key to start' }));
+}
+function ctlCardHide() {
+  if (!ctlCard.on) return; ctlCard.on = false; if (ctlCard.off) ctlCard.off();
+  const el = $('ctlCard'); el.classList.add('going'); setTimeout(() => { if (!ctlCard.on) el.hidden = true; }, set.reduce ? 0 : 360);
+}
+// Once a frame while it is up (tick): the pad, and the toy moving.
+function ctlCardTick(dt) {
+  if (!ctlCard.on) return;
+  ctlCard.t += dt;
+  if (G.state !== 'play') { if (G.state === 'title') ctlCardHide(); return; }
+  const was = ctlCard.kind; ctlCardDraw();
+  const busy = !!input._busy;
+  if (busy && !ctlCard.busy && was === 'pad' && ctlCard.t > 0.35) ctlCardHide();
+  ctlCard.busy = busy;
+  if (ctlCard.t > 0.6 && Math.abs(G.vehicle.speed || 0) > 0.8) ctlCardHide();
 }
 for (const b of document.querySelectorAll('button.big')) b.disabled = true;
 applySettings();
 
 // ----------------------------------------------------------------- camera ---
 
+// Three cameras (the owner, 2026-12-06, a player's wish: below the car, above it, inside it). C, the pad's B or CAM goes
+// round them; the choice is kept in Settings. HIGH stands behind and above and looks down on the toy and the room (the
+// old chase camera, raised: the easy one to drive with, and the one a new game starts with). LOW is a hand's breadth off
+// the floor, close behind, looking up past the toy: the pictures tower. INSIDE is the driver's seat (G.view 'fpv').
+// G.view stays 'chase' or 'fpv', which is all anything else asks; G.cam says which of the chase cameras.
+// d, u: how far back and how high; l: how high the point looked at, 2.2 m ahead; dd, du, dl: the drone's.
+const CAMS = {
+  high: { d: 1.5, u: 0.78, l: 0.24, dd: 1.55, du: 0.72, dl: -0.12, fov: 70, name: 'High camera' },
+  low: { d: 1.0, u: 0.1, l: 0.66, dd: 1.05, du: -0.32, dl: 0.3, fov: 76, name: 'Low camera' },
+};
+const CAM_ORDER = ['high', 'low', 'inside'];
+function applyCam() {
+  if (!CAM_ORDER.includes(set.cam)) set.cam = 'high';
+  G.cam = set.cam === 'low' ? 'low' : 'high'; G.view = set.cam === 'inside' ? 'fpv' : 'chase';
+  G.look.yaw = G.look.pitch = 0;
+}
+// Free look (src/input.js, look): yaw turns the camera round the toy (or the head, inside), pitch tips it (positive: from
+// higher, looking down). Let go, and once the toy is moving it eases back behind it; standing still it stays where it was put.
+G.look = { yaw: 0, pitch: 0, idle: 9 };
+applyCam();
+function freeLook(dt, v) {
+  const L = G.look, d = input.look(dt);
+  if (v.rail || G.ducted || (G.features && G.features.kit.camClose)) { L.yaw = L.pitch = 0; return; }
+  if (d.x || d.y) { L.yaw = angDiff(L.yaw - d.x, 0); L.pitch = Math.max(-0.55, Math.min(0.85, L.pitch + d.y)); }
+  L.idle = d.held || d.x || d.y ? 0 : L.idle + dt;
+  if (L.idle > 0.8 && Math.abs(v.speed || 0) > 0.4) { const k = 1 - Math.exp(-dt * 2.4); L.yaw -= L.yaw * k; L.pitch -= L.pitch * k; }
+}
+// The name of the camera, a moment, when it is changed.
+function camChip() {
+  let c = $('camName');
+  if (!c) { c = document.createElement('div'); c.id = 'camName'; c.setAttribute('aria-live', 'polite'); document.body.appendChild(c); }
+  c.textContent = set.cam === 'inside' ? 'Inside' : CAMS[G.cam].name; c.classList.remove('on'); void c.offsetWidth; c.classList.add('on');
+  clearTimeout(camChip.t); camChip.t = setTimeout(() => c.classList.remove('on'), 1300);
+}
+
 function chase(dt, snap) {
   const v = G.vehicle, drone = v.kind === 'drone';
+  if (snap) { G.look.yaw = G.look.pitch = 0; input.look(0); } else if (G.state === 'play') freeLook(dt, v);
   G.camYaw += angDiff(v.yaw, G.camYaw) * (snap ? 1 : Math.min(1, dt * (drone ? 6 : 4.2)));
   if (G.view === 'fpv') {
     // A car on a slope looks along it (its tilt, nose down positive): looking level from a steep ramp or the scavengers' duct
@@ -893,16 +1005,20 @@ function chase(dt, snap) {
     const tl = drone || v.air || v.rail ? 0 : Math.max(-0.9, Math.min(0.9, v.tilt || 0)), ct = Math.cos(tl), st = Math.sin(tl);
     const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), ahead = drone ? 0.12 : 0.25 * ct + 0.17 * st, upk = drone ? 0 : 0.17 * ct - 0.25 * st;
     camera.position.set(v.pos.x + fx * ahead, v.pos.y + upk, v.pos.z + fz * ahead);
-    camLook.set(v.pos.x + fx * 3 * ct, v.pos.y + (drone ? -0.25 - (set.reduce ? 0 : v.pitch * 2) : 0.3 * ct - 3 * st), v.pos.z + fz * 3 * ct);      // (Reduce motion: the view does not nod with every push, as it does not roll, two lines down)
+    const ly = v.yaw + G.look.yaw, lx = Math.sin(ly), lz = Math.cos(ly), lp = Math.tan(Math.max(-0.5, Math.min(0.75, G.look.pitch))) * 3;      // (free look: the head turns, the car does not)
+    camLook.set(v.pos.x + lx * 3 * ct, v.pos.y + (drone ? -0.25 - (set.reduce ? 0 : v.pitch * 2) : 0.3 * ct - 3 * st) - lp, v.pos.z + lz * 3 * ct);      // (Reduce motion: the view does not nod with every push, as it does not roll, two lines down)
     camera.up.set(0, 1, 0);
     camera.lookAt(camLook);
     if (!set.reduce) camera.rotateZ(-(v.roll || 0) * (drone ? 0.9 : 1.4));
   } else {
-    const fx = Math.sin(G.camYaw), fz = Math.cos(G.camYaw);
+    const P = CAMS[G.cam] || CAMS.high, cy0 = G.camYaw + G.look.yaw, fx = Math.sin(cy0), fz = Math.cos(cy0);
     // (G.camPull, 0 to 1: the base's lockdown, src/baserun.js, stands it further back and higher, so a robot on your tail is in the picture)
-    const pull = G.camPull || 0, dist = (drone ? 1.35 : 1.3) * (1 + 0.75 * pull), up = (drone ? 0.34 : 0.46) + 0.55 * pull;      // (high enough to see over one on the toy's tail)
+    const pull = G.camPull || 0, d0 = (drone ? P.dd : P.d) * (1 + 0.75 * pull), u0 = (drone ? P.du : P.u) + 0.55 * pull;      // (high enough to see over one on the toy's tail)
+    // (free look tips the camera round the toy: higher looking down, or lower looking up)
+    const r0 = Math.hypot(d0, u0), el = Math.max(-0.3, Math.min(1.3, Math.atan2(u0, d0) + G.look.pitch)), dist = r0 * Math.cos(el), up = r0 * Math.sin(el);
     want.set(v.pos.x - fx * dist, v.pos.y + up, v.pos.z - fz * dist);
-    tmp.set(v.pos.x + Math.sin(v.yaw) * 2.2, v.pos.y + (drone ? 0.0 : 0.42), v.pos.z + Math.cos(v.yaw) * 2.2);
+    const ay = v.yaw + G.look.yaw;
+    tmp.set(v.pos.x + Math.sin(ay) * 2.2, v.pos.y + (drone ? P.dl : P.l) - 0.9 * Math.sin(G.look.pitch), v.pos.z + Math.cos(ay) * 2.2);
     let rate = 10;
     if (v.rail) {
       // On the loop: stand back and to one side, and watch it go round.
@@ -977,7 +1093,7 @@ function chase(dt, snap) {
     camera.lookAt(camLook);
   }
   const ccFov = G.features && G.features.kit.camClose && G.features.kit.camClose.fov;      // (a feature standing the camera somewhere can narrow it too)
-  const fov = ccFov || (G.view === 'fpv' ? 84 : 70) + (set.reduce ? 0 : Math.min(14, Math.abs(v.speed) * 1.1)) + (G.view === 'fpv' ? 0 : 6 * (G.camPull || 0));
+  const fov = ccFov || (G.view === 'fpv' ? 84 : (CAMS[G.cam] || CAMS.high).fov) + (set.reduce ? 0 : Math.min(14, Math.abs(v.speed) * 1.1)) + (G.view === 'fpv' ? 0 : 6 * (G.camPull || 0));
   camera.fov += (fov - camera.fov) * (snap ? 1 : Math.min(1, dt * 5));
   camera.updateProjectionMatrix();
 }
@@ -1488,7 +1604,7 @@ function play(dt, real) {
   }
   prev.copy(here);
 
-  if (input.took('camera')) G.view = G.view === 'chase' ? 'fpv' : 'chase';
+  if (input.took('camera')) { set.cam = CAM_ORDER[(CAM_ORDER.indexOf(set.cam) + 1) % CAM_ORDER.length]; applyCam(); applySettings(true); camChip(); }
   if (input.took('lights')) { G.lampOn = !G.lampOn; G.lamp.intensity = G.lampOn ? 70 : 0; $('bLights').setAttribute('aria-pressed', G.lampOn); sound.tick(0.08, 2200, 0.03); }
   if (input.took('notebook')) { pause(); openNotebook(); }
   if (input.took('map')) nav.open();
@@ -1863,6 +1979,7 @@ function tick(now) {
   input.capture = G.state === 'play' || G.state === 'study';
   input.poll(input.capture || (G.state === 'voyage' && G.voyage && !G.voyage.open));      // a gamepad: its buttons drive here, and are keys everywhere else (src/input.js)
   keycaps();
+  ctlCardTick(dt);
   // The key that skips the opening is not also a key pressed in the game: Esc (or a pad's Menu) skipped it and then paused.
   if (G.state !== tick.was) { if (tick.was === 'opening') input.endFrame(); tick.was = G.state; }
   if (G.state === 'voyage' && G.voyage) { voyageFrame(dt); input.endFrame(); return; }      // the voyage draws its own frame (src/voyage.js)

@@ -53,7 +53,7 @@ const FinishShader = {
     void main() {
       vec4 src = texture2D(tDiffuse, vUv);
       float art = 1.0 - clamp(src.a, 0.0, 1.0);            // 1 on a work of art (keepTrue)
-      vec3 hdr = src.rgb;
+      vec3 hdr = max(src.rgb, 0.0);      // (nothing below black: the sleeping crystals' shadows, src/greenlamp.js, take light off a wall, and on a dark one went under zero, which the tone curve turned magenta)
       vec3 plain = ACESFilmicToneMapping(hdr);
       vec3 lit = ACESFilmicToneMapping(hdr + texture2D(tBloom, vUv).rgb * uBloom);
       vec3 g = pow(max(lit, 0.0), vec3(1.0 / 2.2));

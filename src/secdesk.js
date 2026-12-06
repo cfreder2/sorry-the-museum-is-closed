@@ -32,6 +32,7 @@
 
 import { feature, features } from './features.js';
 import { story } from './story.js';
+import { clue } from './cluelog.js';      // the Field-trip notebook's clue log
 import { MOTIF, hz } from './motif.js';
 import { VFS, HALVES, isDaveScore } from './secfiles.js';
 
@@ -180,7 +181,7 @@ feature({
       systems: () => k.G.systems || SYS.systems || null,
       bots: () => this.tracker.bots(), mice: () => this.tracker.mice(), clock: () => this.clock(),
       edit: n => this._edit(n), app: a => this._show(a), exit: () => this._shut('term'), clear: () => { if (this.out) this.out.textContent = ''; },
-      read: n => { if (n.f.page && story.add(n.f.page)) this._after.push({ t: '[ A page for the Green Cheese file. ]', c: 'g' }); },
+      read: n => { if (!n.f.edit) clue('file:' + n.path, 'file', n.path, this.fs.read(n)); if (n.f.page && story.add(n.f.page)) this._after.push({ t: '[ A page for the Green Cheese file. ]', c: 'g' }); },
       unlock: () => { this.save.clearance = true; this._keep(); }, seen: () => this.save.seen, sound: (s, r) => this._blip(s, r),
     });
     this._after = [];
@@ -395,7 +396,7 @@ feature({
     this._saveEdit(true);
     const E = this.E, can = !!node.f.edit; this.editing = node; this.dirty = false;
     E.title.textContent = `${node.name} · editor`; E.path.textContent = node.path; E.ro.hidden = can; E.save.hidden = !can; E.state.textContent = can ? '' : 'You may look.';
-    E.text.readOnly = !can; E.text.value = this.fs.read(node).replace(/\n$/, ''); E.wrap.classList.toggle('rw', can);
+    E.text.readOnly = !can; E.text.value = this.fs.read(node).replace(/\n$/, ''); if (!node.f.edit) clue('file:' + node.path, 'file', node.path, E.text.value); E.wrap.classList.toggle('rw', can);
     this._show('edit'); this._gutter(); E.wrap.scrollTop = 0; E.wrap.scrollLeft = 0;
     if (can && !document.body.classList.contains('touch')) E.text.focus({ preventScroll: true });
   },

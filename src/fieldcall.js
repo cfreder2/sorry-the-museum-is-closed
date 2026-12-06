@@ -12,6 +12,7 @@
 // nothing runs per frame unless the note is up or the show is on.
 import * as THREE from 'three';
 import { MOTIF, motifTimes, playMotif } from './motif.js';
+import { clue } from './cluelog.js';      // the Field-trip notebook's clue log
 
 const TAU = Math.PI * 2;
 
@@ -94,7 +95,7 @@ export function fieldNote(group, at) {
   el.style.cssText = 'position:fixed;left:50%;top:46%;transform:translate(-50%,-50%) rotate(-1deg);width:min(86vmin,420px);pointer-events:none;opacity:0;transition:opacity .25s;z-index:30;filter:drop-shadow(0 10px 24px rgba(0,0,0,.55))';
   cv.style.cssText = 'width:100%;height:auto;display:block'; el.appendChild(cv); document.body.appendChild(el);
   const N = { showing: false, cardAt: null, spot: { x: at.x + Math.sin(at.face) * 0.5, z: at.z + Math.cos(at.face) * 0.5 },
-    show(on, p, t) { el.style.opacity = on ? '1' : '0'; N.showing = on; N.cardAt = on ? { x: p.x, z: p.z, t } : null; },
+    show(on, p, t) { if (on) clue('crew:backstop', 'letter', LINES[0], LINES.slice(2).filter(Boolean).join('\n') + '\n(Five notes on a staff: ' + MOTIF.map(n => n.name).join(', ') + ', the last one held.)', 'Butler Field'); el.style.opacity = on ? '1' : '0'; N.showing = on; N.cardAt = on ? { x: p.x, z: p.z, t } : null; },
     // driven away from it, or long enough looked at: put away
     tick(p, t) { if (N.cardAt && (Math.hypot(p.x - N.cardAt.x, p.z - N.cardAt.z) > 1.2 || t - N.cardAt.t > 30)) N.show(false); } };
   return N;

@@ -153,7 +153,7 @@ kbd { font: 600 11px var(--mono); border: 1px solid var(--gilt-dim); border-radi
 
 /* -------------------------------------------------------------- screens */
 .screen { position: fixed; inset: 0; display: flex; padding: 24px max(24px, 6vw); background: linear-gradient(90deg, rgba(4,5,9,.9) 0%, rgba(4,5,9,.62) 46%, rgba(4,5,9,0) 78%); overflow: auto; }
-#pause, #notebook { justify-content: center; background: rgba(4,5,9,.74); backdrop-filter: blur(5px); }
+#pause, #notebook { justify-content: center; background: rgba(4,5,9,.74); backdrop-filter: blur(5px); z-index: 35; }      /* (above a note card left up when the game paused: src/notes.js, z-index 30) */
 .panel { max-width: 580px; margin: auto 0; }
 #pause .panel, #notebook .panel { margin: auto; }
 .panel.small { max-width: 380px; width: 100%; text-align: center; }
@@ -193,13 +193,33 @@ h2 { font-weight: 400; font-size: 34px; letter-spacing: .16em; text-transform: u
 .times { font: 14px/1.9 var(--mono); color: var(--lcd); margin-bottom: 18px; }
 .times b { color: var(--gilt); font-weight: 600; }
 #nbGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; max-height: 56vh; overflow: auto; margin: 6px 0 16px; text-align: left; touch-action: pan-y; }
-#nbGrid figure { margin: 0; }
-#nbGrid img { width: 100%; height: 110px; object-fit: cover; border: 3px solid #7d6427; display: block; background: #15161b; }
-#nbGrid figcaption { font-size: 12px; line-height: 1.3; margin-top: 5px; color: #cfc8b6; font-style: italic; }
 #nbGrid .lesson { grid-column: 1 / -1; border-left: 3px solid #7d6427; padding: 2px 0 2px 12px; }
 #nbGrid .lesson b { color: var(--cream); font-size: 15px; } #nbGrid .lesson small { font: 10px var(--mono); letter-spacing: .04em; color: var(--gilt-dim); margin-left: 10px; }
 #nbGrid .lesson p { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: #cfc8b6; }
 #nbGrid .empty { grid-column: 1 / -1; text-align: center; color: #9d978a; font-style: italic; padding: 30px 0; }
+/* the notebook's pages (main.js, openNotebook): tabs, the paintings' filter, the clues, the works as buttons */
+.nbBar { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.nbBar button { background: rgba(12,13,19,.7); border: 1px solid rgba(226,205,148,.3); border-radius: 4px; padding: 7px 14px; font: 700 12px var(--mono); letter-spacing: .1em; color: #cfc8b6; text-transform: uppercase; }
+.nbBar button.on { border-color: var(--gilt); color: var(--cream); background: rgba(125,100,39,.35); }
+#nbFilter button { font-size: 11px; padding: 5px 10px; letter-spacing: .06em; }
+#nbGrid > button { font: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 0; cursor: default; display: block; min-width: 0; width: 100%; overflow-wrap: anywhere; }
+#nbGrid > button:focus-visible { outline: 2px solid var(--gilt); outline-offset: 3px; }
+#nbGrid.nb-clues, #nbGrid.nb-learned { grid-template-columns: 1fr; gap: 10px; }
+#nbGrid .clue { border-left: 3px solid #7d6427; padding: 4px 0 6px 12px !important; }
+#nbGrid .clue span { display: block; }
+#nbGrid .clue .cHead { display: flex; flex-wrap: wrap; gap: 4px 10px; font: 10px var(--mono); letter-spacing: .05em; color: var(--gilt-dim); text-transform: uppercase; }
+#nbGrid .clue .cNo { color: var(--gilt); } #nbGrid .clue .cKind { color: #cfc8b6; }
+#nbGrid .clue .cTitle { color: var(--cream); font-weight: 700; font-size: 15px; margin-top: 3px; }
+#nbGrid .clue .cText { white-space: pre-line; font-size: 13.5px; line-height: 1.45; color: #cfc8b6; margin-top: 3px; }
+#nbGrid .art img { width: 100%; height: 110px; object-fit: cover; border: 3px solid #7d6427; display: block; background: #15161b; }
+#nbGrid .art .cap { display: block; font-size: 12px; line-height: 1.3; margin-top: 5px; color: #cfc8b6; font-style: italic; }
+#nbGrid .art .cap small { display: block; font: 10px var(--mono); font-style: normal; letter-spacing: .04em; color: var(--gilt-dim); margin-top: 2px; }
+#nbGrid .art .cap small.anom { color: #8fe0a0; } #nbGrid .art .cap small.anom::before { content: '◆ '; }
+@media (max-width: 720px), (max-height: 520px) {
+  .nbBar { gap: 4px; margin: 2px 0 6px; } .nbBar button { padding: 5px 9px; font-size: 10.5px; } #nbFilter button { font-size: 10px; padding: 4px 7px; }
+  #nbGrid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; } #nbGrid .art img { height: 82px; }
+  #nbGrid .clue .cText { font-size: 12.5px; } #nbGrid .clue .cTitle { font-size: 13.5px; }
+}
 
 /* settings */
 fieldset { border: 1px solid rgba(226,205,148,.3); border-radius: 4px; margin: 0 0 12px; padding: 10px 14px 12px; text-align: left; background: rgba(12,13,19,.7); }
@@ -406,7 +426,6 @@ legend { font: 11px var(--mono); letter-spacing: .2em; text-transform: uppercase
 #pTw b { color: #c8ffd4; font-weight: 600; }
 @media (max-height: 460px) { #pFile { gap: 3px; } #pTw { font-size: 10.5px; gap: 6px; } #pTw .tw20 { grid-template-columns: repeat(20, 9px); gap: 1.5px; } #pTw .tw20 .gl { width: 9px; height: 9px; } }
 .bigtext #label .v { font-size: 13px; color: #1b1a17; }
-#nbGrid figcaption small { display: block; font: 10px var(--mono); font-style: normal; letter-spacing: .04em; color: var(--gilt-dim); margin-top: 2px; }
 
 #stunt { position: absolute; left: 0; right: 0; top: 60%; text-align: center; opacity: 0; pointer-events: none; text-shadow: 0 2px 12px #000, 0 0 3px #000; padding: 0 16px; }
 #stunt .h { font: 700 clamp(15px, 2.2vw, 24px) var(--mono); letter-spacing: .22em; color: #7fe9f5; text-shadow: 0 0 18px rgba(127,233,245,.6), 0 2px 10px #000; }
@@ -614,3 +633,19 @@ body.menu #keeperCard, body.menu #storyCard, body.menu #portalCard, body.menu #n
 /* (the counts under the buttons now: the story first, src/main.js pause()) */
 #pauseStats { margin: 14px 0 0; }
 @media (max-height: 460px) { #pauseStats { margin-top: 6px; } }
+
+/* The controls card at the start of a new game (main.js, ctlCard; src/controlscard.js draws it). Over the play, not a pause. */
+#ctlCard { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(8,7,5,.55); transition: opacity .35s; }
+#ctlCard[hidden] { display: none; }
+#ctlCard.going { opacity: 0; pointer-events: none; }
+#ctlCard .panel, .panel.ctlpanel { background: rgba(10,9,7,.92); border: 1px solid rgba(226,205,148,.28); border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+#ctlCard .panel { max-width: 720px; width: 100%; max-height: calc(100% - 8px); overflow: auto; padding: 18px 22px 14px; box-sizing: border-box; }
+#ctlCard h2 { margin: 0 0 12px; text-align: center; }
+@media (max-width: 560px) { #ctlCard .panel { padding: 12px 10px 10px; } #ctlCard h2 { font-size: 18px; margin-bottom: 8px; } }
+@media (max-height: 460px) { #ctlCard .panel { padding: 8px 12px; } #ctlCard h2 { display: none; } }
+.reduce #ctlCard { transition: none; }
+#ctlList.cardlist { margin: 0 0 16px; }
+/* The camera's name, a moment, when it is changed (main.js, camChip). */
+#camName { position: fixed; left: 50%; top: 16%; transform: translateX(-50%); z-index: 30; pointer-events: none; font: 600 12px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--cream); background: rgba(10,9,7,.6); border: 1px solid rgba(226,205,148,.35); border-radius: 999px; padding: 5px 12px; opacity: 0; transition: opacity .25s; }
+#camName.on { opacity: 1; }
+.panel.ctlpanel { max-width: 720px; width: 100%; text-align: center; max-height: 100%; overflow: auto; padding: 18px 22px 14px; box-sizing: border-box; margin: auto; }

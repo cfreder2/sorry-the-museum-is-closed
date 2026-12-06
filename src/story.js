@@ -37,6 +37,7 @@ import { MOTIF, MOTIF_COLOURS, motifVoice } from './motif.js';
 import { toast } from './trophies.js';
 import { rowSVG, countText } from './glyphs.js';
 import * as TX from './textures.js';
+import { clue } from './cluelog.js';      // the Field-trip notebook's clue log
 
 const KEY = 'after-hours.story';
 const GREEN = new THREE.Color(0.32, 1, 0.42);
@@ -62,6 +63,8 @@ export const ENTRIES = [
   { id: 'base', title: 'Project Green Cheese', line: 'A base under Butler Field. In the hangar, it is waiting.' },
 ];
 const BY = Object.fromEntries(ENTRIES.map(e => [e.id, e]));
+// Each page found goes into the notebook's clue log too, in the order found (src/cluelog.js).
+const logPage = id => { const e = BY[id]; if (e) clue('story:' + id, 'story', e.title, typeof e.line === 'function' ? e.line((me && me.nestsRead) || 1) : e.line, ''); };
 
 // ---------------------------------------------------------------- what is kept
 let st = load();
@@ -78,7 +81,7 @@ let me = null;                   // the feature, once started
 export const story = {
   add(id, o = {}) {
     if (!BY[id] || st.got.includes(id)) return false;
-    st.got.push(id); if (BY[id].optional) live.add(id); save();
+    st.got.push(id); if (BY[id].optional) live.add(id); save(); logPage(id);
     { const tm = me && me.k && me.k.G.tm; if (tm) tm.event('story', id, { n: st.got.length }); }      // (telemetry: how far into the mystery)
     if (me && me.k) me._found(id, o.quiet); else pending.push(id);
     return true;
@@ -130,7 +133,8 @@ feature({
   id: 'story',
 
   init(k) {
-    this.k = k; me = this; this.t = 0; this.syncT = 0; this.synced = false; this.marks = []; this.cardAt = null;
+    this.k = k; me = this; for (const id of st.got) logPage(id);      // (pages found before the notebook kept clues)
+    this.t = 0; this.syncT = 0; this.synced = false; this.marks = []; this.cardAt = null;
     k.G.story = story;
     const P = k.plan;
     this.L = P.byId[P.front && P.front.a] || P.byId.lobby || null;
@@ -276,7 +280,7 @@ feature({
   },
   _showNote(on) {
     this.cardEl.innerHTML = '';
-    if (on) { const cv = noteCard(); cv.style.cssText = 'width:100%;height:auto;display:block'; this.cardEl.appendChild(cv); this.cardAt = { x: this.k.pos.x, z: this.k.pos.z, t: this.t }; } else this.cardAt = null;
+    if (on) { clue('story:dnote', 'letter', 'A note from the Director', D_NOTE.join('\n') + '\n— D.'); const cv = noteCard(); cv.style.cssText = 'width:100%;height:auto;display:block'; this.cardEl.appendChild(cv); this.cardAt = { x: this.k.pos.x, z: this.k.pos.z, t: this.t }; } else this.cardAt = null;
     this.cardEl.style.opacity = on ? '1' : '0'; this.showing = on;
   },
 

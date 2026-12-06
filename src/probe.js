@@ -37,6 +37,7 @@ import { feature, features } from './features.js';
 import { groundAt, confine } from './plan.js';
 import { grid, path } from './guardplan.js';
 import { story } from './story.js';
+import { clue } from './cluelog.js';      // the Field-trip notebook's clue log
 import { MOTIF, MOTIF_COLOURS, motifVoice } from './motif.js';
 import * as TX from './textures.js';
 import { night } from './garage.js';
@@ -832,7 +833,7 @@ feature({
   },
   _read(k) {
     if (this.showing) { this._showCard(false); return; }
-    this._showCard(true);
+    this._showCard(true); clue('harbour:log', 'log', 'Clarice’s log', LOG.map(([d, t]) => `${d}  ${t}`).join('\n') + '\n\nPinned to the door:\n' + NOTE.join('\n'), 'The harbour light');
     if (story.add('lighthouse')) k.say('Clarice. She watched the museum from out here.', 0.6, 5);
   },
 

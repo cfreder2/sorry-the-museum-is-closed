@@ -193,6 +193,7 @@
       <button data-act="abandonHeist" id="pAbandon" hidden>Abandon the heist</button>
       <button data-act="greenfile" id="pFile" hidden><span>The Green Cheese file</span><span id="pTw" hidden></span></button>
       <button data-act="notebook">Field-trip notebook</button>
+      <button data-act="controls">Controls</button>
       <button data-act="trophies">Trophies</button>
       <button data-act="secrets">Secrets</button>
       <button data-act="settings">Settings</button>
@@ -206,18 +207,26 @@
   <div class="panel wide">
     <div class="over">Field-trip notebook</div>
     <h2 id="nbCount"></h2>
+    <div id="nbTabs" class="nbBar" role="tablist" aria-label="Notebook pages">
+      <button type="button" role="tab" data-nb="clues">Clues</button><button type="button" role="tab" data-nb="art">Paintings</button><button type="button" role="tab" data-nb="learned">Exhibits</button>
+    </div>
+    <div id="nbFilter" class="nbBar" role="group" aria-label="Which paintings">
+      <button type="button" data-nbf="all">All</button><button type="button" data-nbf="anom">Anomalies</button><button type="button" data-nbf="plain">No anomaly</button>
+    </div>
     <div id="nbGrid"></div>
     <div class="col"><button data-act="closeNotebook">Close</button></div>
   </div>
 </section>
 
 <section id="controls" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="ctlH">
-  <div class="panel small">
+  <div class="panel ctlpanel">
     <h2 id="ctlH">Controls</h2>
-    <dl class="ctl" id="ctlList"></dl>
+    <div id="ctlList" class="cardlist"></div>
     <div class="col"><button data-act="closeInfo">Done</button></div>
   </div>
 </section>
+
+<div id="ctlCard" hidden role="dialog" aria-labelledby="ccH"><div class="panel"><h2 id="ccH">Controls</h2><div id="ccBody"></div></div></div>
 
 <section id="about" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="abtH">
   <div class="panel small">
