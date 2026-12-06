@@ -19,7 +19,7 @@
 // pink. Then the high held note: the gold reaches the weeping tree and runs down all its hanging strands at once, top
 // to bottom, the strands swinging out under the weight of it as it goes, and leaves its dome olive-gold; where it
 // reaches the grass his small white and blue flowers open in a ring that spreads out over the whole meadow, and his
-// yellow sky comes up on the wall behind the trees and round the picture. By then every crown along the wall has gone
+// yellow sky comes up on the wall behind the trees (below the frame and its label). By then every crown along the wall has gone
 // over to gold, ochre, orange and lemon from its top most of the way down: it began as summer and it is plainly autumn.
 // On the falling notes after it ten gold leaves let go of the crowns one by one and come down turning onto
 // the grass. The phrase ends, and it is his picture on the floor under his picture: gold above, green below. While
@@ -28,14 +28,14 @@
 // wall under the frame.
 //
 // Every mark is one of his strokes: a long blunt card of paint, loaded at one end and dragged out into bristle marks at
-// the other, laid along the form as he laid it (round the ball of the bush, flame-like up the crowns, in curling dark
-// flames on the fir, hanging on the weeping tree, and in the meadow short dashes slanting this way and that, yellow and
+// the other, laid along the form as he laid it (round the ball of the bush, flame-like up the crowns, in dark drooping
+// boughs on the fir, hanging on the weeping tree, and in the meadow short dashes slanting this way and that, yellow and
 // pale green among the olive, with a few longer upright ones). The turn is the stroke itself turning over. Two draw
 // calls: the garden (ground, grass, flowers, every stroke and leaf, one mesh, all its motion worked out in its shader
-// from the show's clock), and three soft pools of light (the floor, round the picture, his sky behind the trees).
+// from the show's clock), and two soft pools of light (his sky behind the trees, and a little of it on the floor).
 //
 // With "Reduce motion and flashing" on, the strokes turn over at half speed, the strands and the grass sway half as far
-// and half as fast, the leaves turn over slowly as they fall, and the light round the picture comes up over two seconds.
+// and half as fast, the leaves turn over slowly as they fall, and his sky comes up over two seconds.
 //
 // What it does not do: nobody walks in this garden (he imagined poets in it, but the picture has no one in it, so the
 // show adds no one), and nothing in it is broken or blown away: the leaves that fall are the ones the picture shows
@@ -75,7 +75,7 @@ const GROW = 2.05;                                                      // how f
 const MEADOW = { u: 0.0, o: 0.58, a: 1.4, b: 1.02 };
 const edgeOf = a => 1 + 0.09 * Math.sin(3 * a + 0.7) + 0.06 * Math.sin(5 * a + 2.1) + 0.035 * Math.sin(11 * a + 0.4);
 const meadowR = (u, o) => { const x = (u - MEADOW.u) / MEADOW.a, y = (o - MEADOW.o) / MEADOW.b; return Math.hypot(x, y) / edgeOf(Math.atan2(y, x)); };
-const FIR = { u: -1.04, o: 0.2, h: 1.02, r: 0.23 };
+const FIR = { u: -1.04, o: 0.2, h: 1.02, r: 0.26 };
 const BUSH = { u: -0.72, o: 0.68, h: 0.25, r: [0.28, 0.25, 0.27] };
 const WEEP = { u: 0.68, o: 0.8, top: 0.98, cr: 0.37, drop: 0.25 };      // the dome's top, its radius, how far it falls to its rim
 const OLEANDER = { u: 0.08, o: 0.5, h: 0.2, r: [0.28, 0.19, 0.17] };
@@ -106,11 +106,11 @@ lifeFor(14586, {
     this.L = L; this.tc = 0; this.calm = false;
     this.T3 = new THREE.Vector3(L.tx, 0, L.tz); this.N3 = new THREE.Vector3(L.nx, 0, L.nz);
     this.buildGarden(L, col);
+    // his yellow sky, low on the wall behind the trees (kept below the frame and its label), and a little of it on the
+    // garden
     this.lights = L.glows([
-      { wall: true, u: 0, v: 0.02, w: 2 * L.hw + 1.6, d: 2 * L.hh + 1.3, color: 0xe8c040, strength: 1.2 },
-      { u: 0.05, out: 0.5, w: 2.4, d: 1.7, color: 0xf0d070, strength: 0.22 },
-      // and the sky itself, low on the wall behind the crowns, as it is behind his trees
-      { wall: true, u: 0.05, v: L.y + 0.72 - L.cy, w: 3.8, d: 1.7, color: 0xd8b040, strength: 0.8 },
+      { wall: true, u: 0.05, v: L.y + 0.5 - L.cy, w: 3.6, d: 1.0, color: 0xd8b040, strength: 0.85 },
+      { u: 0.05, out: 0.5, w: 2.4, d: 1.7, color: 0xf0d070, strength: 0.1 },
     ]);
     this.band = this.makeScore(L, false); this.bandCalm = this.makeScore(L, true);
     this.air = L.voice().loop({ lp: 520, hp: 110 });
@@ -163,24 +163,25 @@ lifeFor(14586, {
     // ---- the grass: his meadow is short dashes laid every which way, yellow-green and olive, with lemon and pale green
     // among them, darker under the trees; a few longer upright strokes stand out of it. They spring up as the meadow
     // reaches them
-    const gDeep = ['#3e4a26', '#44502a', '#3a4626', '#4a5228'].map(g), gMid = ['#5a6a2e', '#647430', '#5e702e', '#6c7632'].map(g),
-      gLight = ['#7e8c38', '#8c963e', '#96a044', '#849438'].map(g), gPale = ['#a8aa4c', '#b4b058', '#9cb05a', '#c0b450', '#a4bc6a'].map(g),
-      gBlue = ['#4a5e46', '#465a48'].map(g);
-    const NB = 3400; let made = 0;
+    const gDeep = ['#36502a', '#3c5428', '#324a2a', '#40562c'].map(g), gMid = ['#4c6a2e', '#547230', '#4a682f', '#5a7034'].map(g),
+      gLight = ['#6a8a38', '#76923e', '#68883e', '#7e9440'].map(g), gPale = ['#94aa50', '#a0b45a', '#8cac58', '#acb456'].map(g),
+      gBlue = ['#46604a', '#425c4a'].map(g);
+    const NB = 2100; let made = 0;
     for (let tries = 0; made < NB && tries < 60000; tries++) {
       const u = -1.6 + R() * 3.2, o = W0 + 0.005 + R() * 1.7, r = meadowR(u, o);
       if (r > 1.08 || (r > 0.82 && R() > (1.08 - r) / 0.26)) continue;
       const patch = 0.5 + 0.5 * Math.sin(u * 4.1 + o * 2.3) * Math.sin(o * 3.7 - u * 1.5), light = clamp01(0.35 + 0.45 * Math.sin(u * 1.7 - o * 2.4 + 1.2) + 0.2 * (o - 0.5));
-      const k = R(), set = k < 0.05 * (1 - light) ? gBlue : k < 0.26 - 0.12 * light ? gDeep : k < 0.68 ? gMid : k < 0.91 ? gLight : gPale;
+      const k = R(), set = k < 0.05 * (1 - light) ? gBlue : k < 0.26 - 0.12 * light ? gDeep : k < 0.7 ? gMid : k < 0.93 ? gLight : gPale;
       const base = vary(pick(set), 0.1), tip = base.clone().lerp(pick(R() < 0.4 ? gPale : gLight), 0.15 + 0.35 * light);
       // most are short dashes leaning hard their own way; one in six a longer upright stroke
       const tall = R() < 0.12, edgeK = 1 - 0.4 * clamp01(r - 0.8) / 0.28;
-      const H = (tall ? 0.07 + 0.05 * R() : 0.035 + 0.035 * R()) * (0.85 + 0.3 * patch) * edgeK, wd = (tall ? 0.015 : 0.017) + 0.01 * R();
+      const H = (tall ? 0.08 + 0.05 * R() : 0.055 + 0.04 * R()) * (0.85 + 0.3 * patch) * edgeK, wd = H * (0.16 + 0.06 * R());     // (long and narrow: 4 or 5 to 1)
       // (the short ones lean to the left or the right as you face them, each its own way, so they read as his slanting dashes)
-      const lean = tall ? R() * TAU : (R() < 0.5 ? 0 : Math.PI) + (R() - 0.5) * 1.1, la = tall ? 0.06 + 0.2 * R() : 0.45 + 0.75 * R(), T = V(Math.cos(lean) * la, H, Math.sin(lean) * la), B = V(wd, R(), 0);
+      const lean = tall ? R() * TAU : (R() < 0.5 ? 0 : Math.PI) + (R() - 0.5) * 1.1, la = tall ? 0.06 + 0.2 * R() : 0.75 + 0.55 * R(), T = V(Math.cos(lean) * la, H, Math.sin(lean) * la), B = V(wd, R(), 0);
       const tg = reach(u, o) + 0.04 * R(), base0 = pos.length / 3, C = V(u, 0.011, o);
-      for (let j = 0; j <= 4; j++) for (const s of [-1, 1]) vert(C, T, B, s, j / 4, base, tip, base, [tg, NO, NO, KIND.blade], [R(), 0, 1, ret(o)]);
-      for (let j = 0; j < 4; j++) { const a = base0 + j * 2; idx.push(a, a + 1, a + 3, a, a + 3, a + 2); }
+      const segs = tall ? 4 : 3;                                          // (enough to bend it)
+      for (let j = 0; j <= segs; j++) for (const s of [-1, 1]) vert(C, T, B, s, j / segs, base, tip, base, [tg, NO, NO, KIND.blade], [R(), 0, 1, ret(o)]);
+      for (let j = 0; j < segs; j++) { const a = base0 + j * 2; idx.push(a, a + 1, a + 3, a, a + 3, a + 2); }
       made++;
     }
 
@@ -204,7 +205,7 @@ lifeFor(14586, {
     // ---- the plants, every stroke a card on its surface
     // A lobe of a crown (or a bush): strokes on an ellipsoid, some of them a little inside and darker so it never shows
     // through. dir(N, p) -> the way each lies; colour(N, p, k, inner) -> [before, turned]; when(N, p, k, inner) -> [appears, turns]
-    const lobe = (cx, cy, cz, rx, ry, rz, n, { dir, colour, when, len = [0.05, 0.08], wid = [0.016, 0.024], back = -0.35, core = 0.75, fill = 0.45 }) => {
+    const lobe = (cx, cy, cz, rx, ry, rz, n, { dir, colour, when, len = [0.06, 0.095], wid = [0.019, 0.028], back = -0.35, core = 0.75, fill = 0.34 }) => {
       for (let i = 0; i < n; i++) {
         const y = 1 - 2 * (i + 0.5) / n, q = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996 + R() * 0.4;
         const nx = Math.cos(a) * q, nz = Math.sin(a) * q;
@@ -255,7 +256,7 @@ lifeFor(14586, {
       stem(T.u, T.o + 0.03, 0.0, Math.min(T.stem, 0.32), 0.026, ['#3a3430', '#2e2a26'].map(g), tg0);
       let top = 0; for (const [, h, , ry] of T.lobes) top = Math.max(top, h + ry);
       for (const [du, h, rx, ry, rz] of T.lobes) {
-        const n = Math.round(8000 * rx * ry);
+        const n = Math.round(5600 * rx * ry);
         lobe(T.u + du, h, T.o, rx, ry, rz, n, {
           dir: feather,
           colour: (N, p, k, inner) => {
@@ -281,7 +282,7 @@ lifeFor(14586, {
     // -- the dark middle ground under the crowns: it stays green
     for (const [u, o, h, rx, ry, rz] of SHRUBS) {
       const tg0 = reach(u, o) + 0.25;
-      lobe(u, h, o, rx, ry, rz, Math.round(3400 * rx * ry), {
+      lobe(u, h, o, rx, ry, rz, Math.round(2500 * rx * ry), {
         dir: fromFront, back: -0.2,
         colour: (N, p, k, inner) => { const l = litK(N), c = vary(inner ? pick(greensDark) : l > 0.7 ? pick(greensMid) : R() < 0.15 ? pick(teal) : pick(greensDark)).multiplyScalar(0.85); return [c, c]; },
         when: (N, p, k) => [tg0 + 0.3 * k, NO],
@@ -289,40 +290,38 @@ lifeFor(14586, {
     }
     for (const [u, o, h] of STEMS) stem(u, o, 0, h, 0.022, pale, reach(u, o) + 0.25, 0.02);
 
-    // -- the fir at the left: he paints it as dark flames, each a curling run of strokes that goes out from the trunk and
-    // turns up at its end, tier over ragged tier, with a flame of them for its tip (an evergreen: it does not turn)
-    { const tg0 = reach(FIR.u, FIR.o) + 0.15, fd = ['#1c2824', '#222e26', '#1a2626', '#26322a', '#202c2c'].map(g), ft = ['#34483a', '#3e5036', '#32463e', '#465838'].map(g);
-      stem(FIR.u, FIR.o, 0, FIR.h * 0.9, 0.02, ['#3a3028', '#2e2824'].map(g), tg0);
-      const flame = (k, a, rr, up0, curl, n) => {
-        const y0 = 0.1 + k * (FIR.h - 0.12), rad = V(Math.cos(a), 0, Math.sin(a)), side = V(-rad.z, 0, rad.x), seg = rr / n * 1.25;
-        const N = rad.clone().add(V(0, 0.3, 0)).normalize(), lit = litK(N);
-        let p = V(FIR.u + rad.x * rr * 0.15, y0, FIR.o + rad.z * rr * 0.15);
-        for (let j = 0; j < n; j++) {
-          const f = j / Math.max(1, n - 1), phi = up0 + (1.25 - up0) * f * f;           // out and a little down, then curling up
-          const d = rad.clone().multiplyScalar(Math.cos(phi)).add(V(0, Math.sin(phi), 0)).add(side.clone().multiplyScalar(curl * f)).normalize();
-          const C = p.clone().addScaledVector(d, seg * 0.5);
-          const c = vary(j === n - 1 && R() < 0.35 + 0.5 * lit ? pick(ft) : R() < 0.15 + 0.3 * lit ? pick(ft) : pick(fd), 0.1);
-          stroke(C, d, N, seg * (1.25 + 0.3 * R()), (0.02 + 0.008 * R()) * (1 - 0.35 * f), c, c, c, [tg0 + 0.65 * k + 0.06 * j, NO, NO, KIND.card], [R(), 0, 0, ret(C.z)]);
-          p.addScaledVector(d, seg);
-        }
-      };
-      for (let i = 0; i < 210; i++) {
-        const k = Math.pow(R(), 0.9), a = R() * TAU; if (Math.sin(a) < -0.45) continue;
-        const tier = 0.6 + 0.4 * Math.abs(Math.sin(k * 19 + 0.6)), rr = (FIR.r * (1 - 0.85 * k) * tier + 0.02) * (0.7 + 0.45 * R());
-        flame(k, a, rr, -0.45 + 0.35 * R(), (R() - 0.5) * 0.9, rr > 0.1 ? 4 : 3);
+    // -- the fir at the left: a dense dark spire of blue-black and slate strokes, each drooping down and out from the
+    // middle the way a fir's boughs hang, tier over ragged tier, a little lighter where the light catches the tips, and a
+    // dark body of strokes inside so no trunk or wall shows through (an evergreen: it does not turn)
+    { const tg0 = reach(FIR.u, FIR.o) + 0.15, fd = ['#1e262a', '#222a30', '#1c2428', '#262e32', '#20282c'].map(g), fm = ['#2e3840', '#343e44', '#2c363c'].map(g),
+        ft = ['#4a5660', '#525e66', '#44505a'].map(g);
+      const radAt = k => (FIR.r * Math.pow(1 - k, 0.9) * (0.72 + 0.28 * Math.abs(Math.sin(k * 17 + 0.6))) + 0.025);
+      for (let i = 0; i < 330; i++) {
+        const k = Math.pow(R(), 0.9), y = 0.06 + k * (FIR.h - 0.06), a = R() * TAU; if (Math.sin(a) < -0.5) continue;
+        const rr = radAt(k) * (0.55 + 0.5 * R()), rad = V(Math.cos(a), 0, Math.sin(a)), p = V(FIR.u + rad.x * rr * 0.85, y, FIR.o + rad.z * rr * 0.85);
+        const d = rad.clone().add(V(0, -0.55 - 0.4 * R(), 0)).normalize(), N = rad.clone().add(V(0, 0.35, 0)).normalize(), l = litK(N);
+        const c = vary(rr > radAt(k) * 0.85 && R() < 0.2 + 0.5 * l ? pick(ft) : R() < 0.3 + 0.3 * l ? pick(fm) : pick(fd), 0.1);
+        stroke(p, d, N, (0.07 + 0.06 * R()) * (1 - 0.4 * k), 0.022 + 0.01 * R(), c, c, c, [tg0 + 0.65 * k, NO, NO, KIND.card], [R(), 0, 0, ret(p.z)]);
       }
-      // the tip: a few flames straight up
-      for (let i = 0; i < 9; i++) flame(0.9 + 0.1 * R(), R() * TAU, 0.05 + 0.03 * R(), 0.6 + 0.4 * R(), (R() - 0.5) * 1.2, 3);
+      // the body: dark strokes all down the middle, hiding the trunk
+      for (let i = 0; i < 70; i++) {
+        const k = R() * 0.92, y = 0.05 + k * (FIR.h - 0.08), a = R() * TAU, rr = radAt(k) * 0.35 * R();
+        const p = V(FIR.u + Math.cos(a) * rr, y, FIR.o + Math.sin(a) * rr + 0.01), c = vary(pick(fd), 0.08).multiplyScalar(0.8);
+        stroke(p, V((R() - 0.5) * 0.6, -1, 0), V(0, 0, 1), 0.09 + 0.05 * R(), 0.03 + 0.012 * R(), c, c, c, [tg0 + 0.6 * k, NO, NO, KIND.card], [R(), 0, 0, ret(p.z)]);
+      }
+      // the tip: a few strokes straight up
+      for (let i = 0; i < 6; i++) { const c = vary(pick(fd), 0.1), p = V(FIR.u + (R() - 0.5) * 0.02, FIR.h - 0.02 + 0.03 * R(), FIR.o + 0.01);
+        stroke(p, V((R() - 0.5) * 0.5, 1, 0), V(0, 0, 1), 0.07 + 0.03 * R(), 0.016, c, c, c, [tg0 + 0.68, NO, NO, KIND.card], [R(), 0, 0, ret(p.z)]); }
     }
 
     // -- the round clipped bush: strokes going out from its middle, so its edge bristles; its top catches the lemon light
     { const tg0 = reach(BUSH.u, BUSH.o) + 0.2, bd = ['#323a24', '#383f26', '#34402e', '#2e3624'].map(g), bm = ['#4e5a2a', '#5a682e', '#4c5a32', '#62702e'].map(g),
-        bl = ['#727e34', '#7e8838', '#8a903c'].map(g), lemon = ['#b0aa44', '#c0b44c', '#a8a448', '#ccbe52'].map(g), rust = ['#94582e', '#86502c'].map(g);
-      lobe(BUSH.u, BUSH.h, BUSH.o, BUSH.r[0], BUSH.r[1], BUSH.r[2], 560, {
+        bl = ['#727e34', '#7e8838', '#8a903c'].map(g), lemon = ['#8e8e3a', '#9a963e', '#88883c', '#a29c42'].map(g), rust = ['#94582e', '#86502c'].map(g);
+      lobe(BUSH.u, BUSH.h, BUSH.o, BUSH.r[0], BUSH.r[1], BUSH.r[2], 430, {
         len: [0.06, 0.1], wid: [0.018, 0.026], back: -0.7, core: 0.6, dir: fromFront,
         colour: (N, p, k, inner) => {
           const l = litK(N), b = inner ? pick(bd) : k < 0.25 && R() < 0.1 ? pick(rust) : l > 0.8 ? pick(bl) : l > 0.45 ? pick(bm) : pick(bd);
-          return [vary(b), !inner && l > 0.62 && k > 0.45 ? vary(pick(lemon), 0.06) : vary(b)];
+          return [vary(b), !inner && l > 0.7 && k > 0.52 ? vary(pick(lemon), 0.06) : vary(b)];
         },
         when: (N, p, k) => [tg0 + 0.5 * k, T_BUSH + 0.55 * (1 - k)],
       });
@@ -330,7 +329,7 @@ lifeFor(14586, {
 
     // -- the oleander in the middle: grey-green strokes every way, and its flowers, which come out pink
     { const tg0 = reach(OLEANDER.u, OLEANDER.o) + 0.25, og = ['#5e6a50', '#6a765a', '#54604a', '#76806a', '#48543e'].map(g), pinks = ['#d4a8a8', '#e0bcb4', '#c8949c', '#ead6cc'].map(h => col(h, 0.04));
-      lobe(OLEANDER.u, OLEANDER.h, OLEANDER.o, OLEANDER.r[0], OLEANDER.r[1], OLEANDER.r[2], 300, {
+      lobe(OLEANDER.u, OLEANDER.h, OLEANDER.o, OLEANDER.r[0], OLEANDER.r[1], OLEANDER.r[2], 240, {
         len: [0.05, 0.085], wid: [0.017, 0.025], back: -0.5,
         dir: N => V(R() - 0.5, 0.6 + R(), R() - 0.5).normalize(),
         colour: (N, p, k, inner) => { const b = vary(pick(og).clone().multiplyScalar(inner ? 0.6 : 0.75 + 0.35 * litK(N))); return [b, !inner && k > 0.4 && R() < 0.4 ? vary(pick(pinks), 0.05) : b]; },
@@ -368,7 +367,7 @@ lifeFor(14586, {
       const strand = (a, q, outer) => {
         const rad = V(Math.cos(a), 0, Math.sin(a) * 0.85), x0 = WEEP.u + rad.x * q * WEEP.cr, z0 = WEEP.o + rad.z * q * WEEP.cr, y0 = domeY(q) - 0.01;
         const front = Math.max(0, Math.sin(a)) * Math.max(0, 1 - Math.abs(Math.cos(a) + 0.35) * 1.6);
-        const yEnd = outer ? 0.02 + 0.1 * R() + 0.32 * front : 0.3 + 0.25 * R(), Ltot = y0 - yEnd, n = Math.max(3, Math.round(Ltot / 0.07)), seg = Ltot / n;
+        const yEnd = outer ? 0.02 + 0.1 * R() + 0.32 * front : 0.3 + 0.25 * R(), Ltot = y0 - yEnd, n = Math.max(3, Math.round(Ltot / 0.095)), seg = Ltot / n;
         const flare = (outer ? 0.05 : 0.02) + 0.035 * R(), side = V(-rad.z, 0, rad.x), lean = (R() - 0.5) * 0.04, sd = R();
         const l = litK(V(rad.x, 0.35, rad.z).normalize());
         const at = f => V(x0 + rad.x * flare * Math.sqrt(f) + side.x * lean * f, y0 - Ltot * f, z0 + rad.z * flare * Math.sqrt(f) + side.z * lean * f);
@@ -392,10 +391,10 @@ lifeFor(14586, {
       const T = CROWNS.find(c => c.id === leafFrom[i]), [du, h, rx, ry, rz] = T.lobes[0], a = 0.35 + R() * 2.4;
       const p = V(T.u + du + Math.cos(a) * rx * 0.9, h + ry * (0.15 + 0.5 * R()), T.o + Math.sin(a) * rz * 0.95 + 0.03);
       const land = V(T.u + du + (R() - 0.5) * 0.7 + 0.15, 0.13 + 0.03 * R(), 0.85 + 0.45 * R());
-      const set = T.kind === 'orange' || i % 3 === 1 ? oranges : golds, c = vary(pick(set), 0.06).multiplyScalar(1.3);
+      const set = T.kind === 'orange' || i % 3 === 1 ? oranges : golds, c = vary(pick(set), 0.05).multiplyScalar(1.45);
       const tf = T_LEAF + i * LEAF_EVERY, dur = 2.4 + 0.7 * R();
       // (aT: where it lands; aB: its size, how long it takes, and which way it swings)
-      quad(p, land, V(0.075 + 0.015 * R(), dur, R() < 0.5 ? -1 : 1), c, c, c, [reach(T.u, T.o) + 0.7, tf, NO, KIND.leaf], [R(), 0, 1, ret(land.z)]);
+      quad(p, land, V(0.13 + 0.03 * R(), dur, R() < 0.5 ? -1 : 1), c, c, c, [reach(T.u, T.o) + 0.7, tf, NO, KIND.leaf], [R(), 0, 1, ret(land.z)]);
     }
 
     const geo = new THREE.BufferGeometry();
@@ -407,8 +406,8 @@ lifeFor(14586, {
     this.nQuads = idx.length / 6;
 
     const css = (h, a = 0.12) => col(h, a).getStyle();
-    const groundTex = strokeTex({ size: 512, seed: 14586, n: 3200, base: css('#4a5428'), len: [12, 30], width: [4, 8], bend: 0.3, lift: 0.18,
-      colors: [['#56642c', 3], ['#62702e', 3], ['#46522a', 2], ['#6e7a32', 2], ['#4e5e3e', 0.8], ['#86903c', 1.2], ['#3c4626', 1], ['#a0a04a', 0.6], ['#9aac5a', 0.4]].map(([c, w]) => [css(c, 0.06), w]),
+    const groundTex = strokeTex({ size: 512, seed: 14586, n: 3200, base: css('#3a4c26'), len: [12, 30], width: [4, 8], bend: 0.3, lift: 0.18,
+      colors: [['#4a6229', 3], ['#52692c', 3], ['#3e5428', 2], ['#5e762e', 2], ['#46583e', 0.8], ['#6e8a38', 1], ['#34462a', 1.2], ['#86a04a', 0.4]].map(([c, w]) => [css(c, 0.06), w]),
       angle: (x, y, r) => Math.PI / 2 + (r() - 0.5) * 2.2 });
     const U = this.U = {
       tGround: { value: groundTex }, uTime: { value: 0 }, uGrow: { value: 0 }, uRet: { value: 0 }, uSway: { value: 1 }, uFlip: { value: 0.32 }, uTumble: { value: 1 }, uLeaves: { value: 1 },
@@ -451,8 +450,9 @@ varying vec2 vQ; varying vec3 vCol; varying vec4 vK; varying vec2 vLoc;` + COMMO
     // a blade: springs up as the meadow reaches it, leans its own way, sways, bends away from the toy
     float g = gUp(aTm.x) * keep, H = aT.y * g, s = aQ.y;
     vec2 lean = aT.xz + uSway * vec2(0.09 * sin(uTime * 1.3 + C.x * 2.1 + C.z * 1.3 + seed * 6.0), 0.05 * sin(uTime * 1.7 + seed * 9.0 + C.x * 3.0)) + pdir * pk * pk * 1.6;
+    // (a dash of paint: straight, slanting its own way, only a little bent at its end)
     float th = min(length(lean), 1.3); vec2 dir = lean / max(length(lean), 0.0001);
-    float a = th * s, hx = th > 0.001 ? (1.0 - cos(a)) / th : 0.0, hy = th > 0.001 ? sin(a) / th : s;
+    float a = th * (0.8 + 0.2 * s), hx = sin(a) * s, hy = cos(a) * s;
     vec3 P = C + vec3(dir.x * hx, hy, dir.y * hx) * H;
     vec4 mv = modelViewMatrix * vec4(P, 1.0);
     vec3 tv = (modelViewMatrix * vec4(dir.x * sin(a), cos(a), dir.y * sin(a), 0.0)).xyz; vec2 ax = normalize(tv.xy + vec2(0.0, 0.0001));
@@ -520,7 +520,7 @@ varying vec2 vQ; varying vec3 vCol; varying vec4 vK; varying vec2 vLoc;` + COMMO
     vec2 e = (vLoc - vec2(${MEADOW.u.toFixed(3)}, ${MEADOW.o.toFixed(3)})) / vec2(${MEADOW.a.toFixed(3)}, ${MEADOW.b.toFixed(3)}); float an = atan(e.y, e.x);
     float mr = length(e) / (1.0 + 0.09 * sin(3.0 * an + 0.7) + 0.06 * sin(5.0 * an + 2.1) + 0.035 * sin(11.0 * an + 0.4));
     if (mr + (gs.a - 0.62) * 0.3 > 0.97) discard;
-    c = gs.rgb * 0.62 * (1.0 - 0.45 * gShade(vLoc));
+    c = gs.rgb * 0.7 * (1.0 - 0.45 * gShade(vLoc));
     float pd = uPush.z > 0.0 ? max(0.0, 1.0 - length(vLoc - uPush.xy) / (uPush.z * 0.8)) : 0.0;
     c = mix(c, cShade, pd * 0.45);
   } else if (kind < 1.5) {
@@ -554,7 +554,7 @@ varying vec2 vQ; varying vec3 vCol; varying vec4 vK; varying vec2 vLoc;` + COMMO
     L.add(mesh);
   },
 
-  hideAll() { this.garden.visible = false; this.lights.visible = false; this.lights.set(0, 0); this.lights.set(1, 0); this.lights.set(2, 0); this.U.uGrow.value = 0; },
+  hideAll() { this.garden.visible = false; this.lights.visible = false; this.lights.set(0, 0); this.lights.set(1, 0); this.U.uGrow.value = 0; },
   start(L, resumed) {
     if (!resumed) { this.tc = 0; this.hideAll(); }
     this.band.from(this.tc); this.bandCalm.from(this.tc);
@@ -579,7 +579,7 @@ varying vec2 vQ; varying vec3 vCol; varying vec4 vK; varying vec2 vLoc;` + COMMO
     this.garden.visible = U.uGrow.value > 0.005 || (!back && t > 0.05);
     // his yellow sky round the frame, and a little of it on the garden
     const sky = back ? this.skyFrom * (1 - sm(R, 0, 0.7)) : calm ? sm(t, T_SKY[0], T_SKY[0] + 2.0) : sm(t, T_SKY[0], T_SKY[1]);
-    this.sky = sky; this.lights.set(0, sky); this.lights.set(1, sky * clamp01(U.uGrow.value / GROW)); this.lights.set(2, sky); this.lights.visible = sky > 0.002;
+    this.sky = sky; this.lights.set(0, sky); this.lights.set(1, sky * clamp01(U.uGrow.value / GROW)); this.lights.visible = sky > 0.002;
     // the toy, if it drives into the garden while it lingers
     const toy = L.k.G.vehicle, tl = toy && ph === 'linger' && Math.abs(toy.pos.y - L.y) < 0.5 ? L.local(toy.pos.x, toy.pos.z) : null;
     if (tl) U.uPush.value.set(tl.u, tl.out, 0.34, 1); else U.uPush.value.set(0, 0, 0, 0);
