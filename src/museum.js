@@ -21,6 +21,7 @@ import { buildSetPieces } from './setpieces.js';
 import { keepTrue, roomShade, relief, ShadeSet, shadeMaterial } from './finish.js';
 import { LOWMEM } from './budget.js';
 import { cardGeometry, cardMaterial, makeAtlas, WallLabels } from './labels.js';      // the wall labels, printed      // (a phone: the works from the stores at the smaller size, _stream)
+const HOOP_SLACK = 0.3;      // how far outside a hoop's ring the toy's middle may pass and still be through it (the owner, 2026-12-05: kids were missing them)
 const AUDIT = typeof location !== 'undefined' && /[?&]audit\b/.test(location.search);      // a test switch: keep geometry readable so openings can be checked by ray (tools/audit_openings.md)
 
 // ---------------------------------------------------------------- geometry --
@@ -1987,7 +1988,7 @@ export class Museum {
       const k = h.axis, pa = a[k] - h[k], pb = b[k] - h[k];
       if (pa === pb || (pa < 0) === (pb < 0)) continue;
       const t = pa / (pa - pb), x = a.x + (b.x - a.x) * t - h.x, y = a.y + (b.y - a.y) * t - h.y, z = a.z + (b.z - a.z) * t - h.z;
-      if (x * x + y * y + z * z > h.r * h.r) continue;
+      if (x * x + y * y + z * z > (h.r + HOOP_SLACK) ** 2) continue;      // (the toy's body through the ring counts, not only its middle)
       h.done = true; h.pop = 1;
       return h;
     }

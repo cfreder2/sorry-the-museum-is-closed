@@ -1247,7 +1247,10 @@ function addStunts(plan) {
   const ramp = (F, u0, u1, v0, v1, hA, hB, o, skin = 'ply') => push(skin, world(F, u0, u1, v0, v1), F.ax, hA, hB, o, F.y || 0);         // slopes along u
   const rampV = (F, u0, u1, v0, v1, hA, hB, o, skin = 'ply') => push(skin, world(F, u0, u1, v0, v1), other(F.ax), hA, hB, o, F.y || 0);  // slopes along v
   const flat = (F, u0, u1, v0, v1, h, o, skin = 'ply') => push(skin, world(F, u0, u1, v0, v1), null, h, h, o, F.y || 0);
-  const hoop = (F, u, v, y, dir = 'u', r = 0.8) => { const [x, z] = at(F, u, v); H.push({ x, y: y + (F.y || 0), z, axis: dir === 'y' ? 'y' : dir === 'u' ? F.ax : other(F.ax), r }); };
+  // Hoops (the owner, 2026-12-05: kids could not get through them, kept trying and burned out): only where driving over a
+  // jump carries the toy through, hung low and wide on the line it takes. No hoops to hop through on the flat, none high
+  // over a skate ramp's lip. (museum.js's hoopHit also lets the toy's body count.)
+  const hoop = (F, u, v, y, dir = 'u', r = 0.8, kind = '') => { const [x, z] = at(F, u, v); H.push({ x, y: y + (F.y || 0), z, axis: dir === 'y' ? 'y' : dir === 'u' ? F.ax : other(F.ax), r, kind }); };
   const decal = (F, u0, u1, v0, v1, dir) => { const [x0, x1, z0, z1] = world(F, u0, u1, v0, v1); D.push({ x0, x1, z0, z1, y: F.y || 0, axis: F.ax, dir }); };
   const cone = (F, u, v) => { const [x, z] = at(F, u, v); P.push({ type: 'cone', x, y: F.y || 0, z }); };
 
@@ -1279,7 +1282,7 @@ function addStunts(plan) {
   const tabletop = (F, u, v, h = 0.42, w = 1.8, run = 1.6, top = 0.6) => {
     if (!free(F, u - top - run - 1.2, u + top + run + 1.2, v - w / 2, v + w / 2)) return false;
     ramp(F, u - top - run, u - top, v - w / 2, v + w / 2, 0, h); flat(F, u - top, u + top, v - w / 2, v + w / 2, h); ramp(F, u + top, u + top + run, v - w / 2, v + w / 2, h, 0);
-    if (!F.onLine && (hash(F.r ? F.r.id : 'park') % 3 === 0 || !F.r)) hoop(F, u, v, h + 0.62, 'u', 0.75);
+    if (!F.onLine && (hash(F.r ? F.r.id : 'park') % 3 === 0 || !F.r)) hoop(F, u, v, h + 0.72, 'u', 0.95, 'tabletop');
     if (!F.onLine && (!F.r || hash(F.r.id) % 2)) { cone(F, u - top - run - 0.5, v - w / 2 - 0.35); cone(F, u + top + run + 0.5, v + w / 2 + 0.35); }
     return true;
   };
@@ -1288,7 +1291,7 @@ function addStunts(plan) {
     flat(F, u - top, u + top, v - top, v + top, h);
     ramp(F, u - top - run, u - top, v - top, v + top, 0, h); ramp(F, u + top, u + top + run, v - top, v + top, h, 0);
     rampV(F, u - top, u + top, v - top - run, v - top, 0, h); rampV(F, u - top, u + top, v + top, v + top + run, h, 0);
-    if (hash(F.r.id) % 2) hoop(F, u, v, h + 0.6, 'u', 0.75);
+    if (hash(F.r.id) % 2) hoop(F, u, v, h + 0.72, 'u', 0.95, 'funbox');
     return true;
   };
   const crates = (F, u, v, dir = 1) => {
@@ -1297,7 +1300,7 @@ function addStunts(plan) {
     ramp(F, lo(-3.4, -0.6), hi(-3.4, -0.6), v - 0.9, v + 0.9, dir > 0 ? 0 : 0.75, dir > 0 ? 0.75 : 0);
     flat(F, lo(-0.6, 0.7), hi(-0.6, 0.7), v - 0.9, v + 0.9, 0.75, {}, 'crate');
     flat(F, lo(0.7, 1.12), hi(0.7, 1.12), v - 0.9, v + 0.9, 0.5, {}, 'crate'); flat(F, lo(1.12, 1.54), hi(1.12, 1.54), v - 0.9, v + 0.9, 0.25, {}, 'crate');
-    hoop(F, a(2.4), v, 0.95, 'u', 0.75);
+    if (!F.r || hash(F.r.id + ':' + Math.round(u)) % 2 === 0) hoop(F, a(2.4), v, 0.95, 'u', 0.9, 'crates');      // (every other run: fewer hoops, each one met on the way off the crates)
     return true;
   };
   // Up a ramp, along a table, off a kicker at the far end.
@@ -1309,7 +1312,7 @@ function addStunts(plan) {
     plan.obstacles.push({ x0: t.x0, x1: t.x1, z0: t.z0, z1: t.z1, y0: F.y + 0.72 - 0.17, y1: F.y + 0.72 - 0.08, kit: true });      // the apron: low enough that a car cresting the ramp clears it
     for (const lx of [t.x0 + 0.08, t.x1 - 0.08]) for (const lz of [t.z0 + 0.08, t.z1 - 0.08]) plan.obstacles.push({ x0: lx - 0.035, x1: lx + 0.035, z0: lz - 0.035, z1: lz + 0.035, y0: F.y, y1: F.y + 0.66, leg: true, kit: true });
     ramp(F, lo(2.1, 3.2), hi(2.1, 3.2), v - 0.45, v + 0.45, dir > 0 ? 0.72 : 0.92, dir > 0 ? 0.92 : 0.72, { thick: 0.2, onTop: 0.72 });
-    hoop(F, a(4.5), v, 1.3, 'u', 0.8);
+    hoop(F, a(4.5), v, 1.1, 'u', 1.0, 'tablerun');
     return true;
   };
   // Skate ramps. An arc of radius R cut off at the lip; a ledge behind the lip
@@ -1320,7 +1323,6 @@ function addStunts(plan) {
     if (!free(F, u - w / 2, u + w / 2, Math.min(wall, b), Math.max(wall, b), GAP, true)) return 0;
     rampV(F, u - w / 2, u + w / 2, Math.min(a, b), Math.max(a, b), side > 0 ? 0 : lipH, side > 0 ? lipH : 0, { curve: R });
     flat(F, u - w / 2, u + w / 2, Math.min(wall, a), Math.max(wall, a), lipH, { perch: 'ledge' });
-    hoop(F, u, a - side * 0.25, lipH + 1.5, 'y', 1.05);
     return lipH;
   };
   const halfpipe = (F, u, R, run) => {
@@ -1337,10 +1339,9 @@ function addStunts(plan) {
     ramp(F, a - run, a, v - w / 2, v + w / 2, 0, H);
     ramp(F, a, b, v - w / 2, v + w / 2, H, H);
     ramp(F, b, b + run, v - w / 2, v + w / 2, H, 0);
-    hoop(F, u, v, H + 1.5, 'u', 0.95);
+    hoop(F, u, v, H + 0.75, 'u', 1.0, 'spine');
     return true;
   };
-  const hopHoops = (F, v) => { for (const u of [-F.L / 4, 0, F.L / 4]) hoop(F, u, v, 0.8, 'u', 0.55); return true; };
 
   // ---- jumps on the racing line, wherever it runs straight across a room ----
   {
@@ -1379,7 +1380,7 @@ function addStunts(plan) {
     sky(36.4, 43, 2.6, 2.6); sky(43, 49, 2.6, 1.4, { ease: true }); sky(49, 51.4, 1.4, 2.05, { curve: 4.8 });
     D.push({ x0: lane[0] + 0.2, x1: lane[1] - 0.2, z0: N - 5, z1: N - 1.5, y: hall.y, axis: 'z', dir: -1 });
     const lx = (lane[0] + lane[1]) / 2;
-    for (const [s, y, r] of [[23.3, 2.55, 0.8], [35, 2.95, 0.8], [53.8, 2.5, 0.9], [57, 1.7, 0.95]]) H.push({ x: lx, y: y + hall.y, z: N - s, axis: 'z', r });
+    for (const [s, y, r] of [[23.3, 2.55, 0.95], [35, 2.95, 0.95], [53.8, 2.5, 1.05], [57, 1.7, 1.05]]) H.push({ x: lx, y: y + hall.y, z: N - s, axis: 'z', r, kind: 'skyway' });
     // Two ledges beside the track to hop across to, and one hung out in the middle of the hall, to look from.
     push('track', [hall.x0 + 0.3, lane[0] - 0.25, N - 21.5, N - 17], null, 2.6, 2.6, { thick: 0.07, hang: true, run: 'z', perch: 'skyway ledge' }, hall.y);
     push('track', [lane[1] + 0.25, lane[1] + 2.4, N - 42.5, N - 37.5], null, 2.6, 2.6, { thick: 0.07, hang: true, run: 'z', perch: 'crow’s nest' }, hall.y);
@@ -1398,7 +1399,7 @@ function addStunts(plan) {
     if (up && land && up.axis === 'x' && up.y1 > up.y0) {
       const zc = (up.z0 + up.z1) / 2, LH = land.y;
       push('ply', [up.x1, up.x1 + 2.1, zc - 0.9, zc + 0.9], 'x', LH + 0.36, LH, { thick: 0.4, onTop: LH - 0 }, 0);
-      H.push({ x: (up.x0 + up.x1) / 2 + 1, y: (up.y0 + up.y1) / 2 + 1.9, z: zc, axis: 'x', r: 0.9 });
+      H.push({ x: (up.x0 + up.x1) / 2 + 1, y: (up.y0 + up.y1) / 2 + 1.6, z: zc, axis: 'x', r: 1.1, kind: 'stair' });
       D.push({ x0: up.x0 - 3.6, x1: up.x0 - 0.2, z0: zc - 1.2, z1: zc + 1.2, y: g200.y, axis: 'x', dir: 1 });
       land.surface.perch = 'staircase landing';
     }
@@ -1439,7 +1440,6 @@ function addStunts(plan) {
     // One thing in an ordinary room, two in a big one, three only in the very largest; small rooms are left to the art.
     const want = (F.L * F.W >= 520 ? 3 : F.L * F.W >= 300 ? 2 : F.L * F.W >= 115 ? 1 : 0) - (cases ? 1 : 0);
     for (let i = 0; i < tries.length && placed < want; i++) if (tries[(i + k) % tries.length]()) placed++;
-    if (k % 7 === 0 && F.L >= 9 && F.W >= 6) hopHoops(F, (k % 2 ? 1 : -1) * Math.min(1.6, F.W / 4));
     // A bench in the middle, if the middle is still free.
     if (F.W >= 7.5 && free(F, -0.5, 0.5, -1.5, 1.5, 1.2)) {
       const [bx, bz] = at(F, 0, 0), alongX = F.ax === 'z';
@@ -1499,7 +1499,7 @@ function addStunts(plan) {
     // The big one.
     ramp(F, -6, -3, 0.9, 3.1, 0, 3.4 - Math.sqrt(3.4 * 3.4 - 9), { curve: 3.4 });
     decal(F, -14, -6, 1.25, 2.75, 1);
-    hoop(F, 0.2, 2, 4.3, 'u', 1.15);
+    hoop(F, 0.2, 2, 3.6, 'u', 1.4, 'bigone');
     tabletop(F, -12, 6.5, 0.45, 2); tabletop(F, 2, 6.5, 0.45, 2); tabletop(F, 14, 6.5, 0.45, 2);
     F.r = null;
     spine(F, -17, -0.5); spine(F, 17, 1.5);
@@ -1525,8 +1525,6 @@ function addStunts(plan) {
       push('pool', [bx0 + run, o.x1, bz0, bz0 + run], 'z', lip, 0, { curve: R }); push('pool', [bx0 + run, o.x1, bz1 - run, bz1], 'z', 0, lip, { curve: R });
       push('pool', [bx0, bx0 + run, bz0 + run, bz1 - run], 'x', lip, 0, { curve: R });
       push('ply', [o.x0 - 4.2, o.x0, cz - 1.2, cz + 1.2], 'x', 0, lip, { ease: true });           // a way up onto the side, to drop in from
-      for (const x of [bx0 + run + 5, bx0 + run + 14]) { H.push({ x, y: lip + 1.5, z: bz0 + 0.3, axis: 'y', r: 1.05 }); H.push({ x: x + 4, y: lip + 1.5, z: bz1 - 0.3, axis: 'y', r: 1.05 }); }
-      H.push({ x: bx0 + 0.3, y: lip + 1.5, z: cz, axis: 'y', r: 1.05 });
       P.push({ type: 'cone', x: o.x1 + 1.6, z: o.z0 + 0.6 }, { type: 'cone', x: o.x1 + 1.6, z: o.z1 - 0.6 });
     }
     const h = { x0: 252, x1: 265, z0: 143.5, z1: 156.5 };
@@ -1535,7 +1533,6 @@ function addStunts(plan) {
       push('ply', [h.x0, h.x0 + 1, h.z0, h.z1], null, lip, lip, { perch: 'half-pipe deck' }); push('ply', [h.x1 - 1, h.x1, h.z0, h.z1], null, lip, lip, { perch: 'half-pipe deck' });
       push('ply', [h.x0 + 1, h.x0 + 1 + run, h.z0, h.z1], 'x', lip, 0, { curve: R }); push('ply', [h.x1 - 1 - run, h.x1 - 1, h.z0, h.z1], 'x', 0, lip, { curve: R });
       push('ply', [h.x0, h.x0 + 1, h.z0 - 3.2, h.z0], 'z', 0, lip, { ease: true }); push('ply', [h.x1 - 1, h.x1, h.z0 - 3.2, h.z0], 'z', 0, lip, { ease: true });
-      for (const x of [h.x0 + 1.25, h.x1 - 1.25]) H.push({ x, y: lip + 1.5, z: (h.z0 + h.z1) / 2, axis: 'y', r: 1.05 });
     }
   }
   // Snow, banked up into humps on the shovelled paths.
