@@ -17,7 +17,7 @@
 // src/secret.js, since what it says depends on tonight's hang.
 
 export const BOARDS = [
-  { id: 'clue', room: /^Director's office/i, largest: true, title: 'The Director\'s whiteboard', lines: ['#MEMO'] },
+  { id: 'clue', room: /^Director's office/i, largest: true, wrap: true, title: 'The Director\'s whiteboard', lines: ['#MEMO'] },
   { id: 'decoy', room: /^Director's office/i, skip: 1, title: 'A whiteboard in the other Director\'s office', doodle: 'car', lines: [
     '#THIS WEEK', '- board dinner moved to Thursday', '- sign off the spring hang', '- tyre marks on my rug. SMALL ones. Who?', '- heating bill lists a "sub-level 9".', '>ask Facilities what that is', '!Facilities say there is no sub-level 9.'] },
   { id: 'security', room: /^Security control/i, title: 'The security control room\'s whiteboard', doodle: 'button', wrap: true, lines: [

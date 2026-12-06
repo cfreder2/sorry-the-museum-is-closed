@@ -95,7 +95,9 @@ export class Secret {
     const c = this.clue;
     if (!this.enabled) return ['#MEMO', '- spring hang: sign off by Friday', '- Facilities want a word about "the wall"', '>they did not say which wall', '- tyre marks on the rug. SMALL ones.'];
     const room = c.gallery.replace(/^Galleries /, 'Gallery ');
-    return ['#MEMO  from Facilities', `- visitors keep stopping at “${c.short}”`, `>in ${room}. They point at it.`, '- it needs SPECIAL ATTENTION:', `!${c.part}`, '- do NOT send conservation.', '>we know why.     — Facilities'];
+    // (the owner's words, 2026-12-06: the Director's own to-do list. It names the picture and the room; it no longer names the
+    // part, which is not needed now that looking closer at the picture, once this is read, starts the monkey's show by itself)
+    return ['#TO DO', `[x Alert the Cleaning Staff not to clean ${c.short}, in ${room}. I wouldn’t want to have to re-explain why another Janitor went missing.`, '[x Make sure all top-secret deliveries come directly to me.', '[ Upgrade security bots. The “mice” seem too fast for the current models.'];
   }
 
   // ---- the touch ----
