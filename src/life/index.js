@@ -93,3 +93,4 @@ import './16571-arrival-normandy-train.js'; // 200  Monet, Arrival of the Norman
 import './212492-geese-on-a-riverbank.js'; // 130  Shen Kai, Geese on a Riverbank: upend
 import './93781-study-for-horse-fair.js'; // 124A Bonheur, Study for The Horse Fair: trot
 import './257286-breakfast-still-life.js'; // 212  Heda, Breakfast Still Life: window
+import './16545-brooklyn-bridge.js';    // G1   Ranger, Brooklyn Bridge: sail
