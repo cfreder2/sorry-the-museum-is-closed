@@ -17,10 +17,11 @@
 // He looks out at us; down at the grapes; at us again. He gathers himself, and the near hand goes down over the lip
 // in one quick arc into the white grapes, closes on a bunch (the leaves rustle, the stalk snaps, three grapes drop and
 // bounce away on the ground) and comes up with it. He sits back on his haunches turned more to us, the bunch hanging
-// from his hand and swinging, and from then on he eats: plucks one, puts it in his mouth, chews, looks at us, and
-// plucks the next, a grape every few seconds for as long as you look. He chirrs twice, softly. When you stop, he
-// turns back along the ledge and is off in one bound with the bunch, going to flakes as he goes, and the still life
-// sinks into the ground after him.
+// from his hand and swinging, and from then on he eats, his face to us all the while: plucks one, brings it up to his
+// mouth with the elbow down, chews, looks at us, and plucks the next, a grape every few seconds for as long as you
+// look. He chirrs twice, softly. When you stop, he turns back along the ledge, crouches, pushes off with his hind feet
+// and is away in one bound with the bunch, all four feet tucked up under him, going to flakes as he goes, and the
+// still life sinks into the ground after him.
 // There is no tune: the sounds are his feet on the stone, the leaves, the stalk, the grapes, his chewing and his chirr.
 // Reduce motion (L.calm, read every frame) keeps the snatch but slows it into an ordinary reach and the bound into a
 // step, swings the bunch less, stills the working of his tail, makes his chewing smaller and halves his voice.
@@ -31,7 +32,11 @@
 // tub with a rolled rim, a band, a cartouche and a ring, lit as his silver is (dull, with the warm fruit in it); the
 // heap, a dark core packed tight with grapes so none of it shows between them, red at the left and white at the
 // right, with hanging bunches, plums, two peaches, the pomegranate and five-lobed vine leaves going yellow and brown;
-// the melon with its wedge out and the slice on its side; the loose peaches and the cut one. The monkey is a rig of
+// the melon with its wedge out and the slice on its side (an ochre rind gone grey-green down its grooves and laced
+// with netting under his touches; the cut faces soft orange in fibres from a darker hollow of pale seeds, paling and
+// then green under the rind, wet where the light lies on them); the loose peaches, and the cut one, golden flesh with
+// the red bleeding out from a furrowed brown stone. The grapes vary in size and between green, amber and red, and
+// each has a soft touch of light, not a glint. The monkey is a rig of
 // his own: a plain lofted core a shade darker than his coat (the trunk deep in the chest, slim at the waist, round in
 // the haunch), over which lie about 700 of his soft strokes on the trunk alone, broad ones that close the form and
 // finer lighter hairs over them, laid the way the hair runs and toned by his light from the upper left, so that the
@@ -41,13 +46,16 @@
 // it is down); the tail is eleven pieces kept off the stone and out of the wall whatever its pose asks. The flakes
 // are a discard in the two rigs' shader: the still life is kept below a level that rises, the monkey is a scatter of
 // flakes that fills in (uGather). The ledge is 0.3 m high, the monkey about 0.28 m at the shoulder, and the tip of his
-// tail stays below the frame; from the look camera (brought in close and low, so the ledge and the monkey fill the
-// lower part of the view) nothing comes in front of the canvas, and the kit's guard does the rest. What it costs:
-// about 39,000 triangles drawn (19,000 the still life, 20,000 the monkey). The paint is spent where it is seen: the
-// grapes on the back of the heap are left out and those turned from the eye are plain (twenty faces, rounded by their
-// normals) with only the front ones full; the peaches' touches stop short of their undersides and backs, and the three
-// loose ones are one shape, turned and sized; the fine hairs are kept for the trunk and the head, fewer on the limbs
-// and the tail, where the broad strokes alone close the form.
+// tail stays below the frame. The look camera stands back far enough (aimed at 0.8 m, 54 degrees) that the painted
+// monkey reaching into the grapes is in view above ours. From it a few pixels of the show can come up over the bottom
+// edge of the canvas (one or two in the checks), and the kit's guard trims those: it is the guard, not the framing, that
+// keeps the canvas clear. What it costs: about 41,000 triangles drawn (21,000 the still life, 20,000 the monkey). The
+// paint is spent where it is seen: the grapes on the back of the heap are left out and those turned from the eye are
+// plain (twenty faces, rounded by their normals) with only the front ones full; the peaches' touches stop short of
+// their undersides and backs, and the three loose ones are one shape, turned and sized; the fine hairs are kept for
+// the trunk and the head, fewer on the limbs and the tail, where the broad strokes alone close the form. The update
+// poses him and puts him once a frame, into vectors and matrices made once (nothing new but a sound's settings when
+// one plays), and once he sits it skips the walk, the crouch and the snatch, which the sit covers.
 //
 // What gets out (src/escape/peach.js): the middle one of the loose peaches, rolled off; the show plays on with two.
 //
@@ -94,6 +102,13 @@ const WAY = [[0.44, 0.14], [0.32, 0.158], [0.18, 0.174], [0.04, 0.182], [-0.02, 
 const T_GO = 2.5, SPEED = 0.36;
 const G_IN = [1.55, 2.35];                                    // (he gathers, flake by flake, all of him at once)
 const T = {};                                                 // (filled in build, from the way's length)
+const TS = [0.55, 0.45, 0.35, 0.25, 0.15, 0.1, 0.1, 0.25, 0.55, 0.9, 1.25];      // the S he carries his tail in: up from the root, level, the tip curled up
+const CROUCH = [[0.15, 0.24], [-0.21, 0.315], [0.11, 0.08], [-0.25, 0.285]];   // where each foot goes at the edge (u, out): left hind, left fore (at the lip), right hind, right fore
+const STEP = [2, 0, 3, 1];                                    // the order they step there in
+const SITF = [[0, 0.07, 0.07, 0.0], [2, -0.07, 0.065, 0.12]]; // the hind feet as he sits: which, along, forward, delay
+const BOUNCE = [[0, 1], [0.6 / 2.75 * 0.9, 0.4], [0.6 * 0.82 * 0.9, 0.15]];   // a fallen grape's bounces: when, how loud
+const CHEW = [0.95, 1.2, 1.45, 1.7];
+const past = (t1, t, T0) => t1 < T0 && t >= T0;      // (has the show just gone by T0)                          // the sounds of his chewing, in each grape's cycle
 
 const h3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
 const n3 = (x, y, z) => {
@@ -106,12 +121,12 @@ let TOLD = false;
 lifeFor(94126, {
   title: /^Still Life with Monkey, Fruits/,
   word: 'snatch',
-  stage: { out: 1.2, half: 1.0, cam: { dist: 2.05, height: 0.46, side: 0.25, fov: 50, lookU: 0.0, lookOut: 0.3, lookH: 0.6 } },
+  stage: { out: 1.2, half: 1.0, cam: { dist: 2.05, height: 0.5, side: 0.25, fov: 54, lookU: 0.0, lookOut: 0.3, lookH: 0.8 } },
   wake: 2, ret: 2.3,
 
   build(L) {
     const P = L.pal, col = (h, a = 0.16) => P.near(h, a), R = () => L.rand();
-    this.s = { root: new THREE.Matrix4(), loc: new THREE.Matrix4(), body: new THREE.Matrix4(), head: new THREE.Matrix4(), t: new THREE.Matrix4(), t2: new THREE.Matrix4(), e: new THREE.Euler(), q: new THREE.Quaternion(),
+    this.s = { tb: new THREE.Vector3(), root: new THREE.Matrix4(), loc: new THREE.Matrix4(), body: new THREE.Matrix4(), head: new THREE.Matrix4(), t: new THREE.Matrix4(), t2: new THREE.Matrix4(), e: new THREE.Euler(), q: new THREE.Quaternion(),
       a: V3(), b: V3(), c: V3(), d: V3(), H: V3(), J: V3(), F: V3(), lat: V3(), fwd: V3(), x: V3(), y: V3(), z: V3(), sc: V3(), up: V3(0, 1, 0), wo: { x: 0, z: 0, yaw: 0 }, w2: { x: 0, z: 0, yaw: 0 }, hand: [new THREE.Matrix4(), new THREE.Matrix4()] };
     const u0 = { uO: { value: L.floor(0, 0) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) }, uLevel: { value: 9 }, uGather: { value: 0 }, uSpread: { value: 0 }, uSpots: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) } };
     this.gu = u0;
@@ -294,15 +309,18 @@ lifeFor(94126, {
     // ---- grapes, plums, peaches, the pomegranate and the leaves, heaped in it
     const grapeBase = own(new THREE.IcosahedronGeometry(1, 1), GREY), grapeLo = own(new THREE.IcosahedronGeometry(1, 0), GREY);
     { const q = grapeLo.attributes.position, nn = grapeLo.attributes.normal; for (let i = 0; i < q.count; i++) { const l = Math.hypot(q.getX(i), q.getY(i), q.getZ(i)); nn.setXYZ(i, q.getX(i) / l, q.getY(i) / l, q.getZ(i) / l); } }      // (round, not cut like a gem)
-    const WG = T4('#eef0cc', '#bec690', '#7a8758', '#465036', 0.08), RG = T4('#eec0b2', '#c4837c', '#84444a', '#47242c', 0.08), PL = T4('#97a3c2', '#53608e', '#2f3862', '#191d38', 0.08);
+    const WG = T4('#e2e2b2', '#b2b67e', '#737b4c', '#40472c', 0.08), RG = T4('#e2b0a4', '#b87470', '#7c3e46', '#43222a', 0.08), PL = T4('#97a3c2', '#53608e', '#2f3862', '#191d38', 0.08);
+    WG.vars = [WG, T4('#e8d8a0', '#c0a668', '#7e6c40', '#463a24', 0.08), T4('#d6dcae', '#a2ae76', '#66744a', '#3a432a', 0.08)];      // (amber ones and greener ones among them)
+    RG.vars = [RG, T4('#d49a98', '#a05a62', '#683040', '#3a1c26', 0.08), T4('#ecc2a8', '#c88a76', '#8a5046', '#4c2a26', 0.08)];
     const grapeTone = (G0, n, j, glow) => { const k = n.dot(KEY_S) * 0.9 + 0.12 + j; const c = tone4(G0, k, new THREE.Color()); if (glow) c.lerp(G0.mid, glow * ss(-n.dot(KEY_S), 0.1, 0.8) * 0.5); return c; };      // (light comes through a grape on the side away from it)
     // one grape: its body, and the window as a small round touch where the light comes to the eye
     const HL = V3().copy(KEY_S).add(EYE_S).normalize();
     const grape = (c, r, G0, glow = 0.8, j = 0, lo = false) => {
+      if (G0.vars) G0 = G0.vars[Math.floor(R() * 3)];
       const g = (lo ? grapeLo : grapeBase).clone(); g.scale(r, r * 1.08, r); g.translate(c.x, c.y, c.z);
       vpaint(g, (v, n) => grapeTone(G0, n, j, glow));
       const q = V3().copy(c).addScaledVector(HL, r * 1.0);
-      const hl = dabs([{ p: q, n: HL, dir: V3(1, 0.5, 0).addScaledVector(HL, -V3(1, 0.5, 0).dot(HL)).normalize(), l: r * 0.5, w: r * 0.42, lift: 0, lean: 0, c: G0.hi.clone().lerp(new THREE.Color(1, 1, 0.96), 0.5), tip: 0 }]);
+      const hl = dabs([{ p: q, n: HL, dir: V3(1, 0.5, 0).addScaledVector(HL, -V3(1, 0.5, 0).dot(HL)).normalize(), l: r * 0.36, w: r * 0.24, lift: 0, lean: 0, c: G0.hi.clone().lerp(new THREE.Color(1, 1, 0.94), 0.15), tip: 0 }]);      // (a soft touch, not a pearl's glint)
       return [g, hl];
     };
     // a bunch hanging from its stalk at top, along dir: a cone of grapes, fullest near the top
@@ -311,7 +329,7 @@ lifeFor(94126, {
       for (let i = 0; i < n; i++) {
         const t = (i + R() * 0.7) / n, rad = wid * Math.sin(Math.PI * Math.min(1, 0.25 + t * 0.95)) * (0.75 + 0.25 * R()), a = i * 2.39996 + R() * 0.4;
         const face = s1.x * Math.cos(a) * EYE_S.x + s1.y * Math.cos(a) * EYE_S.y + s1.z * Math.cos(a) * EYE_S.z + (s2.x * EYE_S.x + s2.y * EYE_S.y + s2.z * EYE_S.z) * Math.sin(a);
-        out.push(...grape(top.clone().addScaledVector(d, 0.012 + t * len).addScaledVector(s1, Math.cos(a) * rad).addScaledVector(s2, Math.sin(a) * rad), lerp(0.0108, 0.0128, R()), G0, glow, (R() - 0.5) * 0.12, face < 0.7));
+        out.push(...grape(top.clone().addScaledVector(d, 0.012 + t * len).addScaledVector(s1, Math.cos(a) * rad).addScaledVector(s2, Math.sin(a) * rad), lerp(0.0094, 0.0136, R()), G0, glow, (R() - 0.5) * 0.12, face < 0.7));
       }
       return out;
     };
@@ -363,7 +381,7 @@ lifeFor(94126, {
         const p = V3(MC[0] + MR[0] * s * Math.cos(ph), MC[1] + MR[1] * y, MC[2] + MR[2] * s * Math.sin(ph));
         if (p.y < JAR.h + 0.004) continue;
         const k = kind(p.x - J.x, p.z - J.z, p.y); if (k === 'peach' || k === 'plum' || took(p)) continue;
-        const r = lerp(0.0108, 0.0126, R()), c = p.clone().addScaledVector(n, r * 0.55);
+        const r = lerp(0.0094, 0.0136, R()), c = p.clone().addScaledVector(n, r * 0.55);
         if (placed.some(q => q.distanceToSquared(c) < (r * 1.72) ** 2)) continue;
         placed.push(c); const fe = n.dot(EYE_S); if (fe < -0.2 && n.y < 0.45) continue;      // (the back of the heap, against the stone: never seen)
         parts.push(...grape(c, r, k === 'red' ? RG : WG, k === 'red' ? 0.3 : 0.9, (R() - 0.5) * 0.14 + (k === 'white' ? 0.02 : 0), fe < 0.82));
@@ -398,34 +416,58 @@ lifeFor(94126, {
     }
     // ---- the melon, cut: a slice out of it at the front, and the slice laid by it with its orange flesh to the room
     {
-      const MS = T4('#d0c792', '#a29a62', '#6c6642', '#3c3826', 0.1), MF = T4('#f8ae72', '#e87c42', '#b8542c', '#6e2e1a', 0.06);
+      const MS = T4('#ccb27a', '#98834e', '#615532', '#332d1c', 0.1), MV = T4('#a8a668', '#777840', '#4e5029', '#2c2e18', 0.1), MF = T4('#fac088', '#ee9a58', '#c06a36', '#74381e', 0.06);
       const ribs = 10, rx = MELON.r[0], ry = MELON.r[1], rz = MELON.r[2], W0 = 0.6, W1 = 1.25, WM = (W0 + W1) / 2;      // (the wedge out of it, between these angles)
       const skinAt = (a, b) => { const rib = 1 - 0.035 * Math.pow(Math.abs(Math.cos(a * ribs / 2)), 0.6); return V3(Math.cos(a) * Math.sin(b) * rx * rib, Math.cos(b) * ry, Math.sin(a) * Math.sin(b) * rz * rib); };
-      // (the netting: a pale lace over it)
+      // (the rind: ochre over grey-green, greener down the grooves between the ribs, and the netting a pale lace over it)
       const net = p => { const a = Math.abs(Math.sin(p.x * 210 + 1.7 * Math.sin(p.y * 90))), b = Math.abs(Math.sin(p.z * 210 + 1.7 * Math.sin(p.x * 80))), c = Math.abs(Math.sin(p.y * 210 + 1.7 * Math.sin(p.z * 70))); return ss(1 - Math.min(a, b, c), 0.86, 0.99); };
-      const skinCol = (p, n, j = 0) => tone4(MS, n.dot(KEY_S) * 0.9 + 0.08 + j, new THREE.Color()).lerp(col('#e6dfb8', 0.05), 0.5 * net(p) * ss(n.dot(KEY_S), -0.4, 0.5));
-      const fleshCol = (p, n, rr) => tone4(MF, n.dot(KEY_S) * 0.5 + 0.35, new THREE.Color()).lerp(col('#dcd8a8', 0.05), ss(rr, 0.88, 0.97) * 0.85).lerp(col('#c99c58', 0.05), (1 - ss(rr, 0.26, 0.38)) * 0.85);
+      const skinCol = (p, n, j = 0) => {
+        const k = n.dot(KEY_S) * 0.9 + 0.08 + j, gv = Math.pow(Math.abs(Math.cos(Math.atan2(p.z, p.x) * ribs / 2)), 3), m = n3(p.x * 34 + 2, p.y * 34, p.z * 34);
+        return tone4(MS, k, new THREE.Color()).lerp(tone4(MV, k, TMP), ss(gv * 0.8 + (m - 0.5) * 0.9, 0.2, 0.75) * 0.85).lerp(col('#e6dbb0', 0.05), 0.42 * net(p) * ss(n.dot(KEY_S), -0.4, 0.5));
+      };
+      // (the flesh, by where it is on a cut face: u out from the middle, v up. Orange in fibres from the hollow, paling
+      // and then green under the rind; the hollow darker, its seeds pale, and the flesh wet)
+      const fleshCol = (u, v, k0) => {
+        const e = Math.hypot(u, v), fib = n3(Math.atan2(v, u) * 11, e * 2.2, 3.1), k = k0 + (fib - 0.5) * 0.45, c = tone4(MF, k, new THREE.Color());
+        c.lerp(col('#f8c48a', 0.04), ss(e, 0.74, 0.88) * 0.45).lerp(col('#e4d8a0', 0.04), ss(e, 0.87, 0.95) * 0.9).lerp(tone4(MV, k0 + 0.2, TMP), ss(e, 0.975, 1.0) * 0.8);
+        return c.lerp(col('#c0682a', 0.05), (1 - ss(e, 0.3, 0.42)) * (0.65 + 0.35 * fib));
+      };
       const piece = (a0, a1, NA) => {
-        const pos = [], col3 = [], NB = 14, n = V3();
+        const pos = [], col3 = [], NB = 14, NR = 7, n = V3(), ws = [];
         const push = (q, c) => { pos.push(q.x, q.y, q.z); col3.push(c.r, c.g, c.b); };
         for (let i = 0; i < NA; i++) for (let j = 0; j < NB; j++) {
           const a = [a0 + (a1 - a0) * i / NA, a0 + (a1 - a0) * (i + 1) / NA], b = [Math.PI * j / NB, Math.PI * (j + 1) / NB];
           const q = [skinAt(a[0], b[0]), skinAt(a[1], b[0]), skinAt(a[1], b[1]), skinAt(a[0], b[1])];
           for (const k of [0, 2, 1, 0, 3, 2]) { n.copy(q[k]).divide(V3(rx * rx, ry * ry, rz * rz)).normalize(); push(q[k], skinCol(q[k], n)); }
         }
-        // the two cut faces: fans from the axis, in flesh, the seeds' hollow at the middle
-        for (const [a, s] of [[a0, -1], [a1, 1]]) for (let j = 0; j < NB; j++) {
-          const b = [Math.PI * j / NB, Math.PI * (j + 1) / NB], o0 = V3(0, Math.cos(b[0]) * ry, 0), o1 = V3(0, Math.cos(b[1]) * ry, 0), q0 = skinAt(a, b[0]), q1 = skinAt(a, b[1]);
-          const fn = V3(Math.sin(a), 0, -Math.cos(a)).multiplyScalar(s);
-          const tri = (A, B2, C) => { for (const q of (s > 0 ? [A, C, B2] : [A, B2, C])) { const rr = Math.hypot(q.x, q.z) / Math.hypot(Math.cos(a) * rx, Math.sin(a) * rz); push(q, fleshCol(q, fn, rr)); } };
-          tri(o0, q0, q1); tri(o0, q1, o1);
+        // the two cut faces, in rings out from the axis so the flesh can change across them; then his touches on them
+        for (const [a, s] of [[a0, -1], [a1, 1]]) {
+          const fn = V3(-Math.sin(a), 0, Math.cos(a)).multiplyScalar(s), k0 = fn.dot(KEY_S) * 0.4 + 0.12, H = V3(Math.cos(a) * rx, 0, Math.sin(a) * rz);
+          const at = (j, f) => { const b = Math.PI * j / NB, q = skinAt(a, b); return { q: V3(q.x * f, q.y, q.z * f), c: fleshCol(f * Math.sin(b), Math.cos(b), k0) }; };
+          for (let j = 0; j < NB; j++) for (let i = 0; i < NR; i++) {
+            const A = at(j, i / NR), B2 = at(j, (i + 1) / NR), C = at(j + 1, (i + 1) / NR), E = at(j + 1, i / NR);
+            for (const [x, y, z] of [[A, B2, C], [A, C, E]]) for (const w of (s > 0 ? [x, z, y] : [x, y, z])) push(w.q, w.c);
+          }
+          const on = (u, v) => V3().copy(H).multiplyScalar(u).setY(v * ry);
+          for (let i = 0; i < 26; i++) {      // (the fibres, out from the hollow)
+            const e = lerp(0.42, 0.86, R()), th = (R() - 0.5) * Math.PI * 0.92, u = e * Math.cos(th), v = e * Math.sin(th), p = on(u, v);
+            ws.push({ p, n: fn, dir: on(Math.cos(th), Math.sin(th)).normalize(), l: lerp(0.012, 0.02, R()), w: lerp(0.0025, 0.0045, R()), lift: 0, lean: 0, c: fleshCol(u, v, k0 + (R() - 0.3) * 0.35), tip: 0.06 });
+          }
+          for (let i = 0; i < 11; i++) {      // (the seeds, lying in to the middle)
+            const e = lerp(0.16, 0.34, R()), th = (R() - 0.5) * Math.PI * 0.85, p = on(e * Math.cos(th), e * Math.sin(th));
+            ws.push({ p, n: fn, dir: on(Math.cos(th), Math.sin(th)).normalize(), l: lerp(0.008, 0.011, R()), w: 0.0036, lift: 0, lean: 0, c: col('#eedcaa', 0.06), tip: -0.1 });
+          }
+          for (let i = 0; i < 4; i++) {      // (and where it is wet, the light lying on it)
+            const e = lerp(0.45, 0.75, R()), th = lerp(0.1, 0.9, R()), p = on(e * Math.cos(th), e * Math.sin(th));
+            ws.push({ p, n: fn, dir: on(-Math.sin(th), Math.cos(th)).normalize(), l: lerp(0.008, 0.014, R()), w: 0.003, lift: 0, lean: 0, c: col('#ffdcb2', 0.03), tip: 0 });
+          }
         }
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col3, 3)); g.computeVertexNormals();
-        return g;
+        return shape.merge([g, dabs(ws)]);
       };
       const body = piece(W1, W0 + TAU, 40);
-      const ws = coatEll([0, 0, 0], [rx, ry, rz], 110, { tone: skinCol, flow: () => V3(0, 1, 0), l: [0.028, 0.045], w: [0.009, 0.015], lift: [0, 0.02], swirl: 0.2, jit: 0.1, keep: p => { const a = ((Math.atan2(p.z, p.x) % TAU) + TAU) % TAU; return !(a > W0 - 0.08 && a < W1 + 0.08) && p.y > -ry * 0.6; } });
-      ws.push({ p: V3(HL.x * rx, HL.y * ry, HL.z * rz).multiplyScalar(1.01), n: HL, dir: V3(1, 0.3, 0).normalize(), l: 0.026, w: 0.014, lift: 0, lean: 0, c: col('#f0eacc', 0.04), tip: 0 });
+      const ws = coatEll([0, 0, 0], [rx, ry, rz], 190, { tone: skinCol, flow: () => V3(0, 1, 0), l: [0.02, 0.042], w: [0.008, 0.014], lift: [0, 0.02], swirl: 0.35, jit: 0.3, keep: p => { const a = ((Math.atan2(p.z, p.x) % TAU) + TAU) % TAU; return !(a > W0 - 0.08 && a < W1 + 0.08) && p.y > -ry * 0.6; } });
+      ws.push({ p: V3(HL.x * rx, HL.y * ry, HL.z * rz).multiplyScalar(1.01), n: HL, dir: V3(1, 0.3, 0).normalize(), l: 0.022, w: 0.011, lift: 0, lean: 0, c: col('#ece2c0', 0.04), tip: 0 });
       const g = shape.merge([dabs(ws), body]); g.rotateY(-0.15); g.translate(MELON.u, ry * 0.96, MELON.out);
       STILL.melon = g;
       // the slice: turned so that one cut face looks out to the room, tipped back a little, laid against the melon's right
@@ -437,12 +479,19 @@ lifeFor(94126, {
     STILL.peach = shape.merge(peach(V3(0, 0.94, 0).multiplyScalar(PR), PR, V3(-0.35, 0.4, 0.8), 46).map(q => (q.index ? q.toNonIndexed() : q)));      // (one shape for the three loose ones)
     {
       const r = 0.046, g = own(new THREE.SphereGeometry(r, 20, 10, 0, TAU, 0, Math.PI / 2), GREY); g.scale(1, 0.85, 1);
-      const sk = own(new THREE.CircleGeometry(r, 20), GREY); sk.rotateX(-Math.PI / 2); sk.scale(1, 1, 1);
+      const sk = own(new THREE.RingGeometry(0.0004, r, 24, 7), GREY); sk.rotateX(-Math.PI / 2);
       vpaint(g, (v, n) => tone4(PE, -n.y * 0.5 + n.dot(KEY_S) * 0.4, new THREE.Color()).lerp(tone4(BL, n.dot(KEY_S) * 0.6, TMP), 0.6)); g.rotateX(Math.PI); g.translate(0, r * 0.85, 0);
-      // (its cut face: cream flesh, red veined round the hollow of the stone, and the stone in it)
-      vpaint(sk, (v) => { const rr = Math.hypot(v.x, v.z) / r, an = Math.atan2(v.z, v.x), vein = 0.5 + 0.5 * Math.sin(an * 9 + rr * 6); return new THREE.Color(col('#f4dcb6', 0.05)).lerp(col('#e6b882', 0.05), ss(rr, 0.8, 1) * 0.6).lerp(col('#b8343e', 0.05), (1 - ss(rr, 0.28, 0.5 + 0.12 * vein)) * 0.9); });
+      // (its cut face: golden flesh, paler under the skin, the red bleeding out from the stone in streaks; and the
+      // stone in it, brown and furrowed)
+      vpaint(sk, (v) => {
+        const rr = Math.hypot(v.x, v.z) / r, an = Math.atan2(v.z, v.x), m = n3(Math.cos(an) * 2.2 + 5, Math.sin(an) * 2.2, rr * 2.5), fib = Math.pow(0.5 + 0.5 * Math.sin(an * 11 + m * 6), 2);
+        const red = (1 - ss(rr, 0.3, 0.5 + 0.28 * m)) * (0.5 + 0.5 * fib);
+        return new THREE.Color(col('#efbc6c', 0.05)).lerp(col('#f6d898', 0.04), ss(rr, 0.62, 0.9) * 0.7).lerp(col('#dc7c48', 0.04), ss(red, 0.05, 0.5) * 0.7).lerp(col('#a8302c', 0.04), ss(red, 0.5, 1) * 0.85).lerp(col('#c4644a', 0.04), ss(rr, 0.93, 0.99));
+      });
       sk.translate(0, r * 0.85 + 0.001, 0);
-      const stone = ell([0.004, r * 0.85 + 0.004, 0.002], [r * 0.3, r * 0.12, r * 0.38], 2); vpaint(stone, (v, n) => tone4(T4('#a86a4a', '#7a4630', '#52301e', '#2c1a12', 0.06), n.dot(KEY_S) * 0.8 + 0.1, new THREE.Color()));
+      const stone = ell([0.004, r * 0.85 + 0.004, 0.002], [r * 0.3, r * 0.13, r * 0.4], 2);
+      { const q = stone.attributes.position, C0 = V3(0.004, r * 0.85 + 0.004, 0.002), v = V3(); for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i).sub(C0); v.multiplyScalar(1 + 0.22 * (n3(v.x * 700 + 9, v.y * 700, v.z * 700) - 0.5)).add(C0); q.setXYZ(i, v.x, v.y, v.z); } stone.computeVertexNormals(); }
+      vpaint(stone, (v, n) => tone4(T4('#a0603e', '#764028', '#4c2a1a', '#28160e', 0.06), n.dot(KEY_S) * 0.8 + 0.1 - 0.35 * n3(v.x * 900, v.y * 900, v.z * 900), new THREE.Color()));
       const tilt = new THREE.Matrix4().makeRotationX(0.32); g.applyMatrix4(tilt); sk.applyMatrix4(tilt); stone.applyMatrix4(tilt);
       STILL.cut = shape.merge([g, sk, stone]);
     }
@@ -621,7 +670,7 @@ lifeFor(94126, {
     T.grip = T.sn + 0.17; T.up = T.sn + 0.27; T.held = T.sn + 0.6; T.sit = [T.sn + 0.5, T.sn + 1.35]; T.eat = T.sn + 1.55; T.EAT = 2.6;
     this.P = { x: 0, z: 0, yaw: 0, bx: 0, by: HB, bz: 0, pitch: 0, roll: 0, feet: [V3(), V3(), V3(), V3()], free: [0, 0, 0, 0], pole: [V3(0, 0, 1), V3(0, 0, -1), V3(0, 0, 1), V3(0, 0, -1)],
       head: { yaw: 0, pitch: 0.2, roll: 0 }, look: { x: 0, y: 0, z: 0, w: 0 }, jaw: 0, tail: Array.from({ length: TN }, () => [0, 0]), vis: false, bunch: 0, eat: -1, eatK: 0 };
-    this.tmpTail = Array.from({ length: TN }, () => [0, 0]);
+    this.tv = [0, 0];
     this.fallen = [[-0.2, 0.0, 0.62, 0.0], [-0.12, 0.0, 0.66, 0.0], [-0.16, 0.0, 0.58, 0.0]];
     this.cam = V3(this.stage.cam.side, this.stage.cam.height, this.stage.cam.dist);
   },
@@ -650,6 +699,7 @@ lifeFor(94126, {
   hideAll() {
     for (const i of this.sAll) this.rig.show(i, false);
     for (const i of [...this.mAll, this.M.bunch, ...this.M.eat, ...this.M.fall]) this.mon.show(i, false);
+    this.sOn = false; this.mOn = false;
     this.earth.visible = false; this.gu.uSpread.value = 0; this.gu.uLevel.value = 9; this.gu.uGather.value = 0;
   },
   start(L) {
@@ -665,7 +715,9 @@ lifeFor(94126, {
 
   // ---------------------------------------------------------------- walking
   wayAt(w, s, o) {
-    const S = this.s, q = clamp01(s / w.len); w.curve.getPointAt(q, S.a); w.curve.getTangentAt(q, S.b);
+    // (the tangent by two points either side, into vectors of our own: three's getTangentAt makes two new ones a call)
+    const S = this.s, c = w.curve, u = c.getUtoTmapping(clamp01(s / w.len)); c.getPoint(u, S.a);
+    c.getPoint(Math.min(1, u + 1e-4), S.b); c.getPoint(Math.max(0, u - 1e-4), S.tb); S.b.sub(S.tb).normalize();
     if (s < 0) S.a.addScaledVector(S.b, s); else if (s > w.len) S.a.addScaledVector(S.b, s - w.len);
     o.x = S.a.x; o.z = S.a.z; o.yaw = Math.atan2(S.b.x, S.b.z); return o;
   },
@@ -700,7 +752,7 @@ lifeFor(94126, {
   },
   put(L) {
     const S = this.s, P = this.P, rig = this.mon, I = this.M;
-    for (const i of this.mAll) rig.show(i, P.vis);
+    if (P.vis !== this.mOn) { this.mOn = P.vis; for (let i = 0; i < this.mAll.length; i++) rig.show(this.mAll[i], P.vis); }
     if (!P.vis) return;
     S.root.makeRotationY(P.yaw).setPosition(P.x, TOP, P.z);
     S.loc.makeRotationFromEuler(S.e.set(P.pitch, 0, P.roll, 'YXZ')).setPosition(P.bx, P.by, P.bz);
@@ -733,7 +785,7 @@ lifeFor(94126, {
     // the tail, segment by segment, each its elevation and its turn from straight back (in his own level frame)
     const base = S.H.set(TAILB[0], TAILB[1], TAILB[2]).applyMatrix4(S.body), dir = S.d;
     for (let i = 0; i < TN; i++) {
-      const [el, az] = P.tail[i], ce = Math.cos(el), rr = TR(i + 1) * K;
+      const el = P.tail[i][0], az = P.tail[i][1], ce = Math.cos(el), rr = TR(i + 1) * K;
       dir.set(Math.sin(az) * ce, Math.sin(el), -Math.cos(az) * ce).applyAxisAngle(S.up, P.yaw);
       // (it lies on what is under it, and never goes into the wall)
       const ex = base.x + dir.x * TL, ez = base.z + dir.z * TL, gy = (ex > LEDGE.u0 - LEDGE.lip && ex < LEDGE.u1 + LEDGE.lip && ez < LEDGE.front + LEDGE.lip ? TOP : 0) + rr + 0.002;
@@ -744,84 +796,99 @@ lifeFor(94126, {
   },
 
   // ---------------------------------------------------------------- what he does, at show-time t (r: seconds into the Return)
-  tailSet(out, fn) { for (let i = 0; i < TN; i++) { const s = i / (TN - 1), v = fn(s, i); out[i][0] = v[0]; out[i][1] = v[1]; } return out; },
-  tailMix(k, fn) { if (k <= 0.0005) return; const A = this.P.tail, B = this.tailSet(this.tmpTail, fn); for (let i = 0; i < TN; i++) { A[i][0] = lerp(A[i][0], B[i][0], k); A[i][1] = lerp(A[i][1], B[i][1], k); } },
+  // The tail's shapes, as (elevation, turn) per segment: 0 walking (a: the stride's phase, b: how much he walks), 1 at the
+  // edge (a: time, b: how much it works), 2 sitting (a: time, b: how much it works), 3 bounding off. Written in place.
+  tailAt(shape, i, a, b, out) {
+    const q = i / (TN - 1);
+    if (shape === 0) { out[0] = TS[i] - 0.1 + 0.06 * Math.sin(TAU * a + i * 0.5) * b; out[1] = 0.1 * Math.sin(TAU * a * 0.5 + i * 0.35); }
+    else if (shape === 1) { out[0] = TS[i] + b * Math.sin(a * 1.3 + i * 0.6); out[1] = 0.42 + 0.12 * q; }
+    else if (shape === 2) { out[0] = i === 0 ? -0.9 : i === 1 ? -0.5 : (q > 0.8 ? 1.1 * (q - 0.8) / 0.2 : -0.05); out[1] = 0.9 + 1.4 * ss(q, 0.05, 0.85) + b * Math.sin(a * 0.9 + i * 0.4); }
+    else { out[0] = 0.25 + 0.35 * q; out[1] = 0; }
+    return out;
+  },
+  tailSet(shape, a, b) { const A = this.P.tail; for (let i = 0; i < TN; i++) this.tailAt(shape, i, a, b, A[i]); },
+  tailMix(k, shape, a, b) { if (k <= 0.0005) return; const A = this.P.tail, v = this.tv; for (let i = 0; i < TN; i++) { this.tailAt(shape, i, a, b, v); A[i][0] = lerp(A[i][0], v[0], k); A[i][1] = lerp(A[i][1], v[1], k); } },
+  // a point lx along his left and lz ahead of him, on the stone (in the stage's terms), by his yaw now
+  atMe(lx, lz, into) { const P = this.P, cy = Math.cos(P.yaw), sy = Math.sin(P.yaw); return into.set(P.x + cy * lx + sy * lz, TOP, P.z - sy * lx + cy * lz); },
   pose(L, t, r) {
     const P = this.P, S = this.s, calm = L.calm, w = this.way, sl = calm ? 0.5 : 1;
-    const tau = T.arr - t, Dd = 0.5;
-    const s = Math.max(0, tau <= 0 ? w.len : tau >= Dd ? w.len - SPEED * (tau - Dd / 2) : w.len - SPEED * tau * tau / (2 * Dd)), walk = tau <= 0 ? 0 : Math.min(1, tau / Dd) * ss(t, T_GO - 0.3, T_GO);
-    const o = this.wayAt(w, s, S.wo);
-    P.vis = t > G_IN[0];
-    if (!P.vis && !r) return;
-    P.x = o.x; P.z = o.z; P.yaw = o.yaw;
-    const ph = this.feet(w, s, P), c2 = Math.cos(TAU * 2 * ph), s1 = Math.sin(TAU * ph);
-    for (let j = 0; j < 4; j++) { P.free[j] = 0; P.pole[j].set(0, 0.2, j % 2 ? -1 : 1); }
-    // walking: low and careful, the haunches a little higher than the shoulders
-    P.bx = 0.006 * s1 * walk; P.by = HB - 0.012 + 0.006 * walk * c2; P.bz = 0; P.pitch = 0.07 + 0.015 * walk * Math.sin(TAU * 2 * ph + 0.8); P.roll = 0.03 * s1 * walk;
-    P.head.yaw = 0.1 * Math.sin(TAU * ph * 0.5) * walk; P.head.pitch = 0.32; P.head.roll = 0; P.jaw = 0; P.look.w = 0;
-    const TS = [0.55, 0.45, 0.35, 0.25, 0.15, 0.1, 0.1, 0.25, 0.55, 0.9, 1.25];      // (the S he carries it in: up from the root, level, and the tip curled up)
-    this.tailSet(P.tail, (q, i) => [TS[i] - 0.1 + 0.06 * Math.sin(TAU * ph + i * 0.5) * walk, 0.1 * Math.sin(TAU * ph * 0.5 + i * 0.35)]);
-    // halfway along, he looks out at us, once
-    const g1 = hump(t, T.arr - 1.4, T.arr - 0.55); if (g1 > 0) { P.look.x = this.cam.x; P.look.y = this.cam.y; P.look.z = this.cam.z; P.look.w = sm(g1) * 0.8; }
+    // (once he is sat and eating, the sit covers every part of the walk, the crouch and the snatch, so they are not
+    // worked out again: that is most of the time anyone watches)
+    const sat = !r && t > T.sit[1] + 0.6;
+    if (sat) { P.vis = true; P.bunch = 1; P.bx = 0; P.roll = 0; P.free[0] = P.free[2] = 0; P.head.roll = 0; P.jaw = 0; }
+    else {
+      const tau = T.arr - t, Dd = 0.5;
+      const s = Math.max(0, tau <= 0 ? w.len : tau >= Dd ? w.len - SPEED * (tau - Dd / 2) : w.len - SPEED * tau * tau / (2 * Dd)), walk = tau <= 0 ? 0 : Math.min(1, tau / Dd) * ss(t, T_GO - 0.3, T_GO);
+      const o = this.wayAt(w, s, S.wo);
+      P.vis = t > G_IN[0];
+      if (!P.vis && !r) return;
+      P.x = o.x; P.z = o.z; P.yaw = o.yaw;
+      const ph = this.feet(w, s, P), c2 = Math.cos(TAU * 2 * ph), s1 = Math.sin(TAU * ph);
+      for (let j = 0; j < 4; j++) { P.free[j] = 0; P.pole[j].set(0, 0.2, j % 2 ? -1 : 1); }
+      // walking: low and careful, the haunches a little higher than the shoulders
+      P.bx = 0.006 * s1 * walk; P.by = HB - 0.012 + 0.006 * walk * c2; P.bz = 0; P.pitch = 0.07 + 0.015 * walk * Math.sin(TAU * 2 * ph + 0.8); P.roll = 0.03 * s1 * walk;
+      P.head.yaw = 0.1 * Math.sin(TAU * ph * 0.5) * walk; P.head.pitch = 0.32; P.head.roll = 0; P.jaw = 0; P.look.w = 0;
+      this.tailSet(0, ph, walk);
+      // halfway along, he looks out at us, once
+      const g1 = hump(t, T.arr - 1.4, T.arr - 0.55); if (g1 > 0) { P.look.x = this.cam.x; P.look.y = this.cam.y; P.look.z = this.cam.z; P.look.w = sm(g1) * 0.8; }
 
-    // ---- the crouch at the edge, as he is painted: turned a little to the front, the haunches high, the head low over the lip
-    const cr = arc(t, T.arr - 0.05, T.set);
-    if (cr > 0) {
-      const yaw0 = P.yaw, yaw1 = -Math.PI / 2 + 0.36;
-      P.yaw = lerp(yaw0, yaw1, cr); P.x = lerp(P.x, -0.03, cr); P.z = lerp(P.z, 0.17, cr);
-      P.by = lerp(P.by, HB - 0.05, cr); P.pitch = lerp(P.pitch, 0.5, cr); P.bz = lerp(0, 0.01, cr);
-      // each foot steps to its place, one after another
-      const C = [[0.15, 0.24], [-0.21, 0.315], [0.11, 0.08], [-0.25, 0.285]];      // (u, out) left hind, left fore (at the lip), right hind, right fore
-      for (let j = 0; j < 4; j++) {
-        const k = arc(t, T.arr + 0.07 * [2, 0, 3, 1][j], T.arr + 0.07 * [2, 0, 3, 1][j] + 0.3);
-        if (k <= 0) continue;
-        const f = P.feet[j]; S.c.set(C[j][0], TOP + (j === 1 ? 0.004 : 0), C[j][1]); f.lerp(S.c, k); f.y = lerp(f.y, S.c.y, k) + 0.025 * Math.sin(Math.PI * k);
+      // ---- the crouch at the edge, as he is painted: turned a little to the front, the haunches high, the head low over the lip
+      const cr = arc(t, T.arr - 0.05, T.set);
+      if (cr > 0) {
+        const yaw0 = P.yaw, yaw1 = -Math.PI / 2 + 0.36;
+        P.yaw = lerp(yaw0, yaw1, cr); P.x = lerp(P.x, -0.03, cr); P.z = lerp(P.z, 0.17, cr);
+        P.by = lerp(P.by, HB - 0.05, cr); P.pitch = lerp(P.pitch, 0.5, cr); P.bz = lerp(0, 0.01, cr);
+        // each foot steps to its place, one after another
+        for (let j = 0; j < 4; j++) {
+          const k = arc(t, T.arr + 0.07 * STEP[j], T.arr + 0.07 * STEP[j] + 0.3);
+          if (k <= 0) continue;
+          const f = P.feet[j]; S.c.set(CROUCH[j][0], TOP + (j === 1 ? 0.004 : 0), CROUCH[j][1]); f.lerp(S.c, k); f.y = lerp(f.y, S.c.y, k) + 0.025 * Math.sin(Math.PI * k);
+        }
+        P.free[1] = 0.25 * cr; P.free[3] = 0.15 * cr;
+        this.tailMix(cr, 1, t, calm ? 0 : 0.05);
+        P.head.pitch = lerp(P.head.pitch, 0.35, cr);
+        // he looks out at us; down at the grapes; at us again
+        const lk = arc(t, T.look, T.look + 0.35) * (1 - arc(t, T.peek, T.peek + 0.2)) + arc(t, T.look2, T.look2 + 0.25) * (1 - arc(t, T.sn - 0.1, T.sn));
+        const pk = arc(t, T.peek, T.peek + 0.2) * (1 - arc(t, T.look2, T.look2 + 0.25)) + arc(t, T.sn - 0.12, T.sn) * (1 - arc(t, T.held, T.held + 0.3));
+        if (lk > pk) { P.look.x = this.cam.x; P.look.y = this.cam.y; P.look.z = this.cam.z; P.look.w = lk; }
+        else if (pk > 0) { P.look.x = GRAB.x; P.look.y = GRAB.y; P.look.z = GRAB.z; P.look.w = pk; }
+        // the coil before he goes: lower, forward, the haunches up, the tail's tip working
+        const coil = arc(t, T.coil, T.sn) * (1 - arc(t, T.up, T.sit[0] + 0.3));
+        P.by -= 0.025 * coil; P.pitch += 0.12 * coil; P.bz += 0.02 * coil;
+        if (coil > 0 && !calm) for (let i = TN - 4; i < TN; i++) P.tail[i][0] += 0.25 * coil * Math.sin(t * 9 + i);
       }
-      P.free[1] = 0.25 * cr; P.free[3] = 0.15 * cr;
-      this.tailMix(cr, (q, i) => [TS[i] + (calm ? 0 : 0.05) * Math.sin(t * 1.3 + i * 0.6), 0.42 + 0.12 * q]);
-      P.head.pitch = lerp(P.head.pitch, 0.35, cr);
-      // he looks out at us; down at the grapes; at us again
-      const lk = arc(t, T.look, T.look + 0.35) * (1 - arc(t, T.peek, T.peek + 0.2)) + arc(t, T.look2, T.look2 + 0.25) * (1 - arc(t, T.sn - 0.1, T.sn));
-      const pk = arc(t, T.peek, T.peek + 0.2) * (1 - arc(t, T.look2, T.look2 + 0.25)) + arc(t, T.sn - 0.12, T.sn) * (1 - arc(t, T.held, T.held + 0.3));
-      if (lk > pk) { P.look.x = this.cam.x; P.look.y = this.cam.y; P.look.z = this.cam.z; P.look.w = lk; }
-      else if (pk > 0) { P.look.x = GRAB.x; P.look.y = GRAB.y; P.look.z = GRAB.z; P.look.w = pk; }
-      // the coil before he goes: lower, forward, the haunches up, the tail's tip working
-      const coil = arc(t, T.coil, T.sn) * (1 - arc(t, T.up, T.sit[0] + 0.3));
-      P.by -= 0.025 * coil; P.pitch += 0.12 * coil; P.bz += 0.02 * coil;
-      if (coil > 0 && !calm) for (let i = TN - 4; i < TN; i++) P.tail[i][0] += 0.25 * coil * Math.sin(t * 9 + i);
-    }
-    // ---- the snatch: the near hand drops to the bunch, takes it, and comes up with it
-    P.bunch = 0;
-    if (t > T.coil) {
-      const H = P.feet[1], lip = S.c.set(-0.21, TOP + 0.004, 0.315);
-      const cock = arc(t, T.coil + 0.1, T.sn) * 0.03;
-      const down = calm ? ease.inOut(ramp(t, T.sn, T.grip + 0.08)) : ease.in(ramp(t, T.sn, T.grip));
-      const upk = calm ? ease.inOut(ramp(t, T.up, T.held + 0.1)) : ease.out(ramp(t, T.up, T.held));
-      // (down over the lip in an arc, so the arm never goes through the stone)
-      const hx = lerp(lip.x, GRAB.x, down), hz = lerp(lip.z, GRAB.z + 0.005, ss(down, 0, 0.45)), hy = lerp(lip.y + cock, GRAB.y + 0.012, ss(down, 0.25, 1)) + 0.03 * Math.sin(Math.PI * down);
-      H.set(hx, hy, hz);
-      if (upk > 0) { S.d.set(-0.16, TOP + 0.16, 0.25); H.lerp(S.d, upk); H.y += 0.04 * Math.sin(Math.PI * upk); H.z += 0.05 * Math.sin(Math.PI * upk); }
-      P.free[1] = lerp(0.25, 0.95, Math.max(ss(down, 0, 0.3), 0)) * (1 - 0.5 * upk);
-      P.pole[1].set(0.6, 0.3, -1);
-      if (t > T.grip) P.bunch = 1;
-      // the body goes with the reach
-      const rch = hump(t, T.sn - 0.05, T.held);
-      P.pitch += 0.12 * rch; P.by -= 0.02 * rch;
+      // ---- the snatch: the near hand drops to the bunch, takes it, and comes up with it
+      P.bunch = 0;
+      if (t > T.coil) {
+        const H = P.feet[1], lip = S.c.set(-0.21, TOP + 0.004, 0.315);
+        const cock = arc(t, T.coil + 0.1, T.sn) * 0.03;
+        const down = calm ? ease.inOut(ramp(t, T.sn, T.grip + 0.08)) : ease.in(ramp(t, T.sn, T.grip));
+        const upk = calm ? ease.inOut(ramp(t, T.up, T.held + 0.1)) : ease.out(ramp(t, T.up, T.held));
+        // (down over the lip in an arc, so the arm never goes through the stone)
+        const hx = lerp(lip.x, GRAB.x, down), hz = lerp(lip.z, GRAB.z + 0.005, ss(down, 0, 0.45)), hy = lerp(lip.y + cock, GRAB.y + 0.012, ss(down, 0.25, 1)) + 0.03 * Math.sin(Math.PI * down);
+        H.set(hx, hy, hz);
+        if (upk > 0) { S.d.set(-0.16, TOP + 0.16, 0.25); H.lerp(S.d, upk); H.y += 0.04 * Math.sin(Math.PI * upk); H.z += 0.05 * Math.sin(Math.PI * upk); }
+        P.free[1] = lerp(0.25, 0.95, Math.max(ss(down, 0, 0.3), 0)) * (1 - 0.5 * upk);
+        P.pole[1].set(0.6, 0.3, -1);
+        if (t > T.grip) P.bunch = 1;
+        // the body goes with the reach
+        const rch = hump(t, T.sn - 0.05, T.held);
+        P.pitch += 0.12 * rch; P.by -= 0.02 * rch;
+      }
     }
     // ---- he sits back on his haunches with it, turned more to us
     const st = arc(t, T.sit[0], T.sit[1]);
     if (st > 0) {
       P.yaw = lerp(P.yaw, -0.62, st); P.x = lerp(P.x, -0.02, st); P.z = lerp(P.z, 0.15, st);
       P.pitch = lerp(P.pitch, -1.12, st); P.by = lerp(P.by, 0.155, st); P.bz = lerp(P.bz, 0.0, st);
-      const cy = Math.cos(P.yaw), sy = Math.sin(P.yaw), at = (lx, lz, into) => into.set(P.x + cy * lx + sy * lz, TOP, P.z - sy * lx + cy * lz);
       // the hind feet come forward under him, the knees up; the far hand comes off the stone to the front of his chest
-      for (const [j, lx, lz, d0] of [[0, 0.07, 0.07, 0.0], [2, -0.07, 0.065, 0.12]]) { const k = arc(t, T.sit[0] + d0, T.sit[0] + d0 + 0.45); if (k > 0) { at(lx, lz, S.c); P.feet[j].lerp(S.c, k); P.feet[j].y = TOP + 0.03 * Math.sin(Math.PI * k); } P.pole[j].set(j ? -0.4 : 0.4, 0.5, 1); }
-      // the near hand holds the bunch up before him
-      { at(0.05, 0.12, S.c); S.c.y = TOP + 0.21; P.feet[1].lerp(S.c, st); P.free[1] = lerp(P.free[1], 0.8, st); P.pole[1].set(0.8, -0.2, -0.6); }
-      { const k = arc(t, T.sit[0] + 0.2, T.sit[1] + 0.1); at(-0.045, 0.13, S.c); S.c.y = TOP + 0.17; P.feet[3].lerp(S.c, k); P.free[3] = lerp(P.free[3], 0.85, k); P.pole[3].set(-0.8, -0.2, -0.6); }
+      for (let m = 0; m < 2; m++) { const F = SITF[m], j = F[0], d0 = F[3], k = arc(t, T.sit[0] + d0, T.sit[0] + d0 + 0.45); if (k > 0) { this.atMe(F[1], F[2], S.c); P.feet[j].lerp(S.c, k); P.feet[j].y = TOP + 0.03 * Math.sin(Math.PI * k); } P.pole[j].set(j ? -0.4 : 0.4, 0.5, 1); }
+      // the near hand holds the bunch up before him, the elbow down at his side, as a monkey holds a thing
+      { this.atMe(0.05, 0.12, S.c); S.c.y = TOP + 0.21; P.feet[1].lerp(S.c, st); P.free[1] = lerp(P.free[1], 0.8, st); P.pole[1].set(0.25, -1, 0.15); }
+      { const k = arc(t, T.sit[0] + 0.2, T.sit[1] + 0.1); this.atMe(-0.045, 0.13, S.c); S.c.y = TOP + 0.17; P.feet[3].lerp(S.c, k); P.free[3] = lerp(P.free[3], 0.85, k); P.pole[3].set(-0.2, -1, 0.25); }
       P.head.pitch = lerp(P.head.pitch, 0.1, st); P.head.yaw = lerp(P.head.yaw, 0, st);
       // the tail comes round beside him along the stone, its tip lifting
-      this.tailMix(st, (q, i) => [i === 0 ? -0.9 : i === 1 ? -0.5 : (q > 0.8 ? 1.1 * (q - 0.8) / 0.2 : -0.05), 0.9 + 1.4 * ss(q, 0.05, 0.85) + (calm ? 0 : 0.04) * Math.sin(t * 0.9 + i * 0.4)]);
+      this.tailMix(st, 2, t, calm ? 0 : 0.04);
       // and eats: the far hand to the bunch, a grape, to his mouth; he chews; he looks at us between
       P.eat = -1;
       if (t > T.eat) {
@@ -832,10 +899,11 @@ lifeFor(94126, {
         if (toM > 0 && this.mouth) { S.c.copy(this.mouth); S.c.y -= 0.01; P.feet[3].lerp(S.c, toM); }
         P.eat = n % 4; P.eatK = e;
         P.jaw = e > 0.85 && e < 2.0 ? (calm ? 0.5 : 1) * Math.max(0, Math.sin((e - 0.85) * TAU * 2.4 * sl)) * (1 - ss(e, 1.7, 2.0)) : 0;
-        const pk = arc(e, 0, 0.25) * (1 - arc(e, 0.8, 1.1)), lk = arc(e, 1.1, 1.4) * (1 - arc(e, 2.3, 2.6));
-        if (pk > 0.01) { P.look.x = P.feet[1].x; P.look.y = P.feet[1].y - 0.04; P.look.z = P.feet[1].z; P.look.w = pk; }
-        else { P.look.x = this.cam.x; P.look.y = this.cam.y; P.look.z = this.cam.z; P.look.w = lk; }
-        P.head.roll = 0.12 * lk * Math.sin(n * 1.7 + 0.5);
+        const pk = arc(e, 0, 0.25) * (1 - arc(e, 0.8, 1.1));
+        // (a glance down to the bunch between us and it: the eyes drop, the face never turns from us)
+        S.d.copy(this.cam).lerp(P.feet[1], 0.22 * pk); S.d.y -= 0.12 * pk;
+        P.look.x = S.d.x; P.look.y = S.d.y; P.look.z = S.d.z; P.look.w = 1;
+        P.head.roll = 0.12 * (1 - pk) * arc(e, 1.1, 1.4) * (1 - arc(e, 2.3, 2.6)) * Math.sin(n * 1.7 + 0.5);
       } else {
         const lk = arc(t, T.sit[1] - 0.3, T.sit[1]); if (lk > 0) { P.look.x = this.cam.x; P.look.y = this.cam.y; P.look.z = this.cam.z; P.look.w = lk; }
       }
@@ -844,15 +912,29 @@ lifeFor(94126, {
     // ---- the Return: he turns along the ledge the way he came and is off in one bound with the grapes, going to flakes
     if (r > 0) {
       const lp = this.leap; if (!lp || !lp.vis) { P.vis = false; return; }
-      const k1 = arc(r, 0, 0.3), k2 = calm ? ease.inOut(ramp(r, 0.22, 0.9)) : ease.in(ramp(r, 0.22, 0.7));
-      const dy = wrap(Math.PI / 2 - 0.15 - P.yaw) * k1; P.yaw += dy;
-      for (const f of P.feet) { const dx = f.x - P.x, dz = f.z - P.z, c = Math.cos(dy), s2 = Math.sin(dy); f.x = P.x + c * dx + s2 * dz; f.z = P.z - s2 * dx + c * dz; }
-      P.pitch = lerp(P.pitch, 0.15, k1); P.by = lerp(P.by, HB - 0.05, k1);
-      const go = k2 * 0.42;      // (along the stone, never past its end)
-      P.x += go; P.z -= 0.05 * k2; P.by += 0.07 * Math.sin(Math.PI * Math.min(1, k2 * 1.3));
-      for (let j = 0; j < 4; j++) { P.feet[j].x += go * (j % 2 ? 1 : 0.85); P.feet[j].z -= 0.05 * k2; P.feet[j].y += (j % 2 ? 0.06 : 0.03) * Math.sin(Math.PI * Math.min(1, k2 * 1.2)); }
-      this.tailMix(k2, q => [0.2 + 0.3 * q, 0]);
-      P.vis = r < 1.0;
+      const sp = calm ? 1.5 : 1;
+      // he turns along the ledge, down onto his hands (the near one still round the bunch), and gathers himself
+      const k1 = arc(r, 0, 0.3 * sp), dy = wrap(Math.PI / 2 + 0.1 - P.yaw) * k1; P.yaw += dy;
+      for (let j = 0; j < 4; j++) { const f = P.feet[j], dx = f.x - P.x, dz = f.z - P.z, c = Math.cos(dy), s2 = Math.sin(dy); f.x = P.x + c * dx + s2 * dz; f.z = P.z - s2 * dx + c * dz; }
+      P.pitch = lerp(P.pitch, 0.22, k1); P.by = lerp(P.by, HB - 0.06, k1);
+      for (let j = 1; j < 4; j += 2) { this.atMe(ROOT[j][0] * 0.9, ROOT[j][2] + (j === 1 ? 0.06 : 0.03), S.c); S.c.y = TOP + (j === 1 ? 0.13 : 0); P.feet[j].lerp(S.c, k1); P.free[j] = lerp(P.free[j], j === 1 ? 0.8 : 0, k1); P.pole[j].set(j === 1 ? 0.25 : 0, j === 1 ? -1 : 0.2, j === 1 ? 0.15 : -1); }      // (the near hand keeps the bunch up off the stone: he goes on three)
+      for (let j = 0; j < 4; j += 2) { this.atMe(ROOT[j][0], ROOT[j][2] + 0.05, S.c); P.feet[j].lerp(S.c, k1); P.pole[j].set(0, 0.2, 1); }
+      const crouch = arc(r, 0.12 * sp, 0.3 * sp), push = ramp(r, 0.3 * sp, 0.42 * sp), fl = ramp(r, 0.36 * sp, 0.85 * sp);
+      P.by -= 0.035 * crouch * (1 - push); P.pitch += 0.1 * crouch * (1 - push);
+      // off: the hind legs drive (they stay on the stone while the body goes forward and up), then all four leave it
+      const go = 0.05 * ease.in(push) + 0.36 * fl, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
+      P.x += fx * go; P.z += fz * go;
+      P.by += 0.03 * push + 0.07 * Math.sin(Math.PI * fl); P.pitch += -0.3 * push * (1 - fl) + 0.1 * fl;
+      const lift = ss(r, 0.3 * sp, 0.42 * sp), tuck = ss(r, 0.4 * sp, 0.55 * sp);
+      for (let j = 0; j < 4; j++) {
+        const hind = j % 2 === 0, k = hind ? tuck : lift;
+        if (k <= 0) continue;
+        // (in the air: the hind feet drawn up under the belly, the forefeet reaching on ahead, the bunch held in)
+        this.atMe(ROOT[j][0] * 0.85, ROOT[j][2] + (hind ? 0.07 : j === 1 ? 0.08 : 0.15), S.c); S.c.y = TOP + P.by - (hind ? 0.11 : j === 1 ? 0.07 : 0.1);
+        P.feet[j].lerp(S.c, k);
+      }
+      this.tailMix(Math.max(crouch * 0.5, fl), 3, 0, 0);
+      P.vis = r < 1.0 * sp;
     }
   },
 
@@ -867,20 +949,18 @@ lifeFor(94126, {
     const level = (showing || ret ? lerp(-0.05, 0.62, ease.out(ramp(t, 0.35, 1.9))) : -1) - (ret ? 0.7 * ease.in(ramp(r, 0.7, 1.95)) : 0);
     u.uLevel.value = level >= 0.6 ? 9 : level;
     const on = level > -0.04;
-    for (const i of this.sAll) rig.show(i, on);
-    const sp = u.uSpots.value; let ns = 0;
-    const spot = (uu, o, rr, k) => { if (ns < 10) sp[ns++].set(uu, o, rr, k); };
-    const lk = ramp(level, 0, 0.15);
-    spot(JAR.u + 0.03, JAR.out + 0.03, 0.27, 0.75 * lk); spot(MELON.u + 0.02, MELON.out + 0.02, 0.12, 0.8 * lk);
-    PEACH.forEach(([pu, po, pr], i) => spot(pu + 0.01, po + 0.01, pr * 1.3, 0.75 * lk * (i === ESC && this.peachOut ? 0 : 1))); spot(CUT[0], CUT[1], 0.055, 0.6 * lk);
-    for (; ns < 10; ns++) sp[ns].set(0, 0, 1, 0);
+    if (on !== this.sOn) { this.sOn = on; for (let i = 0; i < this.sAll.length; i++) rig.show(this.sAll[i], on); }
+    const sp = u.uSpots.value, lk = ramp(level, 0, 0.15);
+    sp[0].set(JAR.u + 0.03, JAR.out + 0.03, 0.27, 0.75 * lk); sp[1].set(MELON.u + 0.02, MELON.out + 0.02, 0.12, 0.8 * lk);
+    for (let i = 0; i < 3; i++) sp[2 + i].set(PEACH[i][0] + 0.01, PEACH[i][1] + 0.01, PEACH[i][2] * 1.3, 0.75 * lk * (i === ESC && this.peachOut ? 0 : 1));
+    sp[5].set(CUT[0], CUT[1], 0.055, 0.6 * lk);
+    for (let ns = 6; ns < 10; ns++) sp[ns].set(0, 0, 1, 0);
     this.peachOut = false;
     // ---- he gathers out of flakes at the end of the ledge, and goes back to flakes as he bounds off
     u.uGather.value = (showing || ret ? sm(ramp(t, G_IN[0], G_IN[1])) : 0) * (ret ? 1 - sm(ramp(r, 0.35, 0.95)) : 1) * 1.02;
     // ---- the monkey
     const P = this.P;
-    this.pose(L, t, r); this.put(L);
-    if (P.eat >= 0) { this.pose(L, t, r); this.put(L); }      // (again, now that his mouth is where it is this frame: the grape goes to it)
+    this.pose(L, t, r); this.put(L);      // (once a frame: the grape goes to where his mouth was last frame, which is near enough)
     // the bunch: in its place on the heap until it is taken; then in his hand, hanging and swinging
     const B = this.M.bunch;
     mon.show(B, on);
@@ -917,14 +997,14 @@ lifeFor(94126, {
     }
     // ---- what you hear
     if (showing && !L.quiet && this.lastT >= 0) {
-      const at = (T0, f) => { if (this.lastT < T0 && t >= T0) f(); }, v = L.voice();
-      at(0.15, () => noise(v, 0, { d: 1.3, vol: 0.008, lp: 700, attack: 0.5 }));
-      at(T.look + 0.1, () => this.chirr(L, 2));
-      at(T.sn + 0.02, () => noise(v, 0, { d: 0.22, vol: calm ? 0.01 : 0.022, bp: 2600, q: 0.7, attack: calm ? 0.05 : 0.008 }));
-      at(T.grip + 0.02, () => noise(v, 0, { d: 0.02, vol: calm ? 0.01 : 0.02, hp: 2500, attack: 0.002 }));
-      for (let i = 0; i < 3; i++) { const t0 = T.grip + 0.03 + 0.07 * i; for (const [b, k] of [[0, 1], [0.6 / 2.75, 0.4], [0.6 * 0.82, 0.15]]) at(t0 + 0.6 * (1 / 2.75) + b * 0.9, () => { v.note(560 + 60 * i, 0.06, { vol: 0.012 * k * (calm ? 0.6 : 1), type: 'sine', to: 380, attack: 0.004 }); noise(v, 0, { d: 0.025, vol: 0.006 * k, bp: 1500, attack: 0.002 }); }); }
-      at(T.sit[1] - 0.1, () => this.chirr(L, 3));
-      if (t > T.eat) { const e0 = this.lastT < T.eat ? -1 : (this.lastT - T.eat) % T.EAT, e1 = (t - T.eat) % T.EAT; for (const c of [0.95, 1.2, 1.45, 1.7]) if (e0 < c && e1 >= c && e1 > e0) noise(v, 0, { d: 0.04, vol: 0.005, bp: 1300, q: 1.2, attack: 0.004 }); }
+      const t1 = this.lastT, v = L.voice();
+      if (past(t1, t, 0.15)) noise(v, 0, { d: 1.3, vol: 0.008, lp: 700, attack: 0.5 });
+      if (past(t1, t, T.look + 0.1)) this.chirr(L, 2);
+      if (past(t1, t, T.sn + 0.02)) noise(v, 0, { d: 0.22, vol: calm ? 0.01 : 0.022, bp: 2600, q: 0.7, attack: calm ? 0.05 : 0.008 });
+      if (past(t1, t, T.grip + 0.02)) noise(v, 0, { d: 0.02, vol: calm ? 0.01 : 0.02, hp: 2500, attack: 0.002 });
+      for (let i = 0; i < 3; i++) for (let m = 0; m < 3; m++) { const k = BOUNCE[m][1]; if (past(t1, t, T.grip + 0.03 + 0.07 * i + 0.6 / 2.75 + BOUNCE[m][0])) { v.note(560 + 60 * i, 0.06, { vol: 0.012 * k * (calm ? 0.6 : 1), type: 'sine', to: 380, attack: 0.004 }); noise(v, 0, { d: 0.025, vol: 0.006 * k, bp: 1500, attack: 0.002 }); } }
+      if (past(t1, t, T.sit[1] - 0.1)) this.chirr(L, 3);
+      if (t > T.eat) { const e0 = t1 < T.eat ? -1 : (t1 - T.eat) % T.EAT, e1 = (t - T.eat) % T.EAT; for (let m = 0; m < 4; m++) if (e0 < CHEW[m] && e1 >= CHEW[m] && e1 > e0) noise(v, 0, { d: 0.04, vol: 0.005, bp: 1300, q: 1.2, attack: 0.004 }); }
       // his feet on the stone as he comes
       if (this.nowN && t < T.arr + 0.1) for (let j = 0; j < 4; j++) { if (this.nowN[j] > this.lastN[j] && this.lastN[j] > -90 && P.feet[j].z > 0) noise(v, 0, { d: 0.025, vol: 0.004, bp: 1700, q: 1, attack: 0.003 }); this.lastN[j] = this.nowN[j]; }
     }
