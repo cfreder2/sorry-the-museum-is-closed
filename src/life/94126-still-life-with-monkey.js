@@ -18,20 +18,22 @@
 // in one quick arc into the white grapes, closes on a bunch (the leaves rustle, the stalk snaps, three grapes drop and
 // bounce away on the ground) and comes up with it. He sits back on his haunches turned more to us, the bunch hanging
 // from his hand and swinging, and from then on he eats, his face to us all the while: plucks one, brings it up to his
-// mouth with the elbow down, chews, looks at us, and plucks the next, a grape every few seconds for as long as you
-// look. He chirrs twice, softly. When you stop, he turns back along the ledge, crouches, pushes off with his hind feet
-// and is away in one bound with the bunch, all four feet tucked up under him, going to flakes as he goes, and the
-// still life sinks into the ground after him.
+// lips with the elbow down and the fingers coming up from below (his eyes stay clear), chews, looks at us, and plucks
+// the next, a grape every few seconds for as long as you look. He chirrs twice, softly. When you stop, he turns back
+// along the ledge, crouches, pushes off with his hind feet and is away in one bound with the bunch, the feet tucked up
+// under him and then the forelegs reaching out ahead to land, going to flakes as he goes, and the still life sinks
+// into the ground after him.
 // There is no tune: the sounds are his feet on the stone, the leaves, the stalk, the grapes, his chewing and his chirr.
-// Reduce motion (L.calm, read every frame) keeps the snatch but slows it into an ordinary reach and the bound into a
-// step, swings the bunch less, stills the working of his tail, makes his chewing smaller and halves his voice.
+// Reduce motion (L.calm, read every frame) keeps the snatch but slows it into an ordinary reach, makes the bound home
+// a slower leap, swings the bunch less, stills the working of his tail, makes his chewing smaller and halves his voice.
 //
 // How it is made: three draw calls. The ground is one flat mesh with one shader (his browns in short touches, the
 // shadows of everything on it as ten soft spots in the same shader, so they cost no call of their own). The still
 // life is one rig of nine parts: a stone ledge painted in low-contrast touches; the jardinière, a scalloped silver
-// tub with a rolled rim, a band, a cartouche and a ring, lit as his silver is (dull, with the warm fruit in it); the
-// heap, a dark core packed tight with grapes so none of it shows between them, red at the left and white at the
-// right, with hanging bunches, plums, two peaches, the pomegranate and five-lobed vine leaves going yellow and brown;
+// tub with a rolled rim, a band, a cartouche and a ring, lit as his silver is (old, tarnished dark in patches, giving
+// back the earth and the fruit round it in browns and ochres); the heap, a core the olive-brown of shadowed leaves
+// packed tight with grapes, under the two peaches too, and a vine leaf in the hollow the bunch he takes lies in, so
+// nothing there reads as a hole when he has it; red at the left and white at the right, with hanging bunches, plums, two peaches, the pomegranate and five-lobed vine leaves going yellow and brown;
 // the melon with its wedge out and the slice on its side (an ochre rind gone grey-green down its grooves and laced
 // with netting under his touches; the cut faces soft orange in fibres from a darker hollow of pale seeds, paling and
 // then green under the rind, wet where the light lies on them); the loose peaches, and the cut one, golden flesh with
@@ -46,10 +48,10 @@
 // it is down); the tail is eleven pieces kept off the stone and out of the wall whatever its pose asks. The flakes
 // are a discard in the two rigs' shader: the still life is kept below a level that rises, the monkey is a scatter of
 // flakes that fills in (uGather). The ledge is 0.3 m high, the monkey about 0.28 m at the shoulder, and the tip of his
-// tail stays below the frame. The look camera stands back far enough (aimed at 0.8 m, 54 degrees) that the painted
-// monkey reaching into the grapes is in view above ours. From it a few pixels of the show can come up over the bottom
-// edge of the canvas (one or two in the checks), and the kit's guard trims those: it is the guard, not the framing, that
-// keeps the canvas clear. What it costs: about 41,000 triangles drawn (21,000 the still life, 20,000 the monkey). The
+// tail stays below the frame. The look camera stands back far enough (aimed at 0.85 m, 56 degrees) that the whole
+// canvas is in view, the painted monkey reaching into the grapes above ours. From it a few pixels of the show can come up over the bottom
+// edge of the canvas (up to five in the checks), and the kit's guard trims those: it is the guard, not the framing, that
+// keeps the canvas clear. What it costs: about 43,000 triangles drawn (23,000 the still life, 20,000 the monkey). The
 // paint is spent where it is seen: the grapes on the back of the heap are left out and those turned from the eye are
 // plain (twenty faces, rounded by their normals) with only the front ones full; the peaches' touches stop short of
 // their undersides and backs, and the three loose ones are one shape, turned and sized; the fine hairs are kept for
@@ -121,7 +123,7 @@ let TOLD = false;
 lifeFor(94126, {
   title: /^Still Life with Monkey, Fruits/,
   word: 'snatch',
-  stage: { out: 1.2, half: 1.0, cam: { dist: 2.05, height: 0.5, side: 0.25, fov: 54, lookU: 0.0, lookOut: 0.3, lookH: 0.8 } },
+  stage: { out: 1.2, half: 1.0, cam: { dist: 2.05, height: 0.4, side: 0.25, fov: 60, lookU: 0.0, lookOut: 0.3, lookH: 0.9 } },
   wake: 2, ret: 2.3,
 
   build(L) {
@@ -270,16 +272,18 @@ lifeFor(94126, {
     }
     // ---- the silver basket: an oblong tub, flared, its rim in scallops, a cartouche on its front, on four scrolled feet
     const silver = (p, n, j = 0) => {
-      // silver gives back what is round it: the dark of the ledge above, the earth below, the fruit's warmth inside the
-      // rim, and his window as one pale touch where the light comes to the eye
-      const h = V3().copy(KEY_S).add(EYE_S).normalize(), spec = Math.pow(Math.max(0, n.dot(h)), 26), band = n.y;
-      const c = new THREE.Color(col('#a8aca6', 0.05)).lerp(col('#5e625f', 0.05), ss(-band, -0.15, 0.8) * 0.8).lerp(col('#cdd1c8', 0.05), ss(band, 0.1, 0.9) * 0.7);
-      c.lerp(col('#7a6a5a', 0.05), 0.35 * ss(-n.dot(KEY_S), 0.0, 0.8));      // (the shadow side gives back the earth and the fruit)
-      c.multiplyScalar(0.92 + 0.2 * (n3(p.x * 30, p.y * 30, p.z * 30) - 0.5) + j);
-      return c.lerp(col('#f6f7ee', 0.02), Math.min(1, spec * 1.5 + 0.45 * Math.pow(Math.max(0, n.dot(KEY_S)), 4)));
+      // his silver is old and dull: a warm grey gone dark with tarnish in patches, giving back the earth and the fruit
+      // round it in browns and ochres, lighter only where it turns up to the sky, and his window as one small warm touch
+      const h = V3().copy(KEY_S).add(EYE_S).normalize(), spec = Math.pow(Math.max(0, n.dot(h)), 30), band = n.y;
+      const tn = n3(p.x * 26 + 4, p.y * 26, p.z * 26), tn2 = n3(p.x * 70, p.y * 70 + 7, p.z * 70);
+      const c = new THREE.Color(col('#7a7262', 0.05)).lerp(col('#342f26', 0.05), ss(-band, -0.2, 0.8) * 0.8).lerp(col('#a49a80', 0.05), ss(band, 0.15, 0.9) * 0.55);
+      c.lerp(col('#8a6036', 0.06), 0.55 * ss(-n.dot(KEY_S), -0.3, 0.6) * (0.6 + 0.6 * tn));      // (the warm of the earth and the fruit in it)
+      c.lerp(col('#b07a40', 0.06), 0.45 * ss(tn2, 0.5, 0.8) * ss(n.dot(EYE_S), 0.1, 0.8));       // (and of the peaches, here and there)
+      c.multiplyScalar((0.68 + 0.45 * tn) * (0.92 + 0.16 * tn2) + j);                               // (the tarnish, in patches)
+      return c.lerp(col('#efe4c6', 0.02), Math.min(0.85, spec * 1.2 + 0.18 * Math.pow(Math.max(0, n.dot(KEY_S)), 4)));
     };
     {
-      const SEG = 36, RW = 6, pos = [], idx = [], top = a => JAR.h + 0.012 * Math.pow(Math.abs(Math.sin(a * 3)), 0.6) - 0.004;
+      const SEG = 48, RW = 10, pos = [], idx = [], top = a => JAR.h + 0.012 * Math.pow(Math.abs(Math.sin(a * 3)), 0.6) - 0.004;
       const pt = (a, f, into) => {
         const y = JAR.foot + f * (top(a) - JAR.foot * 0.2), fl = lerp(0.8, 1.04, Math.pow(f, 0.8)) + 0.03 * Math.sin(f * Math.PI);
         const c = Math.cos(a), s = Math.sin(a), e = 0.35;
@@ -300,8 +304,8 @@ lifeFor(94126, {
       const car = ell([0, JAR.h * 0.55, JAR.b * 1.01], [0.034, 0.03, 0.008], 2); vpaint(car, (v, n) => silver(v, n, 0.08)); parts.push(car);
       const ring2 = own(new THREE.TorusGeometry(0.028, 0.0035, 5, 18), GREY); ring2.scale(1.1, 1, 1); ring2.translate(0, JAR.h * 0.55, JAR.b * 1.03); parts.push(vpaint(ring2, (v, n) => silver(v, n, 0.1)));
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-        const f1 = ell([sx * JAR.a * 0.8, JAR.foot * 0.55, sz * JAR.b * 0.72], [0.022, 0.014, 0.016], 1); vpaint(f1, (v, n) => silver(v, n, -0.05)); parts.push(f1);
-        const f2 = own(new THREE.TorusGeometry(0.011, 0.004, 4, 8, Math.PI * 1.4), GREY); f2.rotateY(Math.PI / 2); f2.translate(sx * JAR.a * 0.86, JAR.foot * 0.75, sz * JAR.b * 0.8); parts.push(vpaint(f2, (v, n) => silver(v, n, 0.04)));
+        const f1 = ell([sx * JAR.a * 0.8, JAR.foot * 0.55, sz * JAR.b * 0.72], [0.022, 0.014, 0.016], 1); vpaint(f1, (v, n) => silver(v, n, -0.22)); parts.push(f1);
+        const f2 = own(new THREE.TorusGeometry(0.011, 0.004, 4, 8, Math.PI * 1.4), GREY); f2.rotateY(Math.PI / 2); f2.translate(sx * JAR.a * 0.86, JAR.foot * 0.75, sz * JAR.b * 0.8); parts.push(vpaint(f2, (v, n) => silver(v, n, -0.14)));
       }
       const gj = shape.merge(parts.map(q => (q.index ? q.toNonIndexed() : q))); gj.translate(JAR.u, 0, JAR.out);
       STILL.jar = gj;
@@ -371,17 +375,18 @@ lifeFor(94126, {
       const parts = [], J = V3(JAR.u, 0, JAR.out);
       // the mound the fruit lies on: a dark core, seen only between them
       const MC = [JAR.u, 0.085, JAR.out], MR = [JAR.a * 0.92, 0.125, JAR.b * 0.9];
-      const core = ell(MC, MR, 2); vpaint(core, (v, n) => new THREE.Color(col('#4a3e2a', 0.1)).multiplyScalar(0.7 + 0.4 * ss(n.y, -0.2, 1))); parts.push(core);
+      const core = ell(MC, MR, 2); vpaint(core, (v, n) => new THREE.Color(col('#5a5432', 0.1)).lerp(col('#6e5a34', 0.1), n3(v.x * 60, v.y * 60, v.z * 60)).multiplyScalar(0.75 + 0.4 * ss(n.y, -0.2, 1))); parts.push(core);      // (shadowed leaves, not a hole)
       // where things lie on it, by where they are (x: along it from its middle; z: towards the front)
       const kind = (x, z, y) => (Math.hypot((x - 0.04) / 0.06, (y - 0.2) / 0.06) < 1 && z > -0.02 ? 'peach' : x < -0.13 && z > 0.035 && y < 0.15 ? 'plum' : x < -0.04 ? 'red' : 'white');
       const took = (p) => p.distanceTo(V3(GRAB.x, GRAB.y - 0.045, GRAB.z + 0.015)) < 0.055;      // (where the bunch he takes lies, a hollow in the heap)
-      const placed = [];
-      for (let i = 0; i < 5000 && placed.length < 190; i++) {
+      const placed = [], PCH = [[V3(JAR.u + 0.04, 0.235, JAR.out + 0.015), 0.046], [V3(JAR.u + 0.12, 0.185, JAR.out + 0.045), 0.042]];
+      for (let i = 0; i < 8000 && placed.length < 240; i++) {
         const y = R() * 0.98, ph = R() * TAU, s = Math.sqrt(1 - y * y), n = V3(s * Math.cos(ph) / MR[0], y / MR[1], s * Math.sin(ph) / MR[2]).normalize();
         const p = V3(MC[0] + MR[0] * s * Math.cos(ph), MC[1] + MR[1] * y, MC[2] + MR[2] * s * Math.sin(ph));
         if (p.y < JAR.h + 0.004) continue;
-        const k = kind(p.x - J.x, p.z - J.z, p.y); if (k === 'peach' || k === 'plum' || took(p)) continue;
+        let k = kind(p.x - J.x, p.z - J.z, p.y); if (k === 'plum' || took(p)) continue;
         const r = lerp(0.0094, 0.0136, R()), c = p.clone().addScaledVector(n, r * 0.55);
+        if (k === 'peach') { if (PCH.some(([q, pr]) => q.distanceTo(c) < pr + r * 0.5)) continue; k = 'white'; }      // (round and under the two peaches too)
         if (placed.some(q => q.distanceToSquared(c) < (r * 1.72) ** 2)) continue;
         placed.push(c); const fe = n.dot(EYE_S); if (fe < -0.2 && n.y < 0.45) continue;      // (the back of the heap, against the stone: never seen)
         parts.push(...grape(c, r, k === 'red' ? RG : WG, k === 'red' ? 0.3 : 0.9, (R() - 0.5) * 0.14 + (k === 'white' ? 0.02 : 0), fe < 0.82));
@@ -409,6 +414,7 @@ lifeFor(94126, {
       parts.push(vineLeaf(V3(JAR.u - 0.27, 0.14, JAR.out + 0.05), V3(-0.35, 0.55, 0.75).normalize(), V3(-1, 0.25, 0.2).normalize(), 0.075, 0.85));
       parts.push(vineLeaf(V3(JAR.u - 0.12, 0.3, JAR.out - 0.07), V3(-0.15, 0.4, 0.9).normalize(), V3(-0.3, 1, 0).normalize(), 0.07, 0.35));
       parts.push(vineLeaf(V3(JAR.u + 0.2, 0.22, JAR.out - 0.03), V3(0.45, 0.45, 0.77).normalize(), V3(0.8, 0.6, 0).normalize(), 0.062, 0.2));
+      parts.push(vineLeaf(V3(GRAB.x + 0.005, GRAB.y - 0.05, GRAB.z + 0.01), V3(0.1, 0.75, 0.65).normalize(), V3(0.4, 0.3, -1).normalize(), 0.062, 0.3));      // (a leaf in the hollow under the bunch he takes, so it is not a hole when he has it)
       parts.push(vineLeaf(V3(JAR.u - 0.33, 0.02, JAR.out + 0.16), V3(-0.1, 0.95, 0.3).normalize(), V3(-1, 0, 0.5).normalize(), 0.07, 0.95));
       parts.push(tendril([V3(JAR.u - 0.2, 0.26, JAR.out - 0.06), V3(JAR.u - 0.24, 0.31, JAR.out - 0.04), V3(JAR.u - 0.27, 0.33, JAR.out - 0.02), V3(JAR.u - 0.285, 0.31, JAR.out - 0.025), V3(JAR.u - 0.275, 0.3, JAR.out - 0.035)]));
       parts.push(tendril([V3(JAR.u + 0.17, 0.2, JAR.out + 0.0), V3(JAR.u + 0.23, 0.24, JAR.out + 0.02), V3(JAR.u + 0.27, 0.23, JAR.out + 0.03), V3(JAR.u + 0.28, 0.21, JAR.out + 0.02), V3(JAR.u + 0.27, 0.205, JAR.out + 0.01)]));
@@ -896,7 +902,9 @@ lifeFor(94126, {
         const toB = arc(e, 0, 0.35) * (1 - arc(e, 0.45, 0.8)), toM = arc(e, 0.45, 0.8) * (1 - arc(e, 1.0, 1.4));
         S.d.copy(P.feet[1]); S.d.y -= 0.03; S.d.x += 0.01;
         if (toB > 0) P.feet[3].lerp(S.d, toB);
-        if (toM > 0 && this.mouth) { S.c.copy(this.mouth); S.c.y -= 0.01; P.feet[3].lerp(S.c, toM); }
+        // (it is the grape that goes to his lips, not the wrist: the wrist goes to the lips less the grape's place in the hand,
+        // by last frame's hand, so the fingers come up to his mouth from below and never cross his eyes)
+        if (toM > 0 && this.mouth) { const hm = S.hand[1].elements; S.c.set(0, -0.012 * K, 0.062 * K).applyMatrix4(S.hand[1]); S.c.x -= hm[12]; S.c.y -= hm[13]; S.c.z -= hm[14]; S.c.subVectors(this.mouth, S.c); P.feet[3].lerp(S.c, toM); }
         P.eat = n % 4; P.eatK = e;
         P.jaw = e > 0.85 && e < 2.0 ? (calm ? 0.5 : 1) * Math.max(0, Math.sin((e - 0.85) * TAU * 2.4 * sl)) * (1 - ss(e, 1.7, 2.0)) : 0;
         const pk = arc(e, 0, 0.25) * (1 - arc(e, 0.8, 1.1));
@@ -925,12 +933,15 @@ lifeFor(94126, {
       const go = 0.05 * ease.in(push) + 0.36 * fl, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
       P.x += fx * go; P.z += fz * go;
       P.by += 0.03 * push + 0.07 * Math.sin(Math.PI * fl); P.pitch += -0.3 * push * (1 - fl) + 0.1 * fl;
-      const lift = ss(r, 0.3 * sp, 0.42 * sp), tuck = ss(r, 0.4 * sp, 0.55 * sp);
+      const lift = ss(r, 0.3 * sp, 0.42 * sp), tuck = ss(r, 0.4 * sp, 0.55 * sp), land = ss(fl, 0.45, 0.85);
+      P.pitch += 0.14 * land;      // (and coming down, the head first)
       for (let j = 0; j < 4; j++) {
         const hind = j % 2 === 0, k = hind ? tuck : lift;
         if (k <= 0) continue;
-        // (in the air: the hind feet drawn up under the belly, the forefeet reaching on ahead, the bunch held in)
-        this.atMe(ROOT[j][0] * 0.85, ROOT[j][2] + (hind ? 0.07 : j === 1 ? 0.08 : 0.15), S.c); S.c.y = TOP + P.by - (hind ? 0.11 : j === 1 ? 0.07 : 0.1);
+        // (in the air: the hind feet drawn up under the belly, the forefeet reaching on ahead, the bunch held in; then,
+        // in the second half, the forelegs stretch out ahead and down to land)
+        this.atMe(ROOT[j][0] * 0.85, ROOT[j][2] + (hind ? 0.07 - 0.03 * land : j === 1 ? 0.08 + 0.07 * land : 0.15 + 0.11 * land), S.c);
+        S.c.y = TOP + P.by - (hind ? 0.11 : j === 1 ? 0.07 + 0.05 * land : 0.1 + 0.08 * land);
         P.feet[j].lerp(S.c, k);
       }
       this.tailMix(Math.max(crouch * 0.5, fl), 3, 0, 0);
