@@ -733,7 +733,7 @@ document.addEventListener('input', e => {
 let settingsFrom = 'title', infoFrom = 'title';
 addEventListener('keydown', e => {
   // The map shuts with the key that opened it.
-  if (shown === 'bigmap' && !e.repeat && (e.code === 'KeyM' || e.code === 'Tab' || e.code === 'KeyG') && !(e.target && e.target.tagName === 'INPUT')) {      // (not while a name is being typed into the map's Find) e.preventDefault(); act('resume'); input.queue.delete('map'); return; }      // (or the same press would open it again)
+  if (shown === 'bigmap' && !e.repeat && (e.code === 'KeyM' || e.code === 'Tab' || e.code === 'KeyG') && !(e.target && e.target.tagName === 'INPUT')) { e.preventDefault(); act('resume'); input.queue.delete('map'); return; }      // (or the same press would open it again; not while a name is typed into the map's Find)
   if (e.code !== 'Escape') return;
   if (shown === 'settings') act('closeSettings');
   else if (shown === 'controls' || shown === 'about') act('closeInfo');
