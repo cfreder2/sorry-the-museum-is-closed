@@ -16,8 +16,8 @@
 // they do in the picture. Look, and the terrace's wash spills out from under the frame across the floor, pale streaks
 // of rose and saffron laid along the wall as he lays them, a few drops of yellow in it; two basins come up out of it, a
 // brass one full of saffron and a painted earthenware one full of rose, and the two men come up after them, each whole
-// at once, out of a pale haze of his own colour, his feet a breath before his head (a short rise from the knee at most;
-// never a head alone, never a skirt without one), until he stands there, finished. They are
+// at once, out of a pale haze of his own colour (a short rise from the knee at most; never a head alone, never a skirt
+// without one), until he stands there, finished. They are
 // flat, as he paints them, and drawn after the syringe-bearers at the top of his terrace (their proportions, and the
 // syringe carried across the chest in both hands, its nozzle up): each a figure in profile on his own sheet of paint,
 // turned a little to you from the side, in his fine pale red-brown line round everything; his pale tan skin, his long
@@ -35,8 +35,7 @@
 // dribbles out. They lower their syringes, and both lift their heads to the picture, to the party they came from, and
 // stand so, the head lifted only a little. If you keep looking, every seven seconds one of them fills again and sends a lower arc to a new place on
 // the wash, and the old stains dry paler. When you stop looking the two men go together, quickly and
-// whole: each sinks a little, to the knee at most, as he thins into a pale haze of his own colour, all of him at once
-// (his head a breath before his feet, never after them),
+// whole: each sinks a little, to the knee at most, as he thins into a pale haze of his own colour, all of him at once,
 // then the basins after them, and nothing is left but the colour, which draws back under the frame.
 //
 // How it is made: three draw calls. The figures and the basins are one mesh of flat painted parts on one sheet (a
@@ -581,7 +580,7 @@ lifeFor(210513, {
     fg.setAttribute('aWet', new THREE.BufferAttribute(wet, 3));
     fg.setIndex(idx);
     // (blended, its sheet premultiplied, so his fine line thins as it goes far instead of breaking into dots)
-    const fm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, premultipliedAlpha: true, depthWrite: true, alphaTest: 0.02, side: THREE.DoubleSide, color: 0xffffff, fog: false });
+    const fm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, premultipliedAlpha: true, depthWrite: true, alphaTest: 0.004, side: THREE.DoubleSide, color: 0xffffff, fog: false });
     const fu = this.fu = { uFloor: { value: L.y + 0.012 }, uDim: { value: 0.8 } };
     fm.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, fu);
@@ -589,18 +588,18 @@ lifeFor(210513, {
         .replace('#include <project_vertex>', '#include <project_vertex>\n  vFade = aFade; vWet = aWet; vH = position.y - uFloor;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDim; varying float vFade; varying vec3 vWet; varying float vH;\nfloat rh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }')
         .replace('#include <map_fragment>', `#include <map_fragment>
-  // (coming and going he is whole, all of him at once: a pale haze of his jet's colour comes over him and he thins
-  // away; arriving, his feet a breath before his head, and leaving, his head a breath before his feet, so the head never
-  // hangs alone; the haze is light, laid on more than over, so no part of him ever darkens to a figure in shadow; what
-  // is under the wash is gone, and the colour stands where he meets it)
+  // (coming and going he is whole, all of him at once, one alpha over every part: a pale haze of his jet's colour comes
+  // over him and he thins away, so neither his head nor his skirt is ever there without the rest; the haze is light,
+  // laid on more than over, so no part of him ever darkens to a figure in shadow; what is under the wash is gone, and
+  // the colour stands where he meets it)
   if (vH < 0.0) discard;
   diffuseColor.rgb /= max(diffuseColor.a, 1.0e-4);
-  float f = clamp(vFade * 1.2 - 0.2 * clamp(vH / 0.8, 0.0, 1.0), 0.0, 1.0), gone = 1.0 - f;
+  float f = clamp(vFade, 0.0, 1.0), gone = 1.0 - f;
   float wk = max(min(1.0, gone * 1.8), (1.0 - smoothstep(0.0, 0.07, vH)) * min(1.0, gone * 4.0));
-  diffuseColor.rgb = mix(diffuseColor.rgb * uDim, mix(vWet, vec3(1.0), 0.4) * 0.92, wk);
+  diffuseColor.rgb = mix(diffuseColor.rgb * uDim, mix(vWet, vec3(1.0), 0.4 + 0.45 * gone) * 0.92, wk);
   float fa = f * f * (3.0 - 2.0 * f);
   diffuseColor.a *= fa;
-  diffuseColor.rgb *= pow(max(fa, 1.0e-3), -0.7);`);
+  diffuseColor.rgb *= pow(max(fa, 1.0e-3), -0.8) * smoothstep(0.0, 0.12, fa);`);
     };
     fm.customProgramCacheKey = () => 'holi-figures-3';
     // (and before it, his shape in depth only, so that while he is thin only his nearest part shows: an arm never shows
