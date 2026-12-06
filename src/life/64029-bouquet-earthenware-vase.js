@@ -28,8 +28,8 @@
 // he lit them; the wings in fine scales of colour from the root out, with their veins and fringes, the bodies in hairs;
 // each petal of the white rose a cup and a lip rolled back, cool grey in the hollow and light on the lip.
 // On the floor the sprigs are one and a half times life and the butterflies larger still, as he paints them large
-// against the dark, so that they read. The look stands level with the foot of the picture: the dance, below a metre
-// (wingtips and all) and in front of it, is seen whole and never over it.
+// against the dark, so that they read. The look stands level with the foot of the picture: the dance, a metre and
+// more out from it and under its foot (wingtips and all), is seen whole against the plain wall and never over it.
 // Nothing is solid. There is no music: what you hear is the sprigs landing, the petal, and the butterflies' wings.
 // With "Reduce motion and flashing" on, the sprigs turn less as they fall and the dance goes round at half speed.
 //
@@ -356,7 +356,7 @@ const T = {
   tOut: 1.7,                                      // the tortoiseshell comes out
   tTry: 3.55, tLift: 3.85,                        // it tries the rose, and lifts off again
   bFlash: 3.15, bOff: 3.8,                        // the blue one opens its wings; and rises
-  dance: 4.45, danceEnd: 6.05,                    // the two go up round each other, out in front of the picture
+  dance: 4.45, danceEnd: 5.9,                     // the two go up round each other, out in front of the picture
   bLand: 6.95, tLand: 7.05, tOpen: 7.4,           // and come down, and alight; and it opens its wings to bask (open by 8 s)
   again: 15, period: 13,                          // while you keep looking: they dance again, now and then
 };
@@ -529,36 +529,39 @@ lifeFor(64029, {
     const rt = this.roseTopW, bp = this.bluePerchW;
     const lo = L.local(rt.x, rt.z), lb = L.local(bp.x, bp.z), hr = rt.y - L.y, hb = bp.y - L.y;
     const sideU = -(L.hw + L.fw);
-    this.tortHome = W(sideU + 0.05, -L.wall - 0.05, (L.cy - L.y) - 0.02);
+    this.tortHome = W(sideU - 0.08, -L.wall - 0.05, (L.cy - L.y) - 0.02); this.tortHomeVia = W(sideU - 0.35, 0.05, 0.7);      // (home low and wide, then up along the wall)
     this.blueHome = W(-0.19, -L.wall - 0.04, L.rail - L.y - 0.1);
     const ch = L.cy - L.y - 0.02;
-    this.danceC0 = W(-0.06, 1.42, 0.6); this.danceC1 = W(-0.1, 1.3, 0.75);
-    // its way out and down, looking; trying the rose; off to the blue one (the dance takes over from 4.6 s)
+    this.danceC0 = W(-0.06, 1.76, 0.86); this.danceC1 = W(-0.1, 1.66, 0.96);      // well out, against the plain wall below the picture
+    // its way out and down, looking; trying the rose; off to the blue one (the dance takes over from about 4.3 s)
     this.tortWay = track([
       [T.tOut, this.tortHome.clone(), true],
-      [T.tOut + 0.28, W(sideU - 0.08, 0.08, ch + 0.02)],
-      [T.tOut + 0.62, W(sideU - 0.24, 0.3, ch - 0.2)],
-      [T.tOut + 0.98, W(-0.62, 0.62, 0.95)],
+      [T.tOut + 0.28, W(sideU - 0.16, 0.08, ch + 0.02)],
+      [T.tOut + 0.62, W(sideU - 0.3, 0.12, ch - 0.42)],
+      [T.tOut + 0.98, W(-0.66, 0.52, 0.85)],
       [T.tOut + 1.32, W(-0.42, 1.05, 0.7)],
       [T.tOut + 1.62, W(lo.u + 0.2, lo.out + 0.16, 0.45)],
       [T.tTry - 0.15, W(lo.u + 0.06, lo.out + 0.05, hr + 0.15)],
       [T.tTry, W(lo.u, lo.out, hr + 0.06), true],
       [T.tLift, W(lo.u - 0.1, lo.out + 0.1, hr + 0.25)],
+      [T.tLift + 0.3, W(lo.u - 0.12, 1.25, 0.58)],
       [T.dance, this.danceC0.clone()],
       [T.danceEnd, this.danceC1.clone()],
-      [T.danceEnd + 0.3, W(0.14, 1.25, 0.72)],
-      [T.danceEnd + 0.6, W(0.38, 1.0, 0.5)],
-      [T.tLand - 0.3, W(lo.u + 0.16, lo.out + 0.12, hr + 0.24)],
+      // (down and wide to the right, well out, before it comes in low to the rose)
+      [T.danceEnd + 0.3, W(0.42, 1.76, 0.6)],
+      [T.danceEnd + 0.55, W(0.66, 1.42, 0.34)],
+      [T.tLand - 0.3, W(lo.u + 0.3, lo.out + 0.22, hr + 0.16)],
       [T.tLand - 0.1, W(lo.u + 0.04, lo.out + 0.02, hr + 0.07)],
       [T.tLand, rt.clone(), true],
     ]);
     this.blueWay = track([
       [T.bOff, bp.clone(), true],
-      [T.bOff + 0.35, W(lb.u + 0.08, lb.out + 0.2, hb + 0.26)],
+      [T.bOff + 0.38, W(lb.u + 0.22, lb.out + 0.78, hb + 0.5)],
       [T.dance, this.danceC0.clone()],
       [T.danceEnd, this.danceC1.clone()],
-      [T.danceEnd + 0.3, W(-0.45, 1.1, 0.62)],
-      [T.danceEnd + 0.55, W(lb.u - 0.08, lb.out + 0.08, hb + 0.27)],
+      [T.danceEnd + 0.3, W(-0.4, 1.64, 0.54)],
+      [T.danceEnd + 0.55, W(-0.75, 1.36, 0.34)],
+      [T.danceEnd + 0.8, W(lb.u - 0.26, lb.out + 0.2, hb + 0.18)],
       [T.bLand - 0.12, W(lb.u, lb.out + 0.01, hb + 0.06)],
       [T.bLand, bp.clone(), true],
     ]);
@@ -733,9 +736,9 @@ lifeFor(64029, {
       if (again) { this.danceAt(L, t, again.t0, again.t1, this.againC0, this.againC1, 0, tmpV, 1.2); const w = again.w; p.lerp(tmpV, w); if (w > 0.05) { open = open * (1 - w) + beat(t * fr) * w; this.vel(t, v, this.fTortAgain); if (w > 0.5) this.aim(q, v); } }
     }
     if (back) {
-      // home: up and away round the frame's left side, into the dark it was resting in
+      // home: away to the left, low, and up along the wall round the frame's left side, into the dark it was resting in
       const F = this.retTort || (this.retTort = { p: p.clone(), q: q.clone() });
-      const a = 1 - s, mid = tmpW.copy(F.p).lerp(this.tortHome, 0.5); mid.y = Math.max(F.p.y, this.tortHome.y) + 0.1; mid.addScaledVector(tmpV.set(L.nx, 0, L.nz), 0.25);
+      const a = 1 - s, mid = tmpW.copy(this.tortHomeVia);
       p.set(a * a * F.p.x + 2 * a * s * mid.x + s * s * this.tortHome.x, a * a * F.p.y + 2 * a * s * mid.y + s * s * this.tortHome.y, a * a * F.p.z + 2 * a * s * mid.z + s * s * this.tortHome.z);
       v.set(2 * a * (mid.x - F.p.x) + 2 * s * (this.tortHome.x - mid.x), 2 * a * (mid.y - F.p.y) + 2 * s * (this.tortHome.y - mid.y), 2 * a * (mid.z - F.p.z) + 2 * s * (this.tortHome.z - mid.z));
       this.aim(q, v); open = beat(L.r * fr);
