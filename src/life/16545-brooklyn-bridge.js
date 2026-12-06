@@ -1042,13 +1042,13 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
       const B = ch.c.B, rv = sm(ch.c.r, 0.7, 1) * wk; if (rv <= 0.01) continue;
       L.floor(B.u + ch.x, B.o + ch.z, v); const x0 = v.x, z0 = v.z, y0 = L.y + ch.y;
       const dW = Math.hypot(B.u + ch.x - gU, B.o + ch.z - gO), wind = gR > 0 ? sm(gR - dW, 0, 0.5) : 0;
-      for (let k = 0; k < 5; k++) {
-        const r = this.SR[(ch.i * 5 + k) % 64], life = ((t * ch.rate * 0.4 + ch.ph + k / 5) % 1);
-        const rise = (0.03 + 0.3 * life) * ch.big, lean = wind * (0.04 + 0.2 * life) * ch.big, wv = calm ? 0 : 0.008 * Math.sin(t * 1.3 + r[0] * 6 + life * 4);
-        const px = x0 + (T.x * WIND[0] + N.x * WIND[1]) * lean + T.x * (wv + (r[1] - 0.5) * 0.02 * life), pz = z0 + (T.z * WIND[0] + N.z * WIND[1]) * lean + T.z * (wv + (r[1] - 0.5) * 0.02 * life);
+      for (let k = 0; k < 6; k++) {
+        const r = this.SR[(ch.i * 6 + k) % 64], life = ((t * ch.rate * 0.4 + ch.ph + k / 6) % 1);
+        const rise = (0.02 + 0.24 * life) * ch.big, lean = wind * (0.04 + 0.2 * life) * ch.big, wv = calm ? 0 : 0.008 * Math.sin(t * 1.3 + r[0] * 6 + life * 4);
+        const px = x0 + (T.x * WIND[0] + N.x * WIND[1]) * lean + T.x * (wv + (r[1] - 0.5) * 0.05 * life), pz = z0 + (T.z * WIND[0] + N.z * WIND[1]) * lean + T.z * (wv + (r[1] - 0.5) * 0.05 * life);
         const py = y0 + rise * (1 - 0.45 * wind);
-        const size = (0.045 + 0.08 * life) * ch.big * (0.8 + 0.4 * r[2]);
-        const a = 0.26 * sm(life, 0, 0.15) * (1 - sm(life, 0.35, 1)) * rv;
+        const size = (0.06 + 0.09 * life) * ch.big * (0.8 + 0.4 * r[2]);
+        const a = 0.2 * sm(life, 0, 0.15) * (1 - sm(life, 0.35, 1)) * rv;
         const ci = Math.min(2.99, life * 2.6 + r[3] * 0.6), i0 = Math.floor(ci);
         this.kc.copy(SC[i0]).lerp(SC[i0 + 1], ci - i0);
         this.bill(px, py, pz, size * (1.0 + 0.35 * wind), size * (1.15 - 0.1 * wind), 3, a, (r[0] - 0.5) * 0.6 + wind * 0.4, this.kc);
