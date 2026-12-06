@@ -29,20 +29,21 @@
 //
 // Who is in it: two grown men, clothed, of the painter's own people, in a story the museum tells; neither holy, hurt,
 // nor at the edge of anything. So both come out, doing what they do in the picture (the brief's Care 1 and 7): the
-// boatman sculls, with the weight of the work in it, never hurried, never a joke; the gentleman sits and looks. Each
-// is drawn as the picture draws its figures: a few sure ink contours round a light, flat wash (the material is lit only
-// a little; most of its colour is its own), each contour a line that swells and gives out. The boatman's straw coat is
-// a hundred and more strokes of straw and ink over a form with his contour round it, the hat ringed in ink and ribbed
-// from the crown. The gentleman's pale robe is a thin wash with its contour and its folds as brush lines from the
-// shoulders down round the knees, its hem a line that rises and falls; his sleeves one flat fold across his knees,
-// lined underneath; the blue hood and its cape each with an ink contour, the hood's edge round the face a broken
-// line. The faces are planes of warm wash under the brim and the hood (the eyes a band of shade under the hood's
-// edge, no features drawn). The boatman is about a third of a metre to the hat.
+// boatman sculls, with the weight of the work in it, never hurried, never a joke; the gentleman sits and looks. Both
+// are painted, as the scroll paints them, on flat cards standing in the boat (modelled figures read here as dolls, a
+// snowman, a penguin): a few sure ink contours that swell and give out, round a light wash. Taken from the scroll's
+// own two: the boatman at the stern in a lunge, a shaggy straw cape spread over his shoulders to the thigh, strokes of
+// straw and ink, pale trousers rolled to the knee, bare shins, a broad hat tipped back, his face turned up a little,
+// his hands at his chest on the sweep's handle; the gentleman seated at the mouth of the awning, his knees drawn up
+// and his arms wrapped round them in his big sleeves, the pale robe a wash with a few fold lines, the pale blue hood
+// over his head falling on his shoulders, his face ruddy and three-quarters to the bow. Their faces have the few lines
+// Xia Kui gives a face at that size (brows, eyes, nose, lips, a little beard) and nothing more. The boatman is about a
+// third of a metre to the hat.
 //
-// How it is made: three draw calls. (1) One rig in the ink-and-wash material of src/life/gongbi.js: everything that
+// How it is made: four draw calls. (1) One rig in the ink-and-wash material of src/life/gongbi.js: everything that
 // stands still (both banks, the tree, the gate and fence, the steps, the reeds: one geometry, drawn in by its `birth`,
-// root to tip), and the boat and its people in six parts (the hull with its awning, the boatman, his arms, the sweep,
-// the gentleman, his head) drawn in by uShow (wash, then strokes, then line); the hull's strakes are long brush lines
+// root to tip), and the boat in two parts (the hull with its awning, and the sweep, a stroke that sculls on its pin)
+// drawn in by uShow (wash, then strokes, then line); the hull's strakes are long brush lines
 // that lift here and there, and the mat awning is his hatching, small squares of short strokes laid each the other way
 // to the next. (2) The water: some five hundred of his level lines in bands of two to four, thickest and darkest along
 // the boat's way and close by the banks, each a flat brush line on the floor that bends and breaks, drifting slowly,
@@ -52,7 +53,8 @@
 // it: the boards show through the streaks of wash and between the lines, as the silk does in the picture, so it reads
 // as his water and is never a rug and never a pool. (3) The snow: flat soft flakes that face the eye, falling from
 // under 0.8 m in front of the scroll (well under its rail at 0.85 m; a little higher only out beside it, where nothing
-// hangs), fading in as they come out of the dark and melting as they meet the water. The boat's journey is worked out from the show's clock, so any moment can be posed; nothing is
+// hangs), fading in as they come out of the dark and melting as they meet the water. (4) The two figures: their painted
+// cards and the ink rims behind them (see the figures, below). The boat's journey is worked out from the show's clock, so any moment can be posed; nothing is
 // allocated per frame. Nothing is solid; the toy drives through all of it. The tallest thing is the tree, at 0.7 m:
 // its boughs spread out under the scroll and never climb in front of it.
 // With "Reduce motion and flashing" (read as the show runs): the boat rocks a third as much, the snow sways half as
@@ -73,7 +75,7 @@
 // the house and the trees of the picture stay in it, where the eye is sent back to find the boat, small, at the
 // foot of the scroll.
 import * as THREE from 'three';
-import { lifeFor, ease, ramp, clamp01, lerp } from '../paintlife.js';
+import { lifeFor, ease, ramp, clamp01, lerp, canvasTexture } from '../paintlife.js';
 import { noise, hump } from './stagecraft.js';
 import { Ink, loft, ribbon, stroke, tube, inkPaint, CELL } from './gongbi.js';
 
@@ -120,8 +122,7 @@ const DECK = 0.036;                             // the deck, above the water
 const PIN = V(0.035, 0.07, -0.355);             // the sweep's pin at the stern
 const MAN = V(-0.012, DECK, -0.255);            // where the boatman stands
 const SEAT = V(0.0, DECK, 0.148);               // where the gentleman sits, at the mouth of the awning
-const NECK = V(0.0, 0.085, 0.01);               // his head on his shoulders (from the seat)
-const ARMS = V(0.0, 0.168, 0.0);                // the boatman's shoulders (from his feet)
+const HANDLE = V(-0.008, 0.13, 0.15);           // the sweep's handle, where his hands hold it (from the pin)
 const STROKE = 1.05;                            // seconds a stroke of the sweep
 const KB = 1.35, HL = 0.38 * KB, HB = 0.085 * KB;      // the boat's size, its half length and half beam as drawn
 
@@ -332,156 +333,15 @@ function boatGeo(c, R) {
   return G.drawnIn().geo();
 }
 
-// A form stood up: loft's rings go round z, so this turns them to go round y (secs' z is the height).
-const UPRIGHT = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
-const upright = (x, y, z, yaw = 0) => new THREE.Matrix4().makeTranslation(x, y, z).multiply(new THREE.Matrix4().makeRotationY(yaw)).multiply(UPRIGHT);
-
-// The boatman: standing in a lunge, facing the bow (+z), the left foot forward, the way a man stands to work a sweep.
-// Bare shins under pale trousers rolled to the knee; a straw coat from the shoulders to the knee, four tiers of strokes
-// of straw over a dark core, closed but for a little at the front; a broad straw hat; the face a plane of warm wash
-// under the brim, the far side lost, a short dark beard. About seven heads to the crown, under the hat.
-function boatmanGeo(c, R) {
-  const G = new Ink(), core = c('#4a3b29', 0.1), trou = c('#c9b896', 0.12), skin = c('#b98e68', 0.15), straw = c('#8f774c', 0.15), straw2 = c('#a99163', 0.15), straw3 = c('#6a5638', 0.15), ink = c('#2b2219', 0.1), hat = c('#a58c5c', 0.15);
-  // legs: shins bare, the trousers rolled above the knee; the feet set apart, the left forward
-  for (const [x, z, bend] of [[0.015, 0.026, 0.01], [-0.015, -0.022, -0.006]]) {
-    const ankle = V(x, 0.009, z), knee = V(x * 1.05, 0.058, z * 0.45 + bend), hip = V(x * 0.75, 0.108, 0);
-    tube(G, [ankle, ankle.clone().lerp(knee, 0.5).add(V(0, 0, 0.002)), knee], [0.0048, 0.0062, 0.0066], 6, skin);
-    tube(G, [knee.clone().lerp(ankle, 0.12), knee, knee.clone().lerp(hip, 0.5), hip], [0.0085, 0.0095, 0.011, 0.012], 7, trou);
-    loft(G, [{ z: -0.011, rx: 0.0062, ry: 0.0035, rb: 0.004 }, { z: 0.0, rx: 0.0072, ry: 0.0045, rb: 0.0045 }, { z: 0.017, rx: 0.0058, ry: 0.0028, rb: 0.003 }], 6,
-      (p, n, into) => into.copy(skin).multiplyScalar(0.78 + 0.25 * Math.max(0, n.y)), { M: new THREE.Matrix4().makeTranslation(x, 0.004, z + 0.004), hull: 0.0012, gap: 0.2 });
-  }
-  // the core of the body, under the coat; the neck
-  loft(G, [{ z: 0.098, rx: 0.019, ry: 0.015 }, { z: 0.125, rx: 0.02, ry: 0.016 }, { z: 0.152, rx: 0.022, ry: 0.017 }, { z: 0.17, rx: 0.018, ry: 0.014 }, { z: 0.18, rx: 0.0075, ry: 0.0075 }, { z: 0.19, rx: 0.0065, ry: 0.0065 }], 10,
-    (p, n, into) => into.copy(p.y > 0.177 ? skin : core), { M: upright(0, 0, -0.002) });
-  // the coat's own form under the straw, with his contour round it: the line shows where the straw does not cover it
-  loft(G, [{ z: 0.072, rx: 0.044, ry: 0.04 }, { z: 0.1, rx: 0.039, ry: 0.034 }, { z: 0.138, rx: 0.033, ry: 0.028 }, { z: 0.168, rx: 0.027, ry: 0.023 }, { z: 0.184, rx: 0.013, ry: 0.012 }], 12,
-    (p, n, into) => into.copy(straw3).lerp(straw, 0.35), { M: upright(0, 0, -0.003), hull: 0.0032, gap: 0.15, seed: 5 });
-  // the straw coat: tiers of strokes hanging from rings round the body, each a little longer and fuller than the last
-  const tiers = [[0.183, 0.011, 0.034, 30, 0.0], [0.17, 0.02, 0.05, 38, 0.15], [0.146, 0.026, 0.056, 40, 0.3], [0.12, 0.03, 0.052, 40, 0.34]];
-  tiers.forEach(([y, r, len, n, gapF]) => {
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * TAU + (R() - 0.5) * 0.18, front = Math.cos(a);           // (a = 0 is the front, +z)
-      if (front > 1 - gapF * 0.18) continue;                                     // (the coat parts a little at the front, low down)
-      const dx = Math.sin(a), dz = Math.cos(a), l = len * (0.8 + 0.4 * R()), flare = 0.013 + 0.01 * R();
-      const p0 = V(dx * r * 0.8, y + 0.004, dz * r * 0.8 - 0.002), p1 = V(dx * (r + flare), y - l, dz * (r + flare * 0.8) - 0.003);
-      const k = R(), col = k < 0.3 ? ink.clone().lerp(straw3, 0.25) : k < 0.5 ? straw3.clone() : k < 0.78 ? straw.clone() : straw2.clone();
-      stroke(G, p0, p1, 0.013 + 0.008 * R(), V(dx, 0.2, dz).normalize(), col.multiplyScalar(0.9 + 0.2 * R()), { bow: V(dx * 0.005, 0.002, dz * 0.005) });
-    }
-  });
-  // the head: a small round; lit on the cheek towards the bow, its far side and the brow lost in the brim's shadow
-  loft(G, [{ z: 0.186, rx: 0.0078, ry: 0.0078 }, { z: 0.193, rx: 0.0118, ry: 0.012, rb: 0.0125 }, { z: 0.204, rx: 0.0124, ry: 0.0128, rb: 0.0132 }, { z: 0.214, rx: 0.0108, ry: 0.0112 }, { z: 0.221, rx: 0.0062, ry: 0.0062 }], 10,
-    (p, n, into) => { const lit = clamp01(n.z * 0.8 + n.x * 0.25 + 0.35); into.copy(skin).multiplyScalar((0.62 + 0.42 * lit) * (p.y > 0.203 ? 0.6 : p.y > 0.198 && n.z > 0.4 ? 0.8 : 1)); }, { M: upright(0, 0, 0.002), hull: 0.0018, gap: 0.3, seed: 9 });
-  // a short dark beard at the jaw: a soft wash, darker at its edge
-  loft(G, [{ z: 0.184, rx: 0.004, ry: 0.003, rb: 0.004 }, { z: 0.188, rx: 0.0085, ry: 0.005, rb: 0.0085 }, { z: 0.194, rx: 0.0098, ry: 0.005, rb: 0.0072 }], 9, (p, n, into) => into.copy(straw3).lerp(ink, 0.45).multiplyScalar(0.9 + 0.2 * Math.max(0, n.z)), { M: upright(0, 0, 0.005) });
-  // the hat: a broad shallow cone of straw, an ink line round its brim, strokes from the crown
-  loft(G, [{ z: 0.213, rx: 0.054, ry: 0.054 }, { z: 0.218, rx: 0.046, ry: 0.046 }, { z: 0.227, rx: 0.029, ry: 0.029 }, { z: 0.236, rx: 0.012, ry: 0.012 }, { z: 0.241, rx: 0.003, ry: 0.003 }], 16,
-    (p, n, into) => into.copy(hat).multiplyScalar(n.y > 0 ? 0.95 + 0.1 * Math.sin(Math.atan2(p.x, p.z) * 9) : 0.5), { M: upright(0, 0, 0.004), hull: 0.0032, seed: 4, cap: 0.2 });
-  for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU, p0 = V(Math.sin(a) * 0.006, 0.2395, Math.cos(a) * 0.006 + 0.004), p1 = V(Math.sin(a) * 0.052, 0.2148, Math.cos(a) * 0.052 + 0.004); stroke(G, p0, p1, 0.0034, V(Math.sin(a) * 0.3, 1, Math.cos(a) * 0.3).normalize(), ink.clone().lerp(hat, 0.35)); }
-  return G.drawnIn().geo();
-}
-// His arms, from the shoulders (the part's origin) forward and down to the crosspiece of the sweep, the hands on it
-// side by side: straw over the upper arms, the dark sleeve under it, the hands bare.
-function armsGeo(c, R) {
-  const G = new Ink(), sleeve = c('#5a4832', 0.15), straw = c('#8f774c', 0.15), straw3 = c('#6a5638', 0.15), skin = c('#b98e68', 0.15);
-  for (const sd of [-1, 1]) {
-    const sh = V(sd * 0.022, -0.002, -0.002), el = V(sd * 0.027 + 0.008, -0.044, 0.016), hd = V(0.03 + sd * 0.009, -0.05, 0.06);
-    tube(G, [sh, sh.clone().lerp(el, 0.5).add(V(sd * 0.003, 0, 0)), el], [0.0078, 0.0072, 0.0064], 6, sleeve);
-    tube(G, [el, el.clone().lerp(hd, 0.5), hd.clone().add(V(0, 0, -0.006))], [0.0062, 0.0055, 0.0046], 6, sleeve.clone().multiplyScalar(0.9));
-    loft(G, [{ z: -0.005, rx: 0.0044, ry: 0.0042 }, { z: 0.002, rx: 0.0054, ry: 0.0048 }, { z: 0.008, rx: 0.0038, ry: 0.0034 }], 6, (p, n, into) => into.copy(skin).multiplyScalar(0.8 + 0.25 * Math.max(0, n.y)), { M: new THREE.Matrix4().makeTranslation(hd.x, hd.y, hd.z), hull: 0.001 });
-    for (let i = 0; i < 7; i++) { const s = 0.1 + 0.12 * i, p = sh.clone().lerp(el, s).add(V(0, 0.004, 0)), q = p.clone().add(V(sd * (0.006 + 0.004 * R()), -0.017 - 0.006 * R(), 0.004)); stroke(G, p, q, 0.011, V(sd, 0.25, 0.2).normalize(), (i % 3 ? straw : straw3).clone().multiplyScalar(0.9 + 0.2 * R())); }
-  }
-  return G.drawnIn().geo();
-}
 // The sweep: from its crosspiece, forward and up by his hands, over the pin, back and down into the water.
 function sweepGeo(c) {
   const G = new Ink(), wood = c('#5c4932', 0.12), dark = c('#2c231a', 0.1);
-  const h = V(-0.008, 0.084, 0.165), p = V(0, 0, 0), r = V(0.0, -0.075, -0.24), tip = V(0.0, -0.105, -0.36);
+  const h = HANDLE.clone(), p = V(0, 0, 0), r = V(0.0, -0.075, -0.24), tip = V(0.0, -0.105, -0.36);
   tube(G, [h, h.clone().lerp(p, 0.5), p, r], [0.0042, 0.0045, 0.0048, 0.0045], 5, wood);
   ribbon(G, [r, r.clone().lerp(tip, 0.5), tip], [0.01, 0.016, 0.014], V(1, 0, 0), CELL.solid, dark);
   tube(G, [h.clone().add(V(-0.022, 0, 0)), h.clone().add(V(0.022, 0, 0))], 0.0035, 4, dark);       // (the crosspiece he holds)
   return G.drawnIn().geo();
 }
-// The gentleman: seated, huddled in a pale robe against the cold, his arms folded in his big sleeves across his knees.
-// The robe a thin wash with his contour round it; its folds a few brush lines that swell and break; the blue hood's
-// cape over his shoulders, with its own contour.
-function gentGeo(c, R) {
-  const G = new Ink(), robe = c('#d4c9b0', 0.1), robe2 = c('#a89a7e', 0.12), ink = c('#2a2219', 0.1), blue = c('#7aa2b4', 0.15), blue2 = c('#4f7486', 0.15);
-  const shade = (p, n, into, base, dark) => into.copy(base).lerp(dark, 0.45 * clamp01(-n.z * 0.7 + 0.25 - n.y * 0.25 + 0.2 * Math.max(0, -n.x)));
-  // (upright, a section's ry is its back and rb its front: the knees forward, the back rounded)
-  const RS = [{ z: 0.0, rx: 0.046, ry: 0.03, rb: 0.052 }, { z: 0.018, rx: 0.05, ry: 0.034, rb: 0.058 }, { z: 0.04, rx: 0.047, ry: 0.034, rb: 0.05 }, { z: 0.062, rx: 0.04, ry: 0.032, rb: 0.033 }, { z: 0.078, rx: 0.031, ry: 0.025, rb: 0.025 }, { z: 0.09, rx: 0.016, ry: 0.014, rb: 0.014 }];
-  // a point on the robe at angle a round him (0: his front) and height y, a hair out from it, for its lines
-  const on = (a, y, out = 1.03) => { let i = 0; while (i < RS.length - 2 && y > RS[i + 1].z) i++; const A = RS[i], B = RS[i + 1], k = clamp01((y - A.z) / (B.z - A.z)), rx = lerp(A.rx, B.rx, k), f = Math.cos(a) > 0 ? lerp(A.rb, B.rb, k) : lerp(A.ry, B.ry, k); return V(Math.sin(a) * rx * out, y, Math.cos(a) * f * out + 0.006); };
-  loft(G, RS, 16,
-    (p, n, into) => shade(p, n, into, robe, robe2), { M: upright(0, 0, 0.006), hull: 0.0034, gap: 0.2, seed: 7 });
-  // the sleeves, folded across in front: one broad flat fold of cloth across the knees, cut off square at each end
-  // where the sleeve opens, a little lower on one side; a line along its underside
-  const SLV = new THREE.Matrix4().makeTranslation(0, 0.046, 0.047).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2)).multiply(new THREE.Matrix4().makeRotationX(0.1));
-  loft(G, [{ z: -0.03, rx: 0.0115, ry: 0.0085 }, { z: -0.019, rx: 0.0135, ry: 0.0098 }, { z: 0.0, rx: 0.014, ry: 0.0102 }, { z: 0.019, rx: 0.0135, ry: 0.0098 }, { z: 0.03, rx: 0.0115, ry: 0.0085 }], 10,
-    (p, n, into) => into.copy(robe).lerp(robe2, 0.2 + 0.55 * clamp01(-n.y * 0.8 + 0.1)), { M: SLV, hull: 0.003, gap: 0.2, seed: 12, cap: 0.12 });
-  ribbon(G, [-0.028, -0.013, 0.0, 0.013, 0.028].map(x => V(x, 0.0335 - 0.001 * Math.cos(x * 50), 0.0555 - 0.003 * (x / 0.028) ** 2)), [0.001, 0.0024, 0.0028, 0.0024, 0.001], V(0, 0.2, 1).normalize(), CELL.solid, ink, { lift: 0.001 });
-  // the hood's cape over his shoulders
-  loft(G, [{ z: 0.058, rx: 0.043, ry: 0.037, rb: 0.03 }, { z: 0.07, rx: 0.04, ry: 0.033, rb: 0.028 }, { z: 0.083, rx: 0.029, ry: 0.025, rb: 0.022 }, { z: 0.092, rx: 0.016, ry: 0.014 }], 16,
-    (p, n, into) => shade(p, n, into, blue, blue2), { M: upright(0, 0, -0.002), hull: 0.003, gap: 0.2, seed: 8 });
-  // the cape falls from the hood in a few broad blue folds over the shoulders, so its edge is broken too
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * TAU + 0.2 + (R() - 0.5) * 0.3, y0 = 0.09; if (Math.cos(a) > 0.35) continue;      // (not down his front)
-    const y1 = 0.058 + 0.006 * R(), r0 = 0.018, r1 = 0.042 + 0.004 * R();
-    const at = (r, y) => V(Math.sin(a) * r, y, Math.cos(a) * r * (Math.cos(a) > 0 ? 0.78 : 0.9) - 0.002);
-    ribbon(G, [at(r0, y0), at((r0 + r1) / 2 + 0.004, (y0 + y1) / 2 + 0.002), at(r1, y1)], [0.012, 0.02, 0.022], V(Math.sin(a), 0.6, Math.cos(a)).normalize(), CELL.solid, blue.clone().lerp(blue2, 0.7 * clamp01(-Math.cos(a) * 0.8 + 0.2)).multiplyScalar(0.96 + 0.08 * R()), { lift: 0.0012 });
-  }
-  // the folds, as he draws them: a few long brush lines that swell and thin, from the shoulders down over the knees
-  // and round to the hem; and the hem itself, a line that rises and falls where the cloth lies on the deck
-  for (const [a0, a1, y0, y1] of [[-0.95, -1.25, 0.066, 0.006], [-0.42, -0.62, 0.034, 0.004], [0.3, 0.46, 0.033, 0.006], [0.9, 1.15, 0.064, 0.008], [1.55, 1.8, 0.07, 0.012], [-1.75, -1.95, 0.07, 0.014], [2.35, 2.6, 0.074, 0.01], [-2.5, -2.75, 0.072, 0.01], [3.1, 3.05, 0.078, 0.016]]) {
-    const pts = [0, 0.33, 0.66, 1].map(f => on(lerp(a0, a1, f), lerp(y0, y1, f) + 0.004 * Math.sin(f * 3.0)));
-    ribbon(G, pts, [0.0008, 0.0026, 0.002, 0.0006], pts[1].clone().setY(0).normalize(), CELL.solid, ink, { lift: 0.0006 });
-  }
-  for (const sd of [-1, 1]) { const pts = [0, 0.25, 0.5, 0.75, 1].map(f => on(sd * f * 1.9, 0.004 + 0.003 * Math.sin(f * 9 + sd))); ribbon(G, pts, [0.002, 0.0026, 0.0018, 0.0024, 0.0008], V(0, 0.2, 1).normalize(), CELL.solid, ink, { lift: 0.0006 }); }
-  return G.drawnIn().geo();
-}
-// His head in its blue hood. The face is planes of warm wash: lit on the cheek and the brow's ridge towards us, the
-// hollow under the brow and the side of the nose in a darker wash, the far side lost in the hood's shadow; nothing
-// drawn on it. The hood round it, its edge a thin broken line.
-function headGeo(c, R) {
-  const G = new Ink(), skin = c('#cba47e', 0.12), blue = c('#7aa2b4', 0.15), blue2 = c('#4b6f80', 0.15), ink = c('#2c2419', 0.1);
-  loft(G, [{ z: -0.002, rx: 0.0078, ry: 0.0078 }, { z: 0.006, rx: 0.0112, ry: 0.0118, rb: 0.0122 }, { z: 0.016, rx: 0.0122, ry: 0.0126, rb: 0.0134 }, { z: 0.026, rx: 0.0108, ry: 0.011, rb: 0.0112 }, { z: 0.033, rx: 0.005, ry: 0.005 }], 12,
-    (p, n, into) => {
-      const lit = clamp01(n.z * 0.85 + n.x * 0.3 + 0.3), front = n.z > 0.45;
-      let k = 0.55 + 0.5 * lit;
-      if (n.x < -0.25) k *= 0.8;                                                      // (the far side, going into the hood)
-      if (p.y > 0.0225) k *= 0.7;                                                     // (the brow, under the hood's edge)
-      else if (front && p.y > 0.0158 && p.y < 0.0212) k *= 0.52 + 0.14 * Math.abs(p.x) / 0.012;      // (the eyes: a band of shadow under the brow, deepest in by the nose)
-      else if (front && p.y > 0.0095) k *= 1.12;                                      // (the cheek, catching the light)
-      else if (front) k *= 0.88;                                                      // (under the cheekbone, to the chin)
-      into.copy(skin).multiplyScalar(k);
-    }, { M: upright(0, 0, 0.004), hull: 0.0016, gap: 0.35, seed: 11 });
-  // the nose: a small plane, lit on one side
-  loft(G, [{ z: 0.011, rx: 0.002, ry: 0.0018 }, { z: 0.015, rx: 0.0022, ry: 0.0022 }, { z: 0.02, rx: 0.0014, ry: 0.0012 }], 6, (p, n, into) => into.copy(skin).multiplyScalar(n.x > 0 ? 1.05 : 0.78), { M: upright(0, 0, 0.0158) });
-  // the hood: a shell round the head, open at the face, in the azurite of the picture, shaded where it turns away; it
-  // comes forward over the brow, so that the face is in its shade from the eyes up
-  const NA = 16, NY = 8, H0 = -0.008, H1 = 0.046, OPEN = k => 0.9 - 0.38 * sm((k - 0.45) / 0.4);
-  const rad = k => (0.0195 + 0.0045 * Math.sin(Math.PI * Math.min(1, k * 1.3))) * (k > 0.8 ? 1 - (k - 0.8) * 2.2 : 1);
-  for (let j = 0; j < NY; j++) for (let i = 0; i < NA; i++) {
-    const ang = (ai, yj) => { const A0 = OPEN(yj / NY); return A0 + (TAU - 2 * A0) * ai / NA; };
-    const p = (ai, yj) => { const a = ang(ai, yj), r = rad(yj / NY); return V(Math.sin(a) * r, H0 + (H1 - H0) * yj / NY, Math.cos(a) * r * 1.05 - 0.002); };
-    const n = (ai, yj) => { const a = ang(ai, yj); return V(Math.sin(a), 0.3 * (yj / NY - 0.4), Math.cos(a)).normalize(); };
-    const col = (ai, yj) => blue.clone().lerp(blue2, 0.75 * clamp01(-Math.cos(ang(ai, yj)) * 0.8 + 0.15));
-    for (const [a, y] of [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]]) G.vert(p(a, y), n(a, y), col(a, y), 0.0625, 0.75, 0, -1);
-    // its contour: the same shell a little bigger and turned inside out, in ink (it shows only round its edge)
-    for (const [a, y] of [[i, j], [i + 1, j + 1], [i + 1, j], [i, j], [i, j + 1], [i + 1, j + 1]]) { const nn = n(a, y); G.vert(p(a, y).addScaledVector(nn, 0.0026 * (0.75 + 0.35 * Math.sin(a * 1.9 + y * 2.3))), nn, ink, 0.0625, 0.75, 1, -1); }
-  }
-  // its inside, in shadow, where it frames the face
-  for (let j = 0; j < NY; j++) for (const sd of [-1, 1]) {
-    const a0 = sd > 0 ? OPEN(j / NY) : TAU - OPEN(j / NY), a1 = sd > 0 ? OPEN((j + 1) / NY) : TAU - OPEN((j + 1) / NY), r0 = rad(j / NY), r1 = rad((j + 1) / NY), y0 = H0 + (H1 - H0) * j / NY, y1 = H0 + (H1 - H0) * (j + 1) / NY;
-    const P0 = V(Math.sin(a0) * r0, y0, Math.cos(a0) * r0 * 1.05 - 0.002), P1 = V(Math.sin(a1) * r1, y1, Math.cos(a1) * r1 * 1.05 - 0.002), Q0 = P0.clone().multiply(V(0.72, 1, 0.6)), Q1 = P1.clone().multiply(V(0.72, 1, 0.6)), nn = V(-sd, 0, 0.5).normalize(), dk = blue2.clone().multiplyScalar(0.6);
-    for (const q of [P0, P1, Q1, P0, Q1, Q0]) G.vert(q, nn, dk, 0.0625, 0.75, 0, -1);
-  }
-  // the hood's edge round the face: a thin line, lost here and there
-  const edge = []; for (let j = 0; j <= NY; j++) { const r = rad(j / NY) + 0.0006, A0 = OPEN(j / NY); edge.push(V(Math.sin(A0) * r, H0 + (H1 - H0) * j / NY, Math.cos(A0) * r * 1.05 - 0.0015)); }
-  const all = [...edge.map(p => V(-p.x, p.y, p.z)).reverse(), ...edge.slice(1)];
-  for (let i = 0; i < all.length - 1; i++) if (i % 5 !== 3) tube(G, [all[i], all[i + 1]], [0.0014 + 0.0005 * Math.sin(i * 1.7), 0.0014 + 0.0005 * Math.sin(i * 1.7 + 1.7)], 4, ink);
-  return G.drawnIn().geo();
-}
-
 // ================================================================ the water and the snow: two instanced shaders
 // The water. His water is the silk itself with level lines drawn over it, in bands: three or four fine wavy lines
 // together, a gap, another band. So here: a few broad, very faint washes of the silk's own brown, separate strokes
@@ -614,6 +474,170 @@ uniform vec3 cSnow; varying vec2 vP; varying float vA; varying float vSeed;`)
   return im;
 }
 
+
+// ================================================================ the two figures: painted cards
+// The figures are his, painted: each a card standing upright in the boat, turned to the room and to the eye (never
+// further round than about 35 degrees from square to the wall; one a camera would see nearly edge-on fades), facing
+// the bow (a card turns over, quickly, when the bow passes across the eye). Behind each, the same shape a little
+// bigger in ink: a rim round it, and an edge to it when it is seen from the side. Drawn in and out in a dissolve
+// with the boat. One draw call. The boatman's card leans at the top to keep his hands on the sweep's handle, which is
+// a stroke in the boat (it sculls); the gentleman's head is drawn twice, the second lifted to look up at the gate.
+// Xia Kui's two figures, painted on cards. paintFigures(g, R): three cells of 256 x 512 (0: the boatman at the sweep;
+// 1: the gentleman seated; 2: the same, his head lifted to look up). Both face right (the bow).
+function paintFigures(g, R) {
+  const INK = 'rgba(34,26,19,0.95)', INK2 = 'rgba(34,26,19,0.6)';
+  // a point on a Catmull-Rom curve through pts
+  const cr = (pts, t) => {
+    const n = pts.length - 1, s = Math.min(n - 1e-6, t * n), i = Math.floor(s), f = s - i;
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n, i + 2)];
+    const q = k => 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * f + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * f * f + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * f * f * f);
+    return [q(0), q(1)];
+  };
+  // a brush line: pressed in the middle, lifted at both ends (w: its widest), filled as one shape
+  const brush = (pts, w, col = INK, { a = 0.18, b = 0.3, tail = 0.25 } = {}) => {
+    const N = Math.max(8, pts.length * 8), L = [], Rr = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, p = cr(pts, t), p2 = cr(pts, Math.min(1, t + 1 / N)), p1 = cr(pts, Math.max(0, t - 1 / N));
+      let dx = p2[0] - p1[0], dy = p2[1] - p1[1]; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+      const prof = t < a ? 0.35 + 0.65 * (t / a) : t > 1 - b ? tail + (1 - tail) * ((1 - t) / b) : 1;
+      const ww = w * prof * (0.85 + 0.15 * Math.sin(t * 9 + pts[0][0]));
+      L.push([p[0] - dy * ww / 2, p[1] + dx * ww / 2]); Rr.push([p[0] + dy * ww / 2, p[1] - dx * ww / 2]);
+    }
+    g.fillStyle = col; g.beginPath(); g.moveTo(L[0][0], L[0][1]); for (const q of L) g.lineTo(q[0], q[1]); for (let i = Rr.length - 1; i >= 0; i--) g.lineTo(Rr[i][0], Rr[i][1]); g.closePath(); g.fill();
+  };
+  // a wash: a soft-edged fill of thin colour
+  const wash = (pts, col, blur = 1.2) => {
+    g.save(); g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath();
+    const N = pts.length * 6; for (let i = 0; i <= N; i++) { const p = cr([...pts, pts[0]], i / N); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }
+    g.closePath(); g.fill(); g.restore();
+  };
+  const cell = (c, draw) => { g.save(); g.translate(c * 256, 0); g.beginPath(); g.rect(0, 0, 256, 512); g.clip(); draw(); g.restore(); };
+
+  // ---- the boatman: standing at the stern in a lunge towards the bow, leaning into the sweep's handle, which he holds
+  // at his chest with both hands; a shaggy straw cape spread over his shoulders to the thigh, pale trousers rolled to
+  // the knee, bare shins and feet; a broad straw hat tipped back; his face turned up a little, as in the scroll
+  cell(0, () => {
+    const SK = 'rgba(196,146,104,0.96)', TR = 'rgba(222,210,180,0.96)', ST = 'rgba(146,114,70,0.94)', HAT = 'rgba(180,150,98,0.96)';
+    // legs: the back one (left) braced and straight, the front one bent at the knee
+    wash([[84, 290], [110, 292], [112, 380], [98, 420], [80, 420], [86, 360]], TR, 0.8);
+    wash([[118, 290], [150, 290], [176, 360], [174, 380], [152, 384], [128, 340]], TR, 0.8);
+    brush([[86, 300], [84, 370], [80, 420]], 2.6); brush([[110, 300], [110, 372], [98, 420]], 2.4);
+    brush([[148, 296], [176, 362], [172, 382]], 2.6); brush([[122, 300], [140, 344], [150, 384]], 2.4);
+    brush([[80, 412], [98, 414]], 1.6, INK2); brush([[150, 376], [172, 374]], 1.6, INK2);
+    wash([[82, 418], [98, 418], [96, 486], [82, 486]], SK, 0.6); wash([[152, 382], [172, 380], [184, 480], [166, 482]], SK, 0.6);
+    brush([[82, 420], [84, 452], [82, 486]], 2.2); brush([[97, 420], [94, 456], [96, 484]], 2); brush([[152, 384], [160, 430], [168, 482]], 2.2); brush([[172, 382], [176, 430], [184, 478]], 2);
+    brush([[64, 494], [82, 486], [100, 490]], 3); brush([[164, 488], [186, 480], [204, 488]], 3);
+    // the arms, out from under the cape, forward to the handle at his chest (hands at about 200, 176)
+    wash([[132, 160], [196, 166], [200, 186], [132, 198]], 'rgba(92,74,52,0.96)', 0.8);
+    brush([[134, 160], [168, 162], [196, 166]], 2.6); brush([[134, 198], [168, 192], [198, 186]], 2.6);
+    wash([[194, 164], [212, 164], [214, 188], [196, 190]], SK, 0.6); brush([[196, 164], [212, 166], [214, 186], [198, 190]], 2.2);
+    // the straw cape: wide over the shoulders, ragged at its foot; its wash, then strokes of straw, darker in its folds
+    wash([[100, 112], [138, 110], [168, 138], [182, 210], [186, 296], [150, 306], [100, 304], [58, 298], [56, 214], [70, 140]], ST, 1.4);
+    for (let i = 0; i < 150; i++) {
+      const s = R(), x0 = 64 + s * 112 + (R() - 0.5) * 8, y0 = 116 + R() * 130, len = 30 + R() * 80, fl = (s - 0.45) * 26;
+      const dk = R(); brush([[x0, y0], [x0 + fl * 0.4 + (R() - 0.5) * 6, y0 + len * 0.5], [x0 + fl + (R() - 0.5) * 8, Math.min(314, y0 + len)]], 0.9 + R() * 1.5, dk < 0.35 ? INK2 : dk < 0.7 ? 'rgba(96,72,40,0.78)' : 'rgba(204,172,112,0.72)', { a: 0.1, b: 0.5, tail: 0.1 });
+    }
+    brush([[100, 112], [74, 140], [58, 214], [56, 296]], 3); brush([[138, 112], [166, 138], [180, 210], [186, 292]], 2.8);
+    for (let x = 58; x < 186; x += 9) brush([[x + (R() - 0.5) * 4, 290 + R() * 8], [x + (x - 120) * 0.08, 308 + R() * 12]], 1.6, INK2, { a: 0.1, b: 0.6, tail: 0.05 });
+    // the head, turned up a little towards the bow: a warm wash, and the lines he gives it (brow, eye, nose, lips); a
+    // short dark beard
+    wash([[112, 82], [134, 76], [148, 88], [150, 104], [140, 120], [118, 120], [108, 102]], SK, 0.7);
+    brush([[114, 82], [108, 102], [118, 120], [130, 122]], 2.2); brush([[134, 78], [146, 88], [152, 96], [147, 100], [150, 108], [141, 116], [134, 122]], 2.2);
+    brush([[130, 88], [140, 86]], 1.6); brush([[133, 94], [139, 93]], 1.5); brush([[138, 112], [144, 111]], 1.3, INK2);
+    wash([[118, 114], [136, 118], [132, 130], [118, 126]], 'rgba(58,44,30,0.5)', 0.8);
+    // the hat: a broad flat cone tipped back on his head, ringed in ink, ribbed from its crown
+    g.save(); g.translate(126, 78); g.rotate(-0.28); g.translate(-126, -78);
+    wash([[76, 84], [112, 56], [128, 50], [160, 66], [178, 84], [126, 90]], HAT, 0.8);
+    brush([[74, 86], [126, 92], [180, 86]], 3); brush([[76, 84], [110, 58], [128, 50]], 2.6); brush([[128, 50], [158, 66], [180, 86]], 2.6);
+    for (let k = 0; k < 8; k++) { const f = k / 7; brush([[128, 52], [82 + f * 94, 87 + Math.sin(f * 3.1) * 4]], 1.1, INK2, { a: 0.1, b: 0.3 }); }
+    g.restore();
+  });
+
+  // ---- the gentleman, seated at the mouth of the awning, his knees drawn up and his arms wrapped round them in his
+  // big sleeves; the pale robe in a light wash with a few sure fold lines; the pale blue hood over his head, falling on
+  // his shoulders; his face turned three-quarters to the bow, ruddy, with brows, eyes, nose and a little beard
+  const gent = (c, up) => cell(c, () => {
+    const SK = 'rgba(206,148,106,0.96)', RB = 'rgba(238,232,214,0.97)', RBs = 'rgba(176,166,140,0.45)', BL = 'rgba(134,188,208,0.97)', BL2 = 'rgba(92,146,172,0.55)';
+    // the robe: his back curved, the knees drawn up high at the right, the hem on the deck
+    wash([[100, 296], [148, 304], [174, 336], [200, 364], [216, 392], [212, 440], [206, 474], [150, 480], [90, 478], [70, 446], [70, 380], [80, 330]], RB, 1.0);
+    // a little grey wash pooled in its folds and under the knees
+    wash([[80, 340], [96, 330], [100, 420], [80, 452]], RBs, 4); wash([[150, 430], [206, 424], [204, 470], [156, 472]], RBs, 4); wash([[120, 300], [150, 306], [160, 340], [126, 330]], RBs, 4);
+    // its contour: the back, the knees, the shins to the deck, the hem
+    brush([[100, 296], [82, 326], [70, 380], [68, 446], [88, 476]], 3); brush([[88, 478], [150, 482], [206, 474]], 2.6, INK, { a: 0.1, b: 0.2, tail: 0.5 });
+    brush([[170, 334], [200, 362], [216, 392], [212, 440], [206, 474]], 2.8);
+    // the sleeves wrapped over the knees: a long fold, its open end hanging down in front of the shins
+    wash([[110, 352], [166, 340], [204, 370], [208, 404], [190, 420], [176, 396], [120, 396]], RB, 0.8);
+    brush([[110, 352], [140, 344], [168, 342], [202, 368], [210, 400]], 2.4); brush([[120, 396], [160, 398], [180, 400], [190, 420], [208, 404]], 2.6);
+    brush([[176, 352], [178, 396]], 1.5, INK2); brush([[192, 404], [196, 418]], 1.5, INK2);
+    // a few long folds, sure, from the hip and down the shins
+    brush([[96, 400], [108, 436], [104, 472]], 1.9); brush([[132, 404], [140, 440], [136, 476]], 1.7, INK2); brush([[184, 424], [190, 450], [186, 474]], 1.7, INK2);
+    brush([[90, 330], [94, 370], [88, 400]], 1.6, INK2);
+    // the head, lifted a little when he looks up at the gate
+    g.save(); g.translate(146, 282); g.rotate(up ? -0.24 : 0); g.translate(-146, -282);
+    // the hood: a pale blue cloth over his head, falling behind on to his shoulders and back
+    wash([[96, 306], [92, 260], [104, 222], [128, 198], [156, 194], [176, 208], [180, 236], [166, 270], [150, 296], [120, 312]], BL, 1.0);
+    wash([[96, 300], [96, 260], [110, 226], [128, 248], [126, 300]], BL2, 3);
+    // the face, three-quarters to the right, ruddy
+    wash([[134, 222], [162, 214], [178, 228], [180, 252], [170, 272], [146, 274], [134, 254]], SK, 0.7);
+    // the hood's edge round the face, and its outline
+    brush([[132, 216], [160, 208], [178, 220], [182, 232]], 2.6); brush([[134, 220], [130, 250], [140, 270], [150, 280], [152, 296]], 2.6);
+    brush([[96, 304], [90, 262], [104, 222], [128, 198], [156, 192], [176, 206], [182, 226]], 3);
+    brush([[96, 306], [124, 312], [152, 298]], 2.2); brush([[112, 252], [110, 296]], 1.4, INK2);
+    // his jaw and cheek; brows, eyes, nose, mouth and a little beard: the few lines he gives a face
+    brush([[180, 234], [183, 244], [178, 250], [181, 258], [174, 268], [160, 276]], 2.2);
+    brush([[147, 232], [157, 229]], 1.8); brush([[165, 231], [175, 230]], 1.8);
+    brush([[149, 239], [156, 238]], 1.6); brush([[166, 238], [172, 238]], 1.6);
+    brush([[170, 242], [174, 252], [168, 254]], 1.4, INK2); brush([[160, 261], [171, 260]], 1.4, INK2);
+    wash([[152, 264], [172, 264], [166, 280], [152, 278]], 'rgba(58,44,34,0.42)', 0.8);
+    g.restore();
+  });
+  gent(1, false); gent(2, true);
+}
+
+const FIG = [
+  // W, H (metres, as drawn in the boat), the feet's height in the card (fraction from its foot), where the anchor is
+  // across the card (fraction of its width from the middle), the hands (x from the middle, y from the foot)
+  { W: 0.19, H: 0.38, foot: 18 / 512, cx: -2 / 256, hx: 76 / 256, hy: 1 - 177 / 512 },
+  { W: 0.15, H: 0.3, foot: 34 / 512, cx: -14 / 256 },
+];
+function figMesh(L, R) {
+  const tex = canvasTexture(768, 512, g => paintFigures(g, R)); tex.anisotropy = 4;
+  const geo = new THREE.PlaneGeometry(1, 1), n = 4;
+  const aA = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), aB = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
+  aA.setUsage(THREE.DynamicDrawUsage); aB.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aA', aA); geo.setAttribute('aB', aB);
+  const u = { tFig: { value: tex }, uK: { value: 0 }, uLight: { value: 0.84 }, cInk: { value: new THREE.Color('#221a13') } };
+  const m = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false });
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', /* glsl */`#include <common>
+attribute vec4 aA; attribute vec4 aB; varying vec2 vQ; varying vec4 vA; varying vec4 vB;`)
+      .replace('#include <begin_vertex>', /* glsl */`vec3 transformed = vec3(position);
+  transformed.x += aB.y * (position.y + 0.5);      // (it leans at the top; the feet stay)
+  vQ = position.xy + 0.5; vA = aA; vB = aB;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
+uniform sampler2D tFig; uniform float uK, uLight; uniform vec3 cInk; varying vec2 vQ; varying vec4 vA; varying vec4 vB;`)
+      .replace('#include <color_fragment>', /* glsl */`
+  // (one drawing or the other, speck by speck, k of the way; drawn in and out the same way)
+  float hq = fract(sin(dot(floor(gl_FragCoord.xy / 2.0), vec2(12.9898, 78.233))) * 43758.5453);
+  float cl = hq < vA.z ? vA.y : vA.x;
+  vec2 uv = vec2((cl + clamp(vQ.x, 0.004, 0.996)) / 3.0, clamp(vQ.y, 0.002, 0.998));
+  vec4 tx = texture2D(tFig, uv);
+  if (hq > uK * vB.x) discard;
+  if (vA.w > 0.5) {
+    // the rim behind: the figure's shape, a little bigger, in ink
+    if (max(tx.a, texture2D(tFig, uv, 1.5).a * 1.5) < 0.4) discard;
+    diffuseColor = vec4(cInk, 1.0);
+  } else {
+    if (tx.a < 0.5) discard;
+    diffuseColor = vec4(tx.rgb * uLight, 1.0);
+  }`);
+  };
+  m.customProgramCacheKey = () => 'life13954figs';
+  const im = new THREE.InstancedMesh(geo, m, n); im.frustumCulled = false; im.renderOrder = 5;
+  L.add(im); im.u = u; im.aA = aA; im.aB = aB;
+  return im;
+}
+
 // ================================================================ the show
 let TOLD = false;
 const SB = V(KB, KB, KB), MB = new THREE.Matrix4(), ML = new THREE.Matrix4(), MO = new THREE.Matrix4(), QL = new THREE.Quaternion(), EL = new THREE.Euler(0, 0, 0, 'YXZ'), PL = V(), SL = V(1, 1, 1);
@@ -629,13 +653,13 @@ lifeFor(13954, {
     this.v = V(); this.w = V();
     // everything that stands still, in one geometry, drawn root to tip
     const S = new Ink(); bankGeo(S, c, R); treeGeo(S, c, R); gateGeo(S, c, R);
-    const all = [S.geo(), boatGeo(c, R), boatmanGeo(c, R), armsGeo(c, R), sweepGeo(c), gentGeo(c, R), headGeo(c, R)];
+    const all = [S.geo(), boatGeo(c, R), sweepGeo(c)];
     let verts = 0; for (const g of all) verts += g.attributes.position.count;
     const mat = this.mat = inkPaint({ glow: 0.6, edge: 0.58 });
     const rig = this.rig = L.rig(12, verts + 16, mat), ids = all.map(g => rig.geo(g)); for (const g of all) g.dispose();
-    [this.scene, this.boat, this.man, this.arms, this.sweep, this.gent, this.head] = ids.map(id => rig.add(id));
+    [this.scene, this.boat, this.sweep] = ids.map(id => rig.add(id));
     const o = L.floor(0, 0, V()); rig.put(this.scene, o.x, L.y + 0.002, o.z, L.yawOut);
-    this.water = waterMesh(L, c, R); this.snow = snowMesh(L, c, R);
+    this.water = waterMesh(L, c, R); this.snow = snowMesh(L, c, R); this.figs = figMesh(L, R); this.hw = V(); this.pw = V(); this.cw = V();
     this.legA = curve(LEG_A); this.legB = curve(LEG_B);
     const ta = this.legA.getTangentAt(1, V()), tb = this.legB.getTangentAt(1, V()), t0 = this.legA.getTangentAt(0, V()), t1 = this.legB.getTangentAt(0, V());
     this.thA0 = Math.atan2(t0.z, t0.x); this.thA1 = Math.atan2(ta.z, ta.x); this.thB0 = Math.atan2(t1.z, t1.x); this.thB1 = Math.atan2(tb.z, tb.x);
@@ -647,7 +671,7 @@ lifeFor(13954, {
     this.hideAll();
   },
 
-  hideAll() { const r = this.rig; for (const i of [this.scene, this.boat, this.man, this.arms, this.sweep, this.gent, this.head]) r.show(i, false); this.water.visible = false; this.snow.visible = false; },
+  hideAll() { const r = this.rig; for (const i of [this.scene, this.boat, this.sweep]) r.show(i, false); this.water.visible = false; this.snow.visible = false; this.figs.visible = false; },
 
   // ---------------------------------------------------------------- where the boat is at show-time t
   // fills o = { u, o (where its middle is), th (its heading, as an angle in the stage), go (0..1: under way), scull
@@ -695,21 +719,37 @@ lifeFor(13954, {
     // the sweep on its pin: side to side, the blade turning in the water
     const sy = 0.2 * sw * scull, sp = -0.04 * scull * Math.cos(ph * TAU);
     this.child(this.sweep, PIN.x, PIN.y, PIN.z, sy, sp, 0.25 * scull * Math.cos(ph * TAU));
-    // the boatman: leaning into it and back, his weight going with the sweep; still when it is still
-    const lean = 0.07 + 0.08 * scull * (0.5 + 0.5 * Math.cos(ph * TAU)), swayR = 0.06 * scull * sw;
-    this.child(this.man, MAN.x, MAN.y, MAN.z, 0.15 * scull * sw, lean * 0.6, swayR);
-    // his arms on the handle: they follow it (the handle is ahead of him; the arms turn about the shoulders)
-    ML.multiply(this.local(ARMS.x, ARMS.y, ARMS.z, 0.25 * sw * scull, 0.06 + 0.12 * scull * Math.cos(ph * TAU) - lean * 0.6, 0)); rig.mat(this.arms, MO.copy(MB).multiply(ML));
-    // the gentleman, and his head: turned a little to us; at the gate he lifts it and looks up at the gate, then sinks back
+    this.hw.copy(HANDLE).applyMatrix4(MO);                                      // (the handle, where it is now)
+    // the gentleman: at the gate he lifts his head and looks up at the gate, then sinks back
     const tau = t >= C0 ? (t - C0) % PERIOD : -1;
-    const look = tau < 0 ? 0 : sm((tau - R_LOOK) / 0.5) * (1 - sm((tau - (R_TURN - 0.15)) / 0.55)), settle = tau < 0 ? 0 : hump(tau, R_TURN - 0.1, R_TURN + 0.9);
-    let hy = -0.55, hp = 0.08 + 0.12 * settle;
-    if (look > 0) {
-      const g = GATE, du = g[0] - st.u, dd = g[1] - st.o, lx = du * ho - dd * hu, lz = du * hu + dd * ho;
-      hy = lerp(-0.55, Math.max(-1.1, Math.min(1.1, Math.atan2(lx, lz))), look); hp = lerp(hp, -0.32, look);
+    const look = tau < 0 ? 0 : sm((tau - R_LOOK) / 0.5) * (1 - sm((tau - (R_TURN - 0.15)) / 0.55));
+    // the two cards: which way the bow is, in the room
+    const hx = hu * L.tx + ho * L.nx, hz = hu * L.tz + ho * L.nz;
+    this.pw.copy(MAN).applyMatrix4(MB); this.card(L, 0, this.pw, FIG[0], 0, 0, 0, hx, hz, this.hw);
+    this.pw.copy(SEAT).applyMatrix4(MB); this.card(L, 1, this.pw, FIG[1], 1, 2, look > 0.5 ? 1 : 0, hx, hz, null);      // (his head goes up, and comes down, in one move)
+    this.figs.instanceMatrix.needsUpdate = true; this.figs.aA.needsUpdate = true; this.figs.aB.needsUpdate = true;
+  },
+  // a figure's card (and its ink rim behind it) standing at P: turned to the room and the eye, facing the bow; cells c0
+  // and c1, k of the way from one to the other; its top leaning so that its hands are on the handle, if it has one
+  card(L, i, P, F, c0, c1, k, hx, hz, hand) {
+    const cam = L.k.G.camera, dx = cam.position.x - P.x, dz = cam.position.z - P.z;
+    const th = Math.atan2(dx * L.tx + dz * L.tz, dx * L.nx + dz * L.nz), tc = Math.max(-0.6, Math.min(0.6, th));
+    const Nx = L.nx * Math.cos(tc) + L.tx * Math.sin(tc), Nz = L.nz * Math.cos(tc) + L.tz * Math.sin(tc), Xx = Nz, Xz = -Nx;
+    const edge = 1 - sm((Math.abs(th - tc) - 0.75) / 0.4);
+    const d = hx * Xx + hz * Xz, sx = (d < 0 ? -1 : 1) * Math.max(0.3, Math.min(1, Math.abs(d) * 3));
+    const W = F.W * sx, H = F.H, cx = P.x + Xx * F.cx * W, cz = P.z + Xz * F.cx * W, cy = P.y + H * (0.5 - F.foot);
+    let shear = 0;
+    if (hand) { const want = (hand.x - P.x) * Xx + (hand.z - P.z) * Xz, has = F.cx * W + F.hx * W; shear = Math.max(-0.35, Math.min(0.35, (want - has) / (W * F.hy))); }
+    const M = this.figs.instanceMatrix.array, A = this.figs.aA.array, B = this.figs.aB.array;
+    for (const [j, back, grow] of [[i, 0, 1], [i + 2, 0.004, 1.035]]) {
+      const o = j * 16;
+      M[o] = Xx * W * grow; M[o + 1] = 0; M[o + 2] = Xz * W * grow; M[o + 3] = 0;
+      M[o + 4] = 0; M[o + 5] = H * grow; M[o + 6] = 0; M[o + 7] = 0;
+      M[o + 8] = Nx; M[o + 9] = 0; M[o + 10] = Nz; M[o + 11] = 0;
+      M[o + 12] = cx - Nx * back; M[o + 13] = cy; M[o + 14] = cz - Nz * back; M[o + 15] = 1;
+      A[j * 4] = c0; A[j * 4 + 1] = c1; A[j * 4 + 2] = k; A[j * 4 + 3] = back > 0 ? 1 : 0;
+      B[j * 4] = edge; B[j * 4 + 1] = shear; B[j * 4 + 2] = 0; B[j * 4 + 3] = 0;
     }
-    this.child(this.gent, SEAT.x, SEAT.y, SEAT.z, -0.45, -0.04 * look + 0.05 * settle, 0);
-    ML.multiply(this.local(NECK.x, NECK.y + 0.006 * look, NECK.z, hy + 0.45, hp, 0)); rig.mat(this.head, MO.copy(MB).multiply(ML));
   },
   // a part at (x, y, z) in the boat, turned yaw, pitch, roll: leaves ML as its matrix in the boat's frame
   child(id, x, y, z, yaw, pitch, roll) { ML.copy(this.local(x, y, z, yaw, pitch, roll)); this.rig.mat(id, MO.copy(MB).multiply(ML)); },
@@ -772,7 +812,7 @@ lifeFor(13954, {
     const snow = away ? 0 : showing ? ramp(t, T_SNOW[0], T_SNOW[1]) : from ? from.snow * (1 - ramp(rk, 0, 0.5)) : 0;
     mu.uDraw.value = draw; mu.uShow.value = show;
     rig.show(this.scene, draw > 0.001);
-    const on = show > 0.001; for (const i of [this.boat, this.man, this.arms, this.sweep, this.gent, this.head]) rig.show(i, on);
+    const on = show > 0.001; for (const i of [this.boat, this.sweep]) rig.show(i, on); this.figs.visible = on; this.figs.u.uK.value = sm(show * 1.15);
     const W = this.water.u; W.uTime.value = clock; W.uSpread.value = spread; W.uCalm.value = calm ? 1 : 0; this.water.visible = spread > 0.002 || on;
     const Sn = this.snow.u; Sn.uTime.value = clock * (calm ? 0.85 : 1); Sn.uAmt.value = snow; Sn.uSway.value = calm ? 0.5 : 1; this.snow.visible = snow > 0.002;
 
