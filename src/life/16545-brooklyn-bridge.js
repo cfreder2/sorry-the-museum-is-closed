@@ -72,6 +72,7 @@ const C = {
 const BERTH = [0.9, 0.69], OFF = [0.68, 0.42], LEFT = [0.66, 0.42];
 const RUN = [[0.66, 0.42], [0.2, 0.405], [-0.35, 0.375], [-0.8, 0.32], [-1.15, 0.22], [-1.38, 0.09], [-1.47, -0.02]];
 const TUG_OUT = [1.66, 0.05];
+const bez = (f, a, b, k) => (1 - f) * (1 - f) * a + 2 * (1 - f) * f * k + f * f * b, dz = (f, a, b, k) => 2 * (1 - f) * (k - a) + 2 * f * (b - k);
 const TOWD = 0.86;             // from her middle to the tug's, towing
 const WIND = [-0.55, 0.85];    // the way the wind blows once it comes (left, out into the room), on the floor
 
@@ -910,20 +911,19 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
     // the tug's engine: from when it comes out to when it goes in; slower and heavier while it pulls
     for (let t = C.tugIn[0] + 0.1, ph = 0; t < C.tugGone;) {
       const pull = t > C.tow[0] && t < C.tow[1] ? 1 : 0, far = t > 4.0 ? 1 - sm(t, 4.0, C.tugGone) : 1;
-      ev.push({ t, noise: true, d: 0.12 + 0.08 * pull, vol: (0.008 + 0.009 * pull) * v * far, lp: 420 - 120 * pull, attack: att + 0.01 * pull });
+      if (pull || ph % 2 === 0) ev.push({ t, noise: true, d: 0.12 + 0.08 * pull, vol: (0.008 + 0.009 * pull) * v * far, lp: 420 - 120 * pull, attack: att + 0.01 * pull });
       ev.push({ t, f: 74 - 12 * pull, d: 0.12 + 0.06 * pull, type: 'sine', vol: (0.014 + 0.02 * pull) * v * far, attack: att });
       t += pull ? 0.52 : 0.34; ph++;
     }
     // her bell: two strokes, twice (struck in pairs, as a ship's bell is)
     for (const [dt, vol] of [[0, 1], [0.32, 0.85], [0.95, 0.9], [1.27, 0.8]]) {
       ev.push({ t: C.bell + dt, f: 1046.5, d: calm ? 1.6 : 1.9, type: 'sine', vol: 0.03 * vol * v, attack: calm ? 0.02 : 0.003, over: 2.76, overVol: 0.35 });
-      ev.push({ t: C.bell + dt, f: 1046.5 * 4.07, d: 0.25, type: 'sine', vol: 0.006 * vol * v, attack: 0.002 });
     }
     // the lines come off the bollards
     ev.push({ t: C.tow[0] - 0.05, noise: true, d: 0.18, vol: 0.012 * v, bp: 700, q: 2, attack: calm ? 0.04 : 0.01 });
     ev.push({ t: C.tow[0] + 0.2, noise: true, d: 0.14, vol: 0.009 * v, bp: 600, q: 2, attack: calm ? 0.04 : 0.01 });
-    // each sail let fall: a soft drop of canvas
-    for (const sl of SAILS) { const t = C.loose + this.dropAt(sl.ord); ev.push({ t: t + 0.1, noise: true, d: 0.16, vol: 0.008 * v, bp: 900, q: 1.2, attack: calm ? 0.05 : 0.015 }); }
+    // the sails let fall: a soft drop of canvas (every other one: they come close together)
+    for (const sl of SAILS) { if (sl.ord % 2) continue; const t = C.loose + this.dropAt(sl.ord); ev.push({ t: t + 0.1, noise: true, d: 0.16, vol: 0.008 * v, bp: 900, q: 1.2, attack: calm ? 0.05 : 0.015 }); }
     // the gust coming over the water, and the sails filling: a deep soft whump, and the yards and masts taking it
     ev.push({ t: C.gust, noise: true, d: 0.9, vol: 0.016 * v, hp: 260, lp: 1600, attack: 0.45 });
     ev.push({ t: C.fill - 0.02, noise: true, d: calm ? 0.6 : 0.38, vol: (calm ? 0.03 : 0.05) * v, lp: 240, attack: calm ? 0.12 : 0.02 });
@@ -989,7 +989,6 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
   // where the tug lies to tow her: ahead of her bow, a towline's length beyond her jib-boom, a little towards the wall
   ahead(S, o) { const d = TOWD; o.u = S.u + S.du * d - S.dv * 0.04; o.o = S.o + S.dv * d + S.du * 0.04; o.du = S.du; o.dv = S.dv; o.sp = S.sp; return o; },
   tugAt(c, o) {
-    const bez = (f, a, b, k) => (1 - f) * (1 - f) * a + 2 * (1 - f) * f * k + f * f * b, dz = (f, a, b, k) => 2 * (1 - f) * (k - a) + 2 * f * (b - k);
     if (c <= C.tow[0]) {
       // out of the wall's foot, down the river on her far side, and round to lie ahead of her
       const A = this.ahead(this.shipAt(0, this.sq), this.tq0), f = ease.inOut(ramp(c, C.tugIn[0], C.tugIn[1])), u0 = TUG_OUT[0], o0 = TUG_OUT[1], u1 = 0.72, o1 = 0.14;
@@ -1050,11 +1049,11 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
     rig.show(this.iShip, shipRev > 0.002); rig.mat(this.iShip, this.ship.M); this.inst(this.iShip, shipRev, SHIP_H);
     // the yards come round to the wind as the sails fill
     const brace = 0.62 * clamp01(sm(c, C.fill - 0.1, C.fill + 0.7)), braces = this.su.uBrace.value; braces.set(brace, brace * 0.97, brace * 0.94);
-    MASTS.forEach((m, i) => {
-      const id = this.iYard[i]; rig.show(id, shipRev > 0.002); this.inst(id, shipRev, SHIP_H);
+    for (let i = 0; i < MASTS.length; i++) {
+      const m = MASTS[i], id = this.iYard[i]; rig.show(id, shipRev > 0.002); this.inst(id, shipRev, SHIP_H);
       this.e.set(0, braces.getComponent(i), 0, 'YXZ'); this.qt.setFromEuler(this.e); this.m5.compose(this.a.set(0, 0, m.z), this.qt, this.s3);
       this.m4.multiplyMatrices(this.ship.M, this.m5); rig.mat(id, this.m4);
-    });
+    }
     // her lines to the wharf: bow and stern, made fast to bollards, until they are let go
     const linesOn = c < C.tow[0] + 0.05 && shipRev > 0.05;
     for (let j = 0; j < 2; j++) {
@@ -1113,12 +1112,13 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
     // the people aboard: three aloft until the sails are down, then down the rigging; one at her wheel
     if (shipRev > 0.3) {
       const al = clamp01((shipRev - 0.3) / 0.4), M = this.ship.M;
-      this.crew.forEach((cr, i) => {
+      for (let i = 0; i < this.crew.length; i++) {
+        const cr = this.crew[i];
         const m = MASTS[cr.m], yd = m.yards[cr.k], down = sm(c, C.loose + 0.35 + i * 0.12, C.loose + 0.95 + i * 0.12);
         const y = lerp(yd[0] - 0.006, SHIP.free + 0.008, down), z = m.z - 0.012, x = cr.x * (1 - down * 0.7);
         const k2 = al * (1 - sm(down, 0.85, 1));
         if (k2 > 0.01) this.man(L, M, x, y, z, k2, i % 2 ? this.cMan2 : this.cMan, braces.getComponent(cr.m) * (1 - down), m.z);
-      });
+      }
       this.man(L, M, 0.0, SHIP.free + 0.004, -0.33, al, this.cMan, 0, 0);
     }
     // the chimneys' smoke: a few soft strokes of his grey-violet, going up from the pot in the still air, bent over and
