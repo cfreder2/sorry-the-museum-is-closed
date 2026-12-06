@@ -54,6 +54,7 @@ const TESTS = [
   { key: 'goose', id: 212492, what: 'Shen Kai, Geese on a Riverbank: the goose from the bank, out for a walk', lampAt: [85, 109.5], herdAt: [84.5, 113], eye: { d0: 2.5, h: 0.9, lift: 0.3 } },
   { key: 'sketchhorse', id: 93781, what: 'Bonheur, Study for The Horse Fair: the chestnut, loose, in her line', lampAt: [56.5, 87.2], herdAt: [56.2, 86.4], eye: { d0: 3.0, h: 1.0, lift: 0.4 } },
   { key: 'leaves', id: 14586, what: 'van Gogh, The Poet’s Garden: a few of its gold leaves', lampAt: [196, -3.3], herdAt: [195, -1.5], eye: { d0: 2.4, h: 0.9, lift: 0.15 } },
+  { key: 'butterfly', id: 64029, what: 'Brueghel, Bouquet of Flowers in an Earthenware Vase: the tortoiseshell butterfly', lampAt: [81.5, 112], herdAt: [80, 114.5], eye: { d0: 2.4, h: 0.9, lift: 0.3 } },
 ].filter(t => !ONLY || ONLY.includes(t.key));
 
 const b = await puppeteer.launch({ headless: 'new', protocolTimeout: 900000, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
