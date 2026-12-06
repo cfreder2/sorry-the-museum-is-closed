@@ -9,10 +9,10 @@
 // all round and below it the sea, pearl grey, going up into a white horizon. Nothing in it moves but the air. So the
 // word is the thing the picture is made of, haze, and the show is the haze lifting off it.
 //
-// Look at it and his white comes out first: pearly veils of it (long level touches, white, lilac, pale rose, thin
-// enough to see through at their edges) come down from under the frame and settle low and flat over the floor, and in
-// them the cliff comes up out of the floor, a headland with the house on its edge, growing course by course out
-// of its top. Then the wind off the sea takes the haze, steadily from the left: veil by veil it thins, lifts a little
+// Look at it and the cliff comes up out of the floor in his white: a headland with the house on its edge, growing
+// course by course out of its top, and the sea spreading out from the cliff's foot, all of it under a pearly film,
+// and as each part comes up, veils of the haze (long level touches, white, lilac, pale rose, thin enough to see
+// through at their edges) gather low and flat over it. Then the wind off the sea takes the haze, steadily from the left: veil by veil it thins, lifts a little
 // and drifts away over the water, stretching out, and where it has gone the cliff top has its colour back (the grass, the worn path, the
 // fence and its tangle of brambles, the cliff's face of ochre, rose and lilac falling to the water); the house comes
 // out rose and orange in the light (one low warm note as it does); and the sea below and beyond it clears: the pale
@@ -94,13 +94,14 @@ const landH = (u, o) => landTop(u, o) * sm(rimSD(u, o) + 0.02 * (vn(u * 18, o * 
   * sm(u + 0.16 * (vn(o * 4, 2.2) - 0.5) - 0.06 * Math.sin(o * 5.1), -1.38, -0.98) * (1 - sm(o + 0.1 * (vn(u * 4, 6.1) - 0.5) + 0.04 * Math.sin(u * 3.3 + 1.0), 0.97, 1.33));
 // how far the sea reaches from the cliff's foot: lobed, so its outline has no straight side anywhere
 const swing = (x, k, s) => 0.5 + 0.5 * Math.sin(x * k + s + 1.6 * vn(x * 2.5 + s, s * 1.7));
-const seaReach = (u, o) => 1.12 + 0.2 * fbm(u * 2.2 + 2.1, o * 2.2 + 5.3) - 0.34 * swing(Math.atan2(o - 0.75, u - 0.1), 6.5, 2.2);
-// (its last dabs end 0.22 out from seaEdge = 0 (0.11 at the back), inside the piece and its mesh: each side swings in
-// and out by about 0.17 m every 0.4 m, so none is straight; solid all round the cliff's foot, its front corner too)
-const seaEdge = (u, o) => Math.min(1.07 - Math.abs(u) - 0.3 * swing(o, 7.5, 1.3),
-  (o - 0.08 - 0.13 * swing(u, 7.0, 3.1)) * 2.0 - 0.22,
-  1.08 - o - 0.3 * swing(u, 7.0, 0.4) * sm(u, 0.15, 0.5) + 0.1 * (1 - sm(u, 0.05, 0.4)),
-  seaReach(u, o) - Math.max(0, -rimSD(u, o)));
+const seaReach = (u, o) => 1.3 + 0.2 * fbm(u * 2.2 + 2.1, o * 2.2 + 5.3) - 0.34 * swing(Math.atan2(o - 0.75, u - 0.1), 6.5, 2.2);
+// (and the band never past the piece's sides or front: a steep last term there, so a lobe reaching it is only clipped
+// at its tip)
+const seaLim = (u, o) => Math.min((1.29 - Math.abs(u)) * 3 - 0.22, (lerp(1.4, 1.31, sm(u, 0.1, 0.4)) - o) * 3 - 0.22);
+const seaEdge = (u, o) => Math.min(1.13 - Math.abs(u) - 0.3 * swing(o, 7.5, 1.3),
+  (o - 0.08 - 0.07 * swing(u, 7.0, 3.1)) * 2.5 - 0.22,
+  1.14 - o - 0.3 * swing(u, 7.0, 0.4) * sm(u, 0.15, 0.5) + 0.1 * (1 - sm(u, 0.05, 0.4)),
+  seaReach(u, o) - Math.max(0, -rimSD(u, o)), seaLim(u, o));
 // the haze's ceiling: under the picture's sightline from the floor in front of it (the toy's eye), so from down there
 // it never stands in front of the canvas, and lower out to the sides (the same from low down at either side)
 const hazeCap = (u, o) => Math.min(0.16 + 0.6 * (1.7 - o), lerp(0.9, 0.66, sm(Math.abs(u), 0.5, 0.9)));
@@ -270,11 +271,11 @@ lifeFor(16542, {
     { const NU = 66, NO = 36, b0 = pos.length / 3, E = [];
       for (let j = 0; j <= NO; j++) for (let i = 0; i <= NU; i++) {
         const u = lerp(-1.3, 1.3, i / NU), o = lerp(0.03, 1.4, j / NO), ed = seaEdge(u, o);
-        L.floor(u, o, v); v.y += 0.006; pos.push(v.x, v.y, v.z); uo.push(u, o, 1); hs.push(ed, Math.max(0, -rimSD(u, o))); qq.push(u, o); ww.push(0); rr.push(0); E.push([ed, landH(u, o)]);
+        L.floor(u, o, v); v.y += 0.006; pos.push(v.x, v.y, v.z); uo.push(u, o, 1); hs.push(ed, Math.max(0, -rimSD(u, o))); qq.push(u, o); ww.push(landH(u, o)); rr.push(0); E.push([ed, landH(u, o)]);
       }
       for (let j = 0; j < NO; j++) for (let i = 0; i < NU; i++) {
         const a = j * (NU + 1) + i, q = [a, a + 1, a + NU + 1, a + NU + 2];
-        if (Math.max(...q.map(k => E[k][0])) < -0.24 || Math.min(...q.map(k => E[k][1])) > 0.03) continue;      // (beyond its edge, or under the land)
+        if (Math.max(...q.map(k => E[k][0])) < -0.24 || Math.min(...q.map(k => E[k][1])) > 0.06) continue;      // (beyond its edge, or well under the land: it fades out under the land's edge in the shader)
         idx.push(b0 + q[0], b0 + q[2], b0 + q[1], b0 + q[1], b0 + q[2], b0 + q[3]);
       } }
     // the headland: a heightfield over the floor, rows from the wall outwards (so the near ones are drawn last). Its paint
@@ -359,7 +360,7 @@ lifeFor(16542, {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aUO; attribute vec2 aHS; attribute vec2 aQ; attribute float aW; attribute float aR; varying vec3 vUO; varying vec2 vHS; varying vec2 vQ; varying float vW; varying float vR; uniform float uRise;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vUO = aUO; vHS = aHS; vQ = aQ; vW = aW; vR = aR; if (aUO.z < 0.5 || aUO.z > 1.5) transformed.y -= aHS.x * (1.0 - uRise);');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform float uGrow, uLive, uTouch, uTop, uRise; uniform sampler2D tGrass, tGrassU, tPath, tRock, tSea, tUnder, tCrest, tTouch; uniform vec3 cHorizon, cAqua, cDeep, cRose, cShade, cBram;
+uniform float uGrow, uLive, uTouch, uTop, uRise, uHouse; uniform sampler2D tGrass, tGrassU, tPath, tRock, tSea, tUnder, tCrest, tTouch; uniform vec3 cHorizon, cAqua, cDeep, cRose, cShade, cBram;
 varying vec3 vUO; varying vec2 vHS; varying vec2 vQ; varying float vW; varying float vR; vec3 hCol; float hA;
 ${COMMON}`)
         .replace('#include <map_fragment>', `#include <map_fragment>
@@ -375,7 +376,7 @@ if (vUO.z < 0.5 || vUO.z > 1.5) {
   float r = length(vec2(p.x * 0.55, p.y)) / 1.1;
   hA = smoothstep(-0.02, 0.07, uGrow * 1.6 - 0.25 - r + (tg.a - 0.66) * 0.3 + (tg2.a - 0.66) * 0.12);
   hA *= smoothstep(0.002, 0.012, hh + (tg.a - 0.66) * 0.06 + (tg2.a - 0.66) * 0.03);
-  if (sk > -0.5) hA *= 1.0 - smoothstep(-0.14, 0.14, sk - 0.2 - 0.8 * blade);
+  if (sk > -0.5) hA *= (1.0 - smoothstep(-0.14, 0.14, sk - 0.2 - 0.8 * blade)) * smoothstep(0.15, 0.6, uHouse);      // (the skirt grows with the house)
   if (hA < 0.01) discard;
   vec3 c = tg.rgb * (0.92 + 0.16 * tg.a) * (0.9 + 0.2 * vno(p * 2.3 + 1.7));
   c = mix(c, c * vec3(0.94, 1.04, 0.98), 0.5 * vno(p * 1.1 + 5.0));
@@ -414,6 +415,11 @@ if (vUO.z < 0.5 || vUO.z > 1.5) {
   // it spreads out from the cliff's foot as the cliff rises
   float come = smoothstep(0.0, 0.12, uRise * uRise * uRise * 1.3 - dr * 0.95 - 0.06 + (ts2.a - 0.6) * 0.15);
   hA = sh * come * (0.35 + 0.65 * uRise);
+  // (it fades out under the land's foot, smoothly, so no edge of the mesh shows before the land has grown over it)
+  hA *= 1.0 - smoothstep(0.004, 0.03, vW);
+  // (while the haze is on it, its edge is soft: the fog's edge, not the water's)
+  float cs0 = clr(p.x, 0.6 * ts.a + 0.4 * ts2.a, uFrontS);
+  hA *= mix(1.0, smoothstep(-0.02, 0.3, ed + (ts2.a - 0.6) * 0.2), (1.0 - cs0) * min(1.0, uHazeW * 1.25));
   if (hA < 0.01) discard;
   float far = smoothstep(0.08, 0.8, dr);
   vec3 c = mix(ts.rgb, ts2.rgb, 0.4);
@@ -421,7 +427,9 @@ if (vUO.z < 0.5 || vUO.z > 1.5) {
   c = mix(c, cDeep * (0.9 + 0.2 * ts.r), 0.25 * smoothstep(0.2, 1.0, p.x) + 0.2 * far);
   // the swell: a slow broad shading across it, so from low down it reads as a surface
   float sw = vno(vec2(p.x * 2.2 + p.y * 0.8 - uT * 0.05, p.y * 4.5 + uT * 0.08));
-  c *= 0.8 + 0.34 * sw;
+  c *= 0.74 + 0.46 * sw;
+  // (each of his touches its own tone, so even under the haze it is a painted surface, never an even sheet)
+  c *= 0.86 + 0.28 * fract(ts.a * 7.31 + ts2.a * 3.17);
   c = greyed(c, 0.8) * 0.72;
   // where the haze has gone off the water, his breaks in the grey: the bright green under it, in broken level streaks
   float n = 0.6 * ts.a + 0.4 * ts2.a, cs = clr(p.x, n, uFrontS);
@@ -445,8 +453,9 @@ if (vUO.z < 0.5 || vUO.z > 1.5) {
   c = mix(c, vec3(0.86, 0.88, 0.86), clamp(cm * 1.2, 0.0, 1.0) * uLive * 0.85);
   // the haze, as his dabs over a pearl film, heavy until it has gone off the water
   float hd = uHazeW * (1.0 - cs) * (0.55 + 0.45 * cloud(p));
-  c = mix(c, cPearl * (0.94 + 0.1 * ts.r), clamp(hd * 0.6, 0.0, 0.55));
-  c = hazeOver(c, p / 0.6 + vec2(0.21, 0.4), hd);
+  // (a thin pearl and only some of his white dabs, so the dark turquoise and its swell read through it)
+  c = mix(c, cPearl * (0.94 + 0.1 * ts.r), clamp(hd * 0.25, 0.0, 0.15));
+  c = hazeOver(c, p / 0.6 + vec2(0.21, 0.4), hd * 0.5);
   hCol = c;
 }`)
         .replace('#include <opaque_fragment>', '  outgoingLight = hCol * uExpose; diffuseColor.a = hA;\n#include <opaque_fragment>');
@@ -483,6 +492,8 @@ if (vUO.z < 0.5 || vUO.z > 1.5) {
       return [keep, Math.max(foot(p.x, p.y), 0.55 * sm(p.y, EH - 0.03, EH))];
     });
     face((s, t, o) => o.set(s * LEN, t * EH, -DEP / 2), 8, 3, (p, c) => [0, 0.3], shadeSt);
+    // (a floor of his stone just above its foot, inside: while it grows course by course you see it laid, never an empty frame)
+    face((s, t, o) => o.set(s * LEN, 0.012, (t - 0.5) * DEP), 6, 3, (p, c) => [0, 0.1]);
     // the gable ends: the near one, in shade (blue-violet), with its small high window and the pale square low down
     const gable = x => (s, t, o) => { const z = (s - 0.5) * DEP, top = EH + (RH - EH) * (1 - Math.abs(z) / (DEP / 2)); o.set(x, t * top, z); };
     // (the pale square crisp: a fine grid there, a hard edge and a darker rim round it)
@@ -549,6 +560,8 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     float lk = clr(uo.x - 0.15 * uo.y, n2, uFront);
     diffuseColor.rgb = greyed(diffuseColor.rgb, 0.86);
     diffuseColor.rgb *= mix(vec3(1.0), cWarm * 1.04, uWarm * lk);
+    // (while it grows, what shows through the open top is the course being laid, his stone, never the empty inside)
+    if (!gl_FrontFacing && uHouse < 0.98) diffuseColor.rgb = greyed(texture2D(tLit, vWp.xz / 0.07).rgb, 0.86) * 0.82;
     diffuseColor.rgb = hazeOver(diffuseColor.rgb, vST.xy / 0.6 + vec2(3.1, 1.7), min(1.0, hazeD(uo, n2) * 0.9)) * uExpose; }`);
     };
     mat.customProgramCacheKey = () => 'varengeville-house';
@@ -636,11 +649,22 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     const top = this.TOP - 0.12;
     const tints = [[col('#b4adb7', 0.08), 3], [col('#aca6b8', 0.08), 2], [col('#b8a8b0', 0.08), 1.4], [col('#a8b2ae', 0.08), 1.1]], tw = tints.reduce((a, b) => a + b[1], 0);
     const tint = () => { let x = R() * tw; for (const [c, w] of tints) if ((x -= w) <= 0) return c; return tints[0][0]; };
-    const blobs = [[HCU, HCO + 0.16, HT + 0.18, 0.55, 0.3, 0.07], [-1.0, 0.85, HT + 0.1, 0.32, 0.3, 0.05], [0.6, 0.75, 0.15, 0.55, 0.45, 0.06], [-0.6, 1.18, 0.25, 0.55, 0.12, 0.06], [0.15, 0.55, 0.2, 0.75, 0.12, 0.04]];
+    // (low groups, so from the look camera none stands out past the ground under it: over the house and the cliff top, the
+    // back-left, the right-hand sea and its back, the front slope, and the water behind the cliff)
+    const blobs = [[HCU, HCO + 0.16, HT + 0.13, 0.45, 0.22, 0.04], [-0.9, 0.9, HT + 0.05, 0.3, 0.25, 0.03], [0.55, 0.72, 0.07, 0.5, 0.38, 0.025],
+      [0.75, 0.42, 0.06, 0.35, 0.18, 0.02], [-0.6, 1.15, 0.2, 0.5, 0.12, 0.05], [0.15, 0.5, 0.1, 0.75, 0.12, 0.025]];
     const vol = blobs.map(b => b[3] * b[4]), vt = vol.reduce((a, b) => a + b, 0);
     const inHouse = (u, o, pad) => { const du = (u - G[0]) / HS, dO = (o - G[1]) / HS, x = du * DX[0] + dO * DX[1], z = du * DZ[0] + dO * DZ[1]; pad /= HS; return x > -OV - pad && x < LEN + OV + pad && Math.abs(z) < DEP / 2 + OV + pad; };
+    const over = (x, y) => landH(x, y) > 0.2 * HT || seaEdge(x, y) > -0.04;
+    // where a point h up lands on the floor seen from the look camera (from 1.45 m up, 2.2 m out, 0.5 m right): a card
+    // must lie over the ground there too, or it shows against the bare boards past the ground's edge
+    const C = [0.5, 2.2, 1.45], seen = (x, y, h) => { const k = h / (C[2] - h); return over(x + (x - C[0]) * k, y + (y - C[1]) * k); };
+    // when the ground under a point is up (the land grows out from the wall, the sea spreads from the cliff's foot)
+    const growAt = t => 0.12 + 0.88 * Math.pow(ramp(t, 0.02, 0.8), 0.9), riseAt = t => ease.inOut(ramp(t, 0.05, 0.8));
+    const upAt = (x, y) => { for (let t = 0; t < 2.5; t += 0.02) { const land = landH(x, y) > 0.2 * HT;
+      if (land ? growAt(t) * 1.6 - 0.25 - Math.hypot(x * 0.55, y) / 1.1 > 0.06 && riseAt(t) > 0.6 : Math.pow(riseAt(t), 3) * 1.3 - Math.max(0, -rimSD(x, y)) * 0.95 - 0.06 > 0.08) return t; } return 9; };
     this.veil = [];
-    for (let tries = 0; this.veil.length < 130 && tries < 12000; tries++) {
+    for (let tries = 0; this.veil.length < 130 && tries < 20000; tries++) {
       let x = R() * vt, bi = 0; while ((x -= vol[bi]) > 0 && bi < blobs.length - 1) bi++;
       const [bu, bo, bh, ru, ro, rh] = blobs[bi], px = RR(-1, 1), py = RR(-1, 1), pz = RR(-1, 1), r = Math.hypot(px, pz);
       if (r > 1 || R() > 1 - 0.5 * r * r) continue;
@@ -649,14 +673,22 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
       let h = bh + py * rh; const floorH = (inHouse(u, o, 0.1) ? BASE + (RH + 0.14) * HS + 0.03 : landH(u, o)) + wid * 0.6;
       // (and low enough near the back that from the look camera it lies on the floor, never against the skirting)
       h = Math.min(Math.max(h, floorH), Math.min(top, hazeCap(u, o), 0.6 * o - 0.06) - wid * 0.6); if (h < floorH) continue;
-      // (the whole card, at rest and drifting off as it lifts and stretches, lies over the solid sea or the land, never
-      // over bare floor: it is the haze over this place)
-      const drift = RR(0.22, 0.42), over = (x, y) => landH(x, y) > 0.2 * HT || seaEdge(x, y) > -0.04;
-      let fits = true; for (const qe of [0, 0.25, 0.5, 0.75, 1]) { const cu = u + drift * qe, hl = len * (1 + 0.5 * qe) / 2; if (!over(cu - hl, o) || !over(cu, o) || !over(cu + hl, o)) { fits = false; break; } }
-      if (!fits) continue;
+      // (the whole card, at rest and drifting off as it lifts and stretches, lies over the solid sea or the land, and so
+      // does its shadow on the floor from the look camera: never over bare floor. It drifts as far as it can, up to its
+      // own distance)
+      let drift = RR(0.22, 0.42), fits = false;
+      for (; drift > 0.07 && !fits; drift -= 0.05) {
+        fits = true;
+        for (const qe of [0, 0.25, 0.5, 0.75, 1]) { const cu = u + drift * qe, hl = len * (1 + 0.5 * qe) / 2, hh = h + 0.08 * qe;
+          if (!over(cu - hl, o) || !over(cu, o) || !over(cu + hl, o) || !seen(cu - hl, o, hh) || !seen(cu + hl, o, hh)) { fits = false; break; } }
+      }
+      if (!fits) continue; drift += 0.05;
+      // (it comes out only once the ground under all of it is up, and well before the wind takes it)
+      const tg = Math.max(upAt(u - len / 2, o), upAt(u, o), upAt(u + len / 2, o)), lift0 = liftAt(u);
+      if (tg > lift0 - 0.4) continue;
       const d = clamp01(o * 0.7 + Math.abs(u) * 0.35 + (top - h) * 0.3);
-      this.veil.push({ u, o, h, len, wid, c: tint().clone().multiplyScalar(RR(0.96, 1.05) * EXPOSE * 0.9), a: RR(0.7, 0.92) * (1 - 0.45 * r * r), cut: 0.03 + 0.2 * r,
-        ph: R() * TAU, rise: RR(0.85, 1.15), drift, umax: u + drift, d, tilt: RR(-0.06, 0.06), floorH, lift0: liftAt(u) });
+      this.veil.push({ u, o, h, len, wid, c: tint().clone().multiplyScalar(RR(0.96, 1.05) * EXPOSE * 0.9), a: RR(0.7, 0.92) * (1 - 0.45 * r * r) * (landH(u, o) > 0.2 * HT ? 1 : 0.72), cut: 0.03 + 0.2 * r,
+        ph: R() * TAU, rise: RR(0.85, 1.15), drift, umax: u + drift, d, tg, tilt: RR(-0.06, 0.06), floorH, lift0 });
     }
     this.veil.sort((a, b) => a.o - b.o);
     for (const q of S) {
@@ -731,15 +763,15 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     // drifts away over the sea, stretching out, to nothing
     const top = this.TOP - 0.12;
     for (const w of this.veil) {
-      const pour = ret ? 1 - sm(Rr, 0.4 + 0.2 * (1 - w.d), 0.68 + 0.14 * (1 - w.d)) : sm(t, 0.3 * w.d, 0.35 + 0.35 * w.d);
+      const pour = ret ? 1 - sm(Rr, 0.4 + 0.2 * (1 - w.d), 0.68 + 0.14 * (1 - w.d)) : sm(t, w.tg, w.tg + 0.3 + 0.25 * w.d);
       if (pour <= 0.002) continue;
       const q = clamp01((te - w.lift0) / (RISE * w.rise));
       if (q >= 0.95) continue;
       const qe = q * q * (3 - 2 * q), wander = (1 - qe) * sway, pe = 1 - (1 - pour) * (1 - pour);
       let u = w.u + w.drift * qe + 0.03 * Math.sin(t * 0.4 + w.ph) * wander, o = w.o, h = w.h + qe * (0.06 + 0.05 * w.rise) + 0.006 * Math.sin(t * 0.7 + w.ph * 1.3) * wander;
       const sz = 1 + 0.5 * qe;
-      // (coming out: it comes down and out from under the frame, low and away from the wall, settling where it will lie)
-      u = lerp(w.u * 0.55, u, pe); o = lerp(Math.max(0.3, w.o * 0.7), o, pe); h = lerp(lerp(top - w.wid * 0.6, w.h, 0.75), h, pe);
+      // (coming out: once the ground under it is up, it gathers low over it and settles where it will lie)
+      u = lerp(w.u - 0.05, u, pe); h = lerp(Math.max(w.floorH, w.h - 0.06), h, pe);
       // (once out, it keeps low near the back, so it never stands against the skirting, lifting or not)
       h = Math.min(Math.max(h, w.floorH * rise), Math.min(top, hazeCap(u, o), 0.6 * o - 0.06) - w.wid * 0.6); if (u > w.umax) u = w.umax;
       const a = w.a * sm(pour, 0, 0.4) * (1 - sm(q, 0.3, 0.95));
