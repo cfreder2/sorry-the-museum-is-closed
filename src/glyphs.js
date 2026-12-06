@@ -14,8 +14,12 @@
 // currentColor), the map and the radar (drawGlyph, sprite, on a 2D canvas), the woken works' walls (atlas: one texture,
 // every numeral in it, src/twenty.js) and the power-up's projected row (rowCanvas, src/greenlamp.js).
 
-export const ROOM = 20;                      // the slots in a row (the craft's room: src/finale.js ROOM)
-// The count as words: "7 / 20", and past the twenty "20 / 20 +1" (the owner, 2026-12-05: not "21 / 20"). [shown, rest]
+// The slots in a row: the living works the craft wants awake before it will go (the owner, 2026-12-06: "let's go with the 10
+// instead of the 20", so an 8-year-old can finish). The craft still carries twenty pictures (src/finale.js ROOM): the rest
+// of its easels are filled from the works you looked at most. The numerals themselves still run to twenty (NUMS).
+export const ROOM = 10;
+const NUMS = 20;                             // the numerals without the middle dot: 1 to 20
+// The count as words: "7 / 10", and past the ten "10 / 10 +1" (the owner, 2026-12-05: not "11 / 10"). [shown, rest]
 export const countParts = n => n > ROOM ? [ROOM, `/ ${ROOM} +${n - ROOM}`] : [n, `/ ${ROOM}`];
 export const countText = n => countParts(n).join(' ');
 export const GLYPH_GREEN = '#7dffa0';        // the visitors' green, as the HUD and the map draw it
@@ -28,7 +32,7 @@ const CR = 2.2;                              // the middle dot (twenty more)
 export function parts(n) {
   n = Math.max(0, Math.floor(+n || 0));
   if (n === 0) return { spokes: 0, dots: 0, twenty: false, empty: true };
-  const over = n > ROOM, m = over ? ((n - 1) % ROOM) + 1 : n;      // (21..40 as 1..20 with the middle dot)
+  const over = n > NUMS, m = over ? ((n - 1) % NUMS) + 1 : n;      // (21..40 as 1..20 with the middle dot)
   return { spokes: Math.floor(m / 5), dots: m % 5, twenty: over, empty: false };
 }
 // Its strokes in the 24-unit square, centred on 0,0, y down: spokes as [x0, y0, x1, y1], dots as [x, y, r].

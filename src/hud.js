@@ -55,7 +55,7 @@ export class LoopHud {
     document.head.append(st);
     const el = this.el = document.createElement('div');
     el.id = 'loop'; el.setAttribute('role', 'status');
-    el.innerHTML = `<span class="tw" hidden title="Pictures woken, of the twenty"><span class="tw20">${rowSVG(0)}</span><b>0</b><small>/ ${ROOM}</small></span><span class="art" title="Works you have looked at closely"><i class="fr" aria-hidden="true"></i><b>0</b><small>viewed</small></span>`;
+    el.innerHTML = `<span class="tw" hidden title="Pictures woken, of the ten"><span class="tw20">${rowSVG(0)}</span><b>0</b><small>/ ${ROOM}</small></span><span class="art" title="Works you have looked at closely"><i class="fr" aria-hidden="true"></i><b>0</b><small>viewed</small></span>`;
     const corner = document.getElementById('topleft');
     if (corner) corner.append(el); else document.getElementById('hud').append(el);
     this.twEl = el.firstElementChild; this.rowEl = this.twEl.firstElementChild; this.artEl = el.lastElementChild;
