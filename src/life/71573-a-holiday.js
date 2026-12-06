@@ -6,8 +6,9 @@
 // they stand, the thing every child on that beach is watching for.
 //
 // Look at it and his beach comes out from the foot of the wall: the far sea in level strokes of ultramarine, violet and
-// viridian; the shallows in broken dashes of aqua and lilac; the sand in short strokes of buff and lavender, its rim
-// ragged stroke by stroke. Small waves come in two trains, rise, steepen, break white and slide up the sand. Out of the
+// viridian; the shallows in broken dashes of aqua and lilac; the sand in short strokes of buff and lavender, thinning
+// out into the floor at its rim in his dry strokes (the ground between them first, then the strokes one by one, a last
+// few lying out on the boards), as if it had washed out of the picture. Small waves come in two trains, rise, steepen, break white and slide up the sand. Out of the
 // left, where it runs in the picture, the dog comes splashing out of the surf and stands at the edge. Then the big one:
 // the water draws back off the sand, the dog follows it out with its nose down; far out the swell stands up with a real
 // face (the sheet itself is lifted, it is not paint on a slab), feathers white along its crest, pitches and falls with
@@ -23,11 +24,14 @@
 // What it does not do: the children are not moved or brought out (they are children: Care), and the women in the
 // surf stay in the picture; nothing climbs the wall or touches the frame; there is no tune, only what a beach has (the
 // surf, each wave's break and wash, the big one's fall, a small dog's yips). The dog is his few warm strokes built up:
-// a skeleton with his strokes on its bones and a coat of short strokes over a dark core, its outline the strokes' own
-// broken edge (src/life/beachdog.js, shared with src/escape/beachdog.js, the dog loose in the building). With Reduce
+// a skeleton (deep chest, tuck-up, a muzzle, soft ears that flop as it runs, a tail curled over its back) with his
+// strokes on its bones and a coat of thick strokes over a dark core, each coloured by the light on its place (the
+// light flank, the rust, the dark shadow side), its outline the strokes' own broken edge (src/life/beachdog.js, shared with src/escape/beachdog.js, the dog loose in the building). With Reduce
 // motion the sea runs at three quarters, the break is softer and slower, the spray lower.
 //
-// Three draw calls (the beach sheet; the marks, one instanced quad each; the marks again as the shallows reflect them).
+// Three draw calls (the beach sheet, one indexed grid; the marks, one instanced quad each; the marks again as the
+// shallows reflect them, where only the marks with a reflection are drawn). The sheet's shader takes the short way
+// wherever the water and its wet cannot reach (dry sand only), and the shallows' work is skipped far out.
 // Left out: the wind in the children's skirts and hair, and the far bathers.
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp } from '../paintlife.js';
@@ -41,7 +45,7 @@ const P_SMALL = 3.2;                              // seconds between the waves o
 const T_CYC = 2.2, CYCLE = 9;                     // the play starts here, and goes round every CYCLE seconds
 const BOAT_HOME = { u: 0.136, o: -0.15 };         // where the red boat is, in under the picture (the stooping child's hands)
 const DOG_HOME = { u: -1.52, o: -0.16 };          // where the dog comes out and goes in (the left of the picture, where it runs)
-const NM = 440;                                   // marks at most
+const NM = 500;                                   // marks at most
 const DOG_S = 1.35;                               // the dog a third bigger than beside his children: it carries across the room
 const sst = (a, b, x) => { x = clamp01((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -230,16 +234,14 @@ lifeFor(71573, {
 
   // ---------------------------------------------------------------- the beach: one sheet, one shader
   buildGround(L, col) {
-    const pos = [], us = [];
     const NU = 96, rows = [];
     for (let o = -L.wall + 0.006; o < 0.8; o += 0.022) rows.push(o);
     for (let o = 0.8; o <= 2.12; o += 0.048) rows.push(o);
-    for (let i = 0; i < NU; i++) for (let j = 0; j < rows.length - 1; j++) {
-      const u0 = -2 + 4 * i / NU, u1 = -2 + 4 * (i + 1) / NU, o0 = rows[j], o1 = rows[j + 1];
-      for (const [u, o] of [[u0, o0], [u1, o0], [u1, o1], [u0, o0], [u1, o1], [u0, o1]]) { pos.push(0, 0, 0); us.push(u, o); }
-    }
+    const us = [], idx = [], NR = rows.length;
+    for (let i = 0; i <= NU; i++) for (let j = 0; j < NR; j++) us.push(-2 + 4 * i / NU, rows[j]);
+    for (let i = 0; i < NU; i++) for (let j = 0; j < NR - 1; j++) { const a = i * NR + j, b = (i + 1) * NR + j; idx.push(a, b, b + 1, a, b + 1, a + 1); }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aUS', new THREE.Float32BufferAttribute(us, 2));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(us.length / 2 * 3), 3)); g.setAttribute('aUS', new THREE.Float32BufferAttribute(us, 2)); g.setIndex(idx);
     g.boundingSphere = new THREE.Sphere(this.O.clone(), 6);
     const hex = c => '#' + c.getHexString(), cc = (h, k = 0.1) => hex(col(h, k));
     // his paint: the far sea in level strokes of ultramarine, violet, viridian and white; the shallows in broken dashes
@@ -305,19 +307,43 @@ float su = vUS.x, so = vUS.y;
 vec3 V = normalize(cameraPosition - lifeP);
 {
   vec4 ts = texture2D(tSand, vUS / 0.5);
-  // ---- the outline: ragged, in lobes, broken stroke by stroke; it spreads from the wall's foot, and draws back to it
+  // ---- the outline: in lobes; it spreads from the wall's foot, and draws back to it. Over its last third of a metre
+  // the sand thins out into the floor in his dry strokes: the ground between the strokes goes first, scumbled thin,
+  // then the strokes one by one, and a last few lie out on the boards beyond it
   float lob = 0.07 * sin(su * 2.3 + 0.6) + 0.05 * sin(su * 5.9 + 2.0) + 0.03 * sin(su * 12.0 + 1.0);
-  float reach = (1.98 + lob - 0.28 * pow(abs(su) / 1.9, 2.0)) * uSpread;
-  float side = (0.45 + 1.5 * uSpread) - abs(su - 0.04) + 0.05 * sin(so * 6.0 + su * 2.0);
-  float inside = min(reach - so, side) + (ts.a - 0.62) * 0.1;
-  fA = smoothstep(0.0, 0.035, inside);
+  float reach = (1.9 + lob - 0.28 * pow(abs(su) / 1.9, 2.0)) * uSpread;
+  float side = (0.4 + 1.42 * uSpread) - abs(su - 0.04) + 0.05 * sin(so * 6.0 + su * 2.0);
+  float inside = min(reach - so, side), thin = 1.0 - clamp(inside / 0.34, 0.0, 1.0);
+  fA = 1.0;
+  if (thin > 0.0) {
+    if (inside > 0.0) {
+      float ground = 1.0 - smoothstep(0.012, 0.03, abs(ts.a - 0.353));
+      float nz = texture2D(tSh, vUS / 0.31).a;
+      float scum = clamp(1.0 - thin * 1.9 + (nz - 0.62) * 0.9, 0.0, 1.0);
+      float keep = smoothstep(0.0, 0.05, ts.a - (0.36 + 0.6 * thin));
+      fA = mix(keep, scum * 0.9, ground);
+    } else {
+      vec4 t2 = texture2D(tSand, vUS / 0.37 + vec2(0.31, 0.57));
+      fA = smoothstep(0.0, 0.04, t2.a - (0.9 - inside * 1.1));
+      ts = t2;
+    }
+  }
   if (fA < 0.01) discard;
+  float s0 = S0(su), eB = bigEdge(su, uRun.x);
+  float wetLim = max(s0 + 0.3, mix(s0, bigEdge(su, 1.03), uRun.w));
+  float lim = max(max(eB, s0 + 0.26), wetLim) + 0.06;
+  if (uRun.z > 0.01) lim = max(lim, bigEdge(su, 1.02) + 0.08);
+  vec3 c; float water = 0.0;
+  if (so > lim) {
+    // ---- (dry sand only, past anywhere the water or its wet can reach now: his buff and lilac strokes)
+    c = ts.rgb;
+  } else {
   // ---- the sea
   float p0, n0, p1, n1; vec4 w0 = small(0.0, su, p0, n0), w1 = small(1.0, su, p1, n1);
-  float eB = bigEdge(su, uRun.x), edge = max(eB, max(w0.w, w1.w));
+  float edge = max(eB, max(w0.w, w1.w));
   vec4 tl = texture2D(tLace, vec2(su / 0.42, so / 0.3 - uSeaT * 0.02));
   float rag = (ts.a - 0.6) * 0.035 + 0.008 * sin(su * 23.0 + so * 4.0);
-  float water = 1.0 - smoothstep(edge - 0.012, edge + 0.004, so + rag);
+  water = 1.0 - smoothstep(edge - 0.012, edge + 0.004, so + rag);
   float depth = clamp((edge - so) / 0.6, 0.0, 1.0);
   float farS = 1.0 - smoothstep(0.32, 0.72, so + 0.06 * sin(su * 1.7));
   float fr = pow(1.0 - clamp(V.y, 0.0, 1.0), 3.0);
@@ -327,20 +353,23 @@ vec3 V = normalize(cameraPosition - lifeP);
   float roll = fract(so / 0.13 - uSeaT * 0.22 + 0.25 * sin(su * 1.7 + 0.4));
   float cap = smoothstep(0.0, 0.04, roll) * (1.0 - smoothstep(0.05, 0.14, roll)) * smoothstep(0.55, 0.7, tf.a) * (1.0 - smoothstep(0.32, 0.5, so));
   sea = mix(sea, cFoam * 0.95, cap * 0.75);
-  // the shallows: glass the colour of his sky, broken in dashes, the sand coming up through it as it thins
-  vec4 tw = texture2D(tSh, vec2(su / 0.55 + 0.013 * sin(so * 9.0 + uSeaT), so / 0.2 - uSeaT * 0.012));
-  vec3 shal = mix(tw.rgb, cAqua, 0.25);
-  shal = mix(shal, cTurq, smoothstep(0.35, 0.9, depth) * 0.45);
-  shal = mix(shal, cPale, fr * 0.55);
-  shal = mix(shal, ts.rgb * vec3(0.92, 0.97, 0.98), pow(1.0 - depth, 3.0) * 0.5);
-  // (level ripples of light)
-  float rp = sin(so * 38.0 - uSeaT * 3.0 + 2.0 * sin(su * 3.1)) * 0.5 + 0.5;
-  shal += cPale * pow(rp, 6.0) * 0.12 * (1.0 - farS);
-  // (his glitter: the sun in it, flecks of white)
-  vec2 gc = floor(vec2(su / 0.024, so / 0.014)); float gh = h21(gc);
-  float tw2 = mix(step(0.5, fract(gh * 7.0 + uTime * (0.7 + gh))), 0.6, uCalm);
-  shal = mix(shal, cFoam, step(0.982, gh) * tw2 * (1.0 - farS) * smoothstep(0.1, 0.4, depth) * 0.85);
-  vec3 c = mix(shal, sea, farS);
+  c = sea;
+  if (farS < 0.999) {
+    // the shallows: glass the colour of his sky, broken in dashes, the sand coming up through it as it thins
+    vec4 tw = texture2D(tSh, vec2(su / 0.55 + 0.013 * sin(so * 9.0 + uSeaT), so / 0.2 - uSeaT * 0.012));
+    vec3 shal = mix(tw.rgb, cAqua, 0.25);
+    shal = mix(shal, cTurq, smoothstep(0.35, 0.9, depth) * 0.45);
+    shal = mix(shal, cPale, fr * 0.55);
+    shal = mix(shal, ts.rgb * vec3(0.92, 0.97, 0.98), pow(1.0 - depth, 3.0) * 0.5);
+    // (level ripples of light)
+    float rp = sin(so * 38.0 - uSeaT * 3.0 + 2.0 * sin(su * 3.1)) * 0.5 + 0.5;
+    shal += cPale * pow(rp, 6.0) * 0.12 * (1.0 - farS);
+    // (his glitter: the sun in it, flecks of white)
+    vec2 gc = floor(vec2(su / 0.024, so / 0.014)); float gh = h21(gc);
+    float tw2 = mix(step(0.5, fract(gh * 7.0 + uTime * (0.7 + gh))), 0.6, uCalm);
+    shal = mix(shal, cFoam, step(0.982, gh) * tw2 * (1.0 - farS) * smoothstep(0.1, 0.4, depth) * 0.85);
+    c = mix(shal, sea, farS);
+  }
   // ---- the waves: green glass in the face where it thins under the crest, dark low down, white where they break,
   // and the white water after
   for (int k = 0; k < 3; k++) {
@@ -379,13 +408,15 @@ vec3 V = normalize(cameraPosition - lifeP);
   float topLine = exp(-pow((so - bigEdge(su, 1.02) + 0.01) / 0.022, 2.0)) * uRun.z;
   // ---- the sand: dry, his buff and lilac; wet, darker, with the sky in it in streaks down the beach
   vec3 sand = ts.rgb;
-  float wetLim = max(S0(su) + 0.3, mix(S0(su), bigEdge(su, 1.03), uRun.w));
   float wet = 1.0 - smoothstep(wetLim - 0.12, wetLim + 0.03, so + rag);
   vec4 tws = texture2D(tSh, vec2(su / 0.25, so / 1.4));
   vec3 wetC = mix(cWet * (0.85 + 0.3 * ts.r), mix(cPale, tws.rgb, 0.4), (0.3 + 0.45 * fr) * (0.5 + 0.5 * smoothstep(0.4, 0.8, tws.a)));
   sand = mix(sand, wetC, wet);
   sand = mix(sand, foamC, topLine * smoothstep(0.42, 0.6, tl.r) * (1.0 - water) * 0.9);
   c = mix(sand, c, water);
+  }
+  // (the thinning sand at the rim is drier and paler)
+  c = mix(c, c * 1.05 + vec3(0.015), thin * 0.6 * (1.0 - water));
   // ---- soft shadows: the dog's and the boat's
   float sd = length((vUS - uShade.xy) * vec2(1.0, 1.5)) / uShade.z, sb = length((vUS - uShade2.xy) * vec2(1.0, 1.4)) / uShade2.z;
   c *= 1.0 - 0.34 * uShade.w * (1.0 - smoothstep(0.35, 1.0, sd)) - 0.3 * uShade2.w * (1.0 - smoothstep(0.35, 1.0, sb));

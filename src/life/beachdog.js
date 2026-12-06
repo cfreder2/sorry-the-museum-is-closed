@@ -18,9 +18,11 @@
 //
 // The dog is not a model with paint on it. It is a skeleton (back, neck, head, ears, tail, two bones to each leg), the
 // feet set down by its stride and the legs worked back from them so no foot slides, and on each bone two or three of his
-// strokes: a dark one for the mass, a warmer one over it, a light one where the sun is on its back. They turn about
-// their bones to face whoever looks, so it holds from the toy's eye and from across a room; from in front or behind,
-// where a back has no length, its chest and its rump are dabs. The outline is the strokes' own broken edge.
+// strokes over a dark core, the upper legs running up under a coat of thick strokes and each joint a round touch of the
+// same paint. Every mark is coloured by the light on its place (the sun on its back, the light flank, rust and warm
+// brown, the dark shadow side). They turn about their bones to face whoever looks, and a stroke seen end-on keeps its
+// own width in length, so it holds from the toy's eye, from behind and from across a room. The outline is the strokes'
+// own broken edge.
 import * as THREE from 'three';
 import { canvasTexture } from '../paintlife.js';
 
@@ -96,6 +98,14 @@ const VERT_BODY = /* glsl */`
   float w = iA.w * sc, mode = iB.w;
   vec3 V = cameraPosition - ctr; V /= max(length(V), 1.0e-4);
   if (mode < 0.5) {
+    // (seen end-on, a stroke keeps at least its own width in length, so a back seen from behind is a round touch of
+    // paint and not a sliver; it turns towards the upright as it shortens, so it does not spin)
+    vec3 axp = ax - V * dot(ax, V); float al = length(axp), mn = w * 1.15;
+    if (al < mn) {
+      vec3 up = vec3(0.0, 1.0, 0.0) - V * V.y; up /= max(length(up), 1.0e-4);
+      vec3 dir = al > 1.0e-6 ? normalize(mix(up, axp / al, smoothstep(0.0, mn, al))) : up;
+      ax = dir * mn;
+    }
     side = cross(ax, V); float l = length(side);
     side = l > 1.0e-6 ? side / l : vec3(1.0, 0.0, 0.0);
   } else if (mode < 1.5) {
@@ -107,6 +117,7 @@ const VERT_BODY = /* glsl */`
     ax = (R * cos(a) + U * sin(a)) * hl; side = -R * sin(a) + U * cos(a);
   }
   vec3 wp = ctr + ax * position.x + side * w * position.y;
+  if (uMirror > 0.5 && iD.z < 0.01) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
   if (uMirror > 0.5) {
     // the shallows give it back: upside down about the water, and laid on the water where the eye finds it there
     wp.y = 2.0 * uY0 - wp.y;
@@ -198,15 +209,18 @@ varying vec2 vQ; varying vec4 vCol; varying vec4 vD; uniform float uGone, uGain;
 export const cards = (n, o) => new Cards(n, o);
 
 // ------------------------------------------------------------------ the dog --
-// His dog is a few strokes of warm brown at the edge of the surf: a small, short-coated, red-brown dog with a dark
-// muzzle and ears that hang. Built as a dog is: a level back, a deep chest and a tucked-up loin; a short thick neck
-// carrying the head forward; forelegs straight under the shoulder with the elbow behind; hind legs with the stifle
-// forward and the hock behind, the hock to the foot nearly upright. About two hands high at the shoulder before S.
+// His dog is a few loaded strokes of warm brown and rust at the edge of the surf: a small, short-coated dog with a light
+// flank where the sun is on it and a dark shadow side, soft ears that hang, a tail curled up over its back. Built as a
+// dog is: a level back, a deep chest and a tuck-up at the waist; a short thick neck carrying the head forward, with a
+// muzzle; forelegs straight under the shoulder with the elbow behind; hind legs with the stifle forward and the hock
+// behind. About two hands high at the shoulder before S.
 const LEGS = [
   // [side, front?, phase in a trot, phase in a gallop]
   [1, true, 0.0, 0.0], [-1, true, 0.5, 0.1], [1, false, 0.5, 0.52], [-1, false, 0.0, 0.62],
 ];
 const V3 = () => new THREE.Vector3();
+// where the light comes from, in the space the marks are laid in: from above, a little to one side and in front
+const KEY = new THREE.Vector3(0.32, 0.86, 0.4).normalize();
 // two bones from j to f in the plane of the leg (y, z), l1 then l2, the joint between them bent forward (fwd > 0) or back
 function knee(j, f, l1, l2, fwd, k) {
   let dy = f.y - j.y, dz = f.z - j.z, d = Math.hypot(dy, dz); const max = l1 + l2 - 0.001;
@@ -216,26 +230,31 @@ function knee(j, f, l1, l2, fwd, k) {
   let py = -uz, pz = uy; if ((pz > 0) !== (fwd > 0)) { py = -py; pz = -pz; }
   k.set(f.x * 0.5 + j.x * 0.5, j.y + uy * a + py * h, j.z + uz * a + pz * h);
 }
+// the next bone of a tail: from a, l long, at angle `up` above level (past PI/2 it curls forward), swung `w` aside
+function seg(a, b, up, l, w) { b.set(a.x + Math.sin(w) * Math.cos(up) * l, a.y + Math.sin(up) * l, a.z - Math.cos(w) * Math.cos(up) * l); }
+const stepOf = (p, duty, stride, hgt, o) => { if (p < duty) { o.z = stride * (0.5 - p / duty); o.y = 0; } else { const q = (p - duty) / (1 - duty); o.z = stride * (-0.5 + ss(0, 1, q)); o.y = hgt * Math.sin(Math.PI * q); } return o; };
+const _sT = { z: 0, y: 0 }, _sG = { z: 0, y: 0 };
+
 export class Dog {
   constructor(col, S = 1) {
     this.S = S;
-    // its coat: the dark of its shadow side, its middle, the warm red where the light comes through, the sun on its back
+    // its coat: the dark of its shadow side, its brown, the warm brown and the rust where the light comes through,
+    // the light flank, the sun on its back
     this.c = {
-      dk: col('#25140e'), mid: col('#4a2618'), warm: col('#683520'), lt: col('#93552f'), hi: col('#bf8a5c'), nose: col('#120a07'),
-      legN: col('#432317'), legF: col('#2a170f'),
+      dk: col('#24130d'), mid: col('#4a2617'), warm: col('#6b3a22'), rust: col('#8c4424'), lt: col('#b0744a'), hi: col('#cf9a6c'),
+      nose: col('#120a07'), legN: col('#3f2216'), legF: col('#26150e'),
     };
-    this.J = {}; for (const k of ['W', 'Hp', 'Cc', 'Br', 'Rc', 'Ln', 'nb', 'hd', 'mz', 'ns', 'sk', 'e0', 'e1', 'e2', 'e3', 'tr', 'tm', 'tt']) this.J[k] = V3();
+    this.J = {}; for (const k of ['W', 'Hp', 'Cc', 'Br', 'Rc', 'Ln', 'nb', 'hd', 'mz', 'ns', 'sk', 'e0', 'e1', 'e2', 'e3', 'tr', 'tm', 'tt', 'tu']) this.J[k] = V3();
     this.legs = LEGS.map(() => ({ J: V3(), K: V3(), H: V3(), F: V3() }));
-    this.t0 = V3(); this.t1 = V3(); this.q = V3();
+    this.t0 = V3(); this.t1 = V3(); this.sp = V3(); this.ax = V3(); this.O = {};
     this.feet = LEGS.map(() => ({ x: 0, z: 0, y: 0, p: 0 }));
-    // its coat: short strokes laid head to tail over the barrel, each at its own place round it (a: 0 along the top of
-    // the back, +-PI/2 the flanks), so the outline is the strokes' own broken edge and no smooth body shows
+    // its coat: short thick strokes laid head to tail over the barrel, each at its own place round it (a: 0 along the
+    // top of the back, +-PI/2 the flanks, past that the belly), so no smooth body shows and the outline is broken
     let sd = 71573; const r = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
-    this.coat = Array.from({ length: 40 }, (_, k) => ({
-      t: -0.06 + 1.12 * ((k * 0.381966 + 0.2 * r()) % 1), a: ((k * 0.618034) % 1 * 2 - 1) * 2.05 + (r() - 0.5) * 0.2,
-      len: 0.042 + 0.026 * r(), w: 0.008 + 0.005 * r(), tone: r(), turn: (r() - 0.5) * 0.5,
-    }));
-    this.sp = V3(); this.ax = V3(); this.O = {};
+    this.coat = Array.from({ length: 44 }, (_, k) => {
+      const t = -0.08 + 1.16 * ((k * 0.381966 + 0.2 * r()) % 1), a = ((k * 0.618034) % 1 * 2 - 1) * 2.25 + (r() - 0.5) * 0.2;
+      return { t, ca: Math.cos(a), sa: Math.sin(a), len: 0.05 + 0.028 * r(), w: 0.012 + 0.006 * r(), tone: r(), cap: Math.sqrt(Math.max(0.06, 1 - ((t - 0.5) / 0.62) ** 2)) };
+    });
   }
   // Every joint, in the dog's own frame (x to its right, y up, z ahead), before S.
   pose(P) {
@@ -247,9 +266,9 @@ export class Dog {
     J.W.set(0, 0.19 + lift - rock * 0.1 - 0.075 * bow - 0.01 * sniff, 0.088 + flex + 0.012 * bow);
     J.Hp.set(0, 0.184 + lift + rock * 0.1 + 0.008 * bow, -0.1 - flex);
     J.Cc.set(0, J.W.y - 0.048, J.W.z + 0.012);                // the chest
-    J.Br.set(0, J.W.y - 0.088, J.W.z + 0.024);                // the brisket, low in front
+    J.Br.set(0, J.W.y - 0.094, J.W.z + 0.02);                 // the brisket, deep and low in front
     J.Rc.set(0, J.Hp.y - 0.034, J.Hp.z - 0.012);              // the rump
-    J.Ln.set(0, J.Hp.y - 0.066, J.Hp.z + 0.04);               // the loin, tucked up under it
+    J.Ln.set(0, J.Hp.y - 0.06, J.Hp.z + 0.05);                // the loin, tucked up under it
     // the neck and head: short and thick, the head carried forward; down to the sand to sniff; up when something
     // comes; a bark throws it up and forward
     const na = 0.95 + 0.3 * alert - 1.35 * sniff - 0.35 * run - 0.45 * bow + 0.28 * bark, nl = 0.064;
@@ -260,27 +279,24 @@ export class Dog {
     J.mz.set(J.hd.x + sl * Math.cos(hp) * ml, J.hd.y + Math.sin(hp) * ml, J.hd.z + cl * Math.cos(hp) * ml);
     J.ns.copy(J.mz).lerp(J.hd, -0.06);
     J.sk.set(J.hd.x - sl * 0.008, J.hd.y + 0.02, J.hd.z - cl * 0.008);
-    // the ears hang from the top of the head; they fly back in a gallop and lift at a bark
-    const ef = run * 0.03 + bark * 0.01 + alert * 0.006;
-    for (const [k, k2, sd] of [['e0', 'e1', 1], ['e2', 'e3', -1]]) {
-      const root = J[k], tip = J[k2];
-      root.set(J.hd.x + cl * 0.02 * sd - sl * 0.01, J.hd.y + 0.016, J.hd.z - sl * 0.02 * sd - cl * 0.01);
-      tip.set(root.x + cl * 0.01 * sd - sl * (0.012 + ef), root.y - 0.04 + ef * 0.8, root.z - sl * 0.01 * sd - cl * (0.012 + ef));
+    // the ears hang from the top of the head, and flop with its stride; they fly back in a gallop and lift at a bark
+    const ef = run * 0.03 + bark * 0.01 + alert * 0.006, flop = (go * 0.012 + run * 0.006) * Math.sin(ph * 2 + 0.8);
+    for (let e = 0; e < 2; e++) {
+      const root = e ? J.e2 : J.e0, tip = e ? J.e3 : J.e1, sd = e ? -1 : 1, fl = flop * (e ? 0.8 : 1);
+      root.set(J.hd.x + cl * 0.021 * sd - sl * 0.008, J.hd.y + 0.017, J.hd.z - sl * 0.021 * sd - cl * 0.008);
+      tip.set(root.x + cl * (0.013 + 0.006 * Math.abs(fl) / 0.012) * sd - sl * (0.01 + ef), root.y - 0.042 + ef * 0.8 + fl, root.z - sl * 0.013 * sd - cl * (0.01 + ef));
     }
-    // the tail: up and over, wagging; out behind in a gallop; high in a bow
-    const wag = (P.wag || 0) * (0.45 + 0.25 * calm) * Math.sin(P.wagPh || 0), up = 0.85 - 0.55 * run + 0.35 * bow + 0.2 * alert;
-    J.tr.set(0, J.Hp.y + 0.002, J.Hp.z - 0.026);
-    const tl = 0.05, a1 = up, a2 = up + 0.4 - 0.2 * run;
-    J.tm.set(Math.sin(wag) * Math.cos(a1) * tl, J.tr.y + Math.sin(a1) * tl, J.tr.z - Math.cos(wag) * Math.cos(a1) * tl);
-    J.tt.set(J.tm.x + Math.sin(wag * 1.4) * Math.cos(a2) * tl * 0.85, J.tm.y + Math.sin(a2) * tl * 0.85, J.tm.z - Math.cos(wag * 1.4) * Math.cos(a2) * tl * 0.85);
+    // the tail: curled up over its back, wagging; uncurled and out behind in a gallop; high in a bow
+    const wag = (P.wag || 0) * (0.45 + 0.25 * calm) * Math.sin(P.wagPh || 0), up = 1.05 - 0.6 * run + 0.3 * bow + 0.2 * alert, curl = 0.72 - 0.45 * run;
+    J.tr.set(0, J.Hp.y + 0.004, J.Hp.z - 0.024);
+    seg(J.tr, J.tm, up, 0.04, wag); seg(J.tm, J.tt, up + curl, 0.034, wag * 1.3); seg(J.tt, J.tu, up + 2 * curl, 0.026, wag * 1.6);
     // the legs: each foot set down by the stride (a trot, two beats by diagonals; a gallop, four, the hinds together),
     // the leg worked back from the foot; in a bow the forelegs reach out flat in front
-    LEGS.forEach(([sd, front, pT, pG], i) => {
-      const L = this.legs[i];
-      const pT1 = ((P.ph + pT) % 1 + 1) % 1, pG1 = ((P.ph + pG) % 1 + 1) % 1;
-      const stepOf = (p, duty, stride, hgt) => p < duty ? [stride * (0.5 - p / duty), 0] : [stride * (-0.5 + ss(0, 1, (p - duty) / (1 - duty))), hgt * Math.sin(Math.PI * (p - duty) / (1 - duty))];
-      const [zt, yt] = stepOf(pT1, 0.58, 0.1, 0.03), [zg, yg] = stepOf(pG1, 0.38, 0.2, 0.05);
-      const dz = trot * zt + run * zg, dy = trot * yt + run * yg;
+    for (let i = 0; i < 4; i++) {
+      const sd = LEGS[i][0], front = LEGS[i][1], L = this.legs[i];
+      const pT1 = ((P.ph + LEGS[i][2]) % 1 + 1) % 1, pG1 = ((P.ph + LEGS[i][3]) % 1 + 1) % 1;
+      stepOf(pT1, 0.58, 0.1, 0.03, _sT); stepOf(pG1, 0.38, 0.2, 0.05, _sG);
+      const dz = trot * _sT.z + run * _sG.z, dy = trot * _sT.y + run * _sG.y;
       if (front) {
         L.J.set(sd * 0.024, J.W.y - 0.058, J.W.z + 0.004);
         L.F.set(sd * 0.026, 0.008 + dy, J.W.z + 0.012 + dz + 0.06 * bow);
@@ -294,71 +310,92 @@ export class Dog {
         knee(L.J, L.H, 0.074, 0.062, 1, L.K); L.K.x = sd * 0.03;
         L.F.set(L.F.x, L.H.y - 0.046, L.H.z + 0.014 + 0.01 * run);
       }
-    });
+    }
+  }
+  // (a point of the dog's frame, offset, into C's space)
+  w(v, dx, dy, dz, o) { const S = this.S, X = v.x + dx, Y = v.y + dy, Z = v.z + dz; return o.set(this._x + (this._co * X + this._s * Z) * S, this._y + Y * S, this._z + (-this._s * X + this._co * Z) * S); }
+  // (one options object, filled for each mark as it is laid: nothing is made fresh each frame)
+  so(cell, lift, ext = 1.18) { const O = this.O; O.cell = cell; O.lift = lift; O.ext = ext; O.mirror = this._mir; O.turn = 0; O.long = 0; return O; }
+  sdb(lift, turn = 0, long = 0) { const O = this.O; O.cell = 2; O.lift = lift; O.ext = null; O.mirror = this._mir; O.turn = turn; O.long = long; return O; }
+  st(a, b, w, col, o) { this._C.stroke(a, b, w * this.S, col, o); }
+  db(p, r, col, o) { this._C.dab(p, r * this.S, col, o); }
+  // the colour of a place whose surface faces (nx, ny, nz) in the dog's frame, by the light on it: the sun on its back,
+  // the light flank, the rust and warm brown, the brown, the dark of its shadow side (r: which of two, for the mark)
+  tone(nx, ny, nz, r) {
+    const k = (this._co * nx + this._s * nz) * KEY.x + ny * KEY.y + (-this._s * nx + this._co * nz) * KEY.z, c = this.c;
+    return k > 0.62 ? (r < 0.6 ? c.lt : c.hi) : k > 0.18 ? (r < 0.5 ? c.rust : c.warm) : k > -0.25 ? (r < 0.55 ? c.warm : c.mid) : (r < 0.5 ? c.mid : c.dk);
   }
   // Lay its marks into C: the dog at (x, y, z) in C's own space, heading yaw (0: +z), seen from eye (Vector3, the same space).
-  emit(C0, x, y, z, yaw, P, eye, mir = 0) {
+  emit(C, x, y, z, yaw, P, eye, mir = 0) {
     this.pose(P);
-    const J = this.J, c = this.c, s = Math.sin(yaw), co = Math.cos(yaw), q = this.q, A = this.t0, B = this.t1, S = this.S;
-    const W = (v, o) => o.set(x + (co * v.x + s * v.z) * S, y + v.y * S, z + (-s * v.x + co * v.z) * S);
-    const W2 = (v, dx, dy, dz, o) => { q.set(v.x + dx, v.y + dy, v.z + dz); return W(q, o); };
-    const C = { stroke: (a, b, w, cl, op) => C0.stroke(a, b, w * S, cl, op), dab: (p, r, cl, op) => C0.dab(p, r * S, cl, op) };
-    // (one options object, filled for each mark as it is laid: nothing is made fresh each frame)
-    const O = this.O, so = (cell, lift, ext = 1.18) => { O.cell = cell; O.lift = lift; O.ext = ext; O.mirror = mir; O.turn = 0; O.long = 0; return O; };
-    const sdb = (lift, turn = 0, long = 0) => { O.cell = 2; O.lift = lift; O.ext = null; O.mirror = mir; O.turn = turn; O.long = long; return O; };
-    // which side faces the eye: its near legs warm, its far ones in shadow
-    const near = Math.sign((eye.x - x) * co + (eye.z - z) * -s) || 1;
-    const ex = eye.x - x, ez = eye.z - z, el = Math.hypot(ex, ez) || 1, endOn = Math.abs((ex * s + ez * co) / el), dk = 0.55 + 0.45 * endOn;
-    for (let pass = 0; pass < 2; pass++) this.legs.forEach((L, i) => {
-      const [sd, front] = LEGS[i]; if ((sd === near) !== (pass === 1)) return;
-      const cc = sd === near ? c.legN : c.legF, cl = sd === near ? c.mid : c.dk;
+    this._C = C; this._x = x; this._y = y; this._z = z; this._s = Math.sin(yaw); this._co = Math.cos(yaw); this._mir = mir;
+    const J = this.J, c = this.c, A = this.t0, B = this.t1, s = this._s, co = this._co;
+    // which side faces the eye: its near legs in the light of the flank, its far ones in shadow
+    const ex = eye.x - x, ez = eye.z - z, near = Math.sign(ex * co - ez * s) || 1, el = Math.hypot(ex, ez) || 1, dk = 0.55 + 0.45 * Math.abs((ex * s + ez * co) / el);
+    // the legs, far side first: the upper leg runs up into the body under the coat, and each joint is a round touch of
+    // the same paint, so the leg is one limb that bends and not sticks joined
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < 4; i++) {
+      const sd = LEGS[i][0], front = LEGS[i][1], L = this.legs[i]; if ((sd === near) !== (pass === 1)) continue;
+      const nr = sd === near, lo = nr ? c.legN : c.legF, upc = nr ? this.tone(sd, 0.25, 0, 0.7) : c.mid;
       if (front) {
-        C.stroke(W(L.J, A), W(L.K, B), 0.018, cl, so(1, 0.5, 1.6));
-        C.stroke(W(L.K, A), W(L.F, B), 0.012, cc, so(1, 0.3, 1.5));
+        this.st(this.w(L.J, 0, 0.034, 0, A), this.w(L.K, 0, 0, 0, B), 0.021, upc, this.so(1, 0.5, 1.2));
+        this.db(this.w(L.K, 0, 0, 0, A), 0.011, lo, this.sdb(0.3, 0, 1.1));
+        this.st(this.w(L.K, 0, 0, 0, A), this.w(L.F, 0, 0, 0, B), 0.0135, lo, this.so(1, 0.3, 1.3));
+        // (the shoulder, laid over where the leg goes into the body)
+        this.st(this.w(L.J, sd * 0.008, 0.05, 0.006, A), this.w(L.J, sd * 0.004, -0.02, -0.004, B), 0.013, nr ? this.tone(sd, 0.4, 0.2, 0.3) : c.mid, this.so(0, 0.7, 1.2));
       } else {
-        C.stroke(W(L.J, A), W(L.K, B), 0.021, cl, so(0, 0.7, 1.6));       // the thigh
-        C.stroke(W(L.K, A), W(L.H, B), 0.014, cc, so(1, 0.5, 1.7));
-        C.stroke(W(L.H, A), W(L.F, B), 0.011, cc, so(1, 0.3, 1.7));
+        this.st(this.w(L.J, 0, 0.038, 0.006, A), this.w(L.K, 0, 0, 0, B), 0.029, upc, this.so(0, 0.6, 1.2));     // the haunch
+        this.db(this.w(L.K, 0, 0, 0, A), 0.013, lo, this.sdb(0.3, 0, 1.1));
+        this.st(this.w(L.K, 0, 0, 0, A), this.w(L.H, 0, 0, 0, B), 0.0155, lo, this.so(1, 0.4, 1.3));
+        this.db(this.w(L.H, 0, 0, 0, A), 0.01, lo, this.sdb(0.3, 0, 1.1));
+        this.st(this.w(L.H, 0, 0, 0, A), this.w(L.F, 0, 0, 0, B), 0.012, lo, this.so(1, 0.3, 1.3));
+        // (the thigh's coat, two strokes down and back over it)
+        this.st(this.w(L.J, sd * 0.01, 0.042, 0.012, A), this.w(L.K, sd * 0.008, 0.012, -0.006, B), 0.013, nr ? this.tone(sd, 0.3, -0.2, 0.2) : c.mid, this.so(0, 0.8, 1.2));
+        this.st(this.w(L.J, sd * 0.008, 0.03, -0.018, A), this.w(L.K, sd * 0.006, 0.02, -0.02, B), 0.013, nr ? this.tone(sd, 0.2, -0.5, 0.8) : c.dk, this.so(1, 0.5, 1.2));
       }
-      C.dab(W2(L.F, 0, 0.004, 0.008, A), 0.012, c.dk, sdb(0.2, 0, 1.4));
-    });
-    // the body: a dark core a little inside the coat (it fills between the strokes), the belly's dark under it, then the
-    // coat, its tone by where the light falls on it: the sun along the back, the warm red of the flank, the dark below;
-    // from in front or behind, where a back has no length, the chest and the rump as dabs
-    C.stroke(W2(J.Rc, 0, -0.002, 0.004, A), W2(J.Cc, 0, -0.006, -0.006, B), 0.036, c.dk, so(1, 0.1, 1.1));
-    C.stroke(W(J.Ln, A), W(J.Br, B), 0.018, c.dk, so(1, 0.2));
-    C.dab(W2(J.Rc, 0, 0.004, -0.008, A), 0.04 * dk, c.mid, sdb(0.45, 0.4));
-    C.dab(W2(J.Br, 0, 0.02, -0.002, A), 0.036 * dk, c.warm, sdb(0.45, -0.3));
-    const sp = this.sp, ax = this.ax;
-    ax.subVectors(J.Cc, J.Rc); const bl = ax.length(); ax.divideScalar(bl);
-    for (const m of this.coat) {
-      const t = m.t, cap = Math.sqrt(Math.max(0.05, 1 - ((t - 0.5) / 0.6) ** 2));
-      const ry = (0.034 + 0.016 * t) * cap, rx = 0.03 * cap, ca = Math.cos(m.a), sa = Math.sin(m.a);
-      const below = ca < 0 ? 0.78 + 0.22 * t : 1;                   // (the loin tucked up under it)
-      sp.copy(J.Rc).addScaledVector(ax, t * bl);
-      const px = sa * rx, py = ca * ry * below - 0.004, half = m.len / 2, drop = 0.3 * Math.abs(sa) * half;
-      const cl = ca > 0.8 ? (m.tone < 0.8 ? c.lt : c.hi) : ca > 0.1 ? (m.tone < 0.7 ? c.warm : c.lt) : m.tone < 0.6 ? c.mid : c.dk;
-      W2(sp, px, py + drop + ax.y * half, ax.z * half, A);
-      W2(sp, px, py - drop - ax.y * half, -ax.z * half, B);
-      C.stroke(A, B, m.w, cl, so(m.tone < 0.5 ? 0 : 1, ca > 0.72 ? 1 : 0.6, 1.25));
+      this.db(this.w(L.F, 0, 0.004, 0.008, A), 0.012, c.dk, this.sdb(0.2, 0, 1.4));
     }
-    // the tail
-    C.stroke(W(J.tr, A), W(J.tm, B), 0.011, c.mid, so(0, 0.7, 1.5)); C.stroke(W(J.tm, A), W(J.tt, B), 0.008, c.warm, so(1, 0.5, 1.4));
-    // the neck, the head, the muzzle and its dark nose, the ears
-    C.stroke(W2(J.W, 0, -0.012, 0.0, A), W(J.hd, B), 0.034, c.warm, so(0, 0.7, 1.05));
-    C.stroke(W2(J.nb, 0, 0.016, -0.012, A), W2(J.hd, 0, 0.014, -0.006, B), 0.011, c.lt, so(0, 1));
-    C.dab(W(J.hd, A), 0.028, c.mid, sdb(0.45));
-    C.dab(W2(J.hd, 0, 0.008, -0.004, A), 0.02, c.warm, sdb(0.45, 0.5));              // the lit skull and cheek
-    C.dab(W2(J.hd, 0, -0.016, 0.01, A), 0.016, c.dk, sdb(0.1, -0.4));    // the shadow under the jaw
-    C.stroke(W(J.hd, A), W(J.mz, B), 0.016, c.mid, so(1, 0.5, 1.1));
-    C.dab(W(J.ns, A), 0.01, c.nose, sdb(0.2, 0, 1));
-    C.stroke(W(J.sk, A), W2(J.mz, 0, 0.012, -0.014, B), 0.008, c.hi, so(5, 1));
-    C.stroke(W(J.e0, A), W(J.e1, B), 0.014, c.dk, so(0, 0.2)); C.stroke(W(J.e2, A), W(J.e3, B), 0.014, c.dk, so(0, 0.2));
+    // the body: a dark core a little inside the coat (it fills between the strokes), the belly's dark under it, the
+    // deep chest and the rump end-on, then the coat, each stroke coloured by the light on its place
+    this.st(this.w(J.Rc, 0, -0.004, 0.006, A), this.w(J.Cc, 0, -0.01, -0.008, B), 0.04, c.dk, this.so(1, 0.1, 1.1));
+    this.st(this.w(J.Ln, 0, 0, 0, A), this.w(J.Br, 0, 0, 0, B), 0.019, c.dk, this.so(1, 0.2, 1.2));
+    this.db(this.w(J.Br, 0, 0.024, 0.006, A), 0.038 * dk, this.tone(0, 0.1, 1, 0.3), this.sdb(0.45, -0.3));
+    this.db(this.w(J.Rc, 0, 0.006, -0.01, A), 0.04 * dk, this.tone(0, 0.3, -1, 0.6), this.sdb(0.45, 0.4));
+    const sp = this.sp, ax = this.ax;
+    ax.subVectors(J.Cc, J.Rc); const bl = ax.length(); ax.multiplyScalar(1 / bl);
+    for (let i = 0; i < this.coat.length; i++) {
+      const m = this.coat[i], t = m.t, rx = (0.031 + 0.004 * t) * m.cap;
+      const ry = m.ca > 0 ? 0.036 * m.cap : (0.02 + 0.03 * ss(0.35, 1, t) + 0.008 * (1 - ss(0, 0.3, t))) * m.cap;      // (deep in the chest, tucked up at the waist)
+      sp.copy(J.Rc).addScaledVector(ax, t * bl);
+      const px = m.sa * rx, py = m.ca * ry - 0.002, half = m.len / 2, drop = 0.28 * Math.abs(m.sa) * half;
+      this.w(sp, px, py + drop + ax.y * half, ax.z * half, A);
+      this.w(sp, px, py - drop - ax.y * half, -ax.z * half, B);
+      this.st(A, B, m.w, this.tone(m.sa, m.ca, 0, m.tone), this.so(m.tone < 0.5 ? 0 : 1, m.ca > 0.6 ? 1 : 0.6, 1.25));
+    }
+    // the tail, curled up over its back
+    this.st(this.w(J.tr, 0, 0, 0, A), this.w(J.tm, 0, 0, 0, B), 0.013, this.tone(0, 0.8, -0.5, 0.4), this.so(0, 0.7, 1.4));
+    this.st(this.w(J.tm, 0, 0, 0, A), this.w(J.tt, 0, 0, 0, B), 0.011, c.rust, this.so(1, 0.6, 1.4));
+    this.st(this.w(J.tt, 0, 0, 0, A), this.w(J.tu, 0, 0, 0, B), 0.008, c.lt, this.so(1, 0.8, 1.3));
+    // the neck: thick, lit along its top, dark at the throat
+    this.st(this.w(J.W, 0, -0.014, -0.004, A), this.w(J.hd, 0, -0.004, -0.006, B), 0.034, this.tone(0, 0.6, 0.6, 0.4), this.so(0, 0.7, 1.1));
+    this.st(this.w(J.Br, 0, 0.03, 0, A), this.w(J.hd, 0, -0.018, 0.004, B), 0.018, c.mid, this.so(1, 0.3, 1.1));
+    this.st(this.w(J.nb, 0, 0.018, -0.014, A), this.w(J.hd, 0, 0.016, -0.008, B), 0.011, c.lt, this.so(0, 1));
+    // the head in planes: the skull, the lit cheek, the shadow under the jaw and at the eye, the muzzle with the light
+    // along its top, the dark nose; the soft ears
+    this.db(this.w(J.hd, 0, 0.004, -0.002, A), 0.029, this.tone(0, 0.6, 0.5, 0.7), this.sdb(0.45));
+    this.db(this.w(J.hd, 0, 0.006, 0.005, A), 0.018, c.lt, this.sdb(0.5, 0.5));
+    this.db(this.w(J.hd, 0, -0.016, 0.012, A), 0.015, c.dk, this.sdb(0.1, -0.4));
+    this.st(this.w(J.hd, 0, -0.002, 0.006, A), this.w(J.mz, 0, 0, 0, B), 0.016, c.mid, this.so(1, 0.5, 1.1));
+    this.st(this.w(J.sk, 0, 0, 0, A), this.w(J.mz, 0, 0.011, -0.012, B), 0.007, c.hi, this.so(5, 1));
+    this.db(this.w(J.hd, 0, 0.012, 0.017, A), 0.0062, c.dk, this.sdb(0.1, 0, 1));
+    this.db(this.w(J.ns, 0, 0, 0, A), 0.0095, c.nose, this.sdb(0.2, 0, 1));
+    this.st(this.w(J.e0, 0, 0, 0, A), this.w(J.e1, 0, 0, 0, B), 0.017, c.dk, this.so(0, 0.25, 1.3));
+    this.st(this.w(J.e2, 0, 0, 0, A), this.w(J.e3, 0, 0, 0, B), 0.017, c.dk, this.so(0, 0.25, 1.3));
   }
   // Where its feet are in C's space, and where each is in its stride (for splashes)
   feetAt(x, z, yaw, P) {
     const s = Math.sin(yaw), co = Math.cos(yaw), S = this.S;
-    this.legs.forEach((L, i) => { const f = this.feet[i]; f.x = x + (co * L.F.x + s * L.F.z) * S; f.z = z + (-s * L.F.x + co * L.F.z) * S; f.y = L.F.y; f.p = (((P.ph + (P.v > 0.7 ? LEGS[i][3] : LEGS[i][2])) % 1) + 1) % 1; });
+    for (let i = 0; i < 4; i++) { const L = this.legs[i], f = this.feet[i]; f.x = x + (co * L.F.x + s * L.F.z) * S; f.z = z + (-s * L.F.x + co * L.F.z) * S; f.y = L.F.y; f.p = (((P.ph + (P.v > 0.7 ? LEGS[i][3] : LEGS[i][2])) % 1) + 1) % 1; }
     return this.feet;
   }
 }
