@@ -388,10 +388,10 @@ function houseInto(H, B, R, P) {
   }
   // his strokes over all of it: rust, ochre and plum on the walls; the roofs plum, umber and rust, ochre where the low
   // sun is on them and light along their ridges. Where they hang over an edge the box is gone.
-  const roofDab = (pick, ty) => (ty > 0.93 && pick < 0.45 ? DAB.ridge : pick < 0.32 ? DAB.plum : pick < 0.55 ? DAB.umber : pick < 0.75 ? DAB.rust : pick < 0.84 ? DAB.ochre : DAB.dark);
+  const roofDab = (pick, ty) => (ty > 0.93 && pick < 0.45 ? DAB.ridge : pick < 0.32 ? DAB.plum : pick < 0.55 ? DAB.umber : pick < 0.75 ? DAB.rust : pick < 0.86 ? DAB.umber : DAB.dark);
   const tint = (f, sx, ty, R2, nn) => {
     const roof = nn[1] > 0.3, base = f.c0.clone().lerp(f.c2, ty), pick = R2();
-    const to = roof ? roofDab(pick, ty) : (pick < 0.25 ? DAB.rust : pick < 0.42 ? DAB.plum : pick < 0.5 ? DAB.ochre : pick < 0.66 ? DAB.dark : null);
+    const to = roof ? roofDab(pick, ty) : (pick < 0.22 ? DAB.rust : pick < 0.42 ? DAB.plum : pick < 0.52 ? DAB.umber : pick < 0.66 ? DAB.dark : null);
     const k2 = base.multiplyScalar(0.86 + 0.28 * R2()); return to ? k2.lerp(to, (roof ? 0.3 : 0.14) + (roof ? 0.27 : 0.2) * R2()) : k2;
   };
   H.rec = false;
@@ -404,7 +404,7 @@ function houseInto(H, B, R, P) {
     for (let i = 0; i < cnt; i++) {
       const s = (i + 0.5 + (R() - 0.5) * 0.9) / cnt, w = s0[0] + (s0[1] - s0[0]) * R(), h = s1[0] + (s1[1] - s1[0]) * R(), off = h * (0.12 + 0.3 * R());
       const pt = [a0[0] + A[0] * s + b[0] * off, a0[1] + A[1] * s + b[1] * off, a0[2] + A[2] * s + b[2] * off], pick = R();
-      const kc = rc[pick < 0.5 ? 0 : 2].clone().lerp(lit && pick > 0.7 ? DAB.ochre : roofDab(R(), 0.5), 0.35 + 0.3 * R()).multiplyScalar(0.85 + 0.3 * R());
+      const kc = rc[pick < 0.5 ? 0 : 2].clone().lerp(lit && pick > 0.82 ? DAB.ochre : roofDab(R(), 0.5), 0.35 + 0.3 * R()).multiplyScalar(0.85 + 0.3 * R());
       H.leaf(pt, a, b, n, w, h, kc, kc.clone().multiplyScalar(1.08), 0.0016);
     }
   };
@@ -430,9 +430,9 @@ function houseInto(H, B, R, P) {
   // the dark of the street round its foot, in a few broad flat strokes
   for (const [ax, az, len, ox, oz] of [[1, 0, B.w, 0, hd], [1, 0, B.w, 0, -hd], [0, 1, B.d, hw, 0], [0, 1, B.d, -hw, 0]]) {
     const nx = ox ? Math.sign(ox) : 0, nz = oz ? Math.sign(oz) : 0;
-    for (let i = 0, cnt = Math.max(2, Math.round((len + 0.08) / 0.045)); i < cnt; i++) {
-      const s = ((i + 0.5) / cnt - 0.5) * (len + 0.08), out = 0.008 + 0.014 * R(), kc = P.street[Math.floor(R() * P.street.length)].clone().multiplyScalar(0.85 + 0.3 * R());
-      H.leaf([ox + ax * s + nx * out, -0.0015, oz + az * s + nz * out], [ax, 0, az], [nx, 0, nz], [0, 1, 0], 0.05 + 0.04 * R(), 0.025 + 0.02 * R(), kc, kc, 0);
+    for (let i = 0, cnt = Math.max(2, Math.round((len + 0.04) / 0.04)); i < cnt; i++) {
+      const s = ((i + 0.5) / cnt - 0.5) * (len + 0.04), out = 0.003 + 0.006 * R(), kc = P.street[Math.floor(R() * P.street.length)].clone().multiplyScalar(0.85 + 0.3 * R());
+      H.leaf([ox + ax * s + nx * out, -0.0015, oz + az * s + nz * out], [ax, 0, az], [nx, 0, nz], [0, 1, 0], 0.03 + 0.025 * R(), 0.014 + 0.01 * R(), kc, kc, 0);
     }
   }
   // the windows: a few touches where the sun is in the glass, and a dark one or two; never rows
@@ -461,7 +461,7 @@ function houseInto(H, B, R, P) {
   H.rec = false;
   if (B.ch.length) shell(H, R, 14 * B.ch.length, [0.008, 0.016, 0.004, 0.008], (f, sx, ty, R2, nn) => {
     const pick = R2(), base = f.c0.clone().lerp(f.c2, ty).multiplyScalar(0.85 + 0.3 * R2());
-    return base.lerp(pick < 0.35 ? DAB.rust : pick < 0.55 ? DAB.plum : pick < 0.75 ? DAB.ochre : DAB.dark, 0.25 + 0.3 * R2());
+    return base.lerp(pick < 0.35 ? DAB.rust : pick < 0.6 ? DAB.plum : pick < 0.8 ? DAB.umber : DAB.dark, 0.25 + 0.3 * R2());
   });
   H.faces = [];
   return pots;
@@ -526,9 +526,9 @@ uniform float uFloor; uniform sampler2D tStroke; uniform vec3 cRidge; varying ve
     // his dabs: the tone of each, and its colour pulled to plum, rust or ochre, as his broken colour is
     vec3 c = diffuseColor.rgb * (0.7 + 0.55 * dz.r);
     float hu = dz.g;
-    c *= mix(vec3(1.0), vec3(0.9, 0.8, 0.96), smoothstep(0.2, 0.06, hu));            // plum
-    c *= mix(vec3(1.0), vec3(1.14, 0.88, 0.74), smoothstep(0.14, 0.0, abs(hu - 0.45)));  // rust
-    c *= mix(vec3(1.0), vec3(1.16, 1.03, 0.74), smoothstep(0.8, 0.95, hu));          // ochre
+    c *= mix(vec3(1.0), vec3(0.9, 0.82, 0.96), smoothstep(0.2, 0.06, hu));           // plum
+    c *= mix(vec3(1.0), vec3(1.06, 0.94, 0.88), smoothstep(0.14, 0.0, abs(hu - 0.45)));  // rust
+    c *= mix(vec3(1.0), vec3(1.06, 1.02, 0.9), smoothstep(0.8, 0.95, hu));            // ochre
     // the low sun along a roof's ridge and a wall's top: a broken line of light
     float rid = (1.0 - smoothstep(0.004, 0.02, fh - vFace.y)) * smoothstep(0.25, 0.5, vNy) * step(fh, 1.5) * step(0.0, vFace.w);
     c = mix(c, cRidge * (0.8 + 0.4 * dz.r), rid * smoothstep(0.3, 0.7, dz.r) * 0.8);
@@ -704,16 +704,20 @@ lifeFor(16545, {
     const rig = this.rig = L.rig(40, 110000, rigMaterial(this.ru));
     const R = rng(16545);
     const k = (h, a) => col(h, a == null ? 0.12 : a);
+    // (his city is dusky: every brick and roof colour below is taken down in value and in saturation, towards umber and
+    // plum, from the colour named; the yellow warehouse, the lit ridges and the windows keep theirs)
+    const hsl = { h: 0, s: 0, l: 0 }, dusk = (h, kv = 0.75, ks = 0.65) => { const c = new THREE.Color(h); c.getHSL(hsl); c.setHSL(hsl.h + (hsl.h < 0.1 ? -0.012 : 0), hsl.s * ks, hsl.l * kv); return '#' + c.getHexString(); };
+    const kd = (h, a) => k(dusk(h), a);
     // ---- his buildings: brick in his reds, the faces to the light warm and loaded, the far faces dark
     const Lc = new THREE.Vector3(-0.7, 0.55, 0.45).normalize();      // (in a building's frame: x along the wall, z out)
     const WALLS = {
-      brick: ['#5b3c2c', '#7e4e36', '#3a2a22', '#4a3328'], brickL: ['#614533', '#86573a', '#3e2e24', '#503a2c'],
-      brickD: ['#4f3528', '#6e4630', '#33261f', '#43302a'], yellow: ['#8a7240', '#a6884a', '#5a4c30', '#6a5a38'],
+      brick: ['#5b3c2c', '#7e4e36', '#3a2a22', '#4a3328'].map(h => dusk(h)), brickL: ['#614533', '#86573a', '#3e2e24', '#503a2c'].map(h => dusk(h)),
+      brickD: ['#4f3528', '#6e4630', '#33261f', '#43302a'].map(h => dusk(h)), yellow: ['#8a7240', '#a6884a', '#5a4c30', '#6a5a38'].map(h => dusk(h, 0.92, 0.85)),
     };
     // his roofs: dark plum, umber and rust, ochre where the light falls (no green in them)
     const ROOFS = [['#4a3036', '#6a4640', '#2c1c20', '#8a6048'], ['#46322a', '#664634', '#2a1e1a', '#8e6a44'], ['#5a3424', '#784a2c', '#331e16', '#9c7044'], ['#3c2a2c', '#5a3e36', '#22181a', '#7a5a40']];
-    const DAB = { rust: k('#8a4a2e', 0.06), ochre: k('#b08a4a', 0.06), plum: k('#5a3a46', 0.04), umber: k('#4a3426', 0.05), dark: k('#2e2420', 0.06), ridge: k('#d8ac6a', 0.05), win: k('#e8b860', 0.04), glass: k('#2a2228', 0.04) };
-    const PH = { k, DAB, street: ['#1e1814', '#261e18', '#2c221a', '#1a1614'].map(h => k(h, 0.04)), WALLS: Object.fromEntries(Object.entries(WALLS).map(([n, l]) => [n, l.map(h => k(h))])), ROOFS: ROOFS.map(l => l.map(h => k(h, 0.03))) };
+    const DAB = { rust: kd('#8a4a2e', 0.06), ochre: k('#b08a4a', 0.06), plum: kd('#5a3a46', 0.04), umber: kd('#4a3426', 0.05), dark: k('#2a221e', 0.06), ridge: k('#d8ac6a', 0.05), win: k('#e8b860', 0.04), glass: k('#2a2228', 0.04) };
+    const PH = { k, DAB, street: ['#2c241e', '#322820', '#382c22', '#2a221c'].map(h => k(h, 0.04)), WALLS: Object.fromEntries(Object.entries(WALLS).map(([n, l]) => [n, l.map(h => k(h))])), ROOFS: ROOFS.map(l => l.map(h => k(dusk(h), 0.03))) };
     this.parts = []; this.city = [];
     for (const K of KNOTS) {
       const G = new Geo(), pots = [];
@@ -874,7 +878,7 @@ lifeFor(16545, {
     this.su = {
       uC: { value: C4 }, uSt: { value: ST }, uBrace: { value: new THREE.Vector3() }, uTime: { value: 0 }, uRev: { value: 0 }, uFloor: { value: L.y }, uHs: { value: 1 / SHIP_H },
       uLd: { value: this.Lw.clone() }, uGold: { value: 0 }, tStroke: { value: strokeTile() },
-      cLit: { value: col('#f2d68c', 0.04) }, cMid: { value: col('#a29e86', 0.08) }, cShade: { value: col('#6f7c6a', 0.1) }, cRoll: { value: col('#9a8a62', 0.1) },
+      cLit: { value: col('#f2d68c', 0.04) }, cMid: { value: col('#a29e86', 0.08) }, cShade: { value: col('#857c6a', 0.08) }, cRoll: { value: col('#9a8a62', 0.1) },
     };
     const m = this.sails = new THREE.Mesh(sailGeometry(), sailMaterial(this.su));
     m.matrixAutoUpdate = false;
@@ -926,7 +930,7 @@ lifeFor(16545, {
     const cu = this.cu = {
       tAtlas: { value: atlas }, tStroke: { value: strokeTile() }, tRiver: { value: riverTexture(rng(16547)) }, tShape: { value: riverShape(rng(16548)) }, uTime: { value: 0 }, uSheet: { value: new THREE.Vector4(SHEET[0], SHEET[1], SHEET[2] - SHEET[0], SHEET[3] - SHEET[1]) },
       uGust: { value: new THREE.Vector3(0, 0, -1) }, uS1: { value: new THREE.Vector4() }, uS2: { value: new THREE.Vector4() }, uK: { value: new THREE.Vector4() }, uCalm: { value: 0 },
-      cDarkW: { value: new THREE.Color('#26332c') }, cGoldW: { value: new THREE.Color('#c8bc94') }, cSilver: { value: new THREE.Color('#c4ccbc') },
+      cDarkW: { value: new THREE.Color('#1c2621') }, cGoldW: { value: new THREE.Color('#c8bc94') }, cSilver: { value: new THREE.Color('#c4ccbc') },
       cFoam: { value: new THREE.Color('#e6e6dc') }, cShadW: { value: new THREE.Color('#2c3830') }, cGlass: { value: new THREE.Color('#a4b8a2') },
     };
     const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
@@ -944,8 +948,8 @@ lifeFor(16545, {
     float s = position.y + 0.5, wind = K.y;
     vec3 dir = vec3(A.x, 0.0, A.y), side = vec3(-A.y, 0.0, A.x);
     float sway = B.z * s * sin(K.x * 6.2832 + K.z * 0.9 - s * 3.0);
-    vec3 c = base + vec3(0.0, A.w * s * (1.0 - 0.5 * wind * s), 0.0) + dir * (A.z * s * s) + side * sway;
-    vec3 tg = vec3(0.0, A.w * (1.0 - wind * s), 0.0) + dir * (2.0 * A.z * s) + side * (B.z * sin(K.x * 6.2832 + K.z * 0.9 - s * 3.0));
+    vec3 c = base + vec3(0.0, A.w * s * (1.0 - 0.35 * wind * s), 0.0) + dir * (A.z * s * s) + side * sway;
+    vec3 tg = vec3(0.0, A.w * (1.0 - 0.7 * wind * s), 0.0) + dir * (2.0 * A.z * s) + side * (B.z * sin(K.x * 6.2832 + K.z * 0.9 - s * 3.0));
     vec3 ac = normalize(cross(normalize(tg), normalize(cameraPosition - c)));
     c += ac * position.x * mix(B.x, B.y, s) * (0.3 + 0.7 * smoothstep(0.0, 0.2, s));
     mvPosition = modelViewMatrix * vec4(c, 1.0);
@@ -990,6 +994,8 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
     float ed = 1.0 - smoothstep(0.3 + 0.3 * n1.b, 0.95, abs(x + 0.35 * (n2.b - 0.5)));
     float body = smoothstep(0.0, 0.07, s) * (1.0 - smoothstep(0.35, 1.0, s + 0.25 * (n1.a - 0.5)));
     a = ed * body * (0.45 + 0.75 * n1.b * (0.6 + 0.6 * n2.r)) * (1.0 - 0.45 * s) * vInfo.y;
+    // (once the wind has it, torn into wisps)
+    a *= mix(1.0, smoothstep(0.38, 0.68, n2.a + 0.25 * (n1.b - 0.5)), vInfo.z * smoothstep(0.1, 0.45, s));
     c = vCol * (0.86 + 0.24 * n2.r);
   }
   else {
@@ -1000,13 +1006,13 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
     c = texture2D(tRiver, vec2(vQ.x + drift, vQ.y)).rgb;
     // before the wind it lies glassy, the sky's light on it near the far side; the gust's front goes over it a dark
     // ruffled band; behind it, it is broken (a second, finer layer of his strokes over the first) and glitters
-    float gd = uGust.z - length(m - uGust.xy) + 0.08 * (sh.g - 0.5), front = uGust.z > 0.0 ? smoothstep(-0.1, 0.03, gd) * (1.0 - smoothstep(0.05, 0.38, gd)) : 0.0, after = uGust.z > 0.0 ? smoothstep(0.05, 0.6, gd) : 0.0;
+    float gd = uGust.z - length((m - uGust.xy) * vec2(1.0, 0.75)) + 0.1 * (sh.g - 0.5), front = uGust.z > 0.0 ? smoothstep(-0.12, 0.03, gd) * (1.0 - smoothstep(0.12, 0.6, gd)) : 0.0, after = uGust.z > 0.0 ? smoothstep(0.15, 0.8, gd) : 0.0;
     float lum = dot(c, vec3(0.3, 0.5, 0.2));
     // (glassy before the wind: lighter, the sky in it, so the dark front reads when it comes)
     c = mix(c, cGlass, 0.14 * (1.0 - clamp(after + front * 1.5, 0.0, 1.0)) * (0.5 + 0.5 * sh.g));
     if (after + front > 0.01) { vec3 c2 = texture2D(tRiver, vec2(vQ.x * 1.9 + drift * 2.6 + 0.31, vQ.y * 0.8 + 0.1)).rgb; c = mix(c, c2 * 0.92, 0.5 * after + 0.3 * front); }
     c = mix(c, cGoldW, smoothstep(0.24, 0.4, lum) * (1.0 - smoothstep(0.05, 0.42, m.y)) * 0.45 * (1.0 - 0.7 * after));
-    c = mix(c, cDarkW, 0.8 * front * (0.65 + 0.35 * sh.g));
+    c = mix(c, cDarkW, 0.92 * front * (0.75 + 0.25 * sh.g));
     c = mix(c, cSilver, smoothstep(0.28, 0.44, lum) * after * (1.0 - uCalm) * (0.35 + 0.35 * sin(uTime * 2.3 + m.x * 9.0 + sh.g * 6.0)));
     c = boat(c, m, uS1, ${GL(SHIP.len / 2 * SS)}, ${GL(SHIP.beam * SS)}, uK.x, uK.y, sh.g);
     c = boat(c, m, uS2, ${GL(TUGH.len / 2)}, ${GL(TUGH.beam)}, uK.z, uK.w, sh.g);
@@ -1025,10 +1031,11 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
     L.add(mesh);
 
     // ---- the smoke from the chimneys: one soft stroke of his grey-violet to a chimney, going up (and over, once the wind
-    // comes); not every chimney has its fire lit
+    // comes); not every chimney has its fire lit, and only those at the back of the city, by the river (a plume from
+    // the near roofs rises to the eye's own height and would draw as a hairline across the ship)
     this.SC = SMOKE.map(h => new THREE.Color(h)); this.TC = TSMOKE.map(h => col(h, 0.06));
     this.chim = [];
-    for (const c of this.city) for (const ch of c.ch) if (R() < 0.24 && this.chim.length < 9) this.chim.push({ i: this.chim.length, c, x: ch[0], y: ch[1], z: ch[2], ph: R(), rate: 0.5 + 0.3 * R(), big: 0.8 + 0.4 * R(), k: SMOKE.length * R() });
+    for (const c of this.city) for (const ch of c.ch) if (c.B.o + ch[2] < 1.2 && R() < 0.4 && this.chim.length < 8) this.chim.push({ i: this.chim.length, c, x: ch[0], y: ch[1], z: ch[2], ph: R(), rate: 0.5 + 0.3 * R(), big: 0.8 + 0.4 * R(), k: SMOKE.length * R() });
     this.SR = Array.from({ length: 64 }, () => [R(), R(), R(), R()]);
     // ---- the people aboard, as he would put them in: a dark touch, a smaller one for the head, a fleck of light.
     // Three aloft on the yards, letting the sails fall; one at her wheel.
@@ -1102,7 +1109,7 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
     const n = this.n++, M = this.cM, m = n * 16, I = this.aInfo.array, C3 = this.aCol.array;
     M[m] = dx; M[m + 1] = dz; M[m + 2] = lean; M[m + 3] = rise; M[m + 4] = w0; M[m + 5] = w1; M[m + 6] = sway; M[m + 7] = flow;
     M[m + 8] = ph; M[m + 9] = wind; M[m + 10] = t % 1000; M[m + 11] = 0; M[m + 12] = x; M[m + 13] = y; M[m + 14] = z; M[m + 15] = 1;
-    I[n * 4] = 7; I[n * 4 + 1] = a; I[n * 4 + 2] = 0; I[n * 4 + 3] = 2;
+    I[n * 4] = 7; I[n * 4 + 1] = a; I[n * 4 + 2] = wind; I[n * 4 + 3] = 2;
     C3[n * 3] = c.r; C3[n * 3 + 1] = c.g; C3[n * 3 + 2] = c.b;
   },
   // a card on the floor at (u, o): turned `turn` from level along the wall
@@ -1240,7 +1247,7 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
     this.n = 0;
     const wk = keep * sm(t, 0.0, 0.1);
     // the gust: from the picture's foot on the right, out across the river; before it the water lies glassy
-    const gc = c - C.gust, gR = gc > 0 ? gc * (calm ? 1.2 : 1.6) : -1, gU = 1.75, gO = -0.05;
+    const gc = c - C.gust, gR = gc > 0 ? gc * (calm ? 1.3 : 1.75) : -1, gU = 1.75, gO = 0.25;
     // (her place and heading on the floor, for the water round her)
     const sU = S.u, sO = S.o, hdu = S.du, hdv = S.dv, half = SHIP.len / 2 * SS, beam = SHIP.beam * SS, sp = S.sp * (shipRev > 0.3 ? 1 : 0);
     const tU = Tg.u, tO = Tg.o, tdu = Tg.du, tdv = Tg.dv, tsp = Tg.sp * (tugRev > 0.3 ? 1 : 0);
@@ -1269,12 +1276,13 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
       const SC = this.SC, wx = T.x * WIND[0] + N.x * WIND[1], wz = T.z * WIND[0] + N.z * WIND[1], wl = Math.hypot(wx, wz);
       for (const ch of this.chim) {
         const B = ch.c.B, rv = sm(ch.c.r, 0.7, 1) * wk; if (rv <= 0.01) continue;
-        if (!ch.p) { L.floor(B.u + ch.x, B.o + ch.z, v); ch.p = [v.x, L.y + LIFT + ch.y, v.z]; ch.dW = Math.hypot(B.u + ch.x - gU, B.o + ch.z - gO); }
+        if (!ch.p) { L.floor(B.u + ch.x, B.o + ch.z, v); ch.p = [v.x, L.y + LIFT + ch.y, v.z]; ch.dW = Math.hypot(B.u + ch.x - gU, (B.o + ch.z - gO) * 0.75); }
         const wind = 0.3 + 0.7 * (gR > 0 ? sm(gR - ch.dW, 0, 0.6) : 0), i0 = Math.floor(ch.k) % SC.length;
         // (it rises to between 0.7 and 0.9 m in the still air, under the picture's frame; the wind bends it over, lower)
-        const rise = 0.76 + 0.16 * (ch.big - 0.8) / 0.4 - (ch.p[1] - L.y);
+        // (behind the wharf, where she lies and sails, it stays short and leans more: it is never a line across her)
+        const right = B.u + ch.x > 0.25, rise = right ? 0.3 + 0.08 * (ch.big - 0.8) / 0.4 : 0.76 + 0.16 * (ch.big - 0.8) / 0.4 - (ch.p[1] - L.y);
         this.kc.copy(SC[i0]).lerp(SC[(i0 + 1) % SC.length], ch.k - Math.floor(ch.k));
-        this.plume(ch.p[0], ch.p[1], ch.p[2], wx / wl, wz / wl, (0.06 + 0.5 * wind) * ch.big, rise, 0.022 * ch.big, (0.07 + 0.04 * wind) * ch.big, calm ? 0 : 0.02, t * ch.rate * 0.35, ch.ph, wind, t, 0.2 * rv, this.kc);
+        this.plume(ch.p[0], ch.p[1], ch.p[2], wx / wl, wz / wl, ((right ? 0.14 : 0.06) + 0.36 * wind) * ch.big, rise, 0.022 * ch.big, (0.075 - 0.03 * wind) * ch.big, calm ? 0 : 0.02, t * ch.rate * 0.35, ch.ph, wind, t, 0.2 * (1 - 0.35 * wind) * rv, this.kc);
       }
     }
     // the tug's smoke: dark, a puff to each beat of the engine, lying back from the funnel
@@ -1283,7 +1291,7 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
       this.a.set(0, TUGH.free + 0.122, -0.03).applyMatrix4(M);
       for (let k = 0; k < nb; k++) {
         const r = this.SR[(40 + k) % 64], life = ((t * 0.9 + k / nb) % 1);
-        const wind = gR > 0 ? sm(gR - Math.hypot(Tg.u - gU, Tg.o - gO), 0, 0.5) : 0;
+        const wind = gR > 0 ? sm(gR - Math.hypot(Tg.u - gU, (Tg.o - gO) * 0.75), 0, 0.5) : 0;
         const back = (0.02 + 0.22 * life), dx = -this.tug.du * 0.6, dz = -this.tug.dv * 0.6;
         const px = this.a.x + (T.x * (dx + WIND[0] * wind * 0.8) + N.x * (dz + WIND[1] * wind * 0.8)) * back, pz = this.a.z + (T.z * (dx + WIND[0] * wind * 0.8) + N.z * (dz + WIND[1] * wind * 0.8)) * back;
         const py = this.a.y + (0.015 + 0.12 * life) * (1 - 0.4 * wind);
