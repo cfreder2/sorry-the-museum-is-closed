@@ -57,9 +57,11 @@ import { buildCraftBody } from './craft.js';
 import { artSafe } from './probe.js';       // (light in the air that never lies over a picture: it is scaled by the frame's alpha)
 import { keepTrue } from './finish.js';     // (the pictures on the easels are works of art: alpha 0, shown as they are)      // (the craft: the same one the voyage flies)
 import { ctrlRoom } from './ctrlroom.js';      // (the control room's signal wall, and the vent the console's mouse comes out of)
+import { ROOM as WAKE_ROW } from './glyphs.js';
 
 const KEY = 'after-hours.finale';
 export const ROOM = 20;                   // the pictures the craft carries
+const WAKE = WAKE_ROW;                    // the living works it wants awake first (src/glyphs.js ROOM: ten)
 export const STATES = ['locked', 'found', 'played', 'launched', 'landed', 'opened'];
 const PAD_COLOURS = MOTIF_COLOURS;          // the call's own colours, a pad to a note (src/motif.js), so the console, the rim and the music agree
 const ease = t => t * t * (3 - 2 * t);
@@ -792,7 +794,7 @@ feature({
     const pic = a => a && a.work && !a.work.c && a.work.img && !a.obj && !a.mini && a.w > 0.2 && a.h > 0.2;      // public domain, and a picture
     const rank = (a, b) => (views(b.work.id) - views(a.work.id)) || (a.work.id - b.work.id);
     const living = pl && pl.byArt ? [...pl.byArt.keys()].filter(pic) : [];
-    const seen = living.filter(a => pl.isAwake(a)).sort(rank), want = Math.min(ROOM, living.length);
+    const seen = living.filter(a => pl.isAwake(a)).sort(rank), want = Math.min(WAKE, living.length);      // (ten: src/glyphs.js ROOM)
     const list = seen.slice(0, ROOM).map(a => ({ work: a.work, w: a.w, h: a.h, living: true }));
     const past = STATES.indexOf(this.save.state) >= STATES.indexOf('played');
     if (list.length < ROOM && (past || seen.length >= want)) {

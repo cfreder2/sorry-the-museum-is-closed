@@ -48,7 +48,7 @@ const CRYSTAL_NEAR = 22;          // how near (metres, on your own level) a slee
 // A page is kept by its id, not its place: a page put in (as the green lamp's was, first, making twelve thirteen) leaves a
 // returning player's pages as they were, numbered afresh where they now stand.
 export const ENTRIES = [
-  { id: 'greenlamp', title: 'The lamp’s green', line: 'The saucer gave the lamp its green. Each picture you wake, it copies for the visitors below. It showed twenty.' },      // (src/greenlamp.js, at the power-up)
+  { id: 'greenlamp', title: 'The lamp’s green', line: 'The saucer gave the lamp its green. Each picture you wake, it copies for the visitors below. It showed ten.' },      // (src/greenlamp.js, at the power-up)
   { id: 'lighthouse', title: 'Clarice’s log', line: 'The harbour keeper watched the museum at night. Crates going down. Five notes off the water. Then she was gone.' },
   { id: 'lights', title: 'Lights over the lake', line: 'A green light fell towards the park. Not a sound.' },
   { id: 'party', optional: true, title: 'The welcome party', line: 'A party on the roof for guests from the stars. “They’re coming back tonight. Keep the fireworks ready.”  — D.' },

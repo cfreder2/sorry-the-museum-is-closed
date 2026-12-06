@@ -261,7 +261,7 @@ feature({
     this.openTones();
   },
 
-  // The craft carries twenty pictures, and wakes only for the living works you have woken with the green lamp (src/finale.js
+  // The craft carries twenty pictures, and wakes only once ten of the living works you have woken with the green lamp (src/finale.js
   // choice(), src/greenlamp.js): until there are enough, the console says how many more.
   _room() {
     const k = this.k, c = this.fin.choice(), n = c.looked, more = c.want - n;

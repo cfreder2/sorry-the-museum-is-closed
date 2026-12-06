@@ -526,7 +526,7 @@ feature({
     U.uHi.value = R.n ? (r.calm ? ease(span(t, T.hi, T.hi + 0.8)) : ease(span(t, T.hi, T.hi + 0.3)) * (0.75 + 0.25 * Math.cos((t - T.hi) * 5))) : 0;
     this._once('hi', T.hi, () => {
       if (R.n) { const Pr = this.probe; if (Pr && Pr._note) Pr._note(4, { gain: 0.03, dur: 0.8 }); }
-      if (this.capEl) { this.capEl.textContent = 'Twenty to wake.'; this.capEl.classList.add('on'); }
+      if (this.capEl) { this.capEl.textContent = 'Ten to wake.'; this.capEl.classList.add('on'); }
     });
     if (t >= T.row + T.rowIn) R.drawn = true;
   },
