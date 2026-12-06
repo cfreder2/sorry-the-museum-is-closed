@@ -1017,7 +1017,7 @@ def('desk', 1.6, 1.5, (g, w, r, o = {}) => {
 def('filing', 0.47, 0.62, (g, w, r) => {
   const h = r() < 0.6 ? 1.32 : 0.72, c = pick(r, [C.greyL, C.steel, C.cream]);
   g.bs(-0.23, 0.23, 0, h, 0, 0.62, c, 'metal');
-  for (let y = 0.3; y < h; y += 0.3) { g.b(-0.2, 0.2, y - 0.012, y, 0.62, 0.624, C.steelD); g.b(-0.06, 0.06, y - 0.18, y - 0.16, 0.62, 0.64, C.steelL, 'metal', true); }
+  for (let y = 0.3; y < h; y += 0.3) { g.b(-0.2, 0.2, y - 0.012, y, 0.62, 0.624, C.steelD); g.b(-0.06, 0.06, y - 0.18, y - 0.16, 0.62, 0.64, C.steelL, 'metal', true); g.b(-0.045, 0.045, y - 0.135, y - 0.095, 0.62, 0.6225, C.steelL, 'metal'); g.b(-0.038, 0.038, y - 0.129, y - 0.101, 0.6225, 0.6235, 0xeee8d4); }      // (and a card in a holder on each drawer)
   if (r() < 0.5) g.q(0, 0.3, 0.3, 0.24, h, h + 0.04 + r() * 0.14, pick(r, [C.card, C.white, C.archive]));
 });
 def('bookcase', 1.0, 0.34, (g, w, r) => {
@@ -1051,6 +1051,7 @@ def('whiteboard', 1.8, 0.08, (g, w, r, o = {}) => {
   const e = w / 2, y0 = 1.12, y1 = y0 + (w - 0.06) * 2 / 3 + 0.06;
   g.b(-e, e, y0, y1, 0, 0.03, C.steelL, 'metal'); g.b(-e + 0.03, e - 0.03, y0 + 0.03, y1 - 0.03, 0.03, 0.035, C.white); g.b(-e, e, y0 - 0.02, y0, 0, 0.08, C.steelL, 'metal', true);
   if (!o.text) for (let i = 0; i < 5; i++) { const u = -e + 0.15 + r() * (w - 0.9), y = y0 + 0.2 + r() * 0.8; g.b(u, u + 0.2 + r() * 0.5, y, y + 0.012, 0.035, 0.037, pick(r, [C.blue, C.red, C.black, C.green])); }
+  g.c(e * 0.45, y0 + 0.009, 0.05, 0.009, 0.13, 'u', C.black, 'matte', 5); g.c(e * 0.62, y0 + 0.009, 0.045, 0.009, 0.13, 'u', C.red, 'matte', 5); g.b(e * 0.72, e * 0.72 + 0.13, y0, y0 + 0.035, 0.015, 0.065, C.steelD); g.b(e * 0.72, e * 0.72 + 0.13, y0 + 0.035, y0 + 0.04, 0.015, 0.065, 0x6a6a64);      // two pens and the duster, on the ledge
   g.mark('board', 0, 0.04, (y0 + y1) / 2, { w: w - 0.06, h: y1 - y0 - 0.06, ...(o.text ? { text: o.text } : {}) });
 });
 def('noticeboard', 1.2, 0.05, (g, w, r) => {
@@ -1392,9 +1393,31 @@ def('microscopeBench', 1.5, 1.3, (g, w, r) => {
   g.b(-0.12, 0.08, 1.12, 1.22, 0.2, 0.5, C.cream, 'metal', true); g.c(0.0, 0.98, 0.45, 0.05, 0.22, 'y', C.cream, 'metal', 8); for (const u of [-0.04, 0.04]) g.c(u, 1.27, 0.5, 0.018, 0.1, 'y', C.black, 'matte', 6);
   g.c(0, 0.795, 0.45, 0.07, 0.006, 'y', C.lamp, 'glow', 8); g.q(0.5, 0.3, 0.28, 0.3, 0.76, 0.9, C.archive); stool(g, 0, 1.0, 0.55); g.s(-0.75, 0.75, 0.72, 1.3, 0.02, 0.72);
 });
-def('sink', 1.3, 0.65, (g, w, r) => {
-  const e = w / 2; g.bs(-e, e, 0, 0.82, 0.02, 0.65, C.steelL, 'metal'); g.b(-e, e, 0.82, 0.9, 0, 0.08, C.steelL, 'metal', true); g.b(-e, e, 0.82, 0.9, 0.57, 0.65, C.steelL, 'metal', true); g.b(-e, -e + 0.08, 0.82, 0.9, 0.08, 0.57, C.steelL, 'metal', true); g.b(e - 0.08, e, 0.82, 0.9, 0.08, 0.57, C.steelL, 'metal', true);
-  g.b(-e + 0.08, e - 0.08, 0.82, 0.83, 0.08, 0.57, C.steelD, 'metal', true); g.c(0, 1.02, 0.06, 0.018, 0.26, 'y', C.steelL, 'metal', 6); g.b(-0.015, 0.015, 1.13, 1.15, 0.06, 0.26, C.steelL, 'metal', true); g.b(-e, e, 0.9, 1.4, 0, 0.012, C.enamel);
+// A sink unit: a painted cupboard under it (two doors, their handles, a dark kick plate), a steel top with its basin and drain, a
+// swan-neck tap with a lever each side, white tiles behind. o.lab: and glassware hung to dry on a rack of pegs over it, a wash
+// bottle on the side.
+def('sink', 1.3, 0.65, (g, w, r, o = {}) => {
+  const e = w / 2, CAB = 0x7e8a84, SS = C.steelL;
+  g.s(-e, e, 0, 0.82, 0.02, 0.65);
+  g.b(-e, e, 0.1, 0.8, 0.02, 0.63, CAB, 'metal'); g.b(-e + 0.03, e - 0.03, 0, 0.1, 0.02, 0.6, C.steelD);
+  for (const s of [-1, 1]) { const a = s < 0 ? -e + 0.03 : 0.006, b = s < 0 ? -0.006 : e - 0.03; g.b(a, b, 0.14, 0.76, 0.63, 0.636, 0x909c96, 'metal'); g.b(s * 0.05 - 0.008, s * 0.05 + 0.008, 0.6, 0.72, 0.636, 0.656, SS, 'metal', true); }
+  g.b(-e, e, 0.8, 0.82, 0.02, 0.65, SS, 'metal'); g.b(-e, e, 0.77, 0.9, 0.65, 0.662, SS, 'metal', true);
+  g.b(-e, e, 0.82, 0.9, 0, 0.08, SS, 'metal', true); g.b(-e, e, 0.82, 0.9, 0.57, 0.65, SS, 'metal', true); g.b(-e, -e + 0.08, 0.82, 0.9, 0.08, 0.57, SS, 'metal', true); g.b(e - 0.08, e, 0.82, 0.9, 0.08, 0.57, SS, 'metal', true);
+  g.b(-e + 0.08, e - 0.08, 0.82, 0.83, 0.08, 0.57, C.steelD, 'metal', true); g.c(0, 0.832, 0.33, 0.03, 0.004, 'y', C.black, 'matte', 8);
+  g.c(0, 1.02, 0.06, 0.018, 0.26, 'y', SS, 'metal', 6); g.b(-0.015, 0.015, 1.13, 1.15, 0.06, 0.26, SS, 'metal', true); g.c(0, 1.105, 0.25, 0.014, 0.06, 'y', SS, 'metal', 6);
+  for (const s of [-1, 1]) { g.c(s * 0.11, 0.93, 0.05, 0.02, 0.06, 'y', SS, 'metal', 6); g.b(s * 0.11 - 0.008, s * 0.11 + 0.008, 0.955, 0.97, 0.05, 0.19, SS, 'metal', true); }
+  // the tiles: white, set a little proud of the grey grout
+  g.b(-e, e, 0.9, 1.4, 0, 0.01, 0xa8a69e); { const n = Math.round(w / 0.15), tw = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) g.b(-e + i * tw + 0.004, -e + (i + 1) * tw - 0.004, 0.9 + j * 0.1667 + 0.004, 0.9 + (j + 1) * 0.1667 - 0.004, 0.01, 0.0115, C.enamel); }
+  if (o.lab) {
+    const ru = e - 0.32;
+    g.b(ru - 0.26, ru + 0.26, 1.45, 1.95, 0, 0.018, 0x6f7a74, 'metal'); g.b(ru - 0.26, ru + 0.26, 1.42, 1.45, 0, 0.1, C.steelD, 'metal', true);      // the board, its drip tray
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) {
+      const u = ru - 0.18 + i * 0.12, y = 1.55 + j * 0.2;
+      g.ob(u, y + 0.02, 0.05, [0, 0.016, 0.045], [0.004, 0, 0], 0.004, C.white);      // a peg, angled up
+      if ((i + j) % 3 !== 2) { const big = (i + j) % 2, GL = i === 1 ? 0x8f5a1a : 0xb8c4c8; g.k(u, y + 0.02, 0.085, big ? [[0.012, 0, GL], [0.012, 0.04], [0.045, 0.1], [0.045, 0.105], [0, 0.11]] : [[0.01, 0, GL], [0.016, 0.01], [0.016, 0.12], [0, 0.125]], GL, 'sheen', 7); }      // a flask or a tube on it, upside down
+    }
+    g.k(e - 0.06, 0.9, 0.32, [[0.032, 0, 0xe8e8e2], [0.032, 0.12], [0.012, 0.15], [0.006, 0.17]], 0xe8e8e2, 'sheen', 7); g.ob(e - 0.06, 1.08, 0.29, [0, 0.003, -0.03], [0.004, 0, 0], 0.004, 0xe8e8e2);      // a wash bottle
+  }
 });
 def('washTank', 1.8, 1.0, (g, w, r) => { table(g, -0.9, 0.9, 0.02, 0.98, 0.8, C.steelL, C.steel, { metal: true }); for (const d of [0.02, 0.92]) g.b(-0.9, 0.9, 0.8, 0.98, d, d + 0.06, C.white, 'matte', true); for (const u of [-0.9, 0.84]) g.b(u, u + 0.06, 0.8, 0.98, 0.08, 0.92, C.white, 'matte', true); g.b(-0.84, 0.84, 0.9, 0.905, 0.08, 0.92, C.blueL); g.c(0.7, 1.1, 0.1, 0.018, 0.28, 'y', C.steelL, 'metal', 6); g.s(-0.9, 0.9, 0.76, 1.0, 0.02, 0.98); });
 def('dryingRack', 1.0, 0.8, (g, w, r) => { for (const u of [-0.48, 0.48]) for (const d of [0.03, 0.77]) g.q(u, d, 0.03, 0.03, 0.08, 1.9, C.steel, 'metal'); for (let y = 0.2; y < 1.9; y += 0.17) { g.b(-0.48, 0.48, y, y + 0.008, 0.03, 0.77, C.galv, 'metal', true); if (r() < 0.3) g.b(-0.4, 0.3, y + 0.008, y + 0.014, 0.1, 0.7, pick(r, [C.cream, C.white, ...PAINT.slice(0, 3)]), 'matte', true); } castors(g, -0.48, 0.48, 0.03, 0.77, 0.08); g.s(-0.5, 0.5, 0, 1.9, 0.02, 0.78); });
@@ -1422,11 +1445,82 @@ def('sprayBooth', 3.2, 2.2, (g, w, r) => {
 });
 
 // ---- workshops ----
+// A workbench: a vice at its front corner, a lamp on an arm, a tray of small parts and a test set with a dial on it; against a
+// wall, a pegboard over it with each tool hung on its own painted outline (and one outline with nothing on it).
+// (The dice are thrown just as they were for the coloured bars and blocks that stood here, so the rest of a room furnishes as
+// it did; what is drawn now is decided by dice of its own, seeded from where the bench stands.)
 def('workbench', 2.0, 0.75, (g, w, r, o = {}) => {
   const e = w / 2; g.b(-e, e, 0.82, 0.9, 0, 0.75, C.wood, 'matte', true); for (const u of [-e + 0.08, e - 0.08]) for (const d of [0.08, 0.67]) g.qs(u, d, 0.09, 0.09, 0, 0.82, C.pine); g.b(-e + 0.08, e - 0.08, 0.2, 0.24, 0.08, 0.67, C.pine, 'matte', true);
-  g.q(e - 0.25, 0.72, 0.2, 0.14, 0.76, 0.96, C.blue, 'metal'); fill(g, -e + 0.1, e - 0.5, 0.24, 0.1, 0.65, 0.4, r, 'boxes');
-  if (!o.island) { g.b(-e, e, 1.1, 2.0, 0, 0.02, C.ply); for (let i = 0; i < 9; i++) { const u = -e + 0.1 + r() * (w - 0.3), y = 1.2 + r() * 0.6; g.b(u, u + 0.03 + r() * 0.12, y, y + 0.1 + r() * 0.25, 0.02, 0.04, pick(r, [C.steelL, C.red, C.woodD, C.yellow, C.black, C.blue]), 'metal'); } }
-  for (let i = 0; i < 3; i++) g.q(-e + 0.3 + r() * (w - 0.8), 0.25 + r() * 0.3, 0.1 + r() * 0.3, 0.08 + r() * 0.1, 0.9, 0.94 + r() * 0.1, pick(r, [C.pine, C.steelD, C.yellow, C.red]));
+  fill(g, -e + 0.1, e - 0.5, 0.24, 0.1, 0.65, 0.4, r, 'boxes');
+  for (let i = (o.island ? 0 : 45) + 18; i > 0; i--) r();
+  const q = dice(hash(Math.round(g.ox * 100) + ',' + Math.round(g.oz * 100)));
+  // the bench: a darker front edge, an apron with a drawer in it
+  g.b(-e, e, 0.82, 0.9, 0.75, 0.762, C.woodD); g.b(-e + 0.13, e - 0.13, 0.72, 0.82, 0.66, 0.7, C.pine, 'matte', true);
+  g.b(-0.3, 0.3, 0.735, 0.81, 0.7, 0.706, C.woodL); g.b(-0.07, 0.07, 0.765, 0.78, 0.706, 0.722, C.steelL, 'metal', true);
+  // the vice, bolted over the front corner: its body, the two jaws and their steel faces, the screw and its tommy bar
+  { const vu = e - 0.22, VC = 0x4a6478, J = 0.95, Jt = 1.07;
+    g.b(vu - 0.08, vu + 0.08, 0.9, J, 0.48, 0.7, VC, 'metal', true); g.b(vu - 0.09, vu + 0.09, J, Jt, 0.6, 0.67, VC, 'metal', true); g.b(vu - 0.09, vu + 0.09, J, Jt, 0.73, 0.8, VC, 'metal', true);
+    g.b(vu - 0.085, vu + 0.085, J + 0.01, Jt, 0.67, 0.675, C.steelL, 'metal'); g.b(vu - 0.085, vu + 0.085, J + 0.01, Jt, 0.725, 0.73, C.steelL, 'metal');
+    g.c(vu - 0.05, 0.975, 0.7, 0.012, 0.06, 'd', C.steelL, 'metal', 6); g.c(vu + 0.05, 0.975, 0.7, 0.012, 0.06, 'd', C.steelL, 'metal', 6);
+    g.c(vu, 0.985, 0.86, 0.013, 0.12, 'd', C.steelL, 'metal', 6); g.c(vu, 0.985, 0.915, 0.008, 0.24, 'u', C.steelL, 'metal', 5); for (const s of [-1, 1]) g.c(vu + s * 0.125, 0.985, 0.915, 0.016, 0.02, 'u', C.steelD, 'metal', 6); }
+  // a lamp on a jointed arm, clamped at the back, its bulb lit under the shade
+  { const lu = -e + 0.22, LC = 0x3c4a44;
+    g.c(lu, 0.915, 0.12, 0.065, 0.03, 'y', LC, 'metal', 8);
+    g.ob(lu, 1.17, 0.21, [0, 0.24, 0.09], [0.012, 0, 0], 0.01, LC, 'metal'); g.c(lu, 1.42, 0.3, 0.02, 0.05, 'u', C.steelD, 'metal', 6);
+    g.ob(lu, 1.34, 0.43, [0, -0.08, 0.13], [0.01, 0, 0], 0.008, LC, 'metal');
+    g.k(lu, 1.16, 0.56, [[0.085, 0, LC], [0.05, 0.08], [0.022, 0.12]], LC, 'metal', 10); g.k(lu, 1.162, 0.56, [[0, -0.035], [0.022, -0.03], [0.034, -0.012], [0.078, 0]], C.lamp, 'glow', 10); }      // (the bulb and the shade's mouth, lit, facing down)
+  // a tray of small parts: screws, valves, resistors, a coil of wire
+  { const tu = -0.05 + (q() - 0.5) * 0.2, td = 0.48;
+    g.b(tu - 0.17, tu + 0.17, 0.9, 0.905, td - 0.1, td + 0.1, C.steel, 'metal');
+    for (const [a, b, c0, c1] of [[-0.17, 0.17, -0.1, -0.09], [-0.17, 0.17, 0.09, 0.1], [-0.17, -0.16, -0.1, 0.1], [0.16, 0.17, -0.1, 0.1]]) g.b(tu + a, tu + b, 0.9, 0.935, td + c0, td + c1, C.steel, 'metal');
+    for (let i = 0; i < 9; i++) { const pu = tu - 0.13 + q() * 0.26, pd = td - 0.06 + q() * 0.12, k = q(); if (k < 0.4) g.c(pu, 0.912, pd, 0.004, 0.035, 'u', pick(q, [0xc8a050, 0x8a5a3a, 0x3a5a8a]), 'matte', 5); else if (k < 0.7) g.c(pu, 0.915, pd, 0.009, 0.022, 'y', pick(q, [C.steelL, C.gilt]), 'metal', 6); else g.c(pu, 0.92, pd, 0.012, 0.035, 'y', 0x9aa6a8, 'matte', 6); }
+    g.c(tu + 0.24, 0.925, td, 0.045, 0.05, 'y', C.copper, 'metal', 8); g.c(tu + 0.24, 0.951, td, 0.02, 0.004, 'y', C.steelD, 'matte', 8); }
+  // a test set at the back: a bakelite case, a round dial with its needle, a meter, two knobs and a lamp that says it is on
+  { const su = e - 0.62, SC = pick(q, [0x4a3222, 0x3a3d42, 0x5a4a32]);
+    g.b(su - 0.2, su + 0.2, 0.9, 1.14, 0.08, 0.32, SC, 'matte', true);
+    g.c(su - 0.08, 1.025, 0.322, 0.068, 0.008, 'd', C.steelL, 'metal', 12); g.c(su - 0.08, 1.025, 0.326, 0.06, 0.004, 'd', 0xe8dfc4, 'matte', 12);
+    g.rb(su - 0.08 + Math.cos(1.0) * 0.025, 1.025 + Math.sin(1.0) * 0.025, 0.05, 0.004, 1.0, 0.328, 0.329, C.redD);
+    g.b(su + 0.03, su + 0.17, 1.04, 1.11, 0.32, 0.323, 0xd8d0b4); g.rb(su + 0.11, 1.065, 0.05, 0.003, 1.9, 0.323, 0.324, C.black);
+    for (const k of [0.06, 0.14]) g.c(su + k, 0.97, 0.335, 0.016, 0.03, 'd', C.black, 'matte', 6);
+    g.c(su + 0.17, 0.95, 0.322, 0.008, 0.006, 'd', C.ledA, 'glow', 6);
+    g.c(su + 0.2, 0.92, 0.37, 0.004, 0.25, 'd', C.red, 'matte', 4); g.c(su + 0.18, 0.92, 0.37, 0.004, 0.25, 'd', C.black, 'matte', 4); }
+  if (!o.island) {
+    // the pegboard: painted hardboard in a frame, holes in rows
+    const PB = 0xbfb59c, IN = 0x24221f, y0 = 1.1, y1 = 2.0;
+    g.b(-e, e, y0, y1, 0, 0.02, PB); for (const [a, b, c0, c1] of [[-e, e, y0, y0 + 0.03], [-e, e, y1 - 0.03, y1], [-e, -e + 0.03, y0, y1], [e - 0.03, e, y0, y1]]) g.b(a, b, c0, c1, 0, 0.028, C.woodD);
+    for (let u = -e + 0.08; u < e - 0.05; u += 0.1) for (let y = y0 + 0.08; y < y1 - 0.05; y += 0.1) g.f(u - 0.007, u + 0.007, y - 0.007, y + 0.007, 0.0204, 0x5a5242);
+    // each tool's outline is painted on, a little bigger than the tool; then the tool hung on a peg over it
+    const D = 0.0206, T = (u0, u1, a, b, c, m = 'metal', th = 0.012) => { g.b(u0, u1, a, b, D + 0.002, D + 0.002 + th, c, m); };
+    const O = (u0, u1, a, b) => g.f(u0 - 0.012, u1 + 0.012, a - 0.012, b + 0.012, D + 0.0012, IN);
+    const peg = (u, y) => g.b(u - 0.007, u + 0.007, y, y + 0.014, 0.02, 0.06, C.steelL, 'metal');      // (no thinner than 12.5 mm across, or only its sides are drawn)
+    const at = f => f * e;
+    // a claw hammer
+    { const u = at(-0.84), top = 1.78; O(u - 0.016, u + 0.016, top - 0.36, top - 0.04); O(u - 0.075, u + 0.075, top - 0.05, top); T(u - 0.016, u + 0.016, top - 0.36, top - 0.05, C.woodL, 'matte', 0.022); T(u - 0.018, u + 0.018, top - 0.36, top - 0.27, C.black, 'matte', 0.026); T(u - 0.075, u + 0.04, top - 0.05, top, C.steelD, 'metal', 0.03); g.rb(u + 0.06, top - 0.04, 0.05, 0.02, -0.5, D + 0.002, D + 0.03, C.steelD, 'metal'); peg(u + 0.03, top + 0.01); }
+    // three spanners, smallest first
+    [0.22, 0.27, 0.32].forEach((L, i) => {
+      const u = at(-0.64 + i * 0.1), top = 1.9, hw = 0.011 + i * 0.002, jw = 0.03 + i * 0.004;
+      O(u - hw, u + hw, top - L, top - 0.03); O(u - jw, u + jw, top - 0.045, top); g.c(u, top - L, D + 0.0006, 0.034 + i * 0.004, 0.0012, 'd', IN, 'matte', 8);
+      T(u - hw, u + hw, top - L, top - 0.04, C.steelL); T(u - jw, u - jw * 0.4, top - 0.05, top, C.steelL); T(u + jw * 0.4, u + jw, top - 0.05, top, C.steelL); T(u - jw, u + jw, top - 0.06, top - 0.04, C.steelL);
+      g.c(u, top - L, D + 0.008, 0.024 + i * 0.004, 0.012, 'd', C.steelL, 'metal', 8); g.c(u, top - L, D + 0.0145, 0.011 + i * 0.002, 0.002, 'd', PB, 'matte', 6); peg(u, top - 0.045);
+    });
+    // screwdrivers by their handles
+    [C.red, C.yellow, 0xb8782a, C.blue].forEach((c, i) => {
+      const u = at(-0.3 + i * 0.075), top = 1.86, sh = 0.1 + i * 0.025;
+      O(u - 0.018, u + 0.018, top - 0.1, top); O(u - 0.004, u + 0.004, top - 0.1 - sh, top - 0.1);
+      g.c(u, top - 0.05, D + 0.02, 0.016, 0.1, 'y', c, 'matte', 6); T(u - 0.0065, u + 0.0065, top - 0.1 - sh, top - 0.1, C.steelL, 'metal', 0.008); peg(u - 0.022, top - 0.03);
+    });
+    // pliers: two red grips meeting at a pivot, the jaws above it
+    { const u = at(0.1), py = 1.72; for (const s of [-1, 1]) { g.rb(u + s * 0.025, py - 0.11, 0.24, 0.042, Math.PI / 2 + s * 0.2, D, D + 0.0012, IN); g.rb(u + s * 0.022, py - 0.12, 0.2, 0.024, Math.PI / 2 + s * 0.2, D + 0.002, D + 0.018, C.red); g.rb(u + s * 0.008, py + 0.04, 0.09, 0.016, Math.PI / 2 - s * 0.12, D + 0.002, D + 0.016, C.steelD, 'metal'); }
+      O(u - 0.02, u + 0.02, py, py + 0.09); g.c(u, py, D + 0.02, 0.012, 0.01, 'd', C.steelL, 'metal', 6); peg(u, py + 0.1); }
+    // a coil of wire on a hook, its end hanging
+    { const u = at(0.33), y = 1.62; g.c(u, y, D + 0.0006, 0.105, 0.0012, 'd', IN, 'matte', 10); g.c(u, y, D + 0.02, 0.09, 0.036, 'd', C.copper, 'metal', 10); g.c(u, y, D + 0.0385, 0.07, 0.002, 'd', 0x8a4a28, 'matte', 10); g.c(u, y, D + 0.04, 0.05, 0.002, 'd', PB, 'matte', 8); g.rb(u + 0.07, y - 0.15, 0.16, 0.008, -1.35, D + 0.01, D + 0.02, C.copper, 'metal'); peg(u, y + 0.05); }
+    // a soldering iron, its cord looped over a second peg
+    { const u = at(0.56), top = 1.88; O(u - 0.022, u + 0.022, top - 0.14, top); O(u - 0.006, u + 0.006, top - 0.33, top - 0.14);
+      g.c(u, top - 0.07, D + 0.022, 0.02, 0.14, 'y', 0x2a1a12, 'matte', 6); g.c(u, top - 0.145, D + 0.022, 0.026, 0.012, 'y', C.steelL, 'metal', 6); g.c(u, top - 0.23, D + 0.022, 0.006, 0.17, 'y', C.steelL, 'metal', 5); g.c(u, top - 0.32, D + 0.022, 0.005, 0.03, 'y', C.copper, 'metal', 5);
+      g.rb(u + 0.05, top + 0.005, 0.11, 0.01, -0.25, D + 0.01, D + 0.022, C.black); g.rb(u + 0.11, top - 0.13, 0.27, 0.01, -1.45, D + 0.01, D + 0.022, C.black); peg(u, top + 0.005); peg(u + 0.1, top - 0.015); }
+    // and an outline with nothing on it: a big spanner that somebody has not put back
+    { const u = at(0.8); g.rb(u, 1.52, 0.38, 0.04, Math.PI / 2 - 0.12, D, D + 0.0012, IN); g.rb(u - 0.025, 1.72, 0.1, 0.075, 0.25, D, D + 0.0012, IN); peg(u - 0.02, 1.76); }
+  }
   g.s(-e, e, 0.8, o.island ? 1.0 : 2.0, 0, o.island ? 0.75 : 0.1); g.s(-e, e, 0.8, 1.0, 0, 0.75);
 });
 def('tableSaw', 2.6, 2.0, (g, w, r) => {
@@ -1816,6 +1910,40 @@ class Batch {
     const ex = axis === 0 ? h : rad, ey = axis === 1 ? h : rad, ez = axis === 2 ? h : rad;
     this.grow(cx - ex, cx + ex, cy - ey, cy + ey, cz - ez, cz + ez); this.boxes++;
   }
+  // Something turned on a lathe, standing upright on (cx, cy, cz): prof is [[radius, height, hex?], ...] from the bottom up, and a
+  // hex on a point colours the band from it to the next (a bottle's label, its cap). Each band is flat up the profile and smooth
+  // round it; the top is closed when the profile ends on a radius, the bottom never (it stands on something). A profile that goes
+  // up the outside, in over the top and back down the inside makes a ring.
+  lathe(cx, cy, cz, prof, seg, hex) {
+    let c = colour(hex), rm = 0, y0 = Infinity, y1 = -Infinity;
+    const P = this.p, N = this.n, Cc = this.c;
+    const put = (r, y, co, si, nr, ny) => { P.push(cx + co * r, cy + y, cz + si * r); N.push(Math.round(co * nr * 127), Math.round(ny * 127), Math.round(si * nr * 127)); Cc.push(c[0], c[1], c[2]); };
+    for (let j = 0; j < prof.length; j++) {
+      const [ra, ya, h] = prof[j]; if (h != null) c = colour(h); rm = Math.max(rm, ra); y0 = Math.min(y0, ya); y1 = Math.max(y1, ya);
+      if (j + 1 >= prof.length) break;
+      const [rb, yb] = prof[j + 1], dy = yb - ya, dr = rb - ra, L = Math.hypot(dy, dr); if (!(L > 0)) continue;
+      const nr = dy / L, ny = -dr / L, k0 = P.length / 3;
+      for (let s = 0; s < seg; s++) { const t = (s / seg) * Math.PI * 2, co = Math.cos(t), si = Math.sin(t); put(ra, ya, co, si, nr, ny); put(rb, yb, co, si, nr, ny); }
+      for (let s = 0; s < seg; s++) { const a = k0 + s * 2, b = k0 + ((s + 1) % seg) * 2; this.i.push(a, a + 1, b + 1, a, b + 1, b); }
+    }
+    const [rt, yt] = prof[prof.length - 1];
+    if (rt > 1e-4) { const k = P.length / 3; for (let s = 0; s < seg; s++) { const t = (s / seg) * Math.PI * 2; put(rt, yt, Math.cos(t), Math.sin(t), 0, 1); } for (let s = 1; s < seg - 1; s++) this.i.push(k, k + s + 1, k + s); }
+    this.grow(cx - rm, cx + rm, cy + y0, cy + y1, cz - rm, cz + rm); this.boxes++;
+  }
+  // A box turned any way: its middle at c, A, B and T its three half-sides as vectors (at right angles, T along A x B).
+  obox(c, A, B, T, hex) {
+    const col = colour(hex), ax = [A, B, T], len = v => Math.hypot(v[0], v[1], v[2]);
+    for (let i = 0; i < 3; i++) {
+      const p = ax[i], q = ax[(i + 1) % 3], n = ax[(i + 2) % 3], ln = len(n);
+      for (const s of [1, -1]) {
+        const f = k => c[k] + s * n[k], at = (a, b) => [f(0) + a * p[0] + b * q[0], f(1) + a * p[1] + b * q[1], f(2) + a * p[2] + b * q[2]];
+        const v = s > 0 ? [at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)] : [at(-1, -1), at(-1, 1), at(1, 1), at(1, -1)];
+        this.quad(...v[0], ...v[1], ...v[2], ...v[3], s * n[0] / ln, s * n[1] / ln, s * n[2] / ln, col);
+      }
+    }
+    const e = k => Math.abs(A[k]) + Math.abs(B[k]) + Math.abs(T[k]);
+    this.grow(c[0] - e(0), c[0] + e(0), c[1] - e(1), c[1] + e(1), c[2] - e(2), c[2] + e(2)); this.boxes++;
+  }
 }
 
 // What an item draws with: its own frame, set down in the world.
@@ -1851,6 +1979,22 @@ class Pen {
     const ax = axis === 'y' ? 1 : (axis === 'u') === (this.fz !== 0) ? 0 : 2;
     this.R.batch(mat).cyl(this.X(u, d), this.y + y, this.Z(u, d), rad, len, ax, hex, seg || (rad > 0.3 ? 12 : rad > 0.09 ? 8 : 6));
   }
+  // Turned, upright, standing at (u, y, d): a bottle, a flask, a lamp's shade (Batch.lathe says what prof is). Few sides on small things.
+  k(u, y, d, prof, hex, mat = 'matte', seg = 7) { this.R.batch(mat).lathe(this.X(u, d), this.y + y, this.Z(u, d), prof, seg, hex); }
+  // A bar at an angle: its middle at (u, y, d), A and B two of its half-sides as [du, dy, dd] vectors at right angles, and
+  // t half its thickness the third way. (A tool hung aslant, a stool's leg, a lamp's arm.)
+  ob(u, y, d, A, B, t, hex, mat = 'matte') {
+    const w = v => [v[0] * this.fz + v[2] * this.fx, v[1], -v[0] * this.fx + v[2] * this.fz], a = w(A), b = w(B);
+    const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], l = Math.hypot(n[0], n[1], n[2]) || 1;
+    this.R.batch(mat).obox([this.X(u, d), this.y + y, this.Z(u, d)], a, b, n.map(q => q / l * t), hex);
+  }
+  // A flat patch facing out (+d) at d, its back never drawn: a hole in a board, a shape painted on it.
+  f(u0, u1, y0, y1, d, hex, mat = 'matte') {
+    const P = (u, y) => [this.X(u, d), this.y + y, this.Z(u, d)], B = this.R.batch(mat);
+    B.quad(...P(u0, y0), ...P(u1, y0), ...P(u1, y1), ...P(u0, y1), this.fx, 0, this.fz, colour(hex)); B.grow(Math.min(this.X(u0, d), this.X(u1, d)), Math.max(this.X(u0, d), this.X(u1, d)), this.y + y0, this.y + y1, Math.min(this.Z(u0, d), this.Z(u1, d)), Math.max(this.Z(u0, d), this.Z(u1, d)));
+  }
+  // A bar in the plane of the wall (u across, y up) at angle `ang` from across: its middle at (u, y), from d0 to d1 out.
+  rb(u, y, len, wid, ang, d0, d1, hex, mat) { const c = Math.cos(ang), s = Math.sin(ang); this.ob(u, y, (d0 + d1) / 2, [c * len / 2, s * len / 2, 0], [-s * wid / 2, c * wid / 2, 0], (d1 - d0) / 2, hex, mat); }
 }
 
 const FACES = { 'a+': [1, 0], 'a-': [-1, 0], 'b+': [0, 1], 'b-': [0, -1] };
