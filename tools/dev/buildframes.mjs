@@ -26,6 +26,8 @@ const ROUTES = {
   corot: ['G204', 'G202', 'G201', 'G226', 'G224'],
   // from 150, two rooms off, through 160 into 161 and across to Mount's Bar-room Scene (30709) on its east wall
   mount: ['G150', 'G160', 'G161', 'life:30709'],
+  // Jabbadar's horses (76869) in G143, from G141 through G142
+  horses: ['G141', 'G142', 'G143', 'life:76869'],
   hubbard: ['G200', 'lobby-s', 'F1-library', 'life:59787'],      // from 200 through the south lobby into the Franke Reading Room, to Copley's Mrs. Daniel Hubbard (59787) on its east wall
 };
 const SPEED = 4;      // m/s

@@ -120,4 +120,5 @@ import './146701-mountain-brook.js';  // 200  Bierstadt, Mountain Brook: plunge
 import './100829-magnolias.js'; // 262  Heade, Magnolias on Light Blue Velvet Cloth: open
 import './56905-nocturne-blue-and-gold.js'; // 200  Whistler, Nocturne: Blue and Gold—Southampton Water: glimmer
 import './49195-bhim-singh-in-procession.js'; // 142  Ghasi, Maharana Bhim Singh in Procession: rain
+import './76869-royal-horse-inspection.js'; // 143  'Aliquli Jabbadar, Royal Horse Inspection: gather
 import './59787-mrs-daniel-hubbard.js'; // F1-library  Copley, Mrs. Daniel Hubbard (Mary Greene): bow

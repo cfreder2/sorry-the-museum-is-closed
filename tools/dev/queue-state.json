@@ -1,24 +1,25 @@
 {
  "assigned": {
-  "49195": {
-   "room": "G142",
-   "port": 8951,
-   "at": "2026-12-07T16:46"
+  "55706": {
+   "room": "G263",
+   "port": 8955,
+   "at": "2026-12-07T19:15"
+  },
+  "59787": {
+   "room": "F1-library",
+   "port": 8953,
+   "at": "2026-12-07T18:37"
   },
   "76869": {
    "room": "G143",
    "port": 8952,
    "at": "2026-12-07T17:59"
-  },
-  "100829": {
-   "room": "G262",
-   "port": 8950,
-   "at": "2026-12-07T16:46"
   }
  },
  "skipped": {
   "561": "people are the picture and must stay in it (a child; courtship); the man failed three passes as a doll; without them the show was props standing by the wall. Built work kept on branch worktree-agent-afe875c595cf062e7 (4afcdd3 with the figure, 8f87d62 without). Gallery 212 went to Heda 257286 instead, 2026-12-04",
+  "31285": "Eakins portrait of a real woman deep in thought: every idea (wall-dark, light swing, floor light) read as stain, mourning, a head-shadow or a laid-on story; builder recommends no show (2026-12-08)",
   "97910": "a man being shot, a wounded horse and gunfire from an unseen Sioux attacker, in a frontier myth the museum calls mythologized; everything beside the figures is part of the ambush, so no show and no escapee"
  },
- "port": 8952
+ "port": 8955
 }
