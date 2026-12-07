@@ -101,6 +101,7 @@ import './94126-still-life-with-monkey.js'; // 234e Oudry, Still Life with Monke
 import './13954-visiting-dai-kui.js'; // 133  Xia Kui, Visiting Dai Kui on a Snowy Night: impulse
 import './16545-brooklyn-bridge.js';    // G1   Ranger, Brooklyn Bridge: sail
 import './16542-customs-house-varengeville.js'; // 283  Monet, The Customs House at Varengeville: haze
+import './46472-wisteria-and-goldfish.js'; // 135  Xugu, Wisteria and Goldfish: ease
 import './158485-monkey-trainers.js'; // 108  Kano Yasunobu, Monkey Trainers and Scenes of Chinese Life: somersault
 import './145807-thistles.js';         // 124B Sargent, Thistles: windblown
 import './111059-flowers-and-fruit.js'; // 234  Juan de Zurbarán, Flowers and Fruit in a Porcelain Bowl: ripe
@@ -108,4 +109,6 @@ import './220730-study-of-rocks.js';   // 125  Durand, Study of Rocks in Pearson
 import './92975-anushirwan-and-the-owls.js'; // 143  Iran (Tabriz), King Anushirwan and the Owls, from the Khamsa of Nizami: listen
 import './36610-joyous-banquet-guo-ziyi.js'; // 105  Korea, Joyous Banquet of Guo Ziyi: longevity
 import './47089-plum-blossoms-crane.js'; // 134e Xugu, Plum Blossoms, Crane, and Spring: descend
+import './142526-milarepa-on-mount-kailash.js'; // 140  Tibet, Milarepa on Mount Kailash: unfurl
+import './81564-husking-bee.js'; // 262  Johnson, Husking Bee, Island of Nantucket: husk
 import './146701-mountain-brook.js';  // 200  Bierstadt, Mountain Brook: plunge
