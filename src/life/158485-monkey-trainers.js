@@ -37,8 +37,12 @@
 // paper's tone, from a texture painted once; the soft shadows of the two animals in the same shader). Everything else
 // is one rig in one ink material (src/life/yasunobu.js, shared with the donkey that gets out): the monkey in nineteen
 // parts (hips, chest, head, the two bones of each limb reached by the hands and feet, hands and feet, three of tail, the
-// stick), the donkey in seventeen, and the grass; each part a smooth wash form with its ink line round it (the form's
-// shell turned inside out, swelling and giving out) and the dry brush laid on it as cards. Its face is his: a pale mask
+// stick), the donkey in seventeen, and the grass. Each part is drawn, not modelled: a heavy black contour round every
+// silhouette and wherever one part crosses another (the form's shell turned inside out and pushed out, swelling and
+// thinning along its length as a brush line does); inside it one flat pale wash, darker only in a narrow band where it
+// pools at the edge, uneven in broad pools and broken by thin dry streaks where the paper shows; and the dry brush laid
+// on it as cards (the monkey's fur, the donkey's coat and mane, the straw). The room's lamps do not model it: ink on
+// paper has no light and shade of its own. Its face is his: a pale mask
 // under a low dark brow, a deep-set eye that is a dot and a lid line, a short muzzle. The whole is built a part at a
 // time between frames. Nothing is solid; nothing climbs the wall; the somersault tops out below 0.8 m, well under the
 // frame. What gets out: the donkey with its sheaves (src/escape/donkey.js); while it is out the monkey performs alone.
@@ -58,7 +62,7 @@ const SCM = 1.06, SCD = 1.1;                         // the monkey (about 0.44 m
 // Where things are on the floor (along the wall from the middle, to the right; out from the canvas plane), metres.
 const HOME = [0.15, 0.3];                            // the monkey is drawn here, crouched, under its own place in the picture
 const SPOT = [-0.02, 0.98];                          // where it performs, facing left as it stands in the picture
-const D0 = [1.62, 0.92], D1 = [0.82, 0.8];             // the donkey: in from the right, under the harvest, to here, facing left
+const D0 = [1.32, 0.86], D1 = [0.8, 0.8];              // the donkey: in from the right, under the harvest, to here, facing left
 // The ground (u from GU0 to GU1, out from GO0 to GO1): the screen's own paper and its ink, as far as the action needs
 const GU0 = -1.25, GU1 = 1.95, GO0 = -0.3, GO1 = 1.55;
 
@@ -322,7 +326,7 @@ lifeFor(158485, {
     if (this.done === false && L.quiet) this.finish();
     const ph = L.phase, showing = ph === 'wake' || ph === 'play', ret = ph === 'return';
     // (not built yet: the picture stays still, and the show's clock waits for it)
-    if (!this.live()) { this.hurry = !ret; if (showing) this.off = L.t; this.hideAll(); return; }
+    if (!this.live() && !(L.quiet && this.done === true)) { this.hurry = !ret; if (showing) this.off = L.t; this.hideAll(); return; }
     this.hurry = false;
     if (ret && !this.shown) { this.hideAll(); return; }      // (it went back before it was ever seen)
     if (showing) this.shown = true;

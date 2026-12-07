@@ -93,14 +93,18 @@ export function atlas() {
 // ------------------------------------------------------------------ the material --
 // aInk: x the kind (0 a wash, 1 a line, 2 a card, 3 ground), y its birth (drawn once uDraw has passed it; -1 always),
 // z who draws it in (0 nobody: it is there; 1 uShowA, the monkey; 2 uShowB, the donkey).
-export function sumiPaint({ glow = 0.5, edge = 0.62 } = {}) {
-  const u = { uGone: { value: 0 }, uDraw: { value: 1 }, uEdge: { value: edge }, uShowA: { value: 1 }, uShowB: { value: 1 } };
+export function sumiPaint({ glow = 0.5, edge = 0.62, flat = 1, lum = 1.0, line = 0.0062 } = {}) {
+  const u = { uGone: { value: 0 }, uDraw: { value: 1 }, uEdge: { value: edge }, uShowA: { value: 1 }, uShowB: { value: 1 },
+    uFlat: { value: flat }, uLum: { value: lum }, uLine: { value: line }, uPaper: { value: new THREE.Color(0xd8ccb4) }, uInk: { value: new THREE.Color(0x0c0a08) } };
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: atlas(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1, metalness: 0, emissive: 0xffffff, emissiveIntensity: glow });
   m.userData.u = u;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = 'attribute vec3 aInk; varying vec3 vInk; varying vec3 vObj;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vInk = aInk; vObj = position;');
-    sh.fragmentShader = 'uniform float uGone, uDraw, uEdge, uShowA, uShowB; varying vec3 vInk; varying vec3 vObj;\n' + sh.fragmentShader
+    // the line: the form's shell, pushed out a little more everywhere (a brush's weight), swelling and thinning along it
+    sh.vertexShader = 'attribute vec3 aInk; varying vec3 vInk; varying vec3 vObj; uniform float uLine;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  vInk = aInk; vObj = position;
+  if (aInk.x > 0.5 && aInk.x < 1.5) transformed += normalize(objectNormal) * uLine * (0.62 + 0.38 * sin(position.x * 61.0 + position.y * 47.0 + position.z * 53.0) * sin(position.y * 23.0 - position.z * 31.0 + 1.3));`);
+    sh.fragmentShader = 'uniform float uGone, uDraw, uEdge, uShowA, uShowB, uFlat, uLum; uniform vec3 uPaper, uInk; varying vec3 vInk; varying vec3 vObj;\n' + sh.fragmentShader
       .replace('#include <alphatest_fragment>', /* glsl */`#include <alphatest_fragment>
   if (vInk.x > 0.5 && vInk.x < 1.5 && !gl_FrontFacing) discard;            // the line: a shell, seen only from inside it
   if (vInk.y > uDraw) discard;                                               // not drawn yet
@@ -120,18 +124,29 @@ export function sumiPaint({ glow = 0.5, edge = 0.62 } = {}) {
   }`)
       .replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
   if (vInk.x < 0.5 || vInk.x > 2.5) {
-    // a wash: pooled darker where the form turns from the eye, and never quite even
+    // a wash, laid flat: one tone, a little darker in a band where the form turns away (the wash pools at its edge),
+    // and broken here and there where the brush ran dry and the paper shows through
     float inkF = abs(dot(normalize(normal), normalize(vViewPosition)));
-    float inkN = sin(vObj.x * 71.0 + vObj.y * 53.0) * sin(vObj.y * 67.0 - vObj.z * 59.0) + 0.5 * sin(vObj.z * 131.0 + vObj.x * 113.0);
-    diffuseColor.rgb *= mix(uEdge, 1.0, smoothstep(0.05, 0.6, inkF)) * (1.0 + 0.05 * inkN);
+    // (the wash a little uneven in broad pools; and here and there a thin streak where the brush ran dry, drawn out
+    // along the form as the stroke went, the paper showing in it)
+    vec3 wq = vObj * 26.0;
+    float pool = sin(wq.x + 1.9 * sin(wq.y * 0.7 + 0.4) + 1.1 * sin(wq.z * 1.3)) * sin(wq.y * 1.2 + 1.6 * sin(wq.z * 0.8 + 2.0) + 0.7 * sin(wq.x * 1.1));
+    diffuseColor.rgb *= 1.0 + 0.07 * pool;
+    float st = sin(vObj.x * 260.0 + 2.5 * sin(vObj.y * 31.0) + vObj.z * 190.0) * (0.5 + 0.5 * sin(vObj.y * 23.0 + vObj.x * 7.0 + 1.7));
+    float paper = smoothstep(0.82, 0.97, st) * 0.4;
+    diffuseColor.rgb = mix(diffuseColor.rgb, uPaper, paper);
+    diffuseColor.rgb *= mix(uEdge, 1.0, smoothstep(0.08, 0.32, inkF));
     if (vInk.x > 2.5) {
-      // ground (a rock): one line of ink round its foot, where it meets the wash
       float lv = vObj.y * 30.0, lw = clamp(fwidth(lv), 1.0e-4, 0.25);
       float foot = (1.0 - smoothstep(lw * 1.0, lw * 2.6, lv)) * (0.45 + 0.55 * sin(vObj.x * 19.0 + vObj.z * 23.0));
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.017, 0.012), 0.8 * clamp(foot, 0.0, 1.0));
     }
   }
-  totalEmissiveRadiance *= diffuseColor.rgb;`);
+  if (vInk.x > 0.5 && vInk.x < 1.5) diffuseColor.rgb = uInk;
+  totalEmissiveRadiance *= diffuseColor.rgb;`)
+      // ink on paper takes no modelling from the room's lamps: the tone is the tone (uFlat 1), the line is black
+      .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, diffuseColor.rgb * ((vInk.x > 0.5 && vInk.x < 1.5) ? 1.0 : uLum), uFlat);
+#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'sumi';
   return m;
@@ -184,7 +199,7 @@ export function* monkeyGeosGen(c, { seed = 3, line = 0.0056 } = {}) {
   const out = {};
   const part = (fn) => { const G = new Ink(); fn(G); return G.drawnIn().geo(); };
   // the wash of a furred form: deeper on the back (-z), paler under and in front (+z), lighter down a limb
-  const furTone = (front = 0.5) => (p, n, into) => tone(BACK, PALE, 0.42 + 0.45 * n.z * front - 0.2 * Math.max(0, n.y) + 0.05 * Math.sin(p.x * 90 + p.y * 70) + 0.04 * Math.sin(p.y * 160 - p.z * 120), into);
+  const furTone = (front = 0.5) => (p, n, into) => tone(BACK, PALE, 0.5 + 0.14 * n.z * front + 0.04 * Math.sin(p.x * 90 + p.y * 70), into);
   // hairs over a lofted form: n of them at (t along it 0..1, round it a), lying along its length (down the form)
   const coat = (G, n, at, { len = [0.018, 0.032], w = [0.0035, 0.006], dark = 0.6, keep = null, flip = false, cell = CELL.hair, rise = 0.12, wash = null, light = 0.35 } = {}) => {
     const list = [];
@@ -192,7 +207,7 @@ export function* monkeyGeosGen(c, { seed = 3, line = 0.0056 } = {}) {
       const t = R(), a = R() * TAU, s = at(t, a); if (!s || (keep && !keep(s, t, a))) continue;
       // each hair a little darker than the wash it lies on, or (fewer) a little paler: the dry brush over the wet
       const k = R(), base = wash ? wash(s.p, s.n, new THREE.Color()) : MID.clone();
-      const col = k < dark ? base.multiplyScalar(0.58 + 0.14 * R()) : base.lerp(FACE, light * (0.7 + 0.6 * R()));
+      const col = k < dark ? base.multiplyScalar(0.3 + 0.16 * R()) : base.lerp(FACE, light * (0.7 + 0.6 * R()));
       list.push({ p: s.p, n: s.n, d: (flip ? s.d.clone().negate() : s.d).normalize(), l: len[0] + R() * (len[1] - len[0]), w: w[0] + R() * (w[1] - w[0]), c: col, rise });
     }
     hairs(G, list, cell);
@@ -266,7 +281,7 @@ export function* monkeyGeosGen(c, { seed = 3, line = 0.0056 } = {}) {
   // ---- arms: the upper arm full at the shoulder, the forearm tapering to a narrow wrist
   const ARM = [{ y: -0.012, r: 0.019 }, { y: 0.0, r: 0.021 }, { y: 0.04, r: 0.018 }, { y: 0.08, r: 0.0145 }, { y: 0.094, r: 0.012 }];
   const FORE = [{ y: -0.006, r: 0.0135 }, { y: 0.02, r: 0.014 }, { y: 0.06, r: 0.0105 }, { y: 0.082, r: 0.0085 }, { y: 0.09, r: 0.007 }];
-  const limbTone = (p, n, into) => tone(BACK, PALE, 0.4 + 0.35 * n.z + 0.15 * Math.sin(p.y * 80), into);
+  const limbTone = (p, n, into) => tone(BACK, PALE, 0.48 + 0.1 * n.z, into);
   for (const s of ['L', 'R']) {
     out['arm' + s] = part(G => { limb(G, ARM, limbTone, line); coat(G, 72, onLimb(ARM), { wash: limbTone, dark: 0.75, len: [0.016, 0.028] }); }); yield;
     out['fore' + s] = part(G => { limb(G, FORE, limbTone, line); coat(G, 50, onLimb(FORE), { wash: limbTone, dark: 0.7, len: [0.012, 0.022], keep: s => s.p.y > -0.075 }); }); yield;
@@ -420,7 +435,7 @@ export function* donkeyGeosGen(c, { seed = 5, line = 0.0066, light = 1 } = {}) {
   const STRAW_D = c('#3f392f', 0.08), STRAW_M = c('#60584a', 0.1), STRAW_L = c('#8d8268', 0.1), ROPE = c('#3a332a', 0.08);
   const tone = (a, b, k, into) => into.copy(a).lerp(b, clamp(k, 0, 1));
   const out = {}, part = fn => { const G = new Ink(); fn(G); return G.drawnIn().geo(); };
-  const coatTone = (p, n, into) => tone(DARK, PALE, 0.42 - 0.38 * n.y + 0.1 * Math.sin(p.z * 40 + p.x * 30), into);
+  const coatTone = (p, n, into) => tone(DARK, PALE, 0.66 - 0.1 * n.y + 0.04 * Math.sin(p.z * 40 + p.x * 30), into);
   // ---- the body: a barrel, along z, deepest behind the girth; a short upright mane along the neck is the neck's
   out.body = part(G => {
     const secs = [{ z: -0.225, y: 0.0, rx: 0.035, ry: 0.04 }, { z: -0.205, y: 0.005, rx: 0.075, ry: 0.078, rb: 0.075 }, { z: -0.15, y: 0.01, rx: 0.094, ry: 0.09, rb: 0.096 }, { z: -0.07, y: 0.0, rx: 0.098, ry: 0.088, rb: 0.112 },
@@ -428,11 +443,11 @@ export function* donkeyGeosGen(c, { seed = 5, line = 0.0066, light = 1 } = {}) {
     loft(G, secs, 14, coatTone, { hull: line, seed: 2, gap: 0.12 });
     // the hair, short, laid back along the barrel, a few dry strokes where the form turns
     const list = [];
-    for (let i = 0; i < 56; i++) {
+    for (let i = 0; i < 84; i++) {
       const z = -0.19 + R() * 0.37, a = R() * TAU, k = Math.sin(Math.PI * (z + 0.22) / 0.44), n = V(Math.cos(a), Math.sin(a) * 1.05, 0).normalize();
       if (Math.abs(n.x) < 0.35) continue;
       const p = V(Math.cos(a) * 0.09 * k, Math.sin(a) * 0.085 * k + 0.005, z);
-      list.push({ p, n, d: V(0, -0.35, -1).normalize(), l: 0.02 + R() * 0.02, w: 0.01 + R() * 0.01, c: R() < 0.5 ? DARK : MID, rise: 0.08 });
+      list.push({ p, n, d: V(0, -0.35, -1).normalize(), l: 0.022 + R() * 0.024, w: 0.008 + R() * 0.008, c: R() < 0.6 ? INK : DARK, rise: 0.08 });
     }
     hairs(G, list, CELL.hair);
   }); yield;
@@ -451,7 +466,7 @@ export function* donkeyGeosGen(c, { seed = 5, line = 0.0066, light = 1 } = {}) {
   // ---- the head: a long face, deep at the jaw, narrowing to a soft pale muzzle; a pale ring round a dark eye
   out.head = part(G => {
     const T = M4(0, 0, 0, DK.headA, 0, 0), Ti = T.clone().invert(), q = V();
-    const ht = (p, n, into) => { q.copy(p).applyMatrix4(Ti); return tone(MID, MUZZ, 0.1 + 4.5 * Math.max(0, q.z - 0.11) + 0.35 * Math.max(0, -q.y / 0.04), into); };
+    const ht = (p, n, into) => { q.copy(p).applyMatrix4(Ti); return tone(MID, MUZZ, 0.55 + 4.5 * Math.max(0, q.z - 0.11), into); };
     const secs = [{ z: -0.022, y: 0, rx: 0.018, ry: 0.018, rb: 0.02 }, { z: 0.0, y: 0, rx: 0.029, ry: 0.026, rb: 0.034 }, { z: 0.035, y: 0, rx: 0.032, ry: 0.025, rb: 0.044 }, { z: 0.075, y: 0, rx: 0.026, ry: 0.023, rb: 0.03 },
       { z: 0.12, y: 0, rx: 0.021, ry: 0.02, rb: 0.022 }, { z: 0.155, y: 0, rx: 0.022, ry: 0.021, rb: 0.023 }, { z: 0.176, y: 0, rx: 0.015, ry: 0.015, rb: 0.016 }];
     loft(G, secs, 12, ht, { M: T, hull: line * 0.85, seed: 8, gap: 0.12 });
@@ -471,8 +486,8 @@ export function* donkeyGeosGen(c, { seed = 5, line = 0.0066, light = 1 } = {}) {
       (p, n, into) => tone(DARK, PALE, n.z > 0.3 ? 0.8 : 0.2, into), { M: M4(0, 0, 0, -Math.PI / 2, 0, 0), hull: line * 0.8, seed: 10, cap: 0.2 });
   }); yield;
   // ---- legs: an upper leg (the forearm or the gaskin), full at the top; a lower leg slim to the fetlock, a small hoof
-  const legTone = (p, n, into) => tone(DARK, PALE, 0.35 + 0.25 * n.z - 0.6 * Math.max(0, -p.y - 0.12), into);
-  const lowTone = (p, n, into) => (p.y < -0.114 ? into.copy(INK).lerp(DARK, 0.4) : tone(DARK, PALE, 0.5 + 0.2 * n.z, into));
+  const legTone = (p, n, into) => tone(DARK, PALE, 0.62 + 0.06 * n.z, into);
+  const lowTone = (p, n, into) => (p.y < -0.114 ? into.copy(INK) : tone(DARK, PALE, 0.62, into));
   const legLoft = (G, secs, col, h) => loft(G, secs.map(s => ({ z: s.y, rx: s.r, ry: s.rf || s.r, rb: s.rb || s.r })), 7, col, { M: DOWN, hull: h, seed: R() * 9, gap: 0.15 });
   for (const s of ['FL', 'FR', 'HL', 'HR']) {
     const hind = s[0] === 'H';
