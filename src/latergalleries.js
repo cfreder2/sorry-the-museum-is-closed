@@ -363,7 +363,7 @@ feature({
       press(m, who, vel);
       if (pn.cur !== P || !pn.on) return;
       const t = performance.now() / 1000; hits.push([m, t]); while (hits.length && t - hits[0][1] > 0.3) hits.shift();
-      if (pn.held.size >= 3 || new Set(hits.map(h => h[0])).size >= 3) { if (k.find('musicroom')) { hits.length = 0; k.say('A chord in the music room. The light in the painting hardly moves.'); } }
+      if (pn.held.size >= 3 || new Set(hits.map(h => h[0])).size >= 3) { if (k.find('musicroom')) { hits.length = 0; k.say('A chord in the music room.'); } }
     };
   },
   active(k) { return !!this.P && (k.inRoom('G246', 2) || !!this.osc); },

@@ -261,8 +261,8 @@ Directions are listed first in each area. The other lines are folded away under 
 | W031 | YOU MADE IT! | harbour.js:432 | callout (big, mid-screen), 2.2 s | FEEDBACK | _arrive |  |  | keep as feedback | open |
 | W032 | A hydrant has burst. The spray freezes as it lands. | hydrants.js:383 | toast once a game, 6 s | FEEDBACK | burst |  |  | keep as feedback | done (copy review 12-07, B F): was “The hydrant has sheared off at the base. In this cold the spray freezes where it lands.” |
 | W033 | [FISH {this.caught} · SECRET FOUND \| FISH {this.caught} OF 3] | icefish.js:232 | panel / HUD text | FEEDBACK | _steps |  |  | keep as feedback | open |
-| W034 | [Too soon: that was a nibble. Wait for the big tug and the ! \| Nothing on yet. Wait for the !] | icefish.js:290 | toast, 5 s | FEEDBACK · RULES | yank: f |  | The ! already shows; a shake of the rod tip on a nibble says "not yet". | shorten | open |
-| W035 | Missed it. Yank as soon as the ! shows. | icefish.js:346 | toast, 5 s | FEEDBACK · RULES | tick: playing && this.phase === 'fish' |  | Feedback on a miss: the fish darting away says it. | shorten | open |
+| W034 | [Too soon: that was a nibble. Wait for the big tug and the ! \| Nothing on yet. Wait for the !] | icefish.js:290 | toast, 5 s | FEEDBACK · RULES | yank: f |  | The ! already shows; a shake of the rod tip on a nibble says "not yet". | shorten | kept (copy review 12-07): the ice-fishing panel’s own line (icefish.js say() writes to the panel, not the toast), its rule for a game the player opened |
+| W035 | Missed it. Yank as soon as the ! shows. | icefish.js:346 | toast, 5 s | FEEDBACK · RULES | tick: playing && this.phase === 'fish' |  | Feedback on a miss: the fish darting away says it. | shorten | kept (copy review 12-07): the ice-fishing panel’s own line (icefish.js say() writes to the panel, not the toast), its rule for a game the player opened |
 | W036 | {name}, {cm} cm.{more} Three! +10 chips. | icefish.js:412 | toast, 5 s | FEEDBACK | _land: this.caught === 3 |  |  | keep as feedback | open |
 | W037 | ICE FISHING | icefish.js:412 | callout (big, mid-screen), 2.2 s | FEEDBACK | _land: k.find('icefish') |  |  | keep as feedback | open |
 | W038 | {name}, {cm} cm.{more} +10 chips. | icefish.js:413 | toast, 5 s | FEEDBACK | _land: this.caught === 3 |  |  | keep as feedback | open |
@@ -293,9 +293,9 @@ Directions are listed first in each area. The other lines are folded away under 
 | W063 | Home run! | butlerfield.js:215 | toast, 5 s | STORY | update: k.find('homerun') |  |  | keep as story | open |
 | W064 | The rings in the outfield are lighting up. | fieldcall.js:154 | toast, 4 s | STORY | start |  |  | keep as story | open |
 | W065 | Something small has come down to look. | fieldcall.js:186 | toast, 4 s | STORY | update: u &lt; dt * 1.5 |  |  | keep as story | done (copy review 12-07, B): was “Something small has come down to see who was playing.” |
-| W066 | Got it! Reeling in… | icefish.js:286 | toast, 5 s | STORY | yank: f |  |  | keep as story | open |
-| W067 | It circles the jig… then comes in. | icefish.js:334 | toast, 5 s | STORY | tick: playing |  |  | keep as story | open |
-| W068 | Nibble… not yet. | icefish.js:340 | toast, 5 s | STORY | tick: playing |  |  | keep as story | open |
+| W066 | Got it! Reeling in… | icefish.js:286 | toast, 5 s | STORY | yank: f |  |  | keep as story | kept (copy review 12-07): the ice-fishing panel’s own line (icefish.js say() writes to the panel, not the toast), its rule for a game the player opened |
+| W067 | It circles the jig… then comes in. | icefish.js:334 | toast, 5 s | STORY | tick: playing |  |  | keep as story | kept (copy review 12-07): the ice-fishing panel’s own line (icefish.js say() writes to the panel, not the toast), its rule for a game the player opened |
+| W068 | Nibble… not yet. | icefish.js:340 | toast, 5 s | STORY | tick: playing |  |  | keep as story | kept (copy review 12-07): the ice-fishing panel’s own line (icefish.js say() writes to the panel, not the toast), its rule for a game the player opened |
 | W069 | YANK! | icefish.js:341 | toast, 5 s | STORY | tick: playing |  |  | keep as story | open |
 | W070 | LIGHT RUN {t.toFixed(2)} s[ BEST \| best {this.best[R.kind].toFixed(2)}] ✦ {R.orbs}/{this.orbs.length} | lightshow.js:838 | minigame HUD line | STORY | _finish |  |  | keep as story | open |
 | W071 | null | lightshow.js:843,849 | minigame HUD line | STORY | _endRun |  |  | keep as story | open |
@@ -498,7 +498,7 @@ Directions are listed first in each area. The other lines are folded away under 
 | W252 | Clean, in {t.toFixed(1)} s. Bravo. | latergalleries.js:305 | toast, 5 s | FEEDBACK | onDone: k.find('pasdedeux') |  |  | keep as feedback | open |
 | W253 | [Too slow for the music. \| [You touched the barre. \| Off the course.]] | latergalleries.js:306 | toast, 5 s | FEEDBACK · RULES | onFail |  | Reset to the mark says it. | shorten | done (copy review 12-07, C): was “[Too slow for the music. Back to the mark. \| [You touched the barre. Back to the mark, and lightly. \| Off …” |
 | W254 | The barres rise. | latergalleries.js:326 | toast once a game, 6 s | FEEDBACK | _raise |  |  | keep as feedback | done (copy review 12-07, B): was “The barres rise: a slalom for one, through the dancers.” |
-| W255 | A chord in the music room. The light in the painting hardly moves. | latergalleries.js:366 | toast, 5 s | FEEDBACK | init: k.find('musicroom') |  |  | keep as feedback | open |
+| W255 | A chord in the music room. | latergalleries.js:366 | toast, 5 s | FEEDBACK | init: k.find('musicroom') |  |  | keep as feedback | done (copy review 12-07, B): was “A chord in the music room. The light in the painting hardly moves.” |
 | W256 | UNDER THE PAINT | level3-back.js:61 | callout (big, mid-screen), 2.2 s | FEEDBACK | act: k.find('l3xray') |  |  | keep as feedback | open |
 | W257 | Snowballs. They grow as they roll. | level3-terrace.js:167 | toast once a game, 'Snowballs. They grow as they roll.' s | FEEDBACK | update: k.close(this.at, 4) |  |  | keep as feedback | open |
 | W258 | A SNOWMAN ON THE TERRACE | level3-terrace.js:217 | callout (big, mid-screen), 2.2 s | FEEDBACK | finish: k.find('l3snowman') |  |  | keep as feedback | open |
@@ -729,7 +729,7 @@ Directions are listed first in each area. The other lines are folded away under 
 | W483 | In the course of it you repaired {plural(s.repaired, 'blemish', }. {plural(s.paintings, 'painting'} left the belt spotless. [No blemishes \| {plural(s… | repair.js:224 | panel / HUD text | STORY | _end |  |  | keep as story | open |
 | W484 | You are asked to return tomorrow for remedial training. | repair.js:227 | panel / HUD text | STORY | _end |  |  | keep as story | open |
 | W485 | [{s.score} is the most you have repaired in one shift; this has been noted on your file. \| Your best shift on file remains {this.best}. ]Aprons are t… | repair.js:228 | panel / HUD text | STORY | _end |  |  | keep as story | open |
-| W486 | Too hard. Gently. | rooftops-east.js:165 | toast, 5 s | STORY | update: close && sp > 2.2 && this.angry &lt;= 0 |  |  | keep as story | open |
+| W486 | Too hard. | rooftops-east.js:165 | toast, 5 s | STORY | update: close && sp > 2.2 && this.angry &lt;= 0 |  |  | keep as story | done (copy review 12-07, B C): was “Too hard. Gently.” |
 | W487 | A parcel for a chimney. | rooftops.js:467 | toast once, on pulling up (feature hint), 6 s | STORY | near |  |  | keep as story | done (words pass): an action card now, “A parcel for a chimney.” |
 | W488 | SECDESK-0{d.n}1 · nightshift | secdesk.js:242 | panel / HUD text | STORY | open |  |  | keep as story | open |
 | W489 | [donut: MINE. (counted) \| the red button is NOT a drill] | secdesk.js:244 | panel / HUD text | STORY | open |  |  | keep as story | open |
