@@ -8,8 +8,9 @@
 // feathers that lie in the wing's own plane when it opens. Under them is only a small skeleton: a body, a neck of six
 // lengths with the heron's kink in it, a head, two legs that bend backwards at the heel, two wings of three bones each.
 // Nothing smooth is ever seen. Its colour is his: umber nearly black, a little warmer on the back; where the light of the
-// sky is behind it, the edges of the marks facing that light catch it (a rim of his gold), and an open wing lets it
-// through its flight feathers.
+// sky is behind it, the edges of the dabs of its body and head facing that light catch it (a rim of his gold). Its strokes
+// take no light: the neck is one dark line in one colour, thick at the shoulders and finer to a small dark head and a
+// short bill; and an open wing is one dark shape.
 //
 // The reflection: every card has a twin, mirrored in the floor, which is laid onto the floor along the line from the eye
 // (so it is where the heron's reflection in still water would be, from any camera), and shown only on the water, darker,
@@ -68,7 +69,7 @@ export function* atlasJob(low = false) {
       return [clamp((1 - r) * 3.0 + 0.2 - (1 - gr) * 0.4 * sm(r * 2 - 1), 0, 1), 0.9 + 0.1 * gr]; },
     // a limb: a soft band of even width, rounded at its ends (a neck, a thigh), so lengths laid end over end are one line
     (u, v) => { const t = (v + 1) / 2, w = 0.6 * Math.pow(Math.sin(Math.PI * clamp(t, 0, 1)), 0.22) + 0.02, gr = 0.85 + 0.15 * vn(u * 6 + 2, v * 2);
-      return [clamp((1 - Math.abs(u) / w) * 2.4 * gr, 0, 1), 0.88 + 0.12 * gr]; },
+      return [clamp((1 - Math.abs(u) / w) * 3.2, 0, 1), 0.9 + 0.1 * gr]; },
     // scrub: a low mound of dry brush dragged sideways (his brush in the marsh), flat underneath
     (u, v) => { const r = Math.hypot(u / 0.95, (v + 0.75) / 1.55), st = vn(u * 2.5 + 7, v * 13) * 0.65 + vn(u * 9, v * 4) * 0.35;
       return [clamp((1 - r) * 2.6, 0, 1) * (0.5 + 0.5 * st) * sm((v + 0.8) * 7), 0.85 + 0.15 * st]; },
@@ -154,14 +155,15 @@ export function cardMaterial({ map, mask = 'float waterIn(vec2 q) { return 1.0 -
   if (kd < 1.5) ca *= smoothstep(vInfo.z * 0.25, vInfo.z * 0.25 + 0.75, uForm);
   if (kd > 1.5 && kd < 2.5) ca *= vInfo.y * uMist;
   else {
-    // his gold where the light of the sky is behind a mark (seen from this eye): the edges of the dabs facing that light
-    // catch it, a thin thing (neck, legs, bill, reed) along its edges, and a flight feather lets it through
+    // his gold where the light of the sky is behind a mark (seen from this eye): only the edges of the dabs of the body and
+    // head that face that light catch it. A stroke (neck, legs, bill, reed) and a flight feather take none, so a neck is one
+    // dark line in one colour, not a row of lit lengths
     float back = smoothstep(-0.2, 0.8, dot(-V, uLight)), edge = 1.0 - smoothstep(0.25, 0.95, cTx.a);
     float side = 1.0;
     if (vInfo.x > 1.5) { vec3 N = normalize(vN); side = smoothstep(-0.1, 0.6, dot(N, uLight)) * smoothstep(0.6, 0.1, abs(dot(N, V))); }
     hGold = min(vInfo.y, 1.0) * uGlow * side * (0.25 + 0.75 * back) * edge * edge * 0.42;
     // (a flight feather takes none: the open wing is one dark shape, and no feather has a rim of its own)
-    if (vInfo.x < 0.5) hGold = 0.0;
+    if (vInfo.x < 1.5) hGold = 0.0;
   }
   // the reflection: only on the water, softer, broken by the ripples
   if (twin) {
@@ -279,6 +281,7 @@ export class Heron {
   constructor(cards, { K = 1, colors, mirror = true, low = false, seed = 64724 } = {}) {
     this.c = cards; this.K = K; const R = rng(seed), C = colors;
     const mk = (cell, mode, rim, col, list) => { const i = cards.take(cell, mode, rim, KIND.heron, R(), col.clone().offsetHSL(0, 0, (R() - 0.5) * 0.025)); if (mirror) cards.pair(i, KIND.mirror); list.push(i); return i; };
+    const mkx = (cell, mode, rim, col, list) => { const i = cards.take(cell, mode, rim, KIND.heron, R(), col.clone()); if (mirror) cards.pair(i, KIND.mirror); list.push(i); return i; };
     // the body: dabs over an egg (fuller at the breast), its normal for each
     this.body = []; this.bodyAt = [];
     const NB = low ? 30 : 40;
@@ -293,18 +296,21 @@ export class Heron {
     // it too) it is one dark mass; the dabs only break its edge
     this.core = []; for (let i = 0; i < 5; i++) mk(CELL.blot, 2, 0, C.body, this.core);
     this.plume = [];
-    // the neck: a soft stroke along each length, and another over each joint, so it is one soft line
+    // the neck: a soft stroke along each length, and another over each joint, so it is one dark line, thick at the
+    // shoulders and drawn finer to the head
     this.neck = []; this.neckDab = [];
-    for (let j = 0; j < 6; j++) { mk(CELL.limb, 1, 0.9, j < 2 ? C.body : C.back, this.neck); mk(CELL.limb, 1, 0.9, C.body, this.neckDab); }
+    // (one colour, no light on it, each length's colour exact: it is one dark stroke)
+    const nc = C.body.clone();
+    for (let j = 0; j < 6; j++) { mkx(CELL.limb, 1, 0, nc, this.neck); mkx(CELL.limb, 1, 0, nc, this.neckDab); }
     // the head: two dabs, the crest's plumes trailing, and the bill
     this.headD = []; for (let i = 0; i < 3; i++) mk(i ? CELL.dab : CELL.blot, 2, 1, C.back, this.headD);
-    this.crest = []; mk(CELL.stroke, 1, 0.6, C.body, this.crest);
-    this.bill = []; mk(CELL.bill, 1, 0.2, C.bill, this.bill);
+    this.crest = []; mk(CELL.stroke, 1, 0, C.body, this.crest);
+    this.bill = []; mk(CELL.bill, 1, 0, C.bill, this.bill);
     // the tail: short, under the wings' tips
     this.tail = []; for (let i = 0; i < 2; i++) mk(CELL.stroke, 1, 0.5, C.body, this.tail);
     // the legs: the feathered thigh, the bare shank, the toes
     this.legs = [[], []];
-    for (const L of this.legs) { mk(CELL.limb, 1, 0.4, C.body, L); mk(CELL.line, 1, 0.5, C.leg, L); for (let t = 0; t < 4; t++) mk(CELL.line, 1, 0.3, C.leg, L); }
+    for (const L of this.legs) { mk(CELL.limb, 1, 0, C.body, L); mk(CELL.line, 1, 0, C.leg, L); for (let t = 0; t < 4; t++) mk(CELL.line, 1, 0, C.leg, L); }
     // the wings: coverts over the bones, seven secondaries along the forearm, eight primaries from the hand
     this.wings = [0, 1].map(() => ({ cov: [], ter: [], sec: [], pri: [], wash: [], j: [] }));
     for (const W of this.wings) {
@@ -360,29 +366,30 @@ export class Heron {
       // (in the frame of the body's yaw, not its pitch: the neck carries itself upright whatever the body does)
       _d.set(sy * dirF + cy * dirS, up, cy * dirF - sy * dirS).normalize();
       _c.copy(base).addScaledVector(_d, SEG * K * 0.5);
-      const wid = (0.034 - j * 0.0032) * K * (1 + 0.9 * (P.fluff || 0) * (1 - j / 7));
+      const wid = (0.05 - j * 0.0056) * K * (1 + 0.3 * (P.fluff || 0) * (1 - j / 5));      // (about 0.05 K at the shoulders, half that at the head)
       c.axial(this.neck[j], _c.x, _c.y, _c.z, _d.x, _d.y, _d.z, SEG * K * 1.9, wid, -sy, 0.5, -cy);
       // over the joint below: along the two lengths' mean
       if (j === 0) { _w.copy(_d); } else { _w.set(px + _d.x, py + _d.y, pz + _d.z).normalize(); }
-      c.axial(this.neckDab[j], base.x, base.y, base.z, _w.x, _w.y, _w.z, SEG * K * 1.3, wid * 0.8, -sy, 0.5, -cy);
+      c.axial(this.neckDab[j], base.x, base.y, base.z, _w.x, _w.y, _w.z, SEG * K * 1.3, wid * 0.97, -sy, 0.5, -cy);
       base.addScaledVector(_d, SEG * K); px = _d.x; py = _d.y; pz = _d.z;
       if (j === 1) this.nb.copy(base);
     }
     // the head: along the last length, turned with it, and its own tilt
     const hT = P.nYaw, hF = Math.cos(P.head), hU = Math.sin(P.head);
     _d.set(sy * hF * Math.cos(hT) + cy * hF * Math.sin(hT), hU, cy * hF * Math.cos(hT) - sy * hF * Math.sin(hT)).normalize();
-    this.head.copy(base).addScaledVector(_d, 0.012 * K);
+    this.head.copy(base).addScaledVector(_d, 0.008 * K);
     const hd = this.head;
-    c.facing(this.headD[0], hd.x, hd.y + 0.004 * K, hd.z, 0.04 * K, 0.034 * K, 0, 1, 0);
-    _c.copy(hd).addScaledVector(_d, -0.012 * K); c.facing(this.headD[1], _c.x, _c.y + 0.002 * K, _c.z, 0.034 * K, 0.03 * K, -_d.x, 0.5, -_d.z);
-    _c.copy(hd).addScaledVector(_d, 0.012 * K); c.facing(this.headD[2], _c.x, _c.y - 0.002 * K, _c.z, 0.028 * K, 0.024 * K, 0, 0.6, 0);
+    // (small: no wider than the top of the neck and a little; his is a dark knot with a short bill)
+    c.facing(this.headD[0], hd.x, hd.y + 0.002 * K, hd.z, 0.027 * K, 0.023 * K, 0, 1, 0);
+    _c.copy(hd).addScaledVector(_d, -0.008 * K); c.facing(this.headD[1], _c.x, _c.y + 0.001 * K, _c.z, 0.024 * K, 0.021 * K, -_d.x, 0.5, -_d.z);
+    _c.copy(hd).addScaledVector(_d, 0.008 * K); c.facing(this.headD[2], _c.x, _c.y - 0.001 * K, _c.z, 0.019 * K, 0.016 * K, 0, 0.6, 0);
     // the crest: two plumes off the back of the head, lying back and a little down
-    { _w.copy(_d).multiplyScalar(-1); _w.y -= 0.35; _w.normalize(); _c.copy(hd).addScaledVector(_d, -0.014 * K).addScaledVector(_w, 0.02 * K); c.axial(this.crest[0], _c.x, _c.y + 0.004 * K, _c.z, _w.x, _w.y, _w.z, 0.045 * K, 0.016 * K, 0, 1, 0); }
+    { _w.copy(_d).multiplyScalar(-1); _w.y -= 0.35; _w.normalize(); _c.copy(hd).addScaledVector(_d, -0.014 * K).addScaledVector(_w, 0.02 * K); c.axial(this.crest[0], _c.x, _c.y + 0.003 * K, _c.z, _w.x, _w.y, _w.z, 0.028 * K, 0.011 * K, 0, 1, 0); }
     // the bill: a dagger, a little down, from the face
     _w.copy(_d); _w.y -= 0.08; _w.normalize();
-    _c.copy(hd).addScaledVector(_d, 0.022 * K).addScaledVector(_w, 0.036 * K);
-    c.axial(this.bill[0], _c.x, _c.y, _c.z, _w.x, _w.y, _w.z, 0.074 * K, 0.017 * K, 0, 1, 0);
-    this.tip.copy(_c).addScaledVector(_w, 0.037 * K);
+    _c.copy(hd).addScaledVector(_d, 0.012 * K).addScaledVector(_w, 0.022 * K);
+    c.axial(this.bill[0], _c.x, _c.y, _c.z, _w.x, _w.y, _w.z, 0.046 * K, 0.013 * K, 0, 1, 0);
+    this.tip.copy(_c).addScaledVector(_w, 0.023 * K);
     // the long plumes of the foreneck, hanging over the breast
     for (let i = 0; i < this.plume.length; i++) {
       const lt = (i - 1.5) * 0.008 * K, len = (0.05 + 0.01 * (i % 2)) * K;

@@ -14,13 +14,13 @@
 // the wall end outward, the gold of his sky, a narrow uneven strip of it down the line of his water over dark umber, and in it lie long dark streaks, the reflections of his pine trunks,
 // each one under the trunk it belongs to in the picture above. A low haze stands over it. The heron gathers out of the
 // dusk at the foot of the wall, under the one he painted, as he painted it: a squat dark shape low on its legs, its neck
-// drawn right down into its shoulders, its bill to the right. It lifts its head, and wades out: slow, each foot drawn up with its toes closed and set down again, a ring of
+// a short thick upright line, a small dark head and a short bill to the right. It lifts its head, and wades out: slow, each foot drawn up with its toes closed and set down again, a ring of
 // light going out over the gold from every step, its reflection under it. Out in the pool it stops, turns to the room
 // with its back to the light, draws itself up to its height, and opens its wings, wide, as a heron does to take the sun;
 // the afterglow is at its strongest, the open wing is one dark shape against it, its feathers lost under soft dabs of his
 // tone and no light on any of them, and a ring
 // goes out from its feet over the whole pool. It holds them open a while, then folds them, turns slowly back to the
-// right, sinks low and draws its neck right down into its shoulders as it is in the picture, and stands; the light settles to a low glow and stays. While you keep looking
+// right, sinks low, its neck short and upright, its small head and short bill to the right as it is in the picture, and stands; the light settles to a low glow and stays. While you keep looking
 // nothing happens, which is the picture: the haze drifts, its head turns now and then, and now and then a ring opens
 // somewhere on the water. When you stop looking the heron goes back into the dusk it came out of, the light leaves the
 // water, and the marsh draws back under the wall.
@@ -29,12 +29,12 @@
 // from a texture of short umber strokes, a ragged edge that runs out from the wall; the water's gold, its trunks'
 // reflections, ripples, the rings). (2) Every mark, in one instanced mesh (src/life/inness-heron.js): the heron (about
 // 180 soft cards on a small skeleton: a dark core of five blots as big as the body is deep, so it is one mass from any
-// side, under it too, with soft dabs facing the eye breaking its edge; soft strokes along its neck, legs and
-// bill; long feathers that lie in the wing's plane as it opens, each a little its own, with dabs of tone over them), the
+// side, under it too, with soft dabs facing the eye breaking its edge; soft strokes along its legs and bill, and its neck one dark stroke in one colour, thick at the shoulders (about 6.5 cm)
+// and finer to the head; long feathers that lie in the wing's plane as it opens, each a little its own, with dabs of tone over them), the
 // brush (dry mounds facing the eye and blades as strokes about their own length),
 // the haze; and the reflections of the heron and the brush, every card's twin laid onto the water along the line from
-// the eye. His heron has no outline and no drawn eye, and neither has this one; it is a dark thing in the glow, its
-// edges caught by the light behind it.
+// the eye. His heron has no outline and no drawn eye, and neither has this one; it is a dark thing in the glow, the
+// edges of its body and head caught by the light behind it; its neck, legs and bill take none.
 //
 // Where it reaches: the marsh from 1.0 m left to 1.0 m right of the picture's middle, out to 1.6 m; the heron (about
 // 0.8 m to its crown drawn up, about 0.5 m settled) between 0.2 m left and 0.24 m right of
