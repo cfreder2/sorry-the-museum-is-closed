@@ -112,7 +112,7 @@ const PIECES = [
   { key: 'starB', pts: bullet(0.14, 0.52, 0.025, 0.003), u: 0.36, o: 0.17, yaw: -0.12, d: 0.06, pat: 'star', side: '#c08a92', at: 0.56 },
   { key: 'owlwall', pts: OWLWALL, u: -0.14, o: 0.44, yaw: 0.1, d: 0.075, pat: 'pink', side: '#b57d82', at: 0.62 },
   { key: 'coral', pts: CORAL, u: 0.56, o: 0.34, yaw: -0.35, d: 0.06, pat: 'coral', side: '#c75a44', at: 0.68 },
-  { key: 'rock', pts: lumpy(0.6, [[0.1, 0.3, 0.1], [0.25, 0.42, 0.13], [0.41, 0.36, 0.11], [0.53, 0.26, 0.08]], 0.13, 0.12), u: 0.38, o: 0.66, yaw: -0.12, d: 0.12, pat: 'rock', side: '#8a6a60', at: 0.78 },
+  { key: 'rock', pts: lumpy(0.6, [[0.1, 0.255, 0.1], [0.25, 0.357, 0.13], [0.41, 0.306, 0.11], [0.53, 0.221, 0.08]], 0.11, 0.1), u: 0.44, o: 0.68, yaw: -0.18, d: 0.12, pat: 'rock', side: '#8a6a60', at: 0.78 },
   { key: 'whiteF', pts: BATTLE(0.34, 0.3), u: -0.62, o: 0.68, yaw: 0.15, d: 0.05, pat: 'white', side: '#cfc8b8', at: 0.84 },
   { key: 'whiteS', pts: BATTLE(0.22, 0.3), u: -0.795, o: 0.53, yaw: 0.15 + Math.PI / 2, d: 0.05, pat: 'white', side: '#cfc8b8', at: 0.9 },
 ];
@@ -321,6 +321,8 @@ const LIZ_IDLE = [
   [[0, 0.3, 0.27, Math.PI - 0.2], [2.0, 0.3, 0.27, Math.PI - 0.2], [2.3, 0.38, 0.19, 0.9], [6.5, 0.38, 0.19, 0.9], [6.85, 0.3, 0.27, Math.PI - 0.2]],
   [[0, 0.14, 0.215, Math.PI + 0.4], [3.5, 0.14, 0.215, Math.PI + 0.4], [3.8, 0.21, 0.14, Math.PI - 0.4], [7.5, 0.21, 0.14, Math.PI - 0.4], [7.8, 0.14, 0.215, Math.PI + 0.4]],
 ];
+// (the routes were laid out on a rock 1/0.85 as high: their heights are scaled to it)
+for (const R of [...LIZ_MAIN, ...LIZ_IDLE]) for (const p of R) p[2] *= 0.85;
 const LIZ_PUSH = [[4.4, 0.32], [4.75, 0.32], [8.65, 0.3]], LIZ_PUSH2 = [[6.0, 0.3], [6.35, 0.3]], LIZ_PUSH_IDLE = [[[4.0, 0.3], [4.35, 0.3]], [[5.4, 0.3]]];
 const BLINK = [[3.75, 5.7, 7.95, 9.95], [4.25, 6.0, 8.05, 10.2]], BLINK_IDLE = [[0.8, 4.2, 7.5], [1.2, 5.0, 8.2]];
 const crossed = (a, b, x) => a < x && b >= x;      // (a moment x passed between two clocks)
@@ -329,7 +331,7 @@ const LIZ_S = 0.8, LIZ_STRIDE = 0.05, OWL_S = 1.15;
 lifeFor(92975, {
   title: /^King Anushirwan and the Owls/,
   word: 'listen',
-  stage: { out: 1.1, half: 1.25, cam: { dist: 2.7, height: 1.2, side: 0.38, fov: 52, lookU: -0.08, lookOut: 0.5, lookH: 0.98, floorOut: 1.1 } },
+  stage: { out: 1.3, half: 1.4, cam: { dist: 2.7, height: 1.2, side: 0.14, fov: 52, lookU: -0.02, lookOut: 0.5, lookH: 0.95, floorOut: 1.25 } },
   wake: 2.4, ret: 2.0,
 
   // The build is done a little at a time, in slices between frames (the faces' canvas, the ground's grass, the owls'
