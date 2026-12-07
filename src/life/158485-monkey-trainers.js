@@ -63,7 +63,7 @@ import { LOWMEM } from '../budget.js';
 
 const TAU = Math.PI * 2;
 const sm = (x, a, b) => ease.smooth(ramp(x, a, b));
-const SCM = 1.06, SCD = 0.98;                         // the monkey's drawings (about 0.46 m to the crown standing), the donkey's (0.53 m to the withers)
+const SCM = 1.06, SCD = 0.93;                         // the monkey's drawings (about 0.46 m to the crown standing), the donkey's (0.53 m to the withers)
 // Where things are on the floor (along the wall from the middle, to the right; out from the canvas plane), metres.
 const HOME = [0.15, 0.32];                           // the monkey is drawn here, crouched, under its own place in the picture
 const SPOT = [-0.02, 1.06];                          // where it performs, facing left as it stands in the picture

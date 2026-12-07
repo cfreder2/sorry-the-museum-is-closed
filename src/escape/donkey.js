@@ -20,7 +20,7 @@ import { rng } from '../paintlife.js';
 import { LOWMEM } from '../budget.js';
 import { makeAtlas, Cards, viewOf, donkeyViews } from '../life/yasunobu.js';
 
-const SC = 0.98;
+const SC = 0.93;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // What it does when it has stopped: [what, how long (s)]
 const IDLE = [['stand', 2.6], ['graze', 3.4], ['stand', 1.8], ['graze', 2.6], ['up', 1.6], ['stand', 2.2], ['graze', 3.0]];
