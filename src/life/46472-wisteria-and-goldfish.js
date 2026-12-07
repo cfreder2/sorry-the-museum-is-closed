@@ -8,9 +8,9 @@
 // bodies and a double tail spread like a fan of quick coral strokes (one white with coral fins and tail, one white with a
 // crimson head and a pale tail, one white with a red stripe down its back, a red head and a coral tail), and a little
 // grey fish beside the lowest. There is no water in it: the water is the bare paper, and you know it only by the weed and
-// by the way the fish hang in it. They are going nowhere in particular, at their ease: the word is the one a scholar of
-// his day had for fish like these (Zhuangzi's minnows, which come out and swim about at their ease: the joy of fish),
-// and it is how the show goes.
+// by the way the fish hang in it. They are going nowhere in particular, at their ease, and that is the word: one a
+// scholar of his day would have known for fish like these (Zhuangzi's minnows, which come out and swim about at their
+// ease: the joy of fish; the museum says nothing of it, and nothing on screen does), and it is how the show goes.
 //
 // Look at it and the room's air is the water. His weed draws itself up out of the floor in tufts either side of the
 // work, root to tip, a little blue-green leaf here and there, swaying in a slow current. Then the fish come out of the
@@ -21,8 +21,8 @@
 // as a leaf does, tipping to and fro, face out to the room; four florets of the wisteria come down beside the right side,
 // turning over and over. The fish see the leaf. The striped one comes in under it and noses it: it bobs up and turns,
 // and a few bubbles go up (a soft plip); the crimson-headed one comes in from the other side and noses it again, and
-// then the little grey one; and as it settles on the floor the four of them go round it, all the same way, slowly,
-// turning it with them. Then they swim off at their ease, each its own round of the weed, and now and then one comes back
+// then the little grey one; it comes to rest on the tips of a tuft of weed out in the swim, which give a little under
+// it and bob once, and the four of them go round it there, all the same way, slowly, turning it with them. Then they swim off at their ease, each its own round of the weed, and now and then one comes back
 // to the leaf, for as long as you keep looking. When you stop, they swim back up under the scroll and into it the way
 // they came, the leaf and the florets go back up past the frame, and the weed draws itself back down to the floor.
 //
@@ -436,7 +436,8 @@ export function poseFish(M, F, P, yaw, pitch, roll, S) {
   }
   // the strokes
   const flare = S.flare, fin = S.fin, t = S.ph;
-  for (const st of F.strokes) {
+  for (let si = 0, SN = F.strokes.length; si < SN; si++) {
+    const st = F.strokes[si];
     let rx, ry, rz, dx, dy, dz, ox, oy, oz;      // root; its way; the way across it
     if (st.kind === 'tail') {
       // a fan to its side: the angle from straight back opens with the flare; each stroke stirs a little of itself
@@ -479,7 +480,7 @@ export function poseFish(M, F, P, yaw, pitch, roll, S) {
 }
 export function hideFish(M, F) {
   M.hide(F.rigid.v0, F.rigid.n);
-  for (const st of F.strokes) M.hide(st.b, (st.n + 1) * 2);
+  for (let si = 0; si < F.strokes.length; si++) { const st = F.strokes[si]; M.hide(st.b, (st.n + 1) * 2); }
 }
 
 // ------------------------------------------------------------------ paths through time --
@@ -519,15 +520,16 @@ const T = {
   weeds: 0.15, out: [0.45, 0.75, 1.1, 1.45],
   leaf: 3.0, nose: [4.9, 5.55, 6.15], land: 6.75, gather: 7.0, free: 9.4,
 };
-const ORDER = ['stripe', 'little', 'crown', 'coral'];
-const SIZE = 1.2;                                     // (his fish, a little larger than life, so they read at a toy's height)      // (the order they come out in)
+const ORDER = ['stripe', 'little', 'crown', 'coral'];      // (the order they come out in)
+const TUFT = { u: -0.2, out: 1.15, h: 0.33 };                  // (the tuft of weed the leaf settles on)
+const SIZE = 1.2;                                     // (his fish, a little larger than life, so they read at a toy's height)
 const _p = new THREE.Vector3(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _w = new THREE.Vector3();
 const SWIM = { ph: 0, amp: 0, curl: 0, flare: 1, fin: 0.3, k: 1 };
 
 lifeFor(46472, {
   title: /^Wisteria and Goldfish/,
   word: 'ease',
-  stage: { out: 2.0, half: 1.3, cam: { dist: 3.1, side: 0.3, height: 1.25, fov: 62, lookU: 0.0, lookOut: 0.7, lookH: 0.88, floorOut: 1.1 } },
+  stage: { out: 2.0, half: 1.3, cam: { dist: 3.0, side: 0.3, height: 1.2, fov: 60, lookU: 0.0, lookOut: 0.8, lookH: 0.95, floorOut: 1.2 } },
   wake: 2, ret: 2.2,
 
   build(L) {
@@ -562,6 +564,8 @@ lifeFor(46472, {
       for (let i = 0; i < n; i++) plant(tu + (R() - 0.5) * 0.12, to + (R() - 0.5) * 0.1, th * (0.6 + R() * 0.5), sd * (0.05 + R() * 0.2) + (R() - 0.5) * 0.2);
     }
     for (let i = 0; i < 6; i++) plant((R() - 0.5) * 1.0, 0.06 + R() * 0.16, 0.12 + R() * 0.14, (R() - 0.5) * 0.4);
+    // and one tuft out in the swim, where the leaf will come to rest on its tips: these give a little under its weight
+    for (let i = 0; i < 7; i++) { plant(TUFT.u + (R() - 0.5) * 0.12, TUFT.out + (R() - 0.5) * 0.1, TUFT.h * (0.86 + R() * 0.2), (R() - 0.5) * 0.25); this.weeds[this.weeds.length - 1].tuft = true; }
     for (let i = 0; i < 7; i++) plant(-0.55 + R() * 0.85, 1.45 + R() * 0.45, 0.08 + R() * 0.12, (R() - 0.5) * 0.4);
     // and the soft blue-green touches among them, small leaves on the weeds
     const bc = ['#9fb6ad', '#93aca5', '#abbfb3'].map(h => new THREE.Color(h));
@@ -576,7 +580,7 @@ lifeFor(46472, {
   buildLeaf(L, M, R) {
     this.leaf = { b: M.quad(CELL.leaf, new THREE.Color(1, 1, 1)), s: 0.26, p: new THREE.Vector3() };
     this.florets = [];
-    // bubbles: a few from each mouth that touches the leaf, and from the fish at it on the floor
+    // bubbles: a few from each mouth that touches the leaf, and from the fish going round it on the weed
     this.bubbles = [];
     for (let i = 0; i < 15; i++) this.bubbles.push({ b: M.quad(CELL.bubble, new THREE.Color(0.92, 0.96, 1.0), -0.5, 0.5), s: 0.009 + R() * 0.008, ph: R() * TAU, dx: (R() - 0.5) * 0.05, dz: (R() - 0.5) * 0.05, t0: 0, o: new THREE.Vector3() });
     for (let i = 0; i < 4; i++) this.florets.push({ b: M.quad(CELL.floret, new THREE.Color(1, 1, 1), -0.6, 0.6), s: 0.042 + R() * 0.012, t0: T.leaf + 0.5 + i * 0.45, ph: R() * TAU, u0: 0.5 + R() * 0.06, du: (R() - 0.5) * 0.5, out1: 0.8 + R() * 0.8, land: 0 });
@@ -586,15 +590,15 @@ lifeFor(46472, {
   makeTracks(L) {
     const H = L.rail - L.y;                                    // (the underside of the frame, above the floor)
     const side = -(L.hw + L.fw + 0.1);                         // (beside the frame's left side, where his leaves fall)
-    // the leaf: out from behind the frame's left side, turning down through the water, nosed three times, to the floor
+    // the leaf: out from behind the frame's left side, turning down through the water, nosed three times, to rest on the tuft
     const lk = [
       [T.leaf, side - 0.02, -L.wall - 0.04, H + 0.48],
       [T.leaf + 0.5, side - 0.08, 0.16, H + 0.38],
       [T.leaf + 1.1, side + 0.05, 0.5, H + 0.1],
-      [T.nose[0], -0.38, 0.78, 0.72],
-      [T.nose[1], -0.3, 0.9, 0.52],
-      [T.nose[2], -0.24, 0.97, 0.3],
-      [T.land, -0.2, 1.0, 0.012],
+      [T.nose[0], -0.38, 0.85, 0.86],
+      [T.nose[1], -0.3, 1.0, 0.67],
+      [T.nose[2], -0.24, 1.1, 0.5],
+      [T.land, TUFT.u, TUFT.out, TUFT.h + 0.02],
     ];
     this.leafTrack = track(lk.map(k => [k[0], k[1], k[3], k[2]]));      // (u, h, out)
     const lp = (t, o) => { const q = this.leafTrack.at(t, _a); return o.set(q.x, q.z, q.y); };      // -> (u, out, h)
@@ -609,16 +613,16 @@ lifeFor(46472, {
       for (let i = 0; i <= n; i++) {
         const a = a0 + dir * (i / n) * TAU, rr = r * (1 + 0.18 * Math.sin(i * 1.7 + a0)), hh = h + 0.08 * Math.sin(i * 2.1 + a0);
         const pt = [t0 + (i / n) * P, 0.1 + Math.cos(a) * rr * 1.2, 1.45 + Math.sin(a) * rr * 0.75, hh];
-        if (i === dip) { pt[1] = leafAt.x + Math.cos(a) * 0.16; pt[2] = leafAt.y + Math.sin(a) * 0.1; pt[3] = 0.12; }
+        if (i === dip) { pt[1] = leafAt.x + Math.cos(a) * 0.24; pt[2] = leafAt.y + Math.sin(a) * 0.18; pt[3] = TUFT.h + 0.02; }
         out.push(pt);
       }
       out[n] = [t0 + P, out[0][1], out[0][2], out[0][3]];
       return out;
     };
     const tr = (keys, from) => track(keys.map(k => [k[0], k[1], k[3], k[2]]), from);      // (stored u, h, out)
-    // round the leaf on the floor, all four the same way, a quarter of the ring apart: from t0 to the end of it
+    // round the leaf on its tuft, all four the same way, a quarter of the ring apart: from t0 to the end of it
     const W0 = 1.0, ringR = 0.27;
-    const round = (a0, t0) => { const out = []; for (let tt = t0; tt < F - 0.3; tt += 0.42) { const a = a0 - W0 * (tt - T.gather); out.push([tt, leafAt.x + Math.cos(a) * ringR * 1.1, leafAt.y + Math.sin(a) * ringR * 0.85, 0.16 + 0.025 * Math.sin(tt * 2.3 + a0)]); } return out; };
+    const round = (a0, t0) => { const out = []; for (let tt = t0; tt < F - 0.3; tt += 0.42) { const a = a0 - W0 * (tt - T.gather); out.push([tt, leafAt.x + Math.cos(a) * ringR * 1.1, leafAt.y + Math.sin(a) * ringR * 0.85, TUFT.h + 0.01 + 0.03 * Math.sin(tt * 2.3 + a0)]); } return out; };
     const F = T.free;
     const keys = {
       // the lead: out first, round to the right and out towards you, then in along under the falling leaf to nose it
@@ -630,7 +634,7 @@ lifeFor(46472, {
       // the one with the crimson head, round the left, and in from that side
       crown: [...emerge(T.out[2], -0.12), [3.1, -0.6, 1.1, 0.6], [3.9, -0.78, 1.55, 0.55], [4.5, -0.66, 1.3, 0.55], at(T.nose[1] - 0.5, -0.32, 0.04, -0.1), at(T.nose[1], -0.1, 0.02, -0.03),
         [T.nose[1] + 0.7, 0.2, 1.4, 0.45], ...round(PI * 0.5, T.gather - 0.1), ...loop(F, 2.4, 0.5, 0.5, 1, 4)],
-      // the white one with coral fins, last out, wide and slow; it comes to the leaf on the floor, its tail to you
+      // the white one with coral fins, last out, wide and slow; it comes to the leaf last
       coral: [...emerge(T.out[3], -0.02), [3.4, 0.35, 1.0, 0.7], [4.2, 0.8, 1.45, 0.62], [5.1, 0.5, 1.9, 0.58], [5.9, 0.0, 1.8, 0.5], [6.6, ...ring(1.9, 0.42, 0.26)],
         ...round(PI, T.gather + 0.1), ...loop(F, 1.3, 0.62, 0.6, -1, 5)],
     };
@@ -639,10 +643,10 @@ lifeFor(46472, {
     this.homes = ORDER.map((k, i) => ({ via: this.W(keys[k][1][1], 0.12, H - 0.17, new THREE.Vector3()), end: this.W(keys[k][0][1], -L.wall - 0.16, H - 0.06, new THREE.Vector3()) }));
     // the noses: who, when (the leaf is bumped up and turned a little each time)
     this.noses = [[0, T.nose[0]], [2, T.nose[1]], [1, T.nose[2]]];
-    // (each bubble's moment and where it starts: three at each touch of the leaf, the rest from the fish feeding at it)
+    // (each bubble's moment and where it starts: three at each touch of the leaf, the rest from the fish going round it)
     this.bubbles.forEach((b, i) => {
       if (i < 9) { const tn = T.nose[Math.floor(i / 3)] + (i % 3) * 0.16; b.t0 = tn; b.lead = i < 3; lp(T.nose[Math.floor(i / 3)], _b); this.W(_b.x, _b.y, _b.z - 0.03, b.o); }
-      else { const k = i - 9, a = [0.25, 2.9, -1.45, 0.95][k % 4]; b.lead = k % 4 === 0; b.t0 = T.gather + 1.0 + k * 0.42; this.W(leafAt.x + Math.cos(a) * 0.12, leafAt.y + Math.sin(a) * 0.12, 0.1, b.o); }
+      else { const k = i - 9, a = [0.25, 2.9, -1.45, 0.95][k % 4]; b.lead = k % 4 === 0; b.t0 = T.gather + 1.0 + k * 0.42; this.W(leafAt.x + Math.cos(a) * 0.12, leafAt.y + Math.sin(a) * 0.12, TUFT.h, b.o); }
     });
   },
 
@@ -650,17 +654,19 @@ lifeFor(46472, {
   leafAt(L, t, o) {
     this.leafTrack.at(t, _a);
     let bump = 0, spin = 0;
-    for (const [j, tn] of this.noses) if (t > tn && !(this.out0 && j === 0)) { const x = t - tn; bump += 0.05 * Math.exp(-x * 3.2) * Math.sin(Math.min(PI, x * 5)); spin += 0.9 * (1 - Math.exp(-x * 2.5)); }
+    for (let j = 0; j < this.noses.length; j++) { const tn = this.noses[j][1]; if (!(t > tn) || (this.out0 && j === 0)) continue; const x = t - tn; bump += 0.05 * Math.exp(-x * 3.2) * Math.sin(Math.min(PI, x * 5)); spin += 0.9 * (1 - Math.exp(-x * 2.5)); }
     const fall = clamp01((t - T.leaf) / (T.land - T.leaf)), landed = t >= T.land;
     // the see-saw of a leaf going down through water: side to side, tipping as it goes
     const ss = landed ? 0 : Math.sin((t - T.leaf) * 2.1) * (1 - fall * 0.6), calm = L.calm ? 0.5 : 1;
-    this.W(_a.x + ss * 0.07 * calm, _a.z, Math.max(0.012, _a.y + bump), o);
+    this.W(_a.x + ss * 0.07 * calm, _a.z, Math.max(0.012, _a.y + bump - this.give(t)), o);
     // (it goes down face out to the room, tipping to and fro, and lies down flat as it reaches the floor)
     const lie = sm(ramp(t, T.land - 0.5, T.land));
-    // (and on the floor, turned slowly round by the fish going round it)
+    // (and at rest, turned slowly round by the fish going round it)
     const turned = 0.3 * Math.max(0, Math.min(t, T.free) - T.gather) * calm;
     return { tilt: (0.95 + ss * 0.35 * calm) * (1 - lie), spin: (t - T.leaf) * 0.3 * calm + spin + turned, roll: ss * 0.3 * calm * (1 - lie) };
   },
+  // how far the leaf has pressed the tuft down, at t (it lands, sinks a little, bobs once and rests)
+  give(t) { if (t < T.land) return 0; const x = t - T.land; return 0.035 * (1 - Math.exp(-x * 5)) + 0.012 * Math.exp(-x * 2.5) * Math.sin(x * 9); },
   poseLeaf(L, t, k) {
     const M = this.M, lf = this.leaf;
     if (t < T.leaf || k <= 0.001) { M.hide(lf.b, 4); return null; }
@@ -690,13 +696,16 @@ lifeFor(46472, {
     const M = this.M, ph = L.phase, calm = L.calm, showing = ph === 'wake' || ph === 'play';
     const back = ph === 'return' && this.retFrom, r = back ? ease.inOut(L.ret) : 0;
     const t = back ? this.retFrom.t : L.t;
+    // (the leaf's own time: on the way home it goes back up the way it came)
+    const tl = back ? T.leaf + (Math.min(t, T.land + 0.01) - T.leaf) * (1 - r) : t;
     const loose = this.out0 = this.loose != null && Math.abs(this.loose - L.t) < 0.6;
     const v = L.quiet ? null : L.voice();
     const cam = L.k.G.camera.position;
     const ce = L.k.G.camera.matrixWorld.elements, rx = ce[0], ry = ce[1], rz = ce[2], ux = ce[4], uy = ce[5], uz = ce[6];
     // ---- the weeds: drawn up from the root, swaying in a slow current; drawn back down to the root at the end
     const grow = back ? 1 - ease.inOut(clamp01(L.ret * 1.25)) : 1, cur = calm ? 0.5 : 1;
-    for (const w of this.weeds) {
+    for (let wi = 0, WN = this.weeds.length; wi < WN; wi++) {
+      const w = this.weeds[wi];
       const g = w.g = back ? grow : sm(clamp01((L.t - w.born) / 0.9));
       if (g <= 0.002) { M.hide(w.b, (w.n + 1) * 2); continue; }
       this.W(w.u, w.out, 0, _p); w.x = _p.x; w.y = _p.y; w.z = _p.z;
@@ -705,14 +714,16 @@ lifeFor(46472, {
       const sx = -az, sz = ax;
       w.sw = (0.05 * Math.sin(L.t * 0.9 * cur + w.ph + w.u * 1.3) + 0.025 * Math.sin(L.t * 1.7 * cur + w.ph * 2)) * cur * (w.h / 0.5);
       for (let j = 0; j <= w.n; j++) {
-        const q = j / w.n, hq = q * g, y = hq * w.h, off = w.lean * y + w.bend * y * hq + w.sw * hq * hq, hw = w.w * 0.5 * (1 - 0.7 * q) * (0.4 + 0.6 * g);
+        const q = j / w.n, hq = q * g, y = hq * (w.h - (w.tuft ? this.give(tl) * q * q : 0)), off = w.lean * y + w.bend * y * hq + w.sw * hq * hq, hw = w.w * 0.5 * (1 - 0.7 * q) * (0.4 + 0.6 * g);
         const x = _p.x + L.tx * off, z = _p.z + L.tz * off;
-        M.put(w.b + j * 2, x - sx * hw, _p.y + y, z - sz * hw); M.put(w.b + j * 2 + 1, x + sx * hw, _p.y + y, z + sz * hw);
+        const yy = _p.y + (j === 0 ? -0.012 : y);
+        M.put(w.b + j * 2, x - sx * hw, yy, z - sz * hw); M.put(w.b + j * 2 + 1, x + sx * hw, yy, z + sz * hw);
         M.norm(w.b + j * 2, ax, 0.2, az); M.norm(w.b + j * 2 + 1, ax, 0.2, az);
       }
     }
     // ---- the small leaves on them, each on its stem and stirring with it
-    for (const b of this.blots) {
+    for (let bi = 0, BN = this.blots.length; bi < BN; bi++) {
+      const b = this.blots[bi];
       const w = b.w, g = w.g;
       if (!(g > 0.05) || b.q > g) { M.hide(b.b, 4); continue; }
       const y = b.q * w.h, off = w.lean * y + w.bend * y * b.q + w.sw * b.q * b.q, s = b.s * sm(clamp01((g - b.q) * 4));
@@ -724,10 +735,10 @@ lifeFor(46472, {
       for (let q = 0; q < 4; q++) { const sx = q === 1 || q === 2 ? 1 : -1, tq = q < 2 ? -1 : 1; M.put(b.b + q, px + _b.x * sx * s * 0.55 + _a.x * tq * s, py + _b.y * sx * s * 0.55 + _a.y * tq * s, pz + _b.z * sx * s * 0.55 + _a.z * tq * s); M.norm(b.b + q, 0, 1, 0); }
     }
     // ---- the leaf and the florets (on the way home they rise back up the way they came, and behind the frame)
-    const tl = back ? T.leaf + (Math.min(t, T.land + 0.01) - T.leaf) * (1 - r) : t;
     const lp = this.poseLeaf(L, tl, 1);
-    for (const f of this.florets) this.poseFloret(L, f, tl);
-    for (const b of this.bubbles) {
+    for (let fi = 0; fi < this.florets.length; fi++) this.poseFloret(L, this.florets[fi], tl);
+    for (let bi = 0, BN = this.bubbles.length; bi < BN; bi++) {
+      const b = this.bubbles[bi];
       const x = t - b.t0, life = 2.2;
       if (x < 0 || x > life || back || (loose && b.lead)) { M.hide(b.b, 4); continue; }
       // rising, wobbling, a little bigger as they go, gone at the end
@@ -749,7 +760,7 @@ lifeFor(46472, {
     M.flush();
     // ---- sound: a soft plip as each fish noses the leaf; nothing else but the water
     if (v && showing) {
-      this.noses.forEach(([who, tn], j) => { if (!this.heard[j] && t >= tn && t < tn + 0.3) { this.heard[j] = true; if (loose && who === 0) return; v.chirp(520 + j * 70, 1250 + j * 90, 0.07, { vol: calm ? 0.012 : 0.02 }); noise(v, 0.01, { d: 0.06, vol: calm ? 0.004 : 0.007, bp: 1800, q: 1.4 }); } });
+      for (let j = 0; j < this.noses.length; j++) { const who = this.noses[j][0], tn = this.noses[j][1]; if (!this.heard[j] && t >= tn && t < tn + 0.3) { this.heard[j] = true; if (loose && who === 0) continue; v.chirp(520 + j * 70, 1250 + j * 90, 0.07, { vol: calm ? 0.012 : 0.02 }); noise(v, 0.01, { d: 0.06, vol: calm ? 0.004 : 0.007, bp: 1800, q: 1.4 }); } }
       if (!this.splash && t > T.land && t < T.land + 0.3) { this.splash = true; noise(v, 0, { d: 0.18, vol: calm ? 0.004 : 0.006, lp: 900 }); }
       if ((this.placeN = ((this.placeN || 0) + 1) % 8) === 1) { this.W(0, 0.8, 0, _p); v.place(_p.x, _p.z, 12); }
     }
@@ -780,8 +791,8 @@ lifeFor(46472, {
     F.yaw = want;
     this.yaw = want; this.pitch = -Math.atan2(_w.y, Math.max(0.08, sp)) * 0.8; this.roll = -turn * 0.06;
     // nosing: at its moment, a little dip of the head and the tail flared
-    let nose = 0; for (const [j, tn] of this.noses) if (j === i) nose = Math.exp(-((t - tn) ** 2) / 0.04);
-    // at the leaf on the floor: head down to it, nibbling
+    let nose = 0; for (let j = 0; j < this.noses.length; j++) if (this.noses[j][0] === i) nose = Math.exp(-((t - this.noses[j][1]) ** 2) / 0.04);
+    // going round the leaf: looking in at it a little, leaning into the round
     const nib = r > 0 ? 0 : sm(ramp(t, T.gather + 0.3, T.gather + 0.9)) * (1 - sm(ramp(t, T.free - 0.6, T.free)));
     this.pitch += 0.22 * nib - 0.2 * nose; this.roll += 0.25 * nib;
     // the beat: quicker and wider when it goes faster; a slow scull when it hangs

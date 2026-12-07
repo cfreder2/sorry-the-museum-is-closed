@@ -18,8 +18,8 @@ import { escapeFor, CELL as ECELL } from './kit.js';
 import { rng } from '../paintlife.js';
 import { Marks, makeFish, poseFish, fishPaint, CELL } from '../life/46472-wisteria-and-goldfish.js';
 
-const SIZE = 1.25;                                   // (a little larger than the show's, so it can be seen across a room)
-const SWIM_H = 0.36, NB = 4;                         // how high it swims (its middle); bubbles at once
+const SIZE = 1.4;                                    // (larger than the show's, so that it can be seen across a room)
+const SWIM_H = 0.4, NB = 4;                          // how high it swims (its middle); bubbles at once
 const HUES = ['#f3ebe0', '#e6d9c6', '#cd4f4c', '#c4434a', '#e57d5b', '#f0a586', '#e2845a'];
 const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -30,11 +30,11 @@ escapeFor(46472, {
   name: 'the goldfish', tag: 'GOLDFISH',
   line: 'A goldfish is out.',
   back: 'The goldfish is home.',
-  count: 1, speed: 0.3, herd: 0.75, radius: 0.36, height: 0.62, need: 0.4, rest: [3, 8], react: 'off', hold: 1.6, shade: 1.3, chips: 20,
+  count: 1, speed: 0.3, herd: 0.75, radius: 0.4, height: 0.7, need: 0.4, rest: [3, 8], react: 'off', hold: 1.6, shade: 1.3, chips: 20,
   colors: HUES,
   // his tail's strokes: long, wet at the root and dragged out dry
   mark: { cell: ECELL.wet, w: [0.016, 0.026], long: [1.6, 2.4], turn: 0, jit: 0.5 },
-  parts(E) { const B = E.build || {}; return [{ x: E.x + (B.ox || 0), y: E.y + (B.h || SWIM_H), z: E.z + (B.oz || 0), r: 0.17, ry: 0.09 }]; },
+  parts(E) { const B = E.build || {}; return [{ x: E.x + (B.ox || 0), y: E.y + (B.h || SWIM_H), z: E.z + (B.oz || 0), r: 0.2, ry: 0.1 }]; },
 
   async build(E, L, { group }) {
     const B = E.build, R = rng(46472);
@@ -62,7 +62,7 @@ escapeFor(46472, {
     B.dip += (want - B.dip) * Math.min(1, dt * (want ? 1.2 : 2));
     const dip = sm(B.dip), go = Math.min(1, E.v / 0.35);
     // its height: a slow rise and fall as it goes; down near the floor when it forages
-    B.h = SWIM_H + 0.035 * Math.sin(t * 0.6) * (1 - dip) + 0.02 * go * Math.sin(t * 1.7) - 0.2 * dip;
+    B.h = SWIM_H + 0.035 * Math.sin(t * 0.6) * (1 - dip) + 0.02 * go * Math.sin(t * 1.7) - 0.22 * dip;
     // a little wander either side of its way
     const side = 0.03 * Math.sin(t * 0.8) * go, hx = Math.cos(B.head), hz = -Math.sin(B.head);
     B.ox = hx * side; B.oz = hz * side;
@@ -82,7 +82,8 @@ escapeFor(46472, {
       B.nextB = dip > 0.5 ? 0.5 + Math.random() * 0.6 : 2.5 + Math.random() * 3.5;
     }
     const ce = k.G.camera.matrixWorld.elements;
-    for (const bb of B.bub) {
+    for (let i = 0; i < NB; i++) {
+      const bb = B.bub[i];
       const x = t - bb.t0, life = 2.0;
       if (x < 0 || x > life) { M.hide(bb.b, 4); continue; }
       const s = bb.s * (0.6 + 0.5 * x / life) * (1 - sm((x - life + 0.3) / 0.3));
