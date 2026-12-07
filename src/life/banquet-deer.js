@@ -71,11 +71,19 @@ export function deerAtlas() {
 // that the line round it does the drawing.
 export function deerPaint(o = {}) {
   const m = inkPaint({ edge: 1, ...o }); m.map = deerAtlas();
-  const u = m.userData.u; u.uFlat = { value: o.flat == null ? 0.56 : o.flat };
+  const u = m.userData.u; u.uFlat = { value: o.flat == null ? 0.6 : o.flat };
   const prev = m.onBeforeCompile;
   m.onBeforeCompile = sh => {
     prev(sh); sh.uniforms.uFlat = u.uFlat;
-    sh.fragmentShader = 'uniform float uFlat;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = diffuseColor.rgb * uFlat;\n#include <opaque_fragment>');
+    // (flat, but as pigment on silk: the weave's fine grain, and the wash a very little uneven, both fixed to the animal)
+    sh.fragmentShader = 'uniform float uFlat;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight = diffuseColor.rgb * uFlat;
+  if (vInk.x < 0.5 || vInk.x > 1.5) {
+    vec3 sq = vObj * 170.0;
+    float weave = 0.5 + 0.25 * sin(sq.x + sq.z) * sin(sq.y * 1.07) + 0.25 * sin(sq.y + sq.z * 0.9) * sin(sq.x * 1.13);
+    float wash = sin(vObj.x * 37.0 + vObj.y * 23.0 + 1.3) * sin(vObj.y * 41.0 - vObj.z * 29.0) + 0.5 * sin(vObj.z * 53.0 + vObj.x * 19.0);
+    outgoingLight *= 0.95 + 0.07 * weave + 0.035 * wash;
+  }
+#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'gongbi-flat';
   return m;
@@ -133,22 +141,23 @@ function stem(G, pts, r, sides, col, ink, line = 0.0022) {
 export function deerGeos(c, o) { const g = deerGeosJob(c, o); let r; do r = g.next(); while (!r.done); return r.value; }
 export function* deerGeosJob(c, { seed = 11, stag = true } = {}) {
   let s = seed * 7919 + 17; const R = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-  // his colours, laid flat: a warm ochre-brown, a pale belly and throat with a clean edge, cream spots, dark ink
+  // his colours, laid flat: a plain dull brown, a little darker along the back, a pale belly and throat with a clean
+  // edge, a faint paler dapple, dark ink
   const K = {
-    coat: c('#9c6a3d', 0.06), pale: c('#ecdfc4', 0.03), spot: c('#f2e8d2', 0.03), dark: c('#3a2617', 0.04),
+    coat: c('#7c5838', 0.08), back: c('#654629', 0.08), pale: c('#d9c7a6', 0.05), spot: c('#9a7651', 0.06), dark: c('#3a2617', 0.04),
     ink: new THREE.Color(0x1d120b), horn: c('#b08a5c', 0.05), hoof: c('#2c2119', 0.03), one: new THREE.Color(1, 1, 1),
   };
   const out = {}, p = V(), n = V();
   const LINE = 0.0028;
   // flat: the coat, or the pale of the belly where the form faces well down (a clean edge, no blend)
-  const coat = (N, into, under = -0.5) => into.copy(N.y < under ? K.pale : K.coat);
+  const coat = (N, into, under = -0.5) => into.copy(N.y < under ? K.pale : N.y > 0.72 ? K.back : K.coat);
 
   // ---- the body: the flat coat, the pale belly, and his white spots in rows along the flank
   { const G = new Ink();
     form(G, BODY, 18, (P, N, into) => { coat(N, into, -0.55); if (P.z < -0.185 && N.y < 0.3) into.copy(K.pale); return into; }, { line: LINE, ink: K.ink });
     yield;
-    // (the spots: two rows along the upper flank and a looser third below, each a small round dot)
-    for (const side of [-1, 1]) for (const [phi, n0, z0, z1, r0] of [[0.75, 7, 0.12, -0.15, 0.0075], [1.15, 8, 0.11, -0.16, 0.007], [1.55, 6, 0.06, -0.13, 0.0062]]) for (let i = 0; i < n0; i++) {
+    // (the dapple: two loose rows along the flank, small, only a little paler than the coat)
+    for (const side of [-1, 1]) for (const [phi, n0, z0, z1, r0] of [[0.9, 5, 0.1, -0.13, 0.005], [1.3, 5, 0.08, -0.14, 0.0048]]) for (let i = 0; i < n0; i++) {
       const z = z0 + (z1 - z0) * (i + 0.25 * (R() - 0.5)) / (n0 - 1), ph = side * (phi + (R() - 0.5) * 0.08); skin(z, ph, p, n);
       const up = V(0, 1, 0).addScaledVector(n, -n.y).normalize(), r = r0 * (0.85 + 0.3 * R()), cen = V(p.x + n.x * 0.0012, p.y + n.y * 0.0012, p.z + n.z * 0.0012);
       ribbon(G, [cen.clone().addScaledVector(up, -r), cen.clone().addScaledVector(up, r)], r, n.clone(), DC.blot, K.spot, { v: [0.25, 0.75] });

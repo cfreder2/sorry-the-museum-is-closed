@@ -13,18 +13,18 @@
 // Look at it and the stream comes out from under the screen: a thin pale wash spreads over the floor in front of the
 // left half of it, and over the wash his lines of moving water draw themselves, fine, wavering and parallel, and go on
 // moving along it, the way the picture's water goes, from left to right. The two deer are drawn in at the foot of the
-// wall under their hill, as he drew them (the flat ochre laid on first, the white spots, then the ink line round them), and
+// wall under their hill, as he drew them (the flat brown laid on first, the dapple, then the ink line round them), and
 // step out, the stag to the near end of the water and the hind to the far one. They put their heads down and drink, and
 // rings go out from their muzzles in short ink lines. The stag lifts his head, the water running off his muzzle, and
 // turns it up to the picture, his ears forward, and stands looking up at the old man's birthday; the hind folds her
 // legs and lies down on the bank, her head up. While you keep looking they stay, and after a while the hind gets up
 // and they drink again. When you stop, the hind rises if she is lying, they walk back to the foot of the wall, the line
-// goes first, then the spots, then the colour, and the water draws back under the screen. The one line on the screen:
+// goes first, then the dapple, then the colour, and the water draws back under the screen. The one line on the screen:
 // "The deer drink."
 //
 // How it is made: three draw calls. (1) Both deer, one rig in the manner of the picture (src/life/banquet-deer.js on
-// src/life/gongbi.js, drawn as his deer are: a flat warm ochre with no light and shade on it, a flat pale belly and
-// rump with a clean edge, his white spots in rows, and a fine, even ink line round every form, the ears, the eye, the
+// src/life/gongbi.js, drawn as his deer are: a flat dull brown with no light and shade on it (only the silk's grain), a pale
+// belly and rump with a clean edge, a faint paler dapple, and a fine, even ink line round every form, the ears, the eye, the
 // legs and hooves and the antlers; his proportions, a short neck, a small head with large ears, slender legs). Twenty parts
 // each (body, three lengths of neck, head, two ears, tail, four legs of two lengths and a hoof), about 3,400 triangles a
 // deer. (2) The water: one flat sheet with one shader (the wash, its broken edge, his moving lines, the rings). (3) Their
@@ -142,7 +142,7 @@ lifeFor(36610, {
     const u = this.u = {
       uO: { value: L.floor(0, 0) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) }, uSpread: { value: 0 }, uT: { value: 0 }, uFlow: { value: 1 },
       uRing: { value: this.ringU = Array.from({ length: NR }, () => new THREE.Vector4(0, 0, 0, 0)) },
-      cWash: { value: c('#557a71', 0.1) }, cDeep: { value: c('#3d625f', 0.1) }, cLine: { value: c('#1a302e', 0.04) }, cEdge: { value: c('#221d16', 0.03) },
+      cWash: { value: c('#677f74', 0.12) }, cDeep: { value: c('#4f6965', 0.12) }, cLine: { value: c('#1a302e', 0.04) }, cEdge: { value: c('#221d16', 0.03) },
     };
     const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
     m.onBeforeCompile = sh => {
@@ -165,11 +165,11 @@ float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k,
   float front = uSpread * 1.35 - (st.y * 1.1 + abs(st.x + 0.38) * 0.35 + (n1 - 0.5) * 0.2 + (n2 - 0.5) * 0.06);
   float shown = smoothstep(0.0, 0.08, front);
   float body = (1.0 - smoothstep(0.975, 0.99, edge)) * shown;
-  float a = body * (0.5 + 0.12 * n1 + 0.06 * n2 + 0.1 * (1.0 - edge));
+  float a = body * (0.46 + 0.12 * n1 + 0.06 * n2 + 0.1 * (1.0 - edge));
   vec3 col = mix(cWash, cDeep, 0.5 * (1.0 - edge) + 0.2 * n2) * (0.96 + 0.06 * n3);
   // the bank: his fine, even line where the water stops, and a few dots of moss along it outside, as he dots a bank
   float ew = fwidth(edge) * 0.6 + 0.0025;
-  float bank = (1.0 - smoothstep(ew * 0.6, ew * 1.6, abs(edge - 0.982))) * shown;
+  float bank = (1.0 - smoothstep(ew * 0.6, ew * 1.6, abs(edge - 0.982))) * shown * smoothstep(0.28, 0.42, gw(st * 9.0 + 3.1) * 0.7 + n3 * 0.3);
   vec2 cq = st * 38.0, cf = fract(cq) - 0.5; float h = fract(sin(dot(floor(cq), vec2(12.9898, 78.233))) * 43758.5453);
   float moss = step(0.86, h) * (1.0 - smoothstep(0.16, 0.24, length(cf))) * smoothstep(0.99, 1.0, edge) * (1.0 - smoothstep(1.05, 1.09, edge)) * shown;
   col = mix(col, cEdge, max(bank, moss)); a = max(a, 0.9 * max(bank, moss));

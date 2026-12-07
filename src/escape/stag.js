@@ -2,7 +2,7 @@
 // wall, by the red plum, out for a wander in the galleries.
 //
 // He is the show's stag (src/life/36610-joyous-banquet-guo-ziyi.js), made the same way (src/life/banquet-deer.js: a flat
-// warm ochre, his white spots, a fine even ink line round every form, the dark eye and muzzle, the antlers; one draw call,
+// dull brown, a faint dapple, a fine even ink line round every form, the dark eye and muzzle, the antlers; one draw call,
 // about 3,400 triangles). He walks a little way, stops, and does what a deer with time does: stands easy, lifts his head
 // and turns his ears to a sound, puts his muzzle down to the floor and works at it as if at grass, looks back over his
 // shoulder, and now and then folds his legs and lies down for a while. He looks at the room and at where he is going,
@@ -36,7 +36,7 @@ escapeFor(36610, {
   line: 'A stag is out.',
   back: 'The stag is home.',
   count: 1, speed: 0.3, herd: 0.48, radius: 0.5, height: 0.8, need: 0.5, rest: [6, 12], react: 'off', hold: 2.8, chips: 30,
-  colors: ['#94673f', '#6e4a2c', '#d6c2a2', '#3a2617', '#c2ad8a', '#24170e'],
+  colors: ['#7c5838', '#654629', '#d9c7a6', '#3a2617', '#b08a5c', '#24170e'],
   // his fine brush: short strokes of hair, laid the way he is going
   mark: { cell: CELL.wet, w: [0.012, 0.022], long: [2.0, 3.0], turn: 0, jit: 0.4 },
   parts(E) { const y = E.build.yaw || 0, s = Math.sin(y), c = Math.cos(y); return [{ x: E.x, y: E.y + 0.3, z: E.z, r: 0.2, ry: 0.09 }, { x: E.x + s * 0.24, y: E.y + 0.52, z: E.z + c * 0.24, r: 0.07, ry: 0.1 }, { x: E.x + s * 0.2, y: E.y + 0.7, z: E.z + c * 0.2, r: 0.06, ry: 0.1 }, { x: E.x, y: E.y + 0.12, z: E.z, r: 0.12, ry: 0.12 }]; },
