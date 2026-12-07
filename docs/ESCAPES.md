@@ -136,7 +136,7 @@ last after a look ends, and the robots have a job other than you.
 |---|---|---|---|---|---|
 | 201 | Caillebotte, Paris Street (puddle) | People + effect | The couple under one umbrella, with their own small shower and a trail of puddles | Hurry on, umbrella tilted toward the light | Bolt lands on a puddle; the rain stops, the puddles dry. Later |
 | 201 | Renoir, Acrobats (juggle) | Objects | The oranges they juggle, rolling | Do not care | The two acrobats were girls of 14 and 17: they stay home |
-| 201 | Renoir, Two Sisters (yarn) | Objects | Balls of wool that unroll through the rooms, leaving a strand | Roll on | The strand is a trail to follow; zap and it winds back. Later |
+| 201 | Renoir, Two Sisters (yarn) | Object | The red ball of wool, paying out its strand behind it and getting smaller | Stops | Built 2026-12-07 (`src/escape/wool.js`): one ball, not the basket; the strand is its trail; herded home it winds itself back up along it; lit, the strand reels back to the wall. The green one stays in the show |
 | 201 | Morisot, Woman at Her Toilette (powder) | Object | The swansdown puff, bouncing, leaving powder prints | Hides under a bench | The dressing table stays (a private moment) |
 | 201 | Manet, Woman Reading (leaf) | Object | The loose leaf of the journal, blown about | Lifts away on the robot's own draught | Comic and harmless. Later |
 | 184 | Cassatt, The Child's Bath (bubble) | Effect | A flight of soap bubbles into the next room | Drift; the robot pops them | Basin, jug and rug stay; nothing of the child or mother |
@@ -173,7 +173,7 @@ last after a look ends, and the robots have a job other than you.
 | 241 | Gauguin, Arlésiennes (wrap) | Nothing | | | The women stay; the wind is Monet's gust already |
 | 242 | Toulouse-Lautrec, Moulin Rouge (cabaret) | Effect | The galop itself: a line of gas globes lighting down a corridor, the tune ahead of you | Globes pop out one by one | The dancers stay (nothing a floor camera can see under) |
 | 243 | Monet, Water Lilies (ripple) | Effect | One lily pad on its own small round of pond, sliding over the floors | Slides under a bench | |
-| 243 | Monet, Stacks of Wheat, Snow (hiccup) | Object | The big stack, hopping, hiccuping, leaving a dusting of snow | Holds its breath and stands still; a hiccup gives it away | A natural. Later |
+| 243 | Monet, Stacks of Wheat, Snow (hiccup) | Object | The littlest stack (the one that lands badly in the show), hopping, hiccuping, leaving puffs of rose-lilac snow | Holds its breath and stands still; a hiccup gives it away | **Built 2026-12-07** (`src/escape/wheatstack.js`): a heap of his strokes turned to the eye, its gold side to its own picture, its long blue shadow away from it |
 | 243 | Monet, Houses of Parliament (toll) | Effect | A bank of his lilac fog rolling from room to room | Robots lose sight in it; **other escapees hide in it** | Changes the whole game in that wing. Later |
 | 243 | Monet, Stacks of Wheat, End of Summer (harvest) | Effect | Wheat coming up through a corridor floor | None; the robot reaps | |
 | 245 | Munch, Girl by the Window (moonbeam) | Effect | The window of moonlight: four pale panes that slide along floors and up walls, room to room | Slips away from the searchlight; the two lights never overlap | **T2.** The show has no girl in it, by rule (a girl alone at night). The escapee is the light. Zap: the panes go out one by one |

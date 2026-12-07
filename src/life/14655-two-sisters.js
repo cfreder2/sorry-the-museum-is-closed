@@ -14,6 +14,9 @@
 // Then the strands reel them back, each along its own line, up into the frame, winding up fat again; the creeper
 // draws back into the frame's edge, the flowers closing, and the bird goes behind the frame.
 //
+// While the red ball is out in the building (src/escape/wool.js, which sets redOut) it stays in the basket: the show
+// plays with the other five, and one already on the floor is reeled home as ever before the loose one comes out.
+//
 // Never over the picture: the creeper is only on the wall to the right of the frame and above its top rail (on its
 // left hangs Paris Street, frame to frame); the bird keeps to the same wall; the wool is on the floor.
 import * as THREE from 'three';
@@ -155,10 +158,11 @@ lifeFor(14655, {
   // ------------------------------------------------------------------ every frame
   update(L, dt) {
     const t = L.t, ph = L.phase, showing = ph === 'wake' || ph === 'play';
+    const redOut = this.redOut; this.redOut = false;
     // ---- the balls: falling out, rolling their course (pure functions of t), free while lingering, reeled home after
     for (const b of this.balls) {
       const rb = this.roll.items[b.i];
-      if (showing) this.course(L, b, t);
+      if (showing) { if (redOut && b.i === 0 && b.n === 0 && !b.dropping) continue; this.course(L, b, t); }
       else if (ph === 'linger') {
         if (!b.free && b.i !== CLIMB && b.n > 0) { b.free = true; rb.on = true; rb.x = b.p.x; rb.y = b.p.y; rb.z = b.p.z; rb.vx = rb.vy = rb.vz = 0; rb.r = b.r; rb.q.copy(b.q); b.extra = b.extra || []; }
       } else if (ph === 'return') this.reel(L, b, L.ret);
