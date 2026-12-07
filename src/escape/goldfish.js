@@ -40,7 +40,7 @@ escapeFor(46472, {
     const B = E.build, R = rng(46472);
     const M = B.M = new Marks(1400, 3600);
     B.F = makeFish(M, 'stripe', R);
-    B.bub = []; for (let i = 0; i < NB; i++) B.bub.push({ b: M.quad(CELL.bubble, new THREE.Color(0.92, 0.96, 1.0), -0.5, 0.5), t0: -9, x: 0, y: 0, z: 0, s: 0.026 + R() * 0.01, ph: R() * 6.3 });
+    B.bub = []; for (let i = 0; i < NB; i++) B.bub.push({ b: M.quad(CELL.bubble, new THREE.Color(0.92, 0.96, 1.0), -0.5, 0.5), t0: -9, x: 0, y: 0, z: 0, s: 0.045 + R() * 0.015, ph: R() * 6.3 });
     M.done();
     const m = B.mesh = new THREE.Mesh(M.geo, fishPaint({ gone: true })); m.frustumCulled = false; m.renderOrder = 6; group.add(m);
     B.head = E.yaw; B.ph = 0; B.h = SWIM_H; B.ox = 0; B.oz = 0; B.still = 0; B.dip = 0; B.flick = 0; B.lit = 0; B.nextB = 0.4; B.bi = 0; B.turn = 0;

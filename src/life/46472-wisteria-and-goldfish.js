@@ -56,16 +56,16 @@
 // mark is drawn anywhere; the wisteria stays in the picture (only the leaf he lets fall and five broken-off tips come down beside
 // it); and no fish is fed, caught, chased or startled, because his fish are at their ease and the show is that.
 import * as THREE from 'three';
-import { lifeFor, ease, ramp, clamp01, canvasTexture } from '../paintlife.js';
+import { lifeFor, ease, ramp, clamp01, canvasTexture, guardBlock } from '../paintlife.js';
 import { noise } from './stagecraft.js';
 
 const PI = Math.PI, TAU = PI * 2;
 const sm = ease.smooth;
 
 // ------------------------------------------------------------------ the atlas: his marks --
-// Ten cells side by side, each 128 wide and 256 high; a mark's root is at the foot of its cell, its tip at the top.
-export const CELL = { solid: 0, wash: 1, tail: 2, weed: 3, blot: 4, eye: 5, leaf: 6, floret: 7, bubble: 8, line: 9 };
-const COLS = 10, PX = 128, PY = 256, PAD = 3;
+// Eleven cells side by side, each 128 wide and 256 high; a mark's root is at the foot of its cell, its tip at the top.
+export const CELL = { solid: 0, wash: 1, tail: 2, weed: 3, blot: 4, eye: 5, leaf: 6, floret: 7, bubble: 8, line: 9, back: 10 };
+const COLS = 11, PX = 128, PY = 256, PAD = 3;
 // (s across, -1..1; t along, -1 at the root to 1 at the tip) -> the texture's u, v
 export function cellUV(c, s, t, out) {
   out[0] = (c * PX + PAD + (s + 1) * 0.5 * (PX - 2 * PAD)) / (COLS * PX);
@@ -174,6 +174,12 @@ export function fishAtlas() {
       for (let k = 0; k < 4; k++) { g.strokeStyle = 'rgba(0,0,0,0.85)'; g.lineWidth = 3 + R() * 3; g.beginPath(); const x = 46 + R() * 36; g.moveTo(x, 20 + R() * 60); g.lineTo(x + (R() - 0.5) * 8, 150 + R() * 80); g.stroke(); }
       g.globalCompositeOperation = 'source-over';
     });
+    // a fish's back in one stroke: the brush pressed down full at the head and lifted away to the tail, solid, with one
+    // short break near the tail where it ran dry (the head is at the top of the cell)
+    cell(CELL.back, () => {
+      g.fillStyle = '#fff'; g.beginPath(); g.moveTo(64, 250); g.bezierCurveTo(52, 200, 22, 110, 30, 46); g.bezierCurveTo(36, 8, 92, 8, 98, 46); g.bezierCurveTo(106, 110, 76, 200, 64, 250); g.fill();
+      g.globalCompositeOperation = 'destination-out'; g.strokeStyle = 'rgba(0,0,0,1)'; g.lineWidth = 3; g.beginPath(); g.moveTo(54, 206); g.lineTo(74, 200); g.stroke(); g.globalCompositeOperation = 'source-over';
+    });
   });
   _atlas.generateMipmaps = true; _atlas.minFilter = THREE.LinearMipmapLinearFilter; _atlas.anisotropy = 4;
   return _atlas;
@@ -182,17 +188,21 @@ export function fishAtlas() {
 // His paint: the atlas, lit by the room, glowing a little in its own colours (the galleries are dark at night). Both
 // faces of every mark are drawn. A wash, a blot, an eye or a bubble's rim thins out at its edge in a fine stipple (nothing is
 // blended: a mark is there or not), so that his washes melt into each other; the stipple is laid on the mark itself, so it
-// goes with it and does not crawl as it moves. The strokes keep their dry edge.
+// goes with it, in steps never finer than a pixel of the screen, so that it does not fizz. The strokes keep their dry edge.
+// In the 20 cm beyond the camera's near plane (or 12 cm from the eye) every mark dissolves, so nothing is sliced by it.
 export function fishPaint({ glow = 0.72, rough = 1, gone = false } = {}) {
   const m = new THREE.MeshStandardMaterial({ map: fishAtlas(), vertexColors: true, roughness: rough, metalness: 0, emissive: 0xffffff, emissiveIntensity: glow, side: THREE.DoubleSide });
   // (gone: the escapee's, which comes apart in specks as it goes home: uGone 0 to 1, as the escape kit's own paint does)
   const u = gone ? (m.userData.u = { uGone: { value: 0 } }) : null;
   m.onBeforeCompile = sh => {
     if (u) sh.uniforms.uGone = u.uGone;
-    sh.fragmentShader = (u ? 'uniform float uGone;\n' : '') + sh.fragmentShader
+    // (the camera's near plane, from its projection, for the fade before it)
+    sh.vertexShader = 'varying float vNearC;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vNearC = projectionMatrix[3][2] / (projectionMatrix[2][2] - 1.0);');
+    sh.fragmentShader = 'varying float vNearC;\n' + (u ? 'uniform float uGone;\n' : '') + sh.fragmentShader
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= diffuseColor.rgb;')
       .replace('#include <lights_physical_fragment>', '  { float fr = abs(dot(normalize(normal), normalize(vViewPosition))); float k = mix(0.56, 1.0, smoothstep(0.06, 0.38, fr)); diffuseColor.rgb *= k; totalEmissiveRadiance *= k; }\n#include <lights_physical_fragment>')
-      .replace('#include <alphatest_fragment>', '  { float ci = floor(vMapUv.x * 10.0); if (ci == 1.0 || ci == 4.0 || ci == 5.0 || ci == 8.0) { vec2 bq = mod(floor(vMapUv * vec2(1280.0, 256.0)), 4.0); float bt = (mod(bq.x + bq.y * 2.0, 4.0) * 4.0 + mod(bq.x * 3.0 + bq.y, 4.0) + 0.5) / 16.0; if (diffuseColor.a < 0.04 + 0.9 * bt) discard; } else if (diffuseColor.a < 0.42) discard; }' + (u ? '\n  if (uGone > 0.0) { vec2 gq = floor(gl_FragCoord.xy / 2.0); if (fract(sin(dot(gq, vec2(12.9898, 78.233))) * 43758.5453) < uGone * 1.02) discard; }' : ''));
+      .replace('#include <alphatest_fragment>', '  { float ci = floor(vMapUv.x * ' + COLS + '.0); if (ci == 1.0 || ci == 4.0 || ci == 5.0 || ci == 8.0) { vec2 tx = vMapUv * vec2(' + COLS * PX + '.0, ' + PY + '.0); float fp = exp2(ceil(log2(max(1.0, max(fwidth(tx).x, fwidth(tx).y))))); vec2 bq = mod(floor(tx / fp), 4.0); float bt = (mod(bq.x + bq.y * 2.0, 4.0) * 4.0 + mod(bq.x * 3.0 + bq.y, 4.0) + 0.5) / 16.0; if (diffuseColor.a < 0.04 + 0.9 * bt) discard; } else if (diffuseColor.a < 0.42) discard;\n'
+        + '    { vec2 sq = mod(floor(gl_FragCoord.xy), 4.0); float st = (mod(sq.x + sq.y * 2.0, 4.0) * 4.0 + mod(sq.x * 3.0 + sq.y, 4.0) + 0.5) / 16.0; if (clamp((vViewPosition.z - max(vNearC, 0.12)) / 0.2, 0.0, 1.0) < st) discard; } }' + (u ? '\n  if (uGone > 0.0) { vec2 gq = floor(gl_FragCoord.xy / 2.0); if (fract(sin(dot(gq, vec2(12.9898, 78.233))) * 43758.5453) < uGone * 1.02) discard; }' : ''));
   };
   m.customProgramCacheKey = () => 'xugu-goldfish' + (u ? '-gone' : '');
   return m;
@@ -356,13 +366,13 @@ export function makeFish(M, kindName, R) {
       skin(K, aa, zz, lift, Q, QN); rest.push(...Q); nrm.push(...QN);
     }
   } else {
-    // the little one is a few strokes of grey ink: a dark stroke down its back, a paler wash under it for the belly, the head
+    // the little one is a few strokes of grey ink: one solid dark stroke down its back, a wash under it for the belly, the head
     // a darker dab; each laid both side-on and from above, crossed, and a dab across it for when it swims at you or away (a
     // hair apart, not one plane), so that it reads from anywhere
     const inkD = new THREE.Color(HEX.inkDark), inkM = new THREE.Color(HEX.ink), inkP = new THREE.Color(HEX.inkPale);
-    card(CELL.line, 0, H2 * 0.3, -L2 * 0.02, [1, 0, 0], [0, 1, 0], [0, 0, 1], H2 * 1.2, L2 * 1.04, inkD);
-    card(CELL.line, 0, H2 * 0.2, -L2 * 0.02, [0, 1, 0], [1, 0, 0], [0, 0, 1], W2 * 1.9, L2 * 1.04, inkM);
-    card(CELL.wash, 0.0015, -H2 * 0.5, L2 * 0.05, [1, 0, 0], [0, 1, 0], [0, 0, 1], H2 * 0.62, L2 * 0.72, inkP);
+    card(CELL.back, 0, H2 * 0.3, -L2 * 0.02, [1, 0, 0], [0, 1, 0], [0, 0, 1], H2 * 1.1, L2 * 1.04, inkD);
+    card(CELL.back, 0, H2 * 0.2, -L2 * 0.02, [0, 1, 0], [1, 0, 0], [0, 0, 1], W2 * 1.15, L2 * 1.0, inkD);
+    card(CELL.wash, 0.0015, -H2 * 0.45, L2 * 0.05, [1, 0, 0], [0, 1, 0], [0, 0, 1], H2 * 0.6, L2 * 0.66, inkM);
     card(CELL.wash, -0.0015, H2 * 0.2, L2 * 0.6, [1, 0, 0], [0, 1, 0], [0, 0, 1], H2 * 0.95, L2 * 0.38, inkD);
     card(CELL.wash, 0, H2 * 0.24, L2 * 0.6, [0, 1, 0], [1, 0, 0], [0, 0, 1], W2 * 1.3, L2 * 0.38, inkD);
     card(CELL.wash, 0, H2 * 0.1, L2 * 0.2, [0, 0, 1], [1, 0, 0], [0, 1, 0], W2 * 1.6, H2 * 1.4, inkM);
@@ -536,11 +546,12 @@ const TUFT = { u: -0.85, out: 1.0, h: 0.3 };       // (the tuft of weed the leaf
 const SIZE = 1.2;                                     // (his fish, a little larger than life, so they read at a toy's height)
 const _p = new THREE.Vector3(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _w = new THREE.Vector3();
 const SWIM = { ph: 0, amp: 0, curl: 0, flare: 1, fin: 0.3, k: 1 };
+const DOT = [0, 0, 0.1, 0, 0, 0.15, 0, 0, 0.26, 0, 0, 0.2], DOT0 = [0, 0, 0.2];      // (the points the dodge tests, about its middle, x, z and size: head, middle, tail, the tail's tips)
 
 lifeFor(46472, {
   title: /^Wisteria and Goldfish/,
   word: 'ease',
-  stage: { out: 2.0, half: 1.3, cam: { dist: 3.0, side: 0.3, height: 1.2, fov: 60, lookU: 0.0, lookOut: 0.8, lookH: 0.85, floorOut: 1.2 } },
+  stage: { out: 2.0, half: 1.3, cam: { dist: 2.4, side: -0.8, height: 0.55, fov: 64, lookU: -0.35, lookOut: 0, lookH: 0.92, floorOut: 1.2 } },
   wake: 2, ret: 2.2,
 
   build(L) {
@@ -591,7 +602,7 @@ lifeFor(46472, {
     const bed = this.weeds.filter(w => !w.tuft);
     for (let i = 0; i < 40; i++) {
       const w = bed[Math.floor(R() * bed.length)];
-      this.blots.push({ w, q: 0.1 + R() * 0.45, s: 0.06 + R() * 0.045, a: (R() - 0.5) * 2.4, tip: 0.3 + R() * 0.6, ph: R() * TAU, b: M.quad(CELL.blot, bc[i % 3]) });
+      this.blots.push({ w, q: 0.1 + R() * 0.45, s: 0.04 + R() * 0.03, a: (R() - 0.5) * 2.4, tip: 0.04 + R() * 0.2, ph: R() * TAU, b: M.quad(CELL.blot, bc[i % 3]) });
     }
   },
   // a point up a weed (q, 0 at the root to 1 at the tip, of its grown length) as it is posed this frame, into o
@@ -607,13 +618,13 @@ lifeFor(46472, {
     this.florets = [];
     // bubbles: a few from each mouth that touches the leaf, and from the fish going round it on the weed
     this.bubbles = [];
-    for (let i = 0; i < 15; i++) this.bubbles.push({ b: M.quad(CELL.bubble, new THREE.Color(0.7, 0.75, 0.68), -0.5, 0.5), s: 0.022 + R() * 0.01, ph: R() * TAU, dx: (R() - 0.5) * 0.05, dz: (R() - 0.5) * 0.05, t0: 0, o: new THREE.Vector3() });
+    for (let i = 0; i < 15; i++) this.bubbles.push({ b: M.quad(CELL.bubble, new THREE.Color(0.6, 0.66, 0.58), -0.5, 0.5), s: 0.022 + R() * 0.01, ph: R() * TAU, dx: (R() - 0.5) * 0.05, dz: (R() - 0.5) * 0.05, t0: 0, o: new THREE.Vector3() });
     // (each floret comes down beside the frame's right side and catches on a weed of the bed there, and hangs from it)
     const hang = this.weeds.filter(w => w.u > 0.55 && !w.tuft && w.h > 0.26);
     for (let i = 0; i < 5; i++) this.florets.push({ b: M.quad(CELL.floret, new THREE.Color(1, 1, 1)), s: 0.03 + R() * 0.008, t0: T.leaf + 0.5 + i * 0.4, ph: R() * TAU, u0: R(), w: hang[Math.floor(R() * hang.length)], q: 0.62 + R() * 0.3 });
     // and each fish's own trail of bubbles, from its mouth as it goes: three at a time
     this.trail = [];
-    for (let i = 0; i < 12; i++) this.trail.push({ b: M.quad(CELL.bubble, new THREE.Color(0.7, 0.75, 0.68), -0.5, 0.5), s: 0.025 + R() * 0.012, ph: R() * TAU, dx: (R() - 0.5) * 0.04, dz: (R() - 0.5) * 0.04, o: new THREE.Vector3(), tb: -99 });
+    for (let i = 0; i < 12; i++) this.trail.push({ b: M.quad(CELL.bubble, new THREE.Color(0.6, 0.66, 0.58), -0.5, 0.5), s: 0.025 + R() * 0.012, ph: R() * TAU, dx: (R() - 0.5) * 0.04, dz: (R() - 0.5) * 0.04, o: new THREE.Vector3(), tb: -99 });
   },
 
   // ---------------------------------------------------------------- the ways they go
@@ -707,7 +718,7 @@ lifeFor(46472, {
   poseLeaf(L, t, k) {
     const M = this.M, lf = this.leaf;
     if (t < T.leaf || k <= 0.001) { M.hide(lf.b, 4); return null; }
-    const P = lf.p, st = this.leafAt(L, t, P), s = lf.s * k;
+    const P = lf.p, st = this.leafAt(L, t, P), s = lf.s * k * this.dodge(L, P, DOT0, 0.04);
     // its face tipped out to the room as it goes down (rocked by the see-saw), turned about its face by the noses
     const ct = Math.cos(st.tilt), stt = Math.sin(st.tilt), cr = Math.cos(st.roll), sr = Math.sin(st.roll);
     _c.set(L.nx * stt * cr + L.tx * sr, ct * cr, L.nz * stt * cr + L.tz * sr).normalize();      // (its face)
@@ -793,6 +804,10 @@ lifeFor(46472, {
       const F = this.fish[i];
       if ((loose && i === 0) || t < T.out[i]) { hideFish(M, F); continue; }
       this.swim(L, i, t, back ? r : 0, calm);
+      // (and out of the way of the picture, from where the eye is now)
+      const fl = F.K.len * SIZE, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw); DOT[0] = sy * fl * 0.5; DOT[1] = cy * fl * 0.5; DOT[6] = -sy * fl * 1.2; DOT[7] = -cy * fl * 1.2; DOT[9] = -sy * fl * 1.75; DOT[10] = -cy * fl * 1.75;
+      const dk = this.dodge(L, _p, DOT, 0.12); SWIM.k *= dk;
+      if (dk < 0.02) { hideFish(M, F); continue; }
       poseFish(M, F, _p, this.yaw, this.pitch, this.roll, SWIM);
       const h = _p.y - L.y; if (h < 0.7 && ns < 5) { sh.set(ns++, _p.x, _p.z, 0.07 + h * 0.08, 0.22 * clamp01(1 - h / 0.7) * (back ? 1 - r : sm(clamp01((t - T.out[i] - 0.6) / 0.8)))); }
     }
@@ -861,6 +876,44 @@ lifeFor(46472, {
     if (calm) { S.fin *= 0.6; }
   },
   retDurOf(L) { return L.retDur || 2.2; },
+
+  // The dodge. Where a fish (or the leaf) would be seen from the eye in front of a canvas, it goes down until its line to
+  // the eye passes under the canvas; if that would take it below floorH, it goes down to there and then aside along the
+  // wall, to the nearer side, just far enough; and if that is far, it shrinks away. It is tested at a few points along it
+  // (pts: offsets about P in x and z, and the size of each, in threes), its tail as well as its head, so that a fish whose middle
+  // is beside the eye but whose tail reaches in front of the picture is moved too. It is worked each frame from where it is
+  // and where the eye is, with nothing remembered, so it follows the eye smoothly, is right in a held frame, and never
+  // moves a fish towards the eye. Moves P; returns the size to draw it at (0 to 1).
+  dodge(L, P, pts, floorH) {
+    const g = guardBlock(L.art), R = g.uLifeR.value, n = g.uLifeN.value, E = L.k.G.camera.position, lo = L.y + floorH;
+    let k = 1;
+    for (let pass = 0; pass < 2; pass++) for (let j = 0; j < pts.length; j += 3) for (let i = 0; i < n; i++) {
+      const C = R[i * 3], A = R[i * 3 + 1], H = R[i * 3 + 2], X = P.x + pts[j], Z = P.z + pts[j + 1], r = pts[j + 2];
+      const s = (E.x - C.x) * A.z + (E.z - C.z) * A.w, f = (X - C.x) * A.z + (Z - C.z) * A.w;
+      if (s <= 0 || f <= -r || f >= s + r) continue;
+      if (f > s - r) {
+        // (right beside the eye, across its own plane: below the eye, or to one side of it, or not there)
+        if (P.y + r < E.y) continue;
+        const d = (X - E.x) * A.x + (Z - E.z) * A.y, need = r + 0.06;
+        if (Math.abs(d) >= need) continue;
+        if (E.y - r - 0.01 >= lo) { P.y = Math.min(P.y, E.y - r - 0.01); continue; }
+        P.y = Math.min(P.y, lo); const da = (d < 0 ? -need : need) - d; P.x += A.x * da; P.z += A.y * da;
+        k = Math.min(k, 1 - sm(clamp01((Math.abs(da) - 0.2) / 0.2)));
+        continue;
+      }
+      // (grown by the guard's own soft edge, 8 cm, and a little)
+      const q = s / Math.max(s - f, 1e-4), gr = r * q + 0.1;
+      const hu = (E.x + (X - E.x) * q - C.x) * A.x + (E.z + (Z - E.z) * q - C.z) * A.y, hv = E.y + (P.y - E.y) * q - C.y;
+      if (!(Math.abs(hu) < H.x + gr && Math.abs(hv) < H.y + gr)) continue;
+      const yNeed = E.y + (C.y - H.y - gr - E.y) / q;
+      if (yNeed >= lo) { P.y = Math.min(P.y, yNeed); continue; }
+      P.y = Math.min(P.y, lo);
+      const da = ((hu < 0 ? -1 : 1) * (H.x + gr) - hu) / q;
+      P.x += A.x * da; P.z += A.y * da;
+      k = Math.min(k, 1 - sm(clamp01((Math.abs(da) - 0.35) / 0.3)));
+    }
+    return k;
+  },
 
   // a floret of the wisteria, out from behind the frame's right side, turning over and over down through the water, until
   // it catches on a weed of the bed there and hangs from it, swaying with it (it never lies on the floor)
