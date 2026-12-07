@@ -29,15 +29,15 @@
 // millimetres off it. The canvas stands four centimetres out from the wall and the label one centimetre, so nothing is
 // ever in front of the picture or of its label from any camera (the guard has nothing to cut), and the frame hides a
 // curl until it comes out from behind it. Each cloud is drawn by its shader as he drew it, so it can grow, open and
-// close at any size: seven round lobes opening one after another into one broad flat shape, a deeper tone inside the line, the
-// gold line round the whole with a dark hairline inside it, in each lobe its curl (only the front lobe's where they
-// overlap, and the edge of a front lobe drawn on where it lies over one behind), the tail a ribbon with the same line,
-// ending in its hook; a little wobble in every line, his pigment rubbed paler and darkened in patches, and the grain of
-// the cotton. Their colours are his, read from the picture, and matched to its palette. The sky is his indigo, rubbed
-// and streaked with the weave; its unevenness is worked out once, into a small texture, a few rows at a time (the kit's
-// L.slices: two or three milliseconds a slice), so the frame the toy comes into the next room is not lengthened. On the
-// screen it costs nothing measurable in the room's frame on this machine; its update is a few microseconds and makes
-// nothing.
+// close at any size: seven round lobes opening one after another into one broad flat shape, a deeper tone inside the
+// line, the gold line round the whole with a dark hairline inside it, in each lobe its curl (only the front lobe's
+// where they overlap, and the edge of a front lobe drawn on where it lies over one behind), the tail a ribbon with the
+// same line, ending in its hook; a little wobble in every line, his pigment rubbed paler and darkened in patches, and
+// the grain of the cotton. Their colours are his, read from the picture, and matched to its palette. The sky is his
+// indigo, rubbed and streaked with the weave; its unevenness is worked out once, into a small texture, a few rows at a
+// time (the kit's L.slices: two or three milliseconds a slice), so the frame the toy comes into the next room is not
+// lengthened. On the screen it costs nothing measurable in the room's frame on this machine; its update is a few
+// microseconds and makes nothing.
 //
 // With "Reduce motion and flashing" on (read as the show runs): everything comes and goes at six tenths of the pace,
 // the clouds drift and their tails wave more slowly, and the wind is softer and eased in. Nothing flashes. Sound: only
