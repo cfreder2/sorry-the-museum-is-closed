@@ -82,6 +82,7 @@ const TUG_OUT = [1.66, 0.05];
 const bez = (f, a, b, k) => (1 - f) * (1 - f) * a + 2 * (1 - f) * f * k + f * f * b, dz = (f, a, b, k) => 2 * (1 - f) * (k - a) + 2 * f * (b - k);
 const TOWD = 1.08;             // from her middle to the tug's, towing (a towline's length beyond her jib-boom)
 const WIND = [-0.55, 0.85];    // the way the wind blows once it comes (left, out into the room), on the floor
+const SMOKE_WIND = [-0.93, 0.36];   // (the chimneys' smoke is laid along the wall by it, not out over the ship)
 
 // ---------------------------------------------------------------- the ship (z forward, y up from the water, x to her
 // starboard: towards the room while she heads left)
@@ -527,7 +528,7 @@ uniform float uFloor; uniform sampler2D tStroke; uniform vec3 cRidge; varying ve
     vec3 c = diffuseColor.rgb * (0.7 + 0.55 * dz.r);
     float hu = dz.g;
     c *= mix(vec3(1.0), vec3(0.9, 0.82, 0.96), smoothstep(0.2, 0.06, hu));           // plum
-    c *= mix(vec3(1.0), vec3(1.06, 0.94, 0.88), smoothstep(0.14, 0.0, abs(hu - 0.45)));  // rust
+    c *= mix(vec3(1.0), vec3(1.04, 0.97, 0.9), smoothstep(0.14, 0.0, abs(hu - 0.45)));   // rust
     c *= mix(vec3(1.0), vec3(1.06, 1.02, 0.9), smoothstep(0.8, 0.95, hu));            // ochre
     // the low sun along a roof's ridge and a wall's top: a broken line of light
     float rid = (1.0 - smoothstep(0.004, 0.02, fh - vFace.y)) * smoothstep(0.25, 0.5, vNy) * step(fh, 1.5) * step(0.0, vFace.w);
@@ -706,18 +707,18 @@ lifeFor(16545, {
     const k = (h, a) => col(h, a == null ? 0.12 : a);
     // (his city is dusky: every brick and roof colour below is taken down in value and in saturation, towards umber and
     // plum, from the colour named; the yellow warehouse, the lit ridges and the windows keep theirs)
-    const hsl = { h: 0, s: 0, l: 0 }, dusk = (h, kv = 0.75, ks = 0.65) => { const c = new THREE.Color(h); c.getHSL(hsl); c.setHSL(hsl.h + (hsl.h < 0.1 ? -0.012 : 0), hsl.s * ks, hsl.l * kv); return '#' + c.getHexString(); };
-    const kd = (h, a) => k(dusk(h), a);
+    const hsl = { h: 0, s: 0, l: 0 }, dusk = (h, kv = 0.75, ks = 0.65) => { const c = new THREE.Color(h); c.getHSL(hsl); c.setHSL(hsl.h < 0.12 ? hsl.h + (0.09 - hsl.h) * 0.4 : hsl.h, hsl.s * ks, hsl.l * kv); return '#' + c.getHexString(); };
+    const kd = (h, a) => k(dusk(h, 0.75, 0.48), a);
     // ---- his buildings: brick in his reds, the faces to the light warm and loaded, the far faces dark
     const Lc = new THREE.Vector3(-0.7, 0.55, 0.45).normalize();      // (in a building's frame: x along the wall, z out)
     const WALLS = {
-      brick: ['#5b3c2c', '#7e4e36', '#3a2a22', '#4a3328'].map(h => dusk(h)), brickL: ['#614533', '#86573a', '#3e2e24', '#503a2c'].map(h => dusk(h)),
-      brickD: ['#4f3528', '#6e4630', '#33261f', '#43302a'].map(h => dusk(h)), yellow: ['#8a7240', '#a6884a', '#5a4c30', '#6a5a38'].map(h => dusk(h, 0.92, 0.85)),
+      brick: ['#5b3c2c', '#7e4e36', '#3a2a22', '#4a3328'].map(h => dusk(h, 0.75, 0.48)), brickL: ['#614533', '#86573a', '#3e2e24', '#503a2c'].map(h => dusk(h, 0.75, 0.48)),
+      brickD: ['#4f3528', '#6e4630', '#33261f', '#43302a'].map(h => dusk(h, 0.75, 0.48)), yellow: ['#8a7240', '#a6884a', '#5a4c30', '#6a5a38'].map(h => dusk(h, 0.92, 0.72)),
     };
     // his roofs: dark plum, umber and rust, ochre where the light falls (no green in them)
     const ROOFS = [['#4a3036', '#6a4640', '#2c1c20', '#8a6048'], ['#46322a', '#664634', '#2a1e1a', '#8e6a44'], ['#5a3424', '#784a2c', '#331e16', '#9c7044'], ['#3c2a2c', '#5a3e36', '#22181a', '#7a5a40']];
     const DAB = { rust: kd('#8a4a2e', 0.06), ochre: k('#b08a4a', 0.06), plum: kd('#5a3a46', 0.04), umber: kd('#4a3426', 0.05), dark: k('#2a221e', 0.06), ridge: k('#d8ac6a', 0.05), win: k('#e8b860', 0.04), glass: k('#2a2228', 0.04) };
-    const PH = { k, DAB, street: ['#2c241e', '#322820', '#382c22', '#2a221c'].map(h => k(h, 0.04)), WALLS: Object.fromEntries(Object.entries(WALLS).map(([n, l]) => [n, l.map(h => k(h))])), ROOFS: ROOFS.map(l => l.map(h => k(dusk(h), 0.03))) };
+    const PH = { k, DAB, street: ['#2c241e', '#322820', '#382c22', '#2a221c'].map(h => k(h, 0.04)), WALLS: Object.fromEntries(Object.entries(WALLS).map(([n, l]) => [n, l.map(h => k(h))])), ROOFS: ROOFS.map(l => l.map(h => k(dusk(h, 0.68, 0.48), 0.03))) };
     this.parts = []; this.city = [];
     for (const K of KNOTS) {
       const G = new Geo(), pots = [];
@@ -938,9 +939,9 @@ lifeFor(16545, {
       Object.assign(sh.uniforms, cu);
       // (aInfo: kind, alpha, turn on the screen, laid: 1 when the matrix lays it in the room, 0 when it faces the eye, 2
       // when it is a plume of smoke, whose matrix holds where it goes instead: see plume())
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aInfo; attribute vec3 aCol; varying vec4 vInfo; varying vec3 vCol; varying vec2 vQ; varying vec2 vPl;')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aInfo; attribute vec3 aCol; varying vec4 vInfo; varying vec3 vCol; varying vec2 vQ; varying vec2 vPl; varying float vCut;')
         .replace('#include <project_vertex>', `vec4 mvPosition;
-  vQ = position.xy + 0.5; vInfo = aInfo; vCol = aCol; vPl = vec2(0.0);
+  vQ = position.xy + 0.5; vInfo = aInfo; vCol = aCol; vPl = vec2(0.0); vCut = 0.0;
   if (aInfo.w > 1.5) {
     // a plume: up from the pot, leaning a little always, bent over and drawn out by the wind the higher it is, a slow
     // sway in it; as wide as it is at that height, turned square to the eye
@@ -953,7 +954,7 @@ lifeFor(16545, {
     vec3 ac = normalize(cross(normalize(tg), normalize(cameraPosition - c)));
     c += ac * position.x * mix(B.x, B.y, s) * (0.3 + 0.7 * smoothstep(0.0, 0.2, s));
     mvPosition = modelViewMatrix * vec4(c, 1.0);
-    vPl = vec2(B.w, K.x);
+    vPl = vec2(B.w, K.x); vCut = K.w;
   }
   else if (aInfo.w > 0.5) mvPosition = modelViewMatrix * (instanceMatrix * vec4(position, 1.0));
   else {
@@ -966,7 +967,7 @@ lifeFor(16545, {
         .replace('#include <common>', `#include <common>
 uniform sampler2D tAtlas, tStroke, tRiver, tShape; uniform float uTime, uCalm; uniform vec4 uSheet, uS1, uS2, uK; uniform vec3 uGust;
 uniform vec3 cDarkW, cGoldW, cSilver, cFoam, cShadW, cGlass;
-varying vec4 vInfo; varying vec3 vCol; varying vec2 vQ; varying vec2 vPl;
+varying vec4 vInfo; varying vec3 vCol; varying vec2 vQ; varying vec2 vPl; varying float vCut;
 // the water round a boat: under her shadow, at her bow and in her wake, white (S: u, o, du, dv; sp: her speed, on: her paint)
 vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float n) {
   vec2 d = m - S.xy; float a = dot(d, S.zw), l = abs(d.x * S.w - d.y * S.z);
@@ -996,6 +997,8 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
     a = ed * body * (0.45 + 0.75 * n1.b * (0.6 + 0.6 * n2.r)) * (1.0 - 0.45 * s) * vInfo.y;
     // (once the wind has it, torn into wisps)
     a *= mix(1.0, smoothstep(0.38, 0.68, n2.a + 0.25 * (n1.b - 0.5)), vInfo.z * smoothstep(0.1, 0.45, s));
+    // (torn away as she passes behind it: its upper part first, then all of it, as her bow comes up to it)
+    a *= 1.0 - vCut * mix(smoothstep(0.1, 0.3, s + 0.1 * (n1.a - 0.5)), 1.0, smoothstep(0.45, 0.9, vCut));
     c = vCol * (0.86 + 0.24 * n2.r);
   }
   else {
@@ -1031,11 +1034,12 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
     L.add(mesh);
 
     // ---- the smoke from the chimneys: one soft stroke of his grey-violet to a chimney, going up (and over, once the wind
-    // comes); not every chimney has its fire lit, and only those at the back of the city, by the river (a plume from
-    // the near roofs rises to the eye's own height and would draw as a hairline across the ship)
+    // comes); not every chimney has its fire lit, and only those at the back of the city, by the river, and left of the
+    // wharf (a plume from the near roofs, or from the houses behind her berth, stands between the eye and her and would
+    // draw as a line across her). Each its own height and lean.
     this.SC = SMOKE.map(h => new THREE.Color(h)); this.TC = TSMOKE.map(h => col(h, 0.06));
     this.chim = [];
-    for (const c of this.city) for (const ch of c.ch) if (c.B.o + ch[2] < 1.2 && R() < 0.4 && this.chim.length < 8) this.chim.push({ i: this.chim.length, c, x: ch[0], y: ch[1], z: ch[2], ph: R(), rate: 0.5 + 0.3 * R(), big: 0.8 + 0.4 * R(), k: SMOKE.length * R() });
+    for (const c of this.city) for (const ch of c.ch) if (c.B.o + ch[2] < 1.2 && c.B.u + ch[0] < 0.25 && R() < 0.45 && this.chim.length < 7) this.chim.push({ i: this.chim.length, c, x: ch[0], y: ch[1], z: ch[2], ph: R(), rate: 0.5 + 0.3 * R(), big: 0.8 + 0.4 * R(), k: SMOKE.length * R(), hi: R(), lean: R(), turn: R() - 0.5 });
     this.SR = Array.from({ length: 64 }, () => [R(), R(), R(), R()]);
     // ---- the people aboard, as he would put them in: a dark touch, a smaller one for the head, a fleck of light.
     // Three aloft on the yards, letting the sails fall; one at her wheel.
@@ -1104,11 +1108,11 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
   },
   // a plume of smoke from (x, y, z): its way over with the wind on the floor (dx, dz, unit) and how far over it goes by
   // its top, how high it rises, its width at the pot and at the top, its sway, how far its paint has gone up it, its
-  // phase, the wind on it (0..1), the time
-  plume(x, y, z, dx, dz, lean, rise, w0, w1, sway, flow, ph, wind, t, a, c) {
+  // phase, the wind on it (0..1), the time, and how much of its upper part is torn away (0..1)
+  plume(x, y, z, dx, dz, lean, rise, w0, w1, sway, flow, ph, wind, t, a, c, cut = 0) {
     const n = this.n++, M = this.cM, m = n * 16, I = this.aInfo.array, C3 = this.aCol.array;
     M[m] = dx; M[m + 1] = dz; M[m + 2] = lean; M[m + 3] = rise; M[m + 4] = w0; M[m + 5] = w1; M[m + 6] = sway; M[m + 7] = flow;
-    M[m + 8] = ph; M[m + 9] = wind; M[m + 10] = t % 1000; M[m + 11] = 0; M[m + 12] = x; M[m + 13] = y; M[m + 14] = z; M[m + 15] = 1;
+    M[m + 8] = ph; M[m + 9] = wind; M[m + 10] = t % 1000; M[m + 11] = cut; M[m + 12] = x; M[m + 13] = y; M[m + 14] = z; M[m + 15] = 1;
     I[n * 4] = 7; I[n * 4 + 1] = a; I[n * 4 + 2] = wind; I[n * 4 + 3] = 2;
     C3[n * 3] = c.r; C3[n * 3 + 1] = c.g; C3[n * 3 + 2] = c.b;
   },
@@ -1273,16 +1277,23 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
     // the chimneys' smoke: one soft stroke of his grey-violet to a chimney, going up from the pot and leaning a little in
     // the still air, bent over and drawn out once the wind has reached it, thinning as it goes
     {
-      const SC = this.SC, wx = T.x * WIND[0] + N.x * WIND[1], wz = T.z * WIND[0] + N.z * WIND[1], wl = Math.hypot(wx, wz);
+      const ex = cam.position.x - L.cx, ez = cam.position.z - L.cz, cu = ex * L.tx + ez * L.tz, co = ex * L.nx + ez * L.nz;
+      const SC = this.SC, wx = T.x * SMOKE_WIND[0] + N.x * SMOKE_WIND[1], wz = T.z * SMOKE_WIND[0] + N.z * SMOKE_WIND[1], wl = Math.hypot(wx, wz);
       for (const ch of this.chim) {
         const B = ch.c.B, rv = sm(ch.c.r, 0.7, 1) * wk; if (rv <= 0.01) continue;
         if (!ch.p) { L.floor(B.u + ch.x, B.o + ch.z, v); ch.p = [v.x, L.y + LIFT + ch.y, v.z]; ch.dW = Math.hypot(B.u + ch.x - gU, (B.o + ch.z - gO) * 0.75); }
         const wind = 0.3 + 0.7 * (gR > 0 ? sm(gR - ch.dW, 0, 0.6) : 0), i0 = Math.floor(ch.k) % SC.length;
-        // (it rises to between 0.7 and 0.9 m in the still air, under the picture's frame; the wind bends it over, lower)
-        // (behind the wharf, where she lies and sails, it stays short and leans more: it is never a line across her)
-        const right = B.u + ch.x > 0.25, rise = right ? 0.3 + 0.08 * (ch.big - 0.8) / 0.4 : 0.76 + 0.16 * (ch.big - 0.8) / 0.4 - (ch.p[1] - L.y);
+        // (it rises to between 0.55 and 0.9 m in the still air, under the picture's frame; the wind bends it over, lower,
+        // and along the wall, not out over her)
+        const rise = 0.55 + 0.35 * ch.hi - (ch.p[1] - L.y), tw = ch.turn * 0.5 * (1 - wind), cs = Math.cos(tw), sn = Math.sin(tw);
+        const dx = (wx * cs - wz * sn) / wl, dzw = (wx * sn + wz * cs) / wl;
+        // (as she comes behind it, seen from where the eye is, it is torn away, its upper part first: where it stands
+        // and how far it leans, carried on to her line from the eye, against where her bow and stern are)
+        const lean = (0.02 + 0.14 * ch.lean + 0.24 * wind) * ch.big, pu = B.u + ch.x, po = B.o + ch.z, kp = co > po + 0.05 ? (co - S.o) / (co - po) : 1;
+        const pr = cu + (pu - cu) * kp, f0 = S.u + S.du * 0.82, f1 = S.u - S.du * 0.55;
+        const gap = Math.max(0, Math.min(f0, f1) - pr - 0.03, pr - lean * 0.93 * kp - Math.max(f0, f1)), cut = shipRev > 0.01 ? (1 - sm(gap, 0.1, 0.45)) * (1 - sm(endGo, 0.75, 1)) : 0;
         this.kc.copy(SC[i0]).lerp(SC[(i0 + 1) % SC.length], ch.k - Math.floor(ch.k));
-        this.plume(ch.p[0], ch.p[1], ch.p[2], wx / wl, wz / wl, ((right ? 0.14 : 0.06) + 0.36 * wind) * ch.big, rise, 0.022 * ch.big, (0.075 - 0.03 * wind) * ch.big, calm ? 0 : 0.02, t * ch.rate * 0.35, ch.ph, wind, t, 0.2 * (1 - 0.35 * wind) * rv, this.kc);
+        this.plume(ch.p[0], ch.p[1], ch.p[2], dx, dzw, lean, rise, 0.022 * ch.big, (0.075 - 0.03 * wind) * ch.big, calm ? 0 : 0.02, t * ch.rate * 0.35, ch.ph, wind, t, 0.2 * (1 - 0.35 * wind) * rv, this.kc, cut);
       }
     }
     // the tug's smoke: dark, a puff to each beat of the engine, lying back from the funnel
