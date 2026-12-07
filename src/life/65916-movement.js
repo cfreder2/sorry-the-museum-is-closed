@@ -317,6 +317,14 @@ ${GLSL_NOISE}`)
     if (!L.quiet) ['F5', 'C5', 'A4', 'F4'].forEach((n, i) => L.voice().note(hz(n), 0.5, { at: 0.1 + i * QUAVER, vol: 0.022, type: 'triangle', attack: 0.004 }));
   },
   end(L) { this.hide(); },
+  // While the orange disc is out (src/escape/disc.js, every frame after this file's own): no orange disc, no band of
+  // its, nothing under it. The red disc lands and sits by itself, and the toy's own band still follows the toy.
+  discOut(L) {
+    const AS = this.aSize.array, SP = this.aP.array, SG = this.aG.array;
+    AS[4] = AS[5] = AS[6] = 0; this.aSize.needsUpdate = true;
+    SP[7] = SP[15] = 0; SG[9] = SG[10] = SG[11] = 0; this.aP.needsUpdate = true; this.aG.needsUpdate = true;
+    this.uWake[0].x = 0;
+  },
   reset(L) { this.hide(); this.T = 0; },
 
   // ---------------------------------------------------------------- the red disc at show-time T: out from under the rail,
@@ -351,6 +359,7 @@ ${GLSL_NOISE}`)
 
   // ---------------------------------------------------------------- each frame
   update(L, dt) {
+    const out = this.out; this.out = false;                    // (the orange disc is out in the building: src/escape/disc.js)
     const ph = L.phase, back = ph === 'return', linger = ph === 'linger', showing = !back && !linger, calm = L.calm, ring = this.ring;
     let T;
     if (back) T = this.bT;
@@ -367,11 +376,11 @@ ${GLSL_NOISE}`)
       if (!L.quiet) {
         if (this.sfxT < TR2 && T >= TR2) this.knock(L, 'thud', 1, calm);
         if (this.sfxT < TR3 && T >= TR3) this.knock(L, 'thud', 0.4, calm);
-        if (!this.told && T > T_LAUNCH + 0.4) { this.told = true; L.k.say('The orange disc goes round the red one, trailing its white arrows, to a Bach invention. Hartley wanted his painting to be more like music.', 5.5); }
+        if (!this.told && !out && T > T_LAUNCH + 0.4) { this.told = true; L.k.say('The orange disc goes round the red one, trailing its white arrows, to a Bach invention. Hartley wanted his painting to be more like music.', 5.5); }
       }
       this.sfxT = T;
     }
-    if (!back) { if (Math.floor((this.S - ring.bottom) / ring.P) > Math.floor((this.sfxS - ring.bottom) / ring.P)) { this.skimT = T; if (!L.quiet) this.knock(L, 'tok', 0.45, calm); } this.sfxS = this.S; }
+    if (!back) { if (Math.floor((this.S - ring.bottom) / ring.P) > Math.floor((this.sfxS - ring.bottom) / ring.P)) { this.skimT = T; if (!L.quiet && !out) this.knock(L, 'tok', 0.45, calm); } this.sfxS = this.S; }
     const cam = L.k.G.camera, ce = cam.matrixWorld.elements, rx = ce[0], rz = ce[2];      // (the camera's right, for a disc's rolling)
     const toy = L.k.G.vehicle, tl = linger && toy && toy.group.visible && Math.abs(toy.pos.y - L.y) < 0.15 ? L.local(toy.pos.x, toy.pos.z) : null;      // (on this floor, not up on the stunt kit or in the air)
     const SG = this.aG.array;
@@ -386,7 +395,7 @@ ${GLSL_NOISE}`)
     this.put(L, 1, o, RO, this.ora, rx, rz, 0);
     // ---- the red disc: it turns slowly where it sits, and brightens a little as the small one goes by in front
     const r = this.redAt(L, T, this.pr), R = this.red;
-    if (!back && T > T_LAUNCH) near = 1 - ease.smooth(ramp(Math.hypot(o.u - RED[0], o.out - RED[1], o.h - RR), 0.5, 1.15));
+    if (!back && !out && T > T_LAUNCH) near = 1 - ease.smooth(ramp(Math.hypot(o.u - RED[0], o.out - RED[1], o.h - RR), 0.5, 1.15));
     if (back) {
       const e1 = ease.inOut(ramp(L.ret, 0.08, 0.62)), e2 = ease.inOut(ramp(L.ret, 0.62, 1));
       r.u = this.br.u + (0.0 - this.br.u) * e1; r.out = this.br.out + (0.42 - this.br.out) * e1 - 0.33 * e2; r.s = this.br.s * (1 - ease.in(ramp(L.ret, 0.76, 1)));
@@ -400,7 +409,7 @@ ${GLSL_NOISE}`)
         r.u += R.du; r.out = Math.max(0.4, r.out + R.dout);
       }
     }
-    const x = T - this.skimT, rock = (calm ? 0.07 : 0.15) * Math.exp(-x * 2.2) * Math.sin(x * 8) * (1 - L.ret);        // (it rocks as the small one skims by)
+    const x = out ? 99 : T - this.skimT, rock = (calm ? 0.07 : 0.15) * Math.exp(-x * 2.2) * Math.sin(x * 8) * (1 - L.ret);        // (it rocks as the small one skims by)
     this.put(L, 0, r, RR, R, rx, rz, near, T > TR4 && !back ? 0.1 * dt * (calm ? 0.5 : 1) : 0, rock);
     this.aPos.needsUpdate = true; this.aSize.needsUpdate = true;
 
