@@ -724,11 +724,11 @@ feature({
     if (!frozen && nearest < 20 && (this.blipT -= dt) <= 0) { this.blipT = nearest < 10 ? 0.8 : 1.25; this.sfx.blip(); }
     if (!frozen && this.lobbyBot && this.lobbyBot.near && !G.told.has('guards-lobby')) {
       const b = this.lobbyBot;
-      if ((p.x - b.x) ** 2 + (p.z - b.z) ** 2 < 15 * 15 && sight(b.g, b.x, b.z, p.x, p.z, false)) { G.told.add('guards'); k.once('guards-lobby', 'A security robot! Duck behind the coat check till it passes.', 6); }
+      if ((p.x - b.x) ** 2 + (p.z - b.z) ** 2 < 15 * 15 && sight(b.g, b.x, b.z, p.x, p.z, false)) { G.told.add('guards'); k.once('guards-lobby', 'A security robot!', 6); }
     }
     if (!frozen && nearest < 14 && !G.told.has('guards')) {
       const b = this.bots.find(q => q.near && (p.x - q.x) ** 2 + (p.z - q.z) ** 2 < 196);
-      if (b && sight(b.g, b.x, b.z, p.x, p.z, false)) k.once('guards', 'A security robot. Keep out of its light.', 4);
+      if (b && sight(b.g, b.x, b.z, p.x, p.z, false)) k.once('guards', 'A security robot.', 4);
     }
     this.calm = this.bolt.calm = !!(G.set && G.set.reduce);
     this.bolt.update(dt, cam);
@@ -794,7 +794,7 @@ feature({
         if (b.sus >= 1) {
           b.mode = 'alert'; b.mt = 0; b.sus = 0; this.sfx.query();
           // The first time one sees you, what is at stake, at once (over any other line): it is a setback, not the end.
-          if (!G.told.has('guards-seen')) k.once('guards-seen', 'A guard bot has seen you! Get out of its light, or it zaps you and throws you out.', 5, true);
+          if (!G.told.has('guards-seen')) k.once('guards-seen', 'A security robot has seen you!', 5, true);
           else if (lamp) k.once('guards-lamp', 'Lights off: harder to spot.', 3.5);
         }
       }
@@ -1201,7 +1201,7 @@ feature({
         k.callout('THROWN OUT');
         if (S.why === 'heist') {
           // Out of the heist's cage: it costs nothing but the heist, and the way back to the button is right in front.
-          if (!G.told.has('binned-heist')) k.once('binned-heist', `Caged, carried out and binned. It cost you nothing but the heist, and the room is waiting as you left it.${vent ? ' The vent hood in front of you goes straight back down to security.' : ''}`, 8, true);
+          if (!G.told.has('binned-heist')) k.once('binned-heist', 'Caged. The heist is off.', 8, true);
         } else if (S.why === 'base') {
           // Out of the run to the ship, by the base's own robots (src/baserun.js): into the bin on Sub-level 9. THROWN OUT, and
           // no line besides (the robot that had it, and its bolt, were seen; the bin is the rest).
@@ -1217,7 +1217,7 @@ feature({
           try { window.dispatchEvent(new CustomEvent('museum:robots', { detail: { event: 'thrown', why: 'vault' } })); } catch { /* fine */ }
         } else {
           // It says so and no more (the owner, 2026-12-03: no rambling). The first time, the way back in, which is right in front.
-          if (!G.told.has('binned')) k.once('binned', `You\u2019re thrown out.${fined ? ` \u2212${fine} chips.` : ''}${vent ? ' The vent hood is a way back in.' : ''}`, 6, true);      // (at once, ahead of anything queued)
+          if (!G.told.has('binned')) k.once('binned', `You\u2019re thrown out.${fined ? ` \u2212${fine} chips.` : ''}`, 6, true);      // (at once, ahead of anything queued)
           else k.say(`You\u2019re thrown out.${fined ? ` \u2212${fine} chips.` : ''}`, 0.6, 4);
           if (G.trophies) G.trophies.flag('binned');
           try { window.dispatchEvent(new CustomEvent('museum:robots', { detail: { event: 'thrown' } })); } catch { /* fine */ }

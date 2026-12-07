@@ -14,7 +14,7 @@ const PUBLIC = r => r.kind !== 'backofhouse' && r.kind !== 'service' && r.kind !
 // Each hint is left next to the room it is about: { g: gallery number } | { room: id } | { re: name } | { out: [x, z] outdoors }.
 const HINTS = [
   { g: 201, text: 'Gallery 201: roof leak?? floor wet by the Paris street AGAIN. don’t stare at it too long. it rains.' },
-  { g: 240, text: 'a monkey has come out of the painting in 240 AGAIN. it’s hiding under the bench. we can’t get it. the robots aren’t fast enough. get the groundskeeper to see if he can get it out.' },      // (src/life/27992-la-grande-jatte.js: it is there, and it runs)
+  { g: 240, text: '240: the monkey is out of the painting AGAIN. under the bench. the robots can’t catch it.' },      // (src/life/27992-la-grande-jatte.js: it is there, and it runs)
   { g: 241, text: 'Van Gogh’s bedroom, 241: that door in the wall is NOT a door.\n(it is.)' },
   { g: 243, text: '243: the haystacks change with the light. so does the lily pond?? ask me in spring.' },
   { g: 242, text: '242: somebody hums the can-can in there after midnight. it is not me.' },
@@ -174,8 +174,8 @@ feature({
       if (now - this.readSince >= 800) clue('note:' + at.text.slice(0, 60), 'note', '', at.text, at.room);
       if (now - this.readSince >= 800 && this.tally.add(at.id)) {
         k.synth.note(700, 0.12, { type: 'triangle', vol: 0.03 });
-        if (this.tally.count === NEED) { k.say(`That is ${NEED} of the guard’s notes read.`, 4); k.find('notes'); }
-        else if (this.tally.count < NEED) k.once('note-first', `One of the night guard’s notes. There are ${this.list.length} of them about the building.`, 4);
+        if (this.tally.count === NEED) { k.say(`${NEED} of the guard’s notes read.`, 4); k.find('notes'); }
+        else if (this.tally.count < NEED) k.once('note-first', `A note from the night guard. One of ${this.list.length}.`, 4);
       }
     } else this.readingId = null;
   },

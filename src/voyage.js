@@ -1499,12 +1499,12 @@ class Voyage {
   }
   _arrive(id) {
     const caught = this.caught > 0, L = {
-      mouth: [null, 'A way down, under the cheese. The mice made it, and they want to show you.'],
-      hangar: ['THE MOUSE HANGAR', 'Their saucers, small and mouse-shaped, home in their bays. Up the shaft they go, on errands.'],
+      mouth: [null, 'A way down, under the cheese. The mice made it.'],
+      hangar: ['THE MOUSE HANGAR', 'Mouse-sized saucers, home in their bays.'],
       control: ['THE CONTROL ROOM', 'Every errand on the board. THE VISITOR: OUR FRIEND, it says.'],
-      monument: ['FOR YOU', 'A monument to every toy you drove tonight, carved in cheese. The mice made it for you.'],
-      hall: ['THE SCULPTURE HALL', 'Their own art: the museum’s lions, a few famous pictures done again, a mouse holding up a saucer.'],
-      garden: ['THE MOON GARDEN', caught ? 'Plants that glow, a pond of light, and fish in it. Moonfish. You have caught one before, on Monroe Harbor.' : 'Plants that glow, a pond of light, and fish in it: moonfish. They glow, like the mice.'],
+      monument: ['FOR YOU', 'Every toy you drove tonight, carved in cheese.'],
+      hall: ['THE SCULPTURE HALL', 'Their own art: the lions, copies of famous pictures, a mouse with a saucer.'],
+      garden: ['THE MOON GARDEN', caught ? 'Moonfish, in a pond of light. You caught one on Monroe Harbor.' : 'Glowing plants, and moonfish in a pond of light.'],
       pad: ['THE LANDING PAD', 'Errands in, errands out, all day long.'],
     }[id];
     if (!L) return;
