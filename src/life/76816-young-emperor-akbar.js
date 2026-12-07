@@ -234,7 +234,7 @@ lifeFor(76816, {
     void top0;
     // ---- out of the frame: it soaks in where it is on the page, its wings flung up
     const out = W(OUT[0], OUT[1], OUT[2], tm.b);
-    const inYaw = L.yawOf(-0.35, 1);            // (facing out into the room, a little to the left)
+    const inYaw = L.yawOf(-0.85, 1);            // (three-quarters to the room, as on the page, its breast turned to the left)
     let form = ss(t, T.form[0], T.form[1]);
     if (t < T.launch) {
       const g = ss(t, T.crouch, T.launch);
@@ -244,7 +244,7 @@ lifeFor(76816, {
       const flick = calm ? 0 : 0.06 * Math.sin(t * 3.1) * ss(t, T.form[1] - 0.3, T.form[1]);
       P.el = 0.3 + 0.15 * g + flick; P.sweep = 0.75 + 0.2 * g; P.bend = 0.3 + 0.15 * g; P.fold = 0.15; P.wing = 1; P.folded = 0;
       P.fan = 0.75; P.tail = 0.5;
-      P.hYaw = inYaw + 0.9; P.hPitch = -0.1;
+      P.hYaw = L.yawOf(1, 0.25); P.hPitch = -0.1;      // (its head turned right, to the falconer's side, as on the page)
       P.legs = 1; this.feet(P, -0.085 * S, 0.02 * S);
       P.form = form;
       return this.retGo(L, P, t, r, from, calm, E);
