@@ -111,4 +111,7 @@ import './36610-joyous-banquet-guo-ziyi.js'; // 105  Korea, Joyous Banquet of Gu
 import './47089-plum-blossoms-crane.js'; // 134e Xugu, Plum Blossoms, Crane, and Spring: descend
 import './142526-milarepa-on-mount-kailash.js'; // 140  Tibet, Milarepa on Mount Kailash: unfurl
 import './81564-husking-bee.js'; // 262  Johnson, Husking Bee, Island of Nantucket: husk
+import './49702-richard-bill.js';   // F1-library  Smibert, Richard Bill: calm
+import './64724-home-of-the-heron.js'; // 289  Inness, The Home of the Heron: afterglow
+import './30709-bar-room-scene.js';  // 161  Mount, Bar-room Scene: hat
 import './146701-mountain-brook.js';  // 200  Bierstadt, Mountain Brook: plunge

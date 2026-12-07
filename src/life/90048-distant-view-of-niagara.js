@@ -67,7 +67,7 @@
 // woods, the sky and the sound.
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp, shape, canvasTexture, rng } from '../paintlife.js';
-import { strokes } from './brush.js';
+import { strokesJob } from './brush.js';
 import { score, hump } from './stagecraft.js';
 
 const TAU = Math.PI * 2, sm = ease.smooth;
@@ -120,15 +120,42 @@ lifeFor(90048, {
   stage: { out: 1.15, half: 1.3, cam: { dist: 2.55, height: 1.12, side: 0.1, fov: 58, lookU: -0.1, lookOut: 0.3, lookH: 0.95, floorOut: 1.12 } },
   wake: 2, ret: RET,
 
+  // The build is long for one frame (the basin's level strokes alone are two thousand touches of a brush, and his sky
+  // a few hundred soft lights), so it is done a slice at a time (the kit's L.slices: a few ms of every drawn frame, from
+  // when the toy comes into the next room). A look that comes before it is done waits for it, the picture still, and
+  // the show begins from its start when it is; a test posing it has it finished at once.
   build(L) {
+    this.done = false; this.ready = false; this.wait = false; this.begun = false;
+    const job = L.slices(this.make(L), () => this.finished(L));
+    this.finish = () => job.finish();
+  },
+  finished(L) {
+    this.done = true; this.ready = true;
+    const G = L.k && L.k.G, r = G && G.renderer;
+    if (r && G.camera && L.group) {
+      const was = L.group.visible; L.group.visible = true;      // (all of it, as it is drawn: a compile skips what is hidden)
+      const p = G.warm ? G.warm(L.group) : r.compileAsync ? r.compileAsync(L.group, G.camera, G.scene) : null;
+      if (p && p.then) { this.ready = false; const ok = () => { this.ready = true; }; p.then(ok, ok); setTimeout(ok, 2500); }      // (and its shaders: drawn before they are ready, they would compile in its first frame)
+      L.group.visible = was;
+    }
+  },
+  live(L) { return this.done === true && (this.ready !== false || !!L.quiet); },
+  // A look begun before it was built: held, the picture still, until it is; then the show begins from its start.
+  held(L) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.wait) return this.done !== true;
+    if (!this.live(L) || (L.phase !== 'wake' && L.phase !== 'play')) { L.group.visible = false; return true; }
+    L.t = 0; L.wake = 0; L.phase = 'wake'; L.group.visible = true; this.start(L, false); return false;
+  },
+  *make(L) {
     const P = L.pal, col = (h, a = 0.25) => P.near(h, a);
     this.R = rng(90048);
     this.railH = L.rail - L.y;
     this.v = new THREE.Vector3();
-    this.plant(L, col);
-    this.buildLand(L, col);
-    this.buildWater(L, col);
-    this.buildCards(L, col);
+    this.plant(L, col); yield;
+    yield* this.buildLand(L, col); yield;
+    yield* this.buildWater(L, col); yield;
+    this.buildCards(L, col); yield;
     this.bands = [this.makeScore(L, false), this.makeScore(L, true)]; this.band = this.bands[0]; this.bandCalm = false;
     const V = L.voice();
     this.far = V.loop({ lp: 300, hp: 50 }); this.body = V.loop({ lp: 1500, hp: 170 }); this.hiss = V.loop({ lp: 7000, hp: 2300 });
@@ -190,7 +217,8 @@ lifeFor(90048, {
   },
 
   // ---------------------------------------------------------------- the rock, the banks, the island: one mesh
-  buildLand(L, col) {
+  // (a slice at a time: see build)
+  *buildLand(L, col) {
     const R = this.R, pos = [], nor = [], cl = [];
     const X = (u, o) => L.cx + L.tx * u + L.nx * o, Z = (u, o) => L.cz + L.tz * u + L.nz * o;
     const a = new THREE.Vector3(), b = new THREE.Vector3(), g = new THREE.Vector3();
@@ -219,6 +247,7 @@ lifeFor(90048, {
     surf(40, 5, (i, j) => { const u = lerp(U0 - 0.03, U1 + 0.03, i), o = lerp(-W, brink(u) + CAP, j); return [u, o, H, mixc(bed, bed2, 0.5 + 0.5 * Math.sin(u * 31 + o * 17) * Math.sin(o * 43))]; }, up3);
     // the cliff under the brink: a hard pale cap over dark soft rock, broken stone heaped at its foot
     const rows = [[0, 0.06], [0.1, 0.04], [0.2, 0.022], [0.3, 0.008], [0.45, 0.002], [0.6, 0.006], [0.72, 0.001], [0.8, 0.003], [0.83, CAP], [0.92, CAP], [1, CAP]];
+    yield;
     const path = this.arc(U0 - 0.03, U1 + 0.03, 66);
     surf(66, rows.length - 1, (i, j) => {
       const p = path[Math.round(i * 66)], r = rows[Math.round(j * (rows.length - 1))], hh = r[0] * H;
@@ -228,14 +257,17 @@ lifeFor(90048, {
     }, out3);
     // the two banks and the island: smooth ground for the woods to stand on, itself painted as woods seen from far
     // off (the shader stipples it, dark, in the woods' own colours: aFol marks which ground that is)
+    yield;
     const folFrom = pos.length / 3;
     for (const B of [BL, BR]) surf(14, 26, (i, j) => {
       const o = lerp(-W, B.o1 - 0.0005, Math.pow(j, 0.8)), u = bankMid(B, o) + bankWide(B, o) * (i * 2 - 1) * 0.9995, k = 0.5 + 0.5 * Math.sin(u * 40 + o * 23) * Math.sin(o * 31 + u * 11);
       return [u, o, bank(B, u, o), mixc(k > 0.5 ? earth : earth3, earth2, Math.abs(k - 0.5) * 2)];
     }, up3);
+    yield;
     // the island's mound
     surf(8, 12, (i, j) => { const th = i * TAU, rr = Math.sin(j * Math.PI / 2), u = ISLE.u + ISLE.a * rr * Math.cos(th), o = ISLE.o + ISLE.b * rr * Math.sin(th); return [u, o, H - 0.004 + ISLE.up * Math.cos(j * Math.PI / 2) + 0.004, mixc(earth, earth2, 0.6)]; }, up3);
     // the trees' stems: thin, dark, a little out of true, going up into their crowns (one in five pale, as his are)
+    yield;
     const stemD = col('#2a1c12', 0.2), stemP = col('#665e52', 0.2);
     for (const f of this.T) {
       if (!f.stem) continue;
@@ -247,6 +279,7 @@ lifeFor(90048, {
         for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(P4[i][0], P4[i][1], P4[i][2]); nor.push(nx, 0, nz); cl.push(cc.r, cc.g, cc.b); }
       }
     }
+    yield;
     const folTo = pos.length / 3;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3));
@@ -263,6 +296,7 @@ lifeFor(90048, {
       }
       parts.push(s);
     });
+    yield;
     const all = shape.merge(parts), fol = new Float32Array(all.attributes.position.count);
     fol.fill(1, folFrom, folTo); all.setAttribute('aFol', new THREE.BufferAttribute(fol, 1));
     const lu = this.lu = { uO: { value: L.floor(0, 0) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) }, uSun: { value: new THREE.Vector2(0, 2) } };
@@ -294,7 +328,8 @@ lifeFor(90048, {
   },
 
   // ---------------------------------------------------------------- the water and the sky: one mesh, one shader
-  buildWater(L, col) {
+  // (a slice at a time: see build)
+  *buildWater(L, col) {
     const R = this.R, pos = [], kind = [], aa = [];
     const X = (u, o) => L.cx + L.tx * u + L.nx * o, Z = (u, o) => L.cz + L.tz * u + L.nz * o, W = L.wall - 0.006;
     const push = (u, o, h, k, a0 = 0, a1 = 0, a2 = 0, a3 = 0) => { pos.push(X(u, o), L.y + h, Z(u, o)); kind.push(k); aa.push(a0, a1, a2, a3); };
@@ -330,8 +365,9 @@ lifeFor(90048, {
       }
     }, false);
     streak.wrapS = streak.wrapT = THREE.RepeatWrapping;
+    yield;
     // the basin, in his level strokes
-    const level = strokes({
+    const level = yield* strokesJob({
       size: 256, seed: 90048, n: 2200, len: [10, 30], width: [2, 5], bend: 0.12, lift: 0.22, base: col('#8f9482', 0.3).getStyle(),
       colors: [['#a9ad98', 3], ['#c9c8b2', 2], ['#7c836f', 3], ['#5f6654', 2], ['#e2dfcd', 1], ['#6f6a52', 1]].map(([c, w]) => [col(c, 0.3).getStyle(), w]),
       angle: (x, y, r) => (r() - 0.5) * 0.3,
@@ -340,7 +376,9 @@ lifeFor(90048, {
     // the far shore and the white line of the falls have his slate behind them. Nothing of it stands up the wall.
     // It is painted once (SKY: the piece of wall it covers, in metres): small billows run together, so its top is a
     // cloud's edge; inside it is one mass, modelled broadly. Red: dark to light. Alpha: cloud or wall.
-    const sky = canvasTexture(512, 128, (c, w, h) => {
+    yield;
+    const skyCv = document.createElement('canvas'); skyCv.width = 512; skyCv.height = 128;
+    yield* (function* (c, w, h) {
       const SX = u => (u - SKY.u0) / SKY.w * w, SY = v => (1 - (v - SKY.v0) / SKY.h) * h, RX = r => r / SKY.w * w, RY = r => r / SKY.h * h, puffs = [];
       const top = u => SKY_TOP - 0.035 - 0.03 * (0.5 + 0.5 * Math.sin(u * 5.3 + 1)) - 0.09 * Math.pow(Math.abs(u) / 1.15, 3);
       for (let i = 0; i < 110; i++) { const u = lerp(-1.16, 1.14, R()); puffs.push({ u, v: lerp(0.28, top(u) - 0.03, R()), r: 0.035 + 0.035 * R(), ax: 1.5 }); }
@@ -349,22 +387,29 @@ lifeFor(90048, {
       c.clearRect(0, 0, w, h);
       c.fillStyle = 'rgb(0,0,0)';
       for (const p of puffs) { c.beginPath(); c.ellipse(SX(p.u), SY(p.v), RX(p.r) * p.ax, RY(p.r), 0, 0, TAU); c.fill(); }
+      yield;
       const shape = c.getImageData(0, 0, w, h);
+      yield;
       // its light, on a canvas of its own
       const lc = document.createElement('canvas'); lc.width = w; lc.height = h; const g = lc.getContext('2d', { willReadFrequently: true });
       g.fillStyle = 'rgb(96,96,96)'; g.fillRect(0, 0, w, h);
       const soft = (x, y, rx, ry, v, a) => { g.save(); g.translate(x, y); g.scale(rx, ry); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(${v},${v},${v},${a})`); gr.addColorStop(0.6, `rgba(${v},${v},${v},${a * 0.5})`); gr.addColorStop(1, `rgba(${v},${v},${v},0)`); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); };
       for (let i = 0; i < 40; i++) soft(R() * w, R() * h, 24 + R() * 50, 10 + R() * 18, R() < 0.5 ? 40 : 150, 0.3);      // broad masses, darker and lighter
+      g.getImageData(0, 0, 1, 1); yield;      // (what it was told lands on the canvas now, not all at once when it is read back)
+      let nP = 0;
       for (const p of puffs) {
+        if (++nP % 40 === 0) { g.getImageData(0, 0, 1, 1); yield; }
         if (p.edge) continue;                                                                               // (the small ones are edge, not form)
         const x = SX(p.u), y = SY(p.v), rx = RX(p.r) * p.ax, ry = RY(p.r);
         soft(x - rx * 0.2, y + ry * 0.55, rx * 1.2, ry * 0.9, 20, 0.12);                                   // its own shade, under it
         if (R() < 0.4) soft(x + rx * 0.3, y - ry * 0.4, rx, ry * 0.75, 255, 0.1 + 0.12 * R());             // a soft light on its shoulder
       }
+      yield;
       const light = g.getImageData(0, 0, w, h).data, d = shape.data;
       for (let i = 0; i < d.length; i += 4) d[i] = light[i];
       c.putImageData(shape, 0, 0);
-    }, false);
+    })(skyCv.getContext('2d'), 512, 128);
+    const sky = new THREE.CanvasTexture(skyCv);      // (as canvasTexture(512, 128, draw, false) makes it)
     const u = this.wu = {
       uO: { value: L.floor(0, 0) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) }, uTime: { value: 0 }, uClock: { value: 0 },
       uFront: { value: new THREE.Vector2(0, -1) },             // the river on the table: how far its front has come, and (going home) its tail
@@ -626,12 +671,17 @@ if (fA < 0.012) discard;`)
     this.water.material.visible = false;
   },
   quietAll() { this.far.set(0); this.body.set(0); this.hiss.set(0); },
-  start(L, resumed) { if (!resumed) { this.hideAll(); this.wt = 0; } this.bandCalm = L.calm; this.band = this.bands[L.calm ? 1 : 0]; this.band.from(L.t); this.water.material.visible = true; this.land.visible = true; },
+  start(L, resumed) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.live(L) || (resumed && !this.begun)) { this.wait = true; L.group.visible = false; return; }      // (not built yet: held)
+    this.wait = false; this.begun = true;
+    if (!resumed) { this.hideAll(); this.wt = 0; } this.bandCalm = L.calm; this.band = this.bands[L.calm ? 1 : 0]; this.band.from(L.t); this.water.material.visible = true; this.land.visible = true; },
   back(L) { this.bT = L.t; },
-  end(L) { this.hideAll(); this.quietAll(); },
-  reset(L) { this.hideAll(); this.quietAll(); this.wt = 0; },
+  end(L) { this.wait = false; if (this.done === true) { this.hideAll(); this.quietAll(); } },
+  reset(L) { if (this.done === false && L && L.quiet) this.finish(); if (this.done !== true) return; this.hideAll(); this.quietAll(); this.wt = 0; },
 
   update(L, dt) {
+    if (this.held(L)) return;
     const ph = L.phase, showing = ph === 'wake' || ph === 'play', back = ph === 'return';
     if (!showing && !back) return;
     const calm = L.calm, t = showing ? L.t : this.bT, R = back ? L.ret * RET : 0, tt = t + R, cam = L.k.G.camera;
