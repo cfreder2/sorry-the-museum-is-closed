@@ -56,7 +56,7 @@
 // is not made a figure for anyone's death.
 
 import * as THREE from 'three';
-import { lifeFor, ease, ramp, clamp01, lerp, canvasTexture } from '../paintlife.js';
+import { lifeFor, ease, ramp, clamp01, lerp } from '../paintlife.js';
 import { score, noise } from './stagecraft.js';
 
 const PI = Math.PI, TAU = PI * 2;
@@ -269,7 +269,34 @@ lifeFor(198905, {
   stage: { out: 1.5, half: 1.05, cam: { dist: 2.2, side: 0.16, height: 0.66, fov: 54, lookU: 0, lookOut: 0.5, lookH: 0.95, floorOut: 0.95 } },
   wake: 2, ret: 2.2,
 
+  // The build is long for one frame (some fifteen turned and lofted things, each painted vertex by vertex, and the medals'
+  // relief worn soft on the canvas), so it is done a slice at a time (the kit's L.slices: a few ms of every drawn frame,
+  // from when the toy comes into the next room). A look that comes before it is done waits for it, the picture still, and
+  // the show begins when it is; a test posing it has it finished at once.
   build(L) {
+    this.done = false; this.ready = false; this.wait = false; this.begun = false;
+    const job = L.slices(this.make(L), () => this.finished(L));
+    this.finish = () => job.finish();
+  },
+  finished(L) {
+    this.done = true; this.ready = true;
+    const G = L.k && L.k.G, r = G && G.renderer;
+    if (r && G.camera && L.group) {
+      const was = L.group.visible; L.group.visible = true;      // (all of it, as it is drawn: a compile skips what is hidden)
+      const p = G.warm ? G.warm(L.group) : r.compileAsync ? r.compileAsync(L.group, G.camera, G.scene) : null;
+      if (p && p.then) { this.ready = false; const ok = () => { this.ready = true; }; p.then(ok, ok); setTimeout(ok, 2500); }      // (and its shaders: drawn before they are ready, they would compile in its first frame)
+      L.group.visible = was;
+    }
+  },
+  live(L) { return this.done === true && (this.ready !== false || !!L.quiet); },
+  // A look begun before it was built: held, the picture still, until it is; then the show begins from its start.
+  held(L) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.wait) return false;
+    if (!this.live(L) || (L.phase !== 'wake' && L.phase !== 'play')) { L.group.visible = false; return true; }
+    L.t = 0; L.wake = 0; L.phase = 'wake'; L.group.visible = true; this.start(L, false); return false;
+  },
+  *make(L) {
     const P = L.pal, col = (h, a = 0.06) => P.near(h, a), C = (h, a) => { const c = col(h, a); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; };
     const V = this.V = { a: new THREE.Matrix4(), v: new THREE.Vector3(), w: new THREE.Vector3(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), one: new THREE.Vector3(1, 1, 1), x: new THREE.Vector3(), y: new THREE.Vector3(), z: new THREE.Vector3() };
     this.B = new THREE.Matrix4().makeBasis(new THREE.Vector3(L.tx, 0, L.tz), new THREE.Vector3(0, 1, 0), new THREE.Vector3(L.nx, 0, L.nz)).setPosition(L.floor(0, 0));
@@ -296,6 +323,7 @@ lifeFor(198905, {
       }, K_CLOTH, M_STILL, 1), null, O.cloth);
     }
 
+    yield;
     // ------------------------------------------------------------ the candlestick, and the candle just put out
     {
       const m = at(CANDLE[0], TH, CANDLE[1]);
@@ -305,6 +333,7 @@ lifeFor(198905, {
       shadows.push([CANDLE[0], CANDLE[1], 0.055, 0.16, 0.7]);
     }
 
+    yield;
     // ------------------------------------------------------------ the tipped cup's cover: a turned dish, leaning on the candlestick
     {
       const n = V3(-0.42, 0.62, 0.66).normalize(), r = 0.093, m = facing(n, DISH[0], TH + r * Math.sqrt(1 - n.y * n.y) + 0.002, DISH[1]), WOOD = col('#643a20');
@@ -313,6 +342,7 @@ lifeFor(198905, {
       shadows.push([DISH[0] + 0.02, DISH[1], 0.07, 0.1, 0.6]);
     }
 
+    yield;
     // ------------------------------------------------------------ the cup tipped over, to show its mother-of-pearl
     {
       const d = V3(-0.86, 0.2, 0.47).normalize(), H = 0.2, R = 0.114, rim = V3(PEARL[0], TH + R * Math.sqrt(1 - d.y * d.y) + 0.002, PEARL[1]), foot = rim.clone().addScaledVector(d, -H);
@@ -322,6 +352,7 @@ lifeFor(198905, {
       shadows.push([(rim.x + foot.x) / 2 + 0.01, (rim.z + foot.z) / 2, 0.1, 0.2, 0.8]);
     }
 
+    yield;
     // ------------------------------------------------------------ the little seal, enamelled in ribs
     {
       const en = col('#3f5a52'), gd = col('#8a6a36');
@@ -329,6 +360,7 @@ lifeFor(198905, {
       shadows.push([SEAL[0], SEAL[1], 0.032, 0.06, 0.6]);
     }
 
+    yield;
     // ------------------------------------------------------------ the sealed letter, the ring lying on it, the stick of wax
     {
       const m = new THREE.Matrix4().makeRotationY(0.22).setPosition(LETTER[0], TH + 0.006, LETTER[1]);
@@ -340,6 +372,7 @@ lifeFor(198905, {
       shadows.push([LETTER[0], LETTER[1], 0.085, 0.03, 0.45]);
     }
 
+    yield;
     // ------------------------------------------------------------ the jewelled strap and its black ribbon, over the edge
     {
       const x = px(183), gd = col('#7a5a34'), stones = [gd, gd, col('#2a1410'), gd, gd, col('#5e1f14')];
@@ -347,6 +380,7 @@ lifeFor(198905, {
       add(rod([[x - 0.03, TH + 0.003, 0.56], [x - 0.012, TH + 0.003, 0.66], [x + 0.03, TH - 0.01, Z1 + 0.012], [x + 0.06, TH - 0.06, HANG - 0.01], [x + 0.1, TH - 0.085, HANG - 0.008]], [0.0012, 0.0065], 6, 18, K_MATTE, 0, col('#1a1a18'), { ref: V3(1, 0, 0) }), null, O.strap);
     }
 
+    yield;
     // ------------------------------------------------------------ the branch of coral, lying to the edge and over it
     {
       const red = col('#9c321d'), th = (a, b) => v => { const r = lerp(a, b, v) * (1 + 0.16 * Math.sin(v * 23 + a * 900) + 0.1 * Math.sin(v * 51 + 1)); return [r, r * 0.92]; };
@@ -358,6 +392,7 @@ lifeFor(198905, {
       shadows.push([px(350), 0.665, 0.02, 0.1, 0.5]);
     }
 
+    yield;
     // ------------------------------------------------------------ the watch: its case, its dial, its lid standing open
     {
       // (tipped up a little on a ruck of the cloth, its dial to the room, so that the key stands in it nearly upright: in
@@ -378,6 +413,7 @@ lifeFor(198905, {
       this.glass = lc.clone();
     }
 
+    yield;
     // ------------------------------------------------------------ its chain (two strands, drawn out along a line that is set each frame) and its key
     for (const strand of [0, 1]) add(surf(5, 36, (u, v, o) => { o.p.set(Math.cos(u * TAU), Math.sin(u * TAU), 0); o.t.set(u, v); }, K_CHAIN, M_CHAIN, strand, STEEL), null, O.key);
     {
@@ -391,6 +427,7 @@ lifeFor(198905, {
       add(slab(0.0095 * k, 0.011 * k, 0.003 * k, K_METAL, 4, IRON, M_KEY), at(0.0062 * k, -(KEY_L / k - 0.0095) * k, 0), O.key);      // (its bit)
     }
 
+    yield;
     // ------------------------------------------------------------ the ostrich egg cup
     {
       const m = at(CUP[0], TH, CUP[1]), EY = 0.36, EA = 0.127, EB = 0.152;
@@ -416,6 +453,7 @@ lifeFor(198905, {
       shadows.push([CUP[0], CUP[1], 0.085, 0.3, 0.85]);
     }
 
+    yield;
     // ------------------------------------------------------------ the black lacquer box, and the silver medal leaning on it
     {
       const m = at(BOX[0], TH, BOX[1]), black = col('#151310');
@@ -427,6 +465,7 @@ lifeFor(198905, {
       shadows.push([px(722) + 0.01, BOX[1] + BOX_R + 0.02, 0.045, 0.05, 0.6]);
     }
 
+    yield;
     // ------------------------------------------------------------ the agate bowl on the box: silver foot, silver lid, a strap between
     {
       const m = at(px(708), TH + BOX_H + 0.002, BOX[1] - 0.01);
@@ -437,6 +476,7 @@ lifeFor(198905, {
       add(rod([[0.004, 0.184, 0.151], [0.006, 0.15, 0.153], [0.005, 0.11, 0.137], [0.003, 0.07, 0.097], [0.002, 0.045, 0.05]], v => [0.0075 + 0.003 * Math.sin(v * 25), 0.0035], 5, 14, K_METAL, 1, SILVER, { ref: V3(0, 0, 1) }), m, O.agate);
     }
 
+    yield;
     // ------------------------------------------------------------ the pearl spoon, its bowl on the cloth, its handle against the box
     {
       const b = V3(SPOON[0], TH + 0.03, SPOON[1]), end = V3(SPOON[0] + 0.118, TH + 0.215, SPOON[1] - 0.1), n = V3(-0.3, 0.5, 0.82).normalize();
@@ -447,6 +487,7 @@ lifeFor(198905, {
       shadows.push([SPOON[0] + 0.02, SPOON[1] - 0.01, 0.04, 0.07, 0.55]);
     }
 
+    yield;
     // ------------------------------------------------------------ the blue ribbon across the cloth and over the edge, and the bronze medal on it
     {
       const mx = px(575), ringY = TH - 0.14, r = 0.066, silk = col('#55665f');
@@ -458,26 +499,32 @@ lifeFor(198905, {
       add(disc(r, 0.006, K_RELIEF, 0, BRONZE, col('#4b301c'), 0.002), facing(V3(0.06, 0.03, 1).normalize(), mx, ringY - 0.017 - r, HANG - 0.002), O.ribbon);
     }
 
+    yield;
     // ------------------------------------------------------------ the book behind, leaning
     add(slab(0.15, 0.215, 0.034, K_MATTE, 0, col('#2e1a15')), new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-0.2, -0.35, -0.42, 'YXZ')).setPosition(BOOK[0], TH + 0.115, BOOK[1]), O.book);
 
+    yield;
     // ------------------------------------------------------------ his paint on them: one material, one draw call
-    const tex = this.tex = canvasTexture(1024, 512, g => {
+    // (as canvasTexture paints it, here, so the wear can be done a pass at a time)
+    const tex = this.tex = yield* (function* () {
+      const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const g = cv.getContext('2d');
       g.scale(2, 2); drawAtlas(g); g.setTransform(1, 0, 0, 1, 0, 0);
+      yield; g.getImageData(0, 0, 1, 1); yield;      // (the drawing is done on the graphics side when it is first read: that, a step of its own)
       // (the medals' heights, worn: the bronze a little, the silver to a soft head that cannot be read. A box blur three
       // times over is near enough a Gaussian, and smooth, so the light rolls over the relief and never steps)
-      const wear = (x, r) => {
+      const wear = function* (x, r) {
         const im = g.getImageData(x, 256, 256, 256), d = im.data, N = 256, a = new Float32Array(N * N), b = new Float32Array(N * N);
         for (let i = 0; i < N * N; i++) a[i] = d[i * 4];
         // (one line at a time, a running sum along it: the edges keep what they have)
         const pass = (src, dst, step, line) => { for (let l = 0; l < N; l++) { const o = l * line; let sum = 0, n = 0; for (let k = 0; k <= r; k++) { sum += src[o + k * step]; n++; }
           for (let i = 0; i < N; i++) { dst[o + i * step] = sum / n; const add = i + r + 1, drop = i - r; if (add < N) { sum += src[o + add * step]; n++; } if (drop >= 0) { sum -= src[o + drop * step]; n--; } } } };
-        for (let it = 0; it < 3; it++) { pass(a, b, 1, N); pass(b, a, N, 1); }
+        for (let it = 0; it < 3; it++) { pass(a, b, 1, N); pass(b, a, N, 1); yield; }
         for (let i = 0; i < N * N; i++) { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = a[i]; }
         g.putImageData(im, x, 256);
       };
-      wear(512, 2); wear(768, 6);
-    }); tex.anisotropy = 4;      // (drawn at twice its size: the medals hold together close to)
+      yield* wear(512, 2); yield* wear(768, 6);
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+    })(); tex.anisotropy = 4;      // (drawn at twice its size: the medals hold together close to)
     const u = this.u = {
       uInv: { value: this.Binv }, uTex: { value: tex }, uWall: { value: wall }, uEmber: { value: 0 }, uIn: { value: 0 }, uKF: { value: new THREE.Vector4() }, uKL: { value: new THREE.Vector4() }, uKey: { value: new THREE.Matrix4() },
       uObj: { value: Array.from({ length: 16 }, () => new THREE.Vector2()) }, uCh: { value: Array.from({ length: NCH }, () => new THREE.Vector3()) },
@@ -675,6 +722,7 @@ void metal(vec3 base, vec3 N, vec3 Vd, float keen, out vec3 c, out vec3 sp) {
     this.things.matrixAutoUpdate = false; this.things.matrix.copy(this.B); this.things.matrixWorldNeedsUpdate = true;
     this.things.renderOrder = 10;      // (after his dark: fading up, it is laid over the dark and not over the lit wall behind it)
     L.add(this.things);
+    yield;
 
     // ------------------------------------------------------------ his dark behind it, the shade on the boards, the patch of light
     const soft = [];
@@ -888,16 +936,23 @@ vec3 gCol, gAdd; float gA;`)
   },
 
   hide() { this.things.visible = false; this.soft.visible = false; },
-  start(L) { this.sc.from(0); this.hold = null; this.clkT = 0; },
+  start(L, resumed) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.live(L) || (resumed && !this.begun)) { this.wait = true; L.group.visible = false; return; }      // (not built yet: held)
+    this.wait = false; this.begun = true;
+    this.sc.from(0); this.hold = null; this.clkT = 0;
+  },
   back(L) {
+    if (!this.begun) return;
     this.hold = { t: this.at, kp: this.kp.clone(), kq: this.kq.clone(), free: this.lo ? this.lo.free : 0, dk: this.gu.uDk.value, out: this.gu.uOut.value, spot: this.gu.uSpot.value.z };
     // (the watch, if it has been wound, goes on a moment in the dark)
     if (!L.quiet && this.at > T_GO) { const v = L.voice(); for (let i = 0; i < 9; i++) { const k = (1 - i / 9) * (L.calm ? 0.6 : 1); v.note(i % 2 ? 2790 : 3320, 0.04, { at: 0.05 + i * BEAT, vol: 0.007 * k, type: 'sine', attack: 0.001 }); } }
   },
-  end() { this.hide(); },
-  reset() { this.hide(); this.at = 0; this.hold = null; },
+  end() { this.wait = false; if (this.begun) this.hide(); },
+  reset(L) { if (this.done === false && L && L.quiet) this.finish(); if (this.done === true) this.hide(); this.at = 0; this.hold = null; },
 
   update(L, dt) {
+    if (this.held(L)) return;
     const ph = L.phase, showing = ph === 'wake' || ph === 'play', back = ph === 'return';
     if (!showing && !back) { this.hide(); return; }
     const calm = L.calm, u = this.u, gu = this.gu, lo = this.lo || (this.lo = {});

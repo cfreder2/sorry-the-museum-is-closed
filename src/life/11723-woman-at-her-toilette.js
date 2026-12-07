@@ -104,8 +104,37 @@ lifeFor(11723, {
   wake: 2, ret: 2.4,
   linger: { near: 4, max: 30 },
 
+  // The build is long for one frame (the dusting on the floor alone is some 1,900 feathered strokes on two big canvases),
+  // so it is done a slice at a time (the kit's L.slices: a few ms of every drawn frame, from when the toy comes into the
+  // next room). A look that comes before it is done waits for it, the picture still, and the show begins when it is; a
+  // test posing it has it finished at once.
   build(L) {
-    const P = L.pal, col = (h, a = 0.12) => P.near(h, a), R = L.rand;
+    this.done = false; this.ready = false; this.wait = false; this.begun = false;
+    this.rand0 = L.rand;      // (the sequence of chances as the build began: a test that seeds L.rand again part way through builds it the same)
+    const job = L.slices(this.make(L), () => this.finished(L));
+    this.finish = () => job.finish();
+  },
+  finished(L) {
+    this.done = true; this.ready = true;
+    const G = L.k && L.k.G, r = G && G.renderer;
+    if (r && G.camera && L.group) {
+      const was = L.group.visible; L.group.visible = true;      // (all of it, as it is drawn: a compile skips what is hidden)
+      const p = G.warm ? G.warm(L.group) : r.compileAsync ? r.compileAsync(L.group, G.camera, G.scene) : null;
+      if (p && p.then) { this.ready = false; const ok = () => { this.ready = true; }; p.then(ok, ok); setTimeout(ok, 2500); }      // (and its shaders: drawn before they are ready, they would compile in its first frame)
+      L.group.visible = was;
+    }
+  },
+  live(L) { return this.done === true && (this.ready !== false || !!L.quiet); },
+  // A look begun before it was built: held, the picture still, until it is; then the show begins from its start.
+  held(L) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.wait) return false;
+    if (!this.live(L) || (L.phase !== 'wake' && L.phase !== 'play')) { L.group.visible = false; return true; }
+    L.t = 0; L.wake = 0; L.phase = 'wake'; L.group.visible = true; this.start(L, false); return false;
+  },
+  *make(L) {
+    const R = this.rand0;
+    const P = L.pal, col = (h, a = 0.12) => P.near(h, a);
     this.e = new THREE.Euler(0, 0, 0, 'YXZ');
     this.yRail = L.rail - L.y - PH - 0.008;                  // the puff's middle while it is under the bottom rail
     const O = L.floor(0, 0), ax = new THREE.Vector4(L.tx, L.tz, L.nx, L.nz);
@@ -136,6 +165,7 @@ lifeFor(11723, {
       for (let y = 128; y < 256; y++) for (let x = 256; x < 384; x++) { const i = (y * W + x) * 4, rr = Math.hypot(x - 320, y - 192) / 62, f = Math.max(0, 1 - rr); d[i] = d[i + 1] = d[i + 2] = 236; d[i + 3] = 255 * Math.pow(f, 1.4) * (0.45 + 0.55 * r()); }
       return dataTex(img, false);
     })();
+    yield;
 
     // ---------------------------------------------------------- the powder in the air: every mark a function of the clock
     // Each mark belongs to a cloud (uB: where on the floor, when, how hard). Loose powder is thrown out along the floor
@@ -238,6 +268,7 @@ lifeFor(11723, {
     }
     // ---- 4 to 7: the toy's own little clouds (a nudge to the puff, its wheels in the dusting)
     for (let b = 4; b < NB; b++) for (let i = 0; i < 10; i++) { const rise = 0.04 + 0.24 * R(), hang = 0.1 + 0.2 * R(); mark(b, { ang: R() * 6.283, reach: 0.06 + 0.22 * R(), rise, hang, fall: rise / (0.45 + 0.5 * R()), len: 0.07 + 0.07 * R(), asp: 0.8 + 0.5 * R() }); }
+    yield;
     const N = this.marks = Q.length;
     const pos = new Float32Array(N * 12), uv = new Float32Array(N * 8), colr = new Float32Array(N * 12), aA = new Float32Array(N * 16), aB = new Float32Array(N * 16), aC = new Float32Array(N * 16), aD = new Float32Array(N * 16), idx = [];
     Q.forEach((m, i) => {
@@ -323,6 +354,7 @@ varying float vPow, vLit, vWipe, vU;`).replace('#include <project_vertex>', /* g
     };
     cm.customProgramCacheKey = () => 'morisot-powder';
     this.cloud = new THREE.Mesh(cg, cm); this.cloud.renderOrder = 6; L.add(this.cloud);
+    yield;
 
     // ---------------------------------------------------------- the dusting on the floor: painted once, stroke by stroke
     // Two pictures of the same strokes: their colour (and where there is paint at all), and WHEN each one comes down
@@ -349,6 +381,7 @@ varying float vPow, vLit, vWipe, vU;`).replace('#include <project_vertex>', /* g
     // (flung out in a few long tongues and many short ones, as a pouf of powder goes)
     const tongue = th => 0.5 + 0.5 * Math.sin(th * 5 + 1.3) * Math.sin(th * 3 + 0.4) + 0.25 * Math.sin(th * 11 + 2);
     for (let i = 0; i < 1900; i++) {
+      if (i % 150 === 149) yield;
       const th = R() * 6.2832, lobe = clamp01(tongue(th)), rho = Math.pow(R(), 0.7) * (0.46 + 0.54 * lobe), ro = Math.sin(th) < 0 ? 0.5 : 1.22;
       const x = sx(LAND[0] + Math.cos(th) * rho * 1.3), y = sy(LAND[1] + Math.sin(th) * rho * ro);
       if (x < 10 || x > TW - 10 || y < 8 || y > TH - 10 || R() < ease.smooth(ramp(rho, 0.3, 0.98))) continue;                // thinning to nothing
@@ -367,9 +400,13 @@ varying float vPow, vLit, vWipe, vU;`).replace('#include <project_vertex>', /* g
     // where the puff sat down, and under the rail where the first grains fell: white
     for (let i = 0; i < 26; i++) { const th = R() * 6.2832, d = 0.03 + 0.14 * R(); feather(sx(REST[0] + Math.cos(th) * d), sy(REST[1] + Math.sin(th) * d * 0.9), th + (R() - 0.5), (0.05 + 0.05 * R()) * px, 0.022 * px, weighted(cW, R), 0.16 + 0.12 * R(), 5); }
     for (let i = 0; i < 16; i++) feather(sx(LAND[0] + (R() - 0.5) * 0.14), sy(0.06 + R() * 0.07), R() * 3.14, (0.03 + 0.03 * R()) * px, 0.014 * px, weighted(cW, R), 0.02 + 0.06 * R(), 4);
-    const ci = gc.getImageData(0, 0, TW, TH), wi = gw.getImageData(0, 0, TW, TH), base = col('#d8d6d3').convertLinearToSRGB();
+    yield;
+    const ci = gc.getImageData(0, 0, TW, TH); yield;
+    const wi = gw.getImageData(0, 0, TW, TH), base = col('#d8d6d3').convertLinearToSRGB(); yield;
     for (let i = 0; i < ci.data.length; i += 4) if (ci.data[i + 3] === 0) { ci.data[i] = base.r * 255; ci.data[i + 1] = base.g * 255; ci.data[i + 2] = base.b * 255; }
-    this.tDust = dataTex(ci, true); this.tWhen = dataTex(wi, false);
+    yield;
+    this.tDust = dataTex(ci, true); yield;
+    this.tWhen = dataTex(wi, false);
     // where the toy has driven: its tracks in the powder (drawn as it goes; wiped at each new show)
     this.wearG = document.createElement('canvas'); this.wearG.width = 256; this.wearG.height = 160;
     this.wear = this.wearG.getContext('2d'); this.wear.lineCap = 'round';
@@ -423,6 +460,7 @@ vec3 dustC; float dustA;`)
       this.ground = new THREE.Mesh(g, fm); this.ground.renderOrder = 5; L.add(this.ground);
     }
 
+    yield;
     // ---------------------------------------------------------- the puff: a soft body under a deep shell of fine down
     // (white where the light falls, rose-grey under it), on its slim handle: the pale stick that lies beside the puff in
     // the picture. The handle runs back along -z; turned to point out into the room, it comes out of the wall first.
@@ -501,6 +539,9 @@ vec3 dustC; float dustA;`)
   pouf(L, k = 1) { if (L.quiet) return; const v = L.voice(); noise(v, 0, { d: 0.14, vol: 0.012 * k, lp: 260, attack: 0.01 }); noise(v, 0.01, { d: 0.5, vol: 0.008 * k, bp: 1600, q: 0.5, attack: 0.03 }); },
 
   start(L, resumed) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.live(L) || (resumed && !this.begun)) { this.wait = true; L.group.visible = false; return; }      // (not built yet: held)
+    this.wait = false; this.begun = true;
     if (resumed) { this.off = this.T - L.t; if (this.sc) this.sc.from(1e9); return; }      // (it was still out: carry on from where it is, without the music)
     this.hide(); this.wipe();
     this.T = 0; this.off = 0; this.pu = { u: REST[0], out: REST[1] }; this.hop = null; this.landT = -9; this.bi = 0; this.pi = 0; this.pats = [null, null, null]; this.kick = 0; this.last = null; this.ret0 = null; this.scripted = true; this.yaw = Y_REST; this.every = L.calm ? 15 : 11;
@@ -510,9 +551,9 @@ vec3 dustC; float dustA;`)
     this.sc = this.band(L); this.sc.from(0);
     if (!this.told && !L.quiet) { this.told = true; L.k.say('The powder comes up in her brushstrokes.', 4); }
   },
-  back(L) { this.ret0 = { ...this.pose }; this.hop = null; },
-  end() { this.hide(); },
-  reset() { this.told = false; this.hide(); },
+  back(L) { if (!this.begun) return; this.ret0 = { ...this.pose }; this.hop = null; },
+  end() { this.wait = false; if (this.begun) this.hide(); },
+  reset(L) { if (this.done === false && L && L.quiet) this.finish(); this.told = false; if (this.done === true) this.hide(); },
 
   // Where the puff is at clock T, into this.pose: out from under the rail, down first; it overhangs and teeters, twice,
   // and goes over; down, turning over once; one soft hop, turning to lie along the wall; at rest.
@@ -542,6 +583,7 @@ vec3 dustC; float dustA;`)
   pat(u, out) { this.pats[this.pi++ % 3] = { u, out, t0: this.T }; },
 
   update(L, dt) {
+    if (this.held(L)) return;
     const ph = L.phase, showing = ph === 'wake' || ph === 'play', back = ph === 'return', U = this.cu, F = this.fu;
     if (showing) this.T = L.t + this.off; else if (!back) this.T += dt;                    // (going back, the clock stands still, and it is all drawn home)
     const T = this.T, Rt = back ? L.ret : 0, o = this.pose;

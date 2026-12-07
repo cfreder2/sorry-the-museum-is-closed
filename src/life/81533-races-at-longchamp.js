@@ -27,7 +27,7 @@
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp, canvasTexture } from '../paintlife.js';
 import { score, Bones, turnTo, hz } from './stagecraft.js';
-import { strokes as floorStrokes } from './brush.js';
+import { strokesJob as floorStrokes } from './brush.js';
 
 const TAU = Math.PI * 2;
 const SC = 1.25;                                   // the horses: 0.36 m at the withers, 0.51 to the jockey's cap
@@ -128,7 +128,36 @@ lifeFor(81533, {
   wake: 2, ret: 2.4,
   linger: { near: 5, max: 45 },
 
+  // The build is long for one frame (the turf alone is 3,400 strokes on two canvases), so it is done a slice at a time
+  // (the kit's L.slices: a few ms of every drawn frame, from when the toy comes into the next room). A look that comes
+  // before it is done waits for it, the picture still, and the race begins when it is; a test posing it has it finished
+  // at once.
   build(L) {
+    this.done = false; this.ready = false; this.wait = false; this.begun = false;
+    this.rand0 = L.rand;      // (the sequence of chances as the build began: a test that seeds L.rand again part way through builds it the same)
+    const job = L.slices(this.make(L), () => this.finished(L));
+    this.finish = () => job.finish();
+  },
+  finished(L) {
+    this.done = true; this.ready = true;
+    const G = L.k && L.k.G, r = G && G.renderer;
+    if (r && G.camera && L.group) {
+      const was = L.group.visible; L.group.visible = true;      // (all of it, as it is drawn: a compile skips what is hidden)
+      const p = G.warm ? G.warm(L.group) : r.compileAsync ? r.compileAsync(L.group, G.camera, G.scene) : null;
+      if (p && p.then) { this.ready = false; const ok = () => { this.ready = true; }; p.then(ok, ok); setTimeout(ok, 2500); }      // (and its shaders: drawn before they are ready, they would compile in its first frame)
+      L.group.visible = was;
+    }
+  },
+  live(L) { return this.done === true && (this.ready !== false || !!L.quiet); },
+  // A look begun before it was built: held, the picture still, until it is; then the show begins from its start.
+  held(L) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.wait) return false;
+    if (!this.live(L) || (L.phase !== 'wake' && L.phase !== 'play')) { L.group.visible = false; return true; }
+    L.t = 0; L.wake = 0; L.phase = 'wake'; L.group.visible = true; this.start(L, false); return false;
+  },
+  *make(L) {
+    const rand = this.rand0;
     const P = L.pal, col = (h, a = 0.2) => P.near(h, a);
     const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), M4 = () => new THREE.Matrix4();
     this.L = L; this.C = new THREE.Color(); this.B = new Bones(); this.V = V3(); this.N = V3(); this.W = V3(); this.o = {}; this.o2 = {};
@@ -142,7 +171,7 @@ lifeFor(81533, {
 
     // ---------------------------------------------------------- his marks
     const tex = canvasTexture(256, 128, (g, W, H) => {
-      const img = g.createImageData(W, H), d = img.data, rnd = L.rand;
+      const img = g.createImageData(W, H), d = img.data, rnd = rand;
       const col64 = () => Array.from({ length: 64 }, () => rnd());
       const tail = col64().map(v => 0.78 + v * 0.18), head = col64().map(v => 0.03 + v * 0.04), groove = col64().map(v => 0.82 + v * 0.18);
       const px = (slot, x, y, a, lum) => { const i = (y * W + x + slot * 64) * 4; d[i] = d[i + 1] = d[i + 2] = Math.max(0, Math.min(255, lum * 255)); d[i + 3] = Math.max(0, Math.min(255, a * 255)); };
@@ -166,7 +195,7 @@ lifeFor(81533, {
     }, false);
     // the dust's own: thin paint dragged dry, soft at its edge, more gaps than paint
     const dustTex = canvasTexture(64, 64, (g, W, H) => {
-      const img = g.createImageData(W, H), d = img.data, rnd = L.rand, row = Array.from({ length: H }, () => 0.45 + rnd() * 0.55);
+      const img = g.createImageData(W, H), d = img.data, rnd = rand, row = Array.from({ length: H }, () => 0.45 + rnd() * 0.55);
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const xn = (x + 0.5) / W * 2 - 1, yn = (y + 0.5) / H * 2 - 1, r = Math.hypot(xn, yn * 1.08) + 0.1 * Math.sin(xn * 5 + yn * 7), body = clamp01(1.1 - r * 1.15);
         const drag = row[y] * (0.6 + 0.4 * Math.sin(x * 0.5 + y * 1.7) * Math.sin(x * 0.21 + y * 0.6)), i = (y * W + x) * 4;
@@ -175,6 +204,7 @@ lifeFor(81533, {
       g.putImageData(img, 0, 0);
     }, false);
 
+    yield;
     // ---------------------------------------------------------- the field: strokes on bones
     // p: where (on its bone), d: the way it runs, n: the way it faces (for the light), b: how it bows.
     const stroke = (list, bone, p, d, n, len, wid, c, slot = SLASH, o = null) => { const s = { bone, p: V3(...p), d: V3(...d).normalize(), n: V3(...n).normalize(), len, wid, c: c.clone(), slot, b: null, bm: 0, ...o }; if (s.bow) { s.b = V3(...s.bow); s.bm = s.b.length(); s.b.normalize(); } list.push(s); };
@@ -223,7 +253,8 @@ lifeFor(81533, {
     });
 
     // ---------------------------------------------------------- the racegoers
-    const rr = L.rand;
+    yield;
+    const rr = rand;
     const flesh = () => col(rr() < 0.5 ? '#cfa080' : '#c09274', 0.12), grey = () => col(rr() < 0.5 ? '#4c4e52' : '#383637', 0.15);
     const person = (u, out, kind, c0, c1, par) => {
       const f = { u: cu(u), out, kind, M: [M4(), M4(), M4(), M4()], S: [], seed: rr() * TAU, lag: rr() * 0.3, sc: (kind === 'b' ? 1.06 : 1.12) + rr() * 0.12, ax: 0, ao: 0, g: 0, side: rr() < 0.5 ? 1 : -1, points: rr() < 0.4, par: !!par, neck: kind === 'm' ? 0.215 : kind === 'w' ? 0.2 : 0.19 };
@@ -257,6 +288,7 @@ lifeFor(81533, {
       this.folk.push(person(-0.76 - rr() * 0.2, 0.3 + i * 0.16 + (rr() - 0.5) * 0.07, 'b', dark, top));
     }
 
+    yield;
     // ---------------------------------------------------------- the paling and the post
     this.pales = [];
     for (let i = 0, o = F0; o < F1; i++, o += 0.052 + rr() * 0.014) {
@@ -277,10 +309,11 @@ lifeFor(81533, {
     // The picture's own dark, dull greens, long strokes swept across as he swept them, a little dust lying along the
     // middle of the course; a browner trodden ground under the crowd; the grass inside the loop a shade yellower. Its
     // edge wanders and breaks up stroke by stroke, and it spreads from under the picture.
-    const turf = floorStrokes({ size: 512, seed: 81533, n: 2300, len: [26, 64], width: [6, 13], bend: 0.22, lift: 0.07, base: col('#2a3c2e', 0.3).getStyle(),
+    yield;
+    const turf = yield* floorStrokes({ size: 512, seed: 81533, n: 2300, len: [26, 64], width: [6, 13], bend: 0.22, lift: 0.07, base: col('#2a3c2e', 0.3).getStyle(),
       colors: [['#2b3e2e', 3], ['#283d30', 3], ['#33402e', 2.2], ['#22352a', 2.4], ['#30483a', 1.6], ['#1d2e25', 1.6], ['#3c4a34', 1], ['#45563e', 0.5]].map(([c, w]) => [col(c, 0.3).getStyle(), w]),
       angle: (x, y, r) => (r() - 0.5) * 0.5 - 0.1 });
-    const grass = floorStrokes({ size: 256, seed: 1866, n: 1100, len: [12, 30], width: [5, 10], bend: 0.3, lift: 0.08, base: col('#35442f', 0.3).getStyle(),
+    const grass = yield* floorStrokes({ size: 256, seed: 1866, n: 1100, len: [12, 30], width: [5, 10], bend: 0.3, lift: 0.08, base: col('#35442f', 0.3).getStyle(),
       colors: [['#384a30', 3], ['#3f4f32', 2.6], ['#4a5838', 1.6], ['#2f4230', 2], ['#53613b', 0.8], ['#2a3a2c', 1.2], ['#454e30', 1.2]].map(([c, w]) => [col(c, 0.3).getStyle(), w]),
       angle: (x, y, r) => (r() - 0.5) * 0.7 + 0.15 });
     {
@@ -320,6 +353,7 @@ lifeFor(81533, {
       m.customProgramCacheKey = () => 'manet-turf';
       this.turf = new THREE.Mesh(g, m); this.turf.position.y = 0.012; this.turf.renderOrder = 4; L.add(this.turf);
     }
+    yield;
 
     // ---------------------------------------------------------- the pace
     // The field's middle is `s` metres along the course; the winner's nose is on the line at T_FIN.
@@ -351,12 +385,16 @@ lifeFor(81533, {
   hush() { this.rumble.set(0); this.roar.set(0); },
 
   start(L, resumed) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.live(L) || (resumed && !this.begun)) { this.wait = true; L.group.visible = false; return; }      // (not built yet: held)
+    this.wait = false; this.begun = true;
     if (!resumed) { this.hideAll(); this.tOff = 0; this.sExtra = 0; this.phExtra = 0; this.vx = 0; this.cheerT = -99; for (const H of this.field) H.ax = 0; for (const f of this.folk) f.ax = f.ao = 0; for (const p of this.pales) p.bend = 0; }
     else this.tOff = Math.max(T_FIN + 2.5, this.tc || 0) - L.t;
     this.band.from(L.t + this.tOff); this.lastT = -1; this.lastPh = null; this.toyWas = null;
     if (!this.told && !L.quiet) { this.told = true; L.k.say('Longchamp, 1866. Stand back from the rail: here they come.', 4); }
   },
   back(L) {
+    if (!this.begun) return;
     // where everyone is, and their ways home: the field wheels and goes back up the straight into the wall
     const C = pts => { const c = new THREE.CatmullRomCurve3(pts.map(([u, o]) => new THREE.Vector3(u, 0, o)), false, 'centripetal'); c.arcLengthDivisions = 120; c.updateArcLengths(); return c; };
     for (const H of this.field) {
@@ -372,8 +410,8 @@ lifeFor(81533, {
     for (const f of this.folk) f.g0 = f.g;
     this.spread0 = this.u.uSpread.value; this.pop0 = this.pop == null ? 1 : this.pop;
   },
-  end(L) { this.hideAll(); this.hush(); },
-  reset(L) { this.hideAll(); this.hush(); this.told = false; this.won = false; this.tc = 0; },
+  end(L) { this.wait = false; if (!this.begun) return; this.hideAll(); this.hush(); },
+  reset(L) { if (this.done === false && L && L.quiet) this.finish(); if (this.done === true) { this.hideAll(); this.hush(); } this.told = false; this.won = false; this.tc = 0; },
 
   // ---------------------------------------------------------- the course, and the pace
   // s metres along it from its start inside the wall, d metres to the inside of the loop: where, and which way.
@@ -416,6 +454,7 @@ lifeFor(81533, {
 
   // ---------------------------------------------------------- every frame
   update(L, dt) {
+    if (this.held(L)) return;
     const ph = L.phase, showing = ph === 'wake' || ph === 'play', ret = ph === 'return', U = this.u, o = this.o, o2 = this.o2, mk = this.marks;
     if (showing) this.tc = L.t + this.tOff; else if (ph === 'linger') this.tc += dt;
     const t = this.tc, G = L.k.G, calm = !!(L.k.museum && L.k.museum.calm);       // (calm: "Reduce motion and flashing" is on)

@@ -77,11 +77,13 @@ const MARBLE = [4, 604, 300], PLAIN = [320, 604, 256], GLASS = [592, 604, 256];
 // which face of the sheet each leaf shows: lying right (towards you), and lying left (its back)
 const FACE = [[8, 1], [0, 2], [3, 4], [5, 6], [7, 8]];
 
-function paintSheet(P) {
+// (Painted a face, or a few dozen drags, at a time: the build is sliced, see build.)
+function* paintSheet(P) {
   const cv = document.createElement('canvas'); cv.width = cv.height = AW;
   const g = cv.getContext('2d', { willReadFrequently: true }), R = rng(14591); g.lineCap = 'round'; g.lineJoin = 'round';
-  const C = new THREE.Color(), hsl = {};
-  const tone = (hex, j = 0.05, a = 1) => { C.set(hex); P.near(C, 0.1, C); C.convertLinearToSRGB().getHSL(hsl); C.setHSL(hsl.h, hsl.s, clamp01(hsl.l + (R() - 0.5) * 2 * j)); return `rgba(${Math.round(C.r * 255)},${Math.round(C.g * 255)},${Math.round(C.b * 255)},${a.toFixed(2)})`; };
+  const C = new THREE.Color(), hsl = {}, NEAR = new Map();
+  // (each colour's swatch looked up once: the sheet asks for one at every bristle line, a few thousand times)
+  const tone = (hex, j = 0.05, a = 1) => { const n = NEAR.get(hex); if (n) C.copy(n); else { C.set(hex); P.near(C, 0.1, C); NEAR.set(hex, C.clone()); } C.convertLinearToSRGB().getHSL(hsl); C.setHSL(hsl.h, hsl.s, clamp01(hsl.l + (R() - 0.5) * 2 * j)); return `rgba(${Math.round(C.r * 255)},${Math.round(C.g * 255)},${Math.round(C.b * 255)},${a.toFixed(2)})`; };
   // a drag of a loaded brush: a few bristle lines side by side, each breaking off where it likes
   const drag = (x0, y0, x1, y1, wid, hex, { n = 5, a = 0.8, j = 0.05, bend = 0.12, dry = 0.25 } = {}) => {
     const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, b = (R() - 0.5) * bend * len;
@@ -185,14 +187,14 @@ function paintSheet(P) {
     }
     g.restore();
   };
-  ['plate', 'left', 'text', 'oval', 'two', 'leafA', 'leafB', 'last', 'outer'].forEach((k, i) => face(i, k, [1, 2, 4, 6].includes(i) || i === 8));
+  for (const [i, k] of ['plate', 'left', 'text', 'oval', 'two', 'leafA', 'leafB', 'last', 'outer'].entries()) { face(i, k, [1, 2, 4, 6].includes(i) || i === 8); yield; }
 
   // ---- the marble: scraped sideways, cold whites over a warm grey, and the glass's amber lying in it
   {
     const [x0, y0, s] = MARBLE; g.save(); g.translate(x0, y0); g.beginPath(); g.rect(-3, -3, s + 6, s + 6); g.clip();
     g.fillStyle = tone('#9a9c8b', 0.01); g.fillRect(-3, -3, s + 6, s + 6);
     const M = [['#a3a996', 5], ['#b3b9aa', 4], ['#c3c9bb', 2], ['#9aa28d', 5], ['#9b8f76', 3], ['#858a78', 3]];
-    for (let i = 0; i < 80; i++) { const x = R() * s, y = R() * s, len = 40 + R() * 90; drag(x - len / 2, y, x + len / 2, y + (R() - 0.5) * 10, 8 + R() * 10, weighted(M, R), { n: 5, a: 0.75, j: 0.03, bend: 0.08 }); }
+    for (let i = 0; i < 80; i++) { if (i % 20 === 19) yield; const x = R() * s, y = R() * s, len = 40 + R() * 90; drag(x - len / 2, y, x + len / 2, y + (R() - 0.5) * 10, 8 + R() * 10, weighted(M, R), { n: 5, a: 0.75, j: 0.03, bend: 0.08 }); }
     for (let i = 0; i < 14; i++) { const x = R() * s, y = s * (0.02 + 0.3 * R()), len = 50 + R() * 80; drag(x - len / 2, y, x + len / 2, y, 10, '#625441', { n: 4, a: 0.3, bend: 0.05 }); }      // darker at the back, under the paper
     const mx = v => s / 2 + v / TR * s / 2, bx = mx(BOCK[0]), by = mx(BOCK[1]);
     // (the glass's reflection, pulled down towards you, as he has it; and where it and the stick stand, a touch of dark)
@@ -202,28 +204,31 @@ function paintSheet(P) {
     sh(bx + 4, by - 2, BR / TR * s / 2 * 1.5, 0.5); sh(mx(FOOT[0]) + 2, mx(FOOT[1]), 16, 0.5);
     g.restore();
   }
+  yield;
   // ---- plain dragged paint, light, for things that carry their own colour
   {
     const [x0, y0, s] = PLAIN; g.save(); g.translate(x0, y0); g.beginPath(); g.rect(-3, -3, s + 6, s + 6); g.clip();
     g.fillStyle = '#e4e4e4'; g.fillRect(-3, -3, s + 6, s + 6);
-    for (let i = 0; i < 70; i++) { const x = R() * s, y = R() * s, len = 50 + R() * 110, v = 196 + Math.floor(R() * 59); g.globalAlpha = 0.7; drag(x, y - len / 2, x + (R() - 0.5) * 8, y + len / 2, 7 + R() * 9, `rgb(${v},${v},${v})`, { n: 5, a: 1, j: 0, bend: 0.06 }); }
+    for (let i = 0; i < 70; i++) { if (i % 20 === 19) yield; const x = R() * s, y = R() * s, len = 50 + R() * 110, v = 196 + Math.floor(R() * 59); g.globalAlpha = 0.7; drag(x, y - len / 2, x + (R() - 0.5) * 8, y + len / 2, 7 + R() * 9, `rgb(${v},${v},${v})`, { n: 5, a: 1, j: 0, bend: 0.06 }); }
     g.globalAlpha = 1; g.restore();
   }
+  yield;
   // ---- the glass, unrolled (round it, left to right; its foot at the bottom): amber in upright drags, darker at
   // its edges, a pale head, a cold thick foot, and his one light down its left side
   {
     const [x0, y0, s] = GLASS; g.save(); g.translate(x0, y0); g.beginPath(); g.rect(-3, -3, s + 6, s + 6); g.clip();
     g.fillStyle = tone('#6a4e2c', 0.01); g.fillRect(-3, -3, s + 6, s + 6);
-    for (let i = 0; i < 70; i++) { const x = R() * s, y = s * (0.2 + 0.7 * R()), len = 40 + R() * 90; drag(x, y - len / 2, x + (R() - 0.5) * 6, y + len / 2, 7 + R() * 9, ['#86613c', '#6a4a2a', '#9c7743', '#b98a4a', '#7a5a34', '#a8642e', '#8a6a3a', '#5b4326'][i % 8], { n: 4, a: 0.8, j: 0.04, bend: 0.06 }); }
+    for (let i = 0; i < 70; i++) { if (i % 20 === 19) yield; const x = R() * s, y = s * (0.2 + 0.7 * R()), len = 40 + R() * 90; drag(x, y - len / 2, x + (R() - 0.5) * 6, y + len / 2, 7 + R() * 9, ['#86613c', '#6a4a2a', '#9c7743', '#b98a4a', '#7a5a34', '#a8642e', '#8a6a3a', '#5b4326'][i % 8], { n: 4, a: 0.8, j: 0.04, bend: 0.06 }); }
     for (let i = 0; i < 30; i++) { const x = R() * s, y = s * (0.01 + 0.17 * R()); drag(x - 24, y, x + 24, y + (R() - 0.5) * 6, 10 + R() * 8, ['#b0a27b', '#8e846a', '#a39570', '#c2b48c'][i % 4], { n: 4, a: 0.85, j: 0.03, bend: 0.1 }); }      // its head
     for (let i = 0; i < 10; i++) { const x = R() * s; drag(x - 24, s * 0.955, x + 24, s * 0.955, 9, ['#8fa3aa', '#6f838c', '#b9c7c8'][i % 3], { n: 3, a: 0.8, bend: 0.05 }); }                                              // its foot
     // (the light: where the turned thing faces up and to the left)
     const lx = s * (0.5 - 0.64 / TAU * 1) ; drag(lx, s * 0.24, lx + 2, s * 0.8, 6, '#d9c79a', { n: 3, a: 0.75, bend: 0.04, dry: 0.15 }); drag(lx + 9, s * 0.3, lx + 10, s * 0.6, 3, '#e6dcc0', { n: 2, a: 0.7, bend: 0.04 });
     g.restore();
   }
-  const img = g.getImageData(0, 0, AW, AW), d = img.data;
+  yield;
+  const img = g.getImageData(0, 0, AW, AW), d = img.data; yield;
   C.set('#8a8b7c'); P.near(C, 0.1, C).convertLinearToSRGB();
-  for (let i = 0; i < d.length; i += 4) if (d[i + 3] < 255) { if (d[i + 3] === 0) { d[i] = C.r * 255; d[i + 1] = C.g * 255; d[i + 2] = C.b * 255; } d[i + 3] = d[i + 3] > 127 ? 255 : 0; }
+  for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 255) { if (d[i + 3] === 0) { d[i] = C.r * 255; d[i + 1] = C.g * 255; d[i + 2] = C.b * 255; } d[i + 3] = d[i + 3] > 127 ? 255 : 0; } if ((i & 0xfffff) === 0xffffc) yield; }
   const t = new THREE.DataTexture(new Uint8Array(d), AW, AW, THREE.RGBAFormat);
   t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true;
   return t;
@@ -251,8 +256,37 @@ lifeFor(14591, {
   stage: { out: 1.5, half: 1.2, cam: { dist: 2.4, height: 1.06, side: 0.22, fov: 60, lookU: -0.06, lookOut: 0.5, lookH: 0.84, floorOut: 0.85 } },
   wake: 2, ret: 2.4,
 
+  // The build is long for one frame (the painted sheet alone is a 1024-pixel canvas of some thousands of drags), so it is
+  // done a slice at a time (the kit's L.slices: a few ms of every drawn frame, from when the toy comes into the next
+  // room). A look that comes before it is done waits for it, the picture still, and the show begins when it is; a test
+  // posing it has it finished at once.
   build(L) {
-    const P = L.pal, col = (h, a = 0.1) => P.near(h, a), R = L.rand, V3 = THREE.Vector3;
+    this.done = false; this.ready = false; this.wait = false; this.begun = false;
+    this.rand0 = L.rand;      // (the sequence of chances as the build began: a test that seeds L.rand again part way through builds it the same)
+    const job = L.slices(this.make(L), () => this.finished(L));
+    this.finish = () => job.finish();
+  },
+  finished(L) {
+    this.done = true; this.ready = true;
+    const G = L.k && L.k.G, r = G && G.renderer;
+    if (r && G.camera && L.group) {
+      const was = L.group.visible; L.group.visible = true;      // (all of it, as it is drawn: a compile skips what is hidden)
+      const p = G.warm ? G.warm(L.group) : r.compileAsync ? r.compileAsync(L.group, G.camera, G.scene) : null;
+      if (p && p.then) { this.ready = false; const ok = () => { this.ready = true; }; p.then(ok, ok); setTimeout(ok, 2500); }      // (and its shaders: drawn before they are ready, they would compile in its first frame)
+      L.group.visible = was;
+    }
+  },
+  live(L) { return this.done === true && (this.ready !== false || !!L.quiet); },
+  // A look begun before it was built: held, the picture still, until it is; then the show begins from its start.
+  held(L) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.wait) return false;
+    if (!this.live(L) || (L.phase !== 'wake' && L.phase !== 'play')) { L.group.visible = false; return true; }
+    L.t = 0; L.wake = 0; L.phase = 'wake'; L.group.visible = true; this.start(L, false); return false;
+  },
+  *make(L) {
+    const R = this.rand0;
+    const P = L.pal, col = (h, a = 0.1) => P.near(h, a), V3 = THREE.Vector3;
     const root = this.root = new THREE.Group(); L.floor(U0, OUT0, root.position); root.rotation.y = L.yawOut; L.group.add(root);
     this.railY = L.rail - L.y;
     this.zWall = -OUT0;                                        // (the table's own z of the canvas plane)
@@ -303,6 +337,7 @@ lifeFor(14591, {
     const wood = lit('#1c140d', '#3a2b1b', '#6a5236'), knob = lit('#1c1610', '#3a3022', '#66573a'), brass = lit('#4d3b17', '#806428', '#b3964a');
     lathe(2, [[0.0, -BIND], [0.014, -BIND + 0.002], [0.016, -BIND + 0.03], [0.014, -0.02], [0.017, -0.017], [0.017, -0.006], [0.0125, -0.003], [0.0125, 0.02], [0.011, PH + 0.012], [0.015, PH + 0.02], [0.027, PH + 0.038], [0.028, PH + 0.054], [0.017, PH + 0.07], [0.0, PH + 0.074]], 12,
       (r, y, n) => (y > PH + 0.014 ? knob(n) : y > -0.018 && y < -0.005 ? brass(n) : wood(n)), { at: [0, 0, -0.014] });
+    yield;
     // the leaves: grids that the shader bends
     const NS = 12, NV = 5, up = new V3(0, 0, 1);
     for (let i = 0; i < NSHEET; i++) {
@@ -314,7 +349,9 @@ lifeFor(14591, {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setAttribute('uvB', new THREE.Float32BufferAttribute(uvB, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3)); geo.setAttribute('aPart', new THREE.Float32BufferAttribute(part, 2));
     const U = this.U = { uM: { value: [0, 1, 2, 3].map(() => new THREE.Matrix4()) }, uS: { value: Array.from({ length: NSHEET }, () => new THREE.Vector4()) }, uLight: { value: LIGHT } };
-    const mat = new THREE.MeshBasicMaterial({ map: paintSheet(P), vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.5, fog: false });
+    yield;
+    const sheetTex = yield* paintSheet(P);
+    const mat = new THREE.MeshBasicMaterial({ map: sheetTex, vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.5, fog: false });
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
@@ -345,6 +382,7 @@ varying vec3 vN; varying vec2 vUvB; varying float vSheet;`).replace('#include <b
     mat.customProgramCacheKey = () => 'manet-leaf';
     this.mesh = new THREE.Mesh(geo, mat); L.add(this.mesh, root);
 
+    yield;
     // ---------------------------------------------------------- the garden's dabs: leaves and petals on the air
     const ND = this.ND = 26, D = this.D = [];
     const mouth = () => new V3(0.15 + 0.12 * R() - U0, this.railY - 0.035, this.zWall + 0.03);
@@ -530,15 +568,19 @@ varying vec3 vN; varying vec2 vUvB; varying float vSheet;`).replace('#include <b
     return s.done();
   },
 
-  start(L) {
+  start(L, resumed) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.live(L) || (resumed && !this.begun)) { this.wait = true; L.group.visible = false; return; }      // (not built yet: held)
+    this.wait = false; this.begun = true;
     this.sc = this.band(L); this.sc.from(0); this.T = 0;
     if (!this.told && !L.quiet) { this.told = true; L.k.say('A leaf of the paper gets loose.', 4); }
   },
   back() {},
-  end() { this.hide(); },
-  reset() { this.told = false; this.hide(); },
+  end() { this.wait = false; if (this.begun) this.hide(); },
+  reset(L) { if (this.done === false && L && L.quiet) this.finish(); this.told = false; if (this.done === true) this.hide(); },
 
   update(L, dt) {
+    if (this.held(L)) return;
     const back = L.phase === 'return', calm = L.calm, t = this.tmp, U = this.U, M = U.uM.value, S = U.uS.value;
     if (!back) this.T = L.t;                                                // (going home, the clock stands still and it is all drawn back)
     const T = this.T, Rt = back ? L.ret : 0;
