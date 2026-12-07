@@ -90,6 +90,7 @@ const TESTS = [
   { key: 'magnolia', id: 100829, what: 'Heade, Magnolias on Light Blue Velvet Cloth: the open magnolia, sliding on its two leaves', lampAt: [157.0, 141.0], herdAt: [156.2, 139.6], eye: { d0: 2.2, h: 0.7, lift: 0.1 } },
   { key: 'moon', id: 56905, what: 'Whistler, Nocturne: Blue and Gold: the moonlight, the broken moon on a little of his night water', lampAt: [37.0, 101.5], herdAt: [36.6, 102.6], eye: { d0: 2.4, h: 0.95, lift: 0.1 } },
   { key: 'raincloud', id: 49195, what: 'Ghasi, Maharana Bhim Singh in Procession: the little rain cloud, raining where it stops', lampAt: [130.5, 111.5], herdAt: [131.2, 108.2], eye: { d0: 2.6, h: 1.0, lift: 0.5 } },
+  { key: 'ribbon', id: 59787, what: 'Copley, Mrs. Daniel Hubbard (Mary Greene): the satin ribbon, tied in its bow, on a draught', lampAt: [46.0, 136.0], herdAt: [48.5, 134.0], eye: { d0: 2.3, h: 0.75, lift: 0.15 } },
 ].filter(t => !ONLY || ONLY.includes(t.key));
 
 const b = await puppeteer.launch({ headless: 'new', protocolTimeout: 900000, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
