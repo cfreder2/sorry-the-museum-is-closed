@@ -166,11 +166,11 @@ vec3 reflTint(vec3 c, vec2 h, float deep, float strong) {
   float ru = dot(h - uRO.xz, uRAx.xy), ro = dot(h - uRO.xz, uRAx.zw);
   float edge = smoothstep(1.42, 1.22, ro) * smoothstep(1.36, 1.1, abs(ru)) * smoothstep(0.0, 0.06, ro);
   float f = exp(-max(deep, 0.0) / mix(0.035, 0.12, strong)) * edge * mix(0.5, 1.0, strong);
-  float rip = 0.5 + 0.5 * sin(ro * 240.0 + 2.6 * sin(ru * 8.0 + uRT * 0.8) + 1.4 * sin(ru * 21.0 - uRT * 1.3));
-  if (deep < 0.0 || rip > 1.15 * f - 0.08) discard;
   vec3 dv = cameraPosition - vec3(h.x, uRD, h.y); float sn = abs(dv.y) / max(length(dv), 1.0e-3);
   float low = max(1.0 - smoothstep(0.17, 0.4, sn), 1.0 - smoothstep(0.45, 0.85, cameraPosition.y - uRD));
-  return mix(mix(cRS, cRW, low), c * vec3(0.4, 0.45, 0.53), mix(0.36, 0.85, f));
+  float rip = 0.5 + 0.5 * sin(ro * mix(70.0, 240.0, low) + 2.6 * sin(ru * 8.0 + uRT * 0.8) + 1.4 * sin(ru * 21.0 - uRT * 1.3));
+  if (deep < 0.0 || rip > 1.15 * f - 0.08 + 0.3 * (1.0 - low)) discard;
+  return mix(mix(cRS, cRW, low), c * vec3(0.4, 0.45, 0.53) * mix(0.62, 1.0, low), min(1.0, mix(0.36, 0.85, f) + 0.2 * (1.0 - low)));
 }`;
 
 function curve(pts) { const c = new THREE.CatmullRomCurve3(pts.map(([u, o]) => V(u, 0, o)), false, 'centripetal'); c.arcLengthDivisions = 200; c.updateArcLengths(); return c; }
@@ -431,7 +431,7 @@ function waterMesh(L, c, R) {
   base.setAttribute('aA', aA); base.setAttribute('aB', aB);
   const u = {
     uTime: { value: 0 }, uSpread: { value: 0 }, uY: { value: L.y + 0.011 }, uO: { value: L.floor(0, 0) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) },
-    cInk: { value: c('#1d1711', 0.06) }, cLine: { value: c('#56554f', 0.04) }, cSilver: { value: c('#cfd1cd', 0.04) }, cWash: { value: c('#6b6c66', 0.04) }, cSilk: { value: c('#928a76', 0.05) }, uCalm: { value: 0 },
+    cInk: { value: c('#1d1711', 0.06) }, cInkHi: { value: c('#2a2723', 0.05) }, cLine: { value: c('#56554f', 0.04) }, cSilver: { value: c('#cfd1cd', 0.04) }, cWash: { value: c('#6b6c66', 0.04) }, cSilk: { value: c('#7d796d', 0.05) }, uCalm: { value: 0 },
   };
   // (pulled towards the eye a little more than the room's floor and its oak overlay are, which are pulled too: seen low
   // across the floor, from a toy or the chase camera, the floor would otherwise win and the water vanish)
@@ -440,7 +440,7 @@ function waterMesh(L, c, R) {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', /* glsl */`#include <common>
 attribute vec4 aA; attribute vec4 aB; uniform float uTime, uSpread, uY, uCalm; uniform vec3 uO; uniform vec4 uAx;
-varying float vS; varying float vQ; varying float vAl; varying float vSeed; varying float vKind; varying vec2 vUO; varying vec3 vW;`)
+varying float vS; varying float vQ; varying float vAl; varying float vSeed; varying float vKind; varying vec2 vUO; varying vec3 vW; varying float vLow;`)
       .replace('#include <project_vertex>', /* glsl */`
   float s = position.x + 0.5, q = position.y * 2.0, kind = aB.w;
   float u = aA.x, o = aA.y, al = aB.y;
@@ -455,18 +455,27 @@ varying float vS; varying float vQ; varying float vAl; varying float vSeed; vary
     float near = distance(cameraPosition, vec3(uO.x + uAx.x * u + uAx.z * o, uY, uO.z + uAx.y * u + uAx.w * o));
     al *= smoothstep(0.25, 0.75, near) * mix(smoothstep(0.7, 1.5, near), 1.0, step(0.5, aB.z));
   }
+  // His lines by the angle they are seen at, as the wash is: seen low they are fine and pale, with the silver among them;
+  // from high up (the look camera, a metre up and three out) pale lines vanish into the floor, so there they are his ink,
+  // a darker grey, broader and stronger, and the silver strokes are ink like the rest.
+  float vlow = 1.0, wide = 1.0;
+  if (kind < 1.5 || kind > 3.5) {
+    vec3 ld = cameraPosition - vec3(uO.x + uAx.x * u + uAx.z * o, uY, uO.z + uAx.y * u + uAx.w * o);
+    vlow = max(1.0 - smoothstep(0.17, 0.4, abs(ld.y) / max(length(ld), 1.0e-3)), 1.0 - smoothstep(0.45, 0.85, cameraPosition.y - uY));
+    if (kind != 1.0) { al = mix(al / max(aB.y, 1.0e-4) * (0.6 + 0.2 * fract(aB.z * 7.31)), al, vlow); wide = mix(1.6, 1.0, vlow); }
+  }
   float wsh = pow(max(sin(3.14159 * s), 0.0), 0.7);
   float wave = (kind > 1.5 && kind < 3.5) ? 0.0 : sin(s * 3.14159 * 2.2 + aB.z * 40.0 + (kind < 0.5 || kind > 3.5 ? uTime * 0.7 * (1.0 - 0.5 * uCalm) : 0.0)) * (0.004 + 0.012 * aA.z);
-  float across = position.y * aA.w * ((kind > 1.5 && kind < 3.5) ? 1.0 : 0.25 + 0.75 * wsh) + wave, along = position.x * aA.z;
+  float across = position.y * aA.w * ((kind > 1.5 && kind < 3.5) ? 1.0 : (0.25 + 0.75 * wsh) * wide) + wave, along = position.x * aA.z;
   float ca = cos(aB.x), sa = sin(aB.x);
   float lu = u + along * ca - across * sa, lo = o + along * sa + across * ca;
   vec3 wp = vec3(uO.x + uAx.x * lu + uAx.z * lo, uY + 0.0004 * aB.z + (kind == 2.0 ? -0.002 : kind > 2.5 ? -0.001 : 0.0), uO.z + uAx.y * lu + uAx.w * lo);
   vec4 mvPosition = viewMatrix * vec4(wp, 1.0);
   gl_Position = projectionMatrix * mvPosition;
-  vS = s; vQ = q; vAl = al; vSeed = aB.z; vKind = kind; vUO = vec2(lu, lo); vW = wp;`);
+  vS = s; vQ = q; vAl = al; vSeed = aB.z; vKind = kind; vUO = vec2(lu, lo); vW = wp; vLow = vlow;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
-uniform vec3 cInk, cLine, cSilver, cWash, cSilk; uniform float uSpread, uY, uTime;
-varying float vS; varying float vQ; varying float vAl; varying float vSeed; varying float vKind; varying vec2 vUO; varying vec3 vW;
+uniform vec3 cInk, cInkHi, cLine, cSilver, cWash, cSilk; uniform float uSpread, uY, uTime;
+varying float vS; varying float vQ; varying float vAl; varying float vSeed; varying float vKind; varying vec2 vUO; varying vec3 vW; varying float vLow;
 float wh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float wn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wh(i), wh(i + vec2(1.0, 0.0)), f.x), mix(wh(i + vec2(0.0, 1.0)), wh(i + vec2(1.0, 1.0)), f.x), f.y); }
 float wf(vec2 p) { return 0.55 * wn(p) + 0.3 * wn(p * 2.13 + 5.1) + 0.15 * wn(p * 4.7 + 1.7); }`)
@@ -481,7 +490,7 @@ float wf(vec2 p) { return 0.55 * wn(p) + 0.3 * wn(p * 2.13 + 5.1) + 0.15 * wn(p 
     vec3 dv = cameraPosition - vW; float sn = abs(dv.y) / max(length(dv), 1e-3);
     float low = max(1.0 - smoothstep(0.17, 0.4, sn), 1.0 - smoothstep(0.45, 0.85, cameraPosition.y - uY));
     float brk = smoothstep(0.3, 0.64, nb);
-    a = body * mix(mix(0.42, 0.82, low), 1.0, brk) * mix(0.58, 0.94, low);
+    a = body * mix(mix(0.6, 0.84, low), 1.0, brk) * mix(0.74, 0.98, low);
     col = mix(cSilk, cWash, low) * (0.93 + 0.14 * nb);
   } else if (vKind > 2.5) {
     // the boat's reflection and the water it stirs: a soft blot, ragged round its edge, streaked along (vSeed: how dark)
@@ -494,7 +503,7 @@ float wf(vec2 p) { return 0.55 * wn(p) + 0.3 * wn(p * 2.13 + 5.1) + 0.15 * wn(p 
     float br = 1.0 - smoothstep(0.4, 1.0, abs(vQ));
     float dry = smoothstep(0.92, 0.72, 0.5 + 0.5 * sin(vS * 7.0 + vSeed * 31.0) + 0.3 * sin(vS * 19.0 + vSeed * 7.0));
     a = vAl * br * (0.5 + 0.5 * dry) * smoothstep(0.0, 0.1, vS) * smoothstep(1.0, 0.82, vS);
-    col = vKind > 3.5 ? cSilver : cLine;
+    col = mix(cInkHi, vKind > 3.5 ? cSilver : cLine, vLow);
   }
   if (a < 0.008) discard;
   diffuseColor = vec4(col, a);`);
@@ -816,7 +825,7 @@ lifeFor(13954, {
     const all = [S.geo(), T.geo(), boatGeo(c, R), sweepGeo(c)];
     let verts = 0; for (const g of all) verts += g.attributes.position.count;
     // the reflection's uniforms, shared by the rig and the figures
-    const RU = this.RU = { uRY: { value: L.y + WATER_Y }, uRD: { value: L.y + 0.012 }, uRT: { value: 0 }, uRO: { value: L.floor(0, 0) }, uRAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) }, cRS: { value: c('#928a76', 0.05) }, cRW: { value: c('#6b6c66', 0.04) } };
+    const RU = this.RU = { uRY: { value: L.y + WATER_Y }, uRD: { value: L.y + 0.012 }, uRT: { value: 0 }, uRO: { value: L.floor(0, 0) }, uRAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) }, cRS: { value: c('#7d796d', 0.05) }, cRW: { value: c('#6b6c66', 0.04) } };
     const mat = this.mat = reflectInk(inkPaint({ glow: 0.6, edge: 0.58 }), RU);
     const rig = this.rig = L.rig(12, verts + 16, mat), ids = all.map(g => rig.geo(g)); for (const g of all) g.dispose();
     [this.scene, this.tree, this.boat, this.sweep] = ids.map(id => rig.add(id));
