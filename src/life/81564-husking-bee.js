@@ -33,9 +33,13 @@
 // alone (the CPU does nothing for them a frame). The corn and the basket are one rig: ears (kernels painted face by
 // face in his gold, the red one in red), husk leaves that wrap them, split, peel back and fall, a woven bushel basket
 // and its heap. The hens are his drawings, not models (src/life/husking.js, shared with the hen that gets out): each
-// pose painted once by the 2D canvas into one sheet, in broad soft strokes the way the feathers lie, comb a dab of red,
-// and shown on flat cards turned to the eye, with a back and a front that dissolve in as a bird is seen end on and a
-// quick dissolve between poses so nothing pops; their soft shadows are cards in the same call. The build is sliced (the
+// pose painted once by the 2D canvas into one sheet, as fuzzy broken masses of short dabs the way the feathers lie,
+// the husk's colour through them low down, the edge broken all round, comb a dab of red, the legs fading into a few
+// straws at the feet; shown on flat cards turned to the eye. Within about 20 degrees of head on or tail on a bird
+// shows its front or its back (from his own back-view hen), given back only outside 30; every change of drawing
+// dissolves over a tenth of a second and is done, so nothing pops and no blend is held. Their soft shadows are cards in
+// the same call. Their afternoon is planned ten minutes ahead; past that it begins again, painted out and in across
+// the turn. The build is sliced (the
 // kit's L.slices): the sheet a drawing at a time, then the husks, then the corn.
 // What gets out (src/escape/hen.js): the white hen; while she is out the others pick about without her.
 //
@@ -44,7 +48,7 @@
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp, shape, rng } from '../paintlife.js';
 import { noise } from './stagecraft.js';
-import { makeAtlas, Cards, putHen } from './husking.js';
+import { makeAtlas, Cards, putHen, newLook } from './husking.js';
 import { LOWMEM } from '../budget.js';
 
 const TAU = Math.PI * 2, sm = x => ease.smooth(clamp01(x));
@@ -53,10 +57,10 @@ const hump = (t, a, b) => (t <= a || t >= b ? 0 : Math.sin(Math.PI * (t - a) / (
 const past = (t1, t, T0) => t1 < T0 && t >= T0;
 
 // ---- the stage: u along the wall from the picture's middle (to the viewer's right), out from the canvas plane; metres
-const K = 1.25;                                       // the corn and the basket, at the show's scale (the toy is 0.5 m)
-const HEAP = { u: -0.5, out: 0.92 };                  // the unhusked ears
-const BASKET = { u: 0.25, out: 1.0, r0: 0.105, r1: 0.148, h: 0.155 };     // under the girl with the red ear (about u 0.25 in the picture); r0, r1, h its own
-const HOVER = { u: -0.4, out: 1.0, y: 0.34 };         // where an ear is husked, in the air over the heap
+const K = 1.4;                                        // the corn and the basket, at the show's scale (the toy is 0.5 m)
+const HEAP = { u: -0.48, out: 0.72 };                  // the unhusked ears
+const BASKET = { u: 0.25, out: 0.78, r0: 0.105, r1: 0.148, h: 0.155 };     // under the girl with the red ear (about u 0.25 in the picture); r0, r1, h its own
+const HOVER = { u: -0.38, out: 0.8, y: 0.38 };         // where an ear is husked, in the air over the heap
 const EAR = { len: 0.15, r: 0.021 }, LEAF = { len: 0.185, r: 0.025 };
 const NE = 11;                                        // ears: six gold, the red one (6), four more gold for after
 const RED = 6;
@@ -73,13 +77,14 @@ const SAY = T_RED + 1.3;
 
 // The fowls: kind, where each comes out by the wall, the ground it keeps to, scale, when it is painted in
 const HENS = [
-  { kind: 'cock', at: [-0.78, 0.3], zone: [-1.2, -0.95, 1.2, 1.5], s: 1.2, tin: 0.7 },
-  { kind: 'brown', at: [-1.0, 0.2], zone: [-1.2, -0.95, 0.45, 0.85], s: 1.12, tin: 0.95 },
-  { kind: 'white', at: [0.78, 0.38], zone: [0.62, 1.1, 1.1, 1.45], s: 1.12, tin: 1.15 },
-  { kind: 'grey', at: [0.42, 0.12], zone: [0.55, 0.95, 0.4, 0.75], s: 1.08, tin: 1.35 },
+  { kind: 'cock', at: [-0.8, 0.3], zone: [-1.0, -0.78, 0.8, 1.08], s: 1.2, tin: 0.7 },
+  { kind: 'brown', at: [-0.95, 0.15], zone: [-1.0, -0.75, 0.3, 0.55], s: 1.12, tin: 0.95 },
+  { kind: 'white', at: [0.75, 0.35], zone: [0.62, 0.98, 0.78, 1.08], s: 1.12, tin: 1.15 },
+  { kind: 'grey', at: [0.5, 0.12], zone: [0.62, 0.95, 0.3, 0.55], s: 1.08, tin: 1.35 },
 ];
-const WHITE = 2, PERIOD = 60;
-const D_POSE = 0.075;                                 // a change of drawing dissolves over this long
+// (their afternoon is planned ten minutes ahead, longer than any look; past that it begins again, the birds painted
+// out and in again across the turn, so none of them jumps)
+const WHITE = 2, PERIOD = 600, WRAP = 0.6;
 
 let TOLD = false;
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -87,7 +92,7 @@ const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 lifeFor(81564, {
   title: /^Husking Bee/,
   word: 'husk',
-  stage: { out: 1.5, half: 1.2, cam: { dist: 2.45, height: 0.66, side: 0.1, fov: 64, lookU: -0.05, lookOut: 1.0, lookH: 0.74 } },
+  stage: { out: 1.3, half: 1.15, cam: { dist: 2.3, height: 0.62, side: 0.08, fov: 62, lookU: -0.02, lookOut: 0.7, lookH: 0.68 } },
   wake: 2, ret: 2.2,
 
   // A sliced build (the kit's L.slices, as 94126 does): the sheet of drawings one at a time, then the husks, then the
@@ -134,11 +139,11 @@ lifeFor(81564, {
     // ---------------------------------------------------------- the husks on the floor: his long pale strokes
     {
       const N = LOWMEM ? 420 : 640;
-      const cols = [['#c6b183', 3], ['#b39a68', 3], ['#d6c59c', 1.6], ['#9c845b', 2.2], ['#86704b', 1.8], ['#6c5d40', 1.2], ['#ad9e78', 2], ['#7f7a50', 0.6], ['#e2d4b0', 0.5]].map(([h, w]) => [col(h, 0.1), w]);
+      const cols = [['#c6b183', 3], ['#b39a68', 3], ['#d6c59c', 1.6], ['#9c845b', 2.2], ['#8f7a54', 1.8], ['#7d6c4b', 1.0], ['#ad9e78', 2], ['#7f7a50', 0.6], ['#e2d4b0', 0.5]].map(([h, w]) => [col(h, 0.1), w]);
       let tw = 0; for (const c of cols) tw += c[1];
       const pick = () => { let x = R() * tw; for (const c of cols) if ((x -= c[1]) <= 0) return c[0]; return cols[0][0]; };
       // where they lie: thick round the heap and the basket and along the middle, thinning to single straws at the edge
-      const blobs = [[HEAP.u, HEAP.out, 0.36, 0.3, 3], [BASKET.u, BASKET.out, 0.34, 0.3, 2.4], [-0.1, 0.95, 0.7, 0.36, 3], [0.0, 0.5, 0.9, 0.4, 2.4], [-0.75, 1.05, 0.42, 0.4, 1], [0.75, 1.0, 0.42, 0.4, 1], [0.0, 1.3, 0.8, 0.25, 1]];
+      const blobs = [[HEAP.u, HEAP.out, 0.38, 0.3, 3], [BASKET.u, BASKET.out, 0.36, 0.3, 2.4], [-0.1, 0.8, 0.75, 0.36, 3], [0.0, 0.45, 0.9, 0.36, 2.4], [-0.8, 0.8, 0.4, 0.4, 1.2], [0.8, 0.8, 0.4, 0.4, 1.2], [0.0, 1.1, 0.85, 0.25, 1]];
       let bw = 0; for (const b of blobs) bw += b[4];
       const geo = new THREE.InstancedBufferGeometry(); const plane = new THREE.PlaneGeometry(1, 1, 8, 1);
       geo.index = plane.index; geo.setAttribute('position', plane.attributes.position); geo.setAttribute('uv', plane.attributes.uv); geo.setAttribute('normal', plane.attributes.normal);
@@ -148,8 +153,8 @@ lifeFor(81564, {
         let u, o;
         for (let tries = 0; ; tries++) {
           if (i < N * 0.9) { let x = R() * bw, b = blobs[0]; for (const q of blobs) if ((x -= q[4]) <= 0) { b = q; break; } u = b[0] + gauss() * b[2] * 0.5; o = b[1] + gauss() * b[3] * 0.5; }
-          else { u = -1.2 + R() * 2.4; o = 0.05 + R() * 1.55; }      // (the strays, out at the edge)
-          if (o > 0.03 && o < 1.65 && Math.abs(u) < 1.25) break;
+          else { u = -1.15 + R() * 2.3; o = 0.05 + R() * 1.3; }      // (the strays, out at the edge)
+          if (o > 0.03 && o < 1.4 && Math.abs(u) < 1.2) break;
           if (tries > 20) { u = 0; o = 0.5; break; }
         }
         const p = W(u, o), len = 0.07 + Math.pow(R(), 1.7) * 0.24, wid = 0.006 + Math.pow(R(), 1.5) * 0.012;
@@ -219,7 +224,7 @@ lifeFor(81564, {
     const own = (g, c) => {
       g = g.index ? g.toNonIndexed() : g;
       for (const n of Object.keys(g.attributes)) if (n !== 'position' && n !== 'normal') g.deleteAttribute(n);
-      g.computeVertexNormals();
+      if (!g.attributes.normal) g.computeVertexNormals();      // (a lathe keeps its own smooth normals: nothing faceted)
       const a = new Float32Array(g.attributes.position.count * 3), cc = new THREE.Color(c);
       for (let i = 0; i < a.length; i += 3) { a[i] = cc.r; a[i + 1] = cc.g; a[i + 2] = cc.b; }
       g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g;
@@ -233,7 +238,7 @@ lifeFor(81564, {
       shape.paint(g, (c) => {
         // (rows of kernels straight down the ear: a row a column of faces, every other a shade apart; each face its own
         // touch, a few catching the light; the butt and the tip darker)
-        const a = Math.atan2(c.x, c.z), col = Math.floor((a / TAU + 0.5) * seg), r = Rr();
+        const a = Math.atan2(c.x, c.z), col = Math.floor((a / TAU + 0.5) * seg), kr = Math.floor(c.y / 0.0085), hq = Math.sin(col * 12.9898 + kr * 78.233 + seg) * 43758.5453, r = hq - Math.floor(hq);      // (one touch a kernel, not a face)
         const base = col % 2 ? cK.clone() : cK.clone().lerp(cD, 0.16);
         if (r < 0.14) base.lerp(cL, 0.55); else if (r > 0.9) base.lerp(cD, 0.25); else base.lerp(cL, r * 0.2);
         return base.lerp(cD, c.y > 0.138 || c.y < 0.003 ? 0.45 : 0);
@@ -241,7 +246,8 @@ lifeFor(81564, {
       return g;
     };
     const gold = earGeo(col('#d8a535', 0.08), col('#f0cc62', 0.06), col('#9a6c1f', 0.08));
-    const red = earGeo(new THREE.Color('#8e2118'), new THREE.Color('#bf3a2c'), new THREE.Color('#4a0f0a'));
+    const red = earGeo(new THREE.Color('#ad3326'), new THREE.Color('#d65a42'), new THREE.Color('#5e1610'));
+    yield;
     // a husk leaf: a curved blade that wraps the ear, its base at 0 (on the ear's +z side), out along +y; veins along it
     const leafGeo = (c0, c1, k) => {
       const g = new THREE.BufferGeometry(), pos = [], nA = 5, nL = 10, Rr = rng(k * 7 + 3), tw = (k - 1.5) * 0.25;
@@ -254,30 +260,41 @@ lifeFor(81564, {
     };
     const leafCols = [['#c2b083', '#8f7d55'], ['#cdbd92', '#9c8a60'], ['#b5aa78', '#878056'], ['#c8b98b', '#937f56']].map(([a, b]) => [col(a, 0.08), col(b, 0.08)]);
     const leaves = leafCols.map(([a, b], k) => leafGeo(a, b, k));
+    yield;
     // the basket: a woven bushel basket of split oak, staves and two bands, a rolled rim, two handles; and its heap
-    const basket = (() => {
+    const basket = yield* (function* () {
       const pr = [], B = BASKET;
       for (let i = 0; i <= 8; i++) { const q = i / 8; pr.push(new THREE.Vector2(lerp(B.r0, B.r1, q) + 0.004 * Math.sin(q * Math.PI), q * B.h)); }
-      const fine = []; for (let i = 0; i <= 22; i++) { const q = i / 22; fine.push(new THREE.Vector2(lerp(B.r0, B.r1, q) + 0.004 * Math.sin(q * Math.PI) + 0.0015 * ((i % 2) - 0.5), q * B.h)); }
-      const outer = own(new THREE.LatheGeometry(fine, 40), '#fff');
+      const fine = []; for (let i = 0; i <= 32; i++) { const q = i / 32; fine.push(new THREE.Vector2(lerp(B.r0, B.r1, q) + 0.004 * Math.sin(q * Math.PI) + 0.0012 * Math.sin(i * 1.9), q * B.h)); }
+      const outer = own(new THREE.LatheGeometry(fine, 60), '#fff');
       const inner = own(new THREE.LatheGeometry(pr.map(v => new THREE.Vector2(v.x - 0.006, v.y)).reverse(), 40), '#fff');
       const floorG = own(shape.move(new THREE.CircleGeometry(B.r0, 24), 0, 0.006, 0, -Math.PI / 2), '#fff');
       const rim = own(shape.move(new THREE.TorusGeometry(B.r1 - 0.002, 0.007, 6, 40), 0, B.h, 0, Math.PI / 2), '#fff');
       const hs = [-1, 1].map(s => own(shape.move(new THREE.TorusGeometry(0.03, 0.005, 5, 12, Math.PI), s * (B.r1 - 0.005), B.h - 0.012, 0, 0, s > 0 ? Math.PI / 2 : -Math.PI / 2, 0), '#fff'));
       const stave = col('#7d5a34', 0.1), gapC = col('#3c2816', 0.1), band = col('#5a3d21', 0.1), lightS = col('#a2804f', 0.1);
       const Rr = rng(262);
-      // (splints woven over and under the staves: rows of them, each crossing light where it is over and dark where it
-      // goes under; a darker band at the foot and under the rim)
+      // (his basket is a dark brown mass with a few lighter splints catching the light: rows of split oak of uneven
+      // width, each splint its own tone and streaked along its length, the staves a darker line here and there where the
+      // weave dips; a darker band at the foot and under the rim. Nothing repeats.)
+      const rows = []; { let y = 0.09; while (y < 0.9) { const h = 0.045 + Rr() * 0.05; rows.push([y, y + h, Rr(), Rr() * 40]); y += h; } }
+      // (a colour for every point of it, not every face: neighbouring faces share their corners' colours, so it reads as
+      // paint laid over a form, not as tiles)
+      const nz = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
       const woven = (c) => {
-        const a = Math.atan2(c.x, c.z), s = Math.floor((a / TAU + 0.5) * 40), row = Math.floor(c.y / (BASKET.h / 15)), y = c.y / BASKET.h;
-        if (y < 0.09 || y > 0.9) return band.clone().lerp(lightS, Rr() * 0.25);
-        const over = (s + row) % 2 === 0;
-        return (over ? stave.clone().lerp(lightS, 0.06 + Rr() * 0.22) : stave.clone().lerp(gapC, 0.12 + Rr() * 0.16));
+        const a = Math.atan2(c.x, c.z), q = (a / TAU + 0.5) * 40, y = c.y / BASKET.h;
+        if (y < 0.09 || y > 0.9) return band.clone().lerp(lightS, 0.12 * Math.sin(q * 3.1) + 0.1).lerp(gapC, 0.15 + 0.1 * Math.sin(q * 1.7));
+        let row = rows[rows.length - 1]; for (const r of rows) if (y < r[1]) { row = r; break; }
+        const tone = row[2], mid = Math.sin(Math.PI * clamp01((y - row[0]) / (row[1] - row[0]))), streak = nz(Math.floor(q * 6 + row[3]), Math.floor(y * 60)), dip = Math.max(0, Math.cos((q + row[3]) * TAU / 5) - 0.6) * 2.2;
+        const base = stave.clone().lerp(tone > 0.6 ? lightS : gapC, tone > 0.6 ? (tone - 0.6) * 1.1 : (0.6 - tone) * 0.5);
+        return base.lerp(gapC, clamp01(dip * 0.35 + (1 - mid) * 0.35)).lerp(lightS, streak * 0.12 * mid);
       };
-      shape.paint(outer, woven); shape.paint(inner, (c) => woven(c).multiplyScalar(0.62)); shape.paint(floorG, () => gapC.clone());
+      // (by vertex)
+      const vpaint = (g, f) => { const p = g.attributes.position, c = g.attributes.color, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = f(v); c.setXYZ(i, k.r, k.g, k.b); } };
+      yield; vpaint(outer, woven); yield; vpaint(inner, (c) => woven(c).multiplyScalar(0.62)); shape.paint(floorG, () => gapC.clone());
       shape.paint(rim, () => band.clone().lerp(lightS, Rr() * 0.4)); for (const h of hs) shape.paint(h, () => band.clone());
       return shape.merge([outer, inner, floorG, rim, ...hs]);
     })();
+    yield;
     const heapG = (() => {
       const list = [], Rr = rng(1876), lowGold = earGeo(col('#d8a535', 0.08), col('#f0cc62', 0.06), col('#9a6c1f', 0.08), 14, 12);
       for (let i = 0; i < 11; i++) {
@@ -321,6 +338,7 @@ lifeFor(81564, {
     }
     // the fowls' doings, worked out once, so any moment of the show can be posed: segments and drawings by time
     this.H = HENS.map((h, i) => this.plan(h, i, rng(500 + i * 17)));
+    this.looks = HENS.map(() => newLook());
     yield;
   },
 
@@ -365,14 +383,14 @@ lifeFor(81564, {
   },
   // where a hen is at show time t: into o (u, out, heading); its drawing, the one before, and how far it has come
   henAt(H, t, o) {
-    const S = H.segs; if (t >= PERIOD) t = 8 + ((t - 8) % (PERIOD - 8));
+    const S = H.segs;
     let i = H.si; if (S[i].t0 > t) i = 0; while (i < S.length - 1 && S[i].t1 <= t) i++; H.si = i;
     const s = S[i], q = s.t1 > s.t0 ? clamp01((t - s.t0) / (s.t1 - s.t0)) : 1;
     const e = s.kind === 'walk' ? q : 0;
     o.u = lerp(s.u0, s.u1, e); o.o = lerp(s.o0, s.o1, e);
     o.h = s.h0 + wrap(s.h1 - s.h0) * (s.kind === 'walk' ? 1 : sm(q));
     const K = H.keys; let k = H.ki; if (K[k].t > t) k = 0; while (k < K.length - 1 && K[k + 1].t <= t) k++; H.ki = k;
-    o.pose = K[k].pose; o.from = k > 0 ? K[k - 1].pose : null; o.k = clamp01((t - K[k].t) / D_POSE);
+    o.pose = K[k].pose;
     return o;
   },
 
@@ -382,7 +400,7 @@ lifeFor(81564, {
     for (let i = 0; i < this.rig.count; i++) this.rig.show(i, false);
     this.hu.uT.value = -9; this.husks.visible = false; this.gu.uGather.value = 0; this.rigOn = false;
   },
-  start(L) { this.lastT = -1; this.hideAll(); },
+  start(L) { this.lastT = -1; this.hideAll(); if (this.looks) for (let i = 0; i < this.looks.length; i++) this.looks[i] = newLook(); },
   back(L) { },
   end(L) { this.hideAll(); },
   reset(L) { if (this.done === false && L && L.quiet) this.finish(); this.hideAll(); TOLD = false; },
@@ -431,7 +449,7 @@ lifeFor(81564, {
     rig.show(I.ears[e], true); rig.mat(I.ears[e], m);
     // the leaves: closed round it, then splitting and peeling back one after another, then each coming away and
     // fluttering down to lie in the husks round the heap
-    const pe0 = D[0] - 0.04, pe1 = D[1], PHI = isRed ? 1.65 : 1.8;
+    const pe0 = D[0] - 0.04, pe1 = D[1], PHI = isRed ? 2.75 : 2.3;      // (peeled right back: they hang from the butt, as husks do)
     for (let j = 0; j < 4; j++) {
       const li = I.leaves[e][j], F = E.fall[j], open = s <= pe0 ? 0 : ease.out(clamp01((s - pe0 - j * 0.06) / (pe1 - pe0 - 0.2)));
       const td = pe1 - 0.16 + F.d, drop = s - td;      // (when it comes away, and how long since)
@@ -465,25 +483,28 @@ lifeFor(81564, {
     const on = g > 0.002;
     this.rigOn = on;
     this.rig.show(this.I.basket, on); this.rig.show(this.I.heap, on);
-    if (on) { const b = W(BASKET.u, BASKET.out); this.rig.put(this.I.basket, b.x, b.y, b.z, L.yawOut + 0.3, 0, 0, K); this.rig.put(this.I.heap, b.x, b.y, b.z, L.yawOut + 0.3, 0, 0, K); }
+    if (on) { const b = W(BASKET.u, BASKET.out, 0, S.vb || (S.vb = V3())); this.rig.put(this.I.basket, b.x, b.y, b.z, L.yawOut + 0.3, 0, 0, K); this.rig.put(this.I.heap, b.x, b.y, b.z, L.yawOut + 0.3, 0, 0, K); }
     for (let e = 0; e < NE; e++) this.ear(L, e, t, calm);
     // ---- the fowls
-    const C = this.cards, cam = L.k.G.camera.position, o = S.o, hs = this.hs || (this.hs = { u: 0, o: 0, h: 0, pose: 'stand', from: null, k: 1 });
+    const C = this.cards, cam = L.k.G.camera.position, o = S.o, hs = this.hs || (this.hs = { u: 0, o: 0, h: 0, pose: 'stand' });
     const outGo = ret ? 1 - sm(ramp(r, 0.1, 1.3)) : 1;
+    // (past the end of their plan it begins again from 8 s: the birds are painted out before the turn and in after it)
+    let tw = t, fade = 1;
+    if (t > PERIOD - WRAP) { const c = PERIOD - 8, x = t - PERIOD, m = ((x % c) + c) % c; fade = sm(Math.min(m, c - m) / WRAP); tw = x < 0 ? t : 8 + m; }
     for (let i = 0; i < HENS.length; i++) {
       const h = HENS[i];
       if (i === WHITE && this.whiteOut > 0) { C.off(i * 2); C.off(i * 2 + 1); C.off(8 + i); continue; }
-      const show = (showing || ret ? sm(ramp(t, h.tin, h.tin + 0.8)) : 0) * outGo;
+      const show = (showing || ret ? sm(ramp(t, h.tin, h.tin + 0.8)) : 0) * outGo * fade;
       if (show <= 0.002) { C.off(i * 2); C.off(i * 2 + 1); C.off(8 + i); continue; }
-      this.henAt(this.H[i], t, hs);
-      const p = W(hs.u, hs.o);
+      this.henAt(this.H[i], tw, hs);
+      const p = W(hs.u, hs.o, 0, S.vh || (S.vh = V3()));
       o.x = p.x; o.y = p.y; o.z = p.z; o.hx = L.tx * Math.cos(hs.h) + L.nx * Math.sin(hs.h); o.hz = L.tz * Math.cos(hs.h) + L.nz * Math.sin(hs.h); o.scale = h.s; o.show = show;
-      putHen(C, i * 2, this.atlas.F, h.kind, hs.pose, hs.from, hs.k, o, cam.x, cam.z);
+      putHen(C, i * 2, this.atlas.F, h.kind, hs.pose, this.looks[i], dt, o, cam.x, cam.z);
       C.flat(8 + i, p.x, p.y + 0.003, p.z, Math.atan2(o.hx, o.hz) + Math.PI / 2, 0.2 * h.s, 0.11 * h.s, 0.42 * show);
     }
     // the soft shadows of the basket and the heap, and of the thickest husk
-    { const sh = g * 0.5, b = W(BASKET.u, BASKET.out + 0.02), hp = W(HEAP.u, HEAP.out); C.flat(12, b.x, b.y + 0.002, b.z, L.yawOut, 0.42 * K, 0.36 * K, sh); C.flat(13, hp.x, hp.y + 0.002, hp.z, L.yawOut + 0.4, 0.5 * K, 0.36 * K, sh * 0.8);
-      const sp = (showing || ret ? sm(ramp(t, 0.4, 1.9)) : 0) * (1 - back) * 0.22, m1 = W(-0.1, 0.85); C.flat(14, m1.x, m1.y + 0.0015, m1.z, L.yawOut, 1.6, 0.8, sp); C.flat(15, m1.x, m1.y + 0.0015, m1.z, L.yawOut, 0.95, 0.5, sp); }
+    { const sh = g * 0.5, b = W(BASKET.u, BASKET.out + 0.02, 0, S.vb || (S.vb = V3())), hp = W(HEAP.u, HEAP.out, 0, S.vp || (S.vp = V3())); C.flat(12, b.x, b.y + 0.002, b.z, L.yawOut, 0.42 * K, 0.36 * K, sh); C.flat(13, hp.x, hp.y + 0.002, hp.z, L.yawOut + 0.4, 0.5 * K, 0.36 * K, sh * 0.8);
+      const sp = (showing || ret ? sm(ramp(t, 0.4, 1.9)) : 0) * (1 - back) * 0.22, m1 = W(-0.1, 0.7, 0, S.vm || (S.vm = V3())); C.flat(14, m1.x, m1.y + 0.0015, m1.z, L.yawOut, 1.6, 0.8, sp); C.flat(15, m1.x, m1.y + 0.0015, m1.z, L.yawOut, 0.95, 0.5, sp); }
     C.flush(cam.x, cam.z);
     // ---- what you hear
     if (showing && !L.quiet && this.lastT >= 0) this.sounds(L, this.lastT, t, calm);

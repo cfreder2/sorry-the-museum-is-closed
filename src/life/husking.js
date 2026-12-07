@@ -41,8 +41,8 @@ const HEN = {
   peck: { body: [0, 56, 66, 41, -0.3], tail: [[-48, 94], [-62, 116], [-70, 130]], tw: 36, neck: [[38, 62], [56, 40], [70, 22]], nw: 36, head: [77, 15, 12], legs: [[6, 30, 2, 0], [16, 30, 18, 0]] },
   scratch: { body: [-2, 58, 66, 41, -0.15], tail: [[-52, 88], [-72, 108], [-82, 122]], tw: 36, neck: [[36, 72], [56, 62], [67, 50]], nw: 37, head: [71, 45, 12], legs: [[4, 30, -30, 9], [14, 30, 14, 0]] },
   alert: { body: [-8, 66, 62, 42, 0.36], tail: [[-52, 76], [-72, 96], [-84, 106]], tw: 34, neck: [[24, 96], [38, 126], [44, 146]], nw: 38, head: [46, 151, 13], legs: [[2, 32, -2, 0], [14, 32, 18, 0]] },
-  back: { egg: [0, 60, 52, 48], mass: [0, 104, 30, 32], head: [13, 124, 12], legs: [[-12, 24, -14, 0], [12, 24, 14, 0]] },
-  front: { egg: [0, 60, 46, 47], mass: [0, 96, 32, 15], neck: [[0, 86], [0, 106], [0, 116]], nw: 36, head: [0, 124, 12], legs: [[-11, 24, -13, 0], [11, 24, 13, 0]] },
+  back: { egg: [0, 54, 56, 46], mass: [12, 92, 26, 22], head: [46, 22, 10], legs: [[-12, 24, -14, 0], [12, 24, 14, 0]] },
+  front: { egg: [0, 56, 48, 46], mass: [-4, 92, 30, 14], neck: [[0, 84], [3, 100], [5, 110]], nw: 34, head: [6, 116, 11], legs: [[-11, 24, -13, 0], [11, 24, 13, 0]] },
 };
 const COCK = {
   stand: { body: [-4, 84, 60, 42, 0.3], sickle: [[-44, 106], [-62, 148], [-84, 164], [-102, 148], [-108, 116]], tw: 30, neck: [[24, 108], [38, 142], [46, 168]], nw: 52, head: [48, 174, 14], legs: [[4, 48, 0, 0], [16, 48, 20, 0]] },
@@ -51,8 +51,8 @@ const COCK = {
   peck: { body: [2, 72, 60, 42, -0.24], sickle: [[-42, 108], [-56, 152], [-78, 172], [-98, 162], [-108, 130]], tw: 30, neck: [[36, 80], [60, 50], [76, 26]], nw: 40, head: [83, 18, 13], legs: [[6, 48, 2, 0], [18, 48, 20, 0]] },
   scratch: { body: [-2, 80, 60, 42, 0.06], sickle: [[-44, 104], [-64, 148], [-88, 164], [-104, 146], [-108, 112]], tw: 30, neck: [[32, 98], [52, 96], [65, 83]], nw: 41, head: [70, 76, 13], legs: [[4, 48, -32, 11], [16, 48, 16, 0]] },
   alert: { body: [-6, 88, 58, 43, 0.44], sickle: [[-44, 108], [-60, 152], [-80, 172], [-98, 158], [-106, 126]], tw: 30, neck: [[20, 116], [30, 154], [36, 182]], nw: 52, head: [38, 188, 14], legs: [[2, 50, -2, 0], [16, 50, 20, 0]] },
-  back: { egg: [0, 82, 52, 46], mass: [0, 140, 34, 46], cockFan: true, head: [12, 166, 13], legs: [[-13, 40, -15, 0], [13, 40, 15, 0]] },
-  front: { egg: [0, 80, 48, 44], mass: [0, 122, 40, 22], neck: [[0, 108], [0, 140], [0, 160]], nw: 46, head: [0, 172, 14], legs: [[-13, 40, -15, 0], [13, 40, 15, 0]] },
+  back: { egg: [0, 78, 54, 46], mass: [6, 136, 30, 42], cockFan: true, head: [40, 150, 12], legs: [[-13, 40, -15, 0], [13, 40, 15, 0]] },
+  front: { egg: [0, 78, 48, 44], mass: [-4, 122, 38, 20], neck: [[0, 108], [0, 140], [0, 160]], nw: 46, head: [0, 172, 14], legs: [[-13, 40, -15, 0], [13, 40, 15, 0]] },
 };
 // His colours for each, as he mixed them (the work's own palette pulls them a little closer to the picture's).
 const COLS = {
@@ -109,18 +109,18 @@ function stroke(g, x0, y0, x1, y1, w, col, a, R, ridge = null) {
 // ---- one drawing, of kind in pose, with colours c: the soft mass on the layer canvas lay (its transform set so the foot
 // is at 0, 0), then laid into the sheet g softened, and the few crisp touches on top (comb, beak, eye, a light stroke or
 // two). (x ahead is to the left of the cell, y up is up.)
-function drawBird(g, lay, kind, pose, c, R) {
+function* drawBird(g, lay, kind, pose, c, R) {
   const cock = kind === 'cock', P = (cock ? COCK : HEN)[pose], end = !!P.egg;
   // (a hen sits low in the husks, her legs hardly showing: her forms are drawn a little lower than her legs say)
   const lift = cock ? -2 : -7, X = x => -x, Y = y => -(y + lift), Yf = y => -y, xy = p => [X(p[0]), Y(p[1])];
   const B = end ? [P.egg[0], P.egg[1], P.egg[2], P.egg[3], 0] : P.body;
   // ---- the legs, behind everything: thin, three toes (he hardly shows them)
   const leg = ([hx, hy, fx, fy], near) => {
-    g.strokeStyle = css(near ? c.leg : c.legD, 0.9); g.lineCap = 'round'; g.lineWidth = cock ? 4.4 : 3.4;
+    // (sunk in the husks: the leg fades out toward the foot, and the husk at the feet is laid over it after)
+    const gr = g.createLinearGradient(0, Y(hy), 0, Yf(0)); gr.addColorStop(0, css(near ? c.leg : c.legD, 0.85)); gr.addColorStop(0.6, css(near ? c.leg : c.legD, 0.45)); gr.addColorStop(1, css(c.legD, 0));
+    g.strokeStyle = gr; g.lineCap = 'round'; g.lineWidth = cock ? 4.6 : 3.6;
     const kx = (hx + fx) / 2 + (fy > 0 ? -6 : 2), ky = (hy + fy) / 2 + 2;
     g.beginPath(); g.moveTo(X(hx), Y(hy)); g.quadraticCurveTo(X(kx), Yf(ky), X(fx), Yf(fy)); g.stroke();
-    g.lineWidth = cock ? 2.4 : 2;
-    for (const [tx, ty] of end ? [[-5, 0], [0, -2], [5, 0]] : [[9, 0], [5, -1], [-6, 0]]) { g.beginPath(); g.moveTo(X(fx), Yf(fy)); g.lineTo(X(fx + tx), Yf(fy + ty - (fy > 0 ? 2 : 0))); g.stroke(); }
   };
   leg(P.legs[1], false); leg(P.legs[0], true);
   // ---- the mass, on the layer: each form filled in its own colour, back to front
@@ -139,7 +139,7 @@ function drawBird(g, lay, kind, pose, c, R) {
     // behind: the tail's mass (the front view) or over (the back view, after the egg)
     const mass = () => { const [mx, my, rx, ry] = P.mass; l.fillStyle = tailCol; l.beginPath(); l.ellipse(X(mx), Y(my), rx, ry, 0, 0, TAU); l.fill(); if (P.cockFan) { l.beginPath(); for (const s of [-1, 1]) l.ellipse(X(mx + s * rx * 0.75), Y(my - ry * 0.35), rx * 0.42, ry * 0.8, s * 0.5, 0, TAU); l.fill(); } };
     if (pose === 'front') mass();
-    if (pose === 'back') { const [hx, hy, hr] = P.head; l.fillStyle = css(c.head); l.beginPath(); l.arc(X(hx), Y(hy), hr, 0, TAU); l.fill(); }
+    if (pose === 'back') { const [hx, hy, hr] = P.head; l.fillStyle = css(c.head); l.beginPath(); l.arc(X(hx), Y(hy), hr, 0, TAU); l.fill(); }      // (behind the body: only what shows past it)
     l.fillStyle = css(c.base); l.beginPath(); l.ellipse(X(B[0]), Y(B[1]), B[2], B[3], 0, 0, TAU); l.fill();
     if (pose === 'back') mass();
   } else {
@@ -157,26 +157,29 @@ function drawBird(g, lay, kind, pose, c, R) {
   if (P.neck || pose !== 'back') { const [hx, hy, hr] = P.head; l.fillStyle = css(c.head); l.beginPath(); l.arc(X(hx), Y(hy), hr, 0, TAU); l.fill(); }
   // ---- the light from above and the shade under, inside the mass only
   l.globalCompositeOperation = 'source-atop';
-  { const top = B[1] + B[3], bot = B[1] - B[3], gr = l.createLinearGradient(0, Y(top + 40), 0, Y(bot)); gr.addColorStop(0, css(c.light, 0.45)); gr.addColorStop(0.5, css(c.base, 0)); gr.addColorStop(0.82, css(c.belly, 0.5)); gr.addColorStop(1, css(c.dark, 0.75)); l.fillStyle = gr; l.fillRect(-150, -260, 300, 270); }
+  { const top = B[1] + B[3], bot = B[1] - B[3], gr = l.createLinearGradient(0, Y(top + 40), 0, Y(bot)); gr.addColorStop(0, css(c.light, 0.3)); gr.addColorStop(0.5, css(c.base, 0)); gr.addColorStop(0.82, css(c.belly, 0.35)); gr.addColorStop(1, css(c.dark, 0.5)); l.fillStyle = gr; l.fillRect(-150, -260, 300, 270); }
   if (kind === 'white' && !end) {
     // (his white hen is dark over the back toward the tail, as she is in the picture)
     const gr = l.createRadialGradient(X(B[0] - B[2] * 0.5), Y(B[1] + B[3] * 0.5), 2, X(B[0] - B[2] * 0.5), Y(B[1] + B[3] * 0.5), B[2] * 0.8);
     gr.addColorStop(0, css(c.back, 0.8)); gr.addColorStop(1, css(c.back, 0)); l.fillStyle = gr; l.fillRect(-150, -260, 300, 270);
   }
   if (kind === 'white' && pose === 'back') { const gr = l.createRadialGradient(X(0), Y(B[1] + B[3] * 0.6), 2, X(0), Y(B[1] + B[3] * 0.6), B[2] * 0.9); gr.addColorStop(0, css(c.back, 0.7)); gr.addColorStop(1, css(c.back, 0)); l.fillStyle = gr; l.fillRect(-150, -260, 300, 270); }
+  yield;
   // ---- his strokes, broad and few, laid the way the feathers lie: along the body from the breast back, down the
   // neck, out along the tail; lighter on the back, darker under
-  const nBody = cock ? 95 : 85;
+  const nBody = cock ? 260 : 230;
   for (let i = 0; i < nBody; i++) {
     const a = R() * TAU, r = Math.sqrt(R()) * 0.95, lx = Math.cos(a) * B[2] * r, ly = Math.sin(a) * B[3] * r, t = B[4];
     const x = B[0] + lx * Math.cos(t) - ly * Math.sin(t), y = B[1] + lx * Math.sin(t) + ly * Math.cos(t), hy = ly / B[3];
     const ang = end ? Math.PI / 2 + (x - B[0]) / B[2] * 0.5 + (R() - 0.5) * 0.4 : Math.PI + t - 0.3 * hy + (R() - 0.5) * 0.45;
-    const len = 18 + R() * 18, w = 9 + R() * 7;
+    const len = 6 + R() * 11, w = 4 + R() * 5;
     let col = hy > 0.3 ? (R() < 0.55 ? c.light : c.base) : hy < -0.35 ? (R() < 0.6 ? c.dark : c.belly) : (R() < 0.45 ? c.base : R() < 0.5 ? c.belly : c.light);
     if (kind === 'white' && !end && x < B[0] - 8 && hy > -0.1 && R() < 0.5) col = c.back;
     if (cock && !end && hy > -0.1 && hy < 0.7 && x < B[0] + 18 && x > B[0] - 34 && R() < 0.45) col = c.wing;      // (the white on his wing)
+    if (hy < 0.05 && R() < 0.1) col = c.husk;      // (the husk colour through them, low down, as he lets the ground into his birds)
     const xs = X(x), ys = Y(y), dx = -Math.cos(ang) * len, dy = -Math.sin(ang) * len;
-    stroke(l, xs - dx * 0.3, ys - dy * 0.3, xs + dx * 0.7, ys + dy * 0.7, w, css(col), i < nBody - 14 ? 0.16 + R() * 0.26 : 0.4 + R() * 0.25, R, R() < 0.5 ? css(c.light) : css(c.dark));
+    stroke(l, xs - dx * 0.3, ys - dy * 0.3, xs + dx * 0.7, ys + dy * 0.7, w, css(col), 0.28 + R() * 0.42, R, R() < 0.5 ? css(c.light) : css(c.dark));
+    if (i % 60 === 59) yield;
   }
   if (P.neck) for (let i = 0; i < (cock ? 44 : 18); i++) {
     // down the neck from the head (his hackle on the cock: long gold strokes)
@@ -191,24 +194,42 @@ function drawBird(g, lay, kind, pose, c, R) {
     const col = cock ? (R() < 0.22 ? c.sheen : R() < 0.7 ? c.tail : c.dark) : (R() < 0.6 ? c.tail : R() < 0.6 ? c.dark : c.base);
     stroke(l, X(x), Y(y), X(x + Math.cos(a) * len), Y(y + Math.sin(a) * len), w, css(col), 0.3 + R() * 0.3, R, cock ? css(c.sheen) : null);
   }
+  yield;
+  // the tail's tuft seen end on: his dark strokes over it too, never a smooth dome
+  if (end && P.mass) { const [mx, my, rx, ry] = P.mass; for (let i = 0; i < (cock ? 50 : 30); i++) { const a = R() * TAU, r = Math.sqrt(R()) * 0.9, x = mx + Math.cos(a) * rx * r, y = my + Math.sin(a) * ry * r, len = 8 + R() * 10, ang = Math.PI / 2 + (x - mx) / rx * 0.7 + (R() - 0.5) * 0.4; stroke(l, X(x), Y(y - len * 0.4), X(x + Math.cos(ang) * len * 0.3), Y(y + len * 0.6), 4 + R() * 4, css(cock ? (R() < 0.25 ? c.sheen : R() < 0.6 ? c.tail : c.dark) : (R() < 0.6 ? c.tail : c.dark)), 0.35 + R() * 0.35, R); } }
   // flecks of light (his speckled hen most)
   for (let i = 0; i < (kind === 'grey' ? 22 : kind === 'white' ? 8 : cock ? 3 : 0); i++) {
     const a = R() * TAU, r = Math.sqrt(R()) * 0.85, x = B[0] + Math.cos(a) * B[2] * r, y = B[1] + Math.sin(a) * B[3] * r;
     stroke(l, X(x), Y(y), X(x) + 4 + R() * 4, Y(y) + 1 + R() * 2, 3 + R() * 2, css(c.fleck), 0.4 + R() * 0.35, R);
   }
   l.globalCompositeOperation = 'source-over';
-  // ---- a soft edge: feather tips out past the form here and there, on the back and the breast, never a line
-  for (let i = 0; i < (cock ? 12 : 10); i++) {
-    const a = R() * TAU, lx = Math.cos(a) * B[2], ly = Math.sin(a) * B[3], t = B[4], nx = Math.cos(a + t), ny = Math.sin(a + t);
-    if (ny < -0.4) continue;
-    const x = B[0] + lx * Math.cos(t) - ly * Math.sin(t), y = B[1] + lx * Math.sin(t) + ly * Math.cos(t), col = ny > 0.3 ? c.light : c.base, len = 6 + R() * 4, sg = R() < 0.5 ? 1 : -1;
-    stroke(l, X(x - nx * 6), Y(y - ny * 6), X(x + nx * len * 0.25 - ny * sg * len), Y(y + ny * len * 0.25 + nx * sg * len), 6 + R() * 3, css(col), 0.22 + R() * 0.2, R);
+  yield;
+  // ---- the edge, broken all round: dabs across it from inside to out, in the colours there, and bites taken out of it,
+  // so the form is a fuzzy mass and never an outline
+  {
+    const edgeAt = () => {
+      const r = R();
+      if (r < 0.68 || (!P.tail && !P.sickle && !P.neck)) { const a = R() * TAU, lx = Math.cos(a) * B[2], ly = Math.sin(a) * B[3], t = B[4]; return [B[0] + lx * Math.cos(t) - ly * Math.sin(t), B[1] + lx * Math.sin(t) + ly * Math.cos(t), Math.cos(a + t), Math.sin(a + t), ly / B[3]]; }
+      const pl = (r < 0.84 && (P.tail || P.sickle)) ? (P.tail || P.sickle) : (P.neck || P.tail || P.sickle), w = (pl === P.neck ? P.nw : P.tw) * 0.45, sp = smooth(pl), j = Math.floor(R() * (sp.length - 1)), f = R();
+      const dx = sp[j + 1][0] - sp[j][0], dy = sp[j + 1][1] - sp[j][1], d = Math.hypot(dx, dy) || 1, sg = R() < 0.5 ? 1 : -1, nx = -dy / d * sg, ny = dx / d * sg;
+      return [sp[j][0] + dx * f + nx * w * (1 - 0.6 * j / sp.length), sp[j][1] + dy * f + ny * w * (1 - 0.6 * j / sp.length), nx, ny, ny];
+    };
+    for (let i = 0; i < (cock ? 120 : 100); i++) {
+      // (laid along the edge, leaning out a little, so it softens and breaks the form and never bristles)
+      const [x, y, nx, ny, hy] = edgeAt(), len = 7 + R() * 7, sg = R() < 0.5 ? 1 : -1, lean = 0.2 + R() * 0.35, ox = -ny * sg * Math.cos(lean) + nx * Math.sin(lean), oy = nx * sg * Math.cos(lean) + ny * Math.sin(lean);
+      const col = hy > 0.3 ? (R() < 0.5 ? c.light : c.base) : hy < -0.3 ? (R() < 0.3 ? c.husk : c.belly) : c.base;
+      stroke(l, X(x - nx * 2 - ox * len * 0.4), Y(y - ny * 2 - oy * len * 0.4), X(x + ox * len * 0.6), Y(y + oy * len * 0.6), 4.5 + R() * 3.5, css(col), 0.22 + R() * 0.28, R);
+      if (i % 50 === 49) yield;
+    }
+    l.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < (cock ? 40 : 34); i++) { const [x, y, nx, ny] = edgeAt(), sg = R() < 0.5 ? 1 : -1, len = 6 + R() * 6; stroke(l, X(x + nx * 3 + ny * sg * len * 0.5), Y(y + ny * 3 - nx * sg * len * 0.5), X(x - nx * 2 - ny * sg * len * 0.5), Y(y - ny * 2 + nx * sg * len * 0.5), 3 + R() * 3, '#000', 0.25 + R() * 0.3, R); }
+    l.globalCompositeOperation = 'source-over';
   }
   // ---- the head: comb, wattle, beak, eye (a dab each, as his are)
   {
     const [hx, hy, hr] = P.head, cs = cock ? 1.6 : 1;
     if (pose === 'back') {
-      l.fillStyle = COMB; l.globalAlpha = 0.85; l.beginPath(); l.ellipse(X(hx), Y(hy + hr * 0.95), 2.6 * cs, 5 * cs, 0, 0, TAU); l.fill(); l.globalAlpha = 1;
+      l.fillStyle = COMB; l.globalAlpha = 0.8; l.beginPath(); l.ellipse(X(hx + hr * 0.4), Y(hy - hr * 0.2), 3.4 * cs, 4.4 * cs, 0.5, 0, TAU); l.fill(); l.globalAlpha = 1;
     } else if (pose === 'front') {
       l.fillStyle = COMB; l.beginPath(); l.ellipse(X(hx), Y(hy + hr + 2 * cs), 2.8 * cs, 6 * cs, 0, 0, TAU); l.fill();
       l.fillStyle = COMB_L; l.globalAlpha = 0.5; l.beginPath(); l.ellipse(X(hx) - 1, Y(hy + hr + 4 * cs), 1.3 * cs, 2.8 * cs, 0, 0, TAU); l.fill(); l.globalAlpha = 1;
@@ -230,8 +251,17 @@ function drawBird(g, lay, kind, pose, c, R) {
       { const [x, y] = at(hr * 0.25, hr * 0.15); l.fillStyle = 'rgba(28,20,12,0.9)'; l.beginPath(); l.arc(x, y, 1.5, 0, TAU); l.fill(); }
     }
   }
+  yield;
   // ---- into the sheet, softened a little (his edges are lost and found)
-  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.filter = `blur(${(lay.canvas.width / CELL) * 1.5}px)`; g.drawImage(lay.canvas, lay.ox, lay.oy); g.filter = 'none'; g.globalAlpha = 0.3; g.drawImage(lay.canvas, lay.ox, lay.oy); g.restore();
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.filter = `blur(${(lay.canvas.width / CELL) * 1.2}px)`; g.drawImage(lay.canvas, lay.ox, lay.oy); g.filter = 'none'; g.restore();
+  yield;
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 0.35; g.drawImage(lay.canvas, lay.ox, lay.oy); g.restore();
+  // ---- the feet in the husk: a few of his pale straws laid low across them
+  for (let i = 0; i < 9; i++) {
+    const x = (R() - 0.5) * (end ? 60 : 70) + (end ? 0 : 6), y = 1 + R() * 6, len = 14 + R() * 20, a = (R() - 0.5) * 0.5;
+    const col = R() < 0.5 ? c.husk : R() < 0.5 ? c.huskL : c.huskD;
+    stroke(g, X(x) - Math.cos(a) * len * 0.5, Yf(y) - Math.sin(a) * len * 0.5, X(x) + Math.cos(a) * len * 0.5, Yf(y) + Math.sin(a) * len * 0.5, 2.2 + R() * 2, css(col), 0.55 + R() * 0.35, R);
+  }
 }
 
 // The sheet of drawings, a drawing at a time (yield between them). col(hex) gives a colour (the work's palette near
@@ -243,13 +273,13 @@ export function* makeAtlas(col, { low = false, kinds = KINDS } = {}) {
   const F = {};
   for (const kind of kinds) {
     const row = kinds.indexOf(kind), K = COLS[kind], c = {}; for (const k of Object.keys(K)) c[k] = col(K[k]);
-    c.leg = new THREE.Color(LEG); c.legD = new THREE.Color(LEG_D);
+    c.leg = new THREE.Color(LEG); c.legD = new THREE.Color(LEG_D); c.husk = col('#b39a68'); c.huskL = col('#d2c196'); c.huskD = col('#8a7450');
     F[kind] = {};
     for (let i = 0; i < POSES.length; i++) {
       const pose = POSES[i], x0 = i * CELL, y0 = row * CELL, R = rngOf(81564 + KINDS.indexOf(kind) * 97 + i * 13);
       g.setTransform(S, 0, 0, S, (x0 + CELL / 2) * S, (y0 + CELL - FOOT) * S);
       lay.setTransform(S, 0, 0, S, (CELL / 2) * S, (CELL - FOOT) * S); lay.ox = x0 * S; lay.oy = y0 * S;
-      drawBird(g, lay, kind, pose, c, R);
+      yield* drawBird(g, lay, kind, pose, c, R);
       g.setTransform(1, 0, 0, 1, 0, 0);
       // (the canvas's v runs down; the texture's up)
       F[kind][pose] = { r: [x0 / AW, 1 - (y0 + CELL) / H, CELL / AW, CELL / H], w: CELL / PX, h: CELL / PX, foot: FOOT / PX };
@@ -348,26 +378,25 @@ export function henView(x, z, hx, hz, ex, ez) {
   _view.flip = (hx * rx + hz * rz) / hl > 0; _view.along = (hx * tx + hz * tz) / (hl * tl);
   return _view;
 }
-// Seen within about 25 degrees of head on or tail on, the front or back drawing dissolves in over the side one: 0 to 1.
-export function endMix(along) { const x = clamp((Math.abs(along) - 0.86) / (0.95 - 0.86), 0, 1); return x * x * (3 - 2 * x); }
-
-// A hen's whole look for one frame, on two cards (a and a + 1) of C: the drawing `pose` (or, mid-change, `from` going
-// as `pose` comes: k 0..1), turned to the eye, and the end drawing dissolving in near head on. Shared by the show and the
-// hen that gets out. o = { x, y, z, hx, hz, scale, show }; ex, ez the eye.
-export function putHen(C, a, F, kind, pose, from, k, o, ex, ez) {
-  const v = henView(o.x, o.z, o.hx, o.hz, ex, ez), em = endMix(v.along), fr = F[kind];
-  const side = em < 0.999, endP = v.along > 0 ? 'front' : 'back';
-  // (an end view mid-change keeps one drawing: there is only one of it)
-  if (em > 0.001) {
-    if (side) {
-      // the side drawing going as the end one comes, on one shared dissolve; a pose change under it is quick and plain
-      C.put(a, o.x, o.y, o.z, v.yaw, 0, 0, fr[pose], o.scale, !v.flip, o.show, -em);
-      C.put(a + 1, o.x, o.y, o.z, v.yaw, 0, 0, fr[endP], o.scale, false, o.show, em);
-    } else { C.put(a, o.x, o.y, o.z, v.yaw, 0, 0, fr[endP], o.scale, false, o.show, 0); C.off(a + 1); }
-    return;
-  }
-  if (from && from !== pose && k < 0.999) {
-    C.put(a, o.x, o.y, o.z, v.yaw, 0, 0, fr[from], o.scale, !v.flip, o.show, -k);
-    C.put(a + 1, o.x, o.y, o.z, v.yaw, 0, 0, fr[pose], o.scale, !v.flip, o.show, Math.max(0.001, k));
-  } else { C.put(a, o.x, o.y, o.z, v.yaw, 0, 0, fr[pose], o.scale, !v.flip, o.show, 0); C.off(a + 1); }
+// A bird's look, kept from frame to frame: which drawing it shows (a side pose, mirrored or not, or its back or front),
+// and the one before while it dissolves away. The end drawing is taken within about 20 degrees of head on or tail on and
+// given back only outside about 30 (so it never flickers at the edge), and every change dissolves over a short, fixed
+// time and is done: no blend is ever held.
+export const DISSOLVE = 0.1;
+export function newLook() { return { cur: null, flip: false, prev: null, pflip: false, since: 9, end: false }; }
+// Into cards a and a + 1 of C: the bird of `kind` in `pose` (a side drawing), at o = { x, y, z, hx, hz, scale, show },
+// seen from (ex, ez); st its look (newLook()), dt the time since the last frame.
+export function putHen(C, a, F, kind, pose, st, dt, o, ex, ez) {
+  const v = henView(o.x, o.z, o.hx, o.hz, ex, ez), al = Math.abs(v.along), fr = F[kind];
+  if (st.end) { if (al < 0.86) st.end = false; } else if (al > 0.94) st.end = true;
+  const name = st.end ? (v.along > 0 ? 'front' : 'back') : pose, flip = st.end ? false : !v.flip;
+  if (name !== st.cur || flip !== st.flip) {
+    if (st.cur) { st.prev = st.cur; st.pflip = st.flip; st.since = 0; } else st.since = 9;
+    st.cur = name; st.flip = flip;
+  } else st.since += dt;
+  const k = st.since / DISSOLVE;
+  if (k < 1 && st.prev) {
+    C.put(a, o.x, o.y, o.z, v.yaw, 0, 0, fr[st.prev], o.scale, st.pflip, o.show, -Math.max(0.001, k));
+    C.put(a + 1, o.x, o.y, o.z, v.yaw, 0, 0, fr[st.cur], o.scale, st.flip, o.show, Math.max(0.001, k));
+  } else { C.put(a, o.x, o.y, o.z, v.yaw, 0, 0, fr[st.cur], o.scale, st.flip, o.show, 0); C.off(a + 1); }
 }

@@ -18,13 +18,12 @@ import * as THREE from 'three';
 import { escapeFor, CELL as KCELL } from './kit.js';
 import { rng } from '../paintlife.js';
 import { LOWMEM } from '../budget.js';
-import { makeAtlas, Cards, putHen } from '../life/husking.js';
+import { makeAtlas, Cards, putHen, newLook } from '../life/husking.js';
 
 const SC = 1.35;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // What she does when she has stopped: [drawing, how long (s)]; a peck is the head down with quick lifts
 const IDLE = [['peck', 2.4], ['stand', 0.9], ['scratch', 1.1], ['peck', 1.8], ['alert', 1.0], ['stand', 0.7], ['peck', 2.6], ['scratch', 0.9], ['stand', 1.2]];
-const D_POSE = 0.075;
 
 escapeFor(81564, {
   name: 'the white hen', tag: 'HEN',
@@ -46,7 +45,7 @@ escapeFor(81564, {
       atlas = r.value; atlas.tex.userData.own = true;      // (her own: let go with her)
     }
     B.F = atlas.F; B.C = new Cards(2, atlas.tex, 'husking-hen'); group.add(B.C.mesh);
-    B.R = rng(81564); B.yaw = E.yaw; B.ph = 0; B.i = 0; B.it = 0; B.pose = 'stand'; B.from = null; B.since = 9; B.o = { x: 0, y: 0, z: 0, hx: 0, hz: 1, scale: SC, show: 1 };
+    B.R = rng(81564); B.yaw = E.yaw; B.ph = 0; B.i = 0; B.it = 0; B.pose = 'stand'; B.look = newLook(); B.trail = { color: '#c6b183', size: 0.009, long: 9, cell: KCELL.wet, every: 0.7, life: 40, side: 0.05, turn: 0 }; B.o = { x: 0, y: 0, z: 0, hx: 0, hz: 1, scale: SC, show: 1 };
   },
 
   pose(E, dt, k) {
@@ -61,11 +60,11 @@ escapeFor(81564, {
     let want = moving ? (Math.floor(((B.ph % 1) + 1) % 1 * 2) ? 'walkB' : 'walkA') : lit ? 'alert' : IDLE[B.i][0];
     if (want === 'peck' && (B.it % 0.9) > 0.68) want = 'stand';
     if (want === 'scratch' && (B.it % 0.5) > 0.28) want = 'stand';
-    if (want !== B.pose) { B.from = B.pose; B.pose = want; B.since = 0; } else B.since += dt;
+    B.pose = want;
     // (in the group's own space: the kit stands the group at E and scales it as it comes out; the card faces the eye)
     const g = E.group, cam = k.G.camera.position, sc = g ? g.scale.x || 1 : 1, o = B.o;
     o.x = 0; o.y = 0; o.z = 0; o.hx = Math.sin(B.yaw); o.hz = Math.cos(B.yaw);
-    putHen(B.C, 0, B.F, 'white', B.pose, B.from, Math.min(1, B.since / D_POSE), o, (cam.x - E.x) / sc, (cam.z - E.z) / sc);
+    putHen(B.C, 0, B.F, 'white', B.pose, B.look, dt, o, (cam.x - E.x) / sc, (cam.z - E.z) / sc);
     B.C.flush(0, 0);
   },
 
@@ -73,7 +72,7 @@ escapeFor(81564, {
   hide(L, S) { if (S.dropWhite) S.dropWhite(L); },
 
   // now and then a shred of husk, caught in her feathers, dropped on the floor behind her
-  trail() { return { color: '#c6b183', size: 0.009, long: 9, cell: KCELL.wet, every: 0.7, life: 40, side: 0.05, turn: (Math.random() - 0.5) * 2.6 }; },
+  trail(E) { const t = E.build && E.build.trail; if (!t) return null; t.turn = (Math.random() - 0.5) * 2.6; return t; },      // (one object, kept: nothing new a frame)
 
   // a soft cluck or two, now and then; none in a lamp
   voice(E, k, vol) {
