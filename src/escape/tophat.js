@@ -1,4 +1,4 @@
-// Out of Mount's Bar-room Scene (Gallery 161): the black hat off the floor, out on its own.
+// Out of Mount's Bar-room Scene (Gallery 161): the dark beaver hat off the floor, out on its own.
 //
 // It is the one that lies on its side by the chair at the left of the picture, the hat of the man in the long pale
 // coat, who has taken it off (src/life/30709-bar-room-scene.js, where it rolls round and stands itself up). Out in the
@@ -72,20 +72,20 @@ escapeFor(30709, {
       if (dt > 0) B.w = B.w * 0.8 + 0.2 * wrap(B.psi - p0) / dt;
       // (rolling, it comes back over the kit's point, no faster than a quarter of a metre a second)
       const o = Math.hypot(B.ox, B.oz), q = o > 1e-4 ? Math.max(0, o - 0.25 * dt) / o : 0; B.ox *= q; B.oz *= q;
-      if (B.still > 0.25) { B.mode = 'settle'; B.t = 0; from(); B.from = { psi: B.psi, sig: B.sig, w: Math.abs(B.w) > 0.2 ? B.w : 0.6 * B.ts }; B.taps = 0; B.landed = false; }
+      if (B.still > 0.25) { B.mode = 'settle'; B.t = 0; from(); B.from = { psi: B.psi, sig: B.sig, w: Math.abs(B.w) > 0.2 ? B.w : 0.6 * B.ts }; B.taps = 0; B.landed = false; B.calmS = calm; }
     } else if (B.mode === 'settle') {
       // two beats, as in the show: up onto its brim, over the edge of it on the floor, to a lean; then round on that edge,
       // faster and faster, leaning less and less, rattling, and down flat
-      B.t += dt; const x = Math.min(1, B.t / SETTLE), lean = calm ? 0.2 : 0.3, cam = k.G.camera.position, near = Math.max(0, 1 - Math.hypot(cam.x - E.x, cam.z - E.z) / 7);
+      B.t += dt; const x = Math.min(1, B.t / SETTLE), lean = B.calmS ? 0.2 : 0.3, cam = k.G.camera.position, near = Math.max(0, 1 - Math.hypot(cam.x - E.x, cam.z - E.z) / 7);
       if (x < UP) { B.phi = HAT.LIE + (lean - HAT.LIE) * sm(x / UP); pivot(); }
       else {
         const xb = (x - UP) / (1 - UP);
         if (!B.landed) { B.landed = true; if (near > 0.05 && dt > 0) k.synth.note(160, 0.09, { type: 'sine', vol: 0.014 * near, attack: 0.002 }); }
         B.phi = lean * Math.pow(1 - xb, 0.8);
-        B.psi = B.from.psi + Math.sign(B.from.w) * TAU * (calm ? 0.5 : 1) * (xb * xb + 1.6 * xb * xb * xb);
+        B.psi = B.from.psi + Math.sign(B.from.w) * TAU * (B.calmS ? 0.5 : 1) * (xb * xb + 1.6 * xb * xb * xb);
         // (the rattle of its brim, each time its low side comes round: heard only near it)
         const n = Math.floor(Math.abs(B.psi - B.from.psi) / PI);
-        if (n > B.taps) { B.taps = n; if (near > 0.05 && dt > 0) k.synth.note(200 + 40 * x, 0.06, { type: 'sine', vol: (calm ? 0.005 : 0.009) * (0.4 + x) * near, attack: 0.002 }); }
+        if (n > B.taps) { B.taps = n; if (near > 0.05 && dt > 0) k.synth.note(200 + 40 * x, 0.06, { type: 'sine', vol: (B.calmS ? 0.005 : 0.009) * (0.4 + x) * near, attack: 0.002 }); }
       }
       if (x >= 1) B.mode = 'stand', B.phi = 0;
       else if (going) { B.mode = 'tip'; B.t = 0; from(); }

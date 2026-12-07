@@ -11,41 +11,44 @@
 // So who is in it decides what may move. The dancer is poor, drunk and the joke of the room: he is not brought out and
 // his dance is not played, not as a figure, a shadow or a beat. The boy is a child. The men who urge him on are doing
 // it at his expense, so their clapping is not played either. The man in the corner the museum reads as kept apart, and
-// the show does not speak for him: nothing is put near his side of the picture, no light, no door. They all stay in
+// the show does not speak for him: nothing is put near his side of the picture, no light, no door, and the hat keeps to
+// the left half of the floor, where it lies in the picture, from first to last. They all stay in
 // the picture as Mount painted them, and nothing of the drink (the jug, the tin cup, the bottles), the pipe or the axe
 // comes out. What is left is the room itself and what lies on its floor. And on the floor, at the left, by the foot of
-// a chair, lies a hat: a tall black beaver, the hat of the man in the long pale coat, who has taken it off. It lies on
+// a chair, lies a hat: a dark beaver with a low bell crown, the hat of the man in the long pale coat, who has taken it off. It lies on
 // its side, as a hat put down in a hurry does, which is the one way a hat can move by itself: it rolls.
 //
-// Look, and his floor is laid out under the picture, plank by plank from the wall outwards with a soft knock as each
-// goes down: broad pale boards along the wall as they run across his room, the joints fine and faint, the grain long
-// drags of lighter and darker paint, his light on them from the left and in front, palest in the middle as his floor
-// is, and its edge his paint running out in dragged strokes over the gallery floor. The hat lies on it as it lies in
-// the picture, under the left of the frame, its crown to the right. A board creaks. It rocks, a little and then more,
-// and goes: on the edge of its brim, round towards its crown as a tall hat must, out towards you, lolloping as the
-// curl of its brim comes under it, its open side towards you as it comes past and its lining showing, then round and
-// back along under the picture, slowing, its crown to you. And as it slows it comes up: over the edge of its brim that
-// is on the floor, the crown rising, with a soft knock as the brim lands; then round and round on that edge as a spun
-// coin goes, faster and faster, leaning less and less, rattling on the boards, and down flat with a last soft clack:
-// standing, right way up, as a hat set down on a table, under the picture. The eye goes up to where it came from. While you keep looking it
+// Look, and his floor is laid out under the left half of the picture, board by board from the middle to either side,
+// with a soft knock now and then: narrow pale boards, fawn going to grey, running out from the wall into the room as they
+// run in his, each its own length and tone, the joints fine and faint, the grain long drags of lighter and darker
+// paint, and his warm light lying on them in a pool where the hat is. The hat lies on it as it lies in the picture,
+// under the left of the frame, its crown to the right. A board creaks. It rocks, a little and then more, and goes: on
+// the edge of its brim, round towards its crown as a hat must, out towards you, lolloping as the curl of its brim comes
+// under it, its open side towards you as it comes past and its lining showing, then on round, once, at one even turn,
+// back to where it lay, slowing. And as it slows it comes up: over the edge of its brim that is on the floor, the crown
+// rising, with a soft knock as the brim lands; then round and round on that edge as a spun coin goes, faster and faster,
+// leaning less and less, rattling on the boards, and down flat with a last soft clack: standing, right way up, as a hat
+// set down on a table, where it lay, under the left of the picture. The eye goes up to where it came from. While you keep looking it
 // stands there. When you stop, it goes over on its side again, as it lies in the picture, and the hat and the boards go,
 // the furthest boards first. While the toy is near it all stays: drive into the hat and it goes over, away from you,
-// rolls off round its crown, knocks off the skirting or the toy, and stands itself up again.
+// rolls off round its crown (kept to his boards, on the left), knocks off the skirting or the toy, and stands itself up again.
 //
-// Made, as he made it, smoothly and in his light. The hat is two and a half times life (a bell crown, the band, the brim
-// curled up at the sides and let down at front and back, its bound edge), with his light painted into it from the
-// upper left and in front, as in the picture, not the room's: black felt is a warm dark grey where it turns to the light,
-// with a cool grey sheen on its shoulders, the lining a warm dark brown, the leather band paler at the opening; and over
-// the smooth form lie several hundred small soft touches of paint, long ones up the crown as his brush went, so that its
-// surface and its edge are his paint and not a smooth shell. Its shadow lies on the boards to the right and back, as
+// Made, as he made it, in his light. The hat is two and a half times life (his low bell crown, the band, the brim
+// curled up at the sides and let down at front and back), with his light painted into it from the upper left and in
+// front, as in the picture, not the room's: the felt a warm dark brown-grey, lighter where it turns to the light, a
+// grey-olive sheen on its shoulders, the lining a warm dark brown, the leather band paler at the opening; and over the
+// form lie some six hundred soft touches of paint in his browns and grey-olive lights, long ones up the crown as his
+// brush went, and round the turn of the top and the brim's edge they reach past it, so its outline is his touches,
+// broken and lost, not a turned edge. Its shadow lies on the boards to the right and back, as
 // every shadow in the picture does. Its sounds are the boards and the felt: soft knocks, a creak, the low roll of the
 // brim, the rattle and the clack. There is no music: the picture's only music is the one this show will not play.
 // With "Reduce motion and flashing" it rocks less, goes round on its brim at half the speed and every sound is softer;
 // nothing flashes at any setting.
 //
 // Where it stands: alone on the east wall of 161; the seven other living pictures in the room are on the west wall,
-// twenty-three metres away, and nothing of theirs comes near. The boards reach 1.3 m along the wall either way and 1.25 m
-// out; the hat is never higher than 0.61 m (on its side), and the frame begins at 1.25 m, so nothing is ever in front of
+// twenty-three metres away, and nothing of theirs comes near. The boards reach from 1.3 m left of the picture's middle
+// to under its middle, and 1.3 m out; the hat's round keeps between 0.26 and 0.9 m out and left of the middle, and it
+// stands where it lay. It is never higher than 0.61 m (on its side), and the frame begins at 1.25 m, so nothing is ever in front of
 // a picture, and a rolling hat is kept off the wall. Nothing is solid to the toy. Two draw calls: the boards (one shader)
 // and the hat (one mesh). It is built a slice at a time (L.slices). The hat also gets out (src/escape/tophat.js); while
 // it is out the boards are laid and nothing is on them.
@@ -63,9 +66,10 @@ const PI = Math.PI, TAU = PI * 2;
 // A bell-crowned beaver of the 1830s, in life metres (the mesh is scaled S): the crown's profile from the brim up, the
 // band, the brim with its sides curled up and its front and back let down a little, and its bound edge.
 export const S = 2.5;                                                        // two and a half times life, on the floor in front of you
-const RC = 0.077, RB = 0.121, HH = 0.169, RT = 0.085;                       // band radius, brim edge, crown height, top edge
+const RC = 0.077, RB = 0.121, HH = 0.146, RT = 0.087;                       // band radius, brim edge, crown height, top edge
 const OVAL = 0.93, OVB = 0.965;                                              // the crown is oval (side to side), the brim less so
-const CROWN = [[0.0772, 0], [0.0768, 0.012], [0.0762, 0.03], [0.0759, 0.05], [0.0766, 0.075], [0.0786, 0.1], [0.0811, 0.125], [0.0835, 0.146], [0.0851, 0.158], [0.0853, 0.1636], [0.0838, 0.1674], [0.08, 0.1688], [0.06, 0.1693], [0.03, 0.1696], [0, 0.1697]];
+// his low bell: in at the band, waisted a little, out to a wide top with a soft round edge
+const CROWN = [[0.0768, 0], [0.0762, 0.012], [0.0752, 0.03], [0.0748, 0.045], [0.0758, 0.065], [0.0785, 0.088], [0.0818, 0.108], [0.0846, 0.124], [0.0866, 0.134], [0.0874, 0.14], [0.0866, 0.1442], [0.083, 0.1458], [0.06, 0.1466], [0.03, 0.147], [0, 0.1471]];
 const BAND = [0.004, 0.031];
 // lying on its side it rests on the edge of its brim and the edge of its crown's top, so its axis dips this much
 // towards the crown; standing, on its brim
@@ -114,35 +118,44 @@ export function hatGeometry(rand) {
     const ix = g.index.array; g = g.toNonIndexed(); g.userData.q = Array.from(ix, k => qs[k]);
     put(g, 1);
   }
-  // its bound edge: a little roll round the rim
-  {
-    const pts = []; for (let i = 0; i < 96; i++) pts.push(brimAt(i / 96 * TAU, 1, new THREE.Vector3()));
-    let g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 96, 0.0032, 6, true);
-    g = g.toNonIndexed(); g.userData.q = new Array(g.attributes.position.count).fill(1.08);
-    put(g, 1);
-  }
-  // his touches: soft dabs lying on it, long ones up the crown as his brush went, round ones on the top, along the brim
+  // his touches: soft dabs lying on it, long ones up the crown as his brush went, round ones on the top, along the brim;
+  // in his warm browns and grey-olive lights as well as the felt's own dark, and the ones at the turn of the top and at the
+  // brim's edge reach past it, so that the hat's outline is his touches, broken and lost, not a turned edge
   {
     const list = [], n = new THREE.Vector3(), t = new THREE.Vector3(), b = new THREE.Vector3(), p = new THREE.Vector3(), q0 = new THREE.Vector3(), q1 = new THREE.Vector3();
-    const add = (pp, nn, tt, w, l, tone) => list.push({ p: pp.clone(), n: nn.clone().normalize(), t: tt.clone().normalize(), w, l, tone });
-    for (let i = 0; i < 280; i++) {
-      // (each kept inside the crown, between the band and the turn of the top: none stands out past its edge)
-      const w = 0.013 + rand() * 0.01, l = 2.0 + rand() * 1.2, hl = w / 2 * l, th = rand() * TAU, y = 0.034 + hl + rand() * Math.max(0, 0.128 - 2 * hl);
-      const r = crownR(y), dr = (crownR(y + 0.004) - crownR(y - 0.004)) / 0.008;
+    const WARM = [1.1, 1.0, 0.88], OLIVE = [1.0, 1.04, 0.92], tint = (k, c) => [k * c[0], k * c[1], k * c[2]];
+    const tone = () => { const r = rand(); return r < 0.08 ? tint(1.1 + rand() * 0.08, OLIVE) : r < 0.34 ? tint(0.99 + rand() * 0.07, WARM) : r < 0.6 ? tint(0.87 + rand() * 0.06, WARM) : tint(0.93 + rand() * 0.06, WARM); };
+    const add = (pp, nn, tt, w, l, c, lift = 0.0018) => list.push({ p: pp.clone(), n: nn.clone().normalize(), t: tt.clone().normalize(), w, l, c, lift });
+    const side = (th, y, w, l, c, lift) => {
+      const r = crownR(Math.min(y, HH - 0.004)), dr = (crownR(Math.min(y + 0.004, HH - 0.002)) - crownR(Math.max(0, y - 0.004))) / 0.008;
       p.set(r * Math.sin(th) * OVAL, y, r * Math.cos(th)); n.set(Math.sin(th) / OVAL, -dr, Math.cos(th)); t.set(dr * Math.sin(th) * OVAL, 1, dr * Math.cos(th));
-      const tone = rand() < 0.1 ? 1.14 + rand() * 0.1 : rand() < 0.3 ? 0.84 + rand() * 0.08 : 0.94 + rand() * 0.12;
-      add(p, n, t, w, l, tone);
+      add(p, n, t, w, l, c, lift);
+    };
+    for (let i = 0; i < 300; i++) {
+      const w = 0.012 + rand() * 0.011, l = 1.8 + rand() * 1.3, hl = w / 2 * l, th = rand() * TAU, y = 0.032 + hl + rand() * Math.max(0, HH - 0.04 - 2 * hl);
+      side(th, y, w, l, tone());
     }
+    // (round the turn of the top: standing up past it, a broken edge against whatever is behind)
+    for (let i = 0; i < 70; i++) { const w = 0.01 + rand() * 0.008, l = 1.3 + rand() * 0.5, th = (i + rand() * 0.8) / 70 * TAU; side(th, HH - 0.007 - w * l * 0.5 + 0.004 + rand() * 0.002, w, l, tone(), 0.0022); }
     for (let i = 0; i < 46; i++) {
-      const w = 0.014 + rand() * 0.01, l = 1.3 + rand() * 0.5, a = rand() * TAU, r = Math.sqrt(rand()) * Math.max(0, 0.072 - w / 2 * l); p.set(r * Math.sin(a) * OVAL, 0.1697, r * Math.cos(a)); n.set(0, 1, 0); t.set(Math.cos(a + 1.2 * rand()), 0, -Math.sin(a + 1.2 * rand()));
-      add(p, n, t, w, l, 0.9 + rand() * 0.2);
+      const w = 0.014 + rand() * 0.012, l = 1.3 + rand() * 0.5, a = rand() * TAU, r = Math.sqrt(rand()) * 0.082; p.set(r * Math.sin(a) * OVAL, HH + 0.0005, r * Math.cos(a)); n.set(0, 1, 0); t.set(Math.cos(a + 1.2 * rand()), 0, -Math.sin(a + 1.2 * rand()));
+      add(p, n, t, w, l, tone());
     }
+    // the brim: along it, and round its edge in place of a bound rim, each lying a little past it
     for (let i = 0; i < 100; i++) {
-      const th = rand() * TAU, q = 0.25 + rand() * 0.5;
+      const th = rand() * TAU, q = 0.22 + rand() * 0.55;
       brimAt(th, q, p); brimAt(th, q + 0.04, q0); brimAt(th + 0.02, q, q1);
       const dq = q0.clone().sub(p), dt = q1.clone().sub(p); n.crossVectors(dt, dq);
       if (n.y < 0) n.negate();
-      add(p, n, dt, 0.009 + rand() * 0.006, 1.8 + rand() * 1.0, 0.9 + rand() * 0.12);
+      add(p, n, dt, 0.009 + rand() * 0.007, 1.8 + rand() * 1.0, tone());
+    }
+    for (let i = 0; i < 84; i++) {
+      const th = (i + rand() * 0.7) / 84 * TAU, q = 0.93 + rand() * 0.06;
+      brimAt(th, q, p); brimAt(th, q + 0.04, q0); brimAt(th + 0.02, q, q1);
+      const dq = q0.clone().sub(p), dt = q1.clone().sub(p); n.crossVectors(dt, dq);
+      if (n.y < 0) n.negate();
+      const r = rand(), c = r < 0.3 ? tint(1.2 + rand() * 0.2, OLIVE) : tone();      // (the bound edge, catching his light here and there)
+      add(p, n, dt, 0.008 + rand() * 0.006, 2.2 + rand() * 1.2, c, 0.0015);
     }
     const P = new Float32Array(list.length * 18), N = new Float32Array(list.length * 18), C = new Float32Array(list.length * 18), A = new Float32Array(list.length * 24);
     const Q = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
@@ -151,8 +164,8 @@ export function hatGeometry(rand) {
       const seed = rand();
       Q.forEach(([qx, qy], j) => {
         const o = i * 18 + j * 3, w = d.w / 2, l = w * d.l;
-        P[o] = d.p.x + b.x * qx * w + t.x * qy * l + d.n.x * 0.0013; P[o + 1] = d.p.y + b.y * qx * w + t.y * qy * l + d.n.y * 0.0013; P[o + 2] = d.p.z + b.z * qx * w + t.z * qy * l + d.n.z * 0.0013;
-        N[o] = d.n.x; N[o + 1] = d.n.y; N[o + 2] = d.n.z; C[o] = C[o + 1] = C[o + 2] = d.tone;
+        P[o] = d.p.x + b.x * qx * w + t.x * qy * l + d.n.x * d.lift; P[o + 1] = d.p.y + b.y * qx * w + t.y * qy * l + d.n.y * d.lift; P[o + 2] = d.p.z + b.z * qx * w + t.z * qy * l + d.n.z * d.lift;
+        N[o] = d.n.x; N[o + 1] = d.n.y; N[o + 2] = d.n.z; C[o] = d.c[0]; C[o + 1] = d.c[1]; C[o + 2] = d.c[2];
         A[i * 24 + j * 4] = 2; A[i * 24 + j * 4 + 1] = qx; A[i * 24 + j * 4 + 2] = qy; A[i * 24 + j * 4 + 3] = seed;
       });
     });
@@ -177,7 +190,7 @@ export function hatMaterial(col, uLd, { floorY = 0 } = {}) {
   const u = {
     uLd: { value: uLd }, uK: { value: 1 }, uFloor: { value: floorY },
     uGone: { value: 0 }, uLamp: { value: 0 },
-    uDark: { value: col('#0e0b09', 0.1) }, uMid: { value: col('#1d1814', 0.1) }, uLit: { value: col('#36302a', 0.12) }, uSheen: { value: col('#5a584c', 0.1) },
+    uDark: { value: col('#17120e', 0.1) }, uMid: { value: col('#2a221b', 0.1) }, uLit: { value: col('#463c31', 0.1) }, uSheen: { value: col('#6d6a56', 0.1) },
     uLin: { value: col('#2b1e15', 0.12) }, uLeath: { value: col('#56402b', 0.15) }, uBoard: { value: col('#6e5a44', 0.2) },
   };
   // (drawn with the transparent things, after the gallery's lamp pools, though nothing of it is see-through: a pool's
@@ -239,17 +252,20 @@ export function hatMaterial(col, uLd, { floorY = 0 } = {}) {
 }
 
 // ------------------------------------------------------------------ the floor --
-// His boards, laid along the wall as they run across his room: broad pale pine, each plank its own tone, the joints a
-// thin dark line, two nails at each joist, a long grain; his light from the left and in front, palest in the middle
-// of the room, and the hat's shadow on them, cast to the right and back as every shadow in the picture is.
-const BW = 0.34, OUT0 = 0.06;            // a board's width (twice life, as the hat is), and where the first one's edge is
+// His boards, as they run in his room: out from the wall into the room, narrow, pale fawn-grey, each its own length and
+// tone, the joints faint, the grain a long drag of lighter and darker along each; his warm light lying in a pool where
+// the hat is, and the hat's shadow on them, cast to the right and back as every shadow in the picture is. Only as much
+// floor as the hat needs: under the left half of the picture, where his hat lies, and a little way beyond.
+const BW = 0.17, FU = -0.42;             // a board's width (as the hat is, two and a half times his); the floor's middle, along the wall
 
-// The path it rolls, (u, out) of the point of its brim that is on the floor: from where it lies (its crown to the
-// right, as in the picture, under the left of the frame) out towards you and round, back under the picture.
-const PATH = [[-0.6, 0.36], [-0.6, 0.64], [-0.44, 0.94], [-0.1, 1.1], [0.3, 1.1], [0.55, 1.01], [0.6, 0.89], [0.45, 0.83], [0.2, 0.84]];
+// The path it rolls, (u, out) of the point of its brim that is on the floor: once round a circle on the left half, out
+// towards you and round, from where it lies (its crown to the right and a little out, as in the picture, under the
+// left of the frame) back to the same place. A round, so it turns at one even rate, never faster.
+const RING = { u: -0.36, o: 0.58, r: 0.32, a0: 210 * PI / 180 };
+const PATH = Array.from({ length: 25 }, (_, i) => { const a = RING.a0 - i / 24 * TAU; return [RING.u + RING.r * Math.cos(a), RING.o + RING.r * Math.sin(a)]; });
 const T_R1 = 2.15, T_R2 = 2.58, T_ROLL = 3.2, D_ROLL = 2.9, T_SET = T_ROLL + D_ROLL, D_SET = 1.9;
 const UP = 0.36, LEAN = 0.3;             // (of the settle: the part spent coming up onto its brim; how far it leans then, radians)
-const V_END = 0.34, RHO = 0.5;          // (m/s as it ends its roll; and, for the toy's pushes, the round it rolls on)
+const V_END = 0.34, RHO = 0.5, PIVOT = 0.3;         // (m/s as it ends its roll; for the toy's pushes, the round it rolls on; how much of a true pivot over its brim's edge it makes coming up, so that it stands where it lay)
 
 // a few points round its brim and its crown's top, scaled (to keep it off the wall)
 const RIMS = []; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; RIMS.push(new THREE.Vector3(Math.sin(a) * RB * OVB, 0, Math.cos(a) * RB).multiplyScalar(S), new THREE.Vector3(Math.sin(a) * RT * OVAL, HH, Math.cos(a) * RT).multiplyScalar(S)); }
@@ -259,7 +275,7 @@ const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 lifeFor(30709, {
   title: /^Bar-room Scene/,
   word: 'hat',
-  stage: { out: 1.3, half: 1.1, cam: { dist: 2.5, height: 1.25, side: 0.26, fov: 60, lookU: 0.0, lookOut: 0.45, lookH: 0.95, floorOut: 1.05 } },
+  stage: { out: 1.2, half: 1.1, cam: { dist: 2.5, height: 1.25, side: -0.18, fov: 60, lookU: -0.22, lookOut: 0.45, lookH: 0.95, floorOut: 1.05 } },
   wake: 2, ret: 2.4,
   linger: { near: 3.6, max: 32 },
 
@@ -293,7 +309,7 @@ lifeFor(30709, {
       const u = this.fu = {
         uO: { value: L.floor(0, 0) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) }, uGrow: { value: 0 },
         uHat: { value: new THREE.Vector4(0, 0, 0, 0) }, uHatC: { value: new THREE.Vector4(1, 0, 0, 0) },
-        uB0: { value: col('#4f4030', 0.15) }, uB1: { value: col('#6c5a46', 0.15) }, uB2: { value: col('#85705a', 0.15) }, uB3: { value: col('#2c2219', 0.1) },
+        uB0: { value: col('#6a5f52', 0.1) }, uB1: { value: col('#817566', 0.1) }, uB2: { value: col('#978b79', 0.1) }, uB3: { value: col('#4a3f33', 0.1) },
       };
       const g = new THREE.PlaneGeometry(3.6, 2.3 + L.wall); g.rotateX(-Math.PI / 2);
       const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false });
@@ -308,39 +324,34 @@ float bvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
           .replace('#include <map_fragment>', `#include <map_fragment>
 {
   vec2 lq = lifeP.xz - uO.xz; float su = dot(lq, uAx.xy), so = dot(lq, uAx.zw);
-  float jf = (so + ${(BW - OUT0).toFixed(3)}) / ${BW.toFixed(3)}; float j = floor(jf), fo = fract(jf);
-  // the patch: as much floor as the hat needs, under the picture and out a little way; its edge is his paint running
-  // out along the boards, a ragged end of dragged strokes, not a line
-  float ang = atan(so + 0.15, su), ew = 1.0 + 0.05 * sin(ang * 3.0 + 1.3) + 0.035 * sin(ang * 7.0 + 0.4);
-  float e = length(vec2(su / 1.3, (so + 0.15) / 1.55)) / ew;
-  float drag = bvn(vec2(su * 1.4 + 3.0, so * 15.0)) * 0.65 + bvn(vec2(su * 4.0, so * 41.0)) * 0.35;
-  float edge = smoothstep(0.0, 0.025, 0.9 - e - (drag - 0.5) * 0.36);      // (paint covers or it does not: a crisp, broken end)
-  if (j < 0.0 || edge <= 0.0) discard;
-  // the planks along each board, their butt joints staggered
-  float plank = 1.6 + 0.9 * bh1(j + 5.1), off = bh1(j + 8.9) * plank;
-  float pu = (su + off) / plank, k = floor(pu), fu = fract(pu), hk = bh2(vec2(j, k));
-  // laid from under the picture outwards, a plank at a time (and taken up again the other way)
-  float mu = clamp((k + 0.5) * plank - off, -1.3, 1.3), mo = (j + 0.5) * ${BW.toFixed(3)};
-  float dist = length(vec2(mu * 0.78, mo)) / 1.7 + 0.12 * hk;
-  float a = clamp((uGrow * 1.3 - dist) / 0.1, 0.0, 1.0) * edge;
+  // the boards run out from the wall; each its own length, ends cut square, the further from the middle the shorter
+  float jf = (su - ${FU.toFixed(3)} + 2.0 * ${BW.toFixed(3)} * 40.0) / ${BW.toFixed(3)}; float j = floor(jf), fo = fract(jf);
+  float bu = (j + 0.5) * ${BW.toFixed(3)} - 2.0 * ${BW.toFixed(3)} * 40.0, hj = bh1(j + 3.7), hj2 = bh1(j + 9.1);
+  float span = 1.0 - pow(bu / 0.88, 2.0);
+  float len = span > 0.0 ? 1.18 * sqrt(span) + 0.16 * (hj - 0.5) : -1.0;
+  if (len < 0.12 || so > len + 0.08) discard;
+  // (each board's end is his paint running out along it: broken into streaks, not cut)
+  float streak = bvn(vec2(fo * 9.0 + j * 3.3, so * 2.5)) * 0.7 + bvn(vec2(fo * 23.0 + j, so * 9.0)) * 0.3;
+  float endA = smoothstep(0.0, 0.03, len - so + (streak - 0.5) * 0.16) * smoothstep(0.0, 0.3, span);
+  // laid board by board, from the middle out to either side (and taken up the other way)
+  float a = clamp((uGrow * 1.3 - abs(bu) / 0.95 - 0.12 * hj2) / 0.12, 0.0, 1.0) * endA;
   if (a <= 0.0) discard;
-  // the wood, as he paints it: each plank its own tone, long soft drags of lighter and darker along it, the grain
-  // barely there; the boards cup a little at their edges
-  float tone = mix(0.92, 1.08, hk) * (0.97 + 0.06 * bh1(j * 1.7 + 0.3));
-  float s1 = bvn(vec2(su * 0.9 + hk * 17.0, so * 9.0)), s2 = bvn(vec2(su * 3.2 + hk * 5.0, so * 30.0 + j));
-  vec3 c = mix(uB1, uB2, 0.15 + 0.5 * s1 + 0.2 * (s2 - 0.5)) * tone;
-  c = mix(c, uB0, smoothstep(0.62, 0.95, bvn(vec2(su * 1.1 + j * 5.0 + hk * 9.0, fo * 3.5))) * 0.3);
-  c *= 1.0 - 0.06 * smoothstep(0.55, 1.0, fo) + 0.03 * smoothstep(0.45, 0.0, fo);
-  // the joints between the boards and the plank ends: fine dark lines, as faint as his
+  // a butt joint here and there along a board
+  float plank = 0.9 + 0.8 * hj2, pu = (so + hj * plank) / plank, fu = fract(pu), hk = bh2(vec2(j, floor(pu)));
+  // the wood as he paints it: pale, greyed, each board its own tone, the grain long soft drags along it
+  float tone = mix(0.93, 1.07, hk) * (0.97 + 0.06 * hj);
+  float s1 = bvn(vec2(su * 26.0 + hk * 7.0, so * 1.1 + j)), s2 = bvn(vec2(su * 70.0 + j, so * 3.5 + hk * 5.0));
+  vec3 c = mix(uB1, uB2, 0.2 + 0.45 * s1 + 0.2 * (s2 - 0.5)) * tone;
+  c = mix(c, uB0, smoothstep(0.66, 0.95, bvn(vec2(fo * 3.0 + j * 5.0, so * 1.3 + hk * 9.0))) * 0.25);
+  // the joints: fine, and as faint as his
   float jl = min(fo, 1.0 - fo) * ${BW.toFixed(3)}, je = min(fu, 1.0 - fu) * plank;
-  c = mix(c, uB3, max((1.0 - smoothstep(0.002, 0.007, jl)) * 0.55, (1.0 - smoothstep(0.0015, 0.006, je)) * 0.4));
-  // darker towards its ragged edge, as his floor is towards the corners of the room
-  c *= mix(0.74, 1.0, smoothstep(0.98, 0.45, e));
-  // his light: from the left and in front, palest in the middle of the floor, falling away to the right
-  float lt = 0.8 + 0.3 * exp(-pow((su + 0.25) / 1.15, 2.0) - pow((so - 0.8) / 0.85, 2.0));
-  lt *= 1.0 - 0.14 * smoothstep(-0.4, 1.6, su) - 0.08 * smoothstep(0.3, 0.0, so);
-  lt *= 0.72;                                                               // (the gallery is lit for the night: his floor no brighter than its own)
-  c *= lt;
+  c = mix(c, uB3, max((1.0 - smoothstep(0.0015, 0.006, jl)) * 0.32, (1.0 - smoothstep(0.0012, 0.005, je)) * 0.25));
+  // a little darker at the board ends and the outer boards, as his floor is towards the corners
+  c *= mix(0.8, 1.0, smoothstep(0.0, 0.35, len - so)) * mix(0.82, 1.0, smoothstep(0.0, 0.5, span));
+  // his light: a warm pool where the hat is, from the left and in front
+  float pool = exp(-pow((su + 0.42) / 0.62, 2.0) - pow((so - 0.55) / 0.5, 2.0));
+  float lt = (0.62 + 0.36 * pool) * 0.72;                                    // (the gallery is lit for the night: his floor no brighter than its own)
+  c *= lt * mix(vec3(1.0), vec3(1.08, 1.0, 0.86), pool);
   // the hat's shadow: lying, a long one along it with its cast to the right and back; standing, round under its brim
   vec2 p = vec2(su, so), hb = uHat.xy, cd = uHatC.xy, cp = vec2(-cd.y, cd.x), Ls = normalize(vec2(0.62, -0.5));
   vec2 m1 = hb + cd * 0.17, q1 = vec2(dot(p - m1, cd) / 0.22, dot(p - m1, cp) / 0.075);
@@ -383,10 +394,9 @@ float bvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
       const E2 = {}; this.rollPose(L, this.len - 0.01, E2);
       this.w0 = wrapA(E.psi - E2.psi) / (0.01 / V_END);
       const he = c.getTangentAt(1, new THREE.Vector3()); this.hEnd = [he.x, he.z];
-      const F = this.finalPose = {}; this.settlePose(L, D_SET, this.endPose, this.hEnd, V_END, this.w0, F, L.calm);
     }
     this.pose = { bu: 0, bo: 0, by: 0, psi: 0, phi: LIE, sig: 0, vis: 0 };
-    this.sim = { mode: 'stand', t: 0, v: 0, hu: 0, ho: 0, cu: 0, co: 0, s0: null, h: [0, 0], w0: 0, v0: 0 };
+    this.sim = { mode: 'stand', t: 0, v: 0, cu: 0, co: 0, h: [0, 0], c: [1, 0], hh: [0, 0], E: {}, w0: 0, v0: 0, ts: 1, calm: false };
     this.taps = 0; this.hidden = false;
   },
 
@@ -420,8 +430,6 @@ float bvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
   settlePose(L, tau, E, h, v0, w0, P, calm) {
     const x = clamp01(tau / D_SET), a = UP, lean = calm ? 0.2 : LEAN;
     const d = this.crownOf(L, E.psi, this._d || (this._d = [0, 0]));
-    // the edge on the floor, as it begins (behind its middle while it lies on its side: cos(phi) < 0)
-    const cu = E.bu + d[0] * R_S * Math.cos(E.phi), co = E.bo + d[1] * R_S * Math.cos(E.phi);
     if (x < a) {
       const k = ease.inOut(x / a);
       P.phi = E.phi + (lean - E.phi) * k; P.psi = E.psi;
@@ -432,8 +440,9 @@ float bvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
       P.psi = E.psi + sp * (1.0 * xb * xb + 1.6 * xb * xb * xb);
       P.sig = E.sig + this.sgn * (v0 / R_S) * D_SET * a * 0.5;
     }
-    const c = Math.cos(x < a ? P.phi : lean);
-    P.bu = cu - d[0] * R_S * c; P.bo = co - d[1] * R_S * c;
+    // (its middle comes away from where its crown pointed as it turns over the edge on the floor: PIVOT of a true pivot)
+    const c = (Math.cos(E.phi) - Math.cos(x < a ? P.phi : lean)) * R_S * PIVOT;
+    P.bu = E.bu + d[0] * c; P.bo = E.bo + d[1] * c;
     P.by = Math.max(0, R_S * Math.sin(P.phi)) + 0.0045 * S * (1 - Math.min(1, Math.sin(P.phi) * 4));
     P.x = x; P.up = x >= a;
     return P;
@@ -497,17 +506,19 @@ float bvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
       this.fu.uGrow.value = ease.out(ramp(t, 0.05, 1.9));
       P.vis = ease.smooth(ramp(t, 0.45, 1.25));
       if (floorLoud) this.layKnocks(L, t);
+      if (t < T_SET) this.calmS = calm;
       if (t < T_ROLL) {
         // where it lies; then it rocks, a little and then more, and goes
         const r = (0.05 * Math.sin(PI * ramp(t, T_R1, T_R1 + 0.38)) - 0.085 * Math.sin(PI * ramp(t, T_R2, T_R2 + 0.6))) * (calm ? 0.6 : 1);
         this.rollPose(L, r, P);
         if (loud && !this.creaked && t > T_R1) { this.creaked = true; this.creak(L); }
       } else if (t < T_SET) {
+        this.calmS = calm;      // (the setting as the spin begins holds for the spin: switched mid-spin, it does not jump)
         const x = (t - T_ROLL) / D_ROLL, s = this.len * (this.fa * x * x * x + this.fb * x * x);
         this.rollPose(L, s, P);
         if (loud && !this.rolled) { this.rolled = true; this.rumble(L); }
       } else {
-        this.settlePose(L, t - T_SET, this.endPose, this.hEnd, V_END, this.w0, P, calm);
+        this.settlePose(L, t - T_SET, this.endPose, this.hEnd, V_END, this.w0, P, this.calmS);
         if (loud) this.rattle(L, P, this.endPose);
       }
       this.sim.mode = 'show';
@@ -536,16 +547,18 @@ float bvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
   play(L, dt, P, loud) {
     const sim = this.sim, veh = L.k.G.vehicle;
     if (sim.mode === 'show') sim.mode = 'stand';
-    const me = L.local(veh.pos.x, veh.pos.z), vu = veh.vel.x * L.tx + veh.vel.z * L.tz, vo = veh.vel.x * L.nx + veh.vel.z * L.nz;
-    const du = P.bu - me.u, dO = P.bo - me.out, dd = Math.hypot(du, dO) || 1, toward = (vu * du + vo * dO) / dd;
+    // (where the toy is, along and out of the wall: worked here, not with L.local, which makes an object a frame)
+    const ex = veh.pos.x - L.cx, ez = veh.pos.z - L.cz, mu = ex * L.tx + ez * L.tz, mo = ex * L.nx + ez * L.nz;
+    const vu = veh.vel.x * L.tx + veh.vel.z * L.tz, vo = veh.vel.x * L.nx + veh.vel.z * L.nz;
+    const du = P.bu - mu, dO = P.bo - mo, dd = Math.hypot(du, dO) || 1, toward = (vu * du + vo * dO) / dd;
     const hit = dd < 0.62 && toward > 0.22 && Math.abs(veh.pos.y - L.y) < 0.4;
     const prev = P.psi;
     if (sim.mode === 'stand') {
       if (hit) {
         // over it goes, its crown away from the toy; it will roll off to the side the toy was going
-        sim.mode = 'tip'; sim.t = 0; sim.c = [du / dd, dO / dd];
-        if (sim.c[1] < -0.3 && P.bo < 1.0) sim.c = [sim.c[0] < 0 ? -1 : 1, 0];      // (pushed at the wall, it goes over along it)
-        const psi = this.yawTo(L, sim.c[0], sim.c[1]); sim.E = { ...P, psi, sig: P.sig + wrapA(P.psi - psi) };      // (standing, the same hat: its yaw and its spin traded)
+        sim.mode = 'tip'; sim.t = 0; sim.c[0] = du / dd; sim.c[1] = dO / dd;
+        if (sim.c[1] < -0.3 && P.bo < 1.0) { sim.c[0] = sim.c[0] < 0 ? -1 : 1; sim.c[1] = 0; }      // (pushed at the wall, it goes over along it)
+        const psi = this.yawTo(L, sim.c[0], sim.c[1]); Object.assign(sim.E, P); sim.E.psi = psi; sim.E.sig = P.sig + wrapA(P.psi - psi);      // (standing, the same hat: its yaw and its spin traded)
         sim.v0 = Math.min(1.5, Math.max(0.55, toward * 1.05));
         // (the way the toy was going, unless that is into the wall)
         const sc = ts => { const hu = ts > 0 ? sim.c[1] : -sim.c[1], ho = ts > 0 ? -sim.c[0] : sim.c[0]; return hu * vu + ho * vo + (P.bo < 1.0 ? 3 * ho : 0); };
@@ -558,7 +571,7 @@ float bvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
       sim.t += dt; this.tipPose(L, sim.t / 0.32, sim.E, sim.c[0], sim.c[1], P);
       if (sim.t >= 0.32) {
         // rolling: round its crown, which is to the inside of the turn (c is h turned a right angle, the ts way)
-        sim.mode = 'roll'; sim.v = sim.v0; sim.h = sim.ts > 0 ? [sim.c[1], -sim.c[0]] : [-sim.c[1], sim.c[0]];
+        sim.mode = 'roll'; sim.v = sim.v0; sim.h[0] = sim.ts * sim.c[1]; sim.h[1] = -sim.ts * sim.c[0];
         const sb = R_S * Math.sin(BETA); sim.cu = P.bu - sim.c[0] * sb; sim.co = P.bo - sim.c[1] * sb;      // the point of its brim on the floor
         sim.sg = this.spinSign(L, sim.h, sim.c); sim.sig = P.sig; sim.w = 0;
         if (loud) this.rumble(L, 2.2);
@@ -572,26 +585,26 @@ float bvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
       if (this.bump && sim.h[1] < 0) { sim.h[1] = -sim.h[1]; sim.v *= 0.7; if (loud) this.tap(L, 0.014, 160); }
       this.bump = false;
       // and off the toy, if it rolls into it standing there
-      if (dd < 0.5) { const nu = du / dd, no = dO / dd, d = sim.h[0] * nu + sim.h[1] * no; if (d < 0) { sim.h = [sim.h[0] - 2 * d * nu, sim.h[1] - 2 * d * no]; sim.v *= 0.8; if (loud) this.tap(L, 0.012, 175); } }
-      // turning towards its crown; harder when it is heading off the boards
-      let k = 1 / RHO; const outw = sim.h[0] * sim.cu + sim.h[1] * (sim.co - 0.6);
-      if ((Math.abs(sim.cu) > 0.8 || sim.co > 1.0 || sim.co < 0.5) && outw > 0) k *= 3.2;
+      if (dd < 0.5) { const nu = du / dd, no = dO / dd, d = sim.h[0] * nu + sim.h[1] * no; if (d < 0) { sim.h[0] -= 2 * d * nu; sim.h[1] -= 2 * d * no; sim.v *= 0.8; if (loud) this.tap(L, 0.012, 175); } }
+      // turning towards its crown; harder when it is heading off his boards (which lie under the left half of the picture)
+      let k = 1 / RHO; const outw = sim.h[0] * (sim.cu - FU) + sim.h[1] * (sim.co - 0.55);
+      if ((sim.cu > -0.05 || sim.cu < FU - 0.6 || sim.co > 0.95 || sim.co < 0.45) && outw > 0) k *= 3.2;
       const a = sim.ts * Math.max(0, sim.v) * k * dt, ca = Math.cos(a), sa = Math.sin(a), h0 = sim.h[0], h1 = sim.h[1];
-      sim.h = [h0 * ca - h1 * sa, h0 * sa + h1 * ca];
-      sim.c = sim.ts > 0 ? [-sim.h[1], sim.h[0]] : [sim.h[1], -sim.h[0]];
+      sim.h[0] = h0 * ca - h1 * sa; sim.h[1] = h0 * sa + h1 * ca;
+      sim.c[0] = -sim.ts * sim.h[1]; sim.c[1] = sim.ts * sim.h[0];
       sim.cu += sim.h[0] * sim.v * dt; sim.co += sim.h[1] * sim.v * dt; sim.sig += sim.sg * sim.v * dt / R_S;
       const R = this.reach(sim.sig), sb = Math.sin(BETA);
       P.bu = sim.cu + sim.c[0] * R * sb; P.bo = sim.co + sim.c[1] * R * sb; P.by = R * Math.cos(BETA);
       P.psi = this.yawTo(L, sim.c[0], sim.c[1]); P.phi = LIE; P.sig = sim.sig;
       if (dt > 0) sim.w = wrapA(P.psi - prev) / dt;
       if (sim.v < V_END || sim.co < 0.36) {
-        sim.mode = 'settle'; sim.t = 0; sim.E = { ...P }; sim.hh = sim.h.slice(); sim.vv = Math.max(0, sim.v); sim.w0 = sim.w || 0.6;
+        sim.mode = 'settle'; sim.t = 0; Object.assign(sim.E, P); sim.hh[0] = sim.h[0]; sim.hh[1] = sim.h[1]; sim.vv = Math.max(0, sim.v); sim.w0 = sim.w || 0.6; sim.calm = L.calm;
         this.taps = 0; this.clacked = false; this.landed = false;
       }
       return;
     }
     if (sim.mode === 'settle') {
-      sim.t += dt; this.settlePose(L, sim.t, sim.E, sim.hh, sim.vv, sim.w0, P, L.calm);
+      sim.t += dt; this.settlePose(L, sim.t, sim.E, sim.hh, sim.vv, sim.w0, P, sim.calm);
       if (loud) this.rattle(L, P, sim.E);
       if (sim.t >= D_SET) sim.mode = 'stand';
     }

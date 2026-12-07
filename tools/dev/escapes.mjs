@@ -77,7 +77,7 @@ const TESTS = [
   { key: 'ducks', id: 869, what: 'Hobbema, The Watermill with the Great Red Roof: the three ducks off his pond, in file', lampAt: [23.6, 121.6], herdAt: [24.2, 122.8], doorFrom: [23.4, 121.8], door: [27.6, 121.8], eye: { d0: 2.4, h: 0.7, lift: 0.12 } },
   { key: 'wool', id: 14655, what: 'Renoir, Two Sisters (On the Terrace): the red ball of wool, paying out its strand', lampAt: [66.5, 109], herdAt: [65.5, 112.5], eye: { d0: 2.0, h: 0.6, lift: 0.1 } },
   { key: 'wheatstack', id: 81545, what: 'Monet, Stacks of Wheat (Sunset, Snow Effect): the littlest stack, hopping, with the hiccups', lampAt: [112.5, 110.2], herdAt: [113.5, 110.6], eye: { d0: 2.4, h: 0.8, lift: 0.22 } },
-  { key: 'tophat', id: 30709, what: 'Mount, Bar-room Scene: the black hat off the floor, rolling on its brim', lampAt: [175.5, 160.5], herdAt: [179.5, 163.5], eye: { d0: 2.2, h: 0.75, lift: 0.15 } },
+  { key: 'tophat', id: 30709, what: 'Mount, Bar-room Scene: the beaver hat off the floor, rolling on its brim', lampAt: [175.5, 160.5], herdAt: [179.5, 163.5], eye: { d0: 2.2, h: 0.75, lift: 0.15 } },
 ].filter(t => !ONLY || ONLY.includes(t.key));
 
 const b = await puppeteer.launch({ headless: 'new', protocolTimeout: 900000, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
