@@ -1138,6 +1138,8 @@ SMASHED OPEN. "The service way is open." is "The door is open." (nobody says "se
 | W785 | touch {sec.clue.part} | main.js:1215 | panel / HUD text | CONTROL | setLabel: yes |  |  | keep | open |
 | W786 | [THROUGH THE SHELF \| OVER THE SHELF] | shelves.js (_trick) | callout (minor: dropped if a line is up), 2.2 s, once an air | FEEDBACK | the toy goes through a shelf unit's bay, or over it, in the air (src/shelves.js) |  |  | keep as feedback (added 2026-12-06) | open |
 | W787 | [THROUGH {n} SHELVES \| OVER AND THROUGH {n} SHELVES \| THROUGH THE SHELF \| OVER THE SHELF] + the AIR line | shelves.js (_tricks) | stunt line at the foot, 3.5 s | FEEDBACK | on landing, after one or more shelves in that air |  |  | keep as feedback (added 2026-12-06) | open |
+| W788 | Three ducks are out. | escape/ducks.js (line, said by escapes.js release) | toast once a game, 6 s | STORY | Hobbema's three ducks get out of The Watermill with the Great Red Roof (G213) |  |  | keep as story (added 2026-12-07) | open |
+| W789 | The ducks are home. | escape/ducks.js (back, said by escapes.js _arrive) | toast, 5 s | FEEDBACK | the toy has herded them home |  |  | keep as feedback (added 2026-12-07) | open |
 
 </details>
 
