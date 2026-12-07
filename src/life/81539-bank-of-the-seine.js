@@ -971,7 +971,7 @@ vec4 lay(float s, float v, vec4 rg) { if (s < 0.002 || s > 0.998 || v < 0.006 ||
     const near = Math.max(0, 1 - Math.hypot(G.camera.position.x - L.cx, G.camera.position.z - L.cz) / 12);
     this.lap.set(L.quiet ? 0 : near * (back ? 1 - ramp(Rr, 0.6, 1) : ease.smooth(ramp(c, 0, 1))) * (0.008 + 0.005 * Math.sin(tw * 1.3) ** 2 + 0.01 * this.toyK), 0.3);
     L.voice().level = calm ? 0.8 : 1; L.voice().place();
-    if (showing && !this.told && !L.quiet && c > T_ALL + 0.3) { this.told = true; L.k.say('A woman sits on the bank and looks across the river. The village over there stands up out of its own reflection: now it is there twice, as he painted it.', 6); }
+    if (showing && !this.told && !L.quiet && c > T_ALL + 0.3) { this.told = true; L.k.say('The village stands up out of its own reflection.', 6); }
     if (back && Rr >= 1) this.hide();
   },
 });

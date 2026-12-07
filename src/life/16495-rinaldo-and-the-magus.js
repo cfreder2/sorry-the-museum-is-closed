@@ -843,7 +843,7 @@ vec3 fCol; float fA;`)
     // (the sound reads the setting as it runs too: if it changes, the other score takes over from here)
     if (showing) { const band = this.bands[calm ? 1 : 0]; if (calm !== this.wasCalm) { this.wasCalm = calm; band.from(L.t + 0.3); } band.play(L.t); }
     L.voice().level = calm ? 0.8 : 1; L.voice().place();
-    if (showing && !this.told && !L.quiet && t > T_TOUCH + 0.3) { this.told = true; L.k.say('The magician lays his wand on the shield, as he does in the picture. Here the shield fills with the light of the far shore, and he turns to where the young man stands.', 5.5); }
+    if (showing && !this.told && !L.quiet && t > T_TOUCH + 0.3) { this.told = true; L.k.say('The shield fills with the light of the far shore.', 5.5); }
     if (back && L.ret >= 1) this.hide();
   },
 });

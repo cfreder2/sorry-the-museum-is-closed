@@ -553,7 +553,7 @@ uniform sampler2D tNoise;
     this.mesh.visible = true;
     if (showing) {
       this.sc.play(t);
-      if (!this.told && !L.quiet && t > 2.2) { this.told = true; L.k.say('A hanging is hauled up the wall behind it, in the leaves of its own painted border. Vuillard made this to decorate a library.', 5); }
+      if (!this.told && !L.quiet && t > 2.2) { this.told = true; L.k.say('A hanging is hauled up the wall behind it.', 5); }
     }
     L.voice().place();
   },

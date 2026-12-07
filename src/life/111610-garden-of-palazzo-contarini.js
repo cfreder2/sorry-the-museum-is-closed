@@ -637,7 +637,7 @@ float bedDist(vec2 st) {
     }
 
     // ---- words and sounds
-    if (showing && !this.told && !L.quiet && t > this.pots[0].dep + 0.7) { this.told = true; L.k.say('The potted trees come out to take their places in the garden, two by two.', 4); }
+    if (showing && !this.told && !L.quiet && t > this.pots[0].dep + 0.7) { this.told = true; L.k.say('The potted trees come out, two by two.', 4); }
     if (showing) this.score.play(t);
     L.voice().place();
   },

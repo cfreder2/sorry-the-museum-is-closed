@@ -545,7 +545,7 @@ feature({
     if (c.kind === 'key') k.callout('THE DIRECTOR’S DESK KEY');
     else k.callout(`NEST ${got} / ${this.list.length}`);
     k.say(this._line(v), 0, 8, true);      // (at once, not in its turn: it is about the card that has just come up, and behind other lines it was said after the toy had driven off)
-    if (got >= this.list.length && k.find('nests')) k.say('Every nest found. Whatever is under the museum, the mice have been into it.', 6);
+    if (got >= this.list.length && k.find('nests')) k.say('Every nest found.', 6);
     this._marks();
   },
   // What is said as a nest is read: what the thing is, and where the chain goes from here (nextNest above: the same answer

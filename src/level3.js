@@ -113,7 +113,7 @@ feature({
   active(k) { return !!this.E && k.inRoom('G391', 1); },
   update(dt, k) {
     this.uni.uT.value += dt;
-    once(k, 'cubist', 'Shards in the air. Somewhere they make a picture.', 4);
+    once(k, 'cubist', 'Shards in the air.', 4);
     if (k.close(this.at, 0.42, 0.5) && k.v.kind !== 'drone') {
       k.camClose = { at: this.E, look: this.C };
       this.hold += dt;
@@ -346,7 +346,7 @@ feature({
   },
   active(k) { return !!this.g && k.inRoom('G395', 1); },
   update(dt, k) {
-    if (k.close(this.at, 3.5)) once(k, 'bird', 'A brass egg. It seems to want something to go round it.', 4);
+    if (k.close(this.at, 3.5)) once(k, 'bird', 'A brass egg.', 4);
     if (this.phase === 'shut' && k.pos.y < this.at.y + 1.2) {
       const s = this.lap.step(k.pos);
       if (s === 'done') { this.laps++; k.synth.note([392, 494, 587][Math.min(2, this.laps - 1)], 0.5, { type: 'sine', vol: 0.06 }); if (this.laps >= 3) { this.phase = 'open'; this.t = 0; k.synth.chime([587, 784, 988, 1175]); } }
@@ -425,7 +425,7 @@ feature({
   active(k) { return !!this.doors && k.inRoom('G396', 1); },
   update(dt, k) {
     for (const d of this.doors) d.night.uniforms.uT.value += dt;
-    if (k.close(this.at, 4)) once(k, 'doors', 'A door, standing on its own. With the night in it.', 4);
+    if (k.close(this.at, 4)) once(k, 'doors', 'A door on its own, with the night in it.', 4);
     this.cool -= dt;
     const p = k.pos, v = k.v;
     for (let i = 0; i < this.doors.length; i++) {

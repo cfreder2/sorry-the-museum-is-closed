@@ -355,7 +355,7 @@ lifeFor(218072, {
       this.band.play(t);
       if (!L.quiet) {
         if (this.told < 1 && t > 3.7) { this.told = 1; L.k.say('He holds a stem of pinks: two flowers on one stalk.', 3); }
-        if (this.told < 2 && t > T_SHUT + 1.2) { this.told = 2; L.k.say('The museum thinks his portrait was perhaps one of a pair, with one of his wife: two panels that closed together.', 6); }
+        if (this.told < 2 && t > T_SHUT + 1.2) { this.told = 2; L.k.say('Perhaps one of a pair, with his wife’s portrait.', 6); }
       }
     }
     v.place();

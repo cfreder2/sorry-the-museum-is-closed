@@ -782,8 +782,8 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     L.voice().place();
     if (!ret && L.phase !== 'after') {
       this.band.play(L.t);
-      if (!L.quiet && !this.told && t > 2.3) { this.told = true; L.k.say(out ? 'Evening. The hens are going home.' : 'Evening. The hens Daubigny put on the track are going home. The cock has not noticed yet.', 5); }
-      if (!L.quiet && !this.told2 && t > T_LAMP + 1.1) { this.told2 = true; L.k.say('A lamp is lit. (That is ours: in the picture it is not dark enough yet.)', 4.5); }
+      if (!L.quiet && !this.told && t > 2.3) { this.told = true; L.k.say(out ? 'Evening. The hens are going home.' : 'Evening. The hens are going home. The cock has not noticed.', 5); }
+      if (!L.quiet && !this.told2 && t > T_LAMP + 1.1) { this.told2 = true; L.k.say('A lamp is lit.', 4.5); }
     }
   },
 

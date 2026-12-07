@@ -430,7 +430,7 @@ feature({
     if (k.G.racing) return null;
     const p = k.pos;
     const A = this.noteAt;
-    if (A && this.noteG && this.noteG.visible && Math.abs(p.y - A.y) < 0.8 && Math.hypot(p.x - A.x, p.z - A.z) < 0.9) return { verb: 'READ', act: () => { if (this.showing) { this._showNote(false); return; } this._showNote(true); if (!st.note) { st.note = true; save(); k.say('The Director. Whoever D. was, they meant to send it home.', 0.6, 6); } } };
+    if (A && this.noteG && this.noteG.visible && Math.abs(p.y - A.y) < 0.8 && Math.hypot(p.x - A.x, p.z - A.z) < 0.9) return { verb: 'READ', act: () => { if (this.showing) { this._showNote(false); return; } this._showNote(true); if (!st.note) { st.note = true; save(); } } };
     return null;
   },
   active(k) { return !k.G.racing; },

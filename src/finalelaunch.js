@@ -248,7 +248,7 @@ feature({
   // Whatever is pressed at the console.
   use() {
     const k = this.k, st = this.fin.save.state;
-    if (this.run === 'cue') { k.say('Down to the hangar floor, into the beam.', 4); return; }
+    if (this.run === 'cue') return;
     if (this.run) return;
     if (!this.fin.built) this.fin._build();
     if (!this.hooked) this._hook(k);
@@ -270,11 +270,10 @@ feature({
   _room() {
     const k = this.k, c = this.fin.choice(), n = c.looked, more = c.want - n;
     if (more <= 0) return true;
-    this._screen([`PICTURES ${n} / ${c.want}`, 'LIVING WORKS ONLY']);
+    this._screen([`PICTURES ${n} / ${c.want}`, 'AWAKE ONLY']);
     // Said in the world: the display's empty slots flash, the mouse runs to it, points, and shakes its head. The line is short.
     this._refuse();
-    k.say(`The craft wants ${WORDS[more] || more} more living works.`, 0, 5);
-    if (!this.toldLiving) { this.toldLiving = true; k.say('Wake them with the green lamp: hold E at a painting.', 5.2, 5); }
+    k.say(`The craft wants ${WORDS[more] || more} more pictures.`, 0, 5);
     k.sound.tick && k.sound.tick(0.05, 520, 0.04);
     return false;
   },
@@ -611,7 +610,7 @@ feature({
     this._screen(['PASSENGER', 'HANGAR FLOOR']);
     const out = this._out(); if (out) { const c = k.sound.ctx; motifVoice(c, out, MOTIF[3].midi, c.currentTime + 0.05, 0.42, 0.07); motifVoice(c, out, MOTIF[4].midi, c.currentTime + 0.47, 1.4, 0.07); }
     k.callout('YOUR TURN');
-    k.say('It wants you too. Down to the hangar floor, into the beam.', 0.6, 7);
+    k.say('It wants you too.', 0.6, 7);
     this.mark = { x: F.cx - 6, y: F.fl, z: F.cz, colour: '#d78cff', ring: true };
     G.mapMarks = [...(G.mapMarks || []), this.mark];
   },

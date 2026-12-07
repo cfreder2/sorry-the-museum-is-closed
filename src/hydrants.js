@@ -380,7 +380,7 @@ feature({
     for (let q = 0; q < 12; q++) { const t = Math.random() * 6.283, s = 0.4 + Math.random(); R.drops.add(0, 0.76, 0, Math.cos(t) * s + nx * 1.2, 1 + Math.random() * 1.6, Math.sin(t) * s + nz * 1.2, 1.6, 1, 0.9); }
     for (let q = 0, m = LOWMEM ? 14 : 30; q < m; q++) { const t = q / m * 6.283, s = 2 + Math.random() * 2.6; R.drops.add(Math.cos(t) * 0.12, 0.14, Math.sin(t) * 0.12, Math.cos(t) * s, 0.8 + Math.random() * 2.4, Math.sin(t) * s, 2, 0, 0.9); }
     this._sound('break', k, h);
-    k.once('hydrant', 'The hydrant has sheared off at the base. In this cold the spray freezes where it lands.', 6);
+    k.once('hydrant', 'A hydrant has burst. The spray freezes as it lands.', 6);
     return true;
   },
 

@@ -162,7 +162,7 @@ feature({
     if (this.phase === 'mount') { if (glide(this.start, 1.6)) { this.phase = 'wait'; this.t = 0; kn.rotation.y = Math.PI; } }
     else if (this.phase === 'wait') {
       if (this.inLane(p) && p.z < this.north + 2.5) { this.phase = 'count'; this.t = 0; k.callout('LANCE LEVEL'); }
-      else if (this.t > 40) { k.say('The knight gives up waiting and goes back to his stand.', 3); this.phase = 'return'; }
+      else if (this.t > 40) { k.say('The knight goes back to his stand.', 3); this.phase = 'return'; }
     } else if (this.phase === 'count') {
       if (this.t > 1.2) { this.phase = 'charge'; this.t = 0; this.sp = 1; k.callout('CHARGE'); [392, 523, 659, 784].forEach((f, i) => k.synth.note(f, i === 3 ? 0.7 : 0.18, { type: 'sawtooth', vol: 0.035, at: i * 0.16 })); }
     } else if (this.phase === 'charge') {
@@ -176,13 +176,13 @@ feature({
           this.phase = 'down'; this.t = 0;
           k.synth.noise(0.35, { vol: 0.12, lp: 5000 }); k.synth.note(1240, 0.6, { type: 'square', vol: 0.04 }); k.synth.note(620, 0.9, { vol: 0.05 });
           if (k.find('joust')) k.chips(60);
-          k.callout('A HIT!'); k.say('A clean hit. The knight goes over with a clatter, and the lance is his to keep on the stand.', 4);
+          k.callout('A HIT!'); k.say('A clean hit. Down goes the knight.', 4);
           k.carry.drop('lance'); this.layLance(k, this.rack, true);
         } else {
           this.phase = 'miss'; this.t = 0;
-          k.say(!k.carry.has('lance') ? 'No lance, no joust.' : v.vel.z < 3 ? 'Too slow: you have to meet him at a gallop.' : 'You were in the air: keep your lance level on the ground.', 3.5);
+          k.say(!k.carry.has('lance') ? 'No lance, no joust.' : v.vel.z < 3 ? 'Too slow.' : 'You were in the air.', 3.5);
         }
-      } else if (kn.position.z < this.north) { this.phase = 'miss'; this.t = 0; k.say('He thunders past. Meet him in your lane, at a gallop.', 3.5); }
+      } else if (kn.position.z < this.north) { this.phase = 'miss'; this.t = 0; k.say('He thunders past.', 3.5); }
     } else if (this.phase === 'down') {
       this.tilt.rotation.x = ease(this.tilt.rotation.x, -1.45, 6); kn.position.y = ease(kn.position.y, this.y, 6);
       if (this.t > 3.2) { this.tilt.rotation.x = 0; this.phase = 'return'; }
@@ -190,7 +190,7 @@ feature({
       kn.position.y = ease(kn.position.y, this.y, 6);
       kn.rotation.y = ease(kn.rotation.y, 0, 3);
       this.tilt.rotation.x = this.t > 0.8 && this.t < 2 ? ease(this.tilt.rotation.x, 0.5, 5) : ease(this.tilt.rotation.x, 0, 5);
-      if (this.t > 1 && this.t < 1.1) k.say('He bows. Again, whenever you like.', 3);
+      if (this.t > 1 && this.t < 1.1) k.say('He bows.', 3);
       if (this.t > 2.4) this.phase = 'return';
     } else if (this.phase === 'return') {
       this.barrier.visible = false; this.gate.off = true; this.horse.visible = false; this.lance.visible = false; this.tilt.rotation.x = 0;
@@ -201,7 +201,7 @@ feature({
   inLane(p) { return p.x > this.tx - 1.6 && p.x < this.tx - 0.08 && p.z > this.r.z0 && p.z < this.r.z1; },
   near(v, k) {
     if (this.off || this.phase !== 'idle' || !k.carry.has('lance') || !k.close(this.stand, 2.2)) return null;
-    return { verb: 'JOUST', hint: 'The knight wants his lance back, at the gallop. E to accept the challenge.', act: () => {
+    return { verb: 'JOUST', hint: 'The knight wants his lance back. E to accept the challenge.', act: () => {
       this.phase = 'mount'; this.t = 0; this.horse.visible = true; this.lance.visible = true; this.barrier.visible = true; this.gate.off = false;
       this.kn.rotation.y = Math.atan2(this.start.x - this.kn.position.x, this.start.z - this.kn.position.z);
       k.say('A joust!', 3);
@@ -303,7 +303,7 @@ feature({
     const inDoor = room && k.plan.doorsOf(room.id).some(d => p.x > d.x0 - 0.45 && p.x < d.x1 + 0.45 && p.z > d.z0 - 0.45 && p.z < d.z1 + 0.45);
     this.still = inDoor && speed < 0.3 && Math.hypot(p.x - hx, p.z - hz) > 1.6 ? this.still + dt : 0;
     if (rooms >= 3 || this.still > 1.5) {
-      k.say(rooms >= 3 ? 'The shadow loses the scent and sinks back into the floor.' : 'It snuffles past the doorway and never sees you.', 4);
+      k.say(rooms >= 3 ? 'The shadow sinks back into the floor.' : 'It snuffles past and never sees you.', 4);
       if (k.find('dragon')) { k.callout('LOST THE DRAGON'); k.chips(40); }
       this.phase = 'fade'; return;
     }
@@ -395,7 +395,7 @@ feature({
       if (c.shown < c.t) c.shown = Math.min(c.t, c.shown + dt * 240);
       c.hour.rotation.z = -(c.shown / 720) * TAU; c.minute.rotation.z = -((c.shown % 60) / 60) * TAU;
     }
-    if (k.inRoom('G231_233')) k.once('clocks', 'Twelve clocks, and not one of them agrees with another.', 3.5);
+    if (k.inRoom('G231_233')) k.once('clocks', 'Twelve clocks, and no two agree.', 3.5);
     if (this.midT >= 0) {
       this.midT += dt;
       const mc = this.clocks[11];
@@ -403,7 +403,7 @@ feature({
       if (this.midT > 4.6) {
         if (!this.key.visible) { this.key.visible = true; this.kf = 0.3; this.key.position.set(mc.x + mc.nx * 0.2, this.y + 0.3, mc.z); }
         if (this.kf > 0) { this.kf = Math.max(0, this.kf - dt * 1.4); const s = 1 - this.kf / 0.3; this.key.position.set(mc.x + mc.nx * (0.2 + 0.25 * s), this.y + 0.015 + this.kf, mc.z); this.key.rotation.y += dt * 8; }
-        else if (this.midT > 6 && this.midT < 50) { this.midT = 50; if (k.find('midnight')) k.callout('MIDNIGHT'); k.say('Midnight, everywhere at once. A panel in the tall clock has slid open, and a small brass key has dropped out.', 5); }
+        else if (this.midT > 6 && this.midT < 50) { this.midT = 50; if (k.find('midnight')) k.callout('MIDNIGHT'); k.say('Midnight. A small brass key drops out of the tall clock.', 5); }
       }
     }
     if (this.key.visible && this.key.parent === k.group && !this.kf && k.close(this.keyAt, 0.4, 1)) {
@@ -417,11 +417,11 @@ feature({
     if (this.off) return null;
     const C = this.cab;
     if (C && !C.opening && k.close(C.at, 0.9)) {
-      if (!k.carry.has('clockkey')) return { verb: 'LOCKED', hint: 'A little cabinet, locked. The key must be somewhere.', act: () => k.say('Locked. The key must be somewhere.', 2.5) };
+      if (!k.carry.has('clockkey')) return { verb: 'LOCKED', hint: 'A little cabinet, locked.', act: () => k.say('Locked.', 2.5) };
       return { verb: 'UNLOCK', hint: 'A little cabinet with a brass keyhole. E to try the key.', act: () => {
         C.opening = true; k.carry.drop('clockkey');
-        if (!store.get('feature-clock-cabinet', false)) { store.set('feature-clock-cabinet', true); k.chips(150); k.callout('+150 CHIPS'); k.say('The key turns. Inside: a little stack of chips, left by whoever wound the clocks.', 4); }
-        else k.say('The key turns. The cabinet is empty: you had the chips on an earlier night.', 3.5);
+        if (!store.get('feature-clock-cabinet', false)) { store.set('feature-clock-cabinet', true); k.chips(150); k.callout('+150 CHIPS'); k.say('Inside: a little stack of chips.', 4); }
+        else k.say('Empty. You took the chips on another night.', 3.5);
       } };
     }
     if (this.done || !k.inRoom('G231_233')) return null;

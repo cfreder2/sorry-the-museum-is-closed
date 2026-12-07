@@ -452,7 +452,7 @@ vec3 grC; float grA;`)
     // (it ticks against the wall as it swings on its thread)
     if (showing && !calm && !L.quiet && voice.ctx) for (const [tk, vol] of [[TN1 + 0.212, 0.008], [TN1 + 0.637, 0.004]]) if (T >= tk && this.pT < tk) noise(voice, 0, { d: 0.022, vol, hp: 3200, attack: 0.001 });
     this.pT = T;
-    if (showing && !this.told && !L.quiet && T > TN1) { this.told = true; L.k.say('The needle and thread David never painted come down to her sewing.', 4); }
+    if (showing && !this.told && !L.quiet && T > TN1) { this.told = true; L.k.say('The needle and thread David never painted.', 4); }
     const S = this.S || (this.S = { cover: [0, 0, 0, 0, 0] }), p = this.p, w = this.w, w2 = this.w2;
 
     // ---- the story's clocks: going back, the thread slackens, the needle is drawn home along its stitches, the work follows

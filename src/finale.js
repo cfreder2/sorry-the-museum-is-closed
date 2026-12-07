@@ -238,7 +238,7 @@ feature({
     if (now) { this._blastAt(1); return; }
     this.blastAnim = 0; this.k.sound.grind(2.6);
     this.k.callout('ACCESS GRANTED');
-    this.k.say('The blast door rolls aside. A tunnel runs east, a long way.', 0.4, 6);
+    this.k.say('A tunnel runs east.', 0.4, 6);
     this._build();
   },
   _takeCard() {
@@ -247,7 +247,7 @@ feature({
     if (this.cardMesh) this.cardMesh.visible = this.cardHalo.visible = false;
     k.sound.bell(659.25, 0, 0.06, 1.6); k.sound.bell(987.77, (k.sound.ctx ? k.sound.ctx.currentTime : 0) + 0.12, 0.05, 1.8);      // (bell takes a time on the audio clock)
     k.callout('KEYCARD');
-    k.say('A keycard. PROJECT GREEN CHEESE, it says. And a map of a tunnel, going east.', 0.3, 7);
+    k.say('PROJECT GREEN CHEESE, it says.', 0.3, 7);
     this._blastAt(this.blastK || 0);
     const B = this.F.blast;
     if (B && !this.save.door) { this.cardMark = { x: B.x, y: B.y, z: B.z, colour: '#9fd86a', ring: true }; k.G.mapMarks = [...(k.G.mapMarks || []), this.cardMark]; }
@@ -384,7 +384,7 @@ feature({
     this.tLitAny = any;
     const T = this.k.plan.byId['B-tunnel']; if (T) T.glow = 0.05 + 0.04 * near;
     // (not on the way out: the lockdown starts a few metres in, and a calm line then lands on the chase; said once the run is done)
-    if (inside && !(this.k.G.baserun && (this.k.G.baserun.alarm || (this.k.G.baserun.st && !this.k.G.baserun.st.done))) && !this.told('tunnel')) this.k.say('Under the railway, under Columbus Drive. The lights know you are coming.', 0.6, 6);
+    if (inside && !(this.k.G.baserun && (this.k.G.baserun.alarm || (this.k.G.baserun.st && !this.k.G.baserun.st.done))) && !this.told('tunnel')) this.k.say('Under the railway and Columbus Drive.', 0.6, 6);
   },
   told(id) { if (this.seenRooms.has('told:' + id)) return true; this.seenRooms.add('told:' + id); return false; },
 
@@ -908,8 +908,8 @@ feature({
 
   _archiveLine() {
     const c = this.choice(), n = c.list.filter(q => q.living).length;
-    if (STATES.indexOf(this.save.state) >= STATES.indexOf('played') || n >= c.want) return 'Pictures from upstairs, on easels: the living ones you woke. RECOVERED, say the crates.';
-    return n ? `Twenty easels. On ${n} of them, living pictures you woke upstairs. RECOVERED, say the crates.` : 'Twenty easels, all empty. RECOVERED, say the crates.';
+    if (STATES.indexOf(this.save.state) >= STATES.indexOf('played') || n >= c.want) return 'Copies of the pictures you woke, on easels. RECOVERED, say the crates.';
+    return n ? `Twenty easels. ${n} hold copies of pictures you woke.` : 'Twenty easels, all empty. RECOVERED, say the crates.';
   },
   spots() {
     const out = [], F = this.F; if (!F) return out;

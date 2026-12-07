@@ -425,7 +425,7 @@ lifeFor(62371, {
 
   start(L) {
     this.sc.from(0); this.hold = 0;
-    if (!this.told && !L.quiet) { this.told = true; L.k.say('The museum thinks this portrait was traced from an earlier one. The dark blue outlines still show.', 5); }
+    if (!this.told && !L.quiet) { this.told = true; L.k.say('Perhaps traced from an earlier portrait: the blue outlines show.', 5); }
   },
   back(L) { this.hold = L.t; if (!L.quiet) L.k.synth.noise(0.6, { vol: 0.012, lp: 2000 }); },
   end() { this.hide(); },

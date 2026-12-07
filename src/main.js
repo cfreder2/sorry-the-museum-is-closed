@@ -420,7 +420,7 @@ async function boot() {
   G.vending = new Vending(G, { museum: G.museum, plan, garage, poker: G.poker, sound, stage, resume: () => act('resume'), callout, secrets, trophies, onBuy: p => tm.event('paint-can', p.id) });
   if (G.vending.list.length) secrets.add('vending', 'The vending machines');
   G.hockey = new Hockey(G.museum, plan, sound);
-  G.hockey.onEvent = (text, kind) => { if (text && /^GOAL|^YOU WIN/.test(text)) trophies.flag('goal'); if (text && /^YOU WIN/.test(text)) trophies.flag('pond'); if (text) { callout(text); tm.event('hockey', null, { you: G.hockey.you, bot: G.hockey.bot }); } else if (kind === 'wake') say('The blue car has woken up. First to five: you shoot east, towards the lake.', 0, 6); else if (kind === 'left') say('You have left the pond. The game is off.', 0, 4); };
+  G.hockey.onEvent = (text, kind) => { if (text && /^GOAL|^YOU WIN/.test(text)) trophies.flag('goal'); if (text && /^YOU WIN/.test(text)) trophies.flag('pond'); if (text) { callout(text); tm.event('hockey', null, { you: G.hockey.you, bot: G.hockey.bot }); } else if (kind === 'wake') say('The blue car wakes up. First to five.', 0, 6); else if (kind === 'left') say('The game is off.', 0, 4); };
   G.arcade = new Arcade(G.museum, plan, sound);            // the monitors with games on them (src/arcade.js)
   G.heist = new Heist(G, { say, callout });                // the button in the security control room (src/heist.js)
   // The parcels under the tree can be opened (src/presents.js). The map in one of them leads to a secret not yet found.
@@ -851,7 +851,7 @@ function act(a) {
     case 'newgame': if (G.state === 'title' && !garage.ready()) break; if (G.state === 'title') { newGame(); G.toy = pick.toy; start(true); } break;      // no questions: asked for, done
     case 'pause': if (G.state === 'play' || G.state === 'study') pause(); break;
     case 'resume': G.state = G.study ? 'study' : 'play'; show(null); input.endFrame(); break;      // (the Enter that pressed Carry on is not also a press of LOOK: as in start())
-    case 'way': if (G.wayOffer && G.nav) { const ok = G.nav.goTo(G.wayOffer); say(ok ? `The way to the ${G.wayOffer.label} is lit on the floor and the map.` : `No way found to the ${G.wayOffer.label}.`, 0, 6); G.wayOffer = null; $('bWay').hidden = true; endStudy(); } break;
+    case 'way': if (G.wayOffer && G.nav) { const ok = G.nav.goTo(G.wayOffer); say(ok ? `The way to the ${G.wayOffer.label} is lit.` : `No way found to the ${G.wayOffer.label}.`, 0, 6); G.wayOffer = null; $('bWay').hidden = true; endStudy(); } break;
     case 'leaveRace': if (G.raceSpots) G.raceSpots.quit(); act('resume'); break;
     case 'quit': quit(); break;
     case 'repairAgain': if (G.repair) G.repair.press('again'); break;
@@ -1631,7 +1631,7 @@ function play(dt, real) {
   if (bots) for (const b of R.bots) { b.px = b.x; b.pz = b.z; }
   G.props.update(dt, movers);
   if (G.loose) G.loose.update(dt, movers, v);
-  if (!racing) { G.hockey.update(dt, v); const rk = G.plan.rink; if (rk && !G.roomId && Math.hypot(v.pos.x - rk.x, v.pos.z - rk.z) < 18) once('pond', 'A pond, frozen hard, with a goal at each end and a puck in the middle. Somebody is waiting for a game.', 7); }
+  if (!racing) { G.hockey.update(dt, v); const rk = G.plan.rink; if (rk && !G.roomId && Math.hypot(v.pos.x - rk.x, v.pos.z - rk.z) < 18) once('pond', 'A frozen pond, two goals and a puck.', 7); }
   // Outdoors: tyre tracks, and a word about whatever sculpture you have just come up to.
   G.museum.winter.update(dt, G.t, camera.position, v.kind === 'car' && !v.air && !v.rail && !G.ride && (v.on ? v.on.hill : Math.abs(v.pos.y) < 0.03) ? v : null, set.reduce);
   if (!racing && !G.roomId) for (const a of G.plan.outdoorArt) if ((v.pos.x - a.x) ** 2 + (v.pos.z - a.z) ** 2 < a.r * a.r) once('out:' + a.text, a.text, 6);
@@ -1702,7 +1702,7 @@ function play(dt, real) {
       && G.plan.masses.some(m => x > m.x0 - 0.3 && x < m.x1 + 0.3 && z > m.z0 - 0.3 && z < m.z1 + 0.3 && y < m.top - 0.3)) room = was;
   }
   G.floorY = room ? room.y : 0;                      // the floor of the level you are on: the polish is laid on it, and the map drawn for it
-  if (aloft && v.kind === 'car' && !v.air && !G.roofed) { G.roofed = true; tm.event('roof', G.plan.scaffold && Math.hypot(v.pos.x - G.plan.scaffold.x, v.pos.z - G.plan.scaffold.z) < 16 ? 'scaffold' : G.plan.skiJump && Math.hypot(v.pos.x - G.plan.skiJump.x, v.pos.z - G.plan.skiJump.z1) < 16 ? 'skijump' : 'other'); callout('ON THE ROOF'); sound.lap(); say('Every roof is a floor. Mind the edge, and the open skylights.', 0.6, 7); }
+  if (aloft && v.kind === 'car' && !v.air && !G.roofed) { G.roofed = true; tm.event('roof', G.plan.scaffold && Math.hypot(v.pos.x - G.plan.scaffold.x, v.pos.z - G.plan.scaffold.z) < 16 ? 'scaffold' : G.plan.skiJump && Math.hypot(v.pos.x - G.plan.skiJump.x, v.pos.z - G.plan.skiJump.z1) < 16 ? 'skijump' : 'other'); callout('ON THE ROOF'); sound.lap(); }
   if ((room ? room.id : null) !== G.roomId) {
     const before = G.plan.byId[G.roomId];
     G.roomId = room ? room.id : null;
@@ -1815,7 +1815,7 @@ function play(dt, real) {
     // A feature's verb is set last, so that nothing else nearby relabels the button it has taken.
     if (featNear) { { const fc = featNear.card || (featNear.hint ? hintCard(featNear.hint, featNear.verb) : null); if (fc) actPrompt(...fc); } $('bLook').hidden = false; $('bLook').classList.toggle('locked', !!featNear.lock); $('bLook').lastElementChild.textContent = featNear.verb || 'LOOK'; if (featTap) featNear.act(); }      // (card: [title, line, verb] for the card at the foot of the screen)
     if (v.kind === 'car' && v.under) once('bench', 'You fit under the benches. Nobody else in here ever has.');
-    if (v.kind === 'drone' && v.pos.distanceTo(G.museum.balloonAt) < 3) once('balloon', 'A balloon, lost on somebody\u2019s field trip and never fetched down.', 7);
+    if (v.kind === 'drone' && v.pos.distanceTo(G.museum.balloonAt) < 3) once('balloon', 'A balloon, lost on a field trip.', 7);
     if (v.kind === 'drone' && !room && v.pos.y > 21) once('roofs', 'The roofs of the museum under snow, and the city all round.', 7);
     // Somewhere high to stop and look from.
     const on = v.kind === 'car' && !v.air ? v.on : null;

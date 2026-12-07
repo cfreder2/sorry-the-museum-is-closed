@@ -840,7 +840,7 @@ feature({
     // ---- the stash
     if (!st.stash && this.stashAt && Math.hypot(p.x - this.stashAt.x, p.z - this.stashAt.z) < 1.5) { st.stash = true; save(); k.say('A mouse’s stash.', 0.2, 4, true); k.synth.chime([1175, 1568], { gap: 0.1, dur: 0.6, vol: 0.03 }); }
     // ---- the grille at the far end gives, from inside
-    if (!st.out) { const m = S.mouths[1]; if (Math.abs(p.z - m.z) < 0.7 && p.x < m.x + 1.5 && Math.abs(p.y - k.plan.byId[m.room].y) < 0.5) { st.out = true; save(); this._grilleSet(1, true); k.synth.noise(0.16, { vol: 0.07, lp: 2600 }); k.synth.note(170, 0.3, { type: 'triangle', vol: 0.04 }); k.say('The grille gives. A short way out.', 0.3, 4, true); if (G.tm && G.tm.event) G.tm.event('scav-out', null, { play: Math.round((G.tm && G.tm.play) || 0) }); } }
+    if (!st.out) { const m = S.mouths[1]; if (Math.abs(p.z - m.z) < 0.7 && p.x < m.x + 1.5 && Math.abs(p.y - k.plan.byId[m.room].y) < 0.5) { st.out = true; save(); this._grilleSet(1, true); k.synth.noise(0.16, { vol: 0.07, lp: 2600 }); k.synth.note(170, 0.3, { type: 'triangle', vol: 0.04 }); k.say('The grille gives.', 0.3, 4, true); if (G.tm && G.tm.event) G.tm.event('scav-out', null, { play: Math.round((G.tm && G.tm.play) || 0) }); } }
     // ---- the hum of the building
     if ((this.humT = (this.humT || 0) - dt) <= 0) { this.humT = 2.3; k.synth.note(55, 2.9, { type: 'sine', vol: 0.03, attack: 0.9 }); k.synth.note(82.4, 2.9, { type: 'sine', vol: 0.012, attack: 1.1 }); }
     // ---- the mice, ahead

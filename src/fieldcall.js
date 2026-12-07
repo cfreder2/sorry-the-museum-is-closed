@@ -183,7 +183,7 @@ export class FieldShow {
       if (u < DOWN) {
         const e = 1 - (1 - u / DOWN) ** 3, sx = this.centre.x, sz = this.centre.z;
         o.position.set(sx + (M.x + Math.cos(a0) * R - sx) * e, 140 + (Y - 140) * e, sz + (M.z + Math.sin(a0) * R - sz) * e);
-        if (u < dt * 1.5) this.k.say('Something small has come down to see who was playing.', 0.6, 4);
+        if (u < dt * 1.5) this.k.say('Something small has come down to look.', 0.6, 4);
       } else if (u < DOWN + ROUND) {
         const a = a0 + ((u - DOWN) / ROUND) * TAU * 2;
         o.position.set(M.x + Math.cos(a) * R, Y + Math.sin(u * 3) * 0.12, M.z + Math.sin(a) * R);

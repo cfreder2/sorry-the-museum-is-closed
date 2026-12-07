@@ -493,7 +493,7 @@ float cN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     if (!resumed) this.hide();
     if (this.wasCalm !== L.calm) { this.wasCalm = L.calm; this.sc = this.makeScore(L); }      // (the setting may have changed since it was built)
     this.sc.from(L.t);
-    if (!this.told && !L.quiet) { this.told = true; L.k.say('A cloud comes in on the wind. A shield begins to topple, and the cloud catches it before it can make a sound.', 4.5); }
+    if (!this.told && !L.quiet) { this.told = true; L.k.say('A shield topples. A cloud catches it.', 4.5); }
   },
   back(L) { this.S0.t = L.t; },
   end() { this.hide(); },

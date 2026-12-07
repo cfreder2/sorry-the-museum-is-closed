@@ -616,7 +616,7 @@ lifeFor(146953, {
   start(L) {
     this.hideAll(); this.lastT = -1; this.lastShow = 0; this.leave = null;
     for (const b of this.beasts) b.lastN.fill(-99);
-    if (!TOLD && !L.quiet) { TOLD = true; L.k.say('Potter’s cattle come out onto their patch of dry earth. One lies down and chews the cud.', 4.5); }
+    if (!TOLD && !L.quiet) { TOLD = true; L.k.say('The cattle come out. One lies down to chew the cud.', 4.5); }
   },
   // The look has ended. The show's clock runs on (she goes on chewing); the dark cow, if she has settled, moves off.
   back(L) {

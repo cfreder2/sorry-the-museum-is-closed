@@ -258,7 +258,7 @@ export class Paint {
     try { localStorage.setItem(KEY, JSON.stringify({ img: this.saved, title: this.title, at: Date.now() })); } catch { /* too big or no storage: it still hangs until the page is closed */ }
     this._show();
     this.close();
-    if (this.say) this.say('Hung. It is in the big frame in the Michigan Avenue lobby.');
+    if (this.say) this.say('Hung, in the Michigan Avenue lobby.');
     if (this.onHang) this.onHang();
   }
   /** A new game takes the picture down. */

@@ -364,7 +364,7 @@ lifeFor(16487, {
   start(L, resumed) {
     this.sc.from(0); this.hold = 0;
     for (const c of this.cards) c.done = false;
-    if (!this.told && !L.quiet) { this.told = true; L.k.say('Cézanne wrote that this view was like a playing card: red roofs against the blue sea.', 4.5); }
+    if (!this.told && !L.quiet) { this.told = true; L.k.say('Red roofs on a blue sea, like a playing card.', 4.5); }
   },
   back(L) { this.hold = L.t; if (!L.quiet) L.k.synth.noise(0.7, { vol: 0.014, lp: 2600 }); },
   end() { this.hide(); },

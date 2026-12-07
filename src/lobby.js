@@ -243,7 +243,7 @@ feature({
     const b = this.board; if (!b) return null;
     const dx = k.pos.x - b.x, dz = k.pos.z - b.z, d = Math.hypot(dx, dz), front = dx * b.nx + dz * b.nz;
     if (Math.abs(k.pos.y - b.y) > 1 || d > 3 || front < 0.3) return null;
-    return { verb: 'MAP', hint: 'The museum map. Open it to see the whole building.', act: () => { if (k.G.nav && k.G.nav.open) k.G.nav.open(); } };
+    return { verb: 'MAP', hint: 'The museum map.', act: () => { if (k.G.nav && k.G.nav.open) k.G.nav.open(); } };
   },
   active(k) { return !!this.board; },
   update(dt, k) { const b = this.board; if (b && k.close(b, 7, 1.5)) k.once('lobbymap', 'A museum map, by the doors.', 4); },

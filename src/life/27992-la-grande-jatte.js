@@ -348,7 +348,7 @@ lifeFor(27992, {
     k.synth.chime([1568, 1976, 2349], { gap: 0.07, dur: 0.3, vol: 0.04 });
     if (!W) { if (k.find('monkey')) k.callout('THE MONKEY'); this.toArt(k, false); return; }
     this.state = 'run'; this.s = 0; this.lost = 0; this.told = false; this.dash();
-    k.say('The monkey bolts from under the bench. After it.', 0, 3.5, true);
+    k.say('The monkey bolts from under the bench.', 0, 3.5, true);
   },
   // Its next dash: a HOP along the way, or to just through the next doorway if that is about as far; the last one all the way.
   dash() {
@@ -362,8 +362,8 @@ lifeFor(27992, {
   wait(dt, k, gap) {
     this.lost = gap > AWAY ? this.lost + dt : 0;
     if (this.rest > 0.8 && (this.chat -= dt) < 0 && k.G.state === 'play') { this.chat = Math.min(8, 2.4 + this.rest * 0.15); this.chatter(k, 0.03 * Math.max(0.25, 1 - gap / 30)); this.hopT = 0.3; }
-    if (!this.told && this.rest > 2.5 && this.state === 'run') { this.told = true; k.say('The monkey has stopped to wait for you. It is chattering.', 0, 4, true); }
-    if (this.lost > LOST || this.rest > LOST * 2) { this.state = 'home'; this.then = 'bench'; k.say('The monkey has given you up. It will be back under its bench.', 0, 5, true); }
+    if (!this.told && this.rest > 2.5 && this.state === 'run') { this.told = true; k.say('The monkey waits for you.', 0, 4, true); }
+    if (this.lost > LOST || this.rest > LOST * 2) { this.state = 'home'; this.then = 'bench'; k.say('The monkey goes back under its bench.', 0, 5, true); }
   },
   fidget(dt, calm) { if (!(this.hopT > 0)) return 0; this.hopT -= dt; return Math.sin(Math.max(0, this.hopT) / 0.3 * Math.PI) * (calm ? 0.02 : 0.05); },
   chatter(k, vol) { for (let i = 0; i < 4; i++) k.synth.note(1400 + i * 260, 0.08, { type: 'square', vol, at: i * 0.07 }); },

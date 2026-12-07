@@ -240,14 +240,14 @@ feature({
       R.n++; k.synth.note(hz([72, 76, 79, 84, 79, 76, 79, 84][R.n - 1] || 84), 0.25, { type: 'sine', vol: 0.05 });
       if (R.n >= ROUND) { D.round = null; D.wait = 6; if (k.find('cancan')) k.callout('CAN-CAN!'); else k.say('Bravo! Encore?'); for (const T of this.tiles) T.m.material.opacity = 1; return; }
       R.want = -1; R.at = this._bar(now);
-    } else if ((R.left -= dt) < 0) { k.say(`Out of step, after ${R.n} of ${ROUND}. The band plays on: again from the next bar.`); k.synth.noise(0.25, { vol: 0.06, lp: 600 }); D.round = null; D.wait = 2.5; }
+    } else if ((R.left -= dt) < 0) { k.say(`Out of step, after ${R.n} of ${ROUND}.`); k.synth.noise(0.25, { vol: 0.06, lp: 600 }); D.round = null; D.wait = 2.5; }
   },
   _bar(now) { return (Math.floor(now / BAR) + 1) * BAR; },
   _pick(on) { let i; do i = Math.floor(Math.random() * this.tiles.length); while (i === on || i === this._lastPick); this._lastPick = i; return i; },
   _laps(dt, k) {
     const L = this.lap, v = k.v, dx = v.pos.x - this.rc.x, dz = v.pos.z - this.rc.z, d = Math.hypot(dx, dz), sp = Math.hypot(v.vel.x, v.vel.z);
     const onRing = d > 1.25 && d < 2.7 && Math.abs(v.pos.y - this.r.y) < 0.6;
-    if (!onRing) { if (Math.abs(L.acc) > Math.PI) k.say('Off the ring. Back on, and round again.'); L.acc = 0; L.last = null; L.n = 0; return; }
+    if (!onRing) { if (Math.abs(L.acc) > Math.PI) k.say('Off the ring.'); L.acc = 0; L.last = null; L.n = 0; return; }
     const a = Math.atan2(dz, dx);
     if (L.last !== null) {
       let da = a - L.last; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
@@ -256,7 +256,7 @@ feature({
     }
     L.last = a;
     L.slow = sp < 2.2 ? L.slow + dt : 0;
-    if (L.slow > 0.7) { if (Math.abs(L.acc) > Math.PI) k.say('Too slow for the ring: it wants a gallop.'); L.acc = 0; L.n = 0; L.slow = 0; return; }
+    if (L.slow > 0.7) { if (Math.abs(L.acc) > Math.PI) k.say('Too slow for the ring.'); L.acc = 0; L.n = 0; L.slow = 0; return; }
     const n = Math.floor(Math.abs(L.acc) / (2 * Math.PI));
     if (n > L.n) {
       L.n = n; k.synth.noise(0.12, { vol: 0.07, lp: 3000 }); k.synth.noise(0.12, { vol: 0.07, lp: 3000, at: 0.14 });
@@ -303,7 +303,7 @@ feature({
       limit: 40,
       onPass: (i, n) => { if (i > 0) k.synth.note(hz([62, 64, 66, 67, 69, 71, 73, 74][i - 1] || 74), 0.5, { type: 'sine', vol: 0.045 }); },
       onDone: t => { this._lower(k); k.synth.chime([hz(62), hz(66), hz(69), hz(74)], { vol: 0.045, gap: 0.08 }); if (k.find('pasdedeux')) k.callout('PAS DE DEUX'); else k.say(`Clean, in ${t.toFixed(1)} s. Bravo.`); },
-      onFail: why => { this._lower(k); k.say(why === 'time' ? 'Too slow for the music. Back to the mark.' : why === 'touch' ? 'You touched the barre. Back to the mark, and lightly.' : 'Off the course. Back to the mark.'); },
+      onFail: why => { this._lower(k); k.say(why === 'time' ? 'Too slow for the music.' : why === 'touch' ? 'You touched the barre.' : 'Off the course.'); },
     });
     this.up = 0; this.rise = 0;
   },
@@ -323,7 +323,7 @@ feature({
   _raise(k) {
     this.up = 1; for (const b of this.barres) k.plan.obstacles.push(b.box);
     this.course.start(); k.synth.note(hz(57), 0.4, { type: 'sine', vol: 0.04 });
-    k.once('degas226', 'The barres rise: a slalom for one, through the dancers.');
+    k.once('degas226', 'The barres rise.');
   },
   _lower(k) {
     if (!this.up) return; this.up = 0; this.cool = 2;
@@ -363,7 +363,7 @@ feature({
       press(m, who, vel);
       if (pn.cur !== P || !pn.on) return;
       const t = performance.now() / 1000; hits.push([m, t]); while (hits.length && t - hits[0][1] > 0.3) hits.shift();
-      if (pn.held.size >= 3 || new Set(hits.map(h => h[0])).size >= 3) { if (k.find('musicroom')) { hits.length = 0; k.say('A chord in the music room. The light in the painting hardly moves.'); } }
+      if (pn.held.size >= 3 || new Set(hits.map(h => h[0])).size >= 3) { if (k.find('musicroom')) { hits.length = 0; k.say('A chord in the music room.'); } }
     };
   },
   active(k) { return !!this.P && (k.inRoom('G246', 2) || !!this.osc); },

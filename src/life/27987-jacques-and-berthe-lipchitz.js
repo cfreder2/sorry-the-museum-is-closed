@@ -860,8 +860,8 @@ lifeFor(27987, {
     const back = L.phase === 'return', T = back ? this.bT : (this.T = L.t), r = back ? L.ret : 0, calm = L.calm, J = this.J, Bs = this.Bs, V = this.V, ru = this.ru;
     if (!back) {
       this.band.play(T);
-      if (!this.told && !L.quiet && T > 0.5) { this.told = true; L.k.say('A wedding portrait: Berthe Lipchitz sits, and Jacques stands with a hand on her shoulder.', 4.5); }
-      if (!this.told2 && !L.quiet && T > EASE[0] + 0.3) { this.told2 = true; L.k.say('According to Lipchitz, Modigliani painted this in two days. Lipchitz had him work on for two more weeks, to pay him more.', 6); }
+      if (!this.told && !L.quiet && T > 0.5) { this.told = true; L.k.say('A wedding portrait.', 4.5); }
+      if (!this.told2 && !L.quiet && T > EASE[0] + 0.3) { this.told2 = true; L.k.say('Painted in two days. Lipchitz paid for two weeks.', 6); }
       this.showState(L, T, J, Bs, calm);
     } else this.retState(L, r, J, Bs);
     this.poseB(L, Bs); this.poseJ(L, J);

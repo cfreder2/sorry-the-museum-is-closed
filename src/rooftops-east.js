@@ -162,7 +162,7 @@ feature({
     for (let i = 0; i < HIVES.length; i++) { const d = near2(p, HIVES[i][0], HIVES[i][1] + 0.45); if (d < bd) { bd = d; best = i; } }
     if (bd < 6 * 6) k.once('roofbees', 'The museum’s beehives, wrapped for winter.', 4);
     const close = bd < 1.0 && Math.abs(p.y - this.top) < 1.4;
-    if (close && sp > 2.2 && this.angry <= 0) { this.angry = 3; k.say('Too hard. Gently.', 2.5); }
+    if (close && sp > 2.2 && this.angry <= 0) { this.angry = 3; k.say('Too hard.', 2.5); }
     if (close && sp < 0.3) { if (best !== this.which) { this.which = best; this.still = 0; } this.still += dt; } else { this.still = Math.max(0, this.still - dt * 2); }
     if (close && this.still > 1.6 && this.tally.add('h' + best)) {
       k.synth.chime([392, 494], { gap: 0.1, dur: 0.8, vol: 0.04 });
