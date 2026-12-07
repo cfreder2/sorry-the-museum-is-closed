@@ -1,50 +1,55 @@
 // Tibet, Milarepa on Mount Kailash (c. 1500), Gallery 140. The word: unfurl.
 //
-// A thangka, pigment and gold on cotton, a little under half a metre high: one of the earliest surviving pictures of
-// Milarepa, the poet, singer and teacher whom many Buddhists hold a saint. He sits in his cave on Kailash in his white
-// cotton cloth with its gold flowers, his red meditation band over the shoulder, a quiet half-smile; his disciples stand
-// on either side, his teacher Marpa is in a ring of light over him, and the Five Sisters of Long Life are round the edge.
-// Lake Manasarovar runs in green and blue bands under him, and the snow peaks frame each figure. Over all of it is the
-// sky the painter laid in a deep, worn indigo and filled with clouds: pale pink and cream, vermilion, crimson, green,
-// grey-blue, each a cluster of round lobes edged with a gold line, a curl drawn in every lobe, and a long ribbon of a tail
-// streaming from it as if in wind. The cloth is made to be rolled up and carried, and unrolled where it is to be seen
-// (the museum says so); and every one of his clouds is a curl in the act of opening. So the word is unfurl, which is what
-// happens to the cloth in the room it was made for, and the show is his clouds, unfurling, round the picture.
+// A thangka, pigment and gold on cotton, a little under half a metre high, and one of the earliest surviving pictures
+// of Milarepa, whom the museum calls a beloved Tibetan singer poet, mystic, teacher and Buddhist saint. He sits in his
+// cave on Kailash in his white cotton cloth with its gold flowers, a red band over his shoulder, a quiet half-smile;
+// his disciples stand on either side, his teacher Marpa is in a medallion over him, and the Five Sisters of Long Life
+// are round the edge. Lake Manasarovar runs in wavy green and blue bands under him, and snow peaks frame each figure.
+// Over all of it is the sky, laid in a deep, worn indigo and full of his clouds: dusty pink, vermilion, crimson, green,
+// grey, cream; each a cluster of round lobes inside one line of gold, a curl in every lobe drawn as a dark hairline
+// with a gold line beside it, and a ribbon of a tail streaming from it as if in wind, often curling over at its end.
+// The museum says the cloth was made to be rolled up and carried; it is unrolled where it is to be seen. And every one
+// of his clouds is a curl in the act of opening. So the word is unfurl, which is what is done with the cloth in the
+// room it was made for, and the show is his clouds, unfurling, round the picture.
 //
-// Look at it and his indigo comes out on the wall from behind the frame and spreads round it, the colour of his sky, its
-// edge soft and uneven. Then, one after another, from behind the frame's edges, small tight curls slip out on the wall
-// and drift away from it, and as each goes it opens: the first lobe swells round its curl, the next buds from it, and
-// the next, each with its gold line round it and its spiral turning out inside, until it is one of his clouds, and last
-// its tail streams out behind it. Nearest first: pink and green at his shoulders, then vermilion, grey-blue, crimson,
-// cream further out. The last is the largest, a pale pink and cream one like the great cloud over his peaks: it comes up
-// from behind the top of the frame and opens over it, its tail streaming across, and as it does the sky round the
-// picture warms a little, as if the light were coming. Then nothing hurries. The clouds drift slowly outward and up, their
-// tails waving, and the eye comes back to the still picture among them. While you keep looking, now and then a cloud
-// far out thins into the sky and a new curl comes out from behind the frame and opens. When you stop, they furl up
-// again, tails first, and slip back behind the frame, and his indigo goes in after them.
+// Look at it and the wall round it goes down, slowly, to the indigo of his sky: lit by the picture's own lamp near the
+// frame, going into the dark of the room further off. Then, one after another, from behind the frame's edges, small
+// tight curls slip out on the wall and drift away from it, and as each goes it opens: the first lobe swells round its
+// curl, the next buds from it, and the next, until it is one of his clouds, and last its tail streams out behind it.
+// Nearest first: pink and green at his shoulders, then crimson and cream below, grey, pink, green, crimson above,
+// vermilion and grey furthest out. The last is the largest, pink like the great cloud over his peaks: it comes up from
+// behind the top of the frame, past the lamp, and opens over the picture, its tail streaming across; as it does, the
+// light round the frame warms a little. Then nothing hurries. The clouds drift slowly outward and up, rising and
+// falling a little, their tails waving, and the eye comes back to the still picture among them. While you keep looking,
+// now and then a cloud far out thins into the sky and a new curl comes out from behind the frame and opens. When you
+// stop, they furl up again, tails first, and slip back behind the frame, and the wall comes back to its lamp. Nothing
+// is said on the screen.
 //
-// How it is made: one draw call. Every cloud, and the sky, is one flat card on the wall, a few millimetres off it (the
-// canvas stands four centimetres out: so nothing is ever in front of the picture or of the label, which is in front of
-// them, and the frame hides them as they come from behind it). Nothing is a picture sent up: each card draws itself in
-// its shader as he drew it (five round lobes over one another, back to front, each with its pale core going to its
-// colour at the rim, its curl a spiral line in the darker tone with a pale line beside it, the gold line round it; a
-// ribbon of a tail, gold-edged with a dark line down it and a small hook at its end; a little wobble in every line, and
-// the worn grain of the cotton over it), so a cloud can grow, open and close at any size. The sky is his indigo, mottled
-// and worn, inside a soft uneven edge. The colours are his, taken from the picture and matched to its palette. The build
-// is a few small arrays and one material (well under a millisecond: no slices needed); its shader is compiled and warmed
-// off the main thread before the first look.
+// How it is made: one draw call, an instanced card for the sky and one for each cloud, flat on the wall a few
+// millimetres off it. The canvas stands four centimetres out from the wall and the label one centimetre, so nothing is
+// ever in front of the picture or of its label from any camera (the guard has nothing to cut), and the frame hides a
+// curl until it comes out from behind it. Each cloud is drawn by its shader as he drew it, so it can grow, open and
+// close at any size: five round lobes opening one after another into one flat shape, a deeper tone inside the line, the
+// gold line round the whole with a dark hairline inside it, in each lobe its curl (only the front lobe's where they
+// overlap, and the edge of a front lobe drawn on where it lies over one behind), the tail a ribbon with the same line,
+// ending in its hook; a little wobble in every line, his pigment rubbed paler and darkened in patches, and the grain of
+// the cotton. Their colours are his, read from the picture, and matched to its palette. The sky is his indigo, rubbed
+// and streaked with the weave; its unevenness is worked out once, into a small texture, a few rows at a time (the kit's
+// L.slices: two or three milliseconds a slice), so the frame the toy comes into the next room is not lengthened. On the
+// screen it costs nothing measurable in the room's frame on this machine; its update is a few microseconds and makes
+// nothing.
 //
-// With "Reduce motion and flashing" on (read as the show runs): the clouds drift and their tails wave at half speed, the
-// unfurling is slower, and the warmth comes and goes more gently. Nothing flashes. Sound: only the air: a faint wind that
-// rises as the clouds come out and falls when they go. No music: the picture's own tradition sings Milarepa's songs with
-// their words, and nothing synthesised stands in for that.
+// With "Reduce motion and flashing" on (read as the show runs): everything comes and goes at six tenths of the pace,
+// the clouds drift and their tails wave more slowly, and the wind is softer and eased in. Nothing flashes. Sound: only
+// the air, a faint wind that rises as the clouds come out and falls when they go. No music: the picture's own tradition
+// sings Milarepa's songs with their words, and nothing synthesised stands in for that.
 //
 // Who is in it: a saint, his teacher, his disciples, the five goddesses; every one of them is holy to many people, so
 // none of them comes out, moves or is drawn, in any form (the brief's Care 2), and nothing of the picture is a thing to
-// push, drive through or play with: nothing is on the floor, nothing is solid. Nothing gets loose from it either: it is a
-// devotional picture, in a quiet room (the animals of its meadow, the goddesses' mounts and the dragon stay in it). What
-// the show does not do: it moves no figure, sounds no music and draws nothing over or in front of the picture, because
-// this is a sacred image and only its sky may come out round it.
+// push, drive through or play with: nothing is on the floor, nothing is solid. Nothing gets loose from it either: it is
+// a devotional picture, in a room kept quiet (src/escapes.js), and the animals of its meadow, the goddesses' mounts and
+// the dragon stay in it. What the show does not do: it moves no figure, plays no music and lets nothing out or over the
+// picture, because this is a sacred image, and only its sky may come out round it.
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp } from '../paintlife.js';
 import { LOWMEM } from '../budget.js';
@@ -54,10 +59,10 @@ const TAU = Math.PI * 2;
 // ---------------------------------------------------------------- his clouds
 // Each kind, in the cloud's own units (its body is about one unit across, its anchor the middle of the body; +x is the
 // way its tail streams): five lobes, back to front, [x, y, radius, which way its curl turns]; the tail, a curve from a
-// through b to c, its width at the root (and a hook, not drawn); and his four colours, the flat ground, the deeper
+// through b to c, its width at the root and the size of the hook it curls into; and his four colours, the flat ground, the deeper
 // tone along the lines, the dark of the hairlines and the gold of the line round it.
 const KINDS = [
-  { name: 'pink',      // the great pale cloud over the peaks, upper left: cream at the heart, rose at the rim
+  { name: 'pink',      // the great cloud over the peaks, upper left, and its tail curling over
     lobes: [[-0.31, 0.0, 0.2, 1], [0.27, 0.03, 0.21, -1], [-0.02, 0.13, 0.27, 1], [-0.15, -0.15, 0.17, -1], [0.16, -0.14, 0.17, 1]],
     tail: [[0.22, -0.2], [0.6, -0.42], [0.98, -0.12], 0.092, 0.06], col: ['#b88b79', '#9c665f', '#4a2a24', '#a8843f'] },
   { name: 'vermilion',  // the red clouds on the summits, with their long streaming tails
@@ -84,14 +89,14 @@ const CLOUDS = [
   { u: -0.72, v: 0.2, s: 0.46, k: 0, f: -1, at: 0.9 },
   { u: 0.74, v: 0.1, s: 0.44, k: 2, f: 1, at: 1.15 },
   { u: -0.8, v: -0.46, s: 0.36, k: 4, f: -1, at: 1.55 },
-  { u: 0.98, v: -0.5, s: 0.34, k: 5, f: 1, at: 1.8 },
+  { u: 0.98, v: -0.5, s: 0.34, k: 5, f: 1, at: 1.8, hv: 0 },      // (out from the frame's side above the label, then down beyond it)
   { u: -1.12, v: 0.86, s: 0.42, k: 3, f: -1, at: 2.05 },
   { u: 1.14, v: 0.78, s: 0.44, k: 0, f: 1, at: 2.25 },
-  { u: -0.52, v: 1.3, s: 0.4, k: 2, f: -1, at: 2.55 },
-  { u: 0.66, v: 1.36, s: 0.38, k: 4, f: 1, at: 2.8 },
+  { u: -0.66, v: 1.42, s: 0.4, k: 2, f: -1, at: 2.55 },
+  { u: 0.8, v: 1.46, s: 0.38, k: 4, f: 1, at: 2.8 },
   { u: -1.68, v: 0.1, s: 0.4, k: 1, f: -1, at: 2.95 },
   { u: 1.72, v: 0.2, s: 0.4, k: 3, f: 1, at: 3.1 },
-  { u: 0.0, v: 0.92, s: 0.56, k: 0, f: 1, at: 3.6, crown: true },
+  { u: 0.02, v: 1.08, s: 0.56, k: 0, f: 1, at: 3.6, crown: true },
 ];
 const N = CLOUDS.length;
 const EMERGE = 2.6;                       // seconds for a curl to come out and open
@@ -269,7 +274,7 @@ lifeFor(142526, {
   // Built a slice at a time (the kit's L.slices): the cards and their material at once, then the sky's texture a few rows
   // a slice. A look that comes before it is done holds the picture still, and the show's time starts when it is.
   build(L) {
-    this.done = false; this.ready = false; this.mesh = null; this.wind = null;
+    this.done = false; this.ready = false; this.mesh = null; this.air = null;
     const job = L.slices(this.make(L), () => this.finished(L));
     this.finish = () => job.finish();
   },
@@ -333,14 +338,13 @@ lifeFor(142526, {
     this.P = new THREE.Vector3(); this.S = new THREE.Vector3(); this.Z = new THREE.Matrix4().makeScale(0, 0, 0);
     this.st = CLOUDS.map((C, i) => {
       // behind the frame: where it starts (at the frame's side for those beside it, under its top for those over it)
-      const over = Math.abs(C.v) > 0.85 * Math.abs(C.u) + 0.35, hu = over ? C.u * 0.25 : Math.sign(C.u) * 0.07, hv = over ? 0.16 : Math.max(-0.2, Math.min(0.2, C.v * 0.5));
+      const over = Math.abs(C.v) > 0.85 * Math.abs(C.u) + 0.35, hu = over ? C.u * 0.25 : Math.sign(C.u) * 0.07, hv = C.hv != null ? C.hv : over ? 0.16 : Math.max(-0.2, Math.min(0.2, C.v * 0.5));
       const len = Math.hypot(C.u, C.v - 0.1) || 1;
       return { C, i, hu, hv, du: C.u / len, dv: (C.v - 0.1) / len * 0.6 + 0.4, ph: L.rand() * TAU,
         life: 22 + 9 * L.rand(), speed: 0.007 + 0.006 * L.rand(), bob: 0.6 + 0.5 * L.rand(),
         // (now, and as it was when the look ended, for the way back)
         cu: 0, cv: 0, cs: 0, cunf: 0, ca: 0, cdis: 0, bu: 0, bv: 0, bs: 0, bunf: 0, ba: 0, bdis: 0 };
     });
-    this.wind = L.voice().loop({ lp: 820, hp: 210 });
     this.clock = 0; this.sT = 0; this.bT = 0; this.skyB = 0; this.glowB = 0;
     yield;
     // ---- the sky's unevenness, over its card, a few rows at a time
@@ -351,14 +355,40 @@ lifeFor(142526, {
         data[k] = 255 * vfbm(uu * 1.6 + 3, v * 1.6 + 3); data[k + 1] = 255 * vfbm(uu * 5 + 11, v * 5 + 11);
         data[k + 2] = 255 * vfbm(uu * 4.5 + 5, v * 6 + 5); data[k + 3] = 255 * vnoise(uu * 3.1 + 1.7, v * 3.1 + 1.7);
       }
-      if (j % 6 === 5) yield;
+      if (j % 3 === 2) yield;
     }
   },
 
-  hideAll() { if (!this.mesh) return; this.mesh.visible = false; for (let i = 0; i <= N; i++) this.mesh.setMatrixAt(i, this.Z); this.mesh.instanceMatrix.needsUpdate = true; if (this.wind) this.wind.set(0); },
+  // The air: noise through a band, on the work's own voice (so it is placed at the picture, softer further off); made the
+  // first time it is wanted, a target set only when it changes, and let go after it has been silent a few seconds.
+  blow(L, vol, tau) {
+    const w = this.air;
+    if (!L) { if (w) { try { w.g.gain.setTargetAtTime(0, w.c.currentTime, tau); w.src.stop(w.c.currentTime + tau * 8); } catch { /* stopped */ } this.air = null; } return; }
+    const v = L.voice(), c = v.ctx;
+    if (!c) return;
+    if (!w || w.c !== c) {
+      if (vol <= 0.0004) return;
+      const out = v.out(); if (!out) return;
+      const n = c.sampleRate * 2, buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0, b = 0; i < n; i++) { b = 0.97 * b + 0.03 * (Math.random() * 2 - 1); d[i] = b * 6; }      // (a soft, rounded noise)
+      const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
+      const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 160;
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+      const g = c.createGain(); g.gain.value = 0;
+      src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(out); src.start();
+      this.air = { c, src, g, vol: 0, idle: 0 };
+    }
+    const a = this.air;
+    if (Math.abs(vol - a.vol) > 0.0004 || (vol === 0 && a.vol !== 0)) { a.g.gain.setTargetAtTime(vol, c.currentTime, tau); a.vol = vol; }
+    a.idle = vol > 0.0004 ? 0 : a.idle + 1;
+    if (a.idle > 300) { try { a.src.stop(); } catch { /* stopped */ } a.src.disconnect(); a.g.disconnect(); this.air = null; }
+    v.place();
+  },
+
+  hideAll() { if (!this.mesh) return; this.mesh.visible = false; for (let i = 0; i <= N; i++) this.mesh.setMatrixAt(i, this.Z); this.mesh.instanceMatrix.needsUpdate = true; this.blow(null, 0, 0.3); },
   start() { this.clock = 0; this.sT = 0; },
   back(L) {
-    this.bT = this.sT; this.skyB = this.u ? this.u.uSky.value : 0; this.glowB = this.u ? this.u.uGlow.value : 0;
+    this.bT = this.sT; this.airB = this.airB || 0; this.skyB = this.u ? this.u.uSky.value : 0; this.glowB = this.u ? this.u.uGlow.value : 0;
     if (this.st) for (const s of this.st) { s.bu = s.cu; s.bv = s.cv; s.bs = s.cs; s.bunf = s.cunf; s.ba = s.ca; s.bdis = s.cdis; }
   },
   end() { this.hideAll(); },
@@ -438,9 +468,10 @@ lifeFor(142526, {
     this.mesh.instanceMatrix.needsUpdate = true; this.aI.needsUpdate = true; this.aJ.needsUpdate = true;
     this.mesh.visible = u.uSky.value > 0.001 || live > 0;
     // ---- the air: a faint wind as they come out, and as they go
-    if (!L.quiet && this.wind) {
-      const air = showing ? ease.smooth(ramp(t, 0.6, 3.5)) * (0.75 + 0.25 * Math.sin(this.clock * 0.21)) : (1 - ease.smooth(ramp(r, 0, 2.4)));
-      this.wind.set((calm ? 0.0026 : 0.0042) * air, calm ? 0.8 : 0.4);
+    if (!L.quiet) {
+      const air = showing ? ease.smooth(ramp(t, 0.6, 3.5)) * (0.75 + 0.25 * Math.sin(this.clock * 0.21)) : this.airB * (1 - ease.smooth(ramp(r, 0, 2.4)));
+      if (showing) this.airB = air;
+      this.blow(L, (calm ? 0.005 : 0.008) * air, calm ? 0.9 : 0.45);
     }
   },
 });
