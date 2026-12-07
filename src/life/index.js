@@ -107,3 +107,4 @@ import './220730-study-of-rocks.js';   // 125  Durand, Study of Rocks in Pearson
 import './92975-anushirwan-and-the-owls.js'; // 143  Iran (Tabriz), King Anushirwan and the Owls, from the Khamsa of Nizami: listen
 import './36610-joyous-banquet-guo-ziyi.js'; // 105  Korea, Joyous Banquet of Guo Ziyi: longevity
 import './47089-plum-blossoms-crane.js'; // 134e Xugu, Plum Blossoms, Crane, and Spring: descend
+import './49702-richard-bill.js';   // F1-library  Smibert, Richard Bill: calm
