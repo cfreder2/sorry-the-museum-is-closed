@@ -99,7 +99,7 @@ const NPETAL = 18, MAXSPOT = 40, NSPRAY = 30, NACC = 22, NCLUS = 26;
 lifeFor(47089, {
   title: /^Plum Blossoms, Crane, and Spring/,
   word: 'descend',
-  stage: { out: 1.4, half: 1.6, cam: { dist: 3.0, side: 0.35, height: 0.9, fov: 62, lookU: 0.15, lookOut: 0.5, lookH: 0.95 } },
+  stage: { out: 1.4, half: 1.6, cam: { dist: 3.2, side: 0.35, height: 0.9, fov: 62, lookU: 0.15, lookOut: 0.5, lookH: 0.95 } },
   wake: 2, ret: 2.6,
 
   // The build is light, but the atlas of his brush is drawn a cell at a time between frames, from the moment the toy
