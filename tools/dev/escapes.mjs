@@ -87,7 +87,9 @@ const TESTS = [
   { key: 'hawk', id: 76816, what: 'Basawan and Shankar, the Akbarnama page: the falconer\u2019s hawk, off his glove', lampAt: [111.0, 109.5], herdAt: [108.6, 108.2], eye: { d0: 2.4, h: 0.8, lift: 0.25 } },
   { key: 'icefloe', id: 72801, what: 'Twachtman, Icebound: the ice floe, on a little of the brook', lampAt: [158.6, 173.3], herdAt: [156.0, 165.6], eye: { d0: 2.3, h: 0.85, lift: 0.15 } },
   { key: 'kingfisher', id: 146701, what: 'Bierstadt, Mountain Brook: the small bird off the broken branch (a belted kingfisher)', lampAt: [46.5, 113.5], herdAt: [47.5, 114.2], far: [47.5, 113.0], eye: { d0: 2.4, h: 0.9, lift: 0.35 } },
+  { key: 'magnolia', id: 100829, what: 'Heade, Magnolias on Light Blue Velvet Cloth: the open magnolia, sliding on its two leaves', lampAt: [157.0, 141.0], herdAt: [156.2, 139.6], eye: { d0: 2.2, h: 0.7, lift: 0.1 } },
   { key: 'moon', id: 56905, what: 'Whistler, Nocturne: Blue and Gold: the moonlight, the broken moon on a little of his night water', lampAt: [37.0, 101.5], herdAt: [36.6, 102.6], eye: { d0: 2.4, h: 0.95, lift: 0.1 } },
+  { key: 'raincloud', id: 49195, what: 'Ghasi, Maharana Bhim Singh in Procession: the little rain cloud, raining where it stops', lampAt: [130.5, 111.5], herdAt: [131.2, 108.2], eye: { d0: 2.6, h: 1.0, lift: 0.5 } },
   { key: 'safavidgrey', id: 76869, what: '\'Aliquli Jabbadar, Royal Horse Inspection: the dapple grey, loose', lampAt: [143.5, 109.5], herdAt: [138.4, 106.6], eye: { d0: 2.6, h: 0.9, lift: 0.25 } },
 ].filter(t => !ONLY || ONLY.includes(t.key));
 

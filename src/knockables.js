@@ -2,13 +2,13 @@
 // 2026-12-08: "did we expand the physics to the rest of the rooms? I think desks in offices, etc. basically across the board,
 // we want you to be able to knock stuff around!")
 //
-// src/furnish.js asks knockKind() of every item it sets down. An item that is knockable there is drawn apart from the room's
+// src/furnish.js asks knockOf() of every item it sets down. An item that is knockable there is drawn apart from the room's
 // batches, in its own frame, with its solid parts kept with it and not put in plan.obstacles (Room._draw: the dice are thrown as
 // they always were, so the room comes out as it did, and no batch is split); src/carts.js then moves it, draws it and stops the
 // toy with it. What stands on top of it (a desk's papers, its mug, its lamp) is drawn as parts of its own, named 'top:<kind>',
 // and rides it until it is shoved from under them.
 //
-// Each table (src/knock/office.js, and later the public and the teaching rooms) names the recipes it is for and, for each item,
+// Each table (src/knock/office.js, src/knock/public.js, src/knock/teaching.js) names the recipes it is for and, for each item,
 // the kind of body it becomes there (src/carts.js KIND), or a function of the item's options, its room and the recipe that says
 // so (or null: not this one). Nothing is knockable in a room that is shut, secret (the base and the vault), quiet
 // (src/quietrooms.js), a gallery (galleries have no recipe) or a way through; nothing that holds art; no interaction spot.
@@ -18,17 +18,25 @@
 
 import { QUIET } from './quietrooms.js';
 import { OFFICE } from './knock/office.js';
+import { PUBLIC } from './knock/public.js';
+import { TEACHING } from './knock/teaching.js';
 
-const TABLES = [OFFICE];
+const TABLES = [OFFICE, PUBLIC, TEACHING];
+/** The kinds of body a table brings of its own (src/carts.js KIND takes them in): how heavy, how it slides, tips and sounds. */
+export const KINDS = Object.assign({}, ...TABLES.map(T => T.kinds || {}));
 
 /** The kind of body item `name` (with options o) becomes in this room, or null if it stays fixed down. */
-export function knockKind(name, o, room, recipe) {
+export function knockKind(name, o, room, recipe) { const t = knockOf(name, o, room, recipe); return t ? t.kind : null; }
+/** The same, and whether where it stands to begin with is kept clear of what is set down after the fit-out (a table's `homes`:
+ *  src/furnish.js plan.homes, src/placing.js), so that every mouse, note and lost thing is put just where it was when the thing
+ *  was fixed down. (The offices' table has none: its rooms have been as they are since build .205.) Or null. */
+export function knockOf(name, o, room, recipe) {
   if (!room || !recipe || room.shut || room.secret || room.use === 'secret' || room.passage || QUIET.has(room.id)) return null;
   for (const T of TABLES) {
     if (!T.recipes.has(recipe)) continue;
     const f = T.items[name]; if (!f) continue;
     const k = typeof f === 'function' ? f(o || {}, room, recipe) : f;
-    if (k) return k;
+    if (k) return { kind: k, home: !!T.homes };
   }
   return null;
 }

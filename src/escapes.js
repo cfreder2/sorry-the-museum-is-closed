@@ -72,7 +72,9 @@ import './escape/tophat.js';
 import './escape/hawk.js';
 import './escape/icefloe.js';
 import './escape/kingfisher.js';
+import './escape/magnolia.js';
 import './escape/moon.js';
+import './escape/raincloud.js';
 import './escape/safavidgrey.js';
 // (Seurat's monkey is not an escapee. Its getting-out is the chase in src/life/27992-la-grande-jatte.js (under the bench in 240, away to
 // the Director's whiteboard, back on its lead), and that monkey is the only one there is. The first test of it as an
@@ -105,7 +107,10 @@ const SAVE = 'after-hours.escapes';
 // Mocked by the Soldiers, a scene of the Passion, as the sacred works in 212 are.
 // And in Gallery 141, where the Akbarnama page's hawk gets out (escape/hawk.js): the six gods in their cases there (Shiva
 // Nataraja, the cow and calf, Ganesha, Vishnu on Garuda, Harihara, Varaha); it keeps its distance from each.
-const QUIET_WORKS = [14574, 35688, 31173, 242449, 239143, 78290, 4652, 37698, 18202, 154057, 185222, 4428, 19339, 16499, 24548, 153244, 130706, 99489, 130604, 153539];
+// And in Gallery 142, where Ghasi's little rain cloud gets out (escape/raincloud.js): the gods there (Karttikeya, the
+// crowned Buddha, Ganesha, Durga, the dancing Ganesha, the goddess) and the Paubha banner; no rain comes near them.
+const QUIET_WORKS = [14574, 35688, 31173, 242449, 239143, 78290, 4652, 37698, 18202, 154057, 185222, 4428, 19339, 16499, 24548, 153244, 130706, 99489, 130604, 153539,
+  13853, 101031, 146556, 148358, 148369, 151082, 142517];
 
 const _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _col = new THREE.Color(), _vp = new THREE.Vector4();
 const UP = new THREE.Vector3(0, 1, 0);
