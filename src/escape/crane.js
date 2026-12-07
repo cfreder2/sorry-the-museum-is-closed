@@ -74,7 +74,7 @@ escapeFor(47089, {
     let tall = B.lit = B.lit + ((lit ? 1 : 0) - B.lit) * Math.min(1, dt * 3);
     tall = sm(tall);
     const W = go * (1 - tall), Wi = e * (1 - go) * (1 - tall), Ws = Math.max(0.001, (1 - go) * (1 - e) * (1 - tall));
-    neckMix(P, ['walk', W], ['stand', Ws], ['tall', tall], [cur[0] === 'leap' ? 'bow' : cur[0], Wi]);
+    neckMix(P, 'walk', W, 'stand', Ws, 'tall', tall, cur[0], Wi);
     if (cur[3] === 'work' && Wi > 0.5) { P.neck[4] += 0.1 * Math.sin(t * (calm ? 3 : 6)) * Wi; P.open = 0.3 * Math.max(0, Math.sin(t * (calm ? 3 : 6))) * Wi; }
     // a shake of the wings, or the dance: a bow, then a small leap with the wings half open
     let hop = 0;

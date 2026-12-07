@@ -42,9 +42,9 @@
 // as it comes down, and under its feet). About 370 cards, two triangles each. Nothing is solid; the toy drives through.
 //
 // Where it reaches: the plum from 1.8 m to 0.58 m left of the picture's middle (0.09 m clear of the frame), up to 1.9 m,
-// out to 0.6 m; the crane forms 0.45 m clear of the frame's right side and lands 1.1 m right of the middle, 0.85 m out,
-// clear of the label (0.73 m right, 1.22 m up, which nothing stands in front of from the look); where it crosses in
-// front of the picture in the air it is above 2.8 m, well over the frame from every camera the checks use. It never
+// out to 0.6 m; the crane forms 0.45 m clear of the frame's right side, touches down 1.1 m right of the middle and
+// 0.85 m out and steps on to 0.9 m, its head below the label (0.73 m right, 1.22 m up) from the look; where it
+// crosses in front of the picture in the air it is above 2.8 m, well over the frame from every camera the checks use. It never
 // comes nearer the toy than the toy goes to it. Nothing else in Gallery 134 (east) is alive.
 //
 // The sounds are its own: the wingbeats (low breaths of air), its feet on the floor, its call (two bugled notes and
@@ -76,6 +76,8 @@ const ROOT = [-1.12, 0.24];                       // the plum's foot [along the 
 const T_SOAK = [0.45, 1.35];                      // the crane soaks into the air beside the picture, as he painted it
 const T_UP = 1.6, T_LAND = 4.5;                   // it beats up and away, round over the room, and comes down
 const T_FOLD = [4.95, 5.65], T_CALL = 5.8, T_BLOOM = 6.25, T_LOOK = 7.9, T_IDLE = 9.1, IDLE_CALL = 17;
+// the downbeats of the wings, in show seconds [t, loudness]: three to rise, one in the turn, two to brake
+const BEATS = [[T_UP + 0.05, 1], [T_UP + 0.47, 1], [T_UP + 0.89, 1], [T_UP + 1.35, 0.7], [T_LAND - 0.62, 1.2], [T_LAND - 0.3, 1.2]];
 const RUN = 0.16;                                 // the run-out after it touches down (m), towards the picture
 const NPETAL = 24, MAXSPOT = 76;
 
@@ -295,7 +297,7 @@ lifeFor(47089, {
   compose(L, calm, away) {
     const s = score(L), v = calm ? 0.6 : 1;
     if (away) { s.hit(4.2, { d: 1.8, vol: 0.006 * v, bp: 2400, q: 0.6, attack: 0.4 }); for (let k = 0; k < 14; k++) s.hit(4.3 + k * 0.12 + (k % 3) * 0.03, { d: 0.03, vol: 0.003 * v, hp: 5200, attack: 0.003 }); return s.done(); }
-    for (const [t, k] of this.beats()) s.hit(t, { d: 0.36, vol: 0.022 * k * v, lp: 480, attack: calm ? 0.07 : 0.035 });
+    for (const [t, k] of BEATS) s.hit(t, { d: 0.36, vol: 0.022 * k * v, lp: 480, attack: calm ? 0.07 : 0.035 });
     s.hit(T_LAND, { d: 0.12, vol: 0.016 * v, lp: 260, attack: 0.01 }); s.hit(T_LAND + 0.3, { d: 0.08, vol: 0.008 * v, lp: 300 }); s.hit(T_LAND + 0.55, { d: 0.08, vol: 0.006 * v, lp: 300 });
     // the call: clear bugled notes in pairs, rising (a red-crowned crane's carries a long way); softer when calm
     const call = (t, f, d) => { s.note(t, f, d, { type: 'square', vol: 0.0075 * v, to: f * 1.12, attack: calm ? 0.07 : 0.03 }); s.note(t, f * 2, d * 0.9, { type: 'sine', vol: 0.006 * v, to: f * 2.2, attack: calm ? 0.07 : 0.03 }); };
@@ -308,7 +310,6 @@ lifeFor(47089, {
     return s.done();
   },
   // the downbeats of the wings, in show seconds [t, loudness]
-  beats() { return [[T_UP + 0.05, 1], [T_UP + 0.47, 1], [T_UP + 0.89, 1], [T_UP + 1.35, 0.7], [T_LAND - 0.62, 1.2], [T_LAND - 0.3, 1.2]]; },
 
   hideAll() { if (!this.done) return; this.marks.mesh.visible = false; this.blobs.count = 0; },
   live() { return this.done === true && this.ready !== false; },
@@ -380,7 +381,7 @@ lifeFor(47089, {
     const P = this.P, Wg = P.wing, Lg = P.legs, v = this.v, w = this.w, A = this.at, path = this.path, n = A.length, iPIC = n - 5, iLOW = n - 4, iFLARE = n - 2;
     const s = this.flightS(t);
     path.at(s, v); path.dir(Math.min(0.999, s + 0.002), w);
-    if (t < T_UP) { v.copy(this.W(...this.FROM)); v.y += 0.025 * Math.sin(t * 2.2); path.dir(0.03, w); w.y = 0; w.normalize(); }
+    if (t < T_UP) { const F0 = this.FROM; this.W(F0[0], F0[1], F0[2], v); v.y += 0.025 * Math.sin(t * 2.2); path.dir(0.03, w); w.y = 0; w.normalize(); }
     P.bx = v.x; P.by = v.y; P.bz = v.z; P.yaw = Math.atan2(w.x, w.z);
     const climb = Math.atan2(w.y, Math.hypot(w.x, w.z));
     P.roll = t > T_UP ? -path.bank(s) * 0.6 * sm(t, T_UP, T_UP + 0.5) * (1 - sm(s, A[iLOW], A[iFLARE])) : 0;
@@ -390,14 +391,14 @@ lifeFor(47089, {
     const flyW = Math.max(0, 1 - pic - fl);
     // the beats: three to rise, one in the turn, two at the flare; between them it glides
     let beat = 0, ph = 0;
-    for (const [bt] of this.beats()) { const x = (t - bt + 0.12) / 0.42; if (x > 0 && x < 1) { beat = Math.sin(Math.PI * x) > 0 ? 1 : 0; ph = x; } }
+    for (let j = 0; j < BEATS.length; j++) { const x = (t - BEATS[j][0] + 0.12) / 0.42; if (x > 0 && x < 1) { beat = Math.sin(Math.PI * x) > 0 ? 1 : 0; ph = x; } }
     beat *= (calm ? 0.8 : 1);
     const c = 0.5 + 0.5 * Math.cos(ph * TAU);        // 1: up, 0: down
     Wg.brake = pic * (1 - beat) + fl * 0.55 * (1 - beat);
     Wg.glide = flyW * (1 - beat);
     Wg.up = beat * c; Wg.down = beat * (1 - c);
     P.pitch = lerp(climb * 0.55 + 0.05 * beat, -0.5, pic) + fl * 0.85;
-    this.neckMix(P, ['pic', pic], ['fly', flyW], ['flare', fl]);
+    neckMix(P, 'pic', pic, 'fly', flyW, 'flare', fl);
     Lg.trail = pic + flyW + 0.001; Lg.reach = fl;
     P.toe = 0.15 + 0.85 * fl;
     P.tail = beat * 0.5 + fl;
@@ -408,7 +409,6 @@ lifeFor(47089, {
     const x = ramp(t, T_UP, T_LAND), k = x < 0.15 ? 0.5 * x * x / 0.15 : 0.075 + (x - 0.15) * (1 - 0.075) / 0.85;
     return clamp01(1 - Math.pow(1 - clamp01(k), 1.5));
   },
-  neckMix(P, ...ws) { neckMix(P, ...ws); },
   // On the floor: the run-out with the wings still up as he painted them, the wings folding, the call (the bill to the
   // sky), the look up at the picture; then its idle round.
   groundPose(L, t, calm) {
@@ -468,7 +468,7 @@ lifeFor(47089, {
     }
     const lk = look * (1 - walk) * (1 - preen) * (1 - bow);
     const rest = Math.max(0, still - lk - walk - preen - bow);
-    this.neckMix(P, ['flare', fl], ['stand', rest + 0.001], ['call', call], ['look', lk], ['walk', walk * (1 - preen)], ['preen', preen], ['bow', bow]);
+    neckMix(P, 'flare', fl, 'stand', rest + 0.001, 'call', call, 'look', lk, 'walk', walk * (1 - preen), 'preen', preen, 'bow', bow);
     P.nYaw += lk * this.picYaw(L, P.bx, P.bz, yaw) + 0.25 * Math.sin(t * 0.37) * rest * (calm ? 0.5 : 1);
   },
   // the turn of the neck that brings its head round to the picture's middle, from where it stands
@@ -486,7 +486,7 @@ lifeFor(47089, {
     Wg.fold *= 1 - beat; Wg.brake *= 1 - beat; Wg.up = beat * c; Wg.down = beat * (1 - c); Wg.spread = 1;
     P.pitch = 0.25 * beat; P.open = 0;
     Lg.stand = 1 - sm(x, 0.3, 0.65); Lg.trail = 1 - Lg.stand;
-    this.neckMix(P, ['stand', 1 - beat], ['fly', beat]);
+    neckMix(P, 'stand', 1 - beat, 'fly', beat);
     P.nYaw = 0;
     return 1 - sm(x, 1.3, 2.5);
   },

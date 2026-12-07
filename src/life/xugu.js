@@ -410,8 +410,10 @@ export class Crane {
     this.Bm = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(0, 0, 0, 'YXZ'); this.v = V3(); this.one = new THREE.Vector3(1, 1, 1);
     this.t = [V3(), V3(), V3(), V3(), V3(), V3(), V3(), V3(), V3(), V3(), V3(), V3()];
     this.np = Array.from({ length: 6 }, V3);
-    this.hip = [V3(), V3()]; this.ank = [V3(), V3()]; this.ft = [V3(), V3()];
+    this.hip = [V3(), V3()]; this.ank = [V3(), V3()]; this.ft = [V3(), V3()]; this.wv = Array.from({ length: 11 }, V3);
   }
+  // a wing bone's direction (b: arm, forearm, hand, trailing edge), blended from the shapes, into out
+  dir(W, tot, s, b, out) { let x = 0, y = 0, z = 0; for (let j = 0; j < KN.length; j++) { const k = KN[j], q = (W[k] || 0) / tot; if (!q) continue; const v = KEYS[k][b]; x += v[0] * s * q; y += v[1] * q; z += v[2] * q; } return this.D(x, y, z, out); }
   hide() { for (let k = 0; k < this.n; k++) this.m.off(this.at + k); }
   // body-local point/direction into the room (into out)
   P(x, y, z, out) { const e = this.Bm.elements, S = this.S; x *= S; y *= S; z *= S; return out.set(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]); }
@@ -481,10 +483,9 @@ export class Crane {
     for (const w of this.wings) {
       const s = w.side;
       // the bones' directions, blended from the shapes
-      const dir = (b, out) => { let x = 0, y = 0, z = 0; for (const k of KN) { const q = (W[k] || 0) / tot; if (!q) continue; const v = KEYS[k][b]; x += v[0] * s * q; y += v[1] * q; z += v[2] * q; } return this.D(x, y, z, out); };
-      const A = dir(0, T[0]).clone(), F = dir(1, T[1]).clone(), Hh = dir(2, T[2]).clone(), Tr = dir(3, T[3]).clone();
-      const sh = this.P(s * 0.06, 0.05, 0.07, T[4]).clone();
-      const el = sh.clone().addScaledVector(A, 0.15 * S), wr = el.clone().addScaledVector(F, 0.2 * S), tip = wr.clone().addScaledVector(Hh, 0.17 * S);
+      const WV = this.wv, A = this.dir(W, tot, s, 0, WV[0]), F = this.dir(W, tot, s, 1, WV[1]), Hh = this.dir(W, tot, s, 2, WV[2]), Tr = this.dir(W, tot, s, 3, WV[3]);
+      const sh = this.P(s * 0.06, 0.05, 0.07, WV[4]);
+      const el = WV[5].copy(sh).addScaledVector(A, 0.15 * S), wr = WV[6].copy(el).addScaledVector(F, 0.2 * S), tip = WV[7].copy(wr).addScaledVector(Hh, 0.17 * S);
       // the wing's plane: across the bones and the trailing edge
       const nrm = T[5].crossVectors(F, Tr).normalize();
       // coverts: along arm and forearm, lying back over the secondaries' roots
@@ -520,7 +521,7 @@ export class Crane {
   legsPose(P) {
     const m = this.m, S = this.S, T = this.t, Lw = P.legs;
     const tot = (Lw.stand || 0) + (Lw.trail || 0) + (Lw.tuck || 0) + (Lw.reach || 0) || 1, st = (Lw.stand || 0) / tot;
-    const back = this.D(0, 0, -1, T[0]).clone(), fwd = T[1].copy(back).multiplyScalar(-1), down = this.D(0, -1, 0, T[2]).clone();
+    const back = this.D(0, 0, -1, this.wv[8]), fwd = this.wv[9].copy(back).multiplyScalar(-1), down = this.D(0, -1, 0, this.wv[10]);
     for (let k = 0; k < 2; k++) {
       const s = k ? 1 : -1, L = this.legs[k], hip = this.P(s * STAND.hipX, STAND.hipY, STAND.hipZ, this.hip[k]);
       // where the foot would be in each way of holding the legs (body-local), blended, then towards the stood foot
@@ -571,11 +572,14 @@ export const NECK = {
   probe: [[0.45, 0.0, -0.6, -1.15, -1.45], -0.15],      // the bill to the floor, as a crane feeds
   walk: [[0.95, 1.2, 1.35, 1.28, 1.05], -1.15],
 };
-// The neck as a mix of shapes: neckMix(P, ['stand', w], ['call', w], ...)
-export function neckMix(P, ...ws) {
-  let tot = 0; for (const [, w] of ws) tot += w; tot = tot || 1;
-  for (let j = 0; j < 5; j++) { let a = 0; for (const [n, w] of ws) a += NECK[n][0][j] * w; P.neck[j] = a / tot; }
-  let h = 0; for (const [n, w] of ws) h += NECK[n][1] * w; P.head = h / tot;
+const nk = (n, w, j) => (n && w ? (j < 5 ? NECK[n][0][j] : NECK[n][1]) * w : 0);
+// The neck as a mix of shapes: neckMix(P, 'stand', w, 'call', w, ...) (up to seven; nothing made each frame)
+export function neckMix(P, n0, w0, n1 = null, w1 = 0, n2 = null, w2 = 0, n3 = null, w3 = 0, n4 = null, w4 = 0, n5 = null, w5 = 0, n6 = null, w6 = 0) {
+  const tot = w0 + w1 + w2 + w3 + w4 + w5 + w6 || 1;
+  for (let j = 0; j < 6; j++) {
+    const a = (nk(n0, w0, j) + nk(n1, w1, j) + nk(n2, w2, j) + nk(n3, w3, j) + nk(n4, w4, j) + nk(n5, w5, j) + nk(n6, w6, j)) / tot;
+    if (j < 5) P.neck[j] = a; else P.head = a;
+  }
 }
 // A crane's slow walk: the feet set for a body standing at (x, y, z) facing yaw, `dist` metres walked, `go` 0..1 how far
 // it is walking (0: both feet down under it); stride in metres at S = 1. Each foot is planted on the floor for half its
