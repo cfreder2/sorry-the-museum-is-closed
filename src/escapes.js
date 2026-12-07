@@ -30,6 +30,8 @@ import * as THREE from 'three';
 import { feature, features } from './features.js';
 import { LOWMEM } from './budget.js';
 import { roomAt } from './plan.js';
+import { QUIET } from './quietrooms.js';
+export { QUIET };
 import { grid, path, cellAt, clearAt, lineClear, sight, nearestOpen } from './guardplan.js';
 import { protectArt, palette, roamGuard, placeRoam, guardBlock, raisedCanvases, lifeOf, GUARD_MAX, rng } from './paintlife.js';
 import { SPECS, atlas, TAU, CELL, CELLS, NEAR_ART } from './escape/kit.js';
@@ -66,6 +68,10 @@ import './escape/hen.js';
 import './escape/rooster.js';
 import './escape/merchantman.js';
 import './escape/heron.js';
+import './escape/tophat.js';
+import './escape/hawk.js';
+import './escape/icefloe.js';
+import './escape/kingfisher.js';
 // (Seurat's monkey is not an escapee. Its getting-out is the chase in src/life/27992-la-grande-jatte.js (under the bench in 240, away to
 // the Director's whiteboard, back on its lead), and that monkey is the only one there is. The first test of it as an
 // escapee, escape/monkey.js, would have put a second monkey in the building: nothing imported it, and it is gone.)
@@ -83,15 +89,8 @@ const TUNE = {
 };
 const CAP_OUT = LOWMEM ? 3 : 6, CAP_BODY = LOWMEM ? 6 : 20, MARKS = LOWMEM ? 340 : 960, STROKES = LOWMEM ? 96 : 240;
 const SAVE = 'after-hours.escapes';
-// Rooms nothing roams into (docs/ESCAPES.md's "nothing" rows): 202 Jean Gros, 209 Claude's Delphi, 211 El Greco and Sánchez
-// Cotán, 218 Reynolds and David, 223 Moreau and Beata Beatrix, 247 Mahana no atua. (222 and 241 were quiet rooms for one
-// picture each; the owner, 2026-12-08, made those two pictures quiet works instead, so Daubigny's cock and van Gogh's chair
-// can get out in their own rooms: Courbet's Mère Grégoire and Gauguin's Arlésiennes keep their 4.5 m.)
-const QUIET = new Set(['G202', 'G209', 'G211', 'G218', 'G223', 'G247',
-  'G101A', 'G140',      // (the two rooms of Buddhist sculpture and painting that open off Gallery 130, where Shen Kai's goose gets out: escape/goose.js)
-  'G101',               // (and 101, which opens off Bonheur's study in 124A: the Buddha, the bodhisattvas and the mandala hang there, devotional works though none of them is alive, and no loose horse walks in among them: escape/sketchhorse.js)
-  'G102', 'G103', 'G104',      // (the three small rooms off Gallery 105, where the Joyous Banquet's stag gets out: the Bodhisattva Seishi, the Kasuga Deer Mandala, Daruma, each alone in its room: escape/stag.js)
-  'F1-regenstein']);    // (and Regenstein Hall, a door off Gallery 135, where Xugu's goldfish gets out: Ecce Homo, the Virgin and Child, the saints and Saint Jerome hang there, and no loose fish swims in among them: escape/goldfish.js)
+// Rooms nothing roams into: QUIET, kept in src/quietrooms.js (no three.js there, so that src/furnish.js can read it too:
+// nothing in them can be knocked about either, src/knockables.js). Exported from here as well.
 // And quiet works in rooms a loose thing may pass through: Degas's uncle and niece, in mourning (226, the Millinery Shop's
 // room); Carpeaux's Ugolino and his Children (F1-fullerton, near Bonheur's study), a father among his starving sons; and the
 // three sacred works in Gallery 212 (van Hoogstraten's Resurrection, Sánchez's Crucifixion, the Calvary), whose 4.5 m reach
@@ -102,7 +101,9 @@ const QUIET = new Set(['G202', 'G209', 'G211', 'G218', 'G223', 'G247',
 // whose donkey may come through): pilgrims at a holy woman's door. And Courbet's Mère Grégoire in 222 and Gauguin's
 // Arlésiennes in 241 (see QUIET above); and in 222 too, where Daubigny's cock gets out (escape/rooster.js), Manet's Jesus
 // Mocked by the Soldiers, a scene of the Passion, as the sacred works in 212 are.
-const QUIET_WORKS = [14574, 35688, 31173, 242449, 239143, 78290, 4652, 37698, 18202, 154057, 185222, 4428, 19339, 16499];
+// And in Gallery 141, where the Akbarnama page's hawk gets out (escape/hawk.js): the six gods in their cases there (Shiva
+// Nataraja, the cow and calf, Ganesha, Vishnu on Garuda, Harihara, Varaha); it keeps its distance from each.
+const QUIET_WORKS = [14574, 35688, 31173, 242449, 239143, 78290, 4652, 37698, 18202, 154057, 185222, 4428, 19339, 16499, 24548, 153244, 130706, 99489, 130604, 153539];
 
 const _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _col = new THREE.Color(), _vp = new THREE.Vector4();
 const UP = new THREE.Vector3(0, 1, 0);

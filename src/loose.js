@@ -12,8 +12,10 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { groundAt, keepClear, solidsNear, GRAVITY } from './plan.js';
+import { groundAt, keepClear, solidsNear, confine, GRAVITY } from './plan.js';
 import { stockShape } from './stockshapes.js';
+import { artGuards } from './knockables.js';
+import { LOWMEM } from './budget.js';
 
 // (A table has a `foot`: something low enough goes under the top and meets only that.)
 // r: how big round it is standing; w: how wide (half) it is lying down; h: how tall; m: how heavy (a toy car is about 1);
@@ -52,8 +54,12 @@ export const STOCK = {
   s_bust: { m: 1.6, snd: 'plaster' }, s_horse: { m: 1.3, snd: 'metal', mat: 'metal' }, s_seated: { m: 1.4, snd: 'plaster' }, s_hand: { m: 0.6, snd: 'plaster' },
   s_straw: { m: 0.3, snd: 'wood' }, s_binders: { m: 0.6, snd: 'card' }, s_tin: { m: 0.7, snd: 'metal', round: true, roll: true },
 };
-const CAP = 120;              // stock on the move at once, at most: past it, what has been moving longest settles where it is
+const CAP = LOWMEM ? 40 : 120;      // stock (and, apart, furniture) on the move at once, at most: past it, what has been moving longest settles where it is
+const SUBS = LOWMEM ? 2 : 4;        // steps a frame, at most, for something on the move
+const GATE = LOWMEM ? 12 : 16;      // a room's furniture and stock are drawn only with the toy this near it (metres), on its level
+const SLEEP = 6;                    // seconds awake, and a piece of furniture settles where it is
 const HC = 0.6, SC = 2;       // the squares stock is kept in (to find what it meets), and those the fixed things near it are kept in
+const FC = 2;                 // the squares the fixed things round a room are kept in, for its furniture
 const hkey = (x, z) => (Math.floor(x / HC) + 8192) * 16384 + (Math.floor(z / HC) + 8192), skey = (x, z) => (Math.floor(x / SC) + 8192) * 16384 + (Math.floor(z / SC) + 8192);
 const NONE = [];
 
@@ -132,15 +138,18 @@ export class Loose {
     this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.05, emissive: 0xffffff, emissiveIntensity: 0.06 });
     // (it glows a little with its own colour, as everything in the back rooms does, and more when the lights are on)
     this.mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= vColor.rgb;'); };
-    this.meshes = {};
+    // One BatchedMesh for each room, with each kind in it once and an instance a piece: drawn only with the toy within GATE of the
+    // room, on its level (it used to be a mesh a kind a floor, every one of them drawn whenever the toy was on that floor).
+    this.meshes = [];
     const col = new THREE.Color();
-    const geo = {}, levels = [...new Set(this.bodies.map(b => Math.round(b.set.R.y * 10) / 10))];
-    for (const type of Object.keys(TYPES)) for (const lv of levels) {                    // one mesh for each kind on each floor: a floor not in sight is not drawn
-      const list = this.bodies.filter(b => b.type === type && Math.round(b.set.R.y * 10) / 10 === lv); if (!list.length) continue;
-      const mesh = new THREE.InstancedMesh(geo[type] || (geo[type] = shape(type)), this.mat, list.length); mesh.frustumCulled = false; mesh.userData.level = lv;
-      list.forEach((b, i) => { b.i = i; b.mesh = mesh; mesh.setColorAt(i, col.set(b.def.col == null ? 0x8a9098 : b.def.col)); });
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      this.meshes[type + '|' + lv] = mesh; this.group.add(mesh);
+    const geo = {};
+    for (const s of this.sets.values()) {
+      if (!s.list.length) continue;
+      const kinds = [...new Set(s.list.map(b => b.type))], g = kinds.map(t => geo[t] || (geo[t] = shape(t))), nv = g.reduce((n, q) => n + q.attributes.position.count, 0);
+      const mesh = new THREE.BatchedMesh(s.list.length, nv, 0, this.mat); mesh.frustumCulled = false; mesh.perObjectFrustumCulled = false; mesh.sortObjects = false; mesh.name = 'loose ' + s.R.id;
+      const ids = g.map(q => mesh.addGeometry(q));
+      for (const b of s.list) { b.mesh = mesh; b.i = mesh.addInstance(ids[kinds.indexOf(b.type)]); mesh.setColorAt(b.i, col.set(b.def.col == null ? 0x8a9098 : b.def.col)); }
+      mesh.userData.room = s.R; s.mesh = mesh; s.vis = true; this.meshes.push(mesh); this.group.add(mesh);
     }
     // the stock's meshes: one for each kind in each room, drawn only when the toy is in or near that room
     this.glaze = this.mat.clone(); this.glaze.roughness = 0.22; this.glaze.metalness = 0.08; this.glaze.onBeforeCompile = this.mat.onBeforeCompile;
@@ -172,7 +181,6 @@ export class Loose {
       this._place(b);
     }
     this.awake = 0; this.knocked = 0; for (const s of this.setList) s.awake = 0;
-    for (const m of Object.values(this.meshes)) m.instanceMatrix.needsUpdate = true;
     // the stock, back on its shelves
     this.moving.length = 0;
     for (const s of this.setList) if (s.hash) s.hash.clear();
@@ -334,7 +342,7 @@ export class Loose {
   _stockMove(b, dt) {
     const T = b.T, M = T.m;
     b.vy -= GRAVITY * dt;
-    const n = Math.min(4, 1 + Math.floor((Math.abs(b.vx) + Math.abs(b.vz)) * dt / (T.r * 0.7)));
+    const n = Math.min(SUBS, 1 + Math.floor((Math.abs(b.vx) + Math.abs(b.vz)) * dt / (T.r * 0.7)));
     for (let i = 0; i < n; i++) { b.x += b.vx * dt / n; b.z += b.vz * dt / n; this._stockClear(b, true); }
     b.cy += b.vy * dt;
     if (b.av) b.yaw += b.av * dt;
@@ -361,9 +369,9 @@ export class Loose {
     else this._placeStock(b);
   }
   _stockStep(dt, movers, v, here) {
-    for (const m of this.stockMeshes) { const R = m.userData.room; m.visible = v.pos.x > R.x0 - 16 && v.pos.x < R.x1 + 16 && v.pos.z > R.z0 - 16 && v.pos.z < R.z1 + 16 && Math.abs(v.pos.y - R.y) < 4; }
+    for (const m of this.stockMeshes) { const R = m.userData.room; m.visible = v.pos.x > R.x0 - GATE && v.pos.x < R.x1 + GATE && v.pos.z > R.z0 - GATE && v.pos.z < R.z1 + GATE && Math.abs(v.pos.y - R.y) < 4; }
     dt = Math.min(dt, 0.05);
-    for (let k = 0; k < movers.length; k++) { const m = movers[k]; for (const s of here) if (s.stock) this._stockHit(s, m, k === 0 ? v : null); }
+    for (let k = 0; k < movers.length; k++) { const m = movers[k]; for (const s of here) if (s.stock) this._stockHit(s, m, k === 0 && !v.ghost ? v : null); }
     const mv = this.moving; if (!mv.length) return;
     let w = 0;
     for (let i = 0; i < mv.length; i++) { const b = mv[i]; if (b.rest) continue; this._stockMove(b, dt); if (!b.rest) mv[w++] = b; }
@@ -376,7 +384,7 @@ export class Loose {
     this._q.setFromAxisAngle(this._up, b.yaw);
     if (b.tip) { this._q2.setFromAxisAngle(this._a.set(b.ax, 0, b.az), b.tip); this._q.premultiply(this._q2); }
     this._p.set(b.x, b.y + Math.sin(Math.min(Math.PI / 2, Math.abs(b.tip))) * b.T.lie, b.z);
-    b.mesh.setMatrixAt(b.i, this._m.compose(this._p, this._q, this._s)); b.mesh.instanceMatrix.needsUpdate = true;
+    b.mesh.setMatrixAt(b.i, this._m.compose(this._p, this._q, this._s));
   }
 
   // Where it is on the floor: a capsule along the way it has fallen (a disc, standing up), from its foot `a` to `e` metres
@@ -393,11 +401,30 @@ export class Loose {
   // Out of the walls of its room and whatever is fixed down there, by its whole footprint (S: its shape, which may have
   // been taken before it last moved: only the shape is used, not where it was). The push is left in this._out.
   _clear(b, S = this._shape(b, this._S)) {
-    const st = b.set; if (!st.fixed) st.fixed = solidsNear(this.plan, st.R);
-    const q = this._pt; q.x = b.x + S.dx * S.a; q.z = b.z + S.dz * S.a;
-    if (!keepClear(q, b.y, S.h, S.ex, S.ez, S.rad, st.R, st.fixed, this._out)) return false;
+    const st = b.set, q = this._pt; q.x = b.x + S.dx * S.a; q.z = b.z + S.dz * S.a;
+    const near = this._near(st, Math.min(q.x, q.x + S.ex) - S.rad, Math.max(q.x, q.x + S.ex) + S.rad, Math.min(q.z, q.z + S.ez) - S.rad, Math.max(q.z, q.z + S.ez) + S.rad);
+    if (!keepClear(q, b.y, S.h, S.ex, S.ez, S.rad, st.R, near, this._out)) return false;
     b.x += this._out.x; b.z += this._out.z; return true;
   }
+  // What it might meet round (x0..x1, z0..z1): the fixed things there (from the squares they are kept in), the floor before a
+  // picture (artGuards: nothing goes up to one), and whatever src/carts.js has standing in the room (a desk: under its top, off its side).
+  _near(st, x0, x1, z0, z1) {
+    if (!st.fgrid) {
+      st.arts = artGuards(this.museum && this.museum.arts, st.R); const g = new Map();
+      for (const o of solidsNear(this.plan, st.R).concat(st.arts)) for (let i = Math.floor(o.x0 / FC); i <= Math.floor(o.x1 / FC); i++) for (let j = Math.floor(o.z0 / FC); j <= Math.floor(o.z1 / FC); j++) { const k = (i + 8192) * 16384 + (j + 8192); let l = g.get(k); if (!l) g.set(k, l = []); l.push(o); }
+      st.fgrid = g;
+    }
+    const out = this._nr || (this._nr = []), stamp = this._stamp = (this._stamp || 0) + 1; out.length = 0;
+    for (let i = Math.floor(x0 / FC); i <= Math.floor(x1 / FC); i++) for (let j = Math.floor(z0 / FC); j <= Math.floor(z1 / FC); j++) {
+      const l = st.fgrid.get((i + 8192) * 16384 + (j + 8192)); if (!l) continue;
+      for (let n = 0; n < l.length; n++) { const o = l[n]; if (o._ls !== stamp) { o._ls = stamp; out.push(o); } }
+    }
+    const dyn = this.bodySolids && this.bodySolids(st.R.id);
+    if (dyn) for (let n = 0; n < dyn.length; n++) { const o = dyn[n]; if (o.x1 > x0 && o.x0 < x1 && o.z1 > z0 && o.z0 < z1) out.push(o); }
+    return out;
+  }
+  // Is it within reach of the floor before a picture (it is not to lean on one)?
+  _byArt(b, reach) { const A = b.set.arts; if (!A) return false; for (const o of A) if (b.x > o.x0 - reach && b.x < o.x1 + reach && b.z > o.z0 - reach && b.z < o.z1 + reach) return true; return false; }
   // What a wall or a column does to it when it runs into one: it comes off with a little of its speed, and, struck
   // off its middle (a chair lying on its side, hitting the wall with one end), swings round.
   _bounce(b, S, knock) {
@@ -411,7 +438,7 @@ export class Loose {
       if (vn < -1.5) knock(-vn, b.T.m > 2);
     }
     // Going over, and the top meets the wall first: it stops there and leans on it.
-    if (b.tip < b.to - 0.05 && o.t > 0.6 && o.x * S.dx + o.z * S.dz < 0) { b.to = b.tip; b.lean = b.lean || { x: 0, z: 0 }; b.lean.x = nx; b.lean.z = nz; }
+    if (b.tip < b.to - 0.05 && o.t > 0.6 && o.x * S.dx + o.z * S.dz < 0 && !this._byArt(b, b.T.h + b.T.r)) { b.to = b.tip; b.lean = b.lean || { x: 0, z: 0 }; b.lean.x = nx; b.lean.z = nz; }
   }
   // Come to rest in a doorway (or right in front of one), it is slid back into its room, clear of the way through: a box
   // knocked into the door of an office must not shut it for good.
@@ -425,9 +452,19 @@ export class Loose {
       else { const wz = (d.z0 + d.z1) / 2, inZ = (R.z0 + R.z1) / 2 > wz ? 1 : -1; b.z = wz + inZ * Math.max(Math.abs(b.z - wz), m + 0.3); }
       this._clear(b); this._place(b);
     }
+    // and off the floor kept clear round a stair, a ramp, a lift, a mouse's grille (src/furnish.js: plan.fitout keep)
+    const F = this.plan.fitout && this.plan.fitout[R.id], m2 = b.T.r + 0.05;
+    if (F && F.keep) for (const z of F.keep) {
+      if (b.x < z.x0 - m2 || b.x > z.x1 + m2 || b.z < z.z0 - m2 || b.z > z.z1 + m2) continue;
+      const l = b.x - (z.x0 - m2), r = z.x1 + m2 - b.x, f = b.z - (z.z0 - m2), k = z.z1 + m2 - b.z, m = Math.min(l, r, f, k);      // (out by the nearest side, into the room)
+      if (m === l && z.x0 - m2 > R.x0) b.x = z.x0 - m2; else if (m === r && z.x1 + m2 < R.x1) b.x = z.x1 + m2; else if (m === f && z.z0 - m2 > R.z0) b.z = z.z0 - m2; else if (z.z1 + m2 < R.z1) b.z = z.z1 + m2;
+      this._clear(b); this._place(b);
+    }
   }
+  // Whatever has stopped the toy (a heavy thing it ran into) has pushed it back: never into a wall. The walls have the last word.
+  _walls(v, x0, z0) { if (v.pos.x !== x0 || v.pos.z !== z0) confine(this.plan, v.pos, v.radius, v.kind === 'drone', null, true); }
   _wake(b) {
-    if (!b.rest) return; b.rest = false; this.awake++; b.set.awake++;
+    if (!b.rest) return; b.rest = false; b.up = 0; this.awake++; b.set.awake++;
     for (const o of b.set.list) if (o !== b && o.rest && Math.abs(o.x - b.x) < 0.12 && Math.abs(o.z - b.z) < 0.12 && o.y > b.y) this._wake(o);      // what was stacked on it comes down too
   }
 
@@ -439,10 +476,11 @@ export class Loose {
     const here = this._here || (this._here = []); here.length = 0;
     for (const s of this.setList) { const r = s.R; if (v.pos.x > r.x0 - 1.5 && v.pos.x < r.x1 + 1.5 && v.pos.z > r.z0 - 1.5 && v.pos.z < r.z1 + 1.5 && v.pos.y > r.y - 1.5 && v.pos.y < r.y + r.h + 1) here.push(s); }
     const near = here.length > 0;
-    for (const k in this.meshes) { const m = this.meshes[k]; m.visible = Math.abs(v.pos.y - m.userData.level) < 9; }
+    for (const s of this.setList) { const m = s.mesh; if (!m) continue; const R = s.R, on = v.pos.x > R.x0 - GATE && v.pos.x < R.x1 + GATE && v.pos.z > R.z0 - GATE && v.pos.z < R.z1 + GATE && Math.abs(v.pos.y - (R.y || 0)) < 4; if (on !== s.vis) { s.vis = on; m.visible = on; } }
     { const s = here[0], st = s && this.museum.rooms[s.R.id], k = st && st.lum ? st.lum.value : s && !this.museum.rooms[s.R.id] ? 0.6 : this._lum || 0; this._lum = k; this.mat.emissiveIntensity = this.glaze.emissiveIntensity = this.bronze.emissiveIntensity = 0.05 + 0.3 * k; }
+    const x0 = v.pos.x, z0 = v.pos.z;
     if (this.stock.length) this._stockStep(dt, movers, v, here);
-    if (!near && !this.awake) return;
+    if (!near && !this.awake) { this._walls(v, x0, z0); return; }
     dt = Math.min(dt, 0.05);
     const knock = this._knock || (this._knock = (f, heavy) => { const t = performance.now(); if (this.sound && t - (this._kt || 0) > 70) { this._kt = t; this.sound.knock(f, heavy); } });
     const S = this._S, O = this._SO;
@@ -462,7 +500,7 @@ export class Loose {
         const d = Math.sqrt(d2) || 0.01, nx = dx / d, nz = dz / d, into = m.vx * nx + m.vz * nz, M = T.m, heavy = M > 2;
         if (heavy && into < 1.6) {
           // Too slow to shift it: it is the toy that stops. (And a nudge, so a car leaning on a table does creep it along.)
-          if (k === 0 && v) { v.pos.x -= nx * (rr - d); v.pos.z -= nz * (rr - d); if (into > 0) { v.vel.x -= nx * into; v.vel.z -= nz * into; } }
+          if (k === 0 && v && !v.ghost) { v.pos.x -= nx * (rr - d); v.pos.z -= nz * (rr - d); if (into > 0) { v.vel.x -= nx * into; v.vel.z -= nz * into; } }
           if (into > 0.5) { b.vx += nx * into * 0.25; b.vz += nz * into * 0.25; this._wake(b); }
           continue;
         }
@@ -470,7 +508,7 @@ export class Loose {
         // Shoved against a wall or a column, it goes no further, and nor does whatever is shoving it.
         if (this._clear(b, S)) {
           const back = -(this._out.x * nx + this._out.z * nz);
-          if (back > 1e-3 && k === 0 && v) { v.pos.x -= nx * back; v.pos.z -= nz * back; if (into > 0) { v.vel.x -= nx * into; v.vel.z -= nz * into; } }
+          if (back > 1e-3 && k === 0 && v && !v.ghost) { v.pos.x -= nx * back; v.pos.z -= nz * back; if (into > 0) { v.vel.x -= nx * into; v.vel.z -= nz * into; } }
         }
         if (into < 0.15) { if (b.rest) this._place(b); continue; }
         const give = 1.25 / (0.35 + M);
@@ -486,6 +524,7 @@ export class Loose {
         if (into > 0.8) { knock(into, heavy); if (this.onHit) this.onHit(b, into); }
       }
     }
+    this._walls(v, x0, z0);
     if (!this.awake) return;
     // 2. whatever is on the move
     for (const s of this.setList) { if (!s.awake) continue;
@@ -501,7 +540,7 @@ export class Loose {
       if (b.lean && b.vx * b.lean.x + b.vz * b.lean.z > 0.15) { b.lean = null; b.to = Math.PI / 2; }      // drawn away from what it leant on, it goes on over
       b.tip += (b.to - b.tip) * Math.min(1, dt * 8);
       // Along the floor, in steps no longer than it is wide, so that it cannot jump a thin rail or a table leg.
-      const n = Math.min(4, 1 + Math.floor((Math.abs(b.vx) + Math.abs(b.vz)) * dt / (T.r * 0.7)));
+      const n = Math.min(SUBS, 1 + Math.floor((Math.abs(b.vx) + Math.abs(b.vz)) * dt / (T.r * 0.7)));
       for (let i = 0; i < n; i++) { b.x += b.vx * dt / n; b.z += b.vz * dt / n; if (this._clear(b, this._shape(b, S))) this._bounce(b, S, knock); }
       const g = groundAt(this.plan, b.x, b.z, b.y + 0.15, 0.2);
       if (b.y <= g) {
@@ -538,9 +577,16 @@ export class Loose {
         this._shape(b, S);
       }
       if (pushed && this._clear(b, S)) this._bounce(b, S, knock);
-      if (b.y <= g + 1e-4 && b.vy === 0 && Math.hypot(b.vx, b.vz) < 0.07 && Math.abs(b.to - b.tip) < 0.03) { b.vx = b.vz = 0; b.av = 0; b.tip = b.to; b.rest = true; this.awake--; s.awake--; this._outOfDoorway(b); }
+      b.up = (b.up || 0) + dt;
+      if ((b.y <= g + 1e-4 && b.vy === 0 && Math.hypot(b.vx, b.vz) < 0.07 && Math.abs(b.to - b.tip) < 0.03) || b.up > SLEEP) this._rest(b, g);      // (or awake too long: it settles where it is)
       this._place(b);
     } }
+    // too many on the move at once (a phone's share is less): the one that has been moving longest settles where it is
+    while (this.awake > CAP) { let o = null; for (const s of this.setList) if (s.awake) for (const b of s.list) if (!b.rest && (!o || b.up > o.up)) o = b; if (!o) break; this._rest(o, groundAt(this.plan, o.x, o.z, o.y + 0.15, 0.2)); this._place(o); }
+  }
+  // Come to rest: at the floor under it, over as far as it was going, and out of any doorway or stair.
+  _rest(b, g) {
+    b.vx = b.vz = b.vy = 0; b.av = 0; b.y = g; if (!b.lean) b.to = Math.abs(b.to) > 0.8 ? Math.PI / 2 : b.to; b.tip = b.to; b.rest = true; b.up = 0; this.awake--; b.set.awake--; this._outOfDoorway(b);
   }
 }
 

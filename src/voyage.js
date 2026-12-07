@@ -12,7 +12,9 @@
 //
 // It goes: the cabin, above the night side of the Earth, with the art on the walls; the AUTO PILOT flying it to the Moon
 // while the toy is driven round the cabin (MANUAL CONTROL, T, a pad's left bumper or E at the panel: flown with the drone's
-// controls, out to the planets if you like, until AUTO PILOT is pressed again); the Moon's pull and the approach; the landing beside the dome; the ramp; the toy out on the Moon at one-sixth gravity, the cargo floating
+// controls, out to the planets if you like, until AUTO PILOT is pressed again); the porthole in the door at the passage's end
+// (E there: through it to the whole Earth from orbit and a sunrise over its limb, the saucer's hum rising into the music:
+// _portBegin, src/porthole.js); the Moon's pull and the approach; the landing beside the dome; the ramp; the toy out on the Moon at one-sixth gravity, the cargo floating
 // after it; the cargo into the dome (pictures to the walls, books to the shelves, lost property to a cabinet); the
 // glowing mice (src/moonmice.js) and their saucers (src/moonfleet.js), who unload the art onto hover carts and love you for
 // it; their base under the cheese (src/moonbase.js); the lights, the sign; the credits; the night in numbers; and after it,
@@ -45,6 +47,7 @@ import { CosmicMusic } from './cosmicmusic.js';
 import { tonight } from './features.js';
 import { MOTIF, motifVoice } from './motif.js';
 import { cabinGuests, setFreed } from './guests.js';      // (the two visitors the mice freed, and two dozen of the mice, aboard)
+import { OrbitView, makeInvite, PORT, RISE_AT, fovFor } from './porthole.js';      // (the view through the door's port, and the look through it: _portTick)
 
 const SAVE = 'after-hours.voyage', DONE = 'after-hours.moon', BASE_SAVE = 'after-hours.moonbase';      // (BASE_SAVE: the places of the mice's base found)
 const V3 = THREE.Vector3;
@@ -407,6 +410,7 @@ class Voyage {
     document.body.classList.add('flying');
     save('space', this);
     this._sharpenAll();      // (every picture aboard, its real image)
+    this._portBuild();
     if (intro) return this._intro();
     this._aboard(resumed);
   }
@@ -817,7 +821,8 @@ class Voyage {
     if (this.dlook) this._endLook();
     this._facing(null);
     document.body.classList.remove('voyaging', 'vcine', 'vdomelook', 'vdomestudy');
-    if (this._port) { if (this._port.rt) this._port.rt.dispose(); if (this._port.mat) this._port.mat.dispose(); this._port = null; }
+    if (this.plook) this._portEnd();
+    if (this._orbit) { this._orbit.dispose(); this._orbit = null; } if (this._invite) { this._invite.dispose(); this._invite = null; }
     G.sound.musicOn = this.was.music !== false;
     G.voyage = null; G.moonPlan = null;
     G.state = 'play';
@@ -849,6 +854,7 @@ class Voyage {
     if (!this.near) { G.renderer.setRenderTarget(null); G.renderer.clear(); return; }
     this._dt = dt;
     if (this.where === 'space') this._cabLooks(dt);      // (a picture's look first: its LOOK, INFO and BACK are taken here; E at the panel is still the wheel)
+    if (this.where === 'space') this._portTick(dt);      // (then the porthole's: in a look, E, B and Escape take you back)
     // (the keys first: one of them can take or leave the wheel, and what is read below is the toy's or the craft's)
     if (G.input.took('pause')) { if (this.open === 'vsum') { /* stays */ } else if (this.open === 'vlook') this._menu(null); else if (!this.open && this.helm && this.phase === 'space') this._wheel(false); else this._menu(this.open ? null : 'vpause'); }
     if (G.input.took('back') && this.helm && this.phase === 'space' && !this.open) this._wheel(false);
@@ -862,14 +868,18 @@ class Voyage {
     const reset = G.input.took('reset');
     const k = this.k, C = this.craft;
     C.animate(this.t, this.lit != null ? this.lit : -1, 1);
-    if (this.guests) this.guests.tick(dt, this.cam, this.where === 'moon' && this.moonW && this.phase !== 'landing' && this.phase !== 'ramp' ? { layout: this.moonW.layout, ground: (x, z) => groundAt(this.P, x, z, 5, 0.3), parent: this.near } : null);
+    if (this.guests) this.guests.tick(dt, this.cam, this.where === 'moon' && this.moonW && this.phase !== 'landing' && this.phase !== 'ramp' ? { layout: this.moonW.layout, ground: (x, z) => groundAt(this.P, x, z, 5, 0.3), parent: this.near, voyage: this } : null);      // (voyage: helper F's hook, 2026-12-08: the visitors on the Moon wake the pictures, talk and paint, src/moonvisit.js)
     if (this.where === 'space') this._frameSpace(dt, inp);
     else this._frameMoon(dt, inp, reset);
     if (this.where === 'moon' && this.earth.userData.earth) this.earth.userData.earth.rotation.y += dt * 0.012;      // (the Earth over the Moon, turning slowly)
     this.music.update();
     // the motor: the saucer's hum in space, the toy's own on the Moon
-    const hum = this.where === 'space' && !driving || this.phase === 'landing' || this.phase === 'ramp';
-    G.sound.update(hum ? { kind: 'drone', spec: { hum: 'ufo' }, thrust: this.thrust || 0.4, landed: false, vel: k.vel } : this.v, !this.open && this.phase !== 'summary');
+    // (at the porthole the toy is still and put away, and what is heard is the saucer's hum, slid down onto D: the porthole's
+    // music grows out of it, src/cosmicmusic.js wonder)
+    const hum = this.where === 'space' && (!driving || !!this.plook) || this.phase === 'landing' || this.phase === 'ramp';
+    if (this.plook) this._portHum += (PORT_HUM_D - this._portHum) * Math.min(1, dt * 1.3);
+    G.sound.update(hum ? { kind: 'drone', spec: { hum: 'ufo' }, thrust: this.plook ? this._portHum : this.thrust || 0.4, landed: false, vel: k.vel } : this.v, !this.open && this.phase !== 'summary');
+    if (this._wordsUntil > this.t && G.words) G.words.run();      // (the porthole's one line: the words channel is not run by the city's HUD while the voyage has the screen)
     this._lcd(inp0);
     this._render();
     void V3;
@@ -907,7 +917,8 @@ class Voyage {
     this._chart(dt);
     const wonder = this.phase === 'space' && !this.helm && this.view === 'outside';
     if (!wonder) this._wonInit = false;
-    if (this.dlook && this.dlook.cab) this._cabLookCam(dt);
+    if (this.plook) this._portCam(dt);
+    else if (this.dlook && this.dlook.cab) this._cabLookCam(dt);
     else if (wonder) this._camWonder(dt);
     else if (this.phase === 'space' && !this.helm) this._camCabin(dt);
     else if (this.view === 'cabin' && this.phase !== 'auto') {
@@ -955,13 +966,13 @@ class Voyage {
   // ---- aboard: the toy in the cabin, the wheel, the panel ----------------------------------------------------------------
   _driveCabin(dt, inp) {
     const v = this.v;
-    if (this.open || this.dlook) inp = v.kind === 'car' ? { throttle: 0, steer: 0 } : { pitch: 0, roll: 0, yaw: 0, climb: 0 };
+    if (this.open || this.dlook || this.plook) inp = v.kind === 'car' ? { throttle: 0, steer: 0 } : { pitch: 0, roll: 0, yaw: 0, climb: 0 };
     else if (v.kind === 'car' && inp.coast && !this.G.testInput) { const vf = v.vel.x * Math.sin(v.yaw) + v.vel.z * Math.cos(v.yaw); inp = { ...inp, throttle: vf > 0.4 ? -0.45 : 0 }; }
     v.update(dt, inp);
     if (v.jumped) v.jumped = false;
     // (fallen out somehow: back on its spot)
     if (v.pos.y < -3 || Math.hypot(v.pos.x, v.pos.z) > CRAFT.HINGE + 1) { const s = this.cabinP.spawn; v.place(s.x, s.z, s.yaw, v.kind === 'drone' ? 0.6 : 0); }
-    const n = this.dlook ? null : this._near();
+    const n = this.dlook || this.plook ? null : this._near();
     if (n !== this.nearIs) { this.nearIs = n; this._label(n); }
   }
   // What the toy has pulled up to: the control panel, or nothing (a picture has its placard and LOOK: _cabFace).
@@ -971,12 +982,18 @@ class Voyage {
     // the helm: pulled up to the desk at the front, facing it
     const hx = 0 - p.x, hz = -2.9 - p.z, hd = Math.hypot(hx, hz);
     if (hd < 1.55 && (hx * fx + hz * fz) / (hd || 1) > 0.35) return 'panel';
+    // the porthole: in the passage near the door, or a little further off and facing it (src/craft.js buildDoor: its glass at
+    // the passage's end, -x, a toy's eye high)
+    const D = this.craft.door;
+    if (D && D.group.visible && this._orbit) { const gx = D.centre.x - p.x, gz = D.centre.z - p.z, gd = Math.hypot(gx, gz), f = (gx * fx + gz * fz) / (gd || 1); if (gd < 1.3 || gd < 2.6 && f > 0.5) return 'port'; }
     return null;
   }
   _label(n) {
+    this._portBtn(n === 'port' ? 'LOOK' : null);      // (on glass: the LOOK button, as at a picture)
     const L = this.$('.vlabel'), esc = t => String(t || '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     if (!n) { L.hidden = true; return; }
     if (n === 'panel') L.innerHTML = '<i>The star map</i><small><kbd>E</kbd>manual control</small>';
+    if (n === 'port') L.innerHTML = '<i>The porthole</i><small><kbd>E</kbd>look</small>';
     L.hidden = false;
   }
   // E (or the label tapped): the wheel taken (or let go). (A picture: _cabLooks.)
@@ -984,12 +1001,14 @@ class Voyage {
     if (this.helm) return this._wheel(false);
     const n = this.nearIs;
     if (n === 'panel') return this._wheel(true);
+    if (n === 'port') return this._portBegin();
   }
   // MANUAL CONTROL: the wheel taken, the craft flown as before (its controls, its two views, out to the planets); AUTO PILOT
   // (or E, Escape, B) hands it back, the toy is driven again, and the craft turns for the Moon from wherever it is (_cruise).
   _wheel(on) {
     if (this.phase !== 'space' || !!on === !!this.helm) return;
     if (on && this.dlook) this._endLook();
+    if (on && this.plook) this._portEnd();
     this.helm = !!on; this.view = 'cabin'; this._label(null); this.nearIs = null;
     if (on) { this.v.vel.set(0, 0, 0); this._hint(this.G.input.usedTouch ? null : 'W S forward and back · A D turn · ↑ ↓ climb · C view · T auto pilot'); }
     else this._hint(null);
@@ -1301,7 +1320,7 @@ class Voyage {
     this._stepLives(dt);
     const I = this.G.input, s = this.dlook, aboard = this.where === 'space' && this.phase === 'space' && !this.helm;
     if (!s) {
-      const a = aboard && !this.open ? this._cabFace() : null;
+      const a = aboard && !this.open && !this.plook ? this._cabFace() : null;
       this._facing(a);
       if (a && I.took('look')) this._beginCabLook(a);
       return;
@@ -1722,75 +1741,150 @@ class Voyage {
     cam.aspect = w / h; cam.near = this.where === 'space' && (this.view === 'outside' || (this.phase === 'intro' && this.ph < 9)) ? 0.5 : 0.05; cam.far = this.where === 'space' ? 9000 : 6000; cam.updateProjectionMatrix();
     sc.aspect = cam.aspect; sc.fov = cam.fov; sc.position.copy(this.skyAt || ORIGIN); sc.quaternion.copy(cam.quaternion); sc.updateProjectionMatrix();
     this.stars.position.copy(sc.position);
-    if (this.where === 'space') this._portal(sc);
     R.autoClear = false; R.setRenderTarget(null); R.clear();
-    R.render(this.sky, sc); R.clearDepth(); R.render(this.near, cam);
+    const s = this.plook;
+    if (s && this._orbit && (s.ph === 'out' || s.ph === 'outback')) { this._orbit.draw(R, this._oq, this._ofov, cam.aspect, null); return; }      // (through the port: only the view)
+    R.render(this.sky, sc);
+    if (this.where === 'space') this._portView(!!s);
+    R.clearDepth(); R.render(this.near, cam);
   }
-  // The port in the door at the end of the passage (src/craft.js buildDoor; the owner, 2026-12-05: "the ship's door should let
-  // you see earth"). The sky is drawn as if at infinity (its own camera, at the craft), so a window onto it is only a turn of
-  // the direction looked in: through the port, the sky the way the Earth is, turned so its limb crosses the port, space above
-  // it and the night side's cities below. Drawn only while the port is on the screen, and only the port's square of the
-  // screen (a picture that size, the sky's camera cut down to it); the port's glass shows that picture where it lies.
-  _portal(sc) {
-    const D = this.craft && this.craft.door, R = this.G.renderer, cam = this.cam;
-    if (!D || !D.group.visible) return;
-    const S = this._port || (this._port = { c: new V3(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), v: new V3(), out: new V3(), e: new V3(), p: new V3(), t: new V3(), size: new THREE.Vector2(), cam: new THREE.PerspectiveCamera(70, 1, 20, 1.2e6), rt: null, mat: null });
-    if (!S.mat) {
-      S.mat = new THREE.ShaderMaterial({
-        uniforms: { map: { value: null }, off: { value: new THREE.Vector4(0, 0, 1, 1) } },
-        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: `uniform sampler2D map; uniform vec4 off; varying vec2 vUv;
-          void main() {
-            vec3 c = texture2D(map, (gl_FragCoord.xy - off.xy) / off.zw).rgb;
-            c *= 1.0 - 0.4 * smoothstep(0.7, 1.0, length(vUv - 0.5) * 2.0);      // (a little shade round its rim: a thick glass)
-            gl_FragColor = vec4(c, 1.0);
-            #include <tonemapping_fragment>
-            #include <colorspace_fragment>
-          }`,
-      });
-      D.glass.material.dispose(); D.glass.material = S.mat;
-      if (this.G.warm) try { this.G.warm(D.glass); } catch { /* compiled when first seen, then */ }
+  // ---- the porthole (the owner, 2026-12-05: "the ship's door should let you see earth"; 2026-12-08: "I should be able to look
+  // at the port, with 'E' to see the world, and it should be breathtaking. music should reflect that.").
+  // What the port in the door at the passage's end shows is src/porthole.js's view: the Earth from orbit, its night side, the
+  // Sun about to come up over its limb. It is drawn as if at infinity, so a window onto it is only a turn of the direction
+  // looked in: the turn that makes looking straight out through the port see the view's own framing. The port's glass is
+  // a hole in the cabin (it writes depth, not colour, and is drawn first), and the view is drawn into the port's square of the
+  // screen before the cabin, only while the port is on the screen.
+  // E at the port (or LOOK on glass) is a look: the camera eases past the toy to the glass and through it (the port fills the
+  // screen just as the cabin stops being drawn), the view opens out to its own lens and drifts with the craft, the Sun comes
+  // round over some eighteen seconds (Reduce motion: thirty, no flare), and the saucer's hum rises into the music
+  // (src/cosmicmusic.js wonder). E, B, Escape, a push on the stick or BACK eases back to the toy; C, T or the Moon's pull end
+  // it at once.
+  _portBuild() {
+    if (this._orbit || !this.craft || !this.craft.door) return;
+    this._rise = 0; this._portHum = 0.55; this._oq = new THREE.Quaternion(); this._ofov = PORT.FOV_AT;
+    try {
+      this._orbit = new OrbitView(this); this._orbit.warm(this.G);
+      this._invite = makeInvite(this.craft.door); if (this.G.warm) try { this.G.warm(this._invite.sprite); } catch { /* fine */ }
+    } catch (e) { console.error('voyage: the porthole', e); this._orbit = null; }
+  }
+  _portBtn(text) {
+    if (this._pBtn === text) return;
+    const bl = document.getElementById('bLook'); if (!bl) return;
+    if (text) { this._pBtn = text; bl.hidden = false; bl.classList.remove('locked'); bl.lastElementChild.textContent = text; document.body.classList.add('vdomelook'); }
+    else { this._pBtn = null; if (!this._face) { bl.hidden = true; document.body.classList.remove('vdomelook'); } }
+  }
+  // each frame in space: the view's own time; the glint round the ring; in a look, its keys
+  _portTick(dt) {
+    const O = this._orbit; if (!O) return;
+    const s = this.plook, G = this.G, red = !!G.set.reduce, I = G.input;
+    // the Sun comes round while you look; slowly back behind the limb when you do not
+    if (s && s.ph !== 'back' && s.ph !== 'outback') this._rise = Math.min(1, this._rise + dt / (red ? PORT.RISE_RED : PORT.RISE));
+    else this._rise = Math.max(0, this._rise - dt / 9);
+    O.step(dt, { rise: this._rise, speed: this.k.vel.length(), reduce: red, look: s ? 1 : 0 });
+    if (this._invite) { const v = this.v, D = this.craft.door; this._invite.tick(dt, !s && this.phase === 'space' && !this.helm && D.group.visible && Math.hypot(v.pos.x - D.centre.x, v.pos.z - D.centre.z) < 5.2, red); }
+    if (!s) return;
+    s.t += dt;
+    if (this.where !== 'space' || this.phase !== 'space' || this.helm) return this._portEnd();      // (the Moon's pull, or the wheel taken: back at once)
+    if (this.open || s.ph === 'back' || s.ph === 'outback') return;
+    if (I.took('camera')) { this._portEnd(); this.view = 'outside'; return; }      // (C: out to see the craft, as ever)
+    const st = I.sticks;
+    if (I.took('look') || I.took('back') || I.took('pause') || s.t > 1.5 && Math.abs(st.ly) + Math.abs(st.lx) + Math.abs(st.rx) + Math.abs(st.ry) > 0.6) this._portLeave();
+  }
+  _portBegin() {
+    if (this.plook || this.phase !== 'space' || this.helm || this.open || !this._orbit) return;
+    const v = this.v, p = v.pos, fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), cam = this.cam, red = !!this.G.set.reduce;
+    this._label(null); this.nearIs = null; this._facing(null);
+    const from = (this.tcam || new V3(p.x, p.y + 0.7, p.z)).clone(), look = new V3(p.x + fx * 1.3, p.y + 0.3, p.z + fz * 1.3);
+    this.plook = { t: 0, k: 0, ph: 'in', from, look, fov: cam.fov, pos: from.clone(), at: look.clone(), f: cam.fov };
+    v.vel.set(0, 0, 0); if (v.kind === 'car') v.vy = Math.min(0, v.vy || 0);
+    v.group.visible = false;      // (the camera goes past it, to the glass)
+    this._portBtn('BACK');
+    this._portHum = this.thrust || 0.55;
+    // the music swells to the moment the Sun clears the limb
+    this.music.wonder(true, { riseAt: Math.max(4, (RISE_AT - this._rise) * (red ? PORT.RISE_RED : PORT.RISE)), reduce: red });
+    if (!this._portSaid && this.G.words) { this._portSaid = true; this.G.words.say('The whole world.', PORT.IN + 0.6, 4.5); this._wordsUntil = this.t + 14; }      // (once a voyage, as the view opens: docs/ON-SCREEN-WORDS.md W792)
+  }
+  _portLeave() {
+    const s = this.plook; if (!s || s.ph === 'back' || s.ph === 'outback') return;
+    this.music.wonder(false); this._portBtn(null);
+    s.k = 0;
+    if (s.ph === 'out') { s.ph = 'outback'; s.q0 = this._oq.clone(); s.f0 = this._ofov; }
+    else { s.ph = 'back'; s.b0 = { pos: s.pos.clone(), at: s.at.clone(), f: s.f }; }
+  }
+  _portEnd() {
+    const s = this.plook; if (!s) return;
+    this.plook = null;
+    this.music.wonder(false); this._portBtn(null);
+    this.v.group.visible = true;
+    this.tcam = s.from.clone();      // (the chase camera from where it was: the toy has not moved)
+  }
+  // the look's camera: in the cabin's frame from behind the toy, past it, to the glass (A2: where the port just fills the
+  // screen); through, the view's camera; and back the same way
+  _portCam(dt) {
+    const s = this.plook, cam = this.cam, C = this.craft, D = C.door, O = this._orbit, red = !!this.G.set.reduce;
+    const g = D.centre, asp = innerWidth / innerHeight, fT = PORT.FOV_AT;
+    const dT = D.r / (Math.tan(fT * Math.PI / 360) * Math.sqrt(1 + asp * asp) * 1.04);
+    const A1 = this._pa1 || (this._pa1 = new V3()), A2 = this._pa2 || (this._pa2 = new V3()), out = this._pa3 || (this._pa3 = new V3());
+    A1.set(g.x + 0.9, g.y + 0.06, g.z); A2.set(g.x + dT, g.y, g.z); out.set(g.x - 1, g.y, g.z);
+    if (s.ph === 'in') {
+      const u = ease(s.t / PORT.IN), a = 1 - u;
+      s.pos.set(0, 0, 0).addScaledVector(s.from, a * a).addScaledVector(A1, 2 * a * u).addScaledVector(A2, u * u);
+      s.at.lerpVectors(s.look, out, ease(s.t / PORT.IN * 1.6));
+      s.f = s.fov + (fT - s.fov) * u;
+      if (s.t >= PORT.IN) { s.ph = 'out'; s.k = 0; }
+    } else if (s.ph === 'back') {
+      s.k += dt; const u = ease(s.k / PORT.BACK);
+      s.pos.lerpVectors(s.b0.pos, s.from, u); s.at.lerpVectors(s.b0.at, s.look, u); s.f = s.b0.f + (s.fov - s.b0.f) * u;
+      if (u > 0.55) this.v.group.visible = true;      // (the camera is back past it)
+      if (s.k >= PORT.BACK) { this._portEnd(); return this._camCabin(dt); }
+    } else if (s.ph === 'outback') {
+      s.k += dt; const u = ease(s.k / 0.9);
+      this._oq.slerpQuaternions(s.q0, O.portFrame, u); this._ofov = s.f0 + (fT - s.f0) * u;
+      if (s.k >= 0.9) { s.ph = 'back'; s.k = 0; s.b0 = { pos: A2.clone(), at: out.clone(), f: fT }; s.pos.copy(A2); s.at.copy(out); s.f = fT; }
+    } else {      // through: the view turning down from the limb to the whole Earth, opening out to its own lens, moving with the craft
+      s.k += dt; const e = ease(s.k / PORT.OPEN), q = this._oq2 || (this._oq2 = new THREE.Quaternion());
+      this._ofov = fT + (fovFor(asp) - fT) * e;
+      this._oq.slerpQuaternions(O.portFrame, q.copy(O.frame).multiply(O.sway(this.k, this.t, red)), e);
     }
-    // on the screen? (its centre in front of the camera and near; its square, from its edge points, in pixels)
-    D.glass.updateWorldMatrix(true, false); D.glass.getWorldPosition(S.c);
-    if (S.c.distanceTo(cam.position) > 14) return;
-    D.glass.getWorldQuaternion(S.q);
-    R.getDrawingBufferSize(S.size);
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, front = 0;
-    for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-      S.v.set(a * D.r * 1.05, b * D.r * 1.05, 0).applyQuaternion(S.q).add(S.c).project(cam);
-      if (S.v.z < 1) front++;
-      x0 = Math.min(x0, S.v.x); x1 = Math.max(x1, S.v.x); y0 = Math.min(y0, S.v.y); y1 = Math.max(y1, S.v.y);
+    const w = this._cw || (this._cw = new V3()), l = this._cl || (this._cl = new V3());
+    cam.position.copy(C.cabin.localToWorld(w.copy(s.pos))); cam.up.set(0, 1, 0).applyQuaternion(C.group.quaternion); cam.lookAt(C.cabin.localToWorld(l.copy(s.at)));
+    cam.fov = s.f;
+  }
+  // The view, where the port's glass is on the screen (`full`: all of the screen, in a look, the glass a hole onto it)
+  _portView(full) {
+    const D = this.craft && this.craft.door, O = this._orbit, R = this.G.renderer, cam = this.cam;
+    if (!D) return;
+    const glass = D.glass;
+    if (!glass.userData.hole) { glass.material.dispose(); glass.material = new THREE.MeshBasicMaterial({ color: 0x000000 }); glass.renderOrder = -1; glass.userData.hole = true; }      // (black where the view is not drawn; a hole where it is)
+    const S = this._pv || (this._pv = { c: new V3(), q: new THREE.Quaternion(), t: new THREE.Quaternion(), v: new V3(), size: new THREE.Vector2(), rect: { x: 0, y: 0, w: 0, h: 0 } });
+    let ok = !!(O && O.ready && D.group.visible), rect = null;
+    if (ok && !full) {
+      glass.updateWorldMatrix(true, false); glass.getWorldPosition(S.c);
+      if (S.c.distanceTo(cam.position) > 14) ok = false;
+      else {
+        glass.getWorldQuaternion(S.q); R.getSize(S.size);
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, front = 0;
+        for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+          S.v.set(a * D.r * 1.05, b * D.r * 1.05, 0).applyQuaternion(S.q).add(S.c).project(cam);
+          if (S.v.z < 1) front++;
+          x0 = Math.min(x0, S.v.x); x1 = Math.max(x1, S.v.x); y0 = Math.min(y0, S.v.y); y1 = Math.max(y1, S.v.y);
+        }
+        const W = S.size.x, H = S.size.y, px = q => Math.max(0, Math.min(1, q * 0.5 + 0.5));
+        if (front < 4 || x1 < -1 || x0 > 1 || y1 < -1 || y0 > 1) ok = false;      // (a corner behind the lens, or off the screen)
+        else { rect = S.rect; rect.x = Math.floor(px(x0) * W) - 2; rect.y = Math.floor(px(y0) * H) - 2; rect.w = Math.ceil(px(x1) * W) - rect.x + 4; rect.h = Math.ceil(px(y1) * H) - rect.y + 4; if (rect.w < 2 || rect.h < 2) ok = false; }
+      }
     }
-    if (front < 4 || x1 < -1 || x0 > 1 || y1 < -1 || y0 > 1) return;      // (a corner behind the lens: its square on the screen is not to be had; never, from the chase camera)
-    const W = S.size.x, H = S.size.y, px = v => Math.max(0, Math.min(1, v * 0.5 + 0.5));
-    const rx = Math.floor(px(x0) * W) - 2, ry = Math.floor(px(y0) * H) - 2, rw = Math.ceil(px(x1) * W) - rx + 4, rh = Math.ceil(px(y1) * H) - ry + 4;
-    if (rw < 2 || rh < 2) return;
-    // the picture: the port's square at the screen's own scale, in sizes of 128, 256, 512... (made again only on a step)
-    const step = n => 2 ** Math.max(7, Math.ceil(Math.log2(n))), bw = step(rw), bh = step(rh);
-    if (!S.rt || S.rt.width !== bw || S.rt.height !== bh) {
-      if (S.rt) S.rt.dispose();
-      S.rt = new THREE.WebGLRenderTarget(bw, bh, { type: THREE.HalfFloatType, depthBuffer: true });
-      S.mat.uniforms.map.value = S.rt.texture;
-    }
-    const tw = S.rt.width, th = S.rt.height, bottom = ry + rh - th;      // (its lower left corner on the screen, from the bottom)
-    S.mat.uniforms.off.value.set(rx, bottom, tw, th);
-    // the turn: the door's outward direction to a point just inside the Earth's limb, on the side the door faces
-    this.craft.cabin.getWorldQuaternion(S.q2); S.out.copy(D.out).applyQuaternion(S.q2).normalize();
-    S.e.copy(EARTH_C).sub(sc.position); const dE = S.e.length(); S.e.divideScalar(dE);
-    const rho = Math.asin(Math.min(0.99, EARTH_R / dE)), lean = rho + 0.06;      // (just past the limb: the chase camera looks a little down, so the port's middle sees the limb's edge, space over it)
-    S.p.copy(S.out).addScaledVector(S.e, -S.out.dot(S.e)); if (S.p.lengthSq() < 1e-6) S.p.set(0, 1, 0); S.p.normalize();
-    S.t.copy(S.e).multiplyScalar(Math.cos(lean)).addScaledVector(S.p, Math.sin(lean)).normalize();
-    S.q.setFromUnitVectors(S.out, S.t);
-    const pc = S.cam; pc.fov = sc.fov; pc.aspect = sc.aspect; pc.near = sc.near; pc.far = sc.far; pc.position.copy(sc.position);
-    pc.setViewOffset(W, H, rx, H - (bottom + th), tw, th);      // (the screen's view, cut down to the picture's square: top-left origin)
-    pc.quaternion.copy(S.q).multiply(sc.quaternion); pc.updateProjectionMatrix(); pc.updateMatrixWorld();
-    const cc = S.cc || (S.cc = new THREE.Color()), ca = R.getClearAlpha(); R.getClearColor(cc);
-    R.setRenderTarget(S.rt); R.autoClear = false; R.setClearColor(0x000000, 1); R.clear(); R.render(this.sky, pc);
-    R.setRenderTarget(null); R.setClearColor(cc, ca);
+    glass.material.colorWrite = !ok;
+    if (!ok) return;
+    // the turn: from a camera looking straight out through the port (the cabin's, turned to -x) to the view's framing
+    this.craft.cabin.getWorldQuaternion(S.t).multiply(QY90).invert().premultiply(O.portFrame).multiply(cam.quaternion);
+    O.draw(R, S.t, cam.fov, cam.aspect, rect);
   }
 }
 const ORIGIN = new V3(), UP = new V3(0, 1, 0);
+const QY90 = new THREE.Quaternion().setFromAxisAngle(UP, Math.PI / 2);      // (a camera turned to look along -x: out through the door's port)
+const PORT_HUM_D = (73.416 - 58) / 46;      // (the thrust at which the saucer's hum, src/audio.js, sounds D: the porthole's music starts on it)
 const STILL = { pitch: 0, roll: 0, yaw: 0, climb: 0 };
 const ITEM_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, emissive: 0x202020, emissiveIntensity: 0.4 });
 function G_bell(v, n) { const m = v.music; if (!m.ctx || !m.out) return; const t = m.ctx.currentTime; for (let i = 0; i < n; i++) m.bell(MOTIF[i % 5].midi + 12, t + i * 0.18, 0.03, 1.6, 0.3); }

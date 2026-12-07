@@ -25,6 +25,7 @@
 import { installSecretFit } from './secretfit.js';
 import { assignBoards } from './boardtext.js';
 import { SHELF_ROOMS, SHELF, stockUnit, unitSolids, unitMass, shelfRuns } from './shelfplan.js';      // the shelving a toy can knock over, where it is switched on
+import { knockKind } from './knockables.js';      // what else is not fixed down: a desk, a plant, a bin (src/carts.js moves them)
 
 // --------------------------------------------------------------- the map --
 //
@@ -916,6 +917,8 @@ const pick = (r, a) => a[Math.floor(r() * a.length) % a.length];
 // width it was given (some items stretch), `r` the room's dice, `o` its options.
 
 const ITEMS = {};
+// What is not fixed down in a shelving store (Room._draw, src/carts.js)
+const MOVABLE = { rollcage: 1, trolley: 1, pallettruck: 1, forklift: 1, crate: 1, pallets: 1, wrappedFurniture: 1, foldedTables: 1 };
 const def = (name, w, d, draw) => { ITEMS[name] = { w, d, draw }; };
 
 // Parts that several items share.
@@ -1016,12 +1019,14 @@ def('desk', 1.6, 1.5, (g, w, r, o = {}) => {
   // down at (src/officepc.js finds it by its mark). Any other desk has its papers and lamp and nothing to log into.
   const pc = o.pc || o.grand;
   if (pc) { monitor(g, -p * 0.12, 0.24, h, 1, r, o.grand); g.q(-p * 0.12, 0.56, 0.42, 0.14, h, h + 0.015, C.black); g.mark('officePC', -p * 0.12, 0.24, h, { grand: !!o.grand }); }
-  else { r(); g.q(-p * 0.12, 0.5, 0.5, 0.34, h, h + 0.02 + r() * 0.04, C.white); g.q(-p * 0.12 + 0.05, 0.48, 0.46, 0.3, h + 0.03, h + 0.034, C.card); }
-  g.q(pu, 0.36, 0.22, 0.3, h, h + 0.008 + r() * 0.05, C.white); if (r() < 0.6) g.c(-p * (e - 0.14), h + 0.05, 0.62, 0.04, 0.1, 'y', pick(r, MERCH), 'matte', 6);
-  if (r() < 0.5) lampArm(g, -p * (e - 0.1), 0.1, h, 0.3);
+  // (A desk that can be knocked about, src/knockables.js, has what is on it drawn as parts of their own, g.part: they ride it, and come off.)
+  else { r(); if (g.part) g.part('top:papers'); g.q(-p * 0.12, 0.5, 0.5, 0.34, h, h + 0.02 + r() * 0.04, C.white); g.q(-p * 0.12 + 0.05, 0.48, 0.46, 0.3, h + 0.03, h + 0.034, C.card); }
+  if (g.part) g.part('top:sheets'); g.q(pu, 0.36, 0.22, 0.3, h, h + 0.008 + r() * 0.05, C.white); if (r() < 0.6) { if (g.part) g.part('top:mug'); g.c(-p * (e - 0.14), h + 0.05, 0.62, 0.04, 0.1, 'y', pick(r, MERCH), 'matte', 6); }
+  if (r() < 0.5) { if (g.part) g.part('top:lamp'); lampArm(g, -p * (e - 0.1), 0.1, h, 0.3); }
+  if (g.part) g.part('body');
   // the chair is not fixed down: it is pushed back, and the toy can shove it about (src/loose.js)
   { const cu = -p * 0.1 + (r() - 0.5) * 0.3, cd = 1.1 + r() * 0.12, col = o.grand ? 0x4a2a1c : pick(r, [0x35465c, 0x19191b, 0x35465c, 0x2c4a3a]); g.loose('swivel', cu, cd, -1, col); }
-  g.s(-e, e, h - 0.06, h + 0.5, 0, 0.8);
+  g.s(-e, e, h - 0.06, g.part ? h : h + 0.5, 0, 0.8);      // (fixed down, it is solid up to what stands on it; knocked about, what stands on it is solid itself)
 });
 def('filing', 0.47, 0.62, (g, w, r) => {
   const h = r() < 0.6 ? 1.32 : 0.72, c = pick(r, [C.greyL, C.steel, C.cream]);
@@ -1084,7 +1089,7 @@ def('armchair', 0.85, 0.85, (g, w, r) => {
   g.b(-0.42, 0.42, 0.1, 0.42, 0.08, 0.85, c, 'matte', true); g.b(-0.42, 0.42, 0.1, 0.9, 0, 0.2, c, 'matte', true); g.b(-0.42, -0.27, 0.1, 0.62, 0.2, 0.85, c, 'matte', true); g.b(0.27, 0.42, 0.1, 0.62, 0.2, 0.85, c, 'matte', true);
   g.s(-0.42, 0.42, 0, 0.9, 0, 0.85);
 });
-def('coffeeTable', 1.1, 0.6, (g, w, r) => { table(g, -0.55, 0.55, 0, 0.6, 0.42, C.woodD, C.woodD); g.q(0.1, 0.3, 0.3, 0.22, 0.42, 0.45, pick(r, BOOKS)); g.q(-0.25, 0.25, 0.22, 0.3, 0.42, 0.435, C.white); g.s(-0.55, 0.55, 0.1, 0.45, 0, 0.6); });
+def('coffeeTable', 1.1, 0.6, (g, w, r) => { table(g, -0.55, 0.55, 0, 0.6, 0.42, C.woodD, C.woodD); if (g.part) g.part('top:book'); g.q(0.1, 0.3, 0.3, 0.22, 0.42, 0.45, pick(r, BOOKS)); if (g.part) g.part('top:sheets'); g.q(-0.25, 0.25, 0.22, 0.3, 0.42, 0.435, C.white); if (g.part) g.part('body'); g.s(-0.55, 0.55, 0.1, g.part ? 0.42 : 0.45, 0, 0.6); });
 def('sideboard', 1.8, 0.5, (g, w, r) => {
   const e = w / 2; g.bs(-e, e, 0.08, 0.85, 0, 0.5, C.woodD); for (const u of [-e / 2, 0, e / 2]) g.b(u - 0.005, u + 0.005, 0.12, 0.8, 0.5, 0.503, C.black);
   if (r() < 0.6) g.c(-e + 0.3, 1.0, 0.25, 0.09, 0.3, 'y', pick(r, [C.celadon, C.terracotta, C.white]), 'matte', 8); if (r() < 0.6) lampArm(g, e - 0.25, 0.2, 0.85, 0.1);
@@ -1100,8 +1105,9 @@ def('stanchions', 2.2, 0.3, g => { for (const u of [-1, 0, 1]) { g.c(u, 0.48, 0.
 def('meetingTable', 2.4, 3.0, (g, w, r, o = {}) => {                    // one bay of a long table: bays stand end to end
   const e = w / 2; g.b(-e, e, 0.71, 0.75, 0.9, 2.1, o.grand ? C.woodD : C.woodL, 'matte', true);
   for (const u of [-e + 0.3, e - 0.3]) g.bs(u - 0.04, u + 0.04, 0, 0.71, 1.1, 1.9, o.grand ? C.woodD : C.steelD);
-  for (const u of [-e / 2, e / 2]) { chair(g, u, 0.5, 1, o.grand ? C.leather : C.fabric); chair(g, u, 2.5, -1, o.grand ? C.leather : C.fabric); if (r() < 0.5) g.q(u, 1.2 + r() * 0.6, 0.22, 0.3, 0.75, 0.756, C.white); }
-  g.s(-e, e, 0.68, 0.78, 0.9, 2.1);
+  for (const u of [-e / 2, e / 2]) { chair(g, u, 0.5, 1, o.grand ? C.leather : C.fabric); chair(g, u, 2.5, -1, o.grand ? C.leather : C.fabric); if (r() < 0.5) { if (g.part) g.part(u < 0 ? 'top:papers' : 'top:sheets'); g.q(u, 1.2 + r() * 0.6, 0.22, 0.3, 0.75, 0.756, C.white); } }
+  if (g.part) g.part('body');
+  g.s(-e, e, 0.68, g.part ? 0.75 : 0.78, 0.9, 2.1);
 });
 def('console', 2.0, 1.7, (g, w, r) => {
   const e = w / 2; g.b(-e, e, 0.7, 0.74, 0, 0.9, C.grey, 'matte', true); g.bs(-e, -e + 0.04, 0, 0.7, 0, 0.9, C.steelD); g.bs(e - 0.04, e, 0, 0.7, 0, 0.9, C.steelD); g.bs(-e, e, 0, 0.7, 0, 0.05, C.steelD);
@@ -1305,7 +1311,12 @@ def('palletFigure', 1.25, 1.05, (g, w, r) => {
 });
 def('crate', 1.3, 0.9, (g, w, r) => {
   const cw = 0.8 + r() * 0.5, cd = 0.5 + r() * 0.35, h = 0.6 + r() * 1.1; crateBox(g, -cw / 2, cw / 2, 0, h, 0.02, 0.02 + cd, r); let top = h;
-  if (h < 1.1 && r() < 0.5) { const h2 = 0.3 + r() * 0.5; crateBox(g, -cw / 2 + 0.05, cw / 2 - 0.15, h, h + h2, 0.05, cd - 0.03, r); top = h + h2; }
+  if (h < 1.1 && r() < 0.5) {
+    const h2 = 0.3 + r() * 0.5;
+    if (g.part) { g.s(-cw / 2, cw / 2, 0, h, 0.02, 0.02 + cd); g.part('top'); }      // (in a shelving store, the one on top is a thing of its own: src/carts.js)
+    crateBox(g, -cw / 2 + 0.05, cw / 2 - 0.15, h, h + h2, 0.05, cd - 0.03, r); top = h + h2;
+    if (g.part) { g.s(-cw / 2 + 0.05, cw / 2 - 0.15, h, top, 0.05, cd - 0.03); return; }
+  }
   g.s(-cw / 2, cw / 2, 0, top, 0.02, 0.02 + cd);
 });
 def('crates', 2.4, 1.3, (g, w, r) => {                                  // a stack: painting crates on edge, and boxes on them
@@ -1313,7 +1324,7 @@ def('crates', 2.4, 1.3, (g, w, r) => {                                  // a sta
   while (u < 0.9) { const cw = r() < 0.5 ? 0.3 + r() * 0.25 : 0.8 + r() * 0.5, h = 0.9 + r() * 1.2, cd = 0.9 + r() * 0.35; if (u + cw > 1.2) break; crateBox(g, u, u + cw, 0, h, 0.02, 0.02 + cd, r); top = Math.max(top, h); u += cw + 0.03; }
   g.s(-1.2, u, 0, top, 0.02, 1.3);
 });
-def('pallets', 1.25, 1.05, (g, w, r) => { const n = 2 + Math.floor(r() * 6); for (let i = 0; i < n; i++) { const y = i * 0.15; g.b(-0.6, 0.6, y + 0.1, y + 0.14, 0.02, 1.02, C.pine, 'matte', true); for (const f of [0, 0.5, 1]) { const u = -0.6 + 1.1 * f; g.b(u, u + 0.1, y, y + 0.1, 0.02, 1.02, C.pine); } } g.s(-0.6, 0.6, 0, n * 0.15, 0.02, 1.02); });
+def('pallets', 1.25, 1.05, (g, w, r) => { const n = 2 + Math.floor(r() * 6); if (g.meta) g.meta.n = n; for (let i = 0; i < n; i++) { const y = i * 0.15; g.b(-0.6, 0.6, y + 0.1, y + 0.14, 0.02, 1.02, C.pine, 'matte', true); for (const f of [0, 0.5, 1]) { const u = -0.6 + 1.1 * f; g.b(u, u + 0.1, y, y + 0.1, 0.02, 1.02, C.pine); } } g.s(-0.6, 0.6, 0, n * 0.15, 0.02, 1.02); });
 def('pallettruck', 0.7, 1.6, (g, w, r) => {
   const c = pick(r, [C.yellow, C.red, C.orange]);
   for (const u of [-0.2, 0.2]) g.bs(u - 0.08, u + 0.08, 0.05, 0.1, 0.4, 1.6, c, 'metal', true);
@@ -1323,7 +1334,7 @@ def('pallettruck', 0.7, 1.6, (g, w, r) => {
 def('trolley', 0.7, 1.1, (g, w, r) => {
   g.bs(-0.33, 0.33, 0.14, 0.2, 0.05, 1.05, pick(r, [C.blue, C.steel, C.woodL]), 'matte', true); castors(g, -0.33, 0.33, 0.05, 1.05, 0.14);
   for (const u of [-0.3, 0.3]) g.b(u - 0.015, u + 0.015, 0.2, 0.95, 0.06, 0.09, C.steel, 'metal', true); g.b(-0.3, 0.3, 0.92, 0.95, 0.06, 0.09, C.steel, 'metal', true); g.s(-0.33, 0.33, 0.2, 0.95, 0.05, 0.1);
-  if (r() < 0.6) { const h = 0.2 + r() * 0.4; g.qs(0, 0.6, 0.5, 0.6, 0.2, 0.2 + h, pick(r, [C.card, C.archive, C.foam, C.ply])); }
+  if (r() < 0.6) { const h = 0.2 + r() * 0.4; g.qs(0, 0.6, 0.5, 0.6, 0.2, 0.2 + h, pick(r, [C.card, C.archive, C.foam, C.ply])); if (g.meta) g.meta.load = 1; }
 });
 def('slimTrolley', 1.0, 0.34, (g, w, r) => {
   for (const u of [-0.48, 0.48]) g.b(u - 0.015, u + 0.015, 0.1, 1.2, 0.02, 0.32, C.steel, 'metal', true);
@@ -1340,7 +1351,8 @@ def('rollcage', 0.85, 0.75, (g, w, r) => {
   g.b(-0.4, 0.4, 0.14, 0.18, 0.03, 0.72, C.steel, 'metal', true); castors(g, -0.4, 0.4, 0.03, 0.72, 0.14);
   for (const u of [-0.4, 0.4]) for (const d of [0.03, 0.72]) g.q(u, d, 0.025, 0.025, 0.18, 1.7, C.steelL, 'metal');
   for (let y = 0.5; y < 1.75; y += 0.3) { g.b(-0.4, 0.4, y, y + 0.012, 0.025, 0.035, C.steelL, 'metal', true); g.b(-0.405, -0.395, y, y + 0.012, 0.03, 0.72, C.steelL, 'metal', true); g.b(0.395, 0.405, y, y + 0.012, 0.03, 0.72, C.steelL, 'metal', true); }
-  let y = 0.18; for (let i = 0; i < 3 && r() < 0.8; i++) { const h = 0.25 + r() * 0.3; g.q((r() - 0.5) * 0.1, 0.38, 0.6, 0.5, y, y + h, pick(r, [C.card, C.cardD, C.white, C.blueL])); y += h; }
+  let y = 0.18, n = 0; for (let i = 0; i < 3 && r() < 0.8; i++) { const h = 0.25 + r() * 0.3; g.q((r() - 0.5) * 0.1, 0.38, 0.6, 0.5, y, y + h, pick(r, [C.card, C.cardD, C.white, C.blueL])); y += h; n++; }
+  if (g.meta) g.meta.load = n;
   g.s(-0.41, 0.41, 0, 1.7, 0.03, 0.72);
 });
 def('freezer', 1.5, 0.75, (g, w, r) => { g.bs(-0.72, 0.72, 0.05, 0.9, 0.02, 0.72, C.enamel, 'metal'); g.b(-0.74, 0.74, 0.9, 0.95, 0, 0.74, C.white, 'matte', true); g.b(0.5, 0.56, 0.5, 0.56, 0.72, 0.724, C.led, 'glow'); g.b(-0.2, 0.2, 0.86, 0.89, 0.74, 0.77, C.steelD); });
@@ -1361,7 +1373,13 @@ def('mannequin', 0.6, 0.6, (g, w, r) => { g.c(0, 0.02, 0.3, 0.2, 0.04, 'y', C.st
 def('wrappedFurniture', 1.4, 0.9, (g, w, r) => {
   const k = r(), c = pick(r, [C.tissue, C.foam, C.white, C.fabric]);
   if (k < 0.4) { g.bs(-0.6, 0.6, 0, 0.5 + r() * 0.5, 0.1, 0.8, c); g.b(-0.6, 0.6, 0.5, 1.1, 0.1, 0.3, c, 'matte', true); g.s(-0.6, 0.6, 0, 1.1, 0.1, 0.3); }
-  else if (k < 0.7) { const h = 1.4 + r() * 0.7; g.bs(-0.5, 0.5, 0.06, h, 0.15, 0.7, r() < 0.5 ? C.woodD : c); for (const u of [-0.42, 0.42]) g.bs(u - 0.04, u + 0.04, 0, 0.06, 0.2, 0.65, C.woodD); for (const y of [0.5, h - 0.4]) g.b(-0.51, 0.51, y, y + 0.03, 0.14, 0.71, C.blue, 'matte', true); }
+  else if (k < 0.7) {
+    const h = 1.4 + r() * 0.7, dolly = !!g.part, y0 = dolly ? 0.13 : 0.06;      // (in a shelving store it stands on a dolly, on castors, and rolls: src/carts.js)
+    g.bs(-0.5, 0.5, y0, h + y0 - 0.06, 0.15, 0.7, r() < 0.5 ? C.woodD : c);
+    if (dolly) { g.bs(-0.52, 0.52, 0.07, y0, 0.13, 0.72, C.blue, 'matte', true); castors(g, -0.52, 0.52, 0.13, 0.72, 0.07); g.meta.kind = 'dolly'; g.meta.h = h + y0 - 0.06; }
+    else for (const u of [-0.42, 0.42]) g.bs(u - 0.04, u + 0.04, 0, 0.06, 0.2, 0.65, C.woodD);
+    for (const y of [0.5, h - 0.4]) g.b(-0.51, 0.51, y + y0 - 0.06, y + y0 - 0.03, 0.14, 0.71, C.blue, 'matte', true);
+  }
   else { table(g, -0.6, 0.6, 0.1, 0.8, 0.76, C.woodD, C.woodD); chair(g, -0.2, 0.45, 1, C.woodD, 0.86); g.q(0.3, 0.45, 0.4, 0.4, 0.76, 1.0, c); }
 });
 def('plinth', 0.7, 0.7, (g, w, r) => { const s = 0.4 + r() * 0.25, h = 0.7 + r() * 0.5; g.qs(0, 0.35, s, s, 0, h, pick(r, [C.white, C.white, C.greyL, C.ply])); });
@@ -2050,7 +2068,7 @@ class Room {
       let zone, e;
       if (d.along === 'x') { const west = (d.x0 + d.x1) / 2 < (r.x0 + r.x1) / 2, x = west ? r.x0 : r.x1, s = west ? 1 : -1; zone = { x0: Math.min(x, x + s * DOOR_DEEP), x1: Math.max(x, x + s * DOOR_DEEP), z0: d.z0 - 0.25, z1: d.z1 + 0.25 }; e = [x + s * 0.9, (d.z0 + d.z1) / 2]; }
       else { const north = (d.z0 + d.z1) / 2 < (r.z0 + r.z1) / 2, z = north ? r.z0 : r.z1, s = north ? 1 : -1; zone = { z0: Math.min(z, z + s * DOOR_DEEP), z1: Math.max(z, z + s * DOOR_DEEP), x0: d.x0 - 0.25, x1: d.x1 + 0.25 }; e = [(d.x0 + d.x1) / 2, z + s * 0.9]; }
-      this.clear.push(zone);
+      this.clear.push(zone); (this.doorZones || (this.doorZones = [])).push(zone);
       const [ea, eb] = this.ab(e[0], e[1]); entries.push([ea, eb]); this.doorsAt.push([ea, eb]);
       if (ea < 2) this.ends[0]++; if (ea > L - 2) this.ends[1]++;
     }
@@ -2104,7 +2122,7 @@ class Room {
     const q = { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
     if (!this.free(q, gap)) return false;
     this.taken.push(q); this.placed++; this.last = { ...q, fx, fz, y: this.room.y };      // (what was set down last, and which way it faces)
-    it.draw(new Pen(this, ox, oz, fx, fz, d), w, this.rnd, extra ? { ...(o || {}), ...extra } : o);
+    this._draw(name, it, ox, oz, fx, fz, d, w, extra ? { ...(o || {}), ...extra } : o);
     return true;
   }
   // Set it down by its middle whether or not the floor there was being kept clear (for the one thing a room is built round).
@@ -2113,7 +2131,30 @@ class Room {
     const [name, w0, o] = typeof spec === 'string' ? [spec] : spec, it = ITEMS[name], f = typeof face === 'string' ? FACES[face] : face, w = w0 || it.w;
     const [fx, fz] = this.dir(f), [ox, oz] = this.xz(a - f[0] * it.d / 2, b - f[1] * it.d / 2), m = Math.max(keep, Math.max(w, it.d) / 2), [cx, cz] = this.xz(a, b);
     this.taken.push({ x0: cx - m, x1: cx + m, z0: cz - m, z1: cz + m }); this.placed++;
-    it.draw(new Pen(this, ox, oz, fx, fz, it.d), w, this.rnd, extra ? { ...(o || {}), ...extra } : o);
+    this._draw(name, it, ox, oz, fx, fz, it.d, w, extra ? { ...(o || {}), ...extra } : o);
+  }
+  // Draw an item. What is not fixed down is drawn apart from the room, in its own frame (u across, y up, d out from its back),
+  // part by part (a crate on a crate is two; a desk, and its papers, its mug and its lamp, which ride it), with its solid parts
+  // kept with it and not put in plan.obstacles: src/carts.js moves it and draws it, and stops the toy with it. That is, in a
+  // shelving store (src/shelfplan.js), MOVABLE: the roll cages, the trolleys, the pallet trucks, the crates and the pallets; and
+  // anywhere, whatever src/knockables.js says can be knocked about there (a desk without the computer, a plant, a bin). The dice
+  // are thrown as they always were, so the room comes out the same; and no batch of the room's is split, it only has less in it.
+  _draw(name, it, ox, oz, fx, fz, d, w, o) {
+    const knock = this.phys ? (MOVABLE[name] ? null : undefined) : knockKind(name, o, this.room, this.recipe);
+    if (knock === undefined || (!this.phys && !knock)) return it.draw(new Pen(this, ox, oz, fx, fz, d), w, this.rnd, o);
+    const R = this, parts = [], cap = Object.create(R), world = new Pen(R, ox, oz, fx, fz, d);
+    let cur = null;
+    const part = nm => { cur = parts.find(q => q.name === nm) || null; if (!cur) { cur = { name: nm, b: {}, s: [] }; parts.push(cur); } };      // (back to one already begun, by its name)
+    cap.batch = mat => cur.b[mat] || (cur.b[mat] = new Batch(mat, R.room.floor));
+    cap.solid = (x0, x1, y0, y1, z0, z1) => { if (x1 - x0 > 0.005 && z1 - z0 > 0.005 && y1 > y0) cur.s.push([x0, x1, y0, y1, z0, z1]); };
+    part('body');
+    const g = new Pen(cap, 0, 0, 0, 1, d); g.y = 0; g.part = part; g.meta = {};
+    g.loose = world.loose.bind(world); g.mark = world.mark.bind(world);      // (a note it leaves is the world's)
+    it.draw(g, w, this.rnd, o);
+    // a part with nothing said to be solid (the papers on a desk) is solid as far as it is drawn
+    for (const q of parts) if (!q.s.length) { const bs = Object.values(q.b).filter(x => x.i.length); if (bs.length) q.s.push([Math.min(...bs.map(x => x.x0)), Math.max(...bs.map(x => x.x1)), Math.max(0, Math.min(...bs.map(x => x.y0))), Math.max(...bs.map(x => x.y1)), Math.min(...bs.map(x => x.z0)), Math.max(...bs.map(x => x.z1))]); }
+    const geo = b => Object.fromEntries(Object.entries(b).filter(([, q]) => q.i.length).map(([m, q]) => [m, { p: new Float32Array(q.p), n: new Int8Array(q.n), c: new Uint8Array(q.c), i: new Uint16Array(q.i) }]));
+    this.out.marks.push({ kind: 'mover', room: R.room.id, type: name, ...(knock ? { knock } : {}), x: ox, y: R.y, z: oz, fx, fz, w, d, meta: g.meta, parts: parts.filter(q => q.s.length).map(q => ({ name: q.name, solids: q.s, geo: geo(q.b) })) });
   }
   // The same, by its middle.
   putC(spec, a, b, face, gap, extra) { const it = ITEMS[typeof spec === 'string' ? spec : spec[0]], f = typeof face === 'string' ? FACES[face] : face; return this.put(spec, a - f[0] * it.d / 2, b - f[1] * it.d / 2, f, gap, extra); }
@@ -2403,7 +2444,7 @@ export function furnish(plan) {
     // A shut room (src/shut.js) is laid out like any other, so that whatever is dealt round it comes out as it always did (plan.js
     // buildPlan says why), but none of it is made: its triangles and marks go nowhere, and what is solid in it is marked to be
     // taken out again (stripShut).
-    const R = new Room(plan, room, room.shut ? ghost : out, OPTS[recipe]);
+    const R = new Room(plan, room, room.shut ? ghost : out, OPTS[recipe]); R.recipe = recipe;
     const slot = ARCADE_ROOMS.indexOf(room.gallery);
     if (slot >= 0) { const at = extra(R, 'arcade'); if (at) arcades.push({ slot, ...at }); }
     if (recipe === 'securityControl') { const at = extra(R, 'heist'); if (at) consoles.push(at); const dk = extraWide(R, 'secdesk', 2.2); if (dk) desks.push(dk); }
@@ -2421,7 +2462,7 @@ export function furnish(plan) {
       if (!m) { for (const gap of [0.1, 0]) if (!m && R.walls([['whiteboard', gap ? 1.8 : 1.5]], { once: true, gap })) m = blank(); }
       if (m) m.text = id;
     }
-    rooms[room.id] = { recipe, items: R.placed, clear: R.clear, entries: R.entries.map(([a, b]) => R.xz(a, b)), aisle: [R.xz(R.spine[0], R.mid), R.xz(R.spine[1], R.mid)] };
+    rooms[room.id] = { recipe, items: R.placed, clear: R.clear, doors: R.doorZones || [], keep: R.kept || [], entries: R.entries.map(([a, b]) => R.xz(a, b)), aisle: [R.xz(R.spine[0], R.mid), R.xz(R.spine[1], R.mid)] };
     items += R.placed;
     rooms[room.id].taken = R.taken;                       // every footprint, solid or not: src/lights.js keeps its switch plates off them
   }

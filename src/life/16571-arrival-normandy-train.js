@@ -68,8 +68,8 @@
 
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp, shape, rng } from '../paintlife.js';
-import { strokes as groundStrokes } from './brush.js';
-import { steamCards, steamColours, NK } from './steamcards.js';
+import { strokesJob } from './brush.js';
+import { steamCards, steamColours, steamMarks, NK } from './steamcards.js';
 import { noise } from './stagecraft.js';
 import { LOWMEM } from '../budget.js';
 
@@ -157,7 +157,36 @@ lifeFor(16571, {
   wake: 2.4, ret: 2.4,
   linger: { near: 4, max: 30 },
 
+  // The build is long for one frame (the platform's sheet alone is 2,300 strokes, and the roof, the engine and the
+  // people some thousands of touches more), so it is done a slice at a time (the kit's L.slices: a few ms of every drawn
+  // frame, from when the toy comes into the next room). A look that comes before it is done waits for it, the picture
+  // still, and the show begins from its start when it is; a test posing it has it finished at once.
   build(L) {
+    this.done = false; this.ready = false; this.wait = false; this.begun = false;
+    const job = L.slices(this.make(L), () => this.finished(L));
+    this.finish = () => job.finish();
+  },
+  finished(L) {
+    this.done = true; this.ready = true;
+    this.reset(L);
+    const G = L.k && L.k.G, r = G && G.renderer;
+    if (r && G.camera && L.group) {
+      // (all of it, as it is drawn: a compile skips what is hidden)
+      const was = L.group.visible; L.group.visible = this.rig.mesh.visible = this.steam.mesh.visible = this.floor.material.visible = true;
+      const p = G.warm ? G.warm(L.group) : r.compileAsync ? r.compileAsync(L.group, G.camera, G.scene) : null;
+      if (p && p.then) { this.ready = false; const ok = () => { this.ready = true; }; p.then(ok, ok); setTimeout(ok, 2500); }      // (and its shaders: drawn before they are ready, they would compile in its first frame)
+      L.group.visible = was; this.rig.mesh.visible = this.steam.mesh.visible = this.floor.material.visible = false;
+    }
+  },
+  live(L) { return this.done === true && (this.ready !== false || !!L.quiet); },
+  // A look begun before it was built: held, the picture still, until it is; then the show begins from its start.
+  held(L) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.wait) return false;
+    if (!this.live(L) || (L.phase !== 'wake' && L.phase !== 'play')) { L.group.visible = false; return true; }
+    L.t = 0; L.wake = 0; L.phase = 'wake'; L.group.visible = true; this.start(L, false); return false;
+  },
+  *make(L) {
     const P = L.pal, col = (h, a = 0.12) => P.near(h, a), C = (list, a) => list.map(h => col(h, a)), css = (h, a = 0.1) => '#' + col(h, a).getHexString();
     const R = rng(16571 * 3 + 1), pick = (list, r = R()) => list[Math.min(list.length - 1, Math.floor(r * list.length))];
     const T = V3(L.tx, 0, L.tz), N = V3(L.nx, 0, L.nz), UP = V3(0, 1, 0), O = L.floor(0, 0);
@@ -167,7 +196,7 @@ lifeFor(16571, {
     this.low = LOWMEM;
 
     // ---------------------------------------------------------- the platform: one sheet, one shader
-    const tGround = groundStrokes({
+    const tGround = yield* strokesJob({
       size: 512, base: css('#43564f'), n: 2300, seed: 16571, bend: 0.1, lift: 0.05, len: [22, 60], width: [5, 12],
       colors: [[css('#4b6257'), 5], [css('#546c5f'), 4], [css('#3f524f'), 4], [css('#566b6a'), 3], [css('#5d647a'), 2.0], [css('#6e6a82'), 1.0], [css('#7c7074'), 0.5], [css('#36453f'), 2.4]],
       angle: (x, y, r) => (r() - 0.5) * 0.3,
@@ -209,6 +238,7 @@ lifeFor(16571, {
     fm.customProgramCacheKey = () => 'saint-lazare-floor';
     const floor = this.floor = new THREE.Mesh(fg, fm); floor.renderOrder = 5; floor.matrixAutoUpdate = false; floor.matrix.copy(B);
     L.add(floor);
+    yield;
 
     // ---------------------------------------------------------- parts: bodies and the strokes on them
     // A part is one piece of the rig (it moves as one). Every vertex carries when its mark is laid (aLay.x), whether it
@@ -300,17 +330,18 @@ lifeFor(16571, {
     {
       const NB = BAYS.length - 1, nnOf = sx => V3(sx * (RIDGE - EAVE), SW, 0).normalize();
       // columns, the wall end first; and the shallow arches between their heads along each side, as on his right
-      BAYS.forEach((z, k) => { for (const sx of [-1, 1]) {
+      for (const [k, z] of BAYS.entries()) { for (const sx of [-1, 1]) {
         turned(st, AT(sx * SW, 0, z), [[0.034, 0], [0.03, 0.02], [0.02, 0.05], [0.0155, 0.1], [0.0135, EAVE - 0.09], [0.021, EAVE - 0.06], [0.026, EAVE - 0.02], [0.024, EAVE]], 18, lit(IRON, IRON_L, 0.3, 1.1), 0.15 + 0.1 * k, { seg: 10, l: [0.08, 0.14], w: [0.014, 0.02], round: 0.12, span: 0.45, grow: 1.05, tilt: 0.2, tip: 0.001 });
         if (k < NB) { const z1 = BAYS[k + 1], n = 5; for (let i = 0; i < n; i++) { const a0 = Math.PI * i / n, a1 = Math.PI * (i + 1) / n, pt = a => V3(sx * SW, EAVE - 0.014 - 0.1 * (1 - Math.sin(a)), lerp(z, z1, 0.5 - 0.5 * Math.cos(a))); bar(st, pt(a0), pt(a1), 0.017, IRON, 0.5 + 0.1 * k, { nrm: V3(sx, 0, 0), seg: 0.09, both: false, cover: 1.0 }); } }
-      } });
+      } yield; }
       // the trusses: two rafters to the ridge, a thin tie between the eaves and a post; the one at the open end is the heaviest
-      BAYS.forEach((z, k) => {
+      for (const [k, z] of BAYS.entries()) {
         const t0 = 0.55 + 0.12 * k, w = k === NB ? 0.044 : 0.026;
         for (const sx of [-1, 1]) bar(st, V3(sx * SW, EAVE, z), V3(0, RIDGE, z), w, IRON, t0, { nrm: V3(0, 0, 1), seg: 0.16, cover: k === NB ? 1.6 : 1.25 });
         bar(st, V3(-SW, EAVE - 0.004, z), V3(SW, EAVE - 0.004, z), 0.008, IRON, t0 + 0.15, { nrm: V3(0, 0, 1), seg: 0.3, both: false, cover: 1.0 });
         if (k > 0 && k < NB) for (const sx of [-1, 1]) bar(st, V3(sx * SW * 0.5, EAVE - 0.004, z), V3(sx * SW * 0.5, lerp(EAVE, RIDGE, 0.5), z), 0.008, IRON, t0 + 0.2, { nrm: V3(0, 0, 1), seg: 0.2, both: false, cover: 1.0 });
-      });
+      }
+      yield;
       for (const sx of [-1, 1]) {
         const at = s => [sx * SW * (1 - s), lerp(EAVE, RIDGE, s)], nn = nnOf(sx);
         // the ridge, the eaves and the purlins along it: under the glass, where they are seen from the platform
@@ -321,6 +352,7 @@ lifeFor(16571, {
         // and bluer on the left, greener on the right, as he has the two sides, with a few of cream where the sun is in it
         const ROWS = 14, rw = Math.hypot(SW, RIDGE - EAVE) / ROWS;
         for (let row = 0; row < ROWS; row++) {
+          if (row % 5 === 4) yield;
           const s = (row + 0.5) / ROWS, slate = s < 0.4, [u, y] = at(s);
           for (let z = SZ0 + 0.01 + R() * 0.06; z < SZ1 - 0.05;) {
             const len = Math.min(SZ1 - 0.01 - z, (slate ? 0.14 : 0.17) + R() * 0.17), zc = z + len / 2;
@@ -332,6 +364,7 @@ lifeFor(16571, {
             z += len * (0.9 + 0.12 * R());
           }
         }
+        yield;
       }
     }
     // the gas lamp: a slender green post, its lantern of green glass, lit
@@ -340,6 +373,7 @@ lifeFor(16571, {
       const LG = C(['#1c3a2e', '#234636', '#183028', '#2a5040'], 0.2), LGL = C(['#3a6a52', '#467a60'], 0.2), GLS = C(['#52b392', '#7fd3b4', '#3f9c80', '#a5e4c8', '#e6f2d8'], 0.08);
       turned(lampP, AT(0, 0, 0), [[0.022, 0], [0.015, 0.02], [0.0095, 0.05], [0.0072, 0.13], [0.0064, LAMP_Y0 - 0.05], [0.01, LAMP_Y0 - 0.04]], 18, lit(LG, LGL, 0.2, 1.0), 0.6, { seg: 8, l: [0.05, 0.1], w: [0.009, 0.012], round: 0.12, span: 0.35, grow: 1.1, tilt: 0.2, tip: 0.001 });
       turned(lampP, AT(0, LAMP_Y0 - 0.04, 0), [[0.01, 0], [0.021, 0.013], [0.027, 0.052], [0.022, 0.058]], 18, (n, r) => pick(GLS, r).clone(), 1.05, { seg: 8, l: [0.03, 0.045], w: [0.01, 0.014], round: 0.1, span: 0.15, grow: 1.04, dark: 0.95, tilt: 0.25, tip: 0.0015, glow: -1 });
+      yield;
       turned(lampP, AT(0, LAMP_Y0 + 0.018, 0), [[0.029, 0], [0.016, 0.013], [0.007, 0.029], [0.0045, 0.044], [0.0, 0.05]], 10, lit(LG, LGL, 0.2, 1.0), 1.0, { seg: 8, l: [0.018, 0.028], w: [0.009, 0.013], round: 0.5, span: 0.15, grow: 1.06 });
       // the trestle across the end of the track: a green-black beam on four splayed legs
       const WOOD = C(['#4c3d30', '#5a4636', '#3e3229', '#66503c'], 0.2), BEAM = C(['#26382f', '#2f4438', '#1f2e28', '#3a4f40'], 0.2);
@@ -353,12 +387,14 @@ lifeFor(16571, {
     }
 
     // ---------------------------------------------------------- the engine: +z is the way it is going; its wheels stand on 0
+    yield;
     const BLK = C(['#18212c', '#1f2a37', '#131a22', '#24333f', '#1b2632', '#17241f', '#211f2e'], 0.25), BLK_L = C(['#41586e', '#4d657d', '#35495c', '#5a748e', '#3d5a58'], 0.22), BLK_G = C(['#18301f', '#21402e', '#14241b'], 0.25);
     const black = lit(BLK, BLK_L, 0.2, 1.1);
     const eng = part(), AXIS = 0.178;
     {
       // boiler and smokebox, laid along +z from the cab; the door a low dome
       turned(eng, X90(0, AXIS, -0.4), [[0.07, 0], [0.074, 0.008], [0.074, 0.28], [0.083, 0.286], [0.083, 0.385], [0.079, 0.396], [0.055, 0.406], [0.0, 0.411]], 150, black, 0, { seg: 20, l: [0.035, 0.07], w: [0.016, 0.025], round: 0.45, grow: 1.015 });
+      yield;
       // on the door: a cream curl, and a pale arc round its rim on the side the light is, as he has them
       { const Ps = [], Ns = []; for (let k = 0; k < 6; k++) { const a = 1.5 + k * 0.5; Ps.push(V3(-0.006 + Math.cos(a) * (0.014 + k * 0.0012), AXIS + 0.02 + Math.sin(a) * 0.014, 0.012)); Ns.push(V3(0, 0, 1)); } ribbon(eng, Ps, Ns, 0.012, col('#cfcab2', 0.1), 0, { cell: 0, tilt: 0.1, tip: 0.001, flip: false }); }
       for (const [a0, a1, c] of [[2.0, 2.9, '#7f97b8'], [2.95, 3.7, '#6d86a8'], [1.35, 1.9, '#5a7090']]) { const Ps = [], Ns = []; for (let k = 0; k < 6; k++) { const a = lerp(a0, a1, k / 5); Ps.push(V3(Math.cos(a) * 0.076, AXIS + Math.sin(a) * 0.076, -0.003)); Ns.push(V3(Math.cos(a) * 0.5, Math.sin(a) * 0.5, 0.86).normalize()); } ribbon(eng, Ps, Ns, 0.011, col(c, 0.12), 0, { cell: 1, tilt: 0.1, tip: 0.001 }); }
@@ -367,11 +403,14 @@ lifeFor(16571, {
       turned(eng, AT(0, AXIS + 0.068, NOSE - CHIM), [[0.031, 0], [0.023, 0.012], [0.0185, 0.03], [0.0165, 0.1], [0.019, 0.108], [0.027, 0.116], [0.028, 0.123], [0.021, 0.126]], 34, chimney, 0, { seg: 12, l: [0.03, 0.055], w: [0.011, 0.016], round: 0.25, grow: 1.03 });
       turned(eng, AT(0, AXIS + 0.066, -0.2), [[0.036, 0], [0.034, 0.02], [0.029, 0.04], [0.017, 0.052], [0.0, 0.057]], 16, (n, r) => pick(BLK_G, r).clone().lerp(pick(BLK_L, r), 0.4 * sstep(n.dot(KEY), 0.3, 1.0)), 0, { seg: 12, l: [0.022, 0.036], w: [0.012, 0.018], round: 0.6, grow: 1.03 });
       turned(eng, AT(0, AXIS + 0.066, -0.315), [[0.022, 0], [0.02, 0.02], [0.012, 0.034], [0.0, 0.04]], 8, black, 0, { seg: 10, l: [0.018, 0.028], w: [0.01, 0.014], round: 0.6, grow: 1.03 });
+      yield;
       // the weatherboard, the footplate, the frames between the wheels, the buffer beam
       block(eng, [0, 0.2, -0.43], [0.19, 0.22, 0.05], black, 0, 1500, { l: [0.04, 0.07], w: [0.016, 0.024], up: true, jit: 0.5 });
       block(eng, [0, 0.099, -0.22], [0.2, 0.012, 0.47], black, 0, 420, { l: [0.05, 0.09], w: [0.012, 0.016], jit: 0.15 });
+      yield;
       block(eng, [0, 0.066, -0.225], [0.14, 0.055, 0.44], (n, r) => pick(BLK, r).clone().multiplyScalar(0.8), 0, 520, { l: [0.05, 0.09], w: [0.016, 0.024], jit: 0.2 });
       block(eng, [0, 0.088, 0.004], [0.206, 0.036, 0.014], (n, r) => pick(C(['#3a2420', '#462a22', '#2c1e1e'], 0.25), r).clone(), 0, 2200, { l: [0.04, 0.07], w: [0.014, 0.02], jit: 0.2 });
+      yield;
       for (const sx of [-1, 1]) {
         turned(eng, X90(sx * 0.068, 0.088, 0.008), [[0.0075, 0], [0.0075, 0.02], [0.017, 0.022], [0.017, 0.028], [0.0, 0.031]], 6, black, 0, { seg: 10, l: [0.012, 0.02], w: [0.008, 0.012], round: 0.8, grow: 1.05 });
         turned(eng, X90(sx * 0.089, 0.076, -0.135), [[0.0, 0], [0.022, 0.004], [0.022, 0.088], [0.0, 0.093]], 12, black, 0, { seg: 10, l: [0.03, 0.05], w: [0.012, 0.017], round: 0.3, grow: 1.04 });
@@ -390,17 +429,21 @@ lifeFor(16571, {
       return w;
     };
     const WHEELS = [[-0.075, 0.042], [-0.215, 0.064], [-0.345, 0.064]];      // where each axle is along the engine, and its wheel's radius
+    yield;
     const wSmall = wheel(0.042), wBig = wheel(0.064);
+    yield;
     // the tender behind it (half of which never leaves the wall; what would follow it stays in the picture)
     const tender = part();
     {
       const TG = lit(C(['#16241f', '#1b2c26', '#121c1b', '#1f3028'], 0.25), C(['#34504a', '#3c5a56'], 0.22), 0.35, 1.15);
       block(tender, [0, 0.066, -0.62], [0.15, 0.055, 0.25], (n, r) => pick(BLK, r).clone().multiplyScalar(0.8), 0, 420, { l: [0.05, 0.09], w: [0.016, 0.024], jit: 0.2 });
       block(tender, [0, 0.155, -0.62], [0.186, 0.118, 0.265], TG, 0, 900, { l: [0.05, 0.085], w: [0.018, 0.026], jit: 0.35 });
+      yield;
       for (let i = 0; i < 14; i++) stroke(tender, V3((R() - 0.5) * 0.13, 0.218 + R() * 0.012, -0.62 + (R() - 0.5) * 0.2), V3((R() - 0.5) * 0.5, 1, (R() - 0.5) * 0.5).normalize(), V3(R() - 0.5, 0, R() - 0.5).normalize(), 0.035, 0.03, pick(BLK).clone().multiplyScalar(0.75 + 0.5 * R()), 0, { cell: 2, tilt: 0.4, tip: 0.004 });
       for (const z of [-0.55, -0.69]) for (const sx of [-1, 1]) { const g = shape.cyl(0.04, 0.04, 0.012, 12, 0xffffff); g.applyMatrix4(new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(sx * 0.078, 0.04, z)); solid(tender, g, 0, pick(BLK).clone().multiplyScalar(0.7)); stroke(tender, V3(sx * 0.0852, 0.04, z), V3(sx, 0, 0), V3(0, 0.3, 1).normalize(), 0.06, 0.05, pick(BLK), 0, { cell: 2, tilt: 0.05, tip: 0.0005 }); }
     }
 
+    yield;
     // ---------------------------------------------------------- the people: small, dark, a few touches each; +z is the way one faces
     const COAT = [C(['#232e42', '#1c2636', '#2c3a52', '#1a2230'], 0.25), C(['#1f2a2c', '#263433', '#182122', '#2c3b3a'], 0.25), C(['#2a2632', '#332e3e', '#1f1c28', '#3a3446'], 0.25)], COAT_L = C(['#66799a', '#7586a8', '#5c7892', '#6a6e92'], 0.2);
     const FLESH = C(['#c8794f', '#d08a5a', '#b9683f'], 0.2), FLESH_S = C(['#7a4a38', '#8a5540'], 0.2), HAT = C(['#12161c', '#1a1f28', '#161c22'], 0.25);
@@ -424,7 +467,7 @@ lifeFor(16571, {
     { const TR = C(['#161c26', '#1c2430', '#12181f'], 0.25); turned(leg, AT(0, -0.084, 0), [[0.0075, 0], [0.0065, 0.03], [0.0085, 0.084]], 5, (n, r) => pick(TR, r).clone(), 1.2, { seg: 6, l: [0.05, 0.075], w: [0.01, 0.013], round: 0, grow: 1.08, span: 0.3, tilt: 0.25, tip: 0.001 }); }
 
     // ---------------------------------------------------------- the rig: everything solid, one draw call
-    const people = FIG.map(person);
+    const people = []; for (const f of FIG) { people.push(person(f)); if (people.length % 2 === 0) yield; }
     const geos = { st, lampP, tresP, eng, wSmall, wBig, tender, leg, ...Object.fromEntries(people.map((p, i) => ['p' + i, p.body])) };
     let total = 0; for (const p of Object.values(geos)) total += p.n;
     const ru = this.ru = { uT: { value: 0 }, uDay: { value: 0 }, uLamp: { value: 0 }, uO: { value: V3(O.x, L.y, O.z) }, uN: { value: N.clone() } };
@@ -464,6 +507,7 @@ lifeFor(16571, {
       g.setAttribute('position', new THREE.Float32BufferAttribute(p.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p.nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(p.col, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(p.uv, 2)); g.setAttribute('aLay', new THREE.Float32BufferAttribute(p.lay, 3));
       ids[name] = rig.geo(g); p.pos = p.nor = p.col = p.uv = p.lay = null;
+      yield;
     }
     const I = this.I = { st: rig.add(ids.st), lamp: rig.add(ids.lampP), trestle: rig.add(ids.tresP), eng: rig.add(ids.eng), tender: rig.add(ids.tender), wheels: [], people: [] };
     for (const [z, r] of WHEELS) for (const sx of [-1, 1]) I.wheels.push({ i: rig.add(r < 0.05 ? ids.wSmall : ids.wBig), z, r, sx });
@@ -476,6 +520,7 @@ lifeFor(16571, {
     // 'chuff' left behind in the air as it comes in (and, standing, its idle breath); 'sigh' the long breath it lets go
     // when it stops, which goes up and fills the roof (and what keeps the roof full after); 'cock' low from the cylinders
     // (the cloud the left-hand one lets go across the platform is the one that can get out: src/escape/steam.js).
+    yield;
     const low = this.low, S = this.S = [];
     for (let j = 0; j < (low ? 3 : 6); j++) S.push({ sort: 'seep', t0: 1.4 + j * (low ? 0.4 : 0.22), life: 3.3, k: j, n: low ? 3 : 6 });
     if (!low) for (let j = 0; j < 3; j++) S.push({ sort: 'cock', run: true, t0: T_IN + 0.55 + j * 0.5, life: 2.6, sx: j % 2 ? 1 : -1 });      // (and low from the cylinders as it comes in)
@@ -485,7 +530,9 @@ lifeFor(16571, {
     S.forEach((s, i) => { s.i = i; });
     // (the marks, the cards and how a puff is heaped up of them are in steamcards.js, which the steam that gets out
     // shares: src/escape/steam.js)
+    steamMarks(); yield;      // (its marks, painted once for every show that has steam, in a step of their own)
     const St = this.steam = steamCards(S.length * NK + 1, steamColours(col));
+    yield;
     St.mesh.renderOrder = 6; St.mesh.matrixAutoUpdate = false; St.mesh.matrix.copy(B);
     L.add(St.mesh);
     // how much day there is at a place (more the nearer the glass), how much of it in a bar of the roof's light, and the lamp
@@ -496,7 +543,6 @@ lifeFor(16571, {
     this.pf = { x: 0, y: 0, z: 0, r: 0, a: 0, press: 0 };
 
     this.hiss = L.voice().loop({ lp: 6200, hp: 1500 }); this.rumble = L.voice().loop({ lp: 150 });
-    this.reset(L);
   },
 
   // ---------------------------------------------------------------- one puff of steam at age a, given off at show-time b: where, how big, how much of it (into o)
@@ -557,12 +603,17 @@ lifeFor(16571, {
   // one part of the rig, stood in the place: where, turned, how big
   put(i, x, y, z, yaw = 0, pitch = 0, roll = 0, sc = 1) { const V = this.V; V.e.set(pitch, yaw, roll, 'YXZ'); V.q.setFromEuler(V.e); V.l.compose(V.p.set(x, y, z), V.q, V.one.setScalar(sc)); this.rig.mat(i, V.m.multiplyMatrices(this.B, V.l)); },
 
-  hide() { if (!this.rig) return; this.rig.mesh.visible = false; this.steam.mesh.visible = false; this.floor.material.visible = false; if (this.hiss) { this.hiss.set(0); this.rumble.set(0); } },
+  hide() { if (this.done !== true) return; this.rig.mesh.visible = false; this.steam.mesh.visible = false; this.floor.material.visible = false; if (this.hiss) { this.hiss.set(0); this.rumble.set(0); } },
   clear() { this.tPrev = -1; this.told = false; this.tBack = 0; this.roll = 0; this.away = false; this.toyK = 0; },
-  start(L, resumed) { if (!resumed) this.clear(); },
+  start(L, resumed) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.live(L) || (resumed && !this.begun)) { this.wait = true; L.group.visible = false; return; }      // (not built yet: held)
+    this.wait = false; this.begun = true;
+    if (!resumed) this.clear();
+  },
   back(L) { this.tBack = L.t; },
-  end() { this.hide(); },
-  reset() { this.hide(); this.clear(); },
+  end() { this.wait = false; this.hide(); },
+  reset(L) { if (this.done === false && L && L.quiet) this.finish(); this.hide(); this.clear(); },
 
   // ---------------------------------------------------------------- the sounds, by the show's own clock (between c0 and c1)
   sound(L, c0, c1, calm) {
@@ -574,6 +625,7 @@ lifeFor(16571, {
   },
 
   update(L, dt) {
+    if (this.held(L)) return;
     const ph = L.phase, showing = ph === 'wake' || ph === 'play', linger = ph === 'linger', back = ph === 'return';
     if (!showing && !linger && !back) { this.hide(); return; }
     const calm = L.calm, G = L.k.G, V = this.V, B = this.B, rig = this.rig, I = this.I, t = L.t, Rr = back ? L.ret : 0;
