@@ -27,7 +27,7 @@ export const HUE = {
   snow: [['#f6f3e8', 5], ['#eeeee6', 3.5], ['#f4ecd8', 2.4], ['#e2e9ea', 2.4], ['#d5e2e8', 1.8], ['#dcd8e8', 1.8], ['#fcfaf3', 2], ['#c6d6e0', 0.9], ['#ebe0cc', 0.7], ['#cfcadf', 0.8]],
   snowBase: '#e8e8e2',
   lit: '#fff8ea', shade: '#9ea6cc', hollow: '#8691bd', refl: '#c9cee2', under: '#3f4f6e',
-  rock: '#8d879d', rockDark: '#5f5a70',
+  rock: '#808f8f', rockDark: '#2e3434',
   pool: '#8db0ae', run: '#2a6460', deep: '#163a3a', brown: '#4f3f40',
   ice: '#8ea7a4', iceDeep: '#35524f',
   water: [['#2f6c68', 4], ['#3a7f79', 3.5], ['#4d918b', 2.4], ['#6aa7a0', 1.6], ['#85b8b0', 1.0], ['#22504f', 2.2], ['#1c4342', 1.0], ['#5b4a45', 0.5], ['#4a6f8a', 0.6], ['#b2d6cf', 0.45], ['#e2efe9', 0.22]],
@@ -118,23 +118,30 @@ export function floeOutline(seed = 72801, rx = 0.15, rz = 0.12) {
 // (highest at one end, a dip near the other); round most of its edge the snow comes to the edge, and in places it stops
 // short and a ledge of grey ice shows. Its sides go straight down, cut sharp: no rounded rim. aSide: 0 snow, 1 ice; aL:
 // where on the floe (for the strokes).
-export function floeGeometry({ rx = 0.15, rz = 0.12, cap = 0.02, rim = 0.022, under = 0.02, seed = 72801, rings = 9, segs = 64 } = {}) {
+export function floeGeometry({ rx = 0.15, rz = 0.12, cap = 0.02, rim = 0.022, under = 0.005, seed = 72801, rings = 9, segs = 64 } = {}) {
   const out = floeOutline(seed, rx, rz), R = rng(seed + 3), q = Array.from({ length: 8 }, () => R() * TAU);
+  // (q[6], q[7]: the thickness of its sides round the way)
   const P = [], S = [], Lc = [], I = [], N = [];
   // (how far out the snow comes, by the way round: mostly to the edge, short of it in two or three places)
   const snowTo = a => Math.min(0.975, 0.82 + 0.2 * Math.max(0, 0.35 + 0.65 * Math.sin(2 * a + q[0]) * Math.sin(3 * a + q[1])) + (Math.cos(a) < -0.6 ? 0.1 : 0));
+  // (how thick it stands out of the water, by the way round: thin in places, thicker in others, never one band)
+  const rimAt = a => rim * (0.45 + 0.65 * (0.5 + 0.5 * Math.sin(3 * a + q[6])) * (0.75 + 0.25 * Math.sin(7 * a + q[7])));
   // (the top: drifts and hollows, a little higher at one end, never a dome)
-  const top = (g, a, x, z) => rim + cap * Math.pow(Math.max(0, 1 - g * g), 0.3) * Math.max(0.25, 0.7 + 0.3 * Math.sin(x * 29 + q[2]) * Math.sin(z * 33 + q[3]) + 0.25 * Math.sin(x * 61 + z * 17 + q[4]) + 0.25 * Math.cos(a - q[5]) * g);
+  const top = (g, a, x, z) => rimAt(a) + cap * Math.pow(Math.max(0, 1 - g * g), 0.3) * Math.max(0.25, 0.7 + 0.3 * Math.sin(x * 29 + q[2]) * Math.sin(z * 33 + q[3]) + 0.25 * Math.sin(x * 61 + z * 17 + q[4]) + 0.25 * Math.cos(a - q[5]) * g);
   const rows = [];
   for (let i = 0; i <= rings; i++) rows.push({ k: 'snow', g: i / rings });
   rows.push({ k: 'ledge' }, { k: 'edge' }, { k: 'face' }, { k: 'water' }, { k: 'under' });
   for (const row of rows) for (let j = 0; j < segs; j++) {
-    const a = j / segs * TAU, ro = out(a), st = snowTo(a), ca = Math.cos(a), sa = Math.sin(a);
+    const a = j / segs * TAU, ro = out(a), st = snowTo(a), ca = Math.cos(a), sa = Math.sin(a), rh = rimAt(a), over = st > 0.96;
     let f, y, side, nx = 0, ny = 1, nz = 0;
     if (row.k === 'snow') { f = st * row.g; const x = ca * ro * f, z = sa * ro * f; y = top(row.g, a, x, z); side = 0; nx = NaN; }
-    else if (row.k === 'ledge') { f = 0.985; y = rim + 0.002; side = st > 0.96 ? 0.1 : 0.9; nx = NaN; }
-    else if (row.k === 'edge') { f = 1.0; y = rim; side = st > 0.96 ? 0.25 : 1; nx = NaN; }
-    else { f = row.k === 'under' ? 0.95 : 1.0; y = row.k === 'face' ? rim * 0.9 : row.k === 'water' ? 0 : -under; side = 1; nx = ca; ny = 0; nz = sa; }
+    // (where the snow comes to the edge it hangs a little over it; where it stops short, a ledge of ice shows: a break)
+    // (the ledge's top faces up and the edge faces out: no half-turned normal between them for the pale ledge colour to
+    // spread down the side as a stripe)
+    else if (row.k === 'ledge') { f = over ? 1.0 : 0.985; y = rh + (over ? 0.004 : 0.002); side = over ? 0 : 0.6; if (over) nx = NaN; }
+    // (where the snow comes to the edge it rounds over a little and its lip faces out, in shade; then the dark ice below)
+    else if (row.k === 'edge') { f = over ? 1.006 : 1.0; y = over ? rh - 0.001 : rh; side = over ? 0.2 : 1; nx = ca; ny = 0; nz = sa; }
+    else { f = row.k === 'under' ? 0.99 : 1.0; y = row.k === 'face' ? rh * 0.55 : row.k === 'water' ? 0 : -under; side = 1; nx = ca; ny = 0; nz = sa; }
     const r = ro * f, x = ca * r, z = sa * r;
     P.push(x, y, z); S.push(side); Lc.push(x, z); N.push(nx, ny, nz);
   }
@@ -162,7 +169,9 @@ export function floeMaterial({ tSnow, light, expose = 0.82, near = h => h } = {}
     tSnow: { value: tSnow }, uLight: { value: light.clone() }, uExpose: { value: expose }, uGone: { value: 0 }, uDim: { value: 1 }, uWarm: { value: 0 }, uIce: { value: 1 },
     cLit: { value: C(HUE.lit) }, cShade: { value: C(HUE.shade) }, cIce: { value: C(HUE.ice) }, cIceDeep: { value: C(HUE.iceDeep) },
   };
-  const m = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false });
+  // (drawn in the transparent pass, after the gallery's lamp pools: they are additive and lifted a little off the floor,
+  // and drawn after an opaque floe they lit its foot as a pale band all round. Opaque in effect: alpha 1, depth written.)
+  const m = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, transparent: true, depthWrite: true });
   m.userData.u = u;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
@@ -183,9 +192,16 @@ varying float vSide; varying vec2 vL; varying vec3 vWN; varying float vY;`)
   float lav = smoothstep(0.5, 0.85, sin(dot(vL, vec2(21.0, 8.0)) + s.a * 3.4 + 1.3)) * smoothstep(0.45, 0.8, s.a);
   snow = mix(snow, snow * cShade * 0.93, 0.55 * lav);
   snow = mix(snow, snow * cShade, 0.3 * smoothstep(0.03, 0.022, vY) * step(vSide, 0.5));
-  // the ice: grey and dark, greener only low down at the water; no sheen
-  vec3 ice = mix(cIce, cIceDeep, smoothstep(0.02, -0.004, vY)) * (0.74 + 0.28 * s.r) * mix(0.7, 1.0, k);
-  vec3 c = mix(snow, ice, smoothstep(0.15, 0.6, vSide) * uIce);
+  // (where the snow hangs over the edge its underside is in deep shade, not a pale line round the floe)
+  snow *= mix(0.5, 1.0, smoothstep(-0.1, 0.55, n.y));
+  // the ice: its sides dark and grey, near the deep colour, the same in light and shade (no pale band); paler only on a
+  // ledge where the snow has broken off (side 0.6 to 0.7, facing up)
+  vec3 face = cIceDeep * (0.95 + 0.25 * s.r) * mix(0.85, 1.0, k) * mix(0.8, 1.0, smoothstep(0.0, 0.02, vY));
+  vec3 ledge = mix(cIceDeep, cIce, 0.75) * (0.8 + 0.25 * s.r) * mix(0.8, 1.0, k);
+  vec3 ice = mix(face, ledge, smoothstep(0.4, 0.85, n.y) * (1.0 - smoothstep(0.75, 0.95, vSide)));
+  vec3 c = mix(snow, ice, smoothstep(0.1, 0.4, vSide) * uIce);
+  // (below the waterline, seen through the water: dark as the deep water, never a pale band at its foot)
+  c = mix(c, cIceDeep * 0.45, smoothstep(0.0005, -0.002, vY));
   // a lamp on it: warm, and a little brighter (src/escape/icefloe.js)
   c *= uDim; c = mix(c, c * vec3(1.18, 1.06, 0.9), uWarm);
   diffuseColor = vec4(c * uExpose, 1.0);

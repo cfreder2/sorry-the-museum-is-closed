@@ -32,7 +32,7 @@ escapeFor(72801, {
   line: 'An ice floe is loose.',
   back: 'The ice floe is home.',
   count: 1, speed: 0.26, herd: 0.8, radius: 0.46, height: 0.1, need: 0.5, rest: [4, 9], react: 'still', hold: 1.8, shade: 1.3, chips: 30,
-  colors: ['#f5f3ea', '#e2e9ea', '#a7aed0', '#a9d6cd', '#3f8580', '#2f6c68'],
+  colors: ['#f5f3ea', '#e2e9ea', '#a7aed0', '#8ea7a4', '#35524f', '#2f6c68'],
   // his creamy touches, a little longer than wide: the snow's, the ice's and the water's colours
   mark: { cell: CELL.dab, w: [0.016, 0.028], long: [1.3, 2.2], turn: 0, jit: 0.5 },
   parts(E) { return [{ x: E.x, y: E.y + 0.045, z: E.z, r: 0.2, ry: 0.045 }]; },
@@ -43,11 +43,12 @@ escapeFor(72801, {
     const tSnow = await run(snowSheet({ size: LOW ? 128 : 256, near }));
     const m = B.mat = floeMaterial({ tSnow, light: LIGHT, expose: 0.76, near });
     B.floe = new THREE.Mesh(floeGeometry({ rx: FL.rx, rz: FL.rz, seed: FL.seed, segs: LOW ? 44 : 64, rings: LOW ? 6 : 8 }), m);
+    B.floe.renderOrder = 6;      // (after the lamp pools: see floeMaterial)
     group.add(B.floe);
     // the water it rides: his open water's strokes, a little swell, the snow's light at its edge
     const map = await run(waterSheet({ size: LOW ? 128 : 256, near, round: true }));
     map.userData.own = true;
-    B.water = patch({ r: WATER.r, map, tile: 0.62, wave: 0.004, bright: 1.0, crest: col(pal, '#e2efe9', 0.1).getHex(), foam: 0.3 });
+    B.water = patch({ r: WATER.r, map, tile: 0.62, wave: 0.004, bright: 1.0, crest: col(pal, '#e2efe9', 0.1).getHex(), foam: 0.0 });      // (no white crest at its edge: it sparkled)
     B.water.position.y = WATER.y; group.add(B.water);
     B.yaw = E.yaw; B.spin = 0.18; B.h = 0; B.t = 0; B.wide = 1; B.dir = 1;
   },

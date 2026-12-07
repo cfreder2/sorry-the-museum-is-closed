@@ -97,8 +97,8 @@ const pillowD = (u, o) => { let d = 9, i = -1; for (let k = 0; k < PILLOWS.lengt
 const landD = (u, o) => Math.max(Math.min(openD(u, o), bayD(u, o)), -pillowD(u, o));
 // Rocks in the banks: the ledge either side of the fall at the wall, and a few on the banks: [u, o, r, h]
 // [u, o, r, h, turn]: of every size, the two by the fall the biggest
-const ROCKS = [[-0.12, 0.05, 0.17, 0.12, 0.4], [0.38, 0.07, 0.13, 0.1, 1.9], [0.25, 0.02, 0.06, 0.05, 2.7], [0.68, 0.3, 0.08, 0.055, 1.1], [-0.82, 0.42, 0.13, 0.075, 2.2],
-  [-0.45, 0.1, 0.07, 0.045, 0.7], [0.52, 0.9, 0.05, 0.03, 3.1], [0.84, 0.66, 0.06, 0.04, 0.3]];
+const ROCKS = [[-0.12, 0.05, 0.17, 0.068, 0.4], [0.38, 0.07, 0.13, 0.06, 1.9], [0.25, 0.02, 0.06, 0.035, 2.7], [0.68, 0.3, 0.08, 0.04, 1.1], [-0.82, 0.42, 0.13, 0.05, 2.2],
+  [-0.45, 0.1, 0.07, 0.032, 0.7], [0.52, 0.9, 0.05, 0.022, 3.1], [0.84, 0.66, 0.06, 0.028, 0.3]];
 // A rock as he has them: a dark, broken mass, not a dome. Its outline wanders; its sides rise steeply; its top is cut by
 // two tilted planes (the broken faces, a ridge where they meet) and lumpy; it stands half buried in the snow round it.
 // Its height at (u, o), and how far in it is (0 outside, 1 well inside), into RK.
@@ -110,7 +110,7 @@ function rockAt(u, o) {
     const c = Math.cos(r[4]), s = Math.sin(r[4]), x = (du * c - dO * s) / r[2], z = (du * s + dO * c) / (r[2] * 0.8), th = Math.atan2(z, x);
     const q = Math.hypot(x, z) / (1 + 0.22 * Math.sin(3 * th + r[4] * 2) + 0.12 * Math.sin(5 * th + r[4] * 3) + 0.06 * Math.sin(9 * th + r[4]));
     if (q >= 1) continue;
-    const wall = sm(1 - q, 0, 0.3);
+    const wall = sm(1 - q, 0, 0.55);      // (sloping walls: a rock half under snow, not a cliff)
     const cut = Math.min(1.25 - 0.55 * (x * 0.8 + z * 0.6), 1.15 - 0.5 * (-x * 0.7 + z * 0.7), 1.0);
     const hh = r[3] * wall * cut * (0.88 + 0.24 * (fbm(u * 21 + r[4], o * 21) - 0.5));
     if (hh > RK.h) { RK.h = hh; RK.k = sm(1 - q, 0, 0.2); }
@@ -182,12 +182,14 @@ function ground(u, o, g) {
 
 // ---------------------------------------------------------------- the clock
 const T_SNOW = [0.05, 1.5], T_OPEN = [0.85, 2.2], T_CREAK = [2.3, 2.95, 3.35], T_GO = 3.55, T_EDDY = 7.7, CALL = 8.7;
-// The floe's way from the bay, out over the pool, down the run past the stone, to the top of the near pool's eddy.
+// The floe's way from the bay, out over the pool, down the run past the stone, into the near pool's eddy.
 const ER = 0.065, EW = 0.42;      // the eddy's round (m) and how fast the floe goes round it (rad/s)
-// (it begins where the creaking left it, eased out from the bank; and its last stretch runs along the wall, +u, the way the
-// eddy turns at the top of its round, so it goes on round without a stop or a turn)
+// (it begins where the creaking left it, eased out from the bank; and it comes into the eddy's round along the round's own
+// tangent, at its own speed, so it goes on round without a stop or a turn)
 const CREAK_OUT = [0.016, 0.012];
-const PATH = [[FLOE.u + CREAK_OUT[0], FLOE.o + CREAK_OUT[1]], [-0.39, 0.465], [-0.27, 0.48], [-0.17, 0.53], [-0.23, 0.64], [-0.31, 0.75], [-0.4, 0.86], [-0.52, 0.955], [P2[0], P2[1] - ER]];
+// (the eddy's round is joined where the way already runs along its tangent: TH0, a little before the near side)
+const TH0 = -0.25;
+const PATH = [[FLOE.u + CREAK_OUT[0], FLOE.o + CREAK_OUT[1]], [-0.39, 0.465], [-0.27, 0.48], [-0.2, 0.535], [-0.215, 0.63], [-0.29, 0.75], [-0.38, 0.87], [P2[0] + ER * Math.cos(TH0), P2[1] + ER * Math.sin(TH0)]];
 const WAY = flight(PATH.map(([u, o]) => new THREE.Vector3(u, 0, o)), { closed: false, tension: 0.5 });
 // how far down its way at x (0..1 of the time from letting go to the eddy): slow to start, with the current, and still
 // moving a little as it comes into the eddy
@@ -367,16 +369,16 @@ lifeFor(72801, {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
 attribute vec4 aUO; attribute vec4 aW; attribute vec3 aF; uniform float uGrow;
-varying vec4 vUO; varying vec4 vW; varying vec3 vF; varying vec3 vWN;`)
+varying vec4 vUO; varying vec4 vW; varying vec3 vF; varying vec3 vWN; varying vec3 vWP;`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
-  vUO = aUO; vW = aW; vF = aF; vWN = normalize(mat3(modelMatrix) * normal);
+  vUO = aUO; vW = aW; vF = aF; vWN = normalize(mat3(modelMatrix) * normal); vWP = (modelMatrix * vec4(position, 1.0)).xyz;
   // (it comes out from the wall: the banks rise behind the front as it goes)
   float fr = uGrow * 2.2 - aUO.y - abs(aUO.x) * 0.18;
   transformed.y -= aUO.w * (1.0 - smoothstep(0.0, 0.5, fr));`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 uniform sampler2D tSnow, tWater; uniform vec3 uLight, cLit, cShade, cHollow, cRock, cRockD, cPool, cRun, cDeep, cBrown, cRefl, cUnder; uniform float uExpose, uGrow, uOpen, uT, uCrack;
 uniform vec4 uFloe, uRing[2], uBay, uBayPh; uniform vec3 uBayPh2; uniform vec2 uBayR;
-varying vec4 vUO; varying vec4 vW; varying vec3 vF; varying vec3 vWN;
+varying vec4 vUO; varying vec4 vW; varying vec3 vF; varying vec3 vWN; varying vec3 vWP;
 float ih(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float ivn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(ih(i), ih(i + vec2(1.0, 0.0)), f.x), mix(ih(i + vec2(0.0, 1.0)), ih(i + vec2(1.0, 1.0)), f.x), f.y); }
 // the floe's outline (as src/life/twachtman.js draws it), and how far outside it a point (u, o) is, for a floe at f
@@ -396,8 +398,11 @@ vec4 flowed(sampler2D t, vec2 p, vec2 f, float sc, float P, vec2 off) {
 }`)
         .replace('#include <map_fragment>', `{
   vec2 p = vUO.xy; float d = vW.x, ht = vUO.w;
-  vec4 s = texture2D(tSnow, p / 0.62 + 0.13);
   vec3 n = normalize(vWN);
+  // (his strokes lie across a steep face, along it by height, as he lays them on a rock; on the flat, from above)
+  vec4 s = texture2D(tSnow, p / 0.62 + 0.13);
+  float steep = smoothstep(0.86, 0.6, n.y);
+  if (steep > 0.0) { vec2 tg = normalize(vec2(-n.z, n.x) + 1.0e-4); vec4 s2 = texture2D(tSnow, vec2(dot(vWP.xz, tg), vWP.y * 1.6) / 0.4 + 0.31); s = mix(s, s2, steep); }
   // ---- the snow: his strokes, lit from the left; lavender where it turns away; colder and bluer down in the hollows
   // and by the water
   float lam = dot(n, uLight), k = smoothstep(0.02, 0.82, lam + (s.a - 0.62) * 0.42);
@@ -408,8 +413,11 @@ vec4 flowed(sampler2D t, vec2 p, vec2 f, float sc, float P, vec2 off) {
   sn = mix(sn, s.rgb * cLit * 1.04, 0.5 * (1.0 - smoothstep(0.003, 0.014, d)) * step(0.0, d) * smoothstep(0.2, 0.6, k));
   // the rocks: where it is too steep for snow to lie, his grey violet shows through
   // (his rocks are dark: grey violet, near black in their shade; the snow lies only on their flatter tops, and not all over)
-  float rk = vW.z * max(smoothstep(0.95, 0.74, n.y + (s.a - 0.6) * 0.35), 0.6 * smoothstep(0.52, 0.4, s.a));
-  vec3 ro = mix(cRockD * 0.62, cRock * 0.82, k * 0.6) * (0.7 + 0.4 * s.r);
+  // (snow lies on the rock's top and most of its slopes; the grey shows on the steeper faces and in a patch or two; near
+  // black only low down, at the water)
+  float rk = vW.z * max(smoothstep(0.8, 0.6, n.y + (s.a - 0.6) * 0.3), 0.45 * smoothstep(0.47, 0.38, s.a));
+  vec3 ro = cRock * mix(0.72, 1.0, k) * (0.78 + 0.34 * s.r);
+  ro = mix(cRockD, ro, smoothstep(0.012, 0.045, ht));
   sn = mix(sn, ro, clamp(rk * 1.6, 0.0, 1.0));
   // ---- the water
   float open = smoothstep(0.0, 0.08, uOpen * 2.6 - vF.z + (s.a - 0.6) * 0.3);
@@ -595,9 +603,9 @@ uniform sampler2D tAtlas; uniform float uExpose; varying vec4 vK; varying vec3 v
     if (t < T_EDDY) { WAY.at(wayAt(tau / D), this.pv); P.u = this.pv.x; P.o = this.pv.z; }
     else {
       // round the eddy: the way ends at its top; from there it goes round, coming up to speed
-      // (the way ends at the top of the eddy's round, (P2.u, P2.o - ER), where th is -pi/2)
+      // (the way ends on the eddy's round at TH0, along its tangent there)
       // (it comes into the eddy at the speed its way brought it, along the same line, and settles to the eddy's own pace)
-      const te = t - T_EDDY, th = -Math.PI / 2 + EW * te + (W_IN - EW) * 0.8 * (1 - Math.exp(-te / 0.8));
+      const te = t - T_EDDY, th = TH0 + EW * te + (W_IN - EW) * 0.8 * (1 - Math.exp(-te / 0.8));
       P.u = P2[0] + ER * Math.cos(th); P.o = P2[1] + ER * Math.sin(th);
     }
     // turning as it goes: up to its turn, kicked the other way by the stone, then the eddy's turn
@@ -705,7 +713,7 @@ uniform sampler2D tAtlas; uniform float uExpose; varying vec4 vK; varying vec3 v
     if (show) {
       // (its ice shows once the water is open round it: till then it is one with the snow of the bank)
       const fm = this.floeMat.userData.u; fm.uGone.value = 0; fm.uDim.value = 1; fm.uIce.value = sm(u.uOpen.value * 2.6 - 0.75, 0.0, 0.35);
-      this.w(fu, 0.006 + fh - down, fo, this.v3);
+      this.w(fu, 0.005 + fh - down, fo, this.v3);
       this.me.set(fp, fyaw, fr, 'YXZ'); this.mq.setFromEuler(this.me); this.mq2.copy(this.qBase).multiply(this.mq);
       this.floe.matrix.compose(this.v3, this.mq2, this.v3b.set(1, 1, 1)); this.floe.matrixWorldNeedsUpdate = true;
     }
