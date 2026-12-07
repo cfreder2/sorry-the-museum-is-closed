@@ -7,8 +7,20 @@
 //       domino      the longest run, from its first unit
 //       jump        a jump through an empty bottom bay (counted as a trick, said on screen)
 //       scatter     a jump through a loaded bottom bay: the stock blown out and settling
-//       reload      a domino, then the page reloaded: everything where it fell
-//       perf        phone view (390x844, 4x slower CPU): coming into the room, at rest in it, during the biggest domino
+//       reload      a domino and what is on wheels sent rolling, then the page reloaded: everything where it fell
+//       perf        phone view (390x844, 4x slower CPU): coming into the room, at rest in it, with everything on wheels rolling,
+//                   during the biggest domino
+//       stuck       the toy trapped (the owner, 2026-12-08): landing on units at the walls, jumping at them, a unit toppled
+//                   onto it, driving under a leaning one into the wall, landing on a fallen one; each try driven to get out
+//                   and failed if the toy is ever 3 cm into a wall, the camera out of the room, or the toy left inside
+//                   something (--tries=N, --kinds=land,jump,topple,lean,landfallen, --from=N)
+//   what is on wheels, and the crates and pallets (src/carts.js):
+//       carts       what there is, how heavy, stills of each kind
+//       feel        one of each kind set down in the aisle and hit at 3 and 6 m/s: how far it goes, rocks, goes over
+//       cage        the lightest roll cage pushed by the toy into the first unit of the longest run (CART CRASH!)
+//       jack        the pallet truck nudged, then hit fast (--only=jack-nudge,jack-fast)
+//       crate       a crate with a crate on it hit slowly, then hard: the top one comes off (--only=crate-slow,crate-topple)
+//       door        everything on wheels sent at the doorway from Gallery 161: is the way in, and the aisle, still open?
 // --film: each run is played twice on a stepped clock (30 frames a game second) with the same dice, filmed from the chase
 // camera and from a camera standing in the room; frames to <outdir>/frames, films (mp4) to <outdir>.
 // Serve the repo first: python3 tools/dev/serve.py <port> .   (ffmpeg: $FFMPEG, or ~/Desktop/Avara-trailer/ffmpeg)
@@ -163,16 +175,16 @@ for (const w of what) {
     const cage = bs.filter(b => b.kind === 'cage').sort((a, b) => a.M - b.M)[0];
     console.log('cage: body', cage.i, 'm', cage.M, 'into run', r.run.join(','));
     const set = `(P, G) => { P.putBody(${cage.i}, ${bay.x}, ${r.lo - 1.3}, 0); P.drive({ x: ${bay.x}, z: ${r.lo - 3.0}, yaw: 0, v0: 3.5, th: 1 }); }`;
-    const res = await play('cage', set, +(flags.frames || 150), [[r.x + (r.side < 0 ? 2.4 : -2.4), 1.6, r.lo - 3.2], [r.x, 0.5, r.lo + 0.5]]);
+    const res = await play('cage', set, +(flags.frames || 150), [[r.x + (r.side < 0 ? 1.3 : -1.3), 2.7, r.lo - 4.2], [r.x, 0.5, r.lo + 0.9]]);
     show('cage', res);
     console.log('   after:', JSON.stringify(await p.evaluate(i => window.__P.bodies()[i], cage.i)), 'crashes', await p.evaluate(() => window.__ah.carts.crashes || 0), 'over', JSON.stringify(await p.evaluate(() => window.__ah.carts.log.slice(-3))));
   }
   // the pallet truck, nudged slowly and then hit fast: how far it goes, how far it turns
   if (w === 'jack') {
     const bs = await p.evaluate(() => window.__P.bodies()), j = bs.find(b => b.kind === 'jack' || b.kind === 'lift');
-    if (!j) console.log('jack: none'); else for (const [name, v0] of [['jack-nudge', 1.6], ['jack-fast', 7.5]]) {
+    if (!j) console.log('jack: none'); else for (const [name, v0] of [['jack-nudge', 1.6], ['jack-fast', 7.5]].filter(([n]) => !flags.only || flags.only.split(',').includes(n))) {
       const a = await p.evaluate(i => window.__P.approach(i, 2.4), j.i), sx = a.sx, sz = a.sz, yaw = a.yaw, dir = [+Math.sin(yaw).toFixed(2), +Math.cos(yaw).toFixed(2)];
-      const res = await play(name, `(P, G) => P.drive({ x: ${sx}, z: ${sz}, yaw: ${yaw}, v0: ${v0}, th: ${v0 > 3 ? 0.6 : 0.1} })`, 75, [[j.x + 2.2, 1.3, j.z - 2.2], [j.x, 0.3, j.z]]);
+      const res = await play(name, `(P, G) => P.drive({ x: ${sx}, z: ${sz}, yaw: ${yaw}, v0: ${v0}, th: ${v0 > 3 ? 0.6 : 0.1} })`, 75, [[j.x + (j.x > 156 ? -2.2 : 2.2), 1.3, j.z - 2.2], [j.x, 0.3, j.z]]);
       const after = await p.evaluate(i => window.__P.bodies()[i], j.i);
       console.log(`== ${name}: hit at ${v0} m/s from ${dir} · moved ${(Math.hypot(after.x - j.x, after.z - j.z) * 100).toFixed(1)} cm, turned ${((after.yaw - j.yaw) * 180 / Math.PI).toFixed(1)} deg, tip ${after.tip}`);
     }
@@ -180,9 +192,9 @@ for (const w of what) {
   // a crate with a crate on it, hit hard: the top one comes off
   if (w === 'crate') {
     const bs = await p.evaluate(() => window.__P.bodies()), top = bs.find(b => b.kind === 'top'), low = top && bs[top.i - 1];
-    if (!top) console.log('crate: no stack'); else for (const [name, v0] of [['crate-slow', 1.2], ['crate-topple', 7.5]]) {
+    if (!top) console.log('crate: no stack'); else for (const [name, v0] of [['crate-slow', 1.2], ['crate-topple', 7.5]].filter(([n]) => !flags.only || flags.only.split(',').includes(n))) {
       const ap = await p.evaluate(i => window.__P.approach(i, 2.6), low.i);
-      const res = await play(name, `(P, G) => P.drive({ x: ${ap.sx}, z: ${ap.sz}, yaw: ${ap.yaw}, v0: ${v0}, th: ${v0 > 3 ? 1 : 0.15} })`, 90, [[low.x + 2.4, 1.5, low.z - 2.4], [low.x, 0.5, low.z]]);
+      const res = await play(name, `(P, G) => P.drive({ x: ${ap.sx}, z: ${ap.sz}, yaw: ${ap.yaw}, v0: ${v0}, th: ${v0 > 3 ? 1 : 0.15} })`, 90, [[low.x + (low.x > 156 ? -2.4 : 2.4), 1.5, low.z - 2.4], [low.x, 0.5, low.z]]);
       const a = await p.evaluate(i => window.__P.bodies().slice(i - 1, i + 1), top.i);
       console.log(`== ${name}: hit at ${v0} m/s · lower moved ${(Math.hypot(a[0].x - low.x, a[0].z - low.z) * 100).toFixed(0)} cm · top ${a[1].y > 0.05 ? 'still on it' : a[1].lying ? 'off, on its side' : 'off, upright'} (y ${a[1].y})`);
     }
