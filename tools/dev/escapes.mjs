@@ -20,6 +20,7 @@
 //   ESC_ONLY=keg,hats      only these (keg hats lambs parasol sketchhorse watchlight slip steam goose leaves)
 //   ESC_ONLY=keg,hats      only these (keg hats lambs parasol sketchhorse watchlight slip steam goose beachdog)
 //   ESC_ONLY=keg,hats      only these (keg hats lambs parasol sketchhorse watchlight slip steam goose leaves peach)
+//   ESC_ONLY=keg,hats      only these (keg hats lambs parasol sketchhorse watchlight slip steam goose snowfall)
 //   ESC_SCENES=loose,lamp  only these scenes (loose lamp herd rules)
 //   ESC_SCENES=film        instead of the stills: one short film of each, <key>.mp4 (getting out, about the rooms, a
 //                          robot's lamp and the going home in strokes, the toy herding it home), 1280 x 720 at 30 a
@@ -59,6 +60,7 @@ const TESTS = [
   { key: 'leaves', id: 14586, what: 'van Gogh, The Poet’s Garden: a few of its gold leaves', lampAt: [196, -3.3], herdAt: [195, -1.5], eye: { d0: 2.4, h: 0.9, lift: 0.15 } },
   { key: 'butterfly', id: 64029, what: 'Brueghel, Bouquet of Flowers in an Earthenware Vase: the tortoiseshell butterfly', lampAt: [81.5, 112], herdAt: [80, 114.5], eye: { d0: 2.4, h: 0.9, lift: 0.3 } },
   { key: 'beachdog', id: 71573, what: 'Potthast, A Holiday: the little brown dog from the edge of the surf', lampAt: [197.5, 11.5], herdAt: [200.2, 14.2], eye: { d0: 2.3, h: 0.85, lift: 0.2 } },
+  { key: 'snowfall', id: 13954, what: 'Xia Kui, Visiting Dai Kui on a Snowy Night: a flurry of his snow', lampAt: [86, 143], herdAt: [85.5, 145.5], eye: { d0: 2.4, h: 0.95, lift: 0.25 } },
 ].filter(t => !ONLY || ONLY.includes(t.key));
 
 const b = await puppeteer.launch({ headless: 'new', protocolTimeout: 900000, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
