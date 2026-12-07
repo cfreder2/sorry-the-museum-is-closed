@@ -1144,6 +1144,8 @@ SMASHED OPEN. "The service way is open." is "The door is open." (nobody says "se
 | W787 | [THROUGH {n} SHELVES \| OVER AND THROUGH {n} SHELVES \| THROUGH THE SHELF \| OVER THE SHELF] + the AIR line | shelves.js (_tricks) | stunt line at the foot, 3.5 s | FEEDBACK | on landing, after one or more shelves in that air |  |  | keep as feedback (added 2026-12-06) | open |
 | W788 | Three ducks are out. | escape/ducks.js (line, said by escapes.js release) | toast once a game, 6 s | STORY | Hobbema's three ducks get out of The Watermill with the Great Red Roof (G213) |  |  | keep as story (added 2026-12-07) | open |
 | W789 | The ducks are home. | escape/ducks.js (back, said by escapes.js _arrive) | toast, 5 s | FEEDBACK | the toy has herded them home |  |  | keep as feedback (added 2026-12-07) | open |
+| W790 | A wheatstack is out. | escape/wheatstack.js (line; said by escapes.js) | toast once a game, 6 s | STORY | Monet's littlest stack of wheat gets out (W585's line for it) |  |  | keep as story (added 2026-12-07) | open |
+| W791 | The wheatstack is home. | escape/wheatstack.js (back; said by escapes.js) | toast, 5 s | FEEDBACK | the toy brings it home (W557's line for it) |  |  | keep as feedback (added 2026-12-07) | open |
 
 </details>
 
