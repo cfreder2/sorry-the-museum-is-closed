@@ -75,6 +75,7 @@ import { noise } from './stagecraft.js';
 const TAU = Math.PI * 2;
 const sstep = (x, a, b) => { const q = clamp01((x - a) / (b - a)); return q * q * (3 - 2 * q); };
 const DT = 1 / 60, NS = 4;                              // the drops' step (s); the strands of the broom
+const GRAIN = 0.06;                                     // the part of his fade (0..1) in which he is powder: a frame or two
 const HUSH = 0.0006;                                    // a loop's level held just under hearing (above the kit's 0.0005, where it stops)
 const MIST = 1.25;                                      // how long the cloud where a jet lands hangs (s)
 const DIAM = new Float32Array([1, 0, 0, 1, -1, 0, 0, -1]);
@@ -601,24 +602,39 @@ lifeFor(210513, {
   // (the marking copy, only while he is coming or going: where the part is wholly solid, its depth and nothing else;
   // the ends the painter thinned, at the shoulder and the elbow, are left unmarked, so what is under them still shows)
   if (vPass < 0.5) { if (diffuseColor.a < 0.98 || vFade < 0.02 || vFade > 0.98) discard; gl_FragColor = vec4(0.0); return; }
-  // (coming and going he is whole, all of him at once, one alpha over every part, and he stays a painting of himself:
-  // his own jet's colour, saffron or rose, comes over him by half at most, so his line, his face and his patka read
-  // until he is nearly gone; and at the last he goes as powder does, grain by grain, in a grain laid on his own sheet;
-  // neither his head nor his skirt is ever there without the rest; what is under the wash is gone, and the colour
-  // stands where he meets it)
+  // (coming and going he is whole, all of him at once, one alpha over every part. Arriving, for a frame or two he is
+  // powder: bright grains of his own jet's colour, pale saffron or pale rose, gathering in his shape, the gaps filling
+  // with a light haze of the same colour; then he is there as a painting of himself, already more than half solid,
+  // his jet's colour over him by half at most and clearing as he firms, so his line, his face and his patka always
+  // read. Leaving, the same backwards. Nothing in it is ever dim: no part of him reads dark over the wall. Neither his
+  // head nor his skirt is ever there without the rest; what is under the wash is gone, and the colour stands where he
+  // meets it)
   diffuseColor.rgb /= max(diffuseColor.a, 1.0e-4);
   float f = clamp(vFade, 0.0, 1.0), gone = 1.0 - f;
-  float hz = step(vPass, 1.5), wk = hz * max(0.5 * min(1.0, gone * 1.6), (1.0 - smoothstep(0.0, 0.07, vH)) * min(1.0, gone * 4.0));
-  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vWet, vec3(1.0), 0.25), wk) * uDim;
-  // (his alpha comes up from nothing quickly and then eases, so the faint part of the fade lasts a frame or two)
-  float fx = clamp((f - 0.1) / 0.9, 0.0, 1.0), fa = 1.0 - (1.0 - fx) * (1.0 - fx);
-  // (the powder: an uneven grain of about two millimetres on his sheet; below a third of him, grains drop away)
-  vec2 gc = floor(vMapUv * vec2(${Math.round(AW / 3)}.0, ${Math.round(AH / 3)}.0));
-  float gr = fract(sin(dot(gc, vec2(12.9898, 78.233))) * 43758.5453) * 0.7 + 0.3 * fract(sin(dot(gc, vec2(39.346, 11.135))) * 24634.6345);
-  if (hz > 0.5 && gr > fa * 3.0) discard;
-  diffuseColor.a *= fa;`);
+  float hz = step(vPass, 1.5);
+  vec3 pale = mix(vWet, vec3(1.0), 0.4);
+  if (hz > 0.5 && f < ${GRAIN}) {
+    // (the powder: round grains of six or seven millimetres laid irregularly on his sheet; p of them are there)
+    float p = f / ${GRAIN};
+    vec2 q = mat2(0.82, 0.57, -0.57, 0.82) * (vMapUv * vec2(${AW / 10}, ${AH / 10})), gc = floor(q);
+    float h1 = fract(sin(dot(gc, vec2(12.9898, 78.233))) * 43758.5453), h2 = fract(sin(dot(gc, vec2(39.346, 11.135))) * 24634.6345), h3 = fract(sin(dot(gc, vec2(73.156, 52.235))) * 15731.743);
+    float inGrain = step(length(fract(q) - 0.5 - (vec2(h2, h3) - 0.5) * 0.5), 0.2 + 0.22 * fract(h1 * 7.31)) * step(h1, p);
+    float haze = 0.3 * smoothstep(0.15, 0.9, p);
+    float a = max(inGrain * 0.85, haze);
+    if (a <= 0.0) discard;
+    // (the haze between the grains is light, a little more laid on than over, so it never dulls the wall behind)
+    diffuseColor.rgb = mix(mix(vWet, vec3(1.0), 0.55) * 2.6, pale * 1.2, inGrain) * uDim;
+    diffuseColor.a *= a;
+  } else {
+    float x = hz > 0.5 ? (f - ${GRAIN}) / (1.0 - ${GRAIN}) : f;
+    float wk = hz * max(0.5 * (1.0 - smoothstep(0.0, 0.36, x)), (1.0 - smoothstep(0.0, 0.07, vH)) * min(1.0, gone * 4.0));
+    diffuseColor.rgb = mix(diffuseColor.rgb, pale, wk) * uDim;
+    // (a basin simply fades; a man is already more than half there when the powder has gathered)
+    float fa = hz > 0.5 ? 0.6 + 0.4 * (1.0 - (1.0 - x) * (1.0 - x)) : 1.0 - (1.0 - f) * (1.0 - f);
+    diffuseColor.a *= fa;
+  }`);
     };
-    fm.customProgramCacheKey = () => 'holi-figures-5';
+    fm.customProgramCacheKey = () => 'holi-figures-6';
     const fmesh = this.fmesh = new THREE.Mesh(fg, fm); fmesh.renderOrder = 6; fmesh.frustumCulled = false; L.add(fmesh);
     this.fpos = pos; this.ffade = fade; this.fgeo = fg;
 
@@ -984,7 +1000,15 @@ lifeFor(210513, {
     const t = this.bt, back = this.bback, c = this.jetFloor[b.m], age = t - b.t, grow = ease.out(clamp01(age / (0.55 + b.r * 2))), dry = 1 - 0.35 * sstep(age, 2, 9);
     this.wu.uB.value[i].set(b.u, b.o, b.r * grow * (1 - 0.6 * back), age > 0 ? 0.9 * dry * (1 - back) : 0); this.wu.uBC.value[i].set(c.r, c.g, c.b);
   },
-  cycB(J, k, j) { const key = k * 2 + j; let b = this.Q[key]; if (!b) { const x = CYC_BLOOMS[j]; b = this.Q[key] = this.bloomOf(J, x[0], x[1] * (J.m ? 1 : SAFFRON_BIG)); } return b; },
+  cycB(J, k, j) {
+    const key = k * 2 + j; let b = this.Q[key];
+    if (!b) {
+      // (only the last few arcs' blooms are kept: the older are let go as each new one is worked out)
+      for (const old in this.Q) if (+old < key - 8) delete this.Q[old];
+      const x = CYC_BLOOMS[j]; b = this.Q[key] = this.bloomOf(J, x[0], x[1] * (J.m ? 1 : SAFFRON_BIG));
+    }
+    return b;
+  },
 
   sounds(L, t, dt) {
     const v = L.voice(), H = this.heard, calm = this.calm, k = calm ? 0.6 : 1;
@@ -995,6 +1019,7 @@ lifeFor(210513, {
     }
     if (t > T_CYC) {
       const kk = Math.floor((t - T_CYC) / CYC), lt = t - T_CYC - kk * CYC;
+      if (kk > 0) { H.delete(98 + kk * 2); H.delete(99 + kk * 2); }        // (the arc before's, no longer wanted)
       if (lt > 1.1 && !H.has(100 + kk * 2)) { H.add(100 + kk * 2); if (dt > 0 && lt < 1.35) v.note(cycShooter(kk) ? 2350 : 2620, 0.5, { vol: 0.005 * k, attack: 0.004 }); }
       if (lt > 1.2 && !H.has(101 + kk * 2)) { H.add(101 + kk * 2); if (dt > 0 && lt < 1.45) noise(v, 0, { d: 0.4, vol: 0.01 * k, lp: 520, hp: 110, attack: 0.08 }); }
     }
