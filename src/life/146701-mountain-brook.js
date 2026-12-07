@@ -68,7 +68,9 @@ const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 // The stones: u, out, top (m above the floor), radii along the wall, up, out; kind (0 lichened granite, 1 dark wet ledge,
 // 2 mossy, 3 a cobble); seed.
 const STONES = [
-  { u: -0.42, out: 0.55, top: 0.4, r: [0.34, 0.42, 0.27], kind: 0, seed: 3 },
+  // his boulder: a slab, its top flat and tilted to the light at the upper left, a sharp front edge over a steep face
+  { u: -0.42, out: 0.55, top: 0.4, r: [0.52, 0.62, 0.42], kind: 0, seed: 3, crown: 0.6,
+    slab: [[-0.3, 0.92, 0.22, 0.58], [0.04, 0.1, 1, 0.56], [0, 0.05, -1, 0.6], [-1, 0.12, 0.05, 0.56], [0.95, 0.08, 0.25, 0.52], [-0.62, 0.32, 0.72, 0.6], [0.55, 0.55, 0.5, 0.64]] },
   { u: 0.12, out: 0.33, top: 0.2, r: [0.17, 0.26, 0.13], kind: 1, seed: 7 },
   { u: 0.47, out: 0.44, top: 0.24, r: [0.19, 0.28, 0.17], kind: 2, seed: 11 },
   { u: 0.72, out: 0.8, top: 0.13, r: [0.12, 0.17, 0.11], kind: 2, seed: 19 },
@@ -87,7 +89,7 @@ const PLUNGE = [0.22, 1.0];                                   // where it goes i
 const POOL = [0.08, 0.9, 0.52, 0.42];                         // the pool: its middle (u, out) and half sizes
 const FALL = { u0: 0.07, u1: 0.18, back: 0.34, lip: 0.4, top: 0.205, foot: 0.5 };   // the fall over the ledge
 const FERNS = [[0.66, 0.3, 0.2, 1.05], [0.8, 0.4, 0.75, 1.15], [0.9, 0.56, 1.25, 1.0], [0.6, 0.62, -0.2, 0.95], [0.86, 0.78, 1.7, 1.1], [0.95, 0.3, 0.6, 0.9], [0.62, 0.86, -0.6, 0.85], [-0.86, 0.5, -1.2, 0.9]];   // u, out, the way it leans (radians off straight out), size
-const SIZE = 2.1;                                             // the bird: about 0.59 m bill to tail
+const SIZE = 2.25;                                            // the bird: about 0.63 m bill to tail
 const K0 = 1.15;                                              // and the whole stage (every measure above) made this much bigger
 
 // ---- the timeline (seconds of show)
@@ -169,7 +171,7 @@ lifeFor(146701, {
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aKind', new THREE.Float32BufferAttribute(kind, 1)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(fq, 2));
-      const spots = STONES.map(s => new THREE.Vector4(s.u, s.out, s.r[0] * (1 - Math.pow(1 - s.top / s.r[1], 2)) ** 0.5 + 0.01, s.r[2] * (1 - Math.pow(1 - s.top / s.r[1], 2)) ** 0.5 + 0.01));
+      const spots = STONES.map(s => { const k = s.slab ? 0.58 : (1 - Math.pow(1 - s.top / s.r[1], 2)) ** 0.5; return new THREE.Vector4(s.u, s.out, s.r[0] * k + 0.01, s.r[2] * k + 0.01); });
       const u = this.bu = {
         uO: { value: O }, uAx: { value: axes }, uT: { value: 0 }, uSpread: { value: 0 }, uFlow: { value: 0 }, uCalm: { value: 0 }, uRise: { value: 0 },
         uRing: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uBird: { value: new THREE.Vector4(0, 0, 1, 0) }, uSplash: { value: new THREE.Vector4(PLUNGE[0], PLUNGE[1], 0, 0) }, uSpots: { value: spots },
@@ -392,11 +394,11 @@ ${GLSL}`)
       const fernTint = [col('#cfd28a', 0.1), col('#b5bf72', 0.1), col('#e0d48c', 0.1)];
       this.fern.forEach((f, i) => { C.tint(f[0], fernTint[i % 3]); C.tint(f[1], fernTint[i % 3]); });
       this.drops = Array.from({ length: NDROP }, () => C.add('drop'));
-      const dt = col('#c9cdc6', 0.06); for (const i of this.drops) C.tint(i, dt);
+      { const tints = [col('#c9cdc6', 0.06), col('#e2e0d6', 0.06), col('#a8b0aa', 0.06), col('#b9ab92', 0.1)]; this.drops.forEach((i, k) => C.tint(i, tints[(k * 7 + 3) % tints.length])); }
       // each drop's own launch: which burst (0 the dive, 1 coming out, 2 the shake), its speed and way
       const R = L.rand;
       // (the splash is a crown: most of them thrown up and out together the moment the bill goes in, big enough to read)
-      this.dropV = this.drops.map((_, i) => { const b = i < 18 ? 0 : i < 26 ? 1 : 2, a = (b === 0 ? i / 18 * TAU + R() * 0.3 : R() * TAU), up = b === 2 ? 0.4 + R() * 0.8 : b === 0 ? 1.7 + R() * 1.1 : 1.3 + R() * 1.0, out = b === 2 ? 0.8 + R() * 0.7 : b === 0 ? 0.55 + R() * 0.45 : 0.25 + R() * 0.5; return { b, x: Math.cos(a) * out, z: Math.sin(a) * out, y: up, s: b === 0 ? 0.012 + R() * 0.016 : b === 1 ? 0.01 + R() * 0.012 : 0.008 + R() * 0.01, d: R() * 0.1 }; });
+      this.dropV = this.drops.map((_, i) => { const b = i < 18 ? 0 : i < 26 ? 1 : 2, a = (b === 0 ? i / 18 * TAU + R() * 0.3 : R() * TAU), up = b === 2 ? 0.4 + R() * 0.8 : b === 0 ? 1.7 + R() * 1.1 : 1.3 + R() * 1.0, out = b === 2 ? 0.8 + R() * 0.7 : b === 0 ? 0.55 + R() * 0.45 : 0.25 + R() * 0.5; return { b, x: Math.cos(a) * out, z: Math.sin(a) * out, y: up, s: b === 0 ? 0.008 + R() * R() * 0.03 : b === 1 ? 0.01 + R() * 0.012 : 0.008 + R() * 0.01, d: R() * 0.1 }; });
       const m = birdPaint({ glow: 0.52, low: LOWMEM, map: atlas });
       this.cu = m.userData.u;
       this.cards = new THREE.Mesh(C.geo, m); this.cards.frustumCulled = false; this.cards.renderOrder = 6; L.add(this.cards);      // (after the water: its fades are blended)
@@ -411,7 +413,7 @@ ${GLSL}`)
       this.faceL = Math.atan2(-L.tx + L.nx * 0.18, -L.tz + L.nz * 0.18);
       const p = (u, y, o) => W(u, y, o);
       this.pIn = flight([p(-0.78, 1.02, 0.04), p(-0.95, 0.84, 0.42), p(-0.82, 0.64, 0.98), p(-0.5, 0.55, 1.12), p(-0.26, 0.5, 0.96), p(-0.13, per.y - L.y + 0.13, 0.85)], { closed: false });
-      this.pOut = flight([p(PLUNGE[0] + 0.03, -0.02, PLUNGE[1] + 0.02), p(0.36, 0.26, 1.1), p(0.32, 0.52, 1.28), p(0.04, 0.62, 1.3), p(-0.28, 0.54, 1.08), p(-0.15, per.y - L.y + 0.11, 0.85)], { closed: false });
+      this.pOut = flight([p(PLUNGE[0] + 0.02, -0.3, PLUNGE[1] + 0.01), p(PLUNGE[0] + 0.05, -0.04, PLUNGE[1] + 0.05), p(0.36, 0.26, 1.1), p(0.32, 0.52, 1.28), p(0.04, 0.62, 1.3), p(-0.28, 0.54, 1.08), p(-0.15, per.y - L.y + 0.11, 0.85)], { closed: false });
       this.ex = p(-0.8, 1.04, 0.04);
       this.tmp = { P: new THREE.Vector3(), Q: new THREE.Vector3(), D: new THREE.Vector3(), F: new THREE.Vector3(), E: new THREE.Vector3() };
       this.wPlunge = p(PLUNGE[0], 0, PLUNGE[1]);
@@ -427,21 +429,26 @@ ${GLSL}`)
   // floor; painted per vertex in its base colour (the shader does the rest).
   stone(L, S, col) {
     let s = S.seed * 9301 + 49297; const R = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-    const g0 = mergeVertices(new THREE.IcosahedronGeometry(1, S.kind === 3 ? 2 : 3).deleteAttribute('normal').deleteAttribute('uv'));
+    const g0 = mergeVertices(new THREE.IcosahedronGeometry(1, S.kind === 3 ? 2 : S.kind === 0 ? 4 : 3).deleteAttribute('normal').deleteAttribute('uv'));
     const p = g0.attributes.position, n = p.count, planes = [];
-    for (let i = 0; i < 11; i++) { const a = R() * TAU, z = R() * 1.7 - 0.85, q = Math.sqrt(1 - z * z); planes.push([Math.cos(a) * q, z, Math.sin(a) * q, (S.kind === 3 ? 0.8 : 0.64) + R() * 0.2]); }
-    planes.push(S.kind === 0 ? [-0.38, 0.88, 0.28, 0.8] : [0, 1, 0, 0.86 + R() * 0.08]);      // (a flattish crown; his boulder's tilted to the light at the upper left)
-    if (S.kind === 0) planes.push([0.2, -0.35, 0.9, 0.7]);      // (and cut back under at the front)
-    const v = new THREE.Vector3(), cy = S.top - S.r[1];
+    // (in the stone's own measure: x along the wall, y up, z out into the room; each plane [nx, ny, nz, how far out])
+    if (S.slab) planes.push(...S.slab);
+    else {
+      for (let i = 0; i < 11; i++) { const a = R() * TAU, z = R() * 1.7 - 0.85, q = Math.sqrt(1 - z * z); planes.push([Math.cos(a) * q, z, Math.sin(a) * q, (S.kind === 3 ? 0.8 : 0.64) + R() * 0.2]); }
+      planes.push([0, 1, 0, 0.86 + R() * 0.08]);      // (a flattish crown)
+    }
+    for (const q of planes) { const l = Math.hypot(q[0], q[1], q[2]); q[0] /= l; q[1] /= l; q[2] /= l; }
+    const v = new THREE.Vector3(), cy = S.top - S.r[1] * (S.crown || 1);
     const base = S.kind === 0 ? col('#8f7560', 0.12) : S.kind === 1 ? col('#3c3427', 0.12) : S.kind === 2 ? col('#5a4f3a', 0.12) : col('#a17e64', 0.12);
-    const C = new Float32Array(n * 3), A = new Float32Array(n * 4), Lc = new Float32Array(n * 3);
+    const C = new Float32Array(n * 3), A = new Float32Array(n * 4), Lc = new Float32Array(n * 3), face = new Int16Array(n), clear = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       v.fromBufferAttribute(p, i).normalize();
-      // soft minimum of the ellipsoid and the planes
-      const K = S.kind === 3 ? 0.05 : 0.024; let acc = Math.exp(-1 / K);
-      for (const [a, b, c, d] of planes) { const dd = v.x * a + v.y * b + v.z * c; if (dd > 0.05) acc += Math.exp(-(d / dd) / K); }
+      // soft minimum of the ellipsoid and the planes (sharp for his slab); and which plane it lies on, and how far inside it
+      const K = S.kind === 3 ? 0.05 : S.slab ? 0.012 : 0.024; let acc = Math.exp(-1 / K), r1 = 1, r2 = 1e9, fi = -1;
+      planes.forEach(([a, b, c, d], k) => { const dd = v.x * a + v.y * b + v.z * c; if (dd > 0.05) { const rr = d / dd; acc += Math.exp(-rr / K); if (rr < r1) { r2 = r1; r1 = rr; fi = k; } else if (rr < r2) r2 = rr; } });
+      face[i] = fi; clear[i] = fi >= 0 ? r2 / r1 : 0;
       let r = -K * Math.log(acc);
-      r *= 1 + 0.05 * (Math.sin(v.x * 9 + S.seed) * Math.sin(v.y * 7 - S.seed) * Math.sin(v.z * 8 + 1.3)) + 0.02 * Math.sin(v.x * 23 + v.z * 17 + S.seed) * Math.sin(v.y * 21 - S.seed);
+      r *= 1 + (S.slab ? 0.012 : 0.05) * (Math.sin(v.x * 9 + S.seed) * Math.sin(v.y * 7 - S.seed) * Math.sin(v.z * 8 + 1.3)) + (S.slab ? 0.008 : 0.02) * Math.sin(v.x * 23 + v.z * 17 + S.seed) * Math.sin(v.y * 21 - S.seed);
       const x = v.x * r * S.r[0], y = v.y * r * S.r[1] + cy, o = v.z * r * S.r[2];
       const w = L.floor((S.u + x) * K0, (S.out + o) * K0, v).setY(L.y + y * K0);
       p.setXYZ(i, w.x, w.y, w.z);
@@ -450,22 +457,29 @@ ${GLSL}`)
       Lc[i * 3] = x + S.seed * 3.1; Lc[i * 3 + 1] = y; Lc[i * 3 + 2] = o;
     }
     g0.computeVertexNormals();
-    // over it, a shell of his dabs (as Cotopaxi's rocks have): flat touches laid on the surface, a little tilted, so its
-    // planes are broken up into paint and its edges into the ends of strokes
-    const nd = S.kind === 0 ? 300 : S.kind === 3 ? 0 : 80, Nn = g0.attributes.normal, pos = [], nor = [], dcol = [], aS = [], loc = [], idx = [];
+    // over its flat faces, his dabs (as Cotopaxi's rocks have them): long touches laid flat on the face they are on, down
+    // the slope of a steep face and across a level one, each well inside its face, so the planes read as paint and the
+    // edges stay the stone's own
+    const nd = S.kind === 0 ? 520 : S.kind === 3 ? 0 : 160, pos = [], nor = [], dcol = [], aS = [], loc = [], idx = [];
     const P = new THREE.Vector3(), Nv = new THREE.Vector3(), T1 = new THREE.Vector3(), T2 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-    for (let d = 0; d < nd; d++) {
-      const vi = Math.floor(R() * n); P.fromBufferAttribute(p, vi); if (P.y < L.y + 0.015) continue;
-      Nv.fromBufferAttribute(Nn, vi); Nv.x += (R() - 0.5) * 0.22; Nv.y += (R() - 0.5) * 0.22; Nv.z += (R() - 0.5) * 0.22; Nv.normalize();
-      T1.crossVectors(Math.abs(Nv.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : up, Nv).normalize(); T2.crossVectors(Nv, T1);
-      const a = R() * TAU, ca = Math.cos(a), sa = Math.sin(a), w = (S.kind === 0 ? 0.026 + 0.03 * R() : 0.02 + 0.022 * R()) * K0, l = w * (1.3 + 0.6 * R()), j = R(), b = pos.length / 3;
+    const fn = planes.map(([a, b, c]) => new THREE.Vector3(L.tx * a / S.r[0] + L.nx * c / S.r[2], b / S.r[1], L.tz * a / S.r[0] + L.nz * c / S.r[2]).normalize());
+    let placed = 0;
+    for (let d = 0; d < nd * 4 && placed < nd; d++) {
+      const vi = Math.floor(R() * n); if (face[vi] < 0 || clear[vi] < (S.slab ? 1.1 : 1.14)) continue;
+      P.fromBufferAttribute(p, vi); if (P.y < L.y + 0.02) continue;
+      Nv.copy(fn[face[vi]]);
+      // its long way: down a steep face's slope; across a level face, along the wall, give or take
+      if (Nv.y > 0.8) { const a = (R() - 0.5) * 0.6; T2.set(L.tx * Math.cos(a) + L.nx * Math.sin(a), 0, L.tz * Math.cos(a) + L.nz * Math.sin(a)); T2.addScaledVector(Nv, -T2.dot(Nv)).normalize(); }
+      else { T2.copy(up).addScaledVector(Nv, -Nv.y).normalize(); const a = (R() - 0.5) * 0.5; T1.crossVectors(Nv, T2); T2.multiplyScalar(Math.cos(a)).addScaledVector(T1, Math.sin(a)).normalize(); }
+      T1.crossVectors(T2, Nv).normalize();
+      const w = (S.kind === 0 ? 0.012 + 0.012 * R() : 0.009 + 0.008 * R()) * K0, l = w * (2.5 + 0.5 * R()), j = R(), b = pos.length / 3;
       const lq = [(Lc[vi * 3]), Lc[vi * 3 + 1], Lc[vi * 3 + 2]];
       for (const [qx, qy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-        const tx = qx * w * ca - qy * l * sa, ty = qx * w * sa + qy * l * ca;
-        pos.push(P.x + T1.x * tx + T2.x * ty + Nv.x * 0.004, P.y + T1.y * tx + T2.y * ty + Nv.y * 0.004, P.z + T1.z * tx + T2.z * ty + Nv.z * 0.004);
+        const tx = qx * w, ty = qy * l;
+        pos.push(P.x + T1.x * tx + T2.x * ty + Nv.x * 0.003, P.y + T1.y * tx + T2.y * ty + Nv.y * 0.003, P.z + T1.z * tx + T2.z * ty + Nv.z * 0.003);
         nor.push(Nv.x, Nv.y, Nv.z); dcol.push((qx + 1) / 2, (qy + 1) / 2, j); aS.push(10 + S.kind, (S.top + 0.02) * K0, S.seed * 1.7 + d * 0.37, 0); loc.push(...lq);
       }
-      idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+      idx.push(b, b + 1, b + 2, b, b + 2, b + 3); placed++;
     }
     if (pos.length) {
       const n0 = n, all = (name, extra, sz) => { const a = g0.attributes[name].array, o = new Float32Array(a.length + extra.length); o.set(a); o.set(extra, a.length); g0.setAttribute(name, new THREE.BufferAttribute(o, sz)); };
@@ -544,7 +558,8 @@ ${GLSL}`)
   back(L) {
     // where the bird is now, so that it flies off from there
     if (!this.live() || !this.B) { this.leave = null; return; }
-    const B = this.B; this.leave = B.k > 0.05 ? { pos: B.pos.clone(), yaw: B.yaw, pitch: B.pitch, fly: B.fly, under: B.pos.y < L.y + 0.02 } : null;
+    // (gone into the water, or going: it stays in the water, and the pool goes in with it)
+    const B = this.B; this.leave = B.k > 0.05 && this.doing !== 'dive' && this.doing !== 'under' && B.pos.y > L.y + 0.05 ? { pos: B.pos.clone(), yaw: B.yaw, pitch: B.pitch, fly: B.fly, under: false } : null;
   },
   end(L) { this.hideAll(); if (this.brookS) { this.brookS.set(0); this.fallS.set(0); } },
   reset(L) { if (this.done === false && L && L.quiet) this.finish(); this.hideAll(); TOLD = false; },
@@ -611,7 +626,7 @@ ${GLSL}`)
     if (c < T.up) { B.k = 0; return 'under'; }
     if (c < T.land) {
       // out: up through the surface in a burst, wings hard at it, round over the pool and back onto the branch
-      const q = (c - T.up) / (T.land - T.up), s = ease.inOut(Math.min(1, q / 0.88)), f = this.pOut;
+      const q = (c - T.up) / (T.land - T.up), x = Math.min(1, q / 0.88), s = 1 - Math.pow(1 - x, 1.6), f = this.pOut;      // (quick up out of the water, easing in to the branch)
       f.at(s, B.pos); f.dir(s, tm.D);
       B.yaw = Math.atan2(tm.D.x, tm.D.z); B.pitch = Math.asin(Math.max(-1, Math.min(1, tm.D.y))) * 0.7 + 0.2 * (1 - sm(ramp(q, 0, 0.15))); B.roll = f.bank(s) * 0.55;
       B.fly = 1; B.beat = wingbeat(c * beatHz * 1.15); B.sweep = 0.6 * (1 - sm(ramp(q, 0, 0.12)));
@@ -654,7 +669,7 @@ ${GLSL}`)
     // ---- the bird
     let doing = 'off';
     if (loose) B.k = 0;
-    else if (!ret) doing = this.birdAt(L, t, B, calm);
+    else if (!ret) doing = this.doing = this.birdAt(L, t, B, calm);
     else this.flyOff(L, r, B, calm);
     if (!loose && !ret && rise < 0.98 && doing !== 'in') B.k = 0;
     if (loose || B.k <= 0.001) this.bird.hide(); else this.bird.pose(B);

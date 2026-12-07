@@ -204,17 +204,18 @@ function paintHead(P) {
 // coming at you as a short dark wedge, the white throat and the collar under it.
 function paintHeadFront(P) {
   const { g, R } = P;
-  const collar = [[14, 150], [64, 160], [114, 150], [118, 196], [64, 212], [10, 196]];
-  path(g, collar); g.fillStyle = K.white; g.fill(); touches(P, 50, R => inPts(collar, R), () => 0, (x, y, R) => (y > 196 ? K.whiteS : K.white), [4, 8], [1.4, 2.2]);
+  // (the collar a narrow band under the head, in half shade; the head smooth slate, laid in strokes of its own tone)
+  const collar = [[18, 146], [64, 154], [110, 146], [114, 174], [64, 184], [14, 174]];
+  path(g, collar); g.fillStyle = K.whiteS; g.fill();
   const head = [[10, 120], [12, 84], [28, 58], [64, 48], [100, 58], [116, 84], [118, 120], [104, 148], [64, 160], [24, 148]];
-  path(g, head); const gr = g.createLinearGradient(0, 40, 0, 160); gr.addColorStop(0, K.head); gr.addColorStop(0.55, K.headL); gr.addColorStop(1, K.head); g.fillStyle = gr; g.fill();
+  path(g, head); const gr = g.createLinearGradient(0, 40, 0, 160); gr.addColorStop(0, K.crown); gr.addColorStop(0.5, K.head); gr.addColorStop(1, K.crown); g.fillStyle = gr; g.fill();
   const crest = [[26, 62], [22, 36], [36, 40], [40, 16], [54, 32], [64, 10], [74, 32], [88, 16], [92, 40], [106, 36], [102, 62], [64, 52]];
   path(g, crest); g.fillStyle = K.crown; g.fill();
-  g.save(); path(g, head); g.clip(); touches(P, 120, R => inPts(head, R), (x, y) => Math.atan2(y - 110, x - 64) + Math.PI / 2, (x, y, R) => (y < 80 ? (R() < 0.5 ? K.headL : K.head) : R() < 0.6 ? K.head : K.crown), [4, 8], [1.4, 2.2]); g.restore();
-  g.save(); path(g, crest); g.clip(); touches(P, 60, R => inPts(crest, R), (x, y) => -Math.PI / 2 + (x - 64) * 0.01, (x, y, R) => (R() < 0.5 ? K.crestL : K.crown), [6, 12], [1.4, 2.2]); g.restore();
+  g.save(); path(g, head); g.clip(); touches(P, 90, R => inPts(head, R), (x, y) => Math.atan2(y - 110, x - 64) + Math.PI / 2, (x, y, R) => (R() < 0.5 ? K.head : K.crown), [6, 12], [1.6, 2.6], [0.3, 0.55]); g.restore();
+  g.save(); path(g, crest); g.clip(); touches(P, 40, R => inPts(crest, R), (x, y) => -Math.PI / 2 + (x - 64) * 0.01, (x, y, R) => (R() < 0.5 ? K.head : K.crown), [8, 14], [1.6, 2.6], [0.35, 0.6]); g.restore();
   edge(P, head, K.crown, 60, 2); edge(P, crest, K.crown, 30, 2);
   // the throat
-  const throat = [[44, 128], [84, 128], [92, 146], [64, 162], [36, 146]]; path(g, throat); g.fillStyle = K.white; g.fill(); edge(P, throat, K.whiteS, 24, 1.2);
+  const throat = [[48, 132], [80, 132], [86, 146], [64, 156], [42, 146]]; path(g, throat); g.fillStyle = K.whiteS; g.fill(); edge(P, throat, K.head, 24, 1.2);
   // eyes and white spots
   dot(g, 20, 100, 3.6, rgba(K.eye, 0.85)); dot(g, 108, 100, 3.6, rgba(K.eye, 0.85)); g.save(); g.filter = 'blur(1.2px)'; ell(g, 40, 98, 4, 3, 0.3, rgba(K.whiteS, 0.8)); ell(g, 88, 98, 4, 3, -0.3, rgba(K.whiteS, 0.8)); g.restore();
   // the bill, end on: a dark wedge, lit along its ridge
@@ -277,21 +278,22 @@ function paintHeadTop(P) {
   const { g, R } = P;
   const head = [[30, 64], [44, 30], [90, 18], [140, 24], [170, 40], [180, 64], [170, 88], [140, 104], [90, 110], [44, 98]];
   path(g, head); g.fillStyle = K.head; g.fill(); g.save(); path(g, head); g.clip();
-  touches(P, 120, R => inPts(head, R), () => Math.PI, (x, y, R) => (R() < 0.4 ? K.headL : R() < 0.6 ? K.head : K.crown), [5, 10], [1.4, 2.4]);
+  touches(P, 90, R => inPts(head, R), () => Math.PI, (x, y, R) => (R() < 0.55 ? K.head : K.crown), [7, 12], [1.6, 2.6], [0.3, 0.55]);
   // crest feathers back over the nape
-  touches(P, 40, R => [30 + R() * 50, 40 + R() * 48], () => Math.PI, (x, y, R) => (R() < 0.5 ? K.crestL : K.crown), [8, 14], [1.4, 2.4]);
+  touches(P, 30, R => [30 + R() * 50, 40 + R() * 48], () => Math.PI, (x, y, R) => (R() < 0.5 ? K.head : K.crown), [9, 15], [1.6, 2.6], [0.35, 0.6]);
   g.restore(); edge(P, head, K.crown, 50, 2);
-  ell(g, 150, 34, 4, 3, 0, K.white); ell(g, 150, 94, 4, 3, 0, K.white);
+  ell(g, 150, 34, 3, 2.2, 0, rgba(K.whiteS, 0.8)); ell(g, 150, 94, 3, 2.2, 0, rgba(K.whiteS, 0.8));
   g.fillStyle = K.bill; g.beginPath(); g.moveTo(176, 52); g.lineTo(252, 64); g.lineTo(176, 76); g.closePath(); g.fill();
   g.strokeStyle = rgba('#9aa2a8', 0.5); g.lineWidth = 1.2; g.beginPath(); g.moveTo(178, 64); g.lineTo(246, 64); g.stroke();
 }
 function paintHeadUnder(P) {
   const { g, R } = P;
   const head = [[30, 64], [44, 30], [90, 18], [140, 24], [170, 40], [180, 64], [170, 88], [140, 104], [90, 110], [44, 98]];
-  path(g, head); g.fillStyle = K.white; g.fill(); g.save(); path(g, head); g.clip();
-  g.fillStyle = rgba(K.head, 0.9); g.fillRect(0, 0, 256, 26); g.fillRect(0, 102, 256, 26);
-  touches(P, 80, R => inPts(head, R), () => Math.PI, (x, y, R) => (y < 30 || y > 98 ? K.head : R() < 0.5 ? K.white : K.whiteS), [5, 9], [1.4, 2.2]);
-  g.restore(); edge(P, head, K.whiteS, 40, 2);
+  // (from below: the slate of the head round the sides and back, the white of chin and throat under the bill, in half shade)
+  path(g, head); g.fillStyle = K.head; g.fill(); g.save(); path(g, head); g.clip();
+  g.save(); g.filter = 'blur(6px)'; ell(g, 150, 64, 34, 26, 0, K.whiteS); g.restore();
+  touches(P, 70, R => inPts(head, R), () => Math.PI, (x, y, R) => (Math.hypot((x - 150) / 34, (y - 64) / 26) < 0.8 ? K.whiteS : R() < 0.5 ? K.head : K.crown), [6, 10], [1.6, 2.4], [0.3, 0.55]);
+  g.restore(); edge(P, head, K.crown, 40, 2);
   const lg = g.createLinearGradient(176, 0, 250, 0); lg.addColorStop(0, K.billL); lg.addColorStop(1, K.bill);
   g.fillStyle = lg; g.beginPath(); g.moveTo(176, 54); g.lineTo(250, 64); g.lineTo(176, 74); g.closePath(); g.fill();
 }
@@ -506,7 +508,7 @@ const HC = [(128 - HEADPIV[0]) / PXM * HS, (HEADPIV[1] - 128) / PXM * HS];   // 
 const HH = 128 / PXM * HS;
 // the fades: the drawings from the side fade only when nearly edge-on; the ones from in front and from above come in
 // only as the side drawing turns away; a wing thins away before it can be seen as a line
-const SIDE = [0.06, 0.26], CROSS = [0.62, 0.9], FLAT = [0.55, 0.85], WINGF = [0.05, 0.3];
+const SIDE = [0.06, 0.26], CROSS = [0.5, 0.78], FLAT = [0.55, 0.85], WINGF = [0.05, 0.3];
 const _fb = new THREE.Vector3(), _ub = new THREE.Vector3(), _rb = new THREE.Vector3(), _fh = new THREE.Vector3(), _uh = new THREE.Vector3(), _rh = new THREE.Vector3();
 const _P = new THREE.Vector3(), _X = new THREE.Vector3(), _Y = new THREE.Vector3(), _N = new THREE.Vector3(), _d = new THREE.Vector3(), _w = new THREE.Vector3();
 // facing yaw (forward (sin, 0, cos)), nose up by pitch, banked by roll (the right wing down for roll > 0)
