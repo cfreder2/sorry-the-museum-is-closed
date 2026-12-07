@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundAt, keepClear, solidsNear, GRAVITY } from './plan.js';
+import { stockShape } from './stockshapes.js';
 
 // (A table has a `foot`: something low enough goes under the top and meets only that.)
 // r: how big round it is standing; w: how wide (half) it is lying down; h: how tall; m: how heavy (a toy car is about 1);
@@ -38,6 +39,23 @@ const TYPES = {
   papers: { r: 0.18, w: 0.1, h: 0.12, m: 0.3, lie: 0.09, tip: 1.3 },
   bucket: { r: 0.21, w: 0.19, h: 0.42, m: 0.8, lie: 0.19, tip: 1.7 },
 };
+
+// The stock on a store's shelves (src/shelfplan.js lays it out, src/stockshapes.js draws it, src/shelves.js shakes the
+// shelves it stands on). Not furniture: each is a box that can turn any way, tumble through the air, bounce, and come to
+// rest on a face (or, a round thing, on its foot or its side), on the floor, on a deck of a shelf or on a shelf lying down.
+// m: how heavy (the toy is 1: a light thing flies, a heavy one slides); snd: what it sounds like when it lands (src/shelves.js);
+// round: it rests only on its foot or its side; roll: and on its side it rolls on; mat: glazed or bronze, not matte.
+// (Its size is its shape's: hx, hy, hz, half of it each way, and r, how wide it is round, are filled in when it is made.)
+export const STOCK = {
+  s_carton: { m: 0.45, snd: 'card' }, s_archive: { m: 0.6, snd: 'card' }, s_crate: { m: 3.2, snd: 'wood' }, s_tube: { m: 0.35, snd: 'card', round: true, roll: true },
+  s_frame: { m: 0.5, snd: 'paper' }, s_vase: { m: 0.5, snd: 'ceramic', round: true, mat: 'glaze' }, s_jar: { m: 0.55, snd: 'ceramic', round: true, mat: 'glaze' },
+  s_bust: { m: 1.6, snd: 'plaster' }, s_horse: { m: 1.3, snd: 'metal', mat: 'metal' }, s_seated: { m: 1.4, snd: 'plaster' }, s_hand: { m: 0.6, snd: 'plaster' },
+  s_straw: { m: 0.3, snd: 'wood' }, s_binders: { m: 0.6, snd: 'card' }, s_tin: { m: 0.7, snd: 'metal', round: true, roll: true },
+};
+const CAP = 120;              // stock on the move at once, at most: past it, what has been moving longest settles where it is
+const HC = 0.6, SC = 2;       // the squares stock is kept in (to find what it meets), and those the fixed things near it are kept in
+const hkey = (x, z) => (Math.floor(x / HC) + 8192) * 16384 + (Math.floor(z / HC) + 8192), skey = (x, z) => (Math.floor(x / SC) + 8192) * 16384 + (Math.floor(z / SC) + 8192);
+const NONE = [];
 
 const DARK = [0.12, 0.125, 0.135], WHITE = [1, 1, 1], STEEL = [0.5, 0.52, 0.56];
 function tint(g, c) { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(c, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
@@ -97,6 +115,18 @@ export class Loose {
     // elsewhere in the building cost nothing. `R` is the room (or, outdoors, the patch of ground they are kept to).
     this.sets = new Map();
     for (const b of this.bodies) { const id = b.def.room, R = plan.byId[id] || (b.def.bounds && { id, ...b.def.bounds }); if (!R) continue; let s = this.sets.get(id); if (!s) this.sets.set(id, s = { R, list: [], fixed: null, awake: 0 }); s.list.push(b); b.set = s; }
+    // The stock: a body each, in its room's set but on a list of its own (s.stock), with a pass of its own in update.
+    const ts = performance.now(); this.stock = []; this.moving = [];
+    for (const m of plan.marks || []) {
+      if (m.kind !== 'loose' || !STOCK[m.type]) continue;
+      const R = plan.byId[m.room]; if (!R) continue;
+      const T = STOCK[m.type];
+      if (!T.hx) { const sh = stockShape(m.type); T.hx = sh.hx; T.hy = sh.hy; T.hz = sh.hz; T.r = Math.max(sh.hx, sh.hz) * 0.75 + Math.min(sh.hx, sh.hz) * 0.25; }
+      let st = this.sets.get(m.room); if (!st) this.sets.set(m.room, st = { R, list: [], fixed: null, awake: 0 });
+      if (!st.stock) { st.stock = []; st.hash = new Map(); st.sgrid = null; }
+      const b = { def: m, T, type: m.type, stock: true, x: m.x, z: m.z, cy: m.y + T.hy, vx: 0, vy: 0, vz: 0, yaw: m.yaw || 0, av: 0, tip: 0, tw: 0, ax: 1, az: 0, ey: T.hy, rest: true, att: !!m.unit, unit: m.unit || null, i: 0, mesh: null, set: st, cell: null, k: this.stock.length };
+      st.stock.push(b); this.stock.push(b);
+    }
     this.bodies = this.bodies.filter(b => b.set); this.setList = [...this.sets.values()];
     this.rooms = this.setList.map(s => s.R);
     this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.05, emissive: 0xffffff, emissiveIntensity: 0.06 });
@@ -112,10 +142,26 @@ export class Loose {
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       this.meshes[type + '|' + lv] = mesh; this.group.add(mesh);
     }
-    this.count = this.bodies.length; this.awake = 0; this.knocked = 0;
+    // the stock's meshes: one for each kind in each room, drawn only when the toy is in or near that room
+    this.glaze = this.mat.clone(); this.glaze.roughness = 0.22; this.glaze.metalness = 0.08; this.glaze.onBeforeCompile = this.mat.onBeforeCompile;
+    this.bronze = this.mat.clone(); this.bronze.roughness = 0.38; this.bronze.metalness = 0.6; this.bronze.onBeforeCompile = this.mat.onBeforeCompile;
+    this.stockMeshes = [];
+    { const by = new Map(); for (const b of this.stock) { const k = b.type + '|' + b.set.R.id; let l = by.get(k); if (!l) by.set(k, l = []); l.push(b); }
+      for (const list of by.values()) {
+        const T = list[0].T, mesh = new THREE.InstancedMesh(stockShape(list[0].type).geo, T.mat === 'glaze' ? this.glaze : T.mat === 'metal' ? this.bronze : this.mat, list.length);
+        mesh.frustumCulled = false; mesh.userData.room = list[0].set.R; mesh.name = 'stock ' + list[0].type; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        list.forEach((b, i) => { b.i = i; b.mesh = mesh; mesh.setColorAt(i, col.set(b.def.col == null ? 0xffffff : b.def.col)); });
+        this.stockMeshes.push(mesh); this.group.add(mesh);
+      } }
+    this.stockMs = performance.now() - ts;
+    this.support = null;          // (x, z, y, body) -> the height of whatever holds stock up there (a shelf's deck): src/shelves.js
+    this.onStockKnock = null;     // (body, speed): it has landed, or hit something, hard enough to be heard
+    this.onStockSettle = null;    // (body): it has come to rest
+    this.count = this.bodies.length + this.stock.length; this.awake = 0; this.knocked = 0;
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._q2 = new THREE.Quaternion(); this._p = new THREE.Vector3(); this._s = new THREE.Vector3(1, 1, 1); this._a = new THREE.Vector3(); this._up = new THREE.Vector3(0, 1, 0);
     this._S = {}; this._SO = {}; this._pt = { x: 0, z: 0 }; this._out = { x: 0, z: 0, t: 0 }; this._ss = { dx: 0, dz: 0 };
     this.reset();
+    for (const m of this.stockMeshes) if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }
 
   /** A new night: everything back where the fit-out put it. */
@@ -127,7 +173,204 @@ export class Loose {
     }
     this.awake = 0; this.knocked = 0; for (const s of this.setList) s.awake = 0;
     for (const m of Object.values(this.meshes)) m.instanceMatrix.needsUpdate = true;
+    // the stock, back on its shelves
+    this.moving.length = 0;
+    for (const s of this.setList) if (s.hash) s.hash.clear();
+    for (const b of this.stock) { b.cell = null; b.rest = true; this.home(b); }
   }
+
+  // ---- the stock --------------------------------------------------------------------------------------------------
+  /** A thing of the stock back where the fit-out stood it, on its shelf. */
+  home(b) {
+    const d = b.def; b.x = d.x; b.z = d.z; b.cy = d.y + b.T.hy; b.yaw = d.yaw || 0; b.tip = 0; b.tw = 0; b.av = 0; b.ax = 1; b.az = 0; b.vx = b.vy = b.vz = 0;
+    if (!b.rest) { b.rest = true; const i = this.moving.indexOf(b); if (i >= 0) this.moving.splice(i, 1); }
+    b.att = !!d.unit; this._hashMove(b); this._placeStock(b);
+  }
+  /** Stock on a shelf that is tilting, drawn where the shelf carries it: turned th about the line through (px, py, pz) that
+   *  runs along (ux, 0, uz). Where it stood is not forgotten; it is only let go of with release(). */
+  carry(b, px, py, pz, ux, uz, th) {
+    const d = b.def, hx = d.x - px, hy = d.y + b.T.hy - py, hz = d.z - pz, c = Math.cos(th), s = Math.sin(th), ad = ux * hx + uz * hz;
+    b.x = px + hx * c - uz * hy * s + ux * ad * (1 - c); b.cy = py + hy * c + (uz * hx - ux * hz) * s; b.z = pz + hz * c + ux * hy * s + uz * ad * (1 - c);
+    b.yaw = d.yaw || 0; b.ax = ux; b.az = uz; b.tip = th; this._placeStock(b);
+  }
+  /** Let it go: off the shelf, moving, tumbling at tw about the way it is already turned. */
+  release(b, vx, vy, vz, tw = 0, av = 0) { this._stockWake(b); b.vx = vx; b.vy = vy; b.vz = vz; b.tw = tw; b.av = av; this._hashMove(b); }
+  /** Where the stock that has moved is now, to be kept: [[index, x, y, z, yaw, tip, ax, az], ...]. */
+  stockState() {
+    const out = [], f = v => Math.round(v * 1000) / 1000;
+    for (const b of this.stock) if (!b.att) out.push([b.k, f(b.x), f(b.cy), f(b.z), f(b.yaw), f(b.tip), f(b.ax), f(b.az)]);
+    return out;
+  }
+  /** And put it back so (after reset). */
+  stockRestore(list) {
+    for (const e of list || []) {
+      const b = this.stock[e[0]]; if (!b || e.length < 8 || !e.every(Number.isFinite)) continue;
+      [, b.x, b.cy, b.z, b.yaw, b.tip, b.ax, b.az] = e; b.att = false; b.rest = true; b.vx = b.vy = b.vz = b.tw = b.av = 0;
+      this._hashMove(b); this._placeStock(b);
+    }
+  }
+  _stockWake(b) { b.att = false; if (!b.rest) return; b.rest = false; this.moving.push(b); this.knocked++; }
+  _orient(b) {
+    const q = this._q.setFromAxisAngle(this._up, b.yaw);
+    if (b.tip) { this._q2.setFromAxisAngle(this._a.set(b.ax, 0, b.az), b.tip); q.premultiply(this._q2); }
+    const x = q.x, y = q.y, z = q.z, w = q.w, T = b.T;      // (how far it reaches below its middle, turned as it is: each of its half-sizes, by how upright that side stands)
+    b.ey = Math.abs(2 * (x * y + w * z)) * T.hx + Math.abs(1 - 2 * (x * x + z * z)) * T.hy + Math.abs(2 * (y * z - w * x)) * T.hz;
+    return q;
+  }
+  _placeStock(b) { const q = this._orient(b); this._p.set(b.x, b.cy, b.z); b.mesh.setMatrixAt(b.i, this._m.compose(this._p, q, this._s)); b.mesh.instanceMatrix.needsUpdate = true; }
+  _hashMove(b) {
+    const k = hkey(b.x, b.z); if (k === b.cell) return; const H = b.set.hash;
+    if (b.cell !== null) { const l = H.get(b.cell); if (l) { const i = l.indexOf(b); if (i >= 0) { l[i] = l[l.length - 1]; l.pop(); } } }
+    let l = H.get(k); if (!l) H.set(k, l = []); l.push(b); b.cell = k;
+  }
+  // Which way up it would come to rest from here: a box on whichever face is nearest; a round thing on its foot, or on its side.
+  _stable(b) {
+    const q = Math.PI / 2, t = b.tip;
+    if (b.T.round) { const w = Math.atan2(Math.sin(t), Math.cos(t)), a = Math.abs(w) < 0.7 ? 0 : w > 0 ? q : -q; return t + (a - w); }
+    return Math.round(t / q) * q;
+  }
+  // Set turning over towards (nx, nz) at `rate`: about one of its own sides if it is standing square (so that it lands on a
+  // face), about the way it is already turning if it is not.
+  _tumble(b, nx, nz, rate) {
+    let ax = nz, az = -nx;
+    if (Math.abs(b.tip) > 0.05) { const s = ax * b.ax + az * b.az; b.tw += (s >= 0 ? 1 : -1) * rate; return; }
+    const cx = Math.cos(b.yaw), cz = -Math.sin(b.yaw), sx = Math.sin(b.yaw), sz = Math.cos(b.yaw), dx = ax * cx + az * cz, dz = ax * sx + az * sz;
+    if (Math.abs(dx) >= Math.abs(dz)) { const g = dx < 0 ? -1 : 1; ax = g * cx; az = g * cz; } else { const g = dz < 0 ? -1 : 1; ax = g * sx; az = g * sz; }
+    b.ax = ax; b.az = az; b.tip = 0; b.tw += rate;
+  }
+  // The fixed things round a room that stock can hit (not the shelves: their decks hold it up, src/shelves.js), in squares.
+  _stockSolids(s) {
+    const all = solidsNear(this.plan, s.R, 2.6).filter(o => !o.shelf), g = new Map();
+    for (const o of all) for (let i = Math.floor((o.x0 - 0.6) / SC); i <= Math.floor((o.x1 + 0.6) / SC); i++) for (let j = Math.floor((o.z0 - 0.6) / SC); j <= Math.floor((o.z1 + 0.6) / SC); j++) { const k = (i + 8192) * 16384 + (j + 8192); let l = g.get(k); if (!l) g.set(k, l = []); l.push(o); }
+    s.sgrid = g;
+  }
+  _stockClear(b, bounce) {
+    const s = b.set; if (!s.sgrid) this._stockSolids(s);
+    const q = this._pt; q.x = b.x; q.z = b.z;
+    if (!keepClear(q, b.cy - b.ey, 2 * b.ey, 0, 0, b.T.r, s.R, s.sgrid.get(skey(b.x, b.z)) || NONE, this._out)) return;
+    b.x = q.x; b.z = q.z;
+    if (!bounce) return;
+    const o = this._out, l = Math.hypot(o.x, o.z); if (l < 1e-6) return;
+    const nx = o.x / l, nz = o.z / l, vn = b.vx * nx + b.vz * nz;
+    if (vn < 0) { b.vx -= 1.3 * vn * nx; b.vz -= 1.3 * vn * nz; b.vx *= 0.8; b.vz *= 0.8; b.av += (Math.random() - 0.5) * 3; if (vn < -1.5) this._stockKnock(b, -vn); }
+  }
+  _stockKnock(b, f) { if (this.onStockKnock) this.onStockKnock(b, f); else if (this.sound) this.sound.knock(f, b.T.m > 2); }
+  // Brought to rest: on whichever face is nearest, on whatever is under it. (early: it was still moving, and has been told to stop.)
+  _stockSettle(b, early) {
+    b.tip = this._stable(b); b.tw = 0; b.av = 0; b.vx = b.vy = b.vz = 0;
+    this._orient(b);
+    let g = groundAt(this.plan, b.x, b.z, b.cy - b.ey + 0.12, 0.2);
+    if (this.support) { const s = this.support(b.x, b.z, b.cy - b.ey + 0.12, b); if (s > g) g = s; }
+    if (early || b.cy - b.ey < g + 0.03) b.cy = g + b.ey;
+    b.rest = true;
+    // (in a doorway, or right in front of one, it is slid back into its room: a box knocked into a door must not shut it)
+    const R = b.set.R, ds = b.set.doors || (b.set.doors = this.plan.doorsOf ? this.plan.doorsOf(R.id).filter(d => Math.abs((d.y || 0) - R.y) < 1.2) : []), m = 0.55 + b.T.r;
+    for (const d of ds) {
+      if (b.x < d.x0 - m || b.x > d.x1 + m || b.z < d.z0 - m || b.z > d.z1 + m) continue;
+      if (d.x1 - d.x0 < d.z1 - d.z0) { const wx = (d.x0 + d.x1) / 2, inX = (R.x0 + R.x1) / 2 > wx ? 1 : -1; b.x = wx + inX * Math.max(Math.abs(b.x - wx), m + 0.3); }
+      else { const wz = (d.z0 + d.z1) / 2, inZ = (R.z0 + R.z1) / 2 > wz ? 1 : -1; b.z = wz + inZ * Math.max(Math.abs(b.z - wz), m + 0.3); }
+      this._stockClear(b, false);
+      let g2 = groundAt(this.plan, b.x, b.z, b.cy - b.ey + 0.12, 0.2); if (this.support) { const s = this.support(b.x, b.z, b.cy - b.ey + 0.12, b); if (s > g2) g2 = s; }
+      b.cy = g2 + b.ey;
+    }
+    this._hashMove(b); this._placeStock(b);
+    if (this.onStockSettle) this.onStockSettle(b);
+  }
+  // What the toy (or anything else moving: `m`) has run into, of the stock in set s. `v`: the toy itself, which a heavy thing stops.
+  _stockHit(s, m, v) {
+    const H = s.hash, ci = Math.floor(m.x / HC), cj = Math.floor(m.z / HC);
+    for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) {
+      const l = H.get((i + 8192) * 16384 + (j + 8192)); if (!l) continue;
+      for (let n = 0; n < l.length; n++) {
+        const b = l[n], T = b.T;
+        if (m.y > b.cy + b.ey || m.y + 0.3 < b.cy - b.ey) continue;
+        const dx = b.x - m.x, dz = b.z - m.z, rr = T.r + m.r;
+        if (dx > rr || dx < -rr || dz > rr || dz < -rr) continue;
+        const d2 = dx * dx + dz * dz; if (d2 > rr * rr) continue;
+        const d = Math.sqrt(d2) || 0.01, nx = dx / d, nz = dz / d, into = m.vx * nx + m.vz * nz, M = T.m;
+        if (M > 2 && into < 1.6) {          // too slow to shift it: it is the toy that stops
+          if (v) { v.pos.x -= nx * (rr - d); v.pos.z -= nz * (rr - d); if (into > 0) { v.vel.x -= nx * into; v.vel.z -= nz * into; } }
+          continue;
+        }
+        if (into < 0.25) {                   // a nudge: shoved aside, if it is on the floor
+          if (!b.att && b.rest) { const c0 = b.cell; b.x += nx * (rr - d + 0.005); b.z += nz * (rr - d + 0.005); this._stockClear(b, false); this._hashMove(b); this._placeStock(b); if (b.cell !== c0) n--; }      // (n--: it has left this square's list)
+          continue;
+        }
+        this._stockWake(b);
+        const give = 1.5 / (0.35 + M);
+        b.vx = nx * into * give + m.vx * 0.35 / M; b.vz = nz * into * give + m.vz * 0.35 / M;
+        b.vy = Math.max(b.vy, Math.min(2.6, 0.5 + into * 0.32) / Math.max(0.7, M));
+        b.av += (Math.random() - 0.5) * 7 / M;
+        this._tumble(b, nx, nz, into * (2 + Math.random() * 2.5) / Math.max(0.8, M));
+        if (v) { const drag = Math.min(0.45, 0.04 + 0.08 * M); v.vel.x -= nx * into * drag; v.vel.z -= nz * into * drag; }
+        if (into > 0.8) this._stockKnock(b, into);
+      }
+    }
+  }
+  // Stock running into stock: shoved apart by weight, and what was hit sent on. (Resting on its shelf, a thing stays put
+  // unless it is hit hard: then it is knocked off too.)
+  _stockPush(b) {
+    const H = b.set.hash, ci = Math.floor(b.x / HC), cj = Math.floor(b.z / HC), Mb = b.T.m;
+    for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) {
+      const l = H.get((i + 8192) * 16384 + (j + 8192)); if (!l) continue;
+      for (let n = 0; n < l.length; n++) {
+        const o = l[n]; if (o === b || Math.abs(o.cy - b.cy) > o.ey + b.ey) continue;
+        const dx = o.x - b.x, dz = o.z - b.z, rr = (b.T.r + o.T.r) * 0.85;
+        if (dx > rr || dx < -rr || dz > rr || dz < -rr) continue;
+        const d2 = dx * dx + dz * dz; if (d2 > rr * rr) continue;
+        const d = Math.sqrt(d2) || 0.01, nx = d2 > 1e-8 ? dx / d : 1, nz = d2 > 1e-8 ? dz / d : 0, rel = (b.vx - o.vx) * nx + (b.vz - o.vz) * nz, Mo = o.T.m, share = Mb / (Mb + Mo), over = rr - d;
+        if (o.att && rel < 1.4) { b.x -= nx * over; b.z -= nz * over; if (rel > 0) { b.vx -= nx * rel * 1.2; b.vz -= nz * rel * 1.2; } continue; }
+        b.x -= nx * over * (1 - share); b.z -= nz * over * (1 - share);
+        o.x += nx * over * share; o.z += nz * over * share;
+        if (rel > 0.25) {
+          this._stockWake(o);
+          o.vx += nx * rel * share * 1.2; o.vz += nz * rel * share * 1.2; b.vx -= nx * rel * (1 - share) * 1.2; b.vz -= nz * rel * (1 - share) * 1.2;
+          o.av += (Math.random() - 0.5) * 3 / Mo; if (rel * share > 0.8) this._tumble(o, nx, nz, rel * share * 2 / Math.max(0.8, Mo));
+          if (rel > 1) this._stockKnock(o, rel);
+        } else if (o.rest) { const c0 = o.cell; this._stockClear(o, false); this._hashMove(o); this._placeStock(o); if (o.cell !== c0) n--; }
+      }
+    }
+  }
+  _stockMove(b, dt) {
+    const T = b.T, M = T.m;
+    b.vy -= GRAVITY * dt;
+    const n = Math.min(4, 1 + Math.floor((Math.abs(b.vx) + Math.abs(b.vz)) * dt / (T.r * 0.7)));
+    for (let i = 0; i < n; i++) { b.x += b.vx * dt / n; b.z += b.vz * dt / n; this._stockClear(b, true); }
+    b.cy += b.vy * dt;
+    if (b.av) b.yaw += b.av * dt;
+    if (b.tw) b.tip += b.tw * dt;
+    this._orient(b);
+    const foot = b.cy - b.ey;
+    let g = groundAt(this.plan, b.x, b.z, foot + 0.12, 0.2);
+    if (this.support) { const s = this.support(b.x, b.z, foot + 0.12, b); if (s > g) g = s; }
+    let down = false;
+    if (foot <= g + 0.001) {
+      b.cy = g + b.ey;
+      if (b.vy < -1.3) { this._stockKnock(b, -b.vy); b.vy *= -0.26; b.tw *= 0.5; b.av *= 0.6; b.vx *= 0.8; b.vz *= 0.8; }
+      else { b.vy = 0; down = true; }
+    }
+    if (down) {
+      // on the ground: it slides to a stop (a heavy thing sooner, a round thing on its side later), and goes over onto a face
+      const lying = Math.abs(Math.sin(b.tip)) > 0.7, mu = M > 2 ? 6.5 : T.roll && lying ? 1.2 : lying ? 4.2 : 3.4, f = Math.exp(-mu * dt);
+      b.vx *= f; b.vz *= f; b.av *= Math.exp(-4 * dt);
+      b.tw = (this._stable(b) - b.tip) * 9;
+    }
+    this._stockPush(b);
+    this._hashMove(b);
+    if (down && b.vx * b.vx + b.vz * b.vz < 0.004 && Math.abs(this._stable(b) - b.tip) < 0.02 && Math.abs(b.av) < 0.15) this._stockSettle(b, false);
+    else this._placeStock(b);
+  }
+  _stockStep(dt, movers, v, here) {
+    for (const m of this.stockMeshes) { const R = m.userData.room; m.visible = v.pos.x > R.x0 - 16 && v.pos.x < R.x1 + 16 && v.pos.z > R.z0 - 16 && v.pos.z < R.z1 + 16 && Math.abs(v.pos.y - R.y) < 4; }
+    dt = Math.min(dt, 0.05);
+    for (let k = 0; k < movers.length; k++) { const m = movers[k]; for (const s of here) if (s.stock) this._stockHit(s, m, k === 0 ? v : null); }
+    const mv = this.moving; if (!mv.length) return;
+    let w = 0;
+    for (let i = 0; i < mv.length; i++) { const b = mv[i]; if (b.rest) continue; this._stockMove(b, dt); if (!b.rest) mv[w++] = b; }
+    mv.length = w; if (w > (this.peak || 0)) this.peak = w;      // (the most there have been at once: tools/dev/shelves.mjs)
+    while (mv.length > CAP) this._stockSettle(mv.shift(), true);      // (the longest on the move settle where they are)
+  }
+
 
   _place(b) {
     this._q.setFromAxisAngle(this._up, b.yaw);
@@ -197,7 +440,8 @@ export class Loose {
     for (const s of this.setList) { const r = s.R; if (v.pos.x > r.x0 - 1.5 && v.pos.x < r.x1 + 1.5 && v.pos.z > r.z0 - 1.5 && v.pos.z < r.z1 + 1.5 && v.pos.y > r.y - 1.5 && v.pos.y < r.y + r.h + 1) here.push(s); }
     const near = here.length > 0;
     for (const k in this.meshes) { const m = this.meshes[k]; m.visible = Math.abs(v.pos.y - m.userData.level) < 9; }
-    { const s = here[0], st = s && this.museum.rooms[s.R.id], k = st && st.lum ? st.lum.value : s && !this.museum.rooms[s.R.id] ? 0.6 : this._lum || 0; this._lum = k; this.mat.emissiveIntensity = 0.05 + 0.3 * k; }
+    { const s = here[0], st = s && this.museum.rooms[s.R.id], k = st && st.lum ? st.lum.value : s && !this.museum.rooms[s.R.id] ? 0.6 : this._lum || 0; this._lum = k; this.mat.emissiveIntensity = this.glaze.emissiveIntensity = this.bronze.emissiveIntensity = 0.05 + 0.3 * k; }
+    if (this.stock.length) this._stockStep(dt, movers, v, here);
     if (!near && !this.awake) return;
     dt = Math.min(dt, 0.05);
     const knock = this._knock || (this._knock = (f, heavy) => { const t = performance.now(); if (this.sound && t - (this._kt || 0) > 70) { this._kt = t; this.sound.knock(f, heavy); } });
