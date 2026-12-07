@@ -52,7 +52,7 @@ part('trunk', [-0.62, 0.52, 0.33], 1, 0.5, p => {
 });
 
 const CREST = [[-0.3, 0.13], [-0.16, 0.158], [-0.02, 0.186], [0.12, 0.208], [0.24, 0.22], [0.34, 0.214], [0.42, 0.19], [0.49, 0.148], [0.54, 0.09], [0.565, 0.035]], THROAT = [[0.56, -0.055], [0.48, -0.075], [0.38, -0.08], [0.26, -0.088], [0.13, -0.11], [0.0, -0.15], [-0.14, -0.2], [-0.3, -0.25]];      // the neck, from the middle of its root to the poll: long, carried high and arched, the crest a swan's, the throat clean; the crest arched like a swan's, the throat clean and hollow
-part('neck', [-0.32, 0.6, 0.27], 0.56, 0.6, p => {
+part('neck', [-0.32, 0.6, 0.27], 0.56, 0.88, p => {
   const cy = x => { let i = 0; while (i < CREST.length - 2 && CREST[i + 1][0] < x) i++; const a = CREST[i], b = CREST[i + 1]; return a[1] + (b[1] - a[1]) * clamp01((x - a[0]) / (b[0] - a[0])); };
   p.fill(CREST.concat(THROAT));
   for (let i = 0; i < 7; i++) p.shade(-0.08 + i * 0.09, cy(-0.08 + i * 0.09) - 0.05, 0.08, 0.05, 0, 0.36);      // darker along the crest
@@ -454,7 +454,7 @@ export function horse(coat, shadow = coat) {      // coat: an index into the car
       W(J.c, 0, hy(-0.36, 0.74), hz(-0.36, 0.74)); M.facing('rump', J.c, J.s, sc, coat, al, -0.004, 0.62, -sy, -cyw);
       W(h.withers, 0, ty(0.27, 1.0), tz(0.27, 1.0));
       const nb = 0.3, nby = 0.82, carry = st.carry || 0, nod = st.nod || 0, toss = st.toss || 0;      // the neck carried high and the head small, nodding with the stride (at the canter against the rock of the body)
-      const ne = pitch + (65 - 20 * rear) * RAD + carry - nod - 0.045 * Math.cos((phi - 0.2) * 2 * TAU) * spring * trotK - 1.3 * rock + 0.06 * Math.sin(phi * TAU * 2 + 0.4) * go * walk + toss * 0.3;
+      const ne = pitch + (65 - 10 * sq - 20 * rear) * RAD + carry - nod - 0.045 * Math.cos((phi - 0.2) * 2 * TAU) * spring * trotK - 1.3 * rock + 0.06 * Math.sin(phi * TAU * 2 + 0.4) * go * walk + toss * 0.3;
       const n0z = tz(nb, nby), n0y = ty(nb, nby), n1z = n0z + Math.cos(ne) * 0.56, n1y = n0y + Math.sin(ne) * 0.56, look = st.look || 0;
       const he = ne - (122 + 12 * rear) * RAD - 0.4 * carry + toss * 0.55 + nod * 0.4 + 0.6 * rock, m1z = n1z + Math.cos(he) * 0.36, m1y = n1y + Math.sin(he) * 0.36;
       W(J.a, 0, n0y, n0z); W(J.b, look * 0.17, n1y, n1z - Math.abs(look) * 0.04); W(J.c, look * 0.42, m1y, m1z - Math.abs(look) * 0.15);

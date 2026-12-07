@@ -14,12 +14,14 @@
 //
 // Look at it and the herd comes out of the wall at the right of the picture, at a gallop, one after another, and runs
 // his spiral on the floor: left along the wall under the picture, round towards you, back across in front, counter-
-// clockwise as he painted it, and round again, tighter, each lap shorter and slower: the gallop comes down to a canter,
-// to a trot, to a walk, and they come in from the left to stand close together in a knot in front of the picture, all
-// heads to the right, overlapping, as his herd stands in the lower right of the page. That is the moment: the coil
-// closes and the herd stands still, about seven seconds in. As each pulls up it brings its dust with it, and it blows
+// clockwise as he painted it, and round again, tighter, each lap shorter and slower: the gallop on the long sides, a
+// shorter, slower stride round the ends (no horse comes round faster than it could), and then the canter, the trot and
+// the walk. Each leaves the last lap on its near side, already heading right, and walks on into its place, so they stand
+// close together in a knot in front of the picture, all heads to the right, overlapping, as his herd stands in the lower
+// right of the page. That is the moment: the coil closes and the herd stands still, between eight and nine seconds in
+// (a little over nine with Reduce motion). As each pulls up it brings its dust with it, and it blows
 // through its nose; the bay shakes itself from its ears to its tail, as a horse does after a run; a little of his pale
-// earth settles where they stand. While you keep looking they stand as a herd stands: heads go down to the ground and
+// earth settles where they stand. While you keep looking they stand as a herd stands: heads go down nearly to the floor (the muzzle 10 cm off it) and
 // up again, a head comes round to the near side (towards the wall, never round to you), a tail swishes, a hind foot is
 // rested. Bring the toy close and the nearest lift their heads and stand. When you stop, they walk off one after
 // another, the right-hand one first, and go back into the wall at the right of the picture, and the earth goes with them.
@@ -36,13 +38,14 @@
 // darks black). Two draw calls: the herd with its shadows and dust, and the settled earth. Nothing is solid: the toy
 // drives through. The build is made a slice at a time (the kit's L.slices), the frame's work allocates nothing, and no
 // light is added. Nothing stands higher than half a metre (an ear at the gallop: 0.51 m); the herd comes out of the wall
-// beside the frame and runs along under it about half a metre out, so the guard has nothing to cut from any camera (checked from
+// beside the frame and runs along under it half a metre out (nothing is nearer than 0.36 m to the wall within the canvas's
+// width, and that only where it comes out), so the guard has nothing to cut from any camera (checked from
 // the kit's nine and from the game's Low and Inside cameras, 1.3 to 2.3 m out and 0.9 m to each side).
 //
 // The sounds, all from the horses: their hooves on packed earth, a beat at a time, duller at a walk; and their breath
 // blown through the nose as they pull up. No music: nothing in the yard plays, and no tune is added to say where the
-// picture is from. With "Reduce motion and flashing" on (read as it runs), they come round at little more than half the
-// pace, a canter, so the coil turns half as fast, half the dust is thrown, the bay does not shake, the tails hardly swish,
+// picture is from. With "Reduce motion and flashing" on (read as it runs), they come round at a canter, at most 0.7 of the
+// pace, never faster round the ends than the gallop is, half the dust is thrown, the bay does not shake, the tails hardly swish,
 // and every sound is softer; nothing here flashes at any setting. The line on screen: "The herd gathers."
 //
 // What gets out: the dapple grey, the first of the herd (src/escape/safavidgrey.js); while it is out the herd comes round
@@ -59,20 +62,21 @@ import { noise } from './stagecraft.js';
 import { cards, horse, atlasJob, HH, strideM } from './safavidhorse.js';
 
 const sm = x => { x = clamp01(x); return x * x * (3 - 2 * x); }, hump = (t, a, b) => (t <= a || t >= b ? 0 : Math.sin(Math.PI * (t - a) / (b - a)));
-const CU = -0.12, CO = 1.3, RU0 = 1.32, RO0 = 0.67, RU1 = 0.44, RO1 = 0.27, PH0 = Math.PI / 2, PH1 = 3.5 * Math.PI;      // the coil: its middle, its radii at the start and at the end, counterclockwise from above
+const CU = -0.12, CO = 1.18, A0 = 0.55, R0 = 0.54, A1 = 0.12, R1 = 0.3, LAPS = 1.5;      // the coil, counterclockwise from above: its middle, the half-length of its long sides and the radius of its ends at the start and after LAPS laps
+const OMEGA = 2.3, BRAKE = 2.4;      // a horse comes round no faster than this (radians a second: it slows for the tighter ends), and slows for a turn ahead this hard (m/s/s)
 const VMAX = 1.95, DEC = 0.46, ACC = 2.2;      // a gallop (m/s); how hard they come down from it (m/s/s, the square root of what is left); how fast they get going
 const NS = 260;      // points along a horse's way
 const GU0 = -0.3, GW = 3.5, GO0 = 1.12, GD = 2.6, TW = 224, TH = 168;      // the beaten ground: where its sheet lies and its texture's size
 
 const HERD = [      // The herd, in his coats: the dapple grey (the one that gets out), the white with grey patches, the red bay, the dark one, the dun, the pied, the blue-grey and the brown. t0: when it comes out; lane: metres outside the coil's line; end: where it stands at the last (u, out, heading: radians from facing right, positive towards you); sc: its size.
-  { coat: 0, t0: 0.55, lane: 0.0, end: [0.42, 1.12, -0.2], sc: 1.04, ph: 0.0 },
-  { coat: 2, t0: 0.75, lane: 0.17, end: [0.15, 1.3, -0.05], sc: 1.0, ph: 0.4 },
-  { coat: 1, t0: 0.92, lane: -0.15, end: [0.3, 1.52, 0.1], sc: 0.98, ph: 0.7 },
-  { coat: 3, t0: 1.1, lane: 0.08, end: [-0.12, 1.08, 0.15], sc: 1.02, ph: 0.2 },
-  { coat: 4, t0: 1.26, lane: 0.25, end: [-0.12, 1.6, -0.1], sc: 0.97, ph: 0.55 },
-  { coat: 5, t0: 1.42, lane: -0.08, end: [-0.42, 1.72, 0.0], sc: 1.0, ph: 0.85 },
-  { coat: 6, t0: 1.6, lane: 0.14, end: [-0.35, 1.28, 0.22], sc: 0.99, ph: 0.3 },
-  { coat: 7, t0: 1.78, lane: -0.02, end: [-0.62, 1.5, 0.05], sc: 1.01, ph: 0.65 },
+  { coat: 0, t0: 0.50, lane: 0.0, end: [0.45, 1.32, -0.15], sc: 1.04, ph: 0.0 },
+  { coat: 2, t0: 0.68, lane: 0.1, end: [0.18, 1.48, -0.05], sc: 1.0, ph: 0.4 },
+  { coat: 1, t0: 0.86, lane: -0.1, end: [0.38, 1.66, 0.08], sc: 0.98, ph: 0.7 },
+  { coat: 3, t0: 1.04, lane: 0.05, end: [-0.05, 1.3, 0.1], sc: 1.02, ph: 0.2 },
+  { coat: 4, t0: 1.22, lane: 0.15, end: [-0.1, 1.68, -0.08], sc: 0.97, ph: 0.55 },
+  { coat: 5, t0: 1.40, lane: -0.05, end: [-0.36, 1.82, 0.0], sc: 1.0, ph: 0.85 },
+  { coat: 6, t0: 1.58, lane: 0.09, end: [-0.36, 1.48, 0.15], sc: 0.99, ph: 0.3 },
+  { coat: 7, t0: 1.76, lane: -0.02, end: [-0.72, 1.6, 0.05], sc: 1.01, ph: 0.65 },
 ];
 
 lifeFor(76869, {
@@ -105,9 +109,9 @@ lifeFor(76869, {
     yield* atlasJob();
     const coats = [      // the coats (his colours, measured on screen against his page and set to come out as they are there)
       { base: C('#a79d8e'), shade: C('#5f5a52'), light: C('#e8ddcc'), hair: C('#5e554a'), dapple: 0.55, smoke: 1 },
-      { base: C('#f2e4d2'), shade: C('#c4b4a4'), light: C('#fff6ea'), patch: C('#b8a898'), hair: C('#9a8c7e'), patchy: 0.7, smoke: 0.8 },
+      { base: C('#f6e4cc'), shade: C('#c8b4a0'), light: C('#fff4e4'), patch: C('#b8a898'), hair: C('#9a8c7e'), patchy: 0.7, smoke: 0.8 },
       { base: C('#bd7668'), shade: C('#8f5448'), light: C('#d8b098'), hair: C('#4a3a30'), smoke: 1 },
-      { base: C('#6f5848'), shade: C('#44372d'), light: C('#8e8478'), hair: C('#3e3128'), smoke: 1 },
+      { base: C('#4a3426'), shade: C('#2c2019'), light: C('#8e8478'), hair: C('#3e3128'), smoke: 1 },
       { base: C('#d2b08e'), shade: C('#a8866a'), light: C('#ece2d2'), hair: C('#6a5644'), dapple: 0.4, smoke: 1 },
       { base: C('#f2e4d2'), shade: C('#b0a090'), light: C('#fff6ea'), patch: C('#5b4d40'), hair: C('#5b4d40'), patchy: 1, smoke: 0.35 },
       { base: C('#a2998d'), shade: C('#5d5850'), light: C('#ddd3c3'), hair: C('#544c42'), dapple: 0.45, smoke: 1 },
@@ -118,7 +122,7 @@ lifeFor(76869, {
     const M = this.M = cards(260, { coats, ink: C('#4a3626', 0), bright: 0.66, low: 0.8, grey: 0.08, tint: '#f6f2ea' });
     M.U.uFloor.value = L.y;
     yield;
-    this.H = HERD.map((q, i) => ({ ...q, i, h: horse(q.coat, 8), pu: new Float32Array(NS), po: new Float32Array(NS), ps: new Float32Array(NS), st: { x: 0, y: L.y, z: 0, yaw: 0, phi: 0, g: 2, go: 1, sc: q.sc, al: 1, shadow: 1, tail: 0.6, carry: 0, look: 0, ear: 1, lean: 0 } }));      // each horse's way: out of the wall at the right of the picture, round the coil, and in to where it stands
+    this.H = HERD.map((q, i) => ({ ...q, i, h: horse(q.coat, 8), pu: new Float32Array(NS), po: new Float32Array(NS), ps: new Float32Array(NS), cap: new Float32Array(NS), st: { x: 0, y: L.y, z: 0, yaw: 0, phi: 0, g: 2, go: 1, sc: q.sc, al: 1, shadow: 1, tail: 0.6, carry: 0, look: 0, ear: 1, lean: 0 } }));      // each horse's way: out of the wall at the right of the picture, round the coil, and in to where it stands
     for (const q of this.H) { this.way(q); yield; }
     const tex = yield* this.groundTex();      // the ground the hooves beat: his yard's pale earth, where they have gone, and thickest where they stand
     const gm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false });
@@ -148,21 +152,39 @@ float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     this.reset(L);
   },
 
-  way(q) {      // A horse's way, NS points with how far along it each is: out of the wall at the right of the picture, curving round to run left under it; the coil, counterclockwise, tightening; and in along a curve to where it will stand.
-    const pts = [], lane = q.lane, entry = [0.72 + 0.06 * (q.i % 3), -0.32], top = [CU, CO - (RO0 + lane * 0.6)];
+  way(q) {      // A horse's way, NS points with how far along it each is: out of the wall at the right of the picture, curving round to run left under it; the coil, counterclockwise, tightening; and in along a gentle curve to where it will stand (the coil left on its near side, already heading right, at the place from which the turn in is least)
+    const pts = [], lane = q.lane, entry = [0.72 + 0.06 * (q.i % 3), -0.32], top = [CU, CO - (R0 + lane)];
     const herm = (a, ta, b, tb, n, skipFirst) => { for (let j = skipFirst ? 1 : 0; j <= n; j++) { const s = j / n, s2 = s * s, s3 = s2 * s, h00 = 2 * s3 - 3 * s2 + 1, h10 = s3 - 2 * s2 + s, h01 = -2 * s3 + 3 * s2, h11 = s3 - s2; pts.push([h00 * a[0] + h10 * ta[0] + h01 * b[0] + h11 * tb[0], h00 * a[1] + h10 * ta[1] + h01 * b[1] + h11 * tb[1]]); } };
     const d0 = Math.hypot(top[0] - entry[0], top[1] - entry[1]);
     herm(entry, [-0.35 * d0, 1.0 * d0], top, [-1.1 * d0, 0], 24, false);
-    const phEnd = 2.78 * Math.PI + 0.08 * q.i, spiral = ph => { const k = Math.pow((ph - PH0) / (PH1 - PH0), 0.92), ru = lerp(RU0, RU1, k) + lane, ro = lerp(RO0, RO1, k) + lane * 0.6; return [CU + ru * Math.cos(ph), CO - ro * Math.sin(ph), -ru * Math.sin(ph), -ro * Math.cos(ph)]; };
-    const n2 = 150; for (let j = 1; j <= n2; j++) { const s = spiral(PH0 + (phEnd - PH0) * j / n2); pts.push([s[0], s[1]]); }
-    const b = spiral(phEnd), e = q.end, tl = Math.hypot(e[0] - b[0], e[1] - b[1]) * 1.25, tn = Math.hypot(b[2], b[3]);
-    herm([b[0], b[1]], [b[2] / tn * tl, b[3] / tn * tl], [e[0], e[1]], [Math.cos(e[2]) * tl, Math.sin(e[2]) * tl], 40, true);
+    const coil = (ph, o) => {      // a point of the coil ph laps round from the middle of its far side: [u, out, hu, ho]; long straight sides and round ends, shrinking as it goes
+      const k = clamp01(ph / LAPS), A = lerp(A0, A1, k), R = lerp(R0, R1, k) + lane, Lp = 4 * A + 2 * Math.PI * R, d = (ph - Math.floor(ph)) * Lp;
+      let x, y, hx, hy;
+      if (d < A) { x = -d; y = -R; hx = -1; hy = 0; }
+      else if (d < A + Math.PI * R) { const a = (d - A) / R; x = -A - R * Math.sin(a); y = -R * Math.cos(a); hx = -Math.cos(a); hy = Math.sin(a); }
+      else if (d < 3 * A + Math.PI * R) { x = -A + (d - A - Math.PI * R); y = R; hx = 1; hy = 0; }
+      else if (d < 3 * A + 2 * Math.PI * R) { const a = (d - 3 * A - Math.PI * R) / R; x = A + R * Math.sin(a); y = R * Math.cos(a); hx = Math.cos(a); hy = -Math.sin(a); }
+      else { x = A - (d - 3 * A - 2 * Math.PI * R); y = -R; hx = -1; hy = 0; }
+      o[0] = CU + x; o[1] = CO + y; o[2] = hx; o[3] = hy; return o;
+    };
+    const e = q.end, he = [Math.cos(e[2]), Math.sin(e[2])], c = [0, 0, 0, 0], ang = (ax, ay, bx, by) => Math.abs(Math.atan2(ax * by - ay * bx, ax * bx + ay * by));
+    let phEnd = 1.3, best = 1e9;
+    for (let ph = 1.0; ph <= 1.8; ph += 0.005) {
+      coil(ph, c); const dx = e[0] - c[0], dy = e[1] - c[1], dl = Math.hypot(dx, dy); if (dl < 0.3 || dl > 1.1) continue;
+      const cost = ang(c[2], c[3], dx, dy) + ang(dx, dy, he[0], he[1]) + 0.3 * Math.abs(dl - 0.6); if (cost < best) { best = cost; phEnd = ph; }
+    }
+    const n2 = 170; for (let j = 1; j <= n2; j++) { coil(phEnd * j / n2, c); pts.push([c[0], c[1]]); }
+    coil(phEnd, c); const b = [c[0], c[1]], tl = Math.hypot(e[0] - b[0], e[1] - b[1]) * 1.1;
+    herm(b, [c[2] * tl, c[3] * tl], [e[0], e[1]], [he[0] * tl, he[1] * tl], 40, true);
     let len = 0; const raw = [0]; for (let j = 1; j < pts.length; j++) { len += Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]); raw.push(len); }
     for (let j = 0; j < NS; j++) {      // (resampled evenly by length)
       const d = len * j / (NS - 1); let a = 0; while (a < raw.length - 2 && raw[a + 1] < d) a++;
       const f = clamp01((d - raw[a]) / Math.max(1e-6, raw[a + 1] - raw[a])); q.pu[j] = lerp(pts[a][0], pts[a + 1][0], f); q.po[j] = lerp(pts[a][1], pts[a + 1][1], f); q.ps[j] = d;
     }
-    q.len = len;
+    q.len = len; q.turnIn = best;
+    const ds = len / (NS - 1), hd = j => Math.atan2(q.po[Math.min(NS - 1, j + 1)] - q.po[Math.max(0, j - 1)], q.pu[Math.min(NS - 1, j + 1)] - q.pu[Math.max(0, j - 1)]);
+    for (let j = 0; j < NS; j++) { const a = hd(Math.max(0, j - 2)), b2 = hd(Math.min(NS - 1, j + 2)), da = Math.abs(Math.atan2(Math.sin(b2 - a), Math.cos(b2 - a))), k = da / Math.max(1e-4, ds * (Math.min(NS - 1, j + 2) - Math.max(0, j - 2))); q.cap[j] = Math.min(VMAX, OMEGA / Math.max(1e-4, k)); }      // how fast it may go here, for the turn it is in
+    for (let j = NS - 2; j >= 0; j--) q.cap[j] = Math.min(q.cap[j], Math.sqrt(q.cap[j + 1] * q.cap[j + 1] + 2 * BRAKE * ds));      // and for the turn ahead of it
   },
   at(q, d, o) {      // where along its way d metres takes it: o.u, o.out, o.hu, o.ho (its heading)
     const f = clamp01(d / q.len) * (NS - 1), j = Math.min(NS - 2, Math.floor(f)), k = f - j;
@@ -205,7 +227,7 @@ float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     if (!back) this.T += dt;
     const t = this.T, away = this.awayN > 0; if (away) this.awayN--;
     M.begin(cam);
-    const o = this.o || (this.o = {}), vh = G.vehicle, toy = !L.quiet && G.state === 'play' && vh && vh.group.visible && Math.abs(vh.pos.y - L.y) < 0.5 ? L.local(vh.pos.x, vh.pos.z) : null;
+    const o = this.o || (this.o = {}), vh = G.vehicle, toyOn = !L.quiet && G.state === 'play' && vh && vh.group.visible && Math.abs(vh.pos.y - L.y) < 0.5, tdx = toyOn ? vh.pos.x - L.cx : 0, tdz = toyOn ? vh.pos.z - L.cz : 0, tu = tdx * L.tx + tdz * L.tz, tout = tdx * L.nx + tdz * L.nz;      // (the toy in the stage's terms, worked out here: nothing made a frame)
     let prog = 0, clops = 0;
     for (const q of this.H) {
       if (q.i === 0 && away) continue;
@@ -213,10 +235,10 @@ float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       if (back && !q.home && L.ret * L.retDur >= q.leaveAt) this.home(L, q, L.ret * L.retDur);
       const pu = q.hu, po = q.ho;
       if (!q.home) {      // its pace: off as it comes out, at a gallop round the coil, and down through the canter, the trot and the walk to a stand
-        const left = q.len - q.d, want = t < q.t0 ? 0 : Math.min(VMAX * (calm ? 0.55 : 1) * (1 + 0.03 * Math.sin(t * 0.9 + q.ph * 7)), Math.sqrt(2 * DEC * Math.max(0, left - 0.01)) * (calm ? 0.8 : 1));
+        const left = q.len - q.d, cap = q.cap[Math.min(NS - 1, Math.round(q.d / q.len * (NS - 1)))], want = t < q.t0 ? 0 : Math.min(VMAX * (calm ? 0.7 : 1) * (1 + 0.03 * Math.sin(t * 0.9 + q.ph * 7)), cap, Math.sqrt(2 * DEC * Math.max(0, left)) * (calm ? 0.85 : 1));
         q.v += Math.max(-3 * dt, Math.min(ACC * dt, want - q.v));
         q.d = Math.min(q.len, q.d + q.v * dt);
-        if (q.d >= q.len - 0.002 && q.stopAt < 0) { q.stopAt = t; this.puff(q, t, calm, 0); this.puff(q, t, calm, 2); }      // pulled up: the dust it brings with it
+        if (q.d >= q.len - 0.012 && q.stopAt < 0) { q.stopAt = t; q.d = q.len; q.v = 0; this.puff(q, t, calm, 0); this.puff(q, t, calm, 2); }      // pulled up: the dust it brings with it
         this.at(q, q.d, o); q.u = o.u; q.out = o.out; q.hu = o.hu; q.ho = o.ho;
       } else {      // going home
         const hm = q.home, r = clamp01((L.ret * L.retDur - hm.t0) / Math.max(0.1, L.retDur - hm.t0)), s = this.homeS(hm, r), s2 = s * s, s3 = s2 * s;
@@ -231,20 +253,20 @@ float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       q.g += (g - q.g) * Math.min(1, dt * 6);
       const stride = strideM(q.g, q.sc) * (1 + 0.22 * clamp01((q.v - 1.2) / 0.6));
       q.phi += q.v * dt / stride;
-      const yaw = L.yawOf(q.hu, q.ho); if (q.yaw == null) q.yaw = yaw; else { let dy = yaw - q.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); q.yaw += dy * Math.min(1, dt * 9); }
+      const yaw = L.yawOf(q.hu, q.ho); if (q.yaw == null) q.yaw = yaw; else { let dy = yaw - q.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)) * Math.min(1, dt * 9); const mx = 2.3 * dt; q.yaw += dy < -mx ? -mx : dy > mx ? mx : dy; }      // (and never faster than 2.3 radians a second: no whip round)
       const still = 1 - clamp01(q.v / 0.12), ts = q.stopAt >= 0 ? t - q.stopAt : -1, sid = 1;      // standing: it blows, puts its head down, looks about (away from you, to the side it was given), swishes its tail; (its head goes round only to its near side, towards the wall: never round to you)
       let nod = 0, look = 0, toss = 0, lean = 0, carry = 0, swish = 0, rest = 0;
       if (ts >= 0 && !back) {
         carry = 0.12 * hump(ts, 0, 2.2);      // its head up as it pulls up, blowing
         const cyc = (ts + q.ph * 6) % 9;
-        nod = 0.55 * sm(hump(cyc, 3.4, 8.2) * 1.8) * sm((ts - 1.5) / 1.2);      // and then down to the ground
+        nod = 1.35 * sm(hump(cyc, 3.4, 8.2) * 1.8) * sm((ts - 1.5) / 1.2);      // and then down nearly to the floor
         look = 0.32 * sid * sm(hump((ts + q.ph * 4) % 11, 0.8, 4.0) * 1.6);
         rest = q.i % 3 === 1 ? sm(hump((ts + q.ph * 5) % 13, 4, 11) * 2) : 0;      // a hind foot rested
         if (!L.quiet && q.i % 2 === 0 && ts - dt < 0.35 && ts >= 0.35) this.blow(L, calm, q.i);
         swish = (calm ? 0.06 : 0.16) * Math.sin(ts * 3.1 + q.ph * 5) * hump((ts + q.ph * 3) % 6, 0, 1.6);
         if (q.coat === 2 && !calm) { const k = ts - 1.0; if (k > 0 && k < 1.3) { const e = Math.sin(Math.PI * k / 1.3); lean = 0.11 * Math.sin(k * 38) * e; look = 0.4 * sid * e * (0.5 + 0.5 * Math.sin(k * 38 + 1)); toss = 0.4 * e * Math.sin(k * 38 + 0.5); } }      // the bay shakes itself, as a horse does after a run
       }
-      const near = toy && q.stopAt >= 0 ? 1 - sm((Math.hypot(toy.u - q.u, toy.out - q.out) - 0.45) / 0.6) : 0;      // the toy close: its head comes up, its ears go to it
+      const near = toyOn && q.stopAt >= 0 ? 1 - sm((Math.hypot(tu - q.u, tout - q.out) - 0.45) / 0.6) : 0;      // the toy close: its head comes up, its ears go to it
       q.alert += (near - q.alert) * Math.min(1, dt * 3); nod *= 1 - q.alert; carry += 0.16 * q.alert; rest *= 1 - q.alert;
       q.nod += (nod - q.nod) * Math.min(1, dt * 2.5); q.look += (look - q.look) * Math.min(1, dt * 4);
       L.floor(q.u, q.out, this.V);
