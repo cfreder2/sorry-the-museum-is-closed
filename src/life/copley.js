@@ -100,7 +100,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const FS = c => /* glsl */`
-uniform vec3 uSun, uFront; uniform float uLen, uGone, uLift, uCrease, uView;
+uniform vec3 uSun, uFront; uniform float uLen, uGone, uLift, uCrease, uView, uSoft;
 varying vec3 vN, vT, vW; varying vec2 vUV, vAO;
 float h1(float x) { return fract(sin(x * 91.3458) * 47453.5453); }
 float n1(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h1(i), h1(i + 1.0), f); }
@@ -117,17 +117,17 @@ void main() {
   vec3 Lv = normalize(-0.5 * vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) + 0.66 * vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]) + 0.56 * vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]));      // (his light is in the paint: from the upper left as you see it, as in his picture)
   vec3 Ls = normalize(mix(uSun, Lv, uView));
   float ao = mix(vAO.y, vAO.x, smoothstep(-0.3, 0.3, dot(uFront, V)));      // (the far half of each loop in the near half's shade, whichever side you see it from)
-  float tch = n2(vec2(vUV.x * 3.6, vUV.y * 1.6 + 2.0)), tch2 = n2(vec2(vUV.x * 9.0 + 5.0, vUV.y * 2.4));      // his touches: long strokes laid along the run, each a little lighter or darker than the next
-  float l = dot(Nf, Ls) - 1.6 * (1.0 - ao) + uLift + (tch - 0.5) * 0.22;
-  l = mix(0.3, l, smoothstep(0.04, 0.3, abs(dot(N, V))));      // (seen edge on, the strip is one even half light: no face flipping from light to dark across it)
-  vec3 col = mix(${c.deep}, ${c.dark}, smoothstep(-0.3, -0.18, l));      // his planes: deep, dark, half, light and pearl, edges crisp but not hard; a large share in his half tone and dark
-  col = mix(col, ${c.half}, smoothstep(0.02, 0.14, l));
-  col = mix(col, ${c.light}, smoothstep(0.42, 0.52, l));
-  col = mix(col, ${c.pearl}, smoothstep(0.8, 0.88, l));
+  float tch = n2(vec2(vUV.x * 1.1, vUV.y * 2.6 + 2.0)), tch2 = n2(vec2(vUV.x * 2.6 + 5.0, vUV.y * 4.2));      // his touches: long strokes laid along the run, each a little lighter or darker than the next
+  float l = dot(Nf, Ls) - 1.6 * (1.0 - ao) + uLift + (tch - 0.5) * 0.06;
+  l = mix(0.12 + 0.5 * abs(dot(normalize(vN), Ls)), l, smoothstep(0.02, 0.1, abs(dot(N, V))));      // (seen just edge on, the strip keeps its own light, without its face flipping from light to dark across it)
+  vec3 col = mix(${c.deep}, ${c.dark}, smoothstep(-0.3 - uSoft, -0.18 + uSoft, l));      // his planes: deep, dark, half, light and pearl, edges crisp but not hard; a large share in his half tone and dark
+  col = mix(col, ${c.half}, smoothstep(0.02 - uSoft, 0.14 + uSoft, l));
+  col = mix(col, ${c.light}, smoothstep(0.42 - uSoft, 0.52 + uSoft, l));
+  col = mix(col, ${c.pearl}, smoothstep(0.8 - uSoft, 0.88 + uSoft, l));      // (uSoft: the edges of his planes softened while it flies, so no plane's edge draws a shape on the moving cloth)
   vec3 H = normalize(Ls + V); float th2 = dot(T, H), sh = pow(max(0.0, 1.0 - th2 * th2), 48.0);      // satin: one narrow streak of sheen across the weave, on the half tone, where it bends to his light
   col = mix(col, ${c.sheen}, 0.6 * smoothstep(0.5, 0.9, sh) * smoothstep(-0.05, 0.15, l) * (1.0 - smoothstep(0.5, 0.75, l)));
   col *= 1.0 - 0.2 * smoothstep(0.84, 1.0, abs(vUV.y)) * smoothstep(0.0, 0.5, l);      // the selvedge, a thin darker line at each edge
-  col *= 0.87 + 0.16 * tch + 0.1 * (tch2 - 0.5);      // and the touches, to be seen from a metre off
+  col *= 0.86 + 0.18 * tch + 0.1 * (tch2 - 0.5);      // and the touches, to be seen from a metre off
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -143,7 +143,7 @@ export function ribbon(ns, col, key, { sun = new THREE.Vector3(-0.5, 0.66, 0.56)
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 50);
   const C = h => { const c = col(h); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; };
   const pal = { deep: C('#2c2627'), dark: C('#413b3e'), half: C('#65625f'), light: C('#979581'), pearl: C('#aaa58c'), sheen: C('#cdc7ab') };      // (on the screen, measured through src/finish.js: #1c171b, #3b3238, #7a756f, #c0bca5, #d0cbb4, #e2dfd0: his ribbons, the darks a little lilac)
-  const u = { uSun: { value: sun.clone().normalize() }, uLen: { value: 1 }, uGone: { value: 0 }, uLift: { value: 0 }, uCrease: { value: 0.65 }, uView: { value: 0.6 }, uFront: { value: new THREE.Vector3(0, 0, 1) } };
+  const u = { uSun: { value: sun.clone().normalize() }, uLen: { value: 1 }, uGone: { value: 0 }, uLift: { value: 0 }, uCrease: { value: 0.65 }, uSoft: { value: 0 }, uView: { value: 0.6 }, uFront: { value: new THREE.Vector3(0, 0, 1) } };
   const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS(pal), side: THREE.DoubleSide });
   m.customProgramCacheKey = () => 'copley-ribbon-' + key;
   m.userData.u = u;

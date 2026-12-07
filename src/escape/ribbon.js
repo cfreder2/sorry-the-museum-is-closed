@@ -34,7 +34,7 @@ escapeFor(59787, {
   async build(E, L, { group, pal }) {
     const B = E.build, col = h => (pal ? pal.near(h, 0.05) : new THREE.Color(h));
     const R = B.R = ribbon(NS, col, 'hubbard-esc');
-    R.u.uSun.value.set(-0.4, 0.75, 0.52).normalize(); R.u.uView.value = 1;      // (lit as he lights it, from the upper left as you see it, whichever way it turns)
+    R.u.uSun.value.set(-0.4, 0.75, 0.52).normalize(); R.u.uView.value = 1; R.u.uCrease.value = 0.3; R.u.uSoft.value = 0.08;      // (lit as he lights it, from the upper left as you see it, whichever way it turns; its creases soft, as the show's are in flight)
     const b = B.b = bow(1, NS);
     B.ds = (b.len * S) / (NS - 1);
     for (let i = 0; i < NS; i++) { R.AO[i * 2] = bowShade(b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2]); R.AO[i * 2 + 1] = bowShade(b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2], true); }

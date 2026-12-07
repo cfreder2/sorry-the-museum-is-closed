@@ -40,7 +40,7 @@
 // (src/finish.js) to come out as his. The other call is his weather on the wall's foot, the skirting and the boards,
 // with the ribbon's own shade in it; the wall labels keep their light. Everything stands below the frame and, near the
 // wall, below the canvas as any camera sees it (it slides out under the rail and drops away), and the bow hangs 0.6 m
-// out and off to the left of the picture, its knot at about 0.39 m, at the toy's eye, so that from the game's Low and
+// out and off to the left of the picture, its knot at about 0.42 m, at the toy's eye, so that from the game's Low and
 // Inside eyes it is never on the canvas: from the look camera and the checks' others the guard has nothing to
 // cut. Nothing is solid. Richard Bill across the room (Smibert's ship on her calm, 49702) is twenty metres away on the
 // opposite wall and never meets it. With "Reduce motion and flashing" on (read as it runs, eased): the flutter, the swing
@@ -62,7 +62,7 @@ import { ribbon, bowRows, bow, bowShade, along, HW } from './copley.js';
 const PI = Math.PI, TAU = PI * 2;
 const sm = (x, a, b) => ease.smooth(ramp(x, a, b));
 const NS = LOWMEM ? 150 : 210;                                       // points along the ribbon
-const BOWC = new THREE.Vector3(-0.76, 0.39, 0.6), BOWYAW = -0.05, BOWS = 1.1;      // where the bow hangs (along the wall, up, out: low, and off to the left of the picture, so that from no low camera is it on the canvas), its turn, and its size
+const BOWC = new THREE.Vector3(-0.76, 0.42, 0.6), BOWYAW = -0.05, BOWS = 1.2;      // where the bow hangs (along the wall, up, out: low, and off to the left of the picture, so that from no low camera is it on the canvas), its turn, and its size
 const WAY = [      // its way: from in the wall under the frame (below the ribbon's end at her waist), out flat under the rail, down and round to the right, a wide turn out in front, back round on the left, low, and up into the bow's left tail
   [0.06, 0.86, -0.3], [0.06, 0.86, -0.04], [0.07, 0.83, 0.12], [0.16, 0.71, 0.32], [0.36, 0.6, 0.55], [0.45, 0.55, 0.9],
   [0.25, 0.6, 1.2], [-0.15, 0.62, 1.3], [-0.65, 0.55, 1.18], [-1.08, 0.4, 0.95], [-1.12, 0.2, 0.72], [-0.96, 0.1, 0.64],
@@ -331,13 +331,14 @@ void main() {
       if (!this.k0) this.k0 = { h, k, hang, dk };
       const r = L.ret;
       k = this.k0.k * (1 - sm(r, 0, 0.16)); hang = this.k0.hang * (1 - sm(r, 0, 0.16));
-      const e = ease.inOut(ramp(r, 0.12, 1)); h = lerp(this.k0.h, this.way.sWall - 0.03, e);
+      const q = ramp(r, 0.12, 1), e = q < 0.25 ? q * q / 0.375 : q > 0.75 ? 1 - (1 - q) * (1 - q) / 0.375 : (q - 0.125) / 0.75; h = lerp(this.k0.h, this.way.sWall - 0.03, e);      // (an even reel-in: a quarter to get going, a steady pull, a quarter to stop)
       fly = 0.6 * Math.sin(Math.PI * ramp(r, 0.12, 1));
       dk = this.k0.dk * (1 - sm(r, 0.55, 1));
     }
     const tt = ret ? t + L.r : t;
     this.rib.u.uLift.value = (0.12 - 0.06 * ck) * Math.sin(Math.PI * ramp(t, T.pull[1] - 0.15, T.pull[1] + 0.9 + 0.5 * ck)) * (ret ? 1 - sm(L.ret, 0, 0.2) : 1);      // (his light comes up on it as it is pulled tight, and goes again)
-    this.rib.u.uCrease.value = 0.3 + 0.35 * sm(t, T.formed - 0.8, T.formed + 0.4) * (ret ? 1 - sm(L.ret, 0.05, 0.3) : 1);      // (its creases are soft while it flies, and break crisp once it is tied)
+    const crisp = sm(t, T.formed - 0.8, T.formed + 0.4) * (ret ? 1 - sm(L.ret, 0.05, 0.3) : 1);
+    this.rib.u.uCrease.value = 0.3 + 0.35 * crisp; this.rib.u.uSoft.value = 0.16 * (1 - crisp);      // (its creases are soft while it flies, and break crisp once it is tied)
     this.mesh.visible = true; this.storm.visible = true;
     this.su.uDk.value = dk; this.su.uT.value = tt * (1 - 0.5 * ck);
     this.pose(L, h, k, hang, fly, tt, ck);
