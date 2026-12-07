@@ -41,12 +41,17 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { rng } from '../paintlife.js';
+import { rng, NEAR_ART } from '../paintlife.js';
 
 export const SPECS = [];
 export function escapeFor(id, spec) { SPECS.push({ id, ...spec }); }
 
 const TAU = Math.PI * 2;
+
+// How near a canvas the guard cuts (NEAR_ART, metres out from the picture's face): the one for every show, every
+// escapee and all else the guard is on, in src/paintlife.js, where it is explained. An escapee nearer than that would
+// read as drawn on the picture; farther out it stands in the room in front of it, as a visitor does.
+export { NEAR_ART };
 
 // One small texture for every escapee: eight cells in a row, each a mark of paint cut out by its alpha, and one solid.
 // A painter's hand is a cell: Goya's soft dab, Seurat's round dot, Homer's long wet stroke (set down full and dragged out

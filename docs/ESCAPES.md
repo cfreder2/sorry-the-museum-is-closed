@@ -80,7 +80,9 @@ last after a look ends, and the robots have a job other than you.
    line of sight so the escapee gets away, or herd it home itself (drive it back to its own wall and it goes in
    without a zap). Which of those earns anything is an open decision.
 9. **Nothing ever crosses a canvas.** The existing guard still cuts anything that would be drawn over any painting
-   from any camera. Escapees also keep off the picture rail and never touch, lean on, knock or climb a work of art.
+   from any camera, where it is near enough to read as drawn on it: within 40 cm of the canvas (`NEAR_ART` in
+   `src/paintlife.js`, the same for every show). An escapee standing farther out in the room is in front of the picture, as a visitor is, and
+   hides it the same way: no hole is cut through it for a far canvas behind it. Escapees also keep off the picture rail and never touch, lean on, knock or climb a work of art.
 
 ## Care (these are limits, from the two sensitivity reviews)
 
