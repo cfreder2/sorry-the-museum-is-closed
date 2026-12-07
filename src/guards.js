@@ -411,7 +411,12 @@ feature({
     this.lensGeo = new THREE.CircleGeometry(0.062, 18); this.lensGeo.translate(0, 0, 0.301); this.lensGeo.translate(0, BOT.lens, 0);
     this.marks = { '?': glyph('?', '#ffc23a'), '!': glyph('!', '#ff4636') };
     this.bots = P.map((p, i) => this._makeBot(p, i));
-    this.bolt = new Bolt(this.root); this.sparks = new Sparks(this.root);
+    // The bolt and its sparks in a group of their own, drawn wherever they are struck. The base's robots fire this same bolt in
+    // the sealed tunnel and base, where src/seal.js switches off for each drawing whatever lies up in the world, and the
+    // robots' group, the bolt in it, was all of it up there: the base's catch had the flash and the sound and no bolt (the
+    // owner, 2026-12-07, "they don't have the same zap effect that the normal robots have").
+    const fx = this.fxRoot = new THREE.Group(); fx.name = 'robot bolt'; fx.userData.always = true; fx.userData.unsealed = true; k.group.add(fx);
+    this.bolt = new Bolt(fx); this.sparks = new Sparks(fx);
     this._dumpster();
   },
 
@@ -627,9 +632,9 @@ feature({
   update(dt, k) {
     const G = k.G, on = G.mode === 'explore' && G.set.guards !== false && !!this.bots && this.bots.length > 0;
     if (!on) {
-      const own = this.seq && this.seq.own && G.mode === 'explore';      // (carried out of a heist's cage: that goes on with the robots switched off)
+      const own = this.seq && (this.seq.own || this.seq.why === 'base') && G.mode === 'explore';      // (carried out of a heist's cage, or caught by the base's robots, which are not the museum's: that goes on with the robots switched off in Settings; it used to hold the toy for ever)
       if (this.wasOn) { this.wasOn = false; if (!own) this._release(true); for (const b of this.bots || []) { b.group.visible = false; b.pool.visible = false; } }
-      if (own) this._sequence(dt, k);
+      if (own) { this._sequence(dt, k); this.calm = this.bolt.calm = !!(G.set && G.set.reduce); this.bolt.update(dt, G.camera ? G.camera.position : k.v.pos); this.sparks.update(dt, this.sparkFloor); }
       return;
     }
     this.wasOn = true;
@@ -981,7 +986,8 @@ feature({
     if (S.stage === 'zap' && S.b) this._home(S.b, 0);
     if (!S.B) { S.stage = 'done'; this._release(false); return true; }
     v.group.rotation.z = 0; v.group.rotation.x = 0;
-    if (this.porterM && S.stage === 'carry') { this.porterM.group.visible = false; this.porterM.body.rotation.z = 0; }
+    if (this.porterM) { this.porterM.group.visible = false; this.porterM.body.rotation.z = 0; }      // (carrying it, or on its way off)
+    S.away = null;
     this._msg(null); this._fx(0); S.B.group.position.y = S.B.y || 0;
     S.stage = 'pop'; S.popT = 5; S.t = 4.0;      // (u = 1 on this frame: set down, THROWN OUT)
     return false;
@@ -997,14 +1003,27 @@ feature({
     return this.porterM;
   },
   _porterPose(R, x, y, z, yaw) { R.group.position.set(x, y, z); R.group.rotation.y = yaw - Math.PI / 2; },      // (its model faces +x)
-  // After the toss: it backs off, turns and rolls away out of the shot, then is put away.
+  // After the toss: it backs off from the bin, turns round on the spot to face the way it came, and drives off out of the
+  // shot; once it is out of the picture it is put away, and A.gone says when (the toy pops out a second after: 'carried').
+  // (It used to turn in one frame and be on its way while the toy was already flying out: the owner, 2026-12-07, "then you
+  // jump out like immediately. It should take a second for the bots to drive away, then you pop out.")
   _porterAway(dt, k) {
-    const S = this.seq, R = this.porterM; if (!S || !R || !S.away || !R.group.visible) return;
-    const A = S.away; A.t += dt;
-    const sp = Math.min(1.6, A.t * 2.5); A.x += Math.sin(A.yaw) * sp * dt; A.z += Math.cos(A.yaw) * sp * dt;
-    this._porterPose(R, A.x, S.B.y || 0, A.z, A.yaw);
+    const S = this.seq, R = this.porterM; if (!S || !R || !S.away) return;
+    const A = S.away; A.t += dt; if (!R.group.visible) return;      // (A.t goes on: 'carried' counts from A.gone)
+    const calm = !!k.G.set.reduce, by = S.B.y || 0;
+    const BACK = 0.25, TURN = 0.45;
+    let yaw = A.yaw0;
+    if (A.t < BACK) { const b = 0.7 * dt; A.x -= Math.sin(A.yaw0) * b; A.z -= Math.cos(A.yaw0) * b; }      // (backing off the bin)
+    else if (A.t < BACK + TURN) yaw = A.yaw0 + wrap(A.yaw - A.yaw0) * ease((A.t - BACK) / TURN);      // (round, on its tracks)
+    else { yaw = A.yaw; const sp = Math.min(3, (A.t - BACK - TURN) * 5); A.x += Math.sin(yaw) * sp * dt; A.z += Math.cos(yaw) * sp * dt; }
+    this._porterPose(R, A.x, by, A.z, yaw);
+    R.body.position.y = calm ? 0 : Math.abs(Math.sin(A.t * 18)) * 0.012;
     R.sirenFan.rotation.y += dt * 7;
-    if (A.t > 2.2) R.group.visible = false;
+    // out of the picture (the camera is the bin's: k.camClose), its siren's beams and all
+    const cam = k.G.camera, q = this.v3b.set(A.x, by + 0.45, A.z);
+    let out = A.t > 5;
+    if (cam && !out && A.t > BACK + TURN) { q.project(cam); out = q.z > 1 || Math.abs(q.x) > 1.45 || Math.abs(q.y) > 1.3; }
+    if (out) { R.group.visible = false; R.body.position.y = 0; A.gone = A.t; }
   },
   // The screen: a flash, a fade to black and back.
   // While you are carried out, the place you are carried to is made ready (stream.js): on a phone that can take a few
@@ -1065,14 +1084,18 @@ feature({
       return;
     }
     const B = S.B, by = B.y || 0, fx = B.x + B.nx * 3.5 + B.ax * 1.2, fz = B.z + B.nz * 3.5 + B.az * 1.2;
-    k.camClose = { at: { x: fx, y: by + 1.45, z: fz }, look: { x: B.x + B.nx * 0.7 - B.ax * 0.2, y: by + 0.85, z: B.z + B.nz * 0.7 - B.az * 0.2 } };
+    // (a cut for the first frames of the carry: the camera is put at the bin, looking at it, at once. Eased there, it flew the
+    // 300 m from where the toy was caught as the dark lifted, through the tunnel and, from the generator hall, out over the
+    // snowy park, and then swung round to the bin)
+    k.camClose = { at: { x: fx, y: by + 1.45, z: fz }, look: { x: B.x + B.nx * 0.7 - B.ax * 0.2, y: by + 0.85, z: B.z + B.nz * 0.7 - B.az * 0.2 }, cut: S.stage === 'carry' && S.ct < 0.15 };
     if (S.stage !== 'carry') this._porterAway(dt, k);
     if (S.stage === 'carry') {
       // Out of the dark on the bin: the robot comes in with the toy held up on its arms, rolls up to the bin, rears and
-      // flings it over the lip (the left lid flies up for it), the lid bangs down, and the robot backs off and goes. Then the
-      // bin's own: a thump inside, and the toy pops out. First time about 3.4 s; after that about 2 s.
+      // flings it over the lip (the left lid flies up for it), the lid bangs down, and the robot backs off, turns and drives
+      // out of the shot (_porterAway). A second after it has gone: a thump inside, and the toy pops out ('carried'). To the
+      // slam, first time about 3 s, after that about 1.7 s; then about 2.5 s more for the robot to go and the toy to pop.
       const R = this.porterM, c = S.ct += dt, sh = S.short;
-      const IN = sh ? 0.25 : 0.35, AR = sh ? 0.85 : 1.8, F0 = AR + (sh ? 0.08 : 0.15), F1 = F0 + (sh ? 0.38 : 0.5), DROP = F1 + 0.18, SLAM = DROP + 0.12, END = SLAM + (sh ? 0.45 : 0.85);
+      const IN = sh ? 0.25 : 0.35, AR = sh ? 0.85 : 1.8, F0 = AR + (sh ? 0.08 : 0.15), F1 = F0 + (sh ? 0.38 : 0.5), DROP = F1 + 0.18, SLAM = DROP + 0.12, END = SLAM + 0.4;      // (then it goes: 'carried')
       this._fx(c < IN ? 1 - c / IN : 0); this._msg(null);
       const s0 = this._local(-DW / 4 - (sh ? 1.3 : 2.4), 0, DD / 2 + (sh ? 1.7 : 2.7), this.v3), e = this._local(-DW / 4, 0, DD / 2 + 0.62, this.v3b);
       const s0x = s0.x, s0z = s0.z, ex = e.x, ez = e.z;
@@ -1105,9 +1128,20 @@ feature({
       if (c >= END) {
         B.group.position.y = by; v.group.visible = false; v.group.rotation.x = 0; R.body.rotation.z = 0;
         this._local(-DW / 4, 0.55, 0, v.pos); v.yaw = B.yaw; v.sync(0);
-        S.away = { yaw: Math.atan2(s0x - ex, s0z - ez), x: px, z: pz, t: 0 };
-        S.stage = 'carried'; S.t = 3.4; S.jolt = false;      // (the bin's own from here: a thump inside at 3.55, out at 4.0)
+        S.away = { yaw0: ry, yaw: Math.atan2(s0x - ex, s0z - ez), x: px, z: pz, t: 0, gone: -1 };
+        S.stage = 'carried'; S.jolt = false;      // (the robot drives off; a second after it has gone, out: 'carried'. S.t runs on: a skip is taken at once)
       }
+      return;
+    }
+    if (S.stage === 'carried' && S.away) {
+      // In the bin, lid down, the bin in sight: the robot that tossed it in backs off, turns and drives away out of the shot
+      // (_porterAway). About a second after it has gone: a thump inside, the bin jolts, and out it comes ('pop').
+      this._local(-DW / 4, 0.55, 0, v.pos); v.vel.set(0, 0, 0); v.yaw = B.yaw; v.sync(0); v.group.visible = false; if (v.shadow) v.shadow.visible = false;
+      this._fx(0); this._msg(null);
+      const A = S.away, w = A.gone >= 0 ? A.t - A.gone : -1;
+      if (w > 0.55 && !S.jolt) { S.jolt = true; S.joltT = t; this.sfx.thump(); }
+      if (!calm && S.jolt) B.group.position.y = by + (t - S.joltT < 0.2 ? Math.sin((t - S.joltT) * 60) * 0.015 : 0);
+      if (w > 1.0) { B.group.position.y = by; S.away = null; S.stage = 'pop'; S.popT = 0; this.sfx.clang(); this.sfx.boing(); this.sparkFloor = by; }
       return;
     }
     if (S.stage === 'carried') {
@@ -1128,7 +1162,7 @@ feature({
       // The lid flies open, and the toy comes out of it head over heels.
       B.lid.rotation.x = -2.0 * Math.min(1, S.popT / 0.2) ** 0.6;
       const a = this._local(-DW / 4, 0.7, 0, this.v3), L = this._local(-DW / 4, 0, DD / 2 + 1.5, this.v3b);
-      const y = a.y + (0 - a.y) * u + 4 * 1.25 * u * (1 - u);
+      const y = a.y + (by - a.y) * u + 4 * 1.25 * u * (1 - u);      // (down to the bin's own floor: it came down to y 0, which on Sub-level 9 is twelve metres up, through the roof and out into the snow for a frame)
       v.group.visible = true; if (v.shadow) v.shadow.visible = v.kind === 'car' || v.kind === 'drone';
       v.pos.set(a.x + (L.x - a.x) * u, Math.max(by, y) + (v.kind === 'drone' ? u * 0.9 : 0), a.z + (L.z - a.z) * u); v.vel.set(0, 0, 0); v.yaw = B.yaw; v.sync(0);
       if (!calm && v.kind === 'car') v.group.rotation.x = -TAU * ease(u);
