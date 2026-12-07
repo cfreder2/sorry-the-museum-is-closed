@@ -505,7 +505,7 @@ export class Cards {
 //   puff           its feathers raised (0..1): it rouses
 //   form           how far it has soaked in (0..1)
 export function newPose() {
-  return { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, s: 1, el: 0, sweep: 0, bend: 0, fold: 0, twist: 0, elR: null, elL: null, sweepR: null, sweepL: null, bendR: null, bendL: null, foldR: null, foldL: null,
+  return { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, s: 1, el: 0, sweep: 0, bend: 0, fold: 0, twist: 0, elR: NaN, elL: NaN, sweepR: NaN, sweepL: NaN, bendR: NaN, bendL: NaN, foldR: NaN, foldL: NaN,
     wing: 1, folded: 0, fan: 0.3, tail: 0, hYaw: 0, hPitch: 0, hTilt: 0, feet: [[0, 0, 0], [0, 0, 0]], legs: 0, puff: 0, form: 1 };
 }
 const QI = { armL: 0, handL: 1, armR: 2, handR: 3, tail: 4, legL: 5, legR: 6, body: 7, head: 8 };
@@ -517,7 +517,7 @@ export class Hawk {
     this.C = new Cards(9, [QI.armL, QI.handL]);
     this.mesh = new THREE.Mesh(this.C.geo, material); this.mesh.frustumCulled = false;
     this.v = { F: V3(), U: V3(), R: V3(), A: V3(), N: V3(), B: V3(), D: V3(), P: V3(), T: V3(), o: V3(), c: V3(), n: V3(), oh: V3(), ch: V3(), S: V3(), W: V3(), X: V3(), Y: V3(), e1: V3(), e2: V3(), ex: V3(), ey: V3(), Ut: V3(), At: V3(), tmp: V3(), tmp2: V3() };
-    this.at = { head: V3(), tailTip: V3(), body: V3(), F: V3(), U: V3(), R: V3() };
+    this.at = { head: V3(), tailTip: V3(), body: V3(), F: V3(), U: V3(), R: V3(), hside: 0 };
   }
   // A card that turns about its length (axis A from P0, len long, wid across) to face the eye E; its cell's top edge
   // goes to the side of Up. Returns the cosine between its face and Up (+1: seen from the Up side).
@@ -575,8 +575,10 @@ export class Hawk {
     // nothing, and the face and the back are drawn the same both ways, so no flip is ever seen. And where the face
     // gives way to the back (N . Fh = 0) the profile is all there is.)
     const Rh = v.tmp2.crossVectors(Fh, Uh).normalize(), sideW = Math.abs(N.dot(Rh)), ca = Fh.dot(N);
-    const hside = sm(Math.max(0, Math.min(1, Math.max(1.6 * sideW, 1 - 2.2 * Math.abs(ca)))));
-    const mir = Fh.dot(X) >= 0 ? 1 : -1;
+    const fX = Fh.dot(X), mir = fX >= 0 ? 1 : -1;
+    // (and faded out to nothing as the card comes to turn over (fX = 0), so nothing mirrored is ever drawn when mir changes)
+    const hside = sm(Math.max(0, Math.min(1, Math.max(1.6 * sideW, 1 - 2.2 * Math.abs(ca))))) * sm(Math.min(1, Math.abs(fX) / 0.15));
+    this.at.hside = hside;
     // (in profile the card turns in its own plane with the head's pitch)
     const fx = Fh.dot(X) * mir, fy = Fh.dot(Y), th = Math.atan2(fy, Math.max(1e-4, fx)) * hside;
     const c3 = Math.cos(th), s3 = Math.sin(th);
@@ -605,7 +607,9 @@ export class Hawk {
   }
   wing(P, k, qa, qh, sd) {
     const v = this.v, C = this.C, s = P.s, { F, U, R } = v, right = k === 'R';
-    const el = (right ? P.elR : P.elL) ?? P.el, sw = (right ? P.sweepR : P.sweepL) ?? P.sweep, bend = (right ? P.bendR : P.bendL) ?? P.bend, fold = (right ? P.foldR : P.foldL) ?? P.fold, tw = P.twist;
+    const eS = right ? P.elR : P.elL, sS = right ? P.sweepR : P.sweepL, bS = right ? P.bendR : P.bendL, fS = right ? P.foldR : P.foldL;
+    // (a side's own value, or both sides' where it is NaN: kept numbers, never null)
+    const el = eS === eS ? eS : P.el, sw = sS === sS ? sS : P.sweep, bend = bS === bS ? bS : P.bend, fold = fS === fS ? fS : P.fold, tw = P.twist;
     const S = v.S.copy(this.at.body).addScaledVector(F, 0.03 * s).addScaledVector(R, sd * 0.028 * s).addScaledVector(U, 0.022 * s);
     // its frame: out along the wing (o), back along the chord (c), up from its upper side (n)
     const csw = Math.cos(sw), ssw = Math.sin(sw);

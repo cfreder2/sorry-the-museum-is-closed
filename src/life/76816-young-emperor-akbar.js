@@ -75,7 +75,7 @@ const crossed = (a, b, x) => a < x && b >= x;
 const lerpA = (a, b, k) => a + wrap(b - a) * k;
 const near = (a, ref) => ref + wrap(a - ref);      // (angle a, taken the way round nearest ref)
 // (a pose's own fields for this frame, before a part sets the rest)
-function resetPose(P) { P.s = S; P.puff = 0; P.hTilt = 0; P.twist = 0; P.roll = 0; P.elR = P.elL = P.sweepR = P.sweepL = P.bendR = P.bendL = P.foldR = P.foldL = null; }
+function resetPose(P) { P.s = S; P.puff = 0; P.hTilt = 0; P.twist = 0; P.roll = 0; P.elR = P.elL = P.sweepR = P.sweepL = P.bendR = P.bendL = P.foldR = P.foldL = NaN; }
 // P eased toward Q by k (angles the short way round)
 const MIXF = ['x', 'y', 'z', 'pitch', 'roll', 'el', 'sweep', 'bend', 'fold', 'twist', 'wing', 'folded', 'fan', 'tail', 'hPitch', 'hTilt', 'legs', 'puff', 'form'];
 function mixPose(P, Q, k) {
@@ -172,6 +172,7 @@ lifeFor(76816, {
       const yaw = this.yawT = new Float32Array(n + 1), bank = this.bankT = new Float32Array(n + 1), w = 22;
       for (let i = 0; i <= n; i++) { let a = 0, sw = 0; for (let j = -w; j <= w; j++) { const q = Math.min(n, Math.max(0, i + j)), k = Math.exp(-(j * j) / (w * w * 0.25)); a += raw[q] * k; sw += k; } yaw[i] = a / sw; }
       for (let i = 0; i <= n; i++) { const a = yaw[Math.max(0, i - 4)], b = yaw[Math.min(n, i + 4)]; bank[i] = Math.max(-0.6, Math.min(0.6, -(b - a) / (8 / n) / this.path.length * 0.22)); } }
+    this.phB = { x: -1e9, v: 0 }; this.phR = { x: -1e9, v: 0 }; this.avoidSide = 0;
     this.P = newPose(); this.P2 = newPose(); this._look = { yaw: 0, pitch: 0 };
     this.out0 = W(OUT[0], OUT[1], OUT[2]); this.inYaw = L.yawOf(-0.85, 1); this.pageHead = L.yawOf(1, 0.25); this.settleYaw = L.yawOf(0.55, 1);
     { const d = this.path.dir(1, V()); this.arriveYaw = Math.atan2(d.x, d.z); }
@@ -185,12 +186,12 @@ lifeFor(76816, {
     // (the frame's sums run a few hundred times now, so the first look is drawn by code the browser has compiled)
     const E = W(0, 2.8, 0.8);
     for (let i = 0; i < 240; i++) { this.pose(L, 0.5 + i * 0.04, 0, null, false, E); if (i % 30 === 29) yield; }
-    this.avoid = 0; this.dt = 0;
+    this.alpha = 0; this.dt = 0;
   },
   hideAll() { if (this.hawk) this.hawk.mesh.visible = false; if (this.qanat) this.qanat.mesh.visible = false; if (this.blobs) this.blobs.count = 0; },
 
   start(L) {
-    this.off = 0; this.lastT = -1; this.retFrom = null; this.hideAll();
+    this.off = 0; this.lastT = -1; this.retFrom = null; this.avoidSide = 0; this.alpha = 0; this.alphaV = 0; this.hideAll();
     if (!L.quiet) L.k.say('The hawk flies down.', 3.5);
   },
   back(L) {
@@ -266,6 +267,7 @@ lifeFor(76816, {
     else if (t < T.land - BLEND) this.flightPose(L, P, t, calm, perch);
     else if (t < T.land + BLEND) { this.perchPose(L, P, t, calm, perch, E); this.flightPose(L, P2, Math.min(t, T.land), calm, perch); mixPose(P, P2, 1 - ss(t, T.land - BLEND, T.land + BLEND)); }
     else this.perchPose(L, P, t, calm, perch, E);
+    this.lookAway(P, E);
     return this.retGo(L, P, t, r, from, calm, E);
   },
   // ---- out of the frame: it soaks in where it is on the page, three-quarters to the room, its wings flung up in a V,
@@ -331,7 +333,7 @@ lifeFor(76816, {
     P.pitch = lerp(0.95, 0.98, ss(since, 0, 0.4));
     // the wings: two braking beats, held up a moment to balance, then folded away over its back
     const brake = ss(since, 0, 0.05) * (1 - ss(since, 0.5, 0.7));
-    const bp = since * lerp(7, 4, calm) * TAU;
+    const bp = this.acc(this.phB, since, lerp(7, 4, calm) * TAU);
     const fk = ss(t, T.fold[0], T.fold[1]);
     // (held up a moment to balance, open to the sides and turned a little to the air, one higher than the other, so
     // neither stands edge on to the room; then folded away over its back)
@@ -348,8 +350,9 @@ lifeFor(76816, {
     if (rz >= 0 && rz <= 1.1) {
       P.puff = ss(rz, 0, 0.25) * (1 - ss(rz, 0.75, 1.0));
       const shake = hump(rz, 0.25, 0.7) * lerp(1, 0.45, calm);
-      P.roll = 0.13 * shake * Math.sin(rz * lerp(44, 22, calm));
-      P.hTilt = 0.22 * shake * Math.sin(rz * lerp(56, 26, calm) + 1);
+      const rp = this.acc(this.phR, rz, lerp(44, 22, calm));
+      P.roll = 0.13 * shake * Math.sin(rp);
+      P.hTilt = 0.22 * shake * Math.sin(rp * 56 / 44 + 1);
       P.tail += 0.05 * shake * Math.sin(rz * 40);
     }
     // ---- the head: looking about as it comes in and settles; then up at the picture, at the falconer's glove; now and
@@ -365,12 +368,7 @@ lifeFor(76816, {
     off = lerp(off, offLook, up); hp = lerp(hp, lookUp.pitch, up);
     off = lerp(off, offAbout, about); hp = lerp(hp, -0.05, about);
     const hy = P.yaw + off;
-    // (never at the eye: if where it would look is near the way to the camera, it looks well to that side instead; only
-    // not while it looks up at the picture, which is behind it from any eye in the room)
-    const H0 = this.hawk.at.head, camYaw = Math.atan2(E.x - H0.x, E.z - H0.z), dd = wrap(hy - camYaw);
-    const push = Math.abs(dd) < 0.8 ? (dd >= 0 ? 1 : -1) * (0.8 - Math.abs(dd)) * (1 - up * (1 - about)) : 0;
-    this.avoid = (this.avoid || 0) + (push - (this.avoid || 0)) * Math.min(1, (this.dt || 0) * 4 + (this.dt ? 0 : 1));
-    P.hYaw = hy + this.avoid; P.hPitch = hp;
+    P.hYaw = hy; P.hPitch = hp;
     P.form = 1;
   },
   // (going back: it opens its wings, lifts off and flies up beside the frame, where it soaks back into the page)
@@ -399,6 +397,27 @@ lifeFor(76816, {
     else this.phV += (t - this.phT) * b;
     this.phT = t;
     return this.phV;
+  },
+  // Never at the eye, whatever it is doing. Its head's direction is taken as an angle round from the line to the eye, on
+  // the side it keeps for the whole show (the picture's side first): an angle that lives between 0.8 and 2 pi - 0.8, so
+  // it can never be on the line or near it. Where it would look inside 0.8 of the line, it is held at 0.8 on its own
+  // side; and since the angle is eased within that range, any turn it makes goes round behind, away from the eye,
+  // never across the front.
+  lookAway(P, E) {
+    const H0 = this.hawk.at.head, camYaw = Math.atan2(E.x - H0.x, E.z - H0.z);
+    if (!this.avoidSide) { const d0 = wrap(P.hYaw - camYaw); this.avoidSide = Math.abs(d0) >= 0.8 ? (d0 >= 0 ? 1 : -1) : this.refLook >= 0 ? 1 : -1; }
+    const side = this.avoidSide, b = ((side * (P.hYaw - camYaw)) % TAU + TAU) % TAU;
+    const want = b < 0.8 || b > TAU - 0.8 ? 0.8 : b;
+    // (eased as a spring, critically damped, so even a long turn round behind starts and ends gently)
+    if (!this.dt || !this.alpha) { this.alpha = want; this.alphaV = 0; }
+    else { const w = 4.5, dt = Math.min(this.dt, 0.05); this.alphaV += (w * w * (want - this.alpha) - 2 * w * this.alphaV) * dt; this.alpha = Math.max(0.8, Math.min(TAU - 0.8, this.alpha + this.alphaV * dt)); }
+    P.hYaw = camYaw + side * this.alpha;
+  },
+  // a phase that runs at rate on clock x, carried on as the rate eases (so "Reduce motion" never jumps it); worked out
+  // afresh when the clock is posed, goes back or starts again
+  acc(a, x, rate) {
+    if (x < a.x || x - a.x > 0.25) a.v = x * rate; else a.v += (x - a.x) * rate;
+    a.x = x; return a.v;
   },
   flapAt(t) {
     let f = 0; for (let i = 0; i < FLAPS.length; i++) { const a = FLAPS[i][0], b = FLAPS[i][1]; f = Math.max(f, ss(t, a - 0.08, a + 0.05) * (1 - ss(t, b - 0.05, b + 0.08))); }

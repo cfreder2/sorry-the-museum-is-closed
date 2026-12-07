@@ -31,7 +31,8 @@ const ss = (x, a, b) => sm((x - a) / (b - a));
 const hump = (t, a, b) => (t <= a || t >= b ? 0 : Math.sin(Math.PI * (t - a) / (b - a)));
 // standing: [where its head turns (from its body), how long (s), what else]
 // (a head's turn kept off q: if it would point within 0.8 of q, it turns that far to the side it is on)
-const away = (hy, q, E) => { if (!q) return hy; const to = Math.atan2(q.x - E.x, q.z - E.z), dd = wrap(hy - to); return Math.abs(dd) < 0.8 ? to + (dd >= 0 ? 0.8 : -0.8) : hy; };
+// (the side is kept, per thing it keeps off, until where it would look is well clear of it again: so it never swings across)
+const away = (hy, q, E, B, k) => { if (!q) return hy; const to = Math.atan2(q.x - E.x, q.z - E.z), dd = wrap(hy - to); if (Math.abs(dd) >= 0.8 || !B.side[k]) B.side[k] = dd >= 0 ? 1 : -1; const sd = B.side[k]; return sd * dd < 0.8 ? to + sd * 0.8 : hy; };
 const IDLE = [[0.6, 2.4, ''], [-0.7, 2.0, ''], [0.2, 1.6, 'rouse'], [1.1, 2.2, ''], [-0.3, 2.6, 'down'], [-1.0, 1.8, ''], [0.4, 2.2, '']];
 
 escapeFor(76816, {
@@ -56,7 +57,7 @@ escapeFor(76816, {
     const tex = B.tex = sheetTexture(r.value);
     B.H = new Hawk(cardMaterial(tex, { glow: 0.5 })); group.add(B.H.mesh);
     B.P = newPose(); B.R = rng(76816); B.yaw = E.yaw; B.f = 0; B.i = 0; B.it = 0; B.ny = 0; B.avoid = 0; B.h = 0.2; B.ph = 0;
-    B.eye = new THREE.Vector3(); B.foot = new THREE.Vector3();
+    B.eye = new THREE.Vector3(); B.foot = new THREE.Vector3(); B.side = [0, 0];
   },
 
   pose(E, dt, k) {
@@ -107,7 +108,7 @@ escapeFor(76816, {
     } else B.rung = false;
     // its head: never toward the toy or the eye (it looks well to the other side)
     let hy = B.yaw + want;
-    hy = away(hy, k.G.vehicle && k.G.vehicle.pos, E); hy = away(hy, cam, E);
+    hy = away(hy, k.G.vehicle && k.G.vehicle.pos, E, B, 0); hy = away(hy, cam, E, B, 1);
     B.ny += wrap(hy - B.ny) * Math.min(1, dt * 3);
     P.hYaw = lerp(B.ny, B.yaw, f); P.hPitch = cur[2] === 'down' ? -0.45 * e : -0.05;
     P.form = 1;
