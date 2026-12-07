@@ -269,17 +269,17 @@ lifeFor(81564, {
       // (splints woven over and under the staves: rows of them, each crossing light where it is over and dark where it
       // goes under; a darker band at the foot and under the rim)
       const woven = (c) => {
-        const a = Math.atan2(c.x, c.z), s = Math.floor((a / TAU + 0.5) * 40), row = Math.floor(c.y / (BASKET.h / 11)), y = c.y / BASKET.h;
+        const a = Math.atan2(c.x, c.z), s = Math.floor((a / TAU + 0.5) * 40), row = Math.floor(c.y / (BASKET.h / 15)), y = c.y / BASKET.h;
         if (y < 0.09 || y > 0.9) return band.clone().lerp(lightS, Rr() * 0.25);
         const over = (s + row) % 2 === 0;
-        return (over ? stave.clone().lerp(lightS, 0.12 + Rr() * 0.3) : stave.clone().lerp(gapC, 0.22 + Rr() * 0.2));
+        return (over ? stave.clone().lerp(lightS, 0.06 + Rr() * 0.22) : stave.clone().lerp(gapC, 0.12 + Rr() * 0.16));
       };
       shape.paint(outer, woven); shape.paint(inner, (c) => woven(c).multiplyScalar(0.62)); shape.paint(floorG, () => gapC.clone());
       shape.paint(rim, () => band.clone().lerp(lightS, Rr() * 0.4)); for (const h of hs) shape.paint(h, () => band.clone());
       return shape.merge([outer, inner, floorG, rim, ...hs]);
     })();
     const heapG = (() => {
-      const list = [], Rr = rng(1876), lowGold = earGeo(col('#d8a535', 0.08), col('#f0cc62', 0.06), col('#9a6c1f', 0.08), 8, 12);
+      const list = [], Rr = rng(1876), lowGold = earGeo(col('#d8a535', 0.08), col('#f0cc62', 0.06), col('#9a6c1f', 0.08), 14, 12);
       for (let i = 0; i < 11; i++) {
         const a = Rr() * TAU, rr = Math.sqrt(Rr()) * 0.085, g = shape.move(lowGold.clone(), 0, -EAR.len * 0.5, 0);
         shape.move(g, Math.cos(a) * rr, BASKET.h - 0.02 + Rr() * 0.025 + (0.085 - rr) * 0.25, Math.sin(a) * rr, Math.PI / 2 + (Rr() - 0.5) * 0.4, Rr() * TAU, 0);

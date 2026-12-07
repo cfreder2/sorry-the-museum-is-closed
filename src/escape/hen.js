@@ -20,7 +20,7 @@ import { rng } from '../paintlife.js';
 import { LOWMEM } from '../budget.js';
 import { makeAtlas, Cards, putHen } from '../life/husking.js';
 
-const SC = 1.12;
+const SC = 1.35;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // What she does when she has stopped: [drawing, how long (s)]; a peck is the head down with quick lifts
 const IDLE = [['peck', 2.4], ['stand', 0.9], ['scratch', 1.1], ['peck', 1.8], ['alert', 1.0], ['stand', 0.7], ['peck', 2.6], ['scratch', 0.9], ['stand', 1.2]];
@@ -30,7 +30,7 @@ escapeFor(81564, {
   name: 'the white hen', tag: 'HEN',
   line: 'A hen is out.',
   back: 'The hen is home.',
-  count: 1, speed: 0.24, herd: 0.42, radius: 0.32, height: 0.36, need: 0.42, rest: [5, 10], react: 'off', hold: 2.6, chips: 30,
+  count: 1, speed: 0.24, herd: 0.42, radius: 0.36, height: 0.42, need: 0.44, rest: [5, 10], react: 'off', hold: 2.6, chips: 30,
   colors: ['#b0a99b', '#dcd6c7', '#6e6760', '#2c2723', '#8a847b', '#3e3832', '#a52a1b'],
   // his soft stroke, laid the way she is going
   mark: { cell: KCELL.dab, w: [0.016, 0.026], long: [1.4, 2.2], turn: 0, jit: 0.6 },

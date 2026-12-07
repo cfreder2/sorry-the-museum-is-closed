@@ -57,11 +57,11 @@ const COCK = {
 // His colours for each, as he mixed them (the work's own palette pulls them a little closer to the picture's).
 const COLS = {
   brown: { base: '#5b3b23', light: '#8a6039', dark: '#2c1b10', tail: '#22160e', belly: '#3d2717', neck: '#66432a', fleck: '#9b7550', head: '#4a2f1c' },
-  white: { base: '#b0a99b', light: '#dcd6c7', dark: '#6e6760', tail: '#2c2723', belly: '#8a847b', neck: '#c6bfb0', fleck: '#e8e3d6', back: '#3e3832', head: '#bdb6a8' },
+  white: { base: '#a8a094', light: '#d6cfbf', dark: '#69625a', tail: '#2c2723', belly: '#7e776d', neck: '#c6bfb0', fleck: '#e8e3d6', back: '#3e3832', head: '#bdb6a8' },
   grey: { base: '#8a7762', light: '#bfac92', dark: '#4b3c2e', tail: '#2a2019', belly: '#6a5948', neck: '#9c8770', fleck: '#d8cbb5', head: '#7e6a55' },
   cock: { base: '#4a2d1b', light: '#7c502e', dark: '#23160e', tail: '#18211d', belly: '#2b1c13', neck: '#8e5f2c', hackle: '#c4923f', fleck: '#d8cfbf', sheen: '#2a4034', wing: '#d2c9b8', head: '#8a5a2a' },
 };
-const COMB = '#a52a1b', COMB_L = '#c94a33', BEAK = '#b39759', LEG = '#8a7448', LEG_D = '#4c3c26';
+const COMB = '#a52a1b', COMB_L = '#c94a33', BEAK = '#b39759', LEG = '#5c4a30', LEG_D = '#382a1b';
 
 // ---- marks
 // a tapered band through pts, w0 wide at the start and w1 at its end (rounded there)
@@ -111,15 +111,16 @@ function stroke(g, x0, y0, x1, y1, w, col, a, R, ridge = null) {
 // two). (x ahead is to the left of the cell, y up is up.)
 function drawBird(g, lay, kind, pose, c, R) {
   const cock = kind === 'cock', P = (cock ? COCK : HEN)[pose], end = !!P.egg;
-  const X = x => -x, Y = y => -y, xy = p => [X(p[0]), Y(p[1])];
+  // (a hen sits low in the husks, her legs hardly showing: her forms are drawn a little lower than her legs say)
+  const lift = cock ? -2 : -7, X = x => -x, Y = y => -(y + lift), Yf = y => -y, xy = p => [X(p[0]), Y(p[1])];
   const B = end ? [P.egg[0], P.egg[1], P.egg[2], P.egg[3], 0] : P.body;
   // ---- the legs, behind everything: thin, three toes (he hardly shows them)
   const leg = ([hx, hy, fx, fy], near) => {
-    g.strokeStyle = css(near ? c.leg : c.legD, 0.9); g.lineCap = 'round'; g.lineWidth = cock ? 3.4 : 2.8;
+    g.strokeStyle = css(near ? c.leg : c.legD, 0.9); g.lineCap = 'round'; g.lineWidth = cock ? 4.4 : 3.4;
     const kx = (hx + fx) / 2 + (fy > 0 ? -6 : 2), ky = (hy + fy) / 2 + 2;
-    g.beginPath(); g.moveTo(X(hx), Y(hy)); g.quadraticCurveTo(X(kx), Y(ky), X(fx), Y(fy)); g.stroke();
-    g.lineWidth = cock ? 2.1 : 1.7;
-    for (const [tx, ty] of end ? [[-5, 0], [0, -2], [5, 0]] : [[9, 0], [5, -1], [-6, 0]]) { g.beginPath(); g.moveTo(X(fx), Y(fy)); g.lineTo(X(fx + tx), Y(fy + ty - (fy > 0 ? 2 : 0))); g.stroke(); }
+    g.beginPath(); g.moveTo(X(hx), Y(hy)); g.quadraticCurveTo(X(kx), Yf(ky), X(fx), Yf(fy)); g.stroke();
+    g.lineWidth = cock ? 2.4 : 2;
+    for (const [tx, ty] of end ? [[-5, 0], [0, -2], [5, 0]] : [[9, 0], [5, -1], [-6, 0]]) { g.beginPath(); g.moveTo(X(fx), Yf(fy)); g.lineTo(X(fx + tx), Yf(fy + ty - (fy > 0 ? 2 : 0))); g.stroke(); }
   };
   leg(P.legs[1], false); leg(P.legs[0], true);
   // ---- the mass, on the layer: each form filled in its own colour, back to front
@@ -230,7 +231,7 @@ function drawBird(g, lay, kind, pose, c, R) {
     }
   }
   // ---- into the sheet, softened a little (his edges are lost and found)
-  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.filter = `blur(${(lay.canvas.width / CELL) * 1.1}px)`; g.drawImage(lay.canvas, lay.ox, lay.oy); g.filter = 'none'; g.globalAlpha = 0.4; g.drawImage(lay.canvas, lay.ox, lay.oy); g.restore();
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.filter = `blur(${(lay.canvas.width / CELL) * 1.5}px)`; g.drawImage(lay.canvas, lay.ox, lay.oy); g.filter = 'none'; g.globalAlpha = 0.3; g.drawImage(lay.canvas, lay.ox, lay.oy); g.restore();
 }
 
 // The sheet of drawings, a drawing at a time (yield between them). col(hex) gives a colour (the work's palette near
