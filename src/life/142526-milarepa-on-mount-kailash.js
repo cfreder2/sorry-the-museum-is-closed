@@ -12,32 +12,34 @@
 // of his clouds is a curl in the act of opening. So the word is unfurl, which is what is done with the cloth in the
 // room it was made for, and the show is his clouds, unfurling, round the picture.
 //
-// Look at it and the wall round it goes down, slowly, to the indigo of his sky: lit by the picture's own lamp near the
-// frame, going into the dark of the room further off. Then, one after another, from behind the frame's edges, small
-// tight curls slip out on the wall and drift away from it, and as each goes it opens: the first lobe swells round its
-// curl, the next buds from it, and the next, until it is one of his clouds, and last its tail streams out behind it.
-// Nearest first: pink and green at his shoulders, then crimson and cream below, grey, pink, green, crimson above,
-// vermilion and grey furthest out. The last is the largest, pink like the great cloud over his peaks: it comes up from
-// behind the top of the frame, past the lamp, and opens over the picture, its tail streaming across; as it does, the
-// light round the frame warms a little. Then nothing hurries. The clouds drift slowly outward and up, rising and
-// falling a little, their tails waving, and the eye comes back to the still picture among them. While you keep looking,
-// now and then a cloud far out thins into the sky and a new curl comes out from behind the frame and opens. When you
-// stop, they furl up again, tails first, and slip back behind the frame, and the wall comes back to its lamp. Nothing
-// is said on the screen.
+// Look at it and the light the lamp throws on the wall round it turns slowly to the indigo of his sky: the lamp still
+// lights it, brightest by the frame, and the pool keeps its shape. Then, at his left hand, a small tight curl slips out
+// from behind the frame's edge and drifts a little way out on the wall, and as it goes it opens, from the middle out:
+// the first lobe swells round its curl, the next buds from it, and the next, the knobs at its ends last, until it is
+// one of his clouds, no wider than half the picture, and last its tail streams out behind it. As it opens the lamp's
+// warmth comes back a little round the frame. That is the show. Later, two smaller ones, green and grey, come out on
+// the other side, one level with him and one higher, and open the same way. Then nothing hurries: they drift very
+// slowly outward, rising and falling a little, their tails waving. While you keep looking, after half a minute or so
+// one thins into the sky and comes out again from behind the frame. When you stop, each closes where it is, tail first,
+// back to its small curl, and slips home behind the frame, and the wall's light turns warm again. Nothing is said on
+// the screen.
 //
-// How it is made: one draw call, an instanced card for the sky and one for each cloud, flat on the wall a few
-// millimetres off it. The canvas stands four centimetres out from the wall and the label one centimetre, so nothing is
-// ever in front of the picture or of its label from any camera (the guard has nothing to cut), and the frame hides a
-// curl until it comes out from behind it. Each cloud is drawn by its shader as he drew it, so it can grow, open and
-// close at any size: seven round lobes opening one after another into one broad flat shape, a deeper tone inside the
-// line, the gold line round the whole with a dark hairline inside it, in each lobe its curl (only the front lobe's
-// where they overlap, and the edge of a front lobe drawn on where it lies over one behind), the tail a ribbon with the
-// same line, ending in its hook; a little wobble in every line, his pigment rubbed paler and darkened in patches, and
-// the grain of the cotton. Their colours are his, read from the picture, and matched to its palette. The sky is his
-// indigo, rubbed and streaked with the weave; its unevenness is worked out once, into a small texture, a few rows at a
-// time (the kit's L.slices: two or three milliseconds a slice), so the frame the toy comes into the next room is not
-// lengthened. On the screen it costs nothing measurable in the room's frame on this machine; its update is a few
-// microseconds and makes nothing.
+// How it is made: two draw calls, flat cards on the wall a few millimetres off it. The canvas stands four centimetres
+// out from the wall and the label one centimetre, so nothing is ever in front of the picture or of its label from any
+// camera (the guard has nothing to cut), and the frame hides a curl until it comes out from behind it (it fades in as
+// it starts, so from a steep side nothing pops in at the frame's edge). (1) The clouds, one instanced card each, each
+// drawn by its shader as he drew it, so it can open and close at any size: seven round lobes opening from the middle
+// out into one broad flat shape (closed, each lobe is small and drawn in to the middle, so the curl is one small
+// connected shape, not a string of beads), a deeper tone inside the line, his thin gold line round the whole, rubbed
+// thin in places, with a dark hairline inside it, a curl in the lobes that have one (only the front lobe's where they
+// overlap, and the top of a front lobe drawn on where it lies over one behind), the tail a ribbon with the same line,
+// ending in its hook; a little wobble in every line, his pigment worn, and the grain of the cotton. Their colours are
+// his, read from the picture. (2) His sky: one card multiplied into the wall (its colour times what is there), over the
+// lamp's pool and a little beyond, so the lamp's own light stays on the wall and only takes his indigo; rubbed and
+// streaked with the weave, its unevenness worked out once into a small texture a few rows at a time (the kit's
+// L.slices), so the frame the toy comes into the next room is not lengthened. Its edge lies outside the pool, where the
+// wall is dark already. On the screen it costs nothing measurable in the room's frame on this machine; its update is a
+// few microseconds and makes nothing.
 //
 // With "Reduce motion and flashing" on (read as the show runs): everything comes and goes at six tenths of the pace,
 // the clouds drift and their tails wave more slowly, and the wind is softer and eased in. Nothing flashes. Sound: only
@@ -65,21 +67,12 @@ const KINDS = [
   { name: 'pink',      // the great cloud over the peaks, upper left, broad, and its tail curling over
     lobes: [[-0.39, 0.0, 0.14, 0], [0.41, 0.04, 0.13, 0], [0.0, 0.2, 0.19, 0], [-0.21, 0.1, 0.19, 1], [0.2, 0.12, 0.2, -1], [-0.15, -0.11, 0.15, -1], [0.16, -0.1, 0.14, 1]],
     tail: [[0.26, -0.2], [0.62, -0.4], [1.0, -0.14], 0.085, 0.06], col: ['#8d6347', '#74483a', '#2e1a14', '#9a7838'] },
-  { name: 'vermilion',  // the red clouds on the summits, with their long streaming tails
-    lobes: [[-0.4, -0.02, 0.13, 0], [0.42, 0.0, 0.12, 0], [0.01, 0.15, 0.17, 0], [-0.2, 0.07, 0.18, -1], [0.21, 0.08, 0.18, 1], [-0.13, -0.1, 0.14, 1], [0.15, -0.1, 0.13, -1]],
-    tail: [[0.3, -0.08], [0.72, -0.04], [1.2, 0.05], 0.075, 0.0], col: ['#a04a30', '#7c3222', '#2e140c', '#a07c3a'] },
   { name: 'green',     // sage green, the curls in a dark green, high in the sky
     lobes: [[-0.38, 0.02, 0.14, 0], [0.4, 0.0, 0.14, 0], [-0.02, 0.19, 0.18, 0], [-0.19, 0.11, 0.19, -1], [0.18, 0.1, 0.19, 1], [-0.12, -0.11, 0.15, 1], [0.17, -0.1, 0.14, -1]],
     tail: [[0.26, -0.17], [0.6, 0.02], [0.98, -0.2], 0.08, 0.055], col: ['#7d9480', '#566c5a', '#18221c', '#a89a66'] },
   { name: 'grey',      // the grey ones, high on the right, the colour of the snow in shadow
     lobes: [[-0.4, 0.0, 0.13, 0], [0.4, 0.02, 0.14, 0], [0.0, 0.18, 0.18, 0], [-0.2, 0.1, 0.2, 1], [0.2, 0.09, 0.19, -1], [-0.15, -0.11, 0.14, -1], [0.14, -0.11, 0.15, 1]],
     tail: [[0.26, -0.14], [0.6, 0.08], [0.96, -0.06], 0.078, 0.06], col: ['#9a9e92', '#757a70', '#252a26', '#a89c70'] },
-  { name: 'crimson',   // the deep red one on the central peak
-    lobes: [[-0.38, -0.01, 0.13, 0], [0.41, 0.03, 0.13, 0], [0.0, 0.18, 0.17, 0], [-0.2, 0.09, 0.18, 1], [0.19, 0.11, 0.19, -1], [-0.14, -0.11, 0.14, -1], [0.15, -0.1, 0.14, 1]],
-    tail: [[0.26, -0.12], [0.62, -0.3], [0.98, -0.07], 0.078, 0.05], col: ['#86352f', '#652424', '#2c1010', '#92723a'] },
-  { name: 'cream',     // the small cream ones low among the peaks
-    lobes: [[-0.39, 0.0, 0.14, 0], [0.4, 0.01, 0.13, 0], [0.0, 0.19, 0.18, 0], [-0.2, 0.1, 0.19, -1], [0.19, 0.11, 0.19, 1], [-0.13, -0.11, 0.15, 1], [0.16, -0.11, 0.14, -1]],
-    tail: [[0.25, -0.17], [0.6, -0.34], [0.96, -0.1], 0.08, 0.055], col: ['#a48d6c', '#86705a', '#3c2e22', '#927540'] },
 ];
 // Where they go: u along the wall from the picture's centre (to the viewer's right), v up from it, in metres; s, the
 // body's width; the kind; which way the tail streams (1, to the right; -1, to the left: always away from the picture);
@@ -88,8 +81,8 @@ const KINDS = [
 // clear of the label below and of the lamp over the frame.
 const CLOUDS = [
   { u: -0.4, v: 0.17, s: 0.165, k: 0, f: -1, at: 1.2, dur: 3.8, main: true },      // the one that matters: out at his left hand
-  { u: 0.38, v: 0.0, s: 0.13, k: 2, f: 1, at: 3.4 },
-  { u: 0.36, v: 0.5, s: 0.12, k: 3, f: 1, at: 5.0 },
+  { u: 0.38, v: 0.0, s: 0.13, k: 1, f: 1, at: 3.4 },
+  { u: 0.36, v: 0.5, s: 0.12, k: 2, f: 1, at: 5.0 },
 ];
 const N = CLOUDS.length, NL = 7;      // (clouds; lobes in each kind)
 const EMERGE = 3.0;                       // seconds for a curl to come out and open (unless it says)
