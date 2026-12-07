@@ -19,12 +19,12 @@
 // goes on under it, dry. The show is what that sky is about to do.
 //
 // Look, and his clouds come out over the top of the frame one after another, each starting small at the top rail and
-// swelling as it rolls out into the room: six heaps, flat, cut from his indigo with his gold scallops and curls. Two go
-// round and down each side of the picture, outside it, and two stay up over it, so the page has its sky round it in the
-// room as it has on the paper, and stays whole in view in the middle. A far roll of thunder rises and dies. Then the
+// swelling as it rolls out into the room: six heaps, flat, cut from his greyed indigo with his gold scallops and curls.
+// They settle in two banks, one each side of the picture and outside it, from beside its top corners down to below its
+// foot, so the page has its sky round it in the room as it has on the paper, and stays whole and clear in the middle. A far roll of thunder rises and dies. Then the
 // rain, drawn as his school draws rain, fine straight silver lines all at one slant (the way the procession goes): from
-// the clouds at the sides, first the upper right, then the others, a curtain on each side of the picture and none over
-// it (the cloud over the middle holds its rain); each line leaves a small ring where it lands, and the floor under them
+// the clouds, first the upper right, then the others, a curtain on each side of the picture and none over it (the cloud
+// at its upper left corner holds its rain); each line leaves a small ring where it lands, and the floor under them
 // darkens with wet. Where it falls, his garden comes up out of the floor: the tufts of long leaves first, shooting up and
 // shivering in the rain, then the clumps, pink lobes and gold, painted in as they come. The rain eases; the clouds lift a
 // little and the light comes back into them, and the gold catches it, the gold on the clumps and the gold round every
@@ -51,9 +51,11 @@
 // drop placed in the shader from where the clouds are and how hard each is raining. The floor under them (their faint
 // shade, and the wet, with a broken edge) is one flat mesh with one shader. The sheet is painted a cloud at a time
 // between frames (L.slices). Nothing is solid; nothing climbs the wall; nothing is over the picture or within 0.6 m of
-// its face below its top rail but the clouds coming out over the rail (above it); the clouds keep between 1.35 m left and
-// 1.35 m right of the picture's middle, 0.7 to 1.2 m out, 1.3 to 2.4 m up; the rain and the garden land 0.6 to 1.35 m
-// out. The nearest thing in the room, the Karttikeya on its plinth by the south wall, is more than 1.5 m from any of it.
+// its face below its top rail but the clouds coming out over the rail (above it); the clouds keep within 1.1 m left and
+// right of the picture's middle, 0.7 to 1.0 m out, 1.2 to 2.25 m up; the rain and the garden land 0.5 to 1.1 m out. The
+// look camera stands well back (5.2 m, a long lens), so the page is about a ninth of the view's width with its sky round it
+// and its garden under it, and the Karttikeya's case is outside its view. The nearest thing in the room, the Karttikeya on
+// its plinth by the south wall, is more than 1.5 m from any of it.
 // With "Reduce motion and flashing" on the thunder is fainter, the gold's band of light comes up slower and dimmer and
 // travels at half speed, and the tufts barely shiver; at any setting nothing flashes.
 //
@@ -70,15 +72,15 @@ const sm = ease.smooth;
 // height above the floor, its width), which of his clouds it is, which way it goes round the picture, when it comes out
 // (s) and when it begins to rain (s). Cloud 5, the little one with the mauve in it, is the one that gets out.
 const BANK = [
-  { u: -0.94, out: 0.86, h: 1.6, w: 0.72, cell: 'cloud0', side: -1, at: 0.5, rain: 3.25 },
-  { u: -0.74, out: 1.1, h: 1.92, w: 0.65, cell: 'cloud3', side: -1, at: 0.25, rain: 3.5 },
-  { u: -0.12, out: 0.95, h: 2.08, w: 0.76, cell: 'cloud2', side: -1, at: 0.0, rain: 0 },
-  { u: 0.76, out: 1.12, h: 1.9, w: 0.65, cell: 'cloud1', side: 1, at: 0.38, rain: 2.95 },
-  { u: 0.96, out: 0.84, h: 1.56, w: 0.72, cell: 'cloud4', side: 1, at: 0.75, rain: 3.35 },
-  { u: 0.4, out: 0.76, h: 2.04, w: 0.52, cell: 'cloud5', side: 1, at: 1.0, rain: 3.7 },
+  { u: -0.82, out: 0.72, h: 1.42, w: 0.54, cell: 'cloud0', side: -1, at: 0.5, rain: 3.25 },
+  { u: -0.66, out: 0.92, h: 1.76, w: 0.5, cell: 'cloud3', side: -1, at: 0.25, rain: 3.5 },
+  { u: -0.5, out: 0.8, h: 2.0, w: 0.48, cell: 'cloud2', side: -1, at: 0.0, rain: 0 },
+  { u: 0.68, out: 0.94, h: 1.74, w: 0.5, cell: 'cloud1', side: 1, at: 0.38, rain: 2.95 },
+  { u: 0.84, out: 0.7, h: 1.4, w: 0.54, cell: 'cloud4', side: 1, at: 0.75, rain: 3.35 },
+  { u: 0.56, out: 0.76, h: 2.0, w: 0.42, cell: 'cloud5', side: 1, at: 1.0, rain: 3.7 },
 ];
 const LOOSE = 5;                         // (the cloud that gets out)
-const WIND = [-0.2, 0.03];               // (the rain's slant: metres along the wall and out, for each metre it falls; it falls the way the procession goes)
+const WIND = [-0.15, 0.02];               // (the rain's slant: metres along the wall and out, for each metre it falls; it falls the way the procession goes)
 const FLY = 1.6;                         // seconds from the top rail to its place
 const NC = BANK.length, NCLUMP = 10, NTUFT = 14, NP = NCLUMP + NTUFT;
 const DROPS = LOWMEM ? 120 : 220;
@@ -91,7 +93,7 @@ const bump = (t, a, b, c) => (t < a || t > c ? 0 : t < b ? sm((t - a) / (b - a))
 lifeFor(49195, {
   title: /^Maharana Bhim Singh in Procession/,
   word: 'rain',
-  stage: { out: 1.9, half: 1.6, cam: { dist: 3.3, side: 0.0, height: 1.12, fov: 55, lookU: 0.0, lookOut: 0.9, lookH: 1.22 } },
+  stage: { out: 1.9, half: 1.6, cam: { dist: 5.2, side: 0.0, height: 1.2, fov: 31, lookU: 0.0, lookOut: 0.9, lookH: 1.19 } },
   wake: 2.2, ret: 2.2,
 
   build(L) {
@@ -141,7 +143,7 @@ lifeFor(49195, {
         const c = wetC[j % wetC.length], b = BANK[c];
         // (under its rain: whose foot leans back against the slant, to the left of the cloud, more the higher it is)
         const du = (R() - 0.5) * b.w * 0.55, dout = (R() - 0.5) * b.w * 0.28 + (kind === 'tuft' ? -0.03 : 0.03);
-        const p = L.floor(b.u + du - WIND[0] * b.h * 0.5, b.out + dout - WIND[1] * b.h * 0.5, V3());
+        const p = L.floor(b.u + du - WIND[0] * b.h * 0.85, b.out + dout - WIND[1] * b.h * 0.85, V3());
         const size = kind === 'tuft' ? 0.17 + 0.08 * R() : 0.2 + 0.07 * R();
         this.pl.push({ kind, c, p, size, cell: kind === 'tuft' ? 'tuft' + (j % 4) : 'clump' + (j % 4), delay: Math.abs(du) * 1.6 + 0.25 * R(), ph: R() * 6.28, lean: (R() - 0.5) * 0.12 });
       }
@@ -225,7 +227,7 @@ float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   back(L) {
     // where each cloud is now, to take it home from there
     if (!this.cl) return;
-    for (const c of this.cl) { c.from.copy(c.pos); c.sc0 = c.sc; c.there0 = c.there; c.rain0 = c.rain; c.wet0 = c.wet; }
+    for (const c of this.cl) { c.from.copy(c.pos); c.sc0 = c.sc; c.there0 = c.there; c.rain0 = c.rain; c.wet0 = c.wet; c.light0 = c.light == null ? 1 : c.light; c.roll0 = c.roll || 0; }
     if (this.pl) for (const p of this.pl) { p.g0 = p.g || 0; }
     this.glint0 = this.glint || 0;
   },
@@ -262,7 +264,7 @@ float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         const on = b.rain > 0 ? sm(ramp(t, b.rain, b.rain + 0.55)) : 0, ebb = sm(ramp(t, 6.0, 7.3));
         rain = on * lerp(1, 0.3 + 0.12 * Math.sin(t * 0.7 + i * 1.3), ebb);
         wet = b.rain > 0 ? sm(ramp(t, b.rain + 0.15, b.rain + 2.4)) : 0;
-        light = lerp(1, 0.86, on * (1 - ebb)) + 0.1 * lift;
+        light = lerp(1, 0.92, on * (1 - ebb)) + 0.08 * lift;
         c.roll = (1 - ease.out(e)) * 0.55 * -b.side + k * 0.025 * Math.sin(tt * 0.41);
       } else {
         // home: back up and round and in over the top rail, the way it came
@@ -274,11 +276,12 @@ float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         there = (c.there0 || 0) * ramp(back, 0, 0.22);
         rain = (c.rain0 || 0) * (1 - sm(ramp(ret, 0, 0.18)));
         wet = (c.wet0 || 0) * (1 - sm(ramp(ret, 0.1, 1)));
-        light = 1;
-        c.roll = (1 - ease.out(back)) * 0.55 * -b.side;
+        // (its light and its tilt carried on from where they were, easing home: nothing jumps as the look ends)
+        light = lerp(1, c.light0 == null ? 1 : c.light0, back);
+        c.roll = (1 - ease.out(back)) * 0.55 * -b.side + (c.roll0 || 0) * back;
       }
       there *= mine; rain *= mine; wet *= mine;
-      c.sc = sc; c.there = there; c.rain = rain; c.wet = wet;
+      c.sc = sc; c.there = there; c.rain = rain; c.wet = wet; c.light = light;
       rainSum += rain;
       const w = b.w * sc;
       C.put(i, c.pos.x, c.pos.y, c.pos.z, sc);
@@ -289,7 +292,7 @@ float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       // its shade on the floor, and the wet under its rain (whose foot leans back from the slant)
       fu.uC.value[i].set(c.pos.x, c.pos.z, w * 1.3, there * sm(ramp(sc, 0.6, 1)) * 0.28);
       const fall = c.pos.y - L.y;
-      fu.uW.value[i].set(wet, c.pos.x - (L.tx * WIND[0] + L.nx * WIND[1]) * fall * 0.5, c.pos.z - (L.tz * WIND[0] + L.nz * WIND[1]) * fall * 0.5, 0.35 + 0.65 * wet);
+      fu.uW.value[i].set(wet, c.pos.x - (L.tx * WIND[0] + L.nx * WIND[1]) * fall * 0.85, c.pos.z - (L.tz * WIND[0] + L.nz * WIND[1]) * fall * 0.85, 0.35 + 0.65 * wet);
     }
     // ---- the garden
     for (let j = 0; j < NP; j++) {

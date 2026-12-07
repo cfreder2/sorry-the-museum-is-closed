@@ -22,12 +22,11 @@
 // Two draw calls: its card, and its rain.
 import * as THREE from 'three';
 import { escapeFor, CELL } from './kit.js';
+import { features } from '../features.js';
 import { LOWMEM } from '../budget.js';
 import { Cards, rainMesh, rect, sheetNow } from '../life/ghasi.js';
 
 const H = 0.98, W = 0.8;                      // its middle above the floor; its card's width (the heap is a little narrower)
-// the gods in Galleries 142 and 141 (their works are quiet works in src/escapes.js)
-const GODS = [13853, 101031, 146556, 148358, 148369, 151082, 142517, 24548, 153244, 130706, 99489, 130604, 153539];
 const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 
 escapeFor(49195, {
@@ -40,7 +39,7 @@ escapeFor(49195, {
   mark: { cell: CELL.dab, w: [0.025, 0.045], long: [1.0, 1.4], turn: 0, jit: 1.4 },
   parts(E) { const B = E.build || {}; return [{ x: E.x, y: E.y + (B.y == null ? H : B.y), z: E.z, r: W * 0.4, ry: W * 0.22 }]; },
 
-  async build(E, L, { group }) {
+  async build(E, L, { group, k }) {
     const B = E.build;
     const tex = sheetNow(LOWMEM);
     const C = B.C = new Cards(1, tex);
@@ -49,8 +48,10 @@ escapeFor(49195, {
     const rain = B.rainM = rainMesh(LOWMEM ? 40 : 64, 1, 49195 * 3);
     const u = B.ru = rain.material.userData.u;
     u.uFloor.value = E.y; rain.renderOrder = 7; group.add(rain);
-    // (the gods in this room and the next: near one it holds its rain, wherever it is being taken)
-    B.gods = ((L.k && L.k.museum && L.k.museum.arts) || []).filter(a => GODS.includes(a.work.id)).map(a => [a.x, a.z]);
+    // (the quiet works, the gods in this room and the next among them: src/escapes.js's own list; near one it holds its
+    // rain, wherever it is being taken)
+    const F = features.find(f => f.id === 'escapes');
+    B.gods = ((F && F.quietArts) || []).map(a => [a.x, a.z, a.fy != null ? a.fy : a.y - 1.5]);
     B.t = 0; B.rain = 0; B.lit = 0; B.y = H; B.dir = new THREE.Vector3(1, 0, 0); B.side = new THREE.Vector3(0, 0, 1); B.lean = 0;
   },
 
@@ -59,7 +60,7 @@ escapeFor(49195, {
     B.t += dt;
     const t = B.t, rock = calm ? 0.5 : 1;
     // where it stops it rains; going it lets a few drops fall; in a lamp, or coming apart, none
-    let near = false; for (const g of B.gods) if (Math.hypot(g[0] - E.x, g[1] - E.z) < 3) { near = true; break; }
+    let near = false; for (const g of B.gods) if (Math.abs(g[2] - E.y) < 2.5 && Math.hypot(g[0] - E.x, g[1] - E.z) < 3) { near = true; break; }
     const want = E.lit > 0.02 || E.gone > 0 || near ? 0 : moving ? (E.led ? 0.12 : 0.22) : 1;
     B.rain += (want - B.rain) * Math.min(1, dt * (want > B.rain ? 0.9 : 3));
     B.lit += ((E.lit > 0.02 ? 1 : 0) - B.lit) * Math.min(1, dt * 2);

@@ -20,8 +20,13 @@ import * as THREE from 'three';
 import { rng } from '../paintlife.js';
 
 const TAU = Math.PI * 2;
-export const CLOUD = { ink: '#1a2b5a', deep: '#111c40', mid: '#2f4c86', pale: '#6a8cc4', gold: '#d6b25a', gold2: '#f2dea0', white: '#e9ecef' };
-export const PLANT = { leaf: '#1d3819', leaf2: '#35612c', rib: '#4f8240', pink: '#d9aba2', pink2: '#f4e2dc', rose: '#9a6560', gold: '#b8963f', gold2: '#ead38c', gold3: '#5d4718', shade: '#223b1d' };
+// The colours as they are on the sheet. Everything the game draws goes through its own finish (src/finish.js: the
+// filmic tone curve at its exposure, then a grade that pulls warm and cool apart and adds mid-tone contrast), which turned
+// his greyed indigo into a royal blue and his dusty pinks to white; so the sheet carries each colour pre-compensated:
+// what goes in here comes out on the screen as the hex sampled from his page (noted beside it), at the cards' brightness.
+//   ink 32465b, deep 1e2b45, mid 455f7a, pale 7d98ae, gold b9963b, pink c48f8c, pink2 e6c2bc, rose 8a5552, leaf gold a3863f
+export const CLOUD = { ink: '#404c57', deep: '#323949', mid: '#4c5b69', pale: '#6c7e8e', gold: '#947b4d', gold2: '#b89d66', white: '#b9bcbc' };
+export const PLANT = { leaf: '#2f4229', leaf2: '#405c39', rib: '#4f7045', pink: '#a07677', pink2: '#d7a09d', tip: '#f2c3bb', rose: '#745454', gold: '#837146', gold2: '#a48e5c', gold3: '#584b2c', shade: '#2a3a24', halo: '#304028' };
 
 // The sheet: 1024 x 512 (half that where memory is short). Six clouds, 256 x 192 each, in the top two rows (four, then
 // two); then four clumps, 128 x 96, and four tufts, 128 x 128.
@@ -92,10 +97,9 @@ function heap(g, cx, cy, rx, ry, b0, line, R, turn) {
     g.strokeStyle = col; g.lineWidth = wid; g.lineCap = 'round';
     for (const q of list) { const a = Math.atan2(q.ny, q.nx); g.beginPath(); g.arc(q.x, q.y, q.b, a - sweep, a + sweep); g.stroke(); }
   };
-  scallop(bumps, CLOUD.gold, line * 1.25, 1.45);
-  scallop(bumps, CLOUD.gold2, line * 0.5, 1.05);
-  scallop(curl, CLOUD.gold, line, 1.3);
-  scallop(curl, CLOUD.gold2, line * 0.4, 0.9);
+  scallop(bumps, CLOUD.gold, line, 1.45);
+  scallop(bumps, CLOUD.gold2, line * 0.35, 0.9);
+  scallop(curl, CLOUD.gold, line * 0.85, 1.3);
   // a few of his flecks of white, where the gold has a white line inside it
   g.strokeStyle = CLOUD.white; g.globalAlpha = 0.5; g.lineWidth = line * 0.45;
   for (const q of bumps) if (R() < 0.18) { const a = Math.atan2(q.ny, q.nx); g.beginPath(); g.arc(q.x, q.y, q.b - line * 1.3, a - 0.8, a + 0.8); g.stroke(); }
@@ -106,48 +110,51 @@ function heap(g, cx, cy, rx, ry, b0, line, R, turn) {
 // side and in front of it (its own gold line across the big one's indigo), and a third behind, higher on the other side.
 // (One curl to a cloud: two side by side, a big one and a small one, read as a pair of eyes.)
 function cloud(g, x0, y0, w, h, R, v) {
-  const s = v.turn || 1, line = Math.max(1.1, h * 0.011), cx = x0 + w * 0.5, cy = y0 + h * 0.58, b = h * 0.088;
+  const s = v.turn || 1, line = Math.max(0.9, h * 0.0085), cx = x0 + w * 0.5, cy = y0 + h * 0.58, b = h * 0.088;
   heap(g, cx - s * w * 0.13, cy - h * 0.2, w * 0.15, h * 0.17, b * 0.85, line, R, 0);
   heap(g, cx + s * w * 0.04, cy - h * 0.02, w * 0.25, h * 0.24, b, line, R, s);
   heap(g, cx - s * w * 0.21, cy + h * 0.1, w * 0.16, h * 0.16, b * 0.85, line, R, 0);
 }
 
-// A clump on his ground: pink rounded lobes splayed on the ground line, a crinkled heap of gold leaf on top, a dark
-// green shade round its foot and a few short leaves.
-function clump(g, x0, y0, w, h, R) {
-  const cx = x0 + w / 2, base = y0 + h * 0.82;
-  g.save();
-  g.fillStyle = PLANT.shade; g.globalAlpha = 0.9; g.beginPath(); g.ellipse(cx, base + 1, w * 0.44, h * 0.1, 0, 0, TAU); g.fill(); g.globalAlpha = 1;
-  // short grass round it, his fine dark strokes
-  g.strokeStyle = PLANT.leaf; g.lineCap = 'round';
-  for (let k = 0; k < 26; k++) { const x = cx + (R() - 0.5) * w * 0.86, l = h * (0.08 + 0.12 * R()), a = (R() - 0.5) * 0.9; g.lineWidth = 1 + R() * 0.8; g.beginPath(); g.moveTo(x, base + 2); g.lineTo(x + Math.sin(a) * l, base + 2 - Math.cos(a) * l); g.stroke(); }
-  // a dark leaf or two under it, then the lobes: four to six long rounded tongues splayed out from under the gold, to
-  // the sides and towards you, each paler towards its tip, with a fine rose line round it
-  for (let i = 0; i < 2; i++) { const s = i ? 1 : -1; g.fillStyle = PLANT.leaf2; g.beginPath(); g.ellipse(cx + s * w * 0.2, base - h * 0.04, w * 0.2, h * 0.08, s * 0.08, 0, TAU); g.fill(); }
-  const n = 4 + Math.floor(R() * 3), ox = cx, oy = base - h * 0.2;
-  const dirs = [];
-  for (let i = 0; i < n; i++) { const side = i % 2 ? 0 : Math.PI, tilt = (-0.35 + 0.8 * (Math.floor(i / 2) / Math.max(1, Math.ceil(n / 2) - 1))) * (side ? -1 : 1); dirs.push(side + tilt + (R() - 0.5) * 0.12); }
-  dirs.sort((p, q) => Math.abs(Math.sin(p)) - Math.abs(Math.sin(q)));      // (those to the sides first, those towards you over them)
-  for (const a of dirs) {
-    const c = Math.cos(a), sn = Math.sin(a), len = w * (0.22 + 0.06 * R()), th = h * (0.085 + 0.02 * R());
-    const lx = ox + c * len * 0.9, ly = oy + sn * len * 0.35 + th * 0.6;
-    const gr = g.createLinearGradient(ox, oy, ox + c * len * 1.7, ly + sn * th); gr.addColorStop(0, PLANT.pink); gr.addColorStop(1, PLANT.pink2);
-    g.fillStyle = gr; g.beginPath(); g.ellipse(lx, ly, len, th, Math.atan2(sn * 0.35, c), 0, TAU); g.fill();
-    g.strokeStyle = PLANT.rose; g.lineWidth = 0.9; g.globalAlpha = 0.8; g.stroke(); g.globalAlpha = 1;
+// A clump on his ground, as he paints them: a heap of gold leaf at the back and off to one side, small and dull, three or
+// four mauve-pink lobes fanning out from under it to the other side and towards you (paler at their tips), a dark green
+// leaf or two under them, and round the whole a halo of his fine dark grass strokes on the green.
+function clump(g, x0, y0, w, h, R, s = 1) {
+  const cx = x0 + w / 2, base = y0 + h * 0.8;
+  g.save(); g.lineCap = 'round';
+  // the halo: short dark strokes all round its foot, pointing outward
+  g.strokeStyle = PLANT.halo;
+  for (let k = 0; k < 70; k++) {
+    const a = R() * TAU, rx = w * 0.42, ry = h * 0.15, r0 = 0.62 + 0.3 * R(), l = 0.12 + 0.18 * R();
+    const x = cx + Math.cos(a) * rx * r0, y = base - h * 0.05 + Math.sin(a) * ry * r0;
+    g.lineWidth = 0.8 + 0.7 * R(); g.globalAlpha = 0.55 + 0.4 * R();
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * rx * l, y + Math.sin(a) * ry * l - h * 0.04 * R()); g.stroke();
   }
-  // the gold: a low crinkled heap
-  const gx = cx + (R() - 0.5) * w * 0.08, gy = base - h * 0.25, gw = w * 0.29, gh = h * 0.24;
-  // (lumpy all round: leaf laid on in pieces, higher in one or two places)
+  g.globalAlpha = 1;
+  // a dark leaf under the lobes
+  g.fillStyle = PLANT.leaf2; g.beginPath(); g.ellipse(cx + s * w * 0.08, base - h * 0.03, w * 0.26, h * 0.075, 0, 0, TAU); g.fill();
+  // the gold: a low crinkled heap at the back, off to one side
+  const gx = cx - s * w * 0.13, gy = base - h * 0.27, gw = w * 0.2, gh = h * 0.19;
   const lp = [R() * TAU, R() * TAU, R() * TAU];
   g.beginPath();
-  for (let i = 0; i <= 40; i++) { const a = (i / 40) * TAU, up = Math.sin(a) < 0 ? 1 : 0.55, r = 1 + 0.14 * Math.sin(a * 3 + lp[0]) + 0.08 * Math.sin(a * 7 + lp[1]) + 0.05 * Math.sin(a * 13 + lp[2]); const x = gx + Math.cos(a) * gw * r, y = gy + Math.sin(a) * gh * r * up; if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+  for (let i = 0; i <= 40; i++) { const a = (i / 40) * TAU, up = Math.sin(a) < 0 ? 1 : 0.6, r = 1 + 0.15 * Math.sin(a * 3 + lp[0]) + 0.08 * Math.sin(a * 7 + lp[1]) + 0.05 * Math.sin(a * 13 + lp[2]); const x = gx + Math.cos(a) * gw * r, y = gy + Math.sin(a) * gh * r * up; if (i) g.lineTo(x, y); else g.moveTo(x, y); }
   g.closePath();
   g.fillStyle = PLANT.gold; g.fill();
   g.save(); g.clip();
   // (gold leaf: laid in pieces, so it is crinkled, pale where it catches and dark in its cracks)
-  for (let k = 0; k < 70; k++) { g.fillStyle = R() < 0.6 ? PLANT.gold2 : PLANT.gold3; g.globalAlpha = 0.3 + 0.55 * R(); const x = gx + (R() - 0.5) * gw * 2, y = gy - gh + R() * gh * 1.6, sz = 2 + R() * 5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + sz, y + (R() - 0.5) * 3); g.lineTo(x + sz * 0.5, y + 1.5 + R() * 3); g.closePath(); g.fill(); }
+  for (let k = 0; k < 55; k++) { g.fillStyle = R() < 0.5 ? PLANT.gold2 : PLANT.gold3; g.globalAlpha = 0.3 + 0.5 * R(); const x = gx + (R() - 0.5) * gw * 2, y = gy - gh + R() * gh * 1.6, sz = 2 + R() * 4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + sz, y + (R() - 0.5) * 3); g.lineTo(x + sz * 0.5, y + 1.5 + R() * 3); g.closePath(); g.fill(); }
   g.restore(); g.globalAlpha = 1;
   g.strokeStyle = PLANT.gold3; g.lineWidth = 0.8; g.stroke();
+  // the lobes: three or four long rounded tongues fanning from under the gold to the other side, the back ones first
+  const n = 3 + (R() < 0.5 ? 1 : 0), ox = gx + s * gw * 0.5, oy = base - h * 0.17;
+  for (let i = 0; i < n; i++) {
+    const f = n === 1 ? 0 : i / (n - 1), a = (s > 0 ? 0 : Math.PI) + s * (-0.12 + 1.35 * f) + (R() - 0.5) * 0.1;
+    const c = Math.cos(a), sn = Math.sin(a), len = w * (0.17 + 0.04 * R()) * (1 - 0.3 * f), th = h * (0.07 + 0.015 * R());
+    const lx = ox - s * w * 0.06 * f + c * len * 1.05, ly = oy + sn * len * 0.6 + th * 0.3;
+    const gr = g.createLinearGradient(lx - c * len, ly, lx + c * len, ly); gr.addColorStop(0, PLANT.pink); gr.addColorStop(0.75, PLANT.pink2); gr.addColorStop(1, PLANT.tip);
+    g.fillStyle = gr; g.beginPath(); g.ellipse(lx, ly, len, th, Math.atan2(sn * 0.6, c), 0, TAU); g.fill();
+    g.strokeStyle = PLANT.rose; g.lineWidth = 0.9; g.globalAlpha = 0.85; g.stroke(); g.globalAlpha = 1;
+  }
   g.restore();
 }
 
@@ -175,7 +182,7 @@ export function* paintSheet(low = false) {
   const R = rng(49195);
   const kinds = [{ turn: 1 }, { turn: -1 }, { turn: 1 }, { turn: -1 }, { turn: -1 }, { turn: 1 }];      // (which way each one's curl turns)
   for (let i = 0; i < 6; i++) { const [x, y, w, h] = CELLS['cloud' + i]; g.save(); g.beginPath(); g.rect(x + 1, y + 1, w - 2, h - 2); g.clip(); cloud(g, x + 6, y + 6, w - 12, h - 12, R, kinds[i]); g.restore(); yield; }
-  for (let j = 0; j < 4; j++) { const [x, y, w, h] = CELLS['clump' + j]; clump(g, x + 4, y + 4, w - 8, h - 8, R); }
+  for (let j = 0; j < 4; j++) { const [x, y, w, h] = CELLS['clump' + j]; clump(g, x + 4, y + 4, w - 8, h - 8, R, j % 2 ? -1 : 1); }
   yield;
   for (let j = 0; j < 4; j++) { const [x, y, w, h] = CELLS['tuft' + j]; tuft(g, x + 4, y + 4, w - 8, h - 8, R); }
   yield;
@@ -208,7 +215,9 @@ export class Cards {
     for (const k of ['p', 'r', 's', 'd']) { const at = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); at.setUsage(THREE.DynamicDrawUsage); g.setAttribute('a' + k.toUpperCase(), at); this.a[k] = at; }
     g.instanceCount = n;
     const u = { uBright: { value: 0.9 }, uGlint: { value: 0 }, uT: { value: 0 } };
-    const m = new THREE.MeshBasicMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide, fog: false });
+    // (not tone mapped where a renderer would; in the game the finish does it for the whole frame, so the sheet's colours
+    // are set for that: CLOUD, above)
+    const m = new THREE.MeshBasicMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide, fog: false, toneMapped: false });
     m.userData.u = u;
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
@@ -239,7 +248,7 @@ export class Cards {
   float gk = step(0.28, diffuseColor.r) * (1.0 - smoothstep(0.22, 0.42, diffuseColor.b / max(diffuseColor.r, 1.0e-3)));
   float band = 0.55 + 0.45 * sin(dot(vW, vec3(5.0, 3.5, 4.0)) - uT * 1.3);
   diffuseColor.rgb *= uBright * vD.z;
-  diffuseColor.rgb += gk * uGlint * band * vec3(0.55, 0.42, 0.16);`);
+  diffuseColor.rgb += gk * uGlint * band * vec3(0.3, 0.23, 0.08);`);
     };
     m.customProgramCacheKey = () => 'ghasi-cards';
     this.m = m;
@@ -287,8 +296,8 @@ varying vec2 vQ; varying float vA; varying float vRing; varying float vB;`)
   float tt = uT + aA.w * P, cyc = floor(tt / P), f = tt - cyc * P;
   float h1 = fract(sin((cyc + 1.0) * 12.9898 + aB.z * 78.233) * 43758.5453), h2 = fract(sin((cyc + 1.0) * 39.3468 + aB.z * 11.135 + 3.1) * 24634.6345);
   vec3 wind = vec3(uWind.x * uAlong.x + uWind.y * uOut.x, 0.0, uWind.x * uAlong.z + uWind.y * uOut.z);
-  // (under the cloud's body, not its whole card: a little narrower than it, and leaning back against the wind)
-  vec3 foot = vec3(C.x, uFloor, C.z) + uAlong * ((h1 - 0.5) * C.w * 0.62) + uOut * ((h2 - 0.5) * C.w * 0.3) - wind * H * 0.5;
+  // (from under the cloud's body, not its whole card: a little narrower than it; it falls along the slant from there)
+  vec3 foot = vec3(C.x, uFloor, C.z) + uAlong * ((h1 - 0.5) * C.w * 0.5) + uOut * ((h2 - 0.5) * C.w * 0.3) - wind * H;
   float on = clamp((rain - aB.z * 0.9) * 10.0, 0.0, 1.0) * uK;      // (each drop fades in as the rain comes on: none pops into the air)
   vec4 mvPosition;
   if (f < fallT) {
