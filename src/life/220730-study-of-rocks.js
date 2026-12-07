@@ -11,26 +11,27 @@
 //
 // Look at it and his ravine floor comes out from under the picture over the gallery floor: fallen leaves, umber and
 // russet, with green coming through, and out of it the stones rise in his greys, cracked and stained with rust, moss
-// on their shoulders; the young tree, the white flowers, ferns and the russet undergrowth come up round them, and on
-// the wall behind them, low under the frame, the wood stands up dim: dark masses of leaves and a few trunks, thinning
-// upwards like the far trees in his picture. All of it in the wood's shade. A breath of wind goes through the canopy you cannot see: the sapling's leaves stir, and small
+// on their shoulders; the young tree, the white flowers, ferns and the russet undergrowth come up round them. All of it
+// in the wood's shade, deep, except the tall stone, which is pale even there, as his is: one crag, its crown pitched. A breath of wind goes through the canopy you cannot see: the sapling's leaves stir, and small
 // flecks of sun come and go on the leaves at the right. Then the sun comes through. A slanting shaft of it, motes
 // turning in it, lands on the floor among the flowers (they lift into it), slides over the low mossy stone, and climbs
-// the tall one, until it rests where his does: on its crown and the faces that turn to it, which go warm cream, the moss
-// gold and the sapling's leaves alight in front of it, the stone's shadow lying back over the leaves behind. A wood
+// the tall one, until it rests where his does. Then the beat: within half a second its crown and the faces turned to
+// the light go warm cream and gold, the brightest thing on the floor, and hold there, the sapling's leaves alight in
+// front of it, the stone's shadow lying back over the leaves behind. A wood
 // thrush sings. A dry leaf comes down turning through the light. While you keep looking it breathes there, the dapple
 // shifting as the leaves above move. When you stop, the sun goes in, the stones go down into the floor and the leaves
 // draw back under the frame.
 //
 // How it is made: three draw calls. The floor (a heightfield of his fallen leaves and green, raised round the stones'
-// feet, and the wood on the wall, in the same mesh) and the stones (each a form found by casting rays from its middle to
+// feet) and the stones (each a form found by casting rays from its middle to
 // the surface of a few blocks with their corners broken off in planes, grooved at its joints and roughened; painted in
 // the shader: his greys, rust run down from the joints and cracks, lichen, moss where the surface faces up, the tall
-// stone pale and the low ones darker and mossier) each have one shader, and the sun is worked out in both for every
+// stone pale and the low ones darker and mossier; the crown's warmth is a glow of its own paint, no light) each have
+// one shader, and the sun is worked out in both for every
 // pixel: a shaft of light along one direction, broken by the leaves it comes through, with the stones' shadows.
 // Everything else is painted cards in one instanced mesh (the sapling, the flowers, ferns, undergrowth, moss cushions,
 // the shaft's rays, the motes, the falling leaf), lit the same way. The tall stone is 0.75 m, the plants under 0.5 m,
-// the rays fade out by 0.98 m and the wood on the wall by about 0.95 m (the frame's rail is at 1.25 m): from every
+// the rays fade out by 0.98 m (the frame's rail is at 1.25 m): from every
 // camera of the check the guard has nothing to cut. Nothing is solid: the toy drives through it. Nothing else in
 // Gallery 125 is alive. The build is done in slices of a few milliseconds between frames, its sheets sent to the
 // graphics card one a slice; a look that comes before it is done waits for it with the picture still.
@@ -108,7 +109,6 @@ const beamFoot = (t, out) => {
 // the wind in the canopy: a breath before the sun, and one now and then after
 const wind = t => 0.25 + 0.75 * Math.exp(-(((t - 2.4) / 0.9) ** 2)) + 0.5 * Math.exp(-(((t - 9.5) / 1.1) ** 2)) + 0.4 * Math.max(0, Math.sin(t * 0.55 - 2.0)) ** 6;
 const NC = 420;
-const WALL_HALF = 0.95;      // the wood's shade on the wall: half its width (its top is under the frame's rail)
 const EXPOSE = 0.74;
 // the atlas's cells
 const SOFT = 0, LEAF = 1, UMBEL = 2, STEM = 3, FERN = 4, MOSS = 5, BEAM = 6, MOTE = 7, BLADE = 8, SPRIG = 9;
@@ -117,7 +117,7 @@ const SOFT = 0, LEAF = 1, UMBEL = 2, STEM = 3, FERN = 4, MOSS = 5, BEAM = 6, MOT
 // and the stones' shadows in it; the shade it leaves.
 const COMMON = /* glsl */`
 uniform vec3 uSunDir, uBeamA, uE1, uE2, cSun, cShade, uOccC0, uOccR0, uOccC1, uOccR1;
-uniform float uBeamR, uSunK, uFleck, uT, uExpose;
+uniform float uBeamR, uSunK, uFleck, uT, uExpose, uCrown;
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vno(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
 // the leaves the light comes through, in the plane across its way: the gaps between them, drifting with the wind
@@ -224,19 +224,20 @@ function* markAtlas(rand) {
   // LEAF: one leaf, stalk at the bottom
   cell(LEAF, Y => { line(0, -Y, 0, -Y * 0.72, 5, 90); leaf(0, -Y * 0.75, Y * 1.68, 50, 0, 150); });
   yield;
-  // UMBEL: a head of tiny white florets in a few small rounded clusters on short rays, a little flat on top, the stalk
-  // below (the card is about 8 cm long and 5 wide: a cell's pixel is much the same either way)
+  // UMBEL: a flat, lacy head: tiny white florets in small clusters at the ends of fine rays that spring from one point
+  // below (the card is about 5 cm long and 7.5 wide, so the cell is squeezed upright: a cell pixel is about three
+  // times as wide as it is tall)
   cell(UMBEL, Y => {
-    const heads = 5 + Math.floor(R(0, 3));
+    const heads = 7 + Math.floor(R(0, 3));
     for (let k = 0; k < heads; k++) {
-      const a = -0.95 + 1.9 * (k + R(0.3, 0.7)) / heads, ex = Math.sin(a) * R(26, 40), ey = -Y * 0.15 + 26 + Math.cos(a) * R(12, 22);
-      line(1, -Y * 0.15, ex, ey, 1.6, 90, 0.35);
-      for (let i = 0; i < 11; i++) { const r = Math.sqrt(R()) * 13, b = R(0, TAU); blob(ex + Math.cos(b) * r * 1.2, ey + 4 + Math.sin(b) * r * 0.75, R(3, 4.6), R(2.6, 4), R(0, TAU), 200 + R(-25, 50)); }
+      const a = (k + R(0.25, 0.75)) / heads * 2 - 1, ex = a * R(44, 54), ey = Y * (0.5 + 0.22 * (1 - a * a)) + R(-6, 6);
+      line(0, -Y * 0.95, ex, ey - 6, 1.2, 110, 0.25);
+      for (let i = 0; i < 9; i++) { const r = Math.sqrt(R()), b = R(0, TAU); blob(ex + Math.cos(b) * r * 6.5, ey + Math.sin(b) * r * 16, R(2.2, 3.2), R(5, 8), 0, 205 + R(-30, 50)); }
     }
   });
   yield;
   // STEM: a thin stalk, a little crooked, with a node or two
-  cell(STEM, Y => { let x = R(-3, 3); for (let k = 0; k < 5; k++) { const y0 = -Y + k * Y * 0.4, x1 = x + R(-5, 5); line(x, y0, x1, y0 + Y * 0.4, R(5, 7), R(100, 150)); x = x1; } });
+  cell(STEM, Y => { let x = R(-3, 3); for (let k = 0; k < 5; k++) { const y0 = -Y + k * Y * 0.4, x1 = x + R(-5, 5); line(x, y0, x1, y0 + Y * 0.4, R(13, 16), R(100, 150)); x = x1; } });
   yield;
   // FERN: a frond, pinnae either side of a rachis, smaller towards the tip
   cell(FERN, Y => {
@@ -300,12 +301,12 @@ const FORMS = [
     d = Math.max(d, (ty - top) * 0.8);
     d = chip(d, tx, ty, z, -0.55, 0.1, 0.83, 0.135); d = chip(d, tx, ty, z, 0.6, 0.1, 0.8, 0.14); d = chip(d, tx, ty, z, 0, 0.5, 0.87, 0.415);
     d = chip(d, tx, ty, z, -0.75, -0.1, -0.65, 0.14); d = chip(d, tx, ty, z, 0.7, 0.3, -0.65, 0.15); d = chip(d, tx, ty, z, -0.45, 0.6, 0.66, 0.33);
-    let b = rbox(x, y, z, 0.17, 0.2, 0.02, 0.075, 0.245, 0.09, 0.01); b = chip(b, x, y, z, 0.6, 0.8, 0, 0.47); b = chip(b, x, y, z, 0.5, 0, 0.85, 0.16); b = chip(b, x, y, z, 0.3, 0.5, 0.8, 0.31);
-    d = smin(d, b, 0.01);
+    // (the lower block on its right: low, set back, grown into the main mass, a shoulder of it and not a second stone)
+    let b = rbox(x, y, z, 0.14, 0.13, -0.025, 0.08, 0.17, 0.08, 0.012); b = chip(b, x, y, z, 0.6, 0.8, 0, 0.32); b = chip(b, x, y, z, 0.5, 0, 0.85, 0.12); b = chip(b, x, y, z, 0.3, 0.5, 0.8, 0.2);
+    d = smin(d, b, 0.035);
     d = smin(d, chip(rbox(x, y, z, 0.0, 0.0, 0.02, 0.25, 0.08, 0.16, 0.04), x, y, z, 0.3, 0.6, 0.7, 0.13), 0.02);
-    d = groove(d, tx + 0.05 + 0.012 * Math.sin(ty * 17), 0.006, 0.009);
-    d = groove(d, x - 0.095 + 0.008 * Math.sin(y * 23), 0.006, 0.011);
-    if (x < 0.095) d = groove(d, ty - 0.36 - 0.03 * tx + 0.006 * Math.sin(tx * 40), 0.005, 0.007);
+    // (one faint upright fissure down its face, no more: grooves across it read as a niche cut in it)
+    d = groove(d, tx + 0.05 + 0.012 * Math.sin(ty * 17), 0.004, 0.005);
     return d + rough(x, y, z, 0.012);
   } },
   // the low stone in front: broad, its top worn round, a lesser lump on its left, a bed joint along it
@@ -405,10 +406,9 @@ lifeFor(220730, {
       uSunDir: { value: S }, uBeamA: { value: new THREE.Vector3() }, uE1: { value: E1 }, uE2: { value: E2 }, uBeamR: { value: 0.3 }, uSunK: { value: 0 }, uFleck: { value: 0 }, uT: { value: 0 },
       cSun: { value: new THREE.Color(1.0, 0.76, 0.48) }, cShade: { value: new THREE.Color(0.47, 0.47, 0.4) }, uExpose: { value: EXPOSE },
       uOccC0: { value: c0 }, uOccR0: { value: rw(r0) }, uOccC1: { value: c1 }, uOccR1: { value: rw(r1) },
-      uGrow: { value: 0 }, uRise: { value: [0, 0, 0, 0, 0] }, uFloor: { value: L.y },
+      uCrown: { value: 0 }, uGrow: { value: 0 }, uRise: { value: [0, 0, 0, 0, 0] }, uFloor: { value: L.y },
     };
     this.occW = [[c0, rw(r0)], [c1, rw(r1)]];
-    this.WALL_TOP = Math.min(0.95, L.rail - L.y - 0.28);
     // each stone comes up once the leaves have reached its foot (the floor's edge moves out from the wall: see its shader)
     this.riseAt = STONES.map(s => { let t = 0; while (t < 2 && sm(t, 0, 1.5) * 1.75 - 0.2 - (s.o + 0.1) < 0.05) t += 0.02; return t; });
     yield* this.buildGround(L, col, css); yield* this.buildStones(L, col, css); yield* this.buildCards(L, col);
@@ -433,12 +433,6 @@ lifeFor(220730, {
       if (Math.max(...q.map(k => E[k])) < -0.12) continue;
       idx.push(q[0], q[2], q[1], q[1], q[2], q[3]);
     }
-    // the wood behind, on the wall under the frame (behind the canvas plane, and well under the frame's rail): drawn
-    // first, so the floor and all the rest come over it. aUO: u, h, and -1 (it is the wall)
-    { const NW = 40, NH = 16, b0 = pos.length / 3, top = this.WALL_TOP;
-      for (let j = 0; j <= NH; j++) for (let i = 0; i <= NW; i++) { const u = lerp(-WALL_HALF, WALL_HALF, i / NW), h = top * j / NH; L.at(u, h - (L.cy - L.y), -L.wall + 0.004, v); pos.push(v.x, v.y, v.z); uo.push(u, h, -1); mo.push(0); }
-      const wi = []; for (let j = 0; j < NH; j++) for (let i = 0; i < NW; i++) { const a = b0 + j * (NW + 1) + i; wi.push(a, a + 1, a + NW + 1, a + 1, a + NW + 2, a + NW + 1); }
-      idx.unshift(...wi); }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aUO', new THREE.Float32BufferAttribute(uo, 3)); g.setAttribute('aM', new THREE.Float32BufferAttribute(mo, 1)); g.setIndex(idx);
     g.computeVertexNormals();
@@ -462,34 +456,13 @@ lifeFor(220730, {
 uniform float uGrow; uniform sampler2D tLitter, tGreen; varying vec3 vUO; varying vec3 vWp; varying vec3 vWN;
 ${COMMON}`)
         .replace('#include <map_fragment>', `#include <map_fragment>
-  if (vUO.z < -0.5) {
-    // the wood behind: dark masses of leaves, a few trunks going up into them, all thinning out upwards and to the sides
-    vec2 p = vUO.xy; vec4 lt = texture2D(tLitter, p / 0.7 + 0.5);
-    float f = 0.6 * vno(p * vec2(4.0, 3.2) + 3.0) + 0.4 * vno(p * vec2(11.0, 9.0) + 1.0);
-    float tr = 0.0;
-    for (int i = 0; i < 4; i++) { float x = -0.7 + 0.47 * float(i) + 0.08 * sin(float(i) * 4.1), w = 0.016 + 0.01 * fract(float(i) * 0.37);
-      tr = max(tr, (1.0 - smoothstep(w * 0.6, w, abs(p.x - x - 0.05 * p.y * sin(float(i) * 2.3) - 0.01 * (vno(p * 30.0) - 0.5)))) * (1.0 - smoothstep(0.35, 0.8, p.y + 0.2 * f))); }
-    // (its edge is leaves: broken small against the wall, as a wood's edge is against the sky)
-    float lv = vno(p * 26.0) * 0.6 + vno(p * 61.0 + 7.0) * 0.4;
-    float crown = 0.5 + 0.42 * vno(vec2(p.x * 2.6 + 1.3, 0.5)) * (1.0 - 0.6 * abs(p.x) / ${WALL_HALF.toFixed(2)});      // (its masses stand up to different heights)
-    float ed = min(crown - p.y / ${this.WALL_TOP.toFixed(3)}, 0.9 - pow(abs(p.x) / ${WALL_HALF.toFixed(2)}, 1.5)) + (f - 0.5) * 0.55 + (lv - 0.5) * 0.24;
-    float rv = smoothstep(0.0, 0.12, uGrow * 1.25 - 0.1 - p.y / ${this.WALL_TOP.toFixed(3)} + (lt.a - 0.6) * 0.3);
-    vec3 cw = mix(vec3(0.15, 0.13, 0.09), vec3(0.24, 0.25, 0.14), smoothstep(0.35, 0.85, f + 0.3 * (lv - 0.5)));
-    cw = mix(cw, vec3(0.11, 0.09, 0.07), tr);
-    float s = sunAt(vWp, -1.0);
-    vec3 c = cw * (cShade * 1.1 + cSun * s * 2.0);
-    // (and the light of the wood comes through gaps in it)
-    float a = smoothstep(0.0, 0.05, ed) * (0.4 + 0.3 * smoothstep(0.25, 0.65, f) + 0.25 * tr) * (1.0 - 0.6 * smoothstep(0.62, 0.72, 1.0 - f + (lv - 0.5) * 0.3) * (1.0 - tr)) * rv;
-    if (a < 0.01) discard;
-    diffuseColor = vec4(c * uExpose, a);
-  } else
   { vec2 p = vUO.xy; vec4 lt = texture2D(tLitter, p / 0.7); vec3 gr = texture2D(tGreen, p / 0.36 + 0.3).rgb;
     float gm = smoothstep(0.52, 0.7, vno(p * 3.2 + 1.7) + 0.25 * vno(p * 9.0)) * (0.5 + 0.5 * smoothstep(0.1, 0.5, p.y));
     vec3 alb = mix(lt.rgb, gr, gm * 0.75);
     // (damp and dark against the stones' feet and the wall)
     alb *= 0.72 + 0.28 * smoothstep(0.0, 0.25, p.y);
     float s = sunAt(vWp, -1.0) * (0.55 + 0.45 * max(vWN.y, 0.0));
-    vec3 c = alb * (cShade * 1.05 + cSun * s * 2.3);
+    vec3 c = alb * (cShade * 0.72 + cSun * s * 2.3);
     // its edge: lobed, broken stroke by stroke; it comes out from the wall
     float e = vUO.z + (lt.a - 0.6) * 0.3 - 0.03;
     alb = mix(alb, alb * vec3(1.25, 1.12, 0.95), 1.0 - smoothstep(0.0, 0.12, vUO.z));      // (the stray leaves at its edge are the dry ones)
@@ -507,7 +480,7 @@ ${COMMON}`)
   *buildStones(L, col, css) {
     const parts = [], v = new THREE.Vector3();
     for (let i = 0; i < STONES.length; i++) {
-      const s = STONES[i], F = FORMS[i], det = i === 0 ? (LOWMEM ? 26 : 40) : i === 1 ? (LOWMEM ? 16 : 24) : 10;
+      const s = STONES[i], F = FORMS[i], det = i === 0 ? (LOWMEM ? 22 : 28) : i === 1 ? (LOWMEM ? 16 : 24) : 10;
       const k = F.s || 1, g = yield* stoneGeo((x, y, z) => F.f(x / k, y / k, z / k) * k, [F.c[0] * k, F.c[1] * k, F.c[2] * k], det);
       const n = g.attributes.position.count, loc = new Float32Array(n * 3), id = new Float32Array(n), pos = g.attributes.position, nor = g.attributes.normal;
       for (let k = 0; k < n; k++) {
@@ -532,8 +505,8 @@ ${COMMON}`)
     geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); geo.setAttribute('aLoc', new THREE.BufferAttribute(C, 3)); geo.setAttribute('aId', new THREE.BufferAttribute(I, 1)); geo.setIndex(new THREE.BufferAttribute(ix, 1));
     yield;
     // his stone: greys warm and cool, a little ochre and cream, laid in small touches every way (finished close, as his is)
-    const stone = yield* softenG(yield* strokesG({ size: LOWMEM ? 256 : 512, seed: 220733, n: LOWMEM ? 700 : 2600, len: LOWMEM ? [5, 11] : [10, 22], width: LOWMEM ? [3, 6] : [5, 11], bend: 0.4, lift: 0.14, base: css('#8a8170', 0.08),
-      colors: [['#938a76', 3], ['#a09684', 2], ['#7d786a', 2.4], ['#8f846a', 1.4], ['#a59a7e', 1.2], ['#76705e', 1.4], ['#9c9488', 1], ['#a8956f', 0.6]].map(([c, w]) => [css(c, 0.08), w]),
+    const stone = yield* softenG(yield* strokesG({ size: LOWMEM ? 256 : 512, seed: 220733, n: LOWMEM ? 700 : 2600, len: LOWMEM ? [5, 11] : [10, 22], width: LOWMEM ? [3, 6] : [5, 11], bend: 0.4, lift: 0.14, base: css('#b4ac9a', 0.05),
+      colors: [['#bcb4a2', 3], ['#c8c0ae', 2], ['#a8a294', 2.4], ['#b8ac90', 1.4], ['#cdc3aa', 1.2], ['#9e998c', 1.4], ['#c2bcb0', 1], ['#c4b08a', 0.6]].map(([c, w]) => [css(c, 0.08), w]),
       angle: (x, y, r) => r() * TAU }), 1);
     // moss: short fine touches, olive to yellow-green, dark between
     const moss = yield* softenG(yield* strokesG({ size: 256, seed: 220734, n: 1400, len: [4, 8], width: [3, 6], bend: 0.5, lift: 0.25, base: css('#3d3f22', 0.1),
@@ -574,10 +547,9 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     // the joints (the grooves in its form) and a few fine cracks: dark and thin, with rust run down from them
     float j = 1.0;
     if (vId < 0.5) {
-      vec3 qq = ql / 1.1;      // (the tall stone is its form a size up)
+      vec3 qq = ql / 1.1;      // (the tall stone is its form a size up; its one fissure)
       float tx = qq.x * cos(0.04) + qq.y * sin(0.04), ty = -qq.x * sin(0.04) + qq.y * cos(0.04);
-      j = min(abs(tx + 0.05 + 0.012 * sin(ty * 17.0)), abs(qq.x - 0.095 + 0.008 * sin(qq.y * 23.0)));
-      j = min(j, abs(ty - 0.36 - 0.03 * tx + 0.006 * sin(tx * 40.0)) + step(0.095, qq.x)) * 1.1;
+      j = (abs(tx + 0.05 + 0.012 * sin(ty * 17.0)) + 0.004 * smoothstep(0.55, 0.3, ty)) * 1.1 + 0.001;
     } else if (vId < 1.5) j = abs(ql.x * 0.3 + ql.z - 0.04 + 0.01 * sin(ql.x * 20.0));
     float ck = abs(vn3(vec3(ql.x * 6.0, ql.y * 1.4, ql.z * 6.0) + 2.0) - 0.5) * 0.5;
     ck += step(vn3(q * 2.6 + 1.0), 0.5);      // (only here and there)
@@ -587,16 +559,26 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     st = mix(st, vec3(0.15, 0.11, 0.08), 0.85 * jl);
     // moss where it faces up: a cap on the crowns, along the tall one's long left slope, on the low one's top
     float up = n.y + 0.3 * (n2 - 0.5) + 0.25 * (n1 - 0.5);
-    float mo = smoothstep(0.6, 0.78, up) * smoothstep(0.38, 0.6, vn3(q * 6.0 + 11.0) + 0.15 * (n1 - 0.5));
+    float mo = smoothstep(0.6, 0.78, up) * smoothstep(0.38, 0.6, vn3(q * 6.0 + 11.0) + 0.15 * (n1 - 0.5)) * (vId < 0.5 ? 0.45 : 1.0);
     if (vId < 0.5) mo = max(mo, smoothstep(0.15, 0.4, -n.x + 0.3 * (n2 - 0.5)) * smoothstep(0.1, 0.35, n.y) * smoothstep(0.3, 0.45, ql.y));
     vec3 ms = texture2D(tMoss, (q.xz + q.y * 0.3) / 0.11).rgb;
     float s = sunAt(vWp, vId) * max(dot(n, uSunDir), 0.0);
     vec3 sky = cShade * (0.4 + 0.3 * max(n.y, 0.0) + 0.08 * n2) * (0.82 + 0.18 * dot(n, uSunDir)) * (1.0 - 0.35 * jl);
+    // (the tall stone is the palest thing in his picture even in the shade: it holds what light the wood has)
+    float crm = 0.0;      // (the crown, and the upper faces turned to the right)
+    if (vId < 0.5) { sky *= 1.45; crm = clamp(smoothstep(0.46, 0.66, ql.y) + 0.85 * smoothstep(0.15, 0.6, dot(n.xz, uTN.xy)) * smoothstep(0.25, 0.55, ql.y), 0.0, 1.0); s *= mix(0.5, 1.0, crm); mo *= 1.0 - 0.7 * crm; }
     // (the tall stone is the pale one, as his is; the low ones are darker, and mossier)
-    if (vId > 0.5) { st *= vec3(0.8, 0.8, 0.76); mo = max(mo, 0.6 * smoothstep(0.3, 0.55, up) * smoothstep(0.45, 0.6, vn3(q * 4.0 + 30.0))); s *= 0.62; }      // (and the sun lies less bright on them: the tall one is the light's)
+    if (vId > 0.5) { st *= vec3(0.6, 0.6, 0.56); mo = max(mo, 0.6 * smoothstep(0.3, 0.55, up) * smoothstep(0.45, 0.6, vn3(q * 4.0 + 30.0))); s *= 0.62; }      // (and the sun lies less bright on them: the tall one is the light's)
     vec3 c = mix(st, ms, mo) * (sky + cSun * s * 2.3);
     // (in the sun the moss is gold-green, and the stone's light has rose in it)
     c += mo * cMossSun * s * 0.18 + (1.0 - mo) * vec3(0.05, 0.02, 0.0) * s;
+    // the sun settles on the crown: its crown and the faces turned right and to the light go warm cream and gold, at
+    // once and then held (the brightest thing on the floor, as his crown is in the picture)
+    if (vId < 0.5) {
+      float gw = uCrown * crm * clamp(dot(n, uSunDir) * 0.8 + 0.4, 0.0, 1.0) * (0.85 + 0.3 * n2) * (1.0 - 0.6 * jl);
+      vec3 cream = mix(vec3(1.0, 0.84, 0.58), vec3(0.95, 0.76, 0.32), mo);
+      c = mix(c, cream * 1.45, 0.75 * gw) + cream * 0.35 * gw;
+    }
     // (the foot, damp and dark where it goes into the leaves)
     c *= 0.62 + 0.38 * smoothstep(0.0, 0.09, vWp.y - uFloor);
     diffuseColor = vec4(c * uExpose, 1.0); }`);
@@ -637,9 +619,8 @@ uniform sampler2D tAtlas; uniform vec3 cSun, cShade; uniform float uExpose; vary
   if (a < 0.008) discard;
   vec3 c = vCol * (0.45 + 1.1 * tx.r);
   // (aKind.w: 0 a thing in the wood, lit by the sun where it is; 1 light itself, added; 2 a mote, which shows only in the sun)
-  if (vK.w > 1.5) { diffuseColor = vec4(c * a * uExpose, 0.0); }
-  else if (vK.w > 0.5) { diffuseColor = vec4(c * a * uExpose, 0.0); }
-  else { c *= cShade * 1.15 + cSun * vSun * 1.7; diffuseColor = vec4(c * a * uExpose, a); }
+  if (vK.w > 0.5) diffuseColor = vec4(c * a * uExpose, 0.0);
+  else { c *= cShade * 0.88 + cSun * vSun * 1.7; diffuseColor = vec4(c * a * uExpose, a); }
 }`);
     };
     m.customProgramCacheKey = () => 'pearson-cards';
@@ -654,25 +635,22 @@ uniform sampler2D tAtlas; uniform vec3 cSun, cShade; uniform float uExpose; vary
     };
     const when = (u, o) => 0.75 + o * 0.6 + RR(0, 0.25);      // (things come up as the leaves reach them, from the wall out)
     const gH = (u, o) => mound(u, o) * sm(o, 0.02, 0.16);
-    // ---- the young tree: a slender stem from the leaves at the tall stone's left, leaning across its face, its pale
-    // leaves in clusters along three side twigs (in his picture the sprig is the brightest green there is)
-    const saps = [col('#a6ab62', 0.1), col('#929c50', 0.1), col('#7a8642', 0.1), col('#65733a', 0.1)], bark = col('#5a4c3a', 0.1);
+    // ---- the young tree: one slender stem from the leaves at the tall stone's left, leaning and bending across its face,
+    // and a loose spray of its leaves, of every size and every way, mostly on its upper half and on two short twigs (in
+    // his picture the sprig is the brightest green there is)
+    const saps = [col('#a6ab62', 0.1), col('#929c50', 0.1), col('#7a8642', 0.1), col('#65733a', 0.1), col('#b2b072', 0.1)], bark = col('#5a4c3a', 0.1);
     { const base = [-0.36, 0.6], g0 = gH(base[0], base[1]), pts = []; let u = base[0], o = base[1], h = 0;
-      for (let k = 0; k < 5; k++) { const du = 0.04 + 0.012 * k, dh = 0.095 - 0.006 * k, dO = -0.012; pts.push([u, h, o, du, dh, dO]); u += du; h += dh; o += dO; }
-      for (const [pu, ph, po, du, dh, dO] of pts) add(pu + du / 2, g0 + ph + dh / 2, po + dO / 2, du, dh, dO, Math.hypot(du, dh, dO) * 1.25, 0.016, STEM, bark, { sway: 0.4, tg: 1.0 + ph * 1.5, cut: 0.3 });
-      // twigs: [node, length, heading (radians, 0 along +u), rise]
-      const twigs = [[1, 0.17, 2.6, 0.25], [2, 0.2, 0.5, 0.2], [3, 0.17, 2.4, 0.35], [3, 0.14, -0.5, 0.15], [4, 0.2, 0.3, 0.3], [5, 0.15, 1.2, 0.45]];
-      for (const [k, len, hd, rise] of twigs) {
-        const [pu, ph, po, du, dh, dO] = pts[Math.min(k, pts.length - 1)], f = k >= pts.length ? 1 : 0.5;
-        const su = pu + du * f, sh = ph + dh * f, so = po + dO * f, tu = Math.cos(hd), to = Math.sin(hd) * 0.6;
-        add(su + tu * len * 0.5, g0 + sh + rise * len * 0.5, so + to * len * 0.5, tu, rise, to, len, 0.008, STEM, bark, { sway: 0.8, tg: 1.3 + sh * 1.5, cut: 0.35 });
-        const nl = Math.round(len * 80);
-        for (let j = 0; j < nl; j++) {
-          const t = (j + 0.6) / nl, side = j % 2 ? 1 : -1, lu = su + tu * len * t, lh = sh + rise * len * t, lo = so + to * len * t;
-          // (a leaf from the twig, off to one side and drooping a little, the newest small at the tip)
-          const ax = tu * 0.6 - to * side * 0.8, az = to * 0.6 + tu * side * 0.8, sz = (0.019 + 0.012 * Math.sin(Math.PI * Math.min(1, t * 1.3))) * RR(0.85, 1.15);
-          add(lu, g0 + lh, lo, ax, RR(-0.35, 0.1), az, sz * 1.25, sz, LEAF, saps[Math.floor(R() * (R() < 0.6 ? 2 : 4))], { sway: 1.0, tg: 1.5 + lh * 1.5, lift: 0.1, cut: 0.3 });
-        }
+      for (let k = 0; k < 6; k++) { const du = 0.022 + 0.014 * k, dh = 0.082 - 0.007 * k, dO = -0.01; pts.push([u, h, o, du, dh, dO]); u += du; h += dh; o += dO; }
+      for (const [pu, ph, po, du, dh, dO] of pts) add(pu, g0 + ph, po, du, dh, dO, Math.hypot(du, dh, dO) * 1.15, 0.026 - ph * 0.02, STEM, bark, { sway: 0.4, tg: 1.0 + ph * 1.5, cut: 0.3 });
+      const along = t => { const f = t * pts.length, i = Math.min(pts.length - 1, Math.floor(f)), [pu, ph, po, du, dh, dO] = pts[i], r = f - i; return [pu + du * r, ph + dh * r, po + dO * r]; };
+      const leafAt = (lu, lh, lo, sz) => { const a = R() * TAU, out = RR(0.3, 1);
+        add(lu, g0 + lh, lo, Math.cos(a) * out, RR(-0.55, 0.45), Math.sin(a) * out * 0.7, sz * 1.3, sz, R() < 0.8 ? LEAF : SPRIG, saps[Math.floor(R() * saps.length)].clone().multiplyScalar(RR(0.85, 1.1)), { sway: 1.0, tg: 1.4 + lh * 1.5, lift: 0.1, cut: 0.3 }); };
+      const size = () => 0.016 * Math.pow(3, R());      // (0.016 to 0.048 m: some leaves three times the size of others)
+      for (let j = 0; j < 26; j++) { const t = 0.35 + 0.65 * Math.sqrt(R()), [lu, lh, lo] = along(t); leafAt(lu + RR(-0.015, 0.015), lh, lo + RR(-0.015, 0.015), size()); }
+      for (const [t, hd, len] of [[0.55, 2.7, 0.11], [0.75, 0.2, 0.13]]) {
+        const [su, sh, so] = along(t), tu = Math.cos(hd), to = Math.sin(hd) * 0.5, rise = 0.25;
+        add(su, g0 + sh, so, tu, rise, to, len, 0.014, STEM, bark, { sway: 0.8, tg: 1.3 + sh * 1.5, cut: 0.35 });
+        for (let j = 0; j < 7; j++) { const f = 0.25 + 0.75 * R(); leafAt(su + tu * len * f, sh + rise * len * f, so + to * len * f, size()); }
       }
     }
     // ---- the white flowers: umbels on thin stalks, broad toothed leaves at their feet, mostly round the low stone
@@ -681,12 +659,13 @@ uniform sampler2D tAtlas; uniform vec3 cSun, cShade; uniform float uExpose; vary
     this.umbels = [];
     for (const [u, o, h] of UMB) {
       const g0 = gH(u, o), tg = when(u, o) + 0.3, lean = RR(-0.25, 0.25);
-      add(u + lean * h * 0.5, g0 + h * 0.5, o, lean, 1, RR(-0.1, 0.1), h * 1.05, 0.016, STEM, stemC, { sway: 0.7, tg });
       const heads = 1 + (R() < 0.6 ? 1 : 0) + (R() < 0.3 ? 1 : 0);
       for (let k = 0; k < heads; k++) {
-        const hu = u + lean * h + (k ? RR(-0.05, 0.05) : 0), hh = h * (k ? RR(0.65, 0.9) : 1), ho = o + (k ? RR(-0.04, 0.04) : 0);
-        this.umbels.push(list.length);
-        add(hu, g0 + hh - 0.035, ho, RR(-0.12, 0.12), 1, RR(-0.1, 0.1), RR(0.075, 0.085), RR(0.045, 0.055), UMBEL, white.clone().multiplyScalar(RR(0.85, 1.0)), { sway: 0.9, tg: tg + 0.3, lift: 1, cut: 0.3 });
+        // (each head on its own stalk from the same foot, the second ones shorter and leaning away)
+        const hh = h * (k ? RR(0.65, 0.9) : 1), ln = lean + (k ? RR(-0.35, 0.35) : 0), lz = k ? RR(-0.25, 0.25) : RR(-0.1, 0.1);
+        add(u, g0, o, ln, 1, lz, hh, 0.02, STEM, stemC, { sway: 0.7, tg });
+        const l = Math.hypot(ln, 1, lz);
+        add(u + ln / l * hh * 0.97, g0 + hh / l * 0.97, o + lz / l * hh * 0.97, ln * 0.3, 1, lz * 0.3, RR(0.045, 0.055), RR(0.07, 0.085), UMBEL, white.clone().multiplyScalar(RR(0.85, 1.0)), { sway: 0.9, tg: tg + 0.3, lift: 1, cut: 0.3 });
       }
       for (let k = 0; k < 3; k++) { const a = R() * TAU; add(u + Math.cos(a) * 0.03, g0 + 0.022, o + Math.sin(a) * 0.03, Math.cos(a), RR(0.4, 1.0), Math.sin(a), RR(0.045, 0.06), RR(0.032, 0.042), LEAF, R() < 0.5 ? lfC : lfC2, { sway: 0.3, tg }); }
     }
@@ -694,16 +673,22 @@ uniform sampler2D tAtlas; uniform vec3 cSun, cShade; uniform float uExpose; vary
     const fernC = [col('#435028', 0.1), col('#525e2e', 0.1), col('#384224', 0.1)];
     for (const [u, o, n] of [[-0.8, 0.48, 3], [0.8, 0.58, 3], [0.42, 0.36, 2]]) {
       for (let k = 0; k < n; k++) { const a = -0.6 + 1.2 * k / Math.max(1, n - 1) + RR(-0.2, 0.2), dx = Math.sin(a) * (u < 0 ? -1 : 1), len = RR(0.14, 0.21);
-        add(u + dx * len * 0.4, gH(u, o) + len * 0.35, o + RR(-0.03, 0.06), dx * 0.9, 0.75, RR(0.1, 0.5), len, len * 0.38, FERN, fernC[k % 3], { sway: 0.6, tg: when(u, o) }); }
+        add(u, gH(u, o), o + RR(-0.03, 0.06), dx * 0.9, 0.75, RR(0.1, 0.5), len, len * 0.38, FERN, fernC[k % 3], { sway: 0.6, tg: when(u, o) }); }
     }
-    // ---- the undergrowth gone russet, at the right (his warm note against the greens): a few stems, their leaves
-    // clustered along them, rust, brick and brown, the inner ones darker
-    const rus = [col('#7e4222', 0.12), col('#93522a', 0.12), col('#62361e', 0.12), col('#a2643a', 0.12), col('#4e3420', 0.12)];
-    for (let k = 0; k < 5; k++) {
-      const u = RR(0.82, 1.06), o = RR(0.22, 0.6), hh = RR(0.2, 0.32), lean = RR(-0.25, 0.25), g0 = gH(u, o), tg = when(u, o) + 0.2;
-      add(u + lean * hh * 0.5, g0 + hh * 0.5, o, lean, 1, RR(-0.2, 0.2), hh, 0.01, STEM, bark, { sway: 0.5, tg });
-      for (let j = 0; j < 10; j++) { const t = RR(0.25, 1), a = R() * TAU, rr = 0.02 + 0.05 * t * R();
-        add(u + lean * hh * t + Math.cos(a) * rr, g0 + hh * t, o + Math.sin(a) * rr, Math.cos(a), RR(-0.5, 0.6), Math.sin(a), RR(0.04, 0.06), RR(0.03, 0.045), R() < 0.75 ? LEAF : SPRIG, rus[j < 3 ? 4 : Math.floor(R() * 4)], { sway: 0.6, tg: tg + 0.1 }); }
+    // ---- the undergrowth gone russet, at the right (his warm note against the greens): a few woody stems you can see,
+    // each with its leaves overlapping along it, a dark mass of them inside and the lit ones at the tips
+    const rus = [col('#7e4222', 0.12), col('#93522a', 0.12), col('#a2643a', 0.12), col('#b5773f', 0.12)], rusD = [col('#4e3420', 0.12), col('#62361e', 0.12)];
+    for (let k = 0; k < 4; k++) {
+      const u = 0.84 + 0.07 * k + RR(-0.02, 0.02), o = 0.28 + 0.09 * ((k * 3) % 4) + RR(-0.03, 0.03), hh = RR(0.22, 0.34), lean = RR(-0.3, 0.3), lz = RR(-0.2, 0.2), g0 = gH(u, o), tg = when(u, o) + 0.2;
+      const l = Math.hypot(lean, 1, lz), su = lean / l, sv = 1 / l, sz = lz / l;
+      add(u, g0, o, lean, 1, lz, hh, 0.03, STEM, bark, { sway: 0.5, tg });
+      // (the dark of it: soft dabs about the middle of the stem, behind the leaves)
+      for (let j = 0; j < 2; j++) { const t = RR(0.35, 0.65); add(u + su * hh * t + RR(-0.015, 0.015), g0 + sv * hh * t - 0.025, o + sz * hh * t + RR(-0.015, 0.015), RR(-0.3, 0.3), 1, 0, RR(0.05, 0.065), RR(0.045, 0.06), SOFT, rusD[j % 2].clone().multiplyScalar(0.85), { sway: 0.3, tg, al: 0.6 }); }
+      for (let j = 0; j < 14; j++) {
+        const t = 0.25 + 0.75 * j / 13 + RR(-0.04, 0.04), a = R() * TAU, out = RR(0.5, 1), tip = t > 0.75;
+        add(u + su * hh * t, g0 + sv * hh * t, o + sz * hh * t, Math.cos(a) * out, RR(-0.4, 0.7), Math.sin(a) * out, RR(0.035, 0.05), RR(0.026, 0.036), LEAF,
+          tip ? rus[2 + Math.floor(R() * 2)] : t < 0.5 ? rusD[Math.floor(R() * 2)] : rus[Math.floor(R() * 2)], { sway: 0.6, tg: tg + 0.1 });
+      }
     }
     // ---- low green round the stones' feet, and scattered: grass, small leaves
     const greens = [col('#4d5a2c', 0.1), col('#5f6c34', 0.1), col('#3c4826', 0.1), col('#6b7238', 0.1)];
@@ -712,7 +697,7 @@ uniform sampler2D tAtlas; uniform vec3 cSun, cShade; uniform float uExpose; vary
       const near = STONES.some(s => Math.hypot((u - s.u) / (s.H + 0.18), (o - s.o) / (s.H * 0.8 + 0.12)) < 1);
       if (!near && R() < 0.4) { k--; continue; }
       const blade = R() < 0.4, h = blade ? RR(0.06, 0.12) : RR(0.03, 0.07);
-      add(u, gH(u, o) + h * 0.45, o, RR(-0.5, 0.5), 1, RR(-0.4, 0.4), blade ? h * 1.3 : RR(0.03, 0.045), blade ? h : RR(0.026, 0.038), blade ? BLADE : R() < 0.5 ? SPRIG : LEAF, greens[k % 4].clone().multiplyScalar(RR(0.8, 1.1)), { sway: 0.4, tg: when(u, o) });
+      add(u, gH(u, o), o, RR(-0.5, 0.5), 1, RR(-0.4, 0.4), blade ? h * 1.3 : RR(0.03, 0.045), blade ? h : RR(0.026, 0.038), blade ? BLADE : R() < 0.5 ? SPRIG : LEAF, greens[k % 4].clone().multiplyScalar(RR(0.8, 1.1)), { sway: 0.4, tg: when(u, o) });
     }
     // ---- moss tufts on the stones' crowns and ledges (they rise with their stone)
     const mossC = [col('#5a5c2c', 0.1), col('#6e6e32', 0.1), col('#4a5028', 0.1)], tops = this.tops || [];
@@ -728,7 +713,7 @@ uniform sampler2D tAtlas; uniform vec3 cSun, cShade; uniform float uExpose; vary
     // things come up in order of where they are from the look camera: the far ones first (drawn first)
     list.sort((a, b) => a.o - b.o);
     // ---- the light: the shaft (cards along it), the motes in the air over the floor, and a dry leaf that comes down
-    this.beams = []; for (let k = 0; k < 9; k++) { const a = R() * TAU, r = Math.sqrt(R()) * 0.75; this.beams.push([Math.cos(a) * r * 0.3, Math.sin(a) * r * 0.3, RR(0.18, 0.4), RR(0.07, 0.12) * (1 - 0.5 * r)]); }
+    this.beams = []; for (let k = 0; k < 9; k++) { const a = R() * TAU, r = Math.sqrt(R()) * 0.75; this.beams.push([Math.cos(a) * r * 0.3, Math.sin(a) * r * 0.3, RR(0.18, 0.4), RR(0.11, 0.17) * (1 - 0.5 * r)]); }
     this.motes = [];
     for (let k = 0; k < (LOWMEM ? 50 : 84); k++) this.motes.push({ u: RR(-0.75, 0.75), h: RR(0.06, 0.95), o: RR(0.15, 1.2), s: RR(0.008, 0.016), ph: R() * TAU, sp: RR(0.008, 0.02), sw: RR(0.01, 0.03) });
     this.leafC = col('#b0763a', 0.1).clone(); this.beamC = new THREE.Color(1.0, 0.9, 0.7); this.moteC = new THREE.Color(1.0, 0.92, 0.75);
@@ -805,6 +790,9 @@ uniform sampler2D tAtlas; uniform vec3 cSun, cShade; uniform float uExpose; vary
     // the sun: it comes through after the wind, and finds the stone; going back, it goes in first
     const sunOn = away ? 0 : sm(tt, T_SUN, T_SUN + (calm ? 1.6 : 1.0)) * (ret ? 1 - sm(Rr, 0, 0.45) : 1);
     U.uSunK.value = sunOn;
+    // the crown's beat: the light lands, and within half a second the crown is warm, and stays
+    const crownAt = x => ease.out(ramp(x, T_TOP - 0.15, T_TOP + (calm ? 0.9 : 0.4)));
+    U.uCrown.value = away ? 0 : ret ? crownAt(this.k0.t) * (1 - sm(Rr, 0, 0.4)) : crownAt(t);
     U.uFleck.value = (away ? 0.7 : 0.75 * sm(t, 1.6, 2.4) * (1 - 0.6 * sunOn)) * (ret ? 1 - sm(Rr, 0, 0.4) : 1) * (calm ? 0.7 : 1);
     beamFoot(tt, this.foot);
     const A = this.w(this.foot[0], 0, this.foot[1], U.uBeamA.value);
@@ -827,8 +815,7 @@ uniform sampler2D tAtlas; uniform vec3 cSun, cShade; uniform float uExpose; vary
       const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l;
       const len = q.len * (0.3 + 0.7 * g), wid = q.wid * (0.4 + 0.6 * g);
       // (rooted at its foot: the card's middle is half its length along its way)
-      const half = q.slot === LEAF || q.slot === SPRIG || q.slot === MOSS ? 0.5 : 0.5;
-      this.put(q.u + dx * len * half, q.gh + lift + dy * len * half, q.o + dz * len * half, dx, dy, dz, len, wid, q.slot, q.cut + 0.5 * (1 - g), q.al * sm(g, 0, 0.4), q.cd, 0);
+      this.put(q.u + dx * len * 0.5, q.gh + lift + dy * len * 0.5, q.o + dz * len * 0.5, dx, dy, dz, len, wid, q.slot, q.cut + 0.5 * (1 - g), q.al * sm(g, 0, 0.4), q.cd, 0);
     }
     // ---- the falling leaf: from high in the light, turning, down onto the leaves in front
     if (!ret && sunOn > 0.5) {
@@ -864,7 +851,8 @@ uniform sampler2D tAtlas; uniform vec3 cSun, cShade; uniform float uExpose; vary
       }
     }
     const at = this.at; this.cards.count = this.n; this.cards.visible = this.n > 0;
-    for (const key in at) at[key].needsUpdate = true;
+    // (only the cards in use are sent: an update range on each attribute, up to n)
+    for (const key in at) { const A = at[key]; A.clearUpdateRanges(); if (this.n) A.addUpdateRange(0, this.n * A.itemSize); A.needsUpdate = true; }
 
     // ---- sound
     const v = L.voice(); v.place();

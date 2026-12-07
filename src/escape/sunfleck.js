@@ -44,10 +44,12 @@ function sheet(R) {
   const blob = (x, y, rx, ry, rot, v, a = 1) => { g.fillStyle = rgba(v, a); g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, TAU); g.fill(); };
   const leaf = (x, y, len, wid, rot, v) => { g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = rgba(v, 1); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(wid, len * 0.25, wid * 0.8, len * 0.75, 0, len); g.bezierCurveTo(-wid * 0.8, len * 0.75, -wid, len * 0.25, 0, 0); g.fill(); g.strokeStyle = rgba(v - 50, 1); g.lineWidth = 1; g.beginPath(); g.moveTo(0, len * 0.05); g.lineTo(0, len * 0.9); g.stroke(); g.restore(); };
   // (soft: a ray of light in air has no edge)
-  cell(RAY, Y => { g.filter = 'blur(5px)'; for (let i = 0; i < 6; i++) { const x = (R() + R() - 1) * 5, w = 8 + 6 * R(); for (let k = 0; k < 10; k++) { const a = -Y * 0.85 + 1.65 * Y * k / 10, b = -Y * 0.85 + 1.65 * Y * (k + 1) / 10, f = Math.sin(Math.PI * Math.pow((k + 0.5) / 10, 0.7)); line(x, a, x, b, w, 170, 0.22 * f * f); } } g.filter = 'none'; });
+  // (one broad soft shaft, brightest at its foot and fading away upward, a few faint streaks along it)
+  cell(RAY, Y => { g.filter = 'blur(7px)'; for (let k = 0; k < 14; k++) { const a = -Y * 0.9 + 1.75 * Y * k / 14, b = -Y * 0.9 + 1.75 * Y * (k + 1) / 14, f = Math.min(1, (k + 0.5) / 1.5) * Math.pow(1 - k / 14, 1.6); line(0, a, 0, b, 34, 170, 0.32 * f); for (const x of [-9, 4, 11]) line(x, a, x, b, 4, 190, 0.12 * f); } g.filter = 'none'; });
   cell(GLINT, Y => { for (let i = 0; i < 10; i++) blob(0, 0, 22 - i * 2, 22 - i * 2, 0, 190, 0.13); });
   // (a few small heads apart from one another on their rays, so it reads as lace and not as a cap)
-  cell(UMBEL, Y => { const n = 5; for (let k = 0; k < n; k++) { const a = -1.05 + 2.1 * (k + 0.5) / n, ex = Math.sin(a) * 23, ey = -Y * 0.25 + 18 + Math.cos(a) * 10; line(0, -Y * 0.35, ex, ey, 1.4, 150, 0.6); for (let i = 0; i < 6; i++) { const r = Math.sqrt(R()) * 4.5, b = R() * TAU; blob(ex + Math.cos(b) * r, ey + 2 + Math.sin(b) * r * 0.7, 1.9, 1.7, 0, 220 + 35 * R()); } } line(0, -Y, 0, -Y * 0.35, 2, 150, 1); });
+  // (a flat lacy head: small clusters of florets in a broad shallow band, on fine rays from one point below)
+  cell(UMBEL, Y => { const n = 7; for (let k = 0; k < n; k++) { const a = (k + 0.5) / n * 2 - 1, ex = a * 27, ey = Y * (0.45 + 0.15 * (1 - a * a)); line(0, -Y * 0.9, ex, ey - 3, 0.9, 120, 0.15); for (let i = 0; i < 7; i++) { const r = Math.sqrt(R()), b = R() * TAU; blob(ex + Math.cos(b) * r * 3.5, ey + Math.sin(b) * r * 8, 1.4, 3, 0, 220 + 35 * R()); } } });
   cell(LEAF, Y => leaf(0, -Y * 0.9, Y * 1.75, 22, 0, 170));
   cell(STALK, Y => { let x = 0; for (let k = 0; k < 4; k++) { const y0 = -Y + k * Y * 0.5, x1 = x + (R() - 0.5) * 3; line(x, y0, x1, y0 + Y * 0.5, 2.6, 140); x = x1; } });
   cell(MOSS, Y => { for (let i = 0; i < 70; i++) { const x = R() * 2 - 1, top = (1 - x * x) * Y * 0.8, y = -Y * 0.95 + R() * top; blob(x * 27, y, 2 + 2 * R(), 2.5 + 3 * R(), R() * TAU, 90 + 140 * Math.pow((y + Y) / (top + 1), 1.4) * (0.7 + 0.3 * R())); } });
@@ -94,7 +96,7 @@ function standing(R, tex) {
   const list = [], add = (x, y, z, dx, dy, dz, len, wid, cell, kind, c, seed = R()) => { const l = Math.hypot(dx, dy, dz) || 1; list.push([x, y, z, dx / l, dy / l, dz / l, len, wid, cell, kind, seed, c]); };
   const S = SUN;
   // the shaft: soft rays along the way to the sun, standing on the patch
-  for (let k = 0; k < 6; k++) { const a = R() * TAU, r = Math.sqrt(R()) * RAD * 0.5, x = Math.cos(a) * r, z = Math.sin(a) * r; add(x + S[0] * SHAFT / 2, S[1] * SHAFT / 2, z + S[2] * SHAFT / 2, S[0], S[1], S[2], SHAFT, 0.12 + 0.1 * R(), RAY, 0, [1, 0.78, 0.5]); }
+  for (const [w, x] of [[0.42, 0], [0.26, 0.05]]) add(x + S[0] * SHAFT / 2, S[1] * SHAFT / 2, S[2] * SHAFT / 2, S[0], S[1], S[2], SHAFT, w, RAY, 0, [1, 0.78, 0.5]);
   // motes in it
   for (let k = 0; k < (LOW ? 16 : 26); k++) { const a = R() * TAU, r = Math.sqrt(R()) * RAD * 0.5, h = 0.05 + R() * 0.55; add(Math.cos(a) * r + S[0] * h / S[1], h, Math.sin(a) * r + S[2] * h / S[1], 0, 1, 0, 0.012 + 0.008 * R(), 0.012 + 0.008 * R(), GLINT, 1, [1, 0.93, 0.76]); }
   // its ravine floor: the white flowers, their leaves, a cushion of moss, dry leaves (they come up where it rests)
@@ -105,8 +107,8 @@ function standing(R, tex) {
     // card's middle is)
     const sd = R();
     add(x, h / 2, z, lean, 1, 0, h, 0.016, STALK, 2, stalk, sd);
-    add(x, h + 0.03, z, lean, 1, 0, 0.07, 0.095, UMBEL, 2, white, sd);
-    if (R() < 0.6) { const h2 = h * (0.6 + 0.2 * R()), l2 = lean + (R() - 0.5) * 0.5; add(x + 0.015, h2 / 2, z + 0.01, l2, 1, 0.1, h2, 0.01, STALK, 2, stalk, sd); add(x + 0.015, h2 + 0.025, z + 0.01, l2, 1, 0.1, 0.06, 0.08, UMBEL, 2, white, sd); }
+    add(x, h + 0.012, z, lean, 1, 0, 0.045, 0.08, UMBEL, 2, white, sd);
+    if (R() < 0.6) { const h2 = h * (0.6 + 0.2 * R()), l2 = lean + (R() - 0.5) * 0.5; add(x + 0.015, h2 / 2, z + 0.01, l2, 1, 0.1, h2, 0.01, STALK, 2, stalk, sd); add(x + 0.015, h2 + 0.01, z + 0.01, l2, 1, 0.1, 0.04, 0.07, UMBEL, 2, white, sd); }
     for (let j = 0; j < 2; j++) { const b = R() * TAU; add(x + Math.cos(b) * 0.025, 0.025, z + Math.sin(b) * 0.025, Math.cos(b), 0.7, Math.sin(b), 0.06, 0.035, LEAF, 3, leaves[(k + j) % 3]); }
   }
   for (let k = 0; k < 2; k++) { const a = R() * TAU, r = RAD * 0.5 * R(); add(Math.cos(a) * r, 0.014, Math.sin(a) * r, 0, 1, 0, 0.035, 0.1, MOSS, 3, [0.33, 0.36, 0.17]); }
