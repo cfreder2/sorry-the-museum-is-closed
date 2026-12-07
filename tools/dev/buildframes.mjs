@@ -24,6 +24,8 @@ const ROUTES = {
   monet: ['G124A', 'G101', 'G200', 'lobby'],
   // the euro drive on to the Corot (81512) in G224, by the Seine (81539) in G201
   corot: ['G204', 'G202', 'G201', 'G226', 'G224'],
+  // from 150, two rooms off, through 160 into 161 and across to Mount's Bar-room Scene (30709) on its east wall
+  mount: ['G150', 'G160', 'G161', 'life:30709'],
 };
 const SPEED = 4;      // m/s
 const med = a => { const s = a.slice().sort((p, q) => p - q); return s.length ? s[(s.length - 1) >> 1] : NaN; };
