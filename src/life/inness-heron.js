@@ -52,7 +52,7 @@ export function* atlasJob(low = false) {
       return [clamp((1 - x / w) * 2.0 * sm(t * 8) * sm((1 - t) * 8), 0, 1), 0.9 + 0.1 * vn(u * 4, v * 6)]; },
     // a flight feather: a soft blade from its root (v = -1) to a rounded tip, the vane thinner (the light comes through it)
     (u, v) => { const t = (v + 1) / 2, w = 0.5 * Math.pow(clamp(t * 1.4, 0, 1), 0.35) * (1 - Math.pow(clamp((t - 0.72) / 0.28, 0, 1), 2) * 0.7) + 0.04, x = Math.abs(u - 0.08 * t * t);
-      const vane = clamp((1 - x / w) * 4.5, 0, 1), shaft = Math.exp(-Math.pow(x / 0.08, 2)), barbs = 0.9 + 0.1 * vn(u * 3, v * 5);
+      const vane = clamp((1 - x / (w * (0.85 + 0.3 * vn(v * 3 + 11, u * 2)))) * 2.4, 0, 1), shaft = Math.exp(-Math.pow(x / 0.08, 2)), barbs = 0.9 + 0.1 * vn(u * 3, v * 5);
       return [clamp(vane * (0.94 + 0.06 * shaft) * (0.6 + 0.4 * barbs) / 0.96 * sm(t * 6) * sm((1 - t) * 14), 0, 1), 0.92 + 0.08 * shaft]; },
     // a tuft of marsh grass: blades from a dark root fanning up, each soft and thin
     (u, v) => { let a = 0; const t = (v + 1) / 2;
@@ -159,8 +159,11 @@ export function cardMaterial({ map, mask = 'float waterIn(vec2 q) { return 1.0 -
     float back = smoothstep(-0.2, 0.8, dot(-V, uLight)), edge = 1.0 - smoothstep(0.25, 0.95, cTx.a);
     float side = 1.0;
     if (vInfo.x > 1.5) { vec3 N = normalize(vN); side = smoothstep(-0.1, 0.6, dot(N, uLight)) * smoothstep(0.6, 0.1, abs(dot(N, V))); }
-    hGold = vInfo.y * uGlow * side * (0.25 + 0.75 * back) * edge * edge * 0.42;
-    if (vInfo.x < 0.5) hGold = (hGold * 0.2 + vInfo.y * uGlow * smoothstep(0.2, 0.9, dot(-V, uLight)) * edge * edge * 0.22) * uOpen;
+    hGold = min(vInfo.y, 1.0) * uGlow * side * (0.25 + 0.75 * back) * edge * edge * 0.42;
+    // (a flight feather takes none: the wing is one dark shape; only the marks along its trailing edge, flagged with a
+    // rim over 1, catch the light behind it, so it lies round the wing's outline and not on every feather)
+    if (vInfo.x < 0.5) hGold = 0.0;
+    if (vInfo.y > 1.0) hGold = (vInfo.y - 1.0) * uGlow * (0.2 + 0.8 * back) * edge * 0.5 * uOpen;
   }
   // the reflection: only on the water, softer, broken by the ripples
   if (twin) {
@@ -253,9 +256,9 @@ export function newPose() {
 // Neck shapes (six lengths of 0.04 m, each its angle up from forward), from the base on the shoulders to the head.
 const D = Math.PI / 180;
 export const NECK = {
-  hunch: [108, 138, 118, 62, 26, 6].map(a => a * D),      // the picture's: drawn down into the shoulders, the head forward on them
+  hunch: [96, 150, 130, 40, 14, 2].map(a => a * D),      // the picture's: drawn down into the shoulders, the head forward on them
   stand: [78, 112, 128, 76, 48, 22].map(a => a * D),
-  walk: [58, 84, 112, 66, 36, 14].map(a => a * D),
+  walk: [48, 96, 128, 62, 30, 10].map(a => a * D),
   tall: [64, 94, 106, 80, 62, 46].map(a => a * D),      // drawn up to its height (the kink still in it)
   reach: [40, 52, 64, 52, 30, 10].map(a => a * D),
 };
@@ -280,16 +283,17 @@ export class Heron {
     const mk = (cell, mode, rim, col, list) => { const i = cards.take(cell, mode, rim, KIND.heron, R(), col.clone().offsetHSL(0, 0, (R() - 0.5) * 0.025)); if (mirror) cards.pair(i, KIND.mirror); list.push(i); return i; };
     // the body: dabs over an egg (fuller at the breast), its normal for each
     this.body = []; this.bodyAt = [];
-    const NB = low ? 40 : 60;
+    const NB = low ? 30 : 40;
     for (let i = 0; i < NB; i++) {
       const y = 1 - 2 * (i + 0.5) / NB, q = Math.sqrt(1 - y * y), a = i * 2.39996 + R() * 0.4;
       const n = [Math.cos(a) * q, y, Math.sin(a) * q];      // (x: forward, y: up, z: out to its left)
       const up = n[1], col = up > 0.25 ? C.back : up < -0.35 ? C.belly : C.body;
-      mk(CELL.dab, 2, up > -0.2 ? 1 : 0.35, col, this.body);
-      this.bodyAt.push({ n, s: 0.036 + 0.016 * R() });
+      mk(CELL.blot, 2, up > -0.2 ? 1 : 0.35, col, this.body);
+      this.bodyAt.push({ n, s: 0.05 + 0.014 * R() });
     }
-    // under them, a dark core of three blots along the body, so it is one mass (never seen as such: the dabs make its edge)
-    this.core = []; for (let i = 0; i < 3; i++) mk(CELL.blot, 2, 0, C.body, this.core);
+    // under them, a dark core of five blots along the body, each as big as the body is deep, so from any side (from under
+    // it too) it is one dark mass; the dabs only break its edge
+    this.core = []; for (let i = 0; i < 5; i++) mk(CELL.blot, 2, 0, C.body, this.core);
     this.plume = [];
     // the neck: a soft stroke along each length, and another over each joint, so it is one soft line
     this.neck = []; this.neckDab = [];
@@ -304,15 +308,20 @@ export class Heron {
     this.legs = [[], []];
     for (const L of this.legs) { mk(CELL.limb, 1, 0.4, C.body, L); mk(CELL.line, 1, 0.5, C.leg, L); for (let t = 0; t < 4; t++) mk(CELL.line, 1, 0.3, C.leg, L); }
     // the wings: coverts over the bones, seven secondaries along the forearm, eight primaries from the hand
-    this.wings = [0, 1].map(() => ({ cov: [], ter: [], sec: [], pri: [] }));
+    this.wings = [0, 1].map(() => ({ cov: [], ter: [], sec: [], pri: [], wash: [], j: [] }));
     for (const W of this.wings) {
       for (let i = 0; i < (low ? 6 : 8); i++) mk(CELL.limb, 1, 0.5, C.back, W.cov);
       for (let i = 0; i < 3; i++) mk(CELL.feather, 0, 1, C.wing, W.ter);
       for (let i = 0; i < (low ? 7 : 9); i++) mk(CELL.feather, 0, 1, C.wing, W.sec);
       for (let i = 0; i < (low ? 7 : 9); i++) mk(CELL.feather, 0, 1, C.wing, W.pri);
+      // soft dabs of his tone over the open wing, so its feathers are lost in it; the last row, along the trailing edge,
+      // is the only part of the wing the light behind it catches (rim over 1: lit as an outline)
+      for (let i = 0; i < (low ? 8 : 12); i++) mk(CELL.dab, 2, i % 3 === 2 ? 1.5 : 0, C.wing, W.wash);
+      // each feather a little its own: longer or shorter, turned, broader or narrower
+      for (let i = 0; i < W.ter.length + W.sec.length + W.pri.length; i++) W.j.push([1 + (R() - 0.5) * 0.36, (R() - 0.5) * 0.2, 1 + (R() - 0.5) * 0.5]);
     }
     this.all = []; for (const L of [this.core, this.body, this.plume, this.neck, this.neckDab, this.headD, this.crest, this.bill, this.tail, ...this.legs]) this.all.push(...L);
-    for (const W of this.wings) this.all.push(...W.cov, ...W.ter, ...W.sec, ...W.pri);
+    for (const W of this.wings) this.all.push(...W.cov, ...W.ter, ...W.sec, ...W.pri, ...W.wash);
     this.R = R; this.sizes = this.all.map(() => 0.92 + 0.16 * R());
     // the frame of the body, posed
     this.F = { o: new THREE.Vector3(), f: new THREE.Vector3(), u: new THREE.Vector3(), s: new THREE.Vector3() };
@@ -322,6 +331,8 @@ export class Heron {
   hide() { for (const i of this.all) this.c.off(i); }
   // a point in the body's frame (forward, up, out to its left) into the room
   _at(fw, up, lt, out) { const F = this.F; return out.copy(F.o).addScaledVector(F.f, fw).addScaledVector(F.u, up).addScaledVector(F.s, lt); }
+  // turn direction d a little about the wing's normal _n (a feather's own lie)
+  _jit(d, a) { if (!a) return d; const cs = Math.cos(a), sn = Math.sin(a); _v.crossVectors(_n, d); return d.multiplyScalar(cs).addScaledVector(_v, sn).normalize(); }
   _dir(fw, up, lt, out) { const F = this.F; return out.set(0, 0, 0).addScaledVector(F.f, fw).addScaledVector(F.u, up).addScaledVector(F.s, lt).normalize(); }
   pose(P) {
     const c = this.c, K = this.K, F = this.F;
@@ -335,13 +346,13 @@ export class Heron {
     // the body: a long slim egg, 0.26 long, 0.11 deep, 0.09 wide, its marks laid a little inside it so their soft edges
     // make its outline; the shoulders a little humped
     for (let i = 0; i < this.body.length; i++) {
-      const b = this.bodyAt[i], n = b.n, fx = n[0] * (n[0] > 0 ? 0.105 : 0.1), hump = Math.max(0, n[0] + 0.2) * Math.max(0, n[1]) * 0.018;
-      this._at((fx + 0.004) * K, (n[1] * 0.042 + hump) * K * br, n[2] * 0.034 * K * br, _a);
+      const b = this.bodyAt[i], n = b.n, fx = n[0] * (n[0] > 0 ? 0.1 : 0.095), hump = Math.max(0, n[0] + 0.2) * Math.max(0, n[1]) * 0.018;
+      this._at((fx + 0.004) * K, (n[1] * 0.036 + hump) * K * br, n[2] * 0.022 * K * br, _a);
       this._dir(n[0], n[1], n[2], _n);
       const s = b.s * K * this.sizes[i];
       c.facing(this.body[i], _a.x, _a.y, _a.z, s, s * 0.9, _n.x, _n.y, _n.z);
     }
-    for (let i = 0; i < 3; i++) { this._at((0.06 - i * 0.065) * K, (0.004 - i * 0.003) * K, 0, _a); const s = (0.1 - i * 0.012) * K; c.facing(this.core[i], _a.x, _a.y, _a.z, s * 1.05, s * 0.92, 0, 1, 0); }
+    for (let i = 0; i < 5; i++) { this._at((0.075 - i * 0.04) * K, (0.008 - i * 0.003) * K * br, 0, _a); const s = (0.125 - Math.abs(i - 1.5) * 0.012) * K * (1 + 0.15 * (P.fluff || 0)); c.facing(this.core[i], _a.x, _a.y, _a.z, s, s * 0.9, 0, 1, 0); }
     // the neck: from the base, up the front of the shoulders, each length at its angle; the upper three turned with the head
     this._at(0.092 * K, 0.03 * K, 0, _a);
     const base = _b.copy(_a); let px = 0, py = 0, pz = 0;
@@ -351,11 +362,11 @@ export class Heron {
       // (in the frame of the body's yaw, not its pitch: the neck carries itself upright whatever the body does)
       _d.set(sy * dirF + cy * dirS, up, cy * dirF - sy * dirS).normalize();
       _c.copy(base).addScaledVector(_d, SEG * K * 0.5);
-      const wid = (0.034 - j * 0.0032) * K * (1 + 0.55 * (P.fluff || 0) * (1 - j / 7));
+      const wid = (0.034 - j * 0.0032) * K * (1 + 0.9 * (P.fluff || 0) * (1 - j / 7));
       c.axial(this.neck[j], _c.x, _c.y, _c.z, _d.x, _d.y, _d.z, SEG * K * 1.9, wid, -sy, 0.5, -cy);
       // over the joint below: along the two lengths' mean
       if (j === 0) { _w.copy(_d); } else { _w.set(px + _d.x, py + _d.y, pz + _d.z).normalize(); }
-      c.axial(this.neckDab[j], base.x, base.y, base.z, _w.x, _w.y, _w.z, SEG * K * 1.3, wid * 0.92, -sy, 0.5, -cy);
+      c.axial(this.neckDab[j], base.x, base.y, base.z, _w.x, _w.y, _w.z, SEG * K * 1.3, wid * 0.8, -sy, 0.5, -cy);
       base.addScaledVector(_d, SEG * K); px = _d.x; py = _d.y; pz = _d.z;
       if (j === 1) this.nb.copy(base);
     }
@@ -400,7 +411,7 @@ export class Heron {
       _d.subVectors(_c, _a); let l = _d.length(); _d.divideScalar(l || 1);
       c.axial(legs[0], (_a.x + _c.x) / 2, (_a.y + _c.y) / 2, (_a.z + _c.z) / 2, _d.x, _d.y, _d.z, l * 1.15, 0.022 * K, F.f.x, 0, F.f.z);
       _d.subVectors(_b, _c); l = _d.length(); _d.divideScalar(l || 1);
-      c.axial(legs[1], (_b.x + _c.x) / 2, (_b.y + _c.y) / 2, (_b.z + _c.z) / 2, _d.x, _d.y, _d.z, l * 1.12, 0.0095 * K, F.f.x, 0, F.f.z);
+      c.axial(legs[1], (_b.x + _c.x) / 2, (_b.y + _c.y) / 2, (_b.z + _c.z) / 2, _d.x, _d.y, _d.z, l * 1.12, 0.012 * K, F.f.x, 0, F.f.z);
       // the toes: three forward, one back; curled in as the foot is lifted
       const curl = sm(P.lift[L] || 0), fy = sy, fz = cy;
       for (let t = 0; t < 4; t++) {
@@ -434,23 +445,32 @@ export class Heron {
       for (let i = 0; i < W.ter.length; i++) {
         const f = (i + 0.6) / W.ter.length; _c.lerpVectors(pts[0], pts[1], f);
         this._dir(lerp(-1, -0.3, op), lerp(0.15, -0.95, op), side * lerp(0.05, 0.02, op), _w);
-        const len = lerp(0.05, 0.085, op) * K;
+        const jj = W.j[i], len = lerp(0.05, 0.085 * jj[0], op) * K; this._jit(_w, jj[1] * op);
         c.planar(W.ter[i], _c.x + _w.x * len * 0.42, _c.y + _w.y * len * 0.42, _c.z + _w.z * len * 0.42, _w.x, _w.y, _w.z, _n.x, _n.y, _n.z, len, 0.062 * K);
       }
       // secondaries: from the forearm, trailing back (and down as it opens)
       for (let i = 0; i < W.sec.length; i++) {
         const f = (i + 0.5) / W.sec.length; _c.lerpVectors(pts[1], pts[2], f);
         this._dir(lerp(-1, -0.2, op), lerp(0.12, -0.98, op), side * lerp(0.04, 0.04 + 0.14 * f, op), _w);
-        const len = lerp(0.06, 0.095 + 0.008 * f, op) * K;
-        c.planar(W.sec[i], _c.x + _w.x * len * 0.45, _c.y + _w.y * len * 0.45, _c.z + _w.z * len * 0.45, _w.x, _w.y, _w.z, _n.x, _n.y, _n.z, len, 0.066 * K);
+        const jj = W.j[W.ter.length + i], len = lerp(0.06, (0.095 + 0.008 * f) * jj[0], op) * K; this._jit(_w, jj[1] * op);
+        c.planar(W.sec[i], _c.x + _w.x * len * 0.45, _c.y + _w.y * len * 0.45, _c.z + _w.z * len * 0.45, _w.x, _w.y, _w.z, _n.x, _n.y, _n.z, len, 0.066 * K * jj[2]);
       }
       // primaries: from the hand, fanning from back to out along it as it opens
       for (let i = 0; i < W.pri.length; i++) {
         const f = i / (W.pri.length - 1), k = f * fan;
         _c.lerpVectors(pts[2], pts[3], 0.05 + 0.95 * f);
         this._dir(lerp(-0.98, lerp(-0.15, 0.0, k), op), lerp(0.06, lerp(-0.95, -0.12, k) - droop * 0.4, op), side * lerp(0.05 + 0.02 * f, lerp(0.3, 0.99, k), op), _w);
-        const len = lerp(0.08, 0.13 + 0.03 * Math.sin(Math.PI * f), op) * K;
-        c.planar(W.pri[i], _c.x + _w.x * len * 0.45, _c.y + _w.y * len * 0.45, _c.z + _w.z * len * 0.45, _w.x, _w.y, _w.z, _n.x, _n.y, _n.z, len, 0.056 * K);
+        const jj = W.j[W.ter.length + W.sec.length + i], len = lerp(0.08, (0.13 + 0.03 * Math.sin(Math.PI * f)) * jj[0], op) * K; this._jit(_w, jj[1] * op);
+        c.planar(W.pri[i], _c.x + _w.x * len * 0.45, _c.y + _w.y * len * 0.45, _c.z + _w.z * len * 0.45, _w.x, _w.y, _w.z, _n.x, _n.y, _n.z, len, 0.056 * K * jj[2]);
+      }
+      // the wash over it: rows from the leading edge to the trailing edge, across the span; gone into the body when folded
+      const nw = W.wash.length, cols = nw / 3;
+      for (let i = 0; i < nw; i++) {
+        const col = i / 3 | 0, row = i % 3, f = (col + 0.5) / cols * 2.6, j = Math.min(2, Math.floor(f));
+        _c.lerpVectors(pts[j], pts[j + 1], f - j);
+        this._dir(-0.2, -1, 0, _w); _c.addScaledVector(_w, (0.02 + row * 0.04) * K * op);
+        const sz = (0.075 - row * 0.008) * K * this.sizes[i] * (0.3 + 0.7 * op);
+        c.facing(W.wash[i], _c.x, _c.y, _c.z, sz, sz * 0.85, _n.x, _n.y, _n.z);
       }
     }
   }

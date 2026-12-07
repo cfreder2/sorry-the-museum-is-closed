@@ -11,7 +11,7 @@
 // at where it is going, never at the player (if the toy is where its bill points, it looks the other way), and it does
 // not come up to anyone. A robot's lamp on it and it draws itself up and walks off, unhurried, as a heron leaves a
 // stranger, with longer strides, not faster feet; it is not chased, cornered or frightened, and it never flies or
-// strikes. It leaves a few wet prints behind it, which dry: follow them and it is at the end of them. Walked home by the
+// strikes. It leaves a few wet prints behind it, a faint gold where its water caught the light, which dry: follow them and it is at the end of them. Walked home by the
 // toy it wades back in under its picture.
 //
 // Two draw calls: the heron and its reflection (about 300 cards, two triangles each), and its water.
@@ -21,7 +21,7 @@ import { rng } from '../paintlife.js';
 import { LOWMEM } from '../budget.js';
 import { atlasJob, atlasTexture, cardMaterial, Cards, Heron, newPose, neckMix, gait, NECK } from '../life/inness-heron.js';
 
-const TAU = Math.PI * 2, K = 1.3, POOL = 0.46;
+const TAU = Math.PI * 2, K = 1.3, POOL = 0.36;
 const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // its water, round, its edge ragged (q: metres from its middle)
@@ -48,7 +48,7 @@ escapeFor(64724, {
     // the heron and its reflection
     const mat = B.mat = cardMaterial({ map: atlasTexture(), mask: MASK }), mu = mat.userData.u;
     mu.uLight.value.set(0, -1, 0); mu.uGold.value.copy(col('#e0a048', 0.2)); mu.uWaterTone.value.copy(col('#1c1007', 0.15)); mu.uForm.value = 1; mu.uMist.value = 0;
-    const C = B.C = new Cards(low ? 270 : 320, mat, low);
+    const C = B.C = new Cards(low ? 290 : 380, mat, low);
     const hc = { body: col('#24150a', 0.1), back: col('#33210f', 0.12), belly: col('#2a1a0c', 0.1), plume: col('#3a2814', 0.12), bill: col('#4a3418', 0.15), leg: col('#2a1b0e', 0.1), wing: col('#2e1d0e', 0.12) };
     B.H = new Heron(C, { K, colors: hc, low, seed: 64724 });
     C.mesh.count = C.used; C.done(); C.mesh.renderOrder = 6; group.add(C.mesh);
@@ -68,7 +68,7 @@ escapeFor(64724, {
     vec3 V = normalize(cameraPosition - vW); float fres = pow(1.0 - clamp(V.y, 0.0, 1.0), 1.5);
     float rip = 0.93 + 0.07 * sin(vQ.y * 97.0 + 4.0 * sin(vQ.x * 5.0 + uT * 0.45) + uT * 1.3);
     float gl = uGlow * (0.35 + 0.65 * fres) * rip * (0.55 + 0.45 * smoothstep(0.38, 0.0, length(vQ - vec2(0.0, -0.06))));
-    vec3 c = mix(mix(uDeep, uDusk, n * 0.4), uGold, clamp(gl * 0.6, 0.0, 1.0));
+    vec3 c = mix(mix(uDeep, uDusk, n * 0.4), uGold, clamp(gl * 0.45, 0.0, 1.0));
     for (int i = 0; i < 2; i++) { vec4 R = uRing[i]; if (R.w <= 0.0) continue; vec2 rq = vQ - R.xy; float d = length(rq) - R.z, an = atan(rq.y, rq.x); c += uGold * R.w * (0.45 + 0.55 * smoothstep(-0.3, 0.8, sin(an * 3.0 + R.x * 17.0))) * (exp(-pow(d / 0.0045, 2.0)) * 0.6 - exp(-pow((d + 0.011) / 0.007, 2.0)) * 0.25); }
     c += uGold * 0.12 * uGlow * exp(-pow(wi / 0.007, 2.0));
     hCol = c; hA = a * 0.96;
@@ -128,7 +128,7 @@ escapeFor(64724, {
   hide(L, S2) { S2.out = true; if (S2.heron && S2.done === true) { S2.heron.hide(); S2.cards.flush(); } },
 
   // a wet print now and then, left and right, that dries
-  trail(E) { return { color: '#2a2016', size: 0.03, long: 1.3, cell: KCELL.dab, every: 0.24, life: 12, side: 0.03, turn: 0 }; },
+  trail(E) { return { color: '#8a6a3c', size: 0.026, long: 1.3, cell: KCELL.dab, every: 0.24, life: 10, side: 0.03, turn: 0 }; },
 
   // the water at its feet; and now and then, far down in its throat, a heron's low croak, quietly
   voice(E, k, vol) {

@@ -68,10 +68,10 @@ const TRUNKS = [[-0.414, 0.016], [-0.295, 0.012], [-0.111, 0.018], [-0.076, 0.01
 const MASK = /* glsl */`
 float smaxk(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return max(a, b) + h * h * k * 0.25; }
 float waterIn(vec2 q) {
-  vec2 a = vec2(-0.215, -0.08), b = vec2(-0.12, 0.62), pa = q - a, ba = b - a;
+  vec2 a = vec2(-0.215, -0.08), b = vec2(0.04, 0.6), pa = q - a, ba = b - a;
   float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
-  float ch = 0.055 + 0.055 * h + 0.01 * sin(q.y * 23.0 + 1.3) - length(pa - ba * h);
-  vec2 e = (q - vec2(0.03, 0.95)) / vec2(0.68, 0.38); float an = atan(e.y, e.x);
+  float ch = 0.05 + 0.04 * h + 0.01 * sin(q.y * 23.0 + 1.3) - length(pa - ba * h);
+  vec2 e = (q - vec2(0.12, 0.92)) / vec2(0.5, 0.28); float an = atan(e.y, e.x);
   float pool = (1.0 + 0.07 * sin(3.0 * an + 0.7) + 0.05 * sin(5.0 * an + 2.0) + 0.025 * sin(9.0 * an + 0.4) - length(e)) * 0.3;
   return smaxk(ch, pool, 0.12);
 }`;
@@ -83,15 +83,15 @@ float groundIn(vec2 q, float n) {
   return smaxk(g, band, 0.1) + (n - 0.5) * 0.07;
 }`;
 // ---- the heron's way: out of the strip of water and into the pool (u, out)
-const WAY = [[-0.215, 0.24], [-0.17, 0.42], [-0.08, 0.6], [0.02, 0.76], [0.1, 0.9], [0.15, 1.0]];
+const WAY = [[-0.2, 0.24], [-0.1, 0.36], [0.0, 0.48], [0.1, 0.62], [0.19, 0.78], [0.24, 0.92]];
 const FACE = [-1.1, 1];                                   // the way it faces to open its wings: the room, a little left
 // ---- the timeline (seconds of show)
 const T = { spread: [0, 1.7], kindle: [0.5, 2.4], reeds: [0.3, 1.6], mist: [0.6, 2.6], form: [0.9, 2.2], alert: [2.0, 2.6],
-  walk: [2.5, 5.4], turn: [5.3, 5.95], tall: [5.75, 6.3], open: [6.2, 7.1], peak: 7.0, fold: [8.3, 9.25], home: [9.0, 9.9], hunch: [9.2, 10.2], settle: [8.4, 10.4] };
+  walk: [2.5, 5.4], turn: [5.3, 5.95], tall: [5.75, 6.3], open: [6.2, 7.1], peak: 7.0, fold: [8.3, 9.25], home: [9.0, 10.6], hunch: [9.4, 10.9], settle: [8.4, 11.0] };
 const K = 1.3, STRIDE = 0.25, RING = 2.6;
 // ---- the brush: clumps of his marsh grass along the edges of the water [u, out, tufts, height]
-const BRUSH = [[-0.43, 0.16, 4, 0.2], [0.0, 0.2, 3, 0.15], [-0.7, 0.66, 5, 0.24], [-0.6, 1.18, 3, 0.15], [0.7, 0.7, 4, 0.2], [0.7, 1.14, 3, 0.15], [0.36, 1.36, 3, 0.1], [0.42, 0.5, 3, 0.13], [-0.3, 1.36, 2, 0.09]];
-const MIST = [[-0.5, 0.62, 0.07, 0.8, 0.12, 0.2], [0.1, 0.7, 0.05, 0.95, 0.11, 0.18], [0.45, 0.95, 0.09, 0.7, 0.12, 0.16], [-0.25, 1.05, 0.12, 0.85, 0.14, 0.14], [0.25, 1.22, 0.06, 0.8, 0.1, 0.16], [-0.55, 0.32, 0.1, 0.6, 0.12, 0.12], [0.0, 0.32, 0.16, 0.7, 0.13, 0.1]];
+const BRUSH = [[-0.43, 0.16, 4, 0.2], [0.02, 0.22, 3, 0.15], [-0.48, 0.78, 5, 0.24], [-0.3, 1.14, 3, 0.15], [0.66, 0.8, 4, 0.2], [0.56, 1.13, 3, 0.15], [0.26, 1.27, 3, 0.1], [0.4, 0.5, 3, 0.13], [-0.08, 1.24, 2, 0.09]];
+const MIST = [[0.24, 0.96, 0.05, 0.55, 0.09, 0.24], [-0.5, 0.62, 0.07, 0.8, 0.12, 0.2], [0.1, 0.7, 0.05, 0.95, 0.11, 0.18], [0.45, 0.95, 0.09, 0.7, 0.12, 0.16], [-0.25, 1.05, 0.12, 0.85, 0.14, 0.14], [0.25, 1.22, 0.06, 0.8, 0.1, 0.16], [-0.55, 0.32, 0.1, 0.6, 0.12, 0.12], [0.0, 0.32, 0.16, 0.7, 0.13, 0.1]];
 let TOLD = false;
 
 lifeFor(64724, {
@@ -133,9 +133,9 @@ lifeFor(64724, {
       const F = (u, o) => L.floor(u, o).toArray(), a = F(-1.15, -0.06), b = F(1.1, -0.06), c = F(1.1, 1.7), d = F(-1.15, 1.7);
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3));
       const u = this.wu = { tEarth: { value: earth }, uO: { value: L.floor(0, 0) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) }, uSpread: { value: 0 }, uKindle: { value: 0 }, uGlow: { value: 0 }, uT: { value: 0 }, uRip: { value: 1 },
-        uRing: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uGold: { value: col('#b0722e', 0.2) }, uDeep: { value: col('#170d05', 0.1) }, uDusk: { value: col('#2e1b0c', 0.15) } };
+        uRing: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uGold: { value: col('#9c6228', 0.2) }, uDeep: { value: col('#140b04', 0.1) }, uDusk: { value: col('#2e1b0c', 0.15) } };
       const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
-      const trunks = TRUNKS.map(([tu, w]) => `tr *= 1.0 - 0.62 * smoothstep(${(w * 1.6).toFixed(4)}, ${(w * 0.25).toFixed(4)}, abs(q.x + wob - (${tu.toFixed(3)}))) * smoothstep(1.5, 0.2, q.y);`).join('\n    ');
+      const trunks = TRUNKS.map(([tu, w], i) => { const k = 0.3 + 0.45 * ((i * 0.618) % 1), reach = 0.7 + 0.8 * ((i * 0.377 + 0.2) % 1); return `tr *= 1.0 - ${k.toFixed(3)} * smoothstep(${(w * 1.6).toFixed(4)}, ${(w * 0.25).toFixed(4)}, abs(q.x + wob - (${tu.toFixed(3)}))) * smoothstep(${reach.toFixed(2)}, 0.15, q.y);`; }).join('\n    ');
       m.onBeforeCompile = sh => {
         Object.assign(sh.uniforms, u);
         sh.vertexShader = 'varying vec3 vW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -157,10 +157,11 @@ lifeFor(64724, {
     float tr = 1.0;
     ${trunks}
     float rip = 0.93 + 0.07 * sin(q.y * 97.0 + 4.0 * sin(q.x * 5.0 + q.y * 3.0 + uT * 0.45 * uRip) + uT * 1.3 * uRip);
-    float band = 0.15 + 0.85 * exp(-pow((q.y - 0.62) / 0.42, 2.0));
+    vec2 sl = vec2(0.2, 1.0) - vec2(-0.215, 0.0), sq = q - vec2(-0.215, 0.0); float sd = length(sq - sl * clamp(dot(sq, sl) / dot(sl, sl), 0.0, 1.0));
+    float band = (0.12 + 0.88 * exp(-pow(sd / (0.09 + 0.05 * e2.a), 2.0))) * (0.6 + 0.4 * exp(-pow((q.y - 0.6) / 0.5, 2.0)));
     float kin = smoothstep(0.0, 0.3, uKindle * 2.4 - q.y);
-    float gl = uGlow * kin * band * tr * rip * (0.3 + 0.7 * fres) * (0.85 + 0.3 * (e1.a - 0.5));
-    vec3 water = mix(mix(uDeep, uDusk, e2.a * 0.5), uGold, clamp(gl * 0.78, 0.0, 1.0));
+    float gl = uGlow * kin * band * tr * rip * (0.3 + 0.7 * fres) * (0.7 + 0.6 * (e1.a - 0.5));
+    vec3 water = mix(mix(uDeep, uDusk, e2.a * 0.5), uGold, clamp(gl * 0.62, 0.0, 1.0));
     for (int i = 0; i < 6; i++) { vec4 R = uRing[i]; if (R.w <= 0.0) continue; vec2 rq = q - R.xy; float d = length(rq) - R.z, an = atan(rq.y, rq.x); float brk = 0.45 + 0.55 * smoothstep(-0.3, 0.8, sin(an * 3.0 + R.x * 17.0) * 0.6 + sin(an * 5.0 + R.y * 11.0) * 0.4); water += uGold * R.w * brk * (exp(-pow(d / 0.0045, 2.0)) * 0.6 - exp(-pow((d + 0.011) / 0.007, 2.0)) * 0.25); }
     water += uGold * 0.14 * uGlow * kin * exp(-pow(wi / 0.007, 2.0));      // (the light along its edge)
     hCol = mix(ground, water, wa); hA = max(ga * 0.95, wa);
@@ -172,7 +173,7 @@ lifeFor(64724, {
     }
     yield;
     // ---- the marks: the heron, the brush, the haze, and the reflections
-    const nB = BRUSH.reduce((n, b) => n + b[2], 0), H0 = low ? 130 : 170, n = 2 * H0 + 2 * nB + MIST.length;
+    const nB = BRUSH.reduce((n, b) => n + b[2], 0), H0 = low ? 150 : 180, n = 2 * H0 + 2 * nB + MIST.length;
     const mat = this.mat = cardMaterial({ map: atlasTexture(), mask: MASK });
     const mu = mat.userData.u; mu.uFloor.value = L.y; mu.uMaskO.value.copy(L.floor(0, 0)); mu.uAx.value.set(L.tx, L.tz, L.nx, L.nz);
     mu.uLight.value.set(-L.nx, 0.25, -L.nz).normalize(); mu.uGold.value.copy(col('#e0a048', 0.2)); mu.uWaterTone.value.copy(col('#1c1007', 0.15));
@@ -184,7 +185,7 @@ lifeFor(64724, {
     this.tufts = [];
     for (const [bu, bo, k, h] of BRUSH) for (let i = 0; i < k; i++) {
       const blade = i % 2 === 1, c = col(blade ? '#2a1d0c' : (i % 3 ? '#2a1a0b' : '#34230f'), 0.1).offsetHSL(0, 0, (R() - 0.5) * 0.02);
-      const id = C.take(blade ? CELL.tuft : CELL.scrub, blade ? 1 : 2, blade ? 0.5 : 0.35, KIND.reed, blade ? R() : (R() - 0.5) * 0.02, c);      // (a mound is not turned: it sits on its flat foot) C.pair(id, KIND.reedMirror);
+      const id = C.take(blade ? CELL.tuft : CELL.scrub, blade ? 1 : 2, blade ? 0.5 : 0.35, KIND.reed, blade ? R() : (R() - 0.5) * 0.02, c); C.pair(id, KIND.reedMirror);      // (a mound is not turned: it sits on its flat foot)
       const a = R() * 6.283, rr = 0.03 + 0.05 * R();
       this.tufts.push({ id, blade, u: bu + Math.cos(a) * rr, out: bo + Math.sin(a) * rr * 0.7, h: h * (blade ? 1.1 : 0.62) * (0.75 + 0.4 * R()), lean: (R() - 0.5) * 0.4, lo: (R() - 0.5) * 0.3, w: blade ? 0.6 + 0.3 * R() : 1.5 + 0.6 * R(), d: R() * 0.5 });
     }
@@ -319,9 +320,12 @@ lifeFor(64724, {
     const nod = go * Math.sin((d / STRIDE) * Math.PI * 2 * 2 - 0.6);      // (the head goes forward, then holds, with each step)
     P.neck[4] -= 0.1 * nod; P.neck[5] -= 0.06 * nod;
     P.head = -0.05 + 0.08 * tall - 0.04 * go;
-    P.pitch = lerp(0.5, 0.32, alert) * (1 - hunch) + 0.52 * hunch * (1 - tall) + 0.7 * tall * (1 - hunch) - 0.08 * go;      // (nose up: the tail down, as a heron stands)
+    // as he painted it, before and after: squat, low on its legs, its body near level, its neck drawn right down
+    const squat = Math.max(1 - alert, hunch) * (1 - tall) * (1 - go);
+    P.pitch = lerp(0.42, 0.32, alert) * (1 - squat) * (1 - tall) + 0.16 * squat + 0.7 * tall * (1 - hunch) - 0.08 * go;      // (nose up: the tail down, as a heron stands)
     P.fluff = Math.max(1 - alert, hunch) * (1 - go);
-    P.by = lerp(0.3, 0.315, alert) - 0.012 * hunch + 0.012 * tall + bob / K;
+    P.by = lerp(0.3, 0.315, alert) - 0.075 * squat + 0.012 * tall + bob / K;
+    if (squat > 0) for (const f of P.feet) { f.x -= Math.sin(yaw) * 0.035 * K * squat; f.z -= Math.cos(yaw) * 0.035 * K * squat; }      // (its feet under it)
     // the wings: open wide in the light, a while; then folded
     const oT = calm ? [T.open[0], T.open[1] + 0.5] : T.open, fT = calm ? [T.fold[0], T.fold[1] + 0.5] : T.fold;
     let wing = sm(t, oT[0], oT[1]) * (1 - sm(t, fT[0], fT[1]));
