@@ -21,7 +21,7 @@
 //                  parallels of a star chart over it, and the museums of the galaxy, small glowing gallery marks in the
 //                  visitors' green, faint routes between them, a few named in the visitors' numerals. On the Sun's arm,
 //                  two together: the Art Institute on Earth, and this one, pulsing. It turns, very slowly (Reduce
-//                  motion: still). Sharp up close: a fine layer of stars over it, and the marks are points drawn crisp.
+//                  motion: still). Sharp up close: a fine layer of stars over it, and the marks are drawn crisp, lying on the dome.
 //
 // Lit by the dome's one light and its own glow: nothing here adds a light (emissive and additive only).
 
@@ -189,11 +189,14 @@ function galleryGlyph() {
     draw('rgba(2,12,6,0.85)', 2.2); draw(GLYPH_GREEN, 0);
   });
 }
-const MARK_V = `attribute float size; attribute float pulse; uniform float uScale; varying float vP;
-void main() { vP = pulse; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = size * (pulse > 0.5 ? 2.6 : 1.0) * uScale / max(0.1, -mv.z); }`;
-const MARK_F = `uniform sampler2D map; uniform float uT; uniform float uCalm; varying float vP;
+// The marks lie on the dome (the owner, 2026-12-08: "the house logos are not on the actual dome"): each a small patch of
+// the shell itself, 2 cm in from it, its foot towards the rim and its pediment towards the crown, so it is drawn into the
+// map from every camera (no longer a point turned to the eye, standing out in front of the surface).
+const MARK_V = `attribute float pulse; varying float vP; varying vec2 vQ;
+void main() { vP = pulse; vQ = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const MARK_F = `uniform sampler2D map; uniform float uT; uniform float uCalm; varying float vP; varying vec2 vQ;
 void main() {
-  vec2 q = vec2(gl_PointCoord.x, 1.0 - gl_PointCoord.y); vec4 c = vec4(0.0);
+  vec2 q = vQ; vec4 c = vec4(0.0);
   if (vP > 0.5) {
     vec2 g = (q - 0.5) * 2.6 + 0.5; if (g.x >= 0.0 && g.x <= 1.0 && g.y >= 0.0 && g.y <= 1.0) c = texture2D(map, g);
     float d = length(q - 0.5) * 2.0, ph = fract(uT * 0.4), r = uCalm > 0.5 ? 0.62 : 0.42 + 0.55 * ph, a = uCalm > 0.5 ? 0.55 + 0.2 * sin(uT * 1.2) : (1.0 - ph);
@@ -214,12 +217,23 @@ function buildGalaxy(D, lowmem) {
   mat.userData.bright = { value: 1 };
   mat.customProgramCacheKey = () => 'moongalaxy';
   const shellIn = new THREE.Mesh(geo, mat); g.add(shellIn);
-  // the marks, crisp at any distance
-  const n = marks.length, pos = new Float32Array(n * 3), size = new Float32Array(n), pulse = new Float32Array(n), d = new THREE.Vector3();
-  marks.forEach((m, i) => { toDir(m.rho, m.phi, d).multiplyScalar(D.IN - 0.06); pos.set([d.x, d.y, d.z], i * 3); size[i] = m.kind === 'museum' ? 0.85 : 1.15; pulse[i] = m.kind === 'moon' ? 1 : 0; });
-  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); pg.setAttribute('size', new THREE.BufferAttribute(size, 1)); pg.setAttribute('pulse', new THREE.BufferAttribute(pulse, 1));
-  const pm = new THREE.ShaderMaterial({ vertexShader: MARK_V, fragmentShader: MARK_F, uniforms: { map: { value: galleryGlyph() }, uScale: { value: 500 }, uT: { value: 0 }, uCalm: { value: 0 } }, transparent: true, depthWrite: false });
-  const pts = new THREE.Points(pg, pm); pts.frustumCulled = false; pts.renderOrder = 2; g.add(pts);
+  // the marks, on the shell: a patch each (G x G quads bent to the sphere, 2 cm in), seen from inside the right way round
+  // (u to the viewer's right, v up towards the crown). Sizes as before: a museum 0.85 m, the two of ours 1.15 m, and the
+  // pulsing one's patch 2.6 times that for its ring.
+  const G = 4, R = D.IN - 0.02, pos = [], uvs = [], pul = [], idx = [], n0 = new THREE.Vector3(), e = new THREE.Vector3(), r = new THREE.Vector3(), w = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+  for (const m of marks) {
+    toDir(m.rho, m.phi, n0); e.copy(Y).addScaledVector(n0, -n0.y).normalize(); r.crossVectors(n0, e);
+    const half = (m.kind === 'museum' ? 0.85 : 1.15) * (m.kind === 'moon' ? 2.6 : 1) / 2, base = pos.length / 3, p = m.kind === 'moon' ? 1 : 0;
+    for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) {
+      const s = i / G, t = j / G;
+      w.copy(n0).multiplyScalar(R).addScaledVector(r, (s * 2 - 1) * half).addScaledVector(e, (t * 2 - 1) * half).setLength(R);
+      pos.push(w.x, w.y, w.z); uvs.push(s, t); pul.push(p);
+    }
+    for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const a = base + j * (G + 1) + i; idx.push(a, a + 1, a + G + 1, a + 1, a + G + 2, a + G + 1); }      // (wound to face in, to the room)
+  }
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); pg.setAttribute('pulse', new THREE.Float32BufferAttribute(pul, 1)); pg.setIndex(idx);
+  const pm = new THREE.ShaderMaterial({ vertexShader: MARK_V, fragmentShader: MARK_F, uniforms: { map: { value: galleryGlyph() }, uT: { value: 0 }, uCalm: { value: 0 } }, transparent: true, depthWrite: false });
+  const pts = new THREE.Mesh(pg, pm); pts.name = 'galaxy marks'; pts.frustumCulled = false; pts.renderOrder = 2; g.add(pts);
   g.position.y = D.WALL;
   return { group: g, mat, marks, pm };
 }
@@ -319,6 +333,32 @@ function cabinetBay(nItems) {
   return { wood, gilt, glass, back, fill, lamp, spots: order };
 }
 
+// The flat run of the drum, where the pictures hang: from the first pilaster to the last, N facets of df each, every bay
+// an odd number of them (one, for the usual twenty) so a facet is centred on each picture. Each facet touches the circle
+// of radius D.IN at its middle; its corners are at RV (= D.IN / cf). None if the bays are too wide to keep the corners
+// inside the drum's wall (no more than ~0.36 rad a facet: 11 cm out at 20 pictures, 25 at the widest).
+function facets(D, L) {
+  const pl = L.pilasters; if (!pl || pl.length < 2) return null;
+  const cnt = pl.length - 1, da = (pl[cnt] - pl[0]) / cnt; let m = Math.max(1, Math.ceil(da / 0.36 - 1e-6)); if (m % 2 === 0) m++;
+  const df = da / m, cf = Math.cos(df / 2);
+  return { A0: pl[0], A1: pl[cnt], N: cnt * m, df, cf, RV: D.IN / cf };
+}
+// The floor: the circle, out to the facets' corners along the flat run (a fan from the middle; its UVs as a circle of
+// radius D.IN's, so the floor's picture lies as it did).
+function floorDisc(D, F, DOOR_A) {
+  const pts = [], add = (a, r) => pts.push([Math.sin(a) * r, Math.cos(a) * r]);
+  if (!F) for (let i = 0; i < 96; i++) add(i / 96 * TAU, D.IN);
+  else {
+    const round = (t0, t1) => { const n = Math.max(2, Math.ceil(96 * (t1 - t0) / TAU)); for (let i = 0; i < n; i++) add(t0 + (t1 - t0) * i / n, D.IN); };
+    round(F.A1 - TAU, F.A0);
+    add(F.A0, D.IN); for (let i = 0; i <= F.N; i++) add(F.A0 + i * F.df, F.RV + 0.01); add(F.A1, D.IN);
+  }
+  const pos = [], uv = [], u = (x, z) => [(x / D.IN + 1) / 2, (-z / D.IN + 1) / 2];
+  for (let i = 0; i < pts.length; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length]; pos.push(0, 0, 0, x0, 0, z0, x1, 0, z1); uv.push(0.5, 0.5, ...u(x0, z0), ...u(x1, z1)); }      // (wound to face up)
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+  void DOOR_A; return g;
+}
+
 // ------------------------------------------------------------------ the room --
 /** d: the dome's group (its origin the dome's centre on the floor); L: domeLayout(); opts: { lowmem, nBooks, nItems,
  * lampMat, edge (gilt) }. Returns what src/moon.js hands on: the materials setLights turns up, the hang, the spots. */
@@ -328,32 +368,49 @@ export function buildDomeInside(d, D, L, opts) {
   const stone = std(0xe9dfc6, { roughness: 0.55, emissive: 0x1a160e, emissiveIntensity: 0.6 });
   const wood = std(0x4a2c1a, { roughness: 0.55, emissive: 0x120804, emissiveIntensity: 0.6 });
   const giltG = [], stoneG = [], woodG = [], lampG = [];
-  // the drum's inside
+  // the drum's inside. Where the pictures hang it is flat, a facet to each bay, pilasters at the corners (the owner,
+  // 2026-12-08: "animations angle on the moon base seems off"): a picture's show is staged on a straight wall and a flat
+  // floor in front of it (src/paintlife.js), and its label, lamp and glow are laid along the wall; on the round drum the
+  // wall curved away from all of them. Each facet is tangent to the old circle at its picture (where layout.slots hang
+  // them), its corners a little further out (in the drum's thickness); the reading and cabinet bays and the door, round.
+  const F = facets(D, L), ROUND = TAU - 2 * DOOR_A;
   const wallInTex = wallTexture(D, lowmem); wallInTex.wrapS = THREE.RepeatWrapping; wallInTex.repeat.set(12, 1);
-  const wallIn = new THREE.CylinderGeometry(D.IN, D.IN, D.WALL, 120, 1, true, DOOR_A, TAU - 2 * DOOR_A); wallIn.translate(0, D.WALL / 2, 0);
+  // a piece of the drum from angle t0 to t1, n sides, radius r; its u in the whole drum's measure (the damask runs on)
+  const drumPiece = (t0, t1, n, r, flat) => { let g = new THREE.CylinderGeometry(r, r, D.WALL, n, 1, true, t0, t1 - t0); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (t0 - DOOR_A + uv.getX(i) * (t1 - t0)) / ROUND); g.translate(0, D.WALL / 2, 0); if (flat) { g = g.toNonIndexed(); g.computeVertexNormals(); } return g; };
+  const roundN = (t0, t1) => Math.max(2, Math.ceil(120 * (t1 - t0) / TAU));
+  const wallIn = merge(F ? [drumPiece(DOOR_A, F.A0, roundN(DOOR_A, F.A0), D.IN), drumPiece(F.A0, F.A1, F.N, F.RV, true), drumPiece(F.A1, TAU - DOOR_A, roundN(F.A1, TAU - DOOR_A), D.IN)] : [drumPiece(DOOR_A, TAU - DOOR_A, 120, D.IN)]);
   const wallInMat = std(0xffffff, { map: wallInTex, side: THREE.BackSide, roughness: 0.8, emissive: 0x1c0a0c, emissiveIntensity: 0.5 });
   d.add(new THREE.Mesh(wallIn, wallInMat));
   { const lin = new THREE.CylinderGeometry(D.IN, D.IN, D.WALL - D.DOOR_H, 12, 1, true, -DOOR_A, 2 * DOOR_A), uv = lin.attributes.uv;      // (and over the door, the same wall)
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2 * DOOR_A / TAU, (D.DOOR_H + uv.getY(i) * (D.WALL - D.DOOR_H)) / D.WALL);
     lin.translate(0, D.DOOR_H + (D.WALL - D.DOOR_H) / 2, 0); d.add(new THREE.Mesh(lin, wallInMat)); }
-  // the mouldings, round the drum but the door: skirting, dado rail, picture rail, cornice (a lathe each, in one mesh each)
-  const ring = (pts, mat) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 120, DOOR_A, TAU - 2 * DOOR_A);
+  // the mouldings, round the drum but the door: skirting, dado rail, picture rail, cornice (a lathe each, in one mesh each;
+  // along the facets, a polygon held the same depth off the wall)
+  const lathe = (pts, n, t0, t1, k = 1) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r * k, y)), n, t0, t1 - t0);
+  const ring = pts => F ? [lathe(pts, roundN(DOOR_A, F.A0), DOOR_A, F.A0), lathe(pts, F.N, F.A0, F.A1, 1 / F.cf), lathe(pts, roundN(F.A1, TAU - DOOR_A), F.A1, TAU - DOOR_A)] : [lathe(pts, 120, DOOR_A, TAU - DOOR_A)];
   const I = D.IN - 0.002;
-  giltG.push(ring([[I, WALLS.dado - 0.03], [I - 0.035, WALLS.dado - 0.02], [I - 0.04, WALLS.dado + 0.02], [I, WALLS.dado + 0.035]]), ring([[I, WALLS.rail - 0.025], [I - 0.04, WALLS.rail - 0.015], [I - 0.045, WALLS.rail + 0.02], [I, WALLS.rail + 0.035]]));
-  woodG.push(ring([[I, 0], [I - 0.03, 0], [I - 0.03, WALLS.skirt], [I, WALLS.skirt + 0.02]]));
-  stoneG.push(ring([[I, WALLS.frieze], [I - 0.06, WALLS.frieze + 0.04], [I - 0.08, WALLS.frieze + 0.12], [I - 0.2, D.WALL - 0.1], [I - 0.32, D.WALL - 0.04], [I - 0.32, D.WALL]]));
+  giltG.push(...ring([[I, WALLS.dado - 0.03], [I - 0.035, WALLS.dado - 0.02], [I - 0.04, WALLS.dado + 0.02], [I, WALLS.dado + 0.035]]), ...ring([[I, WALLS.rail - 0.025], [I - 0.04, WALLS.rail - 0.015], [I - 0.045, WALLS.rail + 0.02], [I, WALLS.rail + 0.035]]));
+  woodG.push(...ring([[I, 0], [I - 0.03, 0], [I - 0.03, WALLS.skirt], [I, WALLS.skirt + 0.02]]));
+  stoneG.push(...ring([[I, WALLS.frieze], [I - 0.06, WALLS.frieze + 0.04], [I - 0.08, WALLS.frieze + 0.12], [I - 0.2, D.WALL - 0.1], [I - 0.32, D.WALL - 0.04], [I - 0.32, D.WALL]]));
   // the cove: a line of warm light along the top of the cornice, washing up into the dome's rim
-  lampG.push(ring([[I - 0.3, D.WALL + 0.005], [I - 0.05, D.WALL + 0.005]]));
-  // pilasters between the pictures' bays: cream stone, a gilt cap and base
-  const P = new THREE.Matrix4(), Q = new THREE.Matrix4();
-  for (const a of L.pilasters) {
-    P.makeRotationY(a + Math.PI); P.setPosition(Math.sin(a) * (D.IN - 0.03), 0, Math.cos(a) * (D.IN - 0.03));
+  lampG.push(...ring([[I - 0.3, D.WALL + 0.005], [I - 0.05, D.WALL + 0.005]]));
+  // pilasters between the pictures' bays, at the facets' corners: cream stone, a gilt cap and base. The two at the ends,
+  // where the flat wall meets the round, step back to the round wall too (and the wall itself turns the corner behind them).
+  const P = new THREE.Matrix4(), Q = new THREE.Matrix4(), RP = F ? F.RV : D.IN, CIRC = TAU * D.IN, wingG = [];
+  L.pilasters.forEach((a, j) => {
+    const end = F && (j === 0 || j === L.pilasters.length - 1), back = RP + 0.03, front = end ? D.IN - 0.06 : RP - 0.06, dep = back - front, mid = (back + front) / 2;
+    P.makeRotationY(a + Math.PI); P.setPosition(Math.sin(a) * mid, 0, Math.cos(a) * mid);
     const h = WALLS.rail - WALLS.dado - 0.06;
-    stoneG.push(new THREE.BoxGeometry(0.3, h, 0.06).translate(0, WALLS.dado + 0.03 + h / 2, 0).applyMatrix4(P));
-    giltG.push(new THREE.BoxGeometry(0.36, 0.08, 0.08).translate(0, WALLS.rail - 0.07, 0).applyMatrix4(P), new THREE.BoxGeometry(0.34, 0.06, 0.08).translate(0, WALLS.dado + 0.06, 0).applyMatrix4(P));
-  }
+    stoneG.push(new THREE.BoxGeometry(0.3, h, dep).translate(0, WALLS.dado + 0.03 + h / 2, 0).applyMatrix4(P));
+    giltG.push(new THREE.BoxGeometry(0.36, 0.08, dep + 0.02).translate(0, WALLS.rail - 0.07, 0).applyMatrix4(P), new THREE.BoxGeometry(0.34, 0.06, dep + 0.02).translate(0, WALLS.dado + 0.06, 0).applyMatrix4(P));
+    if (end) {      // (the step from the round wall out to the corner, papered, floor to cornice)
+      const g = box(0.02, D.WALL, RP - D.IN + 0.04, 0, D.WALL / 2, 0), p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
+      for (let i = 0; i < p.count; i++) { const along = Math.abs(n.getX(i)) > 0.5 ? p.getZ(i) : p.getX(i); uv.setXY(i, along / CIRC, p.getY(i) / D.WALL); }
+      P.setPosition(Math.sin(a) * (RP + D.IN) / 2, 0, Math.cos(a) * (RP + D.IN) / 2); wingG.push(g.applyMatrix4(P));
+    }
+  });
   // the bays: their wing walls, stone, coming out from the drum, a gilt cornice along each
-  const bays = {}, wingG = [], CIRC = TAU * D.IN;
+  const bays = {};
   for (const [key, b] of Object.entries(L.bays)) {
     const M = bayM(D, b), half = D.IN * Math.sin(b.half), h = Math.min(b.h, D.WALL);
     for (const s of [-1, 1]) {
@@ -403,7 +460,7 @@ export function buildDomeInside(d, D, L, opts) {
   const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.17, 0).scale(0.8, 1.35, 0.8), chM); arm.add(core);
   // the floor
   const floorTex = floorTexture(D, L, lowmem);
-  const floorM = new THREE.Mesh(new THREE.CircleGeometry(D.IN, 96).rotateX(-Math.PI / 2), std(0xffffff, { map: floorTex, roughness: 0.3, metalness: 0.15, emissive: 0x0d0b08, emissiveIntensity: 0.6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  const floorM = new THREE.Mesh(floorDisc(D, F, DOOR_A), std(0xffffff, { map: floorTex, roughness: 0.3, metalness: 0.15, emissive: 0x0d0b08, emissiveIntensity: 0.6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   floorM.position.y = 0.004; d.add(floorM);
   // the merged pieces
   d.add(new THREE.Mesh(merge(giltG), gilt), new THREE.Mesh(merge(stoneG), stone), new THREE.Mesh(merge(woodG), wood), new THREE.Mesh(merge(lampG), lampMat));
@@ -421,7 +478,7 @@ export function buildDomeInside(d, D, L, opts) {
     update(dt, t, calm, cam, pxH) {
       if (!calm) { gal.group.rotation.y += dt * 0.011; arm.rotation.y += dt * 0.12; armM.rotation.x = Math.sin(t * 0.07) * 0.2; core.rotation.y -= dt * 0.4; }
       const u = gal.pm.uniforms; u.uT.value = t; u.uCalm.value = calm ? 1 : 0;
-      if (cam) u.uScale.value = (pxH || 720) / 2 / Math.tan(cam.fov * Math.PI / 360);
+      void cam; void pxH;      // (the marks lie on the dome now: no size kept to the screen)
     },
     lights(k) { gal.mat.userData.bright.value = 0.75 + 0.35 * k; hang.lights(k); },
   };
