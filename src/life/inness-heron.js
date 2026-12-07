@@ -254,7 +254,7 @@ export function newPose() {
 // Neck shapes (six lengths of 0.04 m, each its angle up from forward), from the base on the shoulders to the head.
 const D = Math.PI / 180;
 export const NECK = {
-  hunch: [96, 150, 130, 40, 14, 2].map(a => a * D),      // the picture's: drawn down into the shoulders, the head forward on them
+  hunch: [92, 112, 108, 70, 30, 4].map(a => a * D),      // the picture's: drawn down into the shoulders, the head forward on them
   stand: [78, 112, 128, 76, 48, 22].map(a => a * D),
   walk: [48, 96, 128, 62, 30, 10].map(a => a * D),
   tall: [64, 94, 106, 80, 62, 46].map(a => a * D),      // drawn up to its height (the kink still in it)
