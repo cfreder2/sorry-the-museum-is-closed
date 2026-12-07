@@ -62,6 +62,7 @@
 
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp, rng } from '../paintlife.js';
+import { LOWMEM } from '../budget.js';
 import { score } from './stagecraft.js';
 
 const TAU = Math.PI * 2;
@@ -294,12 +295,13 @@ lifeFor(16542, {
     this.done = false; this.stepMs = [];
     const job = this.job = this.make(L);
     // (a slice is about 4 ms, or an eighth of the frame on a slow device, where the frames themselves take 50-100 ms and
-    // only one slice fits between two of them; a third of the frame, at least 10 ms, while a look is waiting for it)
+    // only one slice fits between two of them; while a look is waiting for it, and the picture is still, two thirds of
+    // the frame, at least 10 ms)
     let end = 0, frame = 16;
     const step = () => {
       if (this.job !== job || this.done) return;                  // (let go while it was being built)
       const t0 = performance.now(); if (end && t0 - end > 8) frame = frame * 0.8 + Math.min(200, t0 - end) * 0.2;
-      const cap = this.hurry ? Math.min(30, Math.max(10, frame * 0.33)) : Math.min(12, Math.max(4, frame * 0.12));
+      const cap = this.hurry ? Math.max(10, frame * 0.65) : Math.min(12, Math.max(4, frame * 0.12));
       let r; do r = job.next(); while (!r.done && performance.now() - t0 < cap);
       end = performance.now(); this.stepMs.push(end - t0);
       if (r.done) this.finished(L); else next();
@@ -404,10 +406,13 @@ lifeFor(16542, {
     // his grass, 1897: long touches of teal and sea green laid down the slope, a little lilac and rose through them;
     // one sheet laid one way and one the other, for the ground that falls towards you and the ground that falls aside
     const gcol = [['#5c8468', 3], ['#6a9372', 3], ['#7da583', 1.4], ['#4b6d5e', 2], ['#8d9470', 1.4], ['#9b89a5', 0.8], ['#b58f9c', 0.5], ['#7d7390', 0.6], ['#5f9488', 1.2]].map(([c, w]) => [css(c, 0.15), w]);
-    const grass = yield* softenG(yield* strokesG({ size: 512, seed: 16542, n: 2600, len: [20, 48], width: [5, 10], bend: 0.3, lift: 0.1, base: css('#64806a', 0.15), colors: gcol,
-      angle: (x, y, r) => Math.PI / 2 + (r() - 0.5) * 0.7 }), 1);
-    const grassU = yield* softenG(yield* strokesG({ size: 512, seed: 16553, n: 2600, len: [20, 48], width: [5, 10], bend: 0.3, lift: 0.1, base: css('#64806a', 0.15), colors: gcol,
-      angle: (x, y, r) => (r() - 0.5) * 0.7 }), 1);
+    // (on a phone, LOWMEM, the three big sheets are half the size, their touches half as long and wide and a quarter as
+    // many: the same paint at the distance it is seen, and a quarter of the work)
+    const HF = LOWMEM ? 0.5 : 1, half = o => (HF === 1 ? o : Object.assign(o, { size: o.size * HF, n: Math.round(o.n * HF * HF), len: o.len.map(x => x * HF), width: o.width.map(x => x * HF) }));
+    const grass = yield* softenG(yield* strokesG(half({ size: 512, seed: 16542, n: 2600, len: [20, 48], width: [5, 10], bend: 0.3, lift: 0.1, base: css('#64806a', 0.15), colors: gcol,
+      angle: (x, y, r) => Math.PI / 2 + (r() - 0.5) * 0.7 })), 1);
+    const grassU = yield* softenG(yield* strokesG(half({ size: 512, seed: 16553, n: 2600, len: [20, 48], width: [5, 10], bend: 0.3, lift: 0.1, base: css('#64806a', 0.15), colors: gcol,
+      angle: (x, y, r) => (r() - 0.5) * 0.7 })), 1);
     // the worn path: rose and lilac and a little ochre, dragged the way it goes down
     const path = yield* softenG(yield* strokesG({
       size: 256, seed: 16543, n: 700, len: [16, 44], width: [6, 13], bend: 0.3, lift: 0.12, base: css('#b89ba3', 0.15),
@@ -421,11 +426,11 @@ lifeFor(16542, {
       angle: (x, y, r) => Math.PI / 2 + (r() - 0.5) * 0.9,
     }), 1);
     // his sea: level touches of pale grey with a little green and lilac, and white loaded into all of it
-    const sea = yield* softenG(yield* strokesG({
+    const sea = yield* softenG(yield* strokesG(half({
       size: 512, seed: 16544, n: 3000, len: [18, 56], width: [5, 12], bend: 0.15, lift: 0.14, base: css('#94a6ac'),
       colors: [['#8ea2ae', 3], ['#9cacb4', 3], ['#859aa4', 2.4], ['#9a9cb2', 1.2], ['#8eaebb', 1.6], ['#a29aae', 0.8], ['#b4bcc0', 0.9]].map(([c, w]) => [css(c), w]),
       angle: (x, y, r) => 0.03 * Math.sin(y * TAU) + (r() - 0.5) * 0.12,
-    }), 1);
+    })), 1);
     // the green under it, which the knife finds
     const under = yield* softenG(yield* strokesG({
       size: 256, seed: 16545, n: 520, len: [24, 80], width: [5, 11], bend: 0.1, lift: 0.18, base: css('#86c9b2', 0.05),
@@ -582,7 +587,9 @@ if (vUO.z < 0.5 || vUO.z > 1.5) {
     yield* face((s, t, o) => o.set(s * LEN, t * EH, -DEP / 2), 8, 3, (p, c) => [0, 0.3], shadeSt);
     wall = 1;
     // (a floor of his stone just above its foot, inside: while it grows course by course you see it laid, never an empty frame)
+    wall = 2;
     yield* face((s, t, o) => o.set(s * LEN, 0.012, (t - 0.5) * DEP), 6, 3, (p, c) => [0, 0.1]);
+    wall = 1;
     // the gable ends: the near one, in shade (blue-violet), with its small high window and the pale square low down
     const gable = x => (s, t, o) => { const z = (s - 0.5) * DEP, top = EH + (RH - EH) * (1 - Math.abs(z) / (DEP / 2)); o.set(x, t * top, z); };
     // (the pale square crisp: a fine grid there, a hard edge and a darker rim round it)
@@ -654,7 +661,8 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     diffuseColor.rgb *= mix(vec3(1.0), cWarm * 1.04, uWarm * lk);
     // (while it grows, what shows through the open top is the course being laid, his stone, never the empty inside)
     // (only the walls' inner faces: the roof and the chimney keep their own colour all through, outside or in)
-    if (vK.z > 0.5 ? !gl_FrontFacing : vK.z < -0.5 && gl_FrontFacing) diffuseColor.rgb = greyed(texture2D(tLit, vWp.xz / 0.07).rgb, 0.86) * 0.82;
+    // (the stone laid along each wall and up it, as the outside's dabs are; the floor's across it)
+    if (vK.z > 0.5 ? !gl_FrontFacing : vK.z < -0.5 && gl_FrontFacing) diffuseColor.rgb = greyed(texture2D(tLit, vK.z > 1.5 ? vWp.xz / 0.07 : vST.xy / 0.2).rgb, 0.86) * 0.82;
     diffuseColor.rgb = hazeOver(diffuseColor.rgb, vST.xy / 0.6 + vec2(3.1, 1.7), min(1.0, hazeD(uo, n2) * 0.9)) * uExpose; }`);
     };
     mat.customProgramCacheKey = () => 'varengeville-house';
@@ -814,8 +822,8 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
   // one long frame: the picture stays still while the build goes on, and the show's clock starts when it is ready
   // (off: the kit's time spent waiting). Only a test posing it (L.quiet) has it finished at once.
   start(L, resumed) { this.off = 0; this.shown = false; this.waited = !this.live(); if (!resumed) this.hideAll(); if (!this.waited) this.band.from(L.t); this.k0 = null; },
-  back(L) { this.k0 = { t: L.t - (this.off || 0) }; },
-  end() { this.hideAll(); if (this.sea) this.sea.set(0); },
+  back(L) { this.hurry = false; this.k0 = { t: L.t - (this.off || 0) }; },
+  end() { this.hurry = false; this.hideAll(); if (this.sea) this.sea.set(0); },
   reset(L) { if (this.done === false && L && L.quiet) this.finish(); this.hideAll(); this.told = false; this.off = 0; },
   live() { return this.done === true && this.ready !== false; },
 
@@ -833,7 +841,7 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
 
   update(L, dt) {
     if (this.done === false && L.quiet) this.finish();
-    if (!this.live() && !(L.quiet && this.done === true)) { this.hurry = true; if (L.phase !== 'return') this.off = L.t; this.hideAll(); return; }
+    if (!this.live() && !(L.quiet && this.done === true)) { this.hurry = L.phase !== 'return'; if (this.hurry) this.off = L.t; this.hideAll(); return; }      // (going back, the rest is built at the usual pace)
     this.hurry = false;
     const ret = L.phase === 'return';
     if (ret && !this.shown) { this.hideAll(); return; }      // (it went back before it was ever seen: nothing to take back)
