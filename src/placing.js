@@ -27,6 +27,7 @@ export function doorsOnSide(plan, r, side) {
  *  `near` (from within()) narrows the search to what lies in a larger box around it, for many asks in one place. */
 export function blocked(plan, x0, x1, z0, z1, y0, y1, near = plan) {
   for (const o of near.obstacles) if (o.x0 < x1 && o.x1 > x0 && o.z0 < z1 && o.z1 > z0 && o.y0 < y1 && o.y1 > y0) return true;
+  for (const o of near.homes || []) if (o.x0 < x1 && o.x1 > x0 && o.z0 < z1 && o.z1 > z0 && o.y0 < y1 && o.y1 > y0) return true;      // (where what can be knocked about stood to begin with, src/furnish.js: nothing is set down there, as when it was fixed)
   for (const s of near.surfaces) if (!s.hill && s.x0 < x1 && s.x1 > x0 && s.z0 < z1 && s.z1 > z0 && Math.max(s.h0 || 0, s.h1 || 0) > y0 + 0.02 && (s.base || 0) < y1) return true;
   for (const q of near.ramps || []) if (q.x0 < x1 && q.x1 > x0 && q.z0 < z1 && q.z1 > z0 && Math.min(q.y0, q.y1) < y1 && Math.max(q.y0, q.y1) > y0 - 0.5) return true;
   return false;
@@ -35,7 +36,7 @@ export function blocked(plan, x0, x1, z0, z1, y0, y1, near = plan) {
  *  among them. Taken afresh for each search, since some of them move (the trains, the lifts). */
 export function within(plan, x0, x1, z0, z1) {
   const hit = o => o.x0 < x1 && o.x1 > x0 && o.z0 < z1 && o.z1 > z0;
-  return { obstacles: plan.obstacles.filter(hit), surfaces: plan.surfaces.filter(hit), ramps: (plan.ramps || []).filter(hit) };
+  return { obstacles: plan.obstacles.filter(hit), homes: (plan.homes || []).filter(hit), surfaces: plan.surfaces.filter(hit), ramps: (plan.ramps || []).filter(hit) };
 }
 
 /** A clear patch of floor in room r near (x, z), spiralling out until one is found; or null. */

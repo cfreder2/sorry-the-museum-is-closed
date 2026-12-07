@@ -42,7 +42,7 @@ import { feature, features } from './features.js';
 import { SHELF_ROOMS } from './shelfplan.js';
 import { KEY as SHELVES_KEY } from './shelves.js';
 import { confine, solidsNear, GRAVITY } from './plan.js';
-import { artGuards } from './knockables.js';
+import { artGuards, KINDS } from './knockables.js';
 import { LOWMEM } from './budget.js';
 
 // By kind. m: how heavy (the toy is 1; per: more for each thing it is laden with); wheels: castor (swivel), fixed (along its
@@ -81,6 +81,7 @@ Object.assign(KIND, {
   mug: { m: 0.25, wheels: null, side: 3.0, rider: true, tip: true, hcK: 0.45, lever: 1.2, snd: 'mug' },
   lamp: { m: 0.9, wheels: null, side: 3.5, rider: true, tip: true, hcK: 0.55, lever: 0.9, snd: 'bin' },
 });
+Object.assign(KIND, KINDS);      // (and those the public rooms' and the teaching rooms' tables bring: src/knock/public.js, src/knock/teaching.js)
 const KIND_OF = { rollcage: 'cage', trolley: 'cart', foldedTables: 'tables', pallettruck: 'jack', forklift: 'lift', crate: 'crate', pallets: 'pallets' };
 const STEP = 1 / 60, KEEP = 'carts';
 const GATE = LOWMEM ? 12 : 16;      // drawn only with the toy this near the room (metres), on its level
@@ -89,6 +90,7 @@ const SLEEP = 6;                    // seconds awake, and it settles where it is
 const SUBS = LOWMEM ? 2 : 4;        // steps of a frame, at most
 const NONE = [];
 const E_WALL = 0.25, E_BODY = 0.3, E_TOY = 0.15;
+const SLACK = 1.2;              // a rope hooked between two posts comes off its hook pulled this much longer than it hangs
 const CRASH_V = 1.6;            // a body on wheels going this fast into the shelving: a crash (and the toy's, if it pushed it)
 
 feature({
@@ -96,19 +98,20 @@ feature({
 
   init(k) {
     const t0 = performance.now(), P = k.plan, marks = (P.marks || []).filter(m => m.kind === 'mover' && (SHELF_ROOMS.has(m.room) || (m.knock && KIND[m.knock])));
-    this.k = k; this.bodies = []; this.kept = []; this.byRoom = new Map(); this.awake = []; this.log = []; this._c = { nx: 0, nz: 0, d: 0, x: 0, z: 0 }; this._cb = { nx: 0, nz: 0, d: 0, inside: false };
+    this.k = k; this.bodies = []; this.kept = []; this.links = []; this.byRoom = new Map(); this.awake = []; this.log = []; this._c = { nx: 0, nz: 0, d: 0, x: 0, z: 0 }; this._cb = { nx: 0, nz: 0, d: 0, inside: false };
     if (!marks.length) return;
     const T = k.THREE;
     // the bodies: one for each part (a crate on a crate is two; a desk and each thing on it), centred on its footprint
     for (const m of marks) {
       const R = P.byId[m.room]; if (!R) continue;
       const kind = m.knock || (m.type === 'wrappedFurniture' ? (m.meta.kind === 'dolly' ? 'dolly' : 'wrapped') : KIND_OF[m.type]), keep = !m.knock;      // (keep: in a shelving store, where it is left is kept)
-      let under = null;
+      let under = null; const own = [], ropes = [];
       for (const pt of m.parts) {
+        if (pt.name.startsWith('rope:')) { ropes.push(pt); continue; }      // (a rope hooked between two of its parts: a link, below)
         let u0 = Infinity, u1 = -Infinity, d0 = Infinity, d1 = -Infinity, y0 = Infinity, y1 = -Infinity;
         for (const s of pt.solids) { u0 = Math.min(u0, s[0]); u1 = Math.max(u1, s[1]); y0 = Math.min(y0, s[2]); y1 = Math.max(y1, s[3]); d0 = Math.min(d0, s[4]); d1 = Math.max(d1, s[5]); }
         if (!(u1 > u0)) continue;
-        const top = pt.name === 'top' || pt.name.startsWith('top:'), pk = top ? (pt.name === 'top' ? 'top' : pt.name.slice(4)) : kind, K = KIND[pk];      // (on top of the one before: a crate's crate, a desk's mug)
+        const top = pt.name === 'top' || pt.name.startsWith('top:'), mine = pt.name.startsWith('own:'), pk = top ? (pt.name === 'top' ? 'top' : pt.name.slice(4).split('#')[0]) : mine ? pt.name.slice(4).split('#')[0] : kind, K = KIND[pk];      // (on top of the one before: a crate's crate, a desk's mug; own: a thing of its own that came with it, a kids' table's chair)
         if (!K || (top && !under)) continue;
         const cu = (u0 + u1) / 2, cd = (d0 + d1) / 2, hu = (u1 - u0) / 2, hd = (d1 - d0) / 2, h = y1 - (top ? y0 : 0);
         const load = m.meta.load || 0, vol = hu * hd * h * 4;
@@ -126,12 +129,14 @@ feature({
           boxes: K.compound && pt.solids.length > 1 ? pt.solids.map(q => [q[0] - cu, q[1] - cu, q[2] - yb, q[3] - yb, q[4] - cd, q[5] - cd]) : null,
         };
         b.under0 = b.under;
-        if (!top) under = b;
+        if (!top && !mine) under = b;
+        if (!top) own.push(b);
         this._fp(b);
         if (keep) { b.k = this.kept.length; this.kept.push(b); }
         this.bodies.push(b);
         let l = this.byRoom.get(R.id); if (!l) this.byRoom.set(R.id, l = { R, list: [], fixed: null, doors: null, zones: null, solids: [], vis: true }); l.list.push(b);
       }
+      for (const pt of ropes) this._link(m, pt, own);
     }
     this.rooms = [...this.byRoom.keys()]; this.sets = [...this.byRoom.values()];
     this.knocks = this.bodies.length - this.kept.length;
@@ -147,7 +152,7 @@ feature({
   _draw(k, T) {
     const mats = (k.G.museum && k.G.museum.fitMats) || {}, groups = new Map();
     this.group = new T.Group(); this.group.name = 'carts'; k.group.add(this.group);
-    for (const b of this.bodies) for (const [mat, g] of Object.entries(b.geo)) { const key = b.R.id + '|' + mat; let l = groups.get(key); if (!l) groups.set(key, l = []); l.push([b, g]); }
+    for (const b of [...this.bodies, ...this.links]) for (const [mat, g] of Object.entries(b.geo)) { const key = b.R.id + '|' + mat; let l = groups.get(key); if (!l) groups.set(key, l = []); l.push([b, g]); }
     this.meshes = []; this.tris = 0;
     const geoOf = (b, g) => {
       const geo = new T.BufferGeometry(), p = new Float32Array(g.p.length);
@@ -163,15 +168,17 @@ feature({
       const set = this.byRoom.get(list[0][0].R.id); (set.meshes || (set.meshes = [])).push(mesh);
       mesh.userData.room = list[0][0].R; this.meshes.push(mesh); this.group.add(mesh); this.tris += ni / 3;
     }
-    for (const b of this.bodies) b.geo = null;      // (on the card now)
+    for (const b of [...this.bodies, ...this.links]) b.geo = null;      // (on the card now)
     // the shadows: a soft dark patch on the floor, the size of each one's footprint
     const cv = document.createElement('canvas'); cv.width = cv.height = 64;
     { const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 6, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
     const tex = new T.CanvasTexture(cv);
     this.shadow = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x000000, alphaMap: tex, transparent: true, opacity: 0.42, depthWrite: false }), Math.max(1, this.kept.length));
     this.shadow.frustumCulled = false; this.shadow.renderOrder = -1; this.shadow.name = 'carts shadows'; this.group.add(this.shadow); this.shadow.visible = this.kept.length > 0;
+    this._lm = new T.Matrix4(); this._la = new T.Vector3(); this._lb = new T.Vector3(); this._lx = new T.Vector3(); this._ly = new T.Vector3(); this._lz = new T.Vector3(); this._ls = new T.Vector3();      // (for the ropes)
     this._m = new T.Matrix4(); this._r = new T.Matrix4(); this._t = new T.Matrix4(); this._q = new T.Quaternion(); this._a = new T.Vector3(); this._p = new T.Vector3(); this._s = new T.Vector3(1, 1, 1); this._e = new T.Euler();
     for (const b of this.bodies) this._place(b);
+    for (const l of this.links) this._rope(l);
     if (k.G.warm) Promise.resolve(k.G.warm(this.group)).catch(() => {});
   },
   // Where it is drawn: turned to its yaw about its middle, tipped about the bottom edge it is going over on, shaken a little if it rattles.
@@ -184,11 +191,46 @@ feature({
     }
     if (sh) { this._r.makeRotationZ(sh * 0.4); m.multiply(this._r); }
     for (const [mesh, id] of b.inst) mesh.setMatrixAt(id, m);
+    if (b.links) { (b.mw || (b.mw = new m.constructor())).copy(m); for (const l of b.links) this._rope(l); }      // (a post: the ropes hooked on it go with it)
     this._solids(b);
     if (!b.keep) return;      // (a soft shadow only in a shelving store: the fit-out has none anywhere else)
     const f = b.fp; this._p.set(f.x, b.R.y + 0.006 + b.k * 0.0001, f.z); this._q.setFromAxisAngle(this._a.set(0, 1, 0), Math.atan2(f.ax, f.az));
     this._s.set(f.b * 2 + 0.25, 1, f.a * 2 + 0.25); if (b.under && b.y > b.R.y + 0.05) this._s.set(0.001, 1, 0.001);      // (a crate on a crate casts none on the floor)
     this.shadow.setMatrixAt(b.k, this._m.compose(this._p, this._q, this._s)); this.shadow.instanceMatrix.needsUpdate = true; this._s.set(1, 1, 1);
+  },
+  // A rope hooked between two posts of one thing (a row of stanchions: part 'rope:i-j', between its i-th and j-th own parts): drawn
+  // from hook to hook however the posts stand, a length of it a unit long; pulled past its slack it comes off the hook of the post
+  // that has gone furthest, and hangs from the other to the floor, dragged along by it. Nothing solid: the toy goes through it.
+  _link(m, pt, own) {
+    const [i, j] = pt.name.slice(5).split('-').map(Number), a = own[i], b = own[j]; if (!a || !b || a === b) return;
+    let u0 = Infinity, u1 = -Infinity, y0 = Infinity, y1 = -Infinity, d0 = Infinity, d1 = -Infinity;
+    for (const q of pt.solids) { u0 = Math.min(u0, q[0]); u1 = Math.max(u1, q[1]); y0 = Math.min(y0, q[2]); y1 = Math.max(y1, q[3]); d0 = Math.min(d0, q[4]); d1 = Math.max(d1, q[5]); }
+    const yh = (y0 + y1) / 2, dm = (d0 + d1) / 2, len = Math.abs(b.cu - a.cu) || 1, um = (a.cu + b.cu) / 2, geo = {};
+    for (const [mat, g] of Object.entries(pt.geo)) { const p = new Float32Array(g.p.length); for (let q = 0; q < p.length; q += 3) { p[q] = (g.p[q] - um) / len; p[q + 1] = g.p[q + 1] - yh; p[q + 2] = g.p[q + 2] - dm; } geo[mat] = { ...g, p }; }      // (a unit long along x, about its middle)
+    const l = { R: a.R, keep: false, cu: 0, y0: 0, cd: 0, geo, a, b, ha: [0, yh - a.y0, dm - a.cd], hb: [0, yh - b.y0, dm - b.cd], len, drop: null, P: { x: 0, z: 0 } };
+    (a.links || (a.links = [])).push(l); (b.links || (b.links = [])).push(l); this.links.push(l);
+  },
+  _rope(l) {
+    if (!l.inst || !l.a.mw || !l.b.mw) return;
+    const A = this._la, B = this._lb, floor = l.R.y + 0.03;
+    if (!l.drop) {
+      A.set(l.ha[0], l.ha[1], l.ha[2]).applyMatrix4(l.a.mw); B.set(l.hb[0], l.hb[1], l.hb[2]).applyMatrix4(l.b.mw);
+      if (A.distanceTo(B) > l.len * SLACK && !this._tidy) {
+        const off = q => Math.hypot(q.x - q.home.x, q.z - q.home.z) + q.tip + (q.lying ? 1 : 0), free = off(l.b) >= off(l.a) ? l.b : l.a, P = free === l.b ? B : A;
+        l.drop = free === l.b ? l.a : l.b; l.P.x = P.x; l.P.z = P.z; this._sound(this.k, l.drop, 1.2);      // (off its hook: it hangs from the other)
+      }
+    }
+    if (l.drop) {
+      const h = l.drop === l.a ? l.ha : l.hb; A.set(h[0], h[1], h[2]).applyMatrix4(l.drop.mw);
+      const dy = Math.max(0, A.y - floor), reach = Math.sqrt(Math.max(0, l.len * l.len - dy * dy)), dx = l.P.x - A.x, dz = l.P.z - A.z, dh = Math.hypot(dx, dz);
+      if (dh > reach) { const f = reach / dh; l.P.x = A.x + dx * f; l.P.z = A.z + dz * f; }      // (dragged along by the post it hangs from)
+      B.set(l.P.x, floor, l.P.z);
+    }
+    const L = Math.max(1e-3, A.distanceTo(B)), ex = this._lx.subVectors(B, A).multiplyScalar(1 / L), ez = this._lz.crossVectors(ex, this._ly.set(0, 1, 0));
+    if (ez.lengthSq() < 1e-6) ez.set(0, 0, 1); else ez.normalize();
+    const ey = this._ly.crossVectors(ez, ex), m = this._lm.makeBasis(ex, ey, ez).scale(this._ls.set(L, 1, 1));
+    m.setPosition((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2);
+    for (const [mesh, id] of l.inst) mesh.setMatrixAt(id, m);
   },
   // Its solid boxes where it is now, square to the axes (src/loose.js): each box of a compound, or its footprint, as high as it stands.
   _solids(b) {
@@ -558,11 +600,13 @@ feature({
   },
   reset(k) {
     if (!this.bodies || !this.bodies.length) return;
+    this._tidy = true; for (const l of this.links || NONE) l.drop = null;      // (the ropes hooked back on: not taken off again while the posts are put back one by one)
     for (const b of this.bodies) {
       const h = b.home; b.x = h.x; b.z = h.z; b.yaw = b.psi = h.yaw; b.y = h.y; b.vx = b.vz = b.vy = b.w = b.tip = b.tw = 0; b.lying = false; b.falling = false; b.rest = true; b.still = 0; b.shake = 0; b.pin = 0; b.loose = 0; b.pushedAt = -99;
       b.under = b.under0; b.knocked = false; b.up = 0; b.cleared = 0; b.deepT = 0;
       this._fp(b); this._place(b);
     }
+    this._tidy = false; for (const l of this.links || NONE) this._rope(l);
     this.awake.length = 0;
     // and then as they were left, if they were: kept with the shelving's own, and good while the shelving's is (src/shelves.js reset)
     let sv = null; try { sv = JSON.parse(localStorage.getItem(SHELVES_KEY) || 'null'); } catch { sv = null; }
