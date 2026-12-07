@@ -207,7 +207,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.11.25.165';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.11.25.166';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
@@ -1872,6 +1872,7 @@ function govern(dt) {
   // the flight the floor's reflection is not drawn at all (the end of tick), so giving it up then would buy nothing.)
   const cold = G.state === 'opening', noFloor = cold && opening.phase !== 'fly';
   if ((G.state !== 'play' && !cold) || document.hidden || quality.hold) return;      // (held still while the ?perf panel is open)
+  if (!LOWMEM) return;      // (phones only: on a computer near the line, the floor's reflection came and went over and over, which jarred. A computer keeps what it has: the owner, 2026-12-06)
   const Q = quality;
   Q.since += dt;
   if (Q.since < 4) return;                             // (what was changed last is given time to show)

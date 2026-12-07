@@ -367,7 +367,7 @@ feature({
         if (T > LOOK) { if (s.next) this._startPaint(s); else { s.mode = 'admire'; s.t = 0; } }
       } else if (s.mode === 'paint') {
         const T = s.t; look = s.e ? _w.set(s.cv.mesh.position.x, s.cv.mesh.position.y, s.cv.mesh.position.z) : toy;
-        want = { w: 1, think: 1, reach: 0, paint: Math.min(1, T * 2), glass: 0.35 };
+        want = { w: 1, think: 1, reach: 0, paint: Math.min(1, T * 2), glass: s.who === 'elder' ? -0.2 : 0 }      // (in the middle, the elder a little back from the canvas side, while it paints: drawn to the glass, its conducting hands went through it: the owner, 2026-12-06);
         s.reveal = ease(T / s.dur); s.life = 0; painting = s;
         if (T >= s.dur) { s.reveal = 1; this._done(s); }
       } else if (s.mode === 'admire') {
