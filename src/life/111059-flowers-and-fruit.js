@@ -30,13 +30,15 @@
 // flutes, its scalloped lip, and his decoration in a warm faint grey (a border, a sprig in each flute, a lattice of
 // pointed arches below, a line of dots on the foot); the pears turned on a lathe from his pear's own profile (round
 // below, waisted, a long neck), each a little lumpy and bent its own way, painted straw going to olive in the shade, with
-// a fine brown speckle and the red cheek where he puts it; the apple among them striped; the quinces pale and lumpy;
+// a faint brown speckle, a dull sheen and one broad, smooth dusty-rose flush where he puts the cheek; the apple among
+// them striped; the quinces large and pale, hanging together in two clusters half hidden in broad leaves;
 // stalks, stems and branches thin rods. The flowers and leaves are flat cards of a texture painted once, at the start,
 // in his manner (white made of greys, the carnations' fringed petals, the needled sprays). The front of the heap is his,
 // pear for pear, read off the picture (where each is, how long, which way its stalk points, how red); the rest of the
 // heap, which you see from above and he did not paint, is packed in behind them. The other call is one soft mesh: his
 // dark on the wall, the skirting and the floor, and the shade the ledge stands in. About 32,000 triangles and 66 cards.
-// The build is sliced over frames (about 45 ms of work at full speed, in slices of at most about 6 ms), its texture is
+// The build is sliced over frames (about 45 ms of work at full speed, never more than about 6 ms of it to any frame the
+// browser draws, counted from that frame's requestAnimationFrame), its texture is
 // sent up and its shaders warmed before the look can use them; a look that comes before it is done waits, the picture
 // still. Its update allocates nothing.
 //
@@ -370,26 +372,34 @@ lifeFor(111059, {
   stage: { out: 1.3, half: 1.0, cam: { dist: 2.3, height: 0.62, side: 0.2, fov: 60, lookU: 0.02, lookOut: 0.5, lookH: 0.86, floorOut: 1.06 } },
   wake: 2, ret: 1.9,
 
-  // The build is long for one frame, so it is done a little at a time, in slices between frames, from the moment the toy
-  // comes into the next room; a look that comes before it is done waits for it with the picture still (see update);
-  // a test posing it has it finished at once (finish()).
+  // The build is long for one frame, so it is done a little at a time from the moment the toy comes into the next room,
+  // and never more than about 6 ms of it to any one frame the browser draws: a frame's budget is counted from that frame's
+  // requestAnimationFrame, and once it is spent the work waits for the next one (slices posted between frames would
+  // otherwise run back to back before the next frame is drawn). A look that comes before it is done waits for it with the
+  // picture still, and the build then takes most of each frame (see update); a test posing it has it finished at once.
   build(L) {
     this.done = false; this.ready = false; this.stepMs = [];
     const job = this.job = this.make(L);
-    let end = 0, frame = 16;
+    let spent = 0, waiting = false, last = 0, frame = 16;
+    const live = () => this.job === job && !this.done;
+    const onFrame = now => { if (last) frame = frame * 0.8 + Math.min(200, now - last) * 0.2; last = now; spent = 0; waiting = false; if (live()) next(); };      // (the work itself after this frame is drawn, never inside it)
+    const nextFrame = () => { if (!waiting) { waiting = true; requestAnimationFrame(onFrame); } };
     const step = () => {
-      if (this.job !== job || this.done) return;
-      const t0 = performance.now(); if (end && t0 - end > 8) frame = frame * 0.8 + Math.min(200, t0 - end) * 0.2;
-      const cap = this.hurry ? Math.max(10, frame * 0.6) : Math.min(8, Math.max(3, frame * 0.12));
-      // (a piece is not begun if the last one, as long again, would run past the slice)
+      if (!live()) return;
+      const budget = this.hurry ? Math.max(10, frame * 0.6) : 6;
+      if (spent > budget - 0.75) { nextFrame(); return; }
+      // (a piece is not begun if the last one, as long again, would run past what is left of the frame's budget)
+      const t0 = performance.now(), cap = budget - spent;
       let r, t1 = t0, seg = 0; do { r = job.next(); const t2 = performance.now(); seg = t2 - t1; t1 = t2; } while (!r.done && t1 - t0 + seg < cap);
-      end = performance.now(); this.stepMs.push(end - t0);
-      if (r.done) this.finished(L); else next();
+      spent += t1 - t0; this.stepMs.push(t1 - t0);
+      // (and the last of it, which sends the texture up and warms the shaders, has a frame to itself)
+      if (r.done) requestAnimationFrame(() => { if (live()) this.finished(L); });
+      else if (spent > budget - 0.75) nextFrame(); else next();
     };
     const ch = typeof MessageChannel === 'function' ? new MessageChannel() : null, next = ch ? () => ch.port2.postMessage(0) : () => setTimeout(step, 0);
     if (ch) ch.port1.onmessage = step;
     this.finish = () => { if (this.done) return; let r; do r = job.next(); while (!r.done); this.finished(L); };
-    next();
+    nextFrame();
   },
   finished(L) {
     this.done = true; this.ready = true;
@@ -472,7 +482,7 @@ lifeFor(111059, {
         o.p.set(rr * Math.sin(ph) + bx, yy, rr * Math.cos(ph));
         // the blush: on the side to the light, most over the shoulder and up the neck, broken at its edge
         const nx = Math.sin(ph), nz = Math.cos(ph), side = nx * bd.x + nz * bd.z, cheek = nx * hiCheek.x + nz * hiCheek.z;
-        const b = blush * clamp01(0.6 * side + 0.5 + 0.45 * sstep(0.45, 0.9, s) * (0.5 + 0.5 * side) + 0.18 * Math.sin(ph * 2 + lump) * Math.sin(PI * s) + 0.12 * cheek);
+        const b = blush * clamp01(0.6 * side + 0.5 + 0.45 * sstep(0.45, 0.9, s) * (0.5 + 0.5 * side) + 0.05 * Math.sin(ph * 2 + lump) * Math.sin(PI * s) + 0.12 * cheek);
         o.c.setRGB(b, tone, seed);
         o.l.set(o.p.x, o.p.y, o.p.z, s);
       }, K_FRUIT, move, F_PEAR);
@@ -546,10 +556,13 @@ lifeFor(111059, {
     }
     yield;
     // the quinces, up on their two leafy branches at the left, behind the heap
-    const QU = [[112, 152, 21], [156, 150, 23], [146, 192, 18], [106, 101, 11], [232, 128, 11], [290, 98, 16], [314, 128, 21]];
-    const qz = [0.2, 0.24, 0.14, 0.17, 0.18, 0.14, 0.2];
-    QU.forEach(([px, py, rp], i) => {
-      const Rq = rp * K * 1.45, c = new THREE.Vector3(X(px), Y(py), qz[i]), sd = i * 1.7 + 0.3;
+    // Two clusters, as he has them: at the far left two big ones side by side, one under them and a small one above; at the
+    // middle left a big one with a smaller above it and a little one beside. They hang together, touching, on their
+    // branches, half in among the leaves. [x, y, z, radius], in the still life's metres.
+    const QU = [[-0.43, 0.628, 0.21, 0.043], [-0.358, 0.634, 0.235, 0.046], [-0.396, 0.566, 0.19, 0.037], [-0.452, 0.7, 0.18, 0.026],
+      [-0.152, 0.664, 0.21, 0.043], [-0.204, 0.712, 0.19, 0.033], [-0.256, 0.672, 0.2, 0.022]];
+    QU.forEach(([qx, qy, qzz, rq], i) => {
+      const Rq = rq * 1.18, c = new THREE.Vector3(qx, qy, qzz), sd = i * 1.7 + 0.3;
       const g = surf(16, 12, (u, v, o) => {
         const ph = u * TAU, th = (v - 0.5) * PI, top = Math.exp(-Math.pow((PI / 2 - th) / 0.3, 2)), bot = Math.exp(-Math.pow((PI / 2 + th) / 0.28, 2));
         const lump = 1 + 0.03 * Math.sin(5 * ph + sd) * Math.cos(th) + 0.025 * Math.sin(3 * ph - sd) * Math.sin(th * 2) + 0.03 * Math.sin(2 * ph + 1);
@@ -563,22 +576,32 @@ lifeFor(111059, {
 
     // ------------------------------------------------------------ the branches, stalks and sprigs
     const BR = [
-      // the quince branch at the left: up from behind the heap's left, out to the left, the fruit hanging off it
-      [[-0.2, 0.44, 0.24], [-0.27, 0.53, 0.22], [-0.33, 0.6, 0.22], [-0.39, 0.66, 0.2], [-0.45, 0.72, 0.18]],
-      [[-0.33, 0.6, 0.22], [-0.38, 0.6, 0.24], [-0.43, 0.61, 0.22]],
-      // and the one at the middle left, standing up
-      [[-0.14, 0.47, 0.2], [-0.16, 0.56, 0.19], [-0.18, 0.64, 0.17], [-0.2, 0.71, 0.15]],
-      [[-0.17, 0.6, 0.18], [-0.23, 0.65, 0.18], [-0.27, 0.67, 0.18]],
+      // the quince branch at the left: up from behind the heap's left, out to the left, to the cluster
+      [[-0.2, 0.44, 0.22], [-0.27, 0.52, 0.21], [-0.33, 0.6, 0.21], [-0.38, 0.64, 0.2], [-0.44, 0.68, 0.19]],
+      // and the one at the middle left, standing up into its own
+      [[-0.13, 0.47, 0.2], [-0.15, 0.56, 0.19], [-0.16, 0.63, 0.19], [-0.19, 0.69, 0.18], [-0.23, 0.7, 0.18]],
     ];
-    for (const b of BR) parts.push(rod(b, v => 0.0045 * (1 - 0.5 * v), 5, 10, K_STEM, M_STILL, 1));
+    for (const b of BR) parts.push(rod(b, v => 0.0038 * (1 - 0.45 * v), 5, 10, K_STEM, M_STILL, 1));
     yield;
 
     // ------------------------------------------------------------ the cards: leaves and flowers
     const fwd = new THREE.Vector3(0, 0.15, 1), upV = new THREE.Vector3(0, 1, 0), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
     const leaf = (c, w, h, spin, dark = false, n = fwd) => parts.push(cardAt(c, n, upV, w, h, spin, dark ? A.qleaf2 : A.qleaf, M_STILL, 0, R() < 0.5 ? 1 : -1));
-    // quince leaves, round both clusters
-    const QL = [[60, 95, 0.9], [95, 70, -0.4], [150, 95, 0.2], [75, 150, 1.3], [80, 215, 2.2], [120, 210, 2.7], [190, 205, -2.3], [190, 170, -1.6], [215, 105, -0.8], [250, 80, 0.3], [265, 100, -0.7], [240, 165, 2.6], [265, 195, 3.0], [215, 225, 2.2], [330, 90, -0.9], [235, 250, 2.9], [40, 180, 1.8], [175, 125, -1.2]];
-    QL.forEach(([px, py, a], i) => leaf(V3(X(px), Y(py), 0.16 + 0.08 * R()), 0.05, 0.08, a + (R() - 0.5) * 0.3, i % 3 === 1, V3((R() - 0.5) * 0.6, 0.3 + 0.3 * R(), 1)));
+    // the quince leaves: big, in a crown round each cluster (some in front, half over the fruit, as his are), and along the
+    // branches, so that no bare stick shows. Each points away from where its stalk is.
+    const crown = (cx, cy, cz, n, r0, r1, a0, a1) => {
+      for (let i = 0; i < n; i++) {
+        const a = lerp(a0, a1, (i + 0.3 + 0.4 * R()) / n), r = lerp(r0, r1, R()), dx = Math.cos(a), dy = Math.sin(a);
+        const front = R() < 0.25, z = cz + (front ? 0.035 + 0.02 * R() : -0.03 - 0.04 * R());
+        const sz = 0.09 + 0.04 * R();
+        leaf(V3(cx + dx * r, cy + dy * r, z), sz * 0.78, sz, Math.atan2(-dx, dy) + (R() - 0.5) * 1.3, R() < 0.35, V3(dx * 0.5 + (R() - 0.5) * 0.4, 0.3 + 0.3 * R(), 1));
+      }
+    };
+    crown(-0.405, 0.63, 0.21, 12, 0.055, 0.1, -0.5, TAU - 0.9);
+    crown(-0.18, 0.68, 0.19, 10, 0.05, 0.09, -0.3, TAU - 1.2);
+    // along the branches, low down, where they come up from behind the heap
+    for (const [x, y, z, a] of [[-0.25, 0.5, 0.2, 0.7], [-0.3, 0.57, 0.23, -0.6], [-0.14, 0.54, 0.21, -0.5], [-0.12, 0.6, 0.18, 0.9], [-0.22, 0.47, 0.24, 2.4]])
+      leaf(V3(x, y, z), 0.06, 0.095, a, R() < 0.4, V3((R() - 0.5) * 0.5, 0.4, 1));
     yield;
     // the feathery green among the flowers (behind the heap at the right, and under the ledge's flowers at the left)
     const spray = (c, w, h, spin, n = fwd) => parts.push(cardAt(c, n, upV, w, h, spin, A.spray, M_STILL, 0, R() < 0.5 ? 1 : -1));
@@ -633,7 +656,7 @@ lifeFor(111059, {
       bud(V3(0.315, 0.098, 0.725), 0.03, -1.2, V3(0, 1, 0.3), M_SPRIG, base);
       // the one that lets go: at the sprig's tip, over the ledge's front edge
       const sc = this.starC = V3(0.368, 0.096, 0.765);
-      parts.push(mark(cardAt(V3(0, 0, 0), V3(0.05, 1, 0.25), upV, 0.048, 0.048, 0.7, A.star, M_STAR, 1), sc, 0.9));
+      parts.push(mark(cardAt(V3(0, 0, 0), V3(0.05, 1, 0.25), upV, 0.066, 0.066, 0.7, A.star, M_STAR, 1), sc, 0.9));      // (a little larger than its fellows: it has to be seen on the floor)
     }
     yield;
 
@@ -773,10 +796,10 @@ float lightAt(float x) { return uLight * smoothstep(x - 0.2, x + 0.45, uFront); 
     float rp = smoothstep(vC.x - 0.15, vC.x + 0.35, uRipe);
     if (mv == ${M_FALL}) rp = min(rp, 0.35) + 0.65 * uDeep;
     float sp = mN(lp.xy * 420.0 + lp.z * 300.0 + sd * 17.0), sp2 = mN(lp.zy * 900.0 + sd * 3.0);
-    float speck = smoothstep(0.86, 0.93, mN(lp.zy * 2400.0 + sd * 3.0) * 0.6 + sp2 * 0.4) * 0.35;
-    vec3 green = ${C('#7c7a40')}, straw = ${C('#c4a464')}, strawLit = ${C('#e6d29c')}, olive = ${C('#5a4426')}, rose = ${C('#b0402f')}, roseLit = ${C('#d6745a')}, roseDk = ${C('#561a10')};
+    float speck = smoothstep(0.88, 0.95, mN(lp.zy * 2400.0 + sd * 3.0) * 0.6 + sp2 * 0.4) * 0.18;
+    vec3 green = ${C('#7c7a40')}, straw = ${C('#c4a464')}, strawLit = ${C('#e6d29c')}, olive = ${C('#5a4426')}, rose = ${C('#a9543f')}, roseLit = ${C('#d08a6e')}, roseDk = ${C('#5c2a1e')};
     vec3 base;
-    float shade = smoothstep(-0.4, 0.55, nl + 0.12 * (sp - 0.5));
+    float shade = smoothstep(-0.4, 0.55, nl + 0.04 * (sp - 0.5));
     if (fk == ${F_QUINCE}) {
       // a quince: a pale lemon-cream, greener in its shade, a faint russet here and there, a dark eye
       vec3 q0 = mix(${C('#4e4020')}, ${C('#b89a54')}, shade); q0 = mix(q0, ${C('#e2cc8c')}, smoothstep(0.45, 0.95, nl));
@@ -798,8 +821,9 @@ float lightAt(float x) { return uLight * smoothstep(x - 0.2, x + 0.45, uFront); 
       base = mix(unripe, ripe, rp);
       float b = bl * rp * (mv == ${M_FALL} ? 0.7 + 0.5 * uDeep : 1.0);
       vec3 rc = mix(roseDk, rose, shade); rc = mix(rc, roseLit, smoothstep(0.5, 0.95, nl) * 0.6);
-      float bn = mN(lp.xy * 60.0 + lp.z * 45.0 + sd * 5.0);
-      base = mix(base, rc, smoothstep(0.15, 0.75, b * (0.85 + 0.5 * (bn - 0.5))) * (0.55 + 0.45 * tone));
+      // one broad flush, smooth over the cheek; the grain of the skin only where it thins out into the straw
+      float bn = mN(lp.xy * 60.0 + lp.z * 45.0 + sd * 5.0), edge = smoothstep(0.05, 0.35, b) * smoothstep(0.95, 0.6, b);
+      base = mix(base, rc, 0.86 * smoothstep(0.06, 0.7, b + 0.22 * (bn - 0.5) * edge) * (0.55 + 0.45 * tone));
       base = mix(base, base * ${C('#5a3a22', 0)} * 1.4, speck * (0.4 + 0.6 * rp));
       base = mix(base, ${C('#2b1f12')}, smoothstep(0.045, 0.0, s));
     }
@@ -809,7 +833,7 @@ float lightAt(float x) { return uLight * smoothstep(x - 0.2, x + 0.45, uFront); 
     c = base * occ;
     // a little of the porcelain's white thrown back up into a fruit's under-side at the rim, and his small sharp light
     c += ${C('#5a5446')} * 0.12 * max(-N.y, 0.0) * smoothstep(${f3(RIM + 0.02)}, ${f3(RIM - 0.02)}, vLP.y);
-    add = ${C('#fff6dc', 0)} * 0.42 * pow(max(dot(N, Hh), 0.0), fk == ${F_QUINCE} ? 18.0 : 46.0) * occ;
+    add = ${C('#fff6dc', 0)} * (fk == ${F_PEAR} ? 0.12 : 0.3) * pow(max(dot(N, Hh), 0.0), fk == ${F_QUINCE} ? 18.0 : 30.0) * occ;
     c = c * mix(0.07, 1.0, lit); add *= lit;
   } else if (kind == ${K_STEM}) {
     c = mix(${C('#211a10')}, ${C('#5a4a2c')}, smoothstep(-0.3, 0.7, nl)) * (sub == 2 || sub == 3 ? vec3(0.9, 1.25, 0.75) : vec3(1.0));
@@ -876,10 +900,10 @@ vec3 gCol; float gA;`)
   if (vPart < 0.5) {
     // his ground, warm and near black, laid on the wall under and round the picture, broken at its edge
     float x = vOP.x, y = vOP.y, n1 = mN(vec2(x, y) * 1.7) - 0.5, n2 = mN(vec2(x * 13.0, y * 8.0));
-    float d = length(vec2(x / 2.9, (y - 0.55) / (y > 0.55 ? 3.0 : 1.4))), sh = 1.0 - smoothstep(0.25, 1.0, d + 0.06 * n1);
+    float d = length(vec2(x / 3.1, (y - 0.55) / (y > 0.55 ? 4.4 : 1.4))), sh = 1.0 - smoothstep(0.2, 1.0, d + 0.06 * n1);      // (tall: it goes on up past the top of the lamp's wash on the wall, and fades there, so no band of lit wall is left over it)
     float halo = 1.0;
-    for (int i = 0; i < 6; i++) { vec2 lq = abs(vec2(x, y) - uLabel[i].xy) - uLabel[i].zw; halo *= mix(0.12, 1.0, smoothstep(0.0, 0.05, max(lq.x, lq.y))); }
-    gA = 1.0 - exp(-6.5 * uDk * halo * sh * sh * sh);
+    for (int i = 0; i < 6; i++) { vec2 lq = abs(vec2(x, y) - uLabel[i].xy) - uLabel[i].zw; float ld = length(max(lq, 0.0)) + min(max(lq.x, lq.y), 0.0); halo *= mix(0.15, 1.0, smoothstep(-0.03, 0.12, ld)); }      // (a soft, round-cornered light round the label)
+    gA = 1.0 - exp(-6.5 * uDk * halo * sh * sh);
     // (his ground is a little lighter, a warm brown, where his light comes in at the upper left)
     float warm = smoothstep(0.9, -0.6, x - 0.4 * (y - 0.6) + 0.25 * n1) * smoothstep(0.0, 0.8, y);
     gCol = mix(${C('#120d09')}, ${C('#2a2016')}, 0.75 * warm * lightAt(x)) * (0.85 + 0.3 * n2);
@@ -887,8 +911,8 @@ vec3 gCol; float gA;`)
     // the floor goes down into the same dark, deepest at the wall's foot; and in it the shade the ledge stands in, longer
     // to the right, away from his light; and the shade of the jasmine flower when it is down on the floor
     float n1 = mN(vOP.xz * 1.9 + 5.0) - 0.5;
-    float foot = 1.0 - smoothstep(0.2, 1.0, length(vec2(vOP.x / 2.8, max(vOP.z, 0.0) / 2.6)) + 0.14 * n1);
-    float dusk = 1.0 - exp(-5.0 * uDk * foot * foot * foot);
+    float foot = 1.0 - smoothstep(0.2, 1.0, length(vec2(vOP.x / 3.0, max(vOP.z, 0.0) / 3.3)) + 0.14 * n1);      // (out over the lamp's pool on the boards and what the floor gives back of the wall)
+    float dusk = 1.0 - exp(-5.0 * uDk * foot * foot);
     vec2 q = vec2(vOP.x - 0.06, vOP.z);
     vec2 e = abs(q - vec2(0.0, ${f3((LZ - wall) / 2)})) - vec2(${f3(LX)}, ${f3((LZ + wall) / 2)});
     float dist = length(max(e, 0.0)) + min(max(e.x, e.y), 0.0);
