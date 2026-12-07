@@ -99,3 +99,4 @@ import './64029-bouquet-earthenware-vase.js'; // 230  Brueghel, Bouquet of Flowe
 import './71573-a-holiday.js';     // 191  Potthast, A Holiday: wash
 import './94126-still-life-with-monkey.js'; // 234e Oudry, Still Life with Monkey, Fruits, and Flowers: snatch
 import './13954-visiting-dai-kui.js'; // 133  Xia Kui, Visiting Dai Kui on a Snowy Night: impulse
+import './16545-brooklyn-bridge.js';    // G1   Ranger, Brooklyn Bridge: sail
