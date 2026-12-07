@@ -34,7 +34,7 @@ import { feature, features } from './features.js';
 import { story } from './story.js';
 import { clue } from './cluelog.js';      // the Field-trip notebook's clue log
 import { MOTIF, hz } from './motif.js';
-import { VFS, HALVES, isDaveScore } from './secfiles.js';
+import { VFS, HALVES, isDaveScore, checkPassword } from './secfiles.js';
 
 const CAM17 = { G240: 'Bridge galleries, west' };      // Gallery 240 is at the west end of the galleries that bridge the railway
 import { Term } from './secterm.js';
@@ -445,8 +445,9 @@ feature({
   },
   _sl9Try() {
     const R = this.RC; if (!R || this.save.sl9) return;
-    if (isDaveScore(R.pw.value)) { this.save.sl9 = true; this._keep(); R.pw.value = ''; R.msg.textContent = ''; R.pw.blur(); this._blip('ok'); this._robots(); return; }
-    R.msg.textContent = R.pw.value.trim() ? 'WRONG PASSWORD' : 'PASSWORD?'; this._blip('no'); R.pw.select();
+    const pw = checkPassword(R.pw.value);      // (the same clearance-9 password as the terminal, owner 2026-12-08; Dave's donut score still opens it too)
+    if (pw === 'ok' || isDaveScore(R.pw.value)) { this.save.sl9 = true; this._keep(); R.pw.value = ''; R.msg.textContent = ''; R.pw.blur(); this._blip('ok'); this._robots(); return; }
+    R.msg.textContent = !R.pw.value.trim() ? 'PASSWORD?' : pw === 'half' ? 'HALF OF IT' : 'WRONG PASSWORD'; this._blip('no'); R.pw.select();
   },
   _sl9Switch() {
     const G = this.k.G, rc = features.find(f => f.id === 'robotctl'); if (!rc || !G.robots || !this.save.sl9) return;

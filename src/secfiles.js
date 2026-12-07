@@ -22,7 +22,7 @@
 
 export const HOME = '/home/nightshift';
 export const LOCKED = '/sublevel9';
-export const HALVES = ['JAR4', 'WAVED'];            // the password, a half to a control room (in that order)
+export const HALVES = ['JAR1', 'WAVED'];            // the password, a half to a control room (in that order)
 // The Sub-level 9 robots' login (src/secdesk.js, Robot Control): Dave's Last Donut score, as the machine has it (his mail,
 // below, says so; the machine's record is in donut_scores.txt). Commas and spaces do not matter.
 export const DAVE_SCORE = 2250;
