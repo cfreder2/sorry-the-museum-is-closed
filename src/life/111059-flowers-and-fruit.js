@@ -901,6 +901,7 @@ vec3 gCol; float gA;`)
     // his ground, warm and near black, laid on the wall under and round the picture, broken at its edge
     float x = vOP.x, y = vOP.y, n1 = mN(vec2(x, y) * 1.7) - 0.5, n2 = mN(vec2(x * 13.0, y * 8.0));
     float d = length(vec2(x / 3.1, (y - 0.55) / (y > 0.55 ? 4.4 : 1.4))), sh = 1.0 - smoothstep(0.2, 1.0, d + 0.06 * n1);      // (tall: it goes on up past the top of the lamp's wash on the wall, and fades there, so no band of lit wall is left over it)
+    sh *= 1.0 - smoothstep(${f3(upY - 0.7)}, ${f3(upY)}, y);      // (and it is gone before the top of its sheet, so it never ends in a hard line under the ceiling)
     float halo = 1.0;
     for (int i = 0; i < 6; i++) { vec2 lq = abs(vec2(x, y) - uLabel[i].xy) - uLabel[i].zw; float ld = length(max(lq, 0.0)) + min(max(lq.x, lq.y), 0.0); halo *= mix(0.15, 1.0, smoothstep(-0.03, 0.12, ld)); }      // (a soft, round-cornered light round the label)
     gA = 1.0 - exp(-6.5 * uDk * halo * sh * sh);
