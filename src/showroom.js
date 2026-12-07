@@ -113,7 +113,7 @@ feature({
       span(P, BAY.x0, BAY.x0 + 0.08, 0, 0.07, z0 + 0.12, z1 - 0.12, 0x2a2c34); span(L, BAY.x0 + 0.08, BAY.x0 + 0.085, 0.02, 0.06, z0 + 0.14, z1 - 0.14, 0xffb860);      // the kerb at the back, lit along its face
       // the name card on a brass stem at the mouth, to the side, facing the aisle
       span(P, BAY.x1 - 0.01, BAY.x1 + 0.01, 0, 0.16, z1 - 0.1, z1 - 0.08, 0xc9a24a);
-      const cv = document.createElement('canvas'); cv.width = 192; cv.height = 56; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      const cv = document.createElement('canvas'); cv.width = 384; cv.height = 112;      // (twice the old 192 x 56, so a second, smaller line stays sharp) const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
       const card = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.076), new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0.85, 0.82, 0.74) })); card.position.set(BAY.x1 + 0.012, 0.2, z1 - 0.09); card.rotation.set(0, Math.PI / 2, 0); card.rotation.order = 'YXZ'; card.rotation.x = -0.25; g.add(card);
       const pad = new THREE.Mesh(padGeo, padMat); pad.position.set((BAY.x0 + BAY.x1) / 2 + 0.05, 0.025, zc); pad.visible = false; const ring = new THREE.Mesh(ringGeo, ringMat); ring.position.y = 0.026; pad.add(ring); g.add(pad);
       // what the toy runs into: the parked toy (put out of the way while the bay is empty)
@@ -178,10 +178,12 @@ feature({
     this._solid(s);
     // the card
     const c = s.cv.getContext('2d'), W = s.cv.width, H = s.cv.height;
-    c.fillStyle = '#0c0d12'; c.fillRect(0, 0, W, H); c.strokeStyle = v ? '#c9a24a' : '#4a4232'; c.lineWidth = 3; c.strokeRect(3, 3, W - 6, H - 6);
+    c.fillStyle = '#0c0d12'; c.fillRect(0, 0, W, H); c.strokeStyle = v ? '#c9a24a' : '#4a4232'; c.lineWidth = 6; c.strokeRect(6, 6, W - 12, H - 12);
     c.fillStyle = v ? '#f2e6c4' : '#6a604a'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    const name = v ? v.name : 'EMPTY'; let px = 26; c.font = `700 ${px}px Georgia, serif`; while (c.measureText(name).width > W - 18 && px > 12) { px -= 1; c.font = `700 ${px}px Georgia, serif`; }
-    c.fillText(name, W / 2, H / 2 + 1); s.tex.needsUpdate = true;
+    const name = v ? v.name : 'EMPTY', tag = v && v.tag; let px = tag ? 42 : 52; c.font = `700 ${px}px Georgia, serif`; while (c.measureText(name).width > W - 36 && px > 24) { px -= 2; c.font = `700 ${px}px Georgia, serif`; }
+    c.fillText(name, W / 2, tag ? H * 0.37 : H / 2 + 2);
+    if (tag) { let tp = 26; c.font = `italic ${tp}px Georgia, serif`; while (c.measureText(tag).width > W - 36 && tp > 14) { tp -= 1; c.font = `italic ${tp}px Georgia, serif`; } c.fillStyle = '#c9a24a'; c.fillText(tag, W / 2, H * 0.72); }      // (the RC Car's own line, owner 2026-12-08)
+    s.tex.needsUpdate = true;
   },
   _solid(s) { s.ob.y1 = s.id && !s.out ? this.y + (s.h || 0.3) : this.y - 0.2; },
   // The row of parked toys, merged again (when one comes or goes: a few milliseconds, never in a frame that is driven).
