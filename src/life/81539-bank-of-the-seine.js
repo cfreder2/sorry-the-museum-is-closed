@@ -92,7 +92,7 @@
 // nobody to wait for; the two small figures and the animal on the far shore stay in the picture (they are smaller
 // than a touch, and may be children); nobody rows, and the boat stays where they left it.
 import * as THREE from 'three';
-import { lifeFor, ease, ramp, clamp01, lerp, shape, canvasTexture } from '../paintlife.js';
+import { lifeFor, ease, ramp, clamp01, lerp, shape } from '../paintlife.js';
 import { noise } from './stagecraft.js';
 
 const TAU = Math.PI * 2;
@@ -178,11 +178,19 @@ function flatTouch(g, r, x, y, len, wid, ang, fill, rag = 0.3) {
   g.restore();
 }
 
+// A canvas texture painted a piece at a time (as the kit's canvasTexture paints it, but draw is a generator: the build
+// is sliced, see build). (Each canvas is painted in one step, between yields: a canvas drawn on over several frames is put
+// to the screen's hardware a piece a frame, and comes out a little different every time.)
+function* canvasJob(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; yield* draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
 // ---------------------------------------------------------------- his river, painted once: rows of broad level touches
 // Pale and warm under the far bank, lilac and cloud in the middle, blue towards us (the sky, upside down); each touch
 // wholly one colour, and the river's two ends only the ends of its touches. Laid a row at a time in the shader.
-function paintWater(css) {
-  const tex = canvasTexture(1024, 1024, g => {
+function* paintWater(css) {
+  const tex = yield* canvasJob(1024, 1024, function* (g) {
     g.clearRect(0, 0, 1024, 1024);
     let sd = 815391; const r = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646, pick = list => list[Math.min(list.length - 1, Math.floor(r() * list.length))];
     const X = u => (u - WU0) / (WU1 - WU0) * 1024, rows = Math.ceil(1024 / WROW);
@@ -207,8 +215,8 @@ function paintWater(css) {
 // Short broad touches of dark green, a few lighter, sunlit low on the left where the light gets under the tree; yellow
 // and white dabs for the flowers. Its edges are the ends of its touches.
 const GO0 = 1.12, GPX = 1024 / (WU1 - WU0);
-function paintGrass(css) {
-  const tex = canvasTexture(1024, 1024, g => {
+function* paintGrass(css) {
+  const tex = yield* canvasJob(1024, 1024, function* (g) {
     g.clearRect(0, 0, 1024, 1024);
     let sd = 815392; const r = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646, pick = list => list[Math.min(list.length - 1, Math.floor(r() * list.length))];
     const DK = ['#27351f', '#2f4024', '#1f2b1a', '#384a28', '#2b3a22', '#33442a'], MD = ['#40552c', '#4a6030', '#374b29', '#455a33'], LT = ['#5d7434', '#6d853a', '#58703a'], SUN = ['#8aa24a', '#9bb055', '#7c963f', '#a6b85e'];
@@ -229,8 +237,8 @@ function paintGrass(css) {
 // ---------------------------------------------------------------- the far bank, painted once: two sheets on one canvas
 // Broad flat touches with ragged ends, as he laid them in 1868; a sheet's outline is only the ends of its touches.
 // css(hex) leans a colour a little towards the picture's own palette.
-function paintBank(css) {
-  const tex = canvasTexture(1024, 1024, g => {
+function* paintBank(css) {
+  const tex = yield* canvasJob(1024, 1024, function* (g) {
     g.clearRect(0, 0, 1024, 1024);
     let sd = 81539; const r = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646, pick = list => list[Math.min(list.length - 1, Math.floor(r() * list.length))];
     let Y0 = 0, HH = 0;
@@ -238,6 +246,7 @@ function paintBank(css) {
     const touch = (x, y, len, wid, ang, colr, rag = 0.3) => flatTouch(g, r, x, Y0 + HH - y, len, wid, ang, css(colr), rag);
     // a pitched end wall: one clean shape (its two slopes), filled with level touches
     const gable = (x0, x1, yb, ye, yt, cols, o) => { g.save(); g.beginPath(); const Yc = y => Y0 + HH - y; g.moveTo(x0, Yc(yb)); g.lineTo(x0 + 2 * r(), Yc(ye)); g.lineTo((x0 + x1) / 2 + 3 * (r() - 0.5), Yc(yt)); g.lineTo(x1 - 2 * r(), Yc(ye)); g.lineTo(x1, Yc(yb)); g.closePath(); g.clip(); block(x0 - 8, x1 + 8, yb, yt + 6, cols, o); g.restore(); };
+    // (each sheet painted in one piece: a canvas drawn under a clip in pieces, frames apart, comes out a little different)
     const sheet = ([x0, y0, w, h], fn) => { g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip(); Y0 = y0; HH = h; fn(); g.restore(); };
     // a block: rows of level touches filling x0..x1, y0..y1
     const block = (x0, x1, y0, y1, cols, { wid = 34, len = 78, ang = 0, jit = 0.05 } = {}) => {
@@ -317,7 +326,37 @@ lifeFor(81539, {
   wake: 2, ret: 2.6,
   linger: { near: 4, max: 30 },
 
+  // The build is long for one frame (three 1,024-pixel sheets of flat touches, and her, the boat and the bank some
+  // thousands of strokes more), so it is done a slice at a time (the kit's L.slices: a few ms of every drawn frame, from
+  // when the toy comes into the next room). A look that comes before it is done waits for it, the picture still, and the
+  // show begins from its start when it is; a test posing it has it finished at once.
   build(L) {
+    this.done = false; this.ready = false; this.wait = false; this.begun = false;
+    this.rand0 = L.rand;      // (the sequence of chances as the build began: a test that seeds L.rand again part way through builds it the same)
+    const job = L.slices(this.make(L), () => this.finished(L));
+    this.finish = () => job.finish();
+  },
+  finished(L) {
+    this.done = true; this.ready = true;
+    this.reset(L);
+    const G = L.k && L.k.G, r = G && G.renderer;
+    if (r && G.camera && L.group) {
+      // (all of it, as it is drawn: a compile skips what is hidden)
+      const was = L.group.visible; L.group.visible = this.rig.mesh.visible = this.flats.visible = this.gmat.visible = true;
+      const p = G.warm ? G.warm(L.group) : r.compileAsync ? r.compileAsync(L.group, G.camera, G.scene) : null;
+      if (p && p.then) { this.ready = false; const ok = () => { this.ready = true; }; p.then(ok, ok); setTimeout(ok, 2500); }      // (and its shaders: drawn before they are ready, they would compile in its first frame)
+      L.group.visible = was; this.rig.mesh.visible = this.flats.visible = this.gmat.visible = false;
+    }
+  },
+  live(L) { return this.done === true && (this.ready !== false || !!L.quiet); },
+  // A look begun before it was built: held, the picture still, until it is; then the show begins from its start.
+  held(L) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.wait) return false;
+    if (!this.live(L) || (L.phase !== 'wake' && L.phase !== 'play')) { L.group.visible = false; return true; }
+    L.t = 0; L.wake = 0; L.phase = 'wake'; L.group.visible = true; this.start(L, false); return false;
+  },
+  *make(L) {
     const P = L.pal, col = (h, a = 0.12) => P.near(h, a), C = (list, a) => list.map(h => col(h, a)), css = (h, a = 0.1) => '#' + col(h, a).getHexString();
     const T = V3(L.tx, 0, L.tz), N = V3(L.nx, 0, L.nz), UP = V3(0, 1, 0);
     this.O = L.floor(0, 0);
@@ -326,10 +365,10 @@ lifeFor(81539, {
     const y0 = L.y + 0.013;
 
     // ---------------------------------------------------------- the floor: the river, the far bank's image in it, the grass
-    const tBank = paintBank(css);
-    const tWater = paintWater(css);
+    const tBank = yield* paintBank(css); yield;
+    const tWater = yield* paintWater(css); yield;
     // his grass, in the tree's shade: dark greens in short broad touches, a few lighter, yellow and white for the flowers
-    const tGrass = paintGrass(css);
+    const tGrass = yield* paintGrass(css); yield;
     const gp = [], U_LO = -1.12, U_HI = 1.02, O_IN = -L.wall + 0.004, O_OUT = 2.12;
     for (const [u, o] of [[U_LO, O_IN], [U_HI, O_IN], [U_LO, O_OUT], [U_HI, O_OUT]]) { const p = L.floor(u, o); gp.push(p.x, y0, p.z); }
     const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)); gg.setIndex([0, 2, 1, 1, 2, 3]);
@@ -424,8 +463,9 @@ vec4 lay(float s, float v, vec4 rg) { if (s < 0.002 || s > 0.998 || v < 0.006 ||
       L.add(flats);
     }
 
+    yield;
     // ---------------------------------------------------------- the near bank: everything on it is paint
-    const R = () => L.rand();
+    const rand0 = this.rand0, R = () => rand0();
     const KEY = V3(-0.42, 0.72, 0.55).normalize();           // the light on her back: from our side, above, a little from the left
     const pick = (list, r) => list[Math.min(list.length - 1, Math.floor(r * list.length))];
     const set = (hi, mid, lo, deep, a) => ({ hi: C(hi, a), mid: C(mid, a), lo: C(lo, a), deep: C(deep, a) });
@@ -549,6 +589,7 @@ vec4 lay(float s, float v, vec4 rg) { if (s < 0.002 || s > 0.998 || v < 0.006 ||
     const M = this.M = { torso: new THREE.Matrix4(), head: new THREE.Matrix4(), boat: new THREE.Matrix4() };
     const FIG = this.FIG = eul(new THREE.Matrix4(), SIT[0], 0.004, SIT[1], FACE, 0, 0, SC);
     this.pose(0, 0, 0, 0);
+    yield;
 
     // ---------------------------------------------------------- the bank's own small things: grass standing at the
     // water's edge and round whatever sits on it, the flowers, and her hat
@@ -563,6 +604,7 @@ vec4 lay(float s, float v, vec4 rg) { if (s < 0.002 || s > 0.998 || v < 0.006 ||
         const h = 0.012 + 0.03 * R(), s = lerp(0.016, 0.026, R());
         stroke(bank, V3(u, h, o), V3((R() - 0.5) * 0.5, 0.8, 0.5).normalize(), ACROSS, s, s * 0.95, pick(R() < 0.72 ? YEL : WHT, R()), TG + 0.5 + 0.5 * R(), { cell: 2, lift: 0, tip: 0, tilt: 0.2, ridge: 0.08 });
       }
+      yield;
       // her hat, off, on the grass beside her: pale straw, a blue ribbon round the crown and its end over the brim
       const hx = HAT[0], hz = HAT[1], TH = 2.42, uS = under(STW), c = new THREE.Color(), ts = mixer(STW, STH, 0.4, 0.12);
       const brim = shape.lathe([[0.098, 0.004], [0.082, 0.01], [0.05, 0.015], [0.004, 0.013]], 28, 0xffffff); shape.move(brim, hx, 0.012, hz, 0.12, 0.4, 0.06);
@@ -576,6 +618,7 @@ vec4 lay(float s, float v, vec4 rg) { if (s < 0.002 || s > 0.998 || v < 0.006 ||
 
     // ---------------------------------------------------------- the boat: lofted (bow at +x, keel's lowest point at the
     // origin), green outside and along the rail, pale boards and dark hollows inside, two thwarts, an oar shipped
+    yield;
     const TBT = 1.25, boat = part(M.boat);
     {
       const len = Math.hypot(BOAT.bow[0] - BOAT.stern[0], BOAT.bow[1] - BOAT.stern[1]), o = { len, ...BOAT };
@@ -594,12 +637,14 @@ vec4 lay(float s, float v, vec4 rg) { if (s < 0.002 || s > 0.998 || v < 0.006 ||
       for (const sd of [-1, 1]) solid(boat, grid(NS, 1, (i, j, p) => { pt(-1 + 2 * i / NS, 1, sd, j ? 0.11 : 0, p); if (!j) { p.z *= 1.03; p.z += sd * 0.002; } p.y += 0.003; }, V3(0, 1, 0)), TBT, nw => c.copy(GN.hi[0]).multiplyScalar(0.8));
       const nrm = (s, g, sd, inset, out) => { const a = pt(s + 0.02, g, sd, inset), b = pt(s - 0.02, g, sd, inset), cc = pt(s, Math.min(1, g + 0.03), sd, inset), d = pt(s, Math.max(0, g - 0.03), sd, inset); out.crossVectors(a.sub(b), cc.sub(d)).normalize(); const p = pt(s, g, sd, inset); if ((inset ? -1 : 1) * (out.x * 0 + out.y * (p.y - o.depth * 0.6) + out.z * p.z) < 0) out.negate(); return out; };
       const plank = (s0, ds, g, sd, inset, w, colr, t, op) => { const Ps = [], Ns = []; for (let k = 0; k < 6; k++) { const s = s0 + ds * k / 5; Ps.push(pt(s, g, sd, inset)); Ns.push(nrm(s, g, sd, inset, V3())); } ribbon(boat, Ps, Ns, w, colr, t, op); };
+      yield;
       const tg = mixer(GN, GNH, 0.45, 0.16), tcm = mixer(CRM, CRH, 0.4, 0.12), n = V3();
       for (const sd of [-1, 1]) for (const g of [0.34, 0.6, 0.86]) for (let s = -0.98; s < 0.9; s += 0.27) {      // the planking, outside: long green drags
         const s0 = s + 0.06 * (R() - 0.5), ds = Math.min(0.36, 0.97 - s0); nrm(s0 + ds / 2, g, sd, 0, n);
         plank(s0, ds, g + 0.04 * (R() - 0.5), sd, 0, lerp(0.034, 0.046, R()), tg(world(boat, n).clone(), R()), TBT + 0.08 + 0.3 * (s + 1) / 2 + 0.05 * R(), { tilt: 0.2, tip: 0.002, flip: false });
       }
       for (const sd of [-1, 1]) for (let s = -0.98; s < 0.9; s += 0.3) plank(s, Math.min(0.36, 0.98 - s), 1, sd, 0.05, 0.02, pick(GN.hi, R()).clone().multiplyScalar(1.06), TBT + 0.3 + 0.2 * (s + 1) / 2, { tilt: 0.1, lift: 0.004, tip: 0.001, cell: 0, flip: false });      // the rail, lighter
+      yield;
       for (const sd of [-1, 1]) for (const g of [0.12, 0.3]) for (let s = -0.86; s < 0.74; s += 0.3) {             // the bottom boards, pale
         nrm(s + 0.15, g, sd, 0.11, n); plank(s + 0.05 * (R() - 0.5), 0.34, g, sd, 0.11, lerp(0.03, 0.04, R()), tcm(V3(0, 1, 0), R()), TBT + 0.2 + 0.25 * (s + 1) / 2, { tilt: 0.14, tip: 0.001, flip: false });
       }
@@ -619,6 +664,7 @@ vec4 lay(float s, float v, vec4 rg) { if (s < 0.002 || s > 0.998 || v < 0.006 ||
 
     // ---------------------------------------------------------- her skirt: one grey mass spread on the grass, a few broad
     // folds, laid in broad flat touches of grey and lilac
+    yield;
     const TS = 1.3, skirt = part(FIG);
     {
       const ring = (y, s, r1, r2) => ({ y, c: [DIRK[0] * s, DIRK[1] * s], r1, r2 });
@@ -627,12 +673,15 @@ vec4 lay(float s, float v, vec4 rg) { if (s < 0.002 || s > 0.998 || v < 0.006 ||
       const uS = under(GY), c = new THREE.Color(), HOLLOW = col('#5a5862', 0.1);
       const paint = (nw, v, th) => c.copy(uS(nw)).lerp(HOLLOW, 0.5 * fall(Fd(v, th), -0.7, 0.05) * sstep(amp(v), 0.01, 0.05)).multiplyScalar(0.76 + 0.24 * sstep(v, 0.01, 0.12));
       const S = loft(skirt, [ring(0, 0.125, 0.3, 0.226), ring(0.01, 0.125, 0.29, 0.216), ring(0.034, 0.115, 0.262, 0.19), ring(0.06, 0.098, 0.22, 0.158), ring(0.083, 0.066, 0.168, 0.122), ring(0.099, 0.03, 0.114, 0.092), ring(0.11, 0.006, 0.082, 0.068), ring(0.118, 0, 0.068, 0.056)], TS, paint, { ax: DIRK, flute: fl, seg: 64, rows: 16, shrink: 0.965, dark: 0.84 });
+      yield;
       const tn = mixer(GY, GYH, 0.95, 0.3), n = V3();
       for (let i = 0; i < 120; i++) {      // broad flat touches down and across the mass
+        if (i % 30 === 29) yield;
         const dv = lerp(0.2, 0.36, R()), v = lerp(0.04 + dv / 2, 0.86 - dv / 2, Math.pow(R(), 1.1)), th = R() * TAU, f = Fd(v, th); S.normal(v, th, n);
         const c2 = tn(world(skirt, n).clone(), R()); if (f < -0.35) c2.lerp(HOLLOW, 0.3);
         S.lay(v, th, dv * (R() < 0.75 ? 1 : 0.12), (R() - 0.5) * 0.1 + (R() < 0.25 ? 0.5 : 0), lerp(0.05, 0.082, R()) * (1 - 0.3 * v), c2, when(TS + 0.05, 0.4, yOf(skirt, S.at(v, th)), 0.14), { ridge: 0.07, tilt: 0.24, tip: 0.004 });
       }
+      yield;
       for (let i = 0; i < 11; i++) {       // the folds: long dark drags from her waist out to the hem, and a pale one beside some
         const th = i / 11 * TAU + 0.3 * (R() - 0.5), v = lerp(0.36, 0.5, R());
         S.lay(v, th, 0.5 + 0.2 * R(), 0.12 * (R() - 0.5), lerp(0.02, 0.034, R()), pick(GY.lo, R()).clone().lerp(GY.deep[0], 0.6 * R()), TS + 0.42 + 0.1 * R(), { cell: R() < 0.5 ? 0 : 1, ridge: 0.03, tilt: 0.2, tip: 0.003, lift: 0.003 });
@@ -643,12 +692,14 @@ vec4 lay(float s, float v, vec4 rg) { if (s < 0.002 || s > 0.998 || v < 0.006 ||
 
     // ---------------------------------------------------------- her body, from the waist: the loose striped jacket (its
     // hem over the skirt), her shoulders sloping into her neck (all one form), and its stripes laid one by one
+    yield;
     const TJ = 1.72, torso = part(M.torso), NST = 30;
     {
       const TR = [[-0.042, 0.097, 0.078, 0.012], [-0.022, 0.093, 0.073, 0.01], [0.012, 0.087, 0.066, 0.006], [0.05, 0.083, 0.061, 0.003], [0.082, 0.078, 0.056, 0.002], [0.104, 0.072, 0.05, 0.001], [0.122, 0.06, 0.043, 0], [0.137, 0.04, 0.034, 0.002], [0.149, 0.026, 0.025, 0.004], [0.158, 0.0195, 0.0195, 0.004], [0.172, 0.0185, 0.0185, 0.004]];
       const uJ = under(JK), uF = under(FL), c = new THREE.Color(), c2 = new THREE.Color();
       const paint = (nw, v, th, p) => c.copy(uJ(nw)).lerp(c2.copy(uF(nw)), sstep(p.y, 0.146, 0.152));
       const S = loft(torso, TR.map(([y, r1, r2, z]) => ({ y, c: [0, z], r1, r2 })), TJ - 0.12, paint, { seg: 40, rows: 26, shrink: 0.93, dark: 0.82 });
+      yield;
       // the stripes: each a broad band or a narrow line from the shoulder down to the hem, in three overlapping lengths
       // that do not quite agree, closer together at the waist as the cloth is; never two alike side by side
       const kinds = []; let last = '';
@@ -656,6 +707,7 @@ vec4 lay(float s, float v, vec4 rg) { if (s < 0.002 || s > 0.998 || v < 0.006 ||
       const lit = new THREE.Color(), n = V3();
       for (let i = 0; i < NST; i++) {
         // (laid from her right shoulder across her back to her left, then round the front)
+        if (i % 8 === 7) yield;
         const th0 = Math.PI - (i + 0.5) / NST * TAU + (R() - 0.5) * 0.05, k = kinds[i], w0 = k === 'w' ? lerp(0.017, 0.023, R()) : k === 'd' ? lerp(0.005, 0.0075, R()) : lerp(0.011, 0.016, R());
         const t = TJ + 0.55 * (i / NST);
         for (const [v, dv] of [[0.6, 0.27], [0.38, 0.27], [0.15, 0.27]]) {
@@ -664,6 +716,7 @@ vec4 lay(float s, float v, vec4 rg) { if (s < 0.002 || s > 0.998 || v < 0.006 ||
           S.lay(v + (R() - 0.5) * 0.03, th0 + (R() - 0.5) * 0.03, dv, (R() - 0.5) * 0.05, w0 * (0.86 + 0.28 * R()) * (0.8 + 0.3 * sstep(v, 0.1, 0.5)), lit.clone(), t + 0.07 * (0.6 - v) / 0.45 + 0.02 * R(), { ridge: k === 'w' ? 0.05 : 0.03, tilt: 0.22, tip: 0.0025, lift: k === 'd' ? 0.0032 : 0.002, cell: k === 'd' ? 1 : R() < 0.7 ? 0 : 1, flip: false });
         }
       }
+      yield;
       for (let i = 0; i < 16; i++) { const th = R() * TAU, v = 0.685 + 0.04 * R(); S.normal(v, th, n); S.lay(v, th, 0.02, 0.5 + 0.3 * R(), lerp(0.012, 0.017, R()), pick(STRIPE[R() < 0.6 ? 'w' : 'p'], R()).clone().multiplyScalar(0.82 + 0.18 * sstep(world(torso, n).dot(KEY), -0.5, 0.5)), TJ + 0.5 + 0.1 * R(), { tip: 0.002 }); }      // over the top of her shoulders
       for (let i = 0; i < 9; i++) { const th = i / 9 * TAU + 0.2; S.lay(0.795, th, 0.004, 0.8, 0.0085, pick(STRIPE.w, R()), TJ + 0.62 + 0.01 * i, { cell: 0, lift: 0.003, tip: 0.001, tilt: 0.1 }); }      // a white collar
       const tf = mixer(FL, FLH, 0.3, 0.07);
@@ -672,6 +725,7 @@ vec4 lay(float s, float v, vec4 rg) { if (s < 0.002 || s > 0.998 || v < 0.006 ||
     }
 
     // ---------------------------------------------------------- her arms: striped sleeves, her hands together in her lap
+    yield;
     const TA = 2.2, stripeTn = (nw, r, ph) => { const ks = ['w', 'p', 'w', 'b', 'w', 'g', 'p', 'w', 'b', 'g'], k = ks[Math.floor(((ph / TAU + 1) % 1) * ks.length) % ks.length]; return pick(STRIPE[k], r).clone().multiplyScalar(0.8 + 0.2 * sstep(nw.dot(KEY), -0.5, 0.5)); };
     const bone = (S, dir) => new THREE.Matrix4().compose(V3(...S), new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), dir.clone().normalize()), V3(1, 1, 1));
     const AR = this.AR = {};
@@ -686,7 +740,8 @@ vec4 lay(float s, float v, vec4 rg) { if (s < 0.002 || s > 0.998 || v < 0.006 ||
       coat(fo, [0, L2 - 0.004, 0.001], [0.0135, 0.021, 0.0105], 20, tf, TA + 0.22, { l: [0.012, 0.02], w: [0.008, 0.012], cell: 2, tip: 0.0008, ridge: 0.03, tilt: 0.16, span: 0.06 });
       return [up, fo];
     };
-    const [ru, rf] = arm('r', SH_R, V3(-0.26, -0.86, 0.44), V3(0.44, -0.26, 0.86)), [lu, lf] = arm('l', SH_L, V3(0.27, -0.86, 0.43), V3(-0.42, -0.28, 0.86));
+    const [ru, rf] = arm('r', SH_R, V3(-0.26, -0.86, 0.44), V3(0.44, -0.26, 0.86)); yield;
+    const [lu, lf] = arm('l', SH_L, V3(0.27, -0.86, 0.43), V3(-0.42, -0.28, 0.86)); yield;
 
     // ---------------------------------------------------------- her head: no drawn feature (the shade her eyes lie in, a
     // cheek, the far side lost); her hair dark, drawn back and up into a knot
@@ -708,10 +763,12 @@ vec4 lay(float s, float v, vec4 rg) { if (s < 0.002 || s > 0.998 || v < 0.006 ||
         c.lerp(ROSE, 0.6 * gz(nn, 0, -0.54, 0.84, 0.16, 0.06)).lerp(SOCK, 0.4 * gz(nn, 0, -0.7, 0.72, 0.14, 0.07));     // her mouth, barely; the shade under her lip
         return c.lerp(c3.copy(uH(nw)), sstep(nn.y - (0.68 - 0.25 * nn.z), -0.07, 0.05));
       };
-      ball(head, SKc, SKr, face, TH_ + 0.02, { detail: 6, shrink: 0.95, dark: 0.95 });
+      ball(head, SKc, SKr, face, TH_ + 0.02, { detail: 6, shrink: 0.95, dark: 0.95 }); yield;
       ball(head, [0, 0.0478, 0.0352], [0.0038, 0.0078, 0.0046], nw => c.copy(FL.mid[0]), TH_ + 0.06, { detail: 2, shrink: 1, dark: 0.94 });      // her nose
       const visage = (nw, r, nn) => face(nw, null, nn).clone().multiplyScalar(1 + (r - 0.5) * 0.05);
+      yield;
       coat(head, SKc, SKr, 190, visage, TH_ + 0.1, { l: [0.011, 0.018], w: [0.01, 0.014], keep: (p, n) => !hairy(n) && n.z > -0.15 && n.y - (0.68 - 0.25 * n.z) < 0.02, flow: V3(0.2, -1, 0), jit: 1.4, cell: 2, tip: 0.0008, lift: 0.0012, ridge: 0.02, tilt: 0.14, span: 0.1 });
+      yield;
       // and over that its planes, a flat touch each (none of them a feature drawn): the shade across her eyes, her
       // cheeks, the light down her nose and the dark under it, her mouth, her chin
       const onSkull = (x, y, z) => { const k = 1 / Math.hypot(x, y, z), u = V3(x * k, y * k, z * k); return [V3(SKc[0] + u.x * SKr[0], SKc[1] + u.y * SKr[1], SKc[2] + u.z * SKr[2]), V3(u.x / SKr[0], u.y / SKr[1], u.z / SKr[2]).normalize()]; };
@@ -728,11 +785,13 @@ vec4 lay(float s, float v, vec4 rg) { if (s < 0.002 || s > 0.998 || v < 0.006 ||
       ball(head, HRc, HRr, nw => c.copy(uH(nw)), TH_ + 0.04, { detail: 3 });
       ball(head, KNc, KNr, nw => c.copy(uH(nw)), TH_ + 0.1, { detail: 3 });
       const th = mixer(HR, HRH, 0.5, 0.3), HK = (p, n) => p.z < 0.0 || p.y > 0.103;
+      yield;
       coat(head, HRc, HRr, 84, th, TH_ + 0.08, { l: [0.024, 0.038], w: [0.014, 0.021], grow: 1.02, keep: HK, flow: V3(0.1, 0.5, -1), jit: 0.9, tip: 0.003, span: 0.1 });
       coat(head, KNc, KNr, 30, th, TH_ + 0.16, { l: [0.02, 0.03], w: [0.012, 0.017], flow: ACROSS, jit: 1.6, tip: 0.004, span: 0.08 });
       coat(head, HRc, HRr, 18, (n, r) => pick(HAIR_LIT, r).clone(), TH_ + 0.22, { l: [0.016, 0.026], w: [0.006, 0.009], grow: 1.04, keep: (p, n) => HK(p, n) && world(head, n).dot(KEY) > 0.4, flow: V3(0.2, 0.5, -0.8), jit: 0.8, cell: 1, tip: 0.003, span: 0.06 });
     }
 
+    yield;
     // ---------------------------------------------------------- the rig: everything on the near bank, one draw call
     const parts = { bank, boat, skirt, torso, head, ru, rf, lu, lf };
     let total = 0; for (const p of Object.values(parts)) total += p.n;
@@ -764,10 +823,10 @@ vec4 lay(float s, float v, vec4 rg) { if (s < 0.002 || s > 0.998 || v < 0.006 ||
       g.setAttribute('uv', new THREE.Float32BufferAttribute(p.uv, 2)); g.setAttribute('aLay', new THREE.Float32BufferAttribute(p.lay, 2));
       this.I[name] = rig.add(rig.geo(g)); this.rest[name] = p.rest.clone(); rig.mat(this.I[name], this.V.m.multiplyMatrices(this.B, p.rest));
       p.pos = p.nor = p.col = p.uv = p.lay = null;
+      yield;
     }
 
     this.lap = L.voice().loop({ lp: 700, hp: 160 });
-    this.reset(L);
   },
 
   // ---------------------------------------------------------------- her pose, and the boat's: into this.M (the place's own frame)
@@ -796,12 +855,17 @@ vec4 lay(float s, float v, vec4 rg) { if (s < 0.002 || s > 0.998 || v < 0.006 ||
     }
   },
 
-  hide() { if (!this.rig) return; this.rig.mesh.visible = false; this.flats.visible = false; this.gmat.visible = false; if (this.lap) this.lap.set(0); },
+  hide() { if (this.done !== true) return; this.rig.mesh.visible = false; this.flats.visible = false; this.gmat.visible = false; if (this.lap) this.lap.set(0); },
   clear() { this.c = 0; this.tw = 0; this.cue = 0; this.gy = 0.05; this.gp = 0.2; this.cBack = 0; this.roll = 0; this.rollV = 0; this.knocked = false; this.told = false; this.toyK = 0; },
-  start(L, resumed) { if (!resumed) this.clear(); },
+  start(L, resumed) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.live(L) || (resumed && !this.begun)) { this.wait = true; L.group.visible = false; return; }      // (not built yet: held)
+    this.wait = false; this.begun = true;
+    if (!resumed) this.clear();
+  },
   back(L) { this.cBack = this.c; },
-  end() { this.hide(); },
-  reset() { this.hide(); this.clear(); },
+  end() { this.wait = false; this.hide(); },
+  reset(L) { if (this.done === false && L && L.quiet) this.finish(); this.hide(); this.clear(); },
 
   // the sounds, by the show's own clock: the river laid, the bank, and each sheet's wet rush and its note as it stands
   sound(L, c0, c1, calm) {
@@ -820,6 +884,7 @@ vec4 lay(float s, float v, vec4 rg) { if (s < 0.002 || s > 0.998 || v < 0.006 ||
   },
 
   update(L, dt) {
+    if (this.held(L)) return;
     const ph = L.phase, showing = ph === 'wake' || ph === 'play', linger = ph === 'linger', back = ph === 'return';
     if (!showing && !linger && !back) { this.hide(); return; }
     const calm = L.calm, G = L.k.G, gu = this.gu, V = this.V, slow = calm ? 0.7 : 1, Rr = L.ret;

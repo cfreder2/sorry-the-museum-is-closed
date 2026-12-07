@@ -62,6 +62,10 @@ import './escape/ducks.js';
 import './escape/wool.js';
 import './escape/wheatstack.js';
 import './escape/chair.js';
+import './escape/hen.js';
+import './escape/rooster.js';
+import './escape/merchantman.js';
+import './escape/heron.js';
 import './escape/hawk.js';
 // (Seurat's monkey is not an escapee. Its getting-out is the chase in src/life/27992-la-grande-jatte.js (under the bench in 240, away to
 // the Director's whiteboard, back on its lead), and that monkey is the only one there is. The first test of it as an
@@ -97,6 +101,9 @@ const QUIET = new Set(['G202', 'G209', 'G211', 'G218', 'G223', 'G247',
 // and the three Buddhas; and next door in 132, Zhenwu with the Eight Trigrams.
 // And Ike Taiga's Group Pilgrimage to the Jizo Nun (185222, Gallery 107, a door off the room of Yasunobu's Monkey Trainers,
 // whose donkey may come through): pilgrims at a holy woman's door. And Courbet's Mère Grégoire in 222 and Gauguin's
+// Arlésiennes in 241 (see QUIET above); and in 222 too, where Daubigny's cock gets out (escape/rooster.js), Manet's Jesus
+// Mocked by the Soldiers, a scene of the Passion, as the sacred works in 212 are.
+const QUIET_WORKS = [14574, 35688, 31173, 242449, 239143, 78290, 4652, 37698, 18202, 154057, 185222, 4428, 19339, 16499];
 // Arlésiennes in 241 (see QUIET above).
 // And in Gallery 141, where the Akbarnama page's hawk gets out (escape/hawk.js): the six gods in their cases there (Shiva
 // Nataraja, the cow and calf, Ganesha, Vishnu on Garuda, Harihara, Varaha); it keeps its distance from each.

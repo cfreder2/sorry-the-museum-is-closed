@@ -819,6 +819,7 @@ Directions are listed first in each area. The other lines are folded away under 
 | W557 | [{E.spec.back} \|\| {cap(E.spec.name)} is back in its painting.] | escapes.js:240 | toast, 5 s | FEEDBACK | _arrive: how === 'toy' |  |  | keep as feedback | open |
 | W557.65916 | The orange disc is home. | escape/disc.js:238 (spec.back) | toast, 5 s | FEEDBACK | _arrive: how === 'toy' (Hartley's orange disc, herded home) |  |  | keep as feedback | open |
 | W557.28560 | The chair is home. | escape/chair.js (spec.back; said by escapes.js _arrive) | toast, 5 s | FEEDBACK | _arrive: how === 'toy' (van Gogh's yellow chair, herded home) |  |  | keep as feedback (added 2026-12-07) | open |
+| W557.81507 | The rooster is home. | escape/rooster.js (spec.back, said by escapes.js _arrive) | toast, 5 s | FEEDBACK | _arrive: how === 'toy' (Daubigny's cock, herded home to House of Mère Bazot, G222) |  |  | keep as feedback (added 2026-12-07) | open |
 | W558 | Lights off: harder to spot. | guards.js:720 | toast once a game, 3.5 s | FEEDBACK · DANGER | _step: lamp |  | The lights go dark; the robot slows: feedback, no words. | cut | in flux |
 | W559 | INTRUDER ALERT | guards.js:753 | callout (big, mid-screen), 2.2 s | FEEDBACK | _step: now - b.seenAt &lt; 0.35 && !other |  |  | keep as feedback | open |
 | W560 | WARNING! WARNING! | guards.js:764 | callout (big, mid-screen), 2.2 s | FEEDBACK | _step: b.seen && b.cool &lt;= 0 && this._dist3(b, p) &lt; BOT.reach |  |  | keep as feedback | open |
@@ -849,6 +850,8 @@ Directions are listed first in each area. The other lines are folded away under 
 | W585 | {E.spec.line} (a line for each escapee from a painting) | escapes.js:192 | toast once a game, 6 s | STORY | an escapee appears |  |  | keep as story | open |
 | W585.65916 | The orange disc is out. | escape/disc.js:237 (spec.line) | toast once a game, 6 s | STORY | Hartley's orange disc gets out of Movement (G392) |  |  | keep as story | open |
 | W585.28560 | A chair is out. | escape/chair.js (spec.line; said by escapes.js release) | toast once a game, 6 s | STORY | one of the yellow rush chairs gets out of van Gogh's The Bedroom (G241) |  |  | keep as story (added 2026-12-07) | open |
+| W585.81507 | A rooster is out. | escape/rooster.js (spec.line, said by escapes.js release) | toast once a game, 6 s | STORY | Daubigny's cock gets out of House of Mère Bazot (G222). "Rooster", not the show's "cock": a line read alone, by the least charitable reader |  |  | keep as story (added 2026-12-07) | open |
+| W585.81507s | Evening. The hens are going home. | life/81507-house-of-mere-bazot.js (update, L.k.say) | toast, 5 s | STORY | the show's first line while its cock is out in the building (in place of its usual line, which says the cock has not noticed yet) |  |  | keep as story (added 2026-12-07) | open |
 | W585w1 | A ball of wool is out. | escape/wool.js (line, through escapes.js) | toast once a game, 6 s | STORY | Renoir's red ball of wool (14655) gets out |  |  | keep as story (added 2026-12-07) | open |
 | W585w2 | The wool is home. | escape/wool.js (back, through escapes.js) | toast, 5 s | FEEDBACK | the toy brings the ball of wool home |  |  | keep as feedback (added 2026-12-07) | open |
 | W586 | It got home without you. It will be back. | mice.js:523 | toast once a game, 4 s | STORY | _home: !m.followed |  |  | keep as story | open |
@@ -1109,6 +1112,8 @@ SMASHED OPEN. "The service way is open." is "The door is open." (nobody says "se
 | W766 | Their own art: the museum’s lions, a few famous pictures done again, a mouse holding up a saucer. | voyage.js:1002 | voyage caption (upper middle), 4–6 s | STORY | _arrive: first time in the base's hall |  |  | keep as story | open |
 | W767 | Plants that glow, a pond of light, and fish in it: moonfish. [You have caught one before, on Monroe Harbor.] | voyage.js:1003 | voyage caption (upper middle), 4–6 s | STORY | _arrive: first time in the base's garden |  |  | keep as story | open |
 | W768 | Errands in, errands out, all day long. | voyage.js:1004 | voyage caption (upper middle), 4–6 s | STORY | _arrive: first time in the base's pad |  |  | keep as story | open |
+| W792 | The whole world. | voyage.js (_portBegin) | toast through src/words.js, about 3 s, once a voyage | STORY | the first look through the saucer's porthole, as the view opens (2.4 s in) |  |  | keep as story (added 2026-12-08) | open |
+| W793 | The porthole · E look [on glass: LOOK, then BACK on the look button] | voyage.js (_label, _portBtn) | voyage label (top left), while the toy is near the door's port | CONTROL | _near: 'port' |  | The key and the verb on the label, as at the star map: keep. | keep (added 2026-12-08) | open |
 
 </details>
 

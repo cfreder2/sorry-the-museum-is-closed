@@ -85,6 +85,9 @@
 // about her but her name: she is given no face, no errand and no story, only a fire and a lamp, which any house
 // has. The hens are not driven, chased or frightened (the cock runs because he is late, not because anything is
 // after him), and the toy cannot scatter them.
+//
+// The cock can get out into the building (src/escape/rooster.js, which calls him the rooster on the screen). While he is
+// out the show plays without him: the hens go in, the lamp is lit, nobody is late, and none of his sounds are heard.
 
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp, shape } from '../paintlife.js';
@@ -273,7 +276,8 @@ lifeFor(81507, {
     this.O = L.floor(0, 0); this.M0 = new THREE.Matrix4().makeBasis(this.T3, this.UP, this.N3).setPosition(this.O);
     this.v = new THREE.Vector3(); this.kc = new THREE.Color(); this.grow = 0; this.shut = 0; this.calm = false; this.bT = 0; this.g0 = 1; this.d0 = 0; this.l0 = 0;
     this.buildGround(L, col); this.buildRig(L, col); this.buildCards(L, col); this.buildBirds(L, col);
-    this.bands = [this.makeScore(L, false), this.makeScore(L, true)]; this.band = this.bands[0];
+    // (the score as it is, and with Reduce motion; and both again for while the cock is out in the building, src/escape/rooster.js)
+    this.bands = [this.makeScore(L, false), this.makeScore(L, true), this.makeScore(L, false, true), this.makeScore(L, true, true)]; this.band = this.bands[0]; this.bandK = 0;
     this.hideAll();
   },
 
@@ -683,7 +687,7 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
   },
 
   // ---------------------------------------------------------------- sound: the yard at evening
-  makeScore(L, calm) {
+  makeScore(L, calm, out = false) {
     const s = score(L), v = calm ? 0.6 : 1, att = calm ? 0.03 : 0.008;
     s.hit(0.1, { d: 1.7, vol: 0.007 * v, lp: 800, hp: 180, attack: 0.7 });                                      // the evening coming out over the floor
     // a hen's low word as she goes in under the eave
@@ -691,13 +695,15 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
       if (b.kind) return; const K = b.keys, t = K[K.length - 2][0] + 0.12, f = [470, 520, 410, 440, 495][i % 5];
       s.note(t, f, 0.075, { type: 'triangle', vol: 0.011 * v, to: f * 0.72, attack: att }); s.note(t + 0.13, f * 0.94, 0.09, { type: 'triangle', vol: 0.009 * v, to: f * 0.66, attack: att });
     });
-    // the cock sees he is alone: three notes, the last one a question
-    [[0, 372, 0.8], [0.17, 372, 0.8], [0.42, 400, 1.12]].forEach(([dt, f, to]) => s.note(T_ALONE + 0.25 + dt, f, 0.085, { type: 'triangle', vol: 0.012 * v, to: f * to, attack: att }));
+    // the cock sees he is alone: three notes, the last one a question (none of him while he is out)
+    if (!out) [[0, 372, 0.8], [0.17, 372, 0.8], [0.42, 400, 1.12]].forEach(([dt, f, to]) => s.note(T_ALONE + 0.25 + dt, f, 0.085, { type: 'triangle', vol: 0.012 * v, to: f * to, attack: att }));
     // the lamp: one soft low note, and the fifth over it
     s.note(T_LAMP, 196, 2.8, { type: 'sine', vol: 0.014 * v, attack: calm ? 1.2 : 0.5 }); s.note(T_LAMP + 0.12, 293.7, 2.4, { type: 'sine', vol: 0.006 * v, attack: calm ? 1.3 : 0.6 });
     // his feet: two slow steps, then the run
-    for (const t of [T_STRUT + 0.12, T_STRUT + 0.36]) s.hit(t, { d: 0.03, vol: 0.005 * v, hp: 900, lp: 3600, attack: att });
-    for (let t = T_RUN + 0.08; t < T_DUCK + 0.2; t += 0.092) s.hit(t, { d: 0.022, vol: 0.0045 * v, hp: 1200, lp: 4600, attack: att * 0.6 });
+    if (!out) {
+      for (const t of [T_STRUT + 0.12, T_STRUT + 0.36]) s.hit(t, { d: 0.03, vol: 0.005 * v, hp: 900, lp: 3600, attack: att });
+      for (let t = T_RUN + 0.08; t < T_DUCK + 0.2; t += 0.092) s.hit(t, { d: 0.022, vol: 0.0045 * v, hp: 1200, lp: 4600, attack: att * 0.6 });
+    }
     // and a hen settling, inside
     [[0, 330], [0.2, 318], [0.42, 300], [0.7, 286]].forEach(([dt, f]) => s.note(T_SETTLE + dt, f, 0.16, { type: 'sine', vol: 0.007 * v, to: f * 0.9, attack: 0.04 }));
     return s.done();
@@ -727,7 +733,9 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
   came(u, h, o, r) { return sm(this.grow * 1.6 - 0.25 - reach(u, o) - 0.08 * h - 0.22 * r, 0, 0.24) * (this.shut > 0 ? sm(1 - this.shut * 1.08 - 0.5 * Math.hypot(u - LAMP[0], h - LAMP[1], o - LAMP[2]), 0, 0.14) : 1); },
 
   update(L, dt) {
-    const calm = L.calm; if (calm !== this.calm) { this.calm = calm; this.band = this.bands[calm ? 1 : 0]; this.band.from(L.t); }
+    // (out: the cock is out in the building, src/escape/rooster.js, which says so after every frame of this while he is)
+    const out = !!this.cockOut; this.cockOut = false;
+    const calm = L.calm, bk = (calm ? 1 : 0) + (out ? 2 : 0); this.calm = calm; if (bk !== this.bandK) { this.bandK = bk; this.band = this.bands[bk]; this.band.from(L.t); }
     const ret = L.phase === 'return', Rr = ret ? L.ret : 0, t = ret ? this.bT + L.r : L.t;
     // the evening comes out from under the picture; when the look ends, night closes in from the field's edges
     const grow = this.grow = ret ? this.g0 : 0.14 + 0.86 * Math.pow(ramp(t, 0.05, 2.0), 0.9), shut = this.shut = ret ? sm(Rr, 0.04, 0.86) : 0;
@@ -744,7 +752,7 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
 
     // ---- where each bird is
     const birds = this.birds, sway = calm ? 0.5 : 1, UB = gu.uBird.value;
-    for (const b of birds) this.pose(b, t, calm);
+    for (const b of birds) { this.pose(b, t, calm); if (out && b.kind) b.vis = 0; }
     this.order.sort((a, b) => a.o - b.o);
 
     // ---- the marks, from the wall outwards, each bird in its place among them
@@ -774,7 +782,7 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     L.voice().place();
     if (!ret && L.phase !== 'after') {
       this.band.play(L.t);
-      if (!L.quiet && !this.told && t > 2.3) { this.told = true; L.k.say('Evening. The hens Daubigny put on the track are going home. The cock has not noticed yet.', 5); }
+      if (!L.quiet && !this.told && t > 2.3) { this.told = true; L.k.say(out ? 'Evening. The hens are going home.' : 'Evening. The hens Daubigny put on the track are going home. The cock has not noticed yet.', 5); }
       if (!L.quiet && !this.told2 && t > T_LAMP + 1.1) { this.told2 = true; L.k.say('A lamp is lit. (That is ours: in the picture it is not dark enough yet.)', 4.5); }
     }
   },
