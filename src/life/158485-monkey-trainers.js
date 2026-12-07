@@ -111,8 +111,7 @@ lifeFor(158485, {
 
   *make(L) {
     const P = L.pal, col = (h, a = 0.15) => P.near(h, a);
-    this.V = () => new THREE.Vector3();
-    this.tmp = new THREE.Vector3(); this.tmp2 = new THREE.Vector3(); this.Rm = new THREE.Matrix4(); this.Rd = new THREE.Matrix4(); this.Ms = new THREE.Matrix4();
+    this.tmp = new THREE.Vector3(); this.Rm = new THREE.Matrix4(); this.Rd = new THREE.Matrix4(); this.Ms = new THREE.Matrix4();
     this.q = new THREE.Quaternion(); this.e = new THREE.Euler(0, 0, 0, 'YXZ'); this.s3 = new THREE.Vector3();
 
     // ---------------------------------------------------------- the ground: his paper and its ink, on the floor
@@ -270,7 +269,6 @@ lifeFor(158485, {
   // sits down, scratches, looks about; and (r runs on to PER) rises again for the next.
   routine(L, r, n, P, root, t) {
     const calm = this.calmFor(L, n), F = calm ? 1.15 : 0.52;      // the somersault's time in the air (calm: a roll on the ground)
-    const k = KEYS, A = this.A, B = this.B;
     // the keyframes, in order: [time, pose, easing]
     const T1 = 0.55, T2 = 1.3, T3 = 1.75, T4 = 2.45, T5 = 2.62, T6 = 2.92, T7 = 3.25, TJ = 3.5, TL = TJ + F, T8 = TL + 0.32, T9 = TL + 0.95, T10 = T9 + 1.2, T11 = T10 + 0.7;
     if (r < T1) { mixPose(P, POSE.quad, POSE.pick, ease.inOut(r / T1)); }
@@ -452,7 +450,6 @@ const POSE = {
   sit: pose({ hip: [0, 0.052, -0.02], pitch: -0.12, chest: [0.3, 0, 0], head: [-0.25, 0, 0], hand: [[0.05, 0.065, 0.085], [-0.045, 0.02, 0.1]], foot: [[0.055, 0, 0.075], [-0.05, 0, 0.07]], handTurn: [[-0.6, 0, 0], [-1.2, 0, 0]], tail: [1.4, 0.1, 0.0, 0.5], stick: [1.25, 0.5, 0] }),
   scratch: pose({ hip: [0, 0.052, -0.02], pitch: -0.05, roll: -0.15, chest: [0.25, 0.1, -0.12], head: [-0.15, 0.4, 0.1], hand: [[0.05, 0.065, 0.085], [-0.06, 0.01, 0.06]], foot: [[0.09, 0.09, -0.02], [-0.05, 0, 0.07]], handTurn: [[-0.6, 0, 0], [-1.2, 0, 0]], footTurn: [[0.9, 0.4, 0], [0, 0, 0]], tail: [1.4, 0.1, 0.0, 0.5], stick: [1.25, 0.5, 0] }),
 };
-const KEYS = null;
 function copyPose(o, a) { mixPose(o, a, a, 0); }
 // o = a + (b - a) * k, field by field (o may be a)
 function mixPose(o, a, b, k) {
@@ -464,5 +461,4 @@ function mixPose(o, a, b, k) {
   return o;
 }
 const angDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
-const D_0 = newDonkeyPose();
-function newDonkeyPoseInto(P) { P.lift = 0; P.pitch = 0; P.roll = 0; P.neck = 0; P.neckYaw = 0; P.head = 0; P.headYaw = 0; for (let i = 0; i < 2; i++) { P.ears[i][0] = 0; P.ears[i][1] = 0; } for (let i = 0; i < 4; i++) { P.legs[i][0] = 0; P.legs[i][1] = 0; } P.tail[0] = 0; P.tail[1] = 0; P.sheaf = 0; void D_0; return P; }
+function newDonkeyPoseInto(P) { P.lift = 0; P.pitch = 0; P.roll = 0; P.neck = 0; P.neckYaw = 0; P.head = 0; P.headYaw = 0; for (let i = 0; i < 2; i++) { P.ears[i][0] = 0; P.ears[i][1] = 0; } for (let i = 0; i < 4; i++) { P.legs[i][0] = 0; P.legs[i][1] = 0; } P.tail[0] = 0; P.tail[1] = 0; P.sheaf = 0; return P; }
