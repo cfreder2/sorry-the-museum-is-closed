@@ -26,8 +26,8 @@ for (const [p, f] of Object.entries(FILES)) { files++; const t = typeof f.text =
 console.log(`${files} files, longest line ${longest}`);
 
 // passwords
-assert.equal(checkPassword('jar4waved'), 'ok'); assert.equal(checkPassword('JAR4 WAVED'), 'ok'); assert.equal(checkPassword('Jar4-Waved'), 'ok');
-assert.equal(checkPassword('jar4'), 'half'); assert.equal(checkPassword('waved'), 'half'); assert.equal(checkPassword('wavedjar4'), 'half'); assert.equal(checkPassword('cheese'), 'no');
+assert.equal(checkPassword('jar1waved'), 'ok'); assert.equal(checkPassword('JAR1 WAVED'), 'ok'); assert.equal(checkPassword('Jar1-Waved'), 'ok');
+assert.equal(checkPassword('jar1'), 'half'); assert.equal(checkPassword('waved'), 'half'); assert.equal(checkPassword('wavedjar1'), 'half'); assert.equal(checkPassword('cheese'), 'no');
 
 // looking and moving, both families
 assert.equal(T.cwd, HOME);
@@ -66,11 +66,11 @@ assert.equal(fs.write(fs.node(HOME, 'handover.txt'), 'x'), false);
 has(await run('cd /sublevel9'), /Permission denied: CLEARANCE 9/); has(await run('cat /sublevel9/MANIFEST.txt'), /Permission denied/); has(await run('ls /sublevel9'), /Permission denied/);
 has(await run('open /sublevel9/first_night.log'), /Permission denied/); has(await run('tree /'), /sublevel9\/\s+\[CLEARANCE 9\]/); assert.doesNotMatch(await run('tree /'), /MANIFEST/);
 await run('cd /'); assert.doesNotMatch(await run('grep tarpaulin'), /first_night/); has(await run('grep tarpaulin'), /not searched: \/sublevel9/); await run('cd ~');
-has(await run('login cheese'), /Wrong/); has(await run('login jar4'), /half of it/);
+has(await run('login cheese'), /Wrong/); has(await run('login jar1'), /half of it/);
 has(await run('login'), /Password\?/); assert.equal(T.mode, 'password'); assert.match(T.prompt, /password/);
-assert.deepEqual(T.chips('').map(c => c.label), ['JAR4', 'cancel']);
+assert.deepEqual(T.chips('').map(c => c.label), ['JAR1', 'cancel']);
 has(await run(''), /cancelled/); assert.equal(T.mode, null);
-await run('login'); log.length = 0; has(await run('Jar4 Waved'), /CLEARANCE 9 ACCEPTED/); assert.ok(fs.clearance && log.includes('unlock'));
+await run('login'); log.length = 0; has(await run('Jar1 Waved'), /CLEARANCE 9 ACCEPTED/); assert.ok(fs.clearance && log.includes('unlock'));
 has(await run('login'), /already have clearance 9/);
 await run('cd /sublevel9'); assert.equal(T.cwd, LOCKED); has(await run('ls'), /first_night\.log/);
 log.length = 0; has(await run('cat first_night.log'), /It sang\. Five notes/); assert.ok(log.includes('read ' + LOCKED + '/first_night.log'));

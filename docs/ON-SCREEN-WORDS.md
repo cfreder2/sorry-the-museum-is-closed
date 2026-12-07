@@ -817,6 +817,7 @@ Directions are listed first in each area. The other lines are folded away under 
 | id | text | file:line | channel | class | when it fires | collides with | replacement in the world | action | status |
 |---|---|---|---|---|---|---|---|---|---|
 | W557 | [{E.spec.back} \|\| {cap(E.spec.name)} is back in its painting.] | escapes.js:240 | toast, 5 s | FEEDBACK | _arrive: how === 'toy' |  |  | keep as feedback | open |
+| W557.65916 | The orange disc is home. | escape/disc.js:238 (spec.back) | toast, 5 s | FEEDBACK | _arrive: how === 'toy' (Hartley's orange disc, herded home) |  |  | keep as feedback | open |
 | W558 | Lights off: harder to spot. | guards.js:720 | toast once a game, 3.5 s | FEEDBACK · DANGER | _step: lamp |  | The lights go dark; the robot slows: feedback, no words. | cut | in flux |
 | W559 | INTRUDER ALERT | guards.js:753 | callout (big, mid-screen), 2.2 s | FEEDBACK | _step: now - b.seenAt &lt; 0.35 && !other |  |  | keep as feedback | open |
 | W560 | WARNING! WARNING! | guards.js:764 | callout (big, mid-screen), 2.2 s | FEEDBACK | _step: b.seen && b.cool &lt;= 0 && this._dist3(b, p) &lt; BOT.reach |  |  | keep as feedback | open |
@@ -845,6 +846,9 @@ Directions are listed first in each area. The other lines are folded away under 
 | W583 | {{ head: `The Green Cheese file · ${n} of} | story.js:348 | trophy/secret card (top left), 4 s | FEEDBACK | _found |  |  | keep as feedback | open |
 | W584 | {story.count} OF {story.total} FOUND | story.js:387 | panel / HUD text | FEEDBACK | _openFile |  |  | keep as feedback | open |
 | W585 | {E.spec.line} (a line for each escapee from a painting) | escapes.js:192 | toast once a game, 6 s | STORY | an escapee appears |  |  | keep as story | open |
+| W585.65916 | The orange disc is out. | escape/disc.js:237 (spec.line) | toast once a game, 6 s | STORY | Hartley's orange disc gets out of Movement (G392) |  |  | keep as story | open |
+| W585w1 | A ball of wool is out. | escape/wool.js (line, through escapes.js) | toast once a game, 6 s | STORY | Renoir's red ball of wool (14655) gets out |  |  | keep as story (added 2026-12-07) | open |
+| W585w2 | The wool is home. | escape/wool.js (back, through escapes.js) | toast, 5 s | FEEDBACK | the toy brings the ball of wool home |  |  | keep as feedback (added 2026-12-07) | open |
 | W586 | It got home without you. It will be back. | mice.js:523 | toast once a game, 4 s | STORY | _home: !m.followed |  |  | keep as story | open |
 | W587 | Every nest found. Whatever is under the museum, the mice have been into it. | nests.js:544 | toast, 5 s | STORY | _read: got >= this.list.length && k.find('nests') |  |  | keep as story | open |
 | W588 | [The Director’s desk. You have its key. \| null] | nests.js:625 | toast once, on pulling up (feature hint), 6 s | STORY | near: !this.state.desk |  |  | keep as story | open |
@@ -1138,6 +1142,10 @@ SMASHED OPEN. "The service way is open." is "The door is open." (nobody says "se
 | W785 | touch {sec.clue.part} | main.js:1215 | panel / HUD text | CONTROL | setLabel: yes |  |  | keep | open |
 | W786 | [THROUGH THE SHELF \| OVER THE SHELF] | shelves.js (_trick) | callout (minor: dropped if a line is up), 2.2 s, once an air | FEEDBACK | the toy goes through a shelf unit's bay, or over it, in the air (src/shelves.js) |  |  | keep as feedback (added 2026-12-06) | open |
 | W787 | [THROUGH {n} SHELVES \| OVER AND THROUGH {n} SHELVES \| THROUGH THE SHELF \| OVER THE SHELF] + the AIR line | shelves.js (_tricks) | stunt line at the foot, 3.5 s | FEEDBACK | on landing, after one or more shelves in that air |  |  | keep as feedback (added 2026-12-06) | open |
+| W788 | Three ducks are out. | escape/ducks.js (line, said by escapes.js release) | toast once a game, 6 s | STORY | Hobbema's three ducks get out of The Watermill with the Great Red Roof (G213) |  |  | keep as story (added 2026-12-07) | open |
+| W789 | The ducks are home. | escape/ducks.js (back, said by escapes.js _arrive) | toast, 5 s | FEEDBACK | the toy has herded them home |  |  | keep as feedback (added 2026-12-07) | open |
+| W790 | A wheatstack is out. | escape/wheatstack.js (line; said by escapes.js) | toast once a game, 6 s | STORY | Monet's littlest stack of wheat gets out (W585's line for it) |  |  | keep as story (added 2026-12-07) | open |
+| W791 | The wheatstack is home. | escape/wheatstack.js (back; said by escapes.js) | toast, 5 s | FEEDBACK | the toy brings it home (W557's line for it) |  |  | keep as feedback (added 2026-12-07) | open |
 
 </details>
 

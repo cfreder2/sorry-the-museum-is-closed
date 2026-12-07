@@ -16,6 +16,7 @@
 //
 // Snow never falls in front of the canvas: it comes out below the frame and beside it, and drifts out and down (a flake
 // that drifts to where it would be seen over a picture is let go). Nothing stands on or hangs from the rail.
+// The littlest can get out and hop about the rooms near by (src/escape/wheatstack.js); while it is out the row is four.
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, shape } from '../paintlife.js';
 import { strokes, tintedPaint } from './brush.js';
@@ -282,6 +283,10 @@ if (vWall > 0.5) {
     u.uSnow.value = showing ? ease.smooth(ramp(t, SNOW0 + 1, 10)) : ret ? (this.snow0 || 0) : 0;
     this.field.visible = spread > 0.002;
     this.mat.userData.u.uTint.value.setRGB(1, 1, 1).lerp(c, 0.35 * lk).multiplyScalar(0.95 + 0.2 * lk);
+    // (the littlest is out in the building, src/escape/wheatstack.js: it is not in the row, and it shrinks away, or comes
+    // back, eased, if it goes or comes while it is showing)
+    const loose = this.loose; this.loose = false;
+    const least = this.stacks[4]; least.gone = clamp01((least.gone || 0) + (loose ? dt : -dt) / 0.35);
     // ---- the stacks
     this.stacks.forEach((s, i) => {
       if (ret && s.from) {
@@ -292,20 +297,22 @@ if (vWall > 0.5) {
         s.y = L.y + 4 * (0.08 + H * 0.3) * k * (1 - k); s.so -= slide * (mo + L.wall + s.R + 0.02);
         s.sy = k < 0.12 ? 1 - 0.18 * Math.sin(k / 0.12 * Math.PI) : 1 + 0.12 * Math.sin(Math.min(1, (k - 0.12) / 0.6) * Math.PI); s.sxz = 1 / Math.sqrt(s.sy); s.roll = 0;
         L.floor(s.su, s.so, this.v); s.x = this.v.x; s.z = this.v.z; s.vis = slide < 1; s.g = s.from.g;
-        if (k > 0 && !s.went) { s.went = true; this.hic(L, s, 0.8); }
+        if (k > 0 && !s.went) { s.went = true; if (!(s.gone > 0.5)) this.hic(L, s, 0.8); }
       } else if (showing) { this.place(L, s, t); s.g = this.capAt(i, t); s.went = false; }
       else s.vis = false;
+      const away = i === 4 ? ease.smooth(s.gone) : 0;
+      if (away > 0.999) s.vis = false;
       const lev = s.vis && s.g > 0.06 ? Math.min(s.caps.length - 1, Math.floor(s.g * s.caps.length)) : -1;
       rig.show(s.body, !!s.vis); s.caps.forEach((c, k) => rig.show(c, k === lev)); s.shown = !!s.vis;
       if (!s.vis) { u.uStk.value[i].set(0, 0, 0, 0); return; }
-      const yaw = L.yawOut, H = s.S;
+      const yaw = L.yawOut, H = s.S * (1 - away);
       rig.put(s.body, s.x, s.y, s.z, yaw, 0, s.roll, this.sc.set(H * s.sxz, H * s.sy, H * s.sxz));
       // the snow on its cap, settled to the depth it has reached (in the stack's own shape, so it squashes with it)
       if (lev >= 0) rig.put(s.caps[lev], s.x, s.y, s.z, yaw, 0, s.roll, this.sc.set(H * s.sxz, H * s.sy, H * s.sxz));
       // and its shadow on the snow (only once it is down)
-      u.uStk.value[i].set(s.x, s.z, s.R * s.sxz, s.y - L.y < 0.05 ? H : 0);
+      u.uStk.value[i].set(s.x, s.z, s.R * s.sxz * (1 - away), s.y - L.y < 0.05 ? H : 0);
       // sounds as things happen: the hiccups, the landing
-      if (showing) {
+      if (showing && away < 0.5) {
         const tt = t - s.t0, land = 0.56 + HOP1;
         if (this.lastT < s.t0 && t >= s.t0) L.k.synth.noise(0.18, { vol: 0.012, lp: 1800 });
         if (this.lastT - s.t0 < land && tt >= land) this.thump(L, s);
