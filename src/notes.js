@@ -48,8 +48,8 @@ const JOKES = [
 ];
 
 // ------------------------------------------------------------------ the paper --
-// The handwritten note itself, for the card on screen: yellow paper, the guard's scrawl.
-function paper(text, size = 360) {
+// The handwritten note itself, for the card on screen: yellow paper, the guard's scrawl. (Also the notebook's scrapbook, src/scrapbook.js.)
+export function paper(text, size = 360) {
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d');
   g.fillStyle = '#f7e36a'; g.fillRect(0, 0, size, size);
   g.fillStyle = 'rgba(0,0,0,0.05)'; g.fillRect(0, 0, size, size * 0.12);

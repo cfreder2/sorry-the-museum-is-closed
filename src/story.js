@@ -100,7 +100,7 @@ export const story = {
 // ---------------------------------------------------------------- the Director's last note
 // Cream paper, a hand in fountain pen, signed D.; a faint green paw print where a mouse sat on it.
 const D_NOTE = ['It calls every night:', 'five notes, a question.', 'I never found the answer.', 'If you have, play it back', 'and send it home, copies', 'and all. They never took', 'a thing. They only looked.'];
-function noteCard() {
+export function noteCard() {      // (also the notebook's scrapbook, src/scrapbook.js)
   const W = 520, H = 600, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
   g.fillStyle = '#efe7d2'; g.fillRect(16, 16, W - 32, H - 32);
   g.fillStyle = 'rgba(120,96,60,.07)'; for (let i = 0; i < 50; i++) g.fillRect(16 + (i * 97) % (W - 40), 16 + (i * 61) % (H - 40), 3 + (i * 13) % 40, 1);

@@ -5,12 +5,15 @@
 //
 // Adding a clue source (helpers, read this): at the moment the player actually reads it (its card is up, its file is
 // printed), call
-//     clue(id, kind, title, text, where)
+//     clue(id, kind, title, text, where, look)
 //   id     unique and stable across visits ('note:note12', 'pc:director:mail:0'); a second call with the same id does nothing
 //   kind   one of KINDS below (what it is, as the notebook names it)
 //   title  a short heading, as written on the thing ('PROJECT GREEN CHEESE · p.1'); '' if it has none
 //   text   the whole of what it says, lines joined with '\n'
 //   where  optional: a room id, a room, a place's name, or { x, y, z }; left out, the room the toy is in now
+//   look   optional: what the notebook's scrapbook needs to draw it as it looked, beyond the words (src/scrapbook.js says
+//          what each kind takes: a whiteboard's marked lines and shape, a staff note's paper). Small, plain data: never a
+//          picture. Left out, the scrapbook draws it from kind and text.
 // Nothing is said on the screen here: the thing being read is already up.
 import { roomAt } from './plan.js';
 
@@ -39,11 +42,14 @@ function placeName(where) {
 /** Where the log learns the plan and the toy's room (main.js, once). */
 export function bindClues(getPlan, getRoom) { plan = getPlan; here = getRoom; }
 /** Record a clue as read. True the first time. */
-export function clue(id, kind, title, text, where) {
-  const L = read(); if (!id || L.some(e => e.id === id)) return false;
+export function clue(id, kind, title, text, where, look) {
+  const L = read(); if (!id) return false;
+  const was = L.find(e => e.id === id), keep = () => { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch { /* a private window: it lasts the visit */ } };
+  if (was) { if (look && typeof look === 'object' && !was.look) { was.look = look; keep(); } return false; }      // (read again: one kept before it had a look gets it now)
   let at = ''; try { at = placeName(where); } catch { /* a place we cannot name */ }
-  L.push({ id, kind: KINDS[kind] ? kind : 'letter', title: String(title || ''), text: String(text || '').trim(), where: at, t: Date.now() });
-  try { localStorage.setItem(KEY, JSON.stringify(L)); } catch { /* a private window: it lasts the visit */ }
+  const e = { id, kind: KINDS[kind] ? kind : 'letter', title: String(title || ''), text: String(text || '').trim(), where: at, t: Date.now() };
+  if (look && typeof look === 'object') e.look = look;
+  L.push(e); keep();
   return true;
 }
 export const clues = () => read().slice();

@@ -42,7 +42,7 @@ export const G_NOTE = [
 ];
 
 // ---------------------------------------------------------------- the card
-function noteCanvas() {
+export function noteCanvas() {      // (also the notebook's scrapbook, src/scrapbook.js)
   const W = 540, cv = document.createElement('canvas'), g = cv.getContext('2d'), font = '30px "Bradley Hand", "Segoe Print", "Marker Felt", "Comic Sans MS", cursive';
   // wrap first, to know how tall the sheet is
   g.font = font; const lines = [];

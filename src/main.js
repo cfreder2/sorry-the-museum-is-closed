@@ -113,6 +113,7 @@ import './exhibits-egypt.js';      // the hands-on exhibits in the Egyptian room
 import './exhibits-africa.js';     // and those in Gallery 227: brass casting, the talking drum, kente (clear of the scavengers' corner: after scavengers.js)
 import { lessons } from './learned.js';
 import { clues, forgetClues, bindClues, KINDS as CLUE_KINDS } from './cluelog.js';      // the notebook's clue log
+import { scrapbookPage } from './scrapbook.js';      // ...and its Clues page, each clue drawn as it looked (after every feature: it draws with their drawers)
 import { createWords, undirected } from './words.js';      // ONE channel for every line said on the screen: one at a time, read before replaced, no directions (src/words.js)
 import { controlsCard } from './controlscard.js';      // the controls, drawn: the card at the start of a new game and the Controls screen
 import { Seal } from './seal.js';        // nothing of the world above drawn while shut in down below      // what was learned at them, for the notebook
@@ -698,6 +699,7 @@ function show(name) {
   for (const id of ['title', 'pause', 'notebook', 'settings', 'controls', 'about', 'bigmap']) $(id).hidden = id !== name;
   shown = name;
   document.body.classList.toggle('menu', !!name);      // (a note being read stays under the menu, not over it: style.css)
+  document.body.classList.toggle('nb-open', name === 'notebook');      // (the notebook reads either way up: a phone turned upright to read it is not asked to turn back, style.css)
   sound.quiet(!!name);      // (a menu is up: the train, the traffic and every other sound that goes on in the world wait in silence, src/audio.js)
   if (name === 'title') $('titleMoon').hidden = !voyageFinished();      // a small Moon by the title once the museum on the Moon has opened
   // Keyboard and switch users land on the first control of whatever just opened.
@@ -836,8 +838,9 @@ function pause() {
   show('pause');
 }
 
-// The Field-trip notebook (the owner, 2026-12-06): three pages. Clues: every clue read, word for word, in the order found
-// (src/cluelog.js). Paintings: the works looked at, each marked if it carries an anomaly (a work the visitors' dreaming
+// The Field-trip notebook (the owner, 2026-12-06): three pages. Clues: every clue read, in the order found (src/cluelog.js),
+// as a scrapbook: each one a picture of the thing as it looked, stuck in, where it was found under it; tapped, it opens
+// large with its words in full (src/scrapbook.js). Paintings: the works looked at, each marked if it carries an anomaly (a work the visitors' dreaming
 // can wake, src/paintlife.js: asleep, or already woken), with a filter: All, Anomalies, No anomaly. Exhibits: what was
 // learned at the hands-on exhibits (src/learned.js), shown only once there is some. Every entry is a button, so a pad's
 // d-pad walks down the page and the page scrolls with it; choosing one does nothing more.
@@ -862,12 +865,7 @@ function openNotebook(tab) {
   if (nb.tab === 'clues') {
     $('nbCount').textContent = found.length === 1 ? '1 clue found' : `${found.length} clues found`;
     if (!found.length) grid.append(nbEl('div', 'empty', 'No clues yet. Notes, files and boards you read are kept here.'));
-    found.forEach((c, i) => {
-      const b = nbEl('button', 'clue'); b.type = 'button';
-      const head = nbEl('span', 'cHead'); head.append(nbEl('span', 'cNo', String(i + 1)), nbEl('span', 'cKind', CLUE_KINDS[c.kind] || 'Note'), c.where ? nbEl('span', 'cWhere', c.where) : '');
-      b.append(head); if (c.title) b.append(nbEl('span', 'cTitle', c.title)); b.append(nbEl('span', 'cText', c.text));
-      grid.append(b);
-    });
+    scrapbookPage(grid, found, CLUE_KINDS);
     return show('notebook');
   }
   if (nb.tab === 'learned') {

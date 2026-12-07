@@ -26,7 +26,7 @@ const LINES = [
 ];
 const HAND = '"Bradley Hand", "Segoe Print", "Marker Felt", "Comic Sans MS", cursive';
 
-function noteCanvas() {
+export function noteCanvas() {      // (also the notebook's scrapbook, src/scrapbook.js)
   const W = 560, cv = document.createElement('canvas'), g = cv.getContext('2d'), font = `27px ${HAND}`;
   g.font = font; const lines = [];
   for (const para of LINES) {

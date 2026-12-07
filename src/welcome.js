@@ -209,7 +209,7 @@ function bayDecal() {
 
 // ---------------------------------------------------------------- the cards you READ (on screen)
 const NOTE = ['They’re coming back tonight.', 'Keep the fireworks ready.', 'The signal is the five notes.', 'Then light up the sky', 'and make them welcome.'];
-function noteCard() {
+export function noteCard() {      // (this and the guest book: also the notebook's scrapbook, src/scrapbook.js)
   return canvas(520, 560, (g, W, H) => {
     g.fillStyle = '#efe7d2'; g.fillRect(16, 16, W - 32, H - 32);
     g.fillStyle = 'rgba(120,96,60,.07)'; for (let i = 0; i < 50; i++) g.fillRect(16 + (i * 97) % (W - 40), 16 + (i * 61) % (H - 40), 3 + (i * 13) % 40, 1);
@@ -226,7 +226,7 @@ const BOOK = [
   ['Wipe your feet. All of them.', 'Facilities', '#2a2a2a', SANS],
   ['Hello from the night shift!!', 'Marcus, Security', '#1d5fa0', PEN],
 ];
-function bookCard() {
+export function bookCard() {
   return canvas(520, 640, (g, W, H) => {
     g.fillStyle = '#f6f0de'; g.fillRect(16, 16, W - 32, H - 32);
     g.fillStyle = '#2b9b55'; fitText(g, 'GUEST BOOK', { x: W / 2, y: 62, w: W - 120, h: 40, px: 34, weight: '700', family: SANS });

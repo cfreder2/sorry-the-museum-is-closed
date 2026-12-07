@@ -58,15 +58,15 @@ function shutterTex() {
     for (const x of [w * 0.25, w * 0.75]) { g.fillStyle = '#2a2d30'; g.fillRect(x - 34, h - 70, 68, 14); g.fillStyle = '#8a9098'; g.fillRect(x - 30, h - 68, 60, 4); }
   });
 }
-// The plate: black, the Director's words in yellow stencil, signed.
-function plateTex(lines) {
-  return canvasTex(768, 96, (g, w, h) => {
-    g.fillStyle = '#121315'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d8a418'; g.lineWidth = 4; g.strokeRect(4, 4, w - 8, h - 8);
-    g.fillStyle = '#e6c25a'; g.textBaseline = 'middle'; g.textAlign = 'left';
-    let s = 46; const t = lines.join('  '); do { g.font = `800 ${s}px ${STENCIL}`; s -= 2; } while (g.measureText(t).width > w - 150 && s > 18);
-    g.fillText(t, 22, h / 2 + 2);
-    g.textAlign = 'right'; g.fillStyle = '#c93a2e'; g.font = 'italic 700 34px Georgia, serif'; g.fillText('— D.', w - 18, h / 2 + 2);
-  });
+// The plate: black, the Director's words in yellow stencil, signed. (drawPlate paints it on any 768 by 96 canvas: the
+// notebook's scrapbook draws it too, src/scrapbook.js.)
+const plateTex = lines => canvasTex(768, 96, (g, w, h) => drawPlate(g, w, h, lines));
+export function drawPlate(g, w, h, lines) {
+  g.fillStyle = '#121315'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d8a418'; g.lineWidth = 4; g.strokeRect(4, 4, w - 8, h - 8);
+  g.fillStyle = '#e6c25a'; g.textBaseline = 'middle'; g.textAlign = 'left';
+  let s = 46; const t = lines.join('  '); do { g.font = `800 ${s}px ${STENCIL}`; s -= 2; } while (g.measureText(t).width > w - 150 && s > 18);
+  g.fillText(t, 22, h / 2 + 2);
+  g.textAlign = 'right'; g.fillStyle = '#c93a2e'; g.font = 'italic 700 34px Georgia, serif'; g.fillText('— D.', w - 18, h / 2 + 2);
 }
 // The screens: a wall of nine security cameras on the museum's rooms. One has a picture in it glowing green, boxed in red.
 function screensTex(names) {
