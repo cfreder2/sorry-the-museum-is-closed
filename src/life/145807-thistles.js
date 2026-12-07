@@ -9,15 +9,15 @@
 // is the wind, and the plants under it. So the word is the museum's: windblown.
 //
 // Look, and the thistles come up out of the floor under the picture in his strokes, and his umber and rust earth comes
-// up with them, touch by touch, never a mat: the stalks unbending, forking, straw, ochre and silver-grey, darker on
-// their far sides, the spiny leaves at their feet, the dry grass flicking up between them, and on the stalk ends spiky
-// cups. Down in the tangle, and most of all in its middle, it is a deep warm dark; the light is on the tops. Out of a
-// third of the cups a thin wisp of silk rises, see-through: they have gone to seed. Then the air goes still. The stalks give a little
+// up with them, touch by touch, never a mat: the stalks unbending and forking, straw and silver-grey; and his silver,
+// which is the leaves: big jagged spiny leaves, pale silver-grey, cream and straw, curling off the stalks all the way up
+// and in a rosette round each foot, going a cool blue-grey and then dark down in the tangle; the dry grass between;
+// spiky cups on the stalk ends. Out of a few of the cups a thin wisp of silk rises, see-through: they have gone to seed. Then the air goes still. The stalks give a little
 // against the coming wind, and the wind comes, from the left, as the strokes go: a wave crosses the bed and everything
 // bows over to the right after it, the stalks turning their pale sides up to the light; and as it passes each head the
 // silk tears off and goes with it, a long stream of thistledown pouring up and away to the right, turning in the air.
 // The plants spring back past upright and sway, and settle; their heads are bare silver stars now, as he painted them.
-// The down floats on, slows, drifts, sinks, and comes to rest on the floor round the bank, a seed or two still riding
+// The down floats on to the right, slows, drifts, sinks, and comes to rest on the floor beyond the bank, a seed or two still riding
 // up in the lamp's warmth. While you keep looking, smaller breezes go over now and then and take a little more.
 //
 // If the toy drives in, the stalks part round it and spring back behind it; a head it brushes lets go its down; and
@@ -198,13 +198,16 @@ function* markAtlas(rand) {
   yield;
   // a seed of the down: a small dark seed, and over it a parasol of feathery hairs
   cell(SEED, () => {
-    // (seen as it floats, turning: a soft ball of fine silk, curled every way, the seed a dark fleck in it: fluff, not a star)
-    ell(0, 0, 0.42, 0.4, 235, 0.3); ell(0, 0, 0.24, 0.22, 240, 0.45);
-    for (let k = 0; k < 120; k++) {
-      const r = Math.sqrt(R()) * 0.62, a = R(0, TAU), x = Math.cos(a) * r, y = Math.sin(a) * r * 0.92, d = R(0, TAU), l = R(0.12, 0.3), b = R(-0.6, 0.6);
-      curve(x, y, x + Math.cos(d + b) * l * 0.5, y + Math.sin(d + b) * l * 0.5, x + Math.cos(d) * l, y + Math.sin(d) * l, R(1.1, 1.8), R(225, 255), R(0.25, 0.55) * (1 - r));
+    // (as the escapee's: a dark seed with a short beak, and over it a fan of fine feathery hairs, its pappus)
+    for (let k = 0; k < 40; k++) {
+      const a = Math.PI / 2 + (R() + R() - 1) * 1.35, l = R(0.7, 1.0), bend = (a - Math.PI / 2) * 0.5;
+      const x1 = Math.cos(a + bend) * l, y1 = -0.45 + Math.sin(a + bend) * l, cx = Math.cos(a) * l * 0.55, cy = -0.45 + Math.sin(a) * l * 0.55;
+      curve(0, -0.45, cx, cy, Math.max(-0.95, Math.min(0.95, x1)), Math.min(0.95, y1), R(1.4, 2.2), R(225, 255), R(0.4, 0.75));
+      for (let j = 0; j < 2; j++) { const q = 0.5 + 0.2 * j, bx = cx * (1 - q) + x1 * q, by = cy * (1 - q) + y1 * q, ba = a + (j ? 0.9 : -0.9); line(bx, by, bx + Math.cos(ba) * 0.1, by + Math.sin(ba) * 0.1, 1.1, 245, 0.35); }
     }
-    ell(0.02, -0.34, 0.035, 0.06, 140, 0.7);
+    ell(0, -0.5, 0.06, 0.08, 235, 0.6);
+    line(0, -0.45, 0, -0.6, 2.2, 190, 0.9);
+    ell(0, -0.74, 0.05, 0.13, 70, 1);
   });
   yield;
   const c = gl.getImageData(0, 0, W, H).data; yield; const d = ga.getImageData(0, 0, W, H).data; yield;
@@ -318,7 +321,7 @@ lifeFor(145807, {
       uT: { value: 0 }, uSw: { value: 0 }, uBreeze: { value: 1 }, uPre: { value: 0 }, uFl: { value: 0.07 },
       uG0: { value: new THREE.Vector4(-9, G_U0, G_V, 0) }, uG1: { value: new THREE.Vector4(-9, G_U0, G_V, 0) }, uPush: { value: new THREE.Vector4(0, 0, 0, 0) },
       uGrow: { value: 0 }, uRipe: { value: 0 }, uAway: { value: 0 }, uWall: { value: L.wall }, uExpose: { value: 0.8 },
-      cSilver: { value: col('#e4ddcc', 0.1) }, cShade: { value: col('#33200f', 0.12) }, cDown: { value: col('#f1ebde', 0.06) }, cSeed: { value: col('#4e3c2a', 0.15) },
+      cSilver: { value: col('#e4ddcc', 0.1) }, cShade: { value: col('#33200f', 0.12) }, cCool: { value: col('#6c7676', 0.1) }, cDown: { value: col('#e6dece', 0.08) }, cSeed: { value: col('#4e3c2a', 0.15) },
     };
     yield* this.buildBed(L, col);
     yield;
@@ -366,10 +369,10 @@ lifeFor(145807, {
       return pts;
     };
     const pick = list => list[Math.floor(R() * list.length)];
-    const STALKS = ['#b8a27a', '#a8916a', '#a8834e', '#9a7a4c', '#a6a294', '#b4ae9c', '#8c7254', '#8e5a3a', '#6e5640', '#c4b898'].map(h => col(h, 0.15));
-    const LEAVES = ['#7e7c66', '#8c8a72', '#6a6a58', '#9a9480', '#86765a'].map(h => col(h, 0.15));
+    const STALKS = ['#c8bc9c', '#bdb08e', '#d4cbb4', '#aaa592', '#b4ae9e', '#a89a78', '#c2b48e', '#9ea3a0', '#94886c'].map(h => col(h, 0.08));
+    const LEAVES = ['#c4bca4', '#cfc6ae', '#b4ad98', '#d6cdb6', '#bba984', '#a4a69c', '#c2b38e', '#ae9f80', '#b8ae94'].map(h => col(h, 0.1));
     const HEADS = ['#c8c0ac', '#bab29e', '#d2cab6', '#b0a690'].map(h => col(h, 0.08));
-        const GRASS = ['#a8864e', '#b49660', '#94744a', '#8a6440', '#9a5a34', '#7a5a3c', '#bca274', '#7c7a6a'].map(h => col(h, 0.2));
+        const GRASS = ['#b09466', '#bca274', '#a08a62', '#9a8058', '#c4b08a', '#8c7a5c', '#a8a08a', '#8e6a46'].map(h => col(h, 0.12));
     const tint = new THREE.Color();
     // where the thistles stand: scattered, never two too close, thicker in the middle of the bank
     const roots = [], NPL = LOWMEM ? 34 : 50;
@@ -383,7 +386,7 @@ lifeFor(145807, {
     // a head on the end of a stalk (and on some of them the silk, later)
     const headAt = (p, d, u, o, Ht, sd, delay, small = 1) => {
       const dl = Math.hypot(d[0], d[1], d[2]) || 1, size = (0.036 + 0.024 * R()) * small, c = [p[0] + d[0] / dl * size * 0.25, p[1] + d[1] / dl * size * 0.25, p[2] + d[2] / dl * size * 0.25];
-      const hd = { p: c, root: [u, o], H: Ht, sd, delay: delay + 0.12, size, ripe: R() < (LOWMEM ? 0.42 : 0.36) * small, rel: -1, base: -1, silk: -1 };
+      const hd = { p: c, root: [u, o], H: Ht, sd, delay: delay + 0.12, size, ripe: R() < (LOWMEM ? 0.2 : 0.18) * small, rel: -1, base: -1, silk: -1 };
       hd.base = card(c, size, 3, HEAD, hd.ripe ? 1e4 : R() < 0.55 ? -2 : -1, 0, [u, o], Ht, sd, hd.delay, tint.copy(pick(HEADS)).multiplyScalar(0.9 + 0.16 * R()).clone());
       this.heads.push(hd);
     };
@@ -412,13 +415,18 @@ lifeFor(145807, {
         tips.push(tipOf(br));
         if (R() < 0.2) { const tw = arc(br[2], baz + (R() - 0.5) * 2, H * (0.12 + 0.12 * R()), 0.5 + 0.4 * R(), -0.3, 3); ribbon(tw, tw.map(() => 0.0019), 1, [u, o], Ht, sd, delay + 0.1, cb); tips.push(tipOf(tw)); }
       }
-      // the spiny leaves at its foot
-      const nl = 2 + Math.floor(R() * 3);
+      // his silver is the leaves: big, jagged, spiny, curling, in pale silver-grey, cream and straw, all the way up the
+      // stalk (smaller as they go up), and a rosette of the biggest round its foot, so that the bed is a mass of them
+      const leaf = (p0, len, a0, curl, w, laz) => {
+        const lf = arc(p0, laz, len, a0, curl, 6, 0.08);
+        ribbon(lf, lf.map((_, k) => w * (k === 0 ? 0.35 : k === lf.length - 1 ? 0.5 : 1)), 2, [u, o], Ht, sd, delay + 0.04, tint.copy(pick(LEAVES)).multiplyScalar(0.88 + 0.2 * R()).clone());
+      };
+      const nr = LOWMEM ? 3 : 4 + Math.floor(R() * 2);
+      for (let l = 0; l < nr; l++) leaf([u, 0.01, o], 0.11 + 0.1 * R(), 1.05 + 0.35 * R(), 0.5 + 0.5 * R(), 0.02 + 0.01 * R(), az + (l / nr) * TAU + R() * 0.8);
+      const nl = LOWMEM ? 4 : 6 + Math.floor(R() * 4);
       for (let l = 0; l < nl; l++) {
-        const j = 1 + Math.floor(R() * 2), p0 = stem[j], laz = az + R() * TAU;
-        const lf = arc(p0, laz, 0.05 + 0.07 * R(), 1.0 + 0.4 * R(), 0.6 + 0.4 * R(), 5);
-        const w = 0.011 + 0.007 * R();
-        ribbon(lf, lf.map((_, k) => w * (k === 0 ? 0.4 : 1)), 2, [u, o], Ht, sd, delay + 0.04, tint.copy(pick(LEAVES)).multiplyScalar(0.85 + 0.2 * R()).clone());
+        const j = 1 + Math.floor(R() * (stem.length - 2.2)), up = j / (stem.length - 1), p0 = stem[j];
+        leaf(p0, (0.13 - 0.07 * up) * (0.75 + 0.5 * R()), 0.6 + 0.6 * R(), 0.5 + 0.7 * R(), (0.019 - 0.008 * up) * (0.8 + 0.4 * R()), az + R() * TAU);
       }
       for (const [p, d] of tips) headAt(p, d, u, o, Ht, sd, delay);
     }
@@ -519,7 +527,7 @@ lifeFor(145807, {
   }
 }
 gl_Position = projectionMatrix * mvPosition;`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tAtlas, tGround; uniform float uGrow, uWall, uExpose; uniform vec3 cSilver, cShade;\nvarying vec3 vC; varying vec4 vQ; varying vec3 vK; varying vec2 vLoc;' + GLSL_BANK)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tAtlas, tGround; uniform float uGrow, uWall, uExpose; uniform vec3 cSilver, cShade, cCool;\nvarying vec3 vC; varying vec4 vQ; varying vec3 vK; varying vec2 vLoc;' + GLSL_BANK)
         .replace('#include <map_fragment>', /* glsl */`{
   vec3 c;
   if (vQ.x < 0.5) {
@@ -528,6 +536,9 @@ gl_Position = projectionMatrix * mvPosition;`);
     vec4 gb = texture2D(tGround, vec2(p.y, p.x) / 1.7 + 0.37);
     float br = bankR(p) + (gs.a - 0.6) * 0.34 + (gb.a - 0.6) * 0.16;
     if (br > 0.88) discard;
+    // (its outermost touches thin out in a fine stipple, not cut like paper)
+    { vec2 bq = mod(floor(gl_FragCoord.xy), 4.0); float bt = (mod(bq.x + bq.y * 2.0, 4.0) * 4.0 + mod(bq.x * 3.0 + bq.y, 4.0) + 0.5) / 16.0;
+      if (smoothstep(0.84, 0.88, br) > bt) discard; }
     // (it comes up with the plants, a little behind them, stroke by stroke: each touch of his appears whole)
     float rg = max(0.0, uGrow - 0.3) * 1.3;
     if (length(p - vec2(0.0, -uWall)) + (gs.a - 0.6) * 0.7 > rg) discard;
@@ -542,10 +553,15 @@ gl_Position = projectionMatrix * mvPosition;`);
     // the light and the shade: down in the tangle, and most of all in its middle, a deep warm dark; the tops in the light
     float lit = smoothstep(0.03, 0.55, vK.y), heart = 1.0 - smoothstep(0.25, 0.9, bankR(vLoc));
     vec3 dark = cShade * (1.4 + 0.8 * tx.r);
-    if (vQ.x < 2.5) {
+    if (vQ.x > 1.5 && vQ.x < 2.5) {
+      // a leaf: pale silver-grey, cream and straw; in the shade of the tangle it goes a cool blue-grey, then dark
+      c *= mix(0.74, 1.0, vQ.y);
+      c = mix(c, mix(dark, cCool * (0.8 + 0.4 * tx.r), 0.4), clamp((1.0 - lit) * (0.45 + 0.35 * heart), 0.0, 0.78));
+      c = mix(c, cSilver * (0.8 + 0.3 * tx.r), smoothstep(0.5, 1.15, vK.x) * 0.25 * lit);
+    } else if (vQ.x < 2.5) {
       // a stroke: its far side darker; silver only where the light catches its upper end, or where the wind bows it over
       c *= mix(0.72, 1.06, vQ.y);
-      c = mix(c, dark, clamp((1.0 - lit) * (0.62 + 0.36 * heart), 0.0, 0.92));
+      c = mix(c, dark, clamp((1.0 - lit) * (0.5 + 0.36 * heart), 0.0, 0.88));
       float tip = smoothstep(0.55, 1.0, vQ.z) * smoothstep(0.22, 0.5, vK.y);
       c = mix(c, cSilver * (0.75 + 0.35 * tx.r), tip * 0.4 + smoothstep(0.5, 1.15, vK.x) * 0.3 * lit);
     } else if (vQ.x < 3.5) c = mix(c, dark, clamp((1.0 - lit) * 0.7, 0.0, 0.85)) * 0.88;
@@ -584,19 +600,19 @@ gl_Position = projectionMatrix * mvPosition;`);
       tu: new Float32Array(n), th: new Float32Array(n), dl: new Float32Array(n),
     };
     const R = rng(77123);
-    for (let i = 0; i < n; i++) { S.ph[i] = R() * TAU; S.sp[i] = (R() - 0.5) * 2.4; S.size[i] = 0.034 + 0.016 * R(); S.tu[i] = (R() - 0.5) * 0.5; S.th[i] = 0.06 + 0.32 * R(); S.dl[i] = 0.35 * R(); }
+    for (let i = 0; i < n; i++) { S.ph[i] = R() * TAU; S.sp[i] = (R() - 0.5) * 2.4; S.size[i] = 0.05 + 0.024 * R(); S.tu[i] = (R() - 0.5) * 0.5; S.th[i] = 0.06 + 0.32 * R(); S.dl[i] = 0.35 * R(); }
     const U = this.U;
     const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false });
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aP; attribute vec4 aS; varying vec2 vUv2; varying float vA; varying float vCell;')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aP; attribute vec4 aS; uniform float uSw; varying vec2 vUv2; varying float vA; varying float vCell;')
         .replace('#include <project_vertex>', /* glsl */`
   vec4 mvPosition = modelViewMatrix * vec4(aP.xyz, 1.0);
   // a seed hangs under its parasol: upright, rocking a little, laid over the way the air takes it
-  float a = aS.y, ca = cos(a), sa = sin(a), s = aS.x * (1.0 - 0.3 * aS.z);
-  vec2 q = position.xy;
+  float lie = step(1.0, aS.z), ph = fract(aS.z) * 6.2832, a = aS.y, ca = cos(a), sa = sin(a), s = aS.x * (1.0 - 0.3 * lie);
+  vec2 q = vec2(position.x * (0.5 + 0.5 * abs(cos(ph + uSw * 0.8 * (1.0 - lie)))), position.y);
   mvPosition.xy += vec2(ca * q.x - sa * q.y, sa * q.x + ca * q.y) * s;
-  mvPosition.y -= aS.z * s * 0.3;
+  mvPosition.y -= lie * s * 0.3;
   gl_Position = aP.w < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mvPosition;
   vUv2 = position.xy + 0.5; vA = aP.w; vCell = aS.w;`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tAtlas; uniform vec3 cDown, cSeed; uniform float uExpose; varying vec2 vUv2; varying float vA; varying float vCell;')
@@ -604,7 +620,7 @@ gl_Position = projectionMatrix * mvPosition;`);
   vec4 tx = texture2D(tAtlas, vec2((floor(vCell + 0.5) + clamp(vUv2.x, 0.02, 0.98)) / ${NCELL.toFixed(1)}, clamp(vUv2.y, 0.02, 0.98)));
   float a = tx.a * vA; if (a < 0.03) discard;
   vec3 c = mix(cSeed, cDown, smoothstep(0.3, 0.75, tx.r));
-  diffuseColor = vec4(c * (uExpose * 1.45), a);
+  diffuseColor = vec4(c * uExpose, a);
 }`);
     };
     m.customProgramCacheKey = () => 'thistles-down';
@@ -660,7 +676,7 @@ gl_Position = projectionMatrix * mvPosition;`);
       this.headAt(h, hp); const tilt = -0.55 * Math.max(-1.2, Math.min(1.2, this.lv.x));
       for (let j = 0; j < per; j++) {
         const i = h.s0 + j, q = i * 4, sz = h.size * (1.0 + 0.3 * j) * (0.55 + 0.45 * k), off = (j - (per - 1) / 2) * 0.006;
-        S.P[q] = hp[0] + off + Math.sin(tilt) * -sz * 0.45; S.P[q + 1] = hp[1] + sz * 0.42 * Math.cos(tilt); S.P[q + 2] = hp[2]; S.P[q + 3] = (0.42 + 0.12 * j) * k;
+        S.P[q] = hp[0] + off + Math.sin(tilt) * -sz * 0.45; S.P[q + 1] = hp[1] + sz * 0.42 * Math.cos(tilt); S.P[q + 2] = hp[2]; S.P[q + 3] = (0.26 + 0.08 * j) * k;
         S.Q[q] = sz; S.Q[q + 1] = tilt + (j - 0.5) * 0.25; S.Q[q + 2] = 0; S.Q[q + 3] = TUFT;
       }
     }
@@ -698,7 +714,7 @@ gl_Position = projectionMatrix * mvPosition;`);
         let lift = e > 0.55 && R() < dt * 1.5 ? 1 : 0, kx = 0, kz = 0;
         if (toy && toy.v > 0.25) { const dx = u - toy.u, dz = o - toy.o, d = Math.hypot(dx, dz); if (d < 0.42) { lift = 1; const f = (1 - d / 0.42) * (0.5 + toy.v * 0.6) / Math.max(d, 0.02); kx = dx * f + toy.vu * 0.5; kz = dz * f + toy.vo * 0.5; } }
         if (lift) { S.st[i] = 1; S.vx[i] = 0.2 + kx; S.vy[i] = 0.45 + 0.5 * R() + (toy ? toy.v * 0.4 : 0); S.vz[i] = kz; }
-        else { S.Q[j + 2] = 1; continue; }
+        else { S.Q[j + 2] = 1 + S.ph[i] / TAU * 0.999; continue; }
       }
       flying++;
       const ph = S.ph[i];
@@ -707,8 +723,8 @@ gl_Position = projectionMatrix * mvPosition;`);
       let ax = 0.04 * ca + 0.72 * e + (0.1 + 0.2 * e) * Math.sin(2.7 * h + 1.3 * o + 1.1 * tf + ph);
       let ay = -0.15 + 0.4 * e * hi + (0.08 + 0.1 * e) * Math.cos(2.1 * u - 0.9 * tf + ph * 1.3);
       let az = (0.62 + 0.7 * S.tu[i]) * e + 0.1 + (0.09 + 0.12 * e) * Math.sin(1.9 * u + 2.3 * h - 1.3 * tf + ph * 0.7);
-      // (the air turns at the side of the room and comes back along it)
-      if (u > 0.85) { ax -= (u - 0.85) * 2.4; az += (u - 0.85) * 0.8; } if (o > 1.8) az -= (o - 1.8) * 1.6;
+      // (only the room's own wall turns it)
+      if (u > 1.7) ax -= (u - 1.7) * 2.0; if (o > 1.8) az -= (o - 1.8) * 1.6;
       // a slow thermal over the bank, in the lamp's warmth: some seeds ride up for a while before they sink
       ay += S.th[i] * 0.18 * Math.max(0, Math.sin(0.4 * tf + ph));
       if (toy && toy.v > 0.08) {
@@ -723,10 +739,11 @@ gl_Position = projectionMatrix * mvPosition;`);
       if (u > 1.85) { u = 1.85; S.vx[i] = Math.min(S.vx[i], 0); } else if (u < -1.9) { u = -1.9; S.vx[i] = Math.max(S.vx[i], 0); }
       if (o < -wall + 0.03) { o = -wall + 0.03; S.vz[i] = Math.max(S.vz[i], 0); } else if (o > 2.5) { o = 2.5; S.vz[i] = Math.min(S.vz[i], 0); }
       const fl = bankR(u, o) < 0.85 ? 0.034 : 0.006;
-      if (h <= fl && S.vy[i] <= 0) { h = fl; S.st[i] = 2; S.vx[i] = S.vy[i] = S.vz[i] = 0; S.Q[j + 1] = ph; }
+      if (h <= fl && S.vy[i] <= 0) { h = fl; S.st[i] = 2; S.vx[i] = S.vy[i] = S.vz[i] = 0; S.Q[j + 1] = (ph / TAU - 0.5) * 2.6; }
       S.P[j] = u; S.P[j + 1] = h; S.P[j + 2] = o;
       // it rocks under its parasol, and leans the way it is carried
-      if (S.st[i] === 1) { S.Q[j + 1] = ph + S.sp[i] * tf * 0.5 + 0.35 * Math.sin(tf * (1.3 + 0.6 * Math.abs(S.sp[i])) + ph) - Math.max(-0.8, Math.min(0.8, S.vx[i] * 0.45)); S.Q[j + 2] = 0; }
+      // (it hangs under its plume, rocking, laid over the way the air carries it; it turns about its stem in the shader)
+      if (S.st[i] === 1) { S.Q[j + 1] = 0.4 * Math.sin(tf * (0.9 + 0.5 * Math.abs(S.sp[i])) + ph) - Math.max(-0.9, Math.min(0.9, S.vx[i] * 0.5)); S.Q[j + 2] = S.ph[i] / TAU * 0.999; }
     }
     return flying;
   },

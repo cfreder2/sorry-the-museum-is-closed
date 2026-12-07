@@ -53,9 +53,9 @@ function seedTexture() {
   // a soft gathering of silk where the hairs start
   g.fillStyle = 'rgba(246,242,232,0.5)'; g.beginPath(); g.ellipse(ox, oy - S * 0.04, S * 0.05, S * 0.07, 0, 0, Math.PI * 2); g.fill();
   // the beak and the seed
-  g.strokeStyle = 'rgba(200,190,170,0.85)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(ox, oy); g.lineTo(ox, oy + S * 0.07); g.stroke();
-  g.fillStyle = 'rgba(92,72,50,0.95)'; g.beginPath(); g.ellipse(ox, oy + S * 0.12, S * 0.022, S * 0.055, 0, 0, Math.PI * 2); g.fill();
-  g.fillStyle = 'rgba(150,126,96,0.8)'; g.beginPath(); g.ellipse(ox - S * 0.006, oy + S * 0.105, S * 0.008, S * 0.025, 0, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = 'rgba(200,190,170,0.85)'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(ox, oy); g.lineTo(ox, oy + S * 0.07); g.stroke();
+  g.fillStyle = 'rgba(66,48,32,1)'; g.beginPath(); g.ellipse(ox, oy + S * 0.135, S * 0.032, S * 0.075, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(150,126,96,0.8)'; g.beginPath(); g.ellipse(ox - S * 0.009, oy + S * 0.115, S * 0.01, S * 0.034, 0, 0, Math.PI * 2); g.fill();
   TEX = new THREE.CanvasTexture(c); TEX.colorSpace = THREE.SRGBColorSpace;
   return TEX;
 }
