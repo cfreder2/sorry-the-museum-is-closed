@@ -4,30 +4,36 @@
 // dim wood, with lesser mossy stones tumbled at its foot, white flowers among them, a young tree's pale sprig across
 // its face and the undergrowth gone russet at the right. The museum's note is about how closely he looked: "the
 // moss-covered stone, flowering groundcover, and botanical variety", painted on the spot. And what makes that stone
-// the picture is the light on it. The wood is all shade, olive and umber; only the stone's top and its right-hand
-// faces are lit, a warm cream with rose in it, the moss on its crown gone gold, as a wood's light falls: one patch of
-// sun come down through the leaves. So the word is that patch of sun, a sunfleck, and the show is the sun finding the
+// the picture is the light on it. The wood is all shade, olive and umber; only the stone's crown and the faces that
+// turn to the light are lit, a warm cream, the moss on its crown gone gold, as a wood's light falls: one patch of sun
+// come down through the leaves. So the word is that patch of sun, a sunfleck, and the show is the sun finding the
 // stone.
 //
 // Look at it and his ravine floor comes out from under the picture over the gallery floor: fallen leaves, umber and
 // russet, with green coming through, and out of it the stones rise in his greys, cracked and stained with rust, moss
-// on their shoulders; the young tree, the white flowers, ferns and the russet undergrowth come up round them. All of it
-// in the wood's shade. A breath of wind goes through the canopy you cannot see: the sapling's leaves stir, and small
+// on their shoulders; the young tree, the white flowers, ferns and the russet undergrowth come up round them, and on
+// the wall behind them, low under the frame, the wood stands up dim: dark masses of leaves and a few trunks, thinning
+// upwards like the far trees in his picture. All of it in the wood's shade. A breath of wind goes through the canopy you cannot see: the sapling's leaves stir, and small
 // flecks of sun come and go on the leaves at the right. Then the sun comes through. A slanting shaft of it, motes
 // turning in it, lands on the floor among the flowers (they lift into it), slides over the low mossy stone, and climbs
-// the tall one, until it rests where his does: on its crown and its right-hand face, which go warm cream, the moss
+// the tall one, until it rests where his does: on its crown and the faces that turn to it, which go warm cream, the moss
 // gold and the sapling's leaves alight in front of it, the stone's shadow lying back over the leaves behind. A wood
 // thrush sings. A dry leaf comes down turning through the light. While you keep looking it breathes there, the dapple
 // shifting as the leaves above move. When you stop, the sun goes in, the stones go down into the floor and the leaves
 // draw back under the frame.
 //
 // How it is made: three draw calls. The floor (a heightfield of his fallen leaves and green, raised round the stones'
-// feet) and the stones (each a smooth form found by casting rays from its middle to the surface of a few rounded blocks,
-// grooved at its joints and roughened; painted in the shader: his greys, rust in the cracks, lichen, moss where the
-// surface faces up) each have one shader, and the sun is worked out in both for every pixel: a shaft of light along one
-// direction, broken by the leaves it comes through, with the stones' shadows. Everything else is painted cards in one
-// instanced mesh (the sapling, the flowers, ferns, undergrowth, moss tufts, the shaft itself, the motes, the falling
-// leaf), lit the same way. Nothing stands higher than 0.56 m and nothing is solid: the toy drives through it.
+// feet, and the wood on the wall, in the same mesh) and the stones (each a form found by casting rays from its middle to
+// the surface of a few blocks with their corners broken off in planes, grooved at its joints and roughened; painted in
+// the shader: his greys, rust run down from the joints and cracks, lichen, moss where the surface faces up, the tall
+// stone pale and the low ones darker and mossier) each have one shader, and the sun is worked out in both for every
+// pixel: a shaft of light along one direction, broken by the leaves it comes through, with the stones' shadows.
+// Everything else is painted cards in one instanced mesh (the sapling, the flowers, ferns, undergrowth, moss cushions,
+// the shaft's rays, the motes, the falling leaf), lit the same way. The tall stone is 0.75 m, the plants under 0.5 m,
+// the rays fade out by 0.98 m and the wood on the wall by about 0.95 m (the frame's rail is at 1.25 m): from every
+// camera of the check the guard has nothing to cut. Nothing is solid: the toy drives through it. Nothing else in
+// Gallery 125 is alive. The build is done in slices of a few milliseconds between frames, its sheets sent to the
+// graphics card one a slice; a look that comes before it is done waits for it with the picture still.
 //
 // The sounds are the wood's: the leaves, a breath of wind, and the thrush's phrase (no tune). With "Reduce motion and
 // flashing" on (read as the show runs) the leaves sway half as far, the dapple and the motes move at half speed, the
@@ -587,7 +593,7 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     float s = sunAt(vWp, vId) * max(dot(n, uSunDir), 0.0);
     vec3 sky = cShade * (0.4 + 0.3 * max(n.y, 0.0) + 0.08 * n2) * (0.82 + 0.18 * dot(n, uSunDir)) * (1.0 - 0.35 * jl);
     // (the tall stone is the pale one, as his is; the low ones are darker, and mossier)
-    if (vId > 0.5) { st *= vec3(0.8, 0.8, 0.76); mo = max(mo, 0.6 * smoothstep(0.3, 0.55, up) * smoothstep(0.45, 0.6, vn3(q * 4.0 + 30.0))); }
+    if (vId > 0.5) { st *= vec3(0.8, 0.8, 0.76); mo = max(mo, 0.6 * smoothstep(0.3, 0.55, up) * smoothstep(0.45, 0.6, vn3(q * 4.0 + 30.0))); s *= 0.62; }      // (and the sun lies less bright on them: the tall one is the light's)
     vec3 c = mix(st, ms, mo) * (sky + cSun * s * 2.3);
     // (in the sun the moss is gold-green, and the stone's light has rose in it)
     c += mo * cMossSun * s * 0.18 + (1.0 - mo) * vec3(0.05, 0.02, 0.0) * s;
