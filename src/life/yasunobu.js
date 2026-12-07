@@ -357,7 +357,7 @@ export class Cards {
     if (diffuseColor.a < 0.02) discard;
   }`);
     };
-    m.customProgramCacheKey = () => 'yasunobu-cards';
+    m.forceSinglePass = true; m.customProgramCacheKey = () => 'yasunobu-cards';
     this.mesh = new THREE.InstancedMesh(geo, m, n); this.mesh.frustumCulled = false; this.mesh.count = 0; this.mesh.renderOrder = 6;
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.n = n; this.slots = Array.from({ length: n }, () => ({ on: false, m: new THREE.Matrix4(), r: [0, 0, 0, 0], f: 0, s: 1, seed: 0, d: 0 }));
