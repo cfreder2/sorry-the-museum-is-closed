@@ -122,3 +122,4 @@ import './56905-nocturne-blue-and-gold.js'; // 200  Whistler, Nocturne: Blue and
 import './49195-bhim-singh-in-procession.js'; // 142  Ghasi, Maharana Bhim Singh in Procession: rain
 import './76869-royal-horse-inspection.js'; // 143  'Aliquli Jabbadar, Royal Horse Inspection: gather
 import './59787-mrs-daniel-hubbard.js'; // F1-library  Copley, Mrs. Daniel Hubbard (Mary Greene): bow
+import './55706-cornelius-allerton.js'; // 263  Phillips, Cornelius Allerton: saddled

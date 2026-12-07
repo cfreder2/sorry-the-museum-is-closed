@@ -92,6 +92,7 @@ const TESTS = [
   { key: 'raincloud', id: 49195, what: 'Ghasi, Maharana Bhim Singh in Procession: the little rain cloud, raining where it stops', lampAt: [130.5, 111.5], herdAt: [131.2, 108.2], eye: { d0: 2.6, h: 1.0, lift: 0.5 } },
   { key: 'safavidgrey', id: 76869, what: '\'Aliquli Jabbadar, Royal Horse Inspection: the dapple grey, loose', lampAt: [143.5, 109.5], herdAt: [138.4, 106.6], eye: { d0: 2.6, h: 0.9, lift: 0.25 } },
   { key: 'ribbon', id: 59787, what: 'Copley, Mrs. Daniel Hubbard (Mary Greene): the satin ribbon, tied in its bow, on a draught', lampAt: [46.0, 136.0], herdAt: [48.5, 134.0], eye: { d0: 2.3, h: 0.75, lift: 0.15 } },
+  { key: 'saddledhorse', id: 55706, what: 'Phillips, Cornelius Allerton: the little grey horse, saddled, loose', lampAt: [154.9, 159.6], herdAt: [155.8, 159.4], eye: { d0: 2.4, h: 0.85, lift: 0.25 } },
 ].filter(t => !ONLY || ONLY.includes(t.key));
 
 const b = await puppeteer.launch({ headless: 'new', protocolTimeout: 900000, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
