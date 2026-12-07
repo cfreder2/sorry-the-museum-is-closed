@@ -73,10 +73,10 @@ const HERD = [      // The herd, in his coats: the dapple grey (the one that get
   { coat: 2, t0: 0.68, lane: 0.1, end: [0.18, 1.48, -0.05], sc: 1.0, ph: 0.4 },
   { coat: 1, t0: 0.86, lane: -0.1, end: [0.38, 1.66, 0.08], sc: 0.98, ph: 0.7 },
   { coat: 3, t0: 1.04, lane: 0.05, end: [-0.05, 1.3, 0.1], sc: 1.02, ph: 0.2 },
-  { coat: 4, t0: 1.22, lane: 0.15, end: [-0.1, 1.68, -0.08], sc: 0.97, ph: 0.55 },
-  { coat: 5, t0: 1.40, lane: -0.05, end: [-0.36, 1.82, 0.0], sc: 1.0, ph: 0.85 },
+  { coat: 4, t0: 1.22, lane: 0.15, end: [-0.02, 1.76, -0.08], sc: 0.97, ph: 0.55 },
+  { coat: 5, t0: 1.40, lane: -0.05, end: [-0.46, 1.64, 0.0], sc: 1.0, ph: 0.85 },
   { coat: 6, t0: 1.58, lane: 0.09, end: [-0.36, 1.48, 0.15], sc: 0.99, ph: 0.3 },
-  { coat: 7, t0: 1.76, lane: -0.02, end: [-0.72, 1.6, 0.05], sc: 1.01, ph: 0.65 },
+  { coat: 7, t0: 1.76, lane: -0.02, end: [-0.8, 1.5, 0.05], sc: 1.01, ph: 0.65 },
 ];
 
 lifeFor(76869, {
@@ -111,7 +111,7 @@ lifeFor(76869, {
       { base: C('#a79d8e'), shade: C('#5f5a52'), light: C('#e8ddcc'), hair: C('#5e554a'), dapple: 0.55, smoke: 1 },
       { base: C('#f6e4cc'), shade: C('#c8b4a0'), light: C('#fff4e4'), patch: C('#b8a898'), hair: C('#9a8c7e'), patchy: 0.7, smoke: 0.8 },
       { base: C('#bd7668'), shade: C('#8f5448'), light: C('#d8b098'), hair: C('#4a3a30'), smoke: 1 },
-      { base: C('#4a3426'), shade: C('#2c2019'), light: C('#8e8478'), hair: C('#3e3128'), smoke: 1 },
+      { base: C('#604c42'), shade: C('#3c2f29'), light: C('#8e8478'), hair: C('#3e3128'), smoke: 1 },
       { base: C('#d2b08e'), shade: C('#a8866a'), light: C('#ece2d2'), hair: C('#6a5644'), dapple: 0.4, smoke: 1 },
       { base: C('#f2e4d2'), shade: C('#b0a090'), light: C('#fff6ea'), patch: C('#5b4d40'), hair: C('#5b4d40'), patchy: 1, smoke: 0.35 },
       { base: C('#a2998d'), shade: C('#5d5850'), light: C('#ddd3c3'), hair: C('#544c42'), dapple: 0.45, smoke: 1 },
@@ -212,7 +212,7 @@ float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   reset() {
     if (!this.H) return;
     this.T = 0; this.told = false; this.shook = false;
-    for (const q of this.H) { q.d = 0; q.v = 0; q.phi = q.ph; q.beat = -1; q.home = null; q.leaveAt = 0; q.stopAt = -1; q.u = 0; q.out = -1; q.hu = 0; q.ho = 1; q.yaw = null; q.look = 0; q.nod = 0; q.g = 2; q.turnK = 0; q.alert = 0; }
+    for (const q of this.H) { q.d = 0; q.v = 0; q.phi = q.ph; q.beat = -1; q.home = null; q.leaveAt = 0; q.stopAt = -1; q.u = 0; q.out = -1; q.hu = 0; q.ho = 1; q.yaw = null; q.look = 0; q.nod = 0; q.g = 2; q.turnK = 0; q.alert = 0; q.sq = 0; q.go2 = 0; }
     for (const p of this.dust) p.t0 = -9;
   },
   start(L, resumed) {
@@ -271,7 +271,7 @@ float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       q.nod += (nod - q.nod) * Math.min(1, dt * 2.5); q.look += (look - q.look) * Math.min(1, dt * 4);
       L.floor(q.u, q.out, this.V);
       const al = sm((q.out + 0.05) / 0.3); if (al < 0.004) { q.beat = -1; continue; }
-      st.x = this.V.x; st.z = this.V.z; st.y = L.y; st.yaw = q.yaw; st.phi = q.phi; st.g = q.g; st.go = clamp01(q.v / 0.2); st.square = still;
+      st.x = this.V.x; st.z = this.V.z; st.y = L.y; st.yaw = q.yaw; st.phi = q.phi; st.g = q.g; q.sq += (still - q.sq) * Math.min(1, dt * 5); q.go2 += (clamp01(q.v / 0.2) - q.go2) * Math.min(1, dt * 5); st.go = q.go2; st.square = q.sq;      // (eased: the feet settle under it, and lift again, over a few frames)
       st.nod = q.nod; st.look = q.look; st.toss = toss; st.lean = lean + q.turnK; st.carry = carry; st.swish = swish; st.al = al; st.shadow = sm((q.out - 0.05) / 0.3);
       st.tail = 0.15 + 0.6 * clamp01((q.v - 0.3) / 1.2); st.ear = 1; st.rest = rest;
       q.h.pose(M, st);
