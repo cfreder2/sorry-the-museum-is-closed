@@ -67,13 +67,17 @@ void main() {
   float l = dot(n, uSun), mu = max(dot(n, v), 0.0);
   vec3 d = texture2D(uDay, vUv).rgb, nt = texture2D(uNight, vUv).rgb, halo = texture2D(uNight, vUv, 3.0).rgb;
   vec2 q = vUv * vec2(4096.0, 2048.0);
-  float lit = smoothstep(0.04, 0.3, max(nt.r, max(nt.g, nt.b)));
-  nt *= mix(1.0, 0.5 + 1.1 * step(0.6, h21(floor(q))), 0.4 * lit);      // (a city from above: points, not a smear)
+  // the cities (the coordinator, 2026-12-08: "the continent on fire"): a warm sodium white, calm, and only where the picture
+  // is bright: the thin country light falls away, so the cities and coasts stand as strings and clusters with dark between
+  float lum = dot(nt, vec3(0.45, 0.4, 0.15)), hl = dot(halo, vec3(0.45, 0.4, 0.15));
+  float city = smoothstep(0.16, 0.62, lum);
+  float pts = mix(1.0, 0.55 + 0.9 * step(0.62, h21(floor(q))), 0.35 * city);      // (a city from above: points, not a smear)
+  vec3 sodium = mix(vec3(1.0, 0.851, 0.627), nt / max(max(nt.r, max(nt.g, nt.b)), 1e-3), 0.12);
   float dayK = smoothstep(-0.06, 0.22, l), nightK = 1.0 - smoothstep(-0.1, 0.06, l);
   float cloud = smoothstep(0.55, 0.9, min(d.r, min(d.g, d.b)));
   vec3 col = d * (0.03 + 1.1 * max(l, 0.0)) * dayK;
   col += (d * vec3(0.03, 0.042, 0.075) + cloud * vec3(0.02, 0.03, 0.05)) * (1.0 - dayK);
-  col += (nt * nt * 1.3 + nt * 0.35 + halo * vec3(1.0, 0.6, 0.28) * 0.32) * uLights * nightK;      // (squared: the dim spread falls away, the cores stay bright)
+  col += (sodium * (lum * lum * 1.15 + lum * 0.1) * city * pts + vec3(1.0, 0.8, 0.55) * smoothstep(0.08, 0.4, hl) * hl * 0.14) * uLights * 0.92 * nightK;      // (squared: the cores bright, the spread dim)
   float tw = exp(-pow((l + 0.03) / 0.1, 2.0));
   col += vec3(1.0, 0.42, 0.14) * tw * (0.05 + 0.4 * cloud);                  // (the terminator: the clouds catch the dawn first)
   col *= 0.5 + 0.5 * smoothstep(0.0, 0.4, mu);                               // (darker towards the limb, under more air)
