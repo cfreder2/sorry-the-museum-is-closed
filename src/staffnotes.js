@@ -26,8 +26,8 @@ export const NOTES = {
   dave: { text: 'Hey, make sure you turn on the robots before you leave for the day. Remember, the controls are in the security office. Did you see the high score I set on Last Donut?', by: 'Dave, security officer (days)', paper: 'pink' },
 };
 // The note itself: a page of a lined pad in pencil, or a pink sticky note in marker. Square; the same picture is on
-// the thing in the building and, bigger, on the screen.
-function paper(n, size) {
+// the thing in the building and, bigger, on the screen (and in the notebook's scrapbook, src/scrapbook.js).
+export function paper(n, size) {
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'), pad = n.paper === 'pad', k = size / 420;
   g.fillStyle = pad ? '#f3f1e6' : '#f6b3c6'; g.fillRect(0, 0, size, size);
   if (pad) { g.strokeStyle = 'rgba(70,110,170,.33)'; g.lineWidth = Math.max(1, k); for (let y = 58 * k; y < size - 8; y += 30 * k) { g.beginPath(); g.moveTo(0, y); g.lineTo(size, y); g.stroke(); } g.strokeStyle = 'rgba(200,60,60,.4)'; g.beginPath(); g.moveTo(44 * k, 0); g.lineTo(44 * k, size); g.stroke(); g.fillStyle = 'rgba(190,180,150,.75)'; g.fillRect(size * 0.36, 0, size * 0.28, 18 * k); }
@@ -124,7 +124,7 @@ feature({
   _read(n, k) {
     if (this.showing === n) { this._show(null); return; }
     this._show(n); k.synth.note(700, 0.12, { type: 'triangle', vol: 0.03 });
-    clue('staff:' + n.id, 'staff', NOTES[n.id].by, NOTES[n.id].text, { x: n.x + n.nx * 0.5, y: n.y, z: n.z + n.nz * 0.5 });
+    clue('staff:' + n.id, 'staff', NOTES[n.id].by, NOTES[n.id].text, { x: n.x + n.nx * 0.5, y: n.y, z: n.z + n.nz * 0.5 }, { paper: NOTES[n.id].paper });
     try { if (k.G.tm && k.G.tm.event) k.G.tm.event('staffnote', n.id); } catch { /* fine */ }
   },
   spots() { return placingNow() ? [] : (this.list || []).map(n => ({ kind: 'thing', id: 'staffnote-' + n.id, name: `Staff note (${NOTES[n.id].by}): ${NOTES[n.id].text.slice(0, 40)}`, x: n.x + n.nx * 0.5, y: n.y, z: n.z + n.nz * 0.5 })); },

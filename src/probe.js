@@ -387,7 +387,7 @@ function wrap(g, text, w) {
   for (const word of text.split(' ')) { const t = line ? line + ' ' + word : word; if (line && g.measureText(t).width > w) { out.push(line); line = word; } else line = t; }
   if (line) out.push(line); return out;
 }
-function logCard() {
+export function logCard() {      // (the log and the note: also the notebook's scrapbook, src/scrapbook.js)
   const W = 560, H = 760, X = 128, RW = W - X - 34, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
   g.fillStyle = '#e8dfc6'; g.fillRect(12, 12, W - 24, H - 24);
   g.fillStyle = 'rgba(110,86,50,.08)'; for (let i = 0; i < 60; i++) g.fillRect(12 + (i * 89) % (W - 30), 12 + (i * 67) % (H - 30), 2 + (i * 11) % 36, 1);
@@ -403,7 +403,7 @@ function logCard() {
   g.font = `italic 34px ${HAND}`; g.fillText('— C.', X + 150, y + 22);
   return cv;
 }
-function noteCard() {
+export function noteCard() {
   const W = 400, H = 360, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
   g.fillStyle = '#f6f1c9'; g.fillRect(10, 10, W - 20, H - 20);
   g.fillStyle = '#b8342c'; g.beginPath(); g.arc(W / 2, 30, 9, 0, 7); g.fill();          // the drawing pin

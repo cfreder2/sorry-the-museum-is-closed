@@ -83,7 +83,8 @@ const DESK = { kind: 'folder', title: 'PROJECT GREEN CHEESE · ACCESS', lines: [
 
 // ---------------------------------------------------------------- the cards
 // What is read, drawn for the card on screen: a chewed typed page, a little painting, the key ring, the Director’s folder.
-function card(c) {
+// (Also the notebook's scrapbook, src/scrapbook.js: c is { kind, title, lines }.)
+export function card(c) {
   const W = 520, H = c.kind === 'painting' ? 600 : 560, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
   const rnd = (() => { let s = 7 + c.title.length * 13; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();
   const type = (y, text, size = 26, colour = '#1e2226', x = 46) => {
@@ -491,7 +492,7 @@ feature({
   // ---------------------------------------------------------------- the card
   _show(c, at) {
     this.cardEl.innerHTML = '';
-    if (c) { clue('nest:' + c.title, c.kind === 'file' ? 'page' : 'letter', c.title, c.lines.join('\n'), at); const cv = card(c); cv.style.cssText = 'width:100%;height:auto;display:block'; this.cardEl.appendChild(cv); }
+    if (c) { clue('nest:' + c.title, c.kind === 'file' ? 'page' : 'letter', c.title, c.lines.join('\n'), at, { card: c.kind }); const cv = card(c); cv.style.cssText = 'width:100%;height:auto;display:block'; this.cardEl.appendChild(cv); }
     this.cardEl.style.opacity = c ? '1' : '0'; this.showing = c || null; this.cardAt = c ? { x: at.x, z: at.z, t: this.t } : null;
   },
 

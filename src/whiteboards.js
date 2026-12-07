@@ -204,7 +204,7 @@ export class Whiteboards {
     const text = plainText(b.lines);
     this.el.querySelector('#bcTitle').textContent = b.title;
     this.el.querySelector('#bcText').textContent = text;
-    clue('board:' + b.id, 'board', b.title, text, b.room);
+    clue('board:' + b.id, 'board', b.title, text, b.room, { lines: b.lines, doodle: b.doodle || '', wrap: !!(b.def && b.def.wrap), ar: +(b.h / b.w).toFixed(3) });      // (as it is written, for the notebook's scrapbook)
     this.el.hidden = false;
     this.el.querySelector('button').focus({ preventScroll: true });
     const fresh = !this.read.has(b.id);

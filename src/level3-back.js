@@ -165,14 +165,14 @@ feature({
 
 // ================================================================ conservation records: the fax
 // On a low cabinet. Come near and it wakes, warbles and prints a page.
-function faxTex() {
-  return canvasTex(256, 360, (g, W, H) => {
-    g.fillStyle = '#f7f5ee'; g.fillRect(0, 0, W, H); g.fillStyle = '#1a1a1a';
-    g.font = 'bold 22px "Courier New", monospace'; g.fillText('TERZO PIANO', 24, 46); g.font = '16px "Courier New", monospace';
-    g.fillText('TAVOLO PER DUE', 24, 92); g.fillText('ORE 23:00', 24, 120); g.font = 'bold 30px "Courier New", monospace'; g.fillText('CALDO!', 24, 180);
-    g.font = '13px "Courier New", monospace'; g.fillText('suonate il campanello', 24, 230); g.fillText('al passe', 24, 250);
-    g.fillStyle = 'rgba(0,0,0,.15)'; for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1);
-  });
+// (drawFax paints the page on a 256 by 360 canvas: the notebook's scrapbook draws it too, src/scrapbook.js.)
+const faxTex = () => canvasTex(256, 360, drawFax);
+export function drawFax(g, W, H) {
+  g.fillStyle = '#f7f5ee'; g.fillRect(0, 0, W, H); g.fillStyle = '#1a1a1a';
+  g.font = 'bold 22px "Courier New", monospace'; g.fillText('TERZO PIANO', 24, 46); g.font = '16px "Courier New", monospace';
+  g.fillText('TAVOLO PER DUE', 24, 92); g.fillText('ORE 23:00', 24, 120); g.font = 'bold 30px "Courier New", monospace'; g.fillText('CALDO!', 24, 180);
+  g.font = '13px "Courier New", monospace'; g.fillText('suonate il campanello', 24, 230); g.fillText('al passe', 24, 250);
+  g.fillStyle = 'rgba(0,0,0,.15)'; for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1);
 }
 feature({
   id: 'l3fax',
@@ -222,16 +222,16 @@ feature({
 });
 
 // ================================================================ the corridor: a notice board, a water cooler, a coat rack
-function boardTex() {
-  return canvasTex(512, 320, (g, W, H) => {
-    const R = rnd(54); g.fillStyle = '#9a7a52'; g.fillRect(0, 0, W, H); for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(${R() < 0.5 ? '60,40,20' : '200,170,120'},.25)`; g.fillRect(R() * W, R() * H, 2, 2); }
-    g.strokeStyle = '#d8d0c0'; g.lineWidth = 14; g.strokeRect(7, 7, W - 14, H - 14);
-    const card = (x, y, w, h, rot, fill, lines, font = '18px "Courier New", monospace', ink = '#1d1d1d') => { g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(-w / 2 + 4, -h / 2 + 4, w, h); g.fillStyle = fill; g.fillRect(-w / 2, -h / 2, w, h); g.fillStyle = ink; g.font = font; lines.forEach((l, i) => g.fillText(l, -w / 2 + 12, -h / 2 + 30 + i * 26)); g.fillStyle = '#c0302a'; g.beginPath(); g.arc(0, -h / 2 + 8, 6, 0, TAU); g.fill(); g.restore(); };
-    card(120, 100, 190, 120, -0.05, '#fff7a8', ['G389 corridor', 'record 3.62 s', 'beat it!']);
-    card(330, 92, 170, 110, 0.06, '#f4f4f0', ['SNOW ON THE', 'TERRACE: roll', 'it, stack it']);
-    card(410, 230, 150, 110, -0.08, '#c8e6f4', ['395: go', 'round it', 'three times']);
-    card(170, 240, 200, 100, 0.04, '#f6d2dc', ['Ruth\'s cake', '3:30, office', 'DON\'T BE LATE']);
-  });
+// (drawNotice paints it on a 512 by 320 canvas: the notebook's scrapbook draws it too, src/scrapbook.js.)
+const boardTex = () => canvasTex(512, 320, drawNotice);
+export function drawNotice(g, W, H) {
+  const R = rnd(54); g.fillStyle = '#9a7a52'; g.fillRect(0, 0, W, H); for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(${R() < 0.5 ? '60,40,20' : '200,170,120'},.25)`; g.fillRect(R() * W, R() * H, 2, 2); }
+  g.strokeStyle = '#d8d0c0'; g.lineWidth = 14; g.strokeRect(7, 7, W - 14, H - 14);
+  const card = (x, y, w, h, rot, fill, lines, font = '18px "Courier New", monospace', ink = '#1d1d1d') => { g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(-w / 2 + 4, -h / 2 + 4, w, h); g.fillStyle = fill; g.fillRect(-w / 2, -h / 2, w, h); g.fillStyle = ink; g.font = font; lines.forEach((l, i) => g.fillText(l, -w / 2 + 12, -h / 2 + 30 + i * 26)); g.fillStyle = '#c0302a'; g.beginPath(); g.arc(0, -h / 2 + 8, 6, 0, TAU); g.fill(); g.restore(); };
+  card(120, 100, 190, 120, -0.05, '#fff7a8', ['G389 corridor', 'record 3.62 s', 'beat it!']);
+  card(330, 92, 170, 110, 0.06, '#f4f4f0', ['SNOW ON THE', 'TERRACE: roll', 'it, stack it']);
+  card(410, 230, 150, 110, -0.08, '#c8e6f4', ['395: go', 'round it', 'three times']);
+  card(170, 240, 200, 100, 0.04, '#f6d2dc', ['Ruth\'s cake', '3:30, office', 'DON\'T BE LATE']);
 }
 feature({
   id: 'l3corridor',
