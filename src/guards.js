@@ -527,7 +527,28 @@ feature({
   // side"): against a side wall, as far from the way across the room (its door to the blast door) as it will go, and not
   // near either door; set down in front of it facing the blast door. Made the first time it is wanted (it is in no plan the
   // culling table was made from).
-  _baseBin() {
+  // The base's other bin, in the generator hall (src/baserun.js _binRoom: caught in the hall or the service way, the toy is
+  // carried back to the hall, the run's last checkpoint, not to the far end of the tunnel; the redesign, 2026-12-07): against
+  // the hall's south wall, west of its door, its front to the hall, clear of everything, with room in front to land the toy.
+  _hallBin() {
+    if (this.binH !== undefined) return this.binH;
+    this.binH = null;
+    const k = this.k, P = k.plan, R = P.byId['B-power']; if (!R) return null;
+    const y = R.y, d = (P.doors || []).find(q => (q.a === 'B-power' && q.b === 'B-conc') || (q.b === 'B-power' && q.a === 'B-conc'));
+    const clear = (x, z) => x > R.x0 + 0.3 && x < R.x1 - 0.3 && z > R.z0 + 0.3 && z < R.z1 - 0.3 && !P.obstacles.some(o => !(o.gate && o.gate.off) && x > o.x0 - 0.25 && x < o.x1 + 0.25 && z > o.z0 - 0.25 && z < o.z1 + 0.25 && o.y0 < y + 1.3 && o.y1 > y + 0.05);
+    const nx = 0, nz = -1, yaw = Math.atan2(nx, nz), ax = Math.cos(yaw), az = -Math.sin(yaw), z = R.z1 - DD / 2 - 0.12;
+    const dx0 = d ? Math.min(d.x0, d.x1) : R.x1;
+    for (let x = dx0 - DW / 2 - 1.6; x > R.x0 + DW / 2 + 1.4; x -= 0.4) {
+      const at = (a, b) => ({ x: x + ax * a + nx * b, z: z + az * a + nz * b });
+      const pts = [at(0, 0), at(DW / 2, 0), at(-DW / 2, 0), at(DW / 2 + 0.9, 0), at(-DW / 4, DD / 2 + 1.5), at(-DW / 4, DD / 2 + 3.2), at(-DW / 4 - 2.4, DD / 2 + 2.7)];
+      if (!pts.every(q => clear(q.x, q.z))) continue;
+      return (this.binH = this._binAt({ x, y, z, nx, nz, yaw, hole: 'B-power', indoor: true, face: { x: (R.x0 + R.x1) / 2, z: (R.z0 + R.z1) / 2 } }));
+    }
+    console.warn('guards: no room for the bin in the generator hall');
+    return null;
+  },
+  _baseBin(room) {
+    if (room === 'B-power') { const H = this._hallBin(); if (H) return H; }
     if (this.binB !== undefined) return this.binB;
     this.binB = null;
     const k = this.k, P = k.plan, R = P.byId['X-brief'], F = P.finale, bd = F && F.blast;
@@ -936,10 +957,10 @@ feature({
   // the same bolt, from where its prong is, and the same way out. `o.why`: 'vault'. False if it cannot be done.
   zap(from, o = {}) {
     const k = this.k, G = k.G, v = k.v;
-    const base = o.why === 'base', B = base ? this._baseBin() : this.bin;      // (the base's robots, src/baserun.js: into the bin on Sub-level 9, and on no switch of the museum's)
+    const base = o.why === 'base', B = base ? this._baseBin(o.bin) : this.bin;      // (the base's robots, src/baserun.js: into the bin at the run's last checkpoint, o.bin, and on no switch of the museum's)
     if (!B || this.seq || G.held || G.mode !== 'explore' || (o.why === 'vault' ? this.vaultOff : !base && this.dark)) return false;      // (the saucer's three are on their own switch: a floor's board does not stop them)
     G.held = true; v.vel.set(0, 0, 0); if (v.kind === 'car') { v.air = false; v.airT = 0; v.vy = 0; v.rail = null; v.flip = v.spin = 0; }
-    this.seq = { t: 0, b: null, B, hx: v.pos.x, hy: v.pos.y, hz: v.pos.z, yaw: v.yaw, stage: 'zap', popT: -1, spark: 0, why: o.why || '', fine: o.fine };
+    this.seq = { t: 0, b: null, B, hx: v.pos.x, hy: v.pos.y, hz: v.pos.z, yaw: v.yaw, stage: 'zap', popT: -1, spark: 0, why: o.why || '', fine: o.fine, face: o.face || null };
     this.sparkFloor = groundAt(k.plan, v.pos.x, v.pos.z, v.pos.y + 0.3);
     this.bolt.fire(this.v3.copy(from), this.v3b.set(v.pos.x, v.pos.y + 0.1, v.pos.z), 1.05);
     this.sparks.burst(v.pos.x, v.pos.y + 0.12, v.pos.z, 26, 2.4);
@@ -1169,7 +1190,7 @@ feature({
       if (u >= 1) {
         v.group.rotation.x = 0;
         // (out of the base's bin, set down facing the blast door: the way back is right in front)
-        const yaw = B.face ? Math.atan2(B.face.x - L.x, B.face.z - L.z) : B.yaw;
+        const F = S.face || B.face, yaw = F ? Math.atan2(F.x - L.x, F.z - L.z) : B.yaw;
         if (v.kind === 'drone') v.place(L.x, L.z, yaw, by + 0.9); else v.place(L.x, L.z, yaw, by);
         G.camYaw = yaw;
         if (!B.indoor) G.museum.winter.burst(L.x, 0.05, L.z, 24, 1.4); this.sfx.thump();
@@ -1223,7 +1244,7 @@ feature({
     if (this.porterM) { this.porterM.group.visible = false; this.porterM.body.rotation.z = 0; }
     if (this.msgEl) this.msgEl.hidden = true;
     if (this.fxEl) this._fx(0);
-    for (const B of [this.bin, this.binB]) if (B && B.group) { B.lid.rotation.x = 0; B.group.position.y = B.y || 0; }
+    for (const B of [this.bin, this.binB, this.binH]) if (B && B.group) { B.lid.rotation.x = 0; B.group.position.y = B.y || 0; }
   },
 
   // ---------------------------------------------------------------- drawing one
