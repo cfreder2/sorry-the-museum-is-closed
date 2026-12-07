@@ -141,7 +141,37 @@ lifeFor(81512, {
   wake: 2, ret: 2.4,
   linger: { near: 4, max: 34 },
 
+  // The build is long for one frame (the table, her skirt and her, two or three thousand strokes on soft lofted forms),
+  // so it is done a slice at a time (the kit's L.slices: a few ms of every drawn frame, from when the toy comes into the
+  // next room). A look that comes before it is done waits for it, the picture still, and the show begins from its start
+  // when it is; a test posing it has it finished at once.
   build(L) {
+    this.done = false; this.ready = false; this.wait = false; this.begun = false;
+    this.rand0 = L.rand;      // (the sequence of chances as the build began: a test that seeds L.rand again part way through builds it the same)
+    const job = L.slices(this.make(L), () => this.finished(L));
+    this.finish = () => job.finish();
+  },
+  finished(L) {
+    this.done = true; this.ready = true;
+    this.reset(L);
+    const G = L.k && L.k.G, r = G && G.renderer;
+    if (r && G.camera && L.group) {
+      // (all of it, as it is drawn: a compile skips what is hidden)
+      const was = L.group.visible; L.group.visible = this.rig.mesh.visible = this.shade.visible = true;
+      const p = G.warm ? G.warm(L.group) : r.compileAsync ? r.compileAsync(L.group, G.camera, G.scene) : null;
+      if (p && p.then) { this.ready = false; const ok = () => { this.ready = true; }; p.then(ok, ok); setTimeout(ok, 2500); }      // (and its shaders: drawn before they are ready, they would compile in its first frame)
+      L.group.visible = was; this.rig.mesh.visible = this.shade.visible = false;
+    }
+  },
+  live(L) { return this.done === true && (this.ready !== false || !!L.quiet); },
+  // A look begun before it was built: held, the picture still, until it is; then the show begins from its start.
+  held(L) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.wait) return false;
+    if (!this.live(L) || (L.phase !== 'wake' && L.phase !== 'play')) { L.group.visible = false; return true; }
+    L.t = 0; L.wake = 0; L.phase = 'wake'; L.group.visible = true; this.start(L, false); return false;
+  },
+  *make(L) {
     const P = L.pal, col = (h, a = 0.14) => P.near(h, a), C = (list, a) => list.map(h => col(h, a));
     const WALL = L.wall, RAIL = (L.rail - L.y) / SC, XS = -U0 / SC;      // (XS: under the middle of the frame)
     this.O = L.floor(U0, -WALL - ZS);
@@ -155,7 +185,7 @@ lifeFor(81512, {
     this.IDLE = { scan: 0, nod: 0, turn: -1, gazeY: 0, gazeP: 0, breath: 0, sway: 0, earR: 0, earL: 0 };
     this.pose(0, this.IDLE);
 
-    const R = () => L.rand();
+    const rand0 = this.rand0, R = () => rand0();
     const KEY = V3(-0.5, 0.74, 0.45).normalize();           // his light: from the upper left, a little in front
     const pick = (list, r) => list[Math.min(list.length - 1, Math.floor(r * list.length))];
     const set = (hi, mid, lo, deep, a) => ({ hi: C(hi, a), mid: C(mid, a), lo: C(lo, a), deep: C(deep, a) });
@@ -192,10 +222,12 @@ lifeFor(81512, {
     const vert = (Pt, p, n, c, uv, cen, f) => { Pt.pos.push(p.x, p.y, p.z); Pt.nor.push(n.x, n.y, n.z); Pt.col.push(c.r, c.g, c.b); Pt.uv.push(uv[0], uv[1]); Pt.cen.push(cen.x, cen.y, cen.z); Pt.fly.push(f[0], f[1], f[2], f[3]); Pt.n++; };
     const world = (Pt, n) => nW.copy(n).transformDirection(Pt.rest);      // (a part's normal as it stands while she reads: his light is the room's)
     // A body: g's own colours, or paint(normal in the room, where, its own normal) for each vertex.
-    const solid = (Pt, g, base, t, paint = null) => {
+    // (solidJob: the same, a few thousand points a step, for the one big body: her face's ball)
+    const solidJob = function* (Pt, g, base, t, paint = null) {
       const p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, v = V3(), nn = V3(), cc = new THREE.Color(), f = [0, 0, 0, t];
-      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); nn.fromBufferAttribute(n, i); if (paint) cc.copy(paint(world(Pt, nn), v, nn)); else cc.fromBufferAttribute(c, i); vert(Pt, v, nn, cc, UV_SOLID, base, f); }
+      for (let i = 0; i < p.count; i++) { if (i % 3000 === 2999) yield; v.fromBufferAttribute(p, i); nn.fromBufferAttribute(n, i); if (paint) cc.copy(paint(world(Pt, nn), v, nn)); else cc.fromBufferAttribute(c, i); vert(Pt, v, nn, cc, UV_SOLID, base, f); }
     };
+    const solid = (...a) => { const j = solidJob(...a); while (!j.next().done); };
     // When a stroke at height y (in the scene) is laid: the low ones first, so each mass builds from its foot.
     const when = (t0, span, y) => t0 + Math.min(span, 0.26) * (0.62 * clamp01(y / 0.5) + 0.38 * R());
     // A ribbon of paint through six points lying on a form (Ps, with the form's normal at each, Ns), w wide, with the
@@ -230,7 +262,11 @@ lifeFor(81512, {
     const yOf = (Pt, p) => wp.copy(p).applyMatrix4(Pt.rest).y;
     // A rounded body (an ellipsoid: centre, radii, turned), painted smoothly.
     const dk = new THREE.Color();
-    const ball = (Pt, Cn, Rd, paint, t0, { rot = [0, 0, 0], detail = 3, shrink = 0.94, dark = 0.8 } = {}) => solid(Pt, shape.move(shape.ball(1, 0xffffff, detail), Cn[0], Cn[1], Cn[2], rot[0], rot[1], rot[2], Rd[0] * shrink, Rd[1] * shrink, Rd[2] * shrink), V3(Cn[0], Cn[1] - Rd[1], Cn[2]), t0 + 0.1, (nw, v, nn) => dk.copy(paint(nw, v, nn)).multiplyScalar(dark));
+    const ballJob = function* (Pt, Cn, Rd, paint, t0, { rot = [0, 0, 0], detail = 3, shrink = 0.94, dark = 0.8 } = {}) {
+      const g = shape.move(shape.ball(1, 0xffffff, detail), Cn[0], Cn[1], Cn[2], rot[0], rot[1], rot[2], Rd[0] * shrink, Rd[1] * shrink, Rd[2] * shrink); yield;
+      yield* solidJob(Pt, g, V3(Cn[0], Cn[1] - Rd[1], Cn[2]), t0 + 0.1, (nw, v, nn) => dk.copy(paint(nw, v, nn)).multiplyScalar(dark));
+    };
+    const ball = (...a) => { const j = ballJob(...a); while (!j.next().done); };
     // A coat of n strokes over an ellipsoid, each an arc on it (so it lies on it from end to end); tn(normal in the room, luck) its colour.
     const coat = (Pt, Cn, Rd, n, tn, t0, { rot = [0, 0, 0], l = [0.03, 0.05], w = [0.014, 0.022], flow = DOWN, jit = 0.6, keep = null, span = 0.2, grow = 1.0, ...o } = {}) => {
       const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rot[0], rot[1], rot[2], 'YXZ')), qi = q.clone().invert(), c = V3(...Cn), Rm = (Rd[0] + Rd[1] + Rd[2]) / 3;
@@ -287,6 +323,7 @@ lifeFor(81512, {
     const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
     const M = this.M;
 
+    yield;
     // ---------------------------------------------------------- the table, under its red cloth: pleats falling at the
     // corners, its top worn pale, the side away from his light in the dark, the hem lying uneven on the floor
     const TT = 0.1, table = part();
@@ -301,17 +338,22 @@ lifeFor(81512, {
         return c.multiplyScalar((1 - 0.4 * fall(pleat(th), -0.8, 0.1) * fall(v, 0.3, 0.75)) * (0.8 + 0.2 * sstep(v, 0, 0.1)));
       };
       const S = loft(table, [ring(0, 1.07), ring(0.012, 1.05), ring(0.05, 1.03), ring(0.12, 1.015), ring(0.2, 1.004), ring(T.y - 0.03, 1.0), ring(T.y - 0.006, 0.99), ring(T.y, 0.965), ring(T.y, 0.9), ring(T.y, 0.8)], TT, paint, { pow: 6, flute: fl, seg: 56, rows: 18, cap: true, shrink: 0.97, dark: 0.72 });
+      yield;
       const tn = mixer(RD, RDH, 0.45, 0.2), n = V3(), p = V3();
       for (let i = 0; i < 150; i++) {     // the cloth hanging: long soft drags down its sides
+        if (i % 50 === 49) yield;
         const dv = lerp(0.2, 0.34, R()), v = lerp(0.05 + dv / 2, 0.6 - dv / 2, R()), th = R() * TAU; S.normal(v, th, n);
         S.lay(v, th, dv, (R() - 0.5) * 0.04, lerp(0.028, 0.05, R()), tn(n, R()), null, { ridge: 0.08, tip: 0.002 });
       }
+      yield;
             for (let i = 0; i < 120; i++) {     // its top, level: the red worn pale, dragged thin
+        if (i % 60 === 59) yield;
         p.set(T.x + (R() - 0.5) * 1.62 * T.rx, T.y, T.z + (R() - 0.5) * 1.62 * T.rz);
         stroke(table, p.clone(), V3(0, 1, 0), along(V3(0, 1, 0), ACROSS, 0.7), lerp(0.045, 0.075, R()), lerp(0.02, 0.032, R()), pick(WORN, R()).clone().lerp(RD.hi[0], 0.3 + 0.3 * R()), when(TT + 0.1, 0.2, p.y), { cell: R() < 0.6 ? 0 : 1, tip: 0.001, tilt: 0.12 });
       }
     }
 
+    yield;
     // ---------------------------------------------------------- the skirt: one great mass, its folds falling from the
     // gathers at her waist over her knees and pooling a little on the floor; shade in every hollow, no drawn lines
     const TS = 0.06, skirt = part();
@@ -323,12 +365,15 @@ lifeFor(81512, {
       const uS = under(SK), c = new THREE.Color();
       const paint = (nw, v, th) => c.copy(uS(nw)).lerp(HOLLOW, 0.62 * fall(F(v, th), -0.75, 0.05) * sstep(amp(v), 0.01, 0.06)).multiplyScalar((1 + 0.07 * sstep(F(v, th), 0.3, 0.9)) * (0.74 + 0.26 * sstep(v, 0.01, 0.1)));
       const S = loft(skirt, [ring(0, 0.05, 0.232, 0.246), ring(0.014, 0.05, 0.216, 0.23), ring(0.06, 0.052, 0.196, 0.204), ring(0.13, 0.056, 0.18, 0.18), ring(0.19, 0.06, 0.16, 0.15), ring(0.222, 0.05, 0.126, 0.112), ring(0.24, 0.01, 0.074, 0.072), ring(0.252, -0.004, 0.058, 0.058)], TS, paint, { ax: DIR, flute: fl, seg: 72, rows: 16, shrink: 0.965, dark: 0.84 });
+      yield;
       const tn = mixer(SK, SKH, 0.42, 0.2), n = V3();
       for (let i = 0; i < 250; i++) {      // long soft drags of ochre, straw and grey-green, running down the folds
+        if (i % 50 === 49) yield;
         const dv = lerp(0.2, 0.4, R()), v = lerp(0.05 + dv / 2, 0.84 - dv / 2, Math.pow(R(), 1.1)), th = R() * TAU, f = F(v, th); S.normal(v, th, n);
         const c2 = tn(n, R()); if (f < -0.3) c2.lerp(HOLLOW, 0.3); else if (f > 0.45) c2.multiplyScalar(1.06);
         S.lay(v, th, dv, (R() - 0.5) * 0.06, lerp(0.032, 0.056, R()) * (1 - 0.3 * v), c2, null, { ridge: 0.08, tilt: 0.22, tip: 0.003 });
       }
+      yield;
       for (let i = 0; i < 64; i++) {       // over her lap, short, from the gathers at her waist
         const v = 0.82 + 0.1 * R(), th = R() * TAU; S.normal(v, th, n);
         S.lay(v, th, 0.13, (R() - 0.5) * 0.2, lerp(0.016, 0.026, R()), tn(n, R()), null, { ridge: 0.06, tip: 0.002 });
@@ -336,6 +381,7 @@ lifeFor(81512, {
       for (let i = 0; i < 36; i++) { const th = R() * TAU; S.normal(0.03, th, n); S.lay(0.03, th, 0.012, 0.16 + 0.14 * R(), 0.022, tn(n, R()).multiplyScalar(0.74), null, { cell: 1, tip: 0.001 }); }      // where it pools, on the floor
     }
 
+    yield;
     // ---------------------------------------------------------- her body, from the waist: the dark bodice, the chemise,
     // her shoulders sloping into her neck (all one form)
     const TB_ = 0.5, torso = part(M.torso);
@@ -347,16 +393,20 @@ lifeFor(81512, {
       const c2 = new THREE.Color();
       const paint = (nw, v, th, p, nl) => c.copy(uD(nw)).lerp(c2.copy(uW(nw)), sstep(p.y, 0.05, 0.064)).lerp(c2.copy(uF(nw)), sstep(bare(p, nl), -0.004, 0.004));
       const S = loft(torso, TR.map(([y, r1, r2, z]) => ({ y, c: [0, z], r1, r2 })), TB_, paint, { seg: 36, rows: 26, shrink: 0.93, dark: 0.8 });
+      yield;
       const tw = mixer(WH, WHH, 0.5, 0.14), td = mixer(DK, DKH, 0.5, 0.3), tf = mixer(FL, FLH, 0.3, 0.07), n = V3();
       for (let i = 0; i < 46; i++) { const v = 0.05 + 0.16 * R(), th = R() * TAU; S.normal(v, th, n); S.lay(v, th, 0.02 * (R() - 0.5), 0.5 + 0.4 * R(), lerp(0.014, 0.022, R()), td(world(torso, n).clone(), R()), null, {}); }      // the bodice, dark
       for (let i = 0; i < 5; i++) { const th = -0.5 + i * 0.3; S.normal(0.14, th, n); S.lay(0.13 + 0.02 * R(), th, 0.01, 0.3, 0.013, pick(RD.mid, R()), TB_ + 0.25, { cell: 0, lift: 0.003 }); }      // the red tied at her waist
       S.normal(0.1, 0.35, n); S.lay(0.09, 0.35, 0.12, 0.05, 0.012, RD.lo[0], TB_ + 0.28, { cell: 1, lift: 0.004 });
+      yield;
       for (let i = 0; i < 120; i++) {      // the chemise: broken whites and silver greys, falling from her shoulders
+        if (i % 40 === 39) yield;
         const down = R() < 0.8, v = (down ? 0.3 : 0.26) + 0.28 * R(), th = R() * TAU, p = S.at(v, th); S.normal(v, th, n);
         if (skin(p, n)) continue;
         S.lay(v, th, down ? lerp(0.1, 0.17, R()) : 0.015 * (R() - 0.5), down ? (R() - 0.5) * 0.12 : 0.3 + 0.25 * R(), lerp(0.012, 0.02, R()), tw(world(torso, n).clone(), R()), null, { ridge: 0.08, tip: 0.002 });
       }
       for (let i = 0; i < 26; i++) { const v = 0.25 + 0.06 * R(), th = R() * TAU; S.normal(v, th, n); S.lay(v, th, 0.012 * (R() - 0.5), 0.3 + 0.25 * R(), lerp(0.012, 0.018, R()), tw(world(torso, n).clone(), R()), null, { ridge: 0.08, tip: 0.002 }); }      // where it is gathered into the bodice
+      yield;
       for (let i = 0; i < 60; i++) {       // her throat and the top of her breast: skin, in soft close touches
         const v = 0.56 + 0.42 * R(), th = R() * TAU, p = S.at(v, th); S.normal(v, th, n);
         if (!skin(p, n)) continue;
@@ -374,6 +424,7 @@ lifeFor(81512, {
       for (let i = 0; i < 2; i++) { S.normal(0.58, -0.45 - 0.2 * i, n); S.lay(0.56 - 0.03 * i, -0.45 - 0.2 * i, 0.09, 0.08, 0.011, PINK[i], 1.15, { lift: 0.004 }); }      // the ribbon on her shoulder
     }
 
+    yield;
     // ---------------------------------------------------------- her head: no drawn features (the shade her eyes lie in,
     // the cheek turned to his light, a mouth barely there, all in the form); her hair a soft dark mass, the ribbon, the coral
     const TH_ = 0.88, head = part(M.head);
@@ -393,13 +444,17 @@ lifeFor(81512, {
         c.lerp(ROSE, 0.52 * gz(nn, 0, -0.52, 0.86, 0.15, 0.055)).lerp(SOCK, 0.3 * gz(nn, 0, -0.53, 0.86, 0.13, 0.016)).lerp(SOCK, 0.28 * gz(nn, 0, -0.7, 0.72, 0.13, 0.08));
         return c.lerp(c3.copy(uH(nw)), sstep(nn.y - (0.6 - 0.25 * nn.z), -0.07, 0.05));      // into her hair, softly      // her mouth, barely; the shade under her lip
       };
-      ball(head, SKc, SKr, face, TH_ + 0.04, { detail: 6, shrink: 0.95, dark: 0.95 });
+      yield;
+      yield* ballJob(head, SKc, SKr, face, TH_ + 0.04, { detail: 6, shrink: 0.95, dark: 0.95 });
+      yield;
       ball(head, [0, 0.0478, 0.0352], [0.0036, 0.0072, 0.0042], nw => c.copy(uF(nw)), TH_ + 0.1, { detail: 2, shrink: 1, dark: 0.92 });      // her nose
       // her face: planes of light and shade, each a soft touch that takes its tone from where it lies (the brow's shade,
       // the lit cheek, the far side lost, the mouth barely there); no feature is drawn
       const visage = (nw, r, nn) => face(nw, null, nn).clone().multiplyScalar(1 + (r - 0.5) * 0.07);
+      yield;
       coat(head, SKc, SKr, 360, visage, TH_ + 0.2, { l: [0.009, 0.015], w: [0.008, 0.012], keep: (p, n) => !hairy(n) && n.z > -0.15 && n.y - (0.6 - 0.25 * n.z) < 0.02, flow: V3(0.2, -1, 0), jit: 1.4, cell: 2, tip: 0.0008, lift: 0.0012, ridge: 0.02, tilt: 0.14 });
       { const n = V3(-0.12, -0.08, 1).normalize(); stroke(head, V3(-0.0006, 0.049, 0.0405), n, V3(0.05, 1, 0).normalize(), 0.014, 0.0052, FL.hi[0], TH_ + 0.4, { cell: 2, lift: 0.0006, tip: 0, tilt: 0.05, ridge: 0.03 }); }      // the light down her nose
+      yield;
       // her hair: a soft dark mass, piled up behind, feathered at its edge, a few lighter touches where the light catches it
       ball(head, HRc, HRr, nw => c.copy(uH(nw)), TH_ + 0.1, { detail: 3 });
       ball(head, [0, 0.102, -0.024], [0.027, 0.02, 0.025], nw => c.copy(uH(nw)), TH_ + 0.16, { detail: 2 });
@@ -407,6 +462,7 @@ lifeFor(81512, {
       coat(head, HRc, HRr, 90, th, TH_ + 0.1, { l: [0.018, 0.03], w: [0.011, 0.017], grow: 1.02, keep: HK, flow: V3(0.2, -0.2, -1), jit: 1.2, tip: 0.004 });
       coat(head, [0, 0.102, -0.024], [0.027, 0.02, 0.025], 20, th, TH_ + 0.16, { l: [0.016, 0.026], w: [0.01, 0.014], flow: ACROSS, jit: 1.6, tip: 0.005 });
       coat(head, HRc, HRr, 26, (n, r) => pick(HAIR_LIT, r).clone(), TH_ + 0.3, { l: [0.014, 0.024], w: [0.005, 0.008], grow: 1.04, keep: (p, n) => HK(p, n) && world(head, n).dot(KEY) > 0.45, flow: V3(0.4, -0.5, -0.6), jit: 0.9, cell: 1, tip: 0.003 });
+      yield;
       const on = (nx, ny, nz) => { const n = V3(nx, ny, nz).normalize(); return [V3(SKc[0] + n.x * SKr[0], SKc[1] + n.y * SKr[1], SKc[2] + n.z * SKr[2]), n]; };
       for (const sx of [-1, 1]) { const [p, n] = on(sx * 0.62, 0.5, 0.6); stroke(head, p, n, V3(0.5 * sx, -1, 0).normalize(), 0.014, 0.007, pick(HR.mid, R()), TH_ + 0.3, { lift: 0.002, tip: 0.001, bend: 0.2 * sx, cell: 1 }); }      // a loose curl at each temple
       const onHair = (n, g) => V3(HRc[0] + n.x * HRr[0] * g, HRc[1] + n.y * HRr[1] * g, HRc[2] + n.z * HRr[2] * g);
@@ -420,10 +476,13 @@ lifeFor(81512, {
         stroke(head, p.clone().addScaledVector(V3(-0.3, 0.8, 0.3).normalize(), 0.0022), n, tg, 0.0048, 0.0046, CORAL_HI, t + 0.05, { cell: 2, lift: 0.0045, tip: 0, ridge: 0 });
       }
     }
+    yield;
     // her earrings: a drop of gold each, on a wire
     const drop = sx => { const Pt = part(sx < 0 ? M.earR : M.earL), u = under(GD), c = new THREE.Color(); tube(Pt, [[0.0011, -0.011], [0.0011, 0]], GD, 1.2, 0, null); ball(Pt, [0, -0.0165, 0], [0.0034, 0.007, 0.0034], nw => c.copy(u(nw)), 1.2, { detail: 2 }); return Pt; };
-    const earR = drop(-1), earL = drop(1);
+    const earR = drop(-1); yield;
+    const earL = drop(1);
 
+    yield;
     // ---------------------------------------------------------- her arms (each bone runs along its own +y): flesh that
     // tapers, a short full sleeve, a hand
     const TA_ = 0.72, tf2 = mixer(FL, FLH, 0.3, 0.07), SKIN = { l: [0.04, 0.07], w: [0.016, 0.024], cell: 0, tip: 0.0012, ridge: 0.03, tilt: 0.24, dark: 0.95 }, tw2 = mixer(WH, WHH, 0.5, 0.14), uW2 = under(WH), uF2 = under(FL), cA = new THREE.Color(), K = 1.1;
@@ -441,8 +500,12 @@ lifeFor(81512, {
       ball(Pt, [0, L2 - 0.001, 0.001], [0.0125 * K, 0.021, 0.0098 * K], nw => cA.copy(uF2(nw)), TA_ + 0.08, { detail: 3, dark: 0.95 });      // her hand, closed
       return Pt;
     };
-    const ru = upper(M.ru), rf = fore(M.rf), lu = upper(M.lu), lf = fore(M.lf);
+    const ru = upper(M.ru); yield;
+    const rf = fore(M.rf); yield;
+    const lu = upper(M.lu); yield;
+    const lf = fore(M.lf);
 
+    yield;
     // ---------------------------------------------------------- the book: two boards hinged at the spine, the leaves between; one leaf to turn
     const TK = 0.8;
     const board = (rest, sx) => {
@@ -457,6 +520,8 @@ lifeFor(81512, {
     const bkR = board(M.bkR, 1), bkL = board(M.bkL, -1), leaf = part(M.leaf);
     { const g = shape.box(BW - 0.007, BH - 0.009, 0.0009, 0xffffff); g.translate((BW - 0.007) / 2, 0, 0.0012); const uP = under(PG), c = new THREE.Color(); solid(leaf, g, V3(0, 0, 0), TK + 0.1, nw => c.copy(uP(nw)).multiplyScalar(1.04)); }
 
+    yield;
+    brushPrint(); yield;      // (the brush's print, made once, in a step of its own)
     // ---------------------------------------------------------- the rig: every solid thing, one draw call
     const parts = { table, skirt, torso, head, earR, earL, ru, rf, lu, lf, bkR, bkL, leaf };
     let total = 0; for (const p of Object.values(parts)) total += p.n;
@@ -496,11 +561,11 @@ lifeFor(81512, {
       g.setAttribute('uv', new THREE.Float32BufferAttribute(p.uv, 2)); g.setAttribute('aCen', new THREE.Float32BufferAttribute(p.cen, 3)); g.setAttribute('aFly', new THREE.Float32BufferAttribute(p.fly, 4));
       this.I[name] = rig.add(rig.geo(g)); rig.mat(this.I[name], this.V.m.multiplyMatrices(this.B, p.rest));
       p.pos = p.nor = p.col = p.uv = p.cen = p.fly = null;
+      yield;
     }
 
     this.shade = L.blobs(5, { fade: true });
     this.band = this.makeScore(L);
-    this.reset(L);
   },
 
   // ---------------------------------------------------------------- the music
@@ -578,17 +643,21 @@ lifeFor(81512, {
     }
   },
 
-  hide() { if (!this.rig) return; this.rig.mesh.visible = false; this.shade.visible = false; },
+  hide() { if (this.done !== true) return; this.rig.mesh.visible = false; this.shade.visible = false; },
   start(L, resumed) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.live(L) || (resumed && !this.begun)) { this.wait = true; L.group.visible = false; return; }      // (not built yet: held)
+    this.wait = false; this.begun = true;
     if (resumed) { this.fresh = false; this.t1 = L.t + 1.2; return; }
     this.clear(); this.band.from(0);
   },
   clear() { this.fresh = true; this.broke = false; this.rt = 0; this.hush = 0; this.u = 0; this.c = 0; this.clock = 0; this.near = false; this.gy = 0; this.gp = 0; this.lastTurn = -1; this.shut = false; this.er = this.el = this.erv = this.elv = 0; this.gazed = false; this.uPrev = null; this.cBack = BUILT; this.u0 = 0; },
   back(L) { this.cBack = Math.min(this.c, BUILT); this.u0 = this.u; },
-  end() { this.hide(); },
-  reset() { this.hide(); this.clear(); },
+  end() { this.wait = false; this.hide(); },
+  reset(L) { if (this.done === false && L && L.quiet) this.finish(); this.hide(); this.clear(); },
 
   update(L, dt) {
+    if (this.held(L)) return;
     const ph = L.phase, showing = ph === 'wake' || ph === 'play', linger = ph === 'linger', back = ph === 'return';
     if (!showing && !linger && !back) { this.hide(); return; }
     const calm = L.calm, V = this.V, G = L.k.G, voice = L.voice();
