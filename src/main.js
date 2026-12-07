@@ -210,7 +210,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.11.25.204';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.11.25.209';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
@@ -416,6 +416,7 @@ async function boot() {
   await loading(84, 'Closing the café', 85);
   // The café: furniture that can be knocked about (src/loose.js), and the machines that sell paint (src/vending.js).
   G.loose = new Loose(G.museum, plan, sound); scene.add(G.loose.group);
+  if (G.warm) Promise.resolve(G.warm(G.loose.group)).catch(() => {});      // (a room's furniture is one BatchedMesh, a shader of its own: compiled now, not on the way in)
   G.vending = new Vending(G, { museum: G.museum, plan, garage, poker: G.poker, sound, stage, resume: () => act('resume'), callout, secrets, trophies, onBuy: p => tm.event('paint-can', p.id) });
   if (G.vending.list.length) secrets.add('vending', 'The vending machines');
   G.hockey = new Hockey(G.museum, plan, sound);

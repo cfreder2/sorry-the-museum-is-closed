@@ -751,6 +751,7 @@ Directions are listed first in each area. The other lines are folded away under 
 | W505 | The boiler / [The needle is in the red. \| A red handwheel: the pressure valve.] / turn it | boilerroom.js:121 | action card (foot of screen), while near | CONTROL | near |  | The action card is the model: name, line, key and verb, only while near. | keep | open |
 | W506 | Revolving book rack / {line} / spin the rack | bookshop.js:366 | action card (foot of screen), while near | CONTROL | near |  | The action card is the model: name, line, key and verb, only while near. | keep | open |
 | W507 | Fits under the benches. Leaves the floor if you find a ramp. | garage.js:77 | garage card (title screen) | CONTROL |  |  |  | keep | open |
+| W507t | Our best friend forever | garage.js:77 (tag), drawn by showroom.js | the RC Car's bay sign in the garage, under its name | STORY | always |  | the owner's words, 2026-12-08 | keep | open |
 | W508 | [The cage got you in there. It is all as it was: the same room, the same beams. The \| Tonight’s] treasure is “{w.t}”[, {w.a} \| ]. A toy-sized copy of… | heist.js:314 | panel / HUD text | CONTROL · RULES | _card |  | The heist brief card: a menu, keep short. | shorten | open |
 | W509 | (No sound yet: tap or press a key once, and look again.) | latergalleries.js:211 | toast, 5 s | CONTROL · CTRL | _strike: !c |  | A muted-speaker icon, not a sentence. | shorten | open |
 | W510 | The Conservation Line — Paintings come down the belt. Mend what you can. — clock on | main.js:1647 | action card (foot of screen), while near | CONTROL | play: G.repairNear |  |  | keep | open |
@@ -1116,6 +1117,21 @@ SMASHED OPEN. "The service way is open." is "The door is open." (nobody says "se
 | W768 | Errands in, errands out, all day long. | voyage.js:1004 | voyage caption (upper middle), 4–6 s | STORY | _arrive: first time in the base's pad |  |  | keep as story | open |
 | W792 | The whole world. | voyage.js (_portBegin) | toast through src/words.js, about 3 s, once a voyage | STORY | the first look through the saucer's porthole, as the view opens (2.4 s in) |  |  | keep as story (added 2026-12-08) | open |
 | W793 | The porthole · E look [on glass: LOOK, then BACK on the look button] | voyage.js (_label, _portBtn) | voyage label (top left), while the toy is near the door's port | CONTROL | _near: 'port' |  | The key and the verb on the label, as at the star map: keep. | keep (added 2026-12-08) | open |
+| W795 | Thank you, friend. | moonvisit.js (SAY.thanks: talk) | toast through src/words.js, about 2.6 s | STORY | the first time you talk to one of the visitors in the Lunar Museum of Art (E, or the label tapped); and, once every gift is being painted, again |  | Telepathic: said in your head. | keep as story (added 2026-12-08) | open |
+| W796 | A gift for you. | moonvisit.js (SAY.gift: talk) | toast, about 3 s | STORY | talking to one, while a gift is still to be painted (the apartment, the bedroom): it turns to an easel and paints |  |  | keep as story (added 2026-12-08) | open |
+| W797 | Your home. | moonvisit.js (SAY.apartment: giftTick) | toast, about 3.5 s | STORY | the first gift (your apartment at night) reaches its wall by the door |  |  | keep as story (added 2026-12-08) | open |
+| W798 | Your room. | moonvisit.js (SAY.bedroom: giftTick) | toast, about 3.5 s | STORY | the second gift (your bedroom that night) reaches its wall |  |  | keep as story (added 2026-12-08) | open |
+| W799 | For your car. | moonvisit.js (SAY.car: talk) | toast, about 3 s | STORY | talking to one for the third gift, driving the car |  |  | keep as story (added 2026-12-08) | open |
+| W800 | For your drone. | moonvisit.js (SAY.drone: talk) | toast, about 3 s | STORY | the same, flying the drone |  |  | keep as story (added 2026-12-08) | open |
+| W801 | Love and friendship. | moonvisit.js (SAY.loveCar: giftTick) | toast, about 3.5 s | STORY | the third gift (hearts and stars round your toy) reaches its wall |  |  | keep as story (added 2026-12-08) | open |
+| W802 | And for you. | moonvisit.js (SAY.forYou: talk) | toast, about 3 s | STORY | talking to one for the last gift: the two paint it together |  |  | keep as story (added 2026-12-08) | open |
+| W803 | A galaxy of art lovers. | moonvisit.js (SAY.you: giftTick) | toast, about 3.5 s | STORY | the last gift (you and the two of them hand in hand under a galaxy) reaches its wall |  |  | keep as story (added 2026-12-08) | open |
+| W804 | We love art. And you. | moonvisit.js (SAY.after: talk) | toast, about 3 s | STORY | talking to one once every gift is given |  |  | keep as story (added 2026-12-08) | open |
+| W805 | The elder · E talk / The young one · E talk [on glass: talk; the label tapped talks] | moonvisit.js (prompt) | voyage label (top left), while the toy is within about 3 m of one in the Moon museum and nothing else is on | CONTROL | canTalk |  | The name and the key and the verb, as at the star map and the porthole: keep. The picture's own placard and LOOK button step aside while it shows (body.vtalk). | keep (added 2026-12-08) | open |
+| W806 | Your Apartment · The elder, on the Moon | moonvisit.js (GIFT, label) | label plate on the wall under the gift, once given | STORY | always, once given |  |  | keep (added 2026-12-08) | open |
+| W807 | Your Bedroom · The young one, on the Moon | moonvisit.js (GIFT, label) | label plate on the wall under the gift | STORY | always, once given |  |  | keep (added 2026-12-08) | open |
+| W808 | Love and Friendship, for Your Car [for Your Drone] · The elder, on the Moon | moonvisit.js (GIFT, label) | label plate on the wall under the gift | STORY | always, once given |  |  | keep (added 2026-12-08) | open |
+| W809 | A Galaxy of Art Lovers, for You · The two of them, on the Moon | moonvisit.js (GIFT, label) | label plate on the wall under the gift | STORY | always, once given |  |  | keep (added 2026-12-08) | open |
 
 </details>
 
