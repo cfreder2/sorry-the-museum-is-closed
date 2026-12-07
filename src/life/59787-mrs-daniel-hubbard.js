@@ -26,8 +26,8 @@
 // Who is in it: a real woman, a clothed adult, in the portrait she sat for, and nobody else (the small figure carved in
 // the ledge is an ornament of the stone). She stays in her picture: what Copley made his own was her face, and a made
 // figure of her on the floor would only be a worse likeness of it; the show is a thing of hers beside her, as the brief
-// asks, and it ends under her, at the height of her bows. Nothing is made of her face, and the ribbon is never shaped
-// like anything but a ribbon (its loops are kept low and its tails uneven, so the bow never reads as a figure). No
+// asks, and it ends low and to the left of her, clear of her picture from the game's low eyes.
+// Nothing is made of her face, and the ribbon is never shaped like anything but a ribbon (its loops are kept low and its tails uneven, so the bow never reads as a figure). No
 // music: the sounds are the draught, the satin in the air, each loop laid, the pull, one soft chord of G, D and B.
 //
 // How it is made: two draw calls. The ribbon is one strip four points across and two hundred and ten along (a hundred and
@@ -39,8 +39,9 @@
 // from the room's lamps (no light is added or taken away). Its colours are measured through the game's grade
 // (src/finish.js) to come out as his. The other call is his weather on the wall's foot, the skirting and the boards,
 // with the ribbon's own shade in it; the wall labels keep their light. Everything stands below the frame and, near the
-// wall, below the canvas as any camera sees it (it slides out under the rail and drops away), and the bow hangs a metre
-// out, its knot at about 0.6 m, at the toy's eye: from the look camera and the checks' others the guard has nothing to
+// wall, below the canvas as any camera sees it (it slides out under the rail and drops away), and the bow hangs 0.6 m
+// out and off to the left of the picture, its knot at about 0.39 m, at the toy's eye, so that from the game's Low and
+// Inside eyes it is never on the canvas: from the look camera and the checks' others the guard has nothing to
 // cut. Nothing is solid. Richard Bill across the room (Smibert's ship on her calm, 49702) is twenty metres away on the
 // opposite wall and never meets it. With "Reduce motion and flashing" on (read as it runs, eased): the flutter, the swing
 // and the to and fro are half as much, the pull has no spring past, its light comes up half as much and more slowly, the
@@ -61,10 +62,10 @@ import { ribbon, bowRows, bow, bowShade, along, HW } from './copley.js';
 const PI = Math.PI, TAU = PI * 2;
 const sm = (x, a, b) => ease.smooth(ramp(x, a, b));
 const NS = LOWMEM ? 150 : 210;                                       // points along the ribbon
-const BOWC = new THREE.Vector3(0.1, 0.6, 1.05), BOWYAW = -0.22, BOWS = 1.35;      // where the bow hangs (along the wall, up, out), its turn towards the look camera, and its size
+const BOWC = new THREE.Vector3(-0.76, 0.39, 0.6), BOWYAW = -0.05, BOWS = 1.1;      // where the bow hangs (along the wall, up, out: low, and off to the left of the picture, so that from no low camera is it on the canvas), its turn, and its size
 const WAY = [      // its way: from in the wall under the frame (below the ribbon's end at her waist), out flat under the rail, down and round to the right, a wide turn out in front, back round on the left, low, and up into the bow's left tail
-  [0.06, 0.86, -0.3], [0.06, 0.86, -0.04], [0.07, 0.83, 0.12], [0.16, 0.71, 0.32], [0.38, 0.6, 0.55], [0.55, 0.56, 0.88],
-  [0.42, 0.63, 1.18], [0.06, 0.69, 1.3], [-0.3, 0.6, 1.17], [-0.44, 0.44, 0.98], [-0.3, 0.2, 0.98], [-0.12, 0.13, 1.03],
+  [0.06, 0.86, -0.3], [0.06, 0.86, -0.04], [0.07, 0.83, 0.12], [0.16, 0.71, 0.32], [0.36, 0.6, 0.55], [0.45, 0.55, 0.9],
+  [0.25, 0.6, 1.2], [-0.15, 0.62, 1.3], [-0.65, 0.55, 1.18], [-1.08, 0.4, 0.95], [-1.12, 0.2, 0.72], [-0.96, 0.1, 0.64],
 ];
 const T = {      // the show, in seconds of show (the kit's Wake is the first two)
   out: 0.55, formed: 6.6, sag: [6.6, 6.95], pull: [7.0, 7.42], hang: [7.2, 8.6], say: 7.7 };
@@ -72,8 +73,8 @@ const T = {      // the show, in seconds of show (the kit's Wake is the first tw
 lifeFor(59787, {
   title: /^Mrs\. Daniel Hubbard/,
   word: 'bow',
-  stage: { out: 1.4, half: 0.9, cam: { dist: 2.8, side: -0.5, height: 0.9, fov: 56, lookU: 0.05, lookOut: 0.6, lookH: 1.0 } },
-  wake: 2, ret: 2.4,
+  stage: { out: 1.4, half: 0.9, cam: { dist: 2.4, side: -0.85, height: 0.8, fov: 62, lookU: -0.25, lookOut: 0.5, lookH: 0.95 } },
+  wake: 2, ret: 3.2,
 
   build(L) {
     this.done = false; this.ready = false; this.mesh = null;
@@ -153,7 +154,7 @@ lifeFor(59787, {
     yield;
     this.makeStorm(L, B);      // his weather under the picture, and the ribbon's shade on the boards
     this.dsr = this.way.Lr / (NS - 1);
-    this.Mb = new THREE.Matrix4(); this.Rq = new THREE.Quaternion(); this.Ev = new THREE.Euler(0, 0, 0, 'YXZ'); this.V = new THREE.Vector3(); this.V2 = new THREE.Vector3(); this.Wt = new THREE.Vector3(); this.Tt = new THREE.Vector3(); this.Nt = new THREE.Vector3(); this.Cb = new THREE.Vector3(); this.Sc = new THREE.Vector3(BOWS, BOWS, BOWS);
+    this.Mb = new THREE.Matrix4(); this.Rq = new THREE.Quaternion(); this.Ev = new THREE.Euler(0, 0, 0, 'YXZ'); this.V = new THREE.Vector3(); this.V2 = new THREE.Vector3(); this.Wt = new THREE.Vector3(); this.Tt = new THREE.Vector3(); this.Nt = new THREE.Vector3(); this.NN = new Float32Array(NS * 3); this.Cb = new THREE.Vector3(); this.Sc = new THREE.Vector3(BOWS, BOWS, BOWS);
     this.pose(L, 0, 0, 0, 0, 0);
     yield;
     this.bands = [this.makeScore(L, false), this.makeScore(L, true)];
@@ -204,12 +205,13 @@ float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 void main() {
   float a; vec3 col;
   if (vK < 0.5) {
-    float x = vP.x, y = vP.y, br = n2(vec2(x * 1.1 + 0.2 * uT, y * 1.3)) - 0.5, cl = n2(vec2(x * 2.7 - 0.2 * uT, y * 2.2 + 4.0));      // (its edge broken, and his clouds' soft lighter heaps in it, drifting)
+    float x = vP.x, y = vP.y, br = n2(vec2(x * 1.1 + 0.2 * uT, y * 1.3)) - 0.5, cl = n2(vec2(x * 1.3 - 0.15 * uT, y * 3.4 + 4.0)) * 0.6 + n2(vec2(x * 3.1 + 2.0, y * 5.0 - 0.1 * uT)) * 0.4;      // (its edge broken, and his clouds' soft lighter heaps in it, drifting)
     float sh = (1.0 - smoothstep(0.05, 1.15, y + 0.08 * br)) * (1.0 - smoothstep(0.55, 1.0, abs(x) / ${(1.8).toFixed(2)} + 0.1 * br));      // (deepest at the wall's foot, gone by the height of the frame's rail, its ends lost)
     float halo = 1.0;
     for (int i = 0; i < 4; i++) { vec2 lq = abs(vec2(x, y) - uLabel[i].xy) - uLabel[i].zw; float ld = length(max(lq, 0.0)) + min(max(lq.x, lq.y), 0.0); halo *= mix(0.1, 1.0, smoothstep(-0.03, 0.12, ld)); }
     a = 1.0 - exp(-2.4 * uDk * halo * sh);
-    col = mix(${C('#22262a')}, ${C('#4a4f49')}, 0.45 * smoothstep(0.45, 0.8, cl) * smoothstep(0.1, 0.8, y));
+    col = mix(${C('#22262a')}, ${C('#575b52')}, 0.5 * smoothstep(0.42, 0.72, cl) * smoothstep(0.1, 0.7, y));      // (his cloud heaps, lighter grey-green in the dark)
+    a *= 1.0 - 0.7 * exp(-(x - 1.05) * (x - 1.05) / 0.12 - (y - 0.72) * (y - 0.72) / 0.05);      // (and on the right, as in his sky, a break where the light comes through)
   } else {
     float br = n2(vP.xz * 1.7 + 5.0) - 0.5;
     float foot = 1.0 - smoothstep(0.1, 1.0, length(vec2(vP.x / 1.9, max(vP.z, 0.0) / 2.5)) + 0.16 * br);
@@ -245,7 +247,7 @@ void main() {
 
   headAt(t) {      // where the head is along its way at show time t
     const W = this.way;
-    if (t < T.out) return W.sWall - 0.02 + (t - T.out) * 0.25;
+    if (t < T.out) return W.sWall + (t - T.out) * 0.25;
     const f = clamp01((t - T.out) / (T.formed - T.out)) * (this.hAt.length - 1), a = Math.floor(f), b = Math.min(this.hAt.length - 1, a + 1);
     return lerp(this.hAt[a], this.hAt[b], f - a);
   },
@@ -282,12 +284,16 @@ void main() {
       if (a > W.sWall) { mx += V.x; my += V.y; mz += V.z; cnt++; }
     }
     if (fly > 0.001) {      // the flutter, while it flies: a wave running down it from the head to the free end, the face lifting and the edges turning; nothing near the wall (it slides out flat) and nothing of the bow once it is laid
-      const T3 = this.Tt, N3 = this.Nt, om = calm ? 4.2 : 7.5, lam = 0.5;
+      const T3 = this.Tt, N3 = this.Nt, NN = this.NN, om = calm ? 4.2 : 7.5, lam = 0.5;
+      for (let i = 0; i < NS; i++) {      // (the face's way at every point first, from the ribbon as it lies, so no point's push bends the next one's)
+        const o = i * 3, A = Math.max(0, i - 1) * 3, Bq = Math.min(NS - 1, i + 1) * 3;
+        T3.set(P[Bq] - P[A], P[Bq + 1] - P[A + 1], P[Bq + 2] - P[A + 2]).normalize(); Wt.set(Wv[o], Wv[o + 1], Wv[o + 2]); N3.crossVectors(T3, Wt).normalize();
+        NN[o] = N3.x; NN[o + 1] = N3.y; NN[o + 2] = N3.z;
+      }
       for (let i = 0; i < NS; i++) {
         const a = h - i * dsr, free = sm(a, W.sWall + 0.04, W.sWall + 0.5) * (1 - sm(a, W.sJ - 0.4, W.sJ - 0.02));
         if (free <= 0) continue;
-        const o = i * 3, A = Math.max(0, i - 1) * 3, Bq = Math.min(NS - 1, i + 1) * 3;
-        T3.set(P[Bq] - P[A], P[Bq + 1] - P[A + 1], P[Bq + 2] - P[A + 2]).normalize(); Wt.set(Wv[o], Wv[o + 1], Wv[o + 2]); N3.crossVectors(T3, Wt).normalize();
+        const o = i * 3; Wt.set(Wv[o], Wv[o + 1], Wv[o + 2]); N3.set(NN[o], NN[o + 1], NN[o + 2]);
         const ph = ((i * dsr) / lam) * TAU - tt * om, amp = fly * free * (0.15 + 0.85 * (i / (NS - 1))) * (calm ? 0.5 : 1);
         const d = 0.028 * amp * Math.sin(ph);
         P[o] += N3.x * d; P[o + 1] += N3.y * d; P[o + 2] += N3.z * d;
@@ -331,6 +337,7 @@ void main() {
     }
     const tt = ret ? t + L.r : t;
     this.rib.u.uLift.value = (0.12 - 0.06 * ck) * Math.sin(Math.PI * ramp(t, T.pull[1] - 0.15, T.pull[1] + 0.9 + 0.5 * ck)) * (ret ? 1 - sm(L.ret, 0, 0.2) : 1);      // (his light comes up on it as it is pulled tight, and goes again)
+    this.rib.u.uCrease.value = 0.3 + 0.35 * sm(t, T.formed - 0.8, T.formed + 0.4) * (ret ? 1 - sm(L.ret, 0.05, 0.3) : 1);      // (its creases are soft while it flies, and break crisp once it is tied)
     this.mesh.visible = true; this.storm.visible = true;
     this.su.uDk.value = dk; this.su.uT.value = tt * (1 - 0.5 * ck);
     this.pose(L, h, k, hang, fly, tt, ck);

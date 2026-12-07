@@ -19,15 +19,15 @@ import * as THREE from 'three';
 export const HW = 0.043, CUP = 0.1;      // the ribbon's half width (metres; a toy's size, as the rest of the shows), and how much it cups across
 
 const BOW = [      // the bow as a line: [x, y, z, the way across (x, y, z), gather], from the end laid last (the left tail's tip) round to the other: the left tail up into the knot, the left loop out in front and back behind, across behind the knot, the right loop out behind and back in front, round over the knot (the band on its front) and down the right tail
-  [-0.040, -0.305, 0.018, 1, 0, 0.15, 0.94],
-  [-0.042, -0.205, 0.030, 1, 0, 0.05, 0.92],
-  [-0.030, -0.110, 0.034, 1, 0, 0, 0.84],
+  [-0.040, -0.259, 0.018, 1, 0, 0.15, 0.94],
+  [-0.042, -0.174, 0.030, 1, 0, 0.05, 0.92],
+  [-0.030, -0.093, 0.034, 1, 0, 0, 0.84],
   [-0.016, -0.034, 0.029, 1, 0, 0, 0.64],
   [-0.016, -0.004, 0.028, 0.5, 0.5, 0, 0.52],
   [-0.044, 0.012, 0.038, 0, 1, 0, 0.55],
   [-0.096, 0.026, 0.046, 0, 1, 0, 0.86],
   [-0.142, 0.036, 0.036, 0, 1, 0, 0.99],
-  [-0.166, 0.040, 0.000, 0, 1, 0, 1.0],
+  [-0.166, 0.040, 0.000, 0, 1, 0, 1],
   [-0.142, 0.036, -0.035, 0, 1, 0, 0.99],
   [-0.090, 0.022, -0.040, 0, 1, 0, 0.84],
   [-0.036, 0.008, -0.030, 0, 1, 0, 0.55],
@@ -35,7 +35,7 @@ const BOW = [      // the bow as a line: [x, y, z, the way across (x, y, z), gat
   [0.036, 0.008, -0.030, 0, 1, 0, 0.55],
   [0.090, 0.024, -0.040, 0, 1, 0, 0.84],
   [0.142, 0.038, -0.035, 0, 1, 0, 0.99],
-  [0.166, 0.042, 0.000, 0, 1, 0, 1.0],
+  [0.166, 0.042, 0.000, 0, 1, 0, 1],
   [0.142, 0.037, 0.036, 0, 1, 0, 0.99],
   [0.096, 0.027, 0.046, 0, 1, 0, 0.86],
   [0.044, 0.012, 0.040, 0, 1, 0, 0.55],
@@ -43,12 +43,12 @@ const BOW = [      // the bow as a line: [x, y, z, the way across (x, y, z), gat
   [0.000, 0.050, 0.004, 1, 0, 0, 0.58],
   [0.000, 0.022, 0.054, 1, 0, 0, 0.62],
   [0.006, -0.030, 0.056, 1, 0, 0, 0.64],
-  [0.020, -0.095, 0.050, 1, 0, -0.5, 0.82],
-  [0.036, -0.165, 0.044, 1, 0, -1.1, 0.88],
-  [0.052, -0.240, 0.040, 1, 0, -0.8, 0.92],
+  [0.020, -0.081, 0.050, 1, 0, -0.5, 0.82],
+  [0.036, -0.140, 0.044, 1, 0, -1.1, 0.88],
+  [0.052, -0.204, 0.040, 1, 0, -0.8, 0.92],
 ];
 function tight([x, y, z, wx, wy, wz, g], k) {      // pulled tight: the loops a little shorter and fuller, lifted at their ends, the knot pinched, the tails longer
-  const loop = wy > 0.75 ? 1 : 0, tail = y < -0.05 ? 1 : 0;
+  const loop = wy > 0.75 ? 1 : 0, tail = y < -0.045 ? 1 : 0;
   if (loop) { const e = Math.abs(x) / 0.166; return [x * (1 - 0.1 * k), y + 0.014 * k * e * e, z * (1 + 0.45 * k * e), wx, wy, wz, g * (1 - 0.16 * k * (1 - e))]; }
   if (tail) return [x * (1 + 0.04 * k), y * (1 + 0.1 * k) - 0.01 * k, z, wx, wy, wz, g];
   return [x * (1 - 0.22 * k), y * (1 - 0.22 * k), z * (1 - 0.15 * k), wx, wy, wz, g * (1 - 0.14 * k)];
@@ -84,9 +84,9 @@ export function bowShade(x, y, z, back = false) {      // how much of his light 
   const ax = Math.abs(x), sm = (a, b, v) => { const q = Math.min(1, Math.max(0, (v - a) / (b - a))); return q * q * (3 - 2 * q); };
   if (back) z = -z;
   let a = 1;
-  if (ax > 0.03 && y > -0.05) a *= (1 - 0.6 * sm(0.004, -0.03, z)) * (1 - 0.3 * (1 - sm(0.03, 0.1, ax)));
+  if (ax > 0.03 && y > -0.05) a *= (1 - 0.85 * sm(0.006, -0.03, z)) * (1 - 0.35 * (1 - sm(0.03, 0.1, ax)));
   else if (y > -0.06) a *= 1 - 0.45 * sm(0.03, -0.01, z);
-  if ((back ? -x : x) > 0.006 && y < -0.05) a *= 0.8;
+  if ((back ? -x : x) > 0.006 && y < -0.05) a *= 0.7;
   return a;
 }
 
@@ -112,20 +112,22 @@ void main() {
   vec3 V = normalize(cameraPosition - vW), N = normalize(vN), T = normalize(vT);
   if (dot(N, V) < 0.0) N = -N;
   vec3 Wc = cross(N, T);
-  float cr = n1(vUV.x * 7.3 + 3.1) - 0.5, cr2 = n1(vUV.x * 17.0 + 11.0) - 0.5;      // creases across it, as the satin breaks where it is tied and bent
-  vec3 Nf = normalize(N + T * (0.95 * cr + 0.35 * cr2) * uCrease + Wc * 0.18 * (n1(vUV.x * 3.1) - 0.5));
+  float cr = n1(vUV.x * 6.1 + 3.1) - 0.5, fc = smoothstep(0.2, 0.65, abs(dot(N, V)));      // broad creases across it, as the satin breaks where it is tied and bent (gone where it is seen edge on, so it never bunches into pleats)
+  vec3 Nf = normalize(N + T * 0.9 * cr * uCrease * fc + Wc * 0.18 * (n1(vUV.x * 3.1) - 0.5));
   vec3 Lv = normalize(-0.5 * vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) + 0.66 * vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]) + 0.56 * vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]));      // (his light is in the paint: from the upper left as you see it, as in his picture)
   vec3 Ls = normalize(mix(uSun, Lv, uView));
   float ao = mix(vAO.y, vAO.x, smoothstep(-0.3, 0.3, dot(uFront, V)));      // (the far half of each loop in the near half's shade, whichever side you see it from)
-  float l = dot(Nf, Ls) - 1.25 * (1.0 - ao) + uLift + (n2(vec2(vUV.x * 5.0, vUV.y * 1.3)) - 0.5) * 0.06;
-  vec3 col = mix(${c.deep}, ${c.dark}, smoothstep(-0.62, -0.52, l));      // his planes: deep, dark, half, light and pearl, edges crisp but not hard
-  col = mix(col, ${c.half}, smoothstep(-0.28, -0.18, l));
-  col = mix(col, ${c.light}, smoothstep(0.28, 0.38, l));
-  col = mix(col, ${c.pearl}, smoothstep(0.64, 0.74, l));
-  vec3 H = normalize(Ls + V); float th2 = dot(T, H), sh = pow(max(0.0, 1.0 - th2 * th2), 10.0);      // satin: a sheen across the weave where it bends to his light
-  col = mix(col, ${c.sheen}, 0.45 * smoothstep(0.6, 0.92, sh) * smoothstep(0.25, 0.5, l));
-  col *= 1.0 - 0.18 * smoothstep(0.86, 1.0, abs(vUV.y)) * smoothstep(0.1, 0.5, l);      // the selvedge, a thin darker line at each edge
-  col *= 0.94 + 0.12 * n2(vec2(vUV.x * 14.0, vUV.y * 3.1 + 7.0));      // and long touches along the run
+  float tch = n2(vec2(vUV.x * 3.6, vUV.y * 1.6 + 2.0)), tch2 = n2(vec2(vUV.x * 9.0 + 5.0, vUV.y * 2.4));      // his touches: long strokes laid along the run, each a little lighter or darker than the next
+  float l = dot(Nf, Ls) - 1.6 * (1.0 - ao) + uLift + (tch - 0.5) * 0.22;
+  l = mix(0.3, l, smoothstep(0.04, 0.3, abs(dot(N, V))));      // (seen edge on, the strip is one even half light: no face flipping from light to dark across it)
+  vec3 col = mix(${c.deep}, ${c.dark}, smoothstep(-0.3, -0.18, l));      // his planes: deep, dark, half, light and pearl, edges crisp but not hard; a large share in his half tone and dark
+  col = mix(col, ${c.half}, smoothstep(0.02, 0.14, l));
+  col = mix(col, ${c.light}, smoothstep(0.42, 0.52, l));
+  col = mix(col, ${c.pearl}, smoothstep(0.8, 0.88, l));
+  vec3 H = normalize(Ls + V); float th2 = dot(T, H), sh = pow(max(0.0, 1.0 - th2 * th2), 48.0);      // satin: one narrow streak of sheen across the weave, on the half tone, where it bends to his light
+  col = mix(col, ${c.sheen}, 0.6 * smoothstep(0.5, 0.9, sh) * smoothstep(-0.05, 0.15, l) * (1.0 - smoothstep(0.5, 0.75, l)));
+  col *= 1.0 - 0.2 * smoothstep(0.84, 1.0, abs(vUV.y)) * smoothstep(0.0, 0.5, l);      // the selvedge, a thin darker line at each edge
+  col *= 0.87 + 0.16 * tch + 0.1 * (tch2 - 0.5);      // and the touches, to be seen from a metre off
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -140,7 +142,7 @@ export function ribbon(ns, col, key, { sun = new THREE.Vector3(-0.5, 0.66, 0.56)
   g.setIndex(idx);
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 50);
   const C = h => { const c = col(h); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; };
-  const pal = { deep: C('#2e2a22'), dark: C('#454038'), half: C('#6e6c64'), light: C('#9c998b'), pearl: C('#b5b1a2'), sheen: C('#efe8ce') };      // (on the screen, measured through src/finish.js: #1f1b15, #423a2e, #8a8578, #c4c0b2, #d6d3c8, #eceae2, from his ribbons)
+  const pal = { deep: C('#2c2627'), dark: C('#413b3e'), half: C('#65625f'), light: C('#979581'), pearl: C('#aaa58c'), sheen: C('#cdc7ab') };      // (on the screen, measured through src/finish.js: #1c171b, #3b3238, #7a756f, #c0bca5, #d0cbb4, #e2dfd0: his ribbons, the darks a little lilac)
   const u = { uSun: { value: sun.clone().normalize() }, uLen: { value: 1 }, uGone: { value: 0 }, uLift: { value: 0 }, uCrease: { value: 0.65 }, uView: { value: 0.6 }, uFront: { value: new THREE.Vector3(0, 0, 1) } };
   const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS(pal), side: THREE.DoubleSide });
   m.customProgramCacheKey = () => 'copley-ribbon-' + key;

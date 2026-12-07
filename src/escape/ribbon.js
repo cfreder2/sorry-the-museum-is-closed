@@ -10,14 +10,14 @@
 // light comes up on the satin. It goes home in long smooth touches of his pearl and grey. With "Reduce motion and
 // flashing" on it turns, rocks and flutters half as much. It leaves nothing behind it.
 //
-// One draw call: the ribbon, laid every frame from the bow's line (a hundred and thirty points along it).
+// One draw call: the ribbon, laid every frame from the bow's line (a hundred and ten points along it).
 
 import * as THREE from 'three';
 import { escapeFor, CELL } from './kit.js';
 import { ribbon, bow, bowShade, HW } from '../life/copley.js';
 import { LOWMEM } from '../budget.js';
 
-const NS = LOWMEM ? 100 : 130, S = 1.1, H = 0.52;      // points along it, its size (the show's is 1.25), its knot's height above the floor
+const NS = LOWMEM ? 90 : 110, S = 1.1, H = 0.52;      // points along it, its size (the show's is 1.25), its knot's height above the floor
 const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = new THREE.Vector3(), _w = new THREE.Vector3();
