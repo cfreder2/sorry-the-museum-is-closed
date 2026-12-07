@@ -280,7 +280,9 @@ wall, which is how figures and apples come out from under the bottom rail). `L.y
 
 **The guarantee, built in.** Everything added with `L.add(object)` has every material put through `protectArt()`: a
 shader guard that throws away any pixel which, seen from the camera drawing it, lies in front of the work's canvas,
-**or any other picture's canvas in the same room**, with 3 cm to spare; within 5 to 8 cm of a canvas things dissolve
+**or any other picture's canvas in the same room**, with 3 cm to spare, and within 40 cm of it (`NEAR_ART`): near
+enough to read as drawn on the picture. A figure standing farther out in the room is not cut: it hides the picture
+as a visitor standing there would. Within 5 to 8 cm of a canvas's edge, and of that 40 cm line, things dissolve
 (solid) or fade (transparent) rather than stopping at a hard line. It works for meshes, instanced and batched meshes,
 points (a point is hidden whole), lines, sprites and ShaderMaterials, from every camera, the floor's reflection included.
 If you make a material yourself and add it some other way, pass it through `L.mat()`. On the CPU, `L.hides(x, y, z, r)`
@@ -303,7 +305,12 @@ before 1900 only), `bell`, `loop` (rain, wind).
 **Budget.** Phones are half the players. At most about 400 marks or particles on screen, at most 3 draw calls of its own
 while it shows (a rig is one; merge lights into one `glows`), geometry and textures shared, nothing allocated per frame,
 nothing run per frame unless it shows. Nothing is built until the toy first comes into the work's room (or the next
-room through a door), and its shaders are compiled then, off the main thread where the browser can.
+room through a door), and its shaders are compiled then, off the main thread where the browser can. The kit builds
+the shows one at a time, a frame apart (the room the toy is in first, a work looked at before all), so a build is
+never in the same frame as another's. A build is still one step in one frame: keep it under about 30 ms on a computer
+(a phone takes three or four times as long), or build it a slice at a time with `L.slices(job, done)` (a generator
+that yields between its parts, run in 6 ms of each drawn frame; see 94126, the Oudry). Measure it on a drive:
+`node tools/dev/buildframes.mjs <port>`.
 
 **Test it, and make the contact sheet.** Serve the repo (with `data/img/` for the pictures) and run
 

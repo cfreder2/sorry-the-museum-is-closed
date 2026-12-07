@@ -22,8 +22,10 @@
 // or a glow on the wall behind the frame (which the canvas and frame then hide), is fine; anything over the image
 // is not. The kit enforces it: every material added with L.add() (or passed through L.mat()) goes through
 // protectArt(), a shader guard that throws away any pixel that, seen from the camera drawing it, lies in front of
-// the canvas (with 3 cm to spare). Choreograph so the guard rarely has to act (from the look camera it should cut
-// nothing: ?lifecheck reports what it cut), but it is always there.
+// the canvas (with 3 cm to spare) and within NEAR_ART (40 cm) of it, out from its face: near enough to read as drawn
+// on the picture. A figure standing farther out, in the room, may hide the picture as a visitor would, and is drawn
+// whole. Choreograph so the guard rarely has to act (from the look camera it should cut nothing: ?lifecheck reports
+// what it cut), but it is always there.
 //
 //   import { lifeFor, ease } from '../paintlife.js';
 //   lifeFor(20684, {                       // the museum's id (title: /^Paris Street/ as a fallback)
@@ -76,13 +78,18 @@
 //                           that starts with things only half out need not take as long)
 //   L.night                 which night this is (counted by reset): a record kept outside the spec, which release()
 //                           clears, can tell when it is stale
-//   L.hides(x, y, z, r)     the guard's test on the CPU, from the camera now (true: it would be in front of the canvas)
+//   L.hides(x, y, z, r)     the guard's test on the CPU, from the camera now (true: it would be in front of the canvas,
+//                           within NEAR_ART of it: the guard would cut it)
 //   L.rig(n, verts)         many rigid parts, one draw call (a BatchedMesh): legs, wings, apples, a cloth's panels
 //   L.rollers(n, opts)      balls on the floor the toy can push about: apples, croquet balls, yarn (never solid)
 //   L.decal(opts)           something flat on the floor (or wall), 1 cm clear of it (L.mirrored(mesh): it shows the
 //                           floor's reflection, as a puddle does); L.glow(opts) a pool of light,
 //                           L.glows([...]) several in one draw call; L.blobs(n) soft contact shadows
 //   L.voice()               sound: chirps, notes, tunes (pre-1900 only), loops, louder the nearer the camera
+//   L.slices(job, done)     a build too long for one frame, a slice at a time: job a generator (yield where it may
+//                           stop), run in the kit's build budget (6 ms a drawn frame, every show together); done() when
+//                           it is all built; .finish() builds the rest at once (a test). Builds wait their turn: BUILD
+//                           (src/life/94126-still-life-with-monkey.js is the worked example)
 //   shape.*                 small geometry makers (lathe, ball, box, cyl, merge, paint) with vertex colours
 //   ease.*, flight(), hop() motion
 //
@@ -100,6 +107,17 @@ import { GREEN, artSafe } from './probe.js';
 
 const TAU = Math.PI * 2;
 const MARGIN = 0.03;                 // the guard keeps this much clear round the canvas (metres)
+// How far out from a canvas's face the guard cuts (metres; behind the face too), for every show, every escapee and
+// whatever else the guard is put on. Nearer than this a thing reads as drawn on the picture, and not a pixel of it may
+// be over it. Farther out it is standing in the room in front of the picture, as a visitor does, and hides it as a
+// visitor would: no frame-shaped hole is cut through a figure for the canvas behind it. 40 cm (the owner's figure):
+// four times a frame's depth (a.frame, 0.1), so nothing in the frame's own depth or just off it is ever drawn; a figure
+// coming out of its painting (from under the bottom rail, round a side) starts at the canvas plane, and is cut wherever
+// it would be over the canvas until it is 40 cm clear of it, a long stride out into the room; and from the game's own
+// cameras (the look camera at a metre or more, the toy's 1.3 m and more out), 40 cm
+// out is a third or more of the way to the eye, which the eye reads as in front of the wall, not on it. The soft edge
+// (L.add's 5 and 8 cm) dissolves a thing over those few cm beyond it, so there is no hard plane through a body.
+export const NEAR_ART = 0.4;
 const SETTLE = 1.3;                  // seconds into a look before the show starts (the camera is still swinging in)
 
 // ------------------------------------------------------------------ motion --
@@ -186,13 +204,15 @@ function placeGuard(art) {
   const d2 = a => (a.x - art.x) ** 2 + (a.z - art.z) ** 2;      // (the nearest first, should a room ever hold more than MAXC)
   if (art.roam) u.arts = (art.arts || []).slice(0, MAXC);      // (a roaming guard, see roamGuard below: its canvases are handed to it)
   else u.arts = [art, ...((room && room.arts) || []).filter(a => a !== art && !a.obj && a.mesh).sort((a, b) => d2(a) - d2(b))].slice(0, MAXC);
+  // (how far out from a canvas the guard cuts: NEAR_ART. A slice of the view (escapes.js, fit()) stands in for several
+  // canvases at different depths, so it cuts everywhere in front of it.)
   u.arts.forEach((a, i) => {
     const m = a.mesh, R = u.uLifeR.value;
     if (m) { m.updateMatrixWorld(); m.matrixWorld.decompose(_m, _q, _s); } else { _m.set(a.x, a.y, a.z); _s.set(a.w, a.h, 1); _q.setFromAxisAngle(_ax.set(0, 1, 0), a.rot); }
     R[i * 3].set(_m.x, _m.y, _m.z, 0);
     _ax.set(1, 0, 0).applyQuaternion(_q); const tx = _ax.x, tz = _ax.z; _ax.set(0, 0, 1).applyQuaternion(_q);
     R[i * 3 + 1].set(tx, tz, _ax.x, _ax.z);
-    R[i * 3 + 2].set(Math.abs(_s.x) / 2 + MARGIN, Math.abs(_s.y) / 2 + MARGIN, 0, 0);
+    R[i * 3 + 2].set(Math.abs(_s.x) / 2 + MARGIN, Math.abs(_s.y) / 2 + MARGIN, a.slice ? 1e3 : NEAR_ART, 0);
   });
   u.uLifeN.value = u.arts.length;
   return u;
@@ -202,13 +222,15 @@ const GUARD_COMMON = /* glsl */`
 uniform vec4 uLifeR[${MAXC * 3}]; uniform int uLifeN; uniform float uLifeOff; uniform float uLifePx;
 varying vec3 vLifeV;
 // How far outside canvas i (grown by the margin) the ray from the eye E through world point P meets its plane beyond
-// P: negative means P is in front of that canvas, as seen from E. (r grows the canvas, for a point's size.)
+// P: negative means P is in front of that canvas, as seen from E. (r grows the canvas, for a point's size.) Hh.z: how far
+// out from the canvas that counts (NEAR_ART): P farther out than that stands in the room in front of the picture and
+// is outside, by how much farther, so a soft edge dissolves there too.
 float lifeOut1(vec3 E, vec3 P, float r, int i) {
   vec4 C = uLifeR[i * 3], A = uLifeR[i * 3 + 1], Hh = uLifeR[i * 3 + 2];
   float s = dot(E.xz - C.xz, A.zw), f = dot(P.xz - C.xz, A.zw);
   if (s <= 0.0 || f <= -r || f >= s) return 1.0e3;
   float q = s / max(s - f, 1.0e-4); vec3 H = E + (P - E) * q;
-  return max(abs(dot(H.xz - C.xz, A.xy)) - Hh.x, abs(H.y - C.y) - Hh.y) - r * q;
+  return max(max(abs(dot(H.xz - C.xz, A.xy)) - Hh.x, abs(H.y - C.y) - Hh.y) - r * q, f - r - Hh.z);
 }
 float lifeOut(vec3 E, vec3 P, float r) { float m = 1.0e3; for (int i = 0; i < ${MAXC}; i++) { if (i >= uLifeN) break; m = min(m, lifeOut1(E, P, r, i)); } return m; }
 vec3 lifeWorld(vec3 v) { return transpose(mat3(viewMatrix)) * (v - viewMatrix[3].xyz); }
@@ -259,6 +281,35 @@ export function roamGuard() { return { roam: true, arts: [] }; }
 export function placeRoam(key, arts) { key.arts = arts; return placeGuard(key); }
 export function guardBlock(key) { return guardOf(key); }
 
+// For the checks (shoot() below, src/escapes.js): which pixels of a thing on a canvas are near it. raisedCanvases(meshes,
+// eye) fills a group: each canvas's own pixels marked in the stencil (refs 1 to 254), and over exactly those pixels a
+// copy of it raised NEAR_ART, less 2 cm (so the guard's own edge is never on the line), out towards the eye, scaled
+// about the eye so it covers that canvas's pixels and no others, into the depth only. Draw it after what fills the depth
+// and before the thing, into a target with a stencil buffer: a pixel of the thing on a canvas that is drawn without it
+// and not with it is near that canvas. An eye nearer a canvas than that has nothing between it and the canvas that is
+// not near it: no raised copy, and all of it there counts.
+const _pin = [], _lift = [], _T0 = new THREE.Matrix4(), _T1 = new THREE.Matrix4(), _Sk = new THREE.Matrix4(), _C0 = new THREE.Vector3(), _Q0 = new THREE.Quaternion(), _N0 = new THREE.Vector3();
+export function raisedCanvases(meshes, eye, group = new THREE.Group()) {
+  group.clear(); let n = 0; const d = NEAR_ART - 0.02;
+  for (const mesh of meshes) {
+    if (!mesh || n >= 254) continue;
+    mesh.updateMatrixWorld(); mesh.matrixWorld.decompose(_C0, _Q0, _N0); _N0.set(0, 0, 1).applyQuaternion(_Q0); _N0.y = 0; _N0.normalize();
+    const s = (eye.x - _C0.x) * _N0.x + (eye.z - _C0.z) * _N0.z; if (s <= d) continue;
+    if (!_pin[n]) {
+      const base = { colorWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: n + 1, stencilFuncMask: 0xff };
+      _pin[n] = new THREE.MeshBasicMaterial({ ...base, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, stencilWriteMask: 0xff });
+      _lift[n] = new THREE.MeshBasicMaterial({ ...base, depthWrite: true, stencilFunc: THREE.EqualStencilFunc, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.KeepStencilOp, stencilWriteMask: 0 });
+    }
+    const k = (s - d) / s, pin = new THREE.Mesh(mesh.geometry, _pin[n]), lift = new THREE.Mesh(mesh.geometry, _lift[n]);
+    pin.matrixAutoUpdate = lift.matrixAutoUpdate = false; pin.matrix.copy(mesh.matrixWorld); pin.renderOrder = 0;
+    _T0.makeTranslation(eye.x, eye.y, eye.z); _Sk.makeScale(k, k, k); _T1.makeTranslation(-eye.x, -eye.y, -eye.z);
+    lift.matrix.copy(_T0).multiply(_Sk).multiply(_T1).multiply(mesh.matrixWorld); lift.renderOrder = 1;
+    group.add(pin, lift); n++;
+  }
+  group.updateMatrixWorld(true);
+  return group;
+}
+
 // The same test on the CPU: would a ball of radius r at (x, y, z) be seen in front of the work's canvas, or any other
 // in its room, from eye E? (only: 'work' tests the work's own canvas alone)
 export function hides(art, E, x, y, z, r = 0, only = null) {
@@ -266,7 +317,7 @@ export function hides(art, E, x, y, z, r = 0, only = null) {
   for (let i = 0; i < n; i++) {
     const C = R[i * 3], A = R[i * 3 + 1], H = R[i * 3 + 2];
     const s = (E.x - C.x) * A.z + (E.z - C.z) * A.w, f = (x - C.x) * A.z + (z - C.z) * A.w;
-    if (s <= 0 || f <= -r || f >= s) continue;
+    if (s <= 0 || f <= -r || f >= s || f - r >= H.z) continue;
     const q = s / Math.max(s - f, 1e-4), hx = E.x + (x - E.x) * q, hy = E.y + (y - E.y) * q, hz = E.z + (z - E.z) * q, g = r * q;
     if (Math.abs((hx - C.x) * A.x + (hz - C.z) * A.y) < H.x + g && Math.abs(hy - C.y) < H.y + g) return true;
   }
@@ -551,6 +602,40 @@ function loadWoken(score, lives) {
 }
 function saveWoken() { try { localStorage.setItem(WOKEN_KEY, JSON.stringify([...WOKEN])); } catch { /* a private window: it lasts the visit */ } }
 
+// ------------------------------------------------------------------ the builds: one at a time --
+// The toy coming into a room asks for every show in it and in the rooms through its doors at once, and each build began
+// as its palette came in: two or three of them landed in the same frame (G133, on a phone: 23.6 ms and 81.5 ms in one
+// 257 ms frame). So they wait their turn here. One show's build begins in a drawn frame, and the next only a frame after
+// the one before is all done: its build() and, for a show that builds a slice at a time, the last of its slices, and the
+// warm that follows (main.js, G.warm: its shaders' first questions and its pictures sent up, a little a frame). A look
+// at a show still waiting puts it at the front.
+// And a show that builds a slice at a time can do it with the kit's L.slices(job, done): its slices then come out of one
+// budget for every show, BUILD_MS of build work a drawn frame (counted from that frame's requestAnimationFrame, the work
+// done after it is drawn, never inside it), or most of the frame while a look is waiting for it.
+const BUILD_MS = 6, BUILD_HOLD = 10000;
+const BUILD = { q: [], on: null, since: 0, raf: 0, spent: 0, frame: 16, last: 0, wait: [] };
+const _post = (() => { if (typeof MessageChannel !== 'function') return f => setTimeout(f, 0); const ch = new MessageChannel(), list = []; ch.port1.onmessage = () => { const f = list.shift(); if (f) f(); }; return f => { list.push(f); ch.port2.postMessage(0); }; })();      // (the next task, not a timer: nested timers wait at least 4 ms)
+// Still building: its build() done, but a slice of it, or its warm, still to come.
+function building(L) {
+  if (L.made === 'pending') return true;                      // (its turn has come, and its build is the next task)
+  if (L.made !== true) return false;                          // let go meanwhile, or broken
+  if (L._compiling || (L._slices && !L._slices.over)) return true;
+  const s = L.spec; return s.done === false || s.ready === false || s.painted === false;      // (the shows that slice their own build, and warm it after: 16542, 220730, 145807, 92975, 111059, 109926)
+}
+function buildFrame(now) {
+  BUILD.raf = 0;
+  if (BUILD.last) BUILD.frame = BUILD.frame * 0.8 + Math.min(200, now - BUILD.last) * 0.2;
+  BUILD.last = now; BUILD.spent = 0;
+  const w = BUILD.wait; BUILD.wait = []; for (const f of w) _post(f);      // (the slices waiting for a frame: after it is drawn)
+  if (BUILD.on) { if (!building(BUILD.on) || now - BUILD.since > BUILD_HOLD) BUILD.on = null; }      // (and the next one begins a frame later)
+  else if (BUILD.q.length) { const it = BUILD.q.shift(); BUILD.on = it.L; BUILD.since = now; _post(it.go); }
+  buildLoop();
+}
+function buildLoop() { if (!BUILD.raf && (BUILD.q.length || BUILD.on || BUILD.wait.length)) BUILD.raf = (typeof requestAnimationFrame === 'function' ? requestAnimationFrame : f => setTimeout(() => f(performance.now()), 16))(buildFrame); }
+function buildTurn(L, first) { return new Promise(go => { BUILD.q[first ? 'unshift' : 'push']({ L, go }); buildLoop(); }); }
+function buildFirst(L) { const i = BUILD.q.findIndex(it => it.L === L); if (i > 0) BUILD.q.unshift(BUILD.q.splice(i, 1)[0]); }
+const nextBuildFrame = f => { BUILD.wait.push(f); buildLoop(); };
+
 // ------------------------------------------------------------------ a life --
 const LIVES = [], SPECS = [];
 let FREEZE = false;
@@ -695,11 +780,14 @@ class Life {
   }
 
   // ---- lifecycle (the kit runs these) ----
-  async prepare() {
-    if (this.made) return this._ready;
+  // first: a look is waiting for it (it goes to the front of the builds waiting their turn).
+  async prepare(first = false) {
+    if (this.made) { if (first && this.made === 'pending') buildFirst(this); return this._ready; }
     this.made = 'pending';
     this._ready = (async () => {
       this.pal = await palette(this.art);
+      await buildTurn(this, first);      // (one show's build a drawn frame, and one show building at a time: BUILD, above)
+      const t0 = performance.now();
       this.group = new THREE.Group(); this.group.name = 'life:' + this.id; this.group.visible = false; this.k.group.add(this.group);
       this.fixed = new THREE.Group(); this.fixed.name = 'life-fixed:' + this.id; this.k.group.add(this.fixed);
       // (Not for src/stream.js: a show's meshes move, and are counted by where they lay when it found them. On a phone a
@@ -710,8 +798,34 @@ class Life {
       // Compile its shaders now, off the main thread where the browser can, so the first show does not stutter.
       const G = this.k.G, r = G.renderer;
       if (r && r.compileAsync && G.camera) { const v = this.group.visible; this.group.visible = true; const done = () => { this._compiling = 0; }; this._compiling = performance.now(); const warm = o => (G.warm ? G.warm(o) : r.compileAsync(o, G.camera, G.scene)); Promise.all([warm(this.group), this.fixed.children.length ? warm(this.fixed) : null]).then(done, done); this.group.visible = v; }      // (and what stays out, L.fixed: the Seurat's monkey is seen before any show)
+      BUILD.spent += performance.now() - t0;
     })();
     return this._ready;
+  }
+  // A long build, a slice at a time: job, a generator (each yield a place it may stop), is run in the build budget each
+  // drawn frame leaves (BUILD_MS for every show together; while a look waits for it, most of the frame), never inside a
+  // frame being drawn. done() once it is all built, in a frame of its own (to send up its pictures, warm its shaders).
+  // Returns { over, finish() }: finish() builds the rest at once (a test posing it). Let go meanwhile, it stops.
+  slices(job, done) {
+    // (built: the job has run to its end; over: and done() has been called too)
+    const me = this._slices = { built: false, over: false, steps: 0, worst: 0 };
+    const live = () => this._slices === me && !me.built;
+    const fail = e => { console.error('paintlife ' + this.id + ': ' + (e && e.stack || e)); me.built = me.over = true; this.made = 'broken'; if (this.group) this.group.visible = false; };
+    const end = () => { if (this._slices !== me || me.over) return; try { done(); } catch (e) { fail(e); } me.over = true; };
+    const step = () => {
+      if (!live()) return;
+      const budget = this.state === 'show' ? Math.max(10, BUILD.frame * 0.6) : BUILD_MS, left = budget - BUILD.spent;
+      if (left < 0.75) { nextBuildFrame(step); return; }
+      // (a piece is not begun if the last one, as long again, would run past what is left of the frame's budget)
+      const t0 = performance.now(); let r, t1 = t0, seg = 0;
+      try { do { r = job.next(); const t2 = performance.now(); seg = t2 - t1; t1 = t2; if (seg > me.worst) me.worst = seg; } while (!r.done && t1 - t0 + seg < left); } catch (e) { fail(e); return; }
+      BUILD.spent += t1 - t0; me.steps++;
+      if (r.done) { me.built = true; nextBuildFrame(end); }
+      else if (BUILD.spent > budget - 0.75) nextBuildFrame(step); else _post(step);
+    };
+    me.finish = () => { if (!live()) return; me.built = true; let r; do r = job.next(); while (!r.done); end(); };
+    nextBuildFrame(step);
+    return me;
   }
   begin(resumed) {
     this.measure(); placeGuard(this.art);
@@ -788,7 +902,7 @@ class Life {
       grp.removeFromParent();
     }
     if (this._keys) for (const key of Object.keys(this.spec)) if (!this._keys.has(key)) delete this.spec[key];
-    this.group = this.fixed = null; this.made = false; this._ready = null;
+    this.group = this.fixed = null; this.made = false; this._ready = null; this._slices = null;
     return true;
   }
   reset() {
@@ -876,16 +990,17 @@ feature({
   },
   active() { return LIVES.length > 0; },
   update(dt, k) {
-    // Lazily: build a work's animation the first time the toy is in its room or the next one through a door.
+    // Lazily: build a work's animation the first time the toy is in its room or the next one through a door (one at a
+    // time, a frame apart: BUILD; the room the toy is in first).
     const rid = k.G.roomId;
     if (rid !== this.rid) {
       this.rid = rid;
       const near = rid ? [rid, ...k.plan.doorsOf(rid).map(d => (d.a === rid ? d.b : d.a))] : [];
-      for (const r of near) for (const L of this.byRoom.get(r) || []) if (!L.made) L.prepare();
+      for (const r of near) for (const L of this.byRoom.get(r) || []) if (!L.made) L.prepare(r === rid);
       this.around = new Set(near);      // (not this.near: that is a feature's hook, features.js)
     }
     const look = k.looking, seen = look && this.byArt.get(look);
-    if (seen && !seen.made) seen.prepare();
+    if (seen && (!seen.made || seen.made === 'pending')) seen.prepare(true);      // (looked at: its build first)
     // The near, low look camera crops the top of a big work. Not while the work is the Director's clue (src/secret.js):
     // the part to touch must be on the screen, so then the look keeps the whole work in view.
     if (look !== this.lookArt) {
@@ -981,7 +1096,7 @@ feature({
   expose(art, on) { return !!(this.exposed && this.exposed.userData.expose(art, on)); },
   wake(art, on) {
     const L = this.lifeOf(art); if (!L) return false;
-    if (on) { if (!L.made) L.prepare(); L.force = true; } else if (L.force === true) L.force = null;
+    if (on) { if (!L.made) L.prepare(true); L.force = true; } else if (L.force === true) L.force = null;
     return true;
   },
 });
@@ -1049,15 +1164,17 @@ function stats(L) {
   return { calls, marks: Math.round(marks), mats, guarded, open, ms: +L.ms.toFixed(3) };
 }
 // Render the animation alone from camera cam into a small target and count its pixels that land on the work's canvas,
-// or on any other canvas in the room, as the screen shows them (with the guard on, and, for comparison, off). The
-// canvases are drawn first as a mask, and into the depth, so what is behind a canvas (in the wall) is not counted.
+// or on any other canvas in the room, as the screen shows them (with the guard on, and, for comparison, off), and are
+// near enough to it to read as drawn on it (within NEAR_ART: raisedCanvases()). What stands farther out, in the room
+// in front of a picture, is counted apart (front). The canvases are drawn first as a mask, and into the depth, so what
+// is behind a canvas (in the wall) is not counted.
 const _p = new THREE.Vector3();
 function shoot(L, k, view, W = 320) {
   const G = k.G, r = G.renderer, H = Math.round(W * 9 / 16);
   const cam = new THREE.PerspectiveCamera(view.fov || 50, W / H, 0.03, 200);
   cam.position.fromArray(view.at); cam.up.set(0, 1, 0); cam.lookAt(_p.fromArray(view.look)); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
-  const rt = shoot.rt || (shoot.rt = new THREE.WebGLRenderTarget(W, H)); rt.setSize(W, H);
-  const mask = new Uint8Array(W * H * 4), buf = new Uint8Array(W * H * 4), g = guardOf(L.art);
+  const rt = shoot.rt || (shoot.rt = new THREE.WebGLRenderTarget(W, H, { stencilBuffer: true })); rt.setSize(W, H);
+  const mask = new Uint8Array(W * H * 4), buf = new Uint8Array(W * H * 4), bufN = new Uint8Array(W * H * 4), g = guardOf(L.art);
   if (!L._quads) {
     L._quads = new THREE.Group();
     g.arts.forEach((a, i) => { const m = new THREE.Mesh(a.mesh.geometry, new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(i ? 0.5 : 1, i ? 0.5 : 1, i ? 0.5 : 1, THREE.LinearSRGBColorSpace), side: THREE.DoubleSide, toneMapped: false })); m.matrixAutoUpdate = false; L._quads.add(m); m.userData.art = a; });
@@ -1066,18 +1183,23 @@ function shoot(L, k, view, W = 320) {
   L._quads.updateMatrixWorld(true);
   const prevRT = r.getRenderTarget(), cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(), auto = r.autoClear;
   r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.autoClear = true; r.render(L._quads, cam); r.readRenderTargetPixels(rt, 0, 0, W, H, mask);
+  const up = raisedCanvases(g.arts.map(a => a.mesh), cam.position, L._raised || (L._raised = new THREE.Group()));
+  const draw = (raise, into) => { r.autoClear = true; r.render(L._quads, cam); r.autoClear = false; if (raise) r.render(up, cam); r.render(L.group, cam); r.readRenderTargetPixels(rt, 0, 0, W, H, into); };
   const count = off => {
     g.uLifeOff.value = off ? 1 : 0;
     for (const m of L._quads.children) m.material.colorWrite = false;
-    r.autoClear = true; r.render(L._quads, cam); r.autoClear = false; r.render(L.group, cam);
-    r.readRenderTargetPixels(rt, 0, 0, W, H, buf);
-    let work = 0, others = 0, all = 0;
-    for (let i = 0; i < W * H; i++) { if (buf[i * 4 + 3] < 8) continue; all++; const mk = mask[i * 4 + 3] > 8 ? mask[i * 4] : 0; if (mk > 200) work++; else if (mk > 60) others++; }
-    return { work, others, all };
+    draw(false, buf); draw(true, bufN);
+    let work = 0, others = 0, all = 0, front = 0;
+    for (let i = 0; i < W * H; i++) {
+      if (buf[i * 4 + 3] < 8) continue; all++; const mk = mask[i * 4 + 3] > 8 ? mask[i * 4] : 0; if (mk <= 60) continue;
+      if (bufN[i * 4 + 3] >= 8 && buf[i * 4 + 3] - bufN[i * 4 + 3] <= 24) { front++; continue; }      // (standing in the room, in front of the picture)
+      if (mk > 200) work++; else others++;
+    }
+    return { work, others, all, front };
   };
   const on = count(false), off = count(true);
   g.uLifeOff.value = 0; r.setRenderTarget(prevRT); r.setClearColor(cc, ca); r.autoClear = auto;
-  return { drawn: on.work, drawnOthers: on.others, wouldBe: off.work, wouldBeOthers: off.others, visible: on.all };
+  return { drawn: on.work, drawnOthers: on.others, wouldBe: off.work, wouldBeOthers: off.others, visible: on.all, front: on.front };
 }
 async function check(k, id, { times = [0.5, 1.5, 3, 5, 8, 12], rets = [0.4, 1.0], look = null } = {}) {
   const L = lifeOf(id); if (!L) return { id, error: 'not hung' };
@@ -1092,7 +1214,7 @@ async function check(k, id, { times = [0.5, 1.5, 3, 5, 8, 12], rets = [0.4, 1.0]
   const bad = rows.filter(x => x.drawn > 0 || x.drawnOthers > 0), sum = (f, list = rows) => list.reduce((n, x) => n + f(x), 0);
   return { id, title: L.art.work.t, pass: !bad.length && !st.open.length, cams: Object.keys(views).length, frames: rows.length, canvases: guardOf(L.art).arts.length,
     drawnOnCanvas: sum(x => x.drawn), drawnOnOthers: sum(x => x.drawnOthers), badFrames: bad.length,
-    lookCut: sum(x => x.wouldBe + x.wouldBeOthers, rows.filter(x => x.cam === 'look')), guardWorked: sum(x => x.wouldBe), guardWorkedOthers: sum(x => x.wouldBeOthers), stats: st, rows };
+    lookCut: sum(x => x.wouldBe + x.wouldBeOthers, rows.filter(x => x.cam === 'look')), guardWorked: sum(x => x.wouldBe), guardWorkedOthers: sum(x => x.wouldBeOthers), inFront: sum(x => x.front || 0), stats: st, rows };
 }
 // The look camera as main.js's studyCam settles it (label away), for checks; a real look is better when there is one.
 function lookCam(L, k) {

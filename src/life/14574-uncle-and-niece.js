@@ -39,7 +39,7 @@
 // is no tune, because the quiet is the subject.
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp, rng } from '../paintlife.js';
-import { strokes as strokeTex } from './brush.js';
+import { strokesJob as strokeTex } from './brush.js';
 import { score, hump } from './stagecraft.js';
 
 // Stage metres: u along the wall from the middle of the picture (to the viewer's right), out from the wall, h up.
@@ -84,14 +84,42 @@ lifeFor(14574, {
   wake: 2, ret: 2.4,
   linger: { near: 4, max: 30 },
 
+  // The build is long for one frame (his paint alone is two 1024 x 512 canvases of some 1,200 strokes and the newspaper's
+  // print, and the door's light 2,000 strokes more), so it is done a slice at a time (the kit's L.slices: a few ms of every
+  // drawn frame, from when the toy comes into the next room). A look that comes before it is done waits for it, the
+  // picture still, and the show begins when it is; a test posing it has it finished at once.
   build(L) {
+    this.done = false; this.ready = false; this.wait = false; this.begun = false;
+    const job = L.slices(this.make(L), () => this.finished(L));
+    this.finish = () => job.finish();
+  },
+  finished(L) {
+    this.done = true; this.ready = true;
+    const G = L.k && L.k.G, r = G && G.renderer;
+    if (r && G.camera && L.group) {
+      const was = L.group.visible; L.group.visible = true;      // (all of it, as it is drawn: a compile skips what is hidden)
+      const p = G.warm ? G.warm(L.group) : r.compileAsync ? r.compileAsync(L.group, G.camera, G.scene) : null;
+      if (p && p.then) { this.ready = false; const ok = () => { this.ready = true; }; p.then(ok, ok); setTimeout(ok, 2500); }      // (and its shaders: drawn before they are ready, they would compile in its first frame)
+      L.group.visible = was;
+    }
+  },
+  live(L) { return this.done === true && (this.ready !== false || !!L.quiet); },
+  // A look begun before it was built: held, the picture still, until it is; then the show begins from its start.
+  held(L) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.wait) return false;
+    if (!this.live(L) || (L.phase !== 'wake' && L.phase !== 'play')) { L.group.visible = false; return true; }
+    L.t = 0; L.wake = 0; L.phase = 'wake'; L.group.visible = true; this.start(L, false); return false;
+  },
+  *make(L) {
     const P = L.pal, col = (h, a = 0.22) => P.near(h, a), hex = c => '#' + c.clone().getHexString();
     const rnd = this.rnd = rng(14574);
     // Everything is built in the stage's own metres (u, h, out) and stood in the room by one matrix.
     const root = this.root = new THREE.Group(); root.matrixAutoUpdate = false;
     root.matrix.makeBasis(new THREE.Vector3(L.tx, 0, L.tz), new THREE.Vector3(0, 1, 0), new THREE.Vector3(L.nx, 0, L.nz)).setPosition(L.cx, L.y, L.cz);
 
-    this.tex = this.paintTexture();
+    this.tex = yield* this.paintTexture();
+    yield;
     const mu = this.mu = { uRev: { value: 0 } };
     const mat = new THREE.MeshStandardMaterial({ map: this.tex, vertexColors: true, roughness: 0.94, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0.4, side: THREE.DoubleSide });
     mat.onBeforeCompile = sh => {
@@ -161,6 +189,7 @@ lifeFor(14574, {
       box(0.241, 0.004, 0.175, 0.0255, (x, y, z) => mix3(boards, 0.2 + 0.8 * noise2(x * 14 + 2, z * 20 + 5)));
       box(0.241, 0.0035, 0.175, 0.004, () => boards[2]);
     }
+    yield;
     const geo = this.geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(this.pos = new Float32Array(pos), 3).setUsage(THREE.DynamicDrawUsage));
     geo.setAttribute('normal', new THREE.BufferAttribute(this.nor = new Float32Array(nor), 3).setUsage(THREE.DynamicDrawUsage));
@@ -171,9 +200,11 @@ lifeFor(14574, {
     this.things = new THREE.Mesh(geo, mat); this.things.name = 'table and papers'; root.add(this.things);
 
     // ---------------------------------------------------------- the door's light on the floor, and the shadows in it
-    this.tPane = strokeTex({ size: 512, base: hex(col('#c2ad5c', 0.3)), n: 2000, len: [26, 60], width: [8, 17], bend: 0.25, lift: 0.18, seed: 226,
+    yield;
+    this.tPane = yield* strokeTex({ size: 512, base: hex(col('#c2ad5c', 0.3)), n: 2000, len: [26, 60], width: [8, 17], bend: 0.25, lift: 0.18, seed: 226,
       angle: (x, y, r) => 0.25 + (r() - 0.5) * 0.9,
       colors: [[hex(col('#cdb866', 0.3)), 4], [hex(col('#d9c67a', 0.3)), 3], [hex(col('#b8a452', 0.3)), 2.4], [hex(col('#a59a4e', 0.3)), 1.5], [hex(col('#e3d08a', 0.25)), 1.6], [hex(col('#c9a878', 0.3)), 0.8], [hex(col('#aeb070', 0.3)), 0.8]] });
+    yield;
     const fu = this.fu = {
       tPane: { value: this.tPane }, uDoor: { value: new THREE.Vector4(0, 0, 0, 0) },           // swing, light, how far it is laid in, -
       uDisc: { value: [new THREE.Vector4(TU + SLEAN * RUN * TH, TO + RUN * TH, TR, 0.85), new THREE.Vector4(TU + 0.01, TO + 0.02, 0.2, 0.75)] },      // the top's shadow; the foot's
@@ -236,27 +267,31 @@ lifeFor(14574, {
   // half: the newspaper's page, in the same strokes, with its print the way he painted print (the newspaper in his
   // Cotton Office of 1873): grey hatching in columns, a title across the head, nothing to read. The alpha is each
   // stroke's own number, so things can be brushed in a stroke at a time.
-  paintTexture() {
+  // (painted a hundred strokes, or a column of print, at a time: the build is sliced)
+  *paintTexture() {
     const W = 1024, H = 512, r = rng(1876);
     const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c.getContext('2d', { willReadFrequently: true }); };
     const g = mk(), gi = mk();
-    const region = (x0, fill, n, lens, wids, tones) => {
+    const region = function* (x0, fill, n, lens, wids, tones) {
       for (const c of [g, gi]) { c.save(); c.beginPath(); c.rect(x0, 0, 512, H); c.clip(); c.lineCap = 'round'; }
       g.fillStyle = fill; g.fillRect(x0, 0, 512, H); gi.fillStyle = 'rgb(90,90,90)'; gi.fillRect(x0, 0, 512, H);
       for (let i = 0; i < n; i++) {
+        if (i % 100 === 99) yield;
         const x = x0 + r() * 512, y = r() * H, a = (r() - 0.5) * 0.4, l = lens[0] + r() * (lens[1] - lens[0]), w = wids[0] + r() * (wids[1] - wids[0]), v = tones[Math.floor(r() * tones.length)], id = 80 + Math.floor(r() * 175);
         const dx = Math.cos(a) * l / 2, dy = Math.sin(a) * l / 2, b = (r() - 0.5) * 0.14 * l;
         for (const [c, st] of [[g, `rgb(${v},${v},${v})`], [gi, `rgb(${id},${id},${id})`]]) { c.strokeStyle = st; c.lineWidth = w; c.beginPath(); c.moveTo(x - dx, y - dy); c.quadraticCurveTo(x - Math.sin(a) * b, y + Math.cos(a) * b, x + dx, y + dy); c.stroke(); }
       }
     };
-    region(0, '#dedede', 800, [44, 120], [10, 24], [255, 250, 244, 236, 226, 214]);
+    yield* region(0, '#dedede', 800, [44, 120], [10, 24], [255, 250, 244, 236, 226, 214]);
     for (const c of [g, gi]) c.restore();
-    region(512, '#ececec', 420, [70, 190], [14, 32], [255, 252, 247, 240, 231]);
+    yield;
+    yield* region(512, '#ececec', 420, [70, 190], [14, 32], [255, 252, 247, 240, 231]);
     // the page: its length runs across the texture; the lines of type run down it
     const X0 = 512, ink = a => `rgba(46,44,48,${a.toFixed(2)})`;
     for (let k = 0; k < 13; k++) { const y = 96 + k * 25 + (r() - 0.5) * 4; g.strokeStyle = ink(0.62 + 0.2 * r()); g.lineWidth = 7 + 4 * r(); g.beginPath(); g.moveTo(X0 + 24 + 3 * r(), y); g.lineTo(X0 + 46 + 3 * r(), y + (r() - 0.5) * 6); g.stroke(); }      // the title
     g.strokeStyle = ink(0.5); g.lineWidth = 1.6; g.beginPath(); g.moveTo(X0 + 58, 16); g.lineTo(X0 + 58, H - 16); g.stroke();
     for (let c = 0; c < 5; c++) {
+      yield;
       const y0 = 16 + c * 97, y1 = y0 + 86; let on = true, head = 0;
       for (let x = X0 + 68; x < X0 + 498; x += 5) {
         if (Math.abs(x - (X0 + 256)) < 7) continue;                       // (the fold)
@@ -267,7 +302,10 @@ lifeFor(14574, {
       }
     }
     for (const c of [g, gi]) c.restore();
-    const a = g.getImageData(0, 0, W, H).data, b = gi.getImageData(0, 0, W, H).data, out = new Uint8Array(W * H * 4);
+    yield;
+    const a = g.getImageData(0, 0, W, H).data; yield;
+    const b = gi.getImageData(0, 0, W, H).data; yield;
+    const out = new Uint8Array(W * H * 4);
     for (let i = 0; i < W * H * 4; i += 4) { out[i] = a[i]; out[i + 1] = a[i + 1]; out[i + 2] = a[i + 2]; out[i + 3] = b[i]; }
     const t = new THREE.DataTexture(out, W, H, THREE.RGBAFormat);
     t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.needsUpdate = true;
@@ -308,14 +346,17 @@ lifeFor(14574, {
   },
 
   start(L, resumed) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.live(L) || (resumed && !this.begun)) { this.wait = true; L.group.visible = false; return; }      // (not built yet: held)
+    this.wait = false; this.begun = true;
     this.lin = resumed ? this.at - L.t : 0; this.run = 0;
     if (!resumed) { this.speed = L.calm ? 0.6 : 1; this.sc = this.band(L, 1 / this.speed, L.calm ? 0.6 : 1); for (const p of this.push) p.u = p.o = p.vu = p.vo = 0; this.stir = 0; }
     this.sc.from(resumed ? this.at : 0);
     if (!this.told && !L.quiet) { this.told = true; L.k.say('A door comes ajar, and the air stirs the papers on the table.', 4); }
   },
-  back(L) { if (!L.quiet) { const v = L.voice(); if (v.ctx) L.k.synth.noise(1.4, { vol: 0.006, lp: 3000 }); } },
-  end() { this.hide(); this.air.stop(); },
-  reset() { this.hide(); this.air.stop(); this.told = false; this.at = this.lin = 0; },
+  back(L) { if (!this.begun) return; if (!L.quiet) { const v = L.voice(); if (v.ctx) L.k.synth.noise(1.4, { vol: 0.006, lp: 3000 }); } },
+  end() { this.wait = false; if (!this.begun) return; this.hide(); this.air.stop(); },
+  reset(L) { if (this.done === false && L && L.quiet) this.finish(); if (this.done === true) { this.hide(); this.air.stop(); } this.told = false; this.at = this.lin = 0; },
 
   // The draught at story-time t (0 to 1): a first breath, then the whole of it, then gone; and now and then a little.
   gust(t) {
@@ -418,6 +459,7 @@ lifeFor(14574, {
   },
 
   update(L, dt) {
+    if (this.held(L)) return;
     const ph = L.phase, showing = ph === 'wake' || ph === 'play', linger = ph === 'linger', back = ph === 'return';
     if (!showing && !linger && !back) { this.hide(); return; }
     if (linger) this.lin += dt; else if (back) this.run += dt;

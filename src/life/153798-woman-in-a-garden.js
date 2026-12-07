@@ -137,7 +137,35 @@ lifeFor(153798, {
   stage: { out: 1.3, half: 1.5, cam: { dist: 2.7, side: -0.4, height: 0.95, fov: 60, lookU: -0.46, lookOut: 0.4, lookH: 0.98 } },
   wake: 2, ret: RET,
 
+  // The build is long for one frame (her, her seat, the hedge and the trellis are some thousands of painted strokes, each
+  // a ribbon of a dozen vertices), so it is done a slice at a time (the kit's L.slices: a few ms of every drawn frame, from
+  // when the toy comes into the next room). A look that comes before it is done waits for it, the picture still, and the
+  // show begins when it is; a test posing it has it finished at once.
   build(L) {
+    this.done = false; this.ready = false; this.wait = false; this.begun = false;
+    this.rand0 = L.rand;      // (the sequence of chances as the build began: a test that seeds L.rand again part way through builds it the same)
+    const job = L.slices(this.make(L), () => this.finished(L));
+    this.finish = () => job.finish();
+  },
+  finished(L) {
+    this.done = true; this.ready = true;
+    const G = L.k && L.k.G, r = G && G.renderer;
+    if (r && G.camera && L.group) {
+      const was = L.group.visible; L.group.visible = true;      // (all of it, as it is drawn: a compile skips what is hidden)
+      const p = G.warm ? G.warm(L.group) : r.compileAsync ? r.compileAsync(L.group, G.camera, G.scene) : null;
+      if (p && p.then) { this.ready = false; const ok = () => { this.ready = true; }; p.then(ok, ok); setTimeout(ok, 2500); }      // (and its shaders: drawn before they are ready, they would compile in its first frame)
+      L.group.visible = was;
+    }
+  },
+  live(L) { return this.done === true && (this.ready !== false || !!L.quiet); },
+  // A look begun before it was built: held, the picture still, until it is; then the show begins from its start.
+  held(L) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.wait) return false;
+    if (!this.live(L) || (L.phase !== 'wake' && L.phase !== 'play')) { L.group.visible = false; return true; }
+    L.t = 0; L.wake = 0; L.phase = 'wake'; L.group.visible = true; this.start(L, false); return false;
+  },
+  *make(L) {
     const P = L.pal, col = (h, a = 0.12) => P.near(h, a), C = (list, a) => list.map(h => col(h, a));
     this.O = L.floor(U0, -L.wall);
     this.B = new THREE.Matrix4().makeBasis(V3(L.tx * SC, 0, L.tz * SC), V3(0, SC, 0), V3(L.nx * SC, 0, L.nz * SC)).setPosition(this.O);
@@ -150,7 +178,7 @@ lifeFor(153798, {
     this.IDLE = { breath: 0, gazeY: 0, gazeP: 0, psi: 0, sway: 0 };
     this.pose(0, this.IDLE);
 
-    const R = () => L.rand();
+    const rand = this.rand0, R = () => rand();
     const KEY = V3(-0.45, 0.78, 0.44).normalize();          // the sun: from the upper left, a little in front
     const pick = (list, r) => list[Math.min(list.length - 1, Math.floor(r * list.length))];
     const set = (hi, mid, lo, deep, a) => ({ hi: C(hi, a), mid: C(mid, a), lo: C(lo, a), deep: C(deep, a) });
@@ -293,6 +321,7 @@ lifeFor(153798, {
     };
     const M = this.M;
 
+    yield;
     // ---------------------------------------------------------- the trellis and its hedge: laths in two leans, pinned
     // where they cross, so the whole of it draws out and folds up (the vertex shader keeps every pin and every leaf in
     // its place on it); her greens over it in slashes, thick behind where she sits, thin at the top and the far end,
@@ -328,6 +357,7 @@ lifeFor(153798, {
       }
     }
 
+    yield;
     // ---------------------------------------------------------- the ground: a little grass under the seat, in separate
     // drags with gaps between, no edge (the pale path of the picture is left to the boards)
     const ground = part(null, false);
@@ -339,6 +369,7 @@ lifeFor(153798, {
       }
     }
 
+    yield;
     // ---------------------------------------------------------- the rake: a pole and a head of teeth (it stands on its
     // head; its own +y runs up the pole)
     const rake = part(null, false);
@@ -351,6 +382,7 @@ lifeFor(153798, {
       for (let i = 0; i < 4; i++) stroke(rake, V3((i - 1.5) * 0.03, 0.036, 0.003), V3(0, 0.6, 0.8).normalize(), ACROSS, 0.05, 0.012, pick(RK_D, R()).clone().multiplyScalar(1.25), { tip: 0.001, tilt: 0.1 });
     }
 
+    yield;
     // ---------------------------------------------------------- the seat: green slats, an arm at each end
     const bench = part();
     {
@@ -374,6 +406,7 @@ lifeFor(153798, {
       }
     }
 
+    yield;
     // ---------------------------------------------------------- the bush she is hidden in: plain leaves round her,
     // which draw off as she is found
     const bush = part();
@@ -384,6 +417,7 @@ lifeFor(153798, {
       for (const [cc, rr, n] of lobes) coat(bush, cc, rr, n, (nw, r) => green(nw, r), { l: [0.08, 0.14], w: [0.04, 0.065], flow: SLASH, jit: 3, tilt: 0.34, tip: 0.01, lift: 0.004, kind: 5, thrFn, keep: p => p.y > 0.012 && p.z > ZT + 0.03 });
     }
 
+    yield;
     // ---------------------------------------------------------- her skirt: one blue mass from her waist over her knees
     // to the ground, in long slashes, lighter along the folds
     const skirt = part();
@@ -396,17 +430,21 @@ lifeFor(153798, {
       const paint = (nw, v, th) => c.copy(uS(nw)).lerp(HOLLOW, 0.6 * fall(F(v, th), -0.75, 0.05) * sstep(amp(v), 0.01, 0.05)).multiplyScalar((1 + 0.08 * sstep(F(v, th), 0.3, 0.9)) * (0.76 + 0.24 * sstep(v, 0.01, 0.1)));
       const S = loft(skirt, [ring(0, 0.112, 0.138, 0.152), ring(0.014, 0.112, 0.13, 0.144), ring(0.06, 0.102, 0.126, 0.136), ring(0.13, 0.086, 0.132, 0.13), ring(0.19, 0.068, 0.138, 0.126), ring(0.222, 0.05, 0.116, 0.104), ring(0.24, 0.012, 0.07, 0.068), ring(0.252, -0.004, 0.054, 0.054)], paint, { ax: DIR, flute: fl, seg: 64, rows: 16, shrink: 0.965, dark: 0.84 });
       const tn = mixer(BL, BLH, 0.62, 0.36), n = V3();
+      yield;
       for (let i = 0; i < 250; i++) {
+        if (i === 125) yield;
         const dv = lerp(0.18, 0.4, R()), v = lerp(0.05 + dv / 2, 0.84 - dv / 2, Math.pow(R(), 1.1)), th = R() * TAU, f = F(v, th); S.normal(v, th, n);
         const c2 = tn(n, R()); if (f < -0.3) c2.lerp(HOLLOW, 0.4); else if (f > 0.45) c2.multiplyScalar(1.12);
         if (R() < 0.12) c2.lerp(pick(RIB, R()), 0.55);                    // a light slash, here and there
         const diag = R() < 0.4;
         S.lay(v, th, diag ? dv * 0.6 : dv, diag ? (R() < 0.5 ? -1 : 1) * (0.5 + 0.6 * R()) : (R() - 0.5) * 0.44, lerp(0.022, 0.044, R()) * (1 - 0.3 * v), c2, { ridge: 0.14, tilt: 0.46, tip: 0.008 });
       }
+      yield;
       for (let i = 0; i < 70; i++) { const v = 0.8 + 0.12 * R(), th = R() * TAU; S.normal(v, th, n); S.lay(v, th, 0.13, (R() - 0.5) * 0.5, lerp(0.016, 0.028, R()), tn(n, R()), { ridge: 0.08, tip: 0.003 }); }      // over her lap
       for (let i = 0; i < 44; i++) { const th = R() * TAU; S.normal(0.05, th, n); S.lay(0.05, th, 0.1 + 0.05 * R(), (R() - 0.5) * 0.3, 0.024 + 0.014 * R(), tn(n, R()).multiplyScalar(0.8), { cell: 1, tip: 0.012, tilt: 0.5 }); }                  // its hem, on the ground
     }
 
+    yield;
     // ---------------------------------------------------------- her body, from the waist: the blue bodice, the white
     // fichu falling from her throat, her shoulders sloping into her neck (all one form)
     const torso = part(M.torso);
@@ -430,6 +468,7 @@ lifeFor(153798, {
       for (let i = 0; i < 12; i++) { const v = 0.2 + 0.14 * R(), th = Math.PI / 2 + (R() - 0.5) * 0.3; S.normal(v, th, n); S.lay(v, th, lerp(0.08, 0.12, R()), (R() - 0.5) * 0.2, 0.012, tw(world(torso, n).clone(), R()), { ridge: 0.1, tip: 0.006, lift: 0.004 }); }      // its tail
     }
 
+    yield;
     // ---------------------------------------------------------- her head: no drawn features (the shade her eyes lie in
     // under the brim, a lit cheek, a mouth barely there, all in the form); a fringe; the bonnet, its ribbon and flowers
     const head = part(M.head);
@@ -482,6 +521,7 @@ lifeFor(153798, {
       for (let i = 0; i < 4; i++) stroke(head, V3(0.046, 0.094 - 0.016 * i, 0.0), V3(0.9, 0.1, 0.4).normalize(), V3(0.1, -1, 0.1).normalize(), 0.032, 0.011, pick(RIB, R()), { tip: 0.003, lift: 0.002 });                                                              // and an end of it hanging
     }
 
+    yield;
     // ---------------------------------------------------------- her arms (each bone runs along its own +y): a blue
     // sleeve, a long tan glove, a closed hand
     const tsl = mixer(BL, BLH, 0.62, 0.34), tgv = mixer(GV, GVH, 0.4, 0.14), uB2 = under(BL), uG2 = under(GV), cA = new THREE.Color(), K = 0.98, CUFF = 0.05;
@@ -502,6 +542,7 @@ lifeFor(153798, {
     };
     const ru = upper(M.ru), rf = fore(M.rf), lu = upper(M.lu), lf = fore(M.lf);
 
+    yield;
     // ---------------------------------------------------------- the fan: fourteen blue leaves on ivory sticks, pleated,
     // all lying along its middle rib until the shader spreads them (its plane is its own xy; its middle rib +y)
     const fan = part(M.fan, false);
@@ -524,6 +565,7 @@ lifeFor(153798, {
       }
     }
 
+    yield;
     // ---------------------------------------------------------- the rig: every solid thing, one draw call
     const parts = { hedge, ground, rake, bench, bush, skirt, torso, head, ru, rf, lu, lf, fan };
     let total = 0; for (const p of Object.values(parts)) total += p.n;
@@ -584,11 +626,12 @@ vec3 lifeTurn(vec3 v, vec3 ax, float a) { float c = cos(a), s = sin(a); return v
       g.setAttribute('uv', new THREE.Float32BufferAttribute(p.uv, 2)); g.setAttribute('aCen', new THREE.Float32BufferAttribute(p.cen, 3)); g.setAttribute('aA', new THREE.Float32BufferAttribute(p.a, 4)); g.setAttribute('aB', new THREE.Float32BufferAttribute(p.b, 3));
       this.I[name] = rig.add(rig.geo(g)); this.REST[name] = p.rest.clone(); rig.mat(this.I[name], this.V.m.multiplyMatrices(this.B, p.rest));
       p.pos = p.nor = p.col = p.uv = p.cen = p.a = p.b = null;
+      yield;
     }
 
     this.shade = L.blobs(8, { fade: true });
     this.band = this.makeScore(L);
-    this.reset(L);
+    this.hide(); this.clear(); this.told = false;      // (as reset() does)
   },
 
   // ---------------------------------------------------------------- the music, and the sounds that keep its time
@@ -680,13 +723,19 @@ vec3 lifeTurn(vec3 v, vec3 ax, float a) { float c = cos(a), s = sin(a); return v
   },
 
   hide() { if (!this.rig) return; this.rig.mesh.visible = false; this.shade.visible = false; },
-  start(L) { this.clear(); this.band.from(0); },
+  start(L, resumed) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.live(L) || (resumed && !this.begun)) { this.wait = true; L.group.visible = false; return; }      // (not built yet: held)
+    this.wait = false; this.begun = true;
+    this.clear(); this.band.from(0);
+  },
   clear() { this.clock = 0; this.gy = 0; this.gp = 0; this.gazed = false; this.lastBeat = -1; this.folded = false; this.S = { zin: 0, open: 0, grow: 0, found: 0, fan: 0, up: 0, psi: 0, shake: 0 }; this.S0 = null; },
-  back() { this.S0 = { ...this.S }; this.folded = false; },
-  end() { this.hide(); },
-  reset() { this.hide(); this.clear(); this.told = false; },
+  back() { if (!this.begun) return; this.S0 = { ...this.S }; this.folded = false; },
+  end() { this.wait = false; if (this.begun) this.hide(); },
+  reset(L) { if (this.done === false && L && L.quiet) this.finish(); if (this.done !== true) return; this.hide(); this.clear(); this.told = false; },
 
   update(L, dt) {
+    if (this.held(L)) return;
     const ph = L.phase, showing = ph === 'wake' || ph === 'play', back = ph === 'return';
     if (!showing && !back) { this.hide(); return; }
     const calm = L.calm, V = this.V, G = L.k.G, voice = L.voice(), S = this.S, t = L.t;

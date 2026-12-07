@@ -12,7 +12,9 @@
 //   herd    the toy behind it as a sheepdog, and it going home by itself
 // into ~/Desktop/Museum-life/escapes/ (ESC_OUT=<dir> for somewhere else; lowmem runs go in a lowmem/ folder), each
 // strip also as one contact sheet (python3 with PIL, if there is one). It prints for each: the guard (pixels of it on
-// any canvas, which must be 0, from the chase camera and four others, in three places), what it costs with it out,
+// any canvas and near enough to read as drawn on it, within NEAR_ART of src/escape/kit.js, which must be 0, from the
+// chase camera and four others, in three places; what stands farther out in the room in front of a picture is not
+// counted, as a visitor standing there is not), what it costs with it out,
 // and any page error. Then the rule itself: the cap, the save over a reload, the switch, the quiet rooms, the
 // tracker's dots, reduced motion.
 // A lamp is only filmed where one can come: where no robot's beat reaches the rooms a thing knows, it says so and
@@ -65,6 +67,7 @@ const TESTS = [
   { key: 'snowfall', id: 13954, what: 'Xia Kui, Visiting Dai Kui on a Snowy Night: a flurry of his snow', lampAt: [86, 143], herdAt: [85.5, 145.5], eye: { d0: 2.4, h: 0.95, lift: 0.25 } },
   { key: 'sailboat', id: 16545, what: 'Ranger, Brooklyn Bridge: the little white sail off the river', lampAt: [63, 108.5], herdAt: [60.5, 104.5], eye: { d0: 2.6, h: 0.95, lift: 0.3 } },
   { key: 'goldfish', id: 46472, what: 'Xugu, Wisteria and Goldfish: the goldfish with the red stripe, swimming through the air', lampAt: [84.5, 166.5], herdAt: [84.5, 164.0], eye: { d0: 2.2, h: 0.8, lift: 0.25 } },
+  { key: 'donkey', id: 158485, what: 'Kano Yasunobu, Monkey Trainers and Scenes of Chinese Life: the little donkey with its sheaves', lampAt: [58, 155], herdAt: [55.6, 152.2], eye: { d0: 2.6, h: 0.9, lift: 0.3 } },
   { key: 'thistledown', id: 145807, what: 'Sargent, Thistles: a cloud of the thistledown', lampAt: [57.2, 78.6], herdAt: [56.6, 76.8], eye: { d0: 2.4, h: 0.9, lift: 0.25 } },
   { key: 'jasmine', id: 111059, what: 'Zurbarán, Flowers and Fruit in a Porcelain Bowl: one jasmine flower, let go', lampAt: [67.0, 149.6], herdAt: [67.2, 150.6], eye: { d0: 2.2, h: 0.8, lift: 0.1 } },
   { key: 'sunfleck', id: 220730, what: 'Durand, Study of Rocks in Pearson\u2019s Ravine: the patch of sun off his stone', lampAt: [61.2, 85.6], herdAt: [61.0, 87.4], eye: { d0: 2.4, h: 0.9, lift: 0.25 } },
@@ -254,7 +257,7 @@ for (const t of FILM ? [] : TESTS) {
     else {
       say(`  let out by play: ${r.natural ? `yes (ready after ${r.armed} s of watching, out ${r.after} s after the toy went)` : `NO (armed ${r.armed}, show ${r.life}); let out by the hook: ${r.release}`}`);
       say(`  loose: rooms ${r.rooms.join(' > ')}${r.door ? `; through a doorway ${r.door.from} > ${r.door.to} (${r.door.go ? 'went' : 'no way'})` : ''}${r.roost ? `; roost in ${r.roost} (${r.reach}): on the bench ${r.roosted}` : ''}; the show without it: ${r.showOut}; label flutters while out ${r.flutter}, settles when home ${r.settled}`);
-      for (const k of r.checks) say(`  guard ${k.error ? 'ERROR ' + k.error : (k.pass ? 'PASS' : 'FAIL')}  ${k.name}: ${k.drawn} px on any canvas (${k.wouldBe} without the guard; ${k.guarded} of ${k.canvases} canvases guarded)  [${k.rows}]${k.over ? ' ' + JSON.stringify(k.over) : ''}`);
+      for (const k of r.checks) say(`  guard ${k.error ? 'ERROR ' + k.error : (k.pass ? 'PASS' : 'FAIL')}  ${k.name}: ${k.drawn} px on any canvas, near it (${k.wouldBe} without the guard; ${k.guarded} of ${k.canvases} canvases guarded)  [${k.rows}]${k.over ? ' ' + JSON.stringify(k.over) : ''}`);
       say(`  cost with it out: ${r.cost.ms} ms a frame in the feature, ${r.cost.calls} draw calls, ${r.cost.tris} triangles, ${r.cost.marks} marks${r.n > 1 ? ', ' + r.n + ' bodies' : ''}; frame ${r.frame.avg} ms (worst ${r.frame.worst}) against ${r.home.avg} ms (worst ${r.home.worst}) with it home`);
     }
   }

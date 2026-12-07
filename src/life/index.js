@@ -102,6 +102,7 @@ import './13954-visiting-dai-kui.js'; // 133  Xia Kui, Visiting Dai Kui on a Sno
 import './16545-brooklyn-bridge.js';    // G1   Ranger, Brooklyn Bridge: sail
 import './16542-customs-house-varengeville.js'; // 283  Monet, The Customs House at Varengeville: haze
 import './46472-wisteria-and-goldfish.js'; // 135  Xugu, Wisteria and Goldfish: ease
+import './158485-monkey-trainers.js'; // 108  Kano Yasunobu, Monkey Trainers and Scenes of Chinese Life: somersault
 import './145807-thistles.js';         // 124B Sargent, Thistles: windblown
 import './111059-flowers-and-fruit.js'; // 234  Juan de Zurbarán, Flowers and Fruit in a Porcelain Bowl: ripe
 import './220730-study-of-rocks.js';   // 125  Durand, Study of Rocks in Pearson's Ravine: sunfleck
