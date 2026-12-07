@@ -46,6 +46,17 @@ export function escapeFor(id, spec) { SPECS.push({ id, ...spec }); }
 
 const TAU = Math.PI * 2;
 
+// How near a canvas the guard cuts an escapee (metres out from the picture's face; behind it is cut too). Nearer than
+// this a thing reads as drawn on the picture, and not a pixel of it may be over it. Farther out it is standing in the
+// room in front of the picture, as a visitor does, and hides it as a visitor would: no hole is cut through it for a
+// picture down the corridor behind it. Half a metre: the line a museum asks its visitors to keep from a picture; five
+// times the depth of a frame (paintlife's a.frame, 0.1), so nothing in the frame's own depth or just off it is ever
+// drawn; and as deep as the whole of the smallest (the jasmine, the peach) and the near half of ten of the twenty
+// (radius 0.5 or less), so one pressed to a canvas is cut through all or the near half of itself, and what is left
+// standing out is well clear of the picture, in the eye's own depth. (The guard's soft edge dissolves the 5 to 8 cm
+// beyond it, so there is no hard plane through a body.)
+export const NEAR_ART = 0.5;
+
 // One small texture for every escapee: eight cells in a row, each a mark of paint cut out by its alpha, and one solid.
 // A painter's hand is a cell: Goya's soft dab, Seurat's round dot, Homer's long wet stroke (set down full and dragged out
 // dry, split by the bristles), Degas's stick of pastel (a narrow grainy hatch), Monet's short comma. v runs the long way.

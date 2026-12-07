@@ -32,7 +32,7 @@ import { LOWMEM } from './budget.js';
 import { roomAt } from './plan.js';
 import { grid, path, cellAt, clearAt, lineClear, sight, nearestOpen } from './guardplan.js';
 import { protectArt, palette, roamGuard, placeRoam, guardBlock, lifeOf, GUARD_MAX, rng } from './paintlife.js';
-import { SPECS, atlas, TAU, CELL, CELLS } from './escape/kit.js';
+import { SPECS, atlas, TAU, CELL, CELLS, NEAR_ART } from './escape/kit.js';
 import './escape/keg.js';
 import './escape/hats.js';
 import './escape/lambs.js';
@@ -175,7 +175,7 @@ const F = {
         yaw: Math.atan2(art.nx, art.nz), v: 0, t: 0, lit: 0, by: null, led: 0, n: s.count || 1, body: null, group: null, key: null, path: new Float32Array(512), pn: 0, pk: 0,
         rest: 0, grid: null, at: null, going: null, gone: 0, emerge: 1, watch: 0, armed: false, voiceT: 3, trailD: 0, slow: 0, rand: rng(s.id), outT: 0 });
     }
-    this.key = roamGuard(); this.marks = new Marks(MARKS, this.key); this.marks.mesh.onBeforeRender = r => this._px(this.key, r); k.group.add(this.marks.mesh);
+    this.key = roamGuard(NEAR_ART); this.marks = new Marks(MARKS, this.key); this.marks.mesh.onBeforeRender = r => this._px(this.key, r); k.group.add(this.marks.mesh);
     this.shade = new Shade(24, this.key); this.shade.mesh.onBeforeRender = r => this._px(this.key, r); k.group.add(this.shade.mesh);
     this._restore();
     // (a test's way of starting with things out: ?escout lets every one out, up to the cap; ?escout=keg,hats those)
@@ -332,7 +332,7 @@ const F = {
       const pal = await palette(E.art).catch(() => null);
       if (E.bodyN !== mine) return;
       E.pal = pal;
-      const g = new THREE.Group(), key = roamGuard(), build = E.build = {};
+      const g = new THREE.Group(), key = roamGuard(NEAR_ART), build = E.build = {};
       await E.spec.build(E, L && L.made === true ? L : null, { group: g, k, pal: E.pal });
       if (E.body !== 'pending' || E.bodyN !== mine) { dispose(g); return; }      // (sent home, or switched off, while it was being made; or a later call is making it now)
       E.build = build;
@@ -388,6 +388,10 @@ const F = {
         arts.push(a); near.add(a); this._front.push(a);
       }
     }
+    // (the guard cuts only within NEAR_ART of a canvas, out from it: one whose face is farther than that from every part of
+    // the thing (its ball, and the same 0.6 to spare as above), or that it is wholly behind, can cut nothing of it, and
+    // a canvas the guard holds and has nothing to cut is a loop for every pixel of it for nothing)
+    if (rad > 0) { const R = rad + 0.6; arts = arts.filter(a => { const f = (x - a.x) * a.nx + (z - a.z) * a.nz; return f > -R && f < NEAR_ART + R; }); }
     if (arts.length > GUARD_MAX) {
       const front = new Set();
       for (const a of arts) { const f = inFront(a, eye, x, y, z, rad + 0.6); if (f) front.add(a); a._eg = Math.hypot(a.x - x, a.z - z) - (f ? 1000 : 0); }
@@ -652,7 +656,11 @@ const F = {
   },
   // The proof that nothing of it is drawn over a canvas. The building as it stands is drawn into the depth (so a wall
   // hides what a wall hides; glass does not), then every canvas within 60 m, on this floor and the next, as a mask in a
-  // colour of its own; then the escapee and the marks alone, guard on and guard off, and the pixels on a canvas counted.
+  // colour of its own; then the escapee and the marks alone, guard on and guard off, and the pixels on a canvas counted:
+  // those of it within NEAR_ART of that canvas (or behind it), which would read as drawn on the picture. What stands
+  // farther out in the room, in front of the picture, hides it as a visitor would, and is counted apart (front). (Each is
+  // drawn twice: as it is, and with every canvas in view raised NEAR_ART, less 2 cm, out towards the eye, into the depth
+  // alone and only over that canvas's own pixels; a pixel of it on a canvas that the raised one hides is near it.)
   _check(E, views, W = 480) {
     if (!E || E.body !== true) return { error: 'no body' };
     const k = this.k, G = k.G, r = G.renderer, H = Math.round(W * 9 / 16), rows = [];
@@ -671,7 +679,16 @@ const F = {
       // and the worst there is: from behind it, straight at each of the nearest canvases
       ...Object.fromEntries(near.slice(0, 2).map((a, i) => { const dx = E.x - a.x, dz = E.z - a.z, d = Math.hypot(dx, dz) || 1, back = 1.3; const ey = h + (h - a.y) * back / d; return ['across' + (i + 1), { at: [E.x + dx / d * back, Math.max(E.y + 0.05, ey), E.z + dz / d * back], look: [a.x, a.y, a.z], fov: 40 }]; })),
     };
-    const rt = new THREE.WebGLRenderTarget(W, H), mask = new Uint8Array(W * H * 4), buf = new Uint8Array(W * H * 4);
+    const rt = new THREE.WebGLRenderTarget(W, H, { stencilBuffer: true }), mask = new Uint8Array(W * H * 4), buf = new Uint8Array(W * H * 4), bufN = new Uint8Array(W * H * 4);
+    const pin = [], lift = [], raised = new THREE.Scene(), T0 = new THREE.Matrix4(), T1 = new THREE.Matrix4(), Sk = new THREE.Matrix4(), C0 = new THREE.Vector3(), Q0 = new THREE.Quaternion(), N0 = new THREE.Vector3();
+    const stencil = i => {      // (canvas i's pixels marked in the stencil; its raised copy drawn into the depth only there)
+      if (!pin[i]) {
+        const base = { colorWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: i + 1, stencilFuncMask: 0xff };
+        pin[i] = new THREE.MeshBasicMaterial({ ...base, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, stencilWriteMask: 0xff });
+        lift[i] = new THREE.MeshBasicMaterial({ ...base, depthWrite: true, stencilFunc: THREE.EqualStencilFunc, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.KeepStencilOp, stencilWriteMask: 0 });
+      }
+      return [pin[i], lift[i]];
+    };
     const prevRT = r.getRenderTarget(), cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(), auto = r.autoClear;
     const keys = [E.key, this.key], objs = [E.group, this.marks.mesh, this.shade.mesh]; let scene = k.group; while (scene.parent) scene = scene.parent;
     // (what is not solid to the eye is left out of the depth: glass, water, light)
@@ -685,20 +702,35 @@ const F = {
       const arts2 = this._arts(E.room === G.roomId || !G.roomId ? [E.room] : [E.room, G.roomId]);
       this._front.length = 0; this._watch(E.key, arts2, cam.position, E.x, h, E.z, E.spec.radius || 0.6, E.y); this._watchMarks(cam.position);
       r.setRenderTarget(rt); r.setClearColor(0x000000, 0); world(); r.render(quads, cam); r.readRenderTargetPixels(rt, 0, 0, W, H, mask);
+      // the canvases in view, each raised NEAR_ART (less 2 cm, so the guard's own edge is never on the line) out towards
+      // the eye: scaled about the eye, so it covers that canvas's pixels exactly. An eye nearer the canvas than that has
+      // nothing between it and the canvas that is not near it: no raised copy, and all of it there is counted.
+      raised.clear(); const inView = new Set(); for (let i = 0; i < W * H; i++) if (mask[i * 4 + 3] > 8) inView.add(mask[i * 4] + mask[i * 4 + 1] * 256 - 1);
+      let nref = 0; const eye = cam.position;
+      for (const w of inView) {
+        const a = arts[w]; if (!a || nref >= 254) continue;
+        a.mesh.matrixWorld.decompose(C0, Q0, N0); N0.set(0, 0, 1).applyQuaternion(Q0); N0.y = 0; N0.normalize();
+        const sE = (eye.x - C0.x) * N0.x + (eye.z - C0.z) * N0.z, dd = NEAR_ART - 0.02; if (sE <= dd) continue;
+        const [pm, lm] = stencil(nref++), kk = (sE - dd) / sE;
+        const mp = new THREE.Mesh(a.mesh.geometry, pm); mp.matrixAutoUpdate = false; mp.matrix.copy(a.mesh.matrixWorld); mp.renderOrder = 0;
+        T0.makeTranslation(eye.x, eye.y, eye.z); Sk.makeScale(kk, kk, kk); T1.makeTranslation(-eye.x, -eye.y, -eye.z);
+        const ml = new THREE.Mesh(a.mesh.geometry, lm); ml.matrixAutoUpdate = false; ml.matrix.copy(T0).multiply(Sk).multiply(T1).multiply(a.mesh.matrixWorld); ml.renderOrder = 1;
+        raised.add(mp, ml);
+      }
+      raised.updateMatrixWorld(true);
+      const draw = (off, up, into) => { for (const key of keys) guardBlock(key).uLifeOff.value = off ? 1 : 0; world(); if (up) r.render(raised, cam); for (const o of objs) if (o.visible) r.render(o, cam); r.readRenderTargetPixels(rt, 0, 0, W, H, into); };
       const shot = off => {
-        for (const key of keys) guardBlock(key).uLifeOff.value = off ? 1 : 0;
-        world(); for (const o of objs) if (o.visible) r.render(o, cam);
-        r.readRenderTargetPixels(rt, 0, 0, W, H, buf);
-        let on = 0, all = 0; for (let i = 0; i < W * H; i++) { if (buf[i * 4 + 3] < 8) continue; all++; if (mask[i * 4 + 3] > 8) { on++; if (!off) { const w = mask[i * 4] + mask[i * 4 + 1] * 256 - 1; let o = over.get(w); if (!o) { const a = arts[w], Wf = this._floor(E.y); over.set(w, o = { n: 0, cam: name, seen: a ? inFront(a, cam.position, E.x, h, E.z, (E.spec.radius || 0.6) + 0.6) : null, wall: a && Wf.floor ? walled(Wf, cam.position.x, cam.position.z, a) : null, held: a ? guardBlock(E.key).arts.includes(a) : null, marks: a ? guardBlock(this.key).arts.includes(a) : null }); } o.n++; } } }
-        return { on, all };
+        draw(off, false, buf); draw(off, true, bufN);
+        let on = 0, all = 0, front = 0; for (let i = 0; i < W * H; i++) { if (buf[i * 4 + 3] < 8) continue; all++; if (mask[i * 4 + 3] > 8) { if (bufN[i * 4 + 3] >= 8 && buf[i * 4 + 3] - bufN[i * 4 + 3] <= 24) { front++; continue; } on++; if (!off) { const w = mask[i * 4] + mask[i * 4 + 1] * 256 - 1; let o = over.get(w); if (!o) { const a = arts[w], Wf = this._floor(E.y); over.set(w, o = { n: 0, cam: name, seen: a ? inFront(a, cam.position, E.x, h, E.z, (E.spec.radius || 0.6) + 0.6) : null, wall: a && Wf.floor ? walled(Wf, cam.position.x, cam.position.z, a) : null, held: a ? guardBlock(E.key).arts.includes(a) : null, marks: a ? guardBlock(this.key).arts.includes(a) : null }); } o.n++; } } }
+        return { on, all, front };
       };
-      const g = shot(false), u = shot(true), row = { cam: name, drawn: g.on, wouldBe: u.on, visible: g.all };
+      const g = shot(false), u = shot(true), row = { cam: name, drawn: g.on, wouldBe: u.on, visible: g.all, front: g.front };
       if (g.on) { const m = this.marks.mesh, was = m.visible, n0 = new Map([...over].map(([w, o]) => [w, o.n])); m.visible = false; row.body = shot(false).on; m.visible = was; for (const [w, o] of over) o.n = n0.get(w) || 0; }      // (whose pixels: the thing's own, or what it leaves about it)
       rows.push(row);
     }
     for (const key of keys) guardBlock(key).uLifeOff.value = 0;
     for (const o of hid) o.visible = true;
-    this._cam = null; r.setRenderTarget(prevRT); r.setClearColor(cc, ca); r.autoClear = auto; rt.dispose(); white.dispose(); for (const m of tints) m.dispose();
+    this._cam = null; r.setRenderTarget(prevRT); r.setClearColor(cc, ca); r.autoClear = auto; rt.dispose(); white.dispose(); for (const m of [...tints, ...pin, ...lift]) m.dispose(); raised.clear();
     const kept = new Set(guardBlock(E.key).arts);
     return { over: [...over].map(([i, o]) => ({ work: arts[i] ? arts[i].work.id : i, room: arts[i] && arts[i].room, guarded: kept.has(arts[i]), px: o.n, cam: o.cam, seen: o.seen, wall: o.wall, held: o.held, marks: o.marks, far: arts[i] ? +Math.hypot(arts[i].x - E.x, arts[i].z - E.z).toFixed(1) : 0 })), id: E.id, tag: E.spec.tag, canvases: arts.length, guarded: guardBlock(E.key).arts.length, pass: rows.every(q => q.drawn === 0), drawn: rows.reduce((n, q) => n + q.drawn, 0), wouldBe: rows.reduce((n, q) => n + q.wouldBe, 0), visible: rows.reduce((n, q) => n + q.visible, 0), rows };
   },

@@ -186,13 +186,17 @@ function placeGuard(art) {
   const d2 = a => (a.x - art.x) ** 2 + (a.z - art.z) ** 2;      // (the nearest first, should a room ever hold more than MAXC)
   if (art.roam) u.arts = (art.arts || []).slice(0, MAXC);      // (a roaming guard, see roamGuard below: its canvases are handed to it)
   else u.arts = [art, ...((room && room.arts) || []).filter(a => a !== art && !a.obj && a.mesh).sort((a, b) => d2(a) - d2(b))].slice(0, MAXC);
+  // (how far out from a canvas the guard cuts: a work's own show, everywhere in front of it; a roaming guard with a
+  // depth, only that near the canvas, for a thing standing well out in the room is in front of the picture, as a visitor
+  // is. A slice of the view (escapes.js, fit()) stands in for several canvases at different depths: everywhere.)
+  const deep = art.roam && art.depth > 0 ? art.depth : 1e3;
   u.arts.forEach((a, i) => {
     const m = a.mesh, R = u.uLifeR.value;
     if (m) { m.updateMatrixWorld(); m.matrixWorld.decompose(_m, _q, _s); } else { _m.set(a.x, a.y, a.z); _s.set(a.w, a.h, 1); _q.setFromAxisAngle(_ax.set(0, 1, 0), a.rot); }
     R[i * 3].set(_m.x, _m.y, _m.z, 0);
     _ax.set(1, 0, 0).applyQuaternion(_q); const tx = _ax.x, tz = _ax.z; _ax.set(0, 0, 1).applyQuaternion(_q);
     R[i * 3 + 1].set(tx, tz, _ax.x, _ax.z);
-    R[i * 3 + 2].set(Math.abs(_s.x) / 2 + MARGIN, Math.abs(_s.y) / 2 + MARGIN, 0, 0);
+    R[i * 3 + 2].set(Math.abs(_s.x) / 2 + MARGIN, Math.abs(_s.y) / 2 + MARGIN, a.slice ? 1e3 : deep, 0);
   });
   u.uLifeN.value = u.arts.length;
   return u;
@@ -202,13 +206,15 @@ const GUARD_COMMON = /* glsl */`
 uniform vec4 uLifeR[${MAXC * 3}]; uniform int uLifeN; uniform float uLifeOff; uniform float uLifePx;
 varying vec3 vLifeV;
 // How far outside canvas i (grown by the margin) the ray from the eye E through world point P meets its plane beyond
-// P: negative means P is in front of that canvas, as seen from E. (r grows the canvas, for a point's size.)
+// P: negative means P is in front of that canvas, as seen from E. (r grows the canvas, for a point's size.) Hh.z: how far
+// out from the canvas that counts (a roaming guard's depth; a work's, everywhere): P farther out than that stands in
+// the room in front of the picture and is outside, by how much farther, so a soft edge dissolves there too.
 float lifeOut1(vec3 E, vec3 P, float r, int i) {
   vec4 C = uLifeR[i * 3], A = uLifeR[i * 3 + 1], Hh = uLifeR[i * 3 + 2];
   float s = dot(E.xz - C.xz, A.zw), f = dot(P.xz - C.xz, A.zw);
   if (s <= 0.0 || f <= -r || f >= s) return 1.0e3;
   float q = s / max(s - f, 1.0e-4); vec3 H = E + (P - E) * q;
-  return max(abs(dot(H.xz - C.xz, A.xy)) - Hh.x, abs(H.y - C.y) - Hh.y) - r * q;
+  return max(max(abs(dot(H.xz - C.xz, A.xy)) - Hh.x, abs(H.y - C.y) - Hh.y) - r * q, f - r - Hh.z);
 }
 float lifeOut(vec3 E, vec3 P, float r) { float m = 1.0e3; for (int i = 0; i < ${MAXC}; i++) { if (i >= uLifeN) break; m = min(m, lifeOut1(E, P, r, i)); } return m; }
 vec3 lifeWorld(vec3 v) { return transpose(mat3(viewMatrix)) * (v - viewMatrix[3].xyz); }
@@ -253,9 +259,10 @@ export function protectArt(mat, art, { soft = 0 } = {}) {
 
 // A guard for something that leaves its room (src/escapes.js): the same guard, on a key that is not a work, over
 // whichever canvases it is handed (at most GUARD_MAX; whoever owns it picks them as the thing moves, the ones it could
-// be seen in front of first). key = roamGuard(); protectArt(material, key); placeRoam(key, arts) whenever it has moved.
+// be seen in front of first). key = roamGuard(depth); protectArt(material, key); placeRoam(key, arts) whenever it has moved.
+// depth (metres): cut only what is within that much of a canvas, out from its wall (or behind it); none: all in front.
 export const GUARD_MAX = MAXC;
-export function roamGuard() { return { roam: true, arts: [] }; }
+export function roamGuard(depth = 0) { return { roam: true, arts: [], depth }; }
 export function placeRoam(key, arts) { key.arts = arts; return placeGuard(key); }
 export function guardBlock(key) { return guardOf(key); }
 
@@ -266,7 +273,7 @@ export function hides(art, E, x, y, z, r = 0, only = null) {
   for (let i = 0; i < n; i++) {
     const C = R[i * 3], A = R[i * 3 + 1], H = R[i * 3 + 2];
     const s = (E.x - C.x) * A.z + (E.z - C.z) * A.w, f = (x - C.x) * A.z + (z - C.z) * A.w;
-    if (s <= 0 || f <= -r || f >= s) continue;
+    if (s <= 0 || f <= -r || f >= s || f - r >= H.z) continue;
     const q = s / Math.max(s - f, 1e-4), hx = E.x + (x - E.x) * q, hy = E.y + (y - E.y) * q, hz = E.z + (z - E.z) * q, g = r * q;
     if (Math.abs((hx - C.x) * A.x + (hz - C.z) * A.y) < H.x + g && Math.abs(hy - C.y) < H.y + g) return true;
   }
