@@ -87,6 +87,7 @@ const TESTS = [
   { key: 'hawk', id: 76816, what: 'Basawan and Shankar, the Akbarnama page: the falconer\u2019s hawk, off his glove', lampAt: [111.0, 109.5], herdAt: [108.6, 108.2], eye: { d0: 2.4, h: 0.8, lift: 0.25 } },
   { key: 'icefloe', id: 72801, what: 'Twachtman, Icebound: the ice floe, on a little of the brook', lampAt: [158.6, 173.3], herdAt: [156.0, 165.6], eye: { d0: 2.3, h: 0.85, lift: 0.15 } },
   { key: 'kingfisher', id: 146701, what: 'Bierstadt, Mountain Brook: the small bird off the broken branch (a belted kingfisher)', lampAt: [46.5, 113.5], herdAt: [47.5, 114.2], far: [47.5, 113.0], eye: { d0: 2.4, h: 0.9, lift: 0.35 } },
+  { key: 'moon', id: 56905, what: 'Whistler, Nocturne: Blue and Gold: the moon on a little of his night water', lampAt: [37.0, 101.5], herdAt: [36.6, 102.6], eye: { d0: 2.4, h: 0.95, lift: 0.1 } },
 ].filter(t => !ONLY || ONLY.includes(t.key));
 
 const b = await puppeteer.launch({ headless: 'new', protocolTimeout: 900000, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
