@@ -30,7 +30,9 @@
 // up under the scroll and into it the way they came, the leaf and the florets go back up past the frame, and the weed
 // draws itself back down to the floor.
 // Where they swim is kept out of the line between a toy's eye, low in the room, and the picture, so that the guard never
-// has a fish to cut: beside the frame they go as they please; in front of it only low and near the wall, crossing.
+// has a fish to cut: beside the frame they go as they please; in front of it only low and out in the room, crossing (the
+// guard cuts only within 40 cm of the canvas; farther out a fish may stand in front of the picture as a visitor would).
+// They come out of the wall low under the frame and straight away from it.
 //
 // How it is made: two draw calls. (1) Everything is one buffer of his marks, moved on the CPU and drawn with one
 // material and one small atlas (a wash, a tail stroke, a weed, a leaf, a floret, a bubble, an eye, a line of ink): each
@@ -56,7 +58,7 @@
 // mark is drawn anywhere; the wisteria stays in the picture (only the leaf he lets fall and five broken-off tips come down beside
 // it); and no fish is fed, caught, chased or startled, because his fish are at their ease and the show is that.
 import * as THREE from 'three';
-import { lifeFor, ease, ramp, clamp01, canvasTexture, guardBlock } from '../paintlife.js';
+import { lifeFor, ease, ramp, clamp01, canvasTexture } from '../paintlife.js';
 import { noise } from './stagecraft.js';
 
 const PI = Math.PI, TAU = PI * 2;
@@ -377,7 +379,8 @@ export function makeFish(M, kindName, R) {
     card(CELL.wash, 0, H2 * 0.24, L2 * 0.6, [0, 1, 0], [1, 0, 0], [0, 0, 1], W2 * 1.3, L2 * 0.38, inkD);
     card(CELL.wash, 0, H2 * 0.1, L2 * 0.2, [0, 0, 1], [1, 0, 0], [0, 1, 0], W2 * 1.6, H2 * 1.4, inkM);
   }
-  // the mouth: a small round of pink at the front of the blunt head
+  // the mouth: a small round of pink at the front of the blunt head (its corners, F.mouthV, are where its bubbles leave from)
+  F.mouthV = M.nv;
   card(CELL.wash, 0, -H2 * 0.1, L2 * 0.985, [0, 0, 1], [1, 0, 0], [0, 1, 0], K.len * 0.045, K.len * 0.036, c.set(K.slim ? HEX.inkPale : HEX.mouth));
   // the eyes: his are small dabs of red-orange at the front of the head, standing out a little either side (a telescope's);
   // the little one's are only a dot each side
@@ -546,7 +549,6 @@ const TUFT = { u: -0.85, out: 1.0, h: 0.3 };       // (the tuft of weed the leaf
 const SIZE = 1.2;                                     // (his fish, a little larger than life, so they read at a toy's height)
 const _p = new THREE.Vector3(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _w = new THREE.Vector3();
 const SWIM = { ph: 0, amp: 0, curl: 0, flare: 1, fin: 0.3, k: 1 };
-const DOT = [0, 0, 0.1, 0, 0, 0.15, 0, 0, 0.26, 0, 0, 0.2], DOT0 = [0, 0, 0.2];      // (the points the dodge tests, about its middle, x, z and size: head, middle, tail, the tail's tips)
 
 lifeFor(46472, {
   title: /^Wisteria and Goldfish/,
@@ -633,23 +635,23 @@ lifeFor(46472, {
     const side = -(L.hw + L.fw + 0.1);                         // (beside the frame's left side, where his leaves fall)
     const TU = TUFT.u, TO = TUFT.out, TH = TUFT.h;
     // (where they go is kept out of the line between a toy's eye, low in the room, and the picture: beside the frame they go
-    // as they please; in front of it only low and near the wall)
+    // as they please; in front of it only low and out in the room, beyond the guard's 40 cm)
     // the leaf: out from behind the frame's left side, turning down through the water beside it, nosed three times, to rest
     // on the tuft there
     const lk = [
       [T.leaf, side - 0.02, -L.wall - 0.04, H + 0.48],
       [T.leaf + 0.5, side - 0.08, 0.16, H + 0.38],
-      [T.leaf + 1.1, side - 0.12, 0.42, H + 0.02],
-      [T.nose[0], TU + 0.13, 0.68, 0.62],
-      [T.nose[1], TU + 0.06, 0.82, 0.48],
-      [T.nose[2], TU + 0.02, 0.93, 0.38],
+      [T.leaf + 1.1, side - 0.12, 0.6, H + 0.02],
+      [T.nose[0], TU + 0.13, 0.8, 0.62],
+      [T.nose[1], TU + 0.06, 0.9, 0.48],
+      [T.nose[2], TU + 0.02, 0.98, 0.38],
       [T.land, TU, TO, TH + 0.02],
     ];
     this.leafTrack = track(lk.map(k => [k[0], k[1], k[3], k[2]]));      // (u, h, out)
     const lp = (t, o) => { const q = this.leafTrack.at(t, _a); return o.set(q.x, q.z, q.y); };      // -> (u, out, h)
     const at = (t, du, dout, dh) => { lp(t, _b); return [t, _b.x + du, _b.y + dout, _b.z + dh]; };
     // each fish: [t, u, out, h]; out of the wall under the scroll, down and away to its side, to the leaf, round it, free
-    const emerge = (t0, u, dir) => [[t0, u, -L.wall - 0.16, H - 0.06], [t0 + 0.5, u, 0.08, H - 0.2], [t0 + 1.1, u + dir * 0.3, 0.3, 0.32]];
+    const emerge = (t0, u, dir) => [[t0, u, -L.wall - 0.16, H - 0.06], [t0 + 0.5, u, 0.06, H - 0.32], [t0 + 1.1, u + dir * 0.3, 0.7, 0.32]];
     const rest = T.land, leafAt = lp(rest, new THREE.Vector3());
     const ring = (a, r, h) => [leafAt.x + Math.cos(a) * r, leafAt.y + Math.sin(a) * r, h];
     // the loop they keep to while you keep looking: a slow round of the weed on its own side of the frame; those on the
@@ -679,15 +681,15 @@ lifeFor(46472, {
       little: [...emerge(T.out[1], 0.14, -1), [2.6, TU + 0.15, 0.6, 0.34], [3.3, TU - 0.15, 1.1, 0.33], [4.1, TU - 0.4, 1.55, 0.36], [5.0, TU - 0.1, 1.6, 0.36], at(T.nose[2] - 0.4, 0.05, 0.32, -0.06), at(T.nose[2], 0.02, 0.1, -0.02),
         ...round(1.5, T.gather - 0.1), ...loop(F, TU - 0.15, -0.9, 0.42, 0.33, -1, 2)],
       // the one with the crimson head, out to the right, back across low along the wall, and in to the leaf's near side
-      crown: [...emerge(T.out[2], -0.12, 1), [3.1, -TU - 0.1, 0.85, 0.42], [3.9, -TU + 0.15, 1.4, 0.45], [4.5, -TU - 0.1, 0.6, 0.4], [4.85, 0.1, 0.3, 0.27], at(T.nose[1] - 0.4, 0.36, -0.1, -0.14), at(T.nose[1], 0.2, 0.14, -0.05),
-        [T.nose[1] + 0.7, TU + 0.2, TO - 0.45, 0.33], ...round(-1.64, T.gather - 0.1, 8.3), [8.9, -0.05, 0.3, 0.27], ...loop(F, -TU + 0.15, PI + 0.6, 0.5, 0.33, 1, -1)],
+      crown: [...emerge(T.out[2], -0.12, 1), [3.1, -TU - 0.1, 0.85, 0.42], [3.9, -TU + 0.15, 1.4, 0.45], [4.5, -TU - 0.1, 0.78, 0.4], [4.85, 0.1, 0.72, 0.3], at(T.nose[1] - 0.4, 0.36, 0.0, -0.14), at(T.nose[1], 0.2, 0.14, -0.05),
+        [T.nose[1] + 0.7, TU + 0.2, TO - 0.25, 0.33], ...round(-1.64, T.gather - 0.1, 8.3), [8.9, -0.05, 0.72, 0.3], ...loop(F, -TU + 0.15, PI + 0.6, 0.5, 0.33, 1, -1)],
       // the white one with coral fins, last out, wide and slow, round the right; it comes across low along the wall to the leaf last
-      coral: [...emerge(T.out[3], -0.02, 1), [3.4, -TU - 0.15, 0.75, 0.42], [4.2, -TU + 0.2, 1.3, 0.48], [5.1, -TU + 0.05, 1.55, 0.42], [5.7, -TU - 0.2, 0.55, 0.36], [6.2, 0.0, 0.3, 0.27], [6.7, ...ring(-0.3, 0.5, TH - 0.04)],
-        ...round(-0.07, T.gather + 0.1, 8.9), [9.45, 0.05, 0.3, 0.27], ...loop(F + 0.5, -TU + 0.15, PI + 0.9, 0.6, 0.32, -1, -1)],
+      coral: [...emerge(T.out[3], -0.02, 1), [3.4, -TU - 0.15, 0.75, 0.42], [4.2, -TU + 0.2, 1.3, 0.48], [5.1, -TU + 0.05, 1.55, 0.42], [5.7, -TU - 0.2, 0.78, 0.36], [6.2, 0.0, 0.72, 0.3], [6.7, ...ring(-0.3, 0.5, TH - 0.04)],
+        ...round(-0.07, T.gather + 0.1, 8.9), [9.45, 0.05, 0.72, 0.3], ...loop(F + 0.5, -TU + 0.15, PI + 0.9, 0.6, 0.32, -1, -1)],
     };
     this.tracks = ORDER.map(k => { const ks = keys[k], from = ks.findIndex(q => q.first); return tr(ks, from); });
     // home: back up under the scroll and into the wall, the way they came out
-    this.homes = ORDER.map((k, i) => ({ via: this.W(keys[k][1][1], 0.12, H - 0.17, new THREE.Vector3()), end: this.W(keys[k][0][1], -L.wall - 0.16, H - 0.06, new THREE.Vector3()) }));
+    this.homes = ORDER.map((k, i) => ({ via: this.W(keys[k][1][1], 0.12, H - 0.32, new THREE.Vector3()), end: this.W(keys[k][0][1], -L.wall - 0.16, H - 0.06, new THREE.Vector3()) }));
     // the noses: who, when (the leaf is bumped up and turned a little each time)
     this.noses = [[0, T.nose[0]], [2, T.nose[1]], [1, T.nose[2]]];
     // (each bubble's moment and where it starts: three at each touch of the leaf, the rest from the fish going round it)
@@ -718,7 +720,7 @@ lifeFor(46472, {
   poseLeaf(L, t, k) {
     const M = this.M, lf = this.leaf;
     if (t < T.leaf || k <= 0.001) { M.hide(lf.b, 4); return null; }
-    const P = lf.p, st = this.leafAt(L, t, P), s = lf.s * k * this.dodge(L, P, DOT0, 0.04);
+    const P = lf.p, st = this.leafAt(L, t, P), s = lf.s * k;
     // its face tipped out to the room as it goes down (rocked by the see-saw), turned about its face by the noses
     const ct = Math.cos(st.tilt), stt = Math.sin(st.tilt), cr = Math.cos(st.roll), sr = Math.sin(st.roll);
     _c.set(L.nx * stt * cr + L.tx * sr, ct * cr, L.nz * stt * cr + L.tz * sr).normalize();      // (its face)
@@ -731,16 +733,17 @@ lifeFor(46472, {
     return P;
   },
 
-  start(L) { this.told = false; this.heard = [false, false, false]; this.splash = false; this.retFrom = null; },
+  start(L) { for (const F of this.fish) { F.yawS = null; F.turnS = 0; F.pitchS = null; } this.told = false; this.heard = [false, false, false]; this.splash = false; this.retFrom = null; },
   back(L) {
     const t = L.t;
     this.retFrom = { t, fish: this.fish.map((F, i) => { this.tracks[i].at(t, _a); return this.W(_a.x, _a.z, _a.y, new THREE.Vector3()); }) };
   },
-  end(L) { const M = this.M; M.hide(0, M.nv); M.flush(); this.shadow.count = 0; this.retFrom = null; },
+  end(L) { const M = this.M; for (const F of this.fish) { F.yawS = null; F.turnS = 0; F.pitchS = null; } M.hide(0, M.nv); M.flush(); this.shadow.count = 0; this.retFrom = null; },
   reset(L) { this.end(L); },
   hide(L, S) { S.loose = L.t; },
 
   update(L, dt) {
+    this._dt = dt;
     const M = this.M, ph = L.phase, calm = L.calm, showing = ph === 'wake' || ph === 'play';
     const back = ph === 'return' && this.retFrom, r = back ? ease.inOut(L.ret) : 0;
     const t = back ? this.retFrom.t : L.t;
@@ -804,10 +807,6 @@ lifeFor(46472, {
       const F = this.fish[i];
       if ((loose && i === 0) || t < T.out[i]) { hideFish(M, F); continue; }
       this.swim(L, i, t, back ? r : 0, calm);
-      // (and out of the way of the picture, from where the eye is now)
-      const fl = F.K.len * SIZE, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw); DOT[0] = sy * fl * 0.5; DOT[1] = cy * fl * 0.5; DOT[6] = -sy * fl * 1.2; DOT[7] = -cy * fl * 1.2; DOT[9] = -sy * fl * 1.75; DOT[10] = -cy * fl * 1.75;
-      const dk = this.dodge(L, _p, DOT, 0.12); SWIM.k *= dk;
-      if (dk < 0.02) { hideFish(M, F); continue; }
       poseFish(M, F, _p, this.yaw, this.pitch, this.roll, SWIM);
       const h = _p.y - L.y; if (h < 0.7 && ns < 5) { sh.set(ns++, _p.x, _p.z, 0.07 + h * 0.08, 0.22 * clamp01(1 - h / 0.7) * (back ? 1 - r : sm(clamp01((t - T.out[i] - 0.6) / 0.8)))); }
     }
@@ -822,9 +821,18 @@ lifeFor(46472, {
         const b = this.trail[i * 3 + m], tb = (now - m) * TP + ph0, x = tB - tb;
         if (ph === 'after' || tb < T.out[i] + 0.7 || x > TL || (loose && i === 0)) { M.hide(b.b, 4); continue; }
         if (b.tb !== tb) {
-          b.tb = tb; this.tracks[i].at(tb, _a, _v); this.W(_a.x, _a.z, _a.y, b.o);
-          const fx = L.tx * _v.x + L.nx * _v.z, fz = L.tz * _v.x + L.nz * _v.z, fl = Math.hypot(fx, fz);
-          if (fl > 0.02) { b.o.x += fx / fl * Kl; b.o.z += fz / fl * Kl; }
+          b.tb = tb;
+          const mv = this.fish[i].mouthV;
+          if (x < 0.25 && M.pos[mv * 3 + 1] > -10) {
+            // (just now from its mouth, as the fish is drawn this frame)
+            b.o.set(0, 0, 0); for (let q = 0; q < 4; q++) b.o.x += M.pos[(mv + q) * 3] / 4, b.o.y += M.pos[(mv + q) * 3 + 1] / 4, b.o.z += M.pos[(mv + q) * 3 + 2] / 4;
+            b.o.x -= x * b.dx; b.o.z -= x * b.dz; b.o.y -= 0.08 * x + 0.025 * x * x;
+          } else {
+            // (one that left earlier than this frame, as when the show is shown at a moment: from where its mouth was then)
+            this.tracks[i].at(tb, _a, _v); this.W(_a.x, _a.z, _a.y, b.o);
+            const fx = L.tx * _v.x + L.nx * _v.z, fz = L.tz * _v.x + L.nz * _v.z, fl = Math.hypot(fx, fz);
+            if (fl > 0.02) { b.o.x += fx / fl * Kl; b.o.z += fz / fl * Kl; }
+          }
         }
         const sz = b.s * (0.7 + 0.45 * x / TL) * (1 - sm(ramp(x, TL - 0.4, TL))) * sm(clamp01(x / 0.2));
         _p.set(b.o.x + b.dx * x + 0.014 * Math.sin(x * 5 + b.ph), b.o.y + 0.08 * x + 0.025 * x * x, b.o.z + b.dz * x + 0.014 * Math.cos(x * 4.4 + b.ph));
@@ -862,8 +870,18 @@ lifeFor(46472, {
     const ahead = Math.hypot(wx2, wz2) > 0.02 ? Math.atan2(wx2, wz2) : want;
     let turn = Math.atan2(Math.sin(ahead - want), Math.cos(ahead - want)) / 0.12;
     if (r > 0) turn = 0;
-    F.yaw = want;
-    this.yaw = want; this.pitch = -Math.atan2(_w.y, Math.max(0.08, sp)) * 0.8; this.roll = -turn * 0.06;
+    // (a fish turns at a fish's pace: where its way turns sharply, as when it stops at the leaf and goes off another way,
+    // its heading follows at no more than about four radians a second, and the bend and lean of the turn ease in and out)
+    const dts = this._dt || 0;
+    if (F.yawS == null) F.yawS = want;
+    else if (dts > 0) { const d = Math.atan2(Math.sin(want - F.yawS), Math.cos(want - F.yawS)), st = d * Math.min(1, dts * 8), mx = dts * 4; F.yawS += Math.max(-mx, Math.min(mx, st)); }
+    turn = Math.max(-3, Math.min(3, turn));
+    F.turnS = dts > 0 ? F.turnS + (turn - F.turnS) * Math.min(1, dts * 6) : (F.turnS || 0);
+    turn = F.turnS;
+    F.yaw = F.yawS;
+    const pw = -Math.atan2(_w.y, Math.max(0.08, sp)) * 0.8;
+    F.pitchS = F.pitchS == null || !(dts > 0) ? (F.pitchS == null ? pw : F.pitchS) : F.pitchS + Math.max(-dts * 2.5, Math.min(dts * 2.5, (pw - F.pitchS) * Math.min(1, dts * 6)));
+    this.yaw = F.yawS; this.pitch = F.pitchS; this.roll = -turn * 0.06;
     // nosing: at its moment, a little dip of the head and the tail flared
     let nose = 0; for (let j = 0; j < this.noses.length; j++) if (this.noses[j][0] === i) nose = Math.exp(-((t - this.noses[j][1]) ** 2) / 0.04);
     // going round the leaf: looking in at it a little, leaning into the round
@@ -876,44 +894,6 @@ lifeFor(46472, {
     if (calm) { S.fin *= 0.6; }
   },
   retDurOf(L) { return L.retDur || 2.2; },
-
-  // The dodge. Where a fish (or the leaf) would be seen from the eye in front of a canvas, it goes down until its line to
-  // the eye passes under the canvas; if that would take it below floorH, it goes down to there and then aside along the
-  // wall, to the nearer side, just far enough; and if that is far, it shrinks away. It is tested at a few points along it
-  // (pts: offsets about P in x and z, and the size of each, in threes), its tail as well as its head, so that a fish whose middle
-  // is beside the eye but whose tail reaches in front of the picture is moved too. It is worked each frame from where it is
-  // and where the eye is, with nothing remembered, so it follows the eye smoothly, is right in a held frame, and never
-  // moves a fish towards the eye. Moves P; returns the size to draw it at (0 to 1).
-  dodge(L, P, pts, floorH) {
-    const g = guardBlock(L.art), R = g.uLifeR.value, n = g.uLifeN.value, E = L.k.G.camera.position, lo = L.y + floorH;
-    let k = 1;
-    for (let pass = 0; pass < 2; pass++) for (let j = 0; j < pts.length; j += 3) for (let i = 0; i < n; i++) {
-      const C = R[i * 3], A = R[i * 3 + 1], H = R[i * 3 + 2], X = P.x + pts[j], Z = P.z + pts[j + 1], r = pts[j + 2];
-      const s = (E.x - C.x) * A.z + (E.z - C.z) * A.w, f = (X - C.x) * A.z + (Z - C.z) * A.w;
-      if (s <= 0 || f <= -r || f >= s + r) continue;
-      if (f > s - r) {
-        // (right beside the eye, across its own plane: below the eye, or to one side of it, or not there)
-        if (P.y + r < E.y) continue;
-        const d = (X - E.x) * A.x + (Z - E.z) * A.y, need = r + 0.06;
-        if (Math.abs(d) >= need) continue;
-        if (E.y - r - 0.01 >= lo) { P.y = Math.min(P.y, E.y - r - 0.01); continue; }
-        P.y = Math.min(P.y, lo); const da = (d < 0 ? -need : need) - d; P.x += A.x * da; P.z += A.y * da;
-        k = Math.min(k, 1 - sm(clamp01((Math.abs(da) - 0.2) / 0.2)));
-        continue;
-      }
-      // (grown by the guard's own soft edge, 8 cm, and a little)
-      const q = s / Math.max(s - f, 1e-4), gr = r * q + 0.1;
-      const hu = (E.x + (X - E.x) * q - C.x) * A.x + (E.z + (Z - E.z) * q - C.z) * A.y, hv = E.y + (P.y - E.y) * q - C.y;
-      if (!(Math.abs(hu) < H.x + gr && Math.abs(hv) < H.y + gr)) continue;
-      const yNeed = E.y + (C.y - H.y - gr - E.y) / q;
-      if (yNeed >= lo) { P.y = Math.min(P.y, yNeed); continue; }
-      P.y = Math.min(P.y, lo);
-      const da = ((hu < 0 ? -1 : 1) * (H.x + gr) - hu) / q;
-      P.x += A.x * da; P.z += A.y * da;
-      k = Math.min(k, 1 - sm(clamp01((Math.abs(da) - 0.35) / 0.3)));
-    }
-    return k;
-  },
 
   // a floret of the wisteria, out from behind the frame's right side, turning over and over down through the water, until
   // it catches on a weed of the bed there and hangs from it, swaying with it (it never lies on the floor)
