@@ -1,4 +1,5 @@
-// Out of Whistler's Nocturne: Blue and Gold—Southampton Water (Gallery 200): the moon on the water. In the show his moon
+// Out of Whistler's Nocturne: Blue and Gold—Southampton Water (Gallery 200): the moonlight on the water (its tag is
+// MOONLIGHT, not MOON, so it is never confused with the Moon of the finale). In the show his moon
 // comes out across the water from the foot of the wall in broken level touches of orange; this is that light, loose in
 // the rooms near by, with a little round of his night water to lie in: a patch of grey-blue sweeps, and on it the moon
 // as he paints it, an orange disc cut across by level strokes, with a few more touches of its orange under it, shivering.
@@ -25,7 +26,7 @@ function sheet(pal) {
   const g = new THREE.PlaneGeometry(2 * R + 0.1, 2 * R + 0.1); g.rotateX(-Math.PI / 2);
   const c = h => col(pal, h, 0.08);
   const u = { uGone: { value: 0 }, uK: { value: 1 }, uGrow: { value: 1 }, uT: { value: 0 }, uCalm: { value: 0 },
-    cWater: { value: c('#2a3335') }, cWater2: { value: c('#364142') }, cHaze: { value: c('#454f53') }, cMoonL: { value: c('#d79c5e') }, cMoonD: { value: c('#a15f36') } };
+    cWater: { value: c('#3f4850') }, cWater2: { value: c('#48515a') }, cHaze: { value: c('#555e66') }, cMoonL: { value: c('#cc965c') }, cMoonD: { value: c('#9e7450') } };
   const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
   m.userData.u = u;
   m.onBeforeCompile = sh => {
@@ -49,8 +50,8 @@ ${MOON_GLSL}
   c = mix(c, cHaze, 0.3 * smoothstep(0.1, -0.4, a / ${R.toFixed(2)}));       // (the far side hazier, as his far water is)
   // the moon: a disc on the far side, round to the eye whatever its height (drawn out along the line of sight to make up
   // for the floor's slant, as far as is sensible), cut across by his level strokes and a dark band low through it
-  float sl = clamp(hE / sqrt(hE * hE + D * D), 0.3, 1.0);
-  float ac = -0.15, mr = 0.085;
+  float sl = clamp(hE / sqrt(hE * hE + D * D), 0.2, 1.0);
+  float ac = -0.15, mr = 0.1;
   vec2 mq = vec2(b, (a - ac) * sl);
   float md = length(mq) / mr + 0.08 * (wn(vec2(b * 50.0, a * 20.0)) - 0.5);
   float disc = 1.0 - smoothstep(0.9, 1.0, md);
@@ -74,9 +75,9 @@ ${MOON_GLSL}
 }
 
 escapeFor(56905, {
-  name: 'the moon on the water', tag: 'MOON',
-  line: 'The moon is out.',
-  back: 'The moon is home.',
+  name: 'the moonlight on the water', tag: 'MOONLIGHT',
+  line: 'The moonlight is out.',
+  back: 'The moonlight is home.',
   count: 1, speed: 0.4, herd: 1.0, radius: 0.5, height: 0.03, need: 0.45, rest: [3, 8], react: 'still', hold: 1.6, chips: 30,
   colors: ['#3f4a4c', '#4e5a5a', '#5c676b', '#e2a866', '#ad6a3b', '#565950'],
   // his long level sweeps, lying across the way it goes

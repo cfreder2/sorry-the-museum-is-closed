@@ -39,8 +39,8 @@
 // guard has nothing to cut. The build goes a slice at a time (the kit's L.slices): the card sheet a cell a slice, the
 // water's strokes in their own slices; on a phone both sheets are half size.
 //
-// What gets out (src/escape/moon.js): the moon on the water, a little round of his night water with the broken orange
-// moon lying in it, loose in the rooms near by. While it is out the show plays without the moon: the lights come on,
+// What gets out (src/escape/moon.js): the moonlight on the water, a little round of his night water with the broken
+// orange moon lying in it, loose in the rooms near by. While it is out the show plays without the moon: the lights come on,
 // and nothing comes across the water.
 //
 // Sound: the water lapping, now and then a lap at the boats, and the ship's bell (two strokes) from the ships before the
@@ -141,8 +141,8 @@ lifeFor(56905, {
         uO: { value: O }, uAx: { value: axes }, uT: { value: 0 }, uCalm: { value: 0 }, uLay: { value: 0 }, uTake: { value: 0 }, uNight: { value: 0 },
         uMoon: { value: new THREE.Vector4((MOON_X - 0.5) * 2 * L.hw, 0, 0, 0) }, uLt: { value: Array.from({ length: NL }, () => new THREE.Vector4()) },
         uRing: { value: Array.from({ length: 3 }, () => new THREE.Vector4()) }, tWater: { value: tWater },
-        cNight: { value: new THREE.Vector3(0.7, 0.8, 0.93) }, cMean: { value: col('#565950', 0.1) }, uDim: { value: 0.62 }, cHazeD: { value: col('#73776c', 0.1) }, cHazeN: { value: col('#4c5960', 0.06) },
-        cGold: { value: col('#e8c57a', 0.04) }, cRed: { value: col('#d8693a', 0.04) }, cMoonL: { value: col('#e0a565', 0.05) }, cMoonD: { value: col('#b06c3c', 0.06) },
+        cNight: { value: new THREE.Vector3(0.85, 0.86, 1.05) }, cMean: { value: col('#565950', 0.1) }, uDim: { value: 0.62 }, cHazeD: { value: col('#73776c', 0.1) }, cHazeN: { value: col('#4c5960', 0.06) },
+        cGold: { value: col('#e8c57a', 0.04) }, cRed: { value: col('#d8693a', 0.04) }, cMoonL: { value: col('#c4925c', 0.05) }, cMoonD: { value: col('#9a7652', 0.06) },
       };
       const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
       m.onBeforeCompile = sh => {
@@ -176,13 +176,16 @@ ${MOON_GLSL}`)
       const n = list.length, base = new THREE.PlaneGeometry(2, 2), geo = new THREE.InstancedBufferGeometry();
       geo.index = base.index; geo.setAttribute('position', base.attributes.position); geo.instanceCount = n;
       const f = k => new Float32Array(n * k);
-      const aP = f(3), aS = f(4), aUV = f(4), aC = f(3), aF = f(4); this.aA = f(2);
+      const aP = f(3), aS = f(4), aUV = f(4), aF = f(4), aT = f(2); this.aA = f(2);
       list.forEach((c, i) => {
         const p = this.W(c.u, WY + (c.y || 0), c.o), cl = CELLS[c.cell];
         aP.set([p.x, p.y, p.z], i * 3);
         aS.set([c.hw, c.hh, 0, c.mode === 2 ? 0.5 : cl[4]], i * 4);
         aUV.set([cl[0], 1 - cl[1] - cl[3], cl[2], cl[3]], i * 4);
         aF.set([c.mode, c.refl, c.add, c.seed], i * 4);
+        // how far it may turn from along the wall (the sine), so its end stays 3 cm clear of the wall's face; and how far it
+        // leans back to an eye above it (only those well out from the wall lean)
+        aT.set([c.mode === 0 ? Math.min(1, Math.max(0, (c.o - 0.03) / c.hw)) : 1, c.o > 0.5 ? 0.75 : 0], i * 2);
       });
       // colours: dusk and night, mixed in the shader by uNight
       this.colDusk = f(3); this.colNight = f(3);
@@ -199,16 +202,17 @@ ${MOON_GLSL}`)
       geo.setAttribute('aCd', new THREE.InstancedBufferAttribute(this.colDusk, 3));
       geo.setAttribute('aCn', new THREE.InstancedBufferAttribute(this.colNight, 3));
       geo.setAttribute('aF', new THREE.InstancedBufferAttribute(aF, 4));
+      geo.setAttribute('aT', new THREE.InstancedBufferAttribute(aT, 2));
       geo.setAttribute('aA', this.aAattr = new THREE.InstancedBufferAttribute(this.aA, 2));
       this.aAattr.setUsage(THREE.DynamicDrawUsage); this.aSattr.setUsage(THREE.DynamicDrawUsage);
-      const u = this.cu = { tAtlas: { value: tAtlas }, uT: { value: 0 }, uCalm: { value: 0 }, uNight: { value: 0 }, uWY: { value: L.y + WY }, uTx: { value: new THREE.Vector2(L.tx, L.tz) }, uNx: { value: new THREE.Vector2(L.nx, L.nz) } };
+      const u = this.cu = { tAtlas: { value: tAtlas }, uT: { value: 0 }, uCalm: { value: 0 }, uNight: { value: 0 }, uWY: { value: L.y + WY }, uC: { value: new THREE.Vector2(O.x, O.z) }, uTx: { value: new THREE.Vector2(L.tx, L.tz) }, uNx: { value: new THREE.Vector2(L.nx, L.nz) } };
       const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
       m.onBeforeCompile = sh => {
         Object.assign(sh.uniforms, u);
         sh.vertexShader = sh.vertexShader
           .replace('#include <common>', `#include <common>
-attribute vec3 aP, aCd, aCn; attribute vec4 aS, aUV, aF; attribute vec2 aA;
-uniform float uT, uCalm, uNight, uWY; uniform vec2 uTx, uNx;
+attribute vec3 aP, aCd, aCn; attribute vec4 aS, aUV, aF; attribute vec2 aA, aT;
+uniform float uT, uCalm, uNight, uWY; uniform vec2 uTx, uNx, uC;
 varying vec2 vUv, vQ; varying vec3 vCol; varying vec4 vF; varying vec2 vA;`)
           .replace('#include <begin_vertex>', CARD_VERT);
         sh.fragmentShader = sh.fragmentShader
@@ -282,8 +286,9 @@ float ch(float n) { return fract(sin(n * 91.7 + 17.3) * 43758.5453); }`)
       setA(A, this.cLights[i], k, 1);
     }
     // ---- the moon on the water: out from the foot of the wall under the moon, touch by touch, towards the eye
-    const moon = away ? 0 : ease.inOut(ramp(t, T.moon0, T.moon1)) * (ret ? 1 - ease.inOut(ramp(r, 0.0, 1.0)) : 1);
-    wu.uMoon.value.z = moon; wu.uMoon.value.w = away ? 0 : 1;
+    const moon = ease.inOut(ramp(t, T.moon0, T.moon1)) * (ret ? 1 - ease.inOut(ramp(r, 0.0, 1.0)) : 1);
+    this.moonW = this.moonW == null ? (away ? 0 : 1) : this.moonW + ((away ? 0 : 1) - this.moonW) * Math.min(1, dt * 1.5);      // (eased: it fades, it never pops)
+    wu.uMoon.value.z = moon; wu.uMoon.value.w = L.quiet ? (away ? 0 : 1) : this.moonW;
     this.aAattr.needsUpdate = true;
     // ---- the toy, on the water: its ripples
     { const v = L.k.G.vehicle, R = wu.uRing.value;
@@ -325,14 +330,18 @@ const WATER_FRAG = /* glsl */`
   float sweep = clamp((uLay - tr) / 0.42, 0.0, 1.0);
   float laid = step((st.x + ${(WATER_U + 0.15).toFixed(2)}) / ${(2 * WATER_U + 0.3).toFixed(2)}, sweep * 1.12 + (tx.a - 0.6) * 0.12 - 0.04);
   // its edge: the sides and the near edge are the ends of his strokes, the near rows shorter, ragged
-  float ue = ${WATER_U.toFixed(2)} - 0.035 * hr - 0.1 * smoothstep(0.9, ${WATER_O.toFixed(2)}, st.y) + 0.16 * (wn(vec2(st.y * 2.6, 2.0)) - 0.5) + 0.05 * (wn(vec2(st.y * 11.0, 7.0)) - 0.5);
-  float oe = ${(WATER_O - 0.06).toFixed(2)} - 0.12 * wn(vec2(st.x * 2.4, 5.0)) - 0.05 * hr;
+  // its outline: no rectangle. Straight along the wall (the far shore), then the sides swing in and out and round into
+  // the near edge (a rounded, lobed end, no corners), and every edge is the ends of his strokes
+  float ue = ${WATER_U.toFixed(2)} * (1.0 + 0.16 * (wn(vec2(st.y * 1.5, 2.0)) - 0.5)) + 0.03 * (wn(vec2(st.y * 9.0, 7.0)) - 0.5) - 0.01 * hr;
+  float oe = ${(WATER_O - 0.04).toFixed(2)} - 0.22 * wn(vec2(st.x * 1.6, 5.0)) - 0.025 * wn(vec2(st.x * 9.0, 3.0));
   oe = mix(oe, -0.05, uTake) + 0.1 * uTake * (hr - 0.5);
-  float de = min(min(ue - abs(st.x), oe - st.y), st.y + 0.03) + (tx.a - 0.62) * 0.1;
-  float alpha = smoothstep(0.0, 0.05, de) * laid;
+  float y0 = 0.3 * oe, ny = max(st.y - y0, 0.0) / max(oe - y0, 0.05), nx = abs(st.x) / ue;
+  float qd = pow(pow(nx, 2.4) + pow(ny, 2.2), 1.0 / 2.3);
+  float de = min((1.0 - qd) * min(ue, max(oe - y0, 0.05)) * 0.7, st.y + 0.03) + (tx.a - 0.62) * 0.035;
+  float alpha = smoothstep(0.0, 0.07, de) * laid;
   // his colour: the grey-green of dusk going to the blue of night; the sky's light on the far water, darker near
-  vec3 c = mix(cMean, tx.rgb, 0.6) * uDim;
-  c = mix(c, c * cNight * 0.8, uNight);
+  vec3 c = mix(cMean, tx.rgb, 0.28) * uDim;      // (his water is a thin, nearly even wash: the sweeps only just show)
+  c = mix(c, c * cNight, uNight);
   c *= mix(1.1, 0.84, smoothstep(0.0, 1.6, st.y));
   c = mix(c, mix(cHazeD, cHazeN, uNight), 0.34 * (1.0 - smoothstep(0.04, 0.55, st.y)));
   // the lights' reflections: for each, a short upright of broken gold on the water, between its foot and the eye, where
@@ -344,7 +353,8 @@ const WATER_FRAG = /* glsl */`
     vec2 q = sq - F; float a = dot(q, dd), b = dot(q, nr);
     if (abs(b) > 0.03 || a < -0.02) continue;
     float h = Lt.z, cc = D * h / (h + hE), len = 0.07 + 0.35 * h;
-    float rw = floor(a / 0.016 + float(i) * 0.37), pr = step(0.32, wh1(rw * 1.3 + float(i) * 7.1 + floor(tt * 1.3 + wh1(rw)) * 0.71));
+    float rw = floor(a / 0.016 + float(i) * 0.37), ph = tt * 1.3 + wh1(rw), pf = floor(ph);
+    float pr = mix(step(0.32, wh1(rw * 1.3 + float(i) * 7.1 + pf * 0.71)), step(0.32, wh1(rw * 1.3 + float(i) * 7.1 + (pf + 1.0) * 0.71)), smoothstep(0.55, 1.0, ph - pf));      // (each touch fades from one state to the next)
     float wid = 0.006 + 0.005 * wh1(rw * 3.1 + float(i));
     float wob = 0.0025 * sin(a * 30.0 + tt * 1.6 + float(i) * 1.7);
     float s = pr * (1.0 - smoothstep(wid * 0.5, wid, abs(b - wob))) * exp(-pow((a - cc) / len, 2.0) * 1.6) * smoothstep(-0.015, 0.01, a);
@@ -362,8 +372,8 @@ const WATER_FRAG = /* glsl */`
       vec2 mb = moonBars(a, b, w, 0.06, tt, 0.0);
       float env = (0.55 + 0.45 * exp(-a * 1.2)) * smoothstep(-0.03, 0.02, a) * (1.0 - smoothstep(front - 0.12, front, a));
       vec3 mc = mix(cMoonD, cMoonL, mb.y);
-      c = mix(c, mc, clamp(mb.x * env, 0.0, 1.0));
-      c += cMoonD * 0.1 * exp(-b * b / (w * w * 2.2)) * env;
+      c = mix(c, mc, clamp(mb.x * env * 0.75, 0.0, 1.0));
+      c += cMoonD * 0.05 * exp(-b * b / (w * w * 2.2)) * env;
     }
   }
   c += gold;
@@ -378,7 +388,16 @@ const WATER_FRAG = /* glsl */`
 const CARD_VERT = /* glsl */`
   vec3 toE = cameraPosition - aP;
   vec3 X, Y = vec3(0.0, 1.0, 0.0);
-  if (aF.x < 0.5) { vec2 h = normalize(toE.xz + vec2(1e-5, 0.0)); X = vec3(h.y, 0.0, -h.x); Y = normalize(mix(Y, vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]), 0.75)); }      // (leaning back to an eye above it, about its foot, so a card seen from over it is not foreshortened to a sliver)
+  if (aF.x < 0.5) {
+    // turned to the eye about the upright, but never further from along the wall than its end can go without reaching the
+    // wall (aT.x, the sine of that); and leaning back to an eye above it, about its foot, so a card seen from over it is
+    // not foreshortened to a sliver (aT.y: only those well out from the wall)
+    vec2 h = normalize(toE.xz + vec2(1e-5, 0.0)); vec2 xd = vec2(h.y, -h.x);
+    vec2 tw = uTx * sign(dot(xd, uTx) + 1e-4);
+    float ang = clamp(atan(dot(xd, uNx), dot(xd, tw)), -asin(aT.x), asin(aT.x));
+    xd = tw * cos(ang) + uNx * sin(ang); X = vec3(xd.x, 0.0, xd.y);
+    Y = normalize(mix(Y, vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]), aT.y));
+  }
   else if (aF.x < 1.5) { X = vec3(uTx.x, 0.0, uTx.y); }
   else { X = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); Y = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]); }
   float cr = cos(aS.z), sr = sin(aS.z);
@@ -387,6 +406,7 @@ const CARD_VERT = /* glsl */`
   vec3 P;
   if (aF.x > 1.5) P = aP + (X * q.x + Y * q.y) * aS.x;
   else { float vy = (q.y * 0.5 + 0.5) - aS.w; P = aP + X2 * q.x * aS.x + Y2 * vy * 2.0 * aS.y; }
+  { float po = dot(P.xz - uC, uNx); if (po < 0.02) P.xz += uNx * (0.02 - po); }      // (and never behind the canvas's plane, whatever the eye)
   if (aF.y > 0.5) {
     // the reflection: mirrored in the water, and laid onto it along the line from the eye
     P.y = 2.0 * uWY - P.y;
@@ -470,21 +490,21 @@ function paintSheet(g, S) {
       drag(x + w * 0.06, wl - h * 0.045, x + w * 0.94, wl - h * 0.065, h * 0.12, 0.95, 245, 14, 0.35);
       drag(x + w * 0.18, wl - h * 0.02, x + w * 0.8, wl - h * 0.03, h * 0.05, 0.8, 200, 8, 0.3);
       blot(x + w * 0.5, wl - h * 0.045, w * 0.3, h * 0.035, 0.5, 220, 10);
-      line(x + w * 0.44, wl - h * 0.08, x + w * 0.415, y + h * 0.12, 2.4 * k, 0.65, 235);
+      line(x + w * 0.44, wl - h * 0.08, x + w * 0.415, y + h * 0.12, 4.8 * k, 0.65, 235);
     }),
     // the smaller one, tipped (in his picture it lies askew), a short stubby smear with its mast
     cell('boatB', (x, y, w, h, wl) => {
       blot(x + w * 0.5, wl - h * 0.06, w * 0.3, h * 0.05, 0.7, 235, 14);
       drag(x + w * 0.12, wl - h * 0.03, x + w * 0.88, wl - h * 0.11, h * 0.13, 0.95, 245, 14, 0.4);
       blot(x + w * 0.55, wl - h * 0.07, w * 0.2, h * 0.05, 0.55, 225, 10);
-      line(x + w * 0.6, wl - h * 0.1, x + w * 0.63, y + h * 0.2, 2.2 * k, 0.55, 235);
+      line(x + w * 0.6, wl - h * 0.1, x + w * 0.63, y + h * 0.2, 4.4 * k, 0.55, 235);
     }),
     // the nearest, low and level, a little cabin's hump at its stern (its light is put on in the room)
     cell('boatC', (x, y, w, h, wl) => {
       blot(x + w * 0.5, wl - h * 0.045, w * 0.34, h * 0.04, 0.7, 235, 16);
       drag(x + w * 0.08, wl - h * 0.045, x + w * 0.92, wl - h * 0.05, h * 0.11, 0.95, 245, 14, 0.3);
       drag(x + w * 0.58, wl - h * 0.075, x + w * 0.82, wl - h * 0.07, h * 0.06, 0.8, 230, 7, 0.4);
-      line(x + w * 0.34, wl - h * 0.06, x + w * 0.35, y + h * 0.16, 2.2 * k, 0.6, 235);
+      line(x + w * 0.34, wl - h * 0.06, x + w * 0.35, y + h * 0.16, 4.4 * k, 0.6, 235);
     }),
     // a light's point: small, warm, a little taller than wide, as his are (a dab, with a breath of glow about it)
     cell('glow', (x, y, w, h) => {
@@ -503,20 +523,20 @@ function paintSheet(g, S) {
       // the mass of her: rigging, furled canvas, the dark between her masts, thinning upwards
       mass(x + w * 0.5, wl - h * 0.12, w * 0.74, h * 0.5, 0.2);
       for (const [mx, top] of [[0.28, 0.06], [0.5, 0.03], [0.7, 0.1]]) {
-        line(x + w * mx, wl - h * 0.12, x + w * (mx - 0.005), y + h * top, 2.6 * k, 0.6, 235);
+        line(x + w * mx, wl - h * 0.12, x + w * (mx - 0.005), y + h * top, 5.2 * k, 0.6, 235);
         for (const yy of [0.25, 0.42]) if (r() < 0.75) line(x + w * (mx - 0.05), y + h * (top + yy), x + w * (mx + 0.05), y + h * (top + yy + 0.01), 1.8 * k, 0.35, 230);
       }
       line(x + w * 0.5, y + h * 0.05, x + w * 0.93, wl - h * 0.14, 1.4 * k, 0.2, 230);
       line(x + w * 0.28, y + h * 0.08, x + w * 0.05, wl - h * 0.12, 1.4 * k, 0.2, 230);
     }),
-    // the far ship, fainter: a steamer, her funnel and two masts
+    // the far ship, fainter: three bare masts over a lower mass
     cell('shipB', (x, y, w, h, wl) => {
       blot(x + w * 0.5, wl - h * 0.06, w * 0.4, h * 0.05, 0.6, 235, 20);
       drag(x + w * 0.06, wl - h * 0.04, x + w * 0.94, wl - h * 0.05, h * 0.12, 0.9, 240, 14, 0.3);
       drag(x + w * 0.3, wl - h * 0.12, x + w * 0.7, wl - h * 0.12, h * 0.07, 0.5, 225, 8, 0.4);
-      drag(x + w * 0.5, wl - h * 0.12, x + w * 0.5, y + h * 0.42, w * 0.035, 0.6, 230, 6, 0.2);
-      line(x + w * 0.3, wl - h * 0.1, x + w * 0.29, y + h * 0.14, 2.2 * k, 0.5, 235);
-      line(x + w * 0.72, wl - h * 0.1, x + w * 0.72, y + h * 0.2, 2.2 * k, 0.5, 235);
+      line(x + w * 0.5, wl - h * 0.1, x + w * 0.505, y + h * 0.1, 4.4 * k, 0.5, 235);
+      line(x + w * 0.3, wl - h * 0.1, x + w * 0.29, y + h * 0.14, 4.4 * k, 0.5, 235);
+      line(x + w * 0.72, wl - h * 0.1, x + w * 0.72, y + h * 0.2, 4.4 * k, 0.5, 235);
       mass(x + w * 0.5, wl - h * 0.1, w * 0.6, h * 0.34, 0.16);
     }),
     // the far shore: a low dark band, heavier at the left, with the few things that stand up on it (trees, masts, a
