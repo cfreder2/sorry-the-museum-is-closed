@@ -22,7 +22,8 @@ export function moved(id) {
   let n = 0, over = 0, off = 0;
   for (const b of C.bodies) { if (b.keep || (id && b.R.id !== id)) continue; const h = b.home; if (Math.hypot(b.x - h.x, b.z - h.z) > 0.03 || Math.abs(b.yaw - h.yaw) > 0.03 || b.lying || Math.abs(b.y - h.y) > 0.03) n++; if (b.lying) over++; if (b.under0 && !b.under) off++; }
   let ln = 0; for (const b of L.bodies) { if (id && b.def.room !== id) continue; if (Math.hypot(b.x - b.def.x, b.z - b.def.z) > 0.03 || b.tip > 0.1) ln++; }
-  return { moved: n, over, offTop: off, loose: ln, awake: C.awake.length };
+  const ropes = (C.links || []).filter(l => !id || l.R.id === id), down = ropes.filter(l => l.drop).length;      // (a row of stanchions' ropes: how many have come off their hooks)
+  return { moved: n, over, offTop: off, loose: ln, awake: C.awake.length, ...(ropes.length ? { ropes: ropes.length, ropesDown: down } : {}) };
 }
 export function fresh() { L.reset(); C.reset(C.k); }
 export function kick(i, vx, vz, w = 0) { const b = C.bodies[i]; C._wake(b); b.vx = vx; b.vz = vz; b.w = w; }

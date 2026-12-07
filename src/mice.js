@@ -242,7 +242,7 @@ export function mouseRun(plan, n, seed = 1, out = keptOut(plan, n.wing)) {
   const lap = q => q.x1 > X0 && q.x0 < X1 && q.z1 > Z0 && q.z0 < Z1, e = 0.1;
   // (Not a case brought up from the stores, src/plan.js storeCases: the runs are as they were before those came up, and none of
   // those stands on one. Where a mouse sits, and every way it runs, would otherwise move for a case a room away.)
-  for (const o of plan.obstacles) if (lap(o) && o.y0 < y + 0.14 && o.y1 > y + 0.01 && !o.nest && !o.fill) fill(o.x0 - e, o.x1 + e, o.z0 - e, o.z1 + e, 0);
+  for (const o of plan.homes ? plan.obstacles.concat(plan.homes) : plan.obstacles) if (lap(o) && o.y0 < y + 0.14 && o.y1 > y + 0.01 && !o.nest && !o.fill) fill(o.x0 - e, o.x1 + e, o.z0 - e, o.z1 + e, 0);
   for (const s of plan.surfaces) if (lap(s) && !s.hill && Math.max(s.h0 || 0, s.h1 || 0) > y + 0.04 && (s.base || 0) < y + 0.14) fill(s.x0 - e, s.x1 + e, s.z0 - e, s.z1 + e, 0);
   for (const q of [...(plan.ramps || []), ...plan.lifts, ...plan.wells]) if (lap(q)) fill(q.x0 - 0.3, q.x1 + 0.3, q.z0 - 0.3, q.z1 + 0.3, 0);
   // openness: distance to the nearest cell that is not floor (two passes of a chamfer)

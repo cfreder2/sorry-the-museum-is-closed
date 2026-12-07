@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // What can be knocked about in the back rooms (src/knockables.js, src/carts.js, src/loose.js), driven headless.
 //   node tools/dev/loose.mjs <port> <outdir> <what> [...] [--phone] [--film] [--tries=N] [--kinds=ram,wedge,under,pile,drop] [--v]
+//                            [--room=ID] (trash, reload) [--max=N] (trash: at most N things rammed) [--rooms=ID,ID] (draws: stand in these instead)
 // what: boot     errors, and what there is: bodies by kind, rooms, meshes, how long it took to make
 //       draws    draw calls and frame time (median, one in twenty) standing in the lobby and in the office cluster on B2,
 //                and the knocking-about's own work each frame (src/carts.js and src/loose.js updates); --phone: 390x844, ?lowmem,
@@ -50,6 +51,8 @@ else console.log('(no knockables in this build: src/carts.js only)');
 const measure = async ms => p.evaluate(async ms => { window.__ft.length = window.__fc.length = 0; window.__ftOn = true; await new Promise(r => setTimeout(r, ms)); window.__ftOn = false; const s = a => a.slice().sort((p, q) => p - q), t = s(window.__ft); return { frames: t.length, ms: +t[t.length >> 1].toFixed(1), p95: +t[Math.floor(t.length * 0.95)].toFixed(1), calls: s(window.__fc)[window.__fc.length >> 1] }; }, ms);
 const own = () => p.evaluate(() => { const t = window.__own; if (!t) return null; const q = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? { med: +s[s.length >> 1].toFixed(3), p95: +s[Math.floor(s.length * 0.95)].toFixed(3), worst: +s[s.length - 1].toFixed(2) } : null; }, r = { carts: q(t.c), loose: q(t.l) }; t.c.length = t.l.length = 0; return r; });
 const spots = { lobby: null, office: ['B2-36', 0.5, 0.75, 0], cluster: ['B2-35', 0.5, 0.2, 0], seminar: ['B2-190', 0.15, 0.5, Math.PI / 2] };
+const named = flags.rooms ? String(flags.rooms).split(',') : null;
+if (named) for (const id of named) spots[id] = [id, 0.5, 0.5, 0];      // (the middle of each room named, facing along +z)
 async function standAt(name) {
   return p.evaluate((s, name) => { const G = window.__ah; let x, z, y = 0, yaw = 0; if (!s) { const L = G.plan.byId.lobby || G.plan.rooms.find(r => /lobby/i.test(r.id)); x = (L.x0 + L.x1) / 2; z = (L.z0 + L.z1) / 2; y = L.y; } else { const R = G.plan.byId[s[0]]; x = R.x0 + (R.x1 - R.x0) * s[1]; z = R.z0 + (R.z1 - R.z0) * s[2]; y = R.y; yaw = s[3]; } G.vehicle.place(x, z, yaw, y + 0.05); G.vehicle.vel.set(0, 0, 0); return { x: +x.toFixed(1), z: +z.toFixed(1), room: name }; }, spots[name], name);
 }
@@ -62,14 +65,14 @@ for (const w of what) {
   if (w === 'draws') {
     const c = phone ? await p.createCDPSession() : null; if (c) await c.send('Emulation.setCPUThrottlingRate', { rate: +(flags.cpu || 4) });
     await p.evaluate(() => { const t = window.__own = { c: [], l: [] }, G = window.__ah; for (const [o, k] of [[G.carts, 'c'], [G.loose, 'l']]) { if (!o) continue; const f = o.update; o.update = function (...a) { const t0 = performance.now(); const r = f.apply(this, a); t[k].push(performance.now() - t0); return r; }; } });
-    for (const name of ['lobby', 'office', 'cluster', 'seminar']) {
+    for (const name of named ? ['lobby', ...named] : ['lobby', 'office', 'cluster', 'seminar']) {
       const at = await standAt(name); await sleep(3500); await own();
       const m = await measure(4000), o = await own(), fps = await p.evaluate(() => { const e = document.getElementById('fps'); return e ? e.textContent : null; });
       console.log(`== draws ${phone ? 'phone' : 'desktop'} ${name}:`, JSON.stringify({ ...at, ...m, fps, own: o, room: await p.evaluate(() => window.__ah.roomId) }));
     }
     if (has) {      // everything in the office cluster on the move at once
-      await standAt('office'); await sleep(1500);
-      await p.evaluate(() => { const P = window.__P, G = window.__ah; G.carts.peak = 0; for (const id of ['B2-35', 'B2-36', 'B2-37']) for (const b of P.bodiesIn(id)) if (!b.rider) { const a = Math.random() * 6.28; P.kick(b.i, Math.sin(a) * 2.5, Math.cos(a) * 2.5, (Math.random() - 0.5) * 2); } });
+      await standAt(named ? named[0] : 'office'); await sleep(1500);
+      await p.evaluate(ids => { const P = window.__P, G = window.__ah; G.carts.peak = 0; for (const id of ids) for (const b of P.bodiesIn(id)) if (!b.rider) { const a = Math.random() * 6.28; P.kick(b.i, Math.sin(a) * 2.5, Math.cos(a) * 2.5, (Math.random() - 0.5) * 2); } }, named ? [named[0]] : ['B2-35', 'B2-36', 'B2-37']);
       await own(); const m = await measure(2500), o = await own();
       console.log(`== draws ${phone ? 'phone' : 'desktop'} all moving:`, JSON.stringify({ ...m, own: o, peak: await p.evaluate(() => window.__ah.carts.peak) }));
     }
@@ -84,7 +87,9 @@ for (const w of what) {
     if (flags.film) { fs.rmSync(path.join(out, 'frames'), { recursive: true, force: true }); fs.mkdirSync(path.join(out, 'frames'), { recursive: true }); }
     await hud(false);
     let f = 0;
-    const order = info.list.filter(q => !q.rider).sort((a, b) => (b.kind === 'desk') - (a.kind === 'desk'));      // (the desk first: what is on it comes off)
+    const TOPS = ['desk', 'ctable', 'mtable', 'cafetable', 'kidstable', 'taboret'];      // (what has things on it: the drone goes over these)
+    let order = info.list.filter(q => !q.rider).sort((a, b) => TOPS.includes(b.kind) - TOPS.includes(a.kind));      // (the desks and tables first: what is on them comes off)
+    if (flags.max && order.length > +flags.max) { const n = +flags.max, all = order; order = []; for (let i = 0; i < n; i++) order.push(all[Math.floor(i * all.length / n)]); }      // (at most N, spread over the kinds)
     for (const tgt of order) {
       const r = await p.evaluate((tgt, id) => {
         const G = window.__ah, R = G.plan.byId[id], v = G.vehicle, cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2;
@@ -97,7 +102,7 @@ for (const w of what) {
       for (let i = 0; i < 40; i++) { await p.evaluate(() => window.__P.tick()); if (flags.film) await p.screenshot({ path: path.join(out, 'frames', String(f).padStart(4, '0') + '.jpg'), type: 'jpeg', quality: 86 }); f++; if (i === 14 && !flags.film) await shot(`trash-${id}-${f}`); }
     }
     // the drone over the desks: what is on them knocked off
-    const desks = info.list.filter(q => q.kind === 'desk' || q.kind === 'ctable' || q.kind === 'mtable');
+    const desks = info.list.filter(q => TOPS.includes(q.kind) && info.list.some(o => o.rider)).slice(0, flags.max ? Math.ceil(+flags.max / 3) : 99);
     if (desks.length) {
       await p.evaluate(() => { const G = window.__ah; G.shell.setVehicle('drone'); if (G.shell.chase) G.shell.chase(); });
       for (const d of desks) {
@@ -142,6 +147,13 @@ for (const w of what) {
       await P.hand(true); P.drive({ ...a, v0: 0, th: 0 }); for (let i = 0; i < 60; i++) P.tick();      // (into the room first: whatever going in sets off is done with)
       const t1 = tm.lastAt; seen.length = 0; P.drive({ ...a, v0: 6, th: 1 }); for (let i = 0; i < 40; i++) P.tick(); P.stop(); await P.hand(false); P.release(); tm.event = ev;
       out.desk = tm.lastAt === t1; out.deskMoved = P.moved(d.R.id); out.events = seen;
+      // and the same for what the public rooms and the teaching rooms have (a café table, a kids' table, a row of stanchions)
+      for (const kind of ['cafetable', 'kidstable', 'stanchion']) {
+        P.fresh(); const o = G.carts.bodies.find(b => b.kind === kind && P.approach(b.i)); if (!o) continue; const q = P.approach(o.i);
+        tm.event = function (k2, ...a) { seen.push(k2); return ev.call(this, k2, ...a); }; await P.hand(true); P.drive({ ...q, v0: 0, th: 0 }); for (let i = 0; i < 60; i++) P.tick();
+        const t2 = tm.lastAt; seen.length = 0; P.drive({ ...q, v0: 6, th: 1 }); for (let i = 0; i < 40; i++) P.tick(); P.stop(); await P.hand(false); P.release(); tm.event = ev;
+        out[kind] = tm.lastAt === t2; out[kind + 'Moved'] = P.moved(o.R.id).moved; out[kind + 'Events'] = seen.slice();
+      }
       // and a real one, for comparison: something happening does move it
       tm.event('piano'); out.other = tm.lastAt !== t1;
       return out;
