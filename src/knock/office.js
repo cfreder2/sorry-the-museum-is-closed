@@ -6,6 +6,7 @@
 // whiteboard or a noticeboard (clues), a vending machine, a security desk or console, or anything that holds art.
 
 export const OFFICE = {
+  homes: true,      // (keeps the mice's secrets and everything set down after the fit-out where they were before .205: src/knockables.js knockOf)
   recipes: new Set(['office', 'directorsOffice', 'reception', 'boardRoom', 'seminar', 'staffEntrance', 'mailRoom', 'messRoom', 'greenRoom',
     'canteen', 'library', 'stacks', 'flatStore', 'stockRoom']),
   items: {
