@@ -24,9 +24,10 @@
 // the picture, under the left of the frame, its crown to the right. A board creaks. It rocks, a little and then more,
 // and goes: on the edge of its brim, round towards its crown as a tall hat must, out towards you, lolloping as the
 // curl of its brim comes under it, its open side towards you as it comes past and its lining showing, then round and
-// back towards the wall, slowing. And as it slows it goes up on its brim, round and round on the edge of it, faster
-// and faster, rattling on the boards, and comes down flat with a last soft clack: standing, right way up, as a hat set
-// down on a table, under the middle of the picture. The eye goes up to where it came from. While you keep looking it
+// back along under the picture, slowing, its crown to you. And as it slows it comes up: over the edge of its brim that
+// is on the floor, the crown rising, with a soft knock as the brim lands; then round and round on that edge as a spun
+// coin goes, faster and faster, leaning less and less, rattling on the boards, and down flat with a last soft clack:
+// standing, right way up, as a hat set down on a table, under the picture. The eye goes up to where it came from. While you keep looking it
 // stands there. When you stop, it goes over on its side again, as it lies in the picture, and the hat and the boards go,
 // the furthest boards first. While the toy is near it all stays: drive into the hat and it goes over, away from you,
 // rolls off round its crown, knocks off the skirting or the toy, and stands itself up again.
@@ -247,7 +248,7 @@ const BW = 0.34, OUT0 = 0.06;            // a board's width (twice life, as the 
 // right, as in the picture, under the left of the frame) out towards you and round, back under the picture.
 const PATH = [[-0.6, 0.36], [-0.6, 0.64], [-0.44, 0.94], [-0.1, 1.1], [0.3, 1.1], [0.55, 1.01], [0.6, 0.89], [0.45, 0.83], [0.2, 0.84]];
 const T_R1 = 2.15, T_R2 = 2.58, T_ROLL = 3.2, D_ROLL = 2.9, T_SET = T_ROLL + D_ROLL, D_SET = 1.9;
-const UP = 0.3, LEAN = 0.3;              // (of the settle: the part spent coming up onto its brim; how far it leans then, radians)
+const UP = 0.36, LEAN = 0.3;             // (of the settle: the part spent coming up onto its brim; how far it leans then, radians)
 const V_END = 0.34, RHO = 0.5;          // (m/s as it ends its roll; and, for the toy's pushes, the round it rolls on)
 
 // a few points round its brim and its crown's top, scaled (to keep it off the wall)

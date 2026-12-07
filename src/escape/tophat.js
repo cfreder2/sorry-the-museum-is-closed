@@ -18,7 +18,7 @@ import { rng } from '../paintlife.js';
 import { hatGeometry, hatMaterial, HAT } from '../life/30709-bar-room-scene.js';
 
 const PI = Math.PI;
-const TIP = 0.3, SETTLE = 1.6, UP = 0.3;              // seconds: going over onto its side; coming up onto its brim and down
+const TIP = 0.3, SETTLE = 1.7, UP = 0.36;             // seconds: going over onto its side; coming up onto its brim and down
                                                       // flat (UP of it the coming up)
 const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
