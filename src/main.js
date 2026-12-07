@@ -314,7 +314,7 @@ async function prepare(from, to, step) {
 // (Everything that warms its own shaders should come here: compiled with no target set, a shader is made for the screen,
 // with the tone mapping in it, which the game never draws with; the probe, the entry and the living pictures did that,
 // and paid for each shader twice, the second time in the frame it was first shown.)
-G.warm = o => { const was = renderer.getRenderTarget(); let p = null; renderer.setRenderTarget(composer.readBuffer); try { p = renderer.compileAsync(o, camera, scene); } catch (e) { console.warn('compile', e); } renderer.setRenderTarget(was); return p || Promise.resolve(); };
+G.warm = o => { const was = renderer.getRenderTarget(); let p = null; renderer.setRenderTarget(composer.readBuffer); if (G.lampSlot) G.lampSlot(); try { p = renderer.compileAsync(o, camera, scene); } catch (e) { console.warn('compile', e); } renderer.setRenderTarget(was); return p || Promise.resolve(); };
 
 async function boot() {
   await loading(8, 'Seeing the last visitors out');
@@ -357,6 +357,14 @@ async function boot() {
   // One real lamp, moved to whichever toy is in use, so swapping never recompiles a shader.
   G.lamp = G.car.lamp; G.lamp.intensity = G.lampOn ? 70 : 0;       // the headlamp starts switched off
   G.drone.group.remove(G.drone.lamp, G.drone.lamp.target);
+  // And its place among the lights kept while the toy is put away. Hidden with the toy (a look, the stage, the poker table),
+  // the scene had one spotlight fewer, and three.js made every shader in view again for the new count: the first look of a
+  // game stood still for over half a second (106 shaders at once, 2026-12-06), and the first look in each new room again
+  // for its own. A stand-in with no light in it takes the lamp's place whenever the lamp is not drawn, so the count never
+  // changes and nothing looks any different.
+  { const slot = new THREE.SpotLight(0xffffff, 0); slot.name = 'lamp slot'; slot.visible = false; scene.add(slot);
+    G.lampSlot = () => { let o = G.lamp; while (o && o !== scene && o.visible) o = o.parent; slot.visible = o !== scene; };
+    const before = scene.onBeforeRender; scene.onBeforeRender = function (...a) { G.lampSlot(); return before.apply(this, a); }; }
   G.race = new Race(scene, plan);
   G.props = new Props(plan);
   scene.add(G.props.group);
