@@ -70,10 +70,10 @@ const KINDS = [
     tail: [[0.3, -0.08], [0.72, -0.04], [1.2, 0.05], 0.075, 0.0], col: ['#a04a30', '#7c3222', '#2e140c', '#a07c3a'] },
   { name: 'green',     // sage green, the curls in a dark green, high in the sky
     lobes: [[-0.38, 0.02, 0.14, 0], [0.4, 0.0, 0.14, 0], [-0.02, 0.19, 0.18, 0], [-0.19, 0.11, 0.19, -1], [0.18, 0.1, 0.19, 1], [-0.12, -0.11, 0.15, 1], [0.17, -0.1, 0.14, -1]],
-    tail: [[0.26, -0.17], [0.6, 0.02], [0.98, -0.2], 0.08, 0.055], col: ['#5f7262', '#455646', '#18221c', '#968a5c'] },
+    tail: [[0.26, -0.17], [0.6, 0.02], [0.98, -0.2], 0.08, 0.055], col: ['#7d9480', '#566c5a', '#18221c', '#a89a66'] },
   { name: 'grey',      // the grey ones, high on the right, the colour of the snow in shadow
     lobes: [[-0.4, 0.0, 0.13, 0], [0.4, 0.02, 0.14, 0], [0.0, 0.18, 0.18, 0], [-0.2, 0.1, 0.2, 1], [0.2, 0.09, 0.19, -1], [-0.15, -0.11, 0.14, -1], [0.14, -0.11, 0.15, 1]],
-    tail: [[0.26, -0.14], [0.6, 0.08], [0.96, -0.06], 0.078, 0.06], col: ['#7b7f74', '#5e6359', '#252a26', '#958a62'] },
+    tail: [[0.26, -0.14], [0.6, 0.08], [0.96, -0.06], 0.078, 0.06], col: ['#9a9e92', '#757a70', '#252a26', '#a89c70'] },
   { name: 'crimson',   // the deep red one on the central peak
     lobes: [[-0.38, -0.01, 0.13, 0], [0.41, 0.03, 0.13, 0], [0.0, 0.18, 0.17, 0], [-0.2, 0.09, 0.18, 1], [0.19, 0.11, 0.19, -1], [-0.14, -0.11, 0.14, -1], [0.15, -0.1, 0.14, 1]],
     tail: [[0.26, -0.12], [0.62, -0.3], [0.98, -0.07], 0.078, 0.05], col: ['#86352f', '#652424', '#2c1010', '#92723a'] },
@@ -83,25 +83,18 @@ const KINDS = [
 ];
 // Where they go: u along the wall from the picture's centre (to the viewer's right), v up from it, in metres; s, the
 // body's width; the kind; which way the tail streams (1, to the right; -1, to the left: always away from the picture);
-// and when, in show seconds, each comes out from behind the frame. Nearest first; the last and largest over the top.
-// (Clear of the label, low on the right, and of the picture lamp's arm over the frame.)
+// when, in show seconds, each comes out from behind the frame, and how long it takes to open. At his scale: none
+// wider than half the canvas. Three, not a ring: the first and largest at the left, two smaller later at the right,
+// clear of the label below and of the lamp over the frame.
 const CLOUDS = [
-  { u: -0.72, v: 0.2, s: 0.46, k: 0, f: -1, at: 0.9 },
-  { u: 0.74, v: 0.1, s: 0.44, k: 2, f: 1, at: 1.15 },
-  { u: -0.8, v: -0.46, s: 0.36, k: 4, f: -1, at: 1.55 },
-  { u: 0.98, v: -0.5, s: 0.34, k: 5, f: 1, at: 1.8, hv: 0 },      // (out from the frame's side above the label, then down beyond it)
-  { u: -1.12, v: 0.86, s: 0.42, k: 3, f: -1, at: 2.05 },
-  { u: 1.14, v: 0.78, s: 0.44, k: 0, f: 1, at: 2.25 },
-  { u: -0.66, v: 1.42, s: 0.4, k: 2, f: -1, at: 2.55 },
-  { u: 0.8, v: 1.46, s: 0.38, k: 4, f: 1, at: 2.8 },
-  { u: -1.68, v: 0.1, s: 0.4, k: 1, f: -1, at: 2.95 },
-  { u: 1.72, v: 0.2, s: 0.4, k: 3, f: 1, at: 3.1 },
-  { u: 0.02, v: 1.08, s: 0.56, k: 0, f: 1, at: 3.6, crown: true },
+  { u: -0.4, v: 0.17, s: 0.165, k: 0, f: -1, at: 1.2, dur: 3.8, main: true },      // the one that matters: out at his left hand
+  { u: 0.38, v: 0.0, s: 0.13, k: 2, f: 1, at: 3.4 },
+  { u: 0.36, v: 0.5, s: 0.12, k: 3, f: 1, at: 5.0 },
 ];
 const N = CLOUDS.length, NL = 7;      // (clouds; lobes in each kind)
-const EMERGE = 2.6;                       // seconds for a curl to come out and open
+const EMERGE = 3.0;                       // seconds for a curl to come out and open (unless it says)
 const OFF_WALL = 0.007, SKY_OFF = 0.003;  // how far off the wall the clouds and the sky lie (the label is 0.01 m off it)
-const SKY = { v: 0.32, rx: 2.25, ry: 1.72 };      // the sky: its middle (v), and its half width and half height, metres
+const SKY = { v: 0.2, rx: 2.4, ry: 1.5 };      // his sky: a field round the picture (the lamp's pool and a little more): middle, half width, half height
 
 const VERT_HEAD = /* glsl */`
 attribute vec4 aI; attribute vec4 aJ;
@@ -138,15 +131,17 @@ vec4 mcloud(vec2 p0, int ty, float unf, float ph, float px) {
   // (a hand's line: nothing quite round, nothing quite even)
   vec2 p = p0 + 0.03 * vec2(mnoise(p0 * 4.0 + ph), mnoise(p0 * 4.8 + ph + 4.3)) - 0.015;
   vec3 fill = uCol[ty * 4], deep = uCol[ty * 4 + 1], ink = uCol[ty * 4 + 2], gold = uCol[ty * 4 + 3];
-  float lw = max(0.013 + 0.007 * mnoise(p0 * 7.0 + ph * 3.0), px * 1.3);      // his gold line round it, not quite even
+  float lw = max(0.01 + 0.007 * mnoise(p0 * 7.0 + ph * 3.0), px * 1.1);      // his gold line round it, thin and not quite even
   float hw = max(0.0045, px * 0.7);                                          // and the dark hairline inside it
   // ---- the body: the lobes, opening one after another, as one flat shape
   float dU = 1e3; float dk[${NL}]; float rk[${NL}];
   for (int k = 0; k < ${NL}; k++) {
     vec4 Lb = uLobe[ty * ${NL} + k];
-    float g = smoothstep(float(k) * 0.075, float(k) * 0.075 + 0.42, unf);
+    // (from the middle out: the lobes nearest the middle open first, the knobs at its ends last)
+    float g0 = length(Lb.xy) * 0.9, g = smoothstep(g0, g0 + 0.45, unf);
+    // (closed, a lobe is small and drawn in to the middle, so a cloud not yet open is one small curl, never a string of beads)
     rk[k] = Lb.z * (0.18 + 0.82 * g);
-    dk[k] = g > 0.001 ? length(p - Lb.xy) - rk[k] : 1e3;
+    dk[k] = g > 0.001 ? length(p - Lb.xy * (0.12 + 0.88 * g)) - rk[k] : 1e3;
     dU = min(dU, dk[k]);
   }
   // ---- the tail: a ribbon along a curve, streaming and waving, growing out from the body, its end drawn to a point
@@ -154,7 +149,7 @@ vec4 mcloud(vec2 p0, int ty, float unf, float ph, float px) {
   if (tg > 0.0) {
     vec4 A = uTailA[ty], B = uTailB[ty];
     float wv = uT * 0.9 + ph;
-    vec2 a0 = A.xy, b0 = A.zw + vec2(0.0, 0.05 * sin(wv)), c0 = B.xy + vec2(0.02 * sin(wv * 0.7 + 0.4), 0.09 * sin(wv - 1.3));
+    vec2 a0 = A.xy * (0.3 + 0.7 * tg), b0 = A.zw + vec2(0.0, 0.05 * sin(wv)), c0 = B.xy + vec2(0.02 * sin(wv * 0.7 + 0.4), 0.09 * sin(wv - 1.3));
     // (along the curve, then, where his tails do, curling over at the end into a small hook)
     float hk = B.w * (0.75 + 0.25 * sin(wv * 0.8 + 1.0)), nseg = hk > 0.0 ? 13.0 : 8.0;
     float best = 1e3, bt = 0.0; vec2 prev = a0, tan0 = vec2(1.0, 0.0), cen = vec2(0.0);
@@ -193,13 +188,13 @@ vec4 mcloud(vec2 p0, int ty, float unf, float ph, float px) {
     vec4 Lb = uLobe[ty * ${NL} + k];
     float r = rk[k];
     if (Lb.w != 0.0) {
-      vec2 sq = p - Lb.xy - vec2(0.1 * r * Lb.w, -0.14 * r);
+      vec2 sq = p - Lb.xy * (0.12 + 0.88 * clamp(r / Lb.z * 1.22 - 0.22, 0.0, 1.0)) - vec2(0.1 * r * Lb.w, -0.14 * r);
       float g = clamp(r / Lb.z, 0.0, 1.0);
       vec2 sp = mspiral(sq, 0.08 * r, 0.088 * r, 6.2832 * (0.25 + 0.85 * g), Lb.w);
       cl = sp.x; cg = abs(sp.x - 0.03 * r - hw * 2.2);
     }
     // (his scallops: the top of a front lobe drawn on where it lies over one behind it, not its underside)
-    float up = smoothstep(-0.35, 0.05, (p.y - Lb.y) / max(r, 1e-3));
+    float up = smoothstep(-0.35, 0.05, (p.y - Lb.y * (0.12 + 0.88 * clamp(r / Lb.z * 1.22 - 0.22, 0.0, 1.0))) / max(r, 1e-3));
     for (int j = 0; j < ${NL}; j++) if (j < k && dk[j] < -lw) inner = min(inner, abs(dk[k] + hw) + (1.0 - up) * 0.05);
   }
   cl = min(cl, inner);
@@ -208,14 +203,14 @@ vec4 mcloud(vec2 p0, int ty, float unf, float ph, float px) {
   col = mix(col, ink, 1.0 - smoothstep(hw, hw + px * 1.5, cl));
   // ---- the line round the whole of it: gold, the dark hairline just inside
   col = mix(col, ink, 0.9 * (1.0 - smoothstep(hw * 0.8, hw * 0.8 + px * 1.5, abs(-dS - lw - hw))));
-  col = mix(col, gold, smoothstep(-lw - px, -lw + px, dS));
+  col = mix(col, mix(deep, gold, 0.45 + 0.55 * smoothstep(0.3, 0.6, mnoise(p0 * 13.0 + ph))), smoothstep(-lw - px * 1.6, -lw + px * 1.6, dS));      // (broken: rubbed thin in places)
   // his pigment, five hundred years on: rubbed paler in patches, darkened in others, and the grain of the cotton
   float wear = mnoise(p0 * 9.0 + ph * 1.7) * 0.6 + mnoise(p0 * 23.0 - ph) * 0.4, grime = mnoise(p0 * 2.1 - ph);
-  col = mix(col, mix(col, vec3(0.8, 0.74, 0.64), 0.4), 0.3 * smoothstep(0.55, 0.85, wear));
+  col *= 0.9 + 0.14 * wear;
   col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))), 0.15);      // (a little of the colour gone out of it)
   col *= 1.0 - 0.18 * smoothstep(0.55, 0.9, grime);
   col *= 0.88 + 0.12 * mnoise(p0 * vec2(90.0, 14.0) + ph);
-  return vec4(col * 0.92, a);
+  return vec4(col, a);
 }
 `;
 const FRAG_BODY = /* glsl */`
@@ -226,22 +221,20 @@ const FRAG_BODY = /* glsl */`
     vec2 lq = lifeP.xz - uO.xz; float u = dot(lq, uAx.xy), v = lifeP.y - uO.y;
     // (it comes up all at once, the whole of it, and spreads a little at its far edges: a shape growing round the picture
     // read, half grown, as a shadow standing behind it)
-    float R = 0.84 + 0.24 * uSky;
-    vec2 s = vec2(u / uSkyShape.z, (v - uSkyShape.y) / (uSkyShape.w * (v < uSkyShape.y ? 1.45 : 1.0)));      // (down behind the skirting)
-    vec4 tx = texture2D(tSky, vQ);      // (its unevenness, worked out once when it was built: see skyJob)
-    float e = length(s) + (tx.r - 0.5) * 0.5 + (tx.a - 0.5) * 0.1;
-    float al = (1.0 - smoothstep(R - 0.4, R, e)) * uSky;
+    // (a field round the picture, laid OVER the wall's own light, multiplied into it: the lamp's pool stays, lighting his
+    // indigo near the frame and fading with it; outside the field the wall is as it was)
+    vec2 s = vec2(u / uSkyShape.z, (v - uSkyShape.y) / (uSkyShape.w * (v < uSkyShape.y ? 2.0 : 1.0)));      // (down behind the skirting)
+    vec4 tx = texture2D(tSky, vQ);      // (its unevenness, worked out once when it was built: see the build)
+    float e = length(s) + (tx.r - 0.5) * 0.35 + (tx.a - 0.5) * 0.08;
+    float al = (1.0 - smoothstep(0.4, 1.0, e)) * uSky;
     // (flat, as he laid it; rubbed paler in places, and the weave of the cotton showing through in fine level streaks)
     vec3 c = mix(uSkyB, uSkyA, 0.72 + 0.28 * smoothstep(0.3, 0.7, tx.g));
     c = mix(c, uSkyC, 0.3 * smoothstep(0.6, 0.8, tx.b));
     c *= 0.9 + 0.1 * mnoise(vec2(u * 9.0, v * 140.0));
-    // (lit as the wall is, by the picture's lamp: his indigo near it, going down into the dark of the room further off,
-    // so it is never a patch of blue laid on the wall)
-    float dw = length(vec2(u, (v - 0.05) * 1.2));
-    c *= mix(0.28, 1.0, exp(-dw * 0.75));
-    // and a little warmth round the picture as the last cloud opens
-    c = mix(c, uWarm, uGlow * 0.32 * exp(-dw * 3.0));
-    o = vec4(c, al * 0.97);
+    // and as the first cloud opens, the lamp's warmth comes back a little round the frame
+    float dw = length(vec2(u, (v - 0.02) * 1.2));
+    al *= 1.0 - uGlow * 0.4 * exp(-dw * 4.0);
+    o = vec4(mix(vec3(1.0), c, al), 1.0);
   } else {
     // ---- a cloud (vQ across its card; the anchor, the middle of its body, is 0.45 of a unit in from the card's middle)
     vec2 p = vec2((vQ.x - 0.5) * 2.0 * vI.w + 0.45, vQ.y - 0.5);      // (vI.w: which way it faces; mirrored here, not by the card)
@@ -273,7 +266,7 @@ lifeFor(142526, {
   title: /^Milarepa on Mount Kailash/,
   word: 'unfurl',
   // (the picture whole, a little below the middle, with its sky round it: from low, as a child or the toy sees it)
-  stage: { out: 1.2, half: 1.6, cam: { dist: 1.9, side: 0.26, height: 1.1, fov: 56, lookU: 0, lookOut: 0, lookH: 2.02, whole: false } },
+  stage: { out: 1.2, half: 1.6, cam: { dist: 1.55, side: 0.2, height: 1.15, fov: 50, lookU: 0, lookOut: 0, lookH: 1.8, whole: false } },
   wake: 2, ret: 2.6,
 
   // Built a slice at a time (the kit's L.slices): the cards and their material at once, then the sky's texture a few rows
@@ -288,7 +281,7 @@ lifeFor(142526, {
     this.skyTex.needsUpdate = true;
     const G = L.k && L.k.G, r = G && G.renderer;
     if (r && G.camera && L.group) {
-      const was = L.group.visible; L.group.visible = true; this.mesh.visible = true;      // (all of it, as it is drawn: a compile skips what is hidden)
+      const was = L.group.visible; L.group.visible = true; this.mesh.visible = this.sky.visible = true;      // (all of it, as it is drawn: a compile skips what is hidden)
       const p = G.warm ? G.warm(L.group) : r.compileAsync ? r.compileAsync(L.group, G.camera, G.scene) : null;
       if (p && p.then) { this.ready = false; const ok = () => { this.ready = true; }; p.then(ok, ok); setTimeout(ok, 2500); }
       L.group.visible = was;
@@ -320,33 +313,45 @@ lifeFor(142526, {
     const v3 = c => new THREE.Vector3(c.r, c.g, c.b);
     const u = this.u = {
       uLobe: { value: lobes }, uTailA: { value: ta }, uTailB: { value: tb }, uCol: { value: cols },
-      uSkyA: { value: v3(col('#27324c', 0.08)) }, uSkyB: { value: v3(col('#1c253b', 0.06)) }, uSkyC: { value: v3(col('#3b4865', 0.06)) }, uWarm: { value: v3(col('#d9b27c', 0.06)) },
+      uSkyA: { value: v3(new THREE.Color('#6880bf')) }, uSkyB: { value: v3(new THREE.Color('#5c72ad')) }, uSkyC: { value: v3(new THREE.Color('#8094c8')) }, uWarm: { value: v3(col('#d9b27c', 0.06)) },
       uO: { value: new THREE.Vector3(L.cx, L.cy, L.cz) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) },
       uSkyShape: { value: new THREE.Vector4(0, SKY.v, SKY.rx, SKY.ry) },
       uT: { value: 0 }, uSky: { value: 0 }, uGlow: { value: 0 }, tSky: { value: tex },
     };
     const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false });
-    m.onBeforeCompile = sh => {
+    const patch = this.patch = sh => {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_HEAD)
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vQ = uv; vI = aI; vJ = aJ;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG_HEAD + FRAG_CLOUD)
         .replace('#include <map_fragment>', FRAG_BODY);
     };
-    m.customProgramCacheKey = () => 'life142526sky';
+    m.onBeforeCompile = patch; m.customProgramCacheKey = () => 'life142526sky';
     mesh.material = m;
-    mesh.name = 'kailash-sky'; mesh.renderOrder = 6;      // (after the room's own washes of light on the wall, which would bleach it)
+    mesh.name = 'kailash-clouds'; mesh.renderOrder = 6;      // (after the room's own washes of light on the wall, which would bleach them)
     L.add(mesh);
     this.mesh = mesh;
+    // the sky: the same shader on a card of its own, multiplied into the wall (its colour times what is there), so the
+    // lamp's light on the wall stays and only takes his indigo; a second draw call
+    const sg = new THREE.PlaneGeometry(2, 1, 1, 1);
+    sg.setAttribute('aI', new THREE.InstancedBufferAttribute(new Float32Array([-1, 0, 1, 1]), 4));
+    sg.setAttribute('aJ', new THREE.InstancedBufferAttribute(new Float32Array(4), 4));
+    const sm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false, toneMapped: false,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor,
+      blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+    sm.onBeforeCompile = patch;      // (its own copy of the patch: the guard wraps each material once) sm.customProgramCacheKey = () => 'life142526sky-mul';
+    const sky = this.sky = new THREE.InstancedMesh(sg, sm, 1);
+    sky.name = 'kailash-sky'; sky.renderOrder = 5; sky.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    L.add(sky);
     // ---- where each card is, and the scratch the frame uses (nothing made per frame)
     this.M = new THREE.Matrix4(); this.Q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), L.yawOut);
     this.P = new THREE.Vector3(); this.S = new THREE.Vector3(); this.Z = new THREE.Matrix4().makeScale(0, 0, 0);
     this.st = CLOUDS.map((C, i) => {
       // behind the frame: where it starts (at the frame's side for those beside it, under its top for those over it)
-      const over = Math.abs(C.v) > 0.85 * Math.abs(C.u) + 0.35, hu = over ? C.u * 0.25 : Math.sign(C.u) * 0.07, hv = C.hv != null ? C.hv : over ? 0.16 : Math.max(-0.2, Math.min(0.2, C.v * 0.5));
+      const hu = Math.sign(C.u) * 0.12, hv = Math.max(-0.2, Math.min(0.24, C.v * 0.6));
       const len = Math.hypot(C.u, C.v - 0.1) || 1;
       return { C, i, hu, hv, du: C.u / len, dv: (C.v - 0.1) / len * 0.6 + 0.4, ph: L.rand() * TAU,
-        life: 22 + 9 * L.rand(), speed: 0.007 + 0.006 * L.rand(), bob: 0.6 + 0.5 * L.rand(),
+        life: 26 + 8 * L.rand(), speed: 0.004 + 0.002 * L.rand(), bob: 0.6 + 0.5 * L.rand(),
         // (now, and as it was when the look ended, for the way back)
         cu: 0, cv: 0, cs: 0, cunf: 0, ca: 0, cdis: 0, bu: 0, bv: 0, bs: 0, bunf: 0, ba: 0, bdis: 0 };
     });
@@ -390,7 +395,7 @@ lifeFor(142526, {
     v.place();
   },
 
-  hideAll() { if (!this.mesh) return; this.mesh.visible = false; for (let i = 0; i <= N; i++) this.mesh.setMatrixAt(i, this.Z); this.mesh.instanceMatrix.needsUpdate = true; this.blow(null, 0, 0.3); },
+  hideAll() { if (!this.mesh) return; this.mesh.visible = false; if (this.sky) this.sky.visible = false; for (let i = 0; i <= N; i++) this.mesh.setMatrixAt(i, this.Z); this.mesh.instanceMatrix.needsUpdate = true; this.blow(null, 0, 0.3); },
   start() { this.clock = 0; this.sT = 0; },
   back(L) {
     this.bT = this.sT; this.airB = this.airB || 0; this.skyB = this.u ? this.u.uSky.value : 0; this.glowB = this.u ? this.u.uGlow.value : 0;
@@ -402,7 +407,7 @@ lifeFor(142526, {
   // One cloud at show time t (seconds from its first coming out, in a cycle: out and opening, drifting, thinning away,
   // gone a moment; then out again from behind the frame). Into s.cu, cv, cs, cunf, ca, cdis.
   place(s, t) {
-    const C = s.C, dur = EMERGE, first = t - C.at;
+    const C = s.C, dur = C.dur || EMERGE, first = t - C.at;
     if (first < 0) { s.ca = 0; return; }
     const cyc = s.life + dur + 4.5, n = Math.floor(first / cyc), tc = first - n * cyc;
     const q = clamp01(tc / dur), e = ease.inOut(q);
@@ -413,11 +418,11 @@ lifeFor(142526, {
     // then drifting, slowly, outward and up, and rising and falling a little
     const drift = Math.max(0, tc - dur * 0.6), sp = s.speed;
     u += s.du * sp * drift; v += s.dv * sp * drift * 0.8;
-    v += 0.012 * Math.sin(this.clock * 0.33 * s.bob + s.ph) * ease.smooth(ramp(tc, dur * 0.5, dur + 1.5));
+    v += 0.006 * Math.sin(this.clock * 0.33 * s.bob + s.ph) * ease.smooth(ramp(tc, dur * 0.5, dur + 1.5));
     s.cu = u; s.cv = v;
     s.cs = C.s * (0.4 + 0.6 * ease.out(ramp(q, 0, 0.85))) * (1 + 0.015 * Math.sin(this.clock * 0.27 + s.ph));
     s.cunf = ease.inOut(ramp(tc, dur * 0.12, dur + 0.5));
-    s.ca = 1;
+    s.ca = ease.smooth(ramp(tc, 0, 0.7));      // (in gently, behind the frame: from a steep side nothing pops in at its edge)
     const thin = tc - (dur + s.life);
     s.cdis = thin > 0 ? Math.min(1, thin / 3.2) : 0;
     if (s.cdis >= 1) s.ca = 0;
@@ -437,7 +442,7 @@ lifeFor(142526, {
     // ---- the sky: the wall round the picture goes to his indigo, and back at the end, after the clouds
     if (showing) {
       u.uSky.value = ease.inOut(ramp(t, 0.05, 1.9));
-      u.uGlow.value = ease.inOut(ramp(t, 4.0, 6.8)) * (0.88 + 0.12 * Math.sin((t - 6.8) * (TAU / 13)));
+      u.uGlow.value = ease.inOut(ramp(t, 3.6, 6.4)) * (0.88 + 0.12 * Math.sin((t - 6.8) * (TAU / 13)));
     } else {
       u.uSky.value = this.skyB * (1 - ease.inOut(ramp(r, 1.0, 2.55)));
       u.uGlow.value = this.glowB * (1 - ease.smooth(ramp(r, 0, 1.2)));
@@ -451,9 +456,10 @@ lifeFor(142526, {
       if (showing) this.place(s, t);
       else {
         // furling up, tails first, and slipping back behind the frame: the nearest a little first
-        const d0 = 0.35 * clamp01((Math.hypot(s.C.u, s.C.v) - 0.4) / 1.3), k = ease.inOut(ramp(r, d0, d0 + 1.7));
+        // (it closes where it is first, then goes home behind the frame, closed)
+        const d0 = 0.2 * s.i, kf = ease.inOut(ramp(r, d0, d0 + 1.3)), k = ease.inOut(ramp(r, d0 + 0.45, d0 + 2.0));
         s.cu = lerp(s.bu, s.hu, k); s.cv = lerp(s.bv, s.hv, k); s.cs = lerp(s.bs, s.C.s * 0.4, k);
-        s.cunf = s.bunf * (1 - ease.inOut(ramp(k, 0, 0.85))); s.ca = s.ba * (1 - ramp(k, 0.9, 1)); s.cdis = s.bdis;
+        s.cunf = s.bunf * (1 - kf); s.ca = s.ba * (1 - ramp(k, 0.9, 1)); s.cdis = s.bdis;
       }
       if (s.ca <= 0.001) { this.mesh.setMatrixAt(i, this.Z); continue; }
       live++;
@@ -465,13 +471,11 @@ lifeFor(142526, {
       J[i * 4] = s.ph; J[i * 4 + 1] = s.cdis;
     }
     // ---- the sky's card (instance 0): behind all of them
-    if (u.uSky.value > 0.001) {
-      L.at(0, SKY.v, -L.wall + SKY_OFF, P);
-      M.compose(P, Q, S.set(SKY_CARD.w, SKY_CARD.h, 1)); this.mesh.setMatrixAt(0, M);
-      I[0] = -1; I[1] = 0; I[2] = 1; I[3] = 1;
-    } else this.mesh.setMatrixAt(0, this.Z);
+    this.mesh.setMatrixAt(0, this.Z);
     this.mesh.instanceMatrix.needsUpdate = true; this.aI.needsUpdate = true; this.aJ.needsUpdate = true;
-    this.mesh.visible = u.uSky.value > 0.001 || live > 0;
+    this.mesh.visible = live > 0;
+    this.sky.visible = u.uSky.value > 0.001;
+    if (this.sky.visible) { L.at(0, SKY.v, -L.wall + SKY_OFF, P); M.compose(P, Q, S.set(SKY_CARD.w, SKY_CARD.h, 1)); this.sky.setMatrixAt(0, M); this.sky.instanceMatrix.needsUpdate = true; }
     // ---- the air: a faint wind as they come out, and as they go
     if (!L.quiet) {
       const air = showing ? ease.smooth(ramp(t, 0.6, 3.5)) * (0.75 + 0.25 * Math.sin(this.clock * 0.21)) : this.airB * (1 - ease.smooth(ramp(r, 0, 2.4)));
