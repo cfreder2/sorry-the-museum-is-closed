@@ -24,6 +24,7 @@
 
 import { installSecretFit } from './secretfit.js';
 import { assignBoards } from './boardtext.js';
+import { SHELF_ROOMS, SHELF, stockUnit, unitSolids, unitMass, shelfRuns } from './shelfplan.js';      // the shelving a toy can knock over, where it is switched on
 
 // --------------------------------------------------------------- the map --
 //
@@ -298,6 +299,14 @@ const RECIPES = {
     R.services('lights', 'duct');
   },
   generalStore(R) {
+    if (R.phys) {      // the shelving here is real (src/shelfplan.js): rows of it, close enough to go over one into the next
+      shelfRuns(R, ['shelf', 0, { k: 'boxes' }], { runs: Math.max(1, Math.min(5, Math.round(R.L / 21))), per: 5 });
+      R.walls(['crates', 'planchest', 'crate', 'stackedChairs', 'foldedTables', 'tempWall', 'crates'], { gap: 0.4, skip: 0.25 });
+      R.scatter(['crate', 'pallets', 'trolley', 'ladder', 'plinth', 'plinth', 'rollcage', 'palletFigure', 'pallettruck', 'wrappedFurniture'], 6 + Math.floor(R.L * R.W / 60));
+      R.looseScatter(['box', 'box', 'cone', 'box'], 4);
+      R.services('lights', 'pipes');
+      return;
+    }
     R.walls([['shelf', 1.2, { k: 'boxes' }], ['shelf', 1.2, { k: 'boxes' }], 'crates', ['shelf', 1.2, { k: 'objects' }], 'stackedChairs', 'crate', 'planchest', 'foldedTables', 'tempWall'], { gap: 0.3, skip: 0.3 });
     R.grid(['shelf', 1.2, { k: 'boxes' }], { da: 4.4, db: 1.2, face: 'a+', ma: 2, skip: 0.45, fit: true, rows: 5 });
     R.scatter(['crate', 'pallets', 'trolley', 'ladder', 'plinth', 'plinth', 'rollcage', 'palletFigure', 'pallettruck', 'wrappedFurniture'], 6 + Math.floor(R.L * R.W / 60));
@@ -1219,11 +1228,28 @@ def('coffeeCart', 1.6, 0.9, (g, w, r) => {
 
 // ---- books and paper ----
 def('shelf', 1.2, 0.5, (g, w, r, o = {}) => {                           // steel shelving, open both sides
+  if (g.R.phys) return physShelf(g, w, r, o);                            // (in a room where it can be knocked over: below)
   const e = w / 2, h = 2.25, c = o.cold ? C.steelL : pick(r, [C.steel, C.galv, C.steel]);
   for (const u of [-e + 0.02, e - 0.02]) for (const d of [0.02, 0.48]) g.q(u, d, 0.04, 0.04, 0, h, c, 'metal');
   for (const y of [0.15, 0.75, 1.35, 1.95]) { g.b(-e, e, y - 0.03, y, 0, 0.5, c, 'metal', y > 0.5); if (y < 1.9 || r() < 0.5) fill(g, -e + 0.04, e - 0.04, y, 0, 0.5, 0.55, r, o.k || 'boxes'); }
   g.s(-e, e, 0, h, 0, 0.5);
 });
+// Shelving that can be knocked over (src/shelfplan.js, src/shelves.js): nothing of it is drawn here. Its solid parts go into
+// plan.obstacles as any furniture's do (each marked with the unit it belongs to, so that src/shelves.js can take them out
+// when it goes over), and a note is left of the unit and of each thing on it (src/loose.js stands those).
+// Which way it may go over is decided here, where the room knows what must stay clear: not across a doorway, the aisle,
+// the way from a door to the aisle, a stair or a mouse's grille. (It may still rock that way; it will not fall.)
+function physShelf(g, w, r, o) {
+  const R = g.R, { H, D } = SHELF, bays = o.bays || Math.max(1, Math.round(w / SHELF.BAY)), id = R.room.id + '#' + (R.units = (R.units || 0) + 1), rm = R.room;
+  const box = (u0, u1, d0, d1) => { const xa = g.X(u0, d0), xb = g.X(u1, d1), za = g.Z(u0, d0), zb = g.Z(u1, d1); return { x0: Math.min(xa, xb), x1: Math.max(xa, xb), z0: Math.min(za, zb), z1: Math.max(za, zb) }; };
+  const solids = unitSolids(w, bays).map(([u0, u1, y0, y1, d0, d1]) => { const s = { ...box(u0, u1, d0, d1), y0: R.y + y0, y1: R.y + y1, fit: true, shelf: id }; R.out.solids.push(s); return s; });
+  const sweep = (d0, d1) => { const q = box(-w / 2, w / 2, d0, d1); q.x0 = Math.max(q.x0, rm.x0); q.x1 = Math.min(q.x1, rm.x1); q.z0 = Math.max(q.z0, rm.z0); q.z1 = Math.min(q.z1, rm.z1); return !R.clear.some(c => q.x0 < c.x1 && q.x1 > c.x0 && q.z0 < c.z1 && q.z1 > c.z0); };
+  const fall = [sweep(-H - 0.15, -0.01), sweep(D + 0.01, D + H + 0.15)];
+  let n = 0;
+  const base = Math.atan2(g.fx, g.fz);
+  stockUnit(r, w, bays, (type, u, d, y, yaw0, col, flip) => { R.out.marks.push({ kind: 'loose', room: rm.id, type, x: g.X(u, d), y: R.y + y, z: g.Z(u, d), yaw: base + yaw0 + (flip ? Math.PI : 0), col, unit: id }); n++; });
+  R.out.marks.push({ kind: 'shelfunit', room: rm.id, id, x: g.X(0, 0), y: R.y, z: g.Z(0, 0), fx: g.fx, fz: g.fz, w, bays, fall, solids, col: o.cold ? C.steelL : pick(r, [C.steel, C.galv, C.steel, 0x7d8a96]), m: unitMass(w, n) });
+}
 def('stack', 1.0, 0.62, (g, w, r, o = {}) => {                          // a library stack, books both faces
   const e = w / 2, h = 2.3, c = C.cream;
   g.b(-e, -e + 0.025, 0, h, 0, 0.62, c, 'metal'); g.b(e - 0.025, e, 0, h, 0, 0.62, c, 'metal'); g.b(-e, e, h - 0.03, h, 0, 0.62, c, 'metal', true); g.b(-e, e, 0, h, 0.3, 0.32, c, 'metal');
@@ -2005,6 +2031,7 @@ class Room {
     this.longX = room.x1 - room.x0 >= room.z1 - room.z0;
     this.L = this.longX ? room.x1 - room.x0 : room.z1 - room.z0; this.W = this.longX ? room.z1 - room.z0 : room.x1 - room.x0;
     this.y = room.y; this.H = (room.ceil != null ? room.ceil : room.h - 0.15); this.rnd = dice(hash(room.id));
+    this.phys = SHELF_ROOMS.has(room.id);      // its shelving can be knocked over (src/shelfplan.js)
     this.aisle = o.aisle || AISLE; this.clear = []; this.taken = []; this.placed = 0; this.ends = [0, 0]; this.doorsAt = [];
     this.key = room.floor + '|' + Math.floor((room.x0 + room.x1) / 2 / CELL) + '|' + Math.floor((room.z0 + room.z1) / 2 / CELL);
     this._mark(o);
