@@ -209,7 +209,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.11.25.176';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.11.25.182';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
@@ -315,7 +315,37 @@ async function prepare(from, to, step) {
 // (Everything that warms its own shaders should come here: compiled with no target set, a shader is made for the screen,
 // with the tone mapping in it, which the game never draws with; the probe, the entry and the living pictures did that,
 // and paid for each shader twice, the second time in the frame it was first shown.)
-G.warm = o => { const was = renderer.getRenderTarget(); let p = null; renderer.setRenderTarget(composer.readBuffer); if (G.lampSlot) G.lampSlot(); try { p = renderer.compileAsync(o, camera, scene); } catch (e) { console.warn('compile', e); } renderer.setRenderTarget(was); return p || Promise.resolve(); };
+// Compiled is not all of it. The first time three.js draws with a shader it asks the graphics side about it (its log and
+// its uniforms: a round trip that waits for everything sent before it), and a picture is first sent up when it is first
+// drawn. So a show's first frame sent up its pictures (and made their smaller sizes), then waited on that question for
+// all of it to be done: 90-110 ms, on the Customs House, in the floor's reflection, which is drawn first. Both are done
+// here instead, once the shaders are ready, about 3 ms of it a drawn frame: the questions first (nothing of ours queued
+// in front of them), then the pictures, including those a shader patch hands in (found among its compiled uniforms).
+// The promise is kept when it is all done.
+G.warm = o => {
+  const was = renderer.getRenderTarget(); let mats = null; renderer.setRenderTarget(composer.readBuffer); if (G.lampSlot) G.lampSlot();
+  try { mats = renderer.compile(o, camera, scene); } catch (e) { console.warn('compile', e); }
+  renderer.setRenderTarget(was);
+  if (!mats || !mats.size) return Promise.resolve();
+  return new Promise(done => {
+    const P = renderer.properties, progs = [], tex = new Set(); let pi = 0, list = null, ti = 0;
+    for (const m of mats) { const ps = P.get(m).programs; if (ps) for (const q of ps.values()) progs.push(q); }      // (a two-sided see-through material has two)
+    const take = v => { if (Array.isArray(v)) { for (const x of v) take(x); return; } if (v && v.isTexture && !v.isRenderTargetTexture && !v.isVideoTexture && v.version > 0 && v.image && v.image.complete !== false && !P.get(v).__webglTexture) tex.add(v); };
+    const step = () => {
+      try {
+        if (progs.some(q => q.program && !q.isReady())) { setTimeout(step, 10); return; }
+        const t0 = performance.now();
+        while (pi < progs.length && performance.now() - t0 < 3) { const q = progs[pi++]; if (q.program) { q.getUniforms(); q.getAttributes(); } }
+        if (pi < progs.length) { requestAnimationFrame(() => setTimeout(step, 0)); return; }
+        if (!list) { for (const m of mats) { for (const k in m) take(m[k]); const U = P.get(m).uniforms; if (U) for (const k in U) take(U[k] && U[k].value); } list = [...tex]; }
+        while (list && ti < list.length && performance.now() - t0 < 3) renderer.initTexture(list[ti++]);
+        if (!list || ti < list.length) { requestAnimationFrame(() => setTimeout(step, 0)); return; }      // (one step a drawn frame: steps queued as tasks run back to back, all in one frame)
+      } catch (e) { console.warn('warm', e); }
+      done(o);
+    };
+    step();
+  });
+};
 
 async function boot() {
   await loading(8, 'Seeing the last visitors out');
@@ -1710,7 +1740,7 @@ function play(dt, real) {
     // The conservation line's bench, and the light switches (src/repair.js, src/lights.js). A switch is the last thing to have the button:
     // after anything you have pulled up to, and after a picture to look at, unless the toy's nose is plainly at the plate.
     G.repairNear = !stallNear && !easelNear && !paintNear && !simonNear && !G.poker.near(v) ? G.repair.near(v) : null;
-    G.switchNear = calm && !(stallNear || easelNear || paintNear || frameNear || simonNear || G.repairNear || G.poker.near(v) || G.arcade.near(v) || G.heist.near(v)) ? G.lights.near(v, G.roomId) : null;
+    G.switchNear = calm && !(G.baserun && G.baserun.alarm) && !(stallNear || easelNear || paintNear || frameNear || simonNear || G.repairNear || G.poker.near(v) || G.arcade.near(v) || G.heist.near(v)) ? G.lights.near(v, G.roomId) : null;      // (no light switch in the base's lockdown: at the generator hall's door its card pulled a child to the wrong job)
     if (G.switchNear && G.facing && !G.switchNear.facing) G.switchNear = null;
     const repairTap = !!G.repairNear && input.took('look'), switchTap = !!G.switchNear && input.took('look');
     G.pokerNear = G.poker.near(v);

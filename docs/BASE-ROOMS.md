@@ -12,14 +12,14 @@ Each thing puts itself back about 2 s after the toy has left its room. A new gam
 |---|---|---|
 | Tunnel (B-tunnel) | The stunt run: ramps, and crates and barriers to crash through | Speed: the way in |
 | Checkpoint (B-check) | The queue belts: the toy ducks under the tape, and the robots must walk round | Distance on the robots |
-| Concourse (B-conc) | The loader: a chevron lane runs to the KEEP CLEAR shutter, with a lit bay beside it where the guide mouse waits. The loader revs, charges, misses the toy in the bay, smashes the shutter and topples | The shutter opens; the robots in the lane are flattened. The chasers hold back during it, a toy in the lane is knocked aside, and the camera shows the crash (steer or throttle skips it) |
+| Concourse (B-conc) | The loader, one staged set piece: parked along the north wall off the way, facing the KEEP CLEAR shutter down its own chevron lane; the guide mouse sits by the shutter (the goal) as you come in; drive into the lit bay on the south side and, in a cut from the bay, the loader ahead wakes, charges down its lane, flattens the robot guarding the shutter and topples onto it (any key skips) | The shutter opens. It never chases or catches the toy (the redesign of 2026-12-07) |
 | Laboratory (B-labA) | The reaction rig: knock the tall bench and the blue flask tips, slides down the chute into the green vat, and the vat boils and foams up and over | Every robot within 10 m is knocked out, and any that comes within 6 m in the next 8 s |
 | Crystal laboratory (B-labB) | The resonance plate in front of the big jar: drive onto it and the crystal rings, sending a ring of light out over the floor | Robots in the room are stunned for 4.5 s (7 s to recharge) |
 | Crew quarters (B-crew) | The wind-up alarm clock on the footlocker: bump it and it rings for 9 s | Every robot within 34 m (the concourse too) goes to see what is ringing and leaves the toy alone |
 | Mess hall (B-mess) | The drinks machine: drive into it and it spills a fan of 16 cans that roll over the floor | A robot that runs over a can slips and goes down |
 | Robot bay (B-bay) | The charging plate: drive over it | For 10 s the toy is 45% quicker and accelerates 35% harder, trailing sparks (14 s to recharge) |
 | Records (B-records) | A row of seven filing cabinets standing on their own: knock one and they go over like dominoes, both ways from it | Any robot beside them is flattened; the fallen row stops being a wall |
-| Generator hall (B-power) | The breakers | Thrown, they cut the lockdown's power |
+| Generator hall (B-power) | The breakers. Its door is wide; once the loader is down its lights come on and spill out over the concourse, while the service way's door stands dark, barred and chained. No robot waits inside: one comes out after the first breaker | Thrown, they cut the lockdown's power; one thrown beside a robot shorts it out |
 | Stores (B-stores) | The box trap: drive under the box hanging on its rope and it drops over the toy | Under it, the robots cannot see the toy (no chase, no catch) until it leaves the room or 30 s pass |
 | Service way (B-way) | The stunts and the closing shutter | The way to the control room |
 | Office (B-office) | TOP SECRET: E at the scanner | The story: how the copies are made |

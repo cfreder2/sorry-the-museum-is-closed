@@ -22,6 +22,7 @@
 //   ESC_ONLY=keg,hats      only these (keg hats lambs parasol sketchhorse watchlight slip steam goose leaves peach)
 //   ESC_ONLY=keg,hats      only these (keg hats lambs parasol sketchhorse watchlight slip steam goose snowfall)
 //   ESC_ONLY=keg,hats      only these (keg hats lambs parasol sketchhorse watchlight slip steam goose leaves sailboat)
+//   ESC_ONLY=keg,hats      only these (keg hats lambs parasol sketchhorse watchlight slip steam goose stag)
 //   ESC_SCENES=loose,lamp  only these scenes (loose lamp herd rules)
 //   ESC_SCENES=film        instead of the stills: one short film of each, <key>.mp4 (getting out, about the rooms, a
 //                          robot's lamp and the going home in strokes, the toy herding it home), 1280 x 720 at 30 a
@@ -66,6 +67,10 @@ const TESTS = [
   { key: 'goldfish', id: 46472, what: 'Xugu, Wisteria and Goldfish: the goldfish with the red stripe, swimming through the air', lampAt: [84.5, 166.5], herdAt: [84.5, 164.0], eye: { d0: 2.2, h: 0.8, lift: 0.25 } },
   { key: 'thistledown', id: 145807, what: 'Sargent, Thistles: a cloud of the thistledown', lampAt: [57.2, 78.6], herdAt: [56.6, 76.8], eye: { d0: 2.4, h: 0.9, lift: 0.25 } },
   { key: 'jasmine', id: 111059, what: 'Zurbarán, Flowers and Fruit in a Porcelain Bowl: one jasmine flower, let go', lampAt: [67.0, 149.6], herdAt: [67.2, 150.6], eye: { d0: 2.2, h: 0.8, lift: 0.1 } },
+  { key: 'sunfleck', id: 220730, what: 'Durand, Study of Rocks in Pearson\u2019s Ravine: the patch of sun off his stone', lampAt: [61.2, 85.6], herdAt: [61.0, 87.4], eye: { d0: 2.4, h: 0.9, lift: 0.25 } },
+  { key: 'lizard', id: 92975, what: 'Iran (Tabriz), King Anushirwan and the Owls: the upper lizard, off its rock', lampAt: [143.5, 106], herdAt: [139.5, 116], eye: { d0: 1.9, h: 0.6, lift: 0.04 } },
+  { key: 'stag', id: 36610, what: 'Korea, Joyous Banquet of Guo Ziyi: the stag from the hill by the plum', lampAt: [67.5, 131.5], herdAt: [66.8, 133.8], eye: { d0: 2.6, h: 0.95, lift: 0.3 } },
+  { key: 'crane', id: 47089, what: 'Xugu, Plum Blossoms, Crane, and Spring: the crane, walking', lampAt: [82.5, 154.5], herdAt: [84.5, 152.5], eye: { d0: 2.8, h: 1.0, lift: 0.4 } },
 ].filter(t => !ONLY || ONLY.includes(t.key));
 
 const b = await puppeteer.launch({ headless: 'new', protocolTimeout: 900000, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
