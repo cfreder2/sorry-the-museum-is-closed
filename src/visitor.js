@@ -48,6 +48,10 @@
 //     tendAt (a world point), tend 0..1, tendMode 'pocket'|'pinch'|'offer'|'stroke', tendDir (figure frame, optional):
 //            the left fingertip there, the hand set for it (src/guests.js: a berry from the pocket, a finger down a mouse)
 //     smile  more of a smile (0..1)
+//     focus  true: intent on what it looks at (a picture it is waking, a canvas it paints), so it does not turn to the camera
+//   The arms (the owner, 2026-12-08, of the two in the saucer: "some pretty whacked out arm animations"): every pose is a
+//   target the bones turn toward at an easy pace (at most 2.4 rad/s, 1.3 with Reduce motion), the shoulder as a quaternion,
+//   so a reach can never swing the arm round in a frame; and the elbows keep to the side they were on (reachFor).
 //   Not idle and adrift (wake under about 0.4, as in a jar): slow and sad and sleepy, a long sigh now and then.
 //   v.tip(k, out, f) a fingertip in the world; v.pocket(out) the young one's apron pocket in the world.
 //   v.g, v.id, v.spec (spec.h: height), v.hands[0|1] (the hands' bones: -y along the fingers, +z the palm side),
@@ -188,8 +192,9 @@ export function visitorSkin(rim = [0.32, 1.15, 0.55], waveA = [1, 0.6, 0.2], wav
   });
 }
 
-/** The haze of a thought: tiny motes that leave one brow, drift along an arc and gather into the other. Additive. */
-function thoughtHaze(n = 220) {
+/** The haze of a thought: tiny motes that leave one brow, drift along an arc and gather into the other. Additive.
+ * (Exported for src/moonvisit.js: the same haze, sent from a brow to a picture, or to you.) */
+export function thoughtHaze(n = 220) {
   const g = new THREE.BufferGeometry(), S = new Float32Array(n), O = new Float32Array(n * 3), Rn = new Float32Array(n);
   for (let i = 0; i < n; i++) { S[i] = i / n; Rn[i] = Math.random(); for (let k = 0; k < 3; k++) O[i * 3 + k] = Math.random() * 2 - 1; }
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -670,16 +675,46 @@ export function buildVisitor(who = 'elder', opts = {}) {
     _n2.set((k2 ? 1 : -1) * 0.45, -1, -0.25).normalize().addScaledVector(_id, -0.7);      // (and a little the other way from where the hand points, so the wrist need not bend so far)
     _n2.addScaledVector(_u2, -_u2.dot(_n2));
     if (_n2.lengthSq() < 1e-3) _n2.set(0, 0, -1).addScaledVector(_u2, -_u2.z);
-    _n2.normalize(); _c2.crossVectors(_u2, _n2);
+    _n2.normalize();
+    // (the side the elbows go to kept from one frame to the next: where the way to the wrist passes close to that
+    // "down and out", the bare sum swung right round the arm in a frame; now it can only turn a little at a time)
+    const pn = bulge[k2];
+    if (pn.lengthSq() > 0.5) { _n2.lerp(pn, 0.8).addScaledVector(_u2, -_u2.dot(_n2)); if (_n2.lengthSq() < 1e-4) _n2.copy(pn).addScaledVector(_u2, -_u2.dot(pn)); _n2.normalize(); }
+    pn.copy(_n2);
+    _c2.crossVectors(_u2, _n2);
     _M1.makeBasis(_u1, _n1, _c1).transpose(); _M2.makeBasis(_u2, _n2, _c2).multiply(_M1);
-    _eu.setFromRotationMatrix(_M2, 'XYZ');
+    // the shoulder as a quaternion, never as angles: the angles of a turn like this jump by a whole turn where they wrap,
+    // and blended with the hanging arm's they swung the arm right round in a frame (the young one's arm, feeding its mouse)
+    out.q = (out.q || new THREE.Quaternion()).setFromRotationMatrix(_M2);
     // the hand: the way it should point, in the arm's own frame, less what the elbows have turned it already
     _M2.transpose(); _id.transformDirection(_M2);
     const c2 = Math.cos(2 * b), s2 = Math.sin(2 * b), hy2 = _id.y * c2 + _id.z * s2, hz2 = -_id.y * s2 + _id.z * c2;      // (in the forearm's frame)
-    out.ax = _eu.x; out.ay = _eu.y; out.az = _eu.z; out.e1 = b; out.e2 = b; out.hx = clamp(Math.atan2(-hz2, -hy2) + cf, -1.5, 1.2); out.hy = 0; out.hz = clamp(Math.asin(clamp(_id.x, -1, 1)), -0.9, 0.9);
-
+    out.e1 = b; out.e2 = b; out.hx = clamp(Math.atan2(-hz2, -hy2) + cf, -1.5, 1.2); out.hy = 0; out.hz = clamp(Math.asin(clamp(_id.x, -1, 1)), -0.9, 0.9);
     return out;
   }
+  const bulge = [new THREE.Vector3(), new THREE.Vector3()];      // (reachFor: the side each arm's elbows went to last)
+  // ---- the arms, posed gracefully: every pose (hanging, conducting, cupping, reaching) is a target; the bones turn
+  // toward it at an easy pace, never faster than a slow sweep, so nothing pops or spins however the target jumps
+  const armNow = [0, 1].map(() => ({ q: new THREE.Quaternion(), e1: 0, e2: 0, h: new THREE.Quaternion(), on: false }));
+  const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qh = new THREE.Quaternion(), _qe = new THREE.Euler(0, 0, 0, 'XYZ');
+  const shoulderQ = (p, out) => p.q ? out.copy(p.q) : out.setFromEuler(_qe.set(p.ax || 0, p.ay || 0, p.az || 0, 'XYZ'));
+  // the largest turn, in radians, between the arm as it is and a pose
+  const armGap = (k2, p) => { const n = armNow[k2]; if (!n.on) return 0; shoulderQ(p, _qa); _qh.setFromEuler(_qe.set(p.hx, p.hy || 0, p.hz || 0, 'XYZ')); return Math.max(n.q.angleTo(_qa), Math.abs(n.e1 - p.e1), Math.abs(n.e2 - p.e2), n.h.angleTo(_qh)); };
+  function settleArm(k2, p, dt, calm, shake) {
+    const n = armNow[k2];
+    shoulderQ(p, _qa); _qh.setFromEuler(_qe.set(p.hx, p.hy || 0, p.hz || 0, 'XYZ'));
+    if (!n.on || dt <= 0) { n.q.copy(_qa); n.e1 = p.e1; n.e2 = p.e2; n.h.copy(_qh); n.on = dt > 0 || n.on; }
+    else {
+      const k = 1 - Math.exp(-dt * (calm ? 4 : 6.5)), cap = (calm ? 1.3 : 2.4) * dt;      // (eased, and at most 2.4 rad/s: a slow sweep)
+      const turn = (q, to) => { const a = q.angleTo(to); if (a > 1e-6) q.slerp(to, Math.min(1, Math.min(k, cap / a))); };
+      const step = (x, to) => { const d = (to - x) * k; return x + clamp(d, -cap, cap); };
+      turn(n.q, _qa); n.e1 = step(n.e1, p.e1); n.e2 = step(n.e2, p.e2); turn(n.h, _qh);
+    }
+    arms[k2].quaternion.copy(n.q);
+    if (shake) arms[k2].quaternion.multiply(_qb.setFromAxisAngle(_xAx, shake));
+    e1s[k2].rotation.set(n.e1, 0, 0); e2s[k2].rotation.set(n.e2, 0, 0); hands[k2].quaternion.copy(n.h);
+  }
+  const _xAx = new THREE.Vector3(1, 0, 0);
   const hipsRest = hips.userData.rest.clone();
   // a point in the figure's own frame (as it stands, the drift and the turn of the hips included) to the world
   const figToWorld = (x, y, z, out) => { hips.updateWorldMatrix(true, false); return hips.localToWorld(out.set(x - hipsRest.x, y - hipsRest.y, z - hipsRest.z)); };
@@ -725,6 +760,7 @@ export function buildVisitor(who = 'elder', opts = {}) {
         camL.copy(camW); g.worldToLocal(camL);
         const d = Math.hypot(camL.x, camL.z) * g.matrixWorld.getMaxScaleOnAxis();
         near = ss(3.4, 2.2, d); nearYaw = clamp(Math.atan2(camL.x, camL.z), -1.3, 1.3);
+        if (st.focus) near = 0;      // (intent on something: a picture it is waking, a canvas it is painting; src/moonvisit.js)
       }
       clock += dt * (calm ? 0.5 : 1);
       // ---- a while of one thing (st.idle, awake): each to its own clock, so the two never move together
@@ -857,8 +893,14 @@ export function buildVisitor(who = 'elder', opts = {}) {
         e2: -0.22 + Math.sin(sw + ph - 1.4) * 0.06 * sca + glide * 0.15, hx: -0.12 + Math.sin(sw + ph - 2.1) * 0.06 * sca, hy: 0 });
       const conduct = (k2, ph) => { const c = t * (calm ? 0.8 : 1.35) + ph; return { ax: -0.95 - 0.22 * Math.sin(c) * ca, az: (k2 ? 1 : -1) * (0.1 + 0.35 * (0.5 + 0.5 * Math.sin(c * 0.6))),
         e1: -0.3 - 0.25 * Math.sin(c - 0.8) * ca, e2: -0.35 - 0.3 * Math.sin(c - 1.6) * ca, hx: -0.25 - 0.35 * Math.sin(c - 2.4) * ca, hy: 0.3 * Math.sin(c - 2.0) * ca }; };
-      const blend = (a, b, u) => { const o = {}; for (const q in b) o[q] = (a[q] || 0) + (b[q] - (a[q] || 0)) * u; return o; };
-      const apply = (k2, p) => { arms[k2].rotation.set(p.ax + Math.sin(clock * 26 + k2) * 0.05 * aShake, p.ay || 0, p.az, 'XYZ'); e1s[k2].rotation.set(p.e1, 0, 0); e2s[k2].rotation.set(p.e2, 0, 0); hands[k2].rotation.set(p.hx, p.hy, p.hz || 0); };
+      // (two poses blended: the elbows' and the hand's angles in a line, the shoulder's turn along the shortest way round)
+      const blend = (a, b, u) => {
+        const o = {}; for (const q of ['e1', 'e2', 'hx', 'hy', 'hz']) o[q] = (a[q] || 0) + ((b[q] || 0) - (a[q] || 0)) * u;
+        if (a.q || b.q) { o.q = shoulderQ(a, new THREE.Quaternion()).slerp(shoulderQ(b, _qb), u); }
+        else for (const q of ['ax', 'ay', 'az']) o[q] = (a[q] || 0) + ((b[q] || 0) - (a[q] || 0)) * u;
+        return o;
+      };
+      const apply = (k2, p) => settleArm(k2, p, dt, calm, Math.sin(clock * 26 + k2) * 0.05 * aShake);
       let left = pa > 0.001 ? blend(hang(0, 0), conduct(0, 0), pa) : hang(0, 0), right;
       if (re > 0.001) {
         const cup = Math.sin(Math.PI * clamp(re / 0.84));
@@ -903,8 +945,9 @@ export function buildVisitor(who = 'elder', opts = {}) {
       });
       // the fingertip where it was sent? (what it missed by is made up next frame: the reach is worked out with the
       // fingers straight, and they are not)
-      if (tend > 0.5) { me.tip(0, _o); corr.addScaledVector(_o.sub(st.tendAt), -0.6); if (corr.length() > 0.2 * s) corr.setLength(0.2 * s); }
-      else corr.multiplyScalar(0.9);
+      // (only once the arm has caught up with its pose: while it is still turning toward it, the gap is the easing's)
+      if (tend > 0.5 && armGap(0, left) < 0.06) { me.tip(0, _o); corr.addScaledVector(_o.sub(st.tendAt), -0.6); if (corr.length() > 0.2 * s) corr.setLength(0.2 * s); }
+      else if (tend <= 0.5) corr.multiplyScalar(0.9);
       // ---- painting the air: motes left behind the fingertips (the elder)
       if (trail) {
         const Tu = trail.material.uniforms; Tu.uNow.value = clock;
