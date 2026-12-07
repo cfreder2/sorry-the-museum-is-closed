@@ -1129,6 +1129,8 @@ callouts SECURITY ROBOTS (the reveal, once a game, in place of LOCKDOWN) and THR
 | W783 | Pull up to a work and look closer. It will be kept here. | main.js:863 | panel / HUD text | CONTROL · KEY | openNotebook: !G.seen.length && !learnt.length |  | The notebook’s empty state: keep, it is in a menu. | keep | done (words pass): kept, inside a panel the player opened |
 | W784 | [TOUCH \| {KEY}] | main.js:1215 | panel / HUD text | CONTROL | setLabel: yes |  |  | keep | open |
 | W785 | touch {sec.clue.part} | main.js:1215 | panel / HUD text | CONTROL | setLabel: yes |  |  | keep | open |
+| W786 | [THROUGH THE SHELF \| OVER THE SHELF] | shelves.js (_trick) | callout (minor: dropped if a line is up), 2.2 s, once an air | FEEDBACK | the toy goes through a shelf unit's bay, or over it, in the air (src/shelves.js) |  |  | keep as feedback (added 2026-12-06) | open |
+| W787 | [THROUGH {n} SHELVES \| OVER AND THROUGH {n} SHELVES \| THROUGH THE SHELF \| OVER THE SHELF] + the AIR line | shelves.js (_tricks) | stunt line at the foot, 3.5 s | FEEDBACK | on landing, after one or more shelves in that air |  |  | keep as feedback (added 2026-12-06) | open |
 
 </details>
 
