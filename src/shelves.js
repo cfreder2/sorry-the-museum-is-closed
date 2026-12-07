@@ -143,7 +143,7 @@ feature({
       for (let t = dt; t > 1e-6; t -= STEP) { const h = Math.min(STEP, t); for (const u of this.units) if (u.state === 'move') this._step(u, h); for (let it = 0; it < 3; it++) for (const u of this.units) if (u.state === 'move' && Math.abs(u.th) > 1e-4) this._contacts(k, u); }
       for (const u of this.units) if (u.state === 'move') { this._shed(u, L); this._draw(u); this._settle(k, u, dt); u.was = u.th; }
     }
-    if (this.saveAt && G.t > this.saveAt && !this.busy && !(L && L.moving.length) && !(G.carts && G.carts.awake.length)) { this.saveAt = 0; this._save(k); }
+    if (this.saveAt && G.t > this.saveAt && !this.busy && !(L && L.moving.length) && !(G.carts && G.carts.awake.some(b => b.keep))) { this.saveAt = 0; this._save(k); }
     this.sndN = 0;
   },
 
@@ -420,7 +420,7 @@ feature({
   _save(k) {
     const L = k.G.loose, C = k.G.carts; if (!L) return;
     const units = this.units.filter(u => u.th !== 0).map(u => [u.i, Math.round(u.th * 1e4) / 1e4, u.state === 'down' ? 2 : 1]);
-    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, made: k.plan.made, n: this.units.length, ns: L.stock.length, units, stock: L.stockState(), nc: C ? C.bodies.length : 0, carts: C ? C.state() : [] })); } catch { /* a private window: it lasts the visit */ }      // (carts: what is on wheels, the crates and pallets, src/carts.js)
+    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, made: k.plan.made, n: this.units.length, ns: L.stock.length, units, stock: L.stockState(), nc: C ? C.kept.length : 0, carts: C ? C.state() : [] })); } catch { /* a private window: it lasts the visit */ }      // (carts: what is on wheels, the crates and pallets, src/carts.js)
   },
   reset(k) {
     if (!this.units || !this.units.length) return;

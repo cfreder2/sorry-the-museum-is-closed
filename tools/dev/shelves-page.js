@@ -133,7 +133,7 @@ export function trapTry(kind, n) {
 }
 
 // ---- what can be pushed about (src/carts.js) ----
-export function bodies() { const c = G.carts; return c ? c.bodies.map(b => ({ i: b.i, kind: b.kind, type: b.type, M: +b.M.toFixed(1), load: b.load, x: +b.x.toFixed(2), z: +b.z.toFixed(2), yaw: +b.yaw.toFixed(2), hu: +b.hu.toFixed(2), hd: +b.hd.toFixed(2), h: +b.h.toFixed(2), tip: +b.tip.toFixed(2), lying: b.lying, rest: b.rest, y: +(b.y - b.R.y).toFixed(2) })) : []; }
+export function bodies() { const c = G.carts; return c ? c.bodies.filter(b => b.keep !== false).map(b => ({ i: b.i, kind: b.kind, type: b.type, M: +b.M.toFixed(1), load: b.load, x: +b.x.toFixed(2), z: +b.z.toFixed(2), yaw: +b.yaw.toFixed(2), hu: +b.hu.toFixed(2), hd: +b.hd.toFixed(2), h: +b.h.toFixed(2), tip: +b.tip.toFixed(2), lying: b.lying, rest: b.rest, y: +(b.y - b.R.y).toFixed(2) })) : []; }
 // Set one down somewhere else (for a film or a test), facing yaw, at rest; what rides on it goes with it.
 export function putBody(i, x, z, yaw) {
   const c = G.carts, b = c.bodies[i], dx = x - b.x, dz = z - b.z;

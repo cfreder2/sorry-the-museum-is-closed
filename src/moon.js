@@ -22,6 +22,7 @@ import { moonBasePlan, buildMoonBase, opening, SHAFT, PAD, TUN, MOUTH } from './
 import { trackPlan, buildTrack, onTrack, bankAt } from './moontrack.js';      // (the track the mice built you, in the jump park)
 import { buildDomeInside } from './moondome.js';      // (the museum's room, under the dome)
 import { Beacon } from './moonfleet.js';      // (the saucer over the museum, the crystal rising up its beam)
+import { groundsPlan, buildGrounds, paved, CARPET } from './moongrounds.js';      // (the forecourt, the long water, the mice's sculpture garden)
 
 export const MOON_G = 9.8 / 6;
 export const DOME = { x: 0, z: -22, R: 16, IN: 15.75, OUT: 16.25, WALL: 4.8, DOOR_W: 5, DOOR_H: 3.0, PORCH: 3.4 };      // (WALL: the drum, tall enough for the art with room above and below it: src/moondome.js)
@@ -85,8 +86,13 @@ export function moonH(x, z) {
     else if (d < 2.4) h += rim * Math.exp(-Math.pow((d - 1) / 0.42, 2));
   }
   for (const [hx, hz, R, dep] of HOLES) { const dx = x - hx, dz = z - hz; if (dx * dx + dz * dz < R * R) { const d = Math.sqrt(dx * dx + dz * dz) / R; h -= dep * Math.sqrt(1 - d * d * d * d); } }
-  const m = Math.max(Math.abs(x), Math.abs(z));
-  if (m > 225) h += m < 300 ? Math.pow((m - 225) / 65, 2) * 24 : 32 - Math.min(32, (m - 300) * 0.045);   // the wall of the great crater round it all
+  const ax = Math.abs(x), az = Math.abs(z), m = Math.max(ax, az);
+  if (m > 225) {      // the wall of the great crater round it all: rounder at the corners, its rim higher and lower round it, the inner face slumped into terraces
+    const r4 = Math.sqrt(Math.sqrt(ax ** 4 + az ** 4)), w = Math.max(m, r4 * 0.97 + m * 0.03), a = Math.atan2(x, -z);
+    const A = 1 + 0.2 * Math.sin(a * 3 + 1.1) + 0.12 * Math.sin(a * 7 + 2.3) + 0.06 * Math.sin(a * 13 + 0.4);
+    if (w < 300) { const u = Math.max(0, (w - 225) / 75), st = u * 4, f = Math.floor(st), steps = (f + smooth(0.55, 1, st - f)) / 4; h += 32 * A * (0.55 * u * u + 0.45 * steps * u); }
+    else h += 32 * A - Math.min(32 * A, (w - 300) * 0.045);
+  }
   return Math.max(-0.85, h);
 }
 
@@ -158,6 +164,7 @@ export function moonPlan(nArts = 12, opts = {}) {
   // jump can carry a toy sideways into it, src/voyage.js keeps it in)
   const inTop = r => D.WALL + Math.sqrt(Math.max(0, D.IN * D.IN - r * r));
   P.slabs.push(shell(D.x, D.z, 0, D.IN, r => inTop(r) + 0.35, 0.4, { skin: 'ceiling' }));
+  groundsPlan(P);      // (outside: the sculptures, the gates' legs and arches, the banners' poles: src/moongrounds.js)
   // inside: the furniture (src/moondome.js), in short pieces so their boxes keep close to it. A thing in a bay is placed in
   // that bay's frame: u along the wall (to the right, facing it), w out from it into the room.
   const L = domeLayout(nArts);
@@ -248,7 +255,7 @@ function regolith() {
 const gN = fbm(44), mN = fbm(61);
 export function groundColour(x, z, y) {
   const w = gN(x * 0.012 + 9, z * 0.012 + 9, 3), mare = smooth(0.46, 0.64, mN(x * 0.0045 + 3, z * 0.0045 + 7, 2));
-  let k = (1.02 + 0.34 * w) * (1 - 0.3 * mare) + Math.max(0, y - 0.6) * 0.05 - Math.max(0, -y) * 0.06;
+  let k = (1.02 + 0.34 * w) * (1 - 0.3 * mare) + Math.min(0.3, Math.max(0, y - 0.6) * 0.05) - Math.max(0, -y) * 0.06;      // (the rims a little brighter; the great crater's wall no brighter than a rim)
   // the bigger craters' rays: streaks of bright ejecta flung out across the plain, and a bright apron round the rim
   for (let i = 0; i < RAYED.length; i++) { const c = RAYED[i], dx = x - c[0], dz = z - c[1], d = Math.sqrt(dx * dx + dz * dz) / c[2];
     if (d < 0.85 || d > 7.5) continue;
@@ -280,6 +287,7 @@ function terrain(size, seg, drop = null, rep = 60, tex, cut = null) {
   }
   // The shadows, baked in: from each point, along the ground towards the low Sun; where the ground rises over the line to it
   // (a crater's far rim, the wall of a bowl, a ridge) the point is in shadow, near black, as on the Moon (no air, no fill).
+  // (Out past the crater's wall, on the far ground, a shade lighter: the wall's long shadow there read as a black lake.)
   { const N = seg + 1, x0 = p.getX(0), z0 = p.getZ(0), d = (p.getX(1) - x0) || size / seg, dz = (p.getZ(N) - z0) || size / seg;
     const H = new Float32Array(N * N); for (let i = 0; i < N * N; i++) H[i] = p.getY(i);
     const at = (x, z) => { const fx = (x - x0) / d, fz = (z - z0) / dz; if (fx < 0 || fz < 0 || fx >= N - 1 || fz >= N - 1) return -1e9; const ix = fx | 0, iz = fz | 0, tx = fx - ix, tz = fz - iz, k = iz * N + ix; return (H[k] * (1 - tx) + H[k + 1] * tx) * (1 - tz) + (H[k + N] * (1 - tx) + H[k + N + 1] * tx) * tz; };
@@ -287,7 +295,7 @@ function terrain(size, seg, drop = null, rep = 60, tex, cut = null) {
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), z = p.getZ(i), y = p.getY(i); let occ = 0;
       for (let t = step; t <= reach && occ < 1; t += step) { const h = at(x + SUN_X * t, z + SUN_Z * t); if (h < -1e8) break; occ = Math.max(occ, smooth(0.0, 0.22 + step * 0.04, h - (y + t * SUN_T + 0.04))); }
-      if (occ > 0) { const f = 1 - 0.88 * occ; col[i * 3] *= f; col[i * 3 + 1] *= f; col[i * 3 + 2] *= f; }
+      if (occ > 0) { const f = 1 - (drop ? 0.72 : 0.88) * occ; col[i * 3] *= f; col[i * 3 + 1] *= f; col[i * 3 + 2] *= f; }
     } }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.computeVertexNormals();
@@ -331,28 +339,53 @@ function rockGeo(seed = 5, ao = false) {
   return g;
 }
 
-// The mountains of the far side of the great crater, round the whole horizon (the owner, 2026-12-05: "Improve the landscape
-// of the entire scene"): a ring of peaks well past the crater's wall, ridged and sharp, grey in the low Sun, one mesh.
-function mountains(lowmem) {
-  const NA = lowmem ? 240 : 480, R0 = 1150, R1 = 1900, rows = [0, 0.1, 0.22, 0.34, 0.46, 0.6, 0.78, 1], n = fbm(83), m = fbm(17);
-  const pos = [], col = [], idx = [];
+// The highlands beyond the great crater, round the whole horizon (the owner, 2026-12-08: "The moon background mountains in
+// the distance look off": they were thin grey cones, cut-outs on the skyline). Now as the Apollo pictures have them: soft,
+// rounded massifs, worn smooth by the ages, kilometres off and hundreds of metres high, crowding one behind another to a
+// far skyline of higher ground; grey, a little warmer or cooler from one to the next, the regolith's grain on them (the
+// ground's own program); lit hard by the low Sun on the faces that turn to it, and black on the others and in the shadows
+// they throw across each other (baked, as the plain's are: no air, no fill). One mesh, a grid round the horizon.
+function mountains(lowmem, tex) {
+  const NA = lowmem ? 320 : 600, NR = lowmem ? 26 : 40, R0 = 820, R1 = 2900, rad = j => R0 + (R1 - R0) * Math.pow(j / NR, 1.5);
+  const n = fbm(83), q = fbm(29), w = fbm(53);
+  let sd = 4049; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  // the massifs: [x, z, radius, height, stretch, and the cosine and sine of its turn], nearer ones lower, the far ones the great heights
+  const MS = [];
+  for (let i = 0; i < 64; i++) { const a = r() * TAU, f = Math.pow(r(), 0.8), d = 1300 + f * 1400, s = 380 + r() * 620, H = s * (0.17 + 0.2 * r()) * (0.42 + 0.68 * f); const k = 1 + r() * 1.3, t = r() * Math.PI; MS.push([Math.sin(a) * d, -Math.cos(a) * d, s, H, k, Math.cos(t), Math.sin(t)]); }
+  const height = (x, z) => {
+    const rr = Math.hypot(x, z);
+    let sum = 0, top = 0;      // (merged softly: the highest, and a little of the rest, so neighbours make a range, not a pile)
+    for (const [mx, mz, s, H, k, c, sn] of MS) { const dx = x - mx, dz = z - mz, L = s * k; if (dx > L || dx < -L || dz > L || dz < -L) continue; const u = (dx * c + dz * sn) / L, v = (-dx * sn + dz * c) / s, d = Math.sqrt(u * u + v * v); if (d < 1) { const b = 1 - d, h = H * b * b * (3 - 2 * b); sum += h; top = Math.max(top, h); } }
+    const spur = 1 - Math.abs(2 * n(x * 0.0042 + 7, z * 0.0042 + 7, 3) - 1);
+    return -4 + 30 * smooth(R0, 1700, rr) + 130 * smooth(1900, R1, rr) + (top + 0.3 * (sum - top)) * (0.9 + 0.2 * spur) + 30 * (w(x * 0.003 + 2, z * 0.003 + 2, 3) - 0.5) * smooth(R0, 1300, rr);
+  };
+  const N1 = NR + 1, pos = new Float32Array((NA + 1) * N1 * 3), col = new Float32Array((NA + 1) * N1 * 3), uv = new Float32Array((NA + 1) * N1 * 2), Hg = new Float32Array((NA + 1) * N1);
   for (let i = 0; i <= NA; i++) {
-    const a = i / NA * TAU, ca = Math.cos(a), sa = Math.sin(a);
-    const ridge = 1 - Math.abs(2 * n(ca * 2.2 + 5, sa * 2.2 + 5, 4) - 1), big = m(ca * 0.9 + 2, sa * 0.9 + 2, 2);
-    const H = 30 + 230 * Math.pow(ridge, 2.4) * (0.4 + big);
-    for (const u of rows) {
-      const r = R0 + (R1 - R0) * u, prof = u < 0.46 ? Math.pow(u / 0.46, 1.3) : 1 - 0.45 * (u - 0.46) / 0.54;
-      const jag = 1 + 0.3 * (n(ca * 17 + u * 3, sa * 17 - u * 2, 2) - 0.5);
-      const y = -6 + H * prof * jag;
-      pos.push(sa * r, y, -ca * r);
-      const g = (0.42 + 0.3 * n(ca * 24 + u * 2, sa * 24, 2)) * (0.75 + 0.25 * prof); col.push(g, g * 0.98, g * 0.95);
+    const a = i / NA * TAU, sa = Math.sin(a), ca = Math.cos(a);
+    for (let j = 0; j <= NR; j++) {
+      const R = rad(j), x = sa * R, z = -ca * R, y = height(x, z), k = i * N1 + j;
+      pos.set([x, y, z], k * 3); Hg[k] = y; uv.set([x / 150, z / 150], k * 2);
+      // the colour: the plain's where it rises out of it, then highland grey, warmer here, cooler there, the crests paler
+      const g = groundColour(x, z, 0), tone = 0.93 + 0.22 * (q(x * 0.0021 + 5, z * 0.0021 + 5, 3) - 0.5) * 2, warm = q(x * 0.0013 + 11, z * 0.0013 - 4, 2) - 0.5;
+      const hi = smooth(R0 + 80, R0 + 420, R) * (0.98 + 0.1 * smooth(80, 420, y)), b = tone * (1 + 0.1 * smooth(150, 450, y));
+      col.set([g[0] + (b * (1 + 0.05 * warm) - g[0]) * hi, g[1] + (b * 0.975 - g[1]) * hi, g[2] + (b * (0.93 - 0.06 * warm) - g[2]) * hi], k * 3);
     }
   }
-  const NR = rows.length;
-  for (let i = 0; i < NA; i++) for (let j = 0; j < NR - 1; j++) { const a = i * NR + j, b = a + NR; idx.push(a, b, a + 1, a + 1, b, b + 1); }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
+  const idx = [];
+  for (let i = 0; i < NA; i++) for (let j = 0; j < NR; j++) { const a = i * N1 + j, b = a + N1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, std(0x9a9894, { vertexColors: true, roughness: 1, side: THREE.DoubleSide }));
+  // the dark: faces turned from the Sun go black, and so does all that another massif stands between the Sun and
+  const at = (x, z) => { const R = Math.hypot(x, z); if (R < R0 || R >= R1) return -1e9; const fj = NR * Math.pow((R - R0) / (R1 - R0), 1 / 1.5), fi = ((Math.atan2(x, -z) + TAU) % TAU) / TAU * NA, i0 = Math.floor(fi), j0 = Math.min(NR - 1, Math.floor(fj)), ti = fi - i0, tj = fj - j0, k = i0 * N1 + j0; return (Hg[k] * (1 - tj) + Hg[k + 1] * tj) * (1 - ti) + (Hg[k + N1] * (1 - tj) + Hg[k + N1 + 1] * tj) * ti; };
+  const nrm = geo.attributes.normal, step = lowmem ? 34 : 26;
+  for (let k = 0; k < Hg.length; k++) {
+    const x = pos[k * 3], y = pos[k * 3 + 1], z = pos[k * 3 + 2];
+    const face = smooth(-0.04, 0.16, nrm.getX(k) * SUN.x + nrm.getY(k) * SUN.y + nrm.getZ(k) * SUN.z);
+    let occ = 0; for (let t = step; t < 1400 && occ < 1; t += step) { const h = at(x + SUN_X * t, z + SUN_Z * t); if (h < -1e8) break; occ = Math.max(occ, smooth(0, 6, h - (y + t * SUN_T))); }
+    const f = 0.05 + 0.95 * Math.min(face, 1 - occ); col[k * 3] *= f; col[k * 3 + 1] *= f; col[k * 3 + 2] *= f;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const mesh = new THREE.Mesh(geo, detailed(std(0xffffff, { map: tex, vertexColors: true, roughness: 1 })));
   mesh.name = 'far mountains'; mesh.frustumCulled = false; return mesh;
 }
 
@@ -382,7 +415,7 @@ export function makeHalos(list) {
 // light washing up it low down; tall arched windows round the drum, the warm red room and the gilt of a frame in each; a
 // cornice and a plinth; a lantern on the crown, lit, a copper cap and a crystal on it; lamps set in the ground round the
 // foot washing up the pilasters; the Earth's blue-white on the side that faces it, and a rim of it round the silhouette
-// against the black. The porch: a portico of columns, an entablature under the sign, a pediment over it, marble steps.
+// against the black. The porch: a portico of columns, an entablature under the sign, a pediment over it; its floor the forecourt's paving.
 // No light of its own (emissive, additive and painted only); the lamps come up with setLights.
 function domeOutside(d, D, lampMat, P, halos) {
   const R = D.OUT, Y0 = D.WALL, NB = 22, span = TAU - 2 * DOOR_A, mats = [];
@@ -456,7 +489,7 @@ function domeOutside(d, D, lampMat, P, halos) {
     ribs.push(new THREE.CylinderGeometry(0.2, 0.24, 0.07, 12).translate(sx * r, 0.035, sz * r)); fixtures.push(new THREE.CylinderGeometry(0.13, 0.13, 0.08, 10).translate(sx * r, 0.045, sz * r));
     pools.push(new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2).translate(sx * (R + 0.9), 0.03, sz * (R + 0.9)));
     halos.push([D.x + sx * (R + 0.75), 0.3, D.z + sz * (R + 0.75), 1.1, 0.9, 0.62, 0.34, 1]); }
-  // ---- the portico: four columns, an entablature under the sign, a pediment over it, marble steps before the door
+  // ---- the portico: four columns, an entablature under the sign, a pediment over it
   const pw = D.DOOR_W / 2, pz0 = R - 0.2, pz1 = R + D.PORCH, cz = pz1 - 0.35;
   stoneParts.push(
     new THREE.BoxGeometry(0.3, D.DOOR_H + 0.3, pz1 - pz0).translate(-pw - 0.15, (D.DOOR_H + 0.3) / 2, (pz0 + pz1) / 2),
@@ -473,9 +506,7 @@ function domeOutside(d, D, lampMat, P, halos) {
   for (const sx of [-1, 1]) { fixtures.push(new THREE.SphereGeometry(0.17, 12, 8).translate(sx * 4.2, 3.95, cz + 0.1)); ribs.push(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 6).translate(sx * 4.2, 3.72, cz + 0.1)); halos.push([D.x + sx * 4.2, 3.95, D.z + cz + 0.15, 2.6, 0.9, 0.66, 0.36, 1]); }
   fixtures.push(new THREE.SphereGeometry(0.16, 12, 8).translate(0, 5.8, cz + 0.08));      // (a lamp in the pediment's brass ring)
   halos.push([D.x, 5.8, D.z + cz + 0.2, 1.8, 0.7, 0.5, 0.26, 1], [D.x, 1.7, D.z + pz1 - 0.6, 5.0, 0.32, 0.2, 0.1, 1]);      // (and the warm of the open door)
-  const steps = canvasTex(256, 64, (x, w, h) => { x.fillStyle = '#ece6da'; x.fillRect(0, 0, w, h); for (let i = 0; i < 300; i++) { x.fillStyle = `rgba(150,140,125,${0.08 + rnd() * 0.12})`; x.fillRect(rnd() * w, rnd() * h, 3, 1); } x.fillStyle = 'rgba(90,80,64,0.65)'; x.fillRect(0, h * 0.48, w, 2); x.fillRect(0, h - 3, w, 3); x.fillStyle = 'rgba(255,252,240,0.9)'; x.fillRect(0, h * 0.5, w, 2); x.fillRect(0, 0, w, 2); });
-  const stepMat = std(0xffffff, { map: steps, roughness: 0.4, emissive: 0x2a2620, emissiveIntensity: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); mats.push(stepMat);
-  const st = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 1.4).rotateX(-Math.PI / 2).translate(0, 0.012, pz1 + 0.68), stepMat); st.renderOrder = 0; d.add(st);
+  // (no steps drawn before the door: the porch is paved with the forecourt, flush, as the toy drives it: src/moongrounds.js)
   d.add(new THREE.Mesh(mergeGeometries(stoneParts.map(q => q.index ? q.toNonIndexed() : q)), stone));
   d.add(new THREE.Mesh(mergeGeometries(ribs.map(q => q.index ? q.toNonIndexed() : q)), brass));
   d.add(new THREE.Mesh(mergeGeometries(fixtures.map(q => q.index ? q.toNonIndexed() : q)), lampMat));
@@ -505,7 +536,7 @@ export function buildMoon(P, nArts = 12, opts = {}) {
   const hole = m => (x0, x1, z0, z1) => (x1 > TUN.open - m && x0 < TUN.x1 + m && z1 > TUN.z0 - m && z0 < TUN.z1 + m) || (Math.max(Math.abs(Math.max(x0, Math.min(SHAFT.x, x1)) - SHAFT.x), 0) ** 2 + (Math.max(z0, Math.min(SHAFT.z, z1)) - SHAFT.z) ** 2 < (SHAFT.r + m) ** 2);
   const ground = terrain(600, 240, null, 70, tex, (x0, x1, z0, z1) => hole(1.0)((x0 + x1) / 2, (x0 + x1) / 2, (z0 + z1) / 2, (z0 + z1) / 2)); g.add(ground);
   const far = terrain(3000, 75, 300, 300, tex, hole(2)); far.position.y = -0.02; g.add(far);
-  const hills = mountains(opts.lowmem); g.add(hills);
+  const hills = mountains(opts.lowmem, tex); g.add(hills);
   for (const m of [ground.material, far.material]) detailed(m);
   // collars of ground laid round the holes, over the ragged edge the grid leaves (the plain is flat there): the same colour and grain
   { const parts = [], add = geo => { const p = geo.attributes.position, col = new Float32Array(p.count * 3), uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, 0.006); col.set(groundColour(x, z, 0), i * 3); uv[i * 2] = (x + 300) / 600 * 70; uv[i * 2 + 1] = (300 - z) / 600 * 70; } geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); parts.push(geo.index ? geo.toNonIndexed() : geo); };
@@ -549,11 +580,25 @@ export function buildMoon(P, nArts = 12, opts = {}) {
   // a pool of warm light on the floor before it, two benches, and a chandelier of the mice's crystal under the crown.
   const gala = new THREE.Group(); gala.name = 'opening night'; g.add(gala);
   const porchZ = D.z + D.OUT + D.PORCH, carpetL = 13;
-  { const red = canvasTex(64, 512, (x, w, h) => { x.fillStyle = '#7a1018'; x.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '160,30,40' : '60,6,10'},${0.2 + Math.random() * 0.25})`; x.fillRect(Math.random() * w, Math.random() * h, 1, 2); } x.fillStyle = '#d9b25a'; x.fillRect(0, 0, 5, h); x.fillRect(w - 5, 0, 5, h); x.fillStyle = '#5a0a10'; x.fillRect(6, 0, 2, h); x.fillRect(w - 8, 0, 2, h); x.fillStyle = 'rgba(217,178,90,0.8)'; x.fillRect(9, 0, 1, h); x.fillRect(w - 10, 0, 1, h); });
-    red.wrapT = THREE.RepeatWrapping; red.repeat.set(1, 4);
-    const cg = new THREE.PlaneGeometry(2.8, carpetL, 1, 16).rotateX(-Math.PI / 2).translate(D.x, 0, porchZ + carpetL / 2 - 0.2), cp = cg.attributes.position;
-    for (let i = 0; i < cp.count; i++) cp.setY(i, moonH(cp.getX(i), cp.getZ(i)) + 0.025);
-    const carpet = new THREE.Mesh(cg, std(0xffffff, { map: red, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); carpet.renderOrder = 1; gala.add(carpet); }
+  // the carpet: unbroken from just inside the door, over the porch and the forecourt, to under the foot of the saucer's
+  // ramp (the owner, 2026-12-08: "the ramp and carpet don't meet"), a brass sill where it meets the ramp and the door; laid
+  // flat on the paving, a hair over it, so the toy's wheels are on it and nothing steps (src/moongrounds.js CARPET)
+  { const CL = CARPET.z1 - CARPET.z0;
+    const red = canvasTex(128, 1024, (x, w, h) => { x.fillStyle = '#7a1018'; x.fillRect(0, 0, w, h);
+      for (let i = 0; i < 5200; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '168,34,44' : '58,6,10'},${0.12 + Math.random() * 0.22})`; x.fillRect(Math.random() * w, Math.random() * h, 1, 1 + Math.random() * 3); }      // (the pile)
+      x.fillStyle = '#d9b25a'; x.fillRect(0, 0, 8, h); x.fillRect(w - 8, 0, 8, h); x.fillStyle = '#4e080d'; x.fillRect(8, 0, 3, h); x.fillRect(w - 11, 0, 3, h);
+      x.fillStyle = 'rgba(217,178,90,0.85)'; for (let y = 0; y < h; y += 16) for (const cx of [17, w - 17]) { x.beginPath(); x.moveTo(cx, y); x.lineTo(cx + 4, y + 8); x.lineTo(cx, y + 16); x.lineTo(cx - 4, y + 8); x.closePath(); x.fill(); }      // (a gold chain of lozenges inside the border)
+      x.fillRect(23, 0, 1, h); x.fillRect(w - 24, 0, 1, h); });
+    red.wrapT = THREE.RepeatWrapping; red.repeat.set(1, CL / 5.5);
+    const cg = new THREE.PlaneGeometry(CARPET.half * 2, CL, 1, 24).rotateX(-Math.PI / 2).translate(D.x, 0, (CARPET.z0 + CARPET.z1) / 2), cp = cg.attributes.position;
+    for (let i = 0; i < cp.count; i++) cp.setY(i, moonH(cp.getX(i), cp.getZ(i)) + 0.014);
+    const carpet = new THREE.Mesh(cg, std(0xffffff, { map: red, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); carpet.renderOrder = 1; carpet.name = 'red carpet'; gala.add(carpet);
+    // the brass: a low wedge at the ramp's foot (from the carpet up to the ramp's deck, so its edge is no step), a rod at the door
+    const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0.34, 0); sh.lineTo(0.34, 0.07); sh.closePath();
+    const wedge = new THREE.ExtrudeGeometry(sh, { depth: CRAFT.RAMP_W + 0.08, bevelEnabled: false }).translate(0, 0, -(CRAFT.RAMP_W + 0.08) / 2).rotateY(-Math.PI / 2).translate(D.x, 0.012, SAUCER.z - CRAFT.HINGE - CRAFT.RUN - 0.33);
+    const rod = new THREE.CylinderGeometry(0.018, 0.018, CARPET.half * 2 + 0.06, 8).rotateZ(Math.PI / 2).translate(D.x, 0.02, CARPET.z0 + 0.04);
+    const sill = std(0xc9a24e, { metalness: 0.75, roughness: 0.32, emissive: 0x2a1c06, emissiveIntensity: 0.6 }); extraMats.push(sill);
+    gala.add(new THREE.Mesh(mergeGeometries([wedge.toNonIndexed(), rod.toNonIndexed()].map(q => { q.deleteAttribute('uv'); return q; })), sill)); }
   const brass = std(0xc9a24e, { metalness: 0.75, roughness: 0.3 }), posts = [], lampHeads = [];
   const rope = [], cpools = [], line = { [-1]: [], [1]: [] };
   for (let z = porchZ + 2.5; z < porchZ + carpetL; z += 3.4) for (const sx of [-1, 1]) { const x = D.x + sx * 1.9, y = moonH(x, z); posts.push(new THREE.CylinderGeometry(0.035, 0.05, 1.5, 8).translate(x, y + 0.75, z), new THREE.CylinderGeometry(0.12, 0.12, 0.04, 12).translate(x, y + 0.02, z), new THREE.CylinderGeometry(0.09, 0.05, 0.1, 10).translate(x, y + 1.47, z)); lampHeads.push(new THREE.SphereGeometry(0.13, 12, 8).translate(x, y + 1.6, z)); P.obstacles.push({ x0: x - 0.14, x1: x + 0.14, z0: z - 0.14, z1: z + 0.14, y0: -1, y1: y + 1.75, post: true });
@@ -629,7 +674,7 @@ export function buildMoon(P, nArts = 12, opts = {}) {
   const pebbles = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), std(0x908e8a, { roughness: 1, flatShading: true }), 700);
   { const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), e = new THREE.Euler(); let s = 5;
     const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-    for (let i = 0; i < 700; i++) { const x = (r() * 2 - 1) * 250, z = (r() * 2 - 1) * 250; if (Math.hypot(x - D.x, z - D.z) < D.OUT + 1 || opening(x, z) || Math.hypot(x - SHAFT.x, z - SHAFT.z) < SHAFT.r + 1 || Math.hypot(x - PAD.x, z - PAD.z) < PAD.r + 0.5) { i--; continue; } const k = 0.05 + r() * 0.12; e.set(r() * 3, r() * 3, r() * 3); Q.setFromEuler(e); M.compose(V.set(x, moonH(x, z) + 0.005, z), Q, S.set(k, k * 0.35, k * 0.8)); pebbles.setMatrixAt(i, M); } }
+    for (let i = 0; i < 700; i++) { const x = (r() * 2 - 1) * 250, z = (r() * 2 - 1) * 250; if (Math.hypot(x - D.x, z - D.z) < D.OUT + 1 || paved(x, z) || opening(x, z) || Math.hypot(x - SHAFT.x, z - SHAFT.z) < SHAFT.r + 1 || Math.hypot(x - PAD.x, z - PAD.z) < PAD.r + 0.5) { i--; continue; } const k = 0.05 + r() * 0.12; e.set(r() * 3, r() * 3, r() * 3); Q.setFromEuler(e); M.compose(V.set(x, moonH(x, z) + 0.005, z), Q, S.set(k, k * 0.35, k * 0.8)); pebbles.setMatrixAt(i, M); } }
   g.add(pebbles);
   // the holes in the cheese, drawn over the ground's dip in them (its grid is too coarse for their clean round edges): a
   // smooth bowl, deeper gold in the middle, a soft shadow inside the lip on the side away from the low sun
@@ -673,17 +718,19 @@ export function buildMoon(P, nArts = 12, opts = {}) {
   const base = buildMoonBase(P, { ...opts, ground: moonH }); g.add(base.surface, base.cave);
   // the beacon over the museum: a saucer on a beam down to the lantern, crystal rising up it (src/moonfleet.js); the glows
   const beacon = new Beacon({ top: outside.top, lowmem: opts.lowmem }); g.add(beacon.group);
+  // the grounds: the forecourt, the long water, the mice's sculptures and gates, the banners, the lit ways in (src/moongrounds.js)
+  const grounds = buildGrounds(g, { tex, groundColour, ground: moonH, lampMat, halos, sun: SUN, earth: EARTH_DIR, lowmem: opts.lowmem });
   const halo = makeHalos(halos); g.add(halo);
-  const fresh = [...outside.mats, ...beacon.materials, halo.material, ...(gala.userData.fresh || []), ...extraMats];      // (new tonight: warmed before they are first seen, src/voyage.js)
+  const fresh = [...outside.mats, ...beacon.materials, halo.material, ...(gala.userData.fresh || []), ...extraMats, ...grounds.mats];      // (new tonight: warmed before they are first seen, src/voyage.js)
 
   return {
-    group: g, fresh, beacon, halo, terrainMats: [ground.material, far.material, g.userData.collarMat], dome: d, base, track, heavy: [ground, far, ...rockSets.map(q => q.m), pebbles, track.group, hills], sign, board, signFront, signBack, light, lampMat, ceilMat, wallInMat, doorLamp, shelfSpots, cabSpots, layout: L, room, hang: room.hang,
+    group: g, fresh, beacon, halo, terrainMats: [ground.material, far.material, g.userData.collarMat, hills.material, ...grounds.terrainMats], dome: d, base, track, heavy: [ground, far, ...rockSets.map(q => q.m), pebbles, track.group, hills, grounds.group], sign, board, signFront, signBack, light, lampMat, ceilMat, wallInMat, doorLamp, shelfSpots, cabSpots, layout: L, room, hang: room.hang,
     // the sign turns over: 0 closed, 1 open
     setSign(k) { const e = k * k * (3 - 2 * k); board.rotation.y = e * Math.PI; board.position.y = Math.sin(e * Math.PI) * 0.25; signBack.emissiveIntensity = 0.25 + 0.6 * e; },
     // the searchlights sweeping (Reduce motion: still, crossed); the galaxy map turning, the armillary (src/moondome.js)
-    update(dt, t, calm, cam, pxH) { room.update(dt, t, calm, cam, pxH); beacon.update(dt, calm, cam, pxH); const hu = halo.userData.u; hu.uT.value = t; hu.uCalm.value = calm ? 1 : 0; if (cam) hu.uScale.value = (pxH || 720) / 2 / Math.tan(cam.fov * Math.PI / 360); searchU.t.value += dt * (calm ? 0.1 : 1); for (const B of beams) { const a = calm ? 0.35 : 0.42 * Math.sin(t * 0.23 + B.ph), b = calm ? 0.1 : 0.18 * Math.cos(t * 0.31 + B.ph); B.b.rotation.set(b, 0, (B.ph ? 1 : -1) * 0.18 + a); } },
+    update(dt, t, calm, cam, pxH) { room.update(dt, t, calm, cam, pxH); grounds.update(dt); beacon.update(dt, calm, cam, pxH); const hu = halo.userData.u; hu.uT.value = t; hu.uCalm.value = calm ? 1 : 0; if (cam) hu.uScale.value = (pxH || 720) / 2 / Math.tan(cam.fov * Math.PI / 360); searchU.t.value += dt * (calm ? 0.1 : 1); for (const B of beams) { const a = calm ? 0.35 : 0.42 * Math.sin(t * 0.23 + B.ph), b = calm ? 0.1 : 0.18 * Math.cos(t * 0.31 + B.ph); B.b.rotation.set(b, 0, (B.ph ? 1 : -1) * 0.18 + a); } },
     // the house lights: 0 the night light, 1 open
-    setLights(k) { outside.setLights(k); halo.userData.u.uOpen.value = k; if (gala.userData.poolMat) gala.userData.poolMat.color.setRGB(0.1 + 0.5 * k, 0.08 + 0.38 * k, 0.05 + 0.22 * k); if (gala.userData.chM) gala.userData.chM.emissiveIntensity = 0.6 + 1.4 * k; light.intensity = 30 + 170 * k; lampMat.color.setRGB(0.5 + 2.2 * k, 0.45 + 1.8 * k, 0.35 + 1.1 * k); room.lights(k); wallInMat.emissiveIntensity = 0.5 + 0.5 * k; void ceilMat; },
+    setLights(k) { outside.setLights(k); grounds.setLights(k); halo.userData.u.uOpen.value = k; if (gala.userData.poolMat) gala.userData.poolMat.color.setRGB(0.1 + 0.5 * k, 0.08 + 0.38 * k, 0.05 + 0.22 * k); if (gala.userData.chM) gala.userData.chM.emissiveIntensity = 0.6 + 1.4 * k; light.intensity = 30 + 170 * k; lampMat.color.setRGB(0.5 + 2.2 * k, 0.45 + 1.8 * k, 0.35 + 1.1 * k); room.lights(k); wallInMat.emissiveIntensity = 0.5 + 0.5 * k; void ceilMat; },
   };
 }
 
@@ -701,12 +748,16 @@ export class Dust {
     this.points.frustumCulled = false; this.live = 0;
   }
   puff(x, y, z, vx, vy, vz, size = 0.08, life = 3) {
+    if (!Dust.bare(x, z)) return;      // (dust only off bare regolith: none from the carpet, the forecourt's stone, the glass, the pad, the dome's floor)
     const i = this.next; this.next = (this.next + 1) % this.n;
     this.p.set([x, y, z], i * 3); this.v.set([vx, vy, vz], i * 3); this.life[i] = life; this.max[i] = life; this.sz[i] = size;
   }
   burst(x, y, z, n, speed, size = 0.1) {
     for (let k = 0; k < n; k++) { const a = Math.random() * TAU, s = speed * (0.4 + Math.random() * 0.8); this.puff(x + Math.cos(a) * 0.1, y + 0.02, z + Math.sin(a) * 0.1, Math.cos(a) * s, speed * (0.3 + Math.random() * 0.8), Math.sin(a) * s, size * (0.6 + Math.random() * 0.9), 2 + Math.random() * 2.5); }
   }
+  /** Is the ground here bare regolith, that dust can be thrown up from? (The owner, 2026-12-08: "when driving on the carpet,
+   *  it should not show the moon dust.") */
+  static bare(x, z) { return !paved(x, z) && Math.hypot(x - DOME.x, z - DOME.z) > DOME.OUT + 0.4 && !opening(x, z) && Math.hypot(x - PAD.x, z - PAD.z) > PAD.r + 0.3; }
   update(dt, g = MOON_G, ground = moonH) {
     let live = 0;
     for (let i = 0; i < this.n; i++) {
@@ -729,7 +780,7 @@ export class Dust {
 // tread behind the back wheels that stay, as tracks on the Moon do, with no wind to fill them. One instanced strip of
 // short pieces in a ring: the oldest go when it comes round (faded out over the last of them, not popped). Deeper and
 // darker on the soft plain than on the mice's packed track; wider and darker where the car slides; a gap where it flew,
-// and a scuff where it came down. None on the carpet, the porch, the pad, the ramp's deck, or in the dome.
+// and a scuff where it came down. None on the carpet, the forecourt's stone and glass, the porch, the pad, the ramp's deck, or in the dome.
 export class TyreTracks {
   constructor(n = 4000) {
     this.n = n; this.i = 0; this.seq = 0; this.prev = null;
@@ -768,11 +819,7 @@ export class TyreTracks {
   }
   // where the ground takes a mark (and how well): 0 none, else how deep
   static soft(x, z) {
-    const D = DOME;
-    if (Math.hypot(x - D.x, z - D.z) < D.OUT + 0.4) return 0;                                              // the dome
-    const pz1 = D.z + D.OUT + D.PORCH; if (Math.abs(x - D.x) < D.DOOR_W / 2 + 0.6 && z < pz1 + 0.2) return 0;   // its porch
-    if (Math.abs(x - D.x) < 1.6 && z > pz1 - 0.4 && z < pz1 + 13) return 0;                                  // the red carpet
-    if (opening(x, z) || Math.hypot(x - PAD.x, z - PAD.z) < PAD.r + 0.3) return 0;                            // the ramp's deck; the pad
+    if (!Dust.bare(x, z)) return 0;                                                                          // the dome, the forecourt, its porch, the carpet, the glass; the ramp's deck; the pad
     return onTrack(x, z) ? 0.45 : 1;                                                                         // the mice's track is packed hard
   }
   _put(x0, z0, x1, z1, w, a, kind) {

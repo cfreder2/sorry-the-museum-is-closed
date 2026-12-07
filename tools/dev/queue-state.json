@@ -1,59 +1,24 @@
 {
  "assigned": {
-  "30709": {
-   "room": "G161",
-   "port": 8936,
-   "at": "2026-12-07T12:15"
+  "49195": {
+   "room": "G142",
+   "port": 8951,
+   "at": "2026-12-07T16:46"
   },
-  "46472": {
-   "room": "G135",
-   "port": 8931,
-   "at": "2026-12-07T02:10"
-  },
-  "49702": {
-   "room": "F1-library",
-   "port": 8935,
-   "at": "2026-12-07T12:15"
-  },
-  "64724": {
-   "room": "G289",
-   "port": 8939,
-   "at": "2026-12-07T12:15"
-  },
-  "72801": {
-   "room": "G264",
-   "port": 8938,
-   "at": "2026-12-07T12:15"
-  },
-  "76816": {
-   "room": "G141",
-   "port": 8941,
-   "at": "2026-12-07T12:15"
-  },
-  "81564": {
-   "room": "G262",
-   "port": 8937,
-   "at": "2026-12-07T12:15"
-  },
-  "142526": {
-   "room": "G140",
-   "port": 8940,
-   "at": "2026-12-07T12:15"
-  },
-  "146701": {
+  "56905": {
    "room": "G200",
-   "port": 8942,
-   "at": "2026-12-07T12:18"
+   "port": 8949,
+   "at": "2026-12-07T16:46"
   },
-  "158485": {
-   "room": "G108",
-   "port": 8930,
-   "at": "2026-12-07T02:10"
+  "100829": {
+   "room": "G262",
+   "port": 8950,
+   "at": "2026-12-07T16:46"
   }
  },
  "skipped": {
   "561": "people are the picture and must stay in it (a child; courtship); the man failed three passes as a doll; without them the show was props standing by the wall. Built work kept on branch worktree-agent-afe875c595cf062e7 (4afcdd3 with the figure, 8f87d62 without). Gallery 212 went to Heda 257286 instead, 2026-12-04",
   "97910": "a man being shot, a wounded horse and gunfire from an unseen Sioux attacker, in a frontier myth the museum calls mythologized; everything beside the figures is part of the ambush, so no show and no escapee"
  },
- "port": 8942
+ "port": 8951
 }
