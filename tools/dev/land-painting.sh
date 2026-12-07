@@ -24,6 +24,7 @@ case "$R" in *PASS*) ;; *) echo "NOT DEPLOYED: the check did not pass"; exit 1;;
 node tools/dev/pvs-stale.mjs 8871 >/dev/null 2>&1 || echo "WARNING: data/pvs.json is stale: remake it (node tools/dev/pvs.mjs 8871) and land it"
 cur=$(grep -o "^const BUILD = '[^']*'" src/main.js | grep -o "[0-9.]*[0-9]"); n=${cur##*.}; next="${cur%.*}.$((n + 1))"
 sed -i '' "s/^const BUILD = '$cur'/const BUILD = '$next'/" src/main.js
+node tools/dev/stamp.mjs >/dev/null      # (every module stamped into index.html with its hash, after the bump: a browser never mixes two builds)
 git commit -qam "Bump build $next: $3
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
