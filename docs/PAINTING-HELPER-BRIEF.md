@@ -109,8 +109,8 @@ The game is played by children, classrooms and people of every background and fa
   mark clear of the surface behind it, or paint the light into the surface itself.
 - **Soft floor shadows**: `L.blobs(n, { fade: true })` if you want a blob's darkness to follow the `k` you pass to
   `set()` (without `fade` every blob is full strength). Blobs are guarded like everything added with `L.add`.
-- **Neighbours hung low**: a tall portrait next door can come down to 0.8 m, and anything of yours in front of it
-  from a low side camera is cut by the guard. Keep the scene small or to the clear side.
+- **Neighbours hung low**: a tall portrait next door can come down to 0.8 m, and anything of yours within 40 cm of
+  it, in front of it from a low side camera, is cut by the guard. Keep the scene small or to the clear side.
 - **Lovely from one camera only**: check the low (toy's-eye) and wide room views too.
 - Toy-like figures: stripes too bold and regular, flat cartoon faces. Model softly, as the painter did.
 - **A person brought out as a smooth doll** (three in a row were sent back for it: tube arms, an egg for a head, a
