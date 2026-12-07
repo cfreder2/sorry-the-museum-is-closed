@@ -44,18 +44,19 @@
 // wall an outline measured off his walls, cut flat and given its depth, its face painted once on a canvas (his bricks
 // outlined one by one, his eight-pointed stars, the lattice of six-pointed ones, the blue band with its gold scroll,
 // the rock's streaks), the ground a ragged sheet of his sage with fine grass strokes. The owls, the lizards and the
-// loose bricks are one rig, with the puffs of dust (pale round touches): each owl a flat dark brown body with its
-// folded wings (a few long dark streaks down the breast, the coverts spotted, barred long feathers crossed over the
-// tail), a round head with a face of two discs in its own brown in dark rims, small dark eyes (no glint) and a small
-// hooked beak, two tufts, lids that come down to blink, open wings for flight and a barred tail; each lizard a head,
-// two lengths of body, three of tail and four splayed legs with long-fingered hands. Every form has a fine line round
-// it and no light or shadow is modelled on it, as on the page. Nothing is solid: the toy drives through the ruin. The
-// tallest wall stands 1.2 m, under the frame's rail (1.3 m) and 0.84 m to the left of the picture's middle. The owls
-// come out 0.5 m clear of the frame's sides, a little below its foot, and fly beside it, never across it: low near the
-// ruin, and the owls' wall drawn low enough, that from every camera, the toy's own Low and Inside ones close in front
-// of the picture included, the guard has nothing of them to cut (checked with the toy 1.3 m and 2 m out, across the
-// width of the ruin, arriving and going back). The frame's work allocates nothing; the only objects made while it plays
-// are the few a sound asks for.
+// loose bricks are one rig, with the puffs of dust (pale round touches): each owl as he painted his: flat colour with
+// no light or shade modelled on it, his mauve-brown, a fine dark line round its outline; the folded wing a little
+// darker, with its edge drawn and a few pale spots, a few fine dark streaks down the breast, a round head with a face
+// of two discs a little paler in dark rims, small dark eyes with no glint, a small hooked beak and two tufts; lids that
+// come down to blink, open wings of barred feathers for flight and a barred tail; each lizard a head, two lengths of
+// body, three of tail and four splayed legs with long-fingered hands. Every form has a fine line round it and no light
+// or shadow is modelled on it, as on the page. Nothing is solid: the toy drives through the ruin. The tallest wall
+// stands 1.2 m, under the frame's rail (1.3 m) and 0.84 m to the left of the picture's middle. The owls come out 0.5 m
+// clear of the frame's sides, a little below its foot, and fly beside it, never across it: low near the ruin, and the
+// owls' wall drawn low enough, that from every camera, the toy's own Low and Inside ones close in front of the picture
+// included, the guard has nothing of them to cut (checked with the toy 1.3 m and 2 m out, across the width of the ruin,
+// arriving and going back). The frame's work allocates nothing; the only objects made while it plays are the few a
+// sound asks for.
 //
 // The sounds all have a source here: the owls' hoots (soft, low, the second owl's a little higher, its long last hoot
 // quavering), the bricks' knocks as they land, one low rumble under the clatter, and the faintest brush of wings as they
@@ -440,7 +441,7 @@ lifeFor(92975, {
     { const G = new Ink(); ribbon(G, [V(0, -1, 0), V(0, 1, 0)], 1, V(0, 0, 1), NC.dot, c('#d6bfa2', 0.05), { v: [0.25, 0.75] }); bricks.push(soakAt(G.geo(), -1, 0)); }
     const list = [oa.body, oa.head, oa.wingR, oa.wingL, oa.tail, oa.lid, ob.body, ob.head, ob.wingR, ob.wingL, ob.tail, ob.lid, ...lizardList(lz), ...bricks];
     let verts = 0; for (const q of list) verts += q.attributes.position.count;
-    const rigMat = this.rigMat = pagePaint(atlas, { glow: 0.55, edge: 0.84, soak: 0.45 });
+    const rigMat = this.rigMat = pagePaint(atlas, { glow: 0.55, edge: 0.84, soak: 0.45, flat: 0.68 });
     const rig = this.rig = L.rig(112, verts + 64, rigMat); rig.mesh.name = 'ruin-creatures'; rig.mesh.renderOrder = 5;
     stage.add(rig.mesh);      // (guarded already: L.rig put it through L.add)
     const id = list.map(q => rig.geo(q)); yield 'rig';

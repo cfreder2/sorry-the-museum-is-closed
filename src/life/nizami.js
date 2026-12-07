@@ -30,14 +30,14 @@ const sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 export const INK = '#2a1c18';
 
 // ------------------------------------------------------------------ the material --
-export function pagePaint(map, { glow = 0.5, edge = 0.86, soak = 0.5 } = {}) {
-  const u = { uT: { value: 0 }, uSoak: { value: soak }, uGone: { value: 0 }, uGoneG: { value: new THREE.Vector3() }, uEdge: { value: edge } };
+export function pagePaint(map, { glow = 0.5, edge = 0.86, soak = 0.5, flat = 1.0 } = {}) {
+  const u = { uT: { value: 0 }, uSoak: { value: soak }, uGone: { value: 0 }, uGoneG: { value: new THREE.Vector3() }, uEdge: { value: edge }, uFlat: { value: flat } };
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, map, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1, metalness: 0, emissive: 0xffffff, emissiveIntensity: glow });
   m.userData.u = u;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = 'attribute vec3 aInk; varying vec3 vInk; varying vec3 vObj;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vInk = aInk; vObj = position;');
-    sh.fragmentShader = 'uniform float uT, uSoak, uGone, uEdge; uniform vec3 uGoneG; varying vec3 vInk; varying vec3 vObj;\n' + sh.fragmentShader
+    sh.fragmentShader = 'uniform float uT, uSoak, uGone, uEdge, uFlat; uniform vec3 uGoneG; varying vec3 vInk; varying vec3 vObj;\n' + sh.fragmentShader
       .replace('#include <alphatest_fragment>', /* glsl */`#include <alphatest_fragment>
   bool pgLine = vInk.x > 0.5 && vInk.x < 1.5, pgCard = vInk.x > 1.5;
   if (pgLine && !gl_FrontFacing) discard;                                     // the line: a shell, seen only from inside it
@@ -55,11 +55,14 @@ export function pagePaint(map, { glow = 0.5, edge = 0.86, soak = 0.5 } = {}) {
     if (pgGone > 0.0 && oh * 0.8 + 0.1 < pgGone * 1.02) discard;
   }`)
       .replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
-  if (vInk.x < 0.5) {
+  bool pgOwl = vInk.z > 0.5 && vInk.z < 2.5;
+  if (vInk.x < 0.5 && !pgOwl) {
     float pgF = abs(dot(normalize(normal), normalize(vViewPosition)));
     diffuseColor.rgb *= mix(uEdge, 1.0, smoothstep(0.05, 0.5, pgF));
   }
-  totalEmissiveRadiance *= diffuseColor.rgb;`);
+  totalEmissiveRadiance *= diffuseColor.rgb;`)
+      // (the owls are flat colour, as on the page: no light and shade modelled on them at all)
+      .replace('#include <opaque_fragment>', 'if (vInk.z > 0.5 && vInk.z < 2.5) outgoingLight = diffuseColor.rgb * uFlat;\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => 'nizami';
   return m;
@@ -117,15 +120,15 @@ export function creatures() {
       for (let y = 200; y > 0; y -= 46) { g.fillRect(0, y - 10, 128, 10); }
       g.restore(); path(); line(3.6);
     });
-    // the face: one half of the facial disc, round, in the middle of the cell: pale, fine lines out from the eye, and the
+    // the face: one half of the facial disc, round, in the middle of the cell: plain (the owl's own colour is laid on it), fine lines out from the eye, and the
     // dark rim round its outer edge
     cell(NC.face, () => {
       const cx = 64, cy = 128;
-      g.beginPath(); g.arc(cx, cy, 60, 0, TAU); g.fillStyle = (() => { const r = g.createRadialGradient(cx, cy, 6, cx, cy, 60); r.addColorStop(0, '#d8c6ba'); r.addColorStop(0.7, '#cdb7aa'); r.addColorStop(1, '#b89c90'); return r; })(); g.fill();
+      g.beginPath(); g.arc(cx, cy, 60, 0, TAU); g.fillStyle = '#ffffff'; g.fill();
       g.save(); g.beginPath(); g.arc(cx, cy, 58, 0, TAU); g.clip();
-      g.strokeStyle = 'rgba(92,64,58,0.38)'; g.lineWidth = 1.6; for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; g.beginPath(); g.moveTo(cx + Math.cos(a) * 20, cy + Math.sin(a) * 20); g.lineTo(cx + Math.cos(a) * 56, cy + Math.sin(a) * 56); g.stroke(); }
+      g.strokeStyle = 'rgba(70,46,40,0.22)'; g.lineWidth = 1.4; for (let i = 0; i < 22; i++) { const a = i / 22 * TAU; g.beginPath(); g.moveTo(cx + Math.cos(a) * 26, cy + Math.sin(a) * 26); g.lineTo(cx + Math.cos(a) * 55, cy + Math.sin(a) * 55); g.stroke(); }
       g.restore();
-      g.beginPath(); g.arc(cx, cy, 57, 0, TAU); line(6, '#3e2a27');
+      g.beginPath(); g.arc(cx, cy, 57, 0, TAU); line(5, '#3e2a27');
     });
     // an eye: small and dark, as his owls' are: a fine dark ring, a dark brown iris, a black pupil, no glint
     cell(NC.eye, () => {
@@ -216,43 +219,30 @@ function bodyAt(h, phi, p, n) {
 }
 export function owlGeos(c, { seed = 1, tone = 1, soak = 0, grp = 1 } = {}) {
   let s = seed * 7919 + 17; const R = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-  const K = { mauve: c('#6a4f4c'), breast: c('#86695f'), back: c('#4f3937'), belly: c('#9c8276'), face: c('#a08676'), beak: c('#8e8781'), ink: new THREE.Color(INK), one: new THREE.Color(1, 1, 1) };
-  if (tone !== 1) for (const k of ['mauve', 'breast', 'back', 'belly', 'face']) K[k].multiplyScalar(tone);
+  const K = { mauve: c('#82625e', 0.04), wing: c('#6e534f', 0.04), streak: c('#55392f', 0.04), spot: c('#c4aaa0', 0.04), face: c('#a5857d', 0.04), beak: c('#8e8781'), ink: new THREE.Color(INK), one: new THREE.Color(1, 1, 1) };
+  if (tone !== 1) for (const k of ['mauve', 'wing', 'face', 'spot']) K[k].multiplyScalar(tone);
   const mix = (a, b, k, into) => into.copy(a).lerp(b, clamp(k, 0, 1)), tmp = new THREE.Color(), p = V(), n = V(), q = V();
-  const LINE = 0.0026, out = {};
+  const LINE = 0.0034, out = {};
   const toned = (lo = 0.9, hi = 1.06) => { const t = lo + (hi - lo) * R(); return new THREE.Color(t, t, t); };
 
   // ---- the body, with its folded wings and its feet
   { const G = new Ink(), M = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
     // (lofted along the loft's z, turned upright: the loft's y, "above the axis", is then the back, and below it the front)
     const secs = BODY.map(([h, rx, bk, fr]) => ({ z: h, rx, ry: bk, rb: fr }));
-    loft(G, secs, 18, (P, N, into) => {
-      mix(K.mauve, K.breast, sm((N.z + 0.15) / 0.8), into).lerp(K.back, sm((-N.z - 0.25) / 0.6) * 0.7).lerp(K.belly, sm((0.035 - P.y) / 0.03) * 0.6 * sm((N.z + 0.4) / 0.8));
-    }, { M, hull: LINE, ink: K.ink, seed: 1.1 + seed, cap: 0.2 });
-    const feather = (h, phi, len, hw, cell, droop = 0, back = 0, lift = 0.003, col = null) => {
-      bodyAt(h, phi, p, n); const root = V().copy(p).addScaledVector(n, lift);
-      const d = V(Math.sin(phi) * droop * 0.4, -1, -back).normalize().addScaledVector(n, 0.18).normalize();
-      const tip = root.clone().addScaledVector(d, len), mid = V().lerpVectors(root, tip, 0.5).addScaledVector(n, 0.002);
-      ribbon(G, [root, mid, tip], [hw * 0.7, hw, hw * 0.85], n.clone(), cell, col || toned());
-    };
-    // the breast: his owls are a flat dark brown, plain but for a few long dark streaks down the breast
-    for (let r = 0; r < 3; r++) { const h = 0.125 - r * 0.03, cnt = r === 1 ? 4 : 3; for (let i = 0; i < cnt; i++) { const ph = (i - (cnt - 1) / 2) * 0.42 + (R() - 0.5) * 0.06; feather(h + (R() - 0.5) * 0.004, ph, 0.04 + 0.006 * R(), 0.0125 + 0.0015 * R(), NC.breast, 0, 0.1, 0.0026 + r * 0.0004, toned(0.97, 1.03)); } }
-    // the folded wings down the sides: spotted coverts from the shoulder down, then the long barred feathers laid back
-    // to cross over the tail
+    // flat colour, as he laid it: the body one mauve-brown, the folded wing a little darker, in its fine dark line
+    const inWing = (P, N) => { const ph = Math.abs(Math.atan2(N.x, N.z)); return ph > 0.88 - 0.3 * clamp((0.13 - P.y) / 0.09, 0, 1) && P.y > 0.022 && P.y < 0.138; };
+    loft(G, secs, 18, (P, N, into) => into.copy(inWing(P, N) ? K.wing : K.mauve), { M, hull: LINE, ink: K.ink, seed: 1.1 + seed, cap: 0.2 });
+    // a fine line laid on the form, a little off it: a run of short flat strokes along points of the body
+    const drawn = (pts, w, col) => { for (let i = 0; i < pts.length - 1; i++) { const [h0, f0] = pts[i], [h1, f1] = pts[i + 1]; bodyAt(h0, f0, p, n); const a = V().copy(p).addScaledVector(n, 0.0016); const n0 = n.clone(); bodyAt(h1, f1, p, n); const b = V().copy(p).addScaledVector(n, 0.0016); ribbon(G, [a, b], w, n0.add(n).normalize(), NC.solid, col); } };
+    // the breast: a few fine dark streaks, as he drew them
+    for (let i = 0; i < 9; i++) { const ph = (i % 3 - 1) * 0.36 + (R() - 0.5) * 0.12, h = 0.12 - Math.floor(i / 3) * 0.028 + (R() - 0.5) * 0.008, len = 0.018 + 0.008 * R(); drawn([[h, ph], [h - len * 0.5, ph + (R() - 0.5) * 0.04], [h - len, ph]], 0.0011, K.streak); }
     for (const side of [-1, 1]) {
-      for (let r = 0; r < 3; r++) for (let i = 0; i < 3; i++) {
-        const h = 0.122 - r * 0.026 + (R() - 0.5) * 0.004, ph = side * (1.2 + i * 0.42 + (r % 2 ? 0.2 : 0) + (R() - 0.5) * 0.06);
-        feather(h, ph, 0.036 + 0.006 * R() + r * 0.002, 0.0145 + 0.002 * R(), NC.covert, 0.2, 0.25, 0.0036 + 0.0006 * r);
-      }
-      for (let i = 0; i < 5; i++) {
-        bodyAt(0.064 - i * 0.004, side * (1.75 + i * 0.12), p, n); const root = V().copy(p).addScaledVector(n, 0.007 + i * 0.0009);
-        const d = V(-side * (0.12 + 0.05 * i), -0.62 - 0.03 * i, -1).normalize(), tip = root.clone().addScaledVector(d, 0.07 - i * 0.004);
-        ribbon(G, [root, V().lerpVectors(root, tip, 0.5).addScaledVector(n, 0.003), tip], [0.0085, 0.0095, 0.007], V(side * 0.8, 0.15, -0.3).normalize(), NC.flight, toned(0.88, 1.02));
-      }
-      // the back of the shoulders
-      for (let i = 0; i < 2; i++) feather(0.136 - i * 0.012, side * (2.55 + 0.25 * i), 0.03, 0.013, NC.back, 0, 0.6, 0.0036);
+      // the folded wing's edge, from the shoulder down and back, and the long feathers' lines crossing toward the tail
+      drawn([[0.136, side * 0.95], [0.118, side * 0.8], [0.095, side * 0.72], [0.07, side * 0.74], [0.048, side * 0.9], [0.032, side * 1.3], [0.026, side * 1.9], [0.03, side * 2.5]], 0.0016, K.ink);
+      for (let j = 0; j < 2; j++) drawn([[0.07 - j * 0.014, side * (1.5 + j * 0.25)], [0.05 - j * 0.01, side * (2.1 + j * 0.2)], [0.036 - j * 0.006, side * (2.7 + j * 0.1)]], 0.001, K.streak);
+      // and a few pale spots on it
+      for (let j = 0; j < 6; j++) { bodyAt(0.115 - j * 0.013 + (R() - 0.5) * 0.006, side * (1.1 + (j % 3) * 0.35 + (R() - 0.5) * 0.1), p, n); const cpt = V().copy(p).addScaledVector(n, 0.0018); ribbon(G, [cpt.clone().add(V(0, -0.0028, 0)), cpt.clone().add(V(0, 0.0028, 0))], 0.0028, n.clone(), NC.dot, K.spot, { v: [0.25, 0.75] }); }
     }
-    for (let i = 0; i < 3; i++) feather(0.13 - i * 0.03, Math.PI + (R() - 0.5) * 0.3, 0.034, 0.014, NC.back, 0, 0.5, 0.0038);
     // the feet, gripping the perch's edge in front
     for (const side of [-1, 1]) ribbon(G, [V(side * 0.016, 0.003, 0.004), V(side * 0.0175, 0.003, 0.03)], 0.0115, V(0, 1, 0), NC.talon, K.one);
     out.body = soakAt(G.geo(), soak, grp); }
@@ -260,24 +250,16 @@ export function owlGeos(c, { seed = 1, tone = 1, soak = 0, grp = 1 } = {}) {
   // ---- the head: round, a face of two discs in its own brown with dark rims, small dark eyes, a small hooked beak, two tufts
   { const G = new Ink(), y0 = 0.035;
     loft(G, [{ z: -0.043, y: y0, rx: 0.014, ry: 0.013 }, { z: -0.032, y: y0, rx: 0.036, ry: 0.034, rb: 0.033 }, { z: -0.012, y: y0, rx: 0.047, ry: 0.043, rb: 0.04 }, { z: 0.01, y: y0, rx: 0.047, ry: 0.042, rb: 0.038 }, { z: 0.025, y: y0, rx: 0.04, ry: 0.035, rb: 0.031 }, { z: 0.034, y: y0, rx: 0.028, ry: 0.024, rb: 0.02 }], 16, (P, N, into) => {
-      mix(K.mauve, K.back, sm((N.y - 0.2) / 0.7) * 0.6, into).lerp(K.face, sm((N.z - 0.45) / 0.4) * 0.8);
+      into.copy(K.mauve);
     }, { hull: LINE * 0.9, ink: K.ink, seed: 3.3 + seed, cap: 0.25 });
-    // the crown and nape: small spotted feathers laid back
-    for (let r = 0; r < 4; r++) for (let i = 0; i < 6; i++) {
-      const el = 0.5 + r * 0.28, az = (i - 2.5) * 0.42 + (r % 2 ? 0.2 : 0), cy = Math.cos(el);
-      const dir = V(Math.sin(az) * Math.sin(el), Math.cos(el), Math.cos(az) * Math.sin(el) * -1).normalize();
-      if (dir.z > 0.35) continue;
-      const root = V(dir.x * 0.046, y0 + dir.y * 0.043, dir.z * 0.04 - 0.004).addScaledVector(dir, 0.003), tip = root.clone().add(V(dir.x * 0.004, -0.008 - 0.004 * cy, -0.018));
-      ribbon(G, [root, V().lerpVectors(root, tip, 0.5).addScaledVector(dir, 0.002), tip], [0.007, 0.0085, 0.006], dir, NC.crown, toned());
-    }
     for (const side of [-1, 1]) {
       const fn = V(side * 0.36, 0.06, 1).normalize(), fc = V(side * 0.0195, y0 + 0.002, 0.029);
-      ribbon(G, [fc.clone().add(V(0, -0.0215, 0)), fc.clone().add(V(0, 0.0215, 0))], 0.0215, fn, NC.face, new THREE.Color(0.8, 0.72, 0.68), { v: [0.25, 0.75], lift: 0.002 });      // (his face is the owl's own brown, a little paler)
+      ribbon(G, [fc.clone().add(V(0, -0.0215, 0)), fc.clone().add(V(0, 0.0215, 0))], 0.0215, fn, NC.face, K.face, { v: [0.25, 0.75], lift: 0.002 });      // (his face is the owl's own brown, a little paler)
       const ec = V(OWL.eye[0] * side, OWL.eye[1], OWL.eye[2]), en = V(side * 0.3, 0.05, 1).normalize();
       ribbon(G, [ec.clone().add(V(0, -OWL.eyeR, 0)), ec.clone().add(V(0, OWL.eyeR, 0))], OWL.eyeR, en, NC.eye, K.one, { v: [0.25, 0.75], lift: 0.0015 });
       // a small tuft, up and out
       const tr = V(side * 0.027, y0 + 0.036, -0.002), tt = tr.clone().add(V(side * 0.012, 0.022, -0.004));
-      ribbon(G, [tr, V().lerpVectors(tr, tt, 0.5), tt], [0.0065, 0.006, 0.003], V(side * 0.3, 0.1, 1).normalize(), NC.tuft, toned());
+      ribbon(G, [tr, V().lerpVectors(tr, tt, 0.5), tt], [0.0065, 0.006, 0.003], V(side * 0.3, 0.1, 1).normalize(), NC.solid, K.mauve);
     }
     // the beak: small, hooked, pointing down between the eyes
     loft(G, [{ z: 0, rx: 0.0052, ry: 0.0042 }, { z: 0.006, rx: 0.0042, ry: 0.0036 }, { z: 0.011, rx: 0.0024, ry: 0.0022 }, { z: 0.0145, rx: 0.0008, ry: 0.0008 }], 8, (P, N, into) => mix(K.beak, K.ink, sm((P.y - 0.02) / -0.01) * 0.2, into), { M: new THREE.Matrix4().makeRotationX(1.05).setPosition(0, y0 + 0.002, 0.037), hull: LINE * 0.6, ink: K.ink, seed: 7.1 });
@@ -285,7 +267,7 @@ export function owlGeos(c, { seed = 1, tone = 1, soak = 0, grp = 1 } = {}) {
 
   // ---- a lid (one geometry for both): a disc in the colour of the face, hung from its top, so it is scaled down over the eye
   { const G = new Ink(), r = OWL.eyeR * 1.08;
-    ribbon(G, [V(0, -2 * r, 0), V(0, 0, 0)], r, V(0, 0, 1), NC.lid, mix(K.face, K.mauve, 0.35, new THREE.Color()), { v: [0.25, 0.75] });
+    ribbon(G, [V(0, -2 * r, 0), V(0, 0, 0)], r, V(0, 0, 1), NC.lid, K.face.clone(), { v: [0.25, 0.75] });
     out.lid = soakAt(G.geo(), soak + 0.2, grp); }
 
   // ---- the tail: a short barred fan, down and back
@@ -299,7 +281,7 @@ export function owlGeos(c, { seed = 1, tone = 1, soak = 0, grp = 1 } = {}) {
     const G = new Ink(), up = V(0, 1, 0), O = [[0, 0.013], [0.06, 0.017], [0.115, 0.009], [0.17, -0.018], [0.212, -0.056], [0.218, -0.088], [0.19, -0.108], [0.14, -0.104], [0.09, -0.096], [0.045, -0.088], [0.0, -0.072]];
     // the pad: pale buff below (his owls' underwings), its outline a dark pad a little larger between the two faces
     const pad = (grow, y, col) => { const cx = 0.1, cz = -0.045; for (let i = 0; i < O.length; i++) { const a = O[i], b = O[(i + 1) % O.length]; const A = V(side * (cx + (a[0] - cx) * grow), y, cz + (a[1] - cz) * grow), B = V(side * (cx + (b[0] - cx) * grow), y, cz + (b[1] - cz) * grow), C = V(side * cx, y, cz); for (const q of side > 0 ? [C, B, A] : [C, A, B]) G.vert(q, up, col, SOLID_U, SOLID_V, 0, -1); } };
-    pad(0.9, 0.0006, K.mauve); pad(0.9, -0.0006, K.belly);
+    pad(0.9, 0.0006, K.mauve); pad(0.9, -0.0006, K.face);
     // the feathers over it, and (pale, barred at the tips) under it
     for (const [y, dn] of [[0, 1], [-0.0042, -1]]) {
       for (let i = 0; i < 9; i++) { const x = side * (0.012 + i * 0.012), root = V(x, y + dn * 0.002, 0.004), tip = V(x + side * 0.004, y + dn * 0.0015, -0.078 + i * 0.002); ribbon(G, [root, V().lerpVectors(root, tip, 0.5), tip], [0.0085, 0.011, 0.0095], up, NC.flight, dn > 0 ? toned(0.86, 1) : toned(1.05, 1.15)); }
@@ -307,7 +289,7 @@ export function owlGeos(c, { seed = 1, tone = 1, soak = 0, grp = 1 } = {}) {
       for (let i = 0; i < 7; i++) { const a = -0.12 - i * 0.15, root = V(side * 0.108, y + dn * (0.0025 - i * 0.0002), -0.002 - i * 0.007), d = V(side * Math.cos(a), 0, Math.sin(a)), tip = root.clone().addScaledVector(d, 0.1 + 0.014 * Math.sin(i * 0.45)); ribbon(G, [root, V().lerpVectors(root, tip, 0.5), tip], [0.0095, 0.0118, 0.009], up, NC.flight, dn > 0 ? toned(0.85, 1) : toned(1.05, 1.15)); }
     }
     // (a dark core along the leading edge, so the wing has a body from the side)
-    tube(G, [V(0, 0, 0.006), V(side * 0.06, 0.003, 0.012), V(side * 0.112, 0.002, 0.004)], [0.006, 0.005, 0.0035], 6, K.back);
+    tube(G, [V(0, 0, 0.006), V(side * 0.06, 0.003, 0.012), V(side * 0.112, 0.002, 0.004)], [0.006, 0.005, 0.0035], 6, K.wing);
     return soakAt(G.geo(), soak, grp);
   };
   out.wingR = wing(-1); out.wingL = wing(1);
