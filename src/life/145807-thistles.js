@@ -483,7 +483,7 @@ lifeFor(145807, {
     g.setAttribute('aC', new THREE.Float32BufferAttribute(aC, 3)); g.setIndex(idx);
     this.aT = at; this.setRel(true);
     const U = this.U;
-    const m = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false });
+    const m = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false, transparent: true, depthWrite: true });      // (transparent so it draws after the lamp pool's decal, which otherwise lightens every foot on the floor)
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aR; attribute vec4 aQ; attribute vec4 aT; attribute vec3 aC;\nuniform float uGrow, uRipe, uAway;\nvarying vec3 vC; varying vec4 vQ; varying vec3 vK; varying vec2 vLoc;' + GLSL_WIND)
@@ -730,7 +730,7 @@ gl_Position = projectionMatrix * mvPosition;`);
       let ay = -0.15 + 0.4 * e * hi + (0.08 + 0.1 * e) * Math.cos(2.1 * u - 0.9 * tf + ph * 1.3);
       let az = (0.62 + 0.7 * S.tu[i]) * e + 0.1 + (0.09 + 0.12 * e) * Math.sin(1.9 * u + 2.3 * h - 1.3 * tf + ph * 0.7);
       // (only the room's own wall turns it)
-      if (u > 1.25) { ax -= (u - 1.25) * 1.4; ay -= (u - 1.25) * 0.25; } if (o > 1.8) az -= (o - 1.8) * 1.6;
+      const uw = 1.1 + 1.4 * S.dl[i]; if (u > uw) { ax -= (u - uw) * 1.4; ay -= (u - uw) * 0.25; } if (o > 1.8) az -= (o - 1.8) * 1.6;      // (each seed slows at its own distance, so the down spreads as it settles)
       // a slow thermal over the bank, in the lamp's warmth: some seeds ride up for a while before they sink
       ay += S.th[i] * 0.18 * Math.max(0, Math.sin(0.4 * tf + ph));
       if (toy && toy.v > 0.08) {
