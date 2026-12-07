@@ -9,10 +9,10 @@
 // is the wind, and the plants under it. So the word is the museum's: windblown.
 //
 // Look, and the thistles come up out of the floor under the picture in his strokes, and his umber and rust earth comes
-// up with them, touch by touch, never a mat: the stalks unbending and forking, straw and silver-grey; and his silver,
-// which is the leaves: big jagged spiny leaves, pale silver-grey, cream and straw, curling off the stalks all the way up
-// and in a rosette round each foot, going a cool blue-grey and then dark down in the tangle; the dry grass between;
-// spiky cups on the stalk ends. Out of a few of the cups a thin wisp of silk rises, see-through: they have gone to seed. Then the air goes still. The stalks give a little
+// up with them, touch by touch, never a mat: his ochre and straw grass flicking up as the mass of it; the stalks
+// unbending and forking, straw and silver-grey; the spiny leaves, narrow ragged flicks in grey-straw, a few pale where
+// the light is on the tops, going umber and blue-grey in the lower two-thirds with dark gaps between; spiky cups on
+// the stalk ends. Out of a few of the cups a thin wisp of silk rises, see-through: they have gone to seed. Then the air goes still. The stalks give a little
 // against the coming wind, and the wind comes, from the left, as the strokes go: a wave crosses the bed and everything
 // bows over to the right after it, the stalks turning their pale sides up to the light; and as it passes each head the
 // silk tears off and goes with it, a long stream of thistledown pouring up and away to the right, turning in the air.
@@ -28,7 +28,7 @@
 // (each stalk bends along an arc, stiff at the root; a branch bends with the stalk it grows from), all in his marks:
 // the bank a sheet of his rust, umber and olive strokes laid on the slant (lifted 3 cm, clear of the gallery's pool of
 // lamplight, which would wash it pale), the stalks and grass camera-facing ribbons of a dry brush, the leaves spiny
-// ribbons, the heads cards. The down is the second, translucent: one quad to each seed, a soft ball of silk; while a
+// ribbons, the heads cards. The down is the second, translucent: one quad to each seed, a seed under its plume of silk; while a
 // seed is still on its head it is drawn as part of a thin wisp over the cup, and the wind takes exactly those seeds.
 // Its flight is worked out on the CPU from the same wind. The toy's way through
 // the bank is never blocked: nothing is solid.
@@ -152,17 +152,22 @@ function* markAtlas(rand) {
   });
   yield;
   // a thistle leaf: a narrow blade, deeply lobed, a spine at every lobe, a pale midrib
+  // a thistle leaf as he flicks it: a midrib, deep ragged lobes off it by turns, each ending in a spine, and the dry
+  // brush running out along it in gaps
   cell(LEAF, () => {
-    const L = [], Rr = [], N = 28;
-    for (let k = 0; k <= N; k++) {
-      const y = -0.95 + 1.9 * k / N, s = (y + 0.95) / 1.9, lobe = 0.55 + 0.45 * Math.abs(Math.sin(s * Math.PI * 4.5));
-      const hw = 0.78 * Math.pow(Math.sin(Math.PI * Math.min(1, s * 1.05)), 0.8) * lobe;
-      L.push([-hw, y]); Rr.push([hw, y]);
+    line(0, -0.95, 0, 0.92, 4, 215, 1);
+    let y = -0.82, side = R() < 0.5 ? 1 : -1;
+    while (y < 0.78) {
+      const s = (y + 0.95) / 1.9, reach = (0.45 + 0.45 * Math.sin(Math.PI * Math.min(1, s * 1.08))) * R(0.8, 1.1), dy = R(0.2, 0.3);
+      poly([[side * -0.12, y - 0.02], [side * reach * 0.6, y + dy * 0.25], [side * reach, y + dy * 0.9], [side * reach * 0.4, y + dy * 0.8], [side * -0.12, y + dy * 1.1]], R(150, 200), 1);
+      line(side * reach, y + dy * 0.9, side * (reach + R(0.12, 0.22)), y + dy * 1.1, 2, 230, 1);
+      y += dy * R(0.45, 0.62); side = -side;
     }
-    poly(L.concat(Rr.reverse()), 170);
-    for (let k = 0; k < 9; k++) { const s = (k + 0.5) / 9, y = -0.95 + 1.9 * s, hw = 0.78 * Math.pow(Math.sin(Math.PI * s), 0.8); for (const sd of [-1, 1]) line(sd * hw * 0.8, y, sd * (hw + 0.22), y + 0.12, 2.5, 230, 1); }
-    line(0, -0.95, 0, 0.9, 4, 235, 1);
-    for (let k = 0; k < 8; k++) { const y = R(-0.8, 0.8); line(0, y, R(-0.5, 0.5), y + 0.15, 2, R(110, 150), 1); }
+    for (let k = 0; k < 6; k++) { const yy = R(-0.8, 0.8); line(R(-0.3, 0.3), yy, R(-0.5, 0.5), yy + R(0.1, 0.2), 2, R(110, 150), 1); }
+    // (the gaps where the brush ran dry)
+    ga.globalCompositeOperation = 'source-over'; ga.strokeStyle = '#000'; ga.lineCap = 'round';
+    for (let k = 0; k < 5; k++) { const x = R(-0.7, 0.7), y0 = R(-0.9, 0.5); ga.lineWidth = R(1, 2); ga.beginPath(); ga.moveTo(px(x), py(y0)); ga.lineTo(px(x + R(-0.08, 0.08)), py(y0 + R(0.15, 0.45))); ga.stroke(); }
+    ga.globalCompositeOperation = 'lighten';
   });
   yield;
   // a head: a small bud, and the spiky bracts all round it like a star (more of them upwards)
@@ -370,9 +375,9 @@ lifeFor(145807, {
     };
     const pick = list => list[Math.floor(R() * list.length)];
     const STALKS = ['#c8bc9c', '#bdb08e', '#d4cbb4', '#aaa592', '#b4ae9e', '#a89a78', '#c2b48e', '#9ea3a0', '#94886c'].map(h => col(h, 0.08));
-    const LEAVES = ['#c4bca4', '#cfc6ae', '#b4ad98', '#d6cdb6', '#bba984', '#a4a69c', '#c2b38e', '#ae9f80', '#b8ae94'].map(h => col(h, 0.1));
+    const LEAVES = ['#a49a80', '#9a968a', '#a89c7c', '#8e9694', '#a49a80', '#9a968a', '#cfc6ae', '#a89c7c', '#d2cab4'].map(h => col(h, 0.08));
     const HEADS = ['#c8c0ac', '#bab29e', '#d2cab6', '#b0a690'].map(h => col(h, 0.08));
-        const GRASS = ['#b09466', '#bca274', '#a08a62', '#9a8058', '#c4b08a', '#8c7a5c', '#a8a08a', '#8e6a46'].map(h => col(h, 0.12));
+        const GRASS = ['#a89268', '#b4a078', '#a8864e', '#b09466', '#c4b08a', '#9a7a4c', '#bca274', '#8e6a46'].map(h => col(h, 0.32));
     const tint = new THREE.Color();
     // where the thistles stand: scattered, never two too close, thicker in the middle of the bank
     const roots = [], NPL = LOWMEM ? 34 : 50;
@@ -422,11 +427,11 @@ lifeFor(145807, {
         ribbon(lf, lf.map((_, k) => w * (k === 0 ? 0.35 : k === lf.length - 1 ? 0.5 : 1)), 2, [u, o], Ht, sd, delay + 0.04, tint.copy(pick(LEAVES)).multiplyScalar(0.88 + 0.2 * R()).clone());
       };
       const nr = LOWMEM ? 3 : 4 + Math.floor(R() * 2);
-      for (let l = 0; l < nr; l++) leaf([u, 0.01, o], 0.11 + 0.1 * R(), 1.05 + 0.35 * R(), 0.5 + 0.5 * R(), 0.02 + 0.01 * R(), az + (l / nr) * TAU + R() * 0.8);
-      const nl = LOWMEM ? 4 : 6 + Math.floor(R() * 4);
+      for (let l = 0; l < nr; l++) leaf([u, 0.01, o], 0.11 + 0.1 * R(), 1.05 + 0.35 * R(), 0.5 + 0.5 * R(), 0.014 + 0.006 * R(), az + (l / nr) * TAU + R() * 0.8);
+      const nl = LOWMEM ? 2 + Math.floor(R() * 2) : 3 + Math.floor(R() * 3);
       for (let l = 0; l < nl; l++) {
         const j = 1 + Math.floor(R() * (stem.length - 2.2)), up = j / (stem.length - 1), p0 = stem[j];
-        leaf(p0, (0.13 - 0.07 * up) * (0.75 + 0.5 * R()), 0.6 + 0.6 * R(), 0.5 + 0.7 * R(), (0.019 - 0.008 * up) * (0.8 + 0.4 * R()), az + R() * TAU);
+        leaf(p0, (0.13 - 0.07 * up) * (0.75 + 0.5 * R()), 0.6 + 0.6 * R(), 0.5 + 0.7 * R(), (0.013 - 0.004 * up) * (0.8 + 0.4 * R()), az + R() * TAU);
       }
       for (const [p, d] of tips) headAt(p, d, u, o, Ht, sd, delay);
     }
@@ -442,13 +447,13 @@ lifeFor(145807, {
     }
     yield;
     // the dry grass between them: long flicks of ochre, tan and straw, all leaning over to the right
-    const NG = LOWMEM ? 200 : 300;
+    const NG = LOWMEM ? 260 : 390;
     for (let made = 0, tries = 0; made < NG && tries < 20000; tries++) {
       if (made % 60 === 59) yield;
       const u = -1.02 + 2.15 * R(), o = -wall + 0.01 + 1.12 * R(), r = bankR(u, o);
       if (r > 0.98 || (r > 0.75 && R() > (0.98 - r) / 0.23)) continue;
-      const back = 1 - clamp01((o + wall) / 1.05), Hb = (0.06 + 0.18 * R() * R() + 0.1 * back) * (1 - 0.4 * sm(r, 0.6, 1)), sd = R();
-      const az = (R() - 0.5) * 1.2 + (R() < 0.2 ? Math.PI * (R() < 0.5 ? 0.5 : -0.5) : 0), a0 = 0.35 + 0.6 * R(), curl = 0.2 + 0.5 * R();
+      const back = 1 - clamp01((o + wall) / 1.05), Hb = (0.08 + 0.2 * R() + 0.08 * back) * (1 - 0.4 * sm(r, 0.6, 1)), sd = R();
+      const az = (R() - 0.5) * 1.2 + (R() < 0.2 ? Math.PI * (R() < 0.5 ? 0.5 : -0.5) : 0), a0 = 0.3 + 0.45 * R(), curl = 0.15 + 0.4 * R();
       const bl = arc([u, 0, o], az, Hb / Math.max(0.35, Math.cos(a0 + curl * 0.5)), a0, curl, 5);
       const Hg = Math.max(0.03, bl[bl.length - 1][1]), w = 0.0035 + 0.003 * R();
       ribbon(bl, bl.map((_, j) => w * lerp(1, 0.3, j / (bl.length - 1))), 1, [u, o], Hg, sd, delayAt(u, o), tint.copy(pick(GRASS)).multiplyScalar(0.85 + 0.25 * R()).clone());
@@ -536,9 +541,8 @@ gl_Position = projectionMatrix * mvPosition;`);
     vec4 gb = texture2D(tGround, vec2(p.y, p.x) / 1.7 + 0.37);
     float br = bankR(p) + (gs.a - 0.6) * 0.34 + (gb.a - 0.6) * 0.16;
     if (br > 0.88) discard;
-    // (its outermost touches thin out in a fine stipple, not cut like paper)
-    { vec2 bq = mod(floor(gl_FragCoord.xy), 4.0); float bt = (mod(bq.x + bq.y * 2.0, 4.0) * 4.0 + mod(bq.x * 3.0 + bq.y, 4.0) + 0.5) / 16.0;
-      if (smoothstep(0.84, 0.88, br) > bt) discard; }
+    // (its outermost touches thin out stroke by stroke, the weaker touches of his going first, not cut like paper)
+    if (smoothstep(0.7, 0.88, br) > gs.a * 1.1 - 0.05) discard;
     // (it comes up with the plants, a little behind them, stroke by stroke: each touch of his appears whole)
     float rg = max(0.0, uGrow - 0.3) * 1.3;
     if (length(p - vec2(0.0, -uWall)) + (gs.a - 0.6) * 0.7 > rg) discard;
@@ -556,8 +560,10 @@ gl_Position = projectionMatrix * mvPosition;`);
     if (vQ.x > 1.5 && vQ.x < 2.5) {
       // a leaf: pale silver-grey, cream and straw; in the shade of the tangle it goes a cool blue-grey, then dark
       c *= mix(0.74, 1.0, vQ.y);
-      c = mix(c, mix(dark, cCool * (0.8 + 0.4 * tx.r), 0.4), clamp((1.0 - lit) * (0.45 + 0.35 * heart), 0.0, 0.78));
-      c = mix(c, cSilver * (0.8 + 0.3 * tx.r), smoothstep(0.5, 1.15, vK.x) * 0.25 * lit);
+      float ll = smoothstep(0.06, 0.48, vK.y);
+      c = mix(c, mix(dark, cCool * (0.8 + 0.4 * tx.r), 0.4), clamp((1.0 - ll) * (0.4 + 0.3 * heart) + 0.35 * (1.0 - smoothstep(0.0, 0.07, vK.y)), 0.0, 0.8));
+      // (the rosette lying at the foot is in the plants' shade, never a pale scrap on the floor)
+      c = mix(c, cSilver * (0.8 + 0.3 * tx.r), smoothstep(0.5, 1.15, vK.x) * 0.25 * ll);
     } else if (vQ.x < 2.5) {
       // a stroke: its far side darker; silver only where the light catches its upper end, or where the wind bows it over
       c *= mix(0.72, 1.06, vQ.y);
@@ -724,7 +730,7 @@ gl_Position = projectionMatrix * mvPosition;`);
       let ay = -0.15 + 0.4 * e * hi + (0.08 + 0.1 * e) * Math.cos(2.1 * u - 0.9 * tf + ph * 1.3);
       let az = (0.62 + 0.7 * S.tu[i]) * e + 0.1 + (0.09 + 0.12 * e) * Math.sin(1.9 * u + 2.3 * h - 1.3 * tf + ph * 0.7);
       // (only the room's own wall turns it)
-      if (u > 1.7) ax -= (u - 1.7) * 2.0; if (o > 1.8) az -= (o - 1.8) * 1.6;
+      if (u > 1.25) { ax -= (u - 1.25) * 1.4; ay -= (u - 1.25) * 0.25; } if (o > 1.8) az -= (o - 1.8) * 1.6;
       // a slow thermal over the bank, in the lamp's warmth: some seeds ride up for a while before they sink
       ay += S.th[i] * 0.18 * Math.max(0, Math.sin(0.4 * tf + ph));
       if (toy && toy.v > 0.08) {
