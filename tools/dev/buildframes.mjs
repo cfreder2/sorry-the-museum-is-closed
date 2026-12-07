@@ -15,6 +15,15 @@ const ROUTES = {
   // up the spiral stair from G134e and in to the Oudry (94126) in G234e
   spiral: ['G133', 'G134e', [76, 159.0, 0], [76, 160.3, 0], [73.85, 161.2, 0], [73.85, 161.8, 0], [73.85, 171.1, 2.6], [74.6, 172.3, 2.6], [76.75, 172.3, 2.6], [76.75, 171.1, 2.6], [76.75, 161.8, 5.2], [76.2, 160.6, 5.2], [76.2, 159.0, 5.2], [77.5, 156.5, 5.2], 'life:94126'],
   euro: ['G204', 'G202', 'G201', 'G226'],
+  g262: ['G264', 'G263', 'G262', 'G261'],
+  // the American rooms, from two rooms off: G161 (28849, 90048, 64729), G272 (15401, 109780), G273 (69780)
+  amer: ['G262', 'G261', 'G161', 'G272', 'G273'],
+  // the Monkey (210511) in G142, from G130
+  monkey: ['G130', 'G140', 'G141', 'G142'],
+  // Monet's train (16571) in G200
+  monet: ['G124A', 'G101', 'G200', 'lobby'],
+  // the euro drive on to the Corot (81512) in G224, by the Seine (81539) in G201
+  corot: ['G204', 'G202', 'G201', 'G226', 'G224'],
   // from 150, two rooms off, through 160 into 161 and across to Mount's Bar-room Scene (30709) on its east wall
   mount: ['G150', 'G160', 'G161', 'life:30709'],
 };
@@ -31,7 +40,7 @@ for (let run = 0; run < +runs; run++) {
       const B = window.__bf = { on: false, frames: [], cur: null, lastT: 0, builds: {} };
       const raf = window.requestAnimationFrame.bind(window);
       window.requestAnimationFrame = cb => raf(t => {
-        if (B.on && t !== B.lastT) { const now = performance.now(); if (B.cur) { B.cur.dt = now - B.cur.at; B.frames.push(B.cur); } B.cur = { at: now, work: 0, by: {} }; B.lastT = t; }
+        if (B.on && t !== B.lastT) { const now = performance.now(); if (B.cur) { B.cur.dt = now - B.cur.at; B.frames.push(B.cur); for (const k in B.cur.by) { const r = B.builds[k]; if (r) r.maxFrame = Math.max(r.maxFrame || 0, B.cur.by[k]); } } B.cur = { at: now, work: 0, by: {} }; B.lastT = t; }
         cb(t);
       });
       B.add = (id, ms, kind) => {
@@ -90,7 +99,7 @@ for (let run = 0; run < +runs; run++) {
     await b.close();
     const f = x => Math.round(x * 10) / 10;
     console.log(JSON.stringify({ run, route: name, maxWork: f(r.maxWork), worstBy: Object.fromEntries(Object.entries(r.worstBy).map(([k, x]) => [k, f(x)])), maxShows: r.maxShows, longest: f(r.longest), longestWithWork: f(r.longestW), medFrame: f(r.medFrame), framesWithWork: r.framesWithWork, over6: r.over6, rooms: r.rooms.join('>'),
-      builds: Object.fromEntries(Object.entries(r.builds).map(([k, x]) => [k, { build: f(x.build), slices: x.slices, maxSlice: f(x.maxSlice), total: f(x.total) }])), errs: errs.slice(0, 4) }));
+      builds: Object.fromEntries(Object.entries(r.builds).map(([k, x]) => [k, { build: f(x.build), slices: x.slices, maxSlice: f(x.maxSlice), maxFrame: f(x.maxFrame || 0), total: f(x.total) }])), errs: errs.slice(0, 4) }));
     (all[name] || (all[name] = [])).push(r);
   }
 }

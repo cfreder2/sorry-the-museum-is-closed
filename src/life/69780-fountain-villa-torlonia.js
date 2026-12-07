@@ -30,7 +30,7 @@
 // given to the toy to push, because the picture is about looking.
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp, shape, canvasTexture } from '../paintlife.js';
-import { strokes as strokeTex } from './brush.js';
+import { strokesJob } from './brush.js';
 import { score } from './stagecraft.js';
 
 const TAU = Math.PI * 2;
@@ -90,7 +90,36 @@ lifeFor(69780, {
   stage: { out: 1.2, half: 1.1, cam: { dist: 2.3, height: 0.85, side: 0.07, fov: 58, lookU: 0.04, lookOut: 0.4, lookH: 0.85, floorOut: 0.93 } },
   wake: 1.7, ret: 2.4,
 
+  // The build is long for one frame (some thousands of strokes on the stone and the figures, and two painted floors), so
+  // it is done a slice at a time (the kit's L.slices: a few ms of every drawn frame, from when the toy comes into the
+  // next room). A look that comes before it is done waits for it, the picture still, and the show begins from its start
+  // when it is; a test posing it has it finished at once.
   build(L) {
+    this.done = false; this.ready = false; this.wait = false; this.begun = false;
+    this.rand0 = L.rand;      // (the sequence of chances as the build began: a test that seeds L.rand again part way through builds it the same)
+    const job = L.slices(this.make(L), () => this.finished(L));
+    this.finish = () => job.finish();
+  },
+  finished(L) {
+    this.done = true; this.ready = true;
+    const G = L.k && L.k.G, r = G && G.renderer;
+    if (r && G.camera && L.group) {
+      const was = L.group.visible; L.group.visible = this.rig.mesh.visible = this.cards.visible = this.floor.visible = true;      // (all of it, as it is drawn: a compile skips what is hidden)
+      const p = G.warm ? G.warm(L.group) : r.compileAsync ? r.compileAsync(L.group, G.camera, G.scene) : null;
+      if (p && p.then) { this.ready = false; const ok = () => { this.ready = true; }; p.then(ok, ok); setTimeout(ok, 2500); }      // (and its shaders: drawn before they are ready, they would compile in its first frame)
+      L.group.visible = was; this.hide();
+    }
+  },
+  live(L) { return this.done === true && (this.ready !== false || !!L.quiet); },
+  // A look begun before it was built: held, the picture still, until it is; then the show begins from its start.
+  held(L) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.wait) return false;
+    if (!this.live(L) || (L.phase !== 'wake' && L.phase !== 'play')) { L.group.visible = false; return true; }
+    L.t = 0; L.wake = 0; L.phase = 'wake'; L.group.visible = true; this.start(L); return false;
+  },
+  *make(L) {
+    const rand0 = this.rand0;
     const P = L.pal, col = (h, a = 0.16) => P.near(h, a), C = (list, a) => list.map(h => col(h, a));
     const WALL = L.wall, RAIL = (L.rail - L.y) / SC, XS = -U0 / SC;      // (XS: under the middle of the frame)
     // The scene's frame, at the foot of the wall under the work.
@@ -98,7 +127,7 @@ lifeFor(69780, {
     this.B = new THREE.Matrix4().makeBasis(V3(L.tx * SC, 0, L.tz * SC), V3(0, SC, 0), V3(L.nx * SC, 0, L.nz * SC)).setPosition(this.O);
     this.V = { m: new THREE.Matrix4(), a: new THREE.Matrix4(), b: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(0, 0, 0, 'YXZ'), v: V3(), w: V3(), s: V3(1, 1, 1), up: V3(0, 1, 0), d: V3(), p: V3(), el: V3(), tip: V3(), sh: V3() };
     const mat = (x, y, z, yaw = 0, pitch = 0, roll = 0) => new THREE.Matrix4().compose(V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, roll, 'YXZ')), V3(1, 1, 1));
-    const R = () => L.rand();
+    const R = () => rand0();
     const KEY = V3(-0.5, 0.82, 0.16).normalize();            // his sun: high, from the left, a little in front
     const pick = (list, r) => list[Math.min(list.length - 1, Math.floor(r * list.length))];
     const set = (hi, mid, lo, deep, a) => ({ hi: C(hi, a), mid: C(mid, a), lo: C(lo, a), deep: C(deep, a) });
@@ -204,28 +233,33 @@ lifeFor(69780, {
       for (const [ph, r] of [[2.3 + R() * 0.5, 0.02], [5.4 + R() * 0.6, 0.019]]) { const nn = V3(Math.cos(ph), 0, Math.sin(ph)); stroke(Pt, V3(x + nn.x * r, y + 0.044, z + nn.z * r), nn, V3(0, 1, 0), 0.05 + 0.02 * R(), 0.013, tf(nn, R()), when(t0, 0.3, y), {}); }
     };
     // A run of balustrade from (xa, za) to (xb, zb): a low wall, balusters, a rail.
-    const balustrade = (Pt, xa, za, xb, zb, n, t0) => {
+    const balustrade = function* (Pt, xa, za, xb, zb, n, t0) {
       const alongX = Math.abs(xb - xa) > Math.abs(zb - za), hw = 0.035;
       const bx = (y0, y1, grow, dens) => (alongX ? block(Pt, Math.min(xa, xb), Math.max(xa, xb), y0, y1, za - hw - grow, za + hw + grow, t0, dens) : block(Pt, xa - hw - grow, xa + hw + grow, y0, y1, Math.min(za, zb), Math.max(za, zb), t0, dens));
-      bx(0, 0.085, 0, 0.7);
-      for (let i = 0; i < n; i++) { const k = (i + 0.5) / n; baluster(Pt, lerp(xa, xb, k), 0.085, lerp(za, zb, k), t0 + 0.05); }
-      bx(0.173, 0.2, 0.004, 1.3);
+      bx(0, 0.085, 0, 0.7); yield;
+      for (let i = 0; i < n; i++) { const k = (i + 0.5) / n; baluster(Pt, lerp(xa, xb, k), 0.085, lerp(za, zb, k), t0 + 0.05); if (i % 4 === 3) yield; }
+      yield; bx(0.173, 0.2, 0.004, 1.3);
     };
 
     // ---------------------------------------------------------- the stone: basin, balustrade, pedestal
     const stone = part();
-    balustrade(stone, -0.74, 0.16, 0.74, 0.16, 13, 0.14);                 // the far side, under the trees
-    balustrade(stone, 0.7, 0.19, 0.7, 0.5, 3, 0.2);                     // the right
-    balustrade(stone, 0.5, 0.55, 0.74, 0.55, 2, 0.24);                    // and round to the pedestal
+    yield* balustrade(stone, -0.74, 0.16, 0.74, 0.16, 13, 0.14);                 // the far side, under the trees
+    yield; yield* balustrade(stone, 0.7, 0.19, 0.7, 0.5, 3, 0.2);                     // the right
+    yield; yield* balustrade(stone, 0.5, 0.55, 0.74, 0.55, 2, 0.24);                    // and round to the pedestal
+    yield;
     block(stone, -0.74, -0.66, 0, 0.1, 0.19, 0.5, 0.2, 0.8);            // the plain coping on the left
     block(stone, -0.74, 0.24, 0, 0.088, 0.505, 0.595, 0.24, 0.9);         // the coping in front, where he sits
+    yield;
     block(stone, -0.745, 0.24, 0.088, 0.104, 0.495, 0.605, 0.28, 1.2, { faces: 'xYZ' });
     block(stone, 0.225, 0.515, 0, 0.04, 0.425, 0.695, 0.3, 1.0);        // the pedestal: its foot,
+    yield;
     block(stone, 0.24, 0.5, 0.04, 0.212, 0.44, 0.68, 0.34, 1.25);         // its die,
     block(stone, 0.222, 0.518, 0.212, 0.25, 0.422, 0.698, 0.4, 1.5);    // its cap
+    yield;
     // (the die's moulded panel on the two faces you see, a few darker and warmer touches, as he gives it)
     for (let i = 0; i < 9; i++) { const f = i % 2, nn = f ? V3(-1, 0, 0) : V3(0, 0, 1), p = f ? V3(0.24, 0.07 + R() * 0.11, 0.47 + R() * 0.18) : V3(0.27 + R() * 0.2, 0.07 + R() * 0.11, 0.68); stroke(stone, p, nn, along(nn, R() < 0.5 ? DOWN : ACROSS, 0.4), 0.04 + 0.04 * R(), 0.016, pick([...ST.lo, ...ST.deep, col('#9a5f3c')], R()), when(0.42, 0.25, p.y), { lift: 0.006 }); }
 
+    yield;
     // ---------------------------------------------------------- the easel, its small canvas, and what she paints on it
     const easelM = mat(EASEL.c[0], EASEL.c[1], EASEL.c[2], EASEL.yaw, EASEL.tilt, 0);
     const easel = part(easelM), eInv = easel.inv, foot = (x, y, z) => V3(x, y, z).applyMatrix4(eInv).toArray();
@@ -245,12 +279,14 @@ lifeFor(69780, {
       });
       this.canvasBorn = TE + 0.06;
     }
+    yield;
     // (her paint bag at its foot)
     const props = part();
     ell(props, [0.13, 0.036, 0.87], [0.06, 0.036, 0.042], RD, 0.62, 16, { l: [0.03, 0.05], flow: ACROSS, rot: [0, 0.5, 0] });
     limb(props, [0.09, 0.07, 0.86], [0.17, 0.066, 0.88], 0.006, 0.006, DK, 0.64, 2);
 
     // ---------------------------------------------------------- Wilfrid: lounging on the coping, leaning back, in white
+    yield;
     const BIG = { l: [0.05, 0.085], w: [0.018, 0.03] }, MED = { l: [0.035, 0.06], w: [0.014, 0.022] }, SML = { l: [0.016, 0.026], w: [0.009, 0.014] };
     const wil = part(), TW = 0.68;
     ell(wil, [0.04, 0.152, 0.55], [0.07, 0.05, 0.068], WB, TW, 16, { flow: ACROSS, ...MED });                 // his seat
@@ -266,6 +302,7 @@ lifeFor(69780, {
     limb(wil, [-0.12, 0.142, 0.552], [-0.27, 0.128, 0.558], 0.026, 0.02, WB, TW, 8, BIG);
     ell(wil, [-0.236, 0.022, 0.708], [0.036, 0.017, 0.019], WB, TW, 3, { flow: ACROSS, ...SML, detail: 1, rot: [0, 0.2, 0] });
     ell(wil, [-0.296, 0.134, 0.56], [0.03, 0.02, 0.017], WB, TW, 3, { flow: ACROSS, ...SML, detail: 1 });
+    yield;
     // his head (it turns): the face a few warm touches, dark hair, the moustache one dark dab
     const wHead = part(mat(...WIL.neck, WIL.yaw));
     limb(wHead, [0, -0.014, 0], [0, 0.012, 0], 0.014, 0.013, SK, TW + 0.1, 0);
@@ -275,6 +312,7 @@ lifeFor(69780, {
     stroke(wHead, V3(-0.0295, 0.024, 0), V3(-1, 0, 0), V3(0, 0, 1), 0.03, 0.009, DK.mid[0], TW + 0.4, { lift: 0.003 });
     for (const sz of [-1, 1]) stroke(wHead, V3(-0.026, 0.043, sz * 0.012), V3(-0.9, 0.1, sz * 0.4).normalize(), V3(0, 0, 1), 0.013, 0.006, SK.deep[0], TW + 0.4, { lift: 0.002 });      // the shade under his brows
 
+    yield;
     // ---------------------------------------------------------- Jane: on the pedestal, in white, at work
     const TJ = 0.8, jRest = mat(...JANE.hip, JANE.yaw);
     const jLow = part(jRest);                                           // (her own frame: she faces -x)
@@ -283,6 +321,7 @@ lifeFor(69780, {
     limb(jLow, [0.0, 0.006, 0], [-0.14, 0.012, 0], 0.06, 0.056, WH, TJ, 24, BIG);                           // her lap
     limb(jLow, [-0.14, 0.004, 0], [-0.19, -0.238, 0.004], 0.056, 0.102, WH, TJ - 0.03, 52, { l: [0.07, 0.13], w: [0.02, 0.036] });      // the skirt, falling from her knees in long folds
     ell(jLow, [-0.24, -0.246, 0.03], [0.03, 0.013, 0.016], DK, TJ, 2, { detail: 1, ...SML, flow: ACROSS });      // a shoe
+    yield;
     const jTor = part(jRest);
     limb(jTor, [0.0, 0.03, 0], [-0.03, 0.158, 0], 0.056, 0.044, WH, TJ + 0.08, 30, BIG);                    // her back, in the long white coat
     ell(jTor, [-0.03, 0.158, 0], [0.038, 0.03, 0.078], WH, TJ + 0.1, 14, { flow: V3(0, -0.4, 1), ...MED });  // her shoulders
@@ -293,6 +332,7 @@ lifeFor(69780, {
     ell(jTor, [-0.158, 0.046, 0.06], [0.056, 0.005, 0.04], WD, TJ + 0.16, 8, { rot: [-0.55, 0.3, 0.1], l: [0.03, 0.05], w: [0.012, 0.018], flow: ACROSS, tn: (n, r) => pick([...WD.lo, ...WD.deep, WD.mid[0]], r) });
     for (const [dx, dz, c] of [[-0.03, -0.012, '#fbf7ea'], [-0.005, -0.02, '#ecd9a6'], [0.02, -0.018, '#3c5230'], [0.035, -0.006, '#8e3b2a'], [-0.04, 0.012, '#a59fb6']]) stroke(jTor, V3(-0.158 + dx, 0.057 - dz * 0.55, 0.06 + dz), V3(0, 0.85, 0.52).normalize(), V3(1, 0, 0), 0.016, 0.011, col(c, 0.05), TJ + 0.5, { lift: 0.004 });
     for (let i = 0; i < 3; i++) limb(jTor, [-0.165, 0.045, 0.07], [-0.275 + i * 0.012, 0.05 + i * 0.016, 0.105 - i * 0.02], 0.003, 0.003, WD, TJ + 0.2, 1, { l: [0.05, 0.07], w: [0.005, 0.006] });
+    yield;
     const jHead = part(jRest.clone().multiply(mat(...JANE.neck, -0.6)));
     limb(jHead, [0.002, -0.016, 0], [0, 0.012, 0], 0.013, 0.012, SK, TJ + 0.16, 0);
     // (her face is in the shade of her hat, as he has it: a warm half tone, one lighter touch on the cheek)
@@ -303,6 +343,7 @@ lifeFor(69780, {
     stroke(jHead, V3(-0.031, 0.047, 0), V3(-1, 0.1, 0).normalize(), V3(0, 0, 1), 0.04, 0.012, FACE.deep[0], TJ + 0.5, { lift: 0.003 });      // the hat's shadow over her eyes                                               // the white scarf, round her hair and neck
     ell(jHead, [-0.012, 0.073, 0], [0.076, 0.009, 0.068], HAT, TJ + 0.26, 20, { rot: [0, 0, 0.2], flow: ACROSS, ...MED });                                       // her hat: the brim,
     ell(jHead, [0.004, 0.09, 0], [0.042, 0.024, 0.042], WH, TJ + 0.28, 14, { rot: [0, 0, 0.2], flow: ACROSS, ...MED });                                          // the crown, wrapped in the scarf
+    yield;
     const jArmU = part(), jArmF = part();                              // (rest poses set below, from the arm's own bones)
     {
       // where the arm is while the strokes land: reaching to the brush's place of rest
@@ -315,6 +356,7 @@ lifeFor(69780, {
       limb(jArmF, [0, L2 - 0.024, 0], [0, L2, 0], 0.005, 0.0025, set(['#fffdf4'], ['#f2ecd8'], ['#d8d2c0'], ['#b8b2a6']), TJ + 0.24, 0);
     }
 
+    yield;
     // ---------------------------------------------------------- the rig: every solid thing, one draw call
     const parts = this.parts = { stone, easel, props, wil, wHead, jLow, jTor, jHead, jArmU, jArmF };
     let total = 0; for (const p of Object.values(parts)) total += p.n;
@@ -352,14 +394,17 @@ lifeFor(69780, {
       g.setAttribute('aCen', new THREE.Float32BufferAttribute(p.cen, 3)); g.setAttribute('aFly', new THREE.Float32BufferAttribute(p.fly, 4));
       this.I[name] = rig.add(rig.geo(g)); rig.mat(this.I[name], this.V.m.multiplyMatrices(this.B, p.rest));
       p.pos = p.nor = p.col = p.cen = p.fly = null;
+      yield;
     }
     this.jRest = jRest; this.easelM = easelM;
     // where each of her strokes starts and ends, in the scene (the brush follows them)
     this.dabs = PICTURE.map(([t, d, a, b]) => ({ t, d, a: V3(a[0] * EASEL.hw, a[1] * EASEL.hh, 0.012).applyMatrix4(easelM), b: V3(b[0] * EASEL.hw, b[1] * EASEL.hh, 0.012).applyMatrix4(easelM) }));
     this.offCanvas = V3(0, 0, 1).transformDirection(easelM);
 
-    this.buildFloor(L, col);
+    yield* this.buildFloor(L, col);
+    yield;
     this.buildWater(L, col);
+    yield;
     this.band = this.makeScore(L);
     this.hiss = L.voice().loop({ lp: 3400, hp: 650 });
     this.hold = Infinity; this.hide();
@@ -379,7 +424,8 @@ lifeFor(69780, {
   },
 
   // ---------------------------------------------------------------- the floor: his ground, the trees, the pool
-  buildFloor(L, col) {
+  // (a generator: the build's slices run it, its two painted floors a piece at a time)
+  *buildFloor(L, col) {
     const pos = [], kind = [], sw = [], O = this.O;
     const S = (x, y, z) => V3(O.x + (L.tx * x + L.nx * z) * SC, O.y + y * SC, O.z + (L.tz * x + L.nz * z) * SC);
     const quad = (a, b, c, d, k, s = 0) => { for (const p of [a, b, c, a, c, d]) { pos.push(p.x, p.y, p.z); kind.push(k); sw.push(s, 0); } };
@@ -389,11 +435,13 @@ lifeFor(69780, {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aKind', new THREE.Float32BufferAttribute(kind, 1)); g.setAttribute('aSW', new THREE.Float32BufferAttribute(sw, 2));
     const st = c => col(c, 0.22).getStyle();
+    yield;
     // his ground: warm earth dragged in broad level strokes, close in tone, a little green in it
-    const ground = strokeTex({ size: 512, seed: 69780, n: 1000, len: [30, 84], width: [14, 30], bend: 0.25, lift: 0.07, base: st('#5d4a38'),
+    const ground = yield* strokesJob({ size: 512, seed: 69780, n: 1000, len: [30, 84], width: [14, 30], bend: 0.25, lift: 0.07, base: st('#5d4a38'),
       colors: [['#66513c', 4], ['#574433', 3], ['#6f5a42', 3], ['#4f4a36', 1.2], ['#7a6248', 1.5], ['#64504a', 1]].map(([c, w]) => [st(c), w]), angle: (x, y, r) => (r() - 0.5) * 0.6 });
     // his trees: fat dabs of dark green, any way up
-    const leaf = strokeTex({ size: 256, seed: 69781, n: 1500, len: [10, 26], width: [7, 13], bend: 0.5, lift: 0.02, base: st('#1f2a1c'),
+    yield;
+    const leaf = yield* strokesJob({ size: 256, seed: 69781, n: 1500, len: [10, 26], width: [7, 13], bend: 0.5, lift: 0.02, base: st('#1f2a1c'),
       colors: [['#1f2a1c', 4], ['#26341f', 4], ['#2c3e25', 3], ['#22302a', 2], ['#36482a', 1.2], ['#4a5a2e', 0.35], ['#2e2c20', 0.8]].map(([c, w]) => [st(c), w]), angle: (x, y, r) => r() * Math.PI });
     const u = this.fu = {
       uO: { value: O.clone() }, uAx: { value: new THREE.Vector4(L.tx / SC, L.tz / SC, L.nx / SC, L.nz / SC) }, uC: { value: 0 }, uTime: { value: 0 }, uJ: { value: 0 }, uFill: { value: 0 },
@@ -506,7 +554,7 @@ varying float vKind; varying vec2 vSW; vec3 fCol; float fA;`)
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.renderOrder = 6;
     const im = mesh.instanceMatrix.array; for (let i = 0; i < NC; i++) { im[i * 16 + 10] = 1; im[i * 16 + 15] = 1; }
     L.add(mesh);
-    const R = () => L.rand();
+    const R = () => this.rand0();      // (the build's own sequence of chances: see build)
     this.PJ = Array.from({ length: N_JET }, (_, i) => ({ ph: (i * 0.618034 + 0.3 * R()) % 1, a: R(), b: R(), c: R(), d: R(), e: R(), veil: i % 5 >= 3 }));
     this.PS = Array.from({ length: N_SPARK }, () => ({ ph: R(), a: R(), b: R(), c: R(), d: R() }));
     // the handful of drops the plume throws out, the way the wind is taking the spray: low arcs to the right, behind
@@ -532,11 +580,16 @@ varying float vKind; varying vec2 vSW; vec3 fCol; float fA;`)
     return s.done();
   },
 
-  hide() { if (!this.rig) return; this.rig.mesh.visible = false; this.cards.visible = false; this.floor.visible = false; },
-  start(L) { this.band.from(0); this.hold = Infinity; },
-  back(L) { this.hold = L.t; if (!L.quiet) L.k.synth.noise(0.7, { vol: 0.014, lp: 1300 }); },
-  end() { this.hide(); this.hiss.set(0); },
-  reset() { this.hide(); this.hold = Infinity; if (this.hiss) this.hiss.set(0); },
+  hide() { if (!this.rig || !this.cards || !this.floor) return; this.rig.mesh.visible = false; this.cards.visible = false; this.floor.visible = false; },
+  start(L) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.live(L)) { this.wait = true; L.group.visible = false; return; }      // (not built yet: held)
+    this.wait = false; this.begun = true;
+    this.band.from(0); this.hold = Infinity;
+  },
+  back(L) { if (this.wait) return; this.hold = L.t; if (!L.quiet) L.k.synth.noise(0.7, { vol: 0.014, lp: 1300 }); },
+  end() { this.wait = false; if (this.done !== true) return; this.hide(); this.hiss.set(0); },
+  reset(L) { if (this.done === false && L && L.quiet) this.finish(); this.hold = Infinity; if (this.done !== true) return; this.hide(); this.hiss.set(0); },
 
   // The jet's strength at time t (0: still water, 1: the whole plume): a low bubbling as the basin fills, the first
   // short spout, then the plume, which rises and falls a little for as long as it plays; and it drops when the look ends.
@@ -566,6 +619,7 @@ varying float vKind; varying vec2 vSW; vec3 fCol; float fA;`)
   },
 
   update(L, dt) {
+    if (this.held(L)) return;
     const ph = L.phase, showing = ph === 'wake' || ph === 'play';
     if (!showing && ph !== 'return') { this.hide(); return; }
     // tp: the show's clock (held on the way back); c: the building (it rewinds); tw: the water's clock (it runs on)
