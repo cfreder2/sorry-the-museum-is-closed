@@ -20,7 +20,7 @@ import { escapeFor, CELL } from './kit.js';
 import { BirdCards, Kingfisher, birdPaint, POSE, wingbeat, kingfisherAtlas } from '../life/kingfisher.js';
 import { LOWMEM } from '../budget.js';
 
-const SIZE = 1.75, FLY_H = 0.44, STAND = 0.006;
+const SIZE = 1.95, FLY_H = 0.44, STAND = 0.006;
 const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const _F = new THREE.Vector3();

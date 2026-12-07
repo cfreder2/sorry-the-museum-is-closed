@@ -35,9 +35,12 @@
 // the kingfisher (his bird, as he paints it, a card for each way it can be seen, faded in as the last turns edge-on,
 // so from every side there is a drawing of it and never a sliver), the ferns (two cards a frond, unrolling), and the
 // drops of its splash and its shake. Nothing is solid: the toy drives through it all and rocks the pool. The boulder
-// is 0.34 m, the branch's end 0.33 m, the bird's crest no higher than 0.58 m, all under the frame (its rail is at
-// 0.96 m); the bird comes and goes beside the frame, never in front of the picture. The build is in slices of a few
-// milliseconds, the bird's sheet painted a cell a slice; a look that comes before it is done waits, the picture still.
+// is 0.46 m, the branch's end 0.43 m, the bird's crest under 0.8 m, all well under the frame (its rail is at 0.96 m);
+// the bird stands and dives 0.9 to 1.2 m out in the room (from a toy's eye on the floor it may stand in front of the
+// picture, as a visitor would), and near the wall it only comes and goes beside the frame, never in front of the
+// canvas. The build is in slices of a few milliseconds (the bird's sheet a cell a slice, then his three sheets of
+// strokes, the stones one by one); a look that comes before it is done waits, the picture still. On a phone the
+// sheets are half size.
 //
 // What gets out (src/escape/kingfisher.js): the kingfisher, loose in the rooms near by; while it is out, the branch is
 // empty and the pool and its fall are all there is.
@@ -604,7 +607,7 @@ ${GLSL}`)
     if (!loose && !ret && rise < 0.98 && doing !== 'in') B.k = 0;
     if (loose || B.k <= 0.001) this.bird.hide(); else this.bird.pose(B);
     // its shadow on the water
-    { const q = L.local(B.pos.x, B.pos.z); bu.uBird.value.set(q.u / K0, q.out / K0, Math.max(0, B.pos.y - L.y) / K0, B.k * on); }
+    { const dx = B.pos.x - L.cx, dz = B.pos.z - L.cz; bu.uBird.value.set((dx * L.tx + dz * L.tz) / K0, (dx * L.nx + dz * L.nz) / K0, Math.max(0, B.pos.y - L.y) / K0, B.k * on); }
     // ---- the rings: from the fall's foot, all the time; and where the bird went in and came out
     const R = bu.uRing.value, cyc = t < T.dive ? -9 : (t - T.dive) % T.period;
     for (let i = 0; i < 3; i++) { const a = (t * 0.9 + i / 3 * 2.2) % 2.2; R[i].set(lerp(FALL.u0, FALL.u1, 0.3 + 0.2 * i) , FALL.foot + 0.02, a, 0.35 * flow); }
@@ -612,25 +615,26 @@ ${GLSL}`)
     R[3].set(PLUNGE[0], PLUNGE[1], Math.max(0, hitA) * 0.7, !loose && hitA > 0 && hitA < 3.2 ? 1.1 : 0);
     R[4].set(PLUNGE[0] + 0.03, PLUNGE[1] + 0.02, Math.max(0, upA) * 0.75, !loose && upA > 0 && upA < 3 ? 0.8 : 0);
     // (the toy, rocking the pool as it drives through)
-    { const v = L.k.G.vehicle, q = v ? L.local(v.pos.x, v.pos.z) : null, sp = v ? Math.hypot(v.vel.x, v.vel.z) : 0;
+    { const v = L.k.G.vehicle, sp = v ? Math.hypot(v.vel.x, v.vel.z) : 0, q = this.toyQ || (this.toyQ = { u: 0, out: 0 }), ta = this.toyAt || (this.toyAt = [0, 0, -99]);
+      if (v) { const dx = v.pos.x - L.cx, dz = v.pos.z - L.cz; q.u = dx * L.tx + dz * L.tz; q.out = dx * L.nx + dz * L.nz; }
       this.toyRing = Math.max(0, (this.toyRing || 0) - dt);
-      if (q && on && sp > 0.15 && q.out > 0 && q.out < 1.3 * K0 && Math.abs(q.u) < 0.9 * K0 && this.toyRing <= 0 && Math.abs(v.pos.y - L.y) < 0.4) { this.toyRing = 0.45; this.toyAt = [q.u / K0, q.out / K0, L.t]; }
-      if (this.toyAt) { const a = L.t - this.toyAt[2]; R[5].set(this.toyAt[0], this.toyAt[1], a * 0.8, a < 2.5 ? 0.7 : 0); } else R[5].w = 0; }
+      if (v && on && sp > 0.15 && q.out > 0 && q.out < 1.3 * K0 && Math.abs(q.u) < 0.9 * K0 && this.toyRing <= 0 && Math.abs(v.pos.y - L.y) < 0.4) { this.toyRing = 0.45; ta[0] = q.u / K0; ta[1] = q.out / K0; ta[2] = L.t; }
+      const a = L.t - ta[2]; R[5].set(ta[0], ta[1], Math.max(0, a) * 0.8, a >= 0 && a < 2.5 ? 0.7 : 0); }
     // ---- the drops: the splash as it goes in, the spray as it comes out, the shake
     this.poseDrops(L, cyc, B, loose, calm);
     C.flush();
     // ---- what you hear
     if (this.brookS) { this.brookS.set(on ? 0.012 * out : 0, 0.4); this.fallS.set(flow * 0.006, 0.3); }
     if (showing && !L.quiet && this.lastT >= 0 && !loose) {
-      const t1 = this.lastT, v = L.voice(), past = x => t1 < x && t >= x;
-      if (past(T.rattle)) this.rattle(L, 1.0);
+      const t1 = this.lastT, v = L.voice();
+      if ((t1 < T.rattle && t >= T.rattle)) this.rattle(L, 1.0);
       if (t > T.dive) {
-        const c0 = (t1 - T.dive) % T.period, c1 = (t - T.dive) % T.period, cp = (x) => (c0 < x && c1 >= x) || (c1 < c0 && x <= c1);
-        if (t1 >= T.dive || past(T.dive)) {
-          if (cp(T.hit)) { noise(v, 0, { d: 0.35, vol: calm ? 0.02 : 0.045, lp: 2400, attack: calm ? 0.04 : 0.006 }); noise(v, 0.05, { d: 0.5, vol: 0.016, bp: 900, q: 0.8, attack: 0.02 }); }
-          if (cp(T.up)) noise(v, 0, { d: 0.4, vol: calm ? 0.015 : 0.03, bp: 1800, q: 0.6, attack: 0.01 });
-          if (cp(T.shake0 + 0.05)) noise(v, 0, { d: 0.45, vol: 0.012, bp: 3200, q: 0.9, attack: 0.03 });
-          if (cp(T.call)) this.rattle(L, 0.8);
+        const c0 = (t1 - T.dive) % T.period, c1 = (t - T.dive) % T.period;
+        if (t1 >= T.dive || (t1 < T.dive && t >= T.dive)) {
+          if (this.crossed(c0, c1, T.hit)) { noise(v, 0, { d: 0.35, vol: calm ? 0.02 : 0.045, lp: 2400, attack: calm ? 0.04 : 0.006 }); noise(v, 0.05, { d: 0.5, vol: 0.016, bp: 900, q: 0.8, attack: 0.02 }); }
+          if (this.crossed(c0, c1, T.up)) noise(v, 0, { d: 0.4, vol: calm ? 0.015 : 0.03, bp: 1800, q: 0.6, attack: 0.01 });
+          if (this.crossed(c0, c1, T.shake0 + 0.05)) noise(v, 0, { d: 0.45, vol: 0.012, bp: 3200, q: 0.9, attack: 0.03 });
+          if (this.crossed(c0, c1, T.call)) this.rattle(L, 0.8);
         }
       }
       // its wings, a soft flutter while it flies
@@ -641,6 +645,8 @@ ${GLSL}`)
     this.lastT = showing ? t : this.lastT;
   },
 
+  // (has a cycle's clock gone past x between two frames, c0 then c1, wrapping)
+  crossed(c0, c1, x) { return (c0 < x && c1 >= x) || (c1 < c0 && x <= c1); },
   // Off the branch and away round the left side of the frame, from wherever it is when the look ends.
   flyOff(L, r, B, calm) {
     const lv = this.leave; if (!lv) { B.k = 0; this.bird.hide(); return; }
