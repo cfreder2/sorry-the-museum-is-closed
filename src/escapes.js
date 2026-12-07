@@ -31,8 +31,8 @@ import { feature, features } from './features.js';
 import { LOWMEM } from './budget.js';
 import { roomAt } from './plan.js';
 import { grid, path, cellAt, clearAt, lineClear, sight, nearestOpen } from './guardplan.js';
-import { protectArt, palette, roamGuard, placeRoam, guardBlock, lifeOf, GUARD_MAX, rng } from './paintlife.js';
-import { SPECS, atlas, TAU, CELL, CELLS } from './escape/kit.js';
+import { protectArt, palette, roamGuard, placeRoam, guardBlock, raisedCanvases, lifeOf, GUARD_MAX, rng } from './paintlife.js';
+import { SPECS, atlas, TAU, CELL, CELLS, NEAR_ART } from './escape/kit.js';
 import './escape/keg.js';
 import './escape/hats.js';
 import './escape/lambs.js';
@@ -49,6 +49,7 @@ import './escape/beachdog.js';
 import './escape/peach.js';
 import './escape/snowfall.js';
 import './escape/sailboat.js';
+import './escape/donkey.js';
 import './escape/thistledown.js';
 import './escape/jasmine.js';
 import './escape/sunfleck.js';
@@ -74,8 +75,10 @@ const TUNE = {
 const CAP_OUT = LOWMEM ? 3 : 6, CAP_BODY = LOWMEM ? 6 : 20, MARKS = LOWMEM ? 340 : 960, STROKES = LOWMEM ? 96 : 240;
 const SAVE = 'after-hours.escapes';
 // Rooms nothing roams into (docs/ESCAPES.md's "nothing" rows): 202 Jean Gros, 209 Claude's Delphi, 211 El Greco and Sánchez
-// Cotán, 218 Reynolds and David, 222 Courbet, 223 Moreau and Beata Beatrix, 241 Gauguin's Arlésiennes, 247 Mahana no atua.
-const QUIET = new Set(['G202', 'G209', 'G211', 'G218', 'G222', 'G223', 'G241', 'G247',
+// Cotán, 218 Reynolds and David, 223 Moreau and Beata Beatrix, 247 Mahana no atua. (222 and 241 were quiet rooms for one
+// picture each; the owner, 2026-12-08, made those two pictures quiet works instead, so Daubigny's cock and van Gogh's chair
+// can get out in their own rooms: Courbet's Mère Grégoire and Gauguin's Arlésiennes keep their 4.5 m.)
+const QUIET = new Set(['G202', 'G209', 'G211', 'G218', 'G223', 'G247',
   'G101A', 'G140',      // (the two rooms of Buddhist sculpture and painting that open off Gallery 130, where Shen Kai's goose gets out: escape/goose.js)
   'G101',               // (and 101, which opens off Bonheur's study in 124A: the Buddha, the bodhisattvas and the mandala hang there, devotional works though none of them is alive, and no loose horse walks in among them: escape/sketchhorse.js)
   'G102', 'G103', 'G104']);      // (the three small rooms off Gallery 105, where the Joyous Banquet's stag gets out: the Bodhisattva Seishi, the Kasuga Deer Mandala, Daruma, each alone in its room: escape/stag.js)
@@ -85,7 +88,12 @@ const QUIET = new Set(['G202', 'G209', 'G211', 'G218', 'G222', 'G223', 'G241', '
 // into the R2-w corridor a loose thing may pass along.
 // And in Gallery 105, where the Joyous Banquet's stag gets out (escape/stag.js): the Ksitigarbha Bodhisattva with Assembly
 // and the three Buddhas; and next door in 132, Zhenwu with the Eight Trigrams.
-const QUIET_WORKS = [14574, 35688, 31173, 242449, 239143, 78290, 4652, 37698, 18202, 154057];
+const QUIET_WORKS = [14574, 35688, 31173, 242449, 239143, 78290, 4652, 37698, 18202, 154057,
+  4428, 19339];      // (Courbet's Mère Grégoire in 222, Gauguin's Arlésiennes in 241: see QUIET above)
+// and the three Buddhas; and next door in 132, Zhenwu with the Eight Trigrams. And Ike Taiga's Group Pilgrimage to the Jizo
+// Nun (185222, Gallery 107, a door off the room of Yasunobu's Monkey Trainers, whose donkey may come through): pilgrims at
+// a holy woman's door.
+const QUIET_WORKS = [14574, 35688, 31173, 242449, 239143, 78290, 4652, 37698, 18202, 154057, 185222];
 
 const _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _col = new THREE.Color(), _vp = new THREE.Vector4();
 const UP = new THREE.Vector3(0, 1, 0);
@@ -394,6 +402,10 @@ const F = {
         arts.push(a); near.add(a); this._front.push(a);
       }
     }
+    // (the guard cuts only within NEAR_ART of a canvas, out from it: one whose face is farther than that from every part of
+    // the thing (its ball, and the same 0.6 to spare as above), or that it is wholly behind, can cut nothing of it, and
+    // a canvas the guard holds and has nothing to cut is a loop for every pixel of it for nothing)
+    if (rad > 0) { const R = rad + 0.6; arts = arts.filter(a => { const f = (x - a.x) * a.nx + (z - a.z) * a.nz; return f > -R && f < NEAR_ART + R; }); }
     if (arts.length > GUARD_MAX) {
       const front = new Set();
       for (const a of arts) { const f = inFront(a, eye, x, y, z, rad + 0.6); if (f) front.add(a); a._eg = Math.hypot(a.x - x, a.z - z) - (f ? 1000 : 0); }
@@ -658,7 +670,11 @@ const F = {
   },
   // The proof that nothing of it is drawn over a canvas. The building as it stands is drawn into the depth (so a wall
   // hides what a wall hides; glass does not), then every canvas within 60 m, on this floor and the next, as a mask in a
-  // colour of its own; then the escapee and the marks alone, guard on and guard off, and the pixels on a canvas counted.
+  // colour of its own; then the escapee and the marks alone, guard on and guard off, and the pixels on a canvas counted:
+  // those of it within NEAR_ART of that canvas (or behind it), which would read as drawn on the picture. What stands
+  // farther out in the room, in front of the picture, hides it as a visitor would, and is counted apart (front). (Each is
+  // drawn twice: as it is, and with every canvas in view raised NEAR_ART, less 2 cm, out towards the eye, into the depth
+  // alone and only over that canvas's own pixels; a pixel of it on a canvas that the raised one hides is near it.)
   _check(E, views, W = 480) {
     if (!E || E.body !== true) return { error: 'no body' };
     const k = this.k, G = k.G, r = G.renderer, H = Math.round(W * 9 / 16), rows = [];
@@ -677,7 +693,8 @@ const F = {
       // and the worst there is: from behind it, straight at each of the nearest canvases
       ...Object.fromEntries(near.slice(0, 2).map((a, i) => { const dx = E.x - a.x, dz = E.z - a.z, d = Math.hypot(dx, dz) || 1, back = 1.3; const ey = h + (h - a.y) * back / d; return ['across' + (i + 1), { at: [E.x + dx / d * back, Math.max(E.y + 0.05, ey), E.z + dz / d * back], look: [a.x, a.y, a.z], fov: 40 }]; })),
     };
-    const rt = new THREE.WebGLRenderTarget(W, H), mask = new Uint8Array(W * H * 4), buf = new Uint8Array(W * H * 4);
+    const rt = new THREE.WebGLRenderTarget(W, H, { stencilBuffer: true }), mask = new Uint8Array(W * H * 4), buf = new Uint8Array(W * H * 4), bufN = new Uint8Array(W * H * 4);
+    const raised = new THREE.Group();
     const prevRT = r.getRenderTarget(), cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(), auto = r.autoClear;
     const keys = [E.key, this.key], objs = [E.group, this.marks.mesh, this.shade.mesh]; let scene = k.group; while (scene.parent) scene = scene.parent;
     // (what is not solid to the eye is left out of the depth: glass, water, light)
@@ -691,20 +708,22 @@ const F = {
       const arts2 = this._arts(E.room === G.roomId || !G.roomId ? [E.room] : [E.room, G.roomId]);
       this._front.length = 0; this._watch(E.key, arts2, cam.position, E.x, h, E.z, E.spec.radius || 0.6, E.y); this._watchMarks(cam.position);
       r.setRenderTarget(rt); r.setClearColor(0x000000, 0); world(); r.render(quads, cam); r.readRenderTargetPixels(rt, 0, 0, W, H, mask);
+      // (the canvases in view, raised NEAR_ART towards the eye: paintlife's raisedCanvases())
+      const inView = new Set(); for (let i = 0; i < W * H; i++) if (mask[i * 4 + 3] > 8) inView.add(mask[i * 4] + mask[i * 4 + 1] * 256 - 1);
+      raisedCanvases([...inView].map(w => arts[w] && arts[w].mesh), cam.position, raised);
+      const draw = (off, up, into) => { for (const key of keys) guardBlock(key).uLifeOff.value = off ? 1 : 0; world(); if (up) r.render(raised, cam); for (const o of objs) if (o.visible) r.render(o, cam); r.readRenderTargetPixels(rt, 0, 0, W, H, into); };
       const shot = off => {
-        for (const key of keys) guardBlock(key).uLifeOff.value = off ? 1 : 0;
-        world(); for (const o of objs) if (o.visible) r.render(o, cam);
-        r.readRenderTargetPixels(rt, 0, 0, W, H, buf);
-        let on = 0, all = 0; for (let i = 0; i < W * H; i++) { if (buf[i * 4 + 3] < 8) continue; all++; if (mask[i * 4 + 3] > 8) { on++; if (!off) { const w = mask[i * 4] + mask[i * 4 + 1] * 256 - 1; let o = over.get(w); if (!o) { const a = arts[w], Wf = this._floor(E.y); over.set(w, o = { n: 0, cam: name, seen: a ? inFront(a, cam.position, E.x, h, E.z, (E.spec.radius || 0.6) + 0.6) : null, wall: a && Wf.floor ? walled(Wf, cam.position.x, cam.position.z, a) : null, held: a ? guardBlock(E.key).arts.includes(a) : null, marks: a ? guardBlock(this.key).arts.includes(a) : null }); } o.n++; } } }
-        return { on, all };
+        draw(off, false, buf); draw(off, true, bufN);
+        let on = 0, all = 0, front = 0; for (let i = 0; i < W * H; i++) { if (buf[i * 4 + 3] < 8) continue; all++; if (mask[i * 4 + 3] > 8) { if (bufN[i * 4 + 3] >= 8 && buf[i * 4 + 3] - bufN[i * 4 + 3] <= 24) { front++; continue; } on++; if (!off) { const w = mask[i * 4] + mask[i * 4 + 1] * 256 - 1; let o = over.get(w); if (!o) { const a = arts[w], Wf = this._floor(E.y); over.set(w, o = { n: 0, cam: name, seen: a ? inFront(a, cam.position, E.x, h, E.z, (E.spec.radius || 0.6) + 0.6) : null, wall: a && Wf.floor ? walled(Wf, cam.position.x, cam.position.z, a) : null, held: a ? guardBlock(E.key).arts.includes(a) : null, marks: a ? guardBlock(this.key).arts.includes(a) : null }); } o.n++; } } }
+        return { on, all, front };
       };
-      const g = shot(false), u = shot(true), row = { cam: name, drawn: g.on, wouldBe: u.on, visible: g.all };
+      const g = shot(false), u = shot(true), row = { cam: name, drawn: g.on, wouldBe: u.on, visible: g.all, front: g.front };
       if (g.on) { const m = this.marks.mesh, was = m.visible, n0 = new Map([...over].map(([w, o]) => [w, o.n])); m.visible = false; row.body = shot(false).on; m.visible = was; for (const [w, o] of over) o.n = n0.get(w) || 0; }      // (whose pixels: the thing's own, or what it leaves about it)
       rows.push(row);
     }
     for (const key of keys) guardBlock(key).uLifeOff.value = 0;
     for (const o of hid) o.visible = true;
-    this._cam = null; r.setRenderTarget(prevRT); r.setClearColor(cc, ca); r.autoClear = auto; rt.dispose(); white.dispose(); for (const m of tints) m.dispose();
+    this._cam = null; r.setRenderTarget(prevRT); r.setClearColor(cc, ca); r.autoClear = auto; rt.dispose(); white.dispose(); for (const m of tints) m.dispose(); raised.clear();
     const kept = new Set(guardBlock(E.key).arts);
     return { over: [...over].map(([i, o]) => ({ work: arts[i] ? arts[i].work.id : i, room: arts[i] && arts[i].room, guarded: kept.has(arts[i]), px: o.n, cam: o.cam, seen: o.seen, wall: o.wall, held: o.held, marks: o.marks, far: arts[i] ? +Math.hypot(arts[i].x - E.x, arts[i].z - E.z).toFixed(1) : 0 })), id: E.id, tag: E.spec.tag, canvases: arts.length, guarded: guardBlock(E.key).arts.length, pass: rows.every(q => q.drawn === 0), drawn: rows.reduce((n, q) => n + q.drawn, 0), wouldBe: rows.reduce((n, q) => n + q.wouldBe, 0), visible: rows.reduce((n, q) => n + q.visible, 0), rows };
   },
