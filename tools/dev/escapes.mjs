@@ -82,6 +82,7 @@ const TESTS = [
   { key: 'hen', id: 81564, what: 'Eastman Johnson, Husking Bee, Island of Nantucket: the white hen', lampAt: [155.5, 141.5], herdAt: [154.0, 143.0], eye: { d0: 2.2, h: 0.7, lift: 0.12 } },
   { key: 'rooster', id: 81507, what: 'Daubigny, House of Mère Bazot: the cock who has not gone in', lampAt: [62.0, 70.5], herdAt: [63.2, 68.6], doorFrom: [61.2, 71.8], door: [57.6, 71.8], eye: { d0: 2.3, h: 0.7, lift: 0.18 } },
   { key: 'merchantman', id: 49702, what: 'Smibert, Richard Bill: his ship, becalmed, on a round of his calm', lampAt: [37.5, 141.5], herdAt: [35.5, 134.5], eye: { d0: 2.6, h: 0.95, lift: 0.3 } },
+  { key: 'heron', id: 64724, what: 'Inness, The Home of the Heron: the heron, wading on a pool of its evening water', lampAt: [186.2, 65.7], herdAt: [187.2, 67.2], eye: { d0: 2.6, h: 0.9, lift: 0.35 } },
 ].filter(t => !ONLY || ONLY.includes(t.key));
 
 const b = await puppeteer.launch({ headless: 'new', protocolTimeout: 900000, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
