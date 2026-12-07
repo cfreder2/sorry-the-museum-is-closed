@@ -1153,6 +1153,7 @@ SMASHED OPEN. "The service way is open." is "The door is open." (nobody says "se
 | W789 | The ducks are home. | escape/ducks.js (back, said by escapes.js _arrive) | toast, 5 s | FEEDBACK | the toy has herded them home |  |  | keep as feedback (added 2026-12-07) | open |
 | W790 | A wheatstack is out. | escape/wheatstack.js (line; said by escapes.js) | toast once a game, 6 s | STORY | Monet's littlest stack of wheat gets out (W585's line for it) |  |  | keep as story (added 2026-12-07) | open |
 | W791 | The wheatstack is home. | escape/wheatstack.js (back; said by escapes.js) | toast, 5 s | FEEDBACK | the toy brings it home (W557's line for it) |  |  | keep as feedback (added 2026-12-07) | open |
+| W794 | CART CRASH! | carts.js (_shelf) | callout (minor: dropped if a line is up), once in 3 s | FEEDBACK | a roll cage, trolley or dolly the toy pushed in the last 4 s runs into the shelving at over 2.2 m/s (src/carts.js) |  |  | keep as feedback (added 2026-12-08) | open |
 
 </details>
 
