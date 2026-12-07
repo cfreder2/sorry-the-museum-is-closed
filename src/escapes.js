@@ -49,6 +49,7 @@ import './escape/beachdog.js';
 import './escape/peach.js';
 import './escape/snowfall.js';
 import './escape/sailboat.js';
+import './escape/goldfish.js';
 import './escape/donkey.js';
 import './escape/thistledown.js';
 import './escape/jasmine.js';
@@ -85,7 +86,8 @@ const SAVE = 'after-hours.escapes';
 const QUIET = new Set(['G202', 'G209', 'G211', 'G218', 'G223', 'G247',
   'G101A', 'G140',      // (the two rooms of Buddhist sculpture and painting that open off Gallery 130, where Shen Kai's goose gets out: escape/goose.js)
   'G101',               // (and 101, which opens off Bonheur's study in 124A: the Buddha, the bodhisattvas and the mandala hang there, devotional works though none of them is alive, and no loose horse walks in among them: escape/sketchhorse.js)
-  'G102', 'G103', 'G104']);      // (the three small rooms off Gallery 105, where the Joyous Banquet's stag gets out: the Bodhisattva Seishi, the Kasuga Deer Mandala, Daruma, each alone in its room: escape/stag.js)
+  'G102', 'G103', 'G104',      // (the three small rooms off Gallery 105, where the Joyous Banquet's stag gets out: the Bodhisattva Seishi, the Kasuga Deer Mandala, Daruma, each alone in its room: escape/stag.js)
+  'F1-regenstein']);    // (and Regenstein Hall, a door off Gallery 135, where Xugu's goldfish gets out: Ecce Homo, the Virgin and Child, the saints and Saint Jerome hang there, and no loose fish swims in among them: escape/goldfish.js)
 // And quiet works in rooms a loose thing may pass through: Degas's uncle and niece, in mourning (226, the Millinery Shop's
 // room); Carpeaux's Ugolino and his Children (F1-fullerton, near Bonheur's study), a father among his starving sons; and the
 // three sacred works in Gallery 212 (van Hoogstraten's Resurrection, Sánchez's Crucifixion, the Calvary), whose 4.5 m reach
