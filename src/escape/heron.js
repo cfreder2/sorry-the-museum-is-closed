@@ -48,7 +48,7 @@ escapeFor(64724, {
     // the heron and its reflection
     const mat = B.mat = cardMaterial({ map: atlasTexture(), mask: MASK }), mu = mat.userData.u;
     mu.uLight.value.set(0, -1, 0); mu.uGold.value.copy(col('#e0a048', 0.2)); mu.uWaterTone.value.copy(col('#1c1007', 0.15)); mu.uForm.value = 1; mu.uMist.value = 0;
-    const C = B.C = new Cards(low ? 290 : 380, mat, low);
+    const C = B.C = new Cards(low ? 320 : 400, mat, low);
     const hc = { body: col('#24150a', 0.1), back: col('#33210f', 0.12), belly: col('#2a1a0c', 0.1), plume: col('#3a2814', 0.12), bill: col('#4a3418', 0.15), leg: col('#2a1b0e', 0.1), wing: col('#2e1d0e', 0.12) };
     B.H = new Heron(C, { K, colors: hc, low, seed: 64724 });
     C.mesh.count = C.used; C.done(); C.mesh.renderOrder = 6; group.add(C.mesh);

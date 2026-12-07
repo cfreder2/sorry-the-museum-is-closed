@@ -160,10 +160,8 @@ export function cardMaterial({ map, mask = 'float waterIn(vec2 q) { return 1.0 -
     float side = 1.0;
     if (vInfo.x > 1.5) { vec3 N = normalize(vN); side = smoothstep(-0.1, 0.6, dot(N, uLight)) * smoothstep(0.6, 0.1, abs(dot(N, V))); }
     hGold = min(vInfo.y, 1.0) * uGlow * side * (0.25 + 0.75 * back) * edge * edge * 0.42;
-    // (a flight feather takes none: the wing is one dark shape; only the marks along its trailing edge, flagged with a
-    // rim over 1, catch the light behind it, so it lies round the wing's outline and not on every feather)
+    // (a flight feather takes none: the open wing is one dark shape, and no feather has a rim of its own)
     if (vInfo.x < 0.5) hGold = 0.0;
-    if (vInfo.y > 1.0) hGold = (vInfo.y - 1.0) * uGlow * (0.2 + 0.8 * back) * edge * 0.5 * uOpen;
   }
   // the reflection: only on the water, softer, broken by the ripples
   if (twin) {
@@ -314,9 +312,9 @@ export class Heron {
       for (let i = 0; i < 3; i++) mk(CELL.feather, 0, 1, C.wing, W.ter);
       for (let i = 0; i < (low ? 7 : 9); i++) mk(CELL.feather, 0, 1, C.wing, W.sec);
       for (let i = 0; i < (low ? 7 : 9); i++) mk(CELL.feather, 0, 1, C.wing, W.pri);
-      // soft dabs of his tone over the open wing, so its feathers are lost in it; the last row, along the trailing edge,
-      // is the only part of the wing the light behind it catches (rim over 1: lit as an outline)
-      for (let i = 0; i < (low ? 8 : 12); i++) mk(CELL.dab, 2, i % 3 === 2 ? 1.5 : 0, C.wing, W.wash);
+      // soft dabs of his tone over the open wing, so its feathers are lost in it: the open wing is one dark shape, and the
+      // light behind it is seen only past its edge
+      for (let i = 0; i < (low ? 9 : 15); i++) { mk(CELL.dab, 2, 0, C.wing, W.wash); W.wj = W.wj || []; W.wj.push([R(), R(), 0.7 + 0.6 * R()]); }
       // each feather a little its own: longer or shorter, turned, broader or narrower
       for (let i = 0; i < W.ter.length + W.sec.length + W.pri.length; i++) W.j.push([1 + (R() - 0.5) * 0.36, (R() - 0.5) * 0.2, 1 + (R() - 0.5) * 0.5]);
     }
@@ -409,9 +407,9 @@ export class Heron {
       _c.set(_a.x + ux * along + _w.x * off, _a.y + uy * along + _w.y * off, _a.z + uz * along + _w.z * off);      // the heel
       // the thigh (feathered, thick at the top), the shank (bare, thin)
       _d.subVectors(_c, _a); let l = _d.length(); _d.divideScalar(l || 1);
-      c.axial(legs[0], (_a.x + _c.x) / 2, (_a.y + _c.y) / 2, (_a.z + _c.z) / 2, _d.x, _d.y, _d.z, l * 1.15, 0.022 * K, F.f.x, 0, F.f.z);
+      c.axial(legs[0], (_a.x + _c.x) / 2, (_a.y + _c.y) / 2, (_a.z + _c.z) / 2, _d.x, _d.y, _d.z, l * 1.15, 0.016 * K, F.f.x, 0, F.f.z);
       _d.subVectors(_b, _c); l = _d.length(); _d.divideScalar(l || 1);
-      c.axial(legs[1], (_b.x + _c.x) / 2, (_b.y + _c.y) / 2, (_b.z + _c.z) / 2, _d.x, _d.y, _d.z, l * 1.12, 0.012 * K, F.f.x, 0, F.f.z);
+      c.axial(legs[1], (_b.x + _c.x) / 2, (_b.y + _c.y) / 2, (_b.z + _c.z) / 2, _d.x, _d.y, _d.z, l * 1.12, 0.0105 * K, F.f.x, 0, F.f.z);
       // the toes: three forward, one back; curled in as the foot is lifted
       const curl = sm(P.lift[L] || 0), fy = sy, fz = cy;
       for (let t = 0; t < 4; t++) {
@@ -464,12 +462,12 @@ export class Heron {
         c.planar(W.pri[i], _c.x + _w.x * len * 0.45, _c.y + _w.y * len * 0.45, _c.z + _w.z * len * 0.45, _w.x, _w.y, _w.z, _n.x, _n.y, _n.z, len, 0.056 * K * jj[2]);
       }
       // the wash over it: rows from the leading edge to the trailing edge, across the span; gone into the body when folded
-      const nw = W.wash.length, cols = nw / 3;
-      for (let i = 0; i < nw; i++) {
-        const col = i / 3 | 0, row = i % 3, f = (col + 0.5) / cols * 2.6, j = Math.min(2, Math.floor(f));
+      // (scattered, not in rows: each where its own draw put it, across the span and down towards the trailing edge)
+      for (let i = 0; i < W.wash.length; i++) {
+        const q = W.wj[i], f = Math.min(2.95, (i + q[0]) / W.wash.length * 2.7), j = Math.floor(f), dn = q[1];
         _c.lerpVectors(pts[j], pts[j + 1], f - j);
-        this._dir(-0.2, -1, 0, _w); _c.addScaledVector(_w, (0.02 + row * 0.04) * K * op);
-        const sz = (0.075 - row * 0.008) * K * this.sizes[i] * (0.3 + 0.7 * op);
+        this._dir(-0.2, -1, 0, _w); _c.addScaledVector(_w, (0.015 + dn * 0.085) * K * op * (1 - 0.25 * (j === 2 ? f - 2 : 0)));
+        const sz = 0.068 * K * q[2] * (1 - 0.3 * dn) * (0.3 + 0.7 * op);
         c.facing(W.wash[i], _c.x, _c.y, _c.z, sz, sz * 0.85, _n.x, _n.y, _n.z);
       }
     }

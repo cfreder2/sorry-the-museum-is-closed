@@ -10,16 +10,17 @@
 //
 // Look at it and his marsh comes out from under the picture onto the floor, from the place where his water meets the
 // bottom of the canvas: dark ground in his scumbled umber, tufts of his brush along its edges, and the strip of water
-// running out of the picture and opening into a pool. The water is dark at first; then the afterglow comes into it from
-// the wall end outward, the gold of his sky, and in the gold lie long dark streaks, the reflections of his pine trunks,
+// running out of the picture on the slant and opening into a small pool. The water is dark at first; then the afterglow comes into it from
+// the wall end outward, the gold of his sky, a narrow uneven strip of it down the line of his water over dark umber, and in it lie long dark streaks, the reflections of his pine trunks,
 // each one under the trunk it belongs to in the picture above. A low haze stands over it. The heron gathers out of the
-// dusk at the foot of the wall, under the one he painted, as he painted it: hunched, its neck drawn up, its bill to the
-// right. It lifts its head, and wades out: slow, each foot drawn up with its toes closed and set down again, a ring of
+// dusk at the foot of the wall, under the one he painted, as he painted it: a squat dark shape low on its legs, its neck
+// drawn right down into its shoulders, its bill to the right. It lifts its head, and wades out: slow, each foot drawn up with its toes closed and set down again, a ring of
 // light going out over the gold from every step, its reflection under it. Out in the pool it stops, turns to the room
 // with its back to the light, draws itself up to its height, and opens its wings, wide, as a heron does to take the sun;
-// the afterglow is at its strongest, the light comes through its flight feathers and round every edge of it, and a ring
-// goes out from its feet over the whole pool. It holds them open a while, then folds them, draws its neck down into its
-// shoulders as it is in the picture, and stands; the light settles to a low glow and stays. While you keep looking
+// the afterglow is at its strongest, the open wing is one dark shape against it, its feathers lost under soft dabs of his
+// tone and no light on any of them, and a ring
+// goes out from its feet over the whole pool. It holds them open a while, then folds them, turns slowly back to the
+// right, sinks low and draws its neck right down into its shoulders as it is in the picture, and stands; the light settles to a low glow and stays. While you keep looking
 // nothing happens, which is the picture: the haze drifts, its head turns now and then, and now and then a ring opens
 // somewhere on the water. When you stop looking the heron goes back into the dusk it came out of, the light leaves the
 // water, and the marsh draws back under the wall.
@@ -27,18 +28,20 @@
 // How it is made: two draw calls. (1) The marsh and its water: one flat sheet on the floor with one shader (his ground
 // from a texture of short umber strokes, a ragged edge that runs out from the wall; the water's gold, its trunks'
 // reflections, ripples, the rings). (2) Every mark, in one instanced mesh (src/life/inness-heron.js): the heron (about
-// 170 soft cards on a small skeleton: scumbled dabs facing the eye for its body, soft strokes along its neck, legs and
-// bill, long feathers that lie in the wing's plane as it opens), the brush (tufts, as strokes about their own length),
+// 180 soft cards on a small skeleton: a dark core of five blots as big as the body is deep, so it is one mass from any
+// side, under it too, with soft dabs facing the eye breaking its edge; soft strokes along its neck, legs and
+// bill; long feathers that lie in the wing's plane as it opens, each a little its own, with dabs of tone over them), the
+// brush (dry mounds facing the eye and blades as strokes about their own length),
 // the haze; and the reflections of the heron and the brush, every card's twin laid onto the water along the line from
 // the eye. His heron has no outline and no drawn eye, and neither has this one; it is a dark thing in the glow, its
 // edges caught by the light behind it.
 //
 // Where it reaches: the marsh from 1.0 m left to 1.0 m right of the picture's middle, out to 1.6 m; the heron (about
-// 0.72 m to its crown drawn up, 0.6 m hunched) between 0.22 m left and 0.15 m right of
-// the middle and between 0.24 and 1.0 m out, its open wings 1.15 m across and 0.3 to 0.6 m up, everything far below the
+// 0.8 m to its crown drawn up, about 0.5 m settled) between 0.2 m left and 0.24 m right of
+// the middle and between 0.24 and 0.92 m out, its open wings 1.15 m across and 0.3 to 0.6 m up, everything far below the
 // picture's foot (1.24 m) and its label. Where it opens its wings it is a metre out, so from the game's Low and Inside
 // cameras near it on the floor it may stand in front of the picture as a visitor would; nothing within 40 cm of the wall
-// rises above 0.65 m. It ends where it began, side on to the right as he painted it, so its profile is what the look
+// rises above 0.55 m. It ends where it began, side on to the right as he painted it, so its profile is what the look
 // keeps. Nothing is solid; the toy drives through. Nothing else in Gallery 289 is alive (his Lonely Farm, on the far
 // wall 8 m away, is still).
 // The sounds are the marsh's at dusk: a few crickets and a frog, far off; the water at each step; the air in its wings.
@@ -133,7 +136,7 @@ lifeFor(64724, {
       const F = (u, o) => L.floor(u, o).toArray(), a = F(-1.15, -0.06), b = F(1.1, -0.06), c = F(1.1, 1.7), d = F(-1.15, 1.7);
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3));
       const u = this.wu = { tEarth: { value: earth }, uO: { value: L.floor(0, 0) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) }, uSpread: { value: 0 }, uKindle: { value: 0 }, uGlow: { value: 0 }, uT: { value: 0 }, uRip: { value: 1 },
-        uRing: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uGold: { value: col('#9c6228', 0.2) }, uDeep: { value: col('#140b04', 0.1) }, uDusk: { value: col('#2e1b0c', 0.15) } };
+        uRing: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uGold: { value: col('#b0722e', 0.2) }, uDeep: { value: col('#140b04', 0.1) }, uDusk: { value: col('#2e1b0c', 0.15) } };
       const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
       const trunks = TRUNKS.map(([tu, w], i) => { const k = 0.3 + 0.45 * ((i * 0.618) % 1), reach = 0.7 + 0.8 * ((i * 0.377 + 0.2) % 1); return `tr *= 1.0 - ${k.toFixed(3)} * smoothstep(${(w * 1.6).toFixed(4)}, ${(w * 0.25).toFixed(4)}, abs(q.x + wob - (${tu.toFixed(3)}))) * smoothstep(${reach.toFixed(2)}, 0.15, q.y);`; }).join('\n    ');
       m.onBeforeCompile = sh => {
@@ -161,7 +164,7 @@ lifeFor(64724, {
     float band = (0.12 + 0.88 * exp(-pow(sd / (0.09 + 0.05 * e2.a), 2.0))) * (0.6 + 0.4 * exp(-pow((q.y - 0.6) / 0.5, 2.0)));
     float kin = smoothstep(0.0, 0.3, uKindle * 2.4 - q.y);
     float gl = uGlow * kin * band * tr * rip * (0.3 + 0.7 * fres) * (0.7 + 0.6 * (e1.a - 0.5));
-    vec3 water = mix(mix(uDeep, uDusk, e2.a * 0.5), uGold, clamp(gl * 0.62, 0.0, 1.0));
+    vec3 water = mix(mix(uDeep, uDusk, e2.a * 0.5), uGold, clamp(gl * 0.95, 0.0, 1.0));
     for (int i = 0; i < 6; i++) { vec4 R = uRing[i]; if (R.w <= 0.0) continue; vec2 rq = q - R.xy; float d = length(rq) - R.z, an = atan(rq.y, rq.x); float brk = 0.45 + 0.55 * smoothstep(-0.3, 0.8, sin(an * 3.0 + R.x * 17.0) * 0.6 + sin(an * 5.0 + R.y * 11.0) * 0.4); water += uGold * R.w * brk * (exp(-pow(d / 0.0045, 2.0)) * 0.6 - exp(-pow((d + 0.011) / 0.007, 2.0)) * 0.25); }
     water += uGold * 0.14 * uGlow * kin * exp(-pow(wi / 0.007, 2.0));      // (the light along its edge)
     hCol = mix(ground, water, wa); hA = max(ga * 0.95, wa);
@@ -173,7 +176,7 @@ lifeFor(64724, {
     }
     yield;
     // ---- the marks: the heron, the brush, the haze, and the reflections
-    const nB = BRUSH.reduce((n, b) => n + b[2], 0), H0 = low ? 150 : 180, n = 2 * H0 + 2 * nB + MIST.length;
+    const nB = BRUSH.reduce((n, b) => n + b[2], 0), H0 = low ? 160 : 200, n = 2 * H0 + 2 * nB + MIST.length;
     const mat = this.mat = cardMaterial({ map: atlasTexture(), mask: MASK });
     const mu = mat.userData.u; mu.uFloor.value = L.y; mu.uMaskO.value.copy(L.floor(0, 0)); mu.uAx.value.set(L.tx, L.tz, L.nx, L.nz);
     mu.uLight.value.set(-L.nx, 0.25, -L.nz).normalize(); mu.uGold.value.copy(col('#e0a048', 0.2)); mu.uWaterTone.value.copy(col('#1c1007', 0.15));
