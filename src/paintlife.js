@@ -83,6 +83,10 @@
 //                           floor's reflection, as a puddle does); L.glow(opts) a pool of light,
 //                           L.glows([...]) several in one draw call; L.blobs(n) soft contact shadows
 //   L.voice()               sound: chirps, notes, tunes (pre-1900 only), loops, louder the nearer the camera
+//   L.slices(job, done)     a build too long for one frame, a slice at a time: job a generator (yield where it may
+//                           stop), run in the kit's build budget (6 ms a drawn frame, every show together); done() when
+//                           it is all built; .finish() builds the rest at once (a test). Builds wait their turn: BUILD
+//                           (src/life/94126-still-life-with-monkey.js is the worked example)
 //   shape.*                 small geometry makers (lathe, ball, box, cyl, merge, paint) with vertex colours
 //   ease.*, flight(), hop() motion
 //
@@ -551,6 +555,40 @@ function loadWoken(score, lives) {
 }
 function saveWoken() { try { localStorage.setItem(WOKEN_KEY, JSON.stringify([...WOKEN])); } catch { /* a private window: it lasts the visit */ } }
 
+// ------------------------------------------------------------------ the builds: one at a time --
+// The toy coming into a room asks for every show in it and in the rooms through its doors at once, and each build began
+// as its palette came in: two or three of them landed in the same frame (G133, on a phone: 23.6 ms and 81.5 ms in one
+// 257 ms frame). So they wait their turn here. One show's build begins in a drawn frame, and the next only a frame after
+// the one before is all done: its build() and, for a show that builds a slice at a time, the last of its slices, and the
+// warm that follows (main.js, G.warm: its shaders' first questions and its pictures sent up, a little a frame). A look
+// at a show still waiting puts it at the front.
+// And a show that builds a slice at a time can do it with the kit's L.slices(job, done): its slices then come out of one
+// budget for every show, BUILD_MS of build work a drawn frame (counted from that frame's requestAnimationFrame, the work
+// done after it is drawn, never inside it), or most of the frame while a look is waiting for it.
+const BUILD_MS = 6, BUILD_HOLD = 10000;
+const BUILD = { q: [], on: null, since: 0, raf: 0, spent: 0, frame: 16, last: 0, wait: [] };
+const _post = (() => { if (typeof MessageChannel !== 'function') return f => setTimeout(f, 0); const ch = new MessageChannel(), list = []; ch.port1.onmessage = () => { const f = list.shift(); if (f) f(); }; return f => { list.push(f); ch.port2.postMessage(0); }; })();      // (the next task, not a timer: nested timers wait at least 4 ms)
+// Still building: its build() done, but a slice of it, or its warm, still to come.
+function building(L) {
+  if (L.made === 'pending') return true;                      // (its turn has come, and its build is the next task)
+  if (L.made !== true) return false;                          // let go meanwhile, or broken
+  if (L._compiling || (L._slices && !L._slices.over)) return true;
+  const s = L.spec; return s.done === false || s.ready === false || s.painted === false;      // (the shows that slice their own build, and warm it after: 16542, 220730, 145807, 92975, 111059, 109926)
+}
+function buildFrame(now) {
+  BUILD.raf = 0;
+  if (BUILD.last) BUILD.frame = BUILD.frame * 0.8 + Math.min(200, now - BUILD.last) * 0.2;
+  BUILD.last = now; BUILD.spent = 0;
+  const w = BUILD.wait; BUILD.wait = []; for (const f of w) _post(f);      // (the slices waiting for a frame: after it is drawn)
+  if (BUILD.on) { if (!building(BUILD.on) || now - BUILD.since > BUILD_HOLD) BUILD.on = null; }      // (and the next one begins a frame later)
+  else if (BUILD.q.length) { const it = BUILD.q.shift(); BUILD.on = it.L; BUILD.since = now; _post(it.go); }
+  buildLoop();
+}
+function buildLoop() { if (!BUILD.raf && (BUILD.q.length || BUILD.on || BUILD.wait.length)) BUILD.raf = (typeof requestAnimationFrame === 'function' ? requestAnimationFrame : f => setTimeout(() => f(performance.now()), 16))(buildFrame); }
+function buildTurn(L, first) { return new Promise(go => { BUILD.q[first ? 'unshift' : 'push']({ L, go }); buildLoop(); }); }
+function buildFirst(L) { const i = BUILD.q.findIndex(it => it.L === L); if (i > 0) BUILD.q.unshift(BUILD.q.splice(i, 1)[0]); }
+const nextBuildFrame = f => { BUILD.wait.push(f); buildLoop(); };
+
 // ------------------------------------------------------------------ a life --
 const LIVES = [], SPECS = [];
 let FREEZE = false;
@@ -695,11 +733,14 @@ class Life {
   }
 
   // ---- lifecycle (the kit runs these) ----
-  async prepare() {
-    if (this.made) return this._ready;
+  // first: a look is waiting for it (it goes to the front of the builds waiting their turn).
+  async prepare(first = false) {
+    if (this.made) { if (first && this.made === 'pending') buildFirst(this); return this._ready; }
     this.made = 'pending';
     this._ready = (async () => {
       this.pal = await palette(this.art);
+      await buildTurn(this, first);      // (one show's build a drawn frame, and one show building at a time: BUILD, above)
+      const t0 = performance.now();
       this.group = new THREE.Group(); this.group.name = 'life:' + this.id; this.group.visible = false; this.k.group.add(this.group);
       this.fixed = new THREE.Group(); this.fixed.name = 'life-fixed:' + this.id; this.k.group.add(this.fixed);
       // (Not for src/stream.js: a show's meshes move, and are counted by where they lay when it found them. On a phone a
@@ -710,8 +751,34 @@ class Life {
       // Compile its shaders now, off the main thread where the browser can, so the first show does not stutter.
       const G = this.k.G, r = G.renderer;
       if (r && r.compileAsync && G.camera) { const v = this.group.visible; this.group.visible = true; const done = () => { this._compiling = 0; }; this._compiling = performance.now(); const warm = o => (G.warm ? G.warm(o) : r.compileAsync(o, G.camera, G.scene)); Promise.all([warm(this.group), this.fixed.children.length ? warm(this.fixed) : null]).then(done, done); this.group.visible = v; }      // (and what stays out, L.fixed: the Seurat's monkey is seen before any show)
+      BUILD.spent += performance.now() - t0;
     })();
     return this._ready;
+  }
+  // A long build, a slice at a time: job, a generator (each yield a place it may stop), is run in the build budget each
+  // drawn frame leaves (BUILD_MS for every show together; while a look waits for it, most of the frame), never inside a
+  // frame being drawn. done() once it is all built, in a frame of its own (to send up its pictures, warm its shaders).
+  // Returns { over, finish() }: finish() builds the rest at once (a test posing it). Let go meanwhile, it stops.
+  slices(job, done) {
+    // (built: the job has run to its end; over: and done() has been called too)
+    const me = this._slices = { built: false, over: false, steps: 0, worst: 0 };
+    const live = () => this._slices === me && !me.built;
+    const fail = e => { console.error('paintlife ' + this.id + ': ' + (e && e.stack || e)); me.built = me.over = true; this.made = 'broken'; if (this.group) this.group.visible = false; };
+    const end = () => { if (this._slices !== me || me.over) return; try { done(); } catch (e) { fail(e); } me.over = true; };
+    const step = () => {
+      if (!live()) return;
+      const budget = this.state === 'show' ? Math.max(10, BUILD.frame * 0.6) : BUILD_MS, left = budget - BUILD.spent;
+      if (left < 0.75) { nextBuildFrame(step); return; }
+      // (a piece is not begun if the last one, as long again, would run past what is left of the frame's budget)
+      const t0 = performance.now(); let r, t1 = t0, seg = 0;
+      try { do { r = job.next(); const t2 = performance.now(); seg = t2 - t1; t1 = t2; if (seg > me.worst) me.worst = seg; } while (!r.done && t1 - t0 + seg < left); } catch (e) { fail(e); return; }
+      BUILD.spent += t1 - t0; me.steps++;
+      if (r.done) { me.built = true; nextBuildFrame(end); }
+      else if (BUILD.spent > budget - 0.75) nextBuildFrame(step); else _post(step);
+    };
+    me.finish = () => { if (!live()) return; me.built = true; let r; do r = job.next(); while (!r.done); end(); };
+    nextBuildFrame(step);
+    return me;
   }
   begin(resumed) {
     this.measure(); placeGuard(this.art);
@@ -788,7 +855,7 @@ class Life {
       grp.removeFromParent();
     }
     if (this._keys) for (const key of Object.keys(this.spec)) if (!this._keys.has(key)) delete this.spec[key];
-    this.group = this.fixed = null; this.made = false; this._ready = null;
+    this.group = this.fixed = null; this.made = false; this._ready = null; this._slices = null;
     return true;
   }
   reset() {
@@ -876,16 +943,17 @@ feature({
   },
   active() { return LIVES.length > 0; },
   update(dt, k) {
-    // Lazily: build a work's animation the first time the toy is in its room or the next one through a door.
+    // Lazily: build a work's animation the first time the toy is in its room or the next one through a door (one at a
+    // time, a frame apart: BUILD; the room the toy is in first).
     const rid = k.G.roomId;
     if (rid !== this.rid) {
       this.rid = rid;
       const near = rid ? [rid, ...k.plan.doorsOf(rid).map(d => (d.a === rid ? d.b : d.a))] : [];
-      for (const r of near) for (const L of this.byRoom.get(r) || []) if (!L.made) L.prepare();
+      for (const r of near) for (const L of this.byRoom.get(r) || []) if (!L.made) L.prepare(r === rid);
       this.around = new Set(near);      // (not this.near: that is a feature's hook, features.js)
     }
     const look = k.looking, seen = look && this.byArt.get(look);
-    if (seen && !seen.made) seen.prepare();
+    if (seen && (!seen.made || seen.made === 'pending')) seen.prepare(true);      // (looked at: its build first)
     // The near, low look camera crops the top of a big work. Not while the work is the Director's clue (src/secret.js):
     // the part to touch must be on the screen, so then the look keeps the whole work in view.
     if (look !== this.lookArt) {
@@ -981,7 +1049,7 @@ feature({
   expose(art, on) { return !!(this.exposed && this.exposed.userData.expose(art, on)); },
   wake(art, on) {
     const L = this.lifeOf(art); if (!L) return false;
-    if (on) { if (!L.made) L.prepare(); L.force = true; } else if (L.force === true) L.force = null;
+    if (on) { if (!L.made) L.prepare(true); L.force = true; } else if (L.force === true) L.force = null;
     return true;
   },
 });
