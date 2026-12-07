@@ -103,11 +103,9 @@ const QUIET = new Set(['G202', 'G209', 'G211', 'G218', 'G223', 'G247',
 // whose donkey may come through): pilgrims at a holy woman's door. And Courbet's Mère Grégoire in 222 and Gauguin's
 // Arlésiennes in 241 (see QUIET above); and in 222 too, where Daubigny's cock gets out (escape/rooster.js), Manet's Jesus
 // Mocked by the Soldiers, a scene of the Passion, as the sacred works in 212 are.
-const QUIET_WORKS = [14574, 35688, 31173, 242449, 239143, 78290, 4652, 37698, 18202, 154057, 185222, 4428, 19339, 16499];
-// Arlésiennes in 241 (see QUIET above).
 // And in Gallery 141, where the Akbarnama page's hawk gets out (escape/hawk.js): the six gods in their cases there (Shiva
 // Nataraja, the cow and calf, Ganesha, Vishnu on Garuda, Harihara, Varaha); it keeps its distance from each.
-const QUIET_WORKS = [14574, 35688, 31173, 242449, 239143, 78290, 4652, 37698, 18202, 154057, 185222, 4428, 19339, 24548, 153244, 130706, 99489, 130604, 153539];
+const QUIET_WORKS = [14574, 35688, 31173, 242449, 239143, 78290, 4652, 37698, 18202, 154057, 185222, 4428, 19339, 16499, 24548, 153244, 130706, 99489, 130604, 153539];
 
 const _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _col = new THREE.Color(), _vp = new THREE.Vector4();
 const UP = new THREE.Vector3(0, 1, 0);
