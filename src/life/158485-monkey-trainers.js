@@ -175,7 +175,10 @@ lifeFor(158485, {
     const atlas = this.atlas = yield* makeAtlas(col, { low: LOWMEM });
     yield; up(atlas.tex); yield;
     this.F = atlas.F;
-    this.cards = new Cards(C_GRASS + GRASS.length, atlas.tex); L.add(this.cards.mesh);
+    this.cards = new Cards(C_GRASS + GRASS.length, atlas.tex);
+    // (the guard on them with a narrow soft edge: the kit's 8 cm fade for things that are see-through made the donkey,
+    // whose top is seen just under the frame from low and to the side, half transparent there, and so pale)
+    L.mat(this.cards.mesh.material, { soft: 0.015 }); L.add(this.cards.mesh);
     // (where the grass stands, and when each clump is drawn up)
     this.grass = GRASS.map(([u, o, big], i) => ({ p: L.floor(u, o), f: atlas.F[big ? 'grassA' : 'grassB'], s: big ? 0.46 : 0.38, t0: 0.3 + ((i * 0.37) % 0.6), flip: i % 2 === 1 }));
     // the walk out: a curve from where it is drawn to its spot, ending facing left

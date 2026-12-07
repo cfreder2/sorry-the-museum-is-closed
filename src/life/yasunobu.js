@@ -312,7 +312,7 @@ export function* makeAtlas(col, { low = false } = {}) {
   const g = cv.getContext('2d'); g.lineCap = 'round'; g.lineJoin = 'round';
   const C = {
     ink: col('#1c1813', 0.04), wash: col('#57514a', 0.08), far: col('#4a453f', 0.08), fur: col('#2e2924', 0.06), crown: col('#1f1b17', 0.05),
-    face: col('#6c645a', 0.08), pale: col('#d9cfbb', 0.1), coat: col('#7a7268', 0.1), coatDark: col('#4f4943', 0.1), head: col('#958c7e', 0.1), muzzle: col('#4f4943', 0.1),
+    face: col('#6c645a', 0.08), pale: col('#d9cfbb', 0.1), coat: col('#6a6259', 0.08), coatDark: col('#47413b', 0.08), head: col('#857c70', 0.08), muzzle: col('#4f4943', 0.1),
     leg: col('#7c7468', 0.1), legFar: col('#5e574f', 0.1), straw: col('#b6ab92', 0.1), strawFill: col('#8a806c', 0.1), strawDark: col('#5d5546', 0.1), strawPale: col('#d0c5aa', 0.1),
   };
   const F = {};
@@ -348,7 +348,7 @@ export class Cards {
     const u = this.u = { uGone: { value: 0 } };
     // (the room is tone-mapped and bloomed after it is drawn, which lifts a mid grey toward white: his greys are set down a
     // little so they arrive as he laid them)
-    const m = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0.92, 0.92, 0.92), transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    const m = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0.92, 0.92, 0.92), fog: false, transparent: true, depthWrite: false, side: THREE.DoubleSide });
     m.userData.u = u;
     m.onBeforeCompile = sh => {
       sh.uniforms.uGone = u.uGone;
