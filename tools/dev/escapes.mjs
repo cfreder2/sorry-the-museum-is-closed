@@ -65,6 +65,7 @@ const TESTS = [
   { key: 'sailboat', id: 16545, what: 'Ranger, Brooklyn Bridge: the little white sail off the river', lampAt: [63, 108.5], herdAt: [60.5, 104.5], eye: { d0: 2.6, h: 0.95, lift: 0.3 } },
   { key: 'thistledown', id: 145807, what: 'Sargent, Thistles: a cloud of the thistledown', lampAt: [57.2, 78.6], herdAt: [56.6, 76.8], eye: { d0: 2.4, h: 0.9, lift: 0.25 } },
   { key: 'jasmine', id: 111059, what: 'Zurbarán, Flowers and Fruit in a Porcelain Bowl: one jasmine flower, let go', lampAt: [67.0, 149.6], herdAt: [67.2, 150.6], eye: { d0: 2.2, h: 0.8, lift: 0.1 } },
+  { key: 'sunfleck', id: 220730, what: 'Durand, Study of Rocks in Pearson\u2019s Ravine: the patch of sun off his stone', lampAt: [61.2, 85.6], herdAt: [61.0, 87.4], eye: { d0: 2.4, h: 0.9, lift: 0.25 } },
 ].filter(t => !ONLY || ONLY.includes(t.key));
 
 const b = await puppeteer.launch({ headless: 'new', protocolTimeout: 900000, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
