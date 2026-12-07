@@ -28,9 +28,9 @@ const sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 // One row of tall cells (strokes, feathers) and two rows of square ones (flowers, dabs). Root at the foot of a cell.
 export const CELL = {
   solid: 0, streak: 1, blot: 2, wash: 3, ink: 4, bark: 5, twig: 6, covert: 7,
-  blossom: 8, blossom2: 9, bud: 10, petal: 11, crown: 12, dot: 13, soft: 14, half: 15, beak: 16, toe: 17, moss: 18,
+  blossom: 8, blossom2: 9, bud: 10, petal: 11, crown: 12, dot: 13, soft: 14, half: 15, beak: 16, toe: 17, moss: 18, spray: 19, spray2: 20, dab: 21,
 };
-const NCELL = 19;
+const NCELL = 22;
 let ATLAS = null, JOB = null;
 // rect of a cell in uv: [u0, v0, du, dv] (the texture is flipped, so the canvas's foot is v0)
 export function cellRect(c) {
@@ -124,20 +124,29 @@ export function* atlasJob(low = false) {
     bristles(64, 240, 20, 48, () => 1, 7, '#4a443e', { dry: () => 0.6, lw: [1, 2], alpha: [0.3, 0.5] });
   });
   yield;
-  // a plum branch: a broad dry stroke of grey ink dragged along the wood, the paper showing through in long streaks, a
-  // darker edge where the brush was pressed, a few black accents
-  cell(CELL.bark, (w, h) => {
-    const prof = t => 0.92 + 0.08 * Math.sin(t * 6);
-    bristles(64, 252, 4, 52, prof, 26, [INK.bark, INK.bark2, INK.bark3, INK.grey, INK.bark, INK.bark3], { dry: t => 0.12 + 0.2 * Math.abs(t - 0.5), lw: [2.4, 4.8], alpha: [0.85, 1] });
-    bristles(64 - 40, 252, 4, 8, prof, 4, INK.ink, { dry: () => 0.3, lw: [2.2, 3.6] });
-    bristles(64 + 30, 252, 4, 8, prof, 4, INK.ink2, { dry: () => 0.4, lw: [2, 3.5] });
-    for (let i = 0; i < 4; i++) { blob(30 + R() * 68, 20 + R() * 216, 4 + R() * 7, 6 + R() * 10, 0.3); g.fillStyle = rgba(INK.ink, 0.85); g.fill(); }
-  });
+  // a plum branch: mostly one wet wash of grey ink, pale to mid, laid along the wood with soft edges and pooled a little
+  // darker along one side, a few paler blooms in it where the water ran; the brush runs dry only at its two ends,
+  // where the bristles split into streaks
+  const washStroke = (x0, x1, light, dark, dryN, k = 0.55) => {
+    const top = 26, bot = 230, prof = t => 0.9 + 0.1 * Math.sin(t * 7 + 1);
+    g.beginPath();
+    for (let j = 0; j <= 30; j++) { const t = j / 30; g.lineTo(64 + (x0 - 64) * prof(t) + (R() - 0.5) * 2.5, bot - (bot - top) * t); }
+    for (let j = 30; j >= 0; j--) { const t = j / 30; g.lineTo(64 + (x1 - 64) * prof(t) + (R() - 0.5) * 2.5, bot - (bot - top) * t); }
+    g.closePath();
+    const gr = g.createLinearGradient(x0, 0, x1, 0); gr.addColorStop(0, light); gr.addColorStop(k, light); gr.addColorStop(1, dark);
+    g.fillStyle = gr; g.fill();
+    for (let i = 0; i < 5; i++) { blob(64 + (R() - 0.5) * (x1 - x0) * 0.5, top + 20 + R() * (bot - top - 40), (x1 - x0) * (0.12 + 0.1 * R()), 18 + R() * 24, 0.3); g.fillStyle = rgba(light, 0.45); g.fill(); }
+    for (let i = 0; i < 4; i++) { blob(64 + (R() - 0.2) * (x1 - x0) * 0.4, top + 20 + R() * (bot - top - 40), (x1 - x0) * 0.1, 14 + R() * 24, 0.3); g.fillStyle = rgba(dark, 0.45); g.fill(); }
+    // the hairs of the brush showing faintly through the wash, along the wood
+    bristles(64, bot, top, (x1 - x0) / 2 * 0.9, () => 1, Math.round(dryN * 0.6), [dark, light], { dry: () => 0.45, lw: [1, 2], alpha: [0.18, 0.32] });
+    // the dry ends: the bristles split as the brush lifts off, and as it went down
+    bristles(64, bot - 12, 254, (x1 - x0) / 2, () => 1, dryN, [light, dark, light], { dry: t => 0.05 + 0.6 * t, lw: [2, 3.6], alpha: [0.85, 1] });
+    bristles(64, top + 12, 2, (x1 - x0) / 2, () => 1, dryN, [light, dark, light], { dry: t => 0.05 + 0.6 * t, lw: [2, 3.6], alpha: [0.85, 1] });
+  };
+  cell(CELL.bark, () => washStroke(12, 116, '#a59d93', '#3d3833', 16, 0.3));
   yield;
-  // a twig: a narrow, darker, quicker stroke, dry at its end
-  cell(CELL.twig, (w, h) => {
-    bristles(64, 252, 6, 40, t => 1 - 0.35 * t, 12, [INK.bark3, '#4a443e', INK.ink2, INK.ink], { dry: t => 0.06 + 0.4 * t * t * t, lw: [3, 5.5], alpha: [0.9, 1] });
-  });
+  // a twig: a narrow quick stroke of mid grey wash, darker at the edge, dry at its tip
+  cell(CELL.twig, () => washStroke(30, 98, '#7d766d', '#3a3530', 9, 0.3));
   yield;
   // a covert, the small white feathers over the wing's root: white, its edge dragged grey
   cell(CELL.covert, (w, h) => {
@@ -153,16 +162,16 @@ export function* atlasJob(low = false) {
     for (let i = 0; i < 5; i++) {
       const a = -Math.PI / 2 + i / 5 * TAU + (R() - 0.5) * 0.25, px = cx + Math.cos(a) * rr * open, py = cy + Math.sin(a) * rr * open * sq, pr = 20 + R() * 3;
       blob(px, py, pr, pr * (sq < 1 ? 0.8 + 0.2 * sq : 1), 0.06); g.fillStyle = INK.petal; g.fill();
-      const gr = g.createRadialGradient(cx, cy, 2, cx, cy, rr * 1.6); gr.addColorStop(0, rgba(INK.rouge, 0.95)); gr.addColorStop(0.55, rgba(INK.rouge, 0.35)); gr.addColorStop(1, rgba(INK.rouge, 0));
+      const gr = g.createRadialGradient(cx, cy, 2, cx, cy, rr * 1.3); gr.addColorStop(0, rgba(INK.rouge, 0.75)); gr.addColorStop(0.5, rgba(INK.rouge, 0.22)); gr.addColorStop(1, rgba(INK.rouge, 0));
       g.fillStyle = gr; g.fill();
     }
     for (let i = 0; i < 5; i++) {
       const a = -Math.PI / 2 + i / 5 * TAU, px = cx + Math.cos(a) * rr * open, py = cy + Math.sin(a) * rr * open * sq, pr = 21;
-      g.strokeStyle = rgba(INK.ink, 0.92); g.lineWidth = 3.4; g.lineCap = 'round';
+      g.strokeStyle = rgba('#5e5852', 0.85); g.lineWidth = 2.2; g.lineCap = 'round';
       const a0 = a - 2.3 + R() * 0.4, a1 = a + 2.3 - R() * 0.4; g.beginPath(); g.ellipse(px, py, pr, pr * (sq < 1 ? 0.8 + 0.2 * sq : 1), 0, a0, a1); g.stroke();
     }
-    blob(cx, cy, 8, 8, 0.2); g.fillStyle = INK.rouge2; g.fill();
-    g.fillStyle = INK.ink; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + R() * 0.3, d = 10 + R() * 6; g.strokeStyle = rgba(INK.ink, 0.8); g.lineWidth = 1.4; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d * sq); g.stroke(); g.beginPath(); g.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d * sq, 2.4, 0, TAU); g.fill(); }
+    blob(cx, cy, 5, 5, 0.2); g.fillStyle = rgba(INK.rouge2, 0.7); g.fill();
+    g.fillStyle = rgba('#4d4741', 0.85); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + R() * 0.3, d = 9 + R() * 5; g.strokeStyle = rgba('#5e5852', 0.6); g.lineWidth = 1.1; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d * sq); g.stroke(); g.beginPath(); g.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d * sq, 1.8, 0, TAU); g.fill(); }
   };
   cell(CELL.blossom, () => flower(1, 1));
   yield;
@@ -192,7 +201,7 @@ export function* atlasJob(low = false) {
   yield;
   // a blossom half open: three petals cupped, seen from the side
   cell(CELL.half, () => {
-    for (const [dx, dy, r] of [[-20, 8, 22], [20, 8, 22], [0, -8, 24]]) { blob(64 + dx, 70 + dy, r, r * 0.95, 0.06); g.fillStyle = INK.petal; g.fill(); const gr = g.createRadialGradient(64, 96, 2, 64, 96, 50); gr.addColorStop(0, rgba(INK.rouge, 0.9)); gr.addColorStop(1, rgba(INK.rouge, 0)); g.fillStyle = gr; g.fill(); g.strokeStyle = rgba(INK.ink, 0.9); g.lineWidth = 3.4; g.stroke(); }
+    for (const [dx, dy, r] of [[-20, 8, 22], [20, 8, 22], [0, -8, 24]]) { blob(64 + dx, 70 + dy, r, r * 0.95, 0.06); g.fillStyle = INK.petal; g.fill(); const gr = g.createRadialGradient(64, 96, 2, 64, 96, 50); gr.addColorStop(0, rgba(INK.rouge, 0.8)); gr.addColorStop(1, rgba(INK.rouge, 0)); g.fillStyle = gr; g.fill(); g.strokeStyle = rgba('#5e5852', 0.85); g.lineWidth = 2.2; g.stroke(); }
     g.fillStyle = INK.ink; blob(54, 104, 8, 6, 0.2); g.fill(); blob(74, 104, 8, 6, 0.2); g.fill();
   });
   // the bill: long, tapering, olive grey, a dark line along its edge
@@ -203,6 +212,23 @@ export function* atlasJob(low = false) {
   // a toe, or a claw's line: a thin dark stroke
   cell(CELL.toe, () => { g.strokeStyle = INK.ink2; g.lineCap = 'round'; g.lineWidth = 22; g.beginPath(); g.moveTo(64, 120); g.lineTo(64, 14); g.stroke(); });
   // moss dots at the foot of the tree: a few dabs of ink
+  // a spray of twigs: five or six fine short straight strokes from a common stem, each turning at an angle, crossing
+  // one another, darker at the root and dry at the tip
+  const spray = seed => {
+    let q = seed; const r = () => ((q = (q * 16807) % 2147483647) - 1) / 2147483646;
+    const tw = (x, y, a, len, w, depth) => {
+      const x1 = x + Math.sin(a) * len, y1 = y - Math.cos(a) * len;
+      g.strokeStyle = rgba(depth ? '#4d4741' : '#2f2a26', 0.95); g.lineWidth = w; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x1, y1); g.stroke();
+      if (depth < 2) { const n = depth ? 1 : 2; for (let i = 0; i < n; i++) { const f = 0.35 + 0.5 * r(), turn = (r() < 0.5 ? -1 : 1) * (0.45 + 0.5 * r()); tw(x + (x1 - x) * f, y + (y1 - y) * f, a + turn, len * (0.45 + 0.25 * r()), w * 0.7, depth + 1); } }
+    };
+    tw(64, 124, (r() - 0.5) * 0.3, 96, 4.2, 0);
+    tw(60, 110, -0.6 - 0.3 * r(), 50, 3, 1); tw(68, 100, 0.55 + 0.3 * r(), 44, 3, 1);
+  };
+  cell(CELL.spray, () => spray(19));
+  cell(CELL.spray2, () => spray(31));
+  // an accent: one elongated wet dab of near-black ink, a little ragged
+  cell(CELL.dab, () => { blob(64, 64, 22, 52, 0.18); g.fillStyle = INK.ink; g.fill(); blob(58, 52, 10, 26, 0.3); g.fillStyle = rgba(INK.ink2, 0.6); g.fill(); });
   cell(CELL.moss, () => { for (let i = 0; i < 7; i++) { blob(20 + R() * 88, 40 + R() * 60, 6 + R() * 8, 5 + R() * 6, 0.3); g.fillStyle = rgba(INK.ink, 0.9); g.fill(); } });
   yield;
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4;
@@ -366,7 +392,7 @@ const KN = ['fold', 'glide', 'up', 'down', 'brake'];
 export function newPose() {
   return { bx: 0, by: 0, bz: 0, yaw: 0, pitch: 0, roll: 0, neck: [1.1, 1.3, 1.45, 1.4, 1.2], nYaw: 0, head: -1.25, open: 0,
     wing: { fold: 1, glide: 0, up: 0, down: 0, brake: 0, spread: 0 }, legs: { stand: 1, trail: 0, tuck: 0, reach: 0 },
-    feet: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }], toe: 1, tail: 0, show: 1, nape: 1 };
+    feet: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }], lift: [0, 0], toe: 1, tail: 0, show: 1, nape: 1 };
 }
 // The standing crane: its body's middle above its feet, and where the hips are in the body.
 export const STAND = { body: 0.56, hipY: -0.06, hipX: 0.045, hipZ: 0.01, tib: 0.3, tar: 0.27 };
@@ -541,6 +567,12 @@ export class Crane {
       const bend = T[6].copy(back).addScaledVector(dn, -back.dot(dn)); if (bend.lengthSq() < 1e-6) bend.copy(fwd); bend.normalize();
       const ank = this.ank[k].copy(hip).addScaledVector(dn, x).addScaledVector(bend, h);
       ft.copy(hip).addScaledVector(dn, d);
+      // a leg drawn up under the body (a crane at rest on one leg): folded tight, the heel just below the belly
+      const lf = P.lift ? P.lift[k] : 0;
+      if (lf > 0) {
+        ank.lerp(T[9].copy(hip).addScaledVector(down, 0.12 * S).addScaledVector(back, 0.035 * S), lf);
+        ft.lerp(T[10].copy(hip).addScaledVector(down, 0.05 * S).addScaledVector(back, -0.03 * S), lf);
+      }
       const th = T[7].copy(hip).lerp(ank, 0.38);
       this.seg(L.thigh, hip, th, 0.05 * S, 0.1);
       this.seg(L.tib, T[8].copy(hip).lerp(ank, 0.3), ank, 0.016 * S, 0.06);
@@ -552,7 +584,7 @@ export class Crane {
       for (let j = 0; j < 4; j++) {
         const ang = j < 3 ? (j - 1) * 0.55 * tc : Math.PI, dd = T[11].copy(fw).multiplyScalar(Math.cos(ang)).addScaledVector(sd, Math.sin(ang));
         if (st < 0.5) dd.lerp(down, 0.3).normalize();
-        const len = (j === 3 ? 0.03 : j === 1 ? 0.075 : 0.065) * S;
+        const len = (j === 3 ? 0.03 : j === 1 ? 0.075 : 0.065) * S * (1 - 0.7 * lf);
         m.axial(L.toes[j], ft.x + dd.x * len * 0.5, ft.y + dd.y * len * 0.5 + 0.004, ft.z + dd.z * len * 0.5, dd.x, dd.y, dd.z, len, 0.012 * S);
       }
     }

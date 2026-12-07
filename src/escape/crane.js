@@ -9,7 +9,7 @@
 // as only a crane does, it rests a long while up on one leg, the other drawn up under its body and its neck laid back
 // with the head down on its back. It never
 // flies: it is a walker out here, about 0.9 m to its crown, so it can be seen across a room and met eye to eye by the toy.
-// A plum petal in his rouge falls off it every half metre or so as it goes, shaken out of its feathers, and lies where
+// A plum petal (pale rouge, or cream) falls off it every half metre or so as it goes, shaken out of its feathers, and lies where
 // it fell a while: follow them and it is at the end of them.
 //
 // It looks at the room and at where it is going, never at the player (if the toy is where its head would point, it
@@ -99,9 +99,8 @@ escapeFor(47089, {
     for (const f of P.feet) f.y += hop * 0.09 * S;
     // at rest, as only a crane does it: up on one leg, the other drawn up under its body, the neck laid back and the
     // head down on its back
+    P.lift[1] = roost;
     if (roost > 0) {
-      const f = P.feet[1], sy = Math.sin(B.yaw), cy = Math.cos(B.yaw);
-      f.x += (sy * -0.03 * S - f.x + cy * 0.01 * S) * roost; f.z += (cy * -0.03 * S - f.z - sy * 0.01 * S) * roost; f.y += (STAND.body * S - 0.2 * S - f.y) * roost;
       P.feet[0].x -= Math.cos(B.yaw) * 0.012 * S * roost; P.feet[0].z += Math.sin(B.yaw) * 0.012 * S * roost;
       want *= 1 - roost; P.nYaw = B.ny * (1 - roost) + 0.25 * roost;
     }
@@ -115,7 +114,7 @@ escapeFor(47089, {
   hide(L, S2) { S2.out = true; if (S2.crane && S2.done) { S2.crane.hide(); S2.blobs.count = 0; S2.marks.flush(); } },
 
   // a plum petal now and then, shaken out of its feathers
-  trail() { return { color: '#c4566a', size: 0.06, long: 1.0, cell: KCELL.dab, every: 0.5, life: 45, side: 0.05, turn: Math.random() * TAU }; },
+  trail(E) { E.build.pk = !E.build.pk; return { color: E.build.pk ? '#e7a7b0' : '#f0dcd6', size: 0.06, long: 1.4, cell: KCELL.dab, every: 0.5, life: 45, side: 0.05, turn: Math.random() * TAU }; },
 
   // a soft, low purr of a call, two notes, now and then (not the bugle: it is night in a museum)
   voice(E, k, vol) { if (E.lit > 0.02) return; const f = 520 + Math.random() * 40, a = E.calm ? 0.06 : 0.03; k.synth.note(f, 0.16, { type: 'square', vol: 0.006 * vol, attack: a }); k.synth.note(f * 1.26, 0.22, { type: 'square', vol: 0.006 * vol, at: 0.2, attack: a }); k.synth.note(f * 2.52, 0.2, { type: 'sine', vol: 0.004 * vol, at: 0.2, attack: a }); },
