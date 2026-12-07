@@ -564,7 +564,9 @@ function BASE(brief, sec, door) {
   door({ a: brief.id, b: tunnel.id, along: 'x', x0: brief.x1, x1: tunnel.x0, z0: r2(zm - 1.2), z1: r2(zm + 1.2), y: DEEP, h: 3.2, blast: true });
   door({ a: tunnel.id, b: check.id, along: 'x', x0: tunnel.x1, x1: check.x0, z0: r2(zm - 1.2), z1: r2(zm + 1.2), y: DEEP, h: 3.2 });
   door({ a: check.id, b: conc.id, along: 'x', x0: check.x1, x1: conc.x0, z0: 74, z1: 76.2, y: DEEP, h: 3.2 });
-  for (const r of north) { const [x0, x1] = mid(r, 2.2); door({ a: r.id, b: conc.id, along: 'z', x0, x1, z0: r.z1, z1: conc.z0, y: DEEP, h: 3.2 }); }
+  // (the generator hall's is twice as wide: a toy turning in off the concourse at speed caught on the jambs of a 2.2 m door, and
+  // a robot caught it there. The redesign of the run, 2026-12-07)
+  for (const r of north) { const [x0, x1] = mid(r, r.id === 'B-power' ? 4.4 : 2.2); door({ a: r.id, b: conc.id, along: 'z', x0, x1, z0: r.z1, z1: conc.z0, y: DEEP, h: 3.2 }); }
   for (const r of south) { const [x0, x1] = mid(r, 2.2); door({ a: conc.id, b: r.id, along: 'z', x0, x1, z0: conc.z1, z1: r.z0, y: DEEP, h: 3.2 }); }
   door({ a: conc.id, b: sway.id, along: 'z', x0: 424.6, x1: 426.4, z0: conc.z1, z1: sway.z0, y: DEEP, h: 3.2 });
   door({ a: sway.id, b: office.id, along: 'x', x0: sway.x1, x1: office.x0, z0: 86.4, z1: 88.2, y: DEEP, h: 3 });

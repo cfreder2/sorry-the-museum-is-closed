@@ -1,47 +1,58 @@
 // The run to the ship (src/baserunplan.js has what stands where). The owner, 2026-12-04, chose "a mix" of a lockdown run,
 // a blaster battle and a stunt run for the way from Sub-level 9 to the hangar; on 2026-12-05 the blaster went ("I'm uneasy
 // about guns in the game ... Escaping the robots should feel rewarding. Everything can zap you, and the robots should still
-// throw you out when they do, but disabling the robots is beneficial"). No weapon of any kind. So:
-//   * LOCKDOWN: a little way into the tunnel the base's alarm goes off: amber beacons turning, a two-tone klaxon (quiet),
-//     and the base's own security robots — squat, tracked, yellow-and-black, a red bar for an eye, nothing like the
-//     museum's patrol robots — come after the toy. Caught, the toy is put back at the last checkpoint: nothing is lost.
+// throw you out when they do, but disabling the robots is beneficial"). No weapon of any kind. On 2026-12-07, after playing
+// it ("The security robots at the end with the fork lift, I honestly have NO idea what the hell is going on? They are like
+// everywhere. The forklift, like, why?"), the owner chose "Simplify, keep the bones": the same rooms and stunts, a few robots,
+// each one seen coming, a catch that costs little, the loader one staged set piece. So:
+//   * LOCKDOWN: a little way into the tunnel the base's alarm goes off: amber beacons turning, a two-tone klaxon (quiet).
+//   * THE ROBOTS: the base's own security robots, squat, tracked, yellow-and-black, a red bar for an eye. Five on a clean
+//     run, never more than two after the toy at once, and every one that chases is shown first (_reveal: a two-second cut,
+//     any key or tap skips it, to it bursting out of a hatch in the wall AHEAD of the toy, siren turning: SECURITY ROBOTS):
+//       - the tunnel: two, out of hatches either side as the alarm goes off. They chase through the tunnel and the
+//         checkpoint and no further (zone 'tunnel');
+//       - the concourse: one standing guard at the loader's shutter, in its lane, facing you. It never chases: the loader
+//         flattens it;
+//       - the generator hall: none waiting. One comes out after the first breaker is thrown (zone 'power');
+//       - the service way: one, as you go in (zone 'way').
+//     No robot ever comes at the toy head on.
+//   * HOW THEY CHASE (_tickChasers): each keeps beside the toy, a metre behind its nose and to one side, where the chase
+//     camera shows it (it was under the camera, three metres back, and only a red glow said it was there). Where there is no
+//     room beside (a barrier's lane, the queue belts) it drops in behind along the run, and comes up beside again after. It
+//     is as quick as it needs to be. It catches only a toy that has stopped: slowed right down for a second (a crash, a
+//     stall), it closes in. Keep moving and nothing catches you.
+//   * HOW CLOSE: each robot rumbles, louder the nearer (k.loop), the nearest beeps, quicker as it closes; a red glow along
+//     the foot of the screen within a few metres (#runEdge); a red dot each on the radar (G.radarDots, src/map.js); the
+//     camera a little further back and higher (G.camPull, main.js chase()).
+//   * KNOCKED OUT (_down): by the world, and only by something the player did. Crates the toy smashes come down on a robot
+//     beside it ("Buried!"); a breaker thrown beside one shorts it out ("Shorted out!"); the loader the toy woke flattens
+//     the one at its shutter ("Flattened!"); the rooms' own things (src/baserooms.js). Robots no longer knock each other out,
+//     and a shutter coming down on its own stops them but does not.
 //   * THE TUNNEL: a slalom of concrete barriers, a jump over a fall of rubble, a barrier arm, crates, a strip curtain and
 //     cones to crash through (hit hard enough and they fly apart), a cart's ramp to leap the cart, and a shutter that
 //     comes down ahead.
-//   * KNOCKED OUT (_down): the world does it, never the toy. A robot coming head on that misses the toy runs into the ones
-//     behind it (and one that runs into a wreck, or into one just shaken off, goes down too); a shutter closing on one pins
-//     it; a breaker thrown beside one shorts it out; crates smashed with one close behind come down on it; the loader's
-//     charge flattens any in its way. It sparks, winds down with a falling whine, slumps and stays down until the lockdown
-//     ends: one fewer after you, and a quiet moment in the music.
-//   * THE LOADER: past the laboratory the concourse is shut. The loader robot standing there, four metres of it, wakes as
-//     the toy comes into the concourse. It edges after the toy; with the toy in its lane it revs (forks down, beacon racing,
-//     black smoke) and charges, straight, and cannot stop. In its way: thrown out. Out of its way with the shutter behind
-//     you: it hits the shutter, rocks back and topples onto it, smashing it open. The other way it runs to the end and is
-//     dazed a moment.
-//   * Then a maze of crate stacks, the generator hall's three breakers (the service way's door has no power), and the
-//     service way: barriers, a jump, a crate wall, a curtain, and a second shutter coming down. At the control room the
-//     alarm stops.
-// The lockdown, as the owner asked on 2026-12-05 ("it's not clear what you are running from, and it doesn't catch you in a
-// meaningful way. You can't see how close it is behind you"):
-//   * THE REVEAL: every time the alarm goes off, a two-second cut (any key or tap skips it) to the robots
-//     bursting out of a hatch in the wall behind the toy, sirens turning: SECURITY ROBOTS. Then back to the toy, as it was.
-//   * HOW CLOSE: each robot rumbles as it comes, louder the nearer (k.loop), and the nearest beeps, quicker as it closes,
-//     as a parking sensor does; a red glow comes up along the foot of the screen within a few metres (#runEdge); each is a
-//     red dot on the radar (G.radarDots, src/map.js); and the camera stands a little further back and higher, a little
-//     wider (G.camPull, main.js chase()), so one on your tail is in the picture.
-//   * THE PRESSURE: the ones behind keep a few metres back whatever your speed (they are as quick as you need them to be),
-//     close in when you slow right down (a crash, a stall), and drop back a little after a near miss. One coming at you
-//     turns slowly and, close, commits: swerve and it goes by, and has to turn round. A stunned one catches nothing.
-//   * CAUGHT: it grabs the toy. Steer hard one way and the other inside about a second and a half to
-//     shake it off; else it lets go, comes round beside the toy and fires the museum robots' own bolt (_caught, _tickZap:
-//     the same strike, flash, sparks and sound, src/guards.js zap, why 'base'), the others backing off out of the picture;
-//     then carried off and into the bin on Sub-level 9, beside the blast door, and the robot that did it drives away before
-//     the toy pops out: thrown out. What was done stays done; the robots go; the alarm comes back on in the tunnel.
+//   * THE LOADER (one staged set piece, the door-opener): the concourse is shut by a shutter past the laboratory. As the toy
+//     comes in, the guide mouse is already sitting by that shutter, the goal; the loader, four metres of forklift, is parked
+//     along the north wall ahead, off the way through, facing the shutter down its own chevron lane; a lit bay is on the
+//     south side, before it. Drive into the bay (or past it) and the cut: the toy held in the bay, the loader ahead wakes,
+//     revs, charges down its lane, flattens the guard, hits the shutter, rocks back and topples onto it, smashing it open.
+//     Any key or tap skips to the end of it. It never chases or catches the toy.
+//   * Then a maze of crate stacks, and the generator hall: its door wide, its lights coming on and spilling out into the
+//     concourse once the loader is down, while the service way's door ahead stands dark, barred and chained until the hall's
+//     three breakers are thrown. Then the service way: barriers, a jump, a crate wall, a curtain, and a second shutter
+//     coming down. At the control room the alarm stops.
+//   * CAUGHT: it grabs the toy. Steer hard one way and the other inside about a second and a half to shake it off; else it
+//     lets go, comes round beside the toy and fires the museum robots' own bolt (_caught, _tickZap, src/guards.js zap, why
+//     'base'), the others backing off out of the picture; then carried off and tossed into a bin AT THE LAST CHECKPOINT,
+//     and the robot that did it drives away before the toy pops out: thrown out. The checkpoints with a bin: the tunnel's
+//     start (the bin on Sub-level 9, by the tunnel's mouth) and the generator hall (_binRoom). What was done stays done, and
+//     the robots of rooms already passed are not sent again (_clearChase): caught in the hall or the service way, you pop
+//     out in the hall, not at the far end of the tunnel.
 // Kept ('after-hours.baserun'): the last checkpoint, the loader down, the breakers, the power, done, the
 // reveal seen. A new game forgets it. Built the first time the toy is down there; drawn only while the camera is.
 // Music: none of its own. It tells the soundtrack (G.soundtrack, if there is one) how hot the run is.
 //
-// For tests: G.baserun = { st, alarm, chasers, giant, cp(i), reset(), set(o), build(), down(i, how) }.
+// For tests: G.baserun = { st, alarm, chasers, giant, met (robots sent so far), spawned, lcut, cp(i), reset(), set(o), build(), down(i, how) }.
 
 import * as THREE from 'three';
 import { feature } from './features.js';
@@ -57,10 +68,14 @@ const std = (color, k = 0.3, o = {}) => new THREE.MeshStandardMaterial({ color, 
 const glow = (r, g, b) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b) });
 const box = (w, h, d, m, x = 0, y = 0, z = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); return b; };
 const CATCH = 0.75;
-const CHARGE = 9, REV2 = 2.6;  // the loader's charge (m/s) and how long it revs first (s): long enough to see it coming
-const GAP = 4.2;              // how far back the ones behind keep, whatever the toy's speed (along the run, metres)
-const SLOW = 1.6;             // under this speed (m/s) for SLOW_T seconds the toy is stalled, and they close in
-const SLOW_T = 0.35;
+const CHARGE = 9, REV2 = 1.7;  // the loader's charge (m/s) and how long it revs first (s), in its cut
+const GAP = 2.4;              // where there is no room beside the toy, how far back the robots drop in along the run (metres)
+const SIDE = 1.35, BACK = 1.0; // beside the toy: this far to one side, this far back from its middle (metres): in the picture
+const SLOW = 1.6;             // under this speed (m/s) for SLOW_T seconds the toy has stopped, and they close in to catch it
+const SLOW_T = 1.0;
+const CLOSE_IN = 2.8;         // how fast they close in on a stopped toy (m/s)
+// The robots' zones: they chase only in these rooms, and stop at the edge of them.
+const ZONES = { tunnel: ['B-tunnel', 'B-check'], power: ['B-power'], way: ['B-way'], conc: ['B-conc'] };
 const GRAB = 1.4;             // seconds to shake off a robot that has the toy
 const SHAKES = 3;             // hard steers one way then the other that shake it off
 const REVEAL = 2.1;           // the cut to the robots coming out, seconds
@@ -82,6 +97,7 @@ feature({
     const me = this;
     k.G.baserun = {
       get st() { return me.st; }, get alarm() { return me.alarm; }, get chasers() { return me.chasers.map(c => ({ x: c.p.x, z: c.p.z, stun: c.stun, on: c.on, down: !!c.down })); },
+      get met() { return me.met || 0; }, get spawned() { return [...me.spawned]; }, get lcut() { return !!me.lcut; },
       get giant() { return me.giant ? { state: me.giant.state, mode: me.giant.mode, wait: me.giant.wait, stun: me.giant.stun, x: me.giant.p.x, z: me.giant.p.z } : null; },
       lead: () => (me.built ? me.lead(k) : null), get beat() { return !!me.beat; },
       get rooms() { return me.rooms ? me.rooms.things.map(T => ({ room: T.room, state: T.state || null, used: !!T.used })) : null; }, get hidden() { return me.hidden > me.t; }, get roomsMs() { return me.roomsMs || 0; },
@@ -188,6 +204,28 @@ feature({
       if (s.id === 's1') { const lock = box(0.1, 0.5, 0.4, red, -0.12, 1.0, 0); slats.add(lock); s.lock = lock; }
       this._setShutter(s, s.k);
       g.add(grp);
+    }
+    // The way to the generator hall, shown by the world (the redesign, 2026-12-07): its door wide, and once the loader is
+    // down its lights on and spilling out over the concourse floor (a warm wash, additive: no light), while the service
+    // way's door ahead, shut until the breakers are thrown, stands dark, barred and chained (_tickHall).
+    {
+      const P = R.power, d = this.k.plan.doors.find(q => (q.a === P.room && q.b === 'B-conc') || (q.b === P.room && q.a === 'B-conc')), s2 = this._shutter('s2'), y0 = P.y;
+      const H = this.hall = { spill: null, glowM: null, bars: null };
+      if (d) {
+        const w = d.x1 - d.x0, cx = (d.x0 + d.x1) / 2, warm = new THREE.Color(1.0, 0.86, 0.6);
+        const fl = H.glowM = new THREE.MeshBasicMaterial({ map: TX.radial(0, 1.4), color: warm, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+        const spill = new THREE.Mesh(new THREE.PlaneGeometry(w + 1.6, 5.2), fl); spill.rotation.x = -Math.PI / 2; spill.position.set(cx, y0 + 0.018, d.z1 + 1.2);
+        const door = new THREE.Mesh(new THREE.PlaneGeometry(w, 3.0), new THREE.MeshBasicMaterial({ map: TX.radial(0, 1.2), color: warm, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+        door.position.set(cx, y0 + 1.5, (d.z0 + d.z1) / 2);
+        H.spill = new THREE.Group(); H.spill.name = 'hall light'; H.spill.add(spill, door); H.doorM = door.material; g.add(H.spill);
+      }
+      if (s2) {
+        const o = s2.o, cx = (o.x0 + o.x1) / 2, w = o.x1 - o.x0, bars = H.bars = new THREE.Group(); bars.name = 'barred door'; bars.position.set(cx, s2.ry, o.z0 - 0.12);
+        for (const sgn of [-1, 1]) { const b = box(0.1, Math.hypot(w, 2.2) + 0.1, 0.07, haz, 0, 1.25, 0); b.rotation.z = sgn * Math.atan2(w, 2.2); bars.add(b); }      // two bars across it, corner to corner
+        for (let i = 0; i < 9; i++) { const l = box(0.2, 0.07, 0.035, dark, -w / 2 + 0.15 + (w - 0.3) * i / 8, 1.25 + Math.sin(i / 8 * Math.PI) * -0.22, -0.05); l.rotation.z = (i % 2 ? 0.3 : -0.3); bars.add(l); }      // a chain, sagging
+        bars.add(box(0.2, 0.24, 0.1, red, 0, 1.0, -0.08));      // its padlock
+        g.add(bars);
+      }
     }
     // beacons: amber, turning (still with Reduce motion)
     this.beacons = R.beacons.map(b => {
@@ -399,6 +437,7 @@ feature({
     this._tickShutters(dt, k);
     this._tickBreakers(k);
     this._tickBeacons(dt);
+    this._tickHall(dt, k);
     if (this.alarm) this._klaxon(dt, k);
     // how hot it is, for the score
     // (one just knocked out: a quiet moment, whatever else is about)
@@ -430,10 +469,7 @@ feature({
   },
   _alarmOn() {
     const k = this.k; this.alarm = true; this.hot = false;
-    // (every time the alarm goes off, not only the first: the owner, 2026-12-05, "after the 1st time, you don't see the robot
-    // cut scene". After a catch the alarm comes back on in the tunnel, and they come out of the wall again.)
-    if (k.G.state === 'play' && !k.G.held && this._reveal(k)) { /* the cut says it: SECURITY ROBOTS */ }
-    else k.callout('LOCKDOWN');      // (no "Drive!": the sirens, the beacons and the robots say it)
+    // (no words: the sirens and the beacons say it, and the robots each come with their own cut, _reveal: SECURITY ROBOTS)
     this.alarmT = this.t;
     if (k.G.soundtrack) k.G.soundtrack.action('lockdown', 1);
     if (k.G.tm && k.G.tm.event) k.G.tm.event('lockdown', null, {});
@@ -472,39 +508,56 @@ feature({
   _checkpoints(k, id) {
     const st = this.st, C = this.R.checkpoints, idx = n => C.findIndex(c => c.id === n), set = n => { const i = idx(n); if (i > st.cp) { st.cp = i; this._store(); } };
     if (id === 'B-check') set('check');
-    if (this.giant && this.giant.state !== 'asleep') set('lab');
+    if (id === 'B-conc') set('lab');
     if (st.giant && id === 'B-conc' && k.pos.x > this.R.loader.s1x + 1) set('crates');
-    const pc = C[idx('power')]; if (pc && id === 'B-conc' && k.pos.x > pc.x - 1) set('power');
+    const pc = C[idx('power')]; if (pc && ((id === 'B-conc' && k.pos.x > pc.x - 1) || id === 'B-power')) set('power');
     if (id === 'B-way') set('way');
   },
+  // Who comes, and where (the header: five on a clean run, never more than two after the toy at once, each shown coming).
+  // Never in the middle of a cut, a grab or a catch; and a room already passed does not send its robots again (_clearChase).
   _spawns(k, id, dt) {
-    if (!this.alarm) return;
+    if (!this.alarm || this.reveal || this.lcut || k.G.held || k.G.cutscene || this.beat) return;
     if (this.grace > 0) { this.grace -= dt; return; }
-    const p = k.pos, once = (key, fn) => { if (!this.spawned.has(key)) { this.spawned.add(key); fn(); } };
-    const behind = (n, zone) => { for (let i = 0; i < n; i++) this._spawn(zone, (this.toyS || 0) - 9 - i * 2.5, 1, zone === 'conc' ? (i ? -1 : 1) * 0.6 : 0); };      // (side by side only where there is room: not in the tunnel's lanes or the service way)
-    if (id === 'B-tunnel') { once('t-behind', () => behind(2, 'tunnel')); if (p.x > 262) once('t-ambush', () => this._spawn('tunnel', this._sAt(292, 74.6), -1)); }
-    // (c-one comes head on out in the concourse, where there is room to swerve round it, and it is in the loader's lane; it
-    // used to come through the checkpoint's turnstile lane, a robot wide, where there was no way round it)
-    if (this.st.giant && id === 'B-conc' && p.x > this.R.loader.s1x + 6) once('m-two', () => { behind(1, 'conc'); this._spawn('conc', this._sAt(this.R.loader.s1x + 30, 75.1), -1, 0.8); });
-    if (id === 'B-power') once('p-two', () => { const P = this.R.power; for (const [fx, fz] of [[0.3, 0.3], [0.7, 0.7]]) this._spawn('power', 0, 0, 0, { x: P.x0 + (P.x1 - P.x0) * fx, z: P.z0 + (P.z1 - P.z0) * fz, y: P.y }); });
-    if (id === 'B-way') { once('w-behind', () => behind(2, 'way')); if (p.z > 120) once('w-ambush', () => this._spawn('way', this._sAt(425.5, 140), -1, 0)); }
+    const p = k.pos, chasing = this.chasers.filter(c => c.on && !c.down && !c.guard).length;
+    const once = (key, n, fn) => { if (this.spawned.has(key) || chasing + n > 2) return; this.spawned.add(key); fn(); };
+    if (id === 'B-tunnel' && p.x > this.R.route[1].x) once('t-pair', 2, () => this._reveal(k, 'tunnel', 2));
+    if ((id === 'B-check' || id === 'B-conc') && !this.st.giant && this.giant && this.giant.state === 'asleep') once('c-guard', 0, () => this._guard());
+    const nb = this.st.breakers.filter(Boolean).length;      // (after a breaker is thrown; after a catch in the hall, only after another one)
+    if (id === 'B-power' && nb > (this.pOneAfter || 0) && !this.st.power) once('p-one', 1, () => this._reveal(k, 'power', 1));
+    if (id === 'B-way' && p.z > this.R.checkpoints[this.R.checkpoints.length - 1].z + 2) once('w-one', 1, () => this._reveal(k, 'way', 1));
   },
-  _spawn(zone, s, dir, lat = 0, at = null) {
-    const c = this.chasers.find(q => !q.on); if (!c) return;
+  _spawn(zone, s, dir = 1, lat = 0, at = null) {
+    const c = this.chasers.find(q => !q.on); if (!c) return null;
     const P = this.k.G.vehicle && this.k.G.vehicle.spec, top = 12 * (P ? P.top || 1 : 1) * (this.k.G.vehicle && this.k.G.vehicle.gentle ? 0.72 : 1);
-    Object.assign(c, { on: true, guard: false, lure: null, zone, s: Math.max(0, s), stun: 1.2, speed: top * 0.62, top, dir, lat, relax: 0, close: false, told: false, down: 0, dazed: false, reveal: null, roam: at ? { ...at, a: Math.random() * TAU } : null });
-    if (at) { c.p.x = at.x; c.p.z = at.z; c.p.y = at.y; c.yaw = Math.random() * TAU; } else { const q = this._at(c.s, {}); c.p.x = q.x; c.p.z = q.z; c.p.y = q.y; c.yaw = dir < 0 ? q.h + Math.PI : q.h; }
-    c.grp.visible = true; c.body.rotation.set(0, 0, 0);
-    this.k.synth.note(220, 0.25, { type: 'square', vol: 0.02 }); this.k.synth.note(330, 0.25, { type: 'square', vol: 0.02, at: 0.12 });
+    Object.assign(c, { on: true, guard: false, lure: null, zone, s: Math.max(0, s), stun: 0, speed: top * 0.62, top, dir, lat, side: 1, relax: 0, close: false, told: false, down: 0, dazed: false, reveal: null, roam: null });
+    if (at) { c.p.x = at.x; c.p.z = at.z; c.p.y = at.y; c.yaw = at.yaw != null ? at.yaw : 0; c.s = this._sAt(c.p.x, c.p.z); } else { const q = this._at(c.s, {}); c.p.x = q.x; c.p.z = q.z; c.p.y = q.y; c.yaw = dir < 0 ? q.h + Math.PI : q.h; }
+    c.grp.visible = true; c.body.rotation.set(0, 0, 0); this._place(c);
+    this.met = (this.met || 0) + 1;
+    return c;
+  },
+  // The one at the loader's shutter: in its lane, facing the way you come, where you see it from the concourse's door. It
+  // never moves: the loader flattens it.
+  _guard() {
+    const L = this.R.loader, c = this._spawn('conc', 0, 1, 0, { x: L.s1x - 2.6, z: L.home.z, y: L.home.y, yaw: -Math.PI / 2 }); if (!c) return;
+    c.guard = true; c.sirenFan.visible = false;
+  },
+  // Is (x, z) in one of a zone's rooms?
+  _inZone(zone, x, z, y) {
+    const P = this.k.plan;
+    for (const id of ZONES[zone] || []) { const r = P.byId[id]; if (r && x > r.x0 + 0.25 && x < r.x1 - 0.25 && z > r.z0 + 0.25 && z < r.z1 - 0.25 && Math.abs(y - r.y) < 1.5) return true; }
+    return false;
   },
 
   // ---------------------------------------------------------------- the chase
   _tickChasers(dt, k, inRun) {
     const p = k.pos, G = k.G, lim = this._limit(), q = this._q || (this._q = {}), v = G.vehicle;
-    // the toy's speed, and whether it has stalled (a crash, a stop): then the ones behind close in
+    // the toy's speed, and whether it has stopped (a crash, a stall): then, and only then, they close in to catch it
     const vs = v ? Math.hypot(v.vel.x, v.vel.z) : 0;
     this.slowT = vs < SLOW && !G.held ? (this.slowT || 0) + dt : 0;
     this.free = Math.max(0, (this.free || 0) - dt);
+    const stopped = this.slowT > SLOW_T && !this.beat && !(this.hidden > this.t);      // (hidden: under the stores' box, src/baserooms.js)
+    const yaw = v ? v.yaw : 0, hx = Math.sin(yaw), hz = Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    const ok = (x, z, c) => this._inZone(c.zone, x, z, p.y) && this._room(x, z, c.p.y);
     for (const c of this.chasers) {
       if (!c.on || c.reveal) continue;
       if (this.grab && this.grab.c === c) continue;      // (holding the toy: _tickGrab has it)
@@ -521,7 +574,7 @@ feature({
       }
       c.body.rotation.x = 0;
       c.eye.material.color.setRGB(2.6, 0.15, 0.08); c.eye.position.z = Math.sin(this.t * 4 + c.ph) * 0.13;      // the sensor sweeping
-      if (c.guard && this.beat) { this._place(c); continue; }      // (the loader's guard: stands in its lane, looking your way, until it is flattened)
+      if (c.guard) { this._place(c); continue; }      // (the loader's guard: stands in its lane, looking your way, until it is flattened)
       if (c.lure && c.lure.until > this.t) { this._step(c, c.lure.x, c.lure.z, c.top * 0.7, dt, 2); continue; } else c.lure = null;      // (gone to see what is ringing: the crew quarters' clock, src/baserooms.js)
       { const calm = G.set && G.set.reduce; c.sirenFan.visible = !calm; c.sirenFan.rotation.y += dt * 7; const f = calm ? 1 : (Math.sin(this.t * 14 + c.ph) > 0 ? 1 : 0.35); c.siren.material.color.setRGB(2.4 * f, 0.15 * f, 0.08 * f); }
       if (this.zapping) {      // (one is zapping the toy: the rest back off out of the picture, as a museum robot goes back to its beat, and wait)
@@ -529,41 +582,41 @@ feature({
         if (d < 7 && d > 1e-3) this._step(c, z.x + dx / d * 7.5, z.z + dz / d * 7.5, 4, dt); else this._place(c);
         continue;
       }
-      const d = Math.hypot(p.x - c.p.x, p.z - c.p.z), close = d < 7 && Math.abs(p.y - c.p.y) < 1.5 && !(this.hidden > this.t);      // (hidden: under the stores' box, src/baserooms.js)
-      // How quick: one behind keeps GAP back along the run, as quick as that takes (up to a little over the toy's top
-      // speed), and closes in on a stalled toy; after a near miss it drops back for a moment. One coming the other way, or
-      // a room's own, goes at its own pace.
-      c.relax = Math.max(0, c.relax - dt);
-      if (!c.roam && c.dir > 0) {
-        const gap = Math.max(0, (this.toyS || 0) - c.s), stall = this.slowT > SLOW_T && !this.beat, D = this.beat ? GAP + 10 : stall ? 0 : c.relax > 0 ? GAP + 3 : GAP;      // (the loader's beat: well back)
-        c.speed = Math.max(c.top * (stall ? 0.55 : 0.3), Math.min(c.top * 1.08, vs + (gap - D) * 1.5));
-      } else c.speed = c.top * (c.dir < 0 ? 0.55 : 0.62);
-      // a near miss: it was all but on the toy, and the toy got away
-      if (d < 1.5) c.close = true; else if (c.close && d > 2.6) { c.close = false; c.relax = 2.2; }
-      if (c.roam && d > 9) {      // a robot of a room of its own (the generator hall): round and round it
-        c.roam.a += dt * 0.5; const P = this.R.power, cx = (P.x0 + P.x1) / 2, cz = (P.z0 + P.z1) / 2;
-        const tx = cx + Math.cos(c.roam.a) * (P.x1 - P.x0) * 0.32, tz = cz + Math.sin(c.roam.a) * (P.z1 - P.z0) * 0.32;
-        this._step(c, tx, tz, c.speed * 0.35, dt);
-      } else if ((close && !this.beat && this._clear(c.p, p)) || c.roam) this._step(c, p.x, p.z, c.speed, dt, c.roam ? 0 : c.dir < 0 ? (d < 6 ? 0.25 : 1.4) : 2.6);      // (coming the other way it turns slowly, and six metres off it commits: it was a wall across the way, turning on the spot to meet any swerve. The owner, 2026-12-05: "There seems to be no way past the last guard that comes at you head on")
-      else if (inRun) {
-        const want = Math.min(lim, this.toyS || 0), dir = Math.sign(want - c.s);
-        c.s += dir * Math.min(Math.abs(want - c.s), c.speed * dt);
-        this._at(c.s + dir * 1.5, q); const tx = q.x + Math.cos(q.h) * c.lat, tz = q.z - Math.sin(q.h) * c.lat;
-        this._step(c, tx, tz, c.speed, dt);
+      if (this.beat) { this._place(c); continue; }      // (the loader's cut: everything holds)
+      // the toy gone out of its rooms: it stops at the edge of them, its siren winding down, and waits
+      if (!this._inZone(c.zone, p.x, p.z, p.y)) { c.sirenFan.visible = false; c.siren.material.color.setRGB(0.4, 0.05, 0.03); this._place(c); continue; }
+      const d = Math.hypot(p.x - c.p.x, p.z - c.p.z);
+      // where it wants to be: beside the toy, a metre back, on its own side (in the picture); else the other side if that is
+      // free; else behind, along the run. A stopped toy: at it.
+      let tx, tz, sp, side = false;
+      if (stopped) { tx = p.x; tz = p.z; sp = CLOSE_IN; }
+      else {
+        const at = sd => [p.x - hx * BACK + rx * sd * SIDE, p.z - hz * BACK + rz * sd * SIDE];
+        let [fx, fz] = at(c.side);
+        if (ok(fx, fz, c)) side = true;
+        else { const [ox, oz] = at(-c.side); if (ok(ox, oz, c) && !this.chasers.some(o => o !== c && o.on && !o.down && !o.guard && o.side === -c.side)) { c.side = -c.side; fx = ox; fz = oz; side = true; } }
+        if (!side) { fx = p.x - hx * GAP; fz = p.z - hz * GAP; }
+        tx = fx; tz = fz;
+        const dd = Math.hypot(tx - c.p.x, tz - c.p.z);
+        sp = Math.min(c.top * 1.3, vs + 0.6 + dd * 3);      // (as quick as it needs to be to keep its place)
+      }
+      const route = c.zone === 'tunnel' || c.zone === 'way';
+      if (!route || this._clear(c.p, { x: tx, z: tz })) this._step(c, tx, tz, sp, dt);
+      else if (inRun) {      // (something solid between: round it, along the run, up to where the toy is)
+        const want = Math.min(lim, (this.toyS || 0) - (stopped ? 0 : 1)), dir = Math.sign(want - c.s) || 1;
+        c.s += dir * Math.min(Math.abs(want - c.s), sp * dt);
+        this._at(c.s + dir * 1.5, q); this._step(c, q.x, q.z, sp, dt);
       }
       // through anything breakable in its way
       for (const b of this.R.breakables) if (!b.o.gate.off && !b.soft && c.p.x > b.o.x0 - 0.5 && c.p.x < b.o.x1 + 0.5 && c.p.z > b.o.z0 - 0.5 && c.p.z < b.o.z1 + 0.5) this._break(b, k, false);
-      if (d < CATCH && Math.abs(p.y - c.p.y) < 0.8 && !G.held && !(this.free > 0) && !this.beat && !(this.hidden > this.t) && G.state === 'play') { this._grabbed(c, k); return; }
+      if (stopped && d < CATCH && Math.abs(p.y - c.p.y) < 0.8 && !G.held && !(this.free > 0) && G.state === 'play') { this._grabbed(c, k); return; }
     }
-    // never two in one place: a pack on your tail is seen as a pack (they ran stacked into one). And a crash: one coming
-    // head on into one going the other way, or one at speed into a wreck or into one dazed from being shaken off: down, both.
+    // never two in one place: a pack is seen as a pack. (They no longer knock each other out: only what the player does, the
+    // redesign of 2026-12-07.)
     if (this.zapping) return;      // (nobody is moving)
     const C = this.chasers;
-    for (let i = 0; i < C.length; i++) { const a = C[i]; if (!a.on || a.reveal) continue; for (let j = i + 1; j < C.length; j++) { const b = C[j]; if (!b.on || b.reveal || Math.abs(a.p.y - b.p.y) > 1) continue;
-      const dx = b.p.x - a.p.x, dz = b.p.z - a.p.z, d = Math.hypot(dx, dz); if (d >= 1.15) continue;      // (a crash within a body's width; apart, within 0.9)
-      const moving = c => !c.down && !(c.stun > 0) && !c.roam && c.dir !== 0 && c.speed > 3, wreck = c => c.down || c.dazed;
-      if ((moving(a) && moving(b) && a.dir !== b.dir) || (moving(a) && wreck(b)) || (moving(b) && wreck(a))) { this._down(a, k, 'crash'); this._down(b, k, 'crash'); continue; }
-      if (d >= 0.9 || a.down || b.down) continue;      // (a wreck stays where it fell)
+    for (let i = 0; i < C.length; i++) { const a = C[i]; if (!a.on || a.reveal || a.down || a.guard) continue; for (let j = i + 1; j < C.length; j++) { const b = C[j]; if (!b.on || b.reveal || b.down || b.guard || Math.abs(a.p.y - b.p.y) > 1) continue;
+      const dx = b.p.x - a.p.x, dz = b.p.z - a.p.z, d = Math.hypot(dx, dz); if (d >= 0.9) continue;
       const ux = d > 1e-3 ? dx / d : Math.cos(i + j), uz = d > 1e-3 ? dz / d : Math.sin(i + j), m = (0.9 - d) / 2;
       a.p.x -= ux * m; a.p.z -= uz * m; b.p.x += ux * m; b.p.z += uz * m; this._place(a); this._place(b); } }
   },
@@ -686,13 +739,15 @@ feature({
       z.fired = true; z.t = 0;
       const from = new THREE.Vector3(c.p.x + Math.sin(c.yaw) * 0.42, c.p.y + 0.62, c.p.z + Math.cos(c.yaw) * 0.42);      // (its sensor bar, over its arms)
       G.held = false;      // (zap takes it from here, and holds it itself)
-      if (!G.robots.zap(from, { why: 'base', fine: 0 })) { this.zapping = null; return this._noBin(k); }
+      const bin = this._binRoom();
+      if (!G.robots.zap(from, { why: 'base', fine: 0, bin: bin.room, face: bin.face })) { this.zapping = null; return this._noBin(k); }
+      this.binnedTo = bin.zone;
       return;
     }
     // It stands over the toy while it is zapped (src/guards.js, the sequence's 'zap'), rocked back by its own bolt; when the
     // dark is up, or the catch is skipped, the robots go and the alarm stops.
     const S = G.robots.seq;
-    if (!S || S.why !== 'base' || S.stage !== 'zap') { this.zapping = null; c.body.rotation.z = 0; this._clearChase(k); this._alarmOff(false); return; }
+    if (!S || S.why !== 'base' || S.stage !== 'zap') { this.zapping = null; c.body.rotation.z = 0; this._clearChase(k, this.binnedTo); this._alarmOff(false); return; }
     c.body.rotation.z = calm ? 0 : 0.08 * Math.max(0, 1 - z.t / 1.05) * (0.6 + 0.4 * Math.sin(z.t * 50));
     if (!calm && z.t < 1.05 && Math.random() < dt * 8) this._spark(c.p.x + Math.sin(c.yaw) * 0.42, c.p.y + 0.62, c.p.z + Math.cos(c.yaw) * 0.42, 1);
     this._place(c);
@@ -703,12 +758,29 @@ feature({
     this._back(this.st.cp);
   },
   // The robots that were chasing go, and come again from behind once the toy is on its way (the room's own stay, dazed).
-  _clearChase(k) {
-    for (const c of this.chasers) if (c.on) { if (c.roam) { if (!c.down) c.stun = 2.5; continue; } c.on = false; c.down = 0; c.grp.visible = false; c.close = false; }
-    for (const key of [...this.spawned]) if (/behind|two|one|ambush/.test(key) && !/^p-/.test(key)) this.spawned.delete(key);
+  // The robots that were chasing go. The rooms from the checkpoint the toy goes back to on (back: 'tunnel' or 'power') send
+  // theirs again as it comes to them; the rooms before it, already passed, do not (the redesign, 2026-12-07: "a catch costs
+  // little ... robots aren't sent again from rooms already passed").
+  _clearChase(k, back = 'tunnel') {
+    for (const c of this.chasers) if (c.on) { c.on = false; c.down = 0; c.grp.visible = false; c.close = false; c.guard = false; if (c.rum) c.rum.set(0, 0.1); }
+    const ORDER = { 't-pair': 0, 'c-guard': 1, 'p-one': 2, 'w-one': 3 }, from = back === 'power' ? 2 : 0;
+    for (const key of [...this.spawned]) if ((ORDER[key] ?? 0) >= from) this.spawned.delete(key);
+    this.pOneAfter = back === 'power' ? this.st.breakers.filter(Boolean).length : 0;
     this.grace = 3.5; this.slowT = 0;
     const g = this.giant; if (g && g.state === 'awake') { g.state = 'asleep'; g.p.x = this.R.loader.home.x; g.p.z = this.R.loader.home.z; g.stun = 0; g.mode = 'rev'; g.v = 0; g.t = 0; g.solid.gate.off = false; g.grp.position.set(g.p.x, g.p.y, g.p.z); g.body.position.y = 0; }
     this.beat = false; this.beatT = 0;
+  },
+  // Which bin a catch goes into: the last checkpoint's. The generator hall's once the toy has reached the hall (the hall and
+  // the service way), else the one on Sub-level 9 by the tunnel's mouth (the tunnel and the checkpoint; nothing catches in
+  // the concourse). face: which way the toy is set down, out of it.
+  _binRoom() {
+    const C = this.R.checkpoints, pi = C.findIndex(c => c.id === 'power');
+    if (pi >= 0 && this.st.cp >= pi) {
+      const P = this.R.power, d = this.k.plan.doors.find(q => (q.a === P.room && q.b === 'B-conc') || (q.b === P.room && q.a === 'B-conc'));
+      const face = this.st.power && d ? { x: (d.x0 + d.x1) / 2, z: (d.z0 + d.z1) / 2 } : { x: (P.x0 + P.x1) / 2, z: (P.z0 + P.z1) / 2 };
+      return { room: P.room, zone: 'power', face };
+    }
+    return { room: null, zone: 'tunnel', face: null };
   },
   _back(i) {
     const k = this.k, C = this.R.checkpoints[Math.max(0, Math.min(this.R.checkpoints.length - 1, i | 0))], v = k.G.vehicle; if (!C || !v) return;
@@ -724,7 +796,7 @@ feature({
     const G = k.G, p = k.pos, run = this.alarm && G.state === 'play', on = run && !this.zapping, calm = !!(G.set && G.set.reduce);      // (zapped: none of the warnings, and the camera comes in to where it stands for a museum robot's catch)
     let dn = Infinity;
     for (const c of this.chasers) {
-      const live = on && c.on && !c.down && !(c.stun > 0) && !c.reveal && Math.abs(c.p.y - p.y) < 2;
+      const live = on && c.on && !c.down && !c.guard && !(c.stun > 0) && !c.reveal && Math.abs(c.p.y - p.y) < 2;
       const d = live ? Math.hypot(c.p.x - p.x, c.p.z - p.z) : Infinity;
       if (d < dn) dn = d;
       if (live && d < 16 && !c.rum) c.rum = k.loop({ type: 'noise', lp: 240 });
@@ -754,36 +826,55 @@ feature({
   },
 
   // ---------------------------------------------------------------- the reveal
-  // The first lockdown of a game: the robots come out of a hatch in the wall a few metres behind the toy, and the camera
-  // cuts to it for REVEAL seconds (the toy held as it was, then let go, still moving). Any key, button or tap skips it.
-  _reveal(k) {
-    const G = k.G, P = k.plan, s0 = Math.max(0, (this.toyS || 0) - 8), q = this._at(s0, {});
-    const room = P.rooms.find(r => /^B-/.test(r.id) && q.x > r.x0 && q.x < r.x1 && q.z > r.z0 && q.z < r.z1 && Math.abs(r.y - q.y) < 1);
-    if (!room) return false;
-    // the nearer wall across the way the run goes there
-    const alongX = Math.abs(Math.sin(q.h)) > Math.abs(Math.cos(q.h));
-    let hx, hz, nx, nz;
-    if (alongX) { const n = q.z - room.z0 < room.z1 - q.z; hx = q.x; hz = n ? room.z0 : room.z1; nx = 0; nz = n ? 1 : -1; }
-    else { const w = q.x - room.x0 < room.x1 - q.x; hz = q.z; hx = w ? room.x0 : room.x1; nz = 0; nx = w ? 1 : -1; }
-    this.st.reveal = true; this._store();
-    const h = this._hatch(); h.position.set(hx, q.y, hz); h.rotation.y = Math.atan2(nx, nz); h.visible = true;
-    const door = h.userData.door; door.position.set(0, 0.55, 0.04); door.rotation.set(0, 0, 0); door.visible = true;
-    // two robots, inside the wall, to come out across the way
-    // (these two are the ones the toy's room would have sent from behind anyway: that room's, not the hatch's)
-    const zone = /^B-tunnel/.test(room.id) ? 'tunnel' : /^B-way/.test(room.id) ? 'way' : 'conc', key = { 'B-tunnel': 't-behind', 'B-way': 'w-behind', 'B-conc': 'm-two' }[G.roomId || ''];
-    if (key) this.spawned.add(key);
-    const bots = [];
-    for (let i = 0; i < 2; i++) {
-      const c = this.chasers.find(r => !r.on); if (!c) continue; this._spawn(zone, s0 - i * 1.2, 1, 0);
-      const lat = (i ? -0.55 : 0.55), tx = hx + nx * (1.6 + i * 0.9) + (alongX ? lat : 0), tz = hz + nz * (1.6 + i * 0.9) + (alongX ? 0 : lat);
-      c.reveal = { fx: hx - nx * 0.5, fz: hz - nz * 0.5, tx, tz, at: 0.42 + i * 0.32 }; c.stun = 0; c.p.x = c.reveal.fx; c.p.z = c.reveal.fz; c.yaw = Math.atan2(nx, nz); c.grp.visible = false; this._place(c);
-      bots.push(c);
+  // Every robot that chases is seen first (the redesign, 2026-12-07: "a robot that starts chasing is seen first ... never
+  // only a red glow and beeps"). The camera cuts for REVEAL seconds to a hatch in the wall AHEAD of the toy (or, in the
+  // generator hall, on the wall farthest from it) bursting open and the robots rolling out, sirens turning: SECURITY ROBOTS.
+  // The toy is held as it was, then let go, still moving. Any key, button or tap skips it. n: 1 or 2; two come out of two
+  // hatches, one in each side wall, and take a side of the toy each.
+  _reveal(k, zone, n) {
+    const G = k.G, P = k.plan, spots = [];
+    let at, look;
+    if (zone === 'power') {
+      // the hall: the wall farthest from the toy, off the breakers
+      const R = this.R.power, W = R.x1 - R.x0, H = R.z1 - R.z0, p = k.pos;
+      const cands = [{ x: R.x0, z: R.z0 + 0.74 * H, nx: 1, nz: 0 }, { x: R.x1, z: R.z0 + 0.26 * H, nx: -1, nz: 0 }, { x: R.x0 + 0.22 * W, z: R.z0, nx: 0, nz: 1 }, { x: R.x0 + 0.8 * W, z: R.z0, nx: 0, nz: 1 }];
+      cands.sort((a, b) => Math.hypot(b.x - p.x, b.z - p.z) - Math.hypot(a.x - p.x, a.z - p.z));
+      const h = cands[0]; spots.push({ ...h, y: R.y });
+      const tx = -h.nz, tz = h.nx;      // (along the wall)
+      at = new THREE.Vector3(h.x + h.nx * 3.6 + tx * 3.2, R.y + 1.3, h.z + h.nz * 3.6 + tz * 3.2); look = new THREE.Vector3(h.x + h.nx * 0.9, R.y + 0.45, h.z + h.nz * 0.9);
+    } else {
+      // ahead along the run, in the room the run is in there
+      // (where both robots have room to come out: not behind one of the slalom's barriers, where the camera cannot see the hatch)
+      let q = null, room = null, alongX = true, walls = null;
+      for (const ahead of [9, 11, 13, 7, 15, 17]) {
+        const qq = this._at(Math.min(this.R.length - 2, (this.toyS || 0) + ahead), {});
+        const rr = P.rooms.find(r => /^B-/.test(r.id) && qq.x > r.x0 && qq.x < r.x1 && qq.z > r.z0 && qq.z < r.z1 && Math.abs(r.y - qq.y) < 1); if (!rr) continue;
+        const ax = Math.abs(Math.sin(qq.h)) > Math.abs(Math.cos(qq.h));
+        const ws = ax ? [{ x: qq.x, z: rr.z0, nx: 0, nz: 1 }, { x: qq.x, z: rr.z1, nx: 0, nz: -1 }] : [{ x: rr.x0, z: qq.z, nx: 1, nz: 0 }, { x: rr.x1, z: qq.z, nx: -1, nz: 0 }];
+        if (!q) { q = qq; room = rr; alongX = ax; walls = ws; }
+        if (ws.every(w => this._room(w.x + w.nx * 1.1, w.z + w.nz * 1.1, qq.y, 0.5) && this._room(w.x + w.nx * 0.5, w.z + w.nz * 0.5, qq.y, 0.5))) { q = qq; room = rr; alongX = ax; walls = ws; break; }
+      }
+      if (!q) return false;
+      const ux = alongX ? Math.sign(Math.sin(q.h)) : 0, uz = alongX ? 0 : Math.sign(Math.cos(q.h));
+      if (n === 1) { const p = k.pos; walls.sort((a, b) => (Math.abs(b.x - p.x) + Math.abs(b.z - p.z)) - (Math.abs(a.x - p.x) + Math.abs(a.z - p.z))); walls.length = 1; }      // (the far side of the way from the toy)
+      for (const w of walls) spots.push({ ...w, y: q.y });
+      // the camera: further along, in the middle of the way, looking back at the hatches with the toy coming behind them
+      const mx = alongX ? q.x : (room.x0 + room.x1) / 2, mz = alongX ? (room.z0 + room.z1) / 2 : q.z;
+      at = new THREE.Vector3(mx + ux * 5.5, q.y + 1.25, mz + uz * 5.5); look = new THREE.Vector3(mx - ux * 0.5, q.y + 0.5, mz - uz * 0.5);
     }
-    // the camera: across the way and a little along, looking at the hatch
-    const ux = alongX ? Math.sign(Math.sin(q.h)) : 0, uz = alongX ? 0 : Math.sign(Math.cos(q.h));
-    const at = new THREE.Vector3(hx + nx * 2.9 + ux * 3.4, q.y + 1.05, hz + nz * 2.9 + uz * 3.4), look = new THREE.Vector3(hx + nx * 0.9, q.y + 0.45, hz + nz * 0.9);
+    this.st.reveal = true; this._store();
+    const bots = [], hs = [];
+    spots.forEach((h, i) => {
+      const hatch = this._hatch(i); hatch.position.set(h.x, h.y, h.z); hatch.rotation.y = Math.atan2(h.nx, h.nz); hatch.visible = true;
+      const door = hatch.userData.door; door.position.set(0, 0.55, 0.04); door.rotation.set(0, 0, 0); door.visible = true;
+      hs.push({ h: hatch, nx: h.nx, nz: h.nz, bang: false });
+      const c = this._spawn(zone, 0, 1, 0, { x: h.x - h.nx * 0.5, z: h.z - h.nz * 0.5, y: h.y, yaw: Math.atan2(h.nx, h.nz) }); if (!c) return;
+      c.reveal = { fx: h.x - h.nx * 0.5, fz: h.z - h.nz * 0.5, tx: h.x + h.nx * 1.1, tz: h.z + h.nz * 1.1, at: 0.42 + i * 0.25 }; c.grp.visible = false;
+      bots.push(c);
+    });
+    if (!bots.length) return false;
     const v = G.vehicle;
-    this.reveal = { t: 0, bots, h, nx, nz, at, look, saved: v ? { vx: v.vel.x, vz: v.vel.z, sp: v.speed } : null, said: false };
+    this.reveal = { t: 0, bots, hs, at, look, saved: v ? { vx: v.vel.x, vz: v.vel.z, sp: v.speed } : null, said: false, n: bots.length };
     G.held = true;
     G.cineEye = { at, look, fov: 58 };
     G.cutscene = inp => { if (this.reveal && this.reveal.t > 0.25 && inp.queue.size) this._revealEnd(k); inp.queue.clear(); };
@@ -793,29 +884,34 @@ feature({
     k.synth.noise(0.2, { vol: 0.03, lp: 900 });
     return true;
   },
-  _hatch() {
-    if (this.hatch) return this.hatch;
-    const M = this.M, g = this.hatch = new THREE.Group(); g.name = 'robot hatch';
+  _hatch(i = 0) {
+    const H = this.hatches || (this.hatches = []);
+    if (H[i]) return H[i];
+    const M = this.M, g = H[i] = new THREE.Group(); g.name = 'robot hatch';
     // a frame in the wall, the dark inside, a red lamp over it, and its door (which goes)
     g.add(box(1.5, 1.25, 0.1, M.dark, 0, 0.62, -0.02), box(1.22, 1.02, 0.04, glow(0.01, 0.01, 0.012), 0, 0.55, 0.035));
     g.add(box(1.6, 0.1, 0.16, M.haz, 0, 1.3, 0.02));
     const lamp = box(0.5, 0.07, 0.05, glow(2.6, 0.12, 0.05), 0, 1.42, 0.06); g.add(lamp); g.userData.lamp = lamp;
     const door = new THREE.Group(); door.add(box(1.18, 0.98, 0.05, M.steel, 0, 0, 0), box(1.0, 0.12, 0.052, M.haz, 0, -0.32, 0.002)); g.add(door); g.userData.door = door;
     this.root.add(g);
+    if (this.k.G.warm) this.k.G.warm(g).catch(() => {});
     return g;
   },
   _tickReveal(dt, k) {
     const r = this.reveal, G = k.G, calm = !!(G.set && G.set.reduce); r.t += dt;
-    const door = r.h.userData.door, t = r.t;
-    // the door: shaken from inside, then out it comes
-    if (t < 0.38) { if (!calm) door.position.x = Math.sin(t * 70) * 0.012 * (t / 0.38); }
-    else if (door.visible) {
-      if (calm) door.visible = false;
-      else { const u = t - 0.38; door.position.set(0.6 * u, 0.55 + 2.4 * u - 6 * u * u, 0.04 + 3.4 * u); door.rotation.set(-u * 4, u * 1.5, u * 2); if (u > 0.8) door.visible = false; }
-      if (!r.bang) { r.bang = true; const hx = r.h.position.x + r.nx * 0.3, hz = r.h.position.z + r.nz * 0.3; this._puff(hx, r.h.position.y + 0.6, hz, 0.9, 0x3a3a3c); for (let i = 0; i < 4; i++) this._spark(hx, r.h.position.y + 0.6, hz, 2); k.synth.noise(0.35, { vol: 0.06, lp: 2400 }); k.synth.note(110, 0.4, { type: 'sawtooth', vol: 0.03 }); }
+    const t = r.t;
+    for (const H of r.hs) {
+      const door = H.h.userData.door;
+      // the door: shaken from inside, then out it comes
+      if (t < 0.38) { if (!calm) door.position.x = Math.sin(t * 70) * 0.012 * (t / 0.38); }
+      else if (door.visible) {
+        if (calm) door.visible = false;
+        else { const u = t - 0.38; door.position.set(0.6 * u, 0.55 + 2.4 * u - 6 * u * u, 0.04 + 3.4 * u); door.rotation.set(-u * 4, u * 1.5, u * 2); if (u > 0.8) door.visible = false; }
+        if (!H.bang) { H.bang = true; const hx = H.h.position.x + H.nx * 0.3, hz = H.h.position.z + H.nz * 0.3; this._puff(hx, H.h.position.y + 0.6, hz, 0.9, 0x3a3a3c); for (let i = 0; i < 4; i++) this._spark(hx, H.h.position.y + 0.6, hz, 2); k.synth.noise(0.35, { vol: 0.06, lp: 2400 }); k.synth.note(110, 0.4, { type: 'sawtooth', vol: 0.03 }); }
+      }
+      H.h.userData.lamp.material.color.setRGB(calm || Math.sin(t * 14) > 0 ? 2.6 : 0.6, 0.12, 0.05);
     }
-    if (t > 0.45 && !r.said) { r.said = true; k.callout('SECURITY ROBOTS'); }
-    r.h.userData.lamp.material.color.setRGB(calm || Math.sin(t * 14) > 0 ? 2.6 : 0.6, 0.12, 0.05);
+    if (t > 0.45 && !r.said) { r.said = true; k.callout(r.n > 1 ? 'SECURITY ROBOTS' : 'SECURITY ROBOT'); }
     // the robots roll out, sirens turning
     for (const c of r.bots) {
       const u = Math.max(0, Math.min(1, (t - c.reveal.at) / 0.75)), e = u * u * (3 - 2 * u);
@@ -828,11 +924,16 @@ feature({
   },
   _revealEnd(k) {
     const r = this.reveal; if (!r) return; this.reveal = null;
-    const G = k.G, v = G.vehicle;
-    for (const c of r.bots) { c.p.x = c.reveal.tx; c.p.z = c.reveal.tz; c.reveal = null; c.s = this._sAt(c.p.x, c.p.z); c.grp.visible = true; c.stun = 0; this._place(c); }
-    r.h.userData.door.visible = false; r.h.userData.lamp.material.color.setRGB(2.6, 0.12, 0.05);
-    if (!r.said) k.callout('SECURITY ROBOTS');
+    const G = k.G, v = G.vehicle, p = k.pos, rx = v ? Math.cos(v.yaw) : 1, rz = v ? -Math.sin(v.yaw) : 0;
+    for (const c of r.bots) {
+      c.p.x = c.reveal.tx; c.p.z = c.reveal.tz; c.reveal = null; c.s = this._sAt(c.p.x, c.p.z); c.grp.visible = true; c.stun = 0; this._place(c);
+      c.side = (c.p.x - p.x) * rx + (c.p.z - p.z) * rz >= 0 ? 1 : -1;      // (the side of the toy it came out on)
+    }
+    if (r.bots.length === 2 && r.bots[0].side === r.bots[1].side) r.bots[1].side = -r.bots[0].side;
+    for (const H of r.hs) { H.h.userData.door.visible = false; H.h.userData.lamp.material.color.setRGB(2.6, 0.12, 0.05); }
+    if (!r.said) k.callout(r.n > 1 ? 'SECURITY ROBOTS' : 'SECURITY ROBOT');
     G.cineEye = null; G.cutscene = null; G.held = false; G.hideHud = false; document.body.classList.remove('cine');
+    if (G.shell && G.shell.chase) G.shell.chase();      // (back behind the toy at once: eased back from the cut's camera it flew through the barriers)
     window.removeEventListener('pointerdown', this._revealTap);
     if (v && r.saved) { v.vel.x = r.saved.vx; v.vel.z = r.saved.vz; if (typeof r.saved.sp === 'number') v.speed = r.saved.sp; }
     this.grace = 0; this.slowT = 0;
@@ -844,21 +945,22 @@ feature({
   },
 
   // ---------------------------------------------------------------- the loader
-  // One beat (the owner, 2026-12-05: "no idea what the heck happens here ... it was chaos ... It's not simple"). It stands
-  // asleep at the west end of the concourse facing its shutter, its lane painted with chevrons straight at it, and a lit
-  // safe bay beside the lane by the shutter (src/baserunplan.js R.loader: lane, bay; the guide mouse waits in the bay).
-  // Drive past it and it wakes: REV2 seconds of revving (forks down, beacon racing, black smoke, the engine climbing),
-  // then it charges down its lane and cannot stop. A robot in the lane is flattened. The toy in the lane is knocked aside,
-  // bumped out of the way, not thrown out. It hits the shutter, rocks back and topples onto it, smashing it open
-  // (falling, _landed). While it is awake the chasers hold back and catch nothing: the beat is the loader's.
+  // One staged set piece, the door-opener (the owner, 2026-12-07: "The forklift, like, why?"). It is parked along the north
+  // wall a little way into the concourse, off the way through, facing the shut shutter down its own chevron lane; the guide
+  // mouse is already sitting by that shutter as the toy comes in (lead: the goal, seen first); the lit bay is on the south
+  // side, before the loader. The toy reaching the bay (or going past it) wakes it, AHEAD of the toy and in sight: the cut
+  // (lcut) holds the toy where it is (put into the bay if it is in the loader's lane) and stands the camera in the bay:
+  // REV2 seconds of revving (forks down, beacon racing, black smoke, the engine climbing), the charge down its lane, the
+  // robot standing guard at the shutter flattened, the crash, the rock back and the fall onto the shutter, smashing it open
+  // (_landed). Any key, button or tap skips to the end of it. It never chases or catches the toy.
   _tickGiant(dt, k) {
     const g = this.giant; if (!g) return;
     const L = this.R.loader, p = k.pos, G = k.G, v = G.vehicle;
-    if (g.state === 'asleep' && !this.st.giant && this.alarm && this.t - (this.alarmT || -9) > 1.5 && !this.reveal && !G.held && G.roomId === 'B-conc' && p.x > L.home.x + 2.4 && p.x < L.s1x && G.state === 'play') this._wake(k);
+    if (g.state === 'asleep' && !this.st.giant && !this.reveal && !G.held && !G.cutscene && G.roomId === 'B-conc' && p.x > L.bay.x0 + 0.4 && p.x < L.s1x && G.state === 'play') this._wake(k);
     this._face(g, dt);
     if (this.beatT > 0) this.beatT -= dt;
     this.beat = g.state === 'awake' || g.state === 'falling' || this.beatT > 0;
-    this._loaderCam(dt, k);
+    if (this.lcut) this._tickLoaderCut(dt, k);
     if (g.state === 'asleep') return;
     if (g.state === 'falling') {
       g.fall = Math.min(1, g.fall + dt / 1.3); const e = g.fall * g.fall;
@@ -879,14 +981,6 @@ feature({
       if (Math.random() < dt * 24) this._spark(g.p.x - 0.9, g.p.y + 0.08, g.p.z + (Math.random() - 0.5) * 2.4, 1);      // (the tracks on the floor)
       if (Math.random() < dt * 10) this._puff(g.p.x - 1.2, g.p.y + 0.2, g.p.z + (Math.random() - 0.5) * 2, 0.7, 0x8a8680);
       for (const c of this.chasers) if (c.on && !c.down && !c.reveal && Math.abs(c.p.x - g.p.x) < 1.6 && Math.abs(c.p.z - g.p.z) < 1.6) { c.p.x = g.p.x + 1.6; this._place(c); this._down(c, k, 'loader'); }
-      // the toy in its way: knocked aside to the nearer edge of the lane, a bump and a hop; never thrown out
-      if (v && G.state === 'play' && !G.held && Math.abs(p.x - g.p.x) < 1.7 && Math.abs(p.z - L.home.z) < L.lane.z1 - L.home.z + 0.15 && Math.abs(p.y - g.p.y) < 1.5) {
-        const side = p.z >= L.home.z ? 1 : -1, to = side > 0 ? L.lane.z1 + 0.6 : L.lane.z0 - 0.6;
-        v.place(Math.max(p.x, g.p.x + 0.4), to, v.yaw, g.p.y); if (v.vel) v.vel.set(g.v * 0.4, 0, side * 3.2);
-        if (v.kind === 'car') { v.vy = 2.2; v.air = true; }
-        this._shake(0.12, 0.35); k.synth.noise(0.25, { vol: 0.07, lp: 1400 }); k.synth.note(196, 0.15, { type: 'square', vol: 0.025 });
-        for (let i = 0; i < 6; i++) this._spark(v.pos.x, v.pos.y + 0.3, v.pos.z, 1);
-      }
       if (g.p.x >= E) {      // into the shutter
         g.p.x = E; g.mode = 'recoil'; g.t = 0; g.v = 0; this._shake(0.2, 0.7);
         k.synth.noise(0.7, { vol: 0.09, lp: 700 }); k.synth.note(90, 0.6, { type: 'square', vol: 0.03 });
@@ -904,28 +998,38 @@ feature({
     g.p.z = L.home.z;
     g.grp.position.set(g.p.x, g.p.y, g.p.z); g.grp.rotation.y = g.yaw;
     g.solid.x0 = g.p.x - 1; g.solid.x1 = g.p.x + 1; g.solid.z0 = g.p.z - 1.3; g.solid.z1 = g.p.z + 1.3;
-    g.solid.gate.off = g.mode === 'charge';      // (charging, it is not a wall the toy is shoved along by: the bump does that)
+    g.solid.gate.off = g.mode === 'charge';      // (charging, it is not a wall: the toy is held in the bay)
   },
-  // The camera looks at it from beside the safe bay: from just before it hits the shutter until it lies on it, if the toy is
-  // out of its lane. Any steer or throttle after half a second gives the camera back. (A still framing: Reduce motion too.)
-  _loaderCam(dt, k) {
-    const g = this.giant, L = this.R.loader, p = k.pos, inp = k.G.inp || {};
-    const want = g && !this.lcamSkip && k.G.roomId === 'B-conc' && Math.abs(p.x - L.s1x) < 24 && ((g.state === 'awake' && g.mode === 'charge' && g.p.x > L.s1x - 10) || (g.state === 'awake' && g.mode === 'recoil') || g.state === 'falling' || this.beatT > 0.4);
-    if (!want) { this.lcam = 0; return; }
-    if (g.state === 'awake' && g.mode === 'charge' && Math.abs(p.z - L.home.z) < L.lane.z1 - L.home.z) return;      // (the toy in its lane: the chase camera, to get out of the way)
-    this.lcam = (this.lcam || 0) + dt;
-    if (this.lcam > 0.5 && (Math.abs(inp.steer || 0) > 0.5 || Math.abs(inp.throttle || 0) > 0.5)) { this.lcamSkip = true; return; }
-    const y = L.home.y;
-    k.camClose = { at: { x: L.s1x - 10.5, y: y + 2.4, z: L.bay.z1 - 0.35 }, look: { x: L.s1x - 1.6, y: y + 1.3, z: L.home.z - 0.4 }, fov: 64 };
+  // The cut: the toy held, the camera standing in the bay looking along the concourse at the loader and its shutter.
+  _tickLoaderCut(dt, k) {
+    const c = this.lcut, L = this.R.loader, G = k.G, v = G.vehicle, y = L.home.y; c.t += dt;
+    if (v) { v.pos.set(c.x, c.y, c.z); v.vel.set(0, 0, 0); if (typeof v.speed === 'number') v.speed = 0; v.yaw = c.yaw; if (v.sync) v.sync(0); }
+    // (the camera turns with the loader as it charges, and closes in on it: the crash is seventeen metres off, and was small)
+    const g = this.giant, run = Math.max(0, Math.min(1, (g.p.x - L.home.x) / (L.s1x - 1.4 - L.home.x))), e = run * run * (3 - 2 * run);
+    const lx = Math.max(L.home.x + 4, Math.min(L.s1x - 1, g.p.x + 3));
+    c.zoom = Math.max(c.zoom || 0, e);      // (and stays close for the fall)
+    k.camClose = { at: { x: L.bay.x0 - 1.4, y: y + 1.9, z: L.bay.z1 - 0.45 }, look: { x: lx, y: y + 1.3, z: L.home.z + 0.4 }, fov: 62 - 26 * c.zoom, cut: c.t < 0.05 };
+    if (this.giant.state === 'down' && this.beatT <= 0.9) this._loaderCutEnd(k);
   },
-  // Where the guide mouse should lead on the run now (src/guide.js): the loader's safe bay, from the moment the toy is in the
-  // concourse west of the shutter until the loader is down; and whatever src/baserooms.js has to show.
+  _loaderCutEnd(k) {
+    if (!this.lcut) return; this.lcut = null;
+    const G = k.G; k.camClose = null;
+    G.held = false; if (G.cutscene === this._lcutIn) G.cutscene = null;
+    window.removeEventListener('pointerdown', this._lcutTap); document.body.classList.remove('cine'); G.hideHud = false;
+    this.slowT = 0; this.beatT = 0;
+  },
+  // skipped: straight to it lying on the shutter, the guard flattened
+  _loaderSkip(k) {
+    const g = this.giant; if (!this.lcut || this.lcut.t < 0.3 || !g || g.state === 'down') return;
+    for (const c of this.chasers) if (c.guard && c.on && !c.down) this._down(c, k, 'loader');
+    g.state = 'falling'; g.fall = 1; g.p.x = this.R.loader.s1x - 3.5; g.p.z = this.R.loader.home.z; g.body.rotation.set(0, 0, -Math.PI / 2); g.body.position.y = 0; g.grp.rotation.y = Math.PI / 2; g.grp.position.set(g.p.x + 2.5, g.p.y, g.p.z);
+    this._landed(k); this._loaderCutEnd(k);
+  },
+  // Where the guide mouse should be on the run now (src/guide.js): sitting by the loader's shutter, the goal, from the
+  // checkpoint (whose door looks into the concourse) until the loader wakes; and whatever src/baserooms.js has to show.
   lead(k) {
-    const g = this.giant, L = this.R.loader, p = k.pos;
-    if (g && !this.st.giant && g.state !== 'falling' && k.G.roomId === 'B-conc' && p.x < L.s1x) {
-      if (p.x > L.bay.x0 - 0.3 && p.x < L.bay.x1 + 0.3 && p.z > L.bay.z0 - 0.4) return null;      // (in it: nothing more to show)
-      return { x: (L.bay.x0 + L.bay.x1) / 2, y: L.home.y, z: (L.bay.z0 + L.bay.z1) / 2, key: 'loaderbay', stay: true };
-    }
+    const g = this.giant, L = this.R.loader, id = k.G.roomId;
+    if (g && !this.st.giant && g.state === 'asleep' && (id === 'B-conc' || id === 'B-check')) return { x: L.s1x - 1.7, y: L.home.y, z: L.bay.z1 - 1.0, key: 'loadergoal', sit: true };
     return null;
   },
   // The loader's face: two round lamps for eyes, lids that close when it is stunned (and shut when it is asleep or down), the
@@ -940,26 +1044,37 @@ feature({
   },
   _wake(k) {
     const g = this.giant; if (!g || g.state !== 'asleep') return;
-    g.state = 'awake'; g.mode = 'rev'; g.t = 0; g.v = 0; g.stun = 0; this.lcamSkip = false;
-    k.callout('THE LOADER');      // (what to do about it the world shows: the lane, the chevrons, the lit bay, the mouse in it)
+    const G = k.G, v = G.vehicle, L = this.R.loader;
+    g.state = 'awake'; g.mode = 'rev'; g.t = 0; g.v = 0; g.stun = 0;
     k.synth.noise(0.6, { vol: 0.06, lp: 300 }); k.synth.note(60, REV2 + 0.3, { type: 'sawtooth', vol: 0.045, to: 190 }); k.synth.noise(REV2, { vol: 0.035, lp: 420 });
-    if (k.G.soundtrack) k.G.soundtrack.action('lockdown', 2);
-    // a robot standing guard at the shutter, in the lane, facing the way you come: the loader flattens it (the payoff)
-    if (!this.spawned.has('c-one')) {
-      this.spawned.add('c-one'); const L = this.R.loader;
-      this._spawn('conc', this._sAt(L.s1x - 2.6, L.home.z), -1, 0);
-      const c = this.chasers.find(q => q.on && q.zone === 'conc' && q.dir < 0 && !q.guard);
-      if (c) { c.guard = true; c.p.x = L.s1x - 2.6; c.p.z = L.home.z; c.yaw = -Math.PI / 2; this._place(c); }
+    if (G.soundtrack) G.soundtrack.action('lockdown', 2);
+    if (!this.chasers.some(c => c.guard && c.on)) { this.spawned.add('c-guard'); this._guard(); }      // (the one at the shutter, if it was not there yet)
+    // the cut: the toy held where it is (in the bay, if it was anywhere near the loader's lane), the camera in the bay
+    if (v) {
+      let x = v.pos.x, z = v.pos.z, yaw = v.yaw;
+      if (z < L.lane.z1 + 0.9 || x > L.bay.x1 + 0.5) { x = (L.bay.x0 + L.bay.x1) / 2; z = (L.bay.z0 + L.bay.z1) / 2; yaw = Math.PI / 2; }
+      this.lcut = { t: 0, x, y: v.pos.y, z, yaw };
+      v.place(x, z, yaw, v.pos.y); G.camYaw = yaw;
     }
+    G.held = true;
+    this._lcutIn = inp => { if (inp.queue && inp.queue.size) this._loaderSkip(k); if (inp.queue) inp.queue.clear(); };
+    G.cutscene = this._lcutIn;
+    this._lcutTap = () => this._loaderSkip(k);
+    window.addEventListener('pointerdown', this._lcutTap);      // (no preventDefault: in an iframe that would eat the keyboard)
+    document.body.classList.add('cine'); G.hideHud = true;
   },
   _landed(k) {
     const g = this.giant; g.state = 'down'; g.solid.gate.off = true; this._shake(0.22, 0.8);
-    for (let i = 0; i < 10; i++) this._puff(this.R.loader.s1x + (Math.random() - 0.5) * 3, this.R.loader.home.y + 0.4, this.R.loader.home.z + (Math.random() - 0.5) * 6, 1.2, 0x8a8680);
-    const s1 = this._shutter('s1'); if (s1) { s1.o.gate.off = true; s1.state = 'smashed'; s1.mesh.rotation.z = -0.6; s1.mesh.position.y -= 0.4; s1.mesh.position.x += 0.8; }
+    const L = this.R.loader;
+    for (let i = 0; i < 10; i++) this._puff(L.s1x + (Math.random() - 0.5) * 3, L.home.y + 0.4, L.home.z + (Math.random() - 0.5) * 3, 1.2, 0x8a8680);
+    // the shutter torn down on the loader's side, under it; the south half of the way open (the camera went through the whole
+    // width of it, lying tilted across the way, as the toy drove by)
+    const s1 = this._shutter('s1');
+    if (s1) { s1.o.gate.off = true; s1.state = 'smashed'; const o = s1.o, W = o.z1 - o.z0; s1.mesh.scale.z = 0.5; s1.mesh.position.z = o.z0 + W / 4; s1.mesh.rotation.z = -0.6; s1.mesh.position.y -= 0.4; s1.mesh.position.x += 0.8; }
     k.synth.noise(1.2, { vol: 0.09, lp: 260 }); k.synth.noise(0.5, { vol: 0.05, lp: 2400, at: 0.1 });
-    for (let i = 0; i < 24; i++) this._debrisAt(this.R.loader.s1x, this.R.loader.home.y + 1 + Math.random() * 2, this.R.loader.home.z + (Math.random() - 0.5) * 5, 'arm', this.M.corrug);
+    for (let i = 0; i < 24; i++) this._debrisAt(L.s1x, L.home.y + 1 + Math.random() * 2, L.home.z + (Math.random() - 0.5) * 3, 'arm', this.M.corrug);
     this.st.giant = true; this._store(); this._applySaved(); this.beatT = 1.6;
-    k.callout('THROUGH');
+    k.callout('SMASHED OPEN');
   },
 
   // ---------------------------------------------------------------- the shutters
@@ -972,7 +1087,8 @@ feature({
       const beyond = s.along === 'x' ? p.x > s.o.x1 + 0.4 : p.z > s.o.z1 + 0.4;
       if (s.state === 'up' && past && !beyond && this.alarm) { s.state = 'closing'; k.synth.noise(s.secs, { vol: 0.025, lp: 500 }); k.synth.note(880, 0.25, { type: 'square', vol: 0.02 }); k.synth.note(660, 0.25, { type: 'square', vol: 0.02, at: 0.3 }); }      // (its lamp flashing and a two-tone warning: no words)
       if (s.lamp) { const live = s.state === 'closing' || s.state === 'shut', f = live ? (k.G.set && k.G.set.reduce ? 1 : (Math.sin(this.t * 12) > 0 ? 1 : 0.2)) : 0.2; s.lamp.material.color.setRGB(2.4 * f, 1.2 * f, 0.1 * f); }
-      if (s.state === 'closing' && s.k > 0.7) for (const c of this.chasers) if (c.on && !c.down && !c.reveal && c.p.x > s.o.x0 - 0.45 && c.p.x < s.o.x1 + 0.45 && c.p.z > s.o.z0 - 0.45 && c.p.z < s.o.z1 + 0.45) this._down(c, k, 'shutter');      // (a door shut on it)
+      // (a shutter coming down on its own stops a robot, its solid in the way: it no longer knocks one out. Only what the player
+      // does does that: the redesign of 2026-12-07)
       if (s.state === 'closing') { this._setShutter(s, Math.min(1, s.k + dt / s.secs)); if (s.k >= 1) { s.state = 'shut'; s.o.gate.off = false; s.wait = 0; k.synth.noise(0.3, { vol: 0.06, lp: 300 }); } }
       if (s.state === 'shut') { s.wait += dt; if (beyond || s.wait > 4.5) { s.state = 'opening'; s.o.gate.off = true; } }
       if (s.state === 'opening') { this._setShutter(s, Math.max(0, s.k - dt / 1.6)); if (s.k <= 0) s.state = beyond ? 'done' : 'rest'; }
@@ -1000,7 +1116,7 @@ feature({
       this._down(c, k, 'breaker');
     }
     const n = this.st.breakers.filter(Boolean).length;
-    if (n >= 3 && !this.st.power) { this.st.power = true; this._applySaved(); k.callout('POWER ON'); k.say('The service way is open.', 0.6, 3); k.synth.note(392, 0.3, { vol: 0.03 }); k.synth.note(523, 0.3, { vol: 0.03, at: 0.18 }); k.synth.note(784, 0.5, { vol: 0.03, at: 0.36 }); }
+    if (n >= 3 && !this.st.power) { this.st.power = true; this._applySaved(); k.callout('POWER ON'); k.say('The door is open.', 0.6, 3); k.synth.note(392, 0.3, { vol: 0.03 }); k.synth.note(523, 0.3, { vol: 0.03, at: 0.18 }); k.synth.note(784, 0.5, { vol: 0.03, at: 0.36 }); }
     else k.say(n === 1 ? 'One.' : 'Two.', 0, 1.5);
     this._store();
   },
@@ -1116,12 +1232,25 @@ feature({
   _letGo() {
     const G = this.k && this.k.G; if (!G) return;
     if (this.reveal) this._revealEnd(this.k);
+    if (this.lcut) this._loaderCutEnd(this.k);
     if (this.grab) { this.grab = null; G.held = false; if (G.vehicle) G.vehicle.group.rotation.z = 0; }
     if (this.zapping) { if (!this.zapping.fired) G.held = false; this.zapping.c.body.rotation.z = 0; this.zapping = null; }
     G.camPull = 0; if (this.edgeEl) this.edgeEl.style.opacity = '0';
     for (const c of this.chasers || []) if (c.rum) c.rum.set(0, 0.05);
   },
   // A new game: everything back.
+  // The hall lit and its light spilling out once the loader is down; the service way's door barred until the power is on.
+  _tickHall(dt, k) {
+    const H = this.hall; if (!H) return;
+    const lit = !!this.st.giant, G = k.G;
+    if (lit && !this._hallLit && G.lights && G.lights.set) { this._hallLit = true; try { if (!G.lights.isOn(this.R.power.room)) G.lights.set(this.R.power.room, true); } catch { /* fine */ } }
+    if (H.glowM) { const want = lit ? 0.42 : 0, o = H.glowM.opacity + (want - H.glowM.opacity) * Math.min(1, dt * 1.5); H.glowM.opacity = o; H.doorM.opacity = o * 0.5; H.spill.visible = o > 0.004; }
+    if (H.bars && H.bars.visible === !!this.st.power) {
+      H.bars.visible = !this.st.power;
+      if (this.st.power) { const q = H.bars.position; for (let i = 0; i < 8; i++) this._spark(q.x, q.y + 1.2, q.z, 1); k.synth.noise(0.3, { vol: 0.05, lp: 1800 }); }
+    }
+    const s2 = this._shutter('s2'); if (s2 && s2.lamp) { if (this.st.power) s2.lamp.material.color.setRGB(0.2, 2.2, 0.4); else s2.lamp.material.color.setRGB(0.08, 0.015, 0.01); }
+  },
   fresh(k) {
     if (!this.R) return;
     this._letGo();
@@ -1132,12 +1261,12 @@ feature({
     if (this.fallen) { const i = k.plan.obstacles.indexOf(this.fallen); if (i >= 0) k.plan.obstacles.splice(i, 1); this.fallen = null; }
     this._applySaved();
     if (this.rooms) this.rooms.fresh();
-    this.hidden = 0;
+    this.hidden = 0; this._hallLit = false; this.met = 0; this.pOneAfter = 0;
     if (this.built) {
       for (const s of this.R.shutters) { if (s.keep) { s.state = 'down'; this._setShutter(s, 1); s.mesh.rotation.z = 0; } else { s.state = 'up'; this._setShutter(s, 0); s.o.gate.off = true; } }
-      const s1 = this._shutter('s1'); if (s1) { const o = s1.o; s1.mesh.position.set((o.x0 + o.x1) / 2, s1.ry, (o.z0 + o.z1) / 2); }
+      const s1 = this._shutter('s1'); if (s1) { const o = s1.o; s1.mesh.position.set((o.x0 + o.x1) / 2, s1.ry, (o.z0 + o.z1) / 2); s1.mesh.scale.z = 1; }
       this.breakers.forEach(b => this._setBreaker(b, false));
-      const g = this.giant, L = this.R.loader; if (g) { g.state = 'asleep'; g.mode = 'watch'; g.v = 0; g.stun = 0; g.fall = 0; g.body.rotation.set(0, 0, 0); g.p.x = L.home.x; g.p.z = L.home.z; g.grp.position.set(L.home.x, L.home.y, L.home.z); g.grp.rotation.y = -Math.PI / 2; g.solid.gate.off = false; g.solid.x0 = L.home.x - 1; g.solid.x1 = L.home.x + 1; }
+      const g = this.giant, L = this.R.loader; if (g) { g.state = 'asleep'; g.mode = 'watch'; g.v = 0; g.stun = 0; g.fall = 0; g.body.rotation.set(0, 0, 0); g.p.x = L.home.x; g.p.z = L.home.z; g.grp.position.set(L.home.x, L.home.y, L.home.z); g.grp.rotation.y = Math.PI / 2; g.yaw = Math.PI / 2; g.solid.gate.off = false; g.solid.x0 = L.home.x - 1; g.solid.x1 = L.home.x + 1; }
     }
   },
 });

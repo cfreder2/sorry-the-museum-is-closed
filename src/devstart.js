@@ -9,7 +9,7 @@
 //   sl9       Sub-level 9, the Debriefing room, facing the blast door (the card not yet taken)
 //   tunnel    the blast door open, at the tunnel's first checkpoint: the run to the ship from its start
 //   check     the run's checkpoint at the security gate
-//   lab       in front of the laboratory, the loader still to bring down
+//   lab       just inside the concourse, before the lit bay: the loader still to come
 //   crates    past the loader (down)
 //   power     the generator hall, the breakers still to throw
 //   way       the service way, the power on
