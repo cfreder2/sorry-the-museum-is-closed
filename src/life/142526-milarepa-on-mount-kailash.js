@@ -136,7 +136,7 @@ vec2 mspiral(vec2 q, float r0, float k, float th1, float dir) {
 const FRAG_CLOUD = /* glsl */`
 vec4 mcloud(vec2 p0, int ty, float unf, float ph, float px) {
   // (a hand's line: nothing quite round, nothing quite even)
-  vec2 p = p0 + 0.02 * vec2(mnoise(p0 * 4.5 + ph), mnoise(p0 * 5.5 + ph + 4.3)) - 0.01;
+  vec2 p = p0 + 0.03 * vec2(mnoise(p0 * 4.0 + ph), mnoise(p0 * 4.8 + ph + 4.3)) - 0.015;
   vec3 fill = uCol[ty * 4], deep = uCol[ty * 4 + 1], ink = uCol[ty * 4 + 2], gold = uCol[ty * 4 + 3];
   float lw = max(0.013 + 0.007 * mnoise(p0 * 7.0 + ph * 3.0), px * 1.3);      // his gold line round it, not quite even
   float hw = max(0.0045, px * 0.7);                                          // and the dark hairline inside it
