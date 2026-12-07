@@ -446,7 +446,7 @@ export class HorseCards {
     if (xf != 0.0) {
       vec2 q = vHorse * 0.09;
       float m2 = 0.5 + 0.5 * sin(q.x * 0.9 + 1.7 * sin(q.y * 0.8 + 0.6)) * sin(q.y * 1.0 + 1.5 * sin(q.x * 0.7 + 2.1));
-      diffuseColor.a *= smoothstep(-0.07, 0.07, xf > 0.0 ? xf - m2 : m2 + xf);
+      float kx = abs(xf) * 1.6 - 0.3; diffuseColor.a *= smoothstep(-0.3, 0.3, xf > 0.0 ? kx - m2 : m2 - kx);      // (soft-edged pools, the key stretched so each side starts and ends clean: no floating shards mid-change)
     }
   }
   if (diffuseColor.a < 0.01) discard;`);
