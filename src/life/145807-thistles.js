@@ -8,10 +8,11 @@
 // what it shows: "the tangled movement of the windblown plants in light and shadow". The only thing in it that moves
 // is the wind, and the plants under it. So the word is the museum's: windblown.
 //
-// Look, and his rust-red earth spreads out over the floor from under the picture, a low bank with a broken edge, and
-// the thistles come up out of it in his strokes: the pale stalks unbending, forking, the spiny leaves at their feet,
-// the dry grass flicking up between them, and on every stalk end a spiky head that opens like a star. On many of the
-// heads a tuft of silk swells out, white: they have gone to seed. Then the air goes still. The stalks give a little
+// Look, and the thistles come up out of the floor under the picture in his strokes, and his umber and rust earth comes
+// up with them, touch by touch, never a mat: the stalks unbending, forking, straw, ochre and silver-grey, darker on
+// their far sides, the spiny leaves at their feet, the dry grass flicking up between them, and on the stalk ends spiky
+// cups. Down in the tangle, and most of all in its middle, it is a deep warm dark; the light is on the tops. Out of a
+// third of the cups a thin wisp of silk rises, see-through: they have gone to seed. Then the air goes still. The stalks give a little
 // against the coming wind, and the wind comes, from the left, as the strokes go: a wave crosses the bed and everything
 // bows over to the right after it, the stalks turning their pale sides up to the light; and as it passes each head the
 // silk tears off and goes with it, a long stream of thistledown pouring up and away to the right, turning in the air.
@@ -25,9 +26,11 @@
 //
 // What it is made of: two draw calls. The bank and every plant are one mesh, with the wind worked out in its shader
 // (each stalk bends along an arc, stiff at the root; a branch bends with the stalk it grows from), all in his marks:
-// the bank a sheet of his rust, umber and olive strokes laid on the slant, the stalks and grass camera-facing ribbons
-// of a dry brush, the leaves spiny ribbons, the heads and the silk cards. The down is the second: one quad to each seed
-// (a seed under a parasol of fine hairs), its flight worked out on the CPU from the same wind. The toy's way through
+// the bank a sheet of his rust, umber and olive strokes laid on the slant (lifted 3 cm, clear of the gallery's pool of
+// lamplight, which would wash it pale), the stalks and grass camera-facing ribbons of a dry brush, the leaves spiny
+// ribbons, the heads cards. The down is the second, translucent: one quad to each seed, a soft ball of silk; while a
+// seed is still on its head it is drawn as part of a thin wisp over the cup, and the wind takes exactly those seeds.
+// Its flight is worked out on the CPU from the same wind. The toy's way through
 // the bank is never blocked: nothing is solid.
 //
 // Nothing is ever over a picture: the thistles stand under 0.6 m, the down is held under 1 m and away from the
@@ -182,18 +185,15 @@ function* markAtlas(rand) {
   yield;
   cell(HEAD2, () => { star(12, [0.55, 0.92], 0.18); for (let k = 0; k < 6; k++) { const a = Math.PI / 2 + R(-1.3, 1.3), l = R(0.5, 0.8), b = a + R(-0.5, 0.5); line(Math.cos(a) * l * 0.6, -0.05 + Math.sin(a) * l * 0.6, Math.cos(b) * l, -0.05 + Math.sin(b) * l, 3, 235, 1); } });
   yield;
-  // the silk on a head gone to seed: a soft puff and a brush of fine hairs, mostly upwards
-  // (a brush of silk out of the top of the head's cup, spreading as it rises into a loose ball: greyer where it comes
-  // out, white at the ends; no hard round edge, so it never reads as a flower)
+  // the silk on a head gone to seed: a thin wisp of it coming out of the top of the cup, a few fine hairs fanning up,
+  // thin enough to see through (drawn with the down, which is translucent; never a bright ball)
   cell(TUFT, () => {
-    ell(0, 0.0, 0.26, 0.36, 190, 0.92);
-    ell(0, 0.22, 0.34, 0.3, 215, 0.85);
-    for (let k = 0; k < 110; k++) {
-      const a = Math.PI / 2 + (R() + R() - 1) * 1.25, l = R(0.75, 1.38), b = R(-0.25, 0.25), x0 = R(-0.07, 0.07);
-      const x1 = x0 + Math.cos(a) * l, y1 = -0.58 + Math.sin(a) * l * 1.02;
-      curve(x0, -0.58, x0 + Math.cos(a + b) * l * 0.45, -0.58 + Math.sin(a + b) * l * 0.5, Math.max(-0.95, Math.min(0.95, x1)), Math.min(0.95, y1), R(1.4, 2.4), R(205, 255), R(0.7, 1));
+    ell(0, -0.35, 0.16, 0.3, 225, 0.32);
+    for (let k = 0; k < 46; k++) {
+      const a = Math.PI / 2 + (R() + R() - 1) * 0.75, l = R(0.6, 1.45), b = R(-0.2, 0.2), x0 = R(-0.05, 0.05);
+      const x1 = x0 + Math.cos(a) * l, y1 = -0.85 + Math.sin(a) * l;
+      curve(x0, -0.85, x0 + Math.cos(a + b) * l * 0.5, -0.85 + Math.sin(a + b) * l * 0.5, Math.max(-0.92, Math.min(0.92, x1)), Math.min(0.92, y1), R(1.1, 1.8), R(215, 255), R(0.25, 0.6));
     }
-    for (let k = 0; k < 18; k++) { const x = R(-0.12, 0.12); line(x, -0.62, x * 1.6, -0.2, R(2, 3), R(140, 175), 1); }
   });
   yield;
   // a seed of the down: a small dark seed, and over it a parasol of feathery hairs
@@ -211,8 +211,8 @@ function* markAtlas(rand) {
   const out = new Uint8Array(W * H * 4);
   for (let i = 0; i < W * H; i++) { out[i * 4] = out[i * 4 + 1] = out[i * 4 + 2] = c[i * 4]; out[i * 4 + 3] = d[i * 4]; }
   // (the down's silk a little soft: a box blur of its alpha, twice)
-  for (let pass = 0; pass < 2; pass++) {
-    const x0 = SEED * CELLW, A = new Float32Array(CELLW * H);
+  for (let pass = 0; pass < 4; pass++) {
+    const x0 = (pass < 2 ? SEED : TUFT) * CELLW, A = new Float32Array(CELLW * H);
     for (let y = 0; y < H; y++) for (let x = 0; x < CELLW; x++) { let sum = 0, n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= CELLW || yy >= H) continue; sum += out[((yy * W) + x0 + xx) * 4 + 3]; n++; } A[y * CELLW + x] = sum / n; }
     for (let y = 0; y < H; y++) for (let x = 0; x < CELLW; x++) out[((y * W) + x0 + x) * 4 + 3] = A[y * CELLW + x];
     yield;
@@ -318,7 +318,7 @@ lifeFor(145807, {
       uT: { value: 0 }, uSw: { value: 0 }, uBreeze: { value: 1 }, uPre: { value: 0 }, uFl: { value: 0.07 },
       uG0: { value: new THREE.Vector4(-9, G_U0, G_V, 0) }, uG1: { value: new THREE.Vector4(-9, G_U0, G_V, 0) }, uPush: { value: new THREE.Vector4(0, 0, 0, 0) },
       uGrow: { value: 0 }, uRipe: { value: 0 }, uAway: { value: 0 }, uWall: { value: L.wall }, uExpose: { value: 0.8 },
-      cSilver: { value: col('#e4ddcc', 0.1) }, cShade: { value: col('#2e2218', 0.15) }, cDown: { value: col('#f1ebde', 0.06) }, cSeed: { value: col('#4e3c2a', 0.15) },
+      cSilver: { value: col('#e4ddcc', 0.1) }, cShade: { value: col('#33200f', 0.12) }, cDown: { value: col('#f1ebde', 0.06) }, cSeed: { value: col('#4e3c2a', 0.15) },
     };
     yield* this.buildBed(L, col);
     yield;
@@ -335,7 +335,7 @@ lifeFor(145807, {
     const vert = (x, y, z, r0, r1, r2, r3, q0, q1, q2, q3, t0, t1, t2, t3, c) => { pos.push(x, y, z); aR.push(r0, r1, r2, r3); aQ.push(q0, q1, q2, q3); aT.push(t0, t1, t2, t3); aC.push(c.r, c.g, c.b); return pos.length / 3 - 1; };
     const K = new THREE.Color(1, 1, 1);
     // the bank: one sheet on the floor, its shape cut in the shader
-    { const y = 0.011, a = vert(-1.2, y, -wall + 0.002, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, K), b = vert(1.25, y, -wall + 0.002, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, K),
+    { const y = 0.028, a = vert(-1.2, y, -wall + 0.002, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, K), b = vert(1.25, y, -wall + 0.002, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, K),
         c = vert(1.25, y, 1.25, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, K), d = vert(-1.2, y, 1.25, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, K); idx.push(a, c, b, a, d, c); }
     const dist0 = (u, o) => Math.hypot(u, o + wall);
     const delayAt = (u, o) => 0.15 + 1.05 * Math.min(1, dist0(u, o) / 1.35) + 0.12 * R();
@@ -366,11 +366,10 @@ lifeFor(145807, {
       return pts;
     };
     const pick = list => list[Math.floor(R() * list.length)];
-    const STALKS = ['#cfc7b2', '#c2b89e', '#ddd6c4', '#b8a886', '#a99470', '#c8c0aa', '#aaa89a', '#86765a', '#9c8c6c'].map(h => col(h, 0.1));
-    const LEAVES = ['#9c9a86', '#aeab96', '#888672', '#bdb9a6', '#a0927a'].map(h => col(h, 0.12));
-    const HEADS = ['#d8d0bc', '#cbc2ac', '#e2dccb', '#bdb4a0'].map(h => col(h, 0.05));
-    const SILK = ['#e4ddcd', '#dcd5c4', '#ebe5d7'].map(h => col(h, 0.04));
-    const GRASS = ['#a88c62', '#9c8058', '#b8a07a', '#8a7050', '#7c6a52', '#a07850', '#8a4e30', '#7f8a86', '#c4b08c'].map(h => col(h, 0.25));
+    const STALKS = ['#b8a27a', '#a8916a', '#a8834e', '#9a7a4c', '#a6a294', '#b4ae9c', '#8c7254', '#8e5a3a', '#6e5640', '#c4b898'].map(h => col(h, 0.15));
+    const LEAVES = ['#7e7c66', '#8c8a72', '#6a6a58', '#9a9480', '#86765a'].map(h => col(h, 0.15));
+    const HEADS = ['#c8c0ac', '#bab29e', '#d2cab6', '#b0a690'].map(h => col(h, 0.08));
+        const GRASS = ['#a8864e', '#b49660', '#94744a', '#8a6440', '#9a5a34', '#7a5a3c', '#bca274', '#7c7a6a'].map(h => col(h, 0.2));
     const tint = new THREE.Color();
     // where the thistles stand: scattered, never two too close, thicker in the middle of the bank
     const roots = [], NPL = LOWMEM ? 34 : 50;
@@ -384,7 +383,7 @@ lifeFor(145807, {
     // a head on the end of a stalk (and on some of them the silk, later)
     const headAt = (p, d, u, o, Ht, sd, delay, small = 1) => {
       const dl = Math.hypot(d[0], d[1], d[2]) || 1, size = (0.036 + 0.024 * R()) * small, c = [p[0] + d[0] / dl * size * 0.25, p[1] + d[1] / dl * size * 0.25, p[2] + d[2] / dl * size * 0.25];
-      const hd = { p: c, root: [u, o], H: Ht, sd, delay: delay + 0.12, size, ripe: R() < (LOWMEM ? 0.5 : 0.44) * small, rel: -1, base: -1, silk: -1 };
+      const hd = { p: c, root: [u, o], H: Ht, sd, delay: delay + 0.12, size, ripe: R() < (LOWMEM ? 0.42 : 0.36) * small, rel: -1, base: -1, silk: -1 };
       hd.base = card(c, size, 3, HEAD, hd.ripe ? 1e4 : R() < 0.55 ? -2 : -1, 0, [u, o], Ht, sd, hd.delay, tint.copy(pick(HEADS)).multiplyScalar(0.9 + 0.16 * R()).clone());
       this.heads.push(hd);
     };
@@ -404,14 +403,14 @@ lifeFor(145807, {
       ribbon(stem, stem.map((_, j) => lerp(0.0046, 0.0026, j / (stem.length - 1))), 1, [u, o], Ht, sd, delay, cs);
       const tips = [tipOf(stem)];
       // its branches: two to four, out from the upper part, curving up, each ending in a head; some fork again
-      const nb = 2 + Math.floor(R() * 2.6);
+      const nb = 1 + Math.floor(R() * 2.8);
       for (let b = 0; b < nb; b++) {
         const j = 2 + Math.floor(R() * 4), p0 = stem[Math.min(j, stem.length - 2)], baz = az + (b % 2 ? 1 : -1) * (0.5 + 1.5 * R()) + (R() - 0.5) * 0.6;
         const br = arc(p0, baz, H * (0.26 + 0.3 * R()), 0.55 + 0.5 * R(), -0.2 - 0.45 * R(), 4, 0.05);
         const cb = tint.copy(cs).multiplyScalar(0.92 + 0.14 * R()).clone();
         ribbon(br, br.map((_, k) => lerp(0.0032, 0.002, k / (br.length - 1))), 1, [u, o], Ht, sd, delay + 0.08, cb);
         tips.push(tipOf(br));
-        if (R() < 0.35) { const tw = arc(br[2], baz + (R() - 0.5) * 2, H * (0.12 + 0.12 * R()), 0.5 + 0.4 * R(), -0.3, 3); ribbon(tw, tw.map(() => 0.0019), 1, [u, o], Ht, sd, delay + 0.1, cb); tips.push(tipOf(tw)); }
+        if (R() < 0.2) { const tw = arc(br[2], baz + (R() - 0.5) * 2, H * (0.12 + 0.12 * R()), 0.5 + 0.4 * R(), -0.3, 3); ribbon(tw, tw.map(() => 0.0019), 1, [u, o], Ht, sd, delay + 0.1, cb); tips.push(tipOf(tw)); }
       }
       // the spiny leaves at its foot
       const nl = 2 + Math.floor(R() * 3);
@@ -431,7 +430,7 @@ lifeFor(145807, {
       const az = R() < 0.7 ? (R() - 0.5) * 1.0 : Math.PI + (R() - 0.5) * 1.0, a0 = 0.75 + 0.45 * R(), sd = R(), delay = delayAt(u, o);
       const st = arc([u, 0, o], az, 0.22 + 0.26 * R(), a0, 0.15 + 0.25 * R(), 6, 0.06), Ht = Math.max(0.06, Math.max(...st.map(q => q[1])));
       ribbon(st, st.map((_, j) => lerp(0.0036, 0.002, j / (st.length - 1))), 1, [u, o], Ht, sd, delay, tint.copy(pick(STALKS)).multiplyScalar(0.8 + 0.2 * R()).clone());
-      if (R() < 0.45) { const [p, d] = tipOf(st); headAt(p, d, u, o, Ht, sd, delay, 0.75); }
+      if (R() < 0.3) { const [p, d] = tipOf(st); headAt(p, d, u, o, Ht, sd, delay, 0.75); }
     }
     yield;
     // the dry grass between them: long flicks of ochre, tan and straw, all leaning over to the right
@@ -448,9 +447,9 @@ lifeFor(145807, {
       made++;
     }
     yield;
-    // the silk on the ripe heads (drawn after the grass, so the order of the whole is roots to tips)
+    // the ripe heads: when the silk swells on each (it is drawn with the down, translucent)
     this.ripe = this.heads.filter(h => h.ripe);
-    for (const h of this.ripe) h.silk = card([h.p[0], h.p[1] + h.size * 0.42, h.p[2]], h.size * 1.25, 4, TUFT, -1, T_RIPE + 1.1 * R(), h.root, h.H, h.sd, h.delay, tint.copy(pick(SILK)).clone());
+    for (const h of this.ripe) h.ripeAt = T_RIPE + 1.1 * R();
     // when each lets go: most in the gust, as its front passes; a few in the breezes after; the rest wait for the toy
     const order = this.ripe.slice().sort((a, b) => a.p[0] - b.p[0]);
     order.forEach((h, i) => {
@@ -527,24 +526,29 @@ gl_Position = projectionMatrix * mvPosition;`);
     // the bank: his strokes, cut to its broken edge; it spreads from under the picture, stroke by stroke
     vec2 p = vLoc; vec4 gs = texture2D(tGround, vec2(p.x, -p.y) / 0.55);
     vec4 gb = texture2D(tGround, vec2(p.y, p.x) / 1.7 + 0.37);
-    float br = bankR(p) + (gs.a - 0.6) * 0.14 + (gb.a - 0.6) * 0.22;
-    if (br > 0.9) discard;
-    float rg = max(0.0, uGrow - 0.05) * 1.25;
-    if (length(p - vec2(0.0, -uWall)) + (gs.a - 0.6) * 0.25 > rg) discard;
+    float br = bankR(p) + (gs.a - 0.6) * 0.34 + (gb.a - 0.6) * 0.16;
+    if (br > 0.88) discard;
+    // (it comes up with the plants, a little behind them, stroke by stroke: each touch of his appears whole)
+    float rg = max(0.0, uGrow - 0.3) * 1.3;
+    if (length(p - vec2(0.0, -uWall)) + (gs.a - 0.6) * 0.7 > rg) discard;
     c = gs.rgb;
     // the rust of his bank at the back, browner towards you; and the shade of the tangle over it
     c = mix(c, c * vec3(0.82, 0.86, 0.84), smoothstep(0.1, 0.9, p.y));
-    c *= mix(0.72, 0.5, (1.0 - smoothstep(0.3, 0.8, br)));
+    c *= mix(0.5, 0.3, (1.0 - smoothstep(0.3, 0.8, br)));
   } else {
     vec4 tx = texture2D(tAtlas, vec2((vQ.w + clamp(vQ.y, 0.02, 0.98)) / ${NCELL.toFixed(1)}, clamp(vQ.z, 0.02, 0.98)));
     if (tx.a < 0.5) discard;
     c = vC * (0.45 + 0.75 * tx.r);
-    if (vQ.x < 3.5) {
-      // down in the tangle it is in shade; the tops are in the light; bowed over, a stalk shows its pale side
-      float lit = smoothstep(0.0, 0.46, vK.y);
-      c = mix(c * mix(cShade * 2.0, vec3(1.0), 0.35), c, lit) * mix(0.7, 1.1, lit);
-      c = mix(c, cSilver * (0.8 + 0.35 * tx.r), smoothstep(0.4, 1.1, vK.x) * 0.55 * (0.3 + 0.7 * lit));
-    }
+    // the light and the shade: down in the tangle, and most of all in its middle, a deep warm dark; the tops in the light
+    float lit = smoothstep(0.03, 0.55, vK.y), heart = 1.0 - smoothstep(0.25, 0.9, bankR(vLoc));
+    vec3 dark = cShade * (1.4 + 0.8 * tx.r);
+    if (vQ.x < 2.5) {
+      // a stroke: its far side darker; silver only where the light catches its upper end, or where the wind bows it over
+      c *= mix(0.72, 1.06, vQ.y);
+      c = mix(c, dark, clamp((1.0 - lit) * (0.62 + 0.36 * heart), 0.0, 0.92));
+      float tip = smoothstep(0.55, 1.0, vQ.z) * smoothstep(0.22, 0.5, vK.y);
+      c = mix(c, cSilver * (0.75 + 0.35 * tx.r), tip * 0.4 + smoothstep(0.5, 1.15, vK.x) * 0.3 * lit);
+    } else if (vQ.x < 3.5) c = mix(c, dark, clamp((1.0 - lit) * 0.7, 0.0, 0.85)) * 0.88;
   }
   // (the game's film curve lifts and greys a middle tone: laid in a little richer, it comes out as he painted it)
   diffuseColor.rgb = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, vQ.x < 0.5 ? 0.92 : 1.0) * uExpose;
@@ -561,8 +565,8 @@ gl_Position = projectionMatrix * mvPosition;`);
     const A = this.aT.array; let lo = 1e9, hi = -1;
     for (const h of this.ripe) {
       if (!all && h.relSet === h.rel) continue;
-      h.relSet = h.rel; for (let k = 0; k < 4; k++) { A[(h.silk + k) * 4 + 1] = h.rel; A[(h.base + k) * 4 + 1] = h.rel; }
-      lo = Math.min(lo, h.silk * 4, h.base * 4); hi = Math.max(hi, h.silk * 4 + 16, h.base * 4 + 16);
+      h.relSet = h.rel; for (let k = 0; k < 4; k++) A[(h.base + k) * 4 + 1] = h.rel;
+      lo = Math.min(lo, h.base * 4); hi = Math.max(hi, h.base * 4 + 16);
     }
     if (hi < 0) return;
     this.aT.clearUpdateRanges(); this.aT.addUpdateRange(lo, hi - lo); this.aT.needsUpdate = true;
@@ -585,7 +589,7 @@ gl_Position = projectionMatrix * mvPosition;`);
     const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false });
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aP; attribute vec4 aS; varying vec2 vUv2; varying float vA;')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aP; attribute vec4 aS; varying vec2 vUv2; varying float vA; varying float vCell;')
         .replace('#include <project_vertex>', /* glsl */`
   vec4 mvPosition = modelViewMatrix * vec4(aP.xyz, 1.0);
   // a seed hangs under its parasol: upright, rocking a little, laid over the way the air takes it
@@ -594,10 +598,10 @@ gl_Position = projectionMatrix * mvPosition;`);
   mvPosition.xy += vec2(ca * q.x - sa * q.y, sa * q.x + ca * q.y) * s;
   mvPosition.y -= aS.z * s * 0.3;
   gl_Position = aP.w < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mvPosition;
-  vUv2 = position.xy + 0.5; vA = aP.w;`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tAtlas; uniform vec3 cDown, cSeed; uniform float uExpose; varying vec2 vUv2; varying float vA;')
+  vUv2 = position.xy + 0.5; vA = aP.w; vCell = aS.w;`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tAtlas; uniform vec3 cDown, cSeed; uniform float uExpose; varying vec2 vUv2; varying float vA; varying float vCell;')
         .replace('#include <map_fragment>', /* glsl */`{
-  vec4 tx = texture2D(tAtlas, vec2((${SEED.toFixed(1)} + clamp(vUv2.x, 0.02, 0.98)) / ${NCELL.toFixed(1)}, clamp(vUv2.y, 0.02, 0.98)));
+  vec4 tx = texture2D(tAtlas, vec2((floor(vCell + 0.5) + clamp(vUv2.x, 0.02, 0.98)) / ${NCELL.toFixed(1)}, clamp(vUv2.y, 0.02, 0.98)));
   float a = tx.a * vA; if (a < 0.03) discard;
   vec3 c = mix(cSeed, cDown, smoothstep(0.3, 0.75, tx.r));
   diffuseColor = vec4(c * (uExpose * 1.45), a);
@@ -645,6 +649,22 @@ gl_Position = projectionMatrix * mvPosition;`);
   },
 
   // ---------------------------------------------------------------- the down in the air
+  // The silk still on the heads: each ripe head's seeds, gathered over its cup as a thin wisp, until the wind takes them
+  // (translucent, with the down; it swells as the head ripens and sinks away with the plants on the Return).
+  wisps(T, Rr, away) {
+    const S = this.S, hp = this.hp, per = this.per;
+    for (const h of this.ripe) {
+      if (h.gone) continue;
+      const k = away ? 0 : sm(T, h.ripeAt, h.ripeAt + 0.8) * (Rr >= 0 ? 1 - sm(Rr, 0.05, 0.35) : 1);
+      if (k <= 0.01) { for (let j = 0; j < per; j++) S.P[(h.s0 + j) * 4 + 3] = 0; continue; }
+      this.headAt(h, hp); const tilt = -0.55 * Math.max(-1.2, Math.min(1.2, this.lv.x));
+      for (let j = 0; j < per; j++) {
+        const i = h.s0 + j, q = i * 4, sz = h.size * (1.0 + 0.3 * j) * (0.55 + 0.45 * k), off = (j - (per - 1) / 2) * 0.006;
+        S.P[q] = hp[0] + off + Math.sin(tilt) * -sz * 0.45; S.P[q + 1] = hp[1] + sz * 0.42 * Math.cos(tilt); S.P[q + 2] = hp[2]; S.P[q + 3] = (0.42 + 0.12 * j) * k;
+        S.Q[q] = sz; S.Q[q + 1] = tilt + (j - 0.5) * 0.25; S.Q[q + 2] = 0; S.Q[q + 3] = TUFT;
+      }
+    }
+  },
   resetDown() {
     const S = this.S; S.st.fill(0); for (let i = 0; i < S.n; i++) S.P[i * 4 + 3] = 0;
     this.relI = 0; this.sr = rng(4242);
@@ -702,7 +722,7 @@ gl_Position = projectionMatrix * mvPosition;`);
       if (h > cap) { h = cap; if (S.vy[i] > 0) S.vy[i] *= 0.3; }
       if (u > 1.85) { u = 1.85; S.vx[i] = Math.min(S.vx[i], 0); } else if (u < -1.9) { u = -1.9; S.vx[i] = Math.max(S.vx[i], 0); }
       if (o < -wall + 0.03) { o = -wall + 0.03; S.vz[i] = Math.max(S.vz[i], 0); } else if (o > 2.5) { o = 2.5; S.vz[i] = Math.min(S.vz[i], 0); }
-      const fl = bankR(u, o) < 0.95 ? 0.016 : 0.006;
+      const fl = bankR(u, o) < 0.85 ? 0.034 : 0.006;
       if (h <= fl && S.vy[i] <= 0) { h = fl; S.st[i] = 2; S.vx[i] = S.vy[i] = S.vz[i] = 0; S.Q[j + 1] = ph; }
       S.P[j] = u; S.P[j + 1] = h; S.P[j + 2] = o;
       // it rocks under its parasol, and leans the way it is carried
@@ -713,7 +733,7 @@ gl_Position = projectionMatrix * mvPosition;`);
   // all of them, drawn as they are now (k: how far they are out, for the Return)
   drawDown(alpha) {
     const S = this.S;
-    for (let i = 0; i < S.n; i++) { const j = i * 4; S.Q[j] = S.size[i]; S.Q[j + 3] = S.ph[i]; S.P[j + 3] = S.st[i] === 0 ? 0 : alpha; }
+    for (let i = 0; i < S.n; i++) { const j = i * 4; S.Q[j] = S.size[i]; S.Q[j + 3] = SEED; S.P[j + 3] = S.st[i] === 0 ? 0 : alpha; }
     S.aP.needsUpdate = true; S.aS.needsUpdate = true;
   },
 
@@ -797,8 +817,9 @@ gl_Position = projectionMatrix * mvPosition;`);
       alpha = -1;
     }
     if (alpha >= 0) this.drawDown(1);
-    else { const S = this.S; for (let i = 0; i < S.n; i++) { if (S.st[i] === 0) S.P[i * 4 + 3] = 0; S.Q[i * 4] = S.size[i]; } S.aP.needsUpdate = true; S.aS.needsUpdate = true; }
-    this.bed.visible = true; this.down.visible = !away && (T > T_GUST || this.relI > 0 || ret);
+    else { const S = this.S; for (let i = 0; i < S.n; i++) { if (S.st[i] === 0) S.P[i * 4 + 3] = 0; S.Q[i * 4] = S.size[i]; S.Q[i * 4 + 3] = SEED; } S.aP.needsUpdate = true; S.aS.needsUpdate = true; }
+    this.wisps(T, ret ? Rr : -1, away);
+    this.bed.visible = true; this.down.visible = !away && (T > T_RIPE || ret);
 
     // ---- sound: the wind, low, and the silk's hiss, by how hard it blows here
     const v = L.voice(); v.place();

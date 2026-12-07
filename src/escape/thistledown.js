@@ -2,7 +2,7 @@
 //
 // In the picture the wind goes through a tangle of dry thistles; in its show the heads have gone to seed, and the gust
 // tears the silk off them and carries it away over the room. This is some of that down, still riding the air: a loose
-// cloud of seeds, each a soft ball of fine silk with a dark fleck of seed in it, drifting about the rooms near its
+// cloud of two dozen seeds, each a seed under its spreading plume of silk, a hand's breadth across, drifting about the rooms near its
 // picture at a toy's height and a little over. The seeds never keep still: each rises and sinks on its own slow
 // breath, turning as it goes, and the cloud breathes in and out. When it moves the seeds stream out behind it, the high
 // ones left furthest back, the way down goes on a draught; where it stops they gather in again and drift. It goes
@@ -14,34 +14,48 @@
 // thistles, and their heads are already the bare silver stars he painted.
 //
 // It is nothing that watches or follows: it never comes to the toy, and it keeps far under the pictures.
-// One draw call: one quad to each seed, turned to the eye, all its motion in its shader.
+// One draw call: one quad to each seed (26, or 18 where memory is short), turned to the eye, all its motion in its shader.
 
 import * as THREE from 'three';
 import { escapeFor, CELL } from './kit.js';
 import { rng } from '../paintlife.js';
 import { LOWMEM as LOW } from '../budget.js';
 
-const N = LOW ? 34 : 56;
-const R0 = 0.26, H0 = 0.1, H1 = 0.58;                 // the cloud's radius; its lowest and highest seeds above the floor
+const N = LOW ? 18 : 26;
+const R0 = 0.34, H0 = 0.14, H1 = 0.66;                 // the cloud's radius; its lowest and highest seeds above the floor
 const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 
-// a seed of the down, as the show draws it: a soft ball of curled silk, a faint seed in it, and a breath of warm grey
-// round it so that it still shows on a pale floor
+// one seed of the down, big enough to read across a room: a dark seed with a short beak, and over it the pappus, a
+// spreading plume of fine silky hairs (each with its own feathery barbs), thin and see-through at its edges; a breath
+// of warm grey round it so that it still shows on a pale floor
 let TEX = null;
 function seedTexture() {
   if (TEX) return TEX;
-  const S = 64, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), R = rng(145807 * 11);
-  const rad = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
-  rad.addColorStop(0, 'rgba(120,112,100,0.35)'); rad.addColorStop(0.6, 'rgba(120,112,100,0.18)'); rad.addColorStop(1, 'rgba(120,112,100,0)');
+  const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), R = rng(145807 * 11);
+  const ox = S / 2, oy = S * 0.74;                     // where the hairs spring from (the top of the beak)
+  const rad = g.createRadialGradient(ox, S * 0.48, 0, ox, S * 0.48, S * 0.5);
+  rad.addColorStop(0, 'rgba(110,100,86,0.22)'); rad.addColorStop(0.7, 'rgba(110,100,86,0.1)'); rad.addColorStop(1, 'rgba(110,100,86,0)');
   g.fillStyle = rad; g.fillRect(0, 0, S, S);
   g.lineCap = 'round';
-  for (let k = 0; k < 90; k++) {
-    const r = Math.sqrt(R()) * S * 0.3, a = R() * Math.PI * 2, x = S / 2 + Math.cos(a) * r, y = S / 2 + Math.sin(a) * r, d = R() * Math.PI * 2, l = S * (0.07 + 0.12 * R()), b = (R() - 0.5) * 1.2;
-    g.strokeStyle = `rgba(250,247,238,${(0.3 + 0.4 * R()) * (1 - r / (S * 0.34))})`; g.lineWidth = 0.7 + 0.6 * R();
-    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(d + b) * l * 0.5, y + Math.sin(d + b) * l * 0.5, x + Math.cos(d) * l, y + Math.sin(d) * l); g.stroke();
+  for (let k = 0; k < 64; k++) {
+    // each hair rises from the beak and arches out, the outer ones furthest over
+    const a = -Math.PI / 2 + (R() + R() - 1) * 1.35, l = S * (0.36 + 0.16 * R()), bend = (a + Math.PI / 2) * 0.5;
+    const x1 = ox + Math.cos(a + bend) * l, y1 = oy + Math.sin(a + bend) * l, cx = ox + Math.cos(a) * l * 0.55, cy = oy + Math.sin(a) * l * 0.55;
+    g.strokeStyle = `rgba(252,249,240,${0.35 + 0.35 * R()})`; g.lineWidth = 0.9 + 0.7 * R();
+    g.beginPath(); g.moveTo(ox, oy); g.quadraticCurveTo(cx, cy, x1, y1); g.stroke();
+    // its barbs: fine, soft, off both sides of its outer half
+    for (let j = 0; j < 4; j++) {
+      const q = 0.45 + 0.13 * j, bx = (1 - q) * (1 - q) * ox + 2 * (1 - q) * q * cx + q * q * x1, by = (1 - q) * (1 - q) * oy + 2 * (1 - q) * q * cy + q * q * y1, side = j % 2 ? 1 : -1, ba = a + bend * q + side * 0.9;
+      g.strokeStyle = `rgba(250,247,238,${0.18 + 0.2 * R()})`; g.lineWidth = 0.7;
+      g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + Math.cos(ba) * S * 0.05, by + Math.sin(ba) * S * 0.05); g.stroke();
+    }
   }
-  g.fillStyle = 'rgba(248,244,234,0.55)'; g.beginPath(); g.arc(S / 2, S / 2, S * 0.1, 0, Math.PI * 2); g.fill();
-  g.fillStyle = 'rgba(96,78,58,0.6)'; g.beginPath(); g.ellipse(S / 2 + 1, S / 2 + 4, 1.4, 2.4, 0.3, 0, Math.PI * 2); g.fill();
+  // a soft gathering of silk where the hairs start
+  g.fillStyle = 'rgba(246,242,232,0.5)'; g.beginPath(); g.ellipse(ox, oy - S * 0.04, S * 0.05, S * 0.07, 0, 0, Math.PI * 2); g.fill();
+  // the beak and the seed
+  g.strokeStyle = 'rgba(200,190,170,0.85)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(ox, oy); g.lineTo(ox, oy + S * 0.07); g.stroke();
+  g.fillStyle = 'rgba(92,72,50,0.95)'; g.beginPath(); g.ellipse(ox, oy + S * 0.12, S * 0.022, S * 0.055, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(150,126,96,0.8)'; g.beginPath(); g.ellipse(ox - S * 0.006, oy + S * 0.105, S * 0.008, S * 0.025, 0, 0, Math.PI * 2); g.fill();
   TEX = new THREE.CanvasTexture(c); TEX.colorSpace = THREE.SRGBColorSpace;
   return TEX;
 }
@@ -53,7 +67,7 @@ function cloud(R) {
     // where in the cloud (angle, how far out, how high), and its own breath (a phase)
     aS.set([R() * Math.PI * 2, Math.sqrt(R()), R(), R() * Math.PI * 2], i * 4);
     // size, how fast it turns (and which way), how far it rises and sinks, how bright
-    aT.set([0.052 + 0.026 * R(), (R() - 0.5) * 2, 0.4 + 0.6 * R(), 0.86 + 0.14 * R()], i * 4);
+    aT.set([0.11 + 0.045 * R(), (R() - 0.5) * 2, 0.4 + 0.6 * R(), 0.86 + 0.14 * R()], i * 4);
   }
   base.setAttribute('aS', new THREE.InstancedBufferAttribute(aS, 4));
   base.setAttribute('aT', new THREE.InstancedBufferAttribute(aT, 4));
@@ -75,8 +89,11 @@ varying float vA; varying float vW;`)
   // moving, the seeds stream out behind it, the high ones furthest
   c.xz -= uV * (0.12 + 0.55 * (y / ${H1.toFixed(2)})) * (0.6 + 0.4 * aS.y);
   vec4 mvPosition = modelViewMatrix * vec4(c, 1.0);
-  float rot = aS.w + t * 0.6 * aT.y * live * uSpin, cr = cos(rot), sr = sin(rot);
-  mvPosition.xy += vec2(cr * position.x - sr * position.y, sr * position.x + cr * position.y) * aT.x;
+  // it hangs under its plume, rocking, and turns slowly about its stem (narrower as it turns edge-on)
+  float rot = 0.45 * sin(t * 0.5 * (0.6 + 0.4 * abs(aT.y)) * uSpin + aS.w) * (0.4 + 0.6 * live), cr = cos(rot), sr = sin(rot);
+  float turn = aS.w * 3.0 + t * 0.7 * aT.y * uSpin * (0.3 + 0.7 * live);
+  vec2 q = vec2(position.x * (0.45 + 0.55 * abs(cos(turn))), position.y);
+  mvPosition.xy += vec2(cr * q.x - sr * q.y, sr * q.x + cr * q.y) * aT.x;
   gl_Position = projectionMatrix * mvPosition;
   vMapUv = position.xy + 0.5;
   vA = uK; vW = aT.w;`);
