@@ -179,7 +179,8 @@ function flatTouch(g, r, x, y, len, wid, ang, fill, rag = 0.3) {
 }
 
 // A canvas texture painted a piece at a time (as the kit's canvasTexture paints it, but draw is a generator: the build
-// is sliced, see build).
+// is sliced, see build). (Each canvas is painted in one step, between yields: a canvas drawn on over several frames is put
+// to the screen's hardware a piece a frame, and comes out a little different every time.)
 function* canvasJob(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; yield* draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
@@ -195,7 +196,6 @@ function* paintWater(css) {
     const X = u => (u - WU0) / (WU1 - WU0) * 1024, rows = Math.ceil(1024 / WROW);
     const FAR = ['#cfcbd0', '#d8d3d2', '#c6c5d0', '#dcd8d4', '#cdc8c8'], MID = ['#bcc0d2', '#b0b8d0', '#c6c6d4', '#a8b3cf', '#b8bbcf'], PALE = ['#cdced8', '#d6d5d8', '#c2c7d6'], NEAR = ['#86a2cf', '#7b9aca', '#90aad2', '#7393c6', '#9ab0d4'];
     for (let pass = 0; pass < 2; pass++) for (let j = 0; j < rows; j++) {
-      if (j % 12 === 11) yield;
       const y = (j + 0.5) * WROW, o = y / 1024 * WO;
       // (the river is a little longer on the right, where it runs on towards the door; its ends are ragged, a row at a time)
       const xa = X(-1.0 + 0.1 * r() + (j % 3 === 1 ? 0.1 : 0)), xb = X(0.9 - 0.1 * r() - (j % 3 === 2 ? 0.09 : 0));
@@ -222,14 +222,12 @@ function* paintGrass(css) {
     const DK = ['#27351f', '#2f4024', '#1f2b1a', '#384a28', '#2b3a22', '#33442a'], MD = ['#40552c', '#4a6030', '#374b29', '#455a33'], LT = ['#5d7434', '#6d853a', '#58703a'], SUN = ['#8aa24a', '#9bb055', '#7c963f', '#a6b85e'];
     const inside = (u, o) => Math.min((o - bankLine(u)) / 0.05, (2.0 - 0.1 * sstep(u, 0, 0.8) + 0.03 * Math.sin(u * 5 + 1) - o) / 0.1, (u + 1.0) / 0.1, (0.86 - u) / 0.1);
     for (let pass = 0; pass < 3; pass++) for (let i = 0, n = [1100, 900, 420][pass]; i < n; i++) {
-      if (i % 200 === 199) yield;
       const u = lerp(-1.04, 0.9, r()), o = lerp(1.2, 2.06, r()), k = inside(u, o), sun = fall(u, -0.95, -0.25) * sstep(o, 1.62, 1.92), r1 = r(), r2 = r(), r3 = r(), r4 = r();
       if (k < (pass ? 0.35 : -0.25) + 0.7 * r1) continue;
       const cols = r2 < sun * 0.8 ? (pass ? SUN : LT) : pass === 0 ? DK : pass === 1 ? (r2 < 0.3 ? MD : DK) : (r2 < 0.4 ? LT : MD);
       const big = [1, 0.72, 0.55][pass];
       flatTouch(g, r, (u - WU0) * GPX, (o - GO0) * GPX, (44 + 34 * r3) * big, (22 + 9 * r4) * big, (r() - 0.5) * 1.5 + 0.55, css(pick(cols)), 0.4);
     }
-    yield;
     for (let i = 0; i < 70; i++) { const u = lerp(-0.94, 0.8, r()), o = lerp(1.3, 1.95, r()), y = r() < 0.72; if (inside(u, o) < 0.5) continue; flatTouch(g, r, (u - WU0) * GPX, (o - GO0) * GPX, 9 + 4 * r(), 8 + 3 * r(), r() * 3, css(y ? pick(['#e6cf4a', '#efd95a', '#dcc23c']) : pick(['#eef0e6', '#e2e8dc'])), 0.3); }
   });
   tex.needsUpdate = true;
@@ -275,7 +273,6 @@ function* paintBank(css) {
     });
 
     // ---- the village on its shore
-    yield;
     sheet(REG.vil, () => {
       const SAND = ['#d9c9a0', '#cdbb8e', '#e2d5b2', '#c4b184', '#d4c296'];
       for (const [y, wd] of [[13, 28], [36, 26], [54, 18]]) for (let x = 10 + (y % 3) * 20; x < 1040; x += 78) touch(x + (r() - 0.5) * 20, y + (r() - 0.5) * 4, 92 + 20 * r(), wd, (r() - 0.5) * 0.05, x < 330 && r() < 0.45 ? pick(['#b9b07c', '#c4b98a', '#a9a870']) : pick(SAND));
