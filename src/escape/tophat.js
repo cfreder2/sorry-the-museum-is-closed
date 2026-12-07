@@ -18,7 +18,8 @@ import { rng } from '../paintlife.js';
 import { hatGeometry, hatMaterial, HAT } from '../life/30709-bar-room-scene.js';
 
 const PI = Math.PI;
-const TIP = 0.3, SETTLE = 1.25;                       // seconds: going over onto its side; coming up onto its brim
+const TIP = 0.3, SETTLE = 1.6, UP = 0.3;              // seconds: going over onto its side; coming up onto its brim and down
+                                                      // flat (UP of it the coming up)
 const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion(), _Y = new THREE.Vector3(0, 1, 0), _X = new THREE.Vector3(1, 0, 0);
@@ -31,7 +32,7 @@ escapeFor(30709, {
   colors: ['#1d1814', '#2a231d', '#463f35', '#5a584c', '#36302a', '#56402b'],
   // his soft touch, a little long, as on the crown
   mark: { cell: CELL.dab, w: [0.016, 0.026], long: [1.6, 2.4], turn: 0, jit: 0.8 },
-  parts(E) { const B = E.build, h = B && B.mesh ? B.mesh.position.y : HAT.R; return [{ x: E.x, y: E.y + Math.max(0.2, h), z: E.z, r: 0.3, ry: 0.24 }]; },
+  parts(E) { const B = E.build, m = B && B.mesh, h = m ? m.position.y : HAT.R; return [{ x: E.x + (m ? m.position.x : 0), y: E.y + Math.max(0.2, h), z: E.z + (m ? m.position.z : 0), r: 0.3, ry: 0.24 }]; },
 
   async build(E, L, { group, pal }) {
     const B = E.build, R = rng(30709), c = (h, k = 0.15) => col(pal, h, k);
@@ -39,7 +40,7 @@ escapeFor(30709, {
     const Ld = new THREE.Vector3(-0.45, 0.8, 0.4).normalize();
     const m = B.mesh = new THREE.Mesh(hatGeometry(R), hatMaterial(c, Ld, { floorY: E.y }));
     m.scale.setScalar(HAT.S); m.renderOrder = 6; group.add(m);
-    B.R = R; B.mode = 'stand'; B.t = 0; B.psi = R() * TAU; B.sig = 0; B.phi = 0; B.still = 0; B.ts = 1; B.w = 0; B.from = null; B.taps = 0;
+    B.R = R; B.mode = 'stand'; B.t = 0; B.psi = R() * TAU; B.sig = 0; B.phi = 0; B.still = 0; B.ts = 1; B.w = 0; B.from = null; B.taps = 0; B.ox = B.oz = 0; B.p0 = { x: 0, z: 0, c: 1, phi: 0 };
   },
 
   pose(E, dt, k) {
@@ -49,37 +50,49 @@ escapeFor(30709, {
     const hx = Math.sin(E.yaw), hz = Math.cos(E.yaw);
     // its crown to one side of the way it goes (the side it fell to), and that is the way it turns
     const cx = B.ts > 0 ? hz : -hz, cz = B.ts > 0 ? -hx : hx, want = Math.atan2(cx, cz);
+    // (going over, or coming up, it turns over the edge of its brim on the floor, which stays where it is: so the middle of
+    // its brim moves, by this, from where it was when it began; B.ox, B.oz: where that middle is from E, the kit's point)
+    const pivot = () => { const c = Math.cos(B.phi) - B.p0.c; B.ox = B.p0.x - Math.sin(B.psi) * HAT.R * c; B.oz = B.p0.z - Math.cos(B.psi) * HAT.R * c; };
+    const from = () => { B.p0 = { x: B.ox, z: B.oz, c: Math.cos(B.phi), phi: B.phi }; };
     if (B.mode === 'stand') {
       if (going) {
         // over it goes, to one side of the way it is to roll; standing, its yaw and its spin are traded (the same hat)
-        B.mode = 'tip'; B.t = 0; B.ts = B.R() < 0.5 ? 1 : -1; B.from = { phi: B.phi };
+        B.mode = 'tip'; B.t = 0; B.ts = B.R() < 0.5 ? 1 : -1; from();
         const w = Math.atan2(B.ts > 0 ? hz : -hz, B.ts > 0 ? -hx : hx); B.sig += wrap(B.psi - w); B.psi = w;
       }
     } else if (B.mode === 'tip') {
       B.t += dt;
       B.psi += wrap(want - B.psi) * Math.min(1, dt * 8);
-      B.phi = B.from.phi + (HAT.LIE - B.from.phi) * sm(B.t / TIP);
+      B.phi = B.p0.phi + (HAT.LIE - B.p0.phi) * sm(B.t / TIP); pivot();
       if (B.t >= TIP) B.mode = 'roll';
     } else if (B.mode === 'roll') {
       const p0 = B.psi;
       B.psi += wrap(want - B.psi) * Math.min(1, dt * 6); B.phi = HAT.LIE;
       B.sig += B.ts * E.v * dt / HAT.R;
       if (dt > 0) B.w = B.w * 0.8 + 0.2 * wrap(B.psi - p0) / dt;
-      if (B.still > 0.25) { B.mode = 'settle'; B.t = 0; B.from = { psi: B.psi, sig: B.sig, w: Math.abs(B.w) > 0.2 ? B.w : 0.6 * B.ts }; B.taps = 0; }
+      // (rolling, it comes back over the kit's point, no faster than a quarter of a metre a second)
+      const o = Math.hypot(B.ox, B.oz), q = o > 1e-4 ? Math.max(0, o - 0.25 * dt) / o : 0; B.ox *= q; B.oz *= q;
+      if (B.still > 0.25) { B.mode = 'settle'; B.t = 0; from(); B.from = { psi: B.psi, sig: B.sig, w: Math.abs(B.w) > 0.2 ? B.w : 0.6 * B.ts }; B.taps = 0; B.landed = false; }
     } else if (B.mode === 'settle') {
-      // up onto its brim, going round on the edge of it faster and faster, and down flat
-      B.t += dt; const x = Math.min(1, B.t / SETTLE), up = x * x * (1.6 - 0.6 * x), K = Math.sign(B.from.w) * (calm ? 1.4 : 3) * PI;
-      B.phi = HAT.LIE * (1 - up);
-      B.psi = B.from.psi + B.from.w * SETTLE * x + K * x * x * x;
-      // (the rattle of its brim, each time its low side comes round: heard only near it)
-      const n = Math.floor(Math.abs(B.psi - B.from.psi) / PI), cam = k.G.camera.position, near = Math.max(0, 1 - Math.hypot(cam.x - E.x, cam.z - E.z) / 7);
-      if (n > B.taps && B.phi < 1.25) { B.taps = n; if (near > 0.05 && dt > 0) k.synth.note(200 + 40 * x, 0.06, { type: 'sine', vol: (calm ? 0.005 : 0.009) * (0.4 + x) * near, attack: 0.002 }); }
+      // two beats, as in the show: up onto its brim, over the edge of it on the floor, to a lean; then round on that edge,
+      // faster and faster, leaning less and less, rattling, and down flat
+      B.t += dt; const x = Math.min(1, B.t / SETTLE), lean = calm ? 0.2 : 0.3, cam = k.G.camera.position, near = Math.max(0, 1 - Math.hypot(cam.x - E.x, cam.z - E.z) / 7);
+      if (x < UP) { B.phi = HAT.LIE + (lean - HAT.LIE) * sm(x / UP); pivot(); }
+      else {
+        const xb = (x - UP) / (1 - UP);
+        if (!B.landed) { B.landed = true; if (near > 0.05 && dt > 0) k.synth.note(160, 0.09, { type: 'sine', vol: 0.014 * near, attack: 0.002 }); }
+        B.phi = lean * Math.pow(1 - xb, 0.8);
+        B.psi = B.from.psi + Math.sign(B.from.w) * TAU * (calm ? 0.5 : 1) * (xb * xb + 1.6 * xb * xb * xb);
+        // (the rattle of its brim, each time its low side comes round: heard only near it)
+        const n = Math.floor(Math.abs(B.psi - B.from.psi) / PI);
+        if (n > B.taps) { B.taps = n; if (near > 0.05 && dt > 0) k.synth.note(200 + 40 * x, 0.06, { type: 'sine', vol: (calm ? 0.005 : 0.009) * (0.4 + x) * near, attack: 0.002 }); }
+      }
       if (x >= 1) B.mode = 'stand', B.phi = 0;
-      else if (going) { B.mode = 'tip'; B.t = 0; B.from = { phi: B.phi }; }
+      else if (going) { B.mode = 'tip'; B.t = 0; from(); }
     }
     // where it is: the middle of its brim over the floor, as high as its brim's edge holds it
     const R = B.mode === 'roll' ? HAT.reach(B.sig) : HAT.R, sp = Math.sin(B.phi);
-    m.position.set(0, Math.max(0, R * sp) + 0.0045 * HAT.S * (1 - Math.min(1, sp * 4)) + 0.006, 0);
+    m.position.set(B.ox, Math.max(0, R * sp) + 0.0045 * HAT.S * (1 - Math.min(1, sp * 4)) + 0.006, B.oz);
     _qa.setFromAxisAngle(_Y, B.psi); _qb.setFromAxisAngle(_X, B.phi); _qc.setFromAxisAngle(_Y, B.sig);
     m.quaternion.copy(_qa).multiply(_qb).multiply(_qc);
   },

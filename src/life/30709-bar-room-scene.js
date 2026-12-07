@@ -245,8 +245,9 @@ const BW = 0.34, OUT0 = 0.06;            // a board's width (twice life, as the 
 
 // The path it rolls, (u, out) of the point of its brim that is on the floor: from where it lies (its crown to the
 // right, as in the picture, under the left of the frame) out towards you and round, back under the picture.
-const PATH = [[-0.6, 0.34], [-0.6, 0.62], [-0.36, 0.86], [0.06, 0.92], [0.47, 0.78], [0.61, 0.55], [0.4, 0.46]];
-const T_R1 = 2.15, T_R2 = 2.58, T_ROLL = 3.2, D_ROLL = 2.9, T_SET = T_ROLL + D_ROLL, D_SET = 1.6;
+const PATH = [[-0.6, 0.36], [-0.6, 0.64], [-0.44, 0.94], [-0.1, 1.1], [0.3, 1.1], [0.55, 1.01], [0.6, 0.89], [0.45, 0.83], [0.2, 0.84]];
+const T_R1 = 2.15, T_R2 = 2.58, T_ROLL = 3.2, D_ROLL = 2.9, T_SET = T_ROLL + D_ROLL, D_SET = 1.9;
+const UP = 0.3, LEAN = 0.3;              // (of the settle: the part spent coming up onto its brim; how far it leans then, radians)
 const V_END = 0.34, RHO = 0.5;          // (m/s as it ends its roll; and, for the toy's pushes, the round it rolls on)
 
 // a few points round its brim and its crown's top, scaled (to keep it off the wall)
@@ -411,16 +412,29 @@ float bvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
   },
   // Settling: tau seconds after it began to (from the pose E, going h at v0, its crown going round at w0): it rises
   // onto its brim, going round faster and faster on the edge of it, and comes down flat with a last little clack.
+  // Two beats. First it comes up onto its brim: it turns over the edge of the brim that is on the floor, which stays where
+  // it is (so its middle comes away from where its crown was pointing), the crown rising, till it stands leaning a
+  // little. Then it goes round on that edge as a spun coin does, faster and faster, leaning less and less, its brim
+  // rattling on the boards, and comes down flat; its middle stays put while the edge that touches goes round.
   settlePose(L, tau, E, h, v0, w0, P, calm) {
-    const x = clamp01(tau / D_SET), up = x * x * (1.6 - 0.6 * x);
-    const K = Math.sign(w0 || 1) * (calm ? 1.6 : 3.4) * PI;
-    const drift = v0 * D_SET * (x - x * x / 2) * 0.55;
-    P.bu = E.bu + h[0] * drift; P.bo = E.bo + h[1] * drift;
-    P.phi = E.phi * (1 - up);
-    P.psi = E.psi + w0 * D_SET * x + K * x * x * x;
-    P.sig = E.sig + this.sgn * (v0 / R_S) * D_SET * (x - x * x / 2) * 0.5;
-    P.by = Math.max(0, this.reach(P.sig) * Math.sin(P.phi)) + 0.0045 * S * (1 - Math.min(1, Math.sin(P.phi) * 4));
-    P.x = x;
+    const x = clamp01(tau / D_SET), a = UP, lean = calm ? 0.2 : LEAN;
+    const d = this.crownOf(L, E.psi, this._d || (this._d = [0, 0]));
+    // the edge on the floor, as it begins (behind its middle while it lies on its side: cos(phi) < 0)
+    const cu = E.bu + d[0] * R_S * Math.cos(E.phi), co = E.bo + d[1] * R_S * Math.cos(E.phi);
+    if (x < a) {
+      const k = ease.inOut(x / a);
+      P.phi = E.phi + (lean - E.phi) * k; P.psi = E.psi;
+      P.sig = E.sig + this.sgn * (v0 / R_S) * tau * (1 - 0.5 * k);
+    } else {
+      const xb = (x - a) / (1 - a), sp = Math.sign(w0 || 1) * TAU * (calm ? 0.5 : 1);
+      P.phi = lean * Math.pow(1 - xb, 0.8);
+      P.psi = E.psi + sp * (1.0 * xb * xb + 1.6 * xb * xb * xb);
+      P.sig = E.sig + this.sgn * (v0 / R_S) * D_SET * a * 0.5;
+    }
+    const c = Math.cos(x < a ? P.phi : lean);
+    P.bu = cu - d[0] * R_S * c; P.bo = co - d[1] * R_S * c;
+    P.by = Math.max(0, R_S * Math.sin(P.phi)) + 0.0045 * S * (1 - Math.min(1, Math.sin(P.phi) * 4));
+    P.x = x; P.up = x >= a;
     return P;
   },
   // A push tips it over: from standing (E) onto its side, its crown falling the way c (u, out) over tau seconds.
@@ -459,7 +473,7 @@ float bvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
   start(L, resumed) {
     this.off = 0;
     if (!this.live()) return;
-    if (!resumed) { this.sim.mode = 'show'; this.taps = 0; this.knocks = 0; this.rolled = false; this.clacked = false; this.creaked = false; }
+    if (!resumed) { this.sim.mode = 'show'; this.taps = 0; this.knocks = 0; this.rolled = false; this.clacked = false; this.landed = false; this.creaked = false; }
   },
   back(L) {
     if (!this.done) return;
@@ -571,7 +585,7 @@ float bvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
       if (dt > 0) sim.w = wrapA(P.psi - prev) / dt;
       if (sim.v < V_END || sim.co < 0.36) {
         sim.mode = 'settle'; sim.t = 0; sim.E = { ...P }; sim.hh = sim.h.slice(); sim.vv = Math.max(0, sim.v); sim.w0 = sim.w || 0.6;
-        this.taps = 0; this.clacked = false;
+        this.taps = 0; this.clacked = false; this.landed = false;
       }
       return;
     }
@@ -595,9 +609,11 @@ float bvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
   creak(L) { const v = L.voice(); v.note(96, 0.5, { vol: 0.006, type: 'sawtooth', to: 82, attack: 0.08 }); v.note(143, 0.42, { vol: 0.004, type: 'sawtooth', to: 131, attack: 0.1, at: 0.05 }); },
   rumble(L, dur = D_ROLL) { L.k.synth.noise(dur, { vol: L.calm ? 0.008 : 0.012, lp: 230 }); },
   rattle(L, P, E) {
-    // a tap each time the low side of its brim comes round, faster and faster; a last soft clack
-    const n = Math.floor(Math.abs(wrapA(0) + (P.psi - E.psi)) / PI);
-    if (P.phi < 1.25 && n > this.taps) { this.taps = n; this.tap(L, 0.006 + 0.012 * P.x, 200 + 40 * P.x); }
+    // a knock as it comes up onto its brim; a tap each time the low side of the brim comes round, faster and faster; a
+    // last soft clack
+    if (P.up && !this.landed) { this.landed = true; this.tap(L, 0.02, 160); }
+    const n = Math.floor(Math.abs(P.psi - E.psi) / PI);
+    if (P.up && n > this.taps) { this.taps = n; this.tap(L, 0.005 + 0.012 * P.x, 200 + 40 * P.x); }
     if (P.x >= 1 && !this.clacked) { this.clacked = true; this.tap(L, 0.026, 150); }
   },
 });
