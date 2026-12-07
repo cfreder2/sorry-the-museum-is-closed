@@ -142,7 +142,7 @@ lifeFor(100829, {
       if (e >= ARC + SIDE) { const f = e - ARC - SIDE; y += (0.006 + 0.03 * k) * clamp01(f / 0.12 + 0.3) * (0.5 + 0.5 * fl) * Math.exp(-f * 2.2); }
       o.p.set(qx + nx * h, y, qz + nz * h);
     };
-    const XA = X0 - OUT.left, XB = X1 + OUT.right, ZA = Zb, ZB = Z1 + OUT.front, STRIPS = 10, step = LOWMEM ? 0.02 : 0.013;
+    const XA = X0 - OUT.left, XB = X1 + OUT.right, ZA = Zb, ZB = Z1 + OUT.front, STRIPS = 10, step = LOWMEM ? 0.024 : 0.016;
     const nz = Math.max(8, Math.round((ZB - ZA) / step));
     for (let s = 0; s < STRIPS; s++) {
       const xa = lerp(XA, XB, s / STRIPS), xb = lerp(XA, XB, (s + 1) / STRIPS), nx = Math.max(4, Math.round((xb - xa) / step));
@@ -278,7 +278,7 @@ vec3 gCol; float gA;`)
     // ------------------------------------------------------------ the sounds, and what update() needs
     this.bands = [this.makeScore(L, false), this.makeScore(L, true)];
     this.band = this.bands[0];
-    this.tmp = { ax: new THREE.Vector3(), p: new THREE.Vector3() };
+    this.tmp = { ax: new THREE.Vector3(), p: new THREE.Vector3(), o: new THREE.Vector4() };
     this.hideAll();
   },
 
@@ -322,11 +322,14 @@ vec3 gCol; float gA;`)
     if (!ret) { this.shown = true; if (this.waited) { this.waited = false; this.band.from(Lt); } }
     const calm = L.calm; if (calm !== this.calm) { this.calm = calm; this.band = this.bands[calm ? 1 : 0]; this.band.from(Lt); }
     const U = this.u, Wt = this.tmp;
+    // (a change of the setting is eased in over a second, so nothing jumps: ck runs 0 to 1 towards reduced motion)
+    if (this.ck == null || L.quiet) this.ck = calm ? 1 : 0; else this.ck += ((calm ? 1 : 0) - this.ck) * Math.min(1, dt * 3);
+    const ck = this.ck;
     if (ret && !this.k0) this.k0 = { t: this.k0t != null ? this.k0t : Lt, light: U.uLight.value, dk: this.gu.uDk.value, show: U.uShow.value };
     const t = ret ? this.k0.t : Lt, Rr = ret ? L.ret : 0;
     this.mesh.visible = true; this.soft.visible = true;
     // his dark, and the still life in it; his light from the left
-    const slow = calm ? 1.35 : 1;
+    const slow = 1 + 0.35 * ck;
     let dk = sm(t, T.dark[0], T.dark[1] * slow), show = sm(t, T.show[0], T.show[1] * slow);
     let light = sm(t, T.light[0], T.light[1]) * (1 + 0.16 * sm(t, T.bright[0], T.bright[1]));
     const front = lerp(-1.6, 1.6, ease.inOut(ramp(t, T.front[0], T.front[1])));
@@ -334,8 +337,8 @@ vec3 gCol; float gA;`)
     if (!ret && t > T.bright[1]) light *= 1 - 0.03 * (0.5 - 0.5 * Math.cos((t - T.bright[1]) * 0.7));
     // the bud
     const op = U.uOp.value[1];
-    this.openAt(t, calm, op);
-    let lift = sm(t, T.lift[0] * (calm ? 1.15 : 1), T.lift[1] * (calm ? 1.2 : 1));
+    this.openAt(t, false, op); if (ck > 0) op.lerp(this.openAt(t, true, Wt.o), ck);
+    let lift = sm(t, T.lift[0] * (1 + 0.15 * ck), T.lift[1] * (1 + 0.2 * ck));
     if (ret) {
       // it closes again, as a magnolia does at night; then the still life goes, and the dark lifts
       const cl = 1 - sm(Rr, 0, 0.5);
@@ -347,14 +350,13 @@ vec3 gCol; float gA;`)
     // (the stagger within a whorl is the shader's; above 1 it is the swing past)
     Wt.ax.copy(FB.ax0).lerp(FB.ax1, lift).normalize();
     aim(U.uBM.value[1], Wt.p.copy(FB.p).addScaledVector(Wt.ax, 0.004 * lift), Wt.ax, FB.spin);
-    // the open flower breathes; it is not there while it is out in the rooms
-    // (the open flower, and its shade; while it is out in the rooms, the escapee's hide() takes both away, after this)
+    // (the open flower, which breathes, and its shade; while it is out in the rooms, the escapee's hide() takes both away, after this)
     U.uVis.value.x = 1; U.uOp.value[0].w = sm(t, 1.5, 3);
     U.uOcc.value[0].w = 0.22;
     Wt.p.copy(FB.p).addScaledVector(Wt.ax, 0.05 + 0.03 * op.y).applyMatrix4(this.B);
     U.uOcc.value[1].set(Wt.p.x, Wt.p.y, Wt.p.z, 0.1 + 0.1 * clamp01(op.x));
     U.uLight.value = light; U.uFront.value = front; U.uShow.value = show; this.gu.uDk.value = dk;
-    U.uT.value = (ret ? this.k0.t + L.r : t) * (calm ? 0.5 : 1);
+    U.uT.value = (ret ? this.k0.t + L.r : t) * (1 - 0.5 * ck);
     // the line, once a night
     if (!L.quiet && !this.told && !ret && t > T.say * (calm ? 1.25 : 1)) { this.told = true; L.k.say('The magnolia opens.', 3); }
     if (!ret) this.band.play(Lt);

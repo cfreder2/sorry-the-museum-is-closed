@@ -9,7 +9,8 @@
 // numbers: closed, the tepals lean out from the claw and curve in until their tips meet, each wrapped round the axis in
 // an arc and laid a little over the next; open, they spread from the cone, cupped, their tips turned back. Where a
 // flower lies on something (a leaf, the cloth), the tepals on its under side open only as far as that lets them. The
-// cone is his pale green and knobbled, with the cream ring of stamens at its foot.
+// cone is his pale green and knobbled, with the cream ring of stamens at its foot, and the claws stand in a short green
+// receptacle on the stalk, so nothing of them shows below a bud.
 //
 // The paint is his: smooth, close and glossy, a white made of greys. Warm ivory where his light falls; a cool grey-green
 // in the turn, the cloth's blue-green coming up into the shade under a tepal; a waxy sheen; light through a thin rim. His
@@ -21,7 +22,7 @@ import * as THREE from 'three';
 import { clamp01, lerp } from '../paintlife.js';
 
 const PI = Math.PI, TAU = PI * 2;
-export const K_CLOTH = 0, K_LEAF = 1, K_TWIG = 2, K_PETAL = 3, K_CONE = 4, K_STAMEN = 5;
+export const K_CLOTH = 0, K_LEAF = 1, K_TWIG = 2, K_PETAL = 3, K_CONE = 4, K_STAMEN = 5, K_CUP = 6;
 
 // ---------------------------------------------------------------- geometry
 // A grid surface from a rule f(u, v, o) (o.p the point, o.t aUv, o.l aP), u and v in 0..1, normals from the rule. Every
@@ -82,10 +83,12 @@ export function bloom(bi, size, seed = 0, { nu = 10, nv = 20 } = {}) {
     parts.push(surf(nu, nv, (u, v, o) => { o.p.set(0, size * 0.3, 0); o.t.set(u * 2 - 1, 0.3 * v + 0.7 * Math.sin(v * PI / 2)); o.l.set(phi, wh, len, sd); }, K_PETAL, bi, wh, false));      // (rows closer at the tip, where its outline turns)
   }
   // the cone: an egg drawn up to a blunt point, a third of a tepal long; the knobs are the shader's
-  const H = size * 0.42, R = size * 0.13;
+  const H = size * 0.46, R = size * 0.15;
   parts.push(surf(14, 9, (u, v, o) => { const a = u * TAU, s = v, r = R * (s < 0.12 ? 0.82 + 1.5 * s : 1) * Math.pow(Math.max(0, 1 - Math.pow(s, 2.6)), 0.55); o.p.set(r * Math.cos(a), size * 0.035 + H * s, -r * Math.sin(a)); o.t.set(u, v); }, K_CONE, bi, 0));
   // the stamens: a ring of short cream straps round the cone's foot, flaring out a little
   parts.push(surf(28, 3, (u, v, o) => { const a = u * TAU, r = R * (0.7 + 1.25 * v), y = size * (0.012 + 0.05 * v - 0.016 * v * v); o.p.set(r * Math.cos(a), y, -r * Math.sin(a)); o.t.set(u, v); }, K_STAMEN, bi, 0));
+  // the receptacle the tepals stand in: a short green cup round their claws, so nothing of them shows below the bud
+  parts.push(surf(18, 3, (u, v, o) => { const a = u * TAU, r = size * (0.03 + 0.1 * Math.sin(v * PI * 0.5)), y = size * (-0.05 + 0.075 * v); o.p.set(r * Math.cos(a), y, -r * Math.sin(a)); o.t.set(u, v); }, K_CUP, bi, 0));
   return parts;
 }
 
@@ -140,7 +143,7 @@ vec3 tepal(float u, float v, vec4 P, float o, vec3 dn) {
   vec3 d = vec3(cos(phi), 0.0, -sin(phi)), s = vec3(sin(phi), 0.0, cos(phi)), Y = vec3(0.0, 1.0, 0.0);
   // closed: out from the claw and curving in till the tips meet over the cone; open: spread, the tip turned back
   float ac = 0.8, bc = -1.8;
-  float ao = wh < 0.5 ? 1.2 : (wh < 1.5 ? 1.0 : 0.64), bo = wh < 0.5 ? -0.2 : (wh < 1.5 ? -0.3 : -0.5);
+  float ao = wh < 0.5 ? 1.2 : (wh < 1.5 ? 1.0 : 0.74), bo = wh < 0.5 ? -0.2 : (wh < 1.5 ? -0.3 : -0.5);
   ao += 0.16 * (fract(sd * 7.31) - 0.5); bo += 0.2 * (fract(sd * 3.17) - 0.5);
   // on the side it lies on, it opens only as far as what is under it lets it
   float down = max(dot(d, dn), 0.0), lim = asin(clamp(-dn.y, -1.0, 1.0)) + 0.22;
@@ -194,7 +197,7 @@ ${Array.from({ length: nb - 1 }, (_, i) => `    if (bi == ${i + 1}) { M = uBM[${
     float wh = aP.y, o = wh < 0.5 ? op.x : (wh < 1.5 ? op.y : op.z);
     if (kind == ${K_PETAL}) {
       // (the three of a whorl do not go quite together)
-      float stag = fract(aP.w * 5.71); if (o < 1.0) o = clamp((o - 0.2 * stag) / (1.0 - 0.2 * stag), 0.0, 1.0);
+      float stag = fract(aP.w * 5.71); if (o < 1.0) o = clamp((o - 0.12 * stag) / (1.0 - 0.12 * stag), 0.0, 1.0);
       o += op.w * 0.03 * sin(uT * 0.8 + aP.x * 2.0 + wh);
       float e = 0.03;
       vec3 p0 = tepal(aUv.x, aUv.y, aP, o, dn);
@@ -206,7 +209,7 @@ ${Array.from({ length: nb - 1 }, (_, i) => `    if (bi == ${i + 1}) { M = uBM[${
       // the cone stands up a little and the stamens spread as the inner whorl opens
       float oi = clamp(op.z, 0.0, 1.2); vO = oi;
       if (kind == ${K_CONE}) transformed.y *= mix(0.86, 1.0, oi);
-      else { transformed.xz *= mix(0.92, 1.12, oi); transformed.y *= mix(0.7, 1.0, oi); }
+      else if (kind == ${K_STAMEN}) { transformed.xz *= mix(0.4, 1.05, smoothstep(0.0, 0.8, oi)); transformed.y *= mix(0.7, 1.0, oi); }      // (in the bud the stamens lie close round the cone, inside it)
     }
     transformed = (M * vec4(transformed, 1.0)).xyz; ln = R * ln;
   }
@@ -257,11 +260,11 @@ float nearAt(vec3 P, int self) {
     // is, going to cream at the rim and the tip
     float v = vUv2.y, au = abs(vUv2.x), wh = vP.y, sd = vP.w;
     float tone = nl + 0.06 * (mN(vec2(vUv2.x * 3.0 + sd * 9.0, v * 5.0)) - 0.5);
-    vec3 lt = ${C('#f1ebd6', 0.04)}, hf = ${C('#bdb8a2', 0.04)}, dk = ${C('#5c6152', 0.05)}, cold = ${C('#3d5a54', 0.1)};
+    vec3 lt = ${C('#f0e8cf', 0.04)}, hf = ${C('#c2b99c', 0.04)}, dk = ${C('#66665a', 0.05)}, cold = ${C('#3d5a54', 0.1)};
     if (back) {
       // the back: an outer tepal's is his bud's green, only a little paler once it is open; the inner ones' a cream
-      float g = wh < 0.5 ? mix(1.0, 0.08, smoothstep(0.15, 0.9, clamp(vO, 0.0, 1.0))) * (1.0 - smoothstep(0.8, 1.0, v)) * (1.0 - 0.5 * smoothstep(0.86, 1.0, au)) : (wh < 1.5 ? 0.3 * (1.0 - clamp(vO, 0.0, 1.0)) : 0.0);
-      lt = mix(lt, ${C('#a9ab6c', 0.05)}, g); hf = mix(hf, ${C('#73773f', 0.05)}, g); dk = mix(dk, ${C('#30361c', 0.05)}, g);
+      float g = wh < 0.5 ? mix(1.0, 0.08, smoothstep(0.15, 0.9, clamp(vO, 0.0, 1.0))) * (1.0 - smoothstep(0.88, 1.0, v)) * (1.0 - 0.45 * smoothstep(0.88, 1.0, au)) : (wh < 1.5 ? 0.3 * (1.0 - clamp(vO, 0.0, 1.0)) : 0.0);
+      lt = mix(lt, ${C('#9c9e5e', 0.05)}, g); hf = mix(hf, ${C('#686c36', 0.05)}, g); dk = mix(dk, ${C('#2a3018', 0.05)}, g);
     }
     c = mix(dk, hf, smoothstep(-0.45, 0.4, tone)); c = mix(c, lt, smoothstep(0.3, 0.92, tone));
     // the cloth's green thrown up into what faces down, and deep in the cup a breath of green-yellow
@@ -285,6 +288,11 @@ float nearAt(vec3 P, int self) {
     float tone = nl + 0.35 * (knob - 0.5);
     c = mix(${C('#4e5e26', 0.05)}, ${C('#a2b45e', 0.05)}, smoothstep(-0.5, 0.3, tone)); c = mix(c, ${C('#d4df98', 0.04)}, smoothstep(0.2, 0.9, tone) * (0.5 + 0.5 * knob));
     c *= 0.82 + 0.18 * knob; c *= mix(0.7, 1.0, smoothstep(0.0, 0.25, h));
+    c *= 1.0 - 0.4 * shd;
+    c = c * mix(0.1, 1.0, lit);
+  } else if (kind == ${K_CUP}) {
+    // the receptacle: the stalk's yellow-green, darker down where it meets the stalk
+    c = mix(${C('#2e3814', 0.05)}, ${C('#97a24a', 0.05)}, smoothstep(-0.4, 0.7, nl)) * mix(0.7, 1.0, vUv2.y);
     c *= 1.0 - 0.4 * shd;
     c = c * mix(0.1, 1.0, lit);
   } else if (kind == ${K_STAMEN}) {
@@ -342,8 +350,8 @@ float nearAt(vec3 P, int self) {
     c = mix(${C('#050c0a', 0.04)}, ${C('#0f2420', 0.05)}, smoothstep(-0.6, 0.15, d)); c = mix(c, ${C('#1d403a', 0.05)}, smoothstep(0.05, 0.8, d));
     float nv = max(dot(N, V), 0.0);
     float glance = pow(1.0 - nv, 4.0) * smoothstep(-0.1, 0.6, nl);
-    float catchL = smoothstep(0.6, 0.97, d + 0.3 * (crush - 0.5)) * (0.45 + 0.55 * nap);
-    add = ${C('#8cb0ac', 0.04)} * (0.58 * catchL + 0.22 * glance) * (0.85 + 0.15 * fine);
+    float catchL = smoothstep(0.38, 0.92, d + 0.4 * (crush - 0.5)) * (0.3 + 0.7 * nap) * (0.6 + 0.4 * smoothstep(0.3, 0.7, crush));
+    add = ${C('#a6c2be', 0.04)} * (0.55 * catchL + 0.22 * glance) * (0.85 + 0.15 * fine);
     float occ = nearAt(vW, -1);
     c *= (1.0 - 0.72 * shd) * (1.0 - 0.55 * occ); add *= (1.0 - 0.9 * shd) * (1.0 - 0.7 * occ);
     c *= 0.92 + 0.12 * fine;
