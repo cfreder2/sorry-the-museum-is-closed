@@ -396,6 +396,7 @@ const CARD_VERT = /* glsl */`
   vec3 transformed = P;
   vUv = aUV.xy + (q * 0.5 + 0.5) * aUV.zw; vQ = q * 0.5 + 0.5;
   vCol = mix(aCd, aCn, uNight); vF = aF; vA = aA;
+  vA.x *= aF.x > 1.5 ? 1.0 : smoothstep(0.3, 0.75, length(toE.xz));      // (a boat the toy is right on top of thins away, its reflection too, rather than fill the eye)
 `;
 const CARD_FRAG = /* glsl */`
   vec2 uv = vUv;
