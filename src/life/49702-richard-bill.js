@@ -203,7 +203,8 @@ function hullDabs(c, R, low) {
   for (const side of [-1, 1]) for (let r = 0; r < rows; r++) {
     const k = 0.1 + 0.82 * (r + 0.5) / rows;
     for (let f = 0.12 + 0.05 * R(); f < 0.9;) {
-      const len = 0.03 + 0.03 * R(), fm = f + len / 2 / L; if (fm > 0.92) break;
+      // (shorter where her quarter rounds in, so a straight stroke never stands off the curve)
+      const len = (0.03 + 0.03 * R()) * (0.4 + 0.6 * sm((f - 0.12) / 0.3)), fm = f + len / 2 / L; if (fm > 0.92) break;
       const hb = halfBeam(fm), sh = sheer(fm), y = sh * k, lean = leanAt(fm) * (y / sh);
       // (a point on her side at that height, and the way her side faces there)
       let x, nx, ny;
@@ -211,18 +212,22 @@ function hullDabs(c, R, low) {
       else { const t = k / 0.6; x = hb * (0.97 + 0.03 * t); nx = 0.6 * sh; ny = -0.03 * hb; }
       q.copy(lo).lerp(hi, sm(k) * 0.85).multiplyScalar(0.95 + 0.1 * R());
       const w = 0.0028 + 0.0016 * R();
-      list.push({ p: V3(side * x, y, HULL.stern + fm * L - lean), n: V3(side * nx, ny, 0), s: w, l: len / w, a: PI / 2, c: q.clone() });
+      // (turned with her side as it rounds in towards the stern, so the stroke lies on it)
+      const dhb = (halfBeam(Math.min(1, fm + 0.01)) - halfBeam(Math.max(0, fm - 0.01))) / (0.02 * L);
+      list.push({ p: V3(side * x, y, HULL.stern + fm * L - lean), n: V3(side * nx, ny, -dhb * nx), s: w, l: len / w, a: PI / 2, c: q.clone() });
       f += len / L * (0.8 + 0.35 * R());
     }
   }
   // along her rail, a little proud of it, so her line is his and not a ruled one
-  for (let i = 0; i < 18; i++) { const f = 0.04 + 0.9 * (i + R()) / 18, side = i % 2 ? 1 : -1, hb = halfBeam(f), sh = sheer(f); list.push({ p: V3(side * hb * 0.9, sh + 0.001, HULL.stern + f * L - leanAt(f)), n: V3(side, 0.5, 0), s: 0.004 + 0.002 * R(), l: 5 + 3 * R(), a: PI / 2, c: c(['#463c30', '#544a3d', '#5e5244'][i % 3], 0.1) }); }
+  for (let i = 0; i < 18; i++) { const f = 0.12 + 0.82 * (i + R()) / 18, side = i % 2 ? 1 : -1, hb = halfBeam(f), sh = sheer(f); list.push({ p: V3(side * hb * 0.9, sh + 0.001, HULL.stern + f * L - leanAt(f)), n: V3(side, 0.5, 0), s: 0.004 + 0.002 * R(), l: 5 + 3 * R(), a: PI / 2, c: c(['#463c30', '#544a3d', '#5e5244'][i % 3], 0.1) }); }
   // the stern: his gilt band, in long level strokes; one row of small dark windows in it
-  const gold = ['#7f6a48', '#8c7652', '#74613f'], at = V3(), sh0 = ringAt(0)[0][1], tn = V3(0, -leanAt(0) / sh0, -1).normalize();
-  for (let i = 0; i < 8; i++) { const x = (R() - 0.5) * 1.1, k = 0.3 + R() * 0.6; transomAt(x, k, at); list.push({ p: at.clone(), n: tn, s: 0.006, l: 4 + 2 * R(), a: PI / 2, c: c(gold[i % 3], 0.06) }); }
+  const gold = ['#7f6a48', '#8c7652', '#74613f'], at = V3(), ta = V3(), tb = V3();
+  // (the way the transom faces at a point of it: its touches lie on its swelling, not off it)
+  const tnAt = (x, k) => { transomAt(x + 0.02, k, ta).sub(transomAt(x - 0.02, k, tb)); const ex = ta.clone(); transomAt(x, k + 0.02, ta).sub(transomAt(x, k - 0.02, tb)); const n = ta.clone().cross(ex).normalize(); return n.z > 0 ? n.negate() : n; };
+  for (let i = 0; i < 8; i++) { const x = (R() - 0.5) * 0.7, k = 0.3 + R() * 0.6; transomAt(x, k, at); list.push({ p: at.clone(), n: tnAt(x, k), s: 0.006, l: 3 + 1.5 * R(), a: PI / 2, c: c(gold[i % 3], 0.06) }); }
   // (and his gilt along the taffrail and the counter: long level strokes across the stern)
-  for (const [k, n] of [[0.93, 3], [0.8, 2], [0.44, 2]]) for (let i = 0; i < n; i++) { transomAt((i - (n - 1) / 2) * 0.6, k, at); list.push({ p: at.clone(), n: tn, s: 0.004, l: 7 + 2 * R(), a: PI / 2, c: c(gold[(i + 1) % 3], 0.06) }); }
-  for (const [k, nw] of [[0.62, 5]]) for (let i = 0; i < nw; i++) { transomAt((i - (nw - 1) / 2) * 0.24, k, at); list.push({ p: at.clone(), n: tn, s: 0.0065, l: 1.45, a: 0, c: c('#4c4134', 0.05), cell: CELL.solid }); }
+  for (const [k, n] of [[0.93, 3], [0.8, 2], [0.44, 2]]) for (let i = 0; i < n; i++) { transomAt((i - (n - 1) / 2) * 0.42, k, at); list.push({ p: at.clone(), n: tnAt((i - (n - 1) / 2) * 0.42, k), s: 0.004, l: 5 + 1.5 * R(), a: PI / 2, c: c(gold[(i + 1) % 3], 0.06) }); }
+  for (const [k, nw] of [[0.62, 5]]) for (let i = 0; i < nw; i++) { transomAt((i - (nw - 1) / 2) * 0.24, k, at); list.push({ p: at.clone(), n: tnAt((i - (nw - 1) / 2) * 0.24, k), s: 0.0065, l: 1.45, a: 0, c: c('#4c4134', 0.05), cell: CELL.solid }); }
   // the row carried on round each quarter: three more small dark lights
   for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) { const f = 0.02 + i * 0.022, hb = halfBeam(f), sh = sheer(f); list.push({ p: V3(sd * hb * 0.99, sh * 0.62, HULL.stern + f * L - leanAt(f) * 0.62), n: V3(sd, 0, 0), s: 0.0055, l: 1.5, a: 0, c: c('#4c4134', 0.05), cell: CELL.solid }); }
   return dabs(list, 0.0015, CELL.dab);
