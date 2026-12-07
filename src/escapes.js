@@ -49,6 +49,7 @@ import './escape/beachdog.js';
 import './escape/peach.js';
 import './escape/snowfall.js';
 import './escape/sailboat.js';
+import './escape/donkey.js';
 import './escape/thistledown.js';
 import './escape/jasmine.js';
 import './escape/sunfleck.js';
@@ -88,6 +89,10 @@ const QUIET = new Set(['G202', 'G209', 'G211', 'G218', 'G223', 'G247',
 // and the three Buddhas; and next door in 132, Zhenwu with the Eight Trigrams.
 const QUIET_WORKS = [14574, 35688, 31173, 242449, 239143, 78290, 4652, 37698, 18202, 154057,
   4428, 19339];      // (Courbet's Mère Grégoire in 222, Gauguin's Arlésiennes in 241: see QUIET above)
+// and the three Buddhas; and next door in 132, Zhenwu with the Eight Trigrams. And Ike Taiga's Group Pilgrimage to the Jizo
+// Nun (185222, Gallery 107, a door off the room of Yasunobu's Monkey Trainers, whose donkey may come through): pilgrims at
+// a holy woman's door.
+const QUIET_WORKS = [14574, 35688, 31173, 242449, 239143, 78290, 4652, 37698, 18202, 154057, 185222];
 
 const _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _col = new THREE.Color(), _vp = new THREE.Vector4();
 const UP = new THREE.Vector3(0, 1, 0);

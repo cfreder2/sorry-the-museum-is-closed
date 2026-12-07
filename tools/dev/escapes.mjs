@@ -66,6 +66,7 @@ const TESTS = [
   { key: 'beachdog', id: 71573, what: 'Potthast, A Holiday: the little brown dog from the edge of the surf', lampAt: [197.5, 11.5], herdAt: [200.2, 14.2], eye: { d0: 2.3, h: 0.85, lift: 0.2 } },
   { key: 'snowfall', id: 13954, what: 'Xia Kui, Visiting Dai Kui on a Snowy Night: a flurry of his snow', lampAt: [86, 143], herdAt: [85.5, 145.5], eye: { d0: 2.4, h: 0.95, lift: 0.25 } },
   { key: 'sailboat', id: 16545, what: 'Ranger, Brooklyn Bridge: the little white sail off the river', lampAt: [63, 108.5], herdAt: [60.5, 104.5], eye: { d0: 2.6, h: 0.95, lift: 0.3 } },
+  { key: 'donkey', id: 158485, what: 'Kano Yasunobu, Monkey Trainers and Scenes of Chinese Life: the little donkey with its sheaves', lampAt: [58, 155], herdAt: [55.6, 152.2], eye: { d0: 2.6, h: 0.9, lift: 0.3 } },
   { key: 'thistledown', id: 145807, what: 'Sargent, Thistles: a cloud of the thistledown', lampAt: [57.2, 78.6], herdAt: [56.6, 76.8], eye: { d0: 2.4, h: 0.9, lift: 0.25 } },
   { key: 'jasmine', id: 111059, what: 'Zurbarán, Flowers and Fruit in a Porcelain Bowl: one jasmine flower, let go', lampAt: [67.0, 149.6], herdAt: [67.2, 150.6], eye: { d0: 2.2, h: 0.8, lift: 0.1 } },
   { key: 'sunfleck', id: 220730, what: 'Durand, Study of Rocks in Pearson\u2019s Ravine: the patch of sun off his stone', lampAt: [61.2, 85.6], herdAt: [61.0, 87.4], eye: { d0: 2.4, h: 0.9, lift: 0.25 } },
