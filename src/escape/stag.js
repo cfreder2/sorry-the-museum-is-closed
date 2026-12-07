@@ -48,7 +48,7 @@ escapeFor(36610, {
     const geos = deerList(deerGeos(c, { stag: true })), b = B.b = batch(geos, DEER_PARTS + 2, deerPaint());
     B.D = deerParts(i => b.add(i), geos.map((_, i) => i)); showDeer(b, B.D, true);
     group.add(b.mesh);
-    B.P = newDeerPose(); B.R = rng(36610); B.yaw = E.yaw; B.ph = 0; B.go = 0; B.i = 0; B.it = 0; B.from = DNECK.rest; B.ny = 0; B.lit = 0; B.sign = 1; B.down = 0;
+    B.P = newDeerPose(); B.R = rng(36610); B.yaw = E.yaw; B.ph = 0; B.go = 0; B.i = 0; B.it = 0; B.from = DNECK.rest; B.ny = 0; B.lit = 0; B.sign = 1; B.down = 0; B.graze = 0;
   },
 
   pose(E, dt, k) {
@@ -65,13 +65,16 @@ escapeFor(36610, {
     neckMix(P, B.from, to, e);
     for (let q = 0; q < 2; q++) { P.ears[q].turn = 0; P.ears[q].droop = 0; }
     if (!moving && !lit) {
-      if (cur[3] === 'graze') { drinkDown(P, e); P.head += 0.03 * Math.sin(t * 1.4 * rate * Math.PI * 2) * e; }      // (the muzzle down to the floor, working at it)
       if (cur[3] === 'ears') { P.ears[0].turn = 0.6 * hump(B.it, 0.3, 1.2); P.ears[1].turn = 0.6 * hump(B.it, 1.0, 1.9); }
     }
     // lying down, a while, and up again (the hind end down first, the front first up)
     const wantDown = !moving && !lit && cur[3] === 'lie' && B.it < cur[1] - 1.6;
     B.down += ((wantDown ? 1 : 0) - B.down) * Math.min(1, dt * (calm ? 0.8 : 1.3));
     if (B.down > 0.01) lieDown(P, sm(B.down));
+    // grazing, eased in and out (never dropped in a frame): the muzzle down to the floor, working at it
+    const wantGraze = !moving && !lit && cur[3] === 'graze' && B.it < cur[1] - 0.7;
+    B.graze += ((wantGraze ? 1 : 0) - B.graze) * Math.min(1, dt * 2.2);
+    if (B.graze > 0.005) { const g = sm(B.graze); drinkDown(P, g); P.head += 0.03 * Math.sin(t * 1.4 * rate * Math.PI * 2) * g; }
     // where his head turns: his own way; and never to the player
     let want = moving || lit ? 0 : cur[2] * B.sign;
     const v = k.G.vehicle;

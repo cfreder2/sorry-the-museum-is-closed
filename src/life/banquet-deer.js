@@ -270,7 +270,7 @@ export const DNECK = {
   alert: [-1.2, -0.12, 0.0, 1.3],          // up and alert
   walk: [-0.72, -0.08, 0.1, 1.05],
   graze: [0.28, 0.42, 0.42, 0.42],         // the muzzle down to the ground in front
-  drink: [0.6, 0.4, 0.35, 0.5],         // the muzzle down to the water in front of its forefeet
+  drink: [0.9, 0.35, 0.15, -0.1],         // the muzzle down to the water in front of its forefeet (drinkDown() has the whole pose)
   look: [-1.3, -0.25, -0.2, 0.6],          // up, looking up at something above it
   lie: [-0.7, -0.1, 0.12, 1.15],           // lying down, the head up
   groom: [-0.2, 0.4, 0.6, 1.0],            // round to its own flank
@@ -337,32 +337,41 @@ export function pace(P, ph, stride = 0.24, go = 1, calm = false) {
 }
 export const strideFor = v => Math.max(0.2, Math.min(0.4, 0.16 + 0.45 * v));
 // Lying down: k 0 standing .. 1 lying (the hind end going down first and the front after it; getting up, the other way
-// round). Lying, as a deer lies: the front knees on the ground just under the chest, the cannons folded back beneath
-// it; the hind legs folded out to the side, each hock on the ground beside the haunch and the hoof forward under the
-// belly; the haunch rolled a little onto one side.
-// [x, z of the hoof; the pole's x, y, z]
-const LIE = [[-0.032, 0.0, 0, 0, 1], [0.032, 0.0, 0, 0, 1], [-0.05, -0.01, -1, -0.5, -0.35], [0.05, -0.01, 1, -0.5, -0.35]];
+// round). Lying, as a deer lies: the belly on the ground and the body nearly level; the forearms folded back under the
+// chest, the elbows near the floor; both hind legs folded to one side (her right), the near one with its hock on the
+// ground just beside the haunch and its hoof forward under the belly, the far one tucked in under her; the body rolled a
+// little that way.
+// [x, y, z of the hoof; the pole's x, y, z]
+const LIE = [[-0.03, 0.01, 0.1, 0, -1, 1], [0.03, 0.01, 0.1, 0, -1, 1], [0.025, 0.02, -0.12, 0.05, -0.2, -1], [0.075, 0.01, -0.115, 0.2, -0.45, -1]];
 export function lieDown(P, k, getUp = false) {
   if (k <= 0) return P;
   const back = sm(getUp ? k / 0.55 : k / 0.6), front = sm(getUp ? (k - 0.0) / 0.45 : (k - 0.35) / 0.65), low = Math.min(back, front);
-  // (the chest held up on the folded forelegs, the haunch lower)
-  P.lift -= 0.17 * low + 0.05 * Math.abs(back - front);
-  P.pitch += -0.25 * low - 0.3 * (back - front); P.roll += 0.1 * back;
+  P.lift -= LIE_LIFT * low + 0.05 * Math.abs(back - front);
+  P.pitch += -0.02 * low - 0.3 * (back - front); P.roll += 0.12 * back;
   for (let q = 0; q < 4; q++) {
     const f = P.feet[q], kk = q >= 2 ? back : front, L = LIE[q];
-    f.x += (L[0] - f.x) * kk; f.z += (L[1] - f.z) * kk; f.y = f.y * (1 - kk) + 0.004 * kk; f.lift = Math.max(f.lift, kk);
-    f.px += (L[2] - f.px) * kk; f.py += (L[3] - f.py) * kk; f.pz += (L[4] - f.pz) * kk;
+    f.x += (L[0] - f.x) * kk; f.y += (L[1] - f.y) * kk; f.z += (L[2] - f.z) * kk; f.lift = Math.max(f.lift, kk);
+    f.px += (L[3] - f.px) * kk; f.py += (L[4] - f.py) * kk; f.pz += (L[5] - f.pz) * kk;
   }
   neckAdd(P, DNECK.lie, low);
   return P;
 }
-// Head down to the water (or the grass): k 0..1. The neck alone does not reach, as a deer's does not: the forequarters go
-// down, the forelegs splay forward and apart with the knees bowed out, and the muzzle meets the ground (within about
-// a centimetre: measured off the pose).
-export function drinkDown(P, k) {
+const LIE_LIFT = 0.243;
+// Head down to the water (or the grass): k 0..1; alt 0 or 1, two stances a little different (so a pair is not in step).
+// The neck alone does not reach, as a deer's does not: the body goes down, mostly by bending its legs (only a little
+// tipped forward), the forelegs a little wider apart with the knees over the hooves, and the face reaches forward and
+// down so the muzzle meets the ground some 4 to 6 cm ahead of the forefeet, the face short of upright (measured off
+// the pose: the muzzle within about a centimetre of the floor, every antler tip well above it).
+const DRINK = [
+  { lift: -0.09, pitch: 0.12, sx: 0.06, fz: 0.01, fz2: 0.01, neck: [0.9, 0.35, 0.15, -0.1] },
+  { lift: -0.1, pitch: 0.09, sx: 0.07, fz: 0.015, fz2: -0.01, neck: [0.8, 0.42, 0.22, -0.24] },
+];
+export function drinkDown(P, k, alt = 0) {
   if (k <= 0) return P;
-  neckAdd(P, DNECK.drink, k); P.pitch += 0.36 * k; P.lift -= 0.085 * k;
-  P.feet[0].z += 0.09 * k; P.feet[1].z += 0.08 * k; P.feet[0].x -= 0.06 * k; P.feet[1].x += 0.06 * k;
-  P.feet[0].px = -1.3 * k; P.feet[1].px = 1.3 * k;
+  const D = DRINK[alt];
+  for (let i = 0; i < 3; i++) P.neck[i] += (D.neck[i] - P.neck[i]) * k; P.head += (D.neck[3] - P.head) * k;
+  P.pitch += D.pitch * k; P.lift += D.lift * k;
+  P.feet[0].x -= D.sx * k; P.feet[1].x += D.sx * k; P.feet[0].z += D.fz * k; P.feet[1].z += D.fz2 * k;
+  P.feet[0].px = -0.3 * k; P.feet[1].px = 0.3 * k;
   return P;
 }

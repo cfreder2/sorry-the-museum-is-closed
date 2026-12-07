@@ -71,6 +71,7 @@ const C0 = 3.7, PERIOD = 10.5;                    // a round: drink, look up / l
 const PIC = [-0.14, -0.2];                        // the old man's pavilion, above: where the stag looks up to
 const STRIDE = 0.24;
 const NR = 10, RING_LIFE = 2.2;
+const HIND_LAG = 0.4;                             // the hind drinks this much after the stag
 let TOLD = false;
 
 // A deer's pose for one moment of a round (tau seconds in), into P; st.th its heading. i: 0 stag, 1 hind.
@@ -144,7 +145,7 @@ lifeFor(36610, {
     const u = this.u = {
       uO: { value: L.floor(0, 0) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) }, uSpread: { value: 0 }, uT: { value: 0 }, uFlow: { value: 1 },
       uRing: { value: this.ringU = Array.from({ length: NR }, () => new THREE.Vector4(0, 0, 0, 0)) },
-      cWash: { value: c('#6a8279', 0.12) }, cDeep: { value: c('#56716b', 0.12) }, cLine: { value: c('#1a302e', 0.04) }, cEdge: { value: c('#221d16', 0.03) },
+      cWash: { value: c('#34474a', 0.1) }, cDeep: { value: c('#27393d', 0.1) }, cLine: { value: c('#121c1e', 0.04) }, cEdge: { value: c('#221d16', 0.03) },
     };
     const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
     m.onBeforeCompile = sh => {
@@ -158,7 +159,7 @@ float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k,
         .replace('#include <map_fragment>', /* glsl */`#include <map_fragment>
 {
   vec2 lq = lifeP.xz - uO.xz; vec2 st = vec2(dot(lq, uAx.xy), dot(lq, uAx.zw));
-  float n1 = gw(st * 5.1 + 1.3), n2 = gw(st.yx * 13.0 + 4.7), n3 = gw(st * 31.0 + 2.9);
+  float n1 = gw(st * 5.1 + 1.3), n2 = gw(st.yx * 13.0 + 4.7), n3 = fract(n1 * 7.13 + n2 * 3.71);
   // where the water lies: a long pool along the foot of the wall under the left half of the screen, wider where the
   // deer drink at either end of it
   float edge = smin(smin(blob(st, vec2(-0.38, 0.38), vec2(0.86, 0.46)), blob(st, vec2(-0.95, 0.68), vec2(0.36, 0.3)), 0.25), blob(st, vec2(0.3, 0.6), vec2(0.38, 0.26)), 0.25);
@@ -169,11 +170,11 @@ float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k,
   if (shown <= 0.0 || edge > 1.0) discard;                                        // (most of the sheet: nothing to work out)
   float body = (1.0 - smoothstep(0.975, 0.99, edge)) * shown;
   // thin in the middle, so the floor and its reflections show through; a little fuller towards the bank
-  float a = body * (0.24 + 0.1 * n1 + 0.05 * n2 + 0.26 * smoothstep(0.55, 0.97, edge));
+  float a = body * (0.34 + 0.08 * n1 + 0.04 * n2 + 0.2 * smoothstep(0.55, 0.97, edge));
   vec3 col = mix(cWash, cDeep, 0.5 * (1.0 - edge) + 0.2 * n2) * (0.96 + 0.06 * n3);
   // the bank: his fine, even line where the water stops, broken: it comes and goes along the edge
   float ew = fwidth(edge) * 0.6 + 0.0022;
-  float bank = (1.0 - smoothstep(ew * 0.6, ew * 1.6, abs(edge - 0.982))) * shown * smoothstep(0.42, 0.52, gw(st * 7.0 + 3.1) * 0.75 + n3 * 0.25);
+  float bank = (1.0 - smoothstep(ew * 0.6, ew * 1.6, abs(edge - 0.982))) * shown * smoothstep(0.42, 0.52, fract(n1 * 3.3 + 0.37) * 0.75 + n3 * 0.25);
   col = mix(col, cEdge, bank); a = max(a, 0.85 * bank);
   // his lines of moving water: few, fine and light, wavering side by side along the stream and moving with it from left
   // to right, in short runs that come and go (lost and found), none near the bank
@@ -223,8 +224,9 @@ float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k,
     if (t < C0) return;
     const tau = (t - C0) % PERIOD, stag = i === 0;
     // the drink: the head goes down to the water, and comes up again
-    const drink = sm(ramp(tau, 0.0, 0.9)) * (1 - sm(ramp(tau, stag ? 2.6 : 2.9, stag ? 3.3 : 3.6)));
-    drinkDown(P, drink);      // (the forequarters down, the forelegs splayed, the knees bowed out: src/life/banquet-deer.js)
+    // (the hind a little behind him, and in a stance of her own, so they are not in step)
+    const lag = stag ? 0 : HIND_LAG, drink = sm(ramp(tau, lag, lag + 0.9)) * (1 - sm(ramp(tau, stag ? 2.6 : 2.9, stag ? 3.3 : 3.6)));
+    drinkDown(P, drink, i);      // (the body down, the forelegs a little apart, the face reaching forward: src/life/banquet-deer.js)
     if (drink > 0.9) { P.head += 0.025 * Math.sin(tau * 9) * (calm ? 0.5 : 1); }       // (lapping)
     // the ears: they turn about while it drinks, and come forward as it looks
     const flick = Math.max(0, Math.sin(tau * 1.7 + i * 2)) ** 6; P.ears[0].turn = 0.5 * flick; P.ears[1].turn = 0.4 * Math.max(0, Math.sin(tau * 1.3 + 1 + i)) ** 6;
@@ -281,7 +283,7 @@ float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k,
     // the water out from under the screen, and back; the deer drawn in at the wall's foot, and out again
     const spread = showing ? ease.out(ramp(t, T_SPREAD[0], T_SPREAD[1])) : ret && from ? from.spread * (1 - ease.inOut(ramp(rr, 2.2, 3.0))) : 0;
     const draw = showing ? ramp(t, T_DRAW[0], T_DRAW[1]) : ret && from ? from.show * (1 - ramp(rr, 2.3, 2.85)) : 0;
-    u.uSpread.value = spread; u.uT.value = t + rr; u.uFlow.value = calm ? 0.5 : 1; this.pool.visible = spread > 0.002;
+    u.uSpread.value = spread; const rate = calm ? 0.5 : 1, clk = t + rr; if (rate !== this.rate) { this.flowOff = (this.flowOff || 0) + clk * ((this.rate || rate) - rate); this.rate = rate; } u.uT.value = clk * rate + (this.flowOff || 0); u.uFlow.value = 1; this.pool.visible = spread > 0.002;      // (the water's flow: a phase that changes pace without a jump when Reduce motion is switched)
     mu.uShow.value = draw;
     const on = draw > 0.001;
     for (let i = 0; i < 2; i++) {
@@ -309,7 +311,7 @@ float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k,
         for (let i = 0; i < 2; i++) {
           if (i === 0 && aOut) continue;
           const d = MUZZLE[i], end = i ? 2.9 : 2.6;
-          for (let j = 0; j < 4; j++) this.ring(c + 0.9 + j * 0.45, d[0], d[1], 0.7 - 0.1 * j);
+          const lg = i ? HIND_LAG : 0; for (let j = 0; j < 4; j++) this.ring(c + lg + 0.9 + j * 0.45, d[0], d[1], 0.7 - 0.1 * j);
           this.ring(c + end + 0.15, d[0], d[1], 0.9);                                   // (the head comes up)
           if (i === 0) for (let j = 0; j < 3; j++) this.ring(c + end + 0.4 + j * 0.3, d[0] + 0.02, d[1] - 0.02, 0.35);   // (the drops off his muzzle)
         }
