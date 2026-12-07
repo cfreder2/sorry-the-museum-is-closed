@@ -86,6 +86,7 @@ const TESTS = [
   { key: 'tophat', id: 30709, what: 'Mount, Bar-room Scene: the beaver hat off the floor, rolling on its brim', lampAt: [175.5, 160.5], herdAt: [179.5, 163.5], eye: { d0: 2.2, h: 0.75, lift: 0.15 } },
   { key: 'hawk', id: 76816, what: 'Basawan and Shankar, the Akbarnama page: the falconer\u2019s hawk, off his glove', lampAt: [111.0, 109.5], herdAt: [108.6, 108.2], eye: { d0: 2.4, h: 0.8, lift: 0.25 } },
   { key: 'icefloe', id: 72801, what: 'Twachtman, Icebound: the ice floe, on a little of the brook', lampAt: [158.6, 173.3], herdAt: [156.0, 165.6], eye: { d0: 2.3, h: 0.85, lift: 0.15 } },
+  { key: 'kingfisher', id: 146701, what: 'Bierstadt, Mountain Brook: the small bird off the broken branch (a belted kingfisher)', lampAt: [46.5, 113.5], herdAt: [47.5, 114.2], far: [47.5, 113.0], eye: { d0: 2.4, h: 0.9, lift: 0.35 } },
 ].filter(t => !ONLY || ONLY.includes(t.key));
 
 const b = await puppeteer.launch({ headless: 'new', protocolTimeout: 900000, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
@@ -209,7 +210,7 @@ for (const t of FILM ? [] : TESTS) {
       for (let i = 0; i < 180 && !E.armed; i++) { await sleep(250); if (i === 16) await T.shot(strip, '00-show'); }
       o.armed = E.armed ? secs() : null; o.life = L ? L.state : 'no show';
       G.shell.endLook(); await sleep(300);
-      const far = T.before(E, 5.2) || back; T.toy(g, far[0], far[1], y, [a.x, a.z]);
+      const far = T.before(E, 5.2) || t.far || back; T.toy(g, far[0], far[1], y, [a.x, a.z]);      // (t.far: a row's own spot well off, where T.before finds none: Gallery 200's stair wells)
       const t1 = performance.now(); for (let i = 0; i < 40 && E.state !== 'out'; i++) await sleep(150);
       o.natural = E.state === 'out'; o.after = +((performance.now() - t1) / 1000).toFixed(1);
       if (!o.natural) { o.release = esc.release(t.id, { force: true }); }
