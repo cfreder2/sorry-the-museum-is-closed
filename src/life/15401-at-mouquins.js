@@ -62,7 +62,7 @@
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp, shape, canvasTexture, rng } from '../paintlife.js';
 import { noise } from './stagecraft.js';
-import { strokes as strokeTex } from './brush.js';
+import { strokesJob } from './brush.js';
 import { LOWMEM } from '../budget.js';
 
 const TAU = Math.PI * 2, PI = Math.PI;
@@ -89,7 +89,7 @@ const T_SEAM = 1.5, T_L = 2.1, T_R = 2.36, D_OPEN = 1.2, D_SHUT = 1.1;
 // A brush's own print, for every mark: two drags (bristle lines, fuller in the middle, ragged at both ends, the second
 // run dry), a soft round touch, and a plain patch for the bodies under them (as the Corot's reader has them).
 let PRINT = null;
-function brushPrint() {
+function* brushPrint() {
   if (PRINT) return PRINT;
   const W = 256, mk = () => { const c = document.createElement('canvas'); c.width = c.height = W; return c.getContext('2d', { willReadFrequently: true }); }, gl = mk(), gm = mk();
   gl.fillStyle = 'rgb(232,232,232)'; gl.fillRect(0, 0, W, W); gm.fillStyle = '#000'; gm.fillRect(0, 0, W, W);
@@ -103,13 +103,15 @@ function brushPrint() {
     gm.strokeStyle = '#000';
     for (let i = 0; i < (dry ? 12 : 4); i++) { const y = 22 + r() * 84, xa = (dry ? 34 : 62) + r() * 40; gm.lineWidth = 1.4 + r() * 2.4; gm.beginPath(); gm.moveTo(xa, y); gm.lineTo(124, y + (r() - 0.5) * 6); gm.stroke(); }
   };
-  cell(0, 0, 11, drag(false)); cell(128, 0, 29, drag(true));
+  cell(0, 0, 11, drag(false)); yield; cell(128, 0, 29, drag(true)); yield;
   cell(0, 128, 47, r => {
     for (let i = 0; i < 12; i++) { const a = r() * TAU, rr = Math.sqrt(r()) * 20, v = 205 + Math.floor(r() * 50), x = 64 + Math.cos(a) * rr * 1.25, y = 64 + Math.sin(a) * rr, rx = 15 + r() * 10, ry = 12 + r() * 8, ro = r() * 3; for (const [g, st] of [[gl, `rgb(${v},${v},${v})`], [gm, '#fff']]) { g.fillStyle = st; g.beginPath(); g.ellipse(x, y, rx, ry, ro, 0, TAU); g.fill(); } }
     for (let i = 0; i < 9; i++) { const y = 64 + (r() - 0.5) * 56; line(210 + Math.floor(r() * 45), 4 + r() * 5, 26 + r() * 20, y, 64, y, 102 - r() * 22, y + (r() - 0.5) * 8); }
   });
+  yield;
   for (const g of [gl, gm]) { g.fillStyle = '#fff'; g.fillRect(128, 128, 128, 128); }
-  const a = gl.getImageData(0, 0, W, W).data, m = gm.getImageData(0, 0, W, W).data, out = new Uint8Array(W * W * 4);
+  const a = gl.getImageData(0, 0, W, W).data; yield;
+  const m = gm.getImageData(0, 0, W, W).data, out = new Uint8Array(W * W * 4);
   for (let i = 0; i < W * W * 4; i += 4) { out[i] = a[i]; out[i + 1] = a[i + 1]; out[i + 2] = a[i + 2]; out[i + 3] = m[i]; }
   PRINT = new THREE.DataTexture(out, W, W, THREE.RGBAFormat);
   PRINT.generateMipmaps = true; PRINT.minFilter = THREE.LinearMipmapLinearFilter; PRINT.magFilter = THREE.LinearFilter; PRINT.anisotropy = 4; PRINT.needsUpdate = true;
@@ -124,13 +126,20 @@ const UV_SOLID = [0.75, 0.75];
 // first and then a few loaded touches over it, as he laid them: a touch is a ragged-ended patch of paint with the
 // bristles' lights and darks dragged through it. A face is its light side, its shade side, the shade the eyes lie in
 // and perhaps a mouth: tone, not drawing.
-function paintRoom(size, pal) {
+// (A generator, so the build's slices can work it out a few diners at a time. What it draws is kept, and drawn on the
+// canvas all at once at the end: a canvas drawn on over several frames is put to the screen's hardware piece by piece,
+// a piece a frame, and its edges come out a little different every time.)
+function* paintRoom(size, pal) {
   const K = size / 2048, PX = size / (2 * UW);
   const hex = h => { const c = pal(h); return [c.r, c.g, c.b].map(v => Math.round(255 * Math.pow(Math.max(0, Math.min(1, v)), 1 / 2.2))); };
   const css = (c, k = 1) => `rgb(${Math.round(Math.min(255, c[0] * k))},${Math.round(Math.min(255, c[1] * k))},${Math.round(Math.min(255, c[2] * k))})`;
   const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
   const R = rng(15401);
-  const tex = canvasTexture(size, size, g => {
+  const cv = document.createElement('canvas'); cv.width = size; cv.height = size; const real = cv.getContext('2d'), ops = [], g = {};
+  for (const k of ['clearRect', 'save', 'restore', 'translate', 'rotate', 'beginPath', 'moveTo', 'lineTo', 'closePath', 'fill', 'stroke', 'quadraticCurveTo', 'ellipse', 'fillRect']) g[k] = (...a) => { ops.push(k, a); };
+  for (const k of ['globalAlpha', 'fillStyle', 'strokeStyle', 'lineWidth', 'lineCap', 'lineJoin']) Object.defineProperty(g, k, { set(v) { ops.push(k, v); } });
+  for (const k of ['createLinearGradient', 'createRadialGradient']) g[k] = (...a) => real[k](...a);      // (a gradient draws nothing)
+  {
     g.clearRect(0, 0, size, size); g.lineCap = 'round'; g.lineJoin = 'round';
     let row = ROWS[0];
     const X = x => (x + UW) * PX, Y = h => (row[0] + (1 - h / row[2]) * (row[1] - row[0])) * K, M = m => m * PX;
@@ -185,9 +194,11 @@ function paintRoom(size, pal) {
     g.fillStyle = css(mix(WHITE, VIOLET, 0.22)); g.fillRect(X(0.9), Y(1.6), M(0.17), Y(0.34) - Y(1.6));                                            // the white column
     for (let i = 0; i < 16; i++) dab(0.985 + jit(0.12), 0.4 + R() * 1.15, 0.26, 0.035, PI / 2 + jit(0.05), mix(WHITE, pick([CREAM, LILAC, VIOLET]), 0.15 + 0.45 * R()), 0.7);
     const lamp = (x, h, r) => { glow(x, h, r * 13, LAMP, 0.42); glow(x, h, r * 4, LAMP, 0.9); oval(x, h, r * 1.05, r * 1.05, [255, 244, 208]); dab(x - r * 0.25, h + r * 0.25, r * 0.9, r * 0.7, 0.5, [255, 255, 244], 1); };
+    yield;
     for (const x of [-2.45, -1.05, -0.2, 0.52, 1.28, 2.44]) { dab(x, 0.83, 0.08, 0.018, PI / 2, GILT_D, 0.95); dab(x, 0.875, 0.06, 0.016, 0.1, GILT, 0.95); lamp(x, 0.94, 0.034); }
     for (const x of [-1.6, -0.55, 0.3, 1.85]) { dab(x, 1.5, 0.22, 0.008, PI / 2, UMBER, 0.9); lamp(x, 1.36, 0.042); }
 
+    yield;
     // ---- the diners
     const table = (x, w, far) => {       // a tablecloth: its top a pale band, its fall in lilac shade with the folds' lights; something small on it
       const top = 0.32, c0 = mix(WHITE, VIOLET, far * 0.3), sh = mix(mix(SHADW, LILAC, 0.4), VIOLET, far * 0.25), hem = 0.065 + jit(0.02);
@@ -284,29 +295,32 @@ function paintRoom(size, pal) {
     };
     const chairBack = (x, far) => { for (let i = 0; i < 6; i++) { const a = PI * (i + 0.5) / 6; dab(x + Math.cos(a) * 0.105, 0.33 + Math.sin(a) * 0.14, 0.085, 0.014, a + PI / 2, mix(CHAIR, VIOLET, far * 0.3), 0.95); } for (const s of [-1, 1]) dab(x + s * 0.105, 0.27, 0.13, 0.014, PI / 2, mix(CHAIR, VIOLET, far * 0.3), 0.95); };
     // a sheet of them: those who face us or sit side on, then the tables, then those with their backs to the glass (and their chairs' backs)
-    const sheet = (r, people, tables, far, lean) => { row = ROWS[r]; const all = people.map(o => ({ ...o, far, lean })); for (const o of all) if (o.kind !== 'back') person(o); for (const x of tables) table(x, 0.165, far); for (const o of all) if (o.kind === 'back') { person(o); if (!o.stand) chairBack(o.x, far); } };
+    const sheet = function* (r, people, tables, far, lean) { row = ROWS[r]; const all = people.map(o => ({ ...o, far, lean })); for (const o of all) if (o.kind !== 'back') { person(o); yield; } for (const x of tables) table(x, 0.165, far); yield; for (const o of all) if (o.kind === 'back') { person(o); if (!o.stand) chairBack(o.x, far); yield; } };
 
     // the far sheet: grey heads and dark coats, two on their feet
-    sheet(1, [
+    yield* sheet(1, [
       { x: -2.3, kind: 'side', dir: 1, hat: 'bowler' }, { x: -1.6, kind: 'front', dir: -1, moustache: true }, { x: -1.14, kind: 'side', dir: 1, who: 'woman', hat: 'wide', blouse: LILAC, trim: [PINK, WHITE] },
       { x: -0.4, kind: 'front', dir: -1, hair: HAIRS[2] }, { x: 0.06, kind: 'back', stand: true, hat: 'bowler' }, { x: 0.3, kind: 'side', dir: 1 }, { x: 0.95, kind: 'front', dir: -1, who: 'woman', hat: 'wide', blouse: BLUE, trim: [CORAL, PINK] },
       { x: 1.42, kind: 'side', dir: 1, hair: HAIRS[5], moustache: true }, { x: 2.14, kind: 'side', dir: -1 }, { x: 2.45, kind: 'side', dir: -1, stand: true, hair: HAIRS[2] },
     ], [-1.95, -0.75, 0.6, 1.8], 1, 0.4);
     // the middle sheet
-    sheet(2, [
+    yield* sheet(2, [
       { x: -2.02, kind: 'side', dir: 1, who: 'woman', hat: 'wide', blouse: BLUEW, trim: [BLUE, PINK, WHITE] }, { x: -1.62, kind: 'back', hair: HAIRS[3] }, { x: -0.96, kind: 'front', dir: -1, moustache: true, hair: HAIRS[2], tie: COATS[0] },
       { x: -0.28, kind: 'back', hair: HAIRS[4], coat: COATS[5] }, { x: 0.2, kind: 'side', dir: -1, hat: 'boater' }, { x: 0.78, kind: 'front', dir: 1, hair: HAIRS[0], tie: REDTIE },
       { x: 1.12, kind: 'back', who: 'woman', hat: 'wide', hatCol: hex('#3a2f44'), trim: [PINK, WHITE], blouse: LILAC }, { x: 1.68, kind: 'side', dir: -1, hair: HAIRS[5] }, { x: 2.3, kind: 'back', hair: HAIRS[1] },
     ], [-1.3, 0.5, 1.4], 0.5, 0.5);
     // the near sheet: the woman in the yellow straw hat with her back to the glass, the man in profile beside her, the
     // rosy face under flowers at the left
-    sheet(3, [
+    yield* sheet(3, [
       { x: -2.24, kind: 'side', dir: 1, hair: HAIRS[2], moustache: true }, { x: -1.5, kind: 'front', dir: -1, who: 'woman', hat: 'wide', hatCol: hex('#2e3a58'), trim: [BLUE, PINK, WHITE, PINK], blouse: hex('#dfe3ea'), skirt: hex('#5a5870'), hair: AUBURN_D },
       { x: -0.62, kind: 'back', hair: HAIRS[0] }, { x: -0.08, kind: 'side', dir: -1, hair: HAIRS[2], moustache: true },
       { x: 0.42, kind: 'back', who: 'woman', hat: 'straw', hair: AUBURN, blouse: WHITE, skirt: hex('#cfd2da'), touches: CORAL }, { x: 1.0, kind: 'side', dir: -1, hair: HAIRS[1] },
       { x: 1.5, kind: 'front', dir: 1, hair: HAIRS[5], tie: COATS[0] }, { x: 2.02, kind: 'back', hair: HAIRS[3], coat: COATS[4] }, { x: 2.44, kind: 'side', dir: -1, hat: 'bowler' },
     ], [-1.88, -0.36, 0.72, 1.78], 0, 0.6);
-  });
+  }
+  yield;
+  for (let i = 0; i < ops.length; i += 2) { const k = ops[i], a = ops[i + 1]; if (Array.isArray(a)) real[k](...a); else real[k] = a; }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   tex.premultiplyAlpha = true; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.anisotropy = 4; tex.needsUpdate = true;
   return tex;
 }
@@ -382,7 +396,36 @@ lifeFor(15401, {
   wake: 2, ret: 2.6,
   linger: { near: 4, max: 40 },
 
+  // The build is long for one frame (the room in the glass alone is a 2048-pixel sheet of some thousands of touches, and
+  // the woodwork, the cloth and the rose some thousands of strokes), so it is done a slice at a time (the kit's L.slices:
+  // a few ms of every drawn frame, from when the toy comes into the next room). A look that comes before it is done
+  // waits for it, the picture still, and the show begins from its start when it is; a test posing it has it finished at once.
   build(L) {
+    this.done = false; this.ready = false; this.wait = false; this.begun = false;
+    this.rand0 = L.rand;      // (the sequence of chances as the build began: a test that seeds L.rand again part way through builds it the same)
+    const job = L.slices(this.make(L), () => this.finished(L));
+    this.finish = () => job.finish();
+  },
+  finished(L) {
+    this.done = true; this.ready = true;
+    const G = L.k && L.k.G, r = G && G.renderer;
+    if (r && G.camera && L.group) {
+      const was = L.group.visible; L.group.visible = this.rig.mesh.visible = this.glass.visible = this.shade.visible = true;      // (all of it, as it is drawn: a compile skips what is hidden)
+      const p = G.warm ? G.warm(L.group) : r.compileAsync ? r.compileAsync(L.group, G.camera, G.scene) : null;
+      if (p && p.then) { this.ready = false; const ok = () => { this.ready = true; }; p.then(ok, ok); setTimeout(ok, 2500); }      // (and its shaders: drawn before they are ready, they would compile in its first frame)
+      L.group.visible = was; this.hide();
+    }
+  },
+  live(L) { return this.done === true && (this.ready !== false || !!L.quiet); },
+  // A look begun before it was built: held, the picture still, until it is; then the show begins from its start.
+  held(L) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.wait) return false;
+    if (!this.live(L) || (L.phase !== 'wake' && L.phase !== 'play')) { L.group.visible = false; return true; }
+    L.t = 0; L.wake = 0; L.phase = 'wake'; L.group.visible = true; this.start(L, false); return false;
+  },
+  *make(L) {
+    const rand0 = this.rand0;
     const P = L.pal, col = (h, a = 0.14) => P.near(h, a), C = (list, a) => list.map(h => col(h, a));
     const WALL = L.wall, RAIL = L.rail - L.y;
     this.O = L.floor(0, 0);
@@ -391,7 +434,7 @@ lifeFor(15401, {
     this.V = { m: new THREE.Matrix4(), l: new THREE.Matrix4(), e: new THREE.Euler(0, 0, 0, 'YXZ') };
     const door = (sx, a) => new THREE.Matrix4().makeTranslation(sx * WG, 0, HZ).multiply(new THREE.Matrix4().makeRotationY(-sx * a)).multiply(new THREE.Matrix4().makeTranslation(-sx * WG, 0, -HZ));
     this.door = door;
-    const R = () => L.rand();
+    const R = () => rand0();
     const KEY = V3(-0.45, 0.76, 0.47).normalize();          // his light: from the upper left, in front
     const pick = (list, r) => list[Math.min(list.length - 1, Math.floor(r * list.length))];
     const set = (hi, mid, lo, deep, a) => ({ hi: C(hi, a), mid: C(mid, a), lo: C(lo, a), deep: C(deep, a) });
@@ -500,6 +543,7 @@ lifeFor(15401, {
     const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
     const flat = (list, v = 0.1) => r => pick(list, r).clone().multiplyScalar(1 + (((r * 13.7) % 1) - 0.5) * v);
 
+    yield;
     // ---------------------------------------------------------- the wall of Mouquin's: the banquette, and the cream
     // woodwork over it (what does not move)
     const base = part();
@@ -514,7 +558,9 @@ lifeFor(15401, {
         coat(base, Cn, Rd, 34, tm, TB + 0.1, { l: [0.07, 0.12], w: [0.026, 0.04], flow: ACROSS, jit: 0.7, keep: (p, n) => n.y > -0.1, tip: 0.003 });
         stroke(base, V3(cx - 0.03 + 0.04 * R(), 0.138, 0.13), V3(-0.1, 0.99, 0.1).normalize(), ACROSS, 0.12, 0.016, MRH[2], TB + 0.34, { cell: 1, lift: 0.003 });
         stroke(base, V3(cx + 0.02 * R(), 0.128, 0.19), V3(-0.1, 0.9, 0.42).normalize(), ACROSS, 0.1, 0.012, MRH[2].clone().multiplyScalar(1.1), TB + 0.36, { cell: 1, lift: 0.003 });
+        yield;
       }
+      yield;
       // the woodwork: a board behind everything, a rail under the glasses with its gilt bead, a cornice, a fluted
       // gilt pilaster at each end, and plain cream panelling where the doors lie when they are open
       const TW = 0.36, cr = flat(CRH, 0.08), gl = flat(GLH, 0.12), FOOT = 0.115;
@@ -523,11 +569,13 @@ lifeFor(15401, {
       slab(base, -0.905, 0.905, FOOT, Y0 - 0.002, -WALL, 0.036, CR, TW, 0.9);
       face(base, 18, -0.9, 0.9, 0.134, 0.138, 0.036, OUT, ACROSS, cr, TW, { l: [0.14, 0.2], w: [0.022, 0.026], grid: true, jit: 0.03, tip: 0.001, tilt: 0.08, cell: 0 });
       face(base, 14, -0.9, 0.9, 0.1455, 0.1465, 0.036, OUT, ACROSS, gl, TW + 0.2, { l: [0.1, 0.15], w: [0.006, 0.008], grid: true, jit: 0.02, tip: 0.0005, lift: 0.003, tilt: 0.1, cell: 0 });
+      yield;
       slab(base, -0.99, 0.99, Y1 + 0.002, 0.846, -WALL, 0.056, CR, TW + 0.1, 0.9);
       face(base, 20, -0.98, 0.98, 0.822, 0.83, 0.056, OUT, ACROSS, cr, TW + 0.1, { l: [0.14, 0.2], w: [0.034, 0.04], grid: true, jit: 0.03, tip: 0.001, tilt: 0.08, cell: 0 });
       face(base, 12, -0.97, 0.97, 0.816, 0.836, 0.056, OUT, ACROSS, r => pick(BROKEN, r), TW + 0.2, { l: [0.06, 0.11], w: [0.012, 0.018], jit: 0.2, tip: 0.001, tilt: 0.12, lift: 0.0028, cell: 1 });
       face(base, 14, -0.98, 0.98, 0.806, 0.808, 0.056, OUT, ACROSS, gl, TW + 0.3, { l: [0.12, 0.16], w: [0.006, 0.008], grid: true, jit: 0.02, tip: 0.0005, lift: 0.003, tilt: 0.1, cell: 0 });
       face(base, 18, -0.98, 0.98, -WALL + 0.02, 0.036, 0.846, UP, ACROSS, cr, TW + 0.1, { l: [0.16, 0.2], w: [0.07, 0.08], grid: true, jit: 0.03, tip: 0.001, tilt: 0.08, cell: 0 });
+      yield;
       for (const sx of [-1, 1]) {
         slab(base, sx < 0 ? -0.978 : 0.905, sx < 0 ? -0.905 : 0.978, FOOT, Y1 + 0.002, -WALL, 0.048, CR, TW, 0.9);
         for (const dx of [0.912, 0.971]) for (let j = 0; j < 4; j++) stroke(base, V3(sx * dx, 0.22 + j * 0.165 + 0.03 * R(), 0.048), OUT, UP, 0.2, 0.014, cr(R()), when(TW, 0.25, 0.5), { tip: 0.001, tilt: 0.1 });
@@ -535,11 +583,13 @@ lifeFor(15401, {
         for (const yy of [0.138, 0.782]) stroke(base, V3(sx * 0.9415, yy, 0.048), OUT, ACROSS, 0.07, 0.018, pick(GL.mid, R()), TW + 0.3, { cell: 2, lift: 0.004, tip: 0 });
         face(base, 4, -WALL + 0.01, 0.046, 0.16, 0.78, sx * 0.978, V3(sx, 0, 0), UP, cr, TW, { l: [0.16, 0.2], w: [0.03, 0.04], grid: false, tip: 0.001 });
       }
+      yield;
       // round the middle glass: a cream edge above and below it, and his thin line of gold along its foot
       for (const [yy, w] of [[0.1565, 0.012], [0.7915, 0.014]]) face(base, 8, -0.44, 0.44, yy - 0.001, yy + 0.001, 0.006, OUT, ACROSS, cr, TW + 0.1, { l: [0.12, 0.16], w: [w, w + 0.002], grid: true, jit: 0.02, tip: 0.0005, lift: 0.0052, tilt: 0.05 });
       face(base, 8, -0.43, 0.43, 0.1645, 0.1655, 0.006, OUT, ACROSS, gl, TW + 0.3, { l: [0.11, 0.14], w: [0.005, 0.006], grid: true, jit: 0.02, tip: 0.0003, lift: 0.0062, tilt: 0.05, cell: 0 });
     }
 
+    yield;
     // ---------------------------------------------------------- the doors: cream outside, with a moulding and a strip
     // of gilt down the edge where they meet; looking-glass inside, in a cream frame, gilt down the hinge
     const doorPart = sx => {
@@ -567,7 +617,8 @@ lifeFor(15401, {
       for (let j = 0; j < 3; j++) stroke(Pt, V3(X(0.56 + j * 0.13), 0.1725, HZ + 0.004), OUT, ACROSS, 0.14, 0.0055, gl(R()), TD + 0.34, { cell: 0, tip: 0.0003, tilt: 0.05, lift: 0.0042 });
       return Pt;
     };
-    const doorL = doorPart(-1), doorR = doorPart(1);
+    const doorL = doorPart(-1); yield;
+    const doorR = doorPart(1); yield;
 
     // ---------------------------------------------------------- the table: his white cloth, lilac and blue in its
     // folds, falling in pleats at the corners; four dark legs under it; the tumbler, and the leaf the rose has dropped
@@ -579,15 +630,18 @@ lifeFor(15401, {
       const uC = under(CL), c = new THREE.Color();
       const paint = (nw, v, th, p, nl) => { c.copy(uC(nw)); if (nl.y > 0.6) return c.lerp(CL.hi[0], 0.6); c.lerp(CL.lo[0], 0.5); return c.multiplyScalar((1 - 0.2 * fall(pleat(th), -0.8, 0.1) * fall(v, 0.3, 0.75)) * (0.86 + 0.14 * sstep(v, 0, 0.2))); };
       const S = loft(table, [ring(T.hem, 1.05), ring(T.hem + 0.012, 1.045), ring(T.hem + span * 0.3, 1.03), ring(T.hem + span * 0.6, 1.012), ring(T.y - 0.022, 1.0), ring(T.y - 0.005, 0.992), ring(T.y, 0.97), ring(T.y, 0.9), ring(T.y, 0.78)], TT, paint, { pow: 3.6, flute: fl, seg: 72, rows: 16, cap: true, shrink: 0.975, dark: 0.82 });
+      yield;
       const tn = mixer(CL, CLH, 0.5, 0.12), n = V3(), p = V3();
-      for (let i = 0; i < 150; i++) { const dv = lerp(0.3, 0.5, R()), v = lerp(0.04 + dv / 2, 0.66 - dv / 2, R()), th = R() * TAU; S.normal(v, th, n); S.lay(v, th, dv, (R() - 0.5) * 0.03, lerp(0.03, 0.05, R()), tn(n, R()).lerp(pick(CL.lo, R()), 0.15 + 0.55 * R()), null, { ridge: 0.05, tip: 0.002, tilt: 0.2 }); }       // the cloth hanging: in the shade of its own top, lilac and blue
+      for (let i = 0; i < 150; i++) { if (i % 50 === 49) yield; const dv = lerp(0.3, 0.5, R()), v = lerp(0.04 + dv / 2, 0.66 - dv / 2, R()), th = R() * TAU; S.normal(v, th, n); S.lay(v, th, dv, (R() - 0.5) * 0.03, lerp(0.03, 0.05, R()), tn(n, R()).lerp(pick(CL.lo, R()), 0.15 + 0.55 * R()), null, { ridge: 0.05, tip: 0.002, tilt: 0.2 }); }       // the cloth hanging: in the shade of its own top, lilac and blue
+      yield;
       for (let i = 0; i < 40; i++) { const th = R() * TAU; S.normal(0.03, th, n); S.lay(0.035, th, 0.02, 0.1 + 0.08 * R(), 0.02, tn(n, R()).multiplyScalar(0.9), null, { cell: 1, tip: 0.001 }); }                                             // its hem
-      for (let i = 0; i < 130; i++) {     // its top: long loaded drags of white, a little blue and lilac dragged through
+      for (let i = 0; i < 130; i++) { if (i % 50 === 49) yield;     // its top: long loaded drags of white, a little blue and lilac dragged through
         p.set(T.x + (R() - 0.5) * 1.6 * T.rx, T.y, T.z + (R() - 0.5) * 1.74 * T.rz);
         stroke(table, p.clone(), UP, along(UP, V3(1, 0, 0.12 * (R() - 0.5)), 0.3), lerp(0.08, 0.12, R()), lerp(0.024, 0.04, R()), pick(CLH, R()).clone().lerp(CL.hi[0], 0.45 + 0.4 * R()).multiplyScalar(1.02), when(TT + 0.12, 0.2, p.y), { cell: R() < 0.65 ? 0 : 1, tip: 0.001, tilt: 0.1, ridge: 0.05 });
       }
       for (let i = 0; i < 3; i++) stroke(table, V3(T.x + (i - 1) * 0.125, T.y, T.z + 0.006 * (R() - 0.5)), UP, ACROSS, 0.13, 0.006, CL.lo[1].clone().lerp(CL.hi[0], 0.3), TT + 0.34, { cell: 0, tip: 0, lift: 0.0026, tilt: 0.04, ridge: 0.02 });      // where it lay folded: a crease along it
       for (let i = 0; i < 2; i++) stroke(table, V3(T.x - 0.03 + 0.006 * (R() - 0.5), T.y, T.z + (i - 0.5) * 0.13), UP, OUT, 0.12, 0.006, CL.lo[0].clone().lerp(CL.hi[0], 0.3), TT + 0.36, { cell: 0, tip: 0, lift: 0.0026, tilt: 0.04, ridge: 0.02 });      // and one across
+      yield;
       // the legs
       const uL = under(LG);
       for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
@@ -595,6 +649,7 @@ lifeFor(15401, {
         solid(table, g, V3(lx, 0, lz), TT - 0.1, nw => dk.copy(uL(nw)));
         stroke(table, V3(lx - 0.006, 0.055, lz + 0.01), V3(-0.5, 0, 0.86).normalize(), UP, 0.1, 0.008, LG.hi[0], TT, { cell: 0, tip: 0, lift: 0.002, tilt: 0.1 });
       }
+      yield;
       // the tumbler: glass, so only its lights and its darks
       const uT = under(TG), gx = ROSE.x, gz = ROSE.z, g = shape.lathe([[0.0165, 0], [0.019, 0.025], [0.0205, 0.05]], 14, 0xffffff); g.translate(gx, T.y, gz);
       solid(table, g, V3(gx, T.y, gz), TT + 0.5, nw => dk.copy(uT(nw)).multiplyScalar(0.9));
@@ -605,6 +660,7 @@ lifeFor(15401, {
       stroke(table, V3(gx + 0.075, T.y, gz + 0.085), UP, V3(0.8, 0, 0.6).normalize(), 0.036, 0.016, LEAVES[0], TT + 0.9, { cell: 2, tip: 0.0005, lift: 0.0026, tilt: 0.1 });                                 // the leaf on the cloth
       stroke(table, V3(gx + 0.02, T.y, gz + 0.05), UP, V3(1, 0, 0.3).normalize(), 0.07, 0.03, CL.lo[0].clone().lerp(CL.deep[0], 0.3), TT + 0.6, { cell: 2, tip: 0.0005, lift: 0.0018, tilt: 0.05 });      // the tumbler's shade on it
     }
+    yield;
     // ---------------------------------------------------------- the rose (it nods on its stem): pink, in round soft
     // touches; the small cream flower beside it; dark leaves
     const TRo = 1.25, rose = part(new THREE.Matrix4().makeTranslation(ROSE.x, ROSE.y, ROSE.z));
@@ -617,6 +673,7 @@ lifeFor(15401, {
       }
       for (let i = 0; i < 2; i++) stroke(rose, V3(0.003 * i, 0.012, 0), OUT, UP, 0.03, 0.006, LEAVES[3], TRo, { cell: 0, tip: 0, lift: 0.001 });
       ball(rose, HEAD, HR, nw => c.copy(ROSE_D).lerp(ROSEC[2], sstep(nw.dot(KEY), -0.2, 0.6)), TRo + 0.2, { detail: 3, shrink: 0.9, dark: 0.95 });
+      yield;
       coat(rose, HEAD, HR, 60, (nw, r) => tone(nw, r), TRo + 0.25, { l: [0.018, 0.028], w: [0.014, 0.02], flow: ACROSS, jit: 3, cell: 2, tip: 0.002, lift: 0.001, ridge: 0.04, tilt: 0.3, span: 0.3 });
       for (let i = 0; i < 5; i++) { const n = V3(0.5 * (R() - 0.5) - 0.2, 0.7, 0.5 + 0.3 * R()).normalize(); stroke(rose, V3(HEAD[0] + n.x * HR[0], HEAD[1] + n.y * HR[1], HEAD[2] + n.z * HR[2]), n, along(n, ACROSS, 2), 0.016, 0.012, ROSEC[3], TRo + 0.5, { cell: 2, tip: 0.001, lift: 0.0025, ridge: 0.02 }); }       // its lights
       const B2 = [-0.03, 0.03, 0.006], BR = [0.017, 0.015, 0.016];
@@ -624,11 +681,13 @@ lifeFor(15401, {
       coat(rose, B2, BR, 22, (nw, r) => pick(BUD, r).clone().multiplyScalar(0.84 + 0.2 * sstep(nw.dot(KEY), -0.3, 0.6)), TRo + 0.2, { l: [0.012, 0.018], w: [0.01, 0.014], flow: ACROSS, jit: 3, cell: 2, tip: 0.0015, lift: 0.001, ridge: 0.03 });
     }
 
+    yield;
     // ---------------------------------------------------------- the rig: every solid thing, one draw call
     const parts = { base, doorL, doorR, table, rose };
     let total = 0; for (const p of Object.values(parts)) total += p.n;
     const ru = this.ru = { uT: { value: 0 }, uTumble: { value: 1 } };
-    const rm = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xa4a4a4, map: brushPrint(), alphaTest: 0.4, roughness: 0.92, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0.44, side: THREE.DoubleSide });
+    const print = yield* brushPrint();
+    const rm = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xa4a4a4, map: print, alphaTest: 0.4, roughness: 0.92, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0.44, side: THREE.DoubleSide });
     rm.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, ru);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aCen; attribute vec4 aFly; uniform float uT, uTumble; varying float vBody;')
@@ -661,6 +720,7 @@ lifeFor(15401, {
       g.setAttribute('uv', new THREE.Float32BufferAttribute(p.uv, 2)); g.setAttribute('aCen', new THREE.Float32BufferAttribute(p.cen, 3)); g.setAttribute('aFly', new THREE.Float32BufferAttribute(p.fly, 4));
       this.I[name] = rig.add(rig.geo(g)); this.rest[name] = p.rest; rig.mat(this.I[name], this.V.m.multiplyMatrices(this.B, p.rest));
       p.pos = p.nor = p.col = p.uv = p.cen = p.fly = null;
+      yield;
     }
 
     // ---------------------------------------------------------- the looking-glass (three panes), the light it throws
@@ -676,8 +736,11 @@ lifeFor(15401, {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aPanel', new THREE.Float32BufferAttribute(pan, 1)); g.setIndex(idx);
       const size = LOWMEM ? 1024 : 2048;
-      this.roomTex = paintRoom(size, h => col(h, 0.1));
-      const floorTex = strokeTex({ size: 256, base: '#3c2e27', n: 700, colors: [['#44352c', 3], ['#382a23', 3], ['#4c3c31', 2], ['#54443a', 1], ['#32251f', 2]], len: [30, 70], width: [10, 18], angle: (x, y, r) => (r() - 0.5) * 0.25, bend: 0.1, seed: 272, lift: 0.04 });
+      yield;
+      this.roomTex = yield* paintRoom(size, h => col(h, 0.1));
+      yield;
+      const floorTex = yield* strokesJob({ size: 256, base: '#3c2e27', n: 700, colors: [['#44352c', 3], ['#382a23', 3], ['#4c3c31', 2], ['#54443a', 1], ['#32251f', 2]], len: [30, 70], width: [10, 18], angle: (x, y, r) => (r() - 0.5) * 0.25, bend: 0.1, seed: 272, lift: 0.04 });
+      yield;
       const u = this.mu = {
         uA: { value: new THREE.Vector2(PI, PI) }, uInv: { value: new THREE.Matrix4() }, uT: { value: 0 }, uSway: { value: 1 }, uGlint: { value: 1 }, uOpen: { value: 0 }, uGlow: { value: 0 }, uSeam: { value: 0 },
         uFloor: { value: floorTex }, uBits: { value: paintTable(h => col(h, 0.1)) }, uToyTex: { value: paintToy() },
@@ -815,7 +878,7 @@ vec4 mqWaiter(vec3 P, vec3 r, float tm) {
 
     this.shade = L.blobs(7, { fade: true });
     this.sr = rng(915401);
-    this.reset(L);
+    this.hide(); this.clear();      // (as reset() would)
   },
 
   // The room's voice: many short soft bands of noise, as a crowd's talk is at a distance (no words in it); shut behind
@@ -846,17 +909,21 @@ vec4 mqWaiter(vec3 P, vec3 r, float tm) {
     }
   },
 
-  hide() { if (!this.rig) return; this.rig.mesh.visible = false; this.glass.visible = false; this.shade.visible = false; },
+  hide() { if (!this.rig || !this.glass || !this.shade) return; this.rig.mesh.visible = false; this.glass.visible = false; this.shade.visible = false; },
   start(L, resumed) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.live(L) || (resumed && !this.begun)) { this.wait = true; L.group.visible = false; return; }      // (not built yet: held)
+    this.wait = false; this.begun = true;
     if (resumed) { this.pL = this.pR = 1; this.c = BUILT + 1; return; }
     this.clear();
   },
   clear() { this.c = 0; this.pL = this.pR = 0; this.clock = 0; this.knockL = this.knockR = -1; this.hT = 0; this.cT = 1.5; this.cBack = BUILT; this.pL0 = this.pR0 = 0; this.seen = 0; this.wT = 0; this.toyT = 0; },
-  back(L) { this.cBack = Math.min(this.c, BUILT); this.pL0 = this.pL; this.pR0 = this.pR; },
-  end() { this.hide(); },
-  reset() { this.hide(); this.clear(); },
+  back(L) { if (this.wait) return; this.cBack = Math.min(this.c, BUILT); this.pL0 = this.pL; this.pR0 = this.pR; },
+  end() { this.wait = false; this.hide(); },
+  reset(L) { if (this.done === false && L && L.quiet) this.finish(); this.hide(); this.clear(); },
 
   update(L, dt) {
+    if (this.held(L)) return;
     const ph = L.phase, showing = ph === 'wake' || ph === 'play', linger = ph === 'linger', back = ph === 'return';
     if (!showing && !linger && !back) { this.hide(); return; }
     const calm = L.calm, V = this.V, G = L.k.G, voice = L.voice(), sp = calm ? 0.6 : 1;

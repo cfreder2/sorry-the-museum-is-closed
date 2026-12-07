@@ -97,6 +97,7 @@ import './specimens.js';         // the two visitors in their cylinders on Sub-l
 import './topsecret.js';         // TOP SECRET shutters on Sub-level 9 and in the base: E rolls one up, and behind the glass, what the Director studies them with
 import './secdesk.js';           // the computers in the security control rooms: a terminal, the robot tracker, a donut game
 import './shelves.js';           // shelving in a store that can be knocked over, and everything on it (src/shelfplan.js)
+import './carts.js';             // what is on wheels in that store, and its crates and pallets: pushed about (src/carts.js)
 import { lifeOf } from './paintlife.js';      // (telemetry: was a look at a living work long enough to see it come alive)
 import './life/index.js';        // paintings that come alive while you look at them (src/paintlife.js, docs/PAINTING-ANIMATIONS.md)
 import './escapes.js';           // what gets out of a living painting and wanders the building till it is sent or led home (docs/ESCAPES.md)
@@ -209,7 +210,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.11.25.190';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.11.25.200';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
@@ -1618,6 +1619,7 @@ function play(dt, real) {
   movers.length = 0;
   movers.push({ x: v.pos.x, y: v.pos.y - (v.kind === 'drone' ? 0.1 : 0), z: v.pos.z, vx: v.vel.x, vz: v.vel.z, r: v.radius });
   if (v.extraMovers) v.extraMovers(movers);                  // a plough's blade, a trailer (vehicles.js)
+  if (G.carts && G.carts.awake.length) G.carts.movers(movers);      // a roll cage on the move in a shelving store (src/carts.js)
   if (bots) for (const b of R.bots) movers.push({ x: b.x, y: b.y || 0, z: b.z, vx: (b.x - (b.px ?? b.x)) / Math.max(dt, 1e-3), vz: (b.z - (b.pz ?? b.z)) / Math.max(dt, 1e-3), r: 0.19 });
   if (bots) for (const b of R.bots) { b.px = b.x; b.pz = b.z; }
   G.props.update(dt, movers);

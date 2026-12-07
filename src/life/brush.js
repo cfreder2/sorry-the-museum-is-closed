@@ -10,6 +10,9 @@
 // ridge along one edge of each stroke, as a loaded brush leaves.
 // A show that builds a slice at a time (the kit's L.slices) paints it the same way in pieces: const t = yield* strokesJob({...})
 // (it yields every hundred strokes or so, and between reading the two canvases back; the texture is byte for byte the same).
+// (Each hundred strokes are made to land on the canvases before it yields, by reading back one pixel of each: a 2D canvas
+// keeps what it is told to draw and draws it all when it is first read, which put the whole thousand strokes' drawing,
+// 15-20 ms, into the step that read the canvases back.)
 import * as THREE from 'three';
 import { rng } from '../paintlife.js';
 
@@ -39,7 +42,7 @@ export function* strokesJob({ size = 512, base = '#777', n = 2400, colors = [['#
         ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx, cy, x1, y1); ctx.stroke(); ctx.restore();
       }
     }
-    if (i % 100 === 99) yield;
+    if (i % 100 === 99) { g.getImageData(0, 0, 1, 1); gi.getImageData(0, 0, 1, 1); yield; }
   }
   yield;
   const c = g.getImageData(0, 0, W, H).data; yield;

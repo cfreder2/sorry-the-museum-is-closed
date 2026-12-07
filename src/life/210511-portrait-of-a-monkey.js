@@ -80,7 +80,7 @@
 // wall to be tied to; the cord is never drawn tight, never pulled by anything, and never moves him. What the painter
 // shows between his hind legs is left out: this is a game for classrooms.
 import * as THREE from 'three';
-import { lifeFor, ease, ramp, lerp, clamp01, rng, canvasTexture } from '../paintlife.js';
+import { lifeFor, ease, ramp, lerp, clamp01, rng } from '../paintlife.js';
 import { noise } from './stagecraft.js';
 
 const TAU = Math.PI * 2;
@@ -188,12 +188,13 @@ let SB = null;                                         // (the cell being painte
 function stip(o, i, j, t, A, B) {
   const q = j * SB.w + i, q3 = q * 3; SB.t[q] = t; SB.c[q3] = A[0]; SB.c[q3 + 1] = A[1]; SB.c[q3 + 2] = A[2]; SB.d[q3] = B[0]; SB.d[q3 + 1] = B[1]; SB.d[q3 + 2] = B[2];
 }
-function fillCell(g, c, fn) {
+// (A generator: the build is sliced, and the torso alone is some 390,000 points; it stops every few rows.)
+function* fillCell(g, c, fn) {
   const w = c.w, h = c.h, n = w * h, img = g.createImageData(w, h), d = img.data, o = [0, 0, 0, 255];
   SB = { w, t: new Float32Array(n), c: new Float32Array(n * 3), d: new Float32Array(n * 3), cov: new Float32Array(n) };
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) fn(i, j, o);
+  for (let j = 0; j < h; j++) { for (let i = 0; i < w; i++) fn(i, j, o); if ((j & 3) === 3) yield; }
   const T = SB.t, cov = SB.cov;
-  for (let cj = 0, nj = Math.ceil(h / SD); cj < nj; cj++) for (let ci = 0, ni = Math.ceil(w / SD); ci < ni; ci++) {
+  for (let cj = 0, nj = Math.ceil(h / SD); cj < nj; cj++) { for (let ci = 0, ni = Math.ceil(w / SD); ci < ni; ci++) {
     const gx = ci + c.x * 7, gy = cj + c.y * 7, px = (ci + 0.5 + (hash(gx + 0.31, gy) - 0.5) * 0.7) * SD, py = (cj + 0.5 + (hash(gx, gy + 0.53) - 0.5) * 0.7) * SD;
     const ix = Math.min(w - 1, px | 0), iy = Math.min(h - 1, py | 0), t = T[iy * w + ix];
     if (!(t > 0.04 + hash(gx * 1.7 + 3, gy * 2.3 + 11) * 0.92)) continue;
@@ -202,11 +203,12 @@ function fillCell(g, c, fn) {
       for (let x = Math.max(0, Math.floor(px - r - 1)), x1 = Math.min(w - 1, Math.ceil(px + r + 1)); x <= x1; x++) {
         const k = clamp01(r + 0.5 - Math.hypot(x + 0.5 - px, y + 0.5 - py)), q = y * w + x; if (k > cov[q]) cov[q] = k;
       }
-  }
+  } if ((cj & 7) === 7) yield; }
   const A = SB.c, B = SB.d;
   for (let q = 0; q < n; q++) {
     const k = clamp01(T[q] * 0.55 + cov[q] * 0.45), q3 = q * 3, q4 = q * 4;
     d[q4] = A[q3] + (B[q3] - A[q3]) * k; d[q4 + 1] = A[q3 + 1] + (B[q3 + 1] - A[q3 + 1]) * k; d[q4 + 2] = A[q3 + 2] + (B[q3 + 2] - A[q3 + 2]) * k; d[q4 + 3] = 255;
+    if ((q & 0xffff) === 0xffff) yield;
   }
   g.putImageData(img, c.x, c.y); SB = null;
 }
@@ -228,7 +230,7 @@ function smooth(pts, n, closed = true) {
 }
 const pathOf = (g, pts, close = true) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); if (close) g.closePath(); };
 
-function paintSheet(g, C, torsoPts, headPts) {
+function* paintSheet(g, C, torsoPts, headPts) {
   const R = {}; for (const k in C) R[k] = hexRGB(C[k]);
   g.clearRect(0, 0, AW, AW); g.lineCap = 'round'; g.lineJoin = 'round';
   const mix3 = (o, a, b, k) => { o[0] = a[0] + (b[0] - a[0]) * k; o[1] = a[1] + (b[1] - a[1]) * k; o[2] = a[2] + (b[2] - a[2]) * k; return o; };
@@ -237,7 +239,7 @@ function paintSheet(g, C, torsoPts, headPts) {
   // ---- the trunk: dark along the back and over the shoulder, his glow of tan on the flank, the belly going to
   // pink, the neck and chest nearly white
   { const c = CELL.torso;
-    fillCell(g, c, (i, j, o) => {
+    yield* fillCell(g, c, (i, j, o) => {
       const x = c.px + i / c.sc, y = c.py + j / c.sc;
       const tan = blob(x, y, 338, 324, 92, 58, 0.05), flank = blob(x, y, 392, 405, 98, 62, 0.56), chest = blob(x, y, 560, 478, 46, 92, 0.2), neck = blob(x, y, 578, 408, 40, 46), mid = blob(x, y, 368, 366, 62, 44, 0.4);
       const pale = Math.max(chest, neck), lightest = Math.max(tan * 0.9, flank, mid * 0.95, pale * 1.12), sum = tan + flank + pale + 1e-4;
@@ -255,7 +257,7 @@ function paintSheet(g, C, torsoPts, headPts) {
   }
   // ---- the head: a pale face, the beard a dark ruff from the ear round the jaw, a pale eye
   { const c = CELL.head;
-    fillCell(g, c, (i, j, o) => {
+    yield* fillCell(g, c, (i, j, o) => {
       const x = c.px + i / c.sc, y = c.py + j / c.sc;
       const beard = sstep(6, -10, sdPoly(x, y, BEARD));
       const soft = blob(x, y, 566, 362, 24, 24) * 0.3 + blob(x, y, 674, 424, 16, 13) * 0.22 + blob(x, y, 640, 352, 40, 14) * 0.08;
@@ -292,7 +294,7 @@ function paintSheet(g, C, torsoPts, headPts) {
   }
   // ---- a fore limb, laid out straight: pale at the shoulder, grey down the arm and darker along its back, pale again at the hand
   { const c = CELL.arm;
-    fillCell(g, c, (i, j, o) => {
+    yield* fillCell(g, c, (i, j, o) => {
       const s = i / c.w, v = j / c.h, light = 1 - sstep(0.08, 0.42, s) + sstep(0.78, 0.97, s);
       mix3(A, R.pale, R.hand, sstep(0.3, 0.8, s));
       stip(o, i, j, clamp01((1 - light) * (0.5 + 0.62 * v)), A, R.fur);
@@ -301,7 +303,7 @@ function paintSheet(g, C, torsoPts, headPts) {
   }
   // ---- a hind limb: dark from the haunch down, the foot pale
   { const c = CELL.leg;
-    fillCell(g, c, (i, j, o) => {
+    yield* fillCell(g, c, (i, j, o) => {
       const s = i / c.w, v = j / c.h;
       mix3(B, R.haunch, R.fur, sstep(0.2, 0.6, s));
       stip(o, i, j, clamp01((1 - sstep(0.82, 0.985, s) * 0.97) * (0.8 + 0.3 * v)), R.hand, B);
@@ -310,20 +312,20 @@ function paintSheet(g, C, torsoPts, headPts) {
   }
   // ---- the tail: dark, darker toward its edges
   { const c = CELL.tail;
-    fillCell(g, c, (i, j, o) => { const v = j / c.h; stip(o, i, j, clamp01(0.42 + 0.55 * Math.pow(Math.abs(2 * v - 1), 1.4) + 0.2 * (v - 0.5) + (vnoise(i / 16, j / 8) - 0.5) * 0.2), R.tailHi, R.tailLo); });
+    yield* fillCell(g, c, (i, j, o) => { const v = j / c.h; stip(o, i, j, clamp01(0.42 + 0.55 * Math.pow(Math.abs(2 * v - 1), 1.4) + 0.2 * (v - 0.5) + (vnoise(i / 16, j / 8) - 0.5) * 0.2), R.tailHi, R.tailLo); });
     edges(g, c, C.ink, 0);
   }
   // ---- a hand: pale, the fingers drawn apart with his fine line
   { const c = CELL.hand;
-    fillCell(g, c, (i, j, o) => { const x = c.px + i / c.sc; stip(o, i, j, clamp01(0.2 - x / 160 + (vnoise(i / 9, j / 9) - 0.5) * 0.16), R.hand, R.shade); });
+    yield* fillCell(g, c, (i, j, o) => { const x = c.px + i / c.sc; stip(o, i, j, clamp01(0.2 - x / 160 + (vnoise(i / 9, j / 9) - 0.5) * 0.16), R.hand, R.shade); });
     g.save(); g.beginPath(); g.rect(c.x, c.y, c.w, c.h); g.clip(); g.translate(c.x, c.y); g.scale(c.sc, c.sc); g.translate(-c.px, 12.5 + 7.5); g.scale(1, -1);
     g.strokeStyle = C.line; g.globalAlpha = 0.8; g.lineWidth = 1.3; pathOf(g, HAND, false); g.stroke();
     g.restore(); g.globalAlpha = 1;
   }
   // ---- the eyelid; the cord's red; the ring's iron
   { const c = CELL.lid; g.fillStyle = C.face; g.fillRect(c.x, c.y, c.w, c.h); g.fillStyle = C.ink; g.globalAlpha = 0.8; g.fillRect(c.x, c.y + c.h - 5, c.w, 5); g.globalAlpha = 1; }
-  { const c = CELL.red; fillCell(g, c, (i, j, o) => stip(o, i, j, 0.14 + 0.2 * vnoise(i / 3, j / 3), R.cord, R.cordLo)); }
-  { const c = CELL.iron; fillCell(g, c, (i, j, o) => stip(o, i, j, 0.25 + 0.5 * (j / c.h), R.iron, R.ink)); }
+  { const c = CELL.red; yield* fillCell(g, c, (i, j, o) => stip(o, i, j, 0.14 + 0.2 * vnoise(i / 3, j / 3), R.cord, R.cordLo)); }
+  { const c = CELL.iron; yield* fillCell(g, c, (i, j, o) => stip(o, i, j, 0.25 + 0.5 * (j / c.h), R.iron, R.ink)); }
   // ---- what hangs at the throat: two small loops of gold, and a loop of the red cord
   { const c = CELL.orn; g.save(); g.translate(c.x, c.y);
     g.strokeStyle = C.line; g.lineWidth = 8.5; g.globalAlpha = 0.5; g.beginPath(); g.arc(24, 22, 11, 0, TAU); g.stroke(); g.beginPath(); g.arc(28, 44, 9, 0, TAU); g.stroke();
@@ -388,7 +390,35 @@ lifeFor(210511, {
   stage: { out: 1.5, half: 1.45, cam: { dist: 2.75, side: -0.2, height: 0.55, fov: 54, lookU: -0.28, lookOut: 0.7, lookH: 0.76, floorOut: 1.36 } },
   wake: 2, ret: 2.2,
 
+  // The build is long for one frame (his sheet of paint is some 600,000 points of stipple, the trunk alone 390,000), so it
+  // is done a slice at a time (the kit's L.slices: a few ms of every drawn frame, from when the toy comes into the next
+  // room). A look that comes before it is done waits for it, the picture still, and the show begins when it is; a test
+  // posing it has it finished at once.
   build(L) {
+    this.done = false; this.ready = false; this.wait = false; this.begun = false;
+    const job = L.slices(this.make(L), () => this.finished(L));
+    this.finish = () => job.finish();
+  },
+  finished(L) {
+    this.done = true; this.ready = true;
+    const G = L.k && L.k.G, r = G && G.renderer;
+    if (r && G.camera && L.group) {
+      const was = L.group.visible, mv = this.mesh.visible, gv = this.ground.visible;
+      L.group.visible = this.mesh.visible = this.ground.visible = true;      // (all of it, as it is drawn: a compile skips what is hidden)
+      const p = G.warm ? G.warm(L.group) : r.compileAsync ? r.compileAsync(L.group, G.camera, G.scene) : null;
+      if (p && p.then) { this.ready = false; const ok = () => { this.ready = true; }; p.then(ok, ok); setTimeout(ok, 2500); }      // (and its shaders: drawn before they are ready, they would compile in his first frame)
+      L.group.visible = was; this.mesh.visible = mv; this.ground.visible = gv;
+    }
+  },
+  live(L) { return this.done === true && (this.ready !== false || !!L.quiet); },
+  // A look begun before he was built: held, the picture still, until he is; then the show begins from its start.
+  held(L) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.wait) return false;
+    if (!this.live(L) || (L.phase !== 'wake' && L.phase !== 'play')) { L.group.visible = false; return true; }
+    L.t = 0; L.wake = 0; L.phase = 'wake'; L.group.visible = true; this.start(L, false); return false;
+  },
+  *make(L) {
     const Pl = L.pal, hex = (h, a = 0.16) => '#' + Pl.near(h, a).getHexString();
     const C = this.C = {
       fur: hex('#584c45'), haunch: hex('#63524a'), tan: hex('#b0866a', 0.1), pink: hex('#c9a089', 0.1), pale: hex('#dabba5', 0.1), face: hex('#dab89f', 0.1), shade: hex('#9a8272'),
@@ -397,8 +427,12 @@ lifeFor(210511, {
       iron: hex('#8a8474'), leaf: hex('#566138'), leafHi: hex('#77803f'), leafLo: hex('#3c4628'), sage: hex('#a39d6c', 0.1), grass: hex('#85835a', 0.1), grassLo: hex('#5f6340', 0.1),
     };
     const torsoPts = smooth(TORSO, 3), headPts = smooth(HEAD, 3);
-    const tex = this.tex = canvasTexture(AW, AW, g => paintSheet(g, C, torsoPts, headPts));
+    // (the sheet painted a few rows of a cell at a time, on a canvas made as the kit's canvasTexture makes one)
+    const cv = document.createElement('canvas'); cv.width = AW; cv.height = AW;
+    yield* paintSheet(cv.getContext('2d'), C, torsoPts, headPts);
+    const tex = this.tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
+    yield;
 
     // ---- one mesh; every point of him placed each frame
     const uv = [], col = [], when = [], body = [], idx = []; let nv = 0, isBody = 1;      // (isBody: a point of him, which goes to his dots when the eye is straight behind him)
@@ -468,6 +502,7 @@ lifeFor(210511, {
       SPRIGS.push({ u, out, w, h: w * (0.75 + 0.2 * r()), yaw: (r() - 0.5) * 0.9, q: quad(CELL.sprig[i % 4], 0.9 + 0.2 * r(), 0.06 + 0.2 * Math.abs(u - GROW_U) / 1.3) });
     }
 
+    yield;
     const geo = new THREE.BufferGeometry(), pos = this.pos = new Float32Array(nv * 3);
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
     geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2));
@@ -509,6 +544,7 @@ lifeFor(210511, {
     // (the eye he is drawn for, whichever camera that is: after the kit's own hook, which L.add put there)
     { const kit = mesh.onBeforeRender; mesh.onBeforeRender = function (r, sc, cam, ...rest) { kit.call(this, r, sc, cam, ...rest); U.uEye.value.setFromMatrixPosition(cam.matrixWorld); }; }
 
+    yield;
     // ---- his ground: the flat sage of the picture, and along the front of it the strip of grass he walks on. Its edge
     // is broken into dots, and it is no wider than the walk.
     { const F = (u, o) => { const p = L.floor(u, o); return [p.x, p.y, p.z]; }, a = F(-2.0, 0.3), b = F(0.95, 0.3), c = F(0.95, 1.6), d = F(-2.0, 1.6);
@@ -556,6 +592,7 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       const ground = this.ground = new THREE.Mesh(gg, m); ground.position.y = 0.014; ground.renderOrder = 5; ground.visible = false; L.add(ground);
     }
 
+    yield;
     // ---- scratch, and what is worked out once
     this.ft = {}; for (const key of LIMBS) this.ft[key] = { x: 0, y: 0, a: 0, b: 0, up: 0, pl: 1, down: true };
     this.cp = new Float32Array((NB + NG + 2) * 3); this.ca = new Float32Array(NA * 3); this.mz = new Float32Array((NG + 1) * 2);
@@ -588,10 +625,15 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
   },
 
-  start(L, resumed) { this.told = false; this.downs = {}; if (!resumed) this.kBack = 0; },
-  back() { this.kBack = this.U.uK.value; },
-  end() { this.mesh.visible = false; this.ground.visible = false; this.U.uK.value = 0; this.gu.uSpread.value = 0; },
-  reset(L) { if (this.mesh) this.end(L); this.told = false; },
+  start(L, resumed) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.live(L) || (resumed && !this.begun)) { this.wait = true; L.group.visible = false; return; }      // (not built yet: held)
+    this.wait = false; this.begun = true;
+    this.told = false; this.downs = {}; if (!resumed) this.kBack = 0;
+  },
+  back() { if (this.begun) this.kBack = this.U.uK.value; },
+  end() { this.wait = false; if (this.done !== true) return; this.mesh.visible = false; this.ground.visible = false; this.U.uK.value = 0; this.gu.uSpread.value = 0; },
+  reset(L) { if (this.done === false && L && L.quiet) this.finish(); this.wait = false; if (this.done === true) this.end(L); this.told = false; },
 
   // Where a hand or foot is at s cycles into the walk: o.x, o.y its wrist or ankle, o.a how the hand lies, o.down whether
   // it is on the ground, o.pl how firmly it stands there (1: planted, it stays where it is on the grass whichever way his
@@ -653,6 +695,7 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   },
 
   update(L, dt) {
+    if (this.held(L)) return;
     const ph = L.phase, back = ph === 'return', calm = L.calm, T = L.t + (back ? L.r : 0);
     const mesh = this.mesh, pa = this.parts;
     // ---- coming and going, in dots

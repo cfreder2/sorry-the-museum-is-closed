@@ -743,7 +743,7 @@ export function confineAll(plan, p, r, flying, out, noFurniture) {
   // long frame as well. Left to the rule below, the nearest volume to such a toy can be the open room on the floor under
   // it or over it (a car is not moved up or down, so it would be left standing where it is, behind the door). So: in a
   // shut room, only a volume the toy can be put in without leaving its own level will do: `level`, the best of those.
-  let sealed = false, level = Infinity, lx = p.x, ly = p.y, lz = p.z;
+  let sealed = false, level = Infinity, lx = p.x, ly = p.y, lz = p.z, vb = null, lb = null;      // (vb: the volume it is put in, if it is put in one; lb: the nearest on its level)
   // (Up on a roof a car is outdoors, and the rooms below are nothing to do with it: it is above their volumes.)
   for (const b of plan.boxes) {
     if (b.shut) { if (!sealed && p.x > b.x0 && p.x < b.x1 && p.z > b.z0 && p.z < b.z1 && p.y > b.y0 - 0.3 && p.y < b.y1) sealed = true; continue; }      // a door that does not open is a wall, always
@@ -766,10 +766,10 @@ export function confineAll(plan, p, r, flying, out, noFurniture) {
       const dy = p.y < b.y0 - 0.3 ? b.y0 - 0.3 - p.y : p.y > b.y1 ? p.y - b.y1 : 0;
       d += dy * dy; same = dy === 0;
     }
-    if (same && d < level) { level = d; lx = cx; ly = cy; lz = cz; }
-    if (d < best) { best = d; bx = cx; by = cy; bz = cz; if (d === 0) break; }
+    if (same && d < level) { level = d; lx = cx; ly = cy; lz = cz; lb = b; }
+    if (d < best) { best = d; bx = cx; by = cy; bz = cz; vb = b; if (d === 0) break; }
   }
-  if (sealed && best > 0 && level < Infinity) { best = level; bx = lx; by = ly; bz = lz; }
+  if (sealed && best > 0 && level < Infinity) { best = level; bx = lx; by = ly; bz = lz; vb = lb; }
   if (best > 1e-10 && p.y > -6.5) {
     // Not indoors. Outdoors, then (but not deep under the ground, where outdoors is solid earth: there the nearest room or tunnel is where it is put): push clear of any building it is touching
     // (or, coming down from above, set it on the roof).
@@ -792,13 +792,14 @@ export function confineAll(plan, p, r, flying, out, noFurniture) {
       if (pass === 2) ok = false;
     }
     const d = (_o.x - p.x) ** 2 + (_o.y - p.y) ** 2 + (_o.z - p.z) ** 2;
-    if (ok && d < best && !(sealed && level < Infinity)) { best = d; bx = _o.x; by = _o.y; bz = _o.z; }
+    if (ok && d < best && !(sealed && level < Infinity)) { best = d; bx = _o.x; by = _o.y; bz = _o.z; vb = null; }
   }
   let hit = best > 1e-10;
   if (hit && out) { out.x = bx - p.x; out.y = by - p.y; out.z = bz - p.z; }
   p.x = bx; p.y = by; p.z = bz;
   // Furniture.
   if (noFurniture) return hit;
+  let fh = false;
   for (const o of plan.obstacles) {
     if (o.gate && o.gate.off) continue;
     const top = flying ? p.y + r * 0.5 : p.y + 0.24, bot = flying ? p.y - r * 0.5 : p.y;
@@ -809,19 +810,43 @@ export function confineAll(plan, p, r, flying, out, noFurniture) {
     const d2 = dx * dx + dz * dz;
     if (d2 >= r * r) continue;
     if (d2 < 1e-9) {
-      const l = p.x - o.x0, rr = o.x1 - p.x, n = p.z - o.z0, s = o.z1 - p.z;
-      const m = Math.min(l, rr, n, s);
-      if (m === l) { dx = -(l + r); dz = 0; } else if (m === rr) { dx = rr + r; dz = 0; }
-      else if (m === n) { dx = 0; dz = -(n + r); } else { dx = 0; dz = s + r; }
+      if (o.soft) continue;
+      outOf(o, p, r, vb, _io); dx = _io.x; dz = _io.z;
     } else {
       const d = Math.sqrt(d2), k = (r - d) / d;
       dx *= k; dz *= k;
     }
     p.x += dx; p.z += dz;
     if (out) { out.x = (hit ? out.x : 0) + dx; out.z = (hit ? out.z : 0) + dz; if (!hit) out.y = 0; }
-    hit = true;
+    hit = true; fh = true;
   }
+  if (fh && vb && outside(vb, p, r)) wallsWin(plan, p, r, flying, out, confineAll);
   return hit;
+}
+
+// The walls have the last word. Furniture pushes a toy out of itself by the nearest way, and a toy squeezed between a piece of
+// furniture and a wall, or put down inside a block that runs up to one (a shelf unit lying where it fell), was pushed on into the
+// wall, and through it (the owner, 2026-12-08: "trapped in a wall"). So: a toy whose middle is inside something leaves it by the
+// nearest side that keeps it in the room it is in (outOf); and whatever the furniture has done, if that has taken it out of every
+// volume, it is put back in the nearest (wallsWin), pressed against the furniture if it must be, never into the wall.
+const _io = { x: 0, z: 0 };
+function outside(b, p, r) { const e = 1e-6; return p.x < b.x0 + r - e || p.x > b.x1 - r + e || p.z < b.z0 + r - e || p.z > b.z1 - r + e; }
+function outOf(o, p, r, vb, io) {
+  const l = p.x - o.x0, rr = o.x1 - p.x, n = p.z - o.z0, s = o.z1 - p.z;
+  let m = Infinity, k = -1;
+  for (let pass = 0; pass < 2 && k < 0; pass++) {      // (the first pass only the ways that stay in its volume; the second, if none does, any)
+    const keep = pass === 0 && vb;
+    if (l < m && (!keep || o.x0 - r >= vb.x0 + r - 1e-6)) { m = l; k = 0; }
+    if (rr < m && (!keep || o.x1 + r <= vb.x1 - r + 1e-6)) { m = rr; k = 1; }
+    if (n < m && (!keep || o.z0 - r >= vb.z0 + r - 1e-6)) { m = n; k = 2; }
+    if (s < m && (!keep || o.z1 + r <= vb.z1 - r + 1e-6)) { m = s; k = 3; }
+  }
+  io.x = k === 0 ? -(l + r) : k === 1 ? rr + r : 0; io.z = k === 2 ? -(n + r) : k === 3 ? s + r : 0;
+}
+function wallsWin(plan, p, r, flying, out, ask) {
+  const x = p.x, y = p.y, z = p.z;
+  if (!ask(plan, p, r, flying, null, true) || !out) return;
+  out.x += p.x - x; out.y = (out.y || 0) + p.y - y; out.z += p.z - z;
 }
 
 // ---------------------------------------------------------- loose things --
@@ -1916,13 +1941,13 @@ export function confine(plan, p, r, flying, out, noFurniture) {
   if (!G || !(r >= 0) || py !== py) return confineAll(plan, p, r, flying, out, noFurniture);
   const c = cellAt(G, px, pz);
   if (c < 0) { G.walks++; G.why[0]++; return confineAll(plan, p, r, flying, out, noFurniture); }
-  let best = Infinity, bx = px, by = py, bz = pz, sealed = false, shut = false, level = Infinity, lx = px, ly = py, lz = pz;
+  let best = Infinity, bx = px, by = py, bz = pz, sealed = false, shut = false, level = Infinity, lx = px, ly = py, lz = pz, vb = null, lb = null;
   // (Inside a volume, nothing else in the plan matters: the walk stops at the first that holds it too. Otherwise the nearest of
   // all must be known, or in a shut room the nearest on its own level. What is in no square here is more than the pad away,
   // so anything nearer than that found here is the nearest; and with nothing found, a place out of doors nearer than that is
   // nearer than any volume. Failing both, every volume is asked, as the full walk asks them, and it is gone through again.)
   for (let L = plan.boxes, ix = sorted(G, GB, L), ids = ix.ids, lo = ix.loose, bn = lo.length, tn = L.length, ae = ix.start[c + 1], whole = false; ; whole = true) {
-    best = Infinity; bx = px; by = py; bz = pz; sealed = false; level = Infinity; lx = px; ly = py; lz = pz;
+    best = Infinity; bx = px; by = py; bz = pz; sealed = false; level = Infinity; lx = px; ly = py; lz = pz; vb = lb = null;
     for (let a = whole ? ae : ix.start[c], k = whole ? bn : 0, t = whole ? 0 : ix.n; ;) {
       let i; if (a < ae && (k >= bn || ids[a] < lo[k])) i = ids[a++]; else if (k < bn) i = lo[k++]; else if (t < tn) i = t++; else break;
       const b = L[i];
@@ -1943,13 +1968,13 @@ export function confine(plan, p, r, flying, out, noFurniture) {
         const dy = p.y < b.y0 - 0.3 ? b.y0 - 0.3 - p.y : p.y > b.y1 ? p.y - b.y1 : 0;
         d += dy * dy; same = dy === 0;
       }
-      if (same && d < level) { level = d; lx = cx; ly = cy; lz = cz; }
-      if (d < best) { best = d; bx = cx; by = cy; bz = cz; if (d === 0) break; }
+      if (same && d < level) { level = d; lx = cx; ly = cy; lz = cz; lb = b; }
+      if (d < best) { best = d; bx = cx; by = cy; bz = cz; vb = b; if (d === 0) break; }
     }
     const sure = whole || best === 0 || (sealed ? level < FAR_B : best < FAR_B);      // (is the nearest volume known?)
     if (!sure && (sealed || !(py > -6.5))) { G.wide++; continue; }
     shut = sealed && best > 0 && level < Infinity;      // (in a shut room: the nearest place on its own level, and nothing out of doors)
-    if (shut) { best = level; bx = lx; by = ly; bz = lz; }
+    if (shut) { best = level; bx = lx; by = ly; bz = lz; vb = lb; }
     if (!shut && best > 1e-10 && p.y > -6.5) {
       const B = plan.bounds;
       _o.x = Math.max(B.x0 + r, Math.min(B.x1 - r, p.x)); _o.z = Math.max(B.z0 + r, Math.min(B.z1 - r, p.z)); _o.y = Math.min(p.y, SKY);
@@ -1980,8 +2005,8 @@ export function confine(plan, p, r, flying, out, noFurniture) {
         if (pass === 2) ok = false;
       }
       const d = (_o.x - p.x) ** 2 + (_o.y - p.y) ** 2 + (_o.z - p.z) ** 2;
-      if (!sure) { if (!(ok && d < FAR_B)) { G.wide++; continue; } best = d; bx = _o.x; by = _o.y; bz = _o.z; }      // (no volume within the pad: a place out of doors nearer than the pad is nearer than any of them, and failing that every volume is asked)
-      else if (ok && d < best) { best = d; bx = _o.x; by = _o.y; bz = _o.z; }
+      if (!sure) { if (!(ok && d < FAR_B)) { G.wide++; continue; } best = d; bx = _o.x; by = _o.y; bz = _o.z; vb = null; }      // (no volume within the pad: a place out of doors nearer than the pad is nearer than any of them, and failing that every volume is asked)
+      else if (ok && d < best) { best = d; bx = _o.x; by = _o.y; bz = _o.z; vb = null; }
     }
     break;
   }
@@ -1993,6 +2018,7 @@ export function confine(plan, p, r, flying, out, noFurniture) {
   p.x = bx; p.y = by; p.z = bz;
   if (noFurniture) return hit;
   const L = plan.obstacles, ix = sorted(G, GO, L), ids = ix.ids, st = ix.start, lo = ix.loose, bn = lo.length, tn = L.length;
+  let fh = false;
   for (let a = st[oc], ae = st[oc + 1], k = 0, t = ix.n, ax = bx, az = bz; ;) {
     let i; if (a < ae && (k >= bn || ids[a] < lo[k])) i = ids[a++]; else if (k < bn) i = lo[k++]; else if (t < tn) i = t++; else break;
     const o = L[i];
@@ -2005,23 +2031,22 @@ export function confine(plan, p, r, flying, out, noFurniture) {
     const d2 = dx * dx + dz * dz;
     if (d2 >= r * r) continue;
     if (d2 < 1e-9) {
-      const l = p.x - o.x0, rr = o.x1 - p.x, n = p.z - o.z0, s = o.z1 - p.z;
-      const m = Math.min(l, rr, n, s);
-      if (m === l) { dx = -(l + r); dz = 0; } else if (m === rr) { dx = rr + r; dz = 0; }
-      else if (m === n) { dx = 0; dz = -(n + r); } else { dx = 0; dz = s + r; }
+      if (o.soft) continue;
+      outOf(o, p, r, vb, _io); dx = _io.x; dz = _io.z;
     } else {
       const d = Math.sqrt(d2), k2 = (r - d) / d;
       dx *= k2; dz *= k2;
     }
     p.x += dx; p.z += dz;
     if (out) { out.x = (hit ? out.x : 0) + dx; out.z = (hit ? out.z : 0) + dz; if (!hit) out.y = 0; }
-    hit = true;
+    hit = true; fh = true;
     if (!(Math.abs(p.x - ax) + r <= REACH_O && Math.abs(p.z - az) + r <= REACH_O)) {      // (shoved to where that square no longer knows everything within reach: go on from the square it is in now, at the next thing in the list)
       ax = p.x; az = p.z; const nc = cellAt(G, ax, az);
       if (nc < 0) { p.x = px; p.y = py; p.z = pz; if (out) { out.x = wx; out.y = wy; out.z = wz; } G.walks++; G.why[4]++; return confineAll(plan, p, r, flying, out, noFurniture); }      // (shoved off the grid: undo it all and ask the whole plan)
       for (a = st[nc], ae = st[nc + 1]; a < ae && ids[a] <= i; a++);
     }
   }
+  if (fh && vb && outside(vb, p, r)) wallsWin(plan, p, r, flying, out, confine);      // (the walls have the last word: confineAll says why)
   return hit;
 }
 

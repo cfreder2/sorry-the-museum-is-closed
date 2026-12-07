@@ -79,6 +79,11 @@ const TESTS = [
   { key: 'wool', id: 14655, what: 'Renoir, Two Sisters (On the Terrace): the red ball of wool, paying out its strand', lampAt: [66.5, 109], herdAt: [65.5, 112.5], eye: { d0: 2.0, h: 0.6, lift: 0.1 } },
   { key: 'wheatstack', id: 81545, what: 'Monet, Stacks of Wheat (Sunset, Snow Effect): the littlest stack, hopping, with the hiccups', lampAt: [112.5, 110.2], herdAt: [113.5, 110.6], eye: { d0: 2.4, h: 0.8, lift: 0.22 } },
   { key: 'chair', id: 28560, what: 'van Gogh, The Bedroom: one of his yellow rush chairs, walking on its four legs (backs up to a bare wall in a lamp)', lampAt: [108.6, 105.3], herdAt: [107.4, 104.4], eye: { d0: 2.4, h: 0.75, lift: 0.22 } },
+  { key: 'hen', id: 81564, what: 'Eastman Johnson, Husking Bee, Island of Nantucket: the white hen', lampAt: [155.5, 141.5], herdAt: [154.0, 143.0], eye: { d0: 2.2, h: 0.7, lift: 0.12 } },
+  { key: 'rooster', id: 81507, what: 'Daubigny, House of Mère Bazot: the cock who has not gone in', lampAt: [62.0, 70.5], herdAt: [63.2, 68.6], doorFrom: [61.2, 71.8], door: [57.6, 71.8], eye: { d0: 2.3, h: 0.7, lift: 0.18 } },
+  { key: 'merchantman', id: 49702, what: 'Smibert, Richard Bill: his ship, becalmed, on a round of his calm', lampAt: [37.5, 141.5], herdAt: [35.5, 134.5], eye: { d0: 2.6, h: 0.95, lift: 0.3 } },
+  { key: 'heron', id: 64724, what: 'Inness, The Home of the Heron: the heron, wading on a pool of its evening water', lampAt: [186.2, 65.7], herdAt: [187.2, 67.2], eye: { d0: 2.6, h: 0.9, lift: 0.35 } },
+  { key: 'tophat', id: 30709, what: 'Mount, Bar-room Scene: the beaver hat off the floor, rolling on its brim', lampAt: [175.5, 160.5], herdAt: [179.5, 163.5], eye: { d0: 2.2, h: 0.75, lift: 0.15 } },
   { key: 'icefloe', id: 72801, what: 'Twachtman, Icebound: the ice floe, on a little of the brook', lampAt: [158.6, 173.3], herdAt: [156.0, 165.6], eye: { d0: 2.3, h: 0.85, lift: 0.15 } },
 ].filter(t => !ONLY || ONLY.includes(t.key));
 

@@ -22,7 +22,7 @@
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp, canvasTexture } from '../paintlife.js';
 import { score, Bones, hump, turnTo, noise, hz } from './stagecraft.js';
-import { strokes as floorStrokes } from './brush.js';
+import { strokesJob as floorStrokes } from './brush.js';
 import { parse } from '../carols.js';
 
 // ---------------------------------------------------------------- the skaters' bones (metres, a grown-up 0.5 m tall)
@@ -63,7 +63,36 @@ lifeFor(109780, {
   wake: 2, ret: 2.2,
   linger: { near: 4.5, max: 45 },
 
+  // The build is long for one frame (most of it the pond's two painted floors, some thousands of strokes), so it is done
+  // a slice at a time (the kit's L.slices: a few ms of every drawn frame, from when the toy comes into the next room). A
+  // look that comes before it is done waits for it, the picture still, and the show begins from its start when it is; a
+  // test posing it has it finished at once.
   build(L) {
+    this.done = false; this.ready = false; this.wait = false; this.begun = false;
+    this.rand0 = L.rand;      // (the sequence of chances as the build began: a test that seeds L.rand again part way through builds it the same)
+    const job = L.slices(this.make(L), () => this.finished(L));
+    this.finish = () => job.finish();
+  },
+  finished(L) {
+    this.done = true; this.ready = true;
+    const G = L.k && L.k.G, r = G && G.renderer;
+    if (r && G.camera && L.group) {
+      const was = L.group.visible; L.group.visible = this.marks.visible = this.pond.visible = true;      // (all of it, as it is drawn: a compile skips what is hidden)
+      const p = G.warm ? G.warm(L.group) : r.compileAsync ? r.compileAsync(L.group, G.camera, G.scene) : null;
+      if (p && p.then) { this.ready = false; const ok = () => { this.ready = true; }; p.then(ok, ok); setTimeout(ok, 2500); }      // (and its shaders: drawn before they are ready, they would compile in its first frame)
+      L.group.visible = was; this.hideAll();
+    }
+  },
+  live(L) { return this.done === true && (this.ready !== false || !!L.quiet); },
+  // A look begun before it was built: held, the picture still, until it is; then the show begins from its start.
+  held(L) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.wait) return false;
+    if (!this.live(L) || (L.phase !== 'wake' && L.phase !== 'play')) { L.group.visible = false; return true; }
+    L.t = 0; L.wake = 0; L.phase = 'wake'; L.group.visible = true; this.start(L, false); return false;
+  },
+  *make(L) {
+    const rand = this.rand0;
     const P = L.pal, col = (h, a = 0.22) => P.near(h, a);
     this.B = new Bones(); this.T = new THREE.Vector3(); this.V = new THREE.Vector3(); this.N = new THREE.Vector3(); this.S2 = new THREE.Vector3();
     this.R = new THREE.Matrix4(); this.C = new THREE.Color();
@@ -72,17 +101,18 @@ lifeFor(109780, {
     { const T = new THREE.Vector3(L.tx, 0, L.tz), N = new THREE.Vector3(L.nx, 0, L.nz); this.LW = T.clone().multiplyScalar(-0.45).add(N.clone().multiplyScalar(0.5)).add(new THREE.Vector3(0, 0.75, 0)).normalize(); this.SH = T.clone().multiplyScalar(-0.55).add(N.clone().multiplyScalar(0.84)).normalize(); this.SHs = new THREE.Vector3(-this.SH.z, 0, this.SH.x); }
     this.blue = col('#4f62a8', 0.25);
 
+    yield;
     // ---------------------------------------------------------- his marks: a loaded flat brush, and a shorter dab
     const tex = canvasTexture(128, 128, (g, W, H) => {
       const img = g.createImageData(W, H), d = img.data;
-      const tail = Array.from({ length: 64 }, () => 0.6 + L.rand() * 0.38), groove = Array.from({ length: 64 }, () => 0.78 + L.rand() * 0.22);
+      const tail = Array.from({ length: 64 }, () => 0.6 + rand() * 0.38), groove = Array.from({ length: 64 }, () => 0.78 + rand() * 0.22);
       const wob = Array.from({ length: H }, (_, y) => 0.05 * Math.sin(y * 0.09 + 0.7) + 0.03 * Math.sin(y * 0.23));
-      const head = Array.from({ length: 64 }, () => 0.03 + L.rand() * 0.05);
+      const head = Array.from({ length: 64 }, () => 0.03 + rand() * 0.05);
       for (let y = 0; y < H; y++) for (let x = 0; x < 64; x++) {
         // the slash: straight sides (a flat brush), a square, loaded start, and the bristles running dry one by one
         const v = (y + 0.5) / H, xn = ((x + 0.5) / 64 - 0.5) * 2 + wob[y];
         const side = 0.86 - Math.abs(xn), start = (v - head[x]) / 0.04, dry = (tail[x] - v) / 0.05;
-        const a = Math.min(side * 9, start, dry) + (L.rand() - 0.5) * 0.25;
+        const a = Math.min(side * 9, start, dry) + (rand() - 0.5) * 0.25;
         const ridge = Math.exp(-(((xn - 0.5) / 0.14) ** 2)), pile = Math.exp(-(((v - 0.1) / 0.08) ** 2));
         const lum = groove[x] * (0.82 + 0.13 * ridge + 0.08 * pile) - 0.06 * Math.max(0, v - 0.6);
         const i = (y * W + x) * 4; d[i] = d[i + 1] = d[i + 2] = Math.min(255, lum * 255); d[i + 3] = Math.max(0, Math.min(255, (a + 0.5) * 255));
@@ -90,7 +120,7 @@ lifeFor(109780, {
       for (let y = 0; y < H; y++) for (let x = 0; x < 64; x++) {
         // the dab: a short square-ish blob, thick, its bristle marks in it
         const xn = ((x + 0.5) / 64 - 0.5) * 2, yn = ((y + 0.5) / H - 0.5) * 2, r = Math.pow(Math.abs(xn) ** 3 + Math.abs(yn) ** 3, 1 / 3);
-        const a = (0.88 - r + (L.rand() - 0.5) * 0.12 + 0.05 * Math.sin(xn * 17 + yn * 3)) * 9;
+        const a = (0.88 - r + (rand() - 0.5) * 0.12 + 0.05 * Math.sin(xn * 17 + yn * 3)) * 9;
         const ridge = Math.exp(-(((xn - 0.35) / 0.2) ** 2));
         const i = (y * W + x + 64) * 4, lum = groove[x] * (0.84 + 0.14 * ridge);
         d[i] = d[i + 1] = d[i + 2] = Math.min(255, lum * 255); d[i + 3] = Math.max(0, Math.min(255, (a + 0.5) * 255));
@@ -98,13 +128,14 @@ lifeFor(109780, {
       g.putImageData(img, 0, 0);
     }, false);
 
+    yield;
     // ---------------------------------------------------------- the skaters, as strokes on their bones
-    this.figs = CAST.map((c, who) => ({ ...c, who, sc: (c.sc || 1) * SC, P: newPose(), mats: Array.from({ length: NB }, () => new THREE.Matrix4()), ax: 0, ao: 0, prev: null, seed: L.rand() * 6.28 }));
+    this.figs = CAST.map((c, who) => ({ ...c, who, sc: (c.sc || 1) * SC, P: newPose(), mats: Array.from({ length: NB }, () => new THREE.Matrix4()), ax: 0, ao: 0, prev: null, seed: rand() * 6.28 }));
     this.strokes = [];
-    const jit = s => (L.rand() - 0.5) * s;
+    const jit = s => (rand() - 0.5) * s;
     for (const f of this.figs) {
       const C3 = f.coat.map(h => col(h)), skin = col('#d89c78', 0.15), hair = col(f.hair || '#5a3a26', 0.2), legs = col(f.legs, 0.2), boot = col('#262228', 0.15), blade = col('#c9d2de', 0.1);
-      const pick = () => C3[L.rand() < 0.55 ? 0 : L.rand() < 0.6 ? 1 : 2];
+      const pick = () => C3[rand() < 0.55 ? 0 : rand() < 0.6 ? 1 : 2];
       const add = (bone, p, dir, n, len, wid, c, slot = 0, o = {}) => this.strokes.push({ who: f.who, bone, p: new THREE.Vector3(...p), d: new THREE.Vector3(...dir).normalize(), n: new THREE.Vector3(...n).normalize(), len, wid, c: new THREE.Color(c), slot, ...o });
       // the coat, above the waist: slashes all round, a few laid across, the shoulders
       for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2 + jit(0.3), sa = Math.sin(a), ca = Math.cos(a); add(TOR, [sa * 0.037, 0.072 + jit(0.02), ca * 0.027], [jit(0.5), 1, 0], [sa, 0, ca], 0.15, 0.052, pick()); }
@@ -140,14 +171,16 @@ lifeFor(109780, {
         add(sh, [0, -SHIN - BOOT + 0.003, 0.012], [0, 0, 1], [0, 1, 0], 0.075, 0.008, blade);
       }
       f.shadow = this.strokes.length; this.strokes.push({ who: f.who, shadow: true, len: 0.24, wid: 0.075, c: this.blue.clone(), slot: 0 });
+      yield;
     }
     // the spray of ice when the two skid to a stop
     this.spray = [];
     for (let i = 0; i < 30; i++) {
-      const a = (L.rand() - 0.5) * 1.9, sp = 1.0 + L.rand() * 1.1;
-      this.spray.push({ i: this.strokes.length, a, sp, up: 0.9 + L.rand() * 1.0, from: i % 3 === 0 ? 0 : 1, life: 0.9 + L.rand() * 0.5 });
-      this.strokes.push({ who: -1, spray: true, len: 0.07 + L.rand() * 0.07, wid: 0.026 + L.rand() * 0.02, c: col(L.rand() < 0.5 ? '#f6f8fa' : L.rand() < 0.6 ? '#b4c6ea' : '#8aa2d8', 0.1), slot: L.rand() < 0.5 ? 0 : 1 });
+      const a = (rand() - 0.5) * 1.9, sp = 1.0 + rand() * 1.1;
+      this.spray.push({ i: this.strokes.length, a, sp, up: 0.9 + rand() * 1.0, from: i % 3 === 0 ? 0 : 1, life: 0.9 + rand() * 0.5 });
+      this.strokes.push({ who: -1, spray: true, len: 0.07 + rand() * 0.07, wid: 0.026 + rand() * 0.02, c: col(rand() < 0.5 ? '#f6f8fa' : rand() < 0.6 ? '#b4c6ea' : '#8aa2d8', 0.1), slot: rand() < 0.5 ? 0 : 1 });
     }
+    yield;
     const NS = this.strokes.length, geo = new THREE.PlaneGeometry(1, 1);
     this.aPos = new THREE.InstancedBufferAttribute(new Float32Array(NS * 3), 3).setUsage(THREE.DynamicDrawUsage);
     this.aDir = new THREE.InstancedBufferAttribute(new Float32Array(NS * 3), 3).setUsage(THREE.DynamicDrawUsage);
@@ -178,13 +211,16 @@ lifeFor(109780, {
     im.instanceColor.setUsage(THREE.DynamicDrawUsage); im.count = 0;
     L.add(im);
 
+    yield;
     // ---------------------------------------------------------- the pond and its bank of snow: one mesh, one shader
-    const iceTex = floorStrokes({ size: 512, base: col('#9aaed0', 0.2).getStyle(), n: 1500, seed: 1914, len: [26, 70], width: [5, 11], bend: 0.18, lift: 0.22,
+    const iceTex = yield* floorStrokes({ size: 512, base: col('#9aaed0', 0.2).getStyle(), n: 1500, seed: 1914, len: [26, 70], width: [5, 11], bend: 0.18, lift: 0.22,
       colors: [[col('#eef2f6', 0.12).getStyle(), 2.5], [col('#cfdcec', 0.15).getStyle(), 3], [col('#8ea4cc', 0.2).getStyle(), 3], [col('#a69ccc', 0.2).getStyle(), 1.5], [col('#86b4c0', 0.2).getStyle(), 1], [col('#ffffff', 0.05).getStyle(), 1.5], [col('#5f78bc', 0.2).getStyle(), 2.5], [col('#4d64ac', 0.2).getStyle(), 1]],
       angle: (x, y, r) => (r() - 0.5) * 0.35 });
-    const snowTex = floorStrokes({ size: 256, base: col('#e6eaee', 0.15).getStyle(), n: 900, seed: 1882, len: [10, 24], width: [4, 8], bend: 0.3, lift: 0.3,
+    yield;
+    const snowTex = yield* floorStrokes({ size: 256, base: col('#e6eaee', 0.15).getStyle(), n: 900, seed: 1882, len: [10, 24], width: [4, 8], bend: 0.3, lift: 0.3,
       colors: [[col('#f6f6f2', 0.1).getStyle(), 6], [col('#d6deea', 0.15).getStyle(), 3], [col('#8fa2d0', 0.2).getStyle(), 2], [col('#7486c0', 0.2).getStyle(), 1], [col('#d08a4c', 0.2).getStyle(), 1.4], [col('#b8683a', 0.2).getStyle(), 0.6], [col('#efe2c4', 0.15).getStyle(), 1]],
       angle: (x, y, r) => -0.6 + (r() - 0.5) * 1.2 });
+    yield;
     const trail = this.trailData = new Uint8Array(TW * TH);
     this.trail = new THREE.DataTexture(trail, TW, TH, THREE.RedFormat, THREE.UnsignedByteType);
     this.trail.magFilter = this.trail.minFilter = THREE.LinearFilter; this.trail.needsUpdate = true;
@@ -239,9 +275,11 @@ uniform sampler2D uIce, uSnow, uTrail; uniform float uR, uRMax, uO0, uBank; unif
     };
     im2.customProgramCacheKey = () => 'bellows-pond';
     this.pond = L.add(new THREE.Mesh(g, im2)); this.pond.renderOrder = 1;
+    yield;
 
     this.band = this.makeScore(L);
     this.hiss = L.voice().loop({ hp: 2600, lp: 7500 });
+    yield;
     this.prepPlan(L);
     this.hideAll();
   },
@@ -250,7 +288,7 @@ uniform sampler2D uIce, uSnow, uTrail; uniform float uR, uRMax, uO0, uBank; unif
   makeScore(L) {
     const s = score(L);
     // the ice forming: tinks and a creak
-    for (let i = 0; i < 14; i++) { const t = 0.12 + i * 0.09 + L.rand() * 0.06; s.note(t, 2200 + L.rand() * 2400, 0.12 + L.rand() * 0.2, { type: 'sine', vol: 0.012 + L.rand() * 0.01, attack: 0.002 }); }
+    for (let i = 0; i < 14; i++) { const t = 0.12 + i * 0.09 + this.rand0() * 0.06; s.note(t, 2200 + this.rand0() * 2400, 0.12 + this.rand0() * 0.2, { type: 'sine', vol: 0.012 + this.rand0() * 0.01, attack: 0.002 }); }
     s.hit(0.3, { d: 0.8, vol: 0.012, lp: 500, hp: 120 }); s.hit(0.95, { d: 0.5, vol: 0.008, lp: 420, hp: 100 });
     s.hit(0.05, { d: 1.4, vol: 0.006, hp: 4000 });
     const theme = (t0, vol) => {
@@ -276,6 +314,9 @@ uniform sampler2D uIce, uSnow, uTrail; uniform float uR, uRMax, uO0, uBank; unif
   },
   clearTrail() { this.trailData.fill(0); this.trail.needsUpdate = true; this.decayT = 0; },
   start(L, resumed) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.live(L) || (resumed && !this.begun)) { this.wait = true; L.group.visible = false; return; }      // (not built yet: held)
+    this.wait = false; this.begun = true;
     if (!resumed) { this.hideAll(); this.clearTrail(); this.tOff = 0; for (const f of this.figs) { f.ax = f.ao = 0; f.prev = null; } this.cu = 0; this.co = 0; }
     else this.tOff = Math.max(T_END, this.tc || 0) - L.t;
     for (const sp of this.spray) sp.set = false;
@@ -283,14 +324,16 @@ uniform sampler2D uIce, uSnow, uTrail; uniform float uR, uRMax, uO0, uBank; unif
     if (!this.told && !L.quiet) { this.told = true; L.k.say('The pond has frozen. Everyone has brought their skates.', 4); }
   },
   back(L) {
+    if (this.wait) return;
     this.from = this.figs.map(f => ({ u: f.P.u, out: f.P.out, yaw: f.P.yaw, vis: f.P.vis }));
     this.rFrom = this.u.uR.value;
   },
-  end() { this.hideAll(); this.hiss.set(0); },
-  reset() { this.hideAll(); this.told = false; this.tc = 0; this.hiss.set(0); },
+  end() { this.wait = false; if (this.done !== true) return; this.hideAll(); this.hiss.set(0); },
+  reset(L) { if (this.done === false && L && L.quiet) this.finish(); this.told = false; this.tc = 0; if (this.done !== true) return; this.hideAll(); this.hiss.set(0); },
 
   // ---------------------------------------------------------- every frame
   update(L, dt) {
+    if (this.held(L)) return;
     const ph = L.phase, showing = ph === 'wake' || ph === 'play', U = this.u;
     if (showing) this.tc = L.t + this.tOff;
     else if (ph === 'linger') this.tc += dt;
@@ -354,7 +397,7 @@ uniform sampler2D uIce, uSnow, uTrail; uniform float uR, uRMax, uO0, uBank; unif
     // while the two spin, the crowd stops round the back of the pond to watch (in the order they come, so no one
     // crosses), and leaves the front open to you
     const ring = this.figs.filter(f => f.role === 'ring'), at = f => { const o = {}; this.ringAt(f, T_SPIN + 0.6, o); return Math.atan2((o.out - RING.out) / f.ring[1], (o.u - RING.u) / f.ring[0]); };
-    ring.map(f => [f, (((at(f) - Math.PI / 2) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)]).sort((a, b) => a[1] - b[1]).forEach(([f], i) => { f.watch = 2.5 + i * 3.5 / (ring.length - 1) + (L.rand() - 0.5) * 0.25; f.wr = [1.1, 0.95, 1.16, 0.97, 1.04][i % 5]; f.lookOff = (L.rand() - 0.5) * 0.9; });
+    ring.map(f => [f, (((at(f) - Math.PI / 2) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)]).sort((a, b) => a[1] - b[1]).forEach(([f], i) => { f.watch = 2.5 + i * 3.5 / (ring.length - 1) + (this.rand0() - 0.5) * 0.25; f.wr = [1.1, 0.95, 1.16, 0.97, 1.04][i % 5]; f.lookOff = (this.rand0() - 0.5) * 0.9; });
     // the spin: its angle at every moment, from how fast it goes (worked out once, so any moment can be posed)
     const dtA = 0.01, n = Math.ceil((T_IDLE - T_HOLD) / dtA) + 2, A = this.spinA = new Float32Array(n), Wv = this.spinW = new Float32Array(n);
     let a = 0;

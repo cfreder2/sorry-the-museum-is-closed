@@ -1104,7 +1104,7 @@ feature({
 // ------------------------------------------------------------------ checks and test aids --
 // window.__life: list(), ready(id), pose(id, t, { ret }), free(id), cams(id), check(id), stats(id).
 const DT = 1 / 30;
-export function lifeOf(id) { return LIVES.find(L => L.id === id); }
+export function lifeOf(id) { return id instanceof Life ? id : LIVES.find(L => L.id === id); }      // (or a Life itself: __life.check(L) checks a show hosted elsewhere, the Moon museum's, helper E 2026-12-08)
 // A work's show somewhere else: the Moon museum's wall (src/voyage.js, the owner 2026-12-05: "I should be able to look at
 // the paintings in the Moon museum, and see the animation"). The same show (a Life of its own, from a fresh copy of the
 // work's spec, so nothing it keeps clashes with the one at home), the same guard, the same timeline; on a stand-in for the

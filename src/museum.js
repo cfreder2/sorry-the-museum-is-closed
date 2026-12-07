@@ -1595,6 +1595,7 @@ export class Museum {
       mats[k].onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= vColor.rgb;'); };
       withDetail(mats[k], k === 'metal' ? 'steel' : k);      // brushed steel on the metal; paint, card or wood grain on the matte (src/fitdetail.js)
     }
+    this.fitMats = mats;      // (src/carts.js draws what can be pushed about in a shelving store with these)
     const chunks = [];
     for (const b of fit.batches) {
       const geo = new THREE.BufferGeometry();
