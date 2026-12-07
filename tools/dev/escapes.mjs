@@ -70,6 +70,7 @@ const TESTS = [
   { key: 'lizard', id: 92975, what: 'Iran (Tabriz), King Anushirwan and the Owls: the upper lizard, off its rock', lampAt: [143.5, 106], herdAt: [139.5, 116], eye: { d0: 1.9, h: 0.6, lift: 0.04 } },
   { key: 'stag', id: 36610, what: 'Korea, Joyous Banquet of Guo Ziyi: the stag from the hill by the plum', lampAt: [67.5, 131.5], herdAt: [66.8, 133.8], eye: { d0: 2.6, h: 0.95, lift: 0.3 } },
   { key: 'crane', id: 47089, what: 'Xugu, Plum Blossoms, Crane, and Spring: the crane, walking', lampAt: [82.5, 154.5], herdAt: [84.5, 152.5], eye: { d0: 2.8, h: 1.0, lift: 0.4 } },
+  { key: 'hawk', id: 76816, what: 'Basawan and Shankar, the Akbarnama page: the falconer\u2019s hawk, off his glove', lampAt: [111.0, 109.5], herdAt: [108.6, 108.2], eye: { d0: 2.4, h: 0.8, lift: 0.25 } },
 ].filter(t => !ONLY || ONLY.includes(t.key));
 
 const b = await puppeteer.launch({ headless: 'new', protocolTimeout: 900000, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });

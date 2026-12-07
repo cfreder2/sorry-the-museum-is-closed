@@ -1,0 +1,420 @@
+// Basawan (designer) and Shankar (painter), The Young Emperor Akbar Arrests the Insolent Shah Abu'l-Maali, a page from
+// the Akbarnama (Mughal, about 1590-95), Gallery 141. The word: settle.
+//
+// Opaque watercolour and gold on paper, 32 by 19 cm, a page of the book of Akbar's reign that he had written and
+// painted in his own workshop; the museum says Basawan designed it and painted the faces of the young emperor, the
+// regent Bairam Khan and the disgraced courtier, and Shankar painted the rest. Akbar is thirteen, three days on the
+// throne, sitting in gold under a great green canopy in a tented camp pitched in a garden, and his late father's
+// favourite, who has been insolent to him, is being seized at his feet in a red robe. Round them the whole camp is in
+// a stir: men crowd and point, the camp's cloth wall (the qanat, white cloth printed with flowering plants in arched
+// panels, hung on gilt poles with stacked gold beads at the top) curves across the foot of the page with men at work
+// at it, a groom holds a black horse, and just right of the platform a falconer in a pink coat holds up his yellow
+// glove, and his goshawk, startled, is half off it with its wings flung up. It is the one creature on the page caught
+// in the air. The page is about a disturbance put down and a young ruler sitting still through it; the camp, the
+// museum says, matters too, for Akbar spent much of his reign on the move. So the word is settle: what the court does,
+// what the hawk does, what a camp does when it is pitched.
+//
+// Look at it and the camp is pitched in front of the picture: seven gilt poles swing up off the floor, in pairs from
+// the ends, each with a dull knock as it stands; and from the outer poles the cloth runs out panel by panel, bellying
+// and settling, until a low wall of his printed cloth (his red bands, his frieze of small red and blue flowers, his
+// orange-red arches with a flowering plant or a cypress in each) curves round the floor under the picture, 0.85 m out
+// at the middle. Beside the right of the frame, where it is on the page, the hawk soaks into the air as the paint does
+// into paper, in the page's pose, wings up in a V, tail down, legs hanging. It gathers itself, beats, and is off: out
+// and round in front of the picture, a few quick beats and a glide as a goshawk goes, low along the cloth, and up in a
+// swoop onto the gilt top of the middle pole. It flares, legs reaching, brakes with two beats and grips; the pole
+// gives under it and sways back (the cloth beside it with it), its bell rings. It holds its wings up a moment to
+// balance, folds them away, turns on the perch, rouses (puffs every feather out, shakes, sleeks down, the bell again),
+// and then turns its head up to the picture, to the falconer's glove it came off, and stays so. While you keep looking
+// it sits: looks about the room now and then, never at you, rouses again, and looks back up. When you stop it opens
+// its wings, lifts off, flies back up beside the frame and soaks away into the page; the cloth runs back to the poles
+// and the poles lie down and go. The one line on screen: "The hawk flies down."
+//
+// How it is made (src/life/basawan-hawk.js): everything is painted once on two canvas sheets in his manner, flat
+// opaque colour with no modelled light, a fine warm dark line round every form and every feather: the hawk measured
+// off his (the grey-brown coverts with their paler edges, the quills finely barred, the long barred tail with its pale
+// tip, the pale finely barred breast, the dark crown and the white stripe over the orange eye, the dark hooked bill on
+// its yellow cere, the yellow feet with the bell above them), and the cloth and the gold beads off the qanat at the foot
+// of the page. The hawk is nine cards: the wings are true flat planes, two to a wing, that beat, bend at the wrist and
+// fold; the body, tail, head and legs are cards that turn about their own length to face the eye, each painted from
+// above, from the side and from below (the head in profile, from the front and from behind), eased from one view to
+// the next as the eye goes round it, never switched; the body has a second set with the wings folded over it, into
+// which the wing planes fold away. The cloth is six panels of 11 by 5 points that belly and sway; the poles and their
+// beaded tops are cards. Three draw calls: the hawk, the wall, the soft shadows. Nothing is solid; the toy drives
+// through the cloth. The build is made in slices (the two sheets a cell at a time), the frame's work allocates nothing,
+// and no light is added.
+//
+// Where it reaches: the wall stays on the floor, 0.43 m high, its poles 0.62 m, its ends at the wall 1.35 m either
+// side of the picture's middle; nothing comes near the picture but the hawk, which forms 0.2 m out from the wall and
+// 0.66 m right of the middle (clear of the frame) at 1.5 m up, and goes back there; its flight keeps below 1.35 m and
+// between 0.2 and 1.35 m out, on the side of the door, away from the gods in their cases along the south wall (the
+// nearest, the Nataraja, is more than 3 m off); the Holi show is on the far wall, 14 m away.
+//
+// Sound, all of it from what is in front of you (no music: nothing in this picture plays, and no tune is added to say
+// where it is from): the poles' knocks, the cloth, the hawk's wingbeats, and its falconer's bell, a small bright high
+// ring when it lands and when it rouses. With "Reduce motion and flashing" on (read as it runs): the wingbeats are half
+// as fast, the pole's sway and the cloth's billow are smaller, the rouse's shake is gentler and slower, and every sound
+// is softer, with softer onsets; nothing here flashes at any setting.
+//
+// The hawk is also what gets out (src/escape/hawk.js); while it is out, the camp is pitched and nothing comes down on it.
+//
+// What it does not do: no person of the page is brought out or moved. Akbar is a boy of thirteen and the courtier is
+// a man being seized, at the edge of harm; the arrest is not acted, nothing in it is shown, and the hawk looks up at
+// the page instead of anyone coming out of it; no weapon, matchlock or club of the page is built; the canopy, the
+// emperor's own shade, is left over him; and no music, costume or turban is used to say "Mughal".
+import * as THREE from 'three';
+import { lifeFor, ease, ramp, clamp01, lerp, flight } from '../paintlife.js';
+import { LOWMEM } from '../budget.js';
+import { noise } from './stagecraft.js';
+import { hawkSheet, qanatSheet, sheetTexture, cardMaterial, Hawk, Qanat, newPose, sm, QW, QH } from './basawan-hawk.js';
+
+const TAU = Math.PI * 2;
+const ss = (x, a, b) => sm((x - a) / (b - a));
+const hump = (t, a, b) => (t <= a || t >= b ? 0 : Math.sin(Math.PI * (t - a) / (b - a)));
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const crossed = (a, b, x) => a < x && b >= x;
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+
+// ---------------------------------------------------------------- the camp's wall
+// An arc of cloth round the floor in front of the picture: its middle 0.85 m out, its ends at the wall's foot 1.35 m to
+// either side; seven gilt poles, six panels. In stage terms (u along the wall to the right, out from the picture).
+const ARC = { oc: -0.97, r: 1.82, half: Math.asin(1.35 / 1.82), poles: 7 };
+const POLE_OUT = 0.014, PERCH = 3;
+const poleAt = j => { const th = -ARC.half + 2 * ARC.half * j / (ARC.poles - 1); return { th, u: Math.sin(th), o: Math.cos(th) }; };
+// When each pole swings up (ends first, in pairs) and each panel runs out (from its outer pole)
+const RISE = [0.3, 0.55, 0.8, 1.05, 0.8, 0.55, 0.3], RISE_D = 0.36;
+const RUN = [0.72, 0.98, 1.24, 1.24, 0.98, 0.72], RUN_D = 0.42;
+
+// ---------------------------------------------------------------- the hawk's times (show seconds)
+const T = {
+  form: [0.9, 1.9],          // it soaks in beside the frame, in the picture's pose
+  crouch: 2.0, launch: 2.42, // gathers itself, and goes
+  land: 5.78,                // its feet on the finial
+  fold: [6.45, 6.95],        // the wings fold away
+  rouse: [7.05, 7.95],       // it rouses: puffs up, shakes, sleeks down
+  look: 8.0,                 // and turns its head up to the picture
+};
+// Where it comes out: beside the frame's right edge, at the height it is on the page; and the line it flies.
+const OUT = [0.66, 0.2, 1.5];
+const S = 1.3;                     // the hawk's size: 0.55 m from bill to tail, 1.05 m across the wings
+const PATH = [[0.66, 0.2, 1.5], [0.86, 0.66, 1.3], [0.62, 1.12, 1.12], [-0.15, 1.32, 1.04], [-0.95, 1.22, 0.9], [-1.28, 0.8, 0.72], [-0.82, 1.0, 0.56], [-0.34, 1.06, 0.5], [-0.07, 0.95, 0.62]];
+
+lifeFor(76816, {
+  title: /^The Young Emperor Akbar Arrests/,
+  word: 'settle',
+  stage: { out: 1.7, half: 1.5, cam: { dist: 2.4, side: -0.3, height: 0.85, fov: 58, lookU: -0.05, lookOut: 0.6, lookH: 0.97 } },
+  wake: 2, ret: 2.2,
+
+  build(L) {
+    this.done = false; this.ready = false; this.off = 0;
+    const job = this.job = L.slices(this.make(L), () => this.finished(L));
+    this.finish = () => job.finish();
+  },
+  finished(L) {
+    this.done = true; this.ready = true;
+    const G = L.k && L.k.G, r = G && G.renderer;
+    if (r && G.camera && L.group) {
+      const was = L.group.visible; L.group.visible = true;
+      const p = G.warm ? G.warm(L.group) : r.compileAsync ? r.compileAsync(L.group, G.camera, G.scene) : null;
+      if (p && p.then) { this.ready = false; const ok = () => { this.ready = true; }; p.then(ok, ok); setTimeout(ok, 2500); }
+      L.group.visible = was;
+    }
+    this.hideAll();
+  },
+  live() { return this.done === true && this.ready !== false; },
+  *make(L) {
+    const k = LOWMEM ? 0.5 : 1;
+    // his two sheets, a cell at a time
+    const hs = hawkSheet(k); let r; do { r = hs.next(); if (!r.done) yield; } while (!r.done);
+    const hawkTex = this.hawkTex = sheetTexture(r.value);
+    const qs = qanatSheet(k); do { r = qs.next(); if (!r.done) yield; } while (!r.done);
+    const qTex = this.qTex = sheetTexture(r.value);
+    yield;
+    // ---- the materials and meshes
+    const hm = this.hm = cardMaterial(hawkTex, { glow: 0.5 }), qm = this.qm = cardMaterial(qTex, { glow: 0.45, foldOff: 0, pool: 34 });
+    const W = (u, out, h, into = V()) => L.floor(u, out, into).setY(L.y + h);
+    this.W = W;
+    // the wall's layout in the room
+    const poles = [], cloth = [], outs = [];
+    for (let j = 0; j < ARC.poles; j++) {
+      const p = poleAt(j), nu = p.u, no = p.o;
+      const pp = W(ARC.r * p.u + POLE_OUT * nu, ARC.oc + ARC.r * p.o + POLE_OUT * no, 0), cc = W(ARC.r * p.u, ARC.oc + ARC.r * p.o, 0);
+      poles.push([pp.x, pp.z]); cloth.push([cc.x, cc.z]); outs.push([L.tx * nu + L.nx * no, L.tz * nu + L.nz * no]);
+    }
+    const bow = ARC.r * (1 - Math.cos(ARC.half / (ARC.poles - 1)));
+    this.qanat = new Qanat(qm, { poles, cloth, out: outs, y: L.y, bow });
+    this.qanat.mesh.renderOrder = 6; L.add(this.qanat.mesh);
+    yield;
+    this.hawk = new Hawk(hm); this.hawk.mesh.renderOrder = 6; L.add(this.hawk.mesh);
+    this.blobs = L.blobs(1 + ARC.poles + 6, { fade: true });
+    yield;
+    // ---- the line it flies, in the room
+    this.path = flight(PATH.map(([u, o, h]) => W(u, o, h)), { closed: false, tension: 0.5 });
+    this.P = newPose(); this.st = { rise: new Array(ARC.poles).fill(0), run: new Array(ARC.poles - 1).fill(0), from: [0, 0, 0, 1, 1, 1], breath: 0.006, t: 0, sway: V(), perch: PERCH, form: 1, flap: new Array(ARC.poles - 1).fill(0) };
+    this.tmp = { a: V(), b: V(), c: V(), d: V(), e: V(), f: V(), g: V() };
+    this.canvasC = V(L.cx, L.cy, L.cz);
+    this.lastT = -1; this.retFrom = null; this.out = false;
+    // (the frame's sums run a few hundred times now, so the first look is drawn by code the browser has compiled)
+    const E = W(0, 2.8, 0.8);
+    for (let i = 0; i < 240; i++) { this.pose(L, 0.5 + i * 0.04, 0, null, false, E); if (i % 30 === 29) yield; }
+    this.avoid = 0; this.dt = 0;
+  },
+  hideAll() { if (this.hawk) this.hawk.mesh.visible = false; if (this.qanat) this.qanat.mesh.visible = false; if (this.blobs) this.blobs.count = 0; },
+
+  start(L) {
+    this.off = 0; this.lastT = -1; this.retFrom = null; this.hideAll();
+    if (!L.quiet) L.k.say('The hawk flies down.', 3.5);
+  },
+  back(L) {
+    // where it is now, so it can go home from there
+    if (!this.live() || !this.P) { this.retFrom = null; return; }
+    const P = this.P;
+    this.retFrom = { x: P.x, y: P.y, z: P.z, yaw: P.yaw, t: this.lastShow || 0, wing: P.wing, form: P.form };
+  },
+  end() { this.hideAll(); this.retFrom = null; },
+  reset(L) { if (this.done === false && L && L.quiet && this.finish) this.finish(); this.hideAll(); },
+
+  update(L, dt) {
+    const ph = L.phase, showing = ph === 'wake' || ph === 'play', ret = ph === 'return';
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.live() && !(L.quiet && this.done === true)) { if (showing) this.off = L.t; return; }
+    const away = this.out === true; this.out = false;
+    const t = showing ? L.t - (this.off || 0) : (this.lastShow || 0);
+    if (showing) this.lastShow = t;
+    const r = ret ? L.ret * (L.retDur || 2.2) : 0;
+    const E = L.k.G.camera.position; this.dt = dt;
+    this.pose(L, t, r, ret ? this.retFrom : null, away, E);
+    if (!L.quiet) this.sound(L, t, r, ret);
+  },
+
+  // ---------------------------------------------------------------- everything, at show time t (and r into Return)
+  pose(L, t, r, from, away, E) {
+    const calm = L.calm, st = this.st, q = this.qanat, P = this.P, H = this.hawk, W = this.W, tm = this.tmp;
+    // ---- the wall: poles up in pairs from the ends, the cloth runs out after them; at Return it all goes back
+    const back = from ? 1 : 0;
+    for (let j = 0; j < ARC.poles; j++) {
+      const up = ss(t, RISE[j], RISE[j] + RISE_D), over = 0.12 * hump(t, RISE[j] + RISE_D * 0.7, RISE[j] + RISE_D + 0.3) * (calm ? 0.5 : 1);
+      const down = back ? ss(r, 0.75 + (3 - Math.abs(j - 3)) * 0.08, 1.3 + (3 - Math.abs(j - 3)) * 0.08) : 0;
+      st.rise[j] = clamp01(up * (1 + over)) * (1 - down) + (up > 0.999 && over ? 0 : 0);
+    }
+    for (let p = 0; p < ARC.poles - 1; p++) {
+      const run = ss(t, RUN[p], RUN[p] + RUN_D), unrun = back ? ss(r, 0.2 + Math.abs(p - 2.5) * 0.06, 0.75 + Math.abs(p - 2.5) * 0.06) : 0;
+      st.run[p] = run * (1 - unrun);
+      st.flap[p] = 0.035 * Math.exp(-Math.max(0, t - RUN[p] - RUN_D) * 2.5) * (t > RUN[p] ? 1 : 0) * (calm ? 0.5 : 1);
+    }
+    st.t = t + r; st.breath = calm ? 0.004 : 0.007;
+    st.form = (t > 0.05 ? ss(t, 0.15, 0.45) : 0) * (back ? 1 - ss(r, 1.55, 2.15) : 1);
+    // ---- the hawk
+    const vis = this.hawkPose(L, t, r, from, calm, E);
+    // the perch's sway goes into the wall before it is laid
+    q.update(st, E);
+    if (vis && !away) { H.pose(P, E); H.mesh.visible = true; } else H.mesh.visible = false;
+    q.mesh.visible = st.form > 0.002;
+    // ---- shadows: the hawk's (softer and wider the higher it is), each pole's foot, a little under the cloth
+    const b = this.blobs; let n = 0;
+    if (vis && !away) { const hh = Math.max(0, P.y - L.y), k = Math.max(0, 1 - hh / 1.6) * P.form; b.set(n++, P.x, P.z, 0.1 + hh * 0.12, 0.55 * k); }
+    for (let j = 0; j < ARC.poles; j++) { const [px, pz] = q.lay.poles[j]; b.set(n++, px, pz, 0.035, 0.5 * st.rise[j] * st.form); }
+    for (let p = 0; p < ARC.poles - 1; p++) { const c0 = q.lay.cloth[p], c1 = q.lay.cloth[p + 1]; b.set(n++, (c0[0] + c1[0]) / 2, (c0[1] + c1[1]) / 2, 0.24, 0.18 * st.run[p] * st.form); }
+    b.count = n;
+  },
+
+  // The hawk at time t: returns false while there is none.
+  hawkPose(L, t, r, from, calm, E) {
+    const P = this.P, st = this.st, W = this.W, tm = this.tmp, q = this.qanat;
+    const beat = calm ? 2.6 : 5.2;
+    P.s = S; P.puff = 0; P.hTilt = 0; P.twist = 0; P.elR = P.elL = P.sweepR = P.sweepL = P.bendR = P.bendL = P.foldR = P.foldL = null; P.roll = 0;
+    if (t < T.form[0] && !from) return false;
+    // the perch: the middle pole's top, swaying with its weight once it is on it
+    const land = T.land, since = t - land;
+    const sw = since > 0 ? Math.exp(-since * 2.6) * Math.sin(since * TAU * 2.1) * (calm ? 0.022 : 0.034) : 0;
+    const top0 = q.tops[PERCH];
+    // (sway along the way it came in: to the right along the wall, a little out)
+    st.sway.set((L.tx * 0.9 + L.nx * 0.3) * sw, -Math.abs(sw) * 0.15, (L.tz * 0.9 + L.nz * 0.3) * sw);
+    // where its feet will be: the top of the pole once it stands (the pole is raised by then)
+    const perch = tm.a; { const p = poleAt(PERCH); W(ARC.r * p.u + POLE_OUT * p.u, ARC.oc + ARC.r * p.o + POLE_OUT * p.o, this.qanat.poleH + 0.004, perch); perch.add(st.sway); }
+    void top0;
+    // ---- out of the frame: it soaks in where it is on the page, its wings flung up
+    const out = W(OUT[0], OUT[1], OUT[2], tm.b);
+    const inYaw = L.yawOf(-0.35, 1);            // (facing out into the room, a little to the left)
+    let form = ss(t, T.form[0], T.form[1]);
+    if (t < T.launch) {
+      const g = ss(t, T.crouch, T.launch);
+      P.x = out.x; P.y = out.y - 0.03 * hump(t, T.crouch, T.launch + 0.1); P.z = out.z;
+      P.yaw = inYaw; P.pitch = 1.15 - 0.1 * g;
+      // the page's pose: wings high and open, the hands bent back; gathering, they rise higher still
+      const flick = calm ? 0 : 0.06 * Math.sin(t * 3.1) * ss(t, T.form[1] - 0.3, T.form[1]);
+      P.el = 0.3 + 0.15 * g + flick; P.sweep = 0.75 + 0.2 * g; P.bend = 0.3 + 0.15 * g; P.fold = 0.15; P.wing = 1; P.folded = 0;
+      P.fan = 0.75; P.tail = 0.5;
+      P.hYaw = inYaw + 0.9; P.hPitch = -0.1;
+      P.legs = 1; this.feet(P, -0.085 * S, 0.02 * S);
+      P.form = form;
+      return this.retGo(L, P, t, r, from, calm, E);
+    }
+    // ---- the flight: out, round the front of the room, low along the cloth, and up onto the middle pole
+    const t0 = T.launch, t1 = land, tau = clamp01((t - t0) / (t1 - t0));
+    if (t < land) {
+      // (slow off the mark, fast across, slowing into the swoop up to the perch)
+      const s = clamp01(0.42 * tau + 0.58 * (tau * tau * (3 - 2 * tau)) - 0.05 * Math.sin(tau * TAU) * 0.0);
+      const path = this.path;
+      path.at(s, tm.c); path.dir(s, tm.d);
+      // the last stretch: from the path's end onto the perch itself, so it lands exactly on it
+      const lastK = ss(tau, 0.88, 1);
+      tm.c.lerp(tm.e.copy(perch).addScaledVector(this.upFromFeet(P, 0.95), 1), lastK * 0);
+      if (tau > 0.86) { const k2 = ss(tau, 0.86, 1); const body = this.bodyOverFeet(L, perch, tm.f, 0.95); tm.c.lerp(body, k2); }
+      P.x = tm.c.x; P.y = tm.c.y; P.z = tm.c.z;
+      const hd = Math.atan2(tm.d.x, tm.d.z), climb = Math.atan2(tm.d.y, Math.hypot(tm.d.x, tm.d.z));
+      P.yaw = hd; P.roll = -path.bank(s) * 0.55 * (calm ? 0.6 : 1);
+      // flaps and glides: off the mark, across the front, along the cloth; then the swoop and the flare
+      const fl = this.flapAt(t, calm);
+      const flare = ss(tau, 0.84, 0.97);
+      P.pitch = lerp(climb * 0.6 + 0.08, 0.95, flare);
+      const ph = (t - t0) * beat * TAU;
+      const sn = Math.sin(ph);
+      P.el = lerp(lerp(0.12, 0.2 + 0.72 * sn, fl), 0.4 + 0.3 * Math.sin(ph * 1.2), flare);
+      P.bend = lerp(lerp(-0.04, -0.3 * Math.sin(ph - 0.7), fl), 0.25, flare);
+      P.sweep = lerp(lerp(0.02, 0.08 + 0.12 * Math.cos(ph), fl), 0.8, flare);
+      P.fold = lerp(lerp(0.12, 0.38 * Math.max(0, -Math.cos(ph)) * 0.6 + 0.1, fl), 0.1, flare);
+      P.wing = 1; P.folded = 0;
+      // launching: the first beats are the deepest
+      const go = hump(t, t0 - 0.05, t0 + 0.45);
+      P.el += 0.25 * go * sn;
+      P.fan = lerp(0.25, 1, Math.max(flare, go * 0.6)); P.tail = lerp(0.05, 0.55, flare) + 0.1 * go;
+      P.hYaw = hd; P.hPitch = lerp(climb * 0.4, -0.25, flare);
+      // its legs: drawn up as it flies, reaching for the perch as it flares
+      const reach = ss(tau, 0.8, 0.95), tuck = 1 - ss(t, t0 + 0.05, t0 + 0.35);
+      P.legs = Math.max(reach, tuck);
+      if (reach > tuck) { const pf = tm.g.copy(perch); this.feetAt(P, pf, hd); } else this.feet(P, -0.08 * S, 0.02 * S);
+      P.form = 1;
+      return this.retGo(L, P, t, r, from, calm, E);
+    }
+    // ---- on the perch
+    const body = this.bodyOverFeet(L, perch, tm.c, 1);
+    P.x = body.x; P.y = body.y; P.z = body.z;
+    const arriveYaw = L.yawOf(1, 0.12), settleYaw = L.yawOf(0.55, 1);
+    // it turns on the perch, a step at a time, from the way it came in to face a little out into the room
+    const turn = ss(t, T.fold[1] + 0.05, T.fold[1] + 0.55);
+    P.yaw = lerp(arriveYaw, arriveYaw + wrap(settleYaw - arriveYaw), turn);
+    P.pitch = lerp(0.95, 0.98, ss(since, 0, 0.4));
+    // the wings: two braking beats, held up a moment to balance, then folded away over its back
+    const brake = ss(since, 0, 0.05) * (1 - ss(since, 0.5, 0.7));
+    const bp = since * (calm ? 4 : 7) * TAU;
+    const fk = ss(t, T.fold[0], T.fold[1]);
+    P.el = lerp(lerp(0.4 + 0.35 * Math.sin(bp) * brake, 0.3, ss(since, 0.45, 0.65)), -0.35, fk);
+    P.sweep = lerp(lerp(0.8, 0.6, ss(since, 0.45, 0.65)), -1.25, fk); P.bend = lerp(0.2, -0.2, fk); P.fold = lerp(0.15, 1.6, fk); P.twist = 0.9 * fk;
+    P.wing = 1 - ss(t, T.fold[0] + 0.2, T.fold[1]); P.folded = ss(t, T.fold[0] + 0.12, T.fold[1] - 0.05);
+    P.fan = lerp(1, 0.15, ss(since, 0.2, 0.9)); P.tail = lerp(0.55, 0.38, ss(since, 0.2, 0.9));
+    P.legs = 1; this.feetAt(P, perch, P.yaw);
+    // ---- the rouse: it puffs up every feather, shakes from head to tail, and sleeks down (its bell rings)
+    const [ra, rb] = T.rouse, idleRouse = t > T.look + 2 ? ((t - T.look - 2) % 11) : -1;
+    const rz = t < rb + 0.2 ? t - ra : idleRouse > 7 && idleRouse < 8.1 ? idleRouse - 7 : -1;
+    if (rz >= 0 && rz <= 1.1) {
+      P.puff = ss(rz, 0, 0.25) * (1 - ss(rz, 0.75, 1.0));
+      const shake = hump(rz, 0.25, 0.7) * (calm ? 0.45 : 1);
+      P.roll = 0.13 * shake * Math.sin(rz * (calm ? 22 : 44));
+      P.hTilt = 0.22 * shake * Math.sin(rz * (calm ? 26 : 56) + 1);
+      P.tail += 0.05 * shake * Math.sin(rz * 40);
+    }
+    // ---- the head: looking about as it comes in and settles; then up at the picture, at the falconer's glove
+    const lookUp = this.lookAtPicture(L, P, tm.d);
+    const aroundYaw = P.yaw + 0.5 * Math.sin(t * 0.7) - 0.3;
+    let hy = lerp(arriveYaw, aroundYaw, ss(since, 0.4, 1.0)), hp = lerp(-0.25, 0, ss(since, 0.2, 0.6));
+    const up = ss(t, T.look, T.look + 0.6) * (idleRouse >= 0 && idleRouse > 6.4 && idleRouse < 8.4 ? 1 - hump(idleRouse, 6.4, 8.4) : 1);
+    // (after a while it looks about the room, and back up at the picture)
+    const about = t > T.look + 2.5 ? hump(((t - T.look - 2.5) % 11), 0.2, 3.6) : 0;
+    hy = lerp(hy, lookUp.yaw, up); hp = lerp(hp, lookUp.pitch, up);
+    hy = lerp(hy, P.yaw - 0.9 + 0.2 * Math.sin(t * 0.9), about); hp = lerp(hp, -0.05, about);
+    // (never at the eye: if where it would look is near the way to the camera, it looks well to that side instead)
+    const H0 = this.hawk.at.head, camYaw = Math.atan2(E.x - H0.x, E.z - H0.z), dd = wrap(hy - camYaw);
+    const push = Math.abs(dd) < 0.8 ? (dd >= 0 ? 1 : -1) * (0.8 - Math.abs(dd)) * (1 - up) : 0;
+    this.avoid = (this.avoid || 0) + (push - (this.avoid || 0)) * Math.min(1, (this.dt || 0) * 4 + (this.dt ? 0 : 1));
+    P.hYaw = hy + this.avoid; P.hPitch = hp;
+    P.form = 1;
+    return this.retGo(L, P, t, r, from, calm, E);
+  },
+  // (going back: it opens its wings, lifts off and flies up beside the frame, where it soaks back into the page)
+  retGo(L, P, t, r, from, calm, E) {
+    if (!from) return true;
+    const tm = this.tmp, out = this.W(OUT[0], OUT[1], OUT[2], tm.f);
+    const k = ss(r, 0.15, 1.15), beat = (calm ? 2.6 : 5.2) * TAU;
+    // (from where it was to beside the frame, in an arc up and back)
+    const x = lerp(from.x, out.x, k), z = lerp(from.z, out.z, k), y = lerp(from.y, out.y, k) + 0.25 * Math.sin(Math.PI * k) * (1 - Math.abs(from.y - out.y));
+    const opened = ss(r, 0, 0.2);
+    P.x = lerp(P.x, x, ss(r, 0.1, 0.3)); P.y = lerp(P.y, y, ss(r, 0.1, 0.3)); P.z = lerp(P.z, z, ss(r, 0.1, 0.3));
+    P.wing = Math.max(P.wing, opened); P.folded = P.folded * (1 - opened);
+    const sn = Math.sin(r * beat);
+    P.el = lerp(P.el, 0.5 + 0.6 * sn, opened * (1 - ss(r, 1.1, 1.4))) ; P.sweep = lerp(P.sweep, 0.05, opened); P.bend = lerp(P.bend, -0.2 * Math.sin(r * beat - 0.7), opened); P.fold = lerp(P.fold, 0.15, opened); P.twist = P.twist * (1 - opened);
+    const hd = Math.atan2(out.x - from.x, out.z - from.z);
+    P.yaw = lerp(P.yaw, hd, ss(r, 0.1, 0.4)); P.pitch = lerp(P.pitch, 0.5, ss(r, 0.1, 0.4)); P.hYaw = P.yaw; P.hPitch = 0;
+    P.legs = Math.min(P.legs, 1 - ss(r, 0.25, 0.5));
+    P.form = Math.min(P.form, 1 - ss(r, 1.0, 1.6));
+    return P.form > 0.003;
+  },
+  flapAt(t, calm) {
+    // flap-flap-flap and glide, as a hawk goes: [from, to] of each burst of wingbeats
+    const B = [[2.35, 3.2], [3.7, 4.3], [4.85, 5.2]];
+    let f = 0; for (const [a, b] of B) f = Math.max(f, ss(t, a - 0.08, a + 0.05) * (1 - ss(t, b - 0.05, b + 0.08)));
+    return f;
+  },
+  // where its feet are, under its belly (dx forward of the body's middle, down by its legs' reach)
+  feet(P, down, fwd) {
+    const cy = Math.cos(P.yaw), sy = Math.sin(P.yaw), rx = -cy, rz = sy;
+    for (let j = 0; j < 2; j++) { const sd = j ? 1 : -1; P.feet[j][0] = P.x + sy * fwd + rx * sd * 0.024 * S; P.feet[j][1] = P.y + down; P.feet[j][2] = P.z + cy * fwd + rz * sd * 0.024 * S; }
+  },
+  feetAt(P, p, yaw) {
+    const cy = Math.cos(yaw), rx = -cy, rz = Math.sin(yaw);
+    for (let j = 0; j < 2; j++) { const sd = j ? 1 : -1; P.feet[j][0] = p.x + rx * sd * 0.014 * S; P.feet[j][1] = p.y; P.feet[j][2] = p.z + rz * sd * 0.014 * S; }
+  },
+  upFromFeet(P, k) { return this.tmp.g.set(0, 0.1 * k, 0); },
+  // the body's middle when its feet are at p and it sits upright (its legs 0.075 under its hips)
+  bodyOverFeet(L, p, into, k) {
+    void L; void k;
+    const P = this.P, cp = Math.cos(0.95), sp = Math.sin(0.95), sy = Math.sin(P.yaw), cy = Math.cos(P.yaw);
+    // the hip, from the body's middle: back 0.012 along the body and down 0.03 from its back (see Hawk.pose)
+    const fh = (-0.012 * cp + 0.03 * sp) * S, fy = (-0.012 * sp - 0.03 * cp) * S;
+    return into.set(p.x - sy * fh, p.y + 0.075 * S - fy, p.z - cy * fh);
+  },
+  // the yaw and pitch from its head to the picture's middle
+  lookAtPicture(L, P, into) {
+    const H = this.hawk.at.head, dx = L.cx - H.x, dy = L.cy - 0.1 - H.y, dz = L.cz - H.z;
+    const out = this._look || (this._look = { yaw: 0, pitch: 0 });
+    out.yaw = Math.atan2(dx, dz); out.pitch = Math.atan2(dy, Math.hypot(dx, dz)); void into; void P;
+    return out;
+  },
+
+  // ---------------------------------------------------------------- sound: only what is in front of you
+  // (no music: the poles knocked upright, the cloth, the wings, the falconer's bell)
+  sound(L, t, r, ret) {
+    const v = L.voice(); v.place();
+    const was = this.lastT; this.lastT = ret ? 100 + r : t;
+    if (was < 0) return;
+    const now = this.lastT, calm = L.calm, soft = calm ? 0.55 : 1;
+    if (!ret) {
+      for (let j = 0; j < ARC.poles; j++) if (crossed(was, now, RISE[j] + RISE_D) && (j <= 3)) this.knock(v, j, soft, calm);
+      for (let p = 0; p < 3; p++) if (crossed(was, now, RUN[p] + 0.05)) noise(v, 0, { d: 0.45, vol: 0.012 * soft, bp: 900, q: 0.6, attack: calm ? 0.12 : 0.05 });
+      // the wings: a soft beat of air at each downstroke while it flaps
+      const beat = calm ? 2.6 : 5.2;
+      if (now > T.launch - 0.1 && now < T.land + 0.6) {
+        const k0 = Math.floor((was - T.launch) * beat), k1 = Math.floor((now - T.launch) * beat);
+        if (k1 > k0 && (this.flapAt(now, calm) > 0.5 || (now > T.land && now < T.land + 0.5))) noise(v, 0, { d: 0.14, vol: 0.02 * soft, lp: 700, hp: 120, attack: calm ? 0.04 : 0.015 });
+      }
+      if (crossed(was, now, T.land)) { this.bell(v, 1, calm); noise(v, 0, { d: 0.09, vol: 0.016 * soft, bp: 1600, q: 1.4, attack: 0.004 }); }
+      if (crossed(was, now, T.rouse[0] + 0.3)) { this.bell(v, 0.8, calm); this.bell(v, 0.6, calm, 0.12); noise(v, 0, { d: 0.45, vol: 0.012 * soft, bp: 2400, q: 0.7, attack: 0.05 }); }
+      const idle = now > T.look + 2 ? (now - T.look - 2) % 11 : -1, idleW = was > T.look + 2 ? (was - T.look - 2) % 11 : -1;
+      if (idle >= 7.3 && idleW < 7.3 && idleW >= 0) { this.bell(v, 0.6, calm); noise(v, 0, { d: 0.4, vol: 0.009 * soft, bp: 2400, q: 0.7, attack: 0.05 }); }
+    } else {
+      if (crossed(was, now, 100.15)) { this.bell(v, 0.7, calm); noise(v, 0, { d: 0.2, vol: 0.018 * soft, lp: 700, hp: 120, attack: 0.03 }); }
+    }
+  },
+  knock(v, j, soft, calm) {
+    // a tent pole set upright: a dull wooden knock on the floor
+    const f = 150 + j * 6;
+    v.note(f, 0.12, { vol: 0.05 * soft, type: 'triangle', attack: calm ? 0.02 : 0.004, to: f * 0.8 });
+    noise(v, 0, { d: 0.05, vol: 0.02 * soft, bp: 900, q: 1.5, attack: calm ? 0.01 : 0.002 });
+  },
+  bell(v, loud, calm, at = 0) {
+    // a falconer's hawk bell: small, high and bright, two notes a little apart
+    const vol = 0.012 * loud * (calm ? 0.55 : 1);
+    v.note(3380, 0.5, { at, vol, type: 'sine', attack: calm ? 0.02 : 0.003 });
+    v.note(4710, 0.35, { at: at + 0.012, vol: vol * 0.6, type: 'sine', attack: calm ? 0.02 : 0.003 });
+    v.note(2840, 0.4, { at: at + 0.07, vol: vol * 0.7, type: 'sine', attack: calm ? 0.02 : 0.003 });
+  },
+});

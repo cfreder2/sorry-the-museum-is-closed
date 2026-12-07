@@ -55,6 +55,7 @@ import './escape/sunfleck.js';
 import './escape/lizard.js';
 import './escape/stag.js';
 import './escape/crane.js';
+import './escape/hawk.js';
 // (Seurat's monkey is not an escapee. Its getting-out is the chase in src/life/27992-la-grande-jatte.js (under the bench in 240, away to
 // the Director's whiteboard, back on its lead), and that monkey is the only one there is. The first test of it as an
 // escapee, escape/monkey.js, would have put a second monkey in the building: nothing imported it, and it is gone.)
@@ -84,7 +85,9 @@ const QUIET = new Set(['G202', 'G209', 'G211', 'G218', 'G222', 'G223', 'G241', '
 // into the R2-w corridor a loose thing may pass along.
 // And in Gallery 105, where the Joyous Banquet's stag gets out (escape/stag.js): the Ksitigarbha Bodhisattva with Assembly
 // and the three Buddhas; and next door in 132, Zhenwu with the Eight Trigrams.
-const QUIET_WORKS = [14574, 35688, 31173, 242449, 239143, 78290, 4652, 37698, 18202, 154057];
+// And in Gallery 141, where the Akbarnama page's hawk gets out (escape/hawk.js): the six gods in their cases there (Shiva
+// Nataraja, the cow and calf, Ganesha, Vishnu on Garuda, Harihara, Varaha); it keeps its distance from each.
+const QUIET_WORKS = [14574, 35688, 31173, 242449, 239143, 78290, 4652, 37698, 18202, 154057, 24548, 153244, 130706, 99489, 130604, 153539];
 
 const _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _col = new THREE.Color(), _vp = new THREE.Vector4();
 const UP = new THREE.Vector3(0, 1, 0);
