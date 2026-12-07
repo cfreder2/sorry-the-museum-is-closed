@@ -49,7 +49,7 @@ escapeFor(64724, {
     const mat = B.mat = cardMaterial({ map: atlasTexture(), mask: MASK }), mu = mat.userData.u;
     mu.uLight.value.set(0, -1, 0); mu.uGold.value.copy(col('#e0a048', 0.2)); mu.uWaterTone.value.copy(col('#1c1007', 0.15)); mu.uForm.value = 1; mu.uMist.value = 0;
     const C = B.C = new Cards(low ? 320 : 400, mat, low);
-    const hc = { body: col('#24150a', 0.1), back: col('#33210f', 0.12), belly: col('#2a1a0c', 0.1), plume: col('#3a2814', 0.12), bill: col('#4a3418', 0.15), leg: col('#2a1b0e', 0.1), wing: col('#2e1d0e', 0.12) };
+    const um = col('#24150a', 0.1), hc = { body: um, back: um, belly: um, plume: um, bill: col('#4a3418', 0.15), leg: um, wing: um };      // (one dark umber, as his heron is one dark blot; the bill a little warmer)
     B.H = new Heron(C, { K, colors: hc, low, seed: 64724 });
     C.mesh.count = C.used; C.done(); C.mesh.renderOrder = 6; group.add(C.mesh);
     // its water: dark, the gold lying in it, a ring from each step
@@ -99,7 +99,7 @@ escapeFor(64724, {
     for (let j = 0; j < 6; j++) P.neck[j] = B.from[j] + (P.neck[j] - B.from[j]) * ew;
     if (moving) for (let j = 0; j < 6; j++) B.from[j] = P.neck[j];
     const hunch = !moving && !lit && cur[0] === 'hunch' ? e : 0;
-    P.fluff = hunch; P.pitch = 0.3 + 0.2 * hunch + 0.25 * B.lit - 0.08 * go; P.by = 0.31 - 0.012 * hunch;
+    P.fluff = hunch; P.short = hunch; P.pitch = 0.3 + 0.2 * hunch + 0.25 * B.lit - 0.08 * go; P.by = 0.31 - 0.012 * hunch;
     // the wings: now and then half opened and settled again
     const wo = cur[3] === 'wings' && !moving && !lit ? Math.sin(Math.PI * Math.min(1, B.it / 2)) * (calm ? 0.35 : 0.5) : 0;
     B.wing += (wo - B.wing) * Math.min(1, dt * 4); P.wing = B.wing; P.fan = B.wing; P.droop = 0.1; mu.uOpen.value = B.wing;

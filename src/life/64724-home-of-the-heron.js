@@ -37,7 +37,7 @@
 // edges of its body and head caught by the light behind it; its neck, legs and bill take none.
 //
 // Where it reaches: the marsh from 1.0 m left to 1.0 m right of the picture's middle, out to 1.6 m; the heron (about
-// 0.8 m to its crown drawn up, about 0.65 m settled) between 0.2 m left and 0.24 m right of
+// 0.85 m to its crown drawn up, about 0.68 m settled) between 0.2 m left and 0.24 m right of
 // the middle and between 0.24 and 0.92 m out, its open wings 1.15 m across and 0.3 to 0.6 m up, everything far below the
 // picture's foot (1.24 m) and its label. Where it opens its wings it is a metre out, so from the game's Low and Inside
 // cameras near it on the floor it may stand in front of the picture as a visitor would; nothing within 40 cm of the wall
@@ -181,7 +181,7 @@ lifeFor(64724, {
     const mu = mat.userData.u; mu.uFloor.value = L.y; mu.uMaskO.value.copy(L.floor(0, 0)); mu.uAx.value.set(L.tx, L.tz, L.nx, L.nz);
     mu.uLight.value.set(-L.nx, 0.25, -L.nz).normalize(); mu.uGold.value.copy(col('#e0a048', 0.2)); mu.uWaterTone.value.copy(col('#1c1007', 0.15));
     const C = this.cards = new Cards(n, mat, low); C.floorY = L.y;
-    const hc = { body: col('#24150a', 0.1), back: col('#33210f', 0.12), belly: col('#2a1a0c', 0.1), plume: col('#3a2814', 0.12), bill: col('#4a3418', 0.15), leg: col('#2a1b0e', 0.1), wing: col('#2e1d0e', 0.12) };
+    const um = col('#24150a', 0.1), hc = { body: um, back: um, belly: um, plume: um, bill: col('#4a3418', 0.15), leg: um, wing: um };      // (one dark umber, as his heron is one dark blot; the bill a little warmer)
     this.heron = new Heron(C, { K, colors: hc, low, seed: 64724 });
     yield;
     // the brush, as he paints it: dark soft mounds with a few blades standing out of them; and their reflections
@@ -325,8 +325,8 @@ lifeFor(64724, {
     P.head = -0.05 + 0.08 * tall - 0.04 * go;
     // as he painted it, before and after: settled, its body tipped tail down, its legs straight under it, its neck short
     const squat = Math.max(1 - alert, hunch) * (1 - tall) * (1 - go);
-    P.pitch = lerp(0.42, 0.32, alert) * (1 - squat) * (1 - tall) + 0.35 * squat + 0.7 * tall * (1 - hunch) - 0.08 * go;      // (about 20 degrees tail down)      // (nose up: the tail down, as a heron stands)
-    P.fluff = Math.max(1 - alert, hunch) * (1 - go);
+    P.pitch = lerp(0.42, 0.32, alert) * (1 - squat) * (1 - tall) + 0.35 * squat + 0.7 * tall * (1 - hunch) - 0.08 * go;      // (nose up: about 20 degrees tail down, as a heron stands)
+    P.fluff = Math.max(1 - alert, hunch) * (1 - go); P.short = squat;
     P.by = lerp(0.3, 0.315, alert) + 0.008 * squat + 0.012 * tall + bob / K;      // (settled, high enough that the legs stand nearly straight)
     P.plant = squat;      // (settled, its feet under it and its legs nearly straight)
     // the wings: open wide in the light, a while; then folded
