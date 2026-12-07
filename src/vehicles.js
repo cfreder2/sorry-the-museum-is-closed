@@ -630,7 +630,7 @@ export class Car {
     }
 
     const push = this._push;
-    if (confine(this.plan, this.pos, this.radius, false, push)) {
+    if (confine(this.plan, this.pos, this.radius, false, push, this.ghost)) {      // (ghost: being eased out from under something, src/shelves.js _free: the walls only)
       const l = Math.hypot(push.x, push.z);
       if (l > 1e-6) {
         const nx = push.x / l, nz = push.z / l;
@@ -647,7 +647,7 @@ export class Car {
       const fx2 = Math.sin(this.yaw), fz2 = Math.cos(this.yaw), q = this._pq || (this._pq = { x: 0, y: 0, z: 0 }), pp = this._pp || (this._pp = { x: 0, y: 0, z: 0 });
       q.x = this.pos.x + fx2 * o; q.y = this.pos.y; q.z = this.pos.z + fz2 * o;
       const ox = q.x, oz = q.z;
-      if (confine(this.plan, q, r, false, pp)) {
+      if (confine(this.plan, q, r, false, pp, this.ghost)) {
         const mx = q.x - ox, mz = q.z - oz, l = Math.hypot(mx, mz);
         this.pos.x += mx; this.pos.z += mz;
         if (l > 1e-6) { const into = (this.vel.x * mx + this.vel.z * mz) / l; if (into < 0) { this.vel.x -= mx / l * into * 1.2; this.vel.z -= mz / l * into * 1.2; this.bump = Math.max(this.bump, -into); } }
@@ -985,7 +985,7 @@ export class Drone {
     const head = headAt(this.plan, this.pos.x, this.pos.z, Math.min(this.pos.y, sy)) - 0.2;
     if (this.pos.y > head && head > floor + 0.1 && sy <= head + 0.12 && !(this._free > 0)) { this.pos.y = head; if (this.vel.y > 0) { this.bump = this.vel.y; this.vel.y = 0; } }
     const push = this._push;
-    if (confine(this.plan, this.pos, this.radius, true, push)) {
+    if (confine(this.plan, this.pos, this.radius, true, push, this.ghost)) {
       const l = Math.hypot(push.x, push.y, push.z);
       if (l > 1e-6) {
         const nx = push.x / l, ny = push.y / l, nz = push.z / l;

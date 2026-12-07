@@ -20,9 +20,10 @@
 import { feature, features } from './features.js';
 import { SHELF } from './shelfplan.js';
 import { shut as shutCells } from './guardplan.js';
+import { solidsNear, groundAt } from './plan.js';
 
 const { H, D, LEVELS, POST } = SHELF;
-const KEY = 'after-hours.shelves';
+export const KEY = 'after-hours.shelves';
 const GRAV = 9.8, HC = 1.05;                       // (its weight sits this high, laden)
 const I_K = (H * H + D * D) / 3;                   // its moment about a bottom edge, for each unit of weight
 const TH_C = Math.atan2(D / 2, HC);                // past this, it is over its balance
@@ -30,6 +31,7 @@ const W_CRIT = Math.sqrt(2 * GRAV * (Math.hypot(HC, D / 2) - HC) / I_K);      //
 const UP = 0.12;                                   // tilted less than this, it is still standing (its decks and uprights are where they were)
 const OFF = -1e4;                                  // a part taken away: put far below everything (its height, not where it is, so the plan's squares need not know)
 const STEP = 1 / 120;
+const PIN = 0.6;                                   // held inside something this long (s), a toy is eased out (_free)
 
 // What things on a deck do when it tilts: how far over before each kind goes (radians; less for things higher up, and a
 // little either side for each), and how hard they are thrown when they go.
@@ -133,6 +135,7 @@ feature({
     const here = k.inRoom(this.rooms, 1.5);
     if (G.t - (this.prev.t ?? -9) > 0.2) this.prev.ok = false;      // (what the toy was doing when this last looked is too long ago to go by)
     if (here) { this._hits(k, v, dt); if (v.kind === 'car') this._tricks(k, v); }
+    if (here || this.ease) this._free(k, v, dt);
     this.prev.x = v.vel.x; this.prev.z = v.vel.z; this.prev.ok = true; this.prev.t = G.t;
     if (L) this.mat.emissiveIntensity = 0.05 + 0.3 * (L._lum || 0);
     // the units that are moving
@@ -140,7 +143,7 @@ feature({
       for (let t = dt; t > 1e-6; t -= STEP) { const h = Math.min(STEP, t); for (const u of this.units) if (u.state === 'move') this._step(u, h); for (let it = 0; it < 3; it++) for (const u of this.units) if (u.state === 'move' && Math.abs(u.th) > 1e-4) this._contacts(k, u); }
       for (const u of this.units) if (u.state === 'move') { this._shed(u, L); this._draw(u); this._settle(k, u, dt); u.was = u.th; }
     }
-    if (this.saveAt && G.t > this.saveAt && !this.busy && !(L && L.moving.length)) { this.saveAt = 0; this._save(k); }
+    if (this.saveAt && G.t > this.saveAt && !this.busy && !(L && L.moving.length) && !(G.carts && G.carts.awake.length)) { this.saveAt = 0; this._save(k); }
     this.sndN = 0;
   },
 
@@ -290,19 +293,54 @@ feature({
     let d0 = Infinity, d1 = -Infinity, y1 = 0;
     for (const [d, y] of [[0, 0], [D, 0], [0, H], [D, H]]) { const rd = d - pd, dd = pd + rd * ca + y * sa * s, yy = -rd * sa * s + y * ca; d0 = Math.min(d0, dd); d1 = Math.max(d1, dd); y1 = Math.max(y1, yy); }
     const xs = [], zs = []; for (const d of [d0, d1]) for (const uu of [-u.w / 2, u.w / 2]) { xs.push(u.x + u.ux * uu + u.fx * d); zs.push(u.z + u.uz * uu + u.fz * d); }
-    const R = u.R, box = { x0: Math.max(R.x0, Math.min(...xs)), x1: Math.min(R.x1, Math.max(...xs)), z0: Math.max(R.z0, Math.min(...zs)), z1: Math.min(R.z1, Math.max(...zs)), y0: u.y, y1: u.y + Math.min(y1, H), fit: true, shelf: u.id, fallen: true };
+    const R = u.R, box = { x0: Math.max(R.x0, Math.min(...xs)), x1: Math.min(R.x1, Math.max(...xs)), z0: Math.max(R.z0, Math.min(...zs)), z1: Math.min(R.z1, Math.max(...zs)), y0: u.y, y1: u.y + Math.min(y1, H), fit: true, shelf: u.id, fallen: true, soft: true };      // (soft: a toy whose middle is in it is not thrown out of it, but eased out: _free)
     if (u.low) { u.low.y0 = u.low.y1 = OFF; }
     k.plan.obstacles.push(box); this.added.push(box); u.low = box;
-    // a toy under it as it comes to rest is put beside it, on whichever side is nearest and open: never boxed in
+    // a toy under it as it comes to rest is eased out from under it straight away, to the nearest open floor (_free): never boxed in
     const v = k.v, r = (v.radius || 0.19) + 0.03, p = v.pos;
-    if (v.kind === 'car' && p.y < box.y1 && p.y > box.y0 - 0.3 && p.x > box.x0 - r && p.x < box.x1 + r && p.z > box.z0 - r && p.z < box.z1 + r) {
-      const open = (x, z) => x > R.x0 + r && x < R.x1 - r && z > R.z0 + r && z < R.z1 - r && !this.added.some(q => q.y1 > R.y + 0.05 && x > q.x0 - r && x < q.x1 + r && z > q.z0 - r && z < q.z1 + r);
-      const to = [[box.x0 - r - 0.02, p.z], [box.x1 + r + 0.02, p.z], [p.x, box.z0 - r - 0.02], [p.x, box.z1 + r + 0.02]].filter(([x, z]) => open(x, z)).sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.z) - Math.hypot(b[0] - p.x, b[1] - p.z))[0];
-      if (to) { p.x = to[0]; p.z = to[1]; }
-    }
+    if (p.y < box.y1 && p.y > box.y0 - 0.3 && p.x > box.x0 - r && p.x < box.x1 + r && p.z > box.z0 - r && p.z < box.z1 + r) this.pin = Math.max(this.pin || 0, PIN);
     // the robots' floor: those cells are shut now (src/guardplan.js; the map's ways see it for themselves, src/landway.js)
     const gd = features.find(f => f.id === 'guards');
     for (const b of (gd && gd.bots) || []) if (b.P && b.P.grid) try { shutCells(b.P.grid, [box]); } catch (e) { /* a grid elsewhere */ }
+  },
+
+  // ---- never trapped ----
+  // A toy pinned under or between what has come down (its middle inside a block, or pressed well into one, for longer than PIN,
+  // whatever it does) is eased out to the nearest open floor: slid there, a few metres a second, through what is in the way, and
+  // given back. (The walls are never in question: the plan's confine() keeps it in the room whatever pushes it, src/plan.js.)
+  _free(k, v, dt) {
+    const p = v.pos, r = v.radius || 0.19, G = k.G;
+    if (this.ease) {
+      const e = this.ease, dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz), s = Math.min(d, Math.min(3.2, 0.6 + 7 * d) * dt);
+      e.t += dt;
+      if (d < 0.005 || e.t > 2 || G.held || G.ride) { this.ease = null; v.ghost = false; this.pin = 0; this.freed = (this.freed || 0) + 1; return; }
+      p.x += dx / d * s; p.z += dz / d * s; v.vel.x *= 0.5; v.vel.z *= 0.5;
+      return;
+    }
+    const us = this.byRoom.get(G.roomId);
+    if (G.held || G.ride || !us) { this.pin = 0; return; }
+    const R = us[0].R, nr = this.pinNear || (this.pinNear = new Map()), L = nr.get(R.id) || (nr.set(R.id, solidsNear(k.plan, R, 2.6).filter(o => !o.climb)), nr.get(R.id));      // (made before anything has fallen: what falls is this.added)
+    const y0 = v.kind === 'drone' ? p.y - 0.12 : p.y, y1 = v.kind === 'drone' ? p.y + 0.12 : p.y + 0.24, deep = r - 0.07;
+    let held = false;
+    for (let pass = 0; pass < 2 && !held; pass++) for (const o of pass ? this.added : L) {
+      if (o.y1 <= y0 + 0.02 || o.y0 >= y1 || (o.gate && o.gate.off)) continue;
+      const cx = p.x < o.x0 ? o.x0 : p.x > o.x1 ? o.x1 : p.x, cz = p.z < o.z0 ? o.z0 : p.z > o.z1 ? o.z1 : p.z;
+      if ((cx - p.x) ** 2 + (cz - p.z) ** 2 < deep * deep) { held = true; break; }
+    }
+    this.pin = held ? (this.pin || 0) + dt : 0;
+    if (this.pin < PIN) return;
+    const to = this._open(k, R, p, r, L);
+    if (to) { this.ease = { x: to[0], z: to[1], t: 0 }; v.ghost = true; } else this.pin = 0;
+  },
+  // The nearest floor a toy can stand on, clear of everything: rings round it, nearest first.
+  _open(k, R, p, r, L) {
+    const m = r + 0.06, y = R.y, ok = (x, z) => {
+      if (x < R.x0 + m || x > R.x1 - m || z < R.z0 + m || z > R.z1 - m) return false;
+      for (let pass = 0; pass < 2; pass++) for (const o of pass ? this.added : L) if (o.y1 > y + 0.05 && o.y0 < y + 0.3 && !(o.gate && o.gate.off) && x > o.x0 - m && x < o.x1 + m && z > o.z0 - m && z < o.z1 + m) return false;
+      return Math.abs(groundAt(k.plan, x, z, y + 0.3) - y) < 0.05;
+    };
+    for (let rad = 0.2; rad < 4.5; rad += 0.15) for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, x = p.x + Math.sin(a) * rad, z = p.z + Math.cos(a) * rad; if (ok(x, z)) return [x, z]; }
+    return null;
   },
 
   // ---- jumping through one, or over it ----
@@ -379,9 +417,9 @@ feature({
 
   // ---- a new night, a new game, and what is kept between visits ----
   _save(k) {
-    const L = k.G.loose; if (!L) return;
+    const L = k.G.loose, C = k.G.carts; if (!L) return;
     const units = this.units.filter(u => u.th !== 0).map(u => [u.i, Math.round(u.th * 1e4) / 1e4, u.state === 'down' ? 2 : 1]);
-    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, made: k.plan.made, n: this.units.length, ns: L.stock.length, units, stock: L.stockState() })); } catch { /* a private window: it lasts the visit */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, made: k.plan.made, n: this.units.length, ns: L.stock.length, units, stock: L.stockState(), nc: C ? C.bodies.length : 0, carts: C ? C.state() : [] })); } catch { /* a private window: it lasts the visit */ }      // (carts: what is on wheels, the crates and pallets, src/carts.js)
   },
   reset(k) {
     if (!this.units || !this.units.length) return;
@@ -389,7 +427,7 @@ feature({
     const P = k.plan;
     if (this.added.length) { const gone = new Set(this.added), A = P.obstacles; let w = 0; for (let i = 0; i < A.length; i++) if (!gone.has(A[i])) A[w++] = A[i]; A.length = w; this.added.length = 0; }      // (in place: others hold the list)
     for (const u of this.units) { u.th = 0; u.om = 0; u.state = 'rest'; u.low = null; u.on = null; u.side = null; u.cross = null; u.still = 0; if (u.gone) { u.gone = true; this._rest0(u); } u.items = (k.G.loose ? k.G.loose.stock.filter(b => b.unit === u.id) : []); }
-    this.busy = 0; this.saveAt = 0;
+    this.busy = 0; this.saveAt = 0; this.pin = 0; if (this.ease) { this.ease = null; if (k.v) k.v.ghost = false; }
     // and then as it was left, if it was
     let sv = null; try { sv = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { sv = null; }
     if (sv && sv.v === 1 && sv.made === P.made && sv.n === this.units.length && k.G.loose && sv.ns === k.G.loose.stock.length) {

@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { groundAt, keepClear, solidsNear, GRAVITY } from './plan.js';
+import { groundAt, keepClear, solidsNear, confine, GRAVITY } from './plan.js';
 import { stockShape } from './stockshapes.js';
 
 // (A table has a `foot`: something low enough goes under the top and meets only that.)
@@ -363,7 +363,7 @@ export class Loose {
   _stockStep(dt, movers, v, here) {
     for (const m of this.stockMeshes) { const R = m.userData.room; m.visible = v.pos.x > R.x0 - 16 && v.pos.x < R.x1 + 16 && v.pos.z > R.z0 - 16 && v.pos.z < R.z1 + 16 && Math.abs(v.pos.y - R.y) < 4; }
     dt = Math.min(dt, 0.05);
-    for (let k = 0; k < movers.length; k++) { const m = movers[k]; for (const s of here) if (s.stock) this._stockHit(s, m, k === 0 ? v : null); }
+    for (let k = 0; k < movers.length; k++) { const m = movers[k]; for (const s of here) if (s.stock) this._stockHit(s, m, k === 0 && !v.ghost ? v : null); }
     const mv = this.moving; if (!mv.length) return;
     let w = 0;
     for (let i = 0; i < mv.length; i++) { const b = mv[i]; if (b.rest) continue; this._stockMove(b, dt); if (!b.rest) mv[w++] = b; }
@@ -426,6 +426,8 @@ export class Loose {
       this._clear(b); this._place(b);
     }
   }
+  // Whatever has stopped the toy (a heavy thing it ran into) has pushed it back: never into a wall. The walls have the last word.
+  _walls(v, x0, z0) { if (v.pos.x !== x0 || v.pos.z !== z0) confine(this.plan, v.pos, v.radius, v.kind === 'drone', null, true); }
   _wake(b) {
     if (!b.rest) return; b.rest = false; this.awake++; b.set.awake++;
     for (const o of b.set.list) if (o !== b && o.rest && Math.abs(o.x - b.x) < 0.12 && Math.abs(o.z - b.z) < 0.12 && o.y > b.y) this._wake(o);      // what was stacked on it comes down too
@@ -441,8 +443,9 @@ export class Loose {
     const near = here.length > 0;
     for (const k in this.meshes) { const m = this.meshes[k]; m.visible = Math.abs(v.pos.y - m.userData.level) < 9; }
     { const s = here[0], st = s && this.museum.rooms[s.R.id], k = st && st.lum ? st.lum.value : s && !this.museum.rooms[s.R.id] ? 0.6 : this._lum || 0; this._lum = k; this.mat.emissiveIntensity = this.glaze.emissiveIntensity = this.bronze.emissiveIntensity = 0.05 + 0.3 * k; }
+    const x0 = v.pos.x, z0 = v.pos.z;
     if (this.stock.length) this._stockStep(dt, movers, v, here);
-    if (!near && !this.awake) return;
+    if (!near && !this.awake) { this._walls(v, x0, z0); return; }
     dt = Math.min(dt, 0.05);
     const knock = this._knock || (this._knock = (f, heavy) => { const t = performance.now(); if (this.sound && t - (this._kt || 0) > 70) { this._kt = t; this.sound.knock(f, heavy); } });
     const S = this._S, O = this._SO;
@@ -462,7 +465,7 @@ export class Loose {
         const d = Math.sqrt(d2) || 0.01, nx = dx / d, nz = dz / d, into = m.vx * nx + m.vz * nz, M = T.m, heavy = M > 2;
         if (heavy && into < 1.6) {
           // Too slow to shift it: it is the toy that stops. (And a nudge, so a car leaning on a table does creep it along.)
-          if (k === 0 && v) { v.pos.x -= nx * (rr - d); v.pos.z -= nz * (rr - d); if (into > 0) { v.vel.x -= nx * into; v.vel.z -= nz * into; } }
+          if (k === 0 && v && !v.ghost) { v.pos.x -= nx * (rr - d); v.pos.z -= nz * (rr - d); if (into > 0) { v.vel.x -= nx * into; v.vel.z -= nz * into; } }
           if (into > 0.5) { b.vx += nx * into * 0.25; b.vz += nz * into * 0.25; this._wake(b); }
           continue;
         }
@@ -470,7 +473,7 @@ export class Loose {
         // Shoved against a wall or a column, it goes no further, and nor does whatever is shoving it.
         if (this._clear(b, S)) {
           const back = -(this._out.x * nx + this._out.z * nz);
-          if (back > 1e-3 && k === 0 && v) { v.pos.x -= nx * back; v.pos.z -= nz * back; if (into > 0) { v.vel.x -= nx * into; v.vel.z -= nz * into; } }
+          if (back > 1e-3 && k === 0 && v && !v.ghost) { v.pos.x -= nx * back; v.pos.z -= nz * back; if (into > 0) { v.vel.x -= nx * into; v.vel.z -= nz * into; } }
         }
         if (into < 0.15) { if (b.rest) this._place(b); continue; }
         const give = 1.25 / (0.35 + M);
@@ -486,6 +489,7 @@ export class Loose {
         if (into > 0.8) { knock(into, heavy); if (this.onHit) this.onHit(b, into); }
       }
     }
+    this._walls(v, x0, z0);
     if (!this.awake) return;
     // 2. whatever is on the move
     for (const s of this.setList) { if (!s.awake) continue;
