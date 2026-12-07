@@ -97,3 +97,4 @@ import './210513-holi-festival.js';  // 141  India (Murshidabad), Holi Festival 
 import './14586-poets-garden.js';    // 398  van Gogh, The Poet's Garden: autumn
 import './64029-bouquet-earthenware-vase.js'; // 230  Brueghel, Bouquet of Flowers in an Earthenware Vase: alight
 import './71573-a-holiday.js';     // 191  Potthast, A Holiday: wash
+import './94126-still-life-with-monkey.js'; // 234e Oudry, Still Life with Monkey, Fruits, and Flowers: snatch
