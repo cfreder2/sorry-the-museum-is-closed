@@ -568,7 +568,14 @@ export class Hawk {
     const N = v.N.subVectors(E, H).normalize();
     const Y = v.Y.copy(Uh).addScaledVector(N, -Uh.dot(N)); if (Y.lengthSq() < 1e-8) Y.set(0, 1, 0); Y.normalize();
     const X = v.X.crossVectors(Y, N).normalize();
-    const ca = Fh.dot(N), hside = sm(Math.min(1, 1.55 * Math.acos(Math.min(1, Math.abs(ca))) / (Math.PI / 2)));
+    // (which of its cells the eye sees, from the head's own axes: its side in profile as far as the eye is off the head's
+    // middle plane (|N . Rh|), its face or the back of it as far as the eye is in front of it or behind it (N . Fh). The
+    // profile is laid with its bill along the head's forward axis as the eye sees it, so it turns over (to show the
+    // other side of the head) exactly where the eye crosses the head's middle plane: there the profile's weight is
+    // nothing, and the face and the back are drawn the same both ways, so no flip is ever seen. And where the face
+    // gives way to the back (N . Fh = 0) the profile is all there is.)
+    const Rh = v.tmp2.crossVectors(Fh, Uh).normalize(), sideW = Math.abs(N.dot(Rh)), ca = Fh.dot(N);
+    const hside = sm(Math.max(0, Math.min(1, Math.max(1.6 * sideW, 1 - 2.2 * Math.abs(ca)))));
     const mir = Fh.dot(X) >= 0 ? 1 : -1;
     // (in profile the card turns in its own plane with the head's pitch)
     const fx = Fh.dot(X) * mir, fy = Fh.dot(Y), th = Math.atan2(fy, Math.max(1e-4, fx)) * hside;
