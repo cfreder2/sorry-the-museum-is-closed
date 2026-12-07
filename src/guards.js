@@ -1084,7 +1084,10 @@ feature({
       return;
     }
     const B = S.B, by = B.y || 0, fx = B.x + B.nx * 3.5 + B.ax * 1.2, fz = B.z + B.nz * 3.5 + B.az * 1.2;
-    k.camClose = { at: { x: fx, y: by + 1.45, z: fz }, look: { x: B.x + B.nx * 0.7 - B.ax * 0.2, y: by + 0.85, z: B.z + B.nz * 0.7 - B.az * 0.2 } };
+    // (a cut for the first frames of the carry: the camera is put at the bin, looking at it, at once. Eased there, it flew the
+    // 300 m from where the toy was caught as the dark lifted, through the tunnel and, from the generator hall, out over the
+    // snowy park, and then swung round to the bin)
+    k.camClose = { at: { x: fx, y: by + 1.45, z: fz }, look: { x: B.x + B.nx * 0.7 - B.ax * 0.2, y: by + 0.85, z: B.z + B.nz * 0.7 - B.az * 0.2 }, cut: S.stage === 'carry' && S.ct < 0.15 };
     if (S.stage !== 'carry') this._porterAway(dt, k);
     if (S.stage === 'carry') {
       // Out of the dark on the bin: the robot comes in with the toy held up on its arms, rolls up to the bin, rears and
