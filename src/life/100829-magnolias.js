@@ -62,8 +62,8 @@ const H = 0.27, X0 = -0.6, X1 = 0.68, Z1 = 0.56;            // the ledge under t
 const OUT = { left: 0.78, right: 0.4, front: 0.48 };          // how far the cloth runs beyond the ledge (over its edge and down)
 const SUN = new THREE.Vector3(-0.78, 0.54, 0.34).normalize(); // the way to his light: upper left, a little in front
 // the open flower (A, the one that gets out) and the bud (B): where the claws are, the axis, a turn about it, the size
-const FA = { p: new THREE.Vector3(0.25, H + 0.135, 0.32), ax: new THREE.Vector3(0.16, 0.56, 0.81), spin: 0.5, size: 0.31 };
-const FB = { p: new THREE.Vector3(-0.21, H + 0.095, 0.38), ax0: new THREE.Vector3(-0.92, 0.3, 0.3), ax1: new THREE.Vector3(-0.78, 0.5, 0.38), spin: 1.9, size: 0.29 };
+const FA = { p: new THREE.Vector3(0.27, H + 0.145, 0.32), ax: new THREE.Vector3(0.16, 0.56, 0.81), spin: 0.5, size: 0.34 };
+const FB = { p: new THREE.Vector3(-0.23, H + 0.105, 0.38), ax0: new THREE.Vector3(-0.92, 0.3, 0.3), ax1: new THREE.Vector3(-0.78, 0.5, 0.38), spin: 1.9, size: 0.33 };
 
 // The show, in seconds from the start of the look's show (the kit's Wake is the first two).
 const T = {
@@ -199,7 +199,7 @@ lifeFor(100829, {
     // (the balls the flowers' shade is thrown from, in the room)
     this.occA = FA.p.clone().addScaledVector(FA.ax.clone().normalize(), 0.08).applyMatrix4(B);
     this.occB = new THREE.Vector3();
-    u.uOcc.value[0].set(this.occA.x, this.occA.y, this.occA.z, 0.22);
+    u.uOcc.value[0].set(this.occA.x, this.occA.y, this.occA.z, 0.24);
     yield;
 
     // ------------------------------------------------------------ his dark: on the wall under the picture, the skirting and the floor
@@ -214,7 +214,7 @@ lifeFor(100829, {
     this.room = { left, right, deep };
     soft.push(surf(1, 1, (uu, vv, o) => o.p.set(lerp(-left, right, uu), 0.006, lerp(deep, -wall + 0.01, vv)), 1));
     soft.push(surf(1, 1, (uu, vv, o) => o.p.set(lerp(-left, right, uu), lerp(0.012, upY, vv), -wall + 0.005), 0));
-    soft.push(surf(1, 1, (uu, vv, o) => o.p.set(lerp(-left, right, uu), lerp(0.012, 0.16, vv), -wall + 0.03), 0));
+    soft.push(surf(1, 1, (uu, vv, o) => o.p.set(lerp(-left, right, uu), lerp(0.012, 0.25, vv), -wall + 0.038), 0));      // (on the skirting's face: it is 0.24 m tall and stands 0.035 m off the wall)
     // (the wall labels keep their light, and a little of the wall round them)
     const labels = [];
     try {
@@ -356,9 +356,9 @@ vec3 gCol; float gA;`)
     aim(U.uBM.value[1], Wt.p.copy(FB.p).addScaledVector(Wt.ax, 0.004 * lift), Wt.ax, FB.spin);
     // (the open flower, which breathes, and its shade; while it is out in the rooms, the escapee's hide() takes both away, after this)
     U.uVis.value.x = 1; U.uOp.value[0].w = sm(t, 1.5, 3);
-    U.uOcc.value[0].w = 0.22;
+    U.uOcc.value[0].w = 0.24;
     Wt.p.copy(FB.p).addScaledVector(Wt.ax, 0.05 + 0.03 * op.y).applyMatrix4(this.B);
-    U.uOcc.value[1].set(Wt.p.x, Wt.p.y, Wt.p.z, 0.1 + 0.1 * clamp01(op.x));
+    U.uOcc.value[1].set(Wt.p.x, Wt.p.y, Wt.p.z, 0.11 + 0.12 * clamp01(op.x));
     U.uLight.value = light; U.uFront.value = front; U.uShow.value = show; this.gu.uDk.value = dk;
     U.uT.value = (ret ? this.k0.t + L.r : t) * (1 - 0.5 * ck);
     // the line, once a night

@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { escapeFor, CELL } from './kit.js';
 import { bloom, leaf, merge, pose, rod, material, aim } from '../life/magnolia.js';
 
-const SIZE = 0.25;                                   // its outer tepals' length (the show's is 0.31)
+const SIZE = 0.25;                                   // its outer tepals' length (the show's is 0.34)
 const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _ax = new THREE.Vector3(), _p = new THREE.Vector3();
