@@ -36,6 +36,7 @@ import { feature, features } from './features.js';
 import { MOTIF, motifVoice, hz } from './motif.js';
 import { KINDS } from './lostfound.js';
 import { loadBooks, booksFor } from './books.js';
+import { readingList } from './taste.js';      // (the player's own reading list goes up first)
 import { startVoyage, voyageSaved, voyageFinished } from './voyage.js';
 import * as TX from './textures.js';
 import { glyphSVG, drawGlyph } from './glyphs.js';      // (the keys carry the visitors' numerals, one to five; the cargo display all twenty)
@@ -1534,6 +1535,7 @@ function compact(w) { return { id: w.id, t: w.t, a: w.a, d: w.d, img: w.img, w: 
 // A few books for the shelves on the Moon: one about each of the first pictures, then a spread of the rest.
 function pickBooks(B, works, n = 8) {
   const out = [], seen = new Set(), add = b => { if (b && !seen.has(b.k) && out.length < n) { seen.add(b.k); out.push({ k: b.k, t: b.t, a: b.a, y: b.y, c: b.c }); } };
+  for (const b of readingList().slice(0, 3)) add(b);      // (the books on what the player lingered with most: src/taste.js)
   for (const w of works) { for (const b of booksFor(w, 1)) add(b); if (out.length >= 5) break; }
   const all = B.all || [], step = Math.max(1, Math.floor(all.length / n));
   for (let i = 0; out.length < n && i < all.length; i += step) add(all[i]);
