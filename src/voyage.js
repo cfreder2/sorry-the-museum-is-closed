@@ -133,7 +133,7 @@ function cargoOf(G, c) {
 const CSS = `
 body.voyaging #hud > :not(#tx):not(#drive):not(#toast):not(#label):not(#placard):not(#studyBar) { display: none !important; }
 body.voyaging:not(.vdomelook) #bLook { display: none !important; }
-body.voyaging #placard .hint { display: none !important; }
+body.voyaging:not(.vdomelook) #placard .hint { display: none !important; }      /* (helper E, 2026-12-08: at a picture, its placard says "E look closer", as in the museum: the owner, "it doesn't say, you can press E") */
 body.voyaging:not(.vdomestudy) #studyBar { display: none !important; }
 body.vdomestudy #drive { display: none !important; }
 body.vcine #hud, body.vcine #voyage .vhint { display: none !important; }
