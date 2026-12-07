@@ -25,6 +25,7 @@ import { DOME, SAUCER, moonH } from './moon.js';      // (a cycle: moon.js draws
 import { SHAFT, PAD, CAVE } from './moonbase.js';
 import { samples, LANE } from './moontrack.js';
 import { CRAFT as HULL } from './finaleplan.js';
+import { groundsPlan } from './moongrounds.js';      // (the forecourt's sculptures, gates and banner poles, as the plan has them)
 
 const TAU = Math.PI * 2, V3 = THREE.Vector3;
 // The pilot: a mouse sitting up in the seat, leaning back a little, paws out to the stick; how big, and where it sits
@@ -127,8 +128,12 @@ function air() {
     ringR: D.OUT + 2.3, ringY: 10.5,        // the lap round the glass: out past the bunting's ends, over them
     lowR: D.OUT + 1.6, lowY: 5.5,           // by the drum, at a window: under the bunting
     hallR: D.IN - 2.6,                      // the hall: in from the pictures, their lamps and the bays
+    hallY: 2.9,                             // and over the visitors (about 2 m with their crests) and their easel, wherever they go
+    folk: D.IN - 1.2,                       // (how far out from the middle the visitors may walk, and their easel stand)
     laneX: 0.95, laneY: [1.6, 2.4],         // the door: between the carpet's posts, under the porch roof and the sign
     craft: { x: S.x, z: S.z, r: HULL.R + 1.8, top: HULL.top + 1.6, z0: S.z - hinge - HULL.rampLen - 1.2, z1: S.z - hinge },
+    // the grounds' solids (src/moongrounds.js), grown by the saucer's size and a margin; a thin pole by its banner too
+    grounds: (() => { const G = { obstacles: [] }; groundsPlan(G); return G.obstacles.map(o => { const m = Math.min(o.x1 - o.x0, o.z1 - o.z0) < 0.4 ? 2.4 : 1.0; return { x0: o.x0 - m, x1: o.x1 + m, z0: o.z0 - m, z1: o.z1 + m, y1: o.y1 + 0.8 }; }); })(),
     arches: ARCHES.map(g => { const s = TS[Math.round(g.u * TS.length) % TS.length]; return { x: s.x, z: s.z, tx: s.tx, tz: s.tz, half: LANE + (g.main ? 1.1 : 0.8) + 4.4, top: moonH(s.x, s.z) + (g.main ? 5.1 : 3.8) + 1.4 }; }),
   };
   return AIR;
@@ -141,13 +146,14 @@ export function blocked(x, y, z) {
   if (r < A.RC) {
     if (r >= A.ringR && y >= A.ringY) return null;
     if (r >= A.lowR && y <= A.lowY && y >= moonH(x, z) + 0.25 && lowSector(Math.atan2(x - A.cx, z - A.cz))) return null;
-    if (lane && y >= A.laneY[0] && y <= (z < A.porch + 0.8 ? A.laneY[1] : 7)) return null;
-    if (r < A.hallR && y >= 1.6 && y <= D.WALL + Math.sqrt(D.IN * D.IN - r * r) - 1.6 && (r > 3.6 || y > 4.6)) return null;
+    if (lane && y >= (r < A.folk ? A.hallY - 0.2 : A.laneY[0]) && y <= (z < A.porch + 0.8 && z > D.z + D.IN - 0.3 ? A.laneY[1] : 7)) return null;      // (low only under the porch and through the doorway)
+    if (r < A.hallR && y >= A.hallY && y <= D.WALL + Math.sqrt(D.IN * D.IN - r * r) - 1.6 && (r > 3.6 || y > 4.6)) return null;
     return 'museum';
   }
   const C = A.craft;
   if (Math.hypot(x - C.x, z - C.z) < C.r && y < C.top) return 'craft';
   if (Math.abs(x - C.x) < 1.9 && z > C.z0 && z < C.z1 && y < HULL.floor + 1.0) return 'ramp';
+  for (const o of A.grounds) if (x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1 && y < o.y1) return 'grounds';
   for (const [cx, cz, s] of XTALS) { const d = Math.hypot(x - cx, z - cz); if ((d < s * 0.6 + 1.4 && y < s * 2.7 + 1.4) || (d < s * 2.6 + 1.4 && y < s * 1.6 + 1.4 && !XTAL_OFF.some(([ox, oz, r]) => Math.hypot(x - ox, z - oz) < r - 1.2))) return 'crystal'; }
   for (const g of A.arches) { const dx = x - g.x, dz = z - g.z; if (Math.abs(dx * g.tx + dz * g.tz) < 3.2 && Math.abs(-dx * g.tz + dz * g.tx) < g.half && y < g.top) return 'arch'; }
   if (x > 204 && x < 214 && Math.abs(z) < 14 && y < moonH(x, z) + 5.6) return 'quarter pipe';      // (the park's tallest kicker, src/moon.js)
@@ -335,9 +341,9 @@ export class Fleet {
     s.carry = s.visit ? -1 : Math.random() < 0.55 ? (s.i % 4) : -1;
   }
   // the way in at the door (or out, reversed): over the carpet between its posts, under the porch's roof and the sign,
-  // through the doorway, into the hall
+  // through the doorway, and up into the hall over the visitors, their easel and the gifts by the door
   _lane(inward) {
-    const A = air(), D = A.D, pts = [new V3(D.x, 6.0, A.porch + 9.5), new V3(D.x, 3.4, A.porch + 4.8), new V3(D.x, 2.05, A.porch + 1.2), new V3(D.x, 2.0, D.z + D.OUT - 0.6), new V3(D.x, 2.2, D.z + D.IN - 2.4), new V3(D.x, 3.6, D.z + D.IN - 4.6)];
+    const A = air(), D = A.D, pts = [new V3(D.x, 6.0, A.porch + 9.5), new V3(D.x, 3.4, A.porch + 4.8), new V3(D.x, 2.05, A.porch + 1.2), new V3(D.x, 2.05, D.z + D.OUT - 0.3), new V3(D.x, 2.3, D.z + D.IN - 0.25), new V3(D.x, 3.3, D.z + D.IN - 1.9), new V3(D.x, 4.4, D.z + D.IN - 3.5), new V3(D.x, 5.2, D.z + D.IN - 5.2)];      // (up out of the doorway at once: over the visitors' heads by the time they could be under it)
     return inward ? pts : pts.reverse();
   }
   // Round the hall, high over the pictures: in from the way in to the far side (half a lap: 'mid'), then round again
