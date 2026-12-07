@@ -82,11 +82,12 @@ const openD = (u, o) => {
   d = smin(d, sdCap(u, o, -0.22, 0.6, -0.4, 0.88, 0.25), 0.08);
   d = smin(d, sdE(u, o, P2[0], P2[1], P2[2], P2[3]), 0.08);
   d = smin(d, sdCap(u, o, -0.66, 1.12, -0.96, 1.33, 0.1), 0.06);
-  return d + 0.018 * Math.sin(u * 8.3 + o * 3.1 + 0.7) * sm(o, 0.2, 0.4) + 0.028 * (fbm(u * 3.1 + 2, o * 3.1 + 5) - 0.5);
+  return d + 0.018 * Math.sin(u * 8.3 + o * 3.1 + 0.7) * sm(o, 0.2, 0.4) + 0.036 * (fbm(u * 3.1 + 2, o * 3.1 + 5) - 0.5) + 0.016 * (fbm(u * 9 + 7, o * 9 + 3) - 0.5);
 };
 // The snow-capped stones standing in it: [u, o, r, h]. The one the floe knocks against, KNOCK, is put where the floe's
 // edge passes (below, once the floe's way is known).
-const PILLOWS = [[0.3, 0.29, 0.085, 0.075], [-0.06, 0.72, 0.06, 0.06], [-0.8, 0.9, 0.07, 0.06], [-0.15, 1.21, 0.062, 0.052], [0.44, 0.52, 0.055, 0.045]];
+const PILLOWS = [[0.3, 0.29, 0.085, 0.075], [-0.06, 0.72, 0.06, 0.06], [-0.8, 0.9, 0.07, 0.06], [-0.15, 1.21, 0.062, 0.052], [0.44, 0.52, 0.055, 0.045],
+  [0.15, 0.69, 0.045, 0.04], [-0.64, 1.33, 0.048, 0.042], [-0.63, 0.66, 0.045, 0.04], [0.06, 1.0, 0.042, 0.036], [-0.86, 1.14, 0.04, 0.035]];
 const KNOCK = 1;
 // (the distance to the nearest; which one it is, in PD.i: nothing made for the answer, it is asked every frame in play)
 const PD = { i: -1 };
@@ -393,10 +394,13 @@ vec4 flowed(sampler2D t, vec2 p, vec2 f, float sc, float P, vec2 off) {
     // his water: pale grey-green and still in the pool, deep green and moving in the run, with darker and browner
     // places where the stones are under it, and the snow's light lying in it near the banks
     float dk = vW.y, pat = ivn(p * 3.1 + vec2(0.0, uT * 0.02)) * 0.65 + ivn(p * 7.3 + 4.0) * 0.35;
-    vec3 base = mix(cPool, mix(cRun, cDeep, smoothstep(0.45, 0.75, pat)), dk);
-    base = mix(base, cBrown, 0.4 * dk * smoothstep(0.62, 0.8, ivn(p * 4.1 + 9.0)));
+    // (in the run, big dark places of deep green, near black, and brown-violet where the stones are under it, as his
+    // lower water is laid: a few broad patches, not a speckle)
+    vec3 base = mix(cPool, mix(cRun, cDeep, smoothstep(0.38, 0.7, pat)), dk);
+    base = mix(base, cBrown, 0.55 * dk * smoothstep(0.58, 0.78, ivn(p * 3.7 + 9.0)));
+    base = mix(base, cUnder * 1.3, 0.3 * dk * smoothstep(0.6, 0.85, ivn(p * 5.3 + 2.0)));
     vec3 wc = base * (0.62 + 0.78 * lum / 0.4);
-    wc = mix(wc, wt.rgb * (0.6 + 0.6 * (1.0 - dk)), 0.22);
+    wc = mix(wc, wt.rgb * (0.6 + 0.6 * (1.0 - dk)), 0.18);
     float nearBank = smoothstep(-0.12, -0.01, d);
     wc = mix(wc, cRefl * (0.85 + 0.2 * wt.r), (0.4 - 0.25 * dk) * nearBank * smoothstep(0.55, 0.85, wt.a));
     // a few bright flecks riding it, quicker

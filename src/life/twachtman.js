@@ -28,7 +28,7 @@ export const HUE = {
   snowBase: '#e8e8e2',
   lit: '#fff8ea', shade: '#9ea6cc', hollow: '#8691bd', refl: '#c9cee2', under: '#3f4f6e',
   rock: '#8d879d', rockDark: '#5f5a70',
-  pool: '#8db0ae', run: '#2f6c68', deep: '#204c4b', brown: '#5b4a45',
+  pool: '#8db0ae', run: '#2a6460', deep: '#163a3a', brown: '#4f3f40',
   ice: '#a9d6cd', iceDeep: '#3f8580',
   water: [['#2f6c68', 4], ['#3a7f79', 3.5], ['#4d918b', 2.4], ['#6aa7a0', 1.6], ['#85b8b0', 1.0], ['#22504f', 2.2], ['#1c4342', 1.0], ['#5b4a45', 0.5], ['#4a6f8a', 0.6], ['#b2d6cf', 0.45], ['#e2efe9', 0.22]],
   waterBase: '#2f6a66',
