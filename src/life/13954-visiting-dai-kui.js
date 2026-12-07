@@ -116,10 +116,15 @@ const ROCKS = [
   [-1.38, 0.1, 0.34, 0.24, 0.2, 0.2], [-1.08, 0.26, 0.24, 0.2, 0.12, -0.3], [-0.9, 0.06, 0.15, 0.13, 0.08, 0.4], [-1.32, 0.44, 0.2, 0.13, 0.07, 0.1], [-0.86, 0.38, 0.09, 0.07, 0.035, 0.6],
   [1.42, 0.12, 0.32, 0.26, 0.19, -0.2], [1.2, 0.18, 0.2, 0.2, 0.09, 0.3], [1.0, 0.04, 0.13, 0.12, 0.07, -0.5], [1.46, 0.48, 0.18, 0.14, 0.08, 0.2], [1.3, 0.5, 0.11, 0.08, 0.035, -0.4],
 ];
+// (each rock's turn, worked out once; and how far out, in its own measure, it can no longer reach the 8 mm that
+// bankH takes off at the end: a rock farther off than that is passed over, which changes no height at all. The banks
+// are asked for some twenty-five thousand heights as they are built; this halves the build.)
+const ROCK_CS = ROCKS.map(q => [Math.cos(q[5]), Math.sin(q[5]), Math.sqrt(Math.max(0, Math.log(1.06 * q[4] / 0.008) / 0.637))]);
 function bankH(u, o) {
   let h = 0;
   for (let i = 0; i < ROCKS.length; i++) {
-    const q = ROCKS[i], du = u - q[0], dv = o - q[1], c = Math.cos(q[5]), s = Math.sin(q[5]), a = (du * c - dv * s) / q[2], b = (du * s + dv * c) / q[3];
+    const q = ROCKS[i], k = ROCK_CS[i], du = u - q[0], dv = o - q[1], c = k[0], s = k[1], a = (du * c - dv * s) / q[2], b = (du * s + dv * c) / q[3];
+    if (a * a + b * b > k[2]) continue;
     const an = Math.atan2(b, a), r2 = (a * a + b * b) * (1 + 0.2 * Math.sin(3 * an + i * 1.7) + 0.1 * Math.sin(5 * an + i * 2.9));
     h = Math.max(h, q[4] * Math.exp(-r2 * r2 * 1.3) * (1 + 0.06 * Math.sin(u * 31 + i) * Math.sin(o * 27 + 2 * i)));
   }
@@ -169,8 +174,8 @@ vec3 reflTint(vec3 c, vec2 h, float deep, float strong) {
   vec3 dv = cameraPosition - vec3(h.x, uRD, h.y); float sn = abs(dv.y) / max(length(dv), 1.0e-3);
   float low = max(1.0 - smoothstep(0.17, 0.4, sn), 1.0 - smoothstep(0.45, 0.85, cameraPosition.y - uRD));
   float rip = 0.5 + 0.5 * sin(ro * mix(70.0, 240.0, low) + 2.6 * sin(ru * 8.0 + uRT * 0.8) + 1.4 * sin(ru * 21.0 - uRT * 1.3));
-  if (deep < 0.0 || rip > 1.15 * f - 0.08 + 0.3 * (1.0 - low)) discard;
-  return mix(mix(cRS, cRW, low), c * vec3(0.4, 0.45, 0.53) * mix(0.62, 1.0, low), min(1.0, mix(0.36, 0.85, f) + 0.2 * (1.0 - low)));
+  if (deep < 0.0 || rip > 1.15 * f - 0.08 + 0.3 * (1.0 - low) * smoothstep(0.0, 0.1, f)) discard;
+  return mix(mix(cRS, cRW, low), c * vec3(0.4, 0.45, 0.53) * mix(0.62, 1.0, low), min(1.0, mix(0.36, 0.85, f) + 0.2 * (1.0 - low) * smoothstep(0.0, 0.1, f)));
 }`;
 
 function curve(pts) { const c = new THREE.CatmullRomCurve3(pts.map(([u, o]) => V(u, 0, o)), false, 'centripetal'); c.arcLengthDivisions = 200; c.updateArcLengths(); return c; }
