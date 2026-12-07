@@ -847,6 +847,8 @@ Directions are listed first in each area. The other lines are folded away under 
 | W584 | {story.count} OF {story.total} FOUND | story.js:387 | panel / HUD text | FEEDBACK | _openFile |  |  | keep as feedback | open |
 | W585 | {E.spec.line} (a line for each escapee from a painting) | escapes.js:192 | toast once a game, 6 s | STORY | an escapee appears |  |  | keep as story | open |
 | W585.65916 | The orange disc is out. | escape/disc.js:237 (spec.line) | toast once a game, 6 s | STORY | Hartley's orange disc gets out of Movement (G392) |  |  | keep as story | open |
+| W585w1 | A ball of wool is out. | escape/wool.js (line, through escapes.js) | toast once a game, 6 s | STORY | Renoir's red ball of wool (14655) gets out |  |  | keep as story (added 2026-12-07) | open |
+| W585w2 | The wool is home. | escape/wool.js (back, through escapes.js) | toast, 5 s | FEEDBACK | the toy brings the ball of wool home |  |  | keep as feedback (added 2026-12-07) | open |
 | W586 | It got home without you. It will be back. | mice.js:523 | toast once a game, 4 s | STORY | _home: !m.followed |  |  | keep as story | open |
 | W587 | Every nest found. Whatever is under the museum, the mice have been into it. | nests.js:544 | toast, 5 s | STORY | _read: got >= this.list.length && k.find('nests') |  |  | keep as story | open |
 | W588 | [The Director’s desk. You have its key. \| null] | nests.js:625 | toast once, on pulling up (feature hint), 6 s | STORY | near: !this.state.desk |  |  | keep as story | open |

@@ -75,6 +75,7 @@ const TESTS = [
   { key: 'crane', id: 47089, what: 'Xugu, Plum Blossoms, Crane, and Spring: the crane, walking', lampAt: [82.5, 154.5], herdAt: [84.5, 152.5], eye: { d0: 2.8, h: 1.0, lift: 0.4 } },
   { key: 'disc', id: 65916, what: 'Hartley, Movement: the small orange disc, going round things', lampAt: [208.0, 28.2], herdAt: [217.0, 28.0], eye: { d0: 2.6, h: 0.5, lift: 0.2 } },
   { key: 'ducks', id: 869, what: 'Hobbema, The Watermill with the Great Red Roof: the three ducks off his pond, in file', lampAt: [23.6, 121.6], herdAt: [24.2, 122.8], doorFrom: [23.4, 121.8], door: [27.6, 121.8], eye: { d0: 2.4, h: 0.7, lift: 0.12 } },
+  { key: 'wool', id: 14655, what: 'Renoir, Two Sisters (On the Terrace): the red ball of wool, paying out its strand', lampAt: [66.5, 109], herdAt: [65.5, 112.5], eye: { d0: 2.0, h: 0.6, lift: 0.1 } },
 ].filter(t => !ONLY || ONLY.includes(t.key));
 
 const b = await puppeteer.launch({ headless: 'new', protocolTimeout: 900000, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });

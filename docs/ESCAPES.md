@@ -136,7 +136,7 @@ last after a look ends, and the robots have a job other than you.
 |---|---|---|---|---|---|
 | 201 | Caillebotte, Paris Street (puddle) | People + effect | The couple under one umbrella, with their own small shower and a trail of puddles | Hurry on, umbrella tilted toward the light | Bolt lands on a puddle; the rain stops, the puddles dry. Later |
 | 201 | Renoir, Acrobats (juggle) | Objects | The oranges they juggle, rolling | Do not care | The two acrobats were girls of 14 and 17: they stay home |
-| 201 | Renoir, Two Sisters (yarn) | Objects | Balls of wool that unroll through the rooms, leaving a strand | Roll on | The strand is a trail to follow; zap and it winds back. Later |
+| 201 | Renoir, Two Sisters (yarn) | Object | The red ball of wool, paying out its strand behind it and getting smaller | Stops | Built 2026-12-07 (`src/escape/wool.js`): one ball, not the basket; the strand is its trail; herded home it winds itself back up along it; lit, the strand reels back to the wall. The green one stays in the show |
 | 201 | Morisot, Woman at Her Toilette (powder) | Object | The swansdown puff, bouncing, leaving powder prints | Hides under a bench | The dressing table stays (a private moment) |
 | 201 | Manet, Woman Reading (leaf) | Object | The loose leaf of the journal, blown about | Lifts away on the robot's own draught | Comic and harmless. Later |
 | 184 | Cassatt, The Child's Bath (bubble) | Effect | A flight of soap bubbles into the next room | Drift; the robot pops them | Basin, jug and rug stay; nothing of the child or mother |
