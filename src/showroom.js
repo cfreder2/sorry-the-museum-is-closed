@@ -113,7 +113,7 @@ feature({
       span(P, BAY.x0, BAY.x0 + 0.08, 0, 0.07, z0 + 0.12, z1 - 0.12, 0x2a2c34); span(L, BAY.x0 + 0.08, BAY.x0 + 0.085, 0.02, 0.06, z0 + 0.14, z1 - 0.14, 0xffb860);      // the kerb at the back, lit along its face
       // the name card on a brass stem at the mouth, to the side, facing the aisle
       span(P, BAY.x1 - 0.01, BAY.x1 + 0.01, 0, 0.16, z1 - 0.1, z1 - 0.08, 0xc9a24a);
-      const cv = document.createElement('canvas'); cv.width = 384; cv.height = 112;      // (twice the old 192 x 56, so a second, smaller line stays sharp) const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      const cv = document.createElement('canvas'); cv.width = 384; cv.height = 112; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;      // (the card is 384 x 112, twice the old 192 x 56, so the RC Car's second line stays sharp)
       const card = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.076), new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0.85, 0.82, 0.74) })); card.position.set(BAY.x1 + 0.012, 0.2, z1 - 0.09); card.rotation.set(0, Math.PI / 2, 0); card.rotation.order = 'YXZ'; card.rotation.x = -0.25; g.add(card);
       const pad = new THREE.Mesh(padGeo, padMat); pad.position.set((BAY.x0 + BAY.x1) / 2 + 0.05, 0.025, zc); pad.visible = false; const ring = new THREE.Mesh(ringGeo, ringMat); ring.position.y = 0.026; pad.add(ring); g.add(pad);
       // what the toy runs into: the parked toy (put out of the way while the bay is empty)
