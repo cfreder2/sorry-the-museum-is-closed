@@ -36,7 +36,8 @@ const CELLS = {
 const FOOT = 10;
 
 function rngOf(seed) { let s = (Math.abs(Math.floor(seed)) % 2147483646) + 1; return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; }
-const css = (c, a = 1) => { const s = c.clone().convertLinearToSRGB(); return `rgba(${Math.round(s.r * 255)},${Math.round(s.g * 255)},${Math.round(s.b * 255)},${a})`; };
+// (a colour as the canvas takes it: its hex, as the game's colours are written, so a grey drawn is the grey meant)
+const css = (c, a = 1) => { const h = c.getHex(); return `rgba(${(h >> 16) & 255},${(h >> 8) & 255},${h & 255},${a})`; };
 
 // ---- marks
 // A line that swells and thins, as his does: pts [[x, y], ...], w its width at its fullest; lifted to a point at both ends.
@@ -105,7 +106,7 @@ function drawMonkey(g, P, R, c) {
     lg.strokeStyle = col; lg.lineCap = 'round'; if (list === body) { lg.lineWidth = 6.5; lg.beginPath(); lg.moveTo(tail[0][0], tail[0][1]); for (const p of tail) lg.lineTo(p[0], p[1]); lg.stroke(); }
     // the wash pools: darker in soft patches toward the back and under, lighter where the brush was lifted
     lg.globalCompositeOperation = 'source-atop';
-    for (let i = 0; i < pools; i++) { const q = list[Math.floor(R() * list.length)], t = R(), x = q[0] + (q[2] - q[0]) * t + (R() - 0.5) * 16, y = q[1] + (q[3] - q[1]) * t + (R() - 0.5) * 16, r = 6 + R() * 16; const gr = lg.createRadialGradient(x, y, 0, x, y, r); const front = (x - (q[0] + q[2]) / 2) > 0, dk = front ? R() < 0.25 : R() < 0.85; gr.addColorStop(0, dk ? 'rgba(20,16,12,0.26)' : 'rgba(214,204,184,0.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); lg.fillStyle = gr; lg.beginPath(); lg.arc(x, y, r, 0, TAU); lg.fill(); }
+    for (let i = 0; i < pools; i++) { const q = list[Math.floor(R() * list.length)], t = R(), x = q[0] + (q[2] - q[0]) * t + (R() - 0.5) * 16, y = q[1] + (q[3] - q[1]) * t + (R() - 0.5) * 16, r = 6 + R() * 16; const gr = lg.createRadialGradient(x, y, 0, x, y, r); const front = q === list[0] && (x - (q[0] + q[2]) / 2) > 0, dk = front ? R() < 0.25 : R() < 0.85;   /* (pale only down the front of the trunk: never on the head) */ gr.addColorStop(0, dk ? 'rgba(20,16,12,0.26)' : 'rgba(214,204,184,0.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); lg.fillStyle = gr; lg.beginPath(); lg.arc(x, y, r, 0, TAU); lg.fill(); }
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = alpha; g.filter = `blur(${blur}px)`; g.drawImage(lay, cx0, cy0); g.restore();
   };
   // far limbs, a paler wash behind
@@ -311,7 +312,7 @@ export function* makeAtlas(col, { low = false } = {}) {
   const g = cv.getContext('2d'); g.lineCap = 'round'; g.lineJoin = 'round';
   const C = {
     ink: col('#1c1813', 0.04), wash: col('#57514a', 0.08), far: col('#4a453f', 0.08), fur: col('#2e2924', 0.06), crown: col('#1f1b17', 0.05),
-    face: col('#8e8577', 0.1), pale: col('#d9cfbb', 0.1), coat: col('#7a7268', 0.1), coatDark: col('#4f4943', 0.1), head: col('#958c7e', 0.1), muzzle: col('#4f4943', 0.1),
+    face: col('#6c645a', 0.08), pale: col('#d9cfbb', 0.1), coat: col('#7a7268', 0.1), coatDark: col('#4f4943', 0.1), head: col('#958c7e', 0.1), muzzle: col('#4f4943', 0.1),
     leg: col('#7c7468', 0.1), legFar: col('#5e574f', 0.1), straw: col('#b6ab92', 0.1), strawFill: col('#8a806c', 0.1), strawDark: col('#5d5546', 0.1), strawPale: col('#d0c5aa', 0.1),
   };
   const F = {};
@@ -347,7 +348,7 @@ export class Cards {
     const u = this.u = { uGone: { value: 0 } };
     // (the room is tone-mapped and bloomed after it is drawn, which lifts a mid grey toward white: his greys are set down a
     // little so they arrive as he laid them)
-    const m = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0.66, 0.66, 0.66), transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    const m = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0.92, 0.92, 0.92), transparent: true, depthWrite: false, side: THREE.DoubleSide });
     m.userData.u = u;
     m.onBeforeCompile = sh => {
       sh.uniforms.uGone = u.uGone;
