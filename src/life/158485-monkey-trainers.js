@@ -44,11 +44,11 @@
 // profile (an overhanging dark brow, the eye a dash under it, the muzzle out); eleven drawings (two of the walk, crouched, standing as painted,
 // looking up, tapping, gathered, tucked, landed, scratching, sitting and looking about) and the stick by itself. The
 // somersault is the tucked drawing turned once round through the arc of the jump, about its own middle, the way it
-// goes over backwards. The donkey is his grey wash under two great hourglass sheaves on each side, flared at the cut
-// ends and the bowing heads from a dark roped waist, its head heavy, its ears long and set apart, an upright dark mane,
+// goes over backwards. The donkey is his grey wash under two great sheaves on each side, each a soft grey mass roped
+// high, a short ragged crown over the rope and a long skirt of loose grey strokes under it, its head heavy, its ears long and set apart, an upright dark mane,
 // a toned muzzle, its legs put in with a line that swells and thins; seven drawings from the side (standing, head up,
 // grazing, four of the walk keyed to its gait), and its front and its back, dissolving in
-// as it comes within 40 degrees of being seen straight on. The whole
+// as it comes within about 38 degrees of being seen straight on. The whole
 // is built a part at a time between frames. Nothing is solid; nothing climbs the wall; the somersault tops out well
 // under the frame. What gets out: the donkey with its sheaves (src/escape/donkey.js); while it is out the monkey
 // performs alone.
@@ -58,7 +58,7 @@
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp, canvasTexture } from '../paintlife.js';
 import { noise } from './stagecraft.js';
-import { makeAtlas, Cards, viewOf, donkeyViews } from './yasunobu.js';
+import { makeAtlas, sendUp, Cards, viewOf, donkeyViews } from './yasunobu.js';
 import { LOWMEM } from '../budget.js';
 
 const TAU = Math.PI * 2;
@@ -81,7 +81,7 @@ const RISE = 3.05;                                   // it picks up its stick an
 const PER = 8.4;                                     // and repeats every so often while you look
 // The routine, from RISE (seconds into the round): it takes up its stick; stands, as painted; looks up at the picture;
 // taps twice; gathers; the somersault (TJ to TJ + air); lands; holds the pose; sits, scratches, looks about.
-const R_PICK = 0.48, R_UP = 0.95, R_LOOK = [1.75, 2.45], R_TAPS = [2.53, 2.83], R_GATHER = 2.95, TJ = 3.5, AIR = 0.52, AIR_CALM = 1.15, HOP = 0.12;
+const R_PICK = 0.48, R_UP = 0.95, R_LOOK = [1.75, 2.45], R_TAPS = [2.53, 2.83], R_GATHER = 2.95, TJ = 3.5, AIR = 0.6, AIR_CALM = 1.15, HOP = 0.12;
 const C_MONKEY = 0, C_STICK = 1, C_DONKEY = 2, C_DONKEY_END = 3, C_GRASS = 4;
 // (a point in the room in the floor's own terms: along the wall, and out from it)
 const LU = (L, x, z) => (x - L.cx) * L.tx + (z - L.cz) * L.tz, LO = (x, z, L) => (x - L.cx) * L.nx + (z - L.cz) * L.nz;
@@ -160,9 +160,10 @@ lifeFor(158485, {
     }
     // ---------------------------------------------------------- his drawings, and the cards they are shown on
     const atlas = this.atlas = yield* makeAtlas(col, { low: LOWMEM });
-    yield; up(atlas.tex); yield;
+    // (sent up a strip a slice, so no frame carries the whole sheet; the cards are drawn from what was sent up)
+    yield; atlas.gpu = yield* sendUp(Gr, atlas); yield;
     this.F = atlas.F;
-    this.cards = new Cards(C_GRASS + GRASS.length, atlas.tex);
+    this.cards = new Cards(C_GRASS + GRASS.length, atlas.gpu);
     // (the guard on them with a narrow soft edge: the kit's 8 cm fade for things that are see-through made the donkey,
     // whose top is seen just under the frame from low and to the side, half transparent there, and so pale)
     L.mat(this.cards.mesh.material, { soft: 0.015 }); L.add(this.cards.mesh);
@@ -238,10 +239,10 @@ lifeFor(158485, {
     else if (r < TJ) { o.frame = 'gather'; o.bob = -0.008 * sm(r, R_GATHER, TJ); }
     else if (r < TL) {
       // the somersault: up off both feet, tucked, over backwards, and down (with Reduce motion: rolled over on the ground,
-      // at half the turn)
+      // at half the turn, the card let down as it rolls so the tucked drawing keeps to the floor)
       const q = (r - TJ) / air, turn = ease.inOut(clamp01((q - 0.05) / 0.88));
       o.frame = q < 0.08 ? 'gather' : q > 0.92 ? 'land' : 'tuck';
-      o.turn = turn; o.pivot = 0.27 * SCM; o.lift = calm ? 0 : HOP * 4 * q * (1 - q); o.back = (calm ? 0.2 : 0.12) * turn;
+      o.turn = turn; o.pivot = 0.27 * SCM; o.lift = calm ? (o.frame === 'tuck' ? -(0.12 + 0.07 * Math.sin(Math.PI * turn) ** 2) : 0) : HOP * 4 * q * (1 - q); o.back = (calm ? 0.2 : 0.12) * turn;
     }
     else if (r < TL + 0.6) { o.frame = 'land'; o.back = calm ? 0.2 : 0.12; o.bob = -0.006 * Math.sin(Math.PI * clamp01((r - TL) / 0.35)); }
     else if (r < TL + 1.1) { o.frame = r < TL + 0.85 ? 'land' : 'stand'; o.back = lerp(calm ? 0.2 : 0.12, 0, ease.inOut((r - TL - 0.6) / 0.5)); }
@@ -326,7 +327,7 @@ lifeFor(158485, {
     C.flush(cam.x, cam.z);
     // ---- the shadows on the ground
     const S = this.gu.uSh.value;
-    if (showA > 0.001) S[0].set(LU(L, mx, mz), LO(mx, mz, L), 0.12 * SCM * (1 + o.lift * 1.5), 0.5 * showA * (1 - Math.min(0.7, o.lift * 2.5))); else S[0].w = 0;
+    if (showA > 0.001) S[0].set(LU(L, mx, mz), LO(mx, mz, L), 0.12 * SCM * (1 + Math.max(0, o.lift) * 1.5), 0.5 * showA * (1 - Math.min(0.7, Math.max(0, o.lift) * 2.5))); else S[0].w = 0;
     if (showB > 0.001) { S[1].set(LU(L, dx, dz) + 0.12, LO(dx, dz, L), 0.16, 0.5 * showB); S[2].set(LU(L, dx, dz) - 0.14, LO(dx, dz, L), 0.16, 0.5 * showB); } else { S[1].w = 0; S[2].w = 0; }
     S[3].w = 0;
     // ---- sounds, as things happen

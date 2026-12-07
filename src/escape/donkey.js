@@ -17,9 +17,9 @@
 // a time between frames. Its own work is a matrix or two a frame.
 import * as THREE from 'three';
 import { escapeFor, CELL as KCELL } from './kit.js';
-import { rng } from '../paintlife.js';
+import { rng, protectArt, roamGuard } from '../paintlife.js';
 import { LOWMEM } from '../budget.js';
-import { makeAtlas, Cards, viewOf, donkeyViews } from '../life/yasunobu.js';
+import { makeAtlas, sendUp, Cards, viewOf, donkeyViews } from '../life/yasunobu.js';
 
 const SC = 0.9;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -36,16 +36,26 @@ escapeFor(158485, {
   mark: { cell: KCELL.wet, w: [0.02, 0.032], long: [1.8, 2.8], turn: 0, jit: 0.5 },
   parts(E) { const y = E.build && E.build.yaw != null ? E.build.yaw : E.yaw; return [{ x: E.x, y: E.y + 0.27, z: E.z, r: 0.24, ry: 0.15 }, { x: E.x + Math.sin(y) * 0.24, y: E.y + 0.36, z: E.z + Math.cos(y) * 0.24, r: 0.07, ry: 0.09 }]; },      // (at its scale, 0.9)
 
-  async build(E, L, { group, pal }) {
+  async build(E, L, { group, pal, k }) {
     const B = E.build, col = (h, k = 0.1) => (pal ? pal.near(h, k) : new THREE.Color(h));
     let atlas = L && L.spec && L.spec.atlas;
     if (!atlas) {
-      // (painted a drawing at a time, a few milliseconds between waits, so its coming near never holds up a frame)
+      // (painted a few milliseconds of drawings a frame, then sent up a strip a frame, as the show's is, so its coming near
+      // never holds up a frame; a wait of a frame, not of a timer, which could come round several times in one)
+      const frame = () => new Promise(res => requestAnimationFrame(() => res()));
       const gen = makeAtlas(col, { low: LOWMEM }); let r, t0 = performance.now();
-      while (!(r = gen.next()).done) if (performance.now() - t0 > 4) { await new Promise(res => setTimeout(res, 0)); t0 = performance.now(); }
-      atlas = r.value; atlas.tex.userData.own = true;      // (its own: let go with it)
+      while (!(r = gen.next()).done) if (performance.now() - t0 > 4) { await frame(); t0 = performance.now(); }
+      atlas = r.value;
+      const up = sendUp(k && k.G && k.G.renderer, atlas); let u;
+      while (!(u = up.next()).done) await frame();
+      atlas.gpu = u.value; atlas.gpu.userData.own = true;      // (its own: let go with it)
+      // Its shader made ahead, a little a frame, on a twin guarded as the kit will guard the real one (the same program), so
+      // its first frame out does not stop to make it. The twin stays, unseen, so the program is kept until the real one has it.
+      // (When the show is built its cards' program is already made.)
+      const G = k && k.G;
+      if (G && G.warm) { const tw = new Cards(1, atlas.gpu); protectArt(tw.mesh.material, roamGuard(), { soft: 0.08 }); tw.mesh.frustumCulled = false; await G.warm(tw.mesh); tw.mesh.visible = false; group.add(tw.mesh); }
     }
-    B.F = atlas.F; B.C = new Cards(2, atlas.tex); group.add(B.C.mesh);
+    B.F = atlas.F; B.C = new Cards(2, atlas.gpu || atlas.tex); group.add(B.C.mesh);
     B.R = rng(158485); B.yaw = E.yaw; B.ph = 0; B.go = 0; B.i = 0; B.it = 0;
   },
 

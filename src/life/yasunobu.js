@@ -24,8 +24,8 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 // and back and two clumps of grass); row 3 the rest of the monkey and his stick.
 const AW = 2048, AH = 1088;
 const MC = 256, DW = 384, DH = 288;
-const MPX = 395;          // the monkey's drawings: pixels to a metre (it stands about 0.46 m)
-const DPX = 370;          // the donkey's
+const MPX = 395;          // the monkey's drawings: pixels to a metre (as drawn; the show sizes them again, SCM)
+const DPX = 370;          // the donkey's (the show's SCD, the escapee's SC)
 const CELLS = {
   walkA: [0, 0, MC, MC], walkB: [256, 0, MC, MC], crouch: [512, 0, MC, MC], stand: [768, 0, MC, MC], look: [1024, 0, MC, MC], gather: [1280, 0, MC, MC], tuck: [1536, 0, MC, MC], land: [1792, 0, MC, MC],
   scratch: [0, 832, MC, MC], tap: [256, 832, MC, MC], stick: [512, 832, MC, MC], sitLook: [768, 832, MC, MC],
@@ -102,7 +102,7 @@ function drawMonkey(g, P, R, c) {
   const capsule = (q) => { const [ax, ay, bx, by, ra, rb] = q, dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy); g.beginPath(); if (d < 0.5) { g.arc(ax, ay, ra, 0, TAU); g.fill(); return; } const nx = -dy / d, ny = dx / d, a = Math.atan2(dy, dx); g.moveTo(ax + nx * ra, ay + ny * ra); g.lineTo(bx + nx * rb, by + ny * rb); g.arc(bx, by, rb, a + Math.PI / 2, a - Math.PI / 2, true); g.lineTo(ax - nx * ra, ay - ny * ra); g.arc(ax, ay, ra, a - Math.PI / 2, a + Math.PI / 2, true); g.closePath(); g.fill(); };
   const washLayer = (list, col, alpha, blur, pools) => {
     // (a layer the size of the drawing's cell, in the same terms as the sheet)
-    const [cx0, cy0, cw, ch] = c.cell, lay = document.createElement('canvas'); lay.width = Math.ceil(cw); lay.height = Math.ceil(ch); const lg = lay.getContext('2d');
+    const [cx0, cy0, cw, ch] = c.cell, lay = document.createElement('canvas'); lay.width = Math.ceil(cw); lay.height = Math.ceil(ch); const lg = lay.getContext('2d', { willReadFrequently: true });
     lg.setTransform(new DOMMatrix().translate(-cx0, -cy0).multiply(g.getTransform()));
     lg.fillStyle = col; const keep = g; g = lg; for (const q of list) capsule(q); g = keep;
     lg.strokeStyle = col; lg.lineCap = 'round'; if (list === body) { lg.lineWidth = 6.5; lg.beginPath(); lg.moveTo(tail[0][0], tail[0][1]); for (const p of tail) lg.lineTo(p[0], p[1]); lg.stroke(); }
@@ -133,7 +133,7 @@ function drawMonkey(g, P, R, c) {
   g.strokeStyle = css(c.face, 0.3);
   { const dx = P.sh[0] - P.hip[0], dy = P.sh[1] - P.hip[1], d = Math.hypot(dx, dy) || 1, nx = dy / d, ny = -dx / d; for (let i = 0; i < 30; i++) { const t = 0.1 + R() * 0.8, x = P.hip[0] + dx * t + nx * (hipR * (0.35 + R() * 0.5)), y = P.hip[1] + dy * t + ny * (hipR * (0.35 + R() * 0.5)); g.lineWidth = 0.8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + nx * 3 - dx / d * 5, y + ny * 3 - dy / d * 5); g.stroke(); } }
   // the crown, darker; a few dark accents along the back, lost and found
-  g.fillStyle = css(c.crown, 0.55); g.beginPath(); g.arc(hx - Math.cos(ht) * hr * 0.42, hy - Math.sin(ht) * hr * 0.42 + hr * 0.12, hr * 0.66, 0, TAU); g.save(); g.filter = 'blur(1.5px)'; g.fill(); g.restore();
+  { const cx = hx - Math.cos(ht) * hr * 0.42, cy = hy - Math.sin(ht) * hr * 0.42 + hr * 0.12, cr = hr * 0.72, gr = g.createRadialGradient(cx, cy, cr * 0.4, cx, cy, cr); gr.addColorStop(0, css(c.crown, 0.55)); gr.addColorStop(1, css(c.crown, 0)); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, cr, 0, TAU); g.fill(); }
   // the face, in profile and turned the way it looks: a small mid-toned face under an overhanging dark brow, the muzzle
   // out, the eye a dark dash under the brow, a nostril, the line of the mouth; the ear a curl of line behind
   const fa = ht, fx = Math.cos(fa), fy = Math.sin(fa), ux = -fy, uy = fx;
@@ -173,8 +173,6 @@ const DP = {
   dWalk2: { legs: [[-0.22, 0.25], [0.32, 0.0], [0.24, -0.45], [-0.28, -0.05]], neck: 0.5, head: 1.0, ears: 0.5, tail: -0.1 },
   dWalk3: { legs: [[0.12, 0.6], [0.08, 0.0], [-0.12, -0.15], [-0.04, -0.1]], neck: 0.47, head: 1.02, ears: 0.45, tail: 0.05 },
 };
-// one of his sheaves: an hourglass of straw, flared at both ends from a tight roped waist, the cut ends ragged below, the
-// heads bowing over above
 // One of his sheaves: a big soft mass of grey wash, roped high (about two thirds of the way up), a short ragged round crown
 // bristling over the rope, and under it a long hanging skirt of loose grey strokes; no outline, no pale lines. yb its foot,
 // yt its top, wb the skirt's width at the foot, wt the crown's.
@@ -185,7 +183,7 @@ function sheaf(g, cx, yb, yt, wb, wt, R, c, dim = 1) {
   const skirt = side => { const k = side < 0 ? kL : kR, pts = []; for (let i = 0; i <= 8; i++) { const q = i / 8, w = wb * k * (1 - q) + wr * q; pts.push([cx + lean * q * 0.6 + side * (w + (R() - 0.5) * 4), yb + (yr - yb) * q]); } return pts; };
   const L = skirt(-1), Rr = skirt(1);
   // the wash: the body of the sheaf, darker at the foot of the crown and down the middle, uneven
-  g.save(); g.filter = 'blur(1.6px)'; g.fillStyle = css(c.strawFill, 0.86 * dim); g.beginPath();
+  g.save(); g.fillStyle = css(c.strawFill, 0.86 * dim); g.beginPath();
   g.moveTo(L[0][0], L[0][1] + (R() - 0.5) * 6); for (const p of L) g.lineTo(p[0], p[1]);
   for (let i = 0; i <= 14; i++) { const a = Math.PI - i / 14 * Math.PI, r = wt * (0.86 + R() * 0.22); g.lineTo(cx + lean * 0.7 + Math.cos(a) * r, yr + 2 + Math.sin(a) * (yt - yr) * (0.86 + R() * 0.2)); }
   for (let i = Rr.length - 1; i >= 0; i--) g.lineTo(Rr[i][0], Rr[i][1]); g.closePath(); g.fill();
@@ -247,7 +245,7 @@ function drawDonkeySide(g, P, R, c) {
   // the neck, up and forward from the chest; the dark upright mane along its top
   const nr = P.neck, nx0 = 66, ny0 = 166, ang = 0.2 + nr * 0.45, nl = 62, nx1 = nx0 + Math.cos(ang) * nl, ny1 = ny0 + Math.sin(ang) * nl;
   const nnx = -Math.sin(ang), nny = Math.cos(ang);
-  g.save(); g.filter = 'blur(1.2px)'; g.fillStyle = css(c.coat, 0.95); g.beginPath(); g.moveTo(nx0 + nnx * 30 - 8, ny0 + nny * 30); g.lineTo(nx1 + nnx * 15, ny1 + nny * 15); g.lineTo(nx1 - nnx * 15, ny1 - nny * 15); g.lineTo(nx0 - nnx * 32 + 6, ny0 - nny * 32); g.closePath(); g.fill(); g.restore();
+  g.save(); g.fillStyle = css(c.coat, 0.95); g.beginPath(); g.moveTo(nx0 + nnx * 30 - 8, ny0 + nny * 30); g.lineTo(nx1 + nnx * 15, ny1 + nny * 15); g.lineTo(nx1 - nnx * 15, ny1 - nny * 15); g.lineTo(nx0 - nnx * 32 + 6, ny0 - nny * 32); g.closePath(); g.fill(); g.restore();
   g.fillStyle = css(c.ink, 0.9);
   brushLine(g, curve([[nx0 - nnx * 32 + 8, ny0 - nny * 32], [(nx0 + nx1) / 2 - nnx * 22, (ny0 + ny1) / 2 - nny * 22], [nx1 - nnx * 15, ny1 - nny * 15]], 4), 3.0, R);
   g.strokeStyle = css(c.ink, 0.92); g.lineCap = 'round';
@@ -256,7 +254,7 @@ function drawDonkeySide(g, P, R, c) {
   const hd = P.head, hl = 78, px = nx1 + nnx * 4, py = ny1 + nny * 4, dirx = Math.cos(-hd), diry = Math.sin(-hd), hnx = -diry, hny = dirx;
   const H = (a, b) => [px + dirx * a + hnx * b, py + diry * a + hny * b];
   const outline = [H(-6, 0), H(0, 18), H(30, 22), H(62, 15), H(hl, 11), H(hl + 4, 0), H(hl, -12), H(58, -15), H(30, -26), H(6, -22)];
-  g.save(); g.filter = 'blur(1px)'; g.fillStyle = css(c.head, 1); g.beginPath(); const oc = curve([...outline, outline[0]], 4); g.moveTo(oc[0][0], oc[0][1]); for (const p of oc) g.lineTo(p[0], p[1]); g.fill();
+  g.save(); g.fillStyle = css(c.head, 1); g.beginPath(); const oc = curve([...outline, outline[0]], 4); g.moveTo(oc[0][0], oc[0][1]); for (const p of oc) g.lineTo(p[0], p[1]); g.fill();
   const [mx, my] = H(hl - 8, 0); const mg = g.createRadialGradient(mx, my, 2, mx, my, 22); mg.addColorStop(0, css(c.muzzle, 0.85)); mg.addColorStop(1, css(c.muzzle, 0)); g.fillStyle = mg; g.beginPath(); g.arc(mx, my, 22, 0, TAU); g.fill(); g.restore();
   g.fillStyle = css(c.ink, 0.92);
   brushLine(g, curve([H(0, 18), H(30, 22), H(62, 15), H(hl, 11), H(hl + 4, 0)], 5), 3.2, R);
@@ -290,7 +288,7 @@ function drawDonkeyEnd(g, front, R, c) {
   if (front) {
     // ears in a V over a long pale face with a toned muzzle
     for (const s of [-1, 1]) { const b = [s * 14, 212], t = [s * 44, 246]; g.fillStyle = css(c.head, 1); g.beginPath(); g.moveTo(b[0] + 9 * s, b[1] - 4); g.quadraticCurveTo(s * 48, 222, t[0], t[1]); g.quadraticCurveTo(s * 18, 242, b[0] - 7 * s, b[1] + 4); g.closePath(); g.fill(); g.fillStyle = css(c.ink, 0.9); brushLine(g, curve([[b[0] + 9 * s, b[1] - 4], [s * 44, 226], t, [s * 22, 238], [b[0] - 7 * s, b[1] + 4]], 4), 2.6, R); g.strokeStyle = css(c.coatDark, 0.6); g.lineWidth = 1.2; g.beginPath(); g.moveTo(b[0], b[1]); g.lineTo(s * 36, 236); g.stroke(); }
-    g.save(); g.filter = 'blur(1px)'; g.fillStyle = css(c.head, 1); g.beginPath(); g.ellipse(0, 182, 25, 40, 0, 0, TAU); g.fill();
+    g.save(); g.fillStyle = css(c.head, 1); g.beginPath(); g.ellipse(0, 182, 25, 40, 0, 0, TAU); g.fill();
     const mg = g.createRadialGradient(0, 152, 2, 0, 152, 22); mg.addColorStop(0, css(c.muzzle, 0.9)); mg.addColorStop(1, css(c.muzzle, 0)); g.fillStyle = mg; g.beginPath(); g.arc(0, 152, 22, 0, TAU); g.fill(); g.restore();
     g.fillStyle = css(c.ink, 0.92); brushLine(g, curve([[-20, 214], [-26, 184], [-18, 150], [0, 142], [18, 150], [26, 184], [20, 214]], 5), 3, R);
     for (const s of [-1, 1]) { g.fillStyle = css(c.ink, 0.95); g.beginPath(); g.ellipse(s * 20, 198, 3.6, 1.4, s * 0.35, 0, TAU); g.fill(); brushLine(g, [[s * 13, 203], [s * 20, 204.5], [s * 27, 201]], 2, R, { wob: 0.2 }); g.beginPath(); g.ellipse(s * 7, 150, 2.6, 2, 0, 0, TAU); g.fill(); }
@@ -314,11 +312,13 @@ function drawGrass(g, R, c, big) {
 // The whole sheet, a drawing at a time (yield between them). col(hex, k): the work's palette, the swatch nearest.
 export function* makeAtlas(col, { low = false } = {}) {
   const k = low ? 0.5 : 1, cv = document.createElement('canvas'); cv.width = AW * k; cv.height = AH * k;
-  const g = cv.getContext('2d'); g.lineCap = 'round'; g.lineJoin = 'round';
+  // (drawn on the processor, not the graphics card: a card-backed canvas puts off its drawing till the sheet is sent up,
+  // and then does it all in one frame; this way each drawing is done in its own slice of the build)
+  const g = cv.getContext('2d', { willReadFrequently: true }); g.lineCap = 'round'; g.lineJoin = 'round';
   const C = {
     ink: col('#1c1813', 0.04), wash: col('#57514a', 0.08), far: col('#4a453f', 0.08), fur: col('#2e2924', 0.06), crown: col('#1f1b17', 0.05),
     face: col('#6a635b', 0.06), pale: col('#d9cfbb', 0.1), coat: col('#6a6259', 0.08), coatDark: col('#47413b', 0.08), head: col('#6e665d', 0.08), muzzle: col('#4f4943', 0.1),
-    leg: col('#7c7468', 0.1), legFar: col('#5e574f', 0.1), straw: col('#b6ab92', 0.1), strawFill: col('#7c7466', 0.08), strawDeep: col('#4f4941', 0.08), strawDark: col('#5d5546', 0.1), strawPale: col('#d0c5aa', 0.1),
+    leg: col('#7c7468', 0.1), legFar: col('#5e574f', 0.1), strawFill: col('#7c7466', 0.08), strawDeep: col('#4f4941', 0.08), strawDark: col('#5d5546', 0.1),
   };
   const F = {};
   const cell = (name, draw, pxm, seed) => {
@@ -326,7 +326,9 @@ export function* makeAtlas(col, { low = false } = {}) {
     C.cell = [x * k, y * k, w * k, h * k];
     g.save(); g.scale(k, k); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x + w / 2, y + h - FOOT); g.scale(1, -1);
     draw(g, rngOf(seed)); g.restore();
-    F[name] = { r: [x / AW, 1 - (y + h) / AH, w / AW, h / AH], w: w / pxm, h: h / pxm, foot: FOOT / pxm };
+    g.getImageData(x * k, y * k, 1, 1);      // (the canvas carries out its drawing now, in this slice, not later in one lump)
+    // (the sheet is sent up as it is, not turned over: its top row is v 0, so a cell's foot is at (y + h) / AH, its dv negative)
+    F[name] = { r: [x / AW, (y + h) / AH, w / AW, -h / AH], w: w / pxm, h: h / pxm, foot: FOOT / pxm };
   };
   for (const [i, name] of ['walkA', 'walkB', 'crouch', 'stand', 'look', 'gather', 'tuck', 'land', 'scratch', 'tap', 'sitLook'].entries()) { cell(name, (gg, R) => drawMonkey(gg, MP[name], R, C), MPX, 9000 + i * 17); yield; }
   cell('stick', (gg, R) => { gg.fillStyle = css(C.ink, 0.95); const pts = []; for (let i = 0; i <= 10; i++) pts.push([-34 + i * 7, 3 + Math.sin(i * 0.5) * 1.5]); for (let i = 1; i <= 6; i++) { const a = i / 6 * 2.6; pts.push([36 + Math.sin(a) * 7, 3 + (1 - Math.cos(a)) * 7]); } brushLine(gg, pts, 3.2, R, { taper: [0.05, 0.25] }); }, MPX, 77);
@@ -335,8 +337,33 @@ export function* makeAtlas(col, { low = false } = {}) {
   cell('dBack', (gg, R) => drawDonkeyEnd(gg, false, R, C), DPX, 5402); yield;
   cell('grassA', (gg, R) => drawGrass(gg, R, C, true), DPX, 31); cell('grassB', (gg, R) => drawGrass(gg, R, C, false), DPX, 32); yield;
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.premultiplyAlpha = false;
+  // (sent up as the canvas keeps it, its colours already multiplied by their alpha and not turned over: either undone on
+  // the processor costs a pass over all two million pixels in the frame it is sent up; the shader divides it out again)
+  tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.premultiplyAlpha = true; tex.flipY = false;
   return { tex, F };
+}
+
+// The sheet sent up to the graphics card a strip at a time (a generator: yield between strips), so no one frame carries
+// all two million pixels: a texture made empty, then each strip copied into it. Returns the texture the cards should use
+// (atlas.tex is then only the canvas's holder). Without a renderer (a test with none), the canvas texture as it is.
+export function* sendUp(renderer, atlas, strips = 8) {
+  if (!renderer || !renderer.copyTextureToTexture) return atlas.tex;
+  const src = atlas.tex.image, W = src.width, H = src.height, sh = Math.ceil(H / strips);
+  const dst = new THREE.DataTexture(null, W, H);
+  dst.colorSpace = THREE.SRGBColorSpace; dst.generateMipmaps = true; dst.minFilter = THREE.LinearMipmapLinearFilter; dst.magFilter = THREE.LinearFilter;
+  dst.premultiplyAlpha = true; dst.flipY = false; dst.anisotropy = 4; dst.source.dataReady = false; dst.needsUpdate = true;
+  renderer.initTexture(dst); yield;
+  const strip = document.createElement('canvas'); strip.width = W; strip.height = sh;
+  const sg = strip.getContext('2d', { willReadFrequently: true }), st = new THREE.CanvasTexture(strip), at = new THREE.Vector2();
+  for (let i = 0; i * sh < H; i++) {
+    const h = Math.min(sh, H - i * sh);
+    sg.clearRect(0, 0, W, sh); sg.drawImage(src, 0, i * sh, W, h, 0, 0, W, h);
+    dst.generateMipmaps = (i + 1) * sh >= H;      // (the copy makes the small sizes after every strip if asked: ask only after the last)
+    renderer.copyTextureToTexture(st, dst, h < sh ? new THREE.Box2(new THREE.Vector2(0, 0), new THREE.Vector2(W, h)) : null, at.set(0, i * sh));
+    yield;
+  }
+  st.dispose();
+  return dst;
 }
 
 // ------------------------------------------------------------------ the cards --
@@ -346,6 +373,7 @@ export function* makeAtlas(col, { low = false } = {}) {
 const _M = new THREE.Matrix4(), _A = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _E = new THREE.Euler(), _V = new THREE.Vector3(), _S = new THREE.Vector3(), _Z = new THREE.Vector3(0, 0, 1);
 export class Cards {
   constructor(n, tex) {
+    this.tex = tex;
     const geo = new THREE.PlaneGeometry(1, 1); geo.translate(0, 0.5, 0);
     this.rect = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.misc = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
     this.rect.setUsage(THREE.DynamicDrawUsage); this.misc.setUsage(THREE.DynamicDrawUsage);
@@ -361,20 +389,20 @@ export class Cards {
       sh.vertexShader = 'attribute vec4 aRect; attribute vec4 aMisc; varying vec3 vCard; varying vec2 vLoc;\n' + sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
   vMapUv = aRect.xy + vec2(aMisc.x > 0.5 ? 1.0 - uv.x : uv.x, uv.y) * aRect.zw; vCard = vec3(aMisc.y, 0.0, aMisc.w); vLoc = uv;`);
       sh.fragmentShader = 'uniform float uGone; varying vec3 vCard; varying vec2 vLoc;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  if (sampledDiffuseColor.a > 0.0) diffuseColor.rgb /= sampledDiffuseColor.a;
   {
     float show = vCard.x;
     vec2 q = vLoc * 6.0;
     float nn = 0.5 + 0.5 * sin(q.x + 1.7 * sin(q.y * 0.83 + 0.6)) * sin(q.y * 1.13 + 1.5 * sin(q.x * 0.71 + 2.1));
     float lum = dot(diffuseColor.rgb, vec3(0.33));
-    // (pale wash comes first, the dark marks last)
     // (drawn in as a wash spreads, in broad pools, the dark marks a little after the pale)
     float key = 0.8 * nn + 0.2 * (1.0 - clamp(lum * 1.6, 0.0, 1.0));
     diffuseColor.a *= smoothstep(key - 0.12, key + 0.12, show * 1.25 - 0.12);
     // (two drawings of the same thing in one place, one going and one coming (the donkey turning to face the eye): each
-    // keeps the pools the other leaves, on the same noise, so together they always cover it; w > 0 keeps nn < w, w < 0
-    // keeps nn >= -w)
+    // keeps the pools the other leaves, on the same noise, so together they always cover it; w > 0 keeps m2 < w, w < 0
+    // keeps m2 >= -w; the pools' edges soft, the two edges fading over each other)
     float xf = vCard.z;
-    if (xf != 0.0) { float m2 = 0.5 + 0.5 * sin(vLoc.x * 4.0 + 1.7 * sin(vLoc.y * 3.5 + 0.6)) * sin(vLoc.y * 5.0 + 1.5 * sin(vLoc.x * 2.5 + 2.1)); if (xf > 0.0 ? m2 >= xf : m2 < -xf) discard; }
+    if (xf != 0.0) { float m2 = 0.5 + 0.5 * sin(vLoc.x * 4.0 + 1.7 * sin(vLoc.y * 3.5 + 0.6)) * sin(vLoc.y * 5.0 + 1.5 * sin(vLoc.x * 2.5 + 2.1)); diffuseColor.a *= smoothstep(-0.06, 0.06, xf > 0.0 ? xf - m2 : m2 + xf); }
     if (uGone > 0.0) { float hh = fract(sin(dot(floor(gl_FragCoord.xy / 2.0), vec2(12.9898, 78.233))) * 43758.5453); if (hh < uGone * 1.02) discard; }
     if (diffuseColor.a < 0.02) discard;
   }`);
@@ -418,13 +446,13 @@ export function viewOf(x, z, hx, hz, ex, ez) {
   return _view;
 }
 // The donkey's drawings: state 'walk' (with its phase in strides), 'stand', 'up', 'graze'; seen nearly head on or from
-// behind, its front or its back. Between 25 and 40 degrees off its line the side drawing and the end drawing dissolve into
+// behind, its front or its back. Between 28 and 38 degrees off its line the side drawing and the end drawing dissolve into
 // each other (two cards), so it never pops: out.a the side drawing, out.b the end one (or null), out.k how much of b.
 const WALK = ['dWalk0', 'dWalk1', 'dWalk2', 'dWalk3'];
 const _dv = { a: 'dStand', b: null, k: 0 };
 export function donkeyViews(state, ph, along) {
   _dv.a = state === 'walk' ? WALK[Math.floor((((ph % 1) + 1) % 1) * 4) % 4] : state === 'up' ? 'dUp' : state === 'graze' ? 'dGraze' : 'dStand';
-  const x = clamp((Math.abs(along) - 0.766) / (0.906 - 0.766), 0, 1);
+  const x = clamp((Math.abs(along) - 0.788) / (0.883 - 0.788), 0, 1);      // (cos 38 and cos 28 degrees)
   _dv.k = x * x * (3 - 2 * x); _dv.b = _dv.k > 0 ? (along > 0 ? 'dFront' : 'dBack') : null;
   return _dv;
 }
