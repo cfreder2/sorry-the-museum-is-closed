@@ -259,7 +259,7 @@ Directions are listed first in each area. The other lines are folded away under 
 | W029 | YOU’RE IN (held back from the start of the cutscene, said at its end) | entry.js:410 | callout (big, mid-screen), 2.2 s | FEEDBACK | the entrance-hall cutscene ends |  |  | keep as feedback | open |
 | W030 | BRR! TOO COLD! | harbour.js:394 | callout (big, mid-screen), 2.2 s | FEEDBACK | _fallIn |  |  | keep as feedback | open |
 | W031 | YOU MADE IT! | harbour.js:432 | callout (big, mid-screen), 2.2 s | FEEDBACK | _arrive |  |  | keep as feedback | open |
-| W032 | The hydrant has sheared off at the base. In this cold the spray freezes where it lands. | hydrants.js:383 | toast once a game, 6 s | FEEDBACK | burst |  |  | keep as feedback | open |
+| W032 | A hydrant has burst. The spray freezes as it lands. | hydrants.js:383 | toast once a game, 6 s | FEEDBACK | burst |  |  | keep as feedback | done (copy review 12-07, B F): was “The hydrant has sheared off at the base. In this cold the spray freezes where it lands.” |
 | W033 | [FISH {this.caught} · SECRET FOUND \| FISH {this.caught} OF 3] | icefish.js:232 | panel / HUD text | FEEDBACK | _steps |  |  | keep as feedback | open |
 | W034 | [Too soon: that was a nibble. Wait for the big tug and the ! \| Nothing on yet. Wait for the !] | icefish.js:290 | toast, 5 s | FEEDBACK · RULES | yank: f |  | The ! already shows; a shake of the rod tip on a nibble says "not yet". | shorten | open |
 | W035 | Missed it. Yank as soon as the ! shows. | icefish.js:346 | toast, 5 s | FEEDBACK · RULES | tick: playing && this.phase === 'fish' |  | Feedback on a miss: the fish darting away says it. | shorten | open |
@@ -279,7 +279,7 @@ Directions are listed first in each area. The other lines are folded away under 
 | W049 | [{why} \|\| Race off. They’ll be here.] | racespots.js:200 | toast, 3 s | FEEDBACK | quit |  |  | keep as feedback | open |
 | W050 | BEAT THE PENGUIN | sledhill.js:170 | callout (big, mid-screen), 2.2 s | FEEDBACK | onFinish: k.find('penguinrace') |  |  | keep as feedback | open |
 | W051 | SLEDDING | sledhill.js:171 | callout (big, mid-screen), 2.2 s | FEEDBACK | onFinish: k.find('sledding') |  |  | keep as feedback | open |
-| W052 | {t.toFixed(2)} s. Under {GOOD} and the hill is yours. | sledhill.js:172 | toast, 5 s | FEEDBACK | onFinish: !beat |  |  | keep as feedback | open |
+| W052 | {t.toFixed(2)} s. Under {GOOD} for the secret. | sledhill.js:172 | toast, 5 s | FEEDBACK | onFinish: !beat |  |  | keep as feedback | done (copy review 12-07, B G): was “{t.toFixed(2)} s. Under {GOOD} and the hill is yours.” |
 | W053 | The penguin wins. | sledhill.js:1139 | toast, 5 s | FEEDBACK | _penSlide: this.riding && !this.finished |  |  | keep as feedback | open |
 | W054 | THE HUT CAT | warminghut.js:762 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('hutcat') |  |  | keep as feedback | open |
 | W055 | Asleep by the stove. One eye opens, then shuts. | warminghut.js:763 | toast, 5 s | FEEDBACK | update: cd &lt; 0.75 && p.y &lt; FL + 0.8 && !this.petted |  |  | keep as feedback | open |
@@ -292,7 +292,7 @@ Directions are listed first in each area. The other lines are folded away under 
 | W062 | First base! | butlerfield.js:212 | toast, 5 s | STORY | update: d.armed && d.step === 0 && Math.hypot(p.x - h.x, p.z - h.z) >… |  |  | keep as story | open |
 | W063 | Home run! | butlerfield.js:215 | toast, 5 s | STORY | update: k.find('homerun') |  |  | keep as story | open |
 | W064 | The rings in the outfield are lighting up. | fieldcall.js:154 | toast, 4 s | STORY | start |  |  | keep as story | open |
-| W065 | Something small has come down to see who was playing. | fieldcall.js:185 | toast, 4 s | STORY | update: u &lt; dt * 1.5 |  |  | keep as story | open |
+| W065 | Something small has come down to look. | fieldcall.js:186 | toast, 4 s | STORY | update: u &lt; dt * 1.5 |  |  | keep as story | done (copy review 12-07, B): was “Something small has come down to see who was playing.” |
 | W066 | Got it! Reeling in… | icefish.js:286 | toast, 5 s | STORY | yank: f |  |  | keep as story | open |
 | W067 | It circles the jig… then comes in. | icefish.js:334 | toast, 5 s | STORY | tick: playing |  |  | keep as story | open |
 | W068 | Nibble… not yet. | icefish.js:340 | toast, 5 s | STORY | tick: playing |  |  | keep as story | open |
@@ -301,14 +301,14 @@ Directions are listed first in each area. The other lines are folded away under 
 | W071 | null | lightshow.js:843,849 | minigame HUD line | STORY | _endRun |  |  | keep as story | open |
 | W072 | {a.text} (a line for each outdoor sculpture) | main.js:1479 | toast once a game, 6 s | STORY | outdoors near a sculpture |  |  | keep as story | open |
 | W073 | mutters | opening.js:68 | in-world note | STORY | lines |  |  | keep as story | open |
-| W074 | Skating with her… | parkplay.js:88 | toast, 5 s | STORY | update: !this.lap |  |  | keep as story | open |
+| W074 | Skating with her. | parkplay.js:88 | toast, 5 s | STORY | update: !this.lap |  |  | keep as story | done (copy review 12-07, B): was “Skating with her…” |
 | W075 | [So close: she has skated on without you. \| She has skated on without you.] | parkplay.js:91 | toast, 5 s | STORY | update: this.lap > 0 && dist > 12 |  |  | keep as story | open |
 | W076 | {rival.hello} (each racer’s hello) | racespots.js:254 | toast once a game, 6 s | STORY | within 16 m of a race spot |  |  | keep as story | open |
 | W077 | You beat the penguin. | sledhill.js:170 | toast, 5 s | STORY | onFinish: k.find('penguinrace') |  |  | keep as story | open |
 | W078 | Big air. | sledhill.js:301 | toast once a game, 1.5 s | STORY | _ride: !this.finished |  |  | keep as story | open |
 | W079 | G. for groundskeeper. He has been shutting that thing for a while. | tuxportal.js:297 | toast, 6 s | STORY | _read: S && S.add('portal') |  |  | keep as story | open |
-| W080 | Spat out at the bottom of the hill. So that is how it feels to be a penguin. | tuxportal.js:324 | toast, 5 s | STORY | _jumpStep: !this.jumped |  |  | keep as story | open |
-| W081 | Behind the tuxedos, a hole in the air. Green, turning, humming. | tuxportal.js:381 | toast once a game, 5 s | STORY | update: ins |  |  | keep as story | open |
+| W080 | Spat out at the bottom of the hill, like a penguin. | tuxportal.js:325 | toast, 5 s | STORY | _jumpStep: !this.jumped |  |  | keep as story | done (copy review 12-07, F): was “Spat out at the bottom of the hill. So that is how it feels to be a penguin.” |
+| W081 | A hole in the air, behind the tuxedos. | tuxportal.js:382 | toast once a game, 5 s | STORY | update: ins |  |  | keep as story | done (copy review 12-07, B): was “Behind the tuxedos, a hole in the air. Green, turning, humming.” |
 | W082 | ← → song · ↑ ↓ level | bandshell.js:467 | toast once, on pulling up (feature hint), 6 s | CONTROL · CTRL | near: this.mode === 'select' |  | Song/level picker keys, inside the dance game’s own panel. | keep | done (words pass): an action card now, “← → song · ↑ ↓ level” |
 | W083 | RACE {S.rivals[0].name.toUpperCase()}? / Cars only: swap to the car / race | racespots.js:331 | action card (foot of screen), while near | CONTROL | near: v.kind !== 'car' |  | The action card is the model: name, line, key and verb, only while near. | keep | done (words pass): now “Cars only.” |
 | W084 | RACE {S.rivals[0].name.toUpperCase()}? / {name} · {S.laps} laps[ · best {clockText(best)} \| ] / race | racespots.js:332 | action card (foot of screen), while near | CONTROL | near |  |  | keep | open |
@@ -602,8 +602,8 @@ Directions are listed first in each area. The other lines are folded away under 
 | W356 | {POP} chips. Shaken, not opened: for {FIZZ} seconds the car hops half as high again. | vending.js:213 | panel / HUD text | FEEDBACK | _draw: s.kind === 'pop' |  |  | keep as feedback | open |
 | W357 | [FIZZING \| [BUY \| NO CHIPS]] | vending.js:214 | panel / HUD text | FEEDBACK | _draw: s.kind === 'pop' |  |  | keep as feedback | open |
 | W358 | [[WEARING \| WEAR] \| [BUY \| NO CHIPS]] | vending.js:219 | panel / HUD text | FEEDBACK | _draw: s.kind === 'pop' |  |  | keep as feedback | open |
-| W359 | A party for guests from the stars. And the fireworks are the welcome. | welcome.js:503 | toast, 6 s | FEEDBACK | _readNote: story.add('party') |  |  | keep as feedback | open |
-| W360 | A welcome party. And a note propped against the cake. | welcome.js:524 | toast once a game, 4 s | FEEDBACK | update: !story.has('party') && Math.abs(p.y - N.y) &lt; 0.8 && Math.hypo… |  |  | keep as feedback | open |
+| W359 | A party for guests from the stars. | welcome.js:504 | toast, 6 s | FEEDBACK | _readNote: story.add('party') |  |  | keep as feedback | done (copy review 12-07, B): was “A party for guests from the stars. And the fireworks are the welcome.” |
+| W360 | A welcome party, and a note by the cake. | welcome.js:525 | toast once a game, 4 s | FEEDBACK | update: !story.has('party') && Math.abs(p.y - N.y) &lt; 0.8 && Math.hypo… |  |  | keep as feedback | done (copy review 12-07, B): was “A welcome party. And a note propped against the cake.” |
 | W361 | BRIDGEWAY SPRINT | wingplay.js:73 | callout (big, mid-screen), 2.2 s | FEEDBACK · GOAL | onFinish: k.find('bridgeway') |  | Clock board at the top. | shorten | open |
 | W362 | {t.toFixed(2)} s to the top. Under 25 for the secret. | wingplay.js:73 | toast, 5 s | FEEDBACK · GOAL | onFinish: t &lt; 25 |  | Clock board at the top. | shorten | open |
 | W363 | GOING UP | wingplay.js:284 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('goingup') |  |  | keep as feedback | open |
@@ -629,7 +629,7 @@ Directions are listed first in each area. The other lines are folded away under 
 | W383 | Midnight, everywhere at once. A panel in the tall clock has slid open, and a small brass key has dropped out. | feature-upstairs.js:406 | toast, 5 s | STORY | update: this.midT > 6 && this.midT &lt; 50 |  |  | keep as story | open |
 | W384 | A small brass key, but your hands are full. | feature-upstairs.js:410 | toast once a game, 3 s | STORY | update: k.carry.list.length >= k.carry.max |  |  | keep as story | done (words pass): now “Hands full.” |
 | W385 | Reloading the tubes… | fireworks.js:161 | toast once, on pulling up (feature hint), 6 s | STORY | near: this.cool > 0 |  |  | keep as story | done (words pass): an action card now, “Reloading the tubes…” |
-| W386 | Fire in the hole… stand well back. | fireworks.js:189 | toast, 3.5 s | STORY | start |  |  | keep as story | open |
+| W386 | Fire in the hole! | fireworks.js:189 | toast, 3.5 s | STORY | start |  |  | keep as story | done (copy review 12-07, B C): was “Fire in the hole… stand well back.” |
 | W387 | Welcome to Earth. | fireworks.js:214 | toast, 4 s | STORY | update: R.t > R.end |  |  | keep as story | open |
 | W388 | [Four masks, each back where it belongs. \| Four stands, three masks. They watch you. The fourth has gone missing.] | galleries1.js:250 | toast once a game, 6 s | STORY | update: k.G.roomId === M.room.id |  |  | keep | open |
 | W389 | Turns in sharply and holds a line on marble. | garage.js:79 | garage card (title screen) | STORY |  |  |  | keep as story | open |
@@ -686,15 +686,15 @@ Directions are listed first in each area. The other lines are folded away under 
 | W440 | A clay pipe, still blowing bubbles. | level3.js:572 | toast once a game, 'A clay pipe, still blowing bubbles.' s | STORY | update: k.close(this.at, 3) |  |  | keep | open |
 | W441 | [{thanks}{set} Returned {this.items.length - left} of {this.items.length}. \| Every lost thing in the building is home. +{ALL_BONUS}!] | lostfound.js:146 | toast, 5 s | STORY | act |  |  | keep as story | open |
 | W442 | Version {BUILD} | main.js:207 | panel / HUD text | STORY |  |  |  | keep as story | open |
-| W443 | The blue car has woken up. First to five: you shoot east, towards the lake. | main.js:374 | toast, 6 s | STORY | boot: kind === 'wake' |  |  | keep as story | open |
-| W444 | You have left the pond. The game is off. | main.js:374 | toast, 4 s | STORY | boot: kind === 'left' |  |  | keep as story | open |
+| W443 | The blue car wakes up. First to five. | main.js:423 | toast, 6 s | STORY | boot: kind === 'wake' |  |  | keep as story | done (copy review 12-07, C F): was “The blue car has woken up. First to five: you shoot east, towards the lake.” |
+| W444 | The game is off. | main.js:423 | toast, 4 s | STORY | boot: kind === 'left' |  |  | keep as story | done (copy review 12-07, F): was “You have left the pond. The game is off.” |
 | W445 | Back at the front. The doors are unlocked. {G.museum.seenCount} of {G.museum.arts.length} works seen. | main.js:542 | toast, 6 s | STORY | start: unlocked() |  |  | keep as story | done (words pass): cut |
 | W446 | You are on the furniture. Nobody saw. | main.js:1108 | toast once a game, 6 s | STORY | flight: !racing && v.on && !v.on.fixed && !v.on.hill && !v.on.roof &&… |  |  | keep as story | open |
 | W447 | Down the Grand Staircase without touching a step. | main.js:1109 | toast once a game, 6 s | STORY | flight: !racing && v.landed.air > 0.55 && G.roomId === 'G200' && v.la… |  |  | keep as story | open |
 | W448 | All the way round. | main.js:1114 | toast once a game, 6 s | STORY | flight: !racing |  |  | keep as story | open |
 | W449 | It wants a longer run at it. | main.js:1115 | toast once a game, 6 s | STORY | flight: !racing |  |  | keep as story | open |
 | W450 | [Read about it ↗ \| ] | main.js:1194 | panel / HUD text | STORY | lookAtEasel |  |  | keep as story | open |
-| W451 | A pond, frozen hard, with a goal at each end and a puck in the middle. Somebody is waiting for a game. | main.js:1476 | toast once a game, 7 s | STORY | play: rk && !G.roomId && Math.hypot(v.pos.x - rk.x, v.pos.z - rk.z) &lt;… |  |  | keep as story | open |
+| W451 | A frozen pond, two goals and a puck. | main.js:1628 | toast once a game, 7 s | STORY | play: rk && !G.roomId && Math.hypot(v.pos.x - rk.x, v.pos.z - rk.z) &lt;… |  |  | keep as story | done (copy review 12-07, B F): was “A pond, frozen hard, with a goal at each end and a puck in the middle. Somebody is waiting for a game.” |
 | W452 | Every hoop in the building. Show-off. | main.js:1490 | toast, 8 s | STORY | play: n === all |  |  | keep as story | open |
 | W453 | [PLAY \| [HEIST \| [TAKE \| [READ \| LOOK]]]] | main.js:1613 | panel / HUD text | STORY | play: !racing |  |  | keep as story | open |
 | W454 | REPAIR | main.js:1647 | panel / HUD text | STORY | play: G.repairNear |  |  | keep as story | open |

@@ -85,7 +85,7 @@ feature({
     // Close (within 6.5 m) is what counts; drift a little wide on the ice and the lap so far is kept, but lose her
     // altogether (12 m) and it starts again.
     if (dist < 6.5 && Math.abs(p.y) < 1) {
-      if (!this.lap) k.say('Skating with her…', 1.5);
+      if (!this.lap) k.say('Skating with her.', 1.5);
       this.lap += d;
       if (this.lap >= Math.PI * 2) { this.lap = -1e9; k.synth.chime([392, 523, 659, 784]); if (k.find('skater')) k.callout('SKATING PARTNER'); else k.say('Another lap together.', 2); }
     } else if (this.lap > 0 && dist > 12) { k.say(this.lap > Math.PI ? 'So close: she has skated on without you.' : 'She has skated on without you.', 2.5); this.lap = 0; }

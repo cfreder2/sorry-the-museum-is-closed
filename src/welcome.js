@@ -501,7 +501,7 @@ feature({
   _readNote(k) {
     if (this.showing === 'note') { this._card(null); return; }
     this._card('note'); clue('party:note', 'letter', 'A note on the bar', NOTE.join('\n') + '\n— D.', k.pos);
-    if (story.add('party')) k.say('A party for guests from the stars. And the fireworks are the welcome.', 0.8, 6);
+    if (story.add('party')) k.say('A party for guests from the stars.', 0.8, 6);
   },
   _readBook(k) {
     if (this.showing === 'book') { this._card(null); return; }
@@ -522,7 +522,7 @@ feature({
     this.t += dt;
     if (this.cakeFlame) { const f = 0.85 + 0.15 * Math.sin(this.t * 11) * Math.sin(this.t * 6.1 + 2); this.cakeFlame.color.setRGB(1.6 * f, 1.0 * f, 0.45 * f); }
     const p = k.pos, N = this.noteAt;
-    if (!story.has('party') && Math.abs(p.y - N.y) < 0.8 && Math.hypot(p.x - N.x, p.z - N.z) < 3) k.once('party-note', 'A welcome party. And a note propped against the cake.', 4);
+    if (!story.has('party') && Math.abs(p.y - N.y) < 0.8 && Math.hypot(p.x - N.x, p.z - N.z) < 3) k.once('party-note', 'A welcome party, and a note by the cake.', 4);
     if (this.cardAt && (Math.hypot(p.x - this.cardAt.x, p.z - this.cardAt.z) > 1.2 || this.t - this.cardAt.t > 16)) this._card(null);
   },
   spots() {
