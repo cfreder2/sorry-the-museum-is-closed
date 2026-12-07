@@ -128,8 +128,32 @@ lifeFor(94126, {
   stage: { out: 1.2, half: 1.0, cam: { dist: 2.05, height: 0.4, side: 0.25, fov: 60, lookU: 0.0, lookOut: 0.3, lookH: 0.9 } },
   wake: 2, ret: 2.3,
 
+  // The build is long for one frame (the heap alone is some 250 grapes, each painted, and the monkey 1,500 strokes of fur),
+  // so it is done a slice at a time (the kit's L.slices: a few ms of every drawn frame, from when the toy comes into the
+  // next room). A look that comes before it is done waits for it, the picture still, and his time starts when it is (off);
+  // a test posing it has it finished at once.
   build(L) {
-    const P = L.pal, col = (h, a = 0.16) => P.near(h, a), R = () => L.rand();
+    this.done = false; this.ready = false; this.off = 0;
+    const job = this.job = L.slices(this.make(L), () => this.finished(L));
+    this.finish = () => job.finish();
+  },
+  finished(L) {
+    this.done = true; this.ready = true;
+    const G = L.k && L.k.G, r = G && G.renderer;
+    if (r && G.camera && L.group) {
+      const was = L.group.visible; L.group.visible = this.earth.visible = true;      // (all of it, as it is drawn: a compile skips what is hidden)
+      const p = G.warm ? G.warm(L.group) : r.compileAsync ? r.compileAsync(L.group, G.camera, G.scene) : null;
+      if (p && p.then) { this.ready = false; const ok = () => { this.ready = true; }; p.then(ok, ok); setTimeout(ok, 2500); }      // (a show waits for its shaders too: drawn before they are ready, they would compile in its first frame)
+      L.group.visible = was;
+    }
+    this.hideAll();      // (as start() would have, had it been built then)
+  },
+  live() { return this.done === true && this.ready !== false; },
+  *make(L) {
+    // (his colours looked up once each: the silver alone asked for six of them at every one of its vertices, 190 ms of the
+    // build; and the sequence of chances taken as the build began, so a test that seeds L.rand again part way through
+    // builds him the same)
+    const P = L.pal, CC = new Map(), col = (h, a = 0.16) => { const k = h + '|' + a; let c = CC.get(k); if (!c) CC.set(k, c = P.near(h, a)); return c.clone(); }, rand = L.rand, R = () => rand();
     this.s = { tb: new THREE.Vector3(), root: new THREE.Matrix4(), loc: new THREE.Matrix4(), body: new THREE.Matrix4(), head: new THREE.Matrix4(), t: new THREE.Matrix4(), t2: new THREE.Matrix4(), e: new THREE.Euler(), q: new THREE.Quaternion(),
       a: V3(), b: V3(), c: V3(), d: V3(), H: V3(), J: V3(), F: V3(), lat: V3(), fwd: V3(), x: V3(), y: V3(), z: V3(), sc: V3(), up: V3(0, 1, 0), wo: { x: 0, z: 0, yaw: 0 }, w2: { x: 0, z: 0, yaw: 0 }, hand: [new THREE.Matrix4(), new THREE.Matrix4()] };
     const u0 = { uO: { value: L.floor(0, 0) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) }, uLevel: { value: 9 }, uGather: { value: 0 }, uSpread: { value: 0 }, uSpots: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) } };
@@ -176,6 +200,7 @@ lifeFor(94126, {
       this.earth = new THREE.Mesh(g, m); this.earth.position.y = 0.016; this.earth.renderOrder = 5; L.add(this.earth);
     }
 
+    yield;
     // ---------------------------------------------------------- shapes: smooth forms under soft dabs of paint
     const own = (g, c) => {
       g = g.index ? g.toNonIndexed() : g;
@@ -248,6 +273,7 @@ lifeFor(94126, {
     const tone4 = (Tn, k, into) => (k < -0.25 ? into.copy(Tn.deep).lerp(Tn.lo, ss(k, -0.9, -0.25)) : k < 0.3 ? into.copy(Tn.lo).lerp(Tn.mid, ss(k, -0.25, 0.3)) : into.copy(Tn.mid).lerp(Tn.hi, ss(k, 0.3, 0.95)));
     const lit = (key, n, j = 0, amb = 0.12) => n.dot(key) * 0.85 + amb * n.y + j;
 
+    yield;
     // ================================================================ THE STILL LIFE (one rig)
     const STILL = {};
     // ---- the stone ledge: the top step of his plinth, a warm grey stone with its lip catching the light
@@ -272,6 +298,7 @@ lifeFor(94126, {
       for (let i = 0; i < 80; i++) { const u = lerp(LEDGE.u0 - LEDGE.lip, LEDGE.u1 + LEDGE.lip, R()), p = V3(u, TOP - 0.001, LEDGE.front + LEDGE.lip - 0.003), n = V3(0, 0.75, 0.66).normalize(); const d = dab(p, n, { ...D, tone: (pp, nn, j) => stone(pp, nn, 0.2 + j), flow: V3(1, 0, 0), l: [0.03, 0.08], w: [0.004, 0.008], lift: [0, 0.01], swirl: 0.06, jit: 0.25 }); if (d) ws.push(d); }
       STILL.ledge = shape.merge([dabs(ws), body, slab]);
     }
+    yield;
     // ---- the silver basket: an oblong tub, flared, its rim in scallops, a cartouche on its front, on four scrolled feet
     const silver = (p, n, j = 0) => {
       // his silver is old and dull: a warm grey gone dark with tarnish in patches, giving back the earth and the fruit
@@ -312,6 +339,7 @@ lifeFor(94126, {
       const gj = shape.merge(parts.map(q => (q.index ? q.toNonIndexed() : q))); gj.translate(JAR.u, 0, JAR.out);
       STILL.jar = gj;
     }
+    yield;
     // ---- grapes, plums, peaches, the pomegranate and the leaves, heaped in it
     const grapeBase = own(new THREE.IcosahedronGeometry(1, 1), GREY), grapeLo = own(new THREE.IcosahedronGeometry(1, 0), GREY);
     { const q = grapeLo.attributes.position, nn = grapeLo.attributes.normal; for (let i = 0; i < q.count; i++) { const l = Math.hypot(q.getX(i), q.getY(i), q.getZ(i)); nn.setXYZ(i, q.getX(i) / l, q.getY(i) / l, q.getZ(i) / l); } }      // (round, not cut like a gem)
@@ -392,11 +420,13 @@ lifeFor(94126, {
         if (placed.some(q => q.distanceToSquared(c) < (r * 1.72) ** 2)) continue;
         placed.push(c); const fe = n.dot(EYE_S); if (fe < -0.2 && n.y < 0.45) continue;      // (the back of the heap, against the stone: never seen)
         parts.push(...grape(c, r, k === 'red' ? RG : WG, k === 'red' ? 0.3 : 0.9, (R() - 0.5) * 0.14 + (k === 'white' ? 0.02 : 0), fe < 0.82));
+        if (placed.length % 40 === 0) yield;
       }
       // bunches hanging over the rim: white at the front, red over the left end
       parts.push(...bunch(V3(JAR.u + 0.03, 0.15, JAR.out + 0.075), V3(0.1, -1, 0.55), 0.11, 0.03, 26, WG, 0.9));
       parts.push(...bunch(V3(JAR.u - 0.16, 0.16, JAR.out + 0.03), V3(-0.8, -1, 0.3), 0.1, 0.028, 22, RG, 0.3));
       parts.push(...bunch(V3(JAR.u - 0.07, 0.24, JAR.out - 0.02), V3(-0.4, 0.15, 0.6), 0.09, 0.03, 18, RG, 0.3));
+      yield;
       // the plums at the front left, and their bloom
       for (const [du, dy, dz] of [[-0.16, 0.115, 0.06], [-0.105, 0.112, 0.072], [-0.19, 0.12, 0.0], [-0.13, 0.135, 0.02]]) {
         const c = V3(JAR.u + du, dy, JAR.out + dz), g = own(new THREE.IcosahedronGeometry(1, 2), GREY); g.scale(0.024, 0.027, 0.024); g.translate(c.x, c.y, c.z);
@@ -412,6 +442,7 @@ lifeFor(94126, {
         const crown = ell([c.x - 0.006, c.y + 0.036, c.z - 0.004], [0.009, 0.011, 0.009], 1); vpaint(crown, (v, n) => tone4(PG, n.dot(KEY_S) * 0.8 - 0.1, new THREE.Color()));
         parts.push(g, crown);
       }
+      yield;
       // vine leaves round it, as he lays them: one at the left going yellow, one up behind, one at the right, one fallen
       parts.push(vineLeaf(V3(JAR.u - 0.27, 0.14, JAR.out + 0.05), V3(-0.35, 0.55, 0.75).normalize(), V3(-1, 0.25, 0.2).normalize(), 0.075, 0.85));
       parts.push(vineLeaf(V3(JAR.u - 0.12, 0.3, JAR.out - 0.07), V3(-0.15, 0.4, 0.9).normalize(), V3(-0.3, 1, 0).normalize(), 0.07, 0.35));
@@ -422,6 +453,7 @@ lifeFor(94126, {
       parts.push(tendril([V3(JAR.u + 0.17, 0.2, JAR.out + 0.0), V3(JAR.u + 0.23, 0.24, JAR.out + 0.02), V3(JAR.u + 0.27, 0.23, JAR.out + 0.03), V3(JAR.u + 0.28, 0.21, JAR.out + 0.02), V3(JAR.u + 0.27, 0.205, JAR.out + 0.01)]));
       STILL.heap = shape.merge(parts.map(q => (q.index ? q.toNonIndexed() : q)));
     }
+    yield;
     // ---- the melon, cut: a slice out of it at the front, and the slice laid by it with its orange flesh to the room
     {
       const MS = T4('#ccb27a', '#98834e', '#615532', '#332d1c', 0.1), MV = T4('#a8a668', '#777840', '#4e5029', '#2c2e18', 0.1), MF = T4('#fac088', '#ee9a58', '#c06a36', '#74381e', 0.06);
@@ -483,6 +515,7 @@ lifeFor(94126, {
       sl.rotateY(W1 - 0.25); sl.rotateX(-0.25); sl.translate(MELON.u + 0.085, ry * 0.9, MELON.out + 0.075);
       STILL.slice = sl;
     }
+    yield;
     // ---- the loose peaches, and the cut one in front, its stone and its red heart
     STILL.peach = shape.merge(peach(V3(0, 0.94, 0).multiplyScalar(PR), PR, V3(-0.35, 0.4, 0.8), 46).map(q => (q.index ? q.toNonIndexed() : q)));      // (one shape for the three loose ones)
     {
@@ -504,6 +537,7 @@ lifeFor(94126, {
       STILL.cut = shape.merge([g, sk, stone]);
     }
 
+    yield;
     // ---------------------------------------------------------- the still life's rig
     const stillMat = this.makeMat(L, 'oudry-still', false);
     let sv = 0; const sGeos = [STILL.ledge, STILL.jar, STILL.heap, STILL.melon, STILL.slice, STILL.peach, STILL.cut];
@@ -519,6 +553,7 @@ lifeFor(94126, {
     rig.mat(this.I.cut, M.makeRotationY(0.3).setPosition(CUT[0], 0, CUT[1]));
     this.sAll = [this.I.ledge, this.I.jar, this.I.heap, this.I.melon, this.I.slice, ...this.I.peaches, this.I.cut];
 
+    yield;
     // ================================================================ THE MONKEY (a rig of his own)
     // His coat as Oudry paints it: an olive brown, darker along the back and down the legs, the light catching a dull gold
     // on the shoulders and the flank; grizzled; the belly and the inside of the limbs a paler grey-buff; the hands and feet
@@ -558,6 +593,7 @@ lifeFor(94126, {
       parts.unshift(dabs(ws));
       M_.trunk = shape.merge(parts.map(q => (q.index ? q.toNonIndexed() : q)));
     }
+    yield;
     // ---- the neck: from the shoulders, along +z, NL long at rest (scaled to reach the head)
     {
       const ST = [[-0.03, -0.01, 0, 0, 0, 2], [-0.012, -0.008, 0.044, 0.046, 0.05, 2.2], [0.03, -0.004, 0.04, 0.042, 0.046, 2.2], [0.07, 0, 0.036, 0.038, 0.04, 2.1], [0.085, 0.002, 0, 0, 0, 2]];
@@ -566,6 +602,7 @@ lifeFor(94126, {
       ws.push(...coatSkin(at, 50, { tone: furTone, flow, ...FURB }));
       M_.neck = shape.merge([dabs(ws), vp(loft(ST, 8, 12), furTone)]);
     }
+    yield;
     // ---- the head, from its middle, +z the face: a round crown; the face black and narrow, the muzzle short; a pale band
     // over the brow; the eyes amber, close under it; and the white ruff about the cheeks, swept back
     {
@@ -602,6 +639,7 @@ lifeFor(94126, {
       M_.head = shape.merge([dabs(ws), crown, muz, bridge, brow, ...cheeks, ...eyes, ...ears].map(q => (q.index ? q.toNonIndexed() : q)));
       M_.jaw = vpaint(ell([0, -0.024, 0.028], [0.0105, 0.006, 0.011], 2), (v, n) => faceTone(n, 0));
     }
+    yield;
     // ---- limbs: two bones each, the joint rounded; dark hands and feet with their long fingers
     {
       const limb = (len, r0, r1, n, tone) => {
@@ -630,6 +668,7 @@ lifeFor(94126, {
       };
       M_.hand = hand(0.05, 0.0125, 0.008); M_.foot = hand(0.075, 0.014, 0.007);
     }
+    yield;
     // ---- the tail: one tapering length per segment, the hair laid towards its tip, darker towards the end
     const tailGeos = [];
     for (let i = 0; i < TN; i++) {
@@ -640,6 +679,7 @@ lifeFor(94126, {
       ws.push(...coatBone(len, r0 * 0.92, r1 * 0.92, Math.round(lerp(12, 6, i / TN)), { tone, flow: V3(0, -1, 0), l: [0.014, 0.022], w: [0.0025, 0.004], lift: [0.08, 0.22], swirl: 0.35, shift: 0.04, jit: 0.2 }));
       tailGeos.push(shape.merge([dabs(ws), core, knob].map(q => (q.index ? q.toNonIndexed() : q))));
     }
+    yield;
     // ---- the white bunch he takes, from its stalk; and single grapes (four he will eat, three that fall)
     {
       const parts = [], top = V3(0, 0, 0);
@@ -654,6 +694,7 @@ lifeFor(94126, {
       M_.grapeLo = shape.merge(grape(V3(0, 0, 0), 0.012, WG, 0.9, 0, true).map(q => (q.index ? q.toNonIndexed() : q)));
     }
 
+    yield;
     // ---------------------------------------------------------- the monkey's rig
     for (const n of ['trunk', 'neck', 'head', 'jaw', 'upH', 'loH', 'upF', 'loF', 'hand', 'foot']) M_[n].scale(K, K, K);
     for (const g of tailGeos) g.scale(K, K, K);
@@ -705,21 +746,23 @@ lifeFor(94126, {
   },
 
   hideAll() {
+    if (this.done !== true) return;
     for (const i of this.sAll) this.rig.show(i, false);
     for (const i of [...this.mAll, this.M.bunch, ...this.M.eat, ...this.M.fall]) this.mon.show(i, false);
     this.sOn = false; this.mOn = false;
     this.earth.visible = false; this.gu.uSpread.value = 0; this.gu.uLevel.value = 9; this.gu.uGather.value = 0;
   },
   start(L) {
-    this.hideAll(); this.lastT = -1; this.lastShow = 0; this.leap = null; this.lastN = [-99, -99, -99, -99];
+    this.off = 0; this.hideAll(); this.lastT = -1; this.lastShow = 0; this.leap = null; this.lastN = [-99, -99, -99, -99];
     if (!TOLD && !L.quiet) { TOLD = true; L.k.say('The monkey snatches some grapes.', 3.5); }
   },
   back(L) {
     // where he is now, so the leap home can start from there
-    const P = this.P; this.leap = { x: P.x, z: P.z, yaw: P.yaw, by: P.by, pitch: P.pitch, vis: P.vis && (this.lastShow || 0) > G_IN[1] };
+    const P = this.P; if (!P || !this.live()) { this.leap = null; return; }
+    this.leap = { x: P.x, z: P.z, yaw: P.yaw, by: P.by, pitch: P.pitch, vis: P.vis && (this.lastShow || 0) > G_IN[1] };
   },
   end(L) { this.hideAll(); },
-  reset(L) { this.hideAll(); TOLD = false; },
+  reset(L) { if (this.done === false && L && L.quiet) this.finish(); this.hideAll(); TOLD = false; },
 
   // ---------------------------------------------------------------- walking
   wayAt(w, s, o) {
@@ -953,8 +996,11 @@ lifeFor(94126, {
 
   update(L, dt) {
     const ph = L.phase, showing = ph === 'wake' || ph === 'play', ret = ph === 'return';
-    if (showing) this.lastShow = L.t;
-    const r = ret ? L.ret * L.retDur : 0, t = showing ? L.t : (this.lastShow || 0), calm = L.calm, rig = this.rig, mon = this.mon, S = this.s, u = this.gu;
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.live() && !(L.quiet && this.done === true)) { if (showing) this.off = L.t; return; }      // (not built yet: the picture still, and his time starts when it is)
+    const st = L.t - (this.off || 0);
+    if (showing) this.lastShow = st;
+    const r = ret ? L.ret * L.retDur : 0, t = showing ? st : (this.lastShow || 0), calm = L.calm, rig = this.rig, mon = this.mon, S = this.s, u = this.gu;
     // ---- the ground: out from under the picture; in again at the end, after him
     const spread = (showing || ret ? ease.out(ramp(t, 0.02, 1.7)) : 0) * (ret ? 1 - ease.inOut(ramp(r, 0.95, 2.25)) : 1);
     u.uSpread.value = spread; this.earth.visible = spread > 0.002;
