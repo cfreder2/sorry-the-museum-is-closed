@@ -4,7 +4,7 @@
 // the ribbon hanging at her waist and ties itself into a bow in the air: the same ribbon in the same paint
 // (src/life/copley.js), his warm pearl in the light, grey in the half tone, deep where it turns away, its two cut ends
 // frayed as his are. A bow of ribbon is a light thing, and out in the rooms it goes on a draught: at about the height of a
-// chair seat, turning slowly as it goes, rocking, its two tails streaming out behind it and fluttering, and settling to
+// chair seat, turning slowly to and fro as it goes (its face more or less to the eye, as a bow is seen), rocking, its two tails streaming out behind it and fluttering, and settling to
 // hang still when the air is still. It never comes to the toy or follows it: a toy behind it is the draught that carries
 // it on, home. A robot's lamp on it and the air stops: it sinks a little and hangs, its tails fall straight, and the warm
 // light comes up on the satin. It goes home in long smooth touches of his pearl and grey. With "Reduce motion and
@@ -38,7 +38,7 @@ escapeFor(59787, {
     const b = B.b = bow(1, NS);
     B.ds = (b.len * S) / (NS - 1);
     for (let i = 0; i < NS; i++) { R.AO[i * 2] = bowShade(b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2]); R.AO[i * 2 + 1] = bowShade(b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2], true); }
-    B.k = 0; B.head = E.yaw; B.spin = 0; B.lit = 0;
+    B.k = 0; B.head = E.yaw; B.spin = 0; B.lit = 0; B.face = null;
     R.mesh.matrixAutoUpdate = false;
     group.add(R.mesh);
   },
@@ -49,8 +49,10 @@ escapeFor(59787, {
     B.k += (going - B.k) * Math.min(1, dt * (going ? 1.6 : 0.8)); const g = sm(B.k);
     B.lit += ((E.lit > 0.02 ? 1 : 0) - B.lit) * Math.min(1, dt * 1.5); const lit = sm(B.lit);
     if (E.v > 0.04) B.head += wrap(E.yaw - B.head) * Math.min(1, dt * 1.8);
-    B.spin += dt * (0.22 + 0.3 * g) * calm * (1 - 0.8 * lit);      // (it turns slowly round on the air, and hardly at all in a lamp)
-    const yaw = B.head + B.spin;
+    B.spin += dt * (0.25 + 0.35 * g) * calm * (1 - 0.8 * lit);      // (it turns slowly to and fro on the air, and hardly at all in a lamp)
+    const cam = k && k.G && k.G.camera ? k.G.camera.position : null, want = cam ? Math.atan2(cam.x - E.x, cam.z - E.z) : B.head;      // (and it hangs with its face more or less to the eye, as a bow is seen, so its loops are never seen end on as tubes)
+    if (B.face == null) B.face = want; else B.face += wrap(want - B.face) * Math.min(1, dt * 0.7);
+    const yaw = B.face + 0.55 * Math.sin(B.spin);
     _e.set(calm * (0.05 * Math.sin(t * 0.73) + 0.07 * g * Math.sin(t * 1.9)), yaw, calm * 0.06 * Math.sin(t * 1.1 + 0.6) * (1 - lit), 'YXZ');
     _q.setFromEuler(_e);
     const bx = -Math.cos(B.head), bz = Math.sin(B.head), sx = -bz, sz = bx;      // (behind it, the way it is going; and across)
@@ -58,7 +60,9 @@ escapeFor(59787, {
     const P = R.P, W = R.W, G = R.G;
     for (let i = 0; i < NS; i++) {
       const o = i * 3, ly = b.P[o + 1];
-      _p.set(b.P[o] * S, ly * S, b.P[o + 2] * S).applyQuaternion(_q); _w.set(b.W[o], b.W[o + 1], b.W[o + 2]).applyQuaternion(_q);
+      const lx = b.P[o], lp = Math.abs(lx) > 0.03 && ly > -0.05 ? Math.min(1, Math.abs(lx) / 0.17) : 0;      // (a loop: kept flatter than in the show, so it never reads as a tube, and breathing softly on the air so it never holds a hard fold)
+      const lz = b.P[o + 2] * (1 - 0.65 * lp) + lp * (0.01 + 0.006 * g) * calm * Math.sin(t * 2.9 + (lx > 0 ? 1.3 : 0) + lx * 8), ly2 = ly + lp * 0.008 * calm * Math.sin(t * 2.2 + lx * 11);
+      _p.set(lx * S, ly2 * S, lz * S).applyQuaternion(_q); _w.set(b.W[o], b.W[o + 1], b.W[o + 2]).applyQuaternion(_q);
       const d = Math.max(0, -ly - 0.045) / 0.3;      // (how far down a tail this point is)
       if (d > 0) {
         const e = Math.pow(d, 1.2), f = Math.sin(t * 6.3 * calm - d * 5.0 + (ly < 0 && b.P[o] > 0 ? 1.7 : 0));
@@ -68,7 +72,7 @@ escapeFor(59787, {
       P[o] = _p.x; P[o + 1] = _p.y + y0; P[o + 2] = _p.z; W[o] = _w.x; W[o + 1] = _w.y; W[o + 2] = _w.z; G[i] = b.G[i];
     }
     R.u.uFront.value.set(0, 0, 1).applyQuaternion(_q);      // (the group is not turned: the bow's own turn is all there is)
-    R.write(B.ds, HW * S);
+    R.write(B.ds, HW * S, 0.04);
     R.u.uLift.value = 0.1 * lit;
   },
 

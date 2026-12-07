@@ -151,7 +151,7 @@ export function ribbon(ns, col, key, { sun = new THREE.Vector3(-0.5, 0.66, 0.56)
   const P = new Float32Array(ns * 3), W = new Float32Array(ns * 3), G = new Float32Array(ns).fill(1), AO = new Float32Array(ns * 2).fill(1);
   const T = new THREE.Vector3(), Wv = new THREE.Vector3(), Nv = new THREE.Vector3(), n = new THREE.Vector3();
   const R = { mesh, u, P, W, G, AO, ns,
-    write(ds, hw = HW) {      // the strip, from P, W, G and AO; ds: metres between the points (for the length along it)
+    write(ds, hw = HW, cup = CUP) {      // the strip, from P, W, G and AO (cup: how much it cups across); ds: metres between the points (for the length along it)
       u.uLen.value = ds * (ns - 1);
       for (let i = 0; i < ns; i++) {
         const a = Math.max(0, i - 1) * 3, b = Math.min(ns - 1, i + 1) * 3, o = i * 3;
@@ -160,9 +160,9 @@ export function ribbon(ns, col, key, { sun = new THREE.Vector3(-0.5, 0.66, 0.56)
         Nv.crossVectors(T, Wv);
         const w = hw * G[i];
         for (let j = 0; j < NA; j++) {
-          const v = (i * NA + j) * 3, q = A[j], c = CUP * (1 - q * q) * w;
+          const v = (i * NA + j) * 3, q = A[j], c = cup * (1 - q * q) * w;
           pos[v] = P[o] + Wv.x * q * w + Nv.x * c; pos[v + 1] = P[o + 1] + Wv.y * q * w + Nv.y * c; pos[v + 2] = P[o + 2] + Wv.z * q * w + Nv.z * c;
-          n.copy(Nv).addScaledVector(Wv, 2 * CUP * q).normalize();
+          n.copy(Nv).addScaledVector(Wv, 2 * cup * q).normalize();
           nor[v] = n.x; nor[v + 1] = n.y; nor[v + 2] = n.z; tan[v] = T.x; tan[v + 1] = T.y; tan[v + 2] = T.z; ao[(i * NA + j) * 2] = AO[i * 2]; ao[(i * NA + j) * 2 + 1] = AO[i * 2 + 1];
           if (!R.uvDone) { uv[(i * NA + j) * 2] = ds * i; uv[(i * NA + j) * 2 + 1] = q; }
         }
