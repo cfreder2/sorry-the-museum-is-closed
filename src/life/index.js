@@ -106,3 +106,4 @@ import './111059-flowers-and-fruit.js'; // 234  Juan de Zurbarán, Flowers and F
 import './220730-study-of-rocks.js';   // 125  Durand, Study of Rocks in Pearson's Ravine: sunfleck
 import './92975-anushirwan-and-the-owls.js'; // 143  Iran (Tabriz), King Anushirwan and the Owls, from the Khamsa of Nizami: listen
 import './36610-joyous-banquet-guo-ziyi.js'; // 105  Korea, Joyous Banquet of Guo Ziyi: longevity
+import './47089-plum-blossoms-crane.js'; // 134e Xugu, Plum Blossoms, Crane, and Spring: descend
