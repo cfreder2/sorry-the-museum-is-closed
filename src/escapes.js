@@ -62,6 +62,7 @@ import './escape/ducks.js';
 import './escape/wool.js';
 import './escape/wheatstack.js';
 import './escape/chair.js';
+import './escape/hen.js';
 import './escape/heron.js';
 // (Seurat's monkey is not an escapee. Its getting-out is the chase in src/life/27992-la-grande-jatte.js (under the bench in 240, away to
 // the Director's whiteboard, back on its lead), and that monkey is the only one there is. The first test of it as an
