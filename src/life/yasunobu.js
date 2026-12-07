@@ -172,7 +172,11 @@ export const MK = {
   waist: 0.07, neck: [0, 0.128, 0.008], shoulder: [0.05, 0.098, -0.004], hip: [0.032, 0, -0.004],
   arm: 0.088, fore: 0.082, thigh: 0.092, shin: 0.088, ankle: 0.016, tail: [0, -0.01, -0.045], tailSeg: [0.07, 0.065, 0.06],
 };
-export function monkeyGeos(c, { seed = 3, line = 0.0056 } = {}) {
+// (as generators, a part at a time, so a build can be spread over frames; monkeyGeos and donkeyGeos run them through)
+const run = g => { let r; do r = g.next(); while (!r.done); return r.value; };
+export const monkeyGeos = (c, o) => run(monkeyGeosGen(c, o));
+export const donkeyGeos = (c, o) => run(donkeyGeosGen(c, o));
+export function* monkeyGeosGen(c, { seed = 3, line = 0.0056 } = {}) {
   const R = (() => { let s = seed * 7919 + 1; return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; })();
   const INK = c('#2a231c', 0.05), BACK = c('#4c4640', 0.1), MID = c('#6a6259', 0.1), PALE = c('#91877a', 0.1), FACE = c('#c2b59f', 0.1), CROWN = c('#3a352f', 0.08);
   const HAIR_D = c('#3e3832', 0.08), HAIR_M = c('#554e46', 0.1), HAIR_L = c('#a49a8b', 0.1);
@@ -221,7 +225,7 @@ export function monkeyGeos(c, { seed = 3, line = 0.0056 } = {}) {
     trunk(G, HIPS, furTone(0.9), line);
     coat(G, 90, onTrunk(HIPS), { wash: furTone(0.9), dark: 0.75, keep: (s) => s.p.y > -0.03 });
     coat(G, 22, onTrunk(HIPS), { wash: furTone(0.9), cell: CELL.fringe, len: [0.012, 0.02], w: [0.01, 0.016], dark: 1, keep: (s) => s.n.z < -0.3, rise: 0.35 });
-  });
+  }); yield;
   // ---- the chest: broad at the shoulders, the back deeper grey, the chest paler with fine hairs, the neck short
   const CHEST = [{ y: -0.02, rx: 0.043, rz: 0.04, rb: 0.042 }, { y: 0.02, rx: 0.048, rz: 0.044, rb: 0.046 }, { y: 0.06, rx: 0.053, rz: 0.044, rb: 0.05 }, { y: 0.095, rx: 0.056, rz: 0.038, rb: 0.05, z: -0.004 }, { y: 0.115, rx: 0.042, rz: 0.03, rb: 0.04, z: -0.002 }, { y: 0.13, rx: 0.028, rz: 0.024, rb: 0.03, z: 0.004 }, { y: 0.145, rx: 0.022, rz: 0.02, rb: 0.024, z: 0.008 }];
   out.chest = part(G => {
@@ -230,7 +234,7 @@ export function monkeyGeos(c, { seed = 3, line = 0.0056 } = {}) {
     // the fine hairs on the chest he draws in short pale strokes, and a fringe along the back's outline
     coat(G, 40, onTrunk(CHEST), { wash: furTone(1.1), dark: 0.0, light: 0.4, len: [0.012, 0.02], w: [0.0025, 0.004], keep: (s) => s.n.z > 0.5 && s.p.y < 0.1 });
     coat(G, 26, onTrunk(CHEST), { wash: furTone(1.1), cell: CELL.fringe, len: [0.012, 0.022], w: [0.012, 0.018], dark: 1, keep: (s) => s.n.z < -0.2, rise: 0.4 });
-  });
+  }); yield;
   // ---- the head: the crown dark, a ruff of hair round the face, the face a pale mask under a low brow, a short muzzle
   out.head = part(G => {
     const crownTone = (p, n, into) => tone(CROWN, MID, 0.25 + 0.5 * Math.max(0, n.z) - 0.3 * Math.max(0, n.y), into);
@@ -258,14 +262,14 @@ export function monkeyGeos(c, { seed = 3, line = 0.0056 } = {}) {
       const k = R(); list.push({ p, n, d, l: 0.012 + R() * 0.012, w: 0.008 + R() * 0.008, c: k < 0.5 ? HAIR_D : HAIR_M, rise: 0.25 });
     }
     hairs(G, list, CELL.hair);
-  });
+  }); yield;
   // ---- arms: the upper arm full at the shoulder, the forearm tapering to a narrow wrist
   const ARM = [{ y: -0.012, r: 0.019 }, { y: 0.0, r: 0.021 }, { y: 0.04, r: 0.018 }, { y: 0.08, r: 0.0145 }, { y: 0.094, r: 0.012 }];
   const FORE = [{ y: -0.006, r: 0.0135 }, { y: 0.02, r: 0.014 }, { y: 0.06, r: 0.0105 }, { y: 0.082, r: 0.0085 }, { y: 0.09, r: 0.007 }];
   const limbTone = (p, n, into) => tone(BACK, PALE, 0.4 + 0.35 * n.z + 0.15 * Math.sin(p.y * 80), into);
   for (const s of ['L', 'R']) {
-    out['arm' + s] = part(G => { limb(G, ARM, limbTone, line); coat(G, 40, onLimb(ARM), { wash: limbTone, dark: 0.75, len: [0.016, 0.028] }); });
-    out['fore' + s] = part(G => { limb(G, FORE, limbTone, line); coat(G, 28, onLimb(FORE), { wash: limbTone, dark: 0.7, len: [0.012, 0.022], keep: s => s.p.y > -0.075 }); });
+    out['arm' + s] = part(G => { limb(G, ARM, limbTone, line); coat(G, 40, onLimb(ARM), { wash: limbTone, dark: 0.75, len: [0.016, 0.028] }); }); yield;
+    out['fore' + s] = part(G => { limb(G, FORE, limbTone, line); coat(G, 28, onLimb(FORE), { wash: limbTone, dark: 0.7, len: [0.012, 0.022], keep: s => s.p.y > -0.075 }); }); yield;
   }
   // ---- hands: a narrow palm and long fingers, drawn in a few sure lines; the fingers along +z, curled down a little
   const handTone = (p, n, into) => tone(MID, FACE, 0.18 + 0.22 * Math.max(0, -n.y), into);
@@ -280,13 +284,13 @@ export function monkeyGeos(c, { seed = 3, line = 0.0056 } = {}) {
     stroke(G, V(0.009, -0.005, 0.006), V(0.016, -0.008, 0.024), 0.006, V(0, 1, 0), handTone(V(), V(0, 1, 0), new THREE.Color()));
     stroke(G, V(0.0095, -0.0035, 0.006), V(0.0165, -0.0065, 0.024), 0.0016, V(0, 1, 0), INK);
   };
-  out.handL = part(G => hand(G)); out.handR = part(G => hand(G));
+  out.handL = part(G => hand(G)); out.handR = part(G => hand(G)); yield;
   // ---- legs: a full thigh, a shin, and the long foot with its long toes (from the ankle, toes along +z)
   const THIGH = [{ y: -0.014, r: 0.024 }, { y: 0.0, r: 0.027, rf: 0.028 }, { y: 0.04, r: 0.023, rf: 0.025 }, { y: 0.082, r: 0.016 }, { y: 0.097, r: 0.013 }];
   const SHIN = [{ y: -0.006, r: 0.0145 }, { y: 0.02, r: 0.015, rb: 0.018 }, { y: 0.055, r: 0.012, rb: 0.013 }, { y: 0.088, r: 0.0085 }, { y: 0.096, r: 0.0075 }];
   for (const s of ['L', 'R']) {
-    out['thigh' + s] = part(G => { limb(G, THIGH, limbTone, line); coat(G, 48, onLimb(THIGH), { wash: limbTone, dark: 0.75, len: [0.018, 0.03] }); });
-    out['shin' + s] = part(G => { limb(G, SHIN, limbTone, line); coat(G, 26, onLimb(SHIN), { wash: limbTone, dark: 0.7, len: [0.012, 0.022], keep: s => s.p.y > -0.08 }); });
+    out['thigh' + s] = part(G => { limb(G, THIGH, limbTone, line); coat(G, 48, onLimb(THIGH), { wash: limbTone, dark: 0.75, len: [0.018, 0.03] }); }); yield;
+    out['shin' + s] = part(G => { limb(G, SHIN, limbTone, line); coat(G, 26, onLimb(SHIN), { wash: limbTone, dark: 0.7, len: [0.012, 0.022], keep: s => s.p.y > -0.08 }); }); yield;
     out['foot' + s] = part(G => {
       egg(G, [0, -0.006, 0.016], [0.011, 0.0065, 0.024], handTone, { hull: line * 0.65, n: 10, rings: 5, seed: 31 });
       for (let f = 0; f < 4; f++) {
@@ -294,13 +298,13 @@ export function monkeyGeos(c, { seed = 3, line = 0.0056 } = {}) {
         stroke(G, a, b, 0.0055, V(0, 1, 0), handTone(a, V(0, 1, 0), new THREE.Color())); stroke(G, a.clone().add(V(0, 0.0012, 0)), b.clone().add(V(0, 0.0012, 0)), 0.0015, V(0, 1, 0), INK, { lift: 0.0003 });
       }
       stroke(G, V(0.01, -0.008, 0.012), V(0.02, -0.011, 0.032), 0.006, V(0, 1, 0), handTone(V(), V(0, 1, 0), new THREE.Color()));
-    });
+    }); yield;
   }
   // ---- the tail, in three lengths, each from its root down -y, tapering, darker; hair along it
-  MK.tailSeg.forEach((len, i) => {
+  for (let i = 0; i < MK.tailSeg.length; i++) { const len = MK.tailSeg[i];
     const r0 = 0.0105 - i * 0.0025, r1 = r0 - 0.0025, T = [{ y: -0.006, r: r0 }, { y: len * 0.5, r: (r0 + r1) / 2 }, { y: len + 0.004, r: Math.max(0.003, r1) }];
     out['tail' + i] = part(G => { limb(G, T, (p, n, into) => tone(BACK, MID, 0.3 + 0.2 * n.z, into), line * 0.85); coat(G, 14, onLimb(T), { wash: (p, n, into) => tone(BACK, MID, 0.3, into), dark: 0.8, len: [0.016, 0.026], w: [0.004, 0.007] }); });
-  });
+  yield; }
   // ---- his stick: a thin peeled switch, the tip curled over in a little hook, in one line of ink. Along +z from the grip.
   out.stick = part(G => {
     const pts = []; for (let i = 0; i <= 12; i++) { const q = i / 12; pts.push(V(0.002 * Math.sin(q * 5), 0.006 * Math.sin(q * 3.1), -0.03 + q * 0.17)); }
@@ -308,7 +312,7 @@ export function monkeyGeos(c, { seed = 3, line = 0.0056 } = {}) {
     const w = pts.map((_, i) => (i < 13 ? 0.0024 - i * 0.00006 : 0.0016 - (i - 13) * 0.00012));
     ribbon(G, pts, w, V(1, 0, 0), CELL.solid, INK, { lift: 0 });
     ribbon(G, pts, w, V(0, 1, 0), CELL.solid, INK, { lift: 0 });
-  });
+  }); yield;
   for (const k of MONKEY_PARTS) mark(out[k], 1);
   return out;
 }
@@ -410,7 +414,7 @@ export const DK = {
   body: [0, 0.33, 0], neck: [0, 0.055, 0.165], neckLen: 0.15, neckA: 0.88, headA: 1.05, ear: [0.02, 0.022, -0.006],
   hipF: [0.05, -0.06, 0.13], hipH: [0.052, -0.05, -0.15], upper: 0.13, lower: 0.14, tail: [0, 0.02, -0.215], tailSeg: [0.11, 0.1], sheaf: [0.105, 0.03, 0],
 };
-export function donkeyGeos(c, { seed = 5, line = 0.0066, light = 1 } = {}) {
+export function* donkeyGeosGen(c, { seed = 5, line = 0.0066, light = 1 } = {}) {
   const R = (() => { let s = seed * 7919 + 3; return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; })();
   const INK = c('#2a231c', 0.05), DARK = c('#4d463f', 0.1), MID = c('#776d61', 0.1), PALE = c('#a39783', 0.1), MUZZ = c('#c4b8a2', 0.1);
   const STRAW_D = c('#3f392f', 0.08), STRAW_M = c('#60584a', 0.1), STRAW_L = c('#8d8268', 0.1), ROPE = c('#3a332a', 0.08);
@@ -431,7 +435,7 @@ export function donkeyGeos(c, { seed = 5, line = 0.0066, light = 1 } = {}) {
       list.push({ p, n, d: V(0, -0.35, -1).normalize(), l: 0.02 + R() * 0.02, w: 0.01 + R() * 0.01, c: R() < 0.5 ? DARK : MID, rise: 0.08 });
     }
     hairs(G, list, CELL.hair);
-  });
+  }); yield;
   // ---- the neck: up and forward from the chest, deep at the root; the mane a short upright brush along its top
   out.neck = part(G => {
     const T = M4(0, 0, 0, -DK.neckA, 0, 0);
@@ -439,7 +443,7 @@ export function donkeyGeos(c, { seed = 5, line = 0.0066, light = 1 } = {}) {
     const list = [];
     for (let i = 0; i < 16; i++) { const z = 0.0 + i / 15 * (DK.neckLen - 0.01), top = 0.058 - z * 0.15, p = V(0, top - 0.004, z).applyMatrix4(T), up = V(0, 1, 0.12).normalize().transformDirection(T); list.push({ p, n: V(1, 0, 0), d: up, l: 0.02 + R() * 0.01, w: 0.016, c: R() < 0.6 ? DARK : INK, rise: 0.0 }); }
     hairs(G, list, CELL.fringe, 0);
-  });
+  }); yield;
   // ---- the head: a long face, deep at the jaw, narrowing to a soft pale muzzle; a pale ring round a dark eye
   out.head = part(G => {
     const T = M4(0, 0, 0, DK.headA, 0, 0), Ti = T.clone().invert(), q = V();
@@ -456,12 +460,12 @@ export function donkeyGeos(c, { seed = 5, line = 0.0066, light = 1 } = {}) {
     // a forelock between the ears; the line of the mouth
     hairs(G, [{ p: V(0, 0.024, 0.004).applyMatrix4(T), n: V(0, 1, 0).transformDirection(T), d: V(0, 0.1, 1).transformDirection(T), l: 0.03, w: 0.022, c: DARK, rise: 0.1 }], CELL.tassel, 0.003);
     stroke(G, V(-0.016, -0.017, 0.163).applyMatrix4(T), V(0.016, -0.017, 0.163).applyMatrix4(T), 0.0032, V(0, -1, 0.3).normalize().transformDirection(T), INK, { bow: V(0, 0, -0.006).transformDirection(T) });
-  });
+  }); yield;
   // ---- the ears: long, upright, a pale inside edged in ink
   for (const s of ['L', 'R']) out['ear' + s] = part(G => {
     loft(G, [{ z: 0, rx: 0.012, ry: 0.008 }, { z: 0.03, rx: 0.017, ry: 0.009 }, { z: 0.07, rx: 0.014, ry: 0.007 }, { z: 0.1, rx: 0.006, ry: 0.004 }, { z: 0.11, rx: 0.002, ry: 0.002 }], 8,
       (p, n, into) => tone(DARK, PALE, n.z > 0.3 ? 0.8 : 0.2, into), { M: M4(0, 0, 0, -Math.PI / 2, 0, 0), hull: line * 0.8, seed: 10, cap: 0.2 });
-  });
+  }); yield;
   // ---- legs: an upper leg (the forearm or the gaskin), full at the top; a lower leg slim to the fetlock, a small hoof
   const legTone = (p, n, into) => tone(DARK, PALE, 0.35 + 0.25 * n.z - 0.6 * Math.max(0, -p.y - 0.12), into);
   const lowTone = (p, n, into) => (p.y < -0.114 ? into.copy(INK).lerp(DARK, 0.4) : tone(DARK, PALE, 0.5 + 0.2 * n.z, into));
@@ -469,20 +473,20 @@ export function donkeyGeos(c, { seed = 5, line = 0.0066, light = 1 } = {}) {
   for (const s of ['FL', 'FR', 'HL', 'HR']) {
     const hind = s[0] === 'H';
     out['ul' + s] = part(G => legLoft(G, hind ? [{ y: -0.04, r: 0.04 }, { y: 0.0, r: 0.045, rb: 0.05 }, { y: 0.065, r: 0.03, rb: 0.034 }, { y: 0.122, r: 0.02 }, { y: 0.138, r: 0.018 }] : [{ y: -0.03, r: 0.036 }, { y: 0.0, r: 0.038 }, { y: 0.065, r: 0.027 }, { y: 0.122, r: 0.019 }, { y: 0.138, r: 0.017 }], legTone, line));
-    out['ll' + s] = part(G => legLoft(G, [{ y: -0.008, r: 0.018 }, { y: 0.03, r: 0.0145 }, { y: 0.085, r: 0.0125 }, { y: 0.104, r: 0.0135 }, { y: 0.116, r: 0.0145, rf: 0.018 }, { y: 0.134, r: 0.018, rf: 0.021 }, { y: 0.142, r: 0.013 }], lowTone, line * 0.85));
+    out['ll' + s] = part(G => legLoft(G, [{ y: -0.008, r: 0.018 }, { y: 0.03, r: 0.0145 }, { y: 0.085, r: 0.0125 }, { y: 0.104, r: 0.0135 }, { y: 0.116, r: 0.0145, rf: 0.018 }, { y: 0.134, r: 0.018, rf: 0.021 }, { y: 0.142, r: 0.013 }], lowTone, line * 0.85)); yield;
   }
   // ---- the tail: a thin rope, and the switch of hair at its end
   out.tail0 = part(G => legLoft(G, [{ y: -0.01, r: 0.012 }, { y: 0.05, r: 0.008 }, { y: DK.tailSeg[0] + 0.004, r: 0.0065 }], (p, n, into) => into.copy(DARK), line * 0.8));
   out.tail1 = part(G => {
     legLoft(G, [{ y: -0.005, r: 0.0065 }, { y: 0.05, r: 0.0055 }, { y: 0.06, r: 0.005 }], (p, n, into) => into.copy(DARK), line * 0.7);
     for (const a of [0, Math.PI / 2]) ribbon(G, [V(0, -0.045, 0), V(0, -0.075, 0.0), V(0, -0.11, 0)], [0.012, 0.016, 0.014], V(Math.cos(a), 0, Math.sin(a)), CELL.tassel, DARK);
-  });
+  }); yield;
   // ---- the sheaves: on each side two bundles stood upright side by side, bound round the middle; the cut ends below,
   // the heads bowing over above. One part a side, from the place on the back where they are slung (x out, y up). Each
   // bundle is its straw: a ring of dry strokes standing round a pale core, so the paper shows between the stalks.
   const PROF = [[0, 0.9], [0.16, 0.84], [0.46, 0.63], [0.52, 0.6], [0.58, 0.64], [0.82, 1.0], [0.93, 0.96], [1, 0.8]];
   const prof = q => { for (let i = 1; i < PROF.length; i++) if (q <= PROF[i][0]) { const [a0, r0] = PROF[i - 1], [a1, r1] = PROF[i], k = (q - a0) / (a1 - a0); return r0 + (r1 - r0) * (0.5 - 0.5 * Math.cos(Math.PI * k)); } return PROF[PROF.length - 1][1]; };
-  for (const s of ['L', 'R']) out['sheaf' + s] = part(G => {
+  for (const s of ['L', 'R']) { out['sheaf' + s] = part(G => {
     const sd = s === 'L' ? 1 : -1;
     for (const [z0, h0, r0] of [[-0.062, 0.0, 0.046], [0.052, 0.014, 0.043]]) {
       const top = 0.14 + h0, bot = -0.16 + h0 * 0.5, Hh = top - bot, cx = sd * (0.012 + r0 * 0.72);
@@ -507,7 +511,7 @@ export function donkeyGeos(c, { seed = 5, line = 0.0066, light = 1 } = {}) {
     // the rope that slings them over the back
     stroke(G, V(sd * 0.05, 0.0, -0.062), V(-sd * 0.004, 0.075, -0.062), 0.007, V(0, 0, 1), ROPE, { bow: V(sd * 0.012, 0.02, 0) });
     stroke(G, V(sd * 0.05, 0.0, 0.052), V(-sd * 0.004, 0.077, 0.052), 0.007, V(0, 0, 1), ROPE, { bow: V(sd * 0.012, 0.02, 0) });
-  });
+  }); yield; }
   for (const k of DONKEY_PARTS) mark(out[k], 2);
   return out;
 }

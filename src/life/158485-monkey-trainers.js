@@ -1,11 +1,55 @@
-// Kano Yasunobu, Monkey Trainers and Scenes of Chinese Life (耕作図屏風) (17th century), Gallery 108. The word: somersault.
+// Kano Yasunobu, Monkey Trainers and Scenes of Chinese Life (耕作図屏風) (Edo period, 17th century), Gallery 108.
+// The word: somersault.
 //
-// (header written at the end)
+// A six-panel screen in ink and a little colour on paper, by the Kano painter of the shogun's court, of a Chinese
+// village in the Japanese manner of painting Chinese things. At the left a thatched house under willows, a man at the
+// door; in the middle a great tree and a crowd under it, a man sitting cross-legged in front to watch; at the right,
+// carrying the harvest home, two farmers and the donkey and the ox they lead, loaded with sheaves of rice straw (the
+// screen's own title, 耕作図, is "pictures of the farming year"). And in the open ground between, the thing the crowd
+// has come for: a monkey show. The trainer, in a fur hat, a bundle on his back, holds out a bamboo switch with its
+// leaves still on; at the end of its cord the monkey has stood up on its hind legs and holds out a little stick of its
+// own the same way, its tip curled over; a second man crouches by a second monkey with his hand on its back. The
+// museum says nothing more about it. What the picture holds is that instant before the trick: everyone waiting.
+//
+// So the show is the trick. Look at it and his grass is drawn up out of the floor at either end, root to tip, his dry
+// level strokes come out across the boards from the foot of the wall, and under its own place in the picture the
+// monkey is drawn crouching, as he would draw it: the grey wash first, in pools that spread and meet, then the dry
+// brush of its fur, then the line. At the right, under the harvest, the donkey is drawn walking, its sheaves swaying,
+// and it plods in and stops to watch, as the crowd does. The monkey goes out on all fours to where its stick lies,
+// takes it up, and stands: its stick held out and down, its tip curled, as it is painted. It looks up over its
+// shoulder at the picture (the eye goes up to the trainer and his switch, who stay where they are); taps the stick on
+// the ground twice; crouches, the arms swung back, the donkey's ears coming round; and goes up and over backwards,
+// tucked, and down on both feet, and rises into the pose again. A chatter; the donkey blows through its nose and swishes
+// its tail. Then it sits, scratches, looks about, and gets up to do it again, as long as you look; the donkey puts its
+// head down to the grass. When you stop, the monkey goes down on all fours and back toward the wall as its line lifts
+// and its wash dries out, the donkey is taken out the same way, and the strokes and the grass go back.
+//
+// Who is in it, and whose it is. The people are a people other than the painter's own, painted by him: so (the brief's
+// Care 1 and 5) none of them is built or moved; the show keeps to the animals beside them, and sends the eye back up to
+// the man with the switch. The monkey is a performing animal on a cord in the picture: here nobody holds it, it is not
+// on a cord, nothing is aimed at it, and the trick is its own (Care 9). It does not copy anybody: the one gesture it
+// makes that answers the trainer's is the one the picture gives it. No music: a tune to say "China" or "Japan" would be
+// laid on (Care 5, 10); the sounds are its hands and feet, the stick on the ground, the air, the landing, its chatter,
+// and the donkey's hooves, its straw and its nose. With Reduce motion (L.calm, read as each round begins) the
+// somersault is a slow roll over backwards on the ground, at half the turn, the landing soft, the scratching slow.
+//
+// How it is made: two draw calls. The ground is one flat mesh with one shader (his level strokes and a breath of the
+// paper's tone, from a texture painted once; the soft shadows of the two animals in the same shader). Everything else
+// is one rig in one ink material (src/life/yasunobu.js, shared with the donkey that gets out): the monkey in nineteen
+// parts (hips, chest, head, the two bones of each limb reached by the hands and feet, hands and feet, three of tail, the
+// stick), the donkey in seventeen, and the grass; each part a smooth wash form with its ink line round it (the form's
+// shell turned inside out, swelling and giving out) and the dry brush laid on it as cards. Its face is his: a pale mask
+// under a low dark brow, a deep-set eye that is a dot and a lid line, a short muzzle. The whole is built a part at a
+// time between frames. Nothing is solid; nothing climbs the wall; the somersault tops out below 0.8 m, well under the
+// frame. What gets out: the donkey with its sheaves (src/escape/donkey.js); while it is out the monkey performs alone.
+//
+// What it leaves out: every person in the screen, and the cord, the trainer's switch and the trainer's hand on the
+// monkey, because those are the parts of the picture that are not ours to move.
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp, canvasTexture } from '../paintlife.js';
 import { noise } from './stagecraft.js';
 import { Ink, ribbon, loft } from './gongbi.js';
-import { sumiPaint, CELL, stickAt, monkeyGeos, MONKEY_PARTS, newMonkeyPose, poseMonkey, donkeyGeos, DONKEY_PARTS, newDonkeyPose, poseDonkey, donkeyWalk } from './yasunobu.js';
+import { sumiPaint, CELL, stickAt, monkeyGeosGen, MONKEY_PARTS, newMonkeyPose, poseMonkey, donkeyGeosGen, DONKEY_PARTS, newDonkeyPose, poseDonkey, donkeyWalk } from './yasunobu.js';
 import { LOWMEM } from '../budget.js';
 
 const TAU = Math.PI * 2;
@@ -14,7 +58,7 @@ const SCM = 1.06, SCD = 1.1;                         // the monkey (about 0.44 m
 // Where things are on the floor (along the wall from the middle, to the right; out from the canvas plane), metres.
 const HOME = [0.15, 0.3];                            // the monkey is drawn here, crouched, under its own place in the picture
 const SPOT = [-0.02, 0.98];                          // where it performs, facing left as it stands in the picture
-const D0 = [1.62, 0.66], D1 = [0.8, 0.7];            // the donkey: in from the right, under the harvest, to here, facing left
+const D0 = [1.62, 0.92], D1 = [0.82, 0.8];             // the donkey: in from the right, under the harvest, to here, facing left
 // The ground (u from GU0 to GU1, out from GO0 to GO1): the screen's own paper and its ink, as far as the action needs
 const GU0 = -1.25, GU1 = 1.95, GO0 = -0.3, GO1 = 1.55;
 
@@ -31,7 +75,41 @@ lifeFor(158485, {
   stage: { out: 1.5, half: 1.6, cam: { dist: 2.25, side: 0.3, height: 0.42, fov: 64, lookU: 0.25, lookOut: 0.6, lookH: 0.8 } },
   wake: 2, ret: 2.2,
 
+  // The build is done a little at a time, in slices between frames (the kit asks for it as the toy comes into the next
+  // room); a look that comes before it is done waits for it with the picture still (see update); only a test finishes it
+  // at once.
   build(L) {
+    this.done = false; this.ready = false; this.stepMs = [];
+    const job = this.job = this.make(L);
+    let end = 0, frame = 16;
+    const step = () => {
+      if (this.job !== job || this.done) return;
+      const t0 = performance.now(); if (end && t0 - end > 8) frame = frame * 0.8 + Math.min(200, t0 - end) * 0.2;
+      const cap = this.hurry ? Math.max(8, frame * 0.5) : Math.min(8, Math.max(3, frame * 0.12));
+      let r; do r = job.next(); while (!r.done && performance.now() - t0 < cap);
+      end = performance.now(); this.stepMs.push(end - t0);
+      if (r.done) this.finished(L); else next();
+    };
+    // (the next slice as the next task: the browser draws its frames between them)
+    const ch = typeof MessageChannel === 'function' ? new MessageChannel() : null, next = ch ? () => ch.port2.postMessage(0) : () => setTimeout(step, 0);
+    if (ch) ch.port1.onmessage = step;
+    this.finish = () => { if (this.done) return; let r; do r = job.next(); while (!r.done); this.finished(L); };
+    next();
+  },
+  // done: hidden, and its shaders made ready off the main thread where the browser can
+  finished(L) {
+    this.done = true; this.ready = true; this.hideAll();
+    const G = L.k && L.k.G, r = G && G.renderer;
+    if (r && r.compileAsync && G.camera && L.group) {
+      const was = L.group.visible; L.group.visible = true; this.ground.visible = true;
+      const p = G.warm ? G.warm(L.group) : r.compileAsync(L.group, G.camera, G.scene);
+      if (p && p.then) { this.ready = false; const ok = () => { this.ready = true; }; p.then(ok, ok); setTimeout(ok, 2000); }
+      L.group.visible = was; this.ground.visible = false;
+    }
+  },
+  live() { return this.done === true && this.ready !== false; },
+
+  *make(L) {
     const P = L.pal, col = (h, a = 0.15) => P.near(h, a);
     this.V = () => new THREE.Vector3();
     this.tmp = new THREE.Vector3(); this.tmp2 = new THREE.Vector3(); this.Rm = new THREE.Matrix4(); this.Rd = new THREE.Matrix4(); this.Ms = new THREE.Matrix4();
@@ -39,7 +117,9 @@ lifeFor(158485, {
 
     // ---------------------------------------------------------- the ground: his paper and its ink, on the floor
     const W = LOWMEM ? 512 : 1024, H = LOWMEM ? 288 : 576;
+    yield;
     const tex = canvasTexture(W, H, (g) => this.paintGround(g, W, H, col));
+    yield;
     tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4;
     {
       const F = (u, o) => L.floor(u, o).toArray(), pos = [];
@@ -70,22 +150,21 @@ lifeFor(158485, {
   float ga = max(gt.a, shd * 0.55) * show;
   diffuseColor = vec4(gc, ga);`);
       };
-      m.customProgramCacheKey = () => 'yasunobu-ground';
+      m.forceSinglePass = true; m.customProgramCacheKey = () => 'yasunobu-ground';
       this.ground = new THREE.Mesh(g, m); this.ground.position.y = 0.014; this.ground.renderOrder = 5; L.add(this.ground);
     }
 
     // ---------------------------------------------------------- the rig: the monkey, the donkey, and the set
     const mat = this.mat = sumiPaint({ glow: 0.55, edge: 0.6 });
     this.U = mat.userData.u;
-    const mg = monkeyGeos(col), dg = donkeyGeos(col), set = this.setGeo(L, col);
+    const mg = yield* monkeyGeosGen(col), dg = yield* donkeyGeosGen(col), set = this.setGeo(L, col); yield;
     let verts = set.attributes.position.count; for (const k of MONKEY_PARTS) verts += mg[k].attributes.position.count; for (const k of DONKEY_PARTS) verts += dg[k].attributes.position.count;
     this.tris = Math.round(verts / 3);
     const rig = this.rig = L.rig(MONKEY_PARTS.length + DONKEY_PARTS.length + 2, verts + 64, mat);
-    this.mid = {}; for (const k of MONKEY_PARTS) { this.mid[k] = rig.add(rig.geo(mg[k])); rig.show(this.mid[k], false); }
-    this.did = {}; for (const k of DONKEY_PARTS) { this.did[k] = rig.add(rig.geo(dg[k])); rig.show(this.did[k], false); }
+    this.mid = {}; for (const k of MONKEY_PARTS) { this.mid[k] = rig.add(rig.geo(mg[k])); rig.show(this.mid[k], false); yield; }
+    this.did = {}; for (const k of DONKEY_PARTS) { this.did[k] = rig.add(rig.geo(dg[k])); rig.show(this.did[k], false); yield; }
     this.setId = rig.add(rig.geo(set)); rig.show(this.setId, false);
     // the set stands where it is drawn: its geometry is in the floor's own terms (along, up, out), placed once
-    { const o = L.floor(0, 0); this.e.set(0, Math.atan2(L.tx, L.tz) - Math.PI / 2, 0); }
     rig.put(this.setId, L.floor(0, 0).x, L.y, L.floor(0, 0).z, L.yawOut, 0, 0, 1);
     this.MP = newMonkeyPose(); this.DP = newDonkeyPose(); this.A = newMonkeyPose(); this.B = newMonkeyPose();
     this.mroot = { u: 0, out: 0, yaw: 0, lift: 0 };
@@ -147,12 +226,12 @@ lifeFor(158485, {
     return G.geo();
   },
 
-  hideAll() { if (!this.rig) return; for (const k of MONKEY_PARTS) this.rig.show(this.mid[k], false); for (const k of DONKEY_PARTS) this.rig.show(this.did[k], false); this.rig.show(this.setId, false); this.ground.visible = false; },
+  hideAll() { if (!this.rig || this.done !== true) return; for (const k of MONKEY_PARTS) this.rig.show(this.mid[k], false); for (const k of DONKEY_PARTS) this.rig.show(this.did[k], false); this.rig.show(this.setId, false); this.ground.visible = false; },
 
-  start(L, resumed) { this.lastT = -1; this.calmAt = {}; if (!resumed) this.hideAll(); },
-  back(L) { this.k0 = { t: this.lastShow || 0 }; },
-  end(L) { this.hideAll(); },
-  reset(L) { this.hideAll(); this.lastShow = 0; },
+  start(L, resumed) { this.lastT = -1; this.calmAt = {}; this.off = 0; this.shown = false; if (!resumed) this.hideAll(); },
+  back(L) { this.hurry = false; this.k0 = { t: this.lastShow || 0 }; },
+  end(L) { this.hurry = false; this.hideAll(); },
+  reset(L) { if (this.done === false && L && L.quiet) this.finish(); this.hideAll(); this.lastShow = 0; this.off = 0; },
 
   // ---------------------------------------------------------------- the monkey: where, and how it stands, at show-time t
   monkeyAt(L, t, P, root) {
@@ -212,8 +291,11 @@ lifeFor(158485, {
       } else {
         // reduced motion: a roll over backwards along the ground, at half the turn
         const turn = ease.inOut(q);
-        mixPose(P, POSE.gather, POSE.tuck, ease.out(clamp01(q / 0.2))); if (q > 0.75) mixPose(P, POSE.tuck, POSE.land, ease.inOut((q - 0.75) / 0.25));
-        P.spin = -TAU * turn; P.spinAt[1] = 0.11; P.spinAt[2] = 0.0; root.back = 0.16 * q;
+        const tk = ease.out(clamp01(q / 0.2)) * (1 - ease.inOut(clamp01((q - 0.78) / 0.22)));
+        mixPose(P, POSE.gather, POSE.tuck, ease.out(clamp01(q / 0.2))); if (q > 0.78) mixPose(P, POSE.tuck, POSE.land, ease.inOut((q - 0.78) / 0.22));
+        // (curled low, a ball turning on the ground about its own middle)
+        const dn = 0.085 * tk; P.hip[1] -= dn; for (let i = 0; i < 2; i++) { P.hand[i][1] -= dn; P.foot[i][1] -= dn; }
+        P.spin = -TAU * turn; P.spinAt[1] = 0.16; P.spinAt[2] = 0.05; root.back = 0.2 * turn;
       }
     }
     else if (r < T8) { mixPose(P, POSE.land, POSE.land, 0); const q = (r - TL) / (T8 - TL); P.hip[1] -= 0.03 * Math.sin(Math.PI * q); root.back = calm ? 0.16 : 0.12; }
@@ -236,9 +318,15 @@ lifeFor(158485, {
   calmFor(L, n) { if (!(n in this.calmAt)) this.calmAt[n] = !!L.calm; return this.calmAt[n]; },
 
   update(L, dt) {
+    if (this.done === false && L.quiet) this.finish();
     const ph = L.phase, showing = ph === 'wake' || ph === 'play', ret = ph === 'return';
-    const t = showing ? L.t : (this.k0 ? this.k0.t : this.lastShow || 0);
-    if (showing) this.lastShow = L.t;
+    // (not built yet: the picture stays still, and the show's clock waits for it)
+    if (!this.live()) { this.hurry = !ret; if (showing) this.off = L.t; this.hideAll(); return; }
+    this.hurry = false;
+    if (ret && !this.shown) { this.hideAll(); return; }      // (it went back before it was ever seen)
+    if (showing) this.shown = true;
+    const t = showing ? L.t - this.off : (this.k0 ? this.k0.t : this.lastShow || 0);
+    if (showing) this.lastShow = t;
     const U = this.U, rig = this.rig, calm = L.calm;
     // ---- the ground, and the set drawn root to tip
     const spread = showing ? ease.out(ramp(t, 0.05, 1.7)) : ret ? 1 - ease.inOut(ramp(L.ret, 0.45, 1)) : 0;
@@ -277,7 +365,7 @@ lifeFor(158485, {
       if (!held) { stickAt(this.Ms, this.Rspot, 0.045, 0.005, 0.13, 0.0, 0.25); rig.mat(this.mid.stick, this.Ms); }
     }
     // ---- the donkey
-    const DP = this.DP, dOut = !!this.donkeyOut; this.donkeyOut = false;      // (the donkey is out in the building: src/escape/donkey.js)
+    const DP = this.DP, dOut = this.dOut = !!this.donkeyOut; this.donkeyOut = false;      // (the donkey is out in the building: src/escape/donkey.js)
     let showB = dOut ? 0 : ret ? 1 - ramp(L.ret, 0.15, 0.8) : ramp(t, T_DDRAW[0], T_DDRAW[1]);
     U.uShowB.value = showB;
     const dOn = showB > 0.001 && (showing || ret);
@@ -285,8 +373,10 @@ lifeFor(158485, {
     if (dOn) this.donkeyAt(L, t, DP, ret ? L.ret : -1, calm);
     // ---- the shadows on the ground
     const S = this.gu.uSh.value;
-    if (on) { L.local(this.Rm.elements[12], this.Rm.elements[14]); const lc = L.local(this.Rm.elements[12], this.Rm.elements[14]); const h = root.lift || 0; S[0].set(lc.u, lc.out, 0.13 * SCM * (1 + h * 1.2), 0.5 * showA * (1 - Math.min(0.7, h * 2))); } else S[0].w = 0;
-    if (dOn) { for (let i = 0; i < 2; i++) { const z = i ? -0.13 : 0.12; this.tmp.set(0, 0, z).applyMatrix4(this.Rd); const lc = L.local(this.tmp.x, this.tmp.z); S[1 + i].set(lc.u, lc.out, 0.15, 0.55 * showB); } } else { S[1].w = 0; S[2].w = 0; }
+    // (along and out, from a point in the room: the floor's own terms, as the ground's shader reads them)
+    const lu = (x, z) => (x - L.cx) * L.tx + (z - L.cz) * L.tz, lo = (x, z) => (x - L.cx) * L.nx + (z - L.cz) * L.nz;
+    if (on) { const x = this.Rm.elements[12], z = this.Rm.elements[14], h = root.lift || 0; S[0].set(lu(x, z), lo(x, z), 0.13 * SCM * (1 + h * 1.2), 0.5 * showA * (1 - Math.min(0.7, h * 2))); } else S[0].w = 0;
+    if (dOn) { for (let i = 0; i < 2; i++) { this.tmp.set(0, 0, i ? -0.13 : 0.12).applyMatrix4(this.Rd); S[1 + i].set(lu(this.tmp.x, this.tmp.z), lo(this.tmp.x, this.tmp.z), 0.15, 0.55 * showB); } } else { S[1].w = 0; S[2].w = 0; }
     S[3].w = 0;
     // ---- sounds, as things happen
     if (showing && !L.quiet && this.lastT >= 0) this.sounds(L, this.lastT, t, calm);
@@ -310,8 +400,8 @@ lifeFor(158485, {
     P.neck = -0.05 * watch; P.neckYaw = 0.22 * watch; P.head = 0.15 * watch; P.headYaw = 0.12 * watch;
     if (r > 0) {
       const ears = sm(rr, 2.6, 2.95) * (1 - sm(rr, 5.2, 5.8)), up = sm(rr, 3.3, 3.6) * (1 - sm(rr, 4.3, 4.9)), toss = Math.sin(Math.PI * clamp01((rr - 4.15) / 0.5));
-      P.ears[0][0] = P.ears[1][0] = 0.3 * ears; P.ears[0][1] = P.ears[1][1] = -0.25 * ears;
-      P.neck -= 0.12 * up; P.head -= 0.1 * up + 0.12 * toss * (calm ? 0.5 : 1);
+      P.ears[0][0] = P.ears[1][0] = 0.45 * ears; P.ears[0][1] = P.ears[1][1] = -0.35 * ears;
+      P.neck -= 0.24 * up; P.head -= 0.16 * up + 0.14 * toss * (calm ? 0.5 : 1); P.neckYaw += 0.12 * up;
       P.tail[0] = (calm ? 0.2 : 0.4) * toss * Math.sin(rr * 9);
       // grazing, in the sitting part of the monkey's round
       const graze = sm(rr, 6.0, 6.8) * (1 - sm(rr, PER - 0.6, PER - 0.1));
@@ -328,19 +418,19 @@ lifeFor(158485, {
 
   // ---------------------------------------------------------------- sounds: only what is there makes a sound
   sounds(L, t0, t1, calm) {
-    const v = L.voice(), at = x => t0 < x && t1 >= x;
-    // the monkey's hands and feet on the ground, going out; the donkey's hooves, walking in
-    for (let i = 0; i < 10; i++) { const x = T_OUT[0] + 0.12 + i * 0.13; if (x < T_OUT[1] && at(x)) noise(v, 0, { d: 0.03, vol: 0.004, bp: 1800, q: 1.5 }); }
-    for (let i = 0; i < 12; i++) { const x = T_DWALK[0] + 0.15 + i * 0.24; if (x < T_DWALK[1] - 0.2 && at(x)) { noise(v, 0, { d: 0.05, vol: 0.008, bp: 900, q: 2 }); v.note(280, 0.05, { vol: 0.004, type: 'triangle', to: 200, attack: 0.003 }); if (i % 2) noise(v, 0.02, { d: 0.14, vol: 0.003, hp: 3500 }); } }
+    const v = L.voice(), dk = !this.dOut;
+    // the monkey's hands and feet on the ground, going out; the donkey's hooves, walking in, and its straw
+    for (let i = 0; i < 10; i++) { const x = T_OUT[0] + 0.12 + i * 0.13; if (x < T_OUT[1] && t0 < x && t1 >= x) noise(v, 0, { d: 0.03, vol: 0.004, bp: 1800, q: 1.5 }); }
+    if (dk) for (let i = 0; i < 12; i++) { const x = T_DWALK[0] + 0.15 + i * 0.24; if (x < T_DWALK[1] - 0.2 && t0 < x && t1 >= x) { noise(v, 0, { d: 0.05, vol: 0.008, bp: 900, q: 2 }); v.note(280, 0.05, { vol: 0.004, type: 'triangle', to: 200, attack: 0.003 }); if (i % 2) noise(v, 0.02, { d: 0.14, vol: 0.003, hp: 3500 }); } }
     const r0 = t0 - RISE, r1 = t1 - RISE; if (r1 < 0) return;
-    const n = Math.floor(r1 / PER), b = n * PER, q = x => r0 < b + x && r1 >= b + x, F = this.calmFor(L, n) ? 1.15 : 0.52, TJ = 3.5, TL = TJ + F;
-    if (q(0.45)) v.chirp(700, 900, 0.16, { vol: 0.012 });                                    // a coo as it takes up the stick
-    if (q(1.2)) v.chirp(820, 620, 0.12, { vol: 0.01 });
-    for (const x of [2.53, 2.83]) if (q(x)) { noise(v, 0, { d: 0.03, vol: 0.016, bp: 2600, q: 4 }); v.note(1500, 0.04, { vol: 0.006, type: 'triangle', attack: 0.002 }); }      // the stick on the ground
-    if (q(TJ - 0.02)) { noise(v, 0, { d: 0.05, vol: 0.006, bp: 1400, q: 1.5 }); if (!calm) noise(v, 0.06, { d: 0.32, vol: 0.006, bp: 700, q: 0.8, attack: 0.12 }); }      // the push off; the air
-    if (q(TL)) { noise(v, 0, { d: 0.08, vol: calm ? 0.007 : 0.014, lp: 500 }); v.note(110, 0.09, { vol: calm ? 0.005 : 0.01, type: 'sine', to: 70, attack: calm ? 0.02 : 0.004 }); }      // down on both feet
-    if (q(TL + 0.55)) [0, 0.08, 0.17, 0.24].forEach((a, i) => v.chirp(900 + i * 60, 1150 + i * 40, 0.06, { at: a, vol: calm ? 0.006 : 0.011 }));      // pleased with itself
-    if (q(TL + 0.45)) { noise(v, 0.0, { d: 0.32, vol: calm ? 0.005 : 0.01, bp: 520, q: 1.2, attack: 0.05 }); }      // the donkey blows through its nose
+    const n = Math.floor(r1 / PER), b = n * PER, F = this.calmFor(L, n) ? 1.15 : 0.52, TJ = 3.5, TL = TJ + F, a0 = r0 - b, a1 = r1 - b;
+    if (a0 < 0.45 && a1 >= 0.45) v.chirp(700, 900, 0.16, { vol: 0.012 });                                    // a coo as it takes up the stick
+    if (a0 < 1.2 && a1 >= 1.2) v.chirp(820, 620, 0.12, { vol: 0.01 });
+    if ((a0 < 2.53 && a1 >= 2.53) || (a0 < 2.83 && a1 >= 2.83)) { noise(v, 0, { d: 0.03, vol: 0.016, bp: 2600, q: 4 }); v.note(1500, 0.04, { vol: 0.006, type: 'triangle', attack: 0.002 }); }      // the stick on the ground
+    if (a0 < TJ - 0.02 && a1 >= TJ - 0.02) { noise(v, 0, { d: 0.05, vol: 0.006, bp: 1400, q: 1.5 }); if (!calm) noise(v, 0.06, { d: 0.32, vol: 0.006, bp: 700, q: 0.8, attack: 0.12 }); }      // the push off; the air
+    if (a0 < TL && a1 >= TL) { noise(v, 0, { d: 0.08, vol: calm ? 0.007 : 0.014, lp: 500, attack: calm ? 0.02 : 0.002 }); v.note(110, 0.09, { vol: calm ? 0.005 : 0.01, type: 'sine', to: 70, attack: calm ? 0.02 : 0.004 }); }      // down on both feet
+    if (a0 < TL + 0.55 && a1 >= TL + 0.55) for (let i = 0; i < 4; i++) v.chirp(900 + i * 60, 1150 + i * 40, 0.06, { at: i * 0.08, vol: calm ? 0.006 : 0.011 });      // pleased with itself
+    if (dk && a0 < TL + 0.45 && a1 >= TL + 0.45) noise(v, 0.0, { d: 0.32, vol: calm ? 0.005 : 0.01, bp: 520, q: 1.2, attack: 0.05 });      // the donkey blows through its nose
   },
 });
 
