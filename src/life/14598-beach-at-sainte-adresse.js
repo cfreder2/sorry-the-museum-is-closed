@@ -61,7 +61,7 @@
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp, shape, canvasTexture, rng } from '../paintlife.js';
 import { noise } from './stagecraft.js';
-import { strokes as floorStrokes } from './brush.js';
+import { strokesJob as floorStrokes } from './brush.js';
 
 // The shore, in the stage's terms (u along the wall to the viewer's right, out from it): the water's edge at low water
 // passes through P0; NL points up the beach (away from the sea), TS along the shore. As in the picture the sea is to
@@ -146,7 +146,8 @@ function loft(o, paint) {
 // His shingle: small rounded dabs, each with the lit side of its paint and a soft shadow under it, laid so that a
 // higher-numbered stone always lies over a lower one. The alpha holds each stone's number (0 between the stones; 0.31
 // to 1), its shadow included, so the beach can end in whole single stones, each with its shadow, and dry a stone at a time.
-function stones({ size = 512, n = 8600, seed = 1, base = '#bbb', shade = '#8d97a6', colors }) {
+// (Painted a few hundred stones at a time: the build is sliced, see build.)
+function* stones({ size = 512, n = 8600, seed = 1, base = '#bbb', shade = '#8d97a6', colors }) {
   const W = size, rand = rng(seed), mk = () => { const c = document.createElement('canvas'); c.width = c.height = W; return c.getContext('2d', { willReadFrequently: true }); };
   const g = mk(), gi = mk(); g.fillStyle = base; g.fillRect(0, 0, W, W); gi.fillStyle = '#000'; gi.fillRect(0, 0, W, W);
   let total = 0; for (const c of colors) total += c[1];
@@ -157,14 +158,18 @@ function stones({ size = 512, n = 8600, seed = 1, base = '#bbb', shade = '#8d97a
   }
   list.sort((p, q) => p.id - q.id);
   const ell = (ctx, x, y, rx, ry, a, style, alpha) => { ctx.globalAlpha = alpha; ctx.fillStyle = style; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, a, 0, 6.2832); ctx.fill(); };
-  for (const s of list) for (const ox of [-W, 0, W]) for (const oy of [-W, 0, W]) {
+  const draw = s => { for (const ox of [-W, 0, W]) for (const oy of [-W, 0, W]) {
     const x = s.x + ox, y = s.y + oy; if (x < -14 || x > W + 14 || y < -14 || y > W + 14) continue;
     ell(g, x + 1.2, y + 1.6, s.rx + 0.8, s.ry + 0.8, s.a, shade, 0.42);
     ell(g, x, y, s.rx, s.ry, s.a, s.c, 1);
     ell(g, x - s.rx * 0.16, y - s.ry * 0.28, s.rx * 0.62, s.ry * 0.5, s.a, '#ffffff', 0.22);
     ell(gi, x + 0.6, y + 0.8, s.rx + 1.3, s.ry + 1.3, s.a, `rgb(${s.id},${s.id},${s.id})`, 1);
-  }
-  const c = g.getImageData(0, 0, W, W).data, d = gi.getImageData(0, 0, W, W).data, out = new Uint8Array(W * W * 4);
+  } };
+  for (let i = 0; i < list.length; i++) { if (i % 400 === 399) yield; draw(list[i]); }
+  yield;
+  const c = g.getImageData(0, 0, W, W).data; yield;
+  const d = gi.getImageData(0, 0, W, W).data; yield;
+  const out = new Uint8Array(W * W * 4);
   for (let i = 0; i < W * W * 4; i += 4) { out[i] = c[i]; out[i + 1] = c[i + 1]; out[i + 2] = c[i + 2]; out[i + 3] = d[i]; }
   const t = new THREE.DataTexture(out, W, W, THREE.RGBAFormat);
   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false;
@@ -217,7 +222,34 @@ lifeFor(14598, {
   wake: 2, ret: 2.6,
   linger: { near: 4, max: 30 },
 
+  // The build is long for one frame (his shingle alone is 8,600 stones, each painted four times, and his sea 1,500 strokes),
+  // so it is done a slice at a time (the kit's L.slices: a few ms of every drawn frame, from when the toy comes into the
+  // next room). A look that comes before it is done waits for it, the picture still, and the show begins when it is; a
+  // test posing it has it finished at once.
   build(L) {
+    this.done = false; this.ready = false; this.wait = false; this.begun = false;
+    const job = L.slices(this.make(L), () => this.finished(L));
+    this.finish = () => job.finish();
+  },
+  finished(L) {
+    this.done = true; this.ready = true;
+    const G = L.k && L.k.G, r = G && G.renderer;
+    if (r && G.camera && L.group) {
+      const was = L.group.visible; L.group.visible = true;      // (all of it, as it is drawn: a compile skips what is hidden)
+      const p = G.warm ? G.warm(L.group) : r.compileAsync ? r.compileAsync(L.group, G.camera, G.scene) : null;
+      if (p && p.then) { this.ready = false; const ok = () => { this.ready = true; }; p.then(ok, ok); setTimeout(ok, 2500); }      // (and its shaders: drawn before they are ready, they would compile in its first frame)
+      L.group.visible = was;
+    }
+  },
+  live(L) { return this.done === true && (this.ready !== false || !!L.quiet); },
+  // A look begun before it was built: held, the picture still, until it is; then the show begins from its start.
+  held(L) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.wait) return false;
+    if (!this.live(L) || (L.phase !== 'wake' && L.phase !== 'play')) { L.group.visible = false; return true; }
+    L.t = 0; L.wake = 0; L.phase = 'wake'; L.group.visible = true; this.start(L, false); return false;
+  },
+  *make(L) {
     const P = L.pal, col = (h, a = 0.2) => P.near(h, a), css = (h, a = 0.2) => '#' + col(h, a).getHexString();
     this.v = V3(); this.a = V3(); this.b = V3(); this.w = V3(); this.M = new THREE.Matrix4(); this.M3 = new THREE.Matrix3(); this.E = new THREE.Euler(0, 0, 0, 'YXZ'); this.Q = new THREE.Quaternion(); this.S1 = V3(1, 1, 1);
     const T = this.T = V3(L.tx, 0, L.tz), N = this.N = V3(L.nx, 0, L.nz); this.UP = V3(0, 1, 0);
@@ -230,10 +262,11 @@ lifeFor(14598, {
 
     // ---------------------------------------------------------- the ground: the sea and what it uncovers, one sheet
     // his stones: pale and warm (white, cream, buff, pink), blue-grey only in their shadows, a few dark bits
-    const tShingle = stones({ size: 512, n: 8600, seed: 14598, base: css('#b4b9c0', 0.1), shade: css('#8a94a4', 0.1),
+    const tShingle = yield* stones({ size: 512, n: 8600, seed: 14598, base: css('#b4b9c0', 0.1), shade: css('#8a94a4', 0.1),
       colors: [[css('#f1eee6', 0.1), 5], [css('#ebe3d2', 0.1), 4.5], [css('#e6d5c8', 0.1), 3], [css('#dccdb0', 0.1), 2.2], [css('#dcdad3', 0.1), 3], [css('#c3cad2', 0.1), 1], [css('#f4f2ec', 0.05), 0.5, 1.6], [css('#565c66', 0.1), 0.22, 0.6]] });
+    yield;
     // his sea: broken level touches of milky green and grey-blue, the sky's cream among them, darker green, a little white
-    const tSea = floorStrokes({ size: 512, base: css('#7ba5a0', 0.1), n: 1500, len: [22, 64], width: [6, 12], bend: 0.06, seed: 145981, lift: 0.12, angle: (x, y, r) => (r() - 0.5) * 0.09,
+    const tSea = yield* floorStrokes({ size: 512, base: css('#7ba5a0', 0.1), n: 1500, len: [22, 64], width: [6, 12], bend: 0.06, seed: 145981, lift: 0.12, angle: (x, y, r) => (r() - 0.5) * 0.09,
       colors: [[css('#8fbbb2', 0.1), 4], [css('#7eb0a7', 0.1), 3.5], [css('#869fab', 0.1), 3], [css('#a2b5ba', 0.1), 1.8], [css('#cbd3c6', 0.1), 2.2], [css('#b2d1c7', 0.1), 2], [css('#5a9486', 0.1), 2.2], [css('#48857a', 0.1), 1.2], [css('#e6e9e1', 0.05), 0.4]] });
     const gp = [], O_IN = -L.wall + 0.004, O_OUT = 2.6;
     for (const [u, o] of [[uLo, O_IN], [uHi, O_IN], [uLo, O_OUT], [uHi, O_OUT]]) { const p = L.floor(u, o); gp.push(p.x, y0, p.z); }
@@ -313,19 +346,22 @@ varying vec3 vW; vec3 gCol; float gA;`)
     // given, so the sheet is shown and hidden by its material.)
     { const fl = L.k.museum.floors; if (fl && !fl.includes(ground)) fl.push(ground); }
 
+    yield;
     // ---------------------------------------------------------- the rig: boats, the log, the baskets
-    const tBrush = floorStrokes({ size: 256, base: '#c2c2c2', n: 620, len: [26, 64], width: [5, 11], bend: 0.12, seed: 145982, lift: 0.22, angle: (x, y, r) => (r() - 0.5) * 0.28,
+    const tBrush = yield* floorStrokes({ size: 256, base: '#c2c2c2', n: 620, len: [26, 64], width: [5, 11], bend: 0.12, seed: 145982, lift: 0.22, angle: (x, y, r) => (r() - 0.5) * 0.28,
       colors: [['#ffffff', 3], ['#e2e2e2', 3], ['#bdbdbd', 3], ['#9a9a9a', 2], ['#7c7c7c', 0.8]] });
     const rm = new THREE.MeshStandardMaterial({ vertexColors: true, map: tBrush, roughness: 0.95, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0.4 });
     rm.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= diffuseColor.rgb;'); };
     rm.customProgramCacheKey = () => 'sainte-adresse-rig';
+    yield;
     const rig = this.rig = L.rig(8, 26000, rm);
     const mix3 = (a, b, k, into) => into.copy(a).lerp(b, clamp01(k));
     const K = {
       blue: { low: col('#1a3676', 0.1), mid: col('#2455b4', 0.1), top: col('#3f76cc', 0.1), rail: col('#c9a555'), in0: col('#a58b5a'), in1: col('#dccba2'), thwart: col('#cfbb8c') },
       tar: { low: col('#3d2b24'), mid: col('#221e1c'), top: col('#2b2623'), stripe: col('#9aa0a5'), rail: col('#3b302a'), in0: col('#4d3b33'), in1: col('#7a655a'), thwart: col('#8c7b6c'), patch: col('#d6bf3c', 0.1) },
     };
-    const boats = this.boats = BOATS.map((def, bi) => {
+    const boats = this.boats = [];
+    for (const [bi, def] of BOATS.entries()) {
       const k = K[def.id], blue = def.id === 'blue';
       const H = loft(def, (kind, s, g, side, i, c) => {
         const j = 1.1 + 0.2 * hash(i * 3.1 + kind, g * 17 + side);
@@ -368,8 +404,9 @@ varying vec3 vW; vec3 gCol; float gA;`)
           if (def.id === 'tar') plank(-0.95, -0.74, 0.78, side, '#dcc640', 0.026, 0, 0.95, 0.08);
         }
       }
-      return B;
-    });
+      boats.push(B);
+      yield;
+    }
     // the log the blue boat is left on; the two baskets (one tall with a hoop handle, one round)
     this.log = rig.add(rig.geo(uvOf(shape.paint(shape.move(shape.cyl(0.019, 0.017, 0.27, 9, col('#5a463a')), 0, 0, 0, Math.PI / 2, 0, 0), (c, n) => (n.y > 0.4 ? col('#7d6756') : n.y < -0.3 ? col('#3a2d27') : null)))));
     const wick = col('#a88355'), wickD = col('#6f5338'), wickL = col('#c4a36e');
@@ -380,6 +417,7 @@ varying vec3 vW; vec3 gCol; float gA;`)
     const g2 = uvOf(weave(shape.lathe([[0.02, 0], [0.038, 0.012], [0.047, 0.04], [0.042, 0.07], [0.031, 0.08], [0.024, 0.07], [0.001, 0.062]], 18, col('#8a6d4c'))), 14);
     this.baskets = BASKETS.map((d, i) => ({ d, inst: rig.add(rig.geo(i ? g2 : g1)), pos: V3(), rest: L.floor(d.u, d.o).setY(y0), from: V3(), lip: V3(), g1: V3(), g2: V3(), r0: V3(), p0: 0, yaw: 0, pitch: 0, roll: 0, set: false }));
 
+    yield;
     // ---------------------------------------------------------- his marks
     // four in one texture, each along its length: 0 a loaded dab, ragged at both ends; 1 a soft spot; 2 a sail (broad
     // at the foot, narrowing to its peak, the bristles showing); 3 a dry dab
@@ -401,6 +439,7 @@ varying vec3 vW; vec3 gCol; float gA;`)
       });
       cell(1, 1, () => { for (let i = 0; i < 13; i++) { const y = 64 + (r() - 0.5) * 58, k = 1 - Math.abs(y - 64) / 32, x0 = 8 + r() * 30 + (1 - k) * 20, x1 = 120 - r() * 30 - (1 - k) * 20; g.strokeStyle = `rgba(255,255,255,${0.5 + 0.45 * r()})`; g.lineWidth = 3 + r() * 6; g.beginPath(); g.moveTo(x0, y + (r() - 0.5) * 4); g.quadraticCurveTo(64, y - 2 + (r() - 0.5) * 6, x1, y + (r() - 0.5) * 5); g.stroke(); } });
     }, false);
+    yield;
     const marks = this.marks = markMesh(NMARK, atlas); marks.mesh.renderOrder = 7;
     L.add(marks.mesh);
     this.sailCols = ['#40241f', '#4a2a22', '#36201c', '#523026', '#3c221d'].map(h => col(h, 0.1)); this.sailLit = col('#7a4a38', 0.1);
@@ -444,6 +483,9 @@ varying vec3 vW; vec3 gCol; float gA;`)
   },
 
   start(L, resumed) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.live(L) || (resumed && !this.begun)) { this.wait = true; L.group.visible = false; return; }      // (not built yet: held)
+    this.wait = false; this.begun = true;
     this.gmat.visible = true;
     if (resumed) return;
     this.ts = 0; this.tw = 0; this.clock = 0; this.lapPh = 0; this.lapA = 0; this.mark = X_IN; this.X = X_IN; this.dryF = 9; this.spill = -1; this.shingle = 1; this.crAt = 0;
@@ -452,11 +494,12 @@ varying vec3 vW; vec3 gCol; float gA;`)
     for (const K of this.baskets) K.set = false;
     this.gu.uBeach.value.set(X_IN, 9, 1, 0);
   },
-  back(L) { this.X0 = this.X; this.mark0 = this.mark; },
-  end(L) { this.gmat.visible = false; this.sea.set(0); this.hiss.set(0); },
-  reset(L) { if (this.gmat) this.end(L); },
+  back(L) { if (!this.begun) return; this.X0 = this.X; this.mark0 = this.mark; },
+  end(L) { this.wait = false; if (!this.begun) return; this.gmat.visible = false; this.sea.set(0); this.hiss.set(0); },
+  reset(L) { if (this.done === false && L && L.quiet) this.finish(); if (this.done === true && this.begun) this.end(L); },
 
   update(L, dt) {
+    if (this.held(L)) return;
     const ph = L.phase, out = ph === 'wake' || ph === 'play' || ph === 'linger', ret = ph === 'return', calm = L.calm, G = L.k.G, gu = this.gu, M = this.marks, rig = this.rig;
     const T = this.T, N = this.N, UP = this.UP, v = this.v, a = this.a, b = this.b, y0 = this.y0, slow = calm ? 0.5 : 1;
     if (out) this.ts += dt;

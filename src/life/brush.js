@@ -8,10 +8,13 @@
 //
 // angle(x, y, rand) is each stroke's direction in radians (0 runs across the texture); bend curls it; lift lays a lighter
 // ridge along one edge of each stroke, as a loaded brush leaves.
+// A show that builds a slice at a time (the kit's L.slices) paints it the same way in pieces: const t = yield* strokesJob({...})
+// (it yields every hundred strokes or so, and between reading the two canvases back; the texture is byte for byte the same).
 import * as THREE from 'three';
 import { rng } from '../paintlife.js';
 
-export function strokes({ size = 512, base = '#777', n = 2400, colors = [['#999', 1]], len = [10, 26], width = [3, 7], angle = () => 0, bend = 0.25, seed = 1, lift = 0.16 } = {}) {
+export function strokes(opts) { const job = strokesJob(opts); let r; do r = job.next(); while (!r.done); return r.value; }
+export function* strokesJob({ size = 512, base = '#777', n = 2400, colors = [['#999', 1]], len = [10, 26], width = [3, 7], angle = () => 0, bend = 0.25, seed = 1, lift = 0.16 } = {}) {
   const W = size, H = size, rand = rng(seed);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', { willReadFrequently: true });
   const iv = document.createElement('canvas'); iv.width = W; iv.height = H; const gi = iv.getContext('2d', { willReadFrequently: true });
@@ -36,8 +39,12 @@ export function strokes({ size = 512, base = '#777', n = 2400, colors = [['#999'
         ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx, cy, x1, y1); ctx.stroke(); ctx.restore();
       }
     }
+    if (i % 100 === 99) yield;
   }
-  const c = g.getImageData(0, 0, W, H).data, d = gi.getImageData(0, 0, W, H).data, out = new Uint8Array(W * H * 4);
+  yield;
+  const c = g.getImageData(0, 0, W, H).data; yield;
+  const d = gi.getImageData(0, 0, W, H).data; yield;
+  const out = new Uint8Array(W * H * 4);
   for (let i = 0; i < W * H * 4; i += 4) { out[i] = c[i]; out[i + 1] = c[i + 1]; out[i + 2] = c[i + 2]; out[i + 3] = d[i]; }
   const t = new THREE.DataTexture(out, W, H, THREE.RGBAFormat);
   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false;
