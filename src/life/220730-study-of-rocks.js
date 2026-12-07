@@ -296,8 +296,8 @@ const groove = (d, s, w, dep) => d + dep * (1 - sm(Math.abs(s), 0, w));
 // a corner knocked off along a plane (n . p > off is cut away): the broken planes of a jointed stone
 const chip = (d, x, y, z, nx, ny, nz, off) => { const l = Math.hypot(nx, ny, nz); return Math.max(d, (nx * x + ny * y + nz * z) / l - off); };
 const FORMS = [
-  // the tall stone: a block standing up, its crown pitched (the peak a little left of its middle, a long slope down to
-  // the left, a shorter fall to the right), its corners broken off in planes, a lower block against its right side, a
+  // the tall stone: a block standing up, its crown pitched (the peak right of its middle, a long slope down to
+  // the left, a sheer fall to the right), its corners broken off in planes, a lower block against its right side, a
   // footing; jointed upright and across (the same joints are drawn in its paint)
   { c: [0, 0.3, 0], s: 1.1, f(x, y, z) {
     const tx = x * Math.cos(0.04) + y * Math.sin(0.04), ty = -x * Math.sin(0.04) + y * Math.cos(0.04);
@@ -308,7 +308,7 @@ const FORMS = [
     const top = AY - (dx > 0 ? 2.6 * dx : 0.8 * -dx) - 0.95 * Math.abs(z - AZ);
     d = Math.max(d, (ty - top) * 0.6);
     d = chip(d, tx, ty, z, -0.55, 0.1, 0.83, 0.135); d = chip(d, tx, ty, z, 0.6, 0.1, 0.8, 0.14);
-    d = chip(d, tx, ty, z, -0.75, -0.1, -0.65, 0.14); d = chip(d, tx, ty, z, 0.7, 0.3, -0.65, 0.15);
+    d = chip(d, tx, ty, z, -0.75, -0.1, -0.65, 0.14); d = chip(d, tx, ty, z, 0.7, -0.1, -0.65, 0.12);      // (tipped down, so it breaks the back-right corner and leaves the apex)
     // (the lower block on its right: low, set back, grown into the main mass, a shoulder of it and not a second stone)
     let b = rbox(x, y, z, 0.14, 0.13, -0.025, 0.08, 0.17, 0.08, 0.012); b = chip(b, x, y, z, 0.6, 0.8, 0, 0.32); b = chip(b, x, y, z, 0.5, 0, 0.85, 0.12); b = chip(b, x, y, z, 0.3, 0.5, 0.8, 0.2);
     d = smin(d, b, 0.035);
