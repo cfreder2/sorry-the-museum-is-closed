@@ -15,8 +15,8 @@ const ROUTES = {
   // up the spiral stair from G134e and in to the Oudry (94126) in G234e
   spiral: ['G133', 'G134e', [76, 159.0, 0], [76, 160.3, 0], [73.85, 161.2, 0], [73.85, 161.8, 0], [73.85, 171.1, 2.6], [74.6, 172.3, 2.6], [76.75, 172.3, 2.6], [76.75, 171.1, 2.6], [76.75, 161.8, 5.2], [76.2, 160.6, 5.2], [76.2, 159.0, 5.2], [77.5, 156.5, 5.2], 'life:94126'],
   euro: ['G204', 'G202', 'G201', 'G226'],
-  // into 161 from 160 and across to Mount's Bar-room Scene (30709) on its east wall
-  mount: ['G160', 'G161', 'life:30709'],
+  // from 150, two rooms off, through 160 into 161 and across to Mount's Bar-room Scene (30709) on its east wall
+  mount: ['G150', 'G160', 'G161', 'life:30709'],
 };
 const SPEED = 4;      // m/s
 const med = a => { const s = a.slice().sort((p, q) => p - q); return s.length ? s[(s.length - 1) >> 1] : NaN; };

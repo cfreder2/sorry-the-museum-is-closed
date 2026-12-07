@@ -256,12 +256,12 @@ export function hatMaterial(col, uLd, { floorY = 0 } = {}) {
 // tone, the joints faint, the grain a long drag of lighter and darker along each; his warm light lying in a pool where
 // the hat is, and the hat's shadow on them, cast to the right and back as every shadow in the picture is. Only as much
 // floor as the hat needs: under the left half of the picture, where his hat lies, and a little way beyond.
-const BW = 0.17, FU = -0.42;             // a board's width (as the hat is, two and a half times his); the floor's middle, along the wall
+const BW = 0.17, FU = -0.52;             // a board's width (as the hat is, two and a half times his); the floor's middle, along the wall
 
 // The path it rolls, (u, out) of the point of its brim that is on the floor: once round a circle on the left half, out
 // towards you and round, from where it lies (its crown to the right and a little out, as in the picture, under the
 // left of the frame) back to the same place. A round, so it turns at one even rate, never faster.
-const RING = { u: -0.36, o: 0.58, r: 0.32, a0: 210 * PI / 180 };
+const RING = { u: -0.43, o: 0.58, r: 0.32, a0: 210 * PI / 180 };
 const PATH = Array.from({ length: 25 }, (_, i) => { const a = RING.a0 - i / 24 * TAU; return [RING.u + RING.r * Math.cos(a), RING.o + RING.r * Math.sin(a)]; });
 const T_R1 = 2.15, T_R2 = 2.58, T_ROLL = 3.2, D_ROLL = 2.9, T_SET = T_ROLL + D_ROLL, D_SET = 1.9;
 const UP = 0.36, LEAN = 0.3;             // (of the settle: the part spent coming up onto its brim; how far it leans then, radians)
@@ -327,14 +327,14 @@ float bvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
   // the boards run out from the wall; each its own length, ends cut square, the further from the middle the shorter
   float jf = (su - ${FU.toFixed(3)} + 2.0 * ${BW.toFixed(3)} * 40.0) / ${BW.toFixed(3)}; float j = floor(jf), fo = fract(jf);
   float bu = (j + 0.5) * ${BW.toFixed(3)} - 2.0 * ${BW.toFixed(3)} * 40.0, hj = bh1(j + 3.7), hj2 = bh1(j + 9.1);
-  float span = 1.0 - pow(bu / 0.88, 2.0);
+  float span = 1.0 - pow(bu / 0.74, 2.0);
   float len = span > 0.0 ? 1.18 * sqrt(span) + 0.16 * (hj - 0.5) : -1.0;
   if (len < 0.12 || so > len + 0.08) discard;
   // (each board's end is his paint running out along it: broken into streaks, not cut)
   float streak = bvn(vec2(fo * 9.0 + j * 3.3, so * 2.5)) * 0.7 + bvn(vec2(fo * 23.0 + j, so * 9.0)) * 0.3;
   float endA = smoothstep(0.0, 0.03, len - so + (streak - 0.5) * 0.16) * smoothstep(0.0, 0.3, span);
   // laid board by board, from the middle out to either side (and taken up the other way)
-  float a = clamp((uGrow * 1.3 - abs(bu) / 0.95 - 0.12 * hj2) / 0.12, 0.0, 1.0) * endA;
+  float a = clamp((uGrow * 1.3 - abs(bu) / 0.8 - 0.12 * hj2) / 0.12, 0.0, 1.0) * endA;
   if (a <= 0.0) discard;
   // a butt joint here and there along a board
   float plank = 0.9 + 0.8 * hj2, pu = (so + hj * plank) / plank, fu = fract(pu), hk = bh2(vec2(j, floor(pu)));
@@ -471,6 +471,8 @@ float bvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     let near = 9; for (const s of RIMS) { _v.copy(s).applyQuaternion(h.quaternion); near = Math.min(near, _v.x * L.nx + _v.z * L.nz); }
     const gap = P.bo + near - 0.03;
     if (gap < 0) { P.bo -= gap; if (this.sim.mode === 'roll') { this.sim.co -= gap; this.bump = true; } }
+    // and never over to the right half of the floor, under the man in the corner, however it is pushed
+    if (this.sim.mode !== 'show' && P.bu > -0.12) { if (this.sim.mode === 'roll') this.sim.cu -= P.bu + 0.12; P.bu = -0.12; }
     L.floor(P.bu, P.bo, h.position); h.position.y = L.y + 0.008 + P.by;
     this.hm.userData.u.uK.value = P.vis;
     h.visible = P.vis > 0.004 && !this.hidden;
@@ -556,8 +558,10 @@ float bvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     if (sim.mode === 'stand') {
       if (hit) {
         // over it goes, its crown away from the toy; it will roll off to the side the toy was going
-        sim.mode = 'tip'; sim.t = 0; sim.c[0] = du / dd; sim.c[1] = dO / dd;
-        if (sim.c[1] < -0.3 && P.bo < 1.0) { sim.c[0] = sim.c[0] < 0 ? -1 : 1; sim.c[1] = 0; }      // (pushed at the wall, it goes over along it)
+        // (and a little towards the middle of his boards, so the round it rolls on is over them)
+        const pu = FU - P.bu, po = 0.6 - P.bo, pl = Math.hypot(pu, po) || 1, cu0 = du / dd + 0.9 * pu / pl, co0 = dO / dd + 0.9 * po / pl, cl = Math.hypot(cu0, co0) || 1;
+        sim.mode = 'tip'; sim.t = 0; sim.c[0] = cu0 / cl; sim.c[1] = co0 / cl;
+        if (sim.c[1] < -0.3 && P.bo < 1.0) { sim.c[0] = pu < 0 ? -1 : 1; sim.c[1] = 0; }      // (pushed at the wall, it goes over along it)
         const psi = this.yawTo(L, sim.c[0], sim.c[1]); Object.assign(sim.E, P); sim.E.psi = psi; sim.E.sig = P.sig + wrapA(P.psi - psi);      // (standing, the same hat: its yaw and its spin traded)
         sim.v0 = Math.min(1.5, Math.max(0.55, toward * 1.05));
         // (the way the toy was going, unless that is into the wall)
@@ -588,8 +592,13 @@ float bvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
       if (dd < 0.5) { const nu = du / dd, no = dO / dd, d = sim.h[0] * nu + sim.h[1] * no; if (d < 0) { sim.h[0] -= 2 * d * nu; sim.h[1] -= 2 * d * no; sim.v *= 0.8; if (loud) this.tap(L, 0.012, 175); } }
       // turning towards its crown; harder when it is heading off his boards (which lie under the left half of the picture)
       let k = 1 / RHO; const outw = sim.h[0] * (sim.cu - FU) + sim.h[1] * (sim.co - 0.55);
-      if ((sim.cu > -0.05 || sim.cu < FU - 0.6 || sim.co > 0.95 || sim.co < 0.45) && outw > 0) k *= 3.2;
-      const a = sim.ts * Math.max(0, sim.v) * k * dt, ca = Math.cos(a), sa = Math.sin(a), h0 = sim.h[0], h1 = sim.h[1];
+      if ((sim.cu > -0.15 || sim.cu < FU - 0.55 || sim.co > 0.95 || sim.co < 0.45) && outw > 0) k *= 3.2;
+      // (and it never goes over to the right half: past the middle of the picture it is brought up short, as by a
+      // board's edge, and turned back)
+      if (sim.cu > -0.15 && sim.h[0] > 0) sim.v -= 1.6 * dt;
+      let a = sim.ts * Math.max(0, sim.v) * k * dt;
+      if (sim.cu > -0.15 && sim.h[0] > 0) a += (sim.h[1] >= 0 ? 1 : -1) * 3 * dt;      // (turned towards the left, the shorter way)
+      const ca = Math.cos(a), sa = Math.sin(a), h0 = sim.h[0], h1 = sim.h[1];
       sim.h[0] = h0 * ca - h1 * sa; sim.h[1] = h0 * sa + h1 * ca;
       sim.c[0] = -sim.ts * sim.h[1]; sim.c[1] = sim.ts * sim.h[0];
       sim.cu += sim.h[0] * sim.v * dt; sim.co += sim.h[1] * sim.v * dt; sim.sig += sim.sg * sim.v * dt / R_S;
