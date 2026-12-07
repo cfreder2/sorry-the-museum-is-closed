@@ -868,7 +868,7 @@ class Voyage {
     const reset = G.input.took('reset');
     const k = this.k, C = this.craft;
     C.animate(this.t, this.lit != null ? this.lit : -1, 1);
-    if (this.guests) this.guests.tick(dt, this.cam, this.where === 'moon' && this.moonW && this.phase !== 'landing' && this.phase !== 'ramp' ? { layout: this.moonW.layout, ground: (x, z) => groundAt(this.P, x, z, 5, 0.3), parent: this.near } : null);
+    if (this.guests) this.guests.tick(dt, this.cam, this.where === 'moon' && this.moonW && this.phase !== 'landing' && this.phase !== 'ramp' ? { layout: this.moonW.layout, ground: (x, z) => groundAt(this.P, x, z, 5, 0.3), parent: this.near, voyage: this } : null);      // (voyage: helper F's hook, 2026-12-08: the visitors on the Moon wake the pictures, talk and paint, src/moonvisit.js)
     if (this.where === 'space') this._frameSpace(dt, inp);
     else this._frameMoon(dt, inp, reset);
     if (this.where === 'moon' && this.earth.userData.earth) this.earth.userData.earth.rotation.y += dt * 0.012;      // (the Earth over the Moon, turning slowly)
