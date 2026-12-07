@@ -102,9 +102,9 @@ const ROCKS = [[-0.12, 0.05, 0.17, 0.068, 0.4], [0.38, 0.07, 0.13, 0.06, 1.9], [
 // A rock as he has them: a dark, broken mass, not a dome. Its outline wanders; its sides rise steeply; its top is cut by
 // two tilted planes (the broken faces, a ridge where they meet) and lumpy; it stands half buried in the snow round it.
 // Its height at (u, o), and how far in it is (0 outside, 1 well inside), into RK.
-const RK = { h: 0, k: 0 };
+const RK = { h: 0, k: 0, f: 0 };
 function rockAt(u, o) {
-  RK.h = 0; RK.k = 0;
+  RK.h = 0; RK.k = 0; RK.f = 0;
   for (const r of ROCKS) {
     const du = u - r[0], dO = o - r[1]; if (Math.abs(du) > r[2] * 1.4 || Math.abs(dO) > r[2] * 1.4) continue;
     const c = Math.cos(r[4]), s = Math.sin(r[4]), x = (du * c - dO * s) / r[2], z = (du * s + dO * c) / (r[2] * 0.8), th = Math.atan2(z, x);
@@ -113,7 +113,7 @@ function rockAt(u, o) {
     const wall = sm(1 - q, 0, 0.55);      // (sloping walls: a rock half under snow, not a cliff)
     const cut = Math.min(1.25 - 0.55 * (x * 0.8 + z * 0.6), 1.15 - 0.5 * (-x * 0.7 + z * 0.7), 1.0);
     const hh = r[3] * wall * cut * (0.88 + 0.24 * (fbm(u * 21 + r[4], o * 21) - 0.5));
-    if (hh > RK.h) { RK.h = hh; RK.k = sm(1 - q, 0, 0.2); }
+    if (hh > RK.h) { RK.h = hh; RK.k = sm(1 - q, 0, 0.06); RK.f = hh / r[3]; }      // (bare to its foot: its lower faces are the grey ones)
   }
   return RK;
 }
@@ -164,7 +164,9 @@ function ground(u, o, g) {
     h = wl + lip + big * sm(dl, 0.03, 0.42) + 0.014 * (fbm(u * 4.3 + 1, o * 4.3 + 7) - 0.5) * sm(dl, 0.03, 0.2);
     // a rock, half buried: it rises out of the snow from half the bank's height, and the snow lies round its foot
     const R = rockAt(u, o), rh = R.h * sm(dl, 0.0, 0.06);
-    if (rh > 0) { const hr = wl + (h - wl) * 0.5 + rh; if (hr > h) { h = hr; rock = R.k; } }
+    // (a cap of snow on its upper part, its lower faces bare: the grey shows there, under the white)
+    // (it stands some 5 cm proud of the snow round it, its foot sunk a centimetre in that snow, so its faces show)
+    if (rh > 0) { const hr = h + rh * 0.85 - 0.01; if (hr > h) { h = hr; rock = R.k * (1 - sm(R.f + 0.12 * (fbm(u * 17 + 3, o * 17) - 0.5), 0.76, 0.9)); } }
   }
   if (pd < 0) {
     // a stone in the water: a sheer dark side out of the water, a broken top, snow lying on it in a lumpy cap
@@ -411,12 +413,11 @@ vec4 flowed(sampler2D t, vec2 p, vec2 f, float sc, float P, vec2 off) {
   sn = mix(sn, s.rgb * cHollow, 0.42 * low * (1.0 - 0.5 * k));
   // (the lip of the bank catches the light, the last centimetre before the water)
   sn = mix(sn, s.rgb * cLit * 1.04, 0.5 * (1.0 - smoothstep(0.003, 0.014, d)) * step(0.0, d) * smoothstep(0.2, 0.6, k));
-  // the rocks: where it is too steep for snow to lie, his grey violet shows through
-  // (his rocks are dark: grey violet, near black in their shade; the snow lies only on their flatter tops, and not all over)
-  // (snow lies on the rock's top and most of its slopes; the grey shows on the steeper faces and in a patch or two; near
-  // black only low down, at the water)
-  float rk = vW.z * max(smoothstep(0.8, 0.6, n.y + (s.a - 0.6) * 0.3), 0.45 * smoothstep(0.47, 0.38, s.a));
-  vec3 ro = cRock * mix(0.72, 1.0, k) * (0.78 + 0.34 * s.r);
+  // the rocks: his grey under caps of snow. The cap lies on each rock's upper part (vW.z is already nothing there); below
+  // it the grey shows on any face that turns from the sky at all, and the snow lies on only the flattest of them, in patches
+  float rk = vW.z * max(smoothstep(0.975, 0.84, n.y + (s.a - 0.6) * 0.2), 0.45 * smoothstep(0.47, 0.38, s.a));
+  // (darker than the swatch: beside white snow, through the game's tone mapping, the swatch itself reads as pale lavender)
+  vec3 ro = cRock * mix(0.62, 0.9, k) * (0.6 + 0.3 * s.r) * 0.62;
   ro = mix(cRockD, ro, smoothstep(0.012, 0.045, ht));
   sn = mix(sn, ro, clamp(rk * 1.6, 0.0, 1.0));
   // ---- the water
