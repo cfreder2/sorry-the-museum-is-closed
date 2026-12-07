@@ -65,7 +65,7 @@ const sm = (x, a, b) => ease.smooth(ramp(x, a, b));
 const SCM = 1.06, SCD = 1.1;                         // the monkey's drawings (about 0.46 m to the crown standing), the donkey's (0.53 m to the withers)
 // Where things are on the floor (along the wall from the middle, to the right; out from the canvas plane), metres.
 const HOME = [0.15, 0.32];                           // the monkey is drawn here, crouched, under its own place in the picture
-const SPOT = [-0.02, 1.12];                          // where it performs, facing left as it stands in the picture
+const SPOT = [-0.02, 1.06];                          // where it performs, facing left as it stands in the picture
 const D0 = [1.32, 0.86], D1 = [0.8, 0.8];            // the donkey: in from the right, under the harvest, to here, facing left
 // The ground (u from GU0 to GU1, out from GO0 to GO1): the screen's own paper and its ink, as far as the action needs
 const GU0 = -1.25, GU1 = 1.95, GO0 = -0.3, GO1 = 1.55;
@@ -80,7 +80,7 @@ const RISE = 3.05;                                   // it picks up its stick an
 const PER = 8.4;                                     // and repeats every so often while you look
 // The routine, from RISE (seconds into the round): it takes up its stick; stands, as painted; looks up at the picture;
 // taps twice; gathers; the somersault (TJ to TJ + air); lands; holds the pose; sits, scratches, looks about.
-const R_PICK = 0.48, R_UP = 0.95, R_LOOK = [1.75, 2.45], R_TAPS = [2.53, 2.83], R_GATHER = 2.95, TJ = 3.5, AIR = 0.52, AIR_CALM = 1.15, HOP = 0.2;
+const R_PICK = 0.48, R_UP = 0.95, R_LOOK = [1.75, 2.45], R_TAPS = [2.53, 2.83], R_GATHER = 2.95, TJ = 3.5, AIR = 0.52, AIR_CALM = 1.15, HOP = 0.18;
 const C_MONKEY = 0, C_STICK = 1, C_DONKEY = 2, C_GRASS = 3;
 // (a point in the room in the floor's own terms: along the wall, and out from it)
 const LU = (L, x, z) => (x - L.cx) * L.tx + (z - L.cz) * L.tz, LO = (x, z, L) => (x - L.cx) * L.nx + (z - L.cz) * L.nz;
@@ -88,7 +88,7 @@ const LU = (L, x, z) => (x - L.cx) * L.tx + (z - L.cz) * L.tz, LO = (x, z, L) =>
 lifeFor(158485, {
   title: /^Monkey Trainers/,
   word: 'somersault',
-  stage: { out: 1.5, half: 1.6, cam: { dist: 2.25, side: 0.3, height: 0.42, fov: 64, lookU: 0.25, lookOut: 0.6, lookH: 0.8 } },
+  stage: { out: 1.5, half: 1.6, cam: { dist: 2.25, side: 0.3, height: 0.42, fov: 64, lookU: 0.25, lookOut: 0.6, lookH: 0.72 } },
   wake: 2, ret: 2.2,
 
   // The build is done a little at a time, in slices between frames (the kit asks for it as the toy comes into the next
@@ -179,7 +179,7 @@ lifeFor(158485, {
     this.grass = GRASS.map(([u, o, big], i) => ({ p: L.floor(u, o), f: atlas.F[big ? 'grassA' : 'grassB'], s: big ? 0.46 : 0.38, t0: 0.3 + ((i * 0.37) % 0.6), flip: i % 2 === 1 }));
     // the walk out: a curve from where it is drawn to its spot, ending facing left
     const C3 = pts => { const c = new THREE.CatmullRomCurve3(pts.map(([u, o]) => new THREE.Vector3(u, 0, o)), false, 'centripetal'); c.arcLengthDivisions = 200; c.updateArcLengths(); return c; };
-    this.outPath = C3([HOME, [0.2, 0.6], [0.14, 0.96], [0.04, 1.1], SPOT]); this.outLen = this.outPath.getLength();
+    this.outPath = C3([HOME, [0.2, 0.6], [0.14, 0.94], [0.04, 1.04], SPOT]); this.outLen = this.outPath.getLength();
   },
 
   // ---------------------------------------------------------------- the ground, painted

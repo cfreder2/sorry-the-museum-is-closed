@@ -351,8 +351,8 @@ export class Cards {
     float nn = 0.5 + 0.5 * sin(q.x + 1.7 * sin(q.y * 0.83 + 0.6)) * sin(q.y * 1.13 + 1.5 * sin(q.x * 0.71 + 2.1));
     float lum = dot(diffuseColor.rgb, vec3(0.33));
     // (pale wash comes first, the dark marks last)
-    float key = 0.55 * nn + 0.45 * (1.0 - clamp(lum * 1.6, 0.0, 1.0));
-    diffuseColor.a *= smoothstep(key - 0.06, key + 0.06, show * 1.12 - 0.06);
+    float key = 0.3 * nn + 0.7 * (1.0 - clamp(lum * 1.6, 0.0, 1.0));
+    diffuseColor.a *= smoothstep(key - 0.14, key + 0.14, show * 1.3 - 0.15);
     if (uGone > 0.0) { float hh = fract(sin(dot(floor(gl_FragCoord.xy / 2.0), vec2(12.9898, 78.233))) * 43758.5453); if (hh < uGone * 1.02) discard; }
     if (diffuseColor.a < 0.02) discard;
   }`);
