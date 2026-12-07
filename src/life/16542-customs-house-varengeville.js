@@ -61,8 +61,7 @@
 // it, and the show does not make them up.
 
 import * as THREE from 'three';
-import { lifeFor, ease, ramp, clamp01, lerp } from '../paintlife.js';
-import { strokes } from './brush.js';
+import { lifeFor, ease, ramp, clamp01, lerp, rng } from '../paintlife.js';
 import { score } from './stagecraft.js';
 
 const TAU = Math.PI * 2;
@@ -162,7 +161,7 @@ function blur(A, W, H, r, passes) {
   }
   return A;
 }
-function markAtlas(rand) {
+function* markAtlas(rand) {
   const W = 1024, H = 512, CW = 128, CHH = 256;
   const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
   const cl = mk(), ca = mk(), gl = cl.getContext('2d', { willReadFrequently: true }), ga = ca.getContext('2d', { willReadFrequently: true });
@@ -184,27 +183,33 @@ function markAtlas(rand) {
       touch(cx - Math.cos(a) * l / 2, cy - Math.sin(a) * l / 2, cx + Math.cos(a) * l / 2, cy + Math.sin(a) * l / 2, w, 120 + 80 * clamp01(0.5 - cy / (Y * 1.6)) + R(-24, 30), R(0.7, 1));
     }
   };
+  yield;
   cell(SOFT, 1.6, Y => { touch(0, Y * 0.5, 0, -Y * 0.5, 58, 132); touch(-12, Y * 0.36, -9, -Y * 0.46, 26, 164, 0.9); touch(15, Y * 0.45, 14, -Y * 0.2, 22, 104, 0.9); }, 1.15);
+  yield;
   cell(DRAG, 5, Y => {
     touch(0, Y * 0.86, 0, -Y * 0.86, 40, 128);
     for (let i = 0; i < 8; i++) { const x = R(-16, 16); gl.strokeStyle = grey(128 + R(-50, 60)); gl.lineWidth = R(4, 8); gl.lineCap = 'round'; gl.beginPath(); gl.moveTo(x, Y * R(0.3, 0.85)); gl.lineTo(x * 0.6, -Y * R(0.3, 0.86)); gl.stroke(); }
   }, 1.4);
   // a stick of the fence: thin, a little crooked
+  yield;
   cell(TWIG, 5, Y => { let x = R(-3, 3); for (let k = 0; k < 4; k++) { const y0 = Y * (0.9 - k * 0.45), y1 = Y * (0.9 - (k + 1) * 0.45), x1 = x + R(-4, 4); touch(x, y0, x1, y1, R(7, 10), R(110, 170), 1); x = x1; } }, 1.0);
+  yield;
   cell(BRAM, 1.3, Y => bramble(Y, 34), 1.15);
+  yield;
   cell(BRAM + 1, 1.6, Y => bramble(Y, 24), 1.1);
   // 8: haze: a veil, long level touches laid side by side along the card (its length is the cell's height), thick
   // in the middle and thinning to nothing at the ends and the edges, then softened, so it lies on the land as a
   // translucent film and never as a puff or a blossom
+  yield;
   cell(HAZE, 3.4, Y => {
     for (let i = 0; i < 90; i++) {
       const g = (R() + R() + R()) / 1.5 - 1, x = g * 24, y = R(-0.72, 0.72) * Y, e = Math.max(Math.abs(g), Math.abs(y / Y) / 0.8), a = Math.PI / 2 + R(-0.1, 0.1), l = R(40, 90), w = R(8, 15);
       touch(x - Math.cos(a) * l / 2, y - Math.sin(a) * l / 2, x + Math.cos(a) * l / 2, y + Math.sin(a) * l / 2, w, R(175, 210), R(0.3, 0.6) * (1 - e * e));
     }
   }, 1.0);
-  const c = gl.getImageData(0, 0, W, H).data, d = ga.getImageData(0, 0, W, H).data, out = new Uint8Array(W * H * 4);
+  yield; const c = gl.getImageData(0, 0, W, H).data; yield; const d = ga.getImageData(0, 0, W, H).data, out = new Uint8Array(W * H * 4); yield;
   const A = new Float32Array(W * H), V = new Float32Array(W * H); for (let i = 0; i < W * H; i++) { A[i] = d[i * 4]; V[i] = c[i * 4]; }
-  blur(A, W, H, 1, 2); blur(V, W, H, 1, 2);
+  yield; blur(A, W, H, 1, 1); yield; blur(A, W, H, 1, 1); yield; blur(V, W, H, 1, 1); yield; blur(V, W, H, 1, 1); yield;
   { const i = SOFT, x0 = (i % 8) * CW, y0 = Math.floor(i / 8) * CHH, T = new Float32Array(CW * CHH);
     for (let y = 0; y < CHH; y++) for (let x = 0; x < CW; x++) T[y * CW + x] = A[(y0 + y) * W + x0 + x];
     blur(T, CW, CHH, 6, 3);
@@ -213,7 +218,9 @@ function markAtlas(rand) {
     for (let y = 0; y < CHH; y++) for (let x = 0; x < CW; x++) T[y * CW + x] = A[(y0 + y) * W + x0 + x];
     blur(T, CW, CHH, 4, 2);
     for (let y = 0; y < CHH; y++) for (let x = 0; x < CW; x++) A[(y0 + y) * W + x0 + x] = T[y * CW + x]; }
+  yield;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (x === 0 && y % 24 === 23) yield;
     const i = y * W + x, n = 0.6 + 0.4 * (0.66 * vn(x / 9, y / 9) + 0.34 * vn(x / 3.7 + 7, y / 3.7 + 3));
     out[i * 4] = out[i * 4 + 1] = out[i * 4 + 2] = Math.round(V[i]); out[i * 4 + 3] = Math.round(A[i] * n);
   }
@@ -222,17 +229,56 @@ function markAtlas(rand) {
   return t;
 }
 // A brush texture gone soft at the stroke edges (it still tiles; its alpha, the strokes' numbers, is kept).
-function soften(t, r, passes = 2) {
+function* softenG(t, r, passes = 2) {
   const W = t.image.width, H = t.image.height, d = t.image.data, a = new Float32Array(W * H), b = new Float32Array(W * H), n = 2 * r + 1;
   for (let ch = 0; ch < 3; ch++) {
     for (let i = 0; i < W * H; i++) a[i] = d[i * 4 + ch];
     for (let p = 0; p < passes; p++) {
+      yield;
       for (let y = 0; y < H; y++) { let s = 0; for (let k = -r; k <= r; k++) s += a[y * W + ((k + W) % W)]; for (let x = 0; x < W; x++) { b[y * W + x] = s / n; s += a[y * W + ((x + r + 1) % W)] - a[y * W + ((x - r + W) % W)]; } }
+      yield;
       for (let x = 0; x < W; x++) { let s = 0; for (let k = -r; k <= r; k++) s += b[((k + H) % H) * W + x]; for (let y = 0; y < H; y++) { a[y * W + x] = s / n; s += b[((y + r + 1) % H) * W + x] - b[((y - r + H) % H) * W + x]; } }
     }
     for (let i = 0; i < W * H; i++) d[i * 4 + ch] = a[i];
   }
   t.needsUpdate = true; return t;
+}
+
+// brush.js's strokes(), the same touches in the same order (so the very same sheet), laid a few at a time: the whole
+// build runs between frames (see build), and a sheet of 2600 touches at once would stall the game
+function* strokesG({ size = 512, base = '#777', n = 2400, colors = [['#999', 1]], len = [10, 26], width = [3, 7], angle = () => 0, bend = 0.25, seed = 1, lift = 0.16 } = {}) {
+  const W = size, H = size, rand = rng(seed);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', { willReadFrequently: true });
+  const iv = document.createElement('canvas'); iv.width = W; iv.height = H; const gi = iv.getContext('2d', { willReadFrequently: true });
+  g.fillStyle = base; g.fillRect(0, 0, W, H);
+  gi.fillStyle = 'rgb(90,90,90)'; gi.fillRect(0, 0, W, H);
+  let total = 0; for (const c of colors) total += c[1];
+  const pick = () => { let r = rand() * total; for (const c of colors) if ((r -= c[1]) <= 0) return c[0]; return colors[0][0]; };
+  const light = new THREE.Color(), col = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    if (i % 60 === 59) { g.getImageData(0, 0, 1, 1); gi.getImageData(0, 0, 1, 1); yield; }      // (a one-pixel read makes the canvas lay what it has, so the work is done here, a slice at a time, not all at the end)
+    const x = rand() * W, y = rand() * H, a = angle(x / W, y / H, rand), l = len[0] + rand() * (len[1] - len[0]), w = width[0] + rand() * (width[1] - width[0]);
+    const dx = Math.cos(a) * l / 2, dy = Math.sin(a) * l / 2, b = (rand() - 0.5) * bend * l, mx = -Math.sin(a) * b, my = Math.cos(a) * b;
+    col.set(pick()); light.copy(col).lerp(new THREE.Color(1, 1, 1), 0.35);
+    const id = 80 + Math.floor(rand() * 175);
+    for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) {
+      if (x + ox < -l || x + ox > W + l || y + oy < -l || y + oy > H + l) continue;
+      const x0 = x + ox - dx, y0 = y + oy - dy, x1 = x + ox + dx, y1 = y + oy + dy, cx = x + ox + mx, cy = y + oy + my;
+      for (const [ctx, style, lw, off] of [[g, col.getStyle(), w, 0], [g, light.getStyle(), w * 0.32, w * 0.24], [gi, `rgb(${id},${id},${id})`, w, 0]]) {
+        if (ctx === g && off && lift <= 0) continue;
+        ctx.save(); if (off) { ctx.globalAlpha = lift * 2.2; ctx.translate(-Math.sin(a) * off, Math.cos(a) * off); }
+        ctx.strokeStyle = style; ctx.lineWidth = lw; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx, cy, x1, y1); ctx.stroke(); ctx.restore();
+      }
+    }
+  }
+  yield; const c = g.getImageData(0, 0, W, H).data; yield; const d = gi.getImageData(0, 0, W, H).data, out = new Uint8Array(W * H * 4); yield;
+  for (let i = 0; i < W * H * 4; i += 4) { if (i % (W * 4 * 128) === 0 && i) yield; out[i] = c[i]; out[i + 1] = c[i + 1]; out[i + 2] = c[i + 2]; out[i + 3] = d[i]; }
+  const t = new THREE.DataTexture(out, W, H, THREE.RGBAFormat);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false;
+  t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4;
+  t.needsUpdate = true;
+  return t;
 }
 
 lifeFor(16542, {
@@ -241,14 +287,44 @@ lifeFor(16542, {
   stage: { out: 1.3, half: 1.2, cam: { dist: 2.2, height: 1.45, side: 0.5, fov: 58, lookU: 0.0, lookOut: 0.55, lookH: 0.7, floorOut: 1.15 } },
   wake: 2, ret: 2.1,
 
+  // The build is long (about 0.4 s at full speed, 1.5 s on a slow phone), and the kit runs it when the toy comes into
+  // the next room. So it is done a little at a time, in slices of about 4 ms between frames, from there; a show that
+  // begins before it is done finishes it at once (finish()).
   build(L) {
+    this.done = false; this.stepMs = [];
+    const job = this.job = this.make(L);
+    const step = () => {
+      if (this.job !== job || this.done) return;                  // (let go while it was being built, or finished at once)
+      const t0 = performance.now(); let r; do r = job.next(); while (!r.done && performance.now() - t0 < 4);
+      this.stepMs.push(performance.now() - t0);
+      if (r.done) this.finished(L); else next();
+    };
+    // (the next slice as the next task, not a timer: nested timers wait at least 4 ms, so half of every idle stretch
+    // would go unused; the browser still draws its frames between the slices)
+    const ch = typeof MessageChannel === 'function' ? new MessageChannel() : null, next = ch ? () => ch.port2.postMessage(0) : () => setTimeout(step, 0);
+    if (ch) ch.port1.onmessage = step;
+    this.finish = () => { if (this.done) return; let r; do r = job.next(); while (!r.done); this.finished(L); };
+    next();
+  },
+  // done: hidden, and its shaders made ready off the main thread where the browser can (as the kit does after a build)
+  finished(L) {
+    this.done = true; this.hideAll();
+    const G = L.k && L.k.G, r = G && G.renderer;
+    if (r && r.compileAsync && G.camera && L.group) {
+      const was = [L.group.visible, this.ground.visible, this.house.visible, this.cards.visible];
+      L.group.visible = this.ground.visible = this.house.visible = this.cards.visible = true;
+      const p = G.warm ? G.warm(L.group) : r.compileAsync(L.group, G.camera, G.scene); if (p && p.catch) p.catch(() => {});
+      [L.group.visible, this.ground.visible, this.house.visible, this.cards.visible] = was;
+    }
+  },
+  *make(L) {
     const P = L.pal, col = (h, a = 0.15) => P.near(h, a), css = (h, a = 0.08) => col(h, a).getStyle();
     this.T3 = new THREE.Vector3(L.tx, 0, L.tz); this.N3 = new THREE.Vector3(L.nx, 0, L.nz); this.UP = new THREE.Vector3(0, 1, 0);
     this.O = L.floor(0, 0); this.calm = false; this.k0 = null; this.rise = 0;
     this.TOP = Math.min(1.0, L.rail - L.y - 0.12);
     this.cPearl = col('#b4adb7', 0.1); this.cWarm = new THREE.Color(1.08, 0.96, 0.97);
     // the haze's dabs: white, lilac, pale rose and a little green, short and laid every way, more of them level
-    const haze = strokes({
+    const haze = yield* strokesG({
       size: 256, seed: 16548, n: 950, len: [12, 26], width: [7, 12], bend: 0.35, lift: 0.1, base: css('#b0aab4', 0.05),
       colors: [['#b2acb6', 3], ['#aaa8b6', 2], ['#aea0ba', 2], ['#bba4aa', 1.6], ['#a4b4aa', 1.2], ['#bebaba', 1]].map(([c, w]) => [css(c, 0.05), w]),
       angle: (x, y, r) => (r() < 0.55 ? (r() - 0.5) * 0.9 : r() * TAU),
@@ -258,18 +334,18 @@ lifeFor(16542, {
       cPearl: { value: this.cPearl }, cWarm: { value: this.cWarm }, uExpose: { value: EXPOSE }, uGrow: { value: 0 }, uLive: { value: 0 }, uTouch: { value: 0 }, uHouse: { value: 0 },
       uRise: { value: 0 }, tHaze: { value: haze },
     };
-    this.buildGround(L, col, css); this.buildHouse(L, col); this.buildCards(L, col);
+    yield* this.buildGround(L, col, css); yield* this.buildHouse(L, col); yield* this.buildCards(L, col);
     this.bands = [this.makeScore(L, false), this.makeScore(L, true)]; this.band = this.bands[0];
-    this.hideAll();
   },
 
   // ---------------------------------------------------------------- the headland, and the sea round it and beyond it
-  buildGround(L, col, css) {
+  *buildGround(L, col, css) {
     const pos = [], uo = [], hs = [], qq = [], ww = [], rr = [], v = new THREE.Vector3(), idx = [];
     // the sea first (the land is drawn over it): flat on the floor round the headland and behind it, its edge broken
     // into dabs that thin into the floor. aUO: u, o, 1; aHS: how far in from its edge it is, and how far from the cliff
     { const NU = 66, NO = 36, b0 = pos.length / 3, E = [];
       for (let j = 0; j <= NO; j++) for (let i = 0; i <= NU; i++) {
+        if (i === 0 && j % 5 === 4) yield;
         const u = lerp(-1.3, 1.3, i / NU), o = lerp(0.03, 1.4, j / NO), ed = seaEdge(u, o);
         L.floor(u, o, v); v.y += 0.006; pos.push(v.x, v.y, v.z); uo.push(u, o, 1); hs.push(ed, Math.max(0, -rimSD(u, o))); qq.push(u, o); ww.push(landH(u, o)); rr.push(0); E.push([ed, landH(u, o)]);
       }
@@ -283,7 +359,7 @@ lifeFor(16542, {
     // house outwards, so a touch on a slope is as long as one on the top and lies the way the slope goes
     { const NU = 96, NO = 50, U0g = -1.3, U1g = 0.3, O0g = 0.1, O1g = 1.32, b0 = pos.length / 3, H = [], e = 0.01;
       const UU = i => lerp(U0g, U1g, i / NU), OO = j => lerp(O0g, O1g, j / NO);
-      for (let j = 0; j <= NO; j++) for (let i = 0; i <= NU; i++) H.push(landH(UU(i), OO(j)));
+      for (let j = 0; j <= NO; j++) { if (j % 6 === 5) yield; for (let i = 0; i <= NU; i++) H.push(landH(UU(i), OO(j))); }
       const at = (i, j) => H[j * (NU + 1) + i];
       const iC = Math.round((HCU - U0g) / (U1g - U0g) * NU), jC = Math.round((HCO - O0g) / (O1g - O0g) * NO);
       const SU = new Float32Array(H.length), SO = new Float32Array(H.length);
@@ -298,6 +374,7 @@ lifeFor(16542, {
         for (let j = jC - 1; j >= 0; j--) SO[j * (NU + 1) + i] = SO[(j + 1) * (NU + 1) + i] - Math.hypot(OO(j + 1) - OO(j), at(i, j + 1) - at(i, j));
       }
       for (let j = 0; j <= NO; j++) for (let i = 0; i <= NU; i++) {
+        if (i === 0 && j % 2 === 1) yield;
         const u = UU(i), o = OO(j), h = at(i, j), k = j * (NU + 1) + i;
         const gu = (landH(u + e, o) - landH(u - e, o)) / (2 * e), go = (landH(u, o + e) - landH(u, o - e)) / (2 * e), st = Math.hypot(gu, go);
         L.floor(u, o, v); v.y += h + 0.004; pos.push(v.x, v.y, v.z); uo.push(u, o, 0); hs.push(h, st);
@@ -321,37 +398,37 @@ lifeFor(16542, {
     // his grass, 1897: long touches of teal and sea green laid down the slope, a little lilac and rose through them;
     // one sheet laid one way and one the other, for the ground that falls towards you and the ground that falls aside
     const gcol = [['#5c8468', 3], ['#6a9372', 3], ['#7da583', 1.4], ['#4b6d5e', 2], ['#8d9470', 1.4], ['#9b89a5', 0.8], ['#b58f9c', 0.5], ['#7d7390', 0.6], ['#5f9488', 1.2]].map(([c, w]) => [css(c, 0.15), w]);
-    const grass = soften(strokes({ size: 512, seed: 16542, n: 2600, len: [20, 48], width: [5, 10], bend: 0.3, lift: 0.1, base: css('#64806a', 0.15), colors: gcol,
+    const grass = yield* softenG(yield* strokesG({ size: 512, seed: 16542, n: 2600, len: [20, 48], width: [5, 10], bend: 0.3, lift: 0.1, base: css('#64806a', 0.15), colors: gcol,
       angle: (x, y, r) => Math.PI / 2 + (r() - 0.5) * 0.7 }), 1);
-    const grassU = soften(strokes({ size: 512, seed: 16553, n: 2600, len: [20, 48], width: [5, 10], bend: 0.3, lift: 0.1, base: css('#64806a', 0.15), colors: gcol,
+    const grassU = yield* softenG(yield* strokesG({ size: 512, seed: 16553, n: 2600, len: [20, 48], width: [5, 10], bend: 0.3, lift: 0.1, base: css('#64806a', 0.15), colors: gcol,
       angle: (x, y, r) => (r() - 0.5) * 0.7 }), 1);
     // the worn path: rose and lilac and a little ochre, dragged the way it goes down
-    const path = soften(strokes({
+    const path = yield* softenG(yield* strokesG({
       size: 256, seed: 16543, n: 700, len: [16, 44], width: [6, 13], bend: 0.3, lift: 0.12, base: css('#b89ba3', 0.15),
       colors: [['#c4a2a8', 3], ['#b18c9a', 3], ['#d2b2ae', 2], ['#a28da4', 1.5], ['#c7a98f', 1], ['#9aa58f', 0.7]].map(([c, w]) => [css(c, 0.15), w]),
       angle: (x, y, r) => Math.PI / 2 + (r() - 0.5) * 0.5,
     }), 1);
     // the cliff's face: ochre, rose and lilac earth with green through it, dragged down the fall
-    const rock = soften(strokes({
+    const rock = yield* softenG(yield* strokesG({
       size: 256, seed: 16551, n: 900, len: [14, 36], width: [6, 12], bend: 0.3, lift: 0.14, base: css('#a88a86'),
       colors: [['#c29a88', 3], ['#b98a92', 2.4], ['#c8a87a', 1.6], ['#9c8aa8', 2], ['#7f907a', 1.3], ['#8a6f80', 1.2], ['#d0b4a0', 0.8]].map(([c, w]) => [css(c), w]),
       angle: (x, y, r) => Math.PI / 2 + (r() - 0.5) * 0.9,
     }), 1);
     // his sea: level touches of pale grey with a little green and lilac, and white loaded into all of it
-    const sea = soften(strokes({
+    const sea = yield* softenG(yield* strokesG({
       size: 512, seed: 16544, n: 3000, len: [18, 56], width: [5, 12], bend: 0.15, lift: 0.14, base: css('#94a6ac'),
       colors: [['#8ea2ae', 3], ['#9cacb4', 3], ['#859aa4', 2.4], ['#9a9cb2', 1.2], ['#8eaebb', 1.6], ['#a29aae', 0.8], ['#b4bcc0', 0.9]].map(([c, w]) => [css(c), w]),
       angle: (x, y, r) => 0.03 * Math.sin(y * TAU) + (r() - 0.5) * 0.12,
     }), 1);
     // the green under it, which the knife finds
-    const under = soften(strokes({
+    const under = yield* softenG(yield* strokesG({
       size: 256, seed: 16545, n: 520, len: [24, 80], width: [5, 11], bend: 0.1, lift: 0.18, base: css('#86c9b2', 0.05),
       colors: [['#7fc7ad', 3], ['#95d3bd', 2.4], ['#6bb89e', 2], ['#a9dcc8', 1], ['#7db59c', 1]].map(([c, w]) => [css(c, 0.05), w]),
       angle: (x, y, r) => (r() - 0.5) * 0.1,
     }), 1);
     // the white of the crests and the foam, and his green touches laid on top: on black, so the colour is the mark
-    const crest = strokes({ size: 256, seed: 16546, n: 150, len: [10, 26], width: [3, 5], bend: 0.3, lift: 0, base: '#000', colors: [['#f2f1ec', 3], ['#e4ece8', 2], ['#f0e8e6', 1]], angle: (x, y, r) => (r() - 0.5) * 0.2 });
-    const touch = strokes({ size: 256, seed: 16547, n: 70, len: [8, 18], width: [4, 7], bend: 0.4, lift: 0.1, base: '#000', colors: [['#7fcdb0', 3], ['#95d6bd', 2], ['#6cbf9f', 1.4]], angle: (x, y, r) => (r() - 0.5) * 0.5 });
+    const crest = yield* strokesG({ size: 256, seed: 16546, n: 150, len: [10, 26], width: [3, 5], bend: 0.3, lift: 0, base: '#000', colors: [['#f2f1ec', 3], ['#e4ece8', 2], ['#f0e8e6', 1]], angle: (x, y, r) => (r() - 0.5) * 0.2 });
+    const touch = yield* strokesG({ size: 256, seed: 16547, n: 70, len: [8, 18], width: [4, 7], bend: 0.4, lift: 0.1, base: '#000', colors: [['#7fcdb0', 3], ['#95d6bd', 2], ['#6cbf9f', 1.4]], angle: (x, y, r) => (r() - 0.5) * 0.5 });
     const u = this.gu = Object.assign({}, this.U, { tGrass: { value: grass }, tGrassU: { value: grassU }, tPath: { value: path }, tRock: { value: rock }, tSea: { value: sea }, tUnder: { value: under }, tCrest: { value: crest }, tTouch: { value: touch },
       cHorizon: { value: col('#b2aab8', 0.1) }, cAqua: { value: col('#6a9ab4', 0.1) }, cDeep: { value: col('#66859a', 0.1) }, cRose: { value: col('#cfa6b0', 0.1) }, cShade: { value: col('#3f5f5c', 0.1) }, cBram: { value: col('#7a5c66', 0.1) }, uTop: { value: this.TOP } });
     const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: true, fog: false, side: THREE.DoubleSide });
@@ -466,18 +543,20 @@ if (vUO.z < 0.5 || vUO.z > 1.5) {
   },
 
   // ---------------------------------------------------------------- the customs house: painted, not modelled
-  buildHouse(L, col) {
+  *buildHouse(L, col) {
     const P3 = [], C3 = [], H3 = [], S3 = [], K3 = [], k = new THREE.Color(), v = new THREE.Vector3();
+    let wall = 1;      // (the walls and the floor: their inner faces are what shows through the open top while it grows)
     // a painted face: fn(s, t, into) its point (house frame) for s, t in 0..1; paint(p, colour, s, t) its colour, and
     // it returns [keep, shade]: how much that colour stands (a doorway, a window) over his dabs, and how far it is in
     // the cool shade (the foot of the wall, under the eave). st: where its dabs lie, in metres, and which: 0 the lit
     // stone, 1 the roof, 2 the stone in shade
-    const face = (fn, n, m, paint, st = q => [q.x + q.z, q.y, 0]) => {
+    const face = function* (fn, n, m, paint, st = q => [q.x + q.z, q.y, 0]) {
       const pts = [], cols = [], ks = [];
-      for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { fn(i / n, j / m, v); pts.push(v.clone()); k.setRGB(1, 1, 1); ks.push(paint(v, k, i / n, j / m) || [0, 0]); cols.push(k.clone()); }
+      for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { if (i === 0 && j % 8 === 7) yield; fn(i / n, j / m, v); pts.push(v.clone()); k.setRGB(1, 1, 1); ks.push(paint(v, k, i / n, j / m) || [0, 0]); cols.push(k.clone()); }
       for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+        if (i === 0 && j % 12 === 11) yield;
         const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1;
-        for (const q of [a, b, c, b, d, c]) { const pp = pts[q], cc = cols[q]; P3.push(pp.x, pp.y, pp.z); C3.push(cc.r, cc.g, cc.b); H3.push(pp.y); S3.push(...st(pp)); K3.push(...ks[q]); }
+        for (const q of [a, b, c, b, d, c]) { const pp = pts[q], cc = cols[q]; P3.push(pp.x, pp.y, pp.z); C3.push(cc.r, cc.g, cc.b); H3.push(pp.y); S3.push(...st(pp)); K3.push(...ks[q], wall); }
       }
     };
     const shadeSt = q => [q.x + q.z, q.y, 2];
@@ -485,64 +564,65 @@ if (vUO.z < 0.5 || vUO.z > 1.5) {
     const foot = (x, y) => (1 - sm(y, 0.0, 0.035 + 0.03 * fbm(x * 70 + 3, y * 64 + 1))) * 0.8;
     const hole = (c, a, a0, a1, y, y0, y1, into) => { const w = (a1 - a0) / 2, j = 0.004 * (vn(a * 90, y * 90) - 0.5), m = (1 - sm(Math.abs(a - (a0 + a1) / 2) + j, w - 0.006, w + 0.008)) * sm(y, y0 - 0.008, y0 + 0.004) * (1 - sm(y + j, y1 - 0.006, y1 + 0.008)); c.copy(into).multiplyScalar(0.85 + 0.3 * vn(a * 60 + 3, y * 50)); return m * 0.92; };
     // the long front wall, lit, with its two doorways and a small window
-    face((s, t, o) => o.set(s * LEN, t * EH, DEP / 2), 46, 14, (p, c) => {
+    yield* face((s, t, o) => o.set(s * LEN, t * EH, DEP / 2), 46, 14, (p, c) => {
       let keep = 0;
       for (const [a0, a1, y0, y1] of [[0.24, 0.305, 0, 0.15], [0.43, 0.483, 0, 0.14]]) { const q = c.clone(), m = hole(q, p.x, a0, a1, p.y, y0, y1, C.dark); q.lerp(C.darkG, 0.35 * sm(p.y, 0.0, 0.08)); if (m > keep) { keep = m; c.copy(q); } }
       { const q = c.clone(), m = hole(q, p.x, 0.08, 0.122, p.y, 0.08, 0.135, C.dark); if (m > keep) { keep = m; c.copy(q); } }
       return [keep, Math.max(foot(p.x, p.y), 0.55 * sm(p.y, EH - 0.03, EH))];
     });
-    face((s, t, o) => o.set(s * LEN, t * EH, -DEP / 2), 8, 3, (p, c) => [0, 0.3], shadeSt);
+    yield* face((s, t, o) => o.set(s * LEN, t * EH, -DEP / 2), 8, 3, (p, c) => [0, 0.3], shadeSt);
     // (a floor of his stone just above its foot, inside: while it grows course by course you see it laid, never an empty frame)
-    face((s, t, o) => o.set(s * LEN, 0.012, (t - 0.5) * DEP), 6, 3, (p, c) => [0, 0.1]);
+    yield* face((s, t, o) => o.set(s * LEN, 0.012, (t - 0.5) * DEP), 6, 3, (p, c) => [0, 0.1]);
     // the gable ends: the near one, in shade (blue-violet), with its small high window and the pale square low down
     const gable = x => (s, t, o) => { const z = (s - 0.5) * DEP, top = EH + (RH - EH) * (1 - Math.abs(z) / (DEP / 2)); o.set(x, t * top, z); };
     // (the pale square crisp: a fine grid there, a hard edge and a darker rim round it)
     const rect = (a, a0, a1, y, y0, y1, f) => (1 - sm(Math.abs(a - (a0 + a1) / 2), (a1 - a0) / 2 - f, (a1 - a0) / 2 + f)) * (1 - sm(Math.abs(y - (y0 + y1) / 2), (y1 - y0) / 2 - f, (y1 - y0) / 2 + f));
-    face(gable(0), 64, 56, (p, c) => {
+    yield* face(gable(0), 64, 56, (p, c) => {
       let keep = 0; const q = c.clone();
       keep = hole(q, p.z, -0.024, 0.022, p.y, 0.225, 0.275, C.dark); if (keep > 0.01) c.copy(q);
       const mr = rect(p.z, -0.142, -0.073, p.y, 0.04, 0.115, 0.0025), mp = rect(p.z, -0.133, -0.082, p.y, 0.049, 0.106, 0.0025);
       if (mr > 0.02) { c.copy(C.rD).multiplyScalar(0.78).lerp(C.pale.clone().multiplyScalar(0.96 + 0.08 * vn(p.z * 90, p.y * 70)), mp); keep = Math.max(keep, mr * 0.95); }
       return [keep, foot(p.z, p.y)];
     }, shadeSt);
-    face(gable(LEN), 8, 8, (p, c) => [0, 0.15 + foot(p.z, p.y) * 0.8]);
+    yield* face(gable(LEN), 8, 8, (p, c) => [0, 0.15 + foot(p.z, p.y) * 0.8]);
     // the roof: lilac and rose greys laid on in touches down the slope; the far slope in the cool shade
+    wall = 0;
     const slope = side => (s, t, o) => { const x = lerp(-OV, LEN + OV, s), z = side * lerp(0, DEP / 2 + OV, t), y = lerp(RH + 0.008, EH - 0.012, t); o.set(x, y + 0.002 * Math.sin(x * 60) * t, z); };
     const rst = q => [q.x, Math.abs(q.z) * 1.25, 1];
-    face(slope(1), 40, 12, (p, c, s, t) => [0, 0.35 * sm(t, 0.86, 1)], rst);
-    face(slope(-1), 20, 6, (p, c, s, t) => [0, 0.55], rst);
+    yield* face(slope(1), 40, 12, (p, c, s, t) => [0, 0.35 * sm(t, 0.86, 1)], rst);
+    yield* face(slope(-1), 20, 6, (p, c, s, t) => [0, 0.55], rst);
     // the eave's thickness, dark, so the roof sits over the walls
-    for (const side of [1, -1]) face((s, t, o) => o.set(lerp(-OV, LEN + OV, s), EH - 0.012 - t * 0.012, side * (DEP / 2 + OV)), 10, 1, (p, c) => { c.copy(C.rD).multiplyScalar(0.7); return [1, 0]; });
-    for (const x of [-OV, LEN + OV]) face((s, t, o) => { const z = (s - 0.5) * 2 * (DEP / 2 + OV); o.set(x, lerp(EH - 0.012, RH + 0.008, 1 - Math.abs(z) / (DEP / 2 + OV)) - t * 0.014, z); }, 12, 1, (p, c) => { c.copy(C.rD).multiplyScalar(0.75); return [1, 0]; });
+    for (const side of [1, -1]) yield* face((s, t, o) => o.set(lerp(-OV, LEN + OV, s), EH - 0.012 - t * 0.012, side * (DEP / 2 + OV)), 10, 1, (p, c) => { c.copy(C.rD).multiplyScalar(0.7); return [1, 0]; });
+    for (const x of [-OV, LEN + OV]) yield* face((s, t, o) => { const z = (s - 0.5) * 2 * (DEP / 2 + OV); o.set(x, lerp(EH - 0.012, RH + 0.008, 1 - Math.abs(z) / (DEP / 2 + OV)) - t * 0.014, z); }, 12, 1, (p, c) => { c.copy(C.rD).multiplyScalar(0.75); return [1, 0]; });
     // the chimney: one broad stack at the far end of the ridge, a small pot on it
-    const stack = (x0, w, d, y0, y1) => {
+    const stack = function* (x0, w, d, y0, y1) {
       const ring = [[-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2], [-w / 2, -d / 2], [-w / 2, d / 2]];
-      face((s, t, o) => { const q = Math.min(3.999, s * 4), i = Math.floor(q), f = q - i; o.set(x0 + lerp(ring[i][0], ring[i + 1][0], f), lerp(y0, y1, t), lerp(ring[i][1], ring[i + 1][1], f)); }, 8, 5, (p, c, s, t) => {
+      yield* face((s, t, o) => { const q = Math.min(3.999, s * 4), i = Math.floor(q), f = q - i; o.set(x0 + lerp(ring[i][0], ring[i + 1][0], f), lerp(y0, y1, t), lerp(ring[i][1], ring[i + 1][1], f)); }, 8, 5, (p, c, s, t) => {
         const shade = s < 0.25 ? 1 : s < 0.5 ? 0.6 : s < 0.75 ? 0.15 : 0.5, n = vn(s * 14 + x0 * 40, t * 6);
         c.copy(C.ch).lerp(C.chL, shade * sm(n, 0.3, 0.75)).lerp(C.chD, (1 - shade) * 0.6).lerp(C.chD, 0.5 * sm(t, 0.85, 1));
         return [0.6, 0];
       });
-      face((s, t, o) => o.set(x0 + (s - 0.5) * w * 0.96, y1, (t - 0.5) * d * 0.96), 2, 2, (p, c) => { c.copy(C.chD).multiplyScalar(0.6); return [1, 0]; });
+      yield* face((s, t, o) => o.set(x0 + (s - 0.5) * w * 0.96, y1, (t - 0.5) * d * 0.96), 2, 2, (p, c) => { c.copy(C.chD).multiplyScalar(0.6); return [1, 0]; });
     };
-    stack(LEN * 0.74, 0.11, 0.08, RH - 0.05, RH + 0.1);
-    stack(LEN * 0.74 - 0.035, 0.034, 0.034, RH + 0.095, RH + 0.135);
+    yield* stack(LEN * 0.74, 0.11, 0.08, RH - 0.05, RH + 0.1);
+    yield* stack(LEN * 0.74 - 0.035, 0.034, 0.034, RH + 0.095, RH + 0.135);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P3, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C3, 3)); g.setAttribute('aH', new THREE.Float32BufferAttribute(H3, 1));
-    g.setAttribute('aST', new THREE.Float32BufferAttribute(S3, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K3, 2));
+    g.setAttribute('aST', new THREE.Float32BufferAttribute(S3, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K3, 3));
     // his dabs: rose and orange over the lit stone, blue-violet over the shaded, lilac and rose down the roof
     const css = h => col(h, 0.05).getStyle(), dabs = (seed, base, colors, angle, n = 700, len = [14, 30], width = [9, 16]) =>
-      strokes({ size: 256, seed, n, len, width, bend: 0.35, lift: 0.15, base: css(base), colors: colors.map(([c, w]) => [css(c), w]), angle });
-    const tLit = dabs(16549, '#c8968c', [['#d49a92', 3], ['#d9a072', 2.4], ['#e6c4b0', 1.6], ['#c8806e', 1.6], ['#ae94b8', 1.2], ['#9aa48e', 0.6]], (x, y, r) => r() * TAU);
-    const tShade = dabs(16552, '#8480a0', [['#827ea2', 3], ['#908aaa', 2], ['#76749a', 2], ['#9a8698', 1.4], ['#a4949e', 1], ['#7a8496', 1]], (x, y, r) => r() * TAU);
-    const tRoof = dabs(16550, '#ae9aa8', [['#bca6b4', 3], ['#a8909e', 2.4], ['#c8aaa2', 1.4], ['#9888a6', 2], ['#d4c0bc', 1], ['#8c7c94', 1.2]], (x, y, r) => Math.PI / 2 + (r() - 0.5) * 0.8, 600, [18, 36], [8, 14]);
+      strokesG({ size: 256, seed, n, len, width, bend: 0.35, lift: 0.15, base: css(base), colors: colors.map(([c, w]) => [css(c), w]), angle });
+    const tLit = yield* dabs(16549, '#c8968c', [['#d49a92', 3], ['#d9a072', 2.4], ['#e6c4b0', 1.6], ['#c8806e', 1.6], ['#ae94b8', 1.2], ['#9aa48e', 0.6]], (x, y, r) => r() * TAU);
+    const tShade = yield* dabs(16552, '#8480a0', [['#827ea2', 3], ['#908aaa', 2], ['#76749a', 2], ['#9a8698', 1.4], ['#a4949e', 1], ['#7a8496', 1]], (x, y, r) => r() * TAU);
+    const tRoof = yield* dabs(16550, '#ae9aa8', [['#bca6b4', 3], ['#a8909e', 2.4], ['#c8aaa2', 1.4], ['#9888a6', 2], ['#d4c0bc', 1], ['#8c7c94', 1.2]], (x, y, r) => Math.PI / 2 + (r() - 0.5) * 0.8, 600, [18, 36], [8, 14]);
     const hu2 = Object.assign({}, this.U, { tLit: { value: tLit }, tShade: { value: tShade }, tRoof: { value: tRoof }, uC: { value: new THREE.Vector2(this.O.x, this.O.z) }, uTN: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) } });
     const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false });
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, hu2);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aH; attribute vec3 aST; attribute vec2 aK; varying vec3 vWp; varying float vH; varying vec3 vST; varying vec2 vK;')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aH; attribute vec3 aST; attribute vec3 aK; varying vec3 vWp; varying float vH; varying vec3 vST; varying vec3 vK;')
         .replace('#include <project_vertex>', '#include <project_vertex>\n  vH = aH; vST = aST; vK = aK; vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform float uHouse; uniform vec4 uTN; uniform vec2 uC; uniform sampler2D tLit, tShade, tRoof; varying vec3 vWp; varying float vH; varying vec3 vST; varying vec2 vK;
+uniform float uHouse; uniform vec4 uTN; uniform vec2 uC; uniform sampler2D tLit, tShade, tRoof; varying vec3 vWp; varying float vH; varying vec3 vST; varying vec3 vK;
 ${COMMON}
 float h31(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
 float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -561,7 +641,8 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     diffuseColor.rgb = greyed(diffuseColor.rgb, 0.86);
     diffuseColor.rgb *= mix(vec3(1.0), cWarm * 1.04, uWarm * lk);
     // (while it grows, what shows through the open top is the course being laid, his stone, never the empty inside)
-    if (!gl_FrontFacing && uHouse < 0.98) diffuseColor.rgb = greyed(texture2D(tLit, vWp.xz / 0.07).rgb, 0.86) * 0.82;
+    // (only the walls' inner faces: the roof and the chimney keep their own colour all through, outside or in)
+    if (!gl_FrontFacing && vK.z > 0.5) diffuseColor.rgb = greyed(texture2D(tLit, vWp.xz / 0.07).rgb, 0.86) * 0.82;
     diffuseColor.rgb = hazeOver(diffuseColor.rgb, vST.xy / 0.6 + vec2(3.1, 1.7), min(1.0, hazeD(uo, n2) * 0.9)) * uExpose; }`);
     };
     mat.customProgramCacheKey = () => 'varengeville-house';
@@ -575,11 +656,11 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
 
   // ---------------------------------------------------------------- his touches: the fence and its brambles, the bushes,
   // the house's edges, and the haze as a cloud of dabs
-  buildCards(L, col) {
+  *buildCards(L, col) {
     const R = () => L.rand(), RR = (a, b) => a + (b - a) * R();
     const geo = new THREE.PlaneGeometry(1, 1), at = this.at = {};
     for (const [name, k] of [['aPos', 3], ['aDir', 3], ['aSize', 2], ['aKind', 3], ['aCol', 3]]) { at[name] = new THREE.InstancedBufferAttribute(new Float32Array(NC * k), k).setUsage(THREE.DynamicDrawUsage); geo.setAttribute(name, at[name]); }
-    const cu = { tAtlas: { value: markAtlas(R) } };
+    const cu = { tAtlas: { value: yield* markAtlas(R) } };
     const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, cu);
@@ -660,11 +741,18 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     // must lie over the ground there too, or it shows against the bare boards past the ground's edge
     const C = [0.5, 2.2, 1.45], seen = (x, y, h) => { const k = h / (C[2] - h); return over(x + (x - C[0]) * k, y + (y - C[1]) * k); };
     // when the ground under a point is up (the land grows out from the wall, the sea spreads from the cliff's foot)
-    const growAt = t => 0.12 + 0.88 * Math.pow(ramp(t, 0.02, 0.8), 0.9), riseAt = t => ease.inOut(ramp(t, 0.05, 0.8));
-    const upAt = (x, y) => { for (let t = 0; t < 2.5; t += 0.02) { const land = landH(x, y) > 0.2 * HT;
-      if (land ? growAt(t) * 1.6 - 0.25 - Math.hypot(x * 0.55, y) / 1.1 > 0.06 && riseAt(t) > 0.6 : Math.pow(riseAt(t), 3) * 1.3 - Math.max(0, -rimSD(x, y)) * 0.95 - 0.06 > 0.08) return t; } return 9; };
+    // (in closed form: the land comes up where growAt(t) * 1.6 - 0.25 - r > 0.06 once riseAt(t) > 0.6, the sea where
+    // riseAt(t)^3 * 1.3 > 0.14 + 0.95 * its distance from the cliff; the answer on the 0.02 s steps the show was tuned on)
+    const invIO = y => (y < 0.5 ? Math.cbrt(y / 4) : 1 - Math.cbrt(2 * (1 - y)) / 2), riseBy = y => (y >= 1 ? 9 : 0.05 + 0.75 * invIO(y));
+    const upAt = (x, y) => {
+      let te;
+      if (landH(x, y) > 0.2 * HT) { const g = ((0.31 + Math.hypot(x * 0.55, y) / 1.1) / 1.6 - 0.12) / 0.88; te = Math.max(g >= 1 ? 9 : g <= 0 ? 0 : 0.02 + 0.78 * Math.pow(g, 1 / 0.9), riseBy(0.6)); }
+      else te = riseBy(Math.cbrt((0.14 + 0.95 * Math.max(0, -rimSD(x, y))) / 1.3));
+      const t = (Math.floor(te / 0.02) + 1) * 0.02; return t >= 2.5 ? 9 : t;
+    };
     this.veil = [];
     for (let tries = 0; this.veil.length < 130 && tries < 20000; tries++) {
+      if (tries % 20 === 19) yield;
       let x = R() * vt, bi = 0; while ((x -= vol[bi]) > 0 && bi < blobs.length - 1) bi++;
       const [bu, bo, bh, ru, ro, rh] = blobs[bi], px = RR(-1, 1), py = RR(-1, 1), pz = RR(-1, 1), r = Math.hypot(px, pz);
       if (r > 1 || R() > 1 - 0.5 * r * r) continue;
@@ -687,7 +775,7 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
       const tg = Math.max(upAt(u - len / 2, o), upAt(u, o), upAt(u + len / 2, o)), lift0 = liftAt(u);
       if (tg > lift0 - 0.4) continue;
       const d = clamp01(o * 0.7 + Math.abs(u) * 0.35 + (top - h) * 0.3);
-      this.veil.push({ u, o, h, len, wid, c: tint().clone().multiplyScalar(RR(0.96, 1.05) * EXPOSE * 0.9), a: RR(0.7, 0.92) * (1 - 0.45 * r * r) * (landH(u, o) > 0.2 * HT ? 1 : 0.72), cut: 0.03 + 0.2 * r,
+      this.veil.push({ u, o, h, len, wid, c: tint().clone().multiplyScalar(RR(0.96, 1.05) * EXPOSE * 0.9), a: RR(0.7, 0.92) * (1 - 0.45 * r * r) * (landH(u, o) > 0.2 * HT ? 1 : 0.72) * (bi === 3 ? 0.55 : 1), cut: 0.03 + 0.2 * r,
         ph: R() * TAU, rise: RR(0.85, 1.15), drift, umax: u + drift, d, tg, tilt: RR(-0.06, 0.06), floorH, lift0 });
     }
     this.veil.sort((a, b) => a.o - b.o);
@@ -710,10 +798,10 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
   },
 
   hideAll() { this.cards.count = 0; this.cards.visible = false; this.ground.visible = false; this.house.visible = false; },
-  start(L, resumed) { if (!resumed) this.hideAll(); this.band.from(L.t); this.k0 = null; },
-  back(L) { this.k0 = { t: L.t }; },
-  end() { this.hideAll(); if (this.sea) this.sea.set(0); },
-  reset() { this.hideAll(); this.told = false; },
+  start(L, resumed) { if (this.done === false) this.finish(); if (!resumed) this.hideAll(); this.band.from(L.t); this.k0 = null; },
+  back(L) { if (this.done === false) this.finish(); this.k0 = { t: L.t }; },
+  end() { if (this.done === false) this.finish(); this.hideAll(); if (this.sea) this.sea.set(0); },
+  reset() { if (this.done === false) this.finish(); this.hideAll(); this.told = false; },
 
   // a mark at (u, h, o) lying along (dx, dy, dz)
   put(u, h, o, dx, dy, dz, len, wid, slot, cut, al, c) {
@@ -728,6 +816,7 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
   clr(u, n, f) { return sm(f - u + (n - 0.6) * 0.3, -0.05, 0.32); },
 
   update(L, dt) {
+    if (this.done === false) this.finish();
     const calm = L.calm; if (calm !== this.calm) { this.calm = calm; this.band = this.bands[calm ? 1 : 0]; this.band.from(L.t); }
     const ret = L.phase === 'return', Rr = ret ? L.ret : 0, U = this.U;
     if (ret && !this.k0) this.k0 = { t: L.t };
