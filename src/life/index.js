@@ -118,3 +118,4 @@ import './76816-young-emperor-akbar.js'; // 141  Basawan and Shankar, The Young 
 import './72801-icebound.js';        // 264  Twachtman, Icebound: current
 import './146701-mountain-brook.js';  // 200  Bierstadt, Mountain Brook: plunge
 import './56905-nocturne-blue-and-gold.js'; // 200  Whistler, Nocturne: Blue and Gold—Southampton Water: glimmer
+import './76869-royal-horse-inspection.js'; // 143  'Aliquli Jabbadar, Royal Horse Inspection: gather

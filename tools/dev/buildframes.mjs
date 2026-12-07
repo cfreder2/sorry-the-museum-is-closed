@@ -26,6 +26,8 @@ const ROUTES = {
   corot: ['G204', 'G202', 'G201', 'G226', 'G224'],
   // from 150, two rooms off, through 160 into 161 and across to Mount's Bar-room Scene (30709) on its east wall
   mount: ['G150', 'G160', 'G161', 'life:30709'],
+  // Jabbadar's horses (76869) in G143, from G141 through G142
+  horses: ['G141', 'G142', 'G143', 'life:76869'],
 };
 const SPEED = 4;      // m/s
 const med = a => { const s = a.slice().sort((p, q) => p - q); return s.length ? s[(s.length - 1) >> 1] : NaN; };
