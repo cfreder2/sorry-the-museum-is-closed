@@ -24,22 +24,15 @@ const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _qh = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, 1), _x = new THREE.Vector3(1, 0, 0), _y = new THREE.Vector3(0, 1, 0);
 const STAND = new THREE.Quaternion().setFromAxisAngle(_y, Math.PI / 2);      // its face turned to the side: it stands on edge along its way
-const FACE_UP = new THREE.Quaternion().setFromAxisAngle(_x, -Math.PI / 2), BACK_UP = new THREE.Quaternion().setFromAxisAngle(_x, Math.PI / 2);
+const FACE_UP = new THREE.Quaternion().setFromAxisAngle(_x, -Math.PI / 2);      // lying, its face to the ceiling
 
 // The two cards: its face (the left half of the texture) towards +z, its back (the right half) towards -z, a hair apart.
 function flowerGeo() {
   const h = SPAN / 2, P = [], N = [], U = [], C = [];
-  const quad = (z, nz, u0) => {
-    const v = [[-h, -h], [h, -h], [h, h], [-h, -h], [h, h], [-h, h]];
-    for (const [x, y] of nz > 0 ? v : v.map(([a, b]) => [-a, b])) {
-      P.push(x, y, z); N.push(0, 0, nz); C.push(1, 1, 1);
-      U.push(u0 + (x / h * 0.5 + 0.5) * 0.5 * (nz > 0 ? 1 : 1), y / h * 0.5 + 0.5);
-    }
-  };
-  quad(0.001, 1, 0);
-  // (the back: seen from behind, its own left is the face's right, so the texture is read the other way)
-  const v = [[-h, -h], [-h, h], [h, h], [-h, -h], [h, h], [h, -h]];
-  for (const [x, y] of v) { P.push(x, y, -0.001); N.push(0, 0, -1); C.push(1, 1, 1); U.push(0.5 + (0.5 - x / h * 0.5) * 0.5, y / h * 0.5 + 0.5); }
+  // (its face, wound to be seen from +z)
+  for (const [x, y] of [[-h, -h], [h, -h], [h, h], [-h, -h], [h, h], [-h, h]]) { P.push(x, y, 0.001); N.push(0, 0, 1); C.push(1, 1, 1); U.push((x / h * 0.5 + 0.5) * 0.5, y / h * 0.5 + 0.5); }
+  // (its back, wound to be seen from -z: from behind, its own left is the face's right, so the texture is read the other way)
+  for (const [x, y] of [[-h, -h], [-h, h], [h, h], [-h, -h], [h, h], [h, -h]]) { P.push(x, y, -0.001); N.push(0, 0, -1); C.push(1, 1, 1); U.push(0.5 + (0.5 - x / h * 0.5) * 0.5, y / h * 0.5 + 0.5); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
@@ -77,14 +70,15 @@ escapeFor(111059, {
     if (E.v > 0.04) B.head += wrap(E.yaw - B.head) * Math.min(1, dt * 3);
     // the wheel turns with the ground it covers (with motion reduced, at half the turn: it slides as much as it rolls)
     B.roll -= dt * E.v / RAD * (calm ? 0.5 : 1) * f;
-    // (it always comes down face up; its pink back shows as it wheels)
-    const lean = (calm ? 0.04 : 0.12) * f * Math.sin(t * 2.7) + 0.05 * f * Math.sin(t * 6.1 + 1);
+    // (a flower blown along is no true wheel: it goes a little crabwise and leans, so its face and its pink back turn to
+    // whoever is behind it by turns, swinging over from one to the other now and then; and it wobbles as it goes)
+    const lean = (calm ? 0.1 : 0.26) * f * Math.sin(t * 1.3) + (calm ? 0.02 : 0.06) * f * Math.sin(t * 6.1 + 1), crab = (calm ? 0.45 : 0.75) * f * Math.tanh(2.5 * Math.sin(t * (calm ? 0.35 : 0.7) + 0.5));
     // lying still: now and then a breath lifts one side a little and lets it down (not with motion reduced, nor in a lamp)
     let lift = 0;
     if (f < 0.05) { B.down += dt; if (!calm && !lit) { const c = (B.down + 2) % 7; if (c < 1.1) lift = 0.22 * Math.sin(Math.PI * c / 1.1); } } else B.down = 0;
     _qa.copy(FACE_UP); _qb.copy(STAND);
     _q.copy(_qa).slerp(_qb, f);
-    _e.set(0, B.head, lean, 'YXZ'); _qh.setFromEuler(_e);
+    _e.set(0, B.head + crab, lean, 'YXZ'); _qh.setFromEuler(_e);
     m.quaternion.copy(_qh).multiply(_q).multiply(_qa.setFromAxisAngle(_z, B.roll)).multiply(_qb.setFromAxisAngle(_x, lift));
     const hop = (calm ? 0.003 : 0.008) * f * Math.abs(Math.sin(B.roll * 2.5));
     B.h = LIE + (RAD - LIE) * f + hop;

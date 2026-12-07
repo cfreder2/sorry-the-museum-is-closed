@@ -35,12 +35,13 @@
 // in his manner (white made of greys, the carnations' fringed petals, the needled sprays). The front of the heap is his,
 // pear for pear, read off the picture (where each is, how long, which way its stalk points, how red); the rest of the
 // heap, which you see from above and he did not paint, is packed in behind them. The other call is one soft mesh: his
-// dark on the wall, the skirting and the floor, and the shade the ledge stands in. The build is sliced over frames (it
-// is about 30 ms of work at full speed, never more than about 6 ms of it at once), and the shaders are warmed before
-// the look can use them; a look that comes before it is done waits, the picture still.
+// dark on the wall, the skirting and the floor, and the shade the ledge stands in. About 32,000 triangles and 66 cards.
+// The build is sliced over frames (about 45 ms of work at full speed, in slices of at most about 6 ms), its texture is
+// sent up and its shaders warmed before the look can use them; a look that comes before it is done waits, the picture
+// still. Its update allocates nothing.
 //
-// Where it stands: the ledge is 1.5 m long and comes 0.98 m out from the wall; the flowers' tops are at 0.9 m and the
-// quince branch at 0.95 m, under a frame whose rail is at 1.12 m. Nothing else in Gallery 234 is alive (Oudry's monkey is
+// Where it stands: the ledge is 1.5 m long and comes 0.98 m out from the wall; nothing stands higher than 1.0 m (the top
+// leaf of the quince branch), under a frame whose rail is at 1.12 m. Nothing else in Gallery 234 is alive (Oudry's monkey is
 // through the door, in 234 east). Nothing is solid: the toy drives through it.
 //
 // The sounds are its own and there is no music: the dark coming, the pear on the glaze, the bowl's faint ring, the knock
@@ -52,8 +53,8 @@
 // What gets out: that jasmine flower (src/escape/jasmine.js), as big as a dinner plate, wheeling on its petals' tips over
 // the floors of the rooms near by. While it is out, the sprig keeps its other flowers and none falls.
 //
-// What it does not do: nothing is eaten, cut or bruised, and no hand comes into it; the flowers stay where he put them,
-// because they are the picture's and the pear is the only thing in it that is about to move.
+// What it does not do: nothing is eaten, cut or bruised, no hand comes into it, and no flower but the one jasmine moves,
+// because the pear at the rim is the only thing in his picture that is about to move, and the jasmine is what it touches.
 
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp, rng } from '../paintlife.js';
@@ -77,6 +78,8 @@ const LH = 0.08, LX = 0.6, LZ = 0.78;                // the long ledge: its heig
 const BH = 0.12, BT = LH + BH, BX0 = -0.272, BX1 = 0.292, BZ0 = 0.07, BZ1 = 0.56;      // the block on it
 const BOWL = { x: 0.004, z: 0.32, r: 0.303, h: RIM - BT };                              // the bowl: its middle, rim radius, height
 const NF = 40;                                        // its flutes
+// The ripe pear's roll on the ledge: round a point (ax, az) beyond its stalk, ra out from it, from psi0 to psi1.
+const ROLL = { ax: 0.092, az: 0.782, ra: 0.17, psi0: 2.7, psi1: 2.14 };
 const SUN = new THREE.Vector3(-0.58, 0.66, 0.48).normalize();      // the way to his light: upper left, a little in front
 
 // The show, in seconds (from the start of the look's show; the kit's Wake is the first two).
@@ -148,8 +151,10 @@ function mark(g, mid, w) { const C = g.aC; for (let i = 0; i < C.length / 4; i++
 // along the profile. wave(ph, v) scales the radius; paint(v, ph, o) may set the rest.
 function turned(pts, seg, rings, kind, move, sub, wave = null, paint = null, lift = null) {
   const curve = new THREE.CatmullRomCurve3(pts.map(([r, y]) => new THREE.Vector3(r, y, 0)), false, 'centripetal'), q = new THREE.Vector3();
+  // (the profile is the same all the way round: each point of it is worked out once, not at every turn)
+  const memo = new Map(), at = v => { let p = memo.get(v); if (!p) memo.set(v, p = curve.getPoint(v)); return p; };
   return surf(seg, rings, (u, v, o) => {
-    curve.getPoint(v, q); const ph = u * TAU, r = Math.max(1e-4, q.x) * (wave ? wave(ph, v) : 1);
+    q.copy(at(v)); const ph = u * TAU, r = Math.max(1e-4, q.x) * (wave ? wave(ph, v) : 1);
     o.p.set(r * Math.sin(ph), q.y + (lift ? lift(ph, v) : 0), r * Math.cos(ph)); if (paint) paint(v, ph, o);
   }, kind, move, sub);
 }
@@ -376,7 +381,8 @@ lifeFor(111059, {
       if (this.job !== job || this.done) return;
       const t0 = performance.now(); if (end && t0 - end > 8) frame = frame * 0.8 + Math.min(200, t0 - end) * 0.2;
       const cap = this.hurry ? Math.max(10, frame * 0.6) : Math.min(8, Math.max(3, frame * 0.12));
-      let r; do r = job.next(); while (!r.done && performance.now() - t0 < cap);
+      // (a piece is not begun if the last one, as long again, would run past the slice)
+      let r, t1 = t0, seg = 0; do { r = job.next(); const t2 = performance.now(); seg = t2 - t1; t1 = t2; } while (!r.done && t1 - t0 + seg < cap);
       end = performance.now(); this.stepMs.push(end - t0);
       if (r.done) this.finished(L); else next();
     };
@@ -476,8 +482,7 @@ lifeFor(111059, {
       const mid = c.clone(), m = turn(q, c.x, c.y, c.z);
       return [place(g, m, seed, mid), place(st, m, seed, mid)];
     };
-    const PEARS = [];
-    const addPear = (len, c, q, o) => { const [g, s] = pear(len, c, q, o); parts.push(g, s); PEARS.push({ c, len, r: len / 2.55 * (o.fat || 1) }); };
+    const addPear = (len, c, q, o) => { const [g, s] = pear(len, c, q, o); parts.push(g, s); };
     // As he painted them, the front of the heap, left to right (picture x and y of the pear's middle; its length in
     // pixels; which way its stalk points, as an angle in the picture's plane from straight up, clockwise, and how much it
     // comes towards you; the blush; the tone), then where it lies in depth.
@@ -506,6 +511,7 @@ lifeFor(111059, {
     const taken = FRONT.map(([px, py, ln, , , , , z]) => [X(px), z, ln * K / 2.55]);
     taken.push([X(497), 0.565, 0.053], [X(505), 0.47, 0.044]);
     for (let n = 0, tries = 0; n < 34 && tries < 6000; tries++) {
+      if (tries % 400 === 399) yield;      // (most tries miss: they are paused on too, so no slice runs long)
       const a = R() * TAU, rr = 0.265 * Math.sqrt(R()), x = BOWL.x + rr * Math.cos(a), z = BOWL.z + rr * Math.sin(a) * 0.95;
       if (z > 0.56) continue;
       const ln = 0.088 + 0.03 * R(), rw = ln / 2.55;
@@ -522,7 +528,7 @@ lifeFor(111059, {
       const len = 96 * K, c = this.fallC = new THREE.Vector3(X(497), RIM + 0.025, 0.565), d = new THREE.Vector3(0.06, -0.86, 0.5);
       const q = this.fallQ = qa(d.x, d.y, d.z, 0.4); this.fallQi = q.clone().invert();
       const [g, s] = pear(len, c, q, { blush: 0.6, tone: 1, seed: 0.777, bend: 0.05, move: M_FALL });
-      this.fallLen = len; this.fallR = len / 2.55;
+      this.fallR = len / 2.55;
       parts.push(g, s);
     }
     yield;
@@ -537,7 +543,6 @@ lifeFor(111059, {
         o.c.setRGB(clamp01(0.5 + 0.45 * side + 0.1 * Math.sin(ph * 7)), 1, 0.33); o.l.set(o.p.x, o.p.y, o.p.z, v);
       }, K_FRUIT, M_STILL, F_APPLE);
       parts.push(place(g, turn(qa(0.15, 1, 0.5), c.x, c.y, c.z), 0.33));
-      PEARS.push({ c, len: Ra * 2, r: Ra });
     }
     yield;
     // the quinces, up on their two leafy branches at the left, behind the heap
@@ -618,7 +623,7 @@ lifeFor(111059, {
     // on the ledge at the right: the jasmine sprig lying there, against the block's end (it shivers when the pear comes to
     // it, and one star lets go)
     {
-      const base = this.sprigBase = V3(0.23, 0.088, 0.6);
+      const base = V3(0.23, 0.088, 0.6);
       const st = rod([[0.23, 0.088, 0.6], [0.29, 0.09, 0.64], [0.34, 0.092, 0.69], [0.37, 0.094, 0.74]], 0.0022, 4, 10, K_STEM, M_SPRIG, 3); mark(st, base, 0); parts.push(st);
       const st2 = rod([[0.29, 0.09, 0.64], [0.32, 0.13, 0.6], [0.35, 0.17, 0.585]], 0.0018, 4, 6, K_STEM, M_SPRIG, 3); mark(st2, base, 0); parts.push(st2);
       star(V3(0.33, 0.165, 0.6), 0.046, 0.3, V3(0.3, 0.2, 1), M_SPRIG, base);
@@ -629,7 +634,6 @@ lifeFor(111059, {
       // the one that lets go: at the sprig's tip, over the ledge's front edge
       const sc = this.starC = V3(0.368, 0.096, 0.765);
       parts.push(mark(cardAt(V3(0, 0, 0), V3(0.05, 1, 0.25), upV, 0.048, 0.048, 0.7, A.star, M_STAR, 1), sc, 0.9));
-      this.starQ = new THREE.Quaternion();
     }
     yield;
 
@@ -937,34 +941,38 @@ vec3 gCol; float gA;`)
 
   // Where the ripe pear is at show time t: its middle into p, its turn into q. From the rim: it rocks, slips over, drops,
   // bounces, rolls in a pear's curve (round a point beyond its stalk, as a cone rolls), and rocks to rest.
+  // (where it lies on the ledge, at psi round the curve it rolls on, turned phi about its own length)
+  lieAt(psi, phi, into, qi) {
+    const W = this.tmp;
+    into.set(ROLL.ax + ROLL.ra * Math.sin(psi), LH + this.fallR * 0.92, ROLL.az + ROLL.ra * Math.cos(psi));
+    // lying: its axis (bottom to stalk) points back towards the point it rolls round, and it is turned phi about that
+    W.ax2.set(-Math.sin(psi), 0.12, -Math.cos(psi)).normalize(); qi.setFromUnitVectors(W.up, W.ax2);
+    W.qr.setFromAxisAngle(W.ax2, phi + 2.1); qi.premultiply(W.qr);
+    return into;
+  },
+  // (turned out over the lip by a, about the point of the rim it lies on)
+  overAt(a, into, qi) {
+    const W = this.tmp; W.ax.set(1, 0, 0); W.q3.setFromAxisAngle(W.ax, a);
+    into.copy(this.fallC).sub(W.piv).applyQuaternion(W.q3).add(W.piv); qi.copy(this.fallQ).premultiply(W.q3);
+  },
   fallAt(t, p, q, calm) {
     const W = this.tmp, c0 = this.fallC, q0 = this.fallQ, r = this.fallR;
-    // the point on the rim it lies over, and turns about
-    const piv = W.piv.set(c0.x, RIM + 0.003, BOWL.z + Math.sqrt(BOWL.r * BOWL.r - (c0.x - BOWL.x) ** 2) - 0.006);
-    // where it lands and the curve it rolls on: round a point A on the ledge, RA out from it (beyond its stalk)
-    const RA = 0.17, A0x = 0.092, A0z = 0.782, psi0 = 2.7, psi1 = 2.14, yLie = LH + r * 0.92;
-    const lieAt = (psi, phi, into, qi) => {
-      into.set(A0x + RA * Math.sin(psi), yLie, A0z + RA * Math.cos(psi));
-      // lying: its axis (bottom to stalk) points back towards A, and it is turned phi about that axis
-      W.ax2.set(-Math.sin(psi), 0.12, -Math.cos(psi)).normalize(); qi.setFromUnitVectors(W.up, W.ax2);
-      W.qr.setFromAxisAngle(W.ax2, phi + 2.1); qi.premultiply(W.qr);
-      return into;
-    };
-    const over = (a, into, qi) => { W.ax.set(1, 0, 0); W.q3.setFromAxisAngle(W.ax, a); into.copy(c0).sub(piv).applyQuaternion(W.q3).add(piv); qi.copy(q0).premultiply(W.q3); };
+    W.piv.set(c0.x, RIM + 0.003, BOWL.z + Math.sqrt(BOWL.r * BOWL.r - (c0.x - BOWL.x) ** 2) - 0.006);
+    const psi0 = ROLL.psi0, psi1 = ROLL.psi1, RA = ROLL.ra;
     if (t < T.stir) { p.copy(c0); q.copy(q0); return; }
     if (t < T.slip) {
       // it stirs: rocks out over the rim and back, twice, the second time further
       const x = t - T.stir, a = x > 0.98 ? 0 : 0.12 * sstep(0, 0.15, x) * (x < 0.5 ? 0.5 : 1) * (calm ? 0.6 : 1) * Math.sin(x / 0.98 * TAU * 1.5);
-      over(Math.max(0, a), p, q);
+      this.overAt(Math.max(0, a), p, q);
       return;
     }
     const ts = t - T.slip, TIP = 1.25;
-    if (ts < T.fall) { over(TIP * ease.in(ts / T.fall), p, q); return; }
+    if (ts < T.fall) { this.overAt(TIP * ease.in(ts / T.fall), p, q); return; }
     if (ts < T.fall + T.drop) {
       // and drops: from where it left the lip down to the ledge, turning as it falls into the way it will lie
       const s = (ts - T.fall) / T.drop, D = T.drop;
-      over(TIP, W.w, W.q2);
-      lieAt(psi0, 0, W.v, q);
+      this.overAt(TIP, W.w, W.q2);
+      this.lieAt(psi0, 0, W.v, q);
       const vy0 = 0.3, g = 2 * (W.w.y - W.v.y + vy0 * D) / (D * D), tau = s * D;
       p.set(lerp(W.w.x, W.v.x, s), W.w.y + vy0 * tau - 0.5 * g * tau * tau, lerp(W.w.z, W.v.z, ease.out(s)));
       q.slerp(W.q2, 1 - ease.inOut(s));      // (q holds where it will lie; from the lip's turn into it)
@@ -975,7 +983,7 @@ vec3 gCol; float gA;`)
     const psi = lerp(psi0, psi1, ease.out(clamp01(tl / T.roll))), phi = (psi0 - psi) * RA / r;
     let rock = 0;
     if (tl > T.roll) { const x = tl - T.roll; rock = (calm ? 0.5 : 1) * 0.16 * Math.exp(-x * 2.6) * Math.sin(x * 9.5); }
-    lieAt(psi, phi + rock, p, q);
+    this.lieAt(psi, phi + rock, p, q);
     if (tl < 0.2) p.y += (calm ? 0.5 : 1) * 0.016 * Math.sin(tl / 0.2 * PI);
     p.x += Math.cos(psi) * rock * r * 0.4; p.z -= Math.sin(psi) * rock * r * 0.4;
   },
