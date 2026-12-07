@@ -12,13 +12,13 @@
 // their light), and in it, at the foot of the wall, is his velvet over a low ledge, spilling down onto the boards in
 // folds on the left as it spills off his table, with the wide-open flower lying on it in its leaves and, in front of it,
 // the bud on its stalk: two of his four, about four times the size he painted them, so that each reads from the look. His light comes on from the left
-// and finds them. Then the bud stirs. It swells a little; the tips of its green outer tepals part and the white shows
-// between them, and it waits. Then the outer three swing open and back, all but together, heavy, a little past and
-// settling; the bud lifts its face; the next three follow, then the inner three, which stay cupped round the cone; and
+// and finds them. Then the bud stirs. It swells a little; its green outer tepals loosen and slivers of white show
+// between them (the next whorl loosens with them, so there is cream in every gap, never a hole), and it waits. Then the outer three swing open and back, all but together, heavy, a little past and
+// settling; the flower lifts, turned on its side as he lays them; the next three follow, then the inner three, which stay cupped round the cone; and
 // the cone stands up in the middle with its cream ring of stamens, as it does in his big flower. Two open magnolias now
 // lie on the velvet side by side. His light comes up on them a little, and for as long as you look they breathe, as a
-// warm flower does. When you stop, the new one closes again into its bud (a magnolia closes at night), and the velvet,
-// the flowers and his dark go.
+// warm flower does. When you stop, the new one closes again into its bud (a magnolia closes at night), his light goes,
+// and only then do the velvet and the flowers go into his dark, and the dark lifts.
 //
 // How it is made: two draw calls. Everything on the ledge is one mesh with one shader (src/life/magnolia.js, shared with
 // the escapee): his velvet is a cloth laid over a box and let fall where it overhangs, in folds that deepen as it falls,
@@ -63,7 +63,7 @@ const OUT = { left: 0.78, right: 0.4, front: 0.48 };          // how far the clo
 const SUN = new THREE.Vector3(-0.78, 0.54, 0.34).normalize(); // the way to his light: upper left, a little in front
 // the open flower (A, the one that gets out) and the bud (B): where the claws are, the axis, a turn about it, the size
 const FA = { p: new THREE.Vector3(0.25, H + 0.135, 0.32), ax: new THREE.Vector3(0.16, 0.56, 0.81), spin: 0.5, size: 0.31 };
-const FB = { p: new THREE.Vector3(-0.21, H + 0.095, 0.38), ax0: new THREE.Vector3(-0.92, 0.3, 0.3), ax1: new THREE.Vector3(-0.34, 0.56, 0.76), spin: 1.9, size: 0.29 };
+const FB = { p: new THREE.Vector3(-0.21, H + 0.095, 0.38), ax0: new THREE.Vector3(-0.92, 0.3, 0.3), ax1: new THREE.Vector3(-0.78, 0.5, 0.38), spin: 1.9, size: 0.29 };
 
 // The show, in seconds from the start of the look's show (the kit's Wake is the first two).
 const T = {
@@ -142,7 +142,7 @@ lifeFor(100829, {
       if (e >= ARC + SIDE) { const f = e - ARC - SIDE; y += (0.006 + 0.03 * k) * clamp01(f / 0.12 + 0.3) * (0.5 + 0.5 * fl) * Math.exp(-f * 2.2); }
       o.p.set(qx + nx * h, y, qz + nz * h);
     };
-    const XA = X0 - OUT.left, XB = X1 + OUT.right, ZA = Zb, ZB = Z1 + OUT.front, STRIPS = 10, step = LOWMEM ? 0.024 : 0.016;
+    const XA = X0 - OUT.left, XB = X1 + OUT.right, ZA = Zb, ZB = Z1 + OUT.front, STRIPS = 10, step = LOWMEM ? 0.03 : 0.021;
     const nz = Math.max(8, Math.round((ZB - ZA) / step));
     for (let s = 0; s < STRIPS; s++) {
       const xa = lerp(XA, XB, s / STRIPS), xb = lerp(XA, XB, (s + 1) / STRIPS), nx = Math.max(4, Math.round((xb - xa) / step));
@@ -305,11 +305,14 @@ vec3 gCol; float gA;`)
   openAt(t, calm, v) {
     const P = calm ? PACE.calm : PACE.full;
     // the stir and the crack: the outer whorl loosens a little, its tips part, and it waits, trembling a hair
-    let o1 = 0.04 * sm(t, P.s0, P.s1) + 0.13 * ease.out(ramp(t, P.c0, P.c1));
-    if (t > P.c1) o1 += (calm ? 0 : 0.006) * Math.sin((t - P.c1) * 23) * Math.exp(-(t - P.c1) * 2.5);
+    // (the next whorl loosens with it, so the cream of it fills the gap: white slivers between the green, as in his bud)
+    const cv = 0.025 * sm(t, P.s0, P.s1) + 0.035 * ease.out(ramp(t, P.c0, P.c1));
+    let o1 = cv;
+    if (t > P.c1) o1 += (calm ? 0 : 0.004) * Math.sin((t - P.c1) * 23) * Math.exp(-(t - P.c1) * 2.5);
     // then each whorl swings open (a little past and back, unless motion is reduced)
-    if (t > P.a0) o1 = 0.17 + 0.83 * swing(ramp(t, P.a0, P.a1), calm);
-    const o2 = 0.05 * sm(t, P.a0, P.a1) + 0.95 * swing(ramp(t, P.m0, P.m1), calm), o3 = 0.04 * sm(t, P.m0, P.m1) + 0.96 * swing(ramp(t, P.i0, P.i1), calm);
+    if (t > P.a0) o1 = cv + (1 - cv) * swing(ramp(t, P.a0, P.a1), calm);
+    const sM = swing(ramp(t, P.m0, P.m1), calm), sI = swing(ramp(t, P.i0, P.i1), calm);
+    const o2 = (0.6 * cv + 0.05 * sm(t, P.a0, P.a1)) * (1 - sM) + sM, o3 = (0.35 * cv + 0.04 * sm(t, P.m0, P.m1)) * (1 - sI) + sI;
     return v.set(o1, o2, o3, sm(t, P.br, P.br + 1.5) * (calm ? 0.4 : 1));
   },
 
@@ -341,11 +344,12 @@ vec3 gCol; float gA;`)
     let lift = sm(t, T.lift[0] * (1 + 0.15 * ck), T.lift[1] * (1 + 0.2 * ck));
     if (ret) {
       // it closes again, as a magnolia does at night; then the still life goes, and the dark lifts
-      const cl = 1 - sm(Rr, 0, 0.5);
+      const cl = 1 - sm(Rr, 0, 0.45);
       op.x *= cl; op.y *= cl; op.z *= cl; op.w *= cl; lift *= cl;
-      light = this.k0.light * (1 - sm(Rr, 0.3, 0.7));
-      show = Math.min(this.k0.show, 1 - sm(Rr, 0.45, 0.75));
-      dk = this.k0.dk * (1 - sm(Rr, 0.55, 1));
+      // (his light goes first, and only then does the still life dither away into the dark: never a dither over the lit flower)
+      light = this.k0.light * (1 - sm(Rr, 0.25, 0.6));
+      show = Math.min(this.k0.show, 1 - sm(Rr, 0.6, 0.85));
+      dk = this.k0.dk * (1 - sm(Rr, 0.65, 1));
     }
     // (the stagger within a whorl is the shader's; above 1 it is the swing past)
     Wt.ax.copy(FB.ax0).lerp(FB.ax1, lift).normalize();

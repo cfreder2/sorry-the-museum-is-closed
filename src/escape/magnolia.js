@@ -35,14 +35,14 @@ escapeFor(100829, {
     const B = E.build;
     const col = (h, a = 0.06) => (pal ? pal.near(h, a) : new THREE.Color(h));
     const parts = [...bloom(0, SIZE, 0.31)];
-    // its two leaves, fore and aft, the one behind turned to show its rusty back; and the stub of its stalk between
+    // its two leaves, fore and aft, both glossy side up (a rusty back down there reads as a stain on the boards); and the stub of its stalk between
     parts.push(leaf(pose(0.0, 0.012, 0.03, -Math.PI / 2, 0.05, 0.08), 0.42, 0.18, { fold: 0.2, arch: 0.04, twist: 0.2 }));
-    parts.push(leaf(pose(0.0, 0.016, -0.02, Math.PI / 2 + 0.25, 0.06, Math.PI - 0.1), 0.38, 0.17, { fold: 0.2, arch: 0.05, twist: -0.25 }));
+    parts.push(leaf(pose(0.0, 0.016, -0.02, Math.PI / 2 + 0.25, 0.06, 0.1), 0.38, 0.17, { fold: 0.2, arch: 0.05, twist: -0.25 }));
     parts.push(rod([[0, 0.02, -0.05], [0, 0.035, -0.015], [0, 0.05, 0.0]], 0.007, 6, 5, 2, 0, 2));
     const m = material({ nb: 1, col, cloth: false, key: 'heade-esc' }), u = m.userData.u;
     u.uSun.value.set(-0.35, 0.82, 0.45).normalize(); u.uLight.value = 1; u.uFront.value = 9; u.uLx.value.set(0, 0, 0);
     B.u = u; B.o = 0.92; B.spin = 0; B.head = E.yaw; B.k = 0;
-    aim(u.uBM.value[0], _p.set(0, 0.075, 0.0), _ax.set(0, 1, 0.42), 0.5);      // (its face a little to one side: as it turns, it shows its cup and its cone)
+    aim(u.uBM.value[0], _p.set(0, 0.05, 0.0), _ax.set(0, 1, 0.25), 0.5);      // (its face a little to one side: as it turns, it shows its cup and its cone)
     u.uOp.value[0].set(0.92, 0.92, 0.92, 1);
     const mesh = B.mesh = new THREE.Mesh(merge(parts), m); mesh.frustumCulled = false; mesh.renderOrder = 6;
     // (its own shader paints his light into it; the kit's guard is put on it with the rest)

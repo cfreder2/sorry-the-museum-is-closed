@@ -7,15 +7,18 @@
 // the tips part), the inner ones cupped up round the cone. Every tepal is a grid whose shape is worked out on the GPU from
 // how open its whorl is (one number a whorl), so a bud can open into a flower with nothing done on the CPU but those
 // numbers: closed, the tepals lean out from the claw and curve in until their tips meet, each wrapped round the axis in
-// an arc and laid a little over the next; open, they spread from the cone, cupped, their tips turned back. Where a
+// an arc and laid a little over the next, the inner ones a little narrower so that no edge of theirs shows through; open,
+// they spread from the cone, each a spoon (never rolled into a tube), each whorl standing a little inside and above the
+// one before, so that none cuts through another. Where a
 // flower lies on something (a leaf, the cloth), the tepals on its under side open only as far as that lets them. The
 // cone is his pale green and knobbled, with the cream ring of stamens at its foot, and the claws stand in a short green
 // receptacle on the stalk, so nothing of them shows below a bud.
 //
-// The paint is his: smooth, close and glossy, a white made of greys. Warm ivory where his light falls; a cool grey-green
+// The paint is his: smooth, close and glossy, a creamy white made of greys. Warm ivory where his light falls; a cool grey-green
 // in the turn, the cloth's blue-green coming up into the shade under a tepal; a waxy sheen; light through a thin rim. His
 // leaves are a deep glossy green with broad pale sheens and a yellow-green rib, their backs a rusty brown felt; the twig is
-// grey-brown with a pale cut end. Nothing here uses the room's lamps: his light is in the paint (one direction, uSun, in the
+// grey-brown with a pale cut end. The colours are his as they come out of the game's grade (src/finish.js: ACES and the
+// rest), measured against his page: the velvet's shade, middle and light, its nap, and the whites. Nothing here uses the room's lamps: his light is in the paint (one direction, uSun, in the
 // world), and the blooms throw their shade on what is under them through a few balls (uOcc).
 
 import * as THREE from 'three';
@@ -85,8 +88,9 @@ export function bloom(bi, size, seed = 0, { nu = 10, nv = 20 } = {}) {
   // the cone: an egg drawn up to a blunt point, a third of a tepal long; the knobs are the shader's
   const H = size * 0.46, R = size * 0.15;
   parts.push(surf(14, 9, (u, v, o) => { const a = u * TAU, s = v, r = R * (s < 0.12 ? 0.82 + 1.5 * s : 1) * Math.pow(Math.max(0, 1 - Math.pow(s, 2.6)), 0.55); o.p.set(r * Math.cos(a), size * 0.035 + H * s, -r * Math.sin(a)); o.t.set(u, v); }, K_CONE, bi, 0));
-  // the stamens: a ring of short cream straps round the cone's foot, flaring out a little
-  parts.push(surf(28, 3, (u, v, o) => { const a = u * TAU, r = R * (0.7 + 1.25 * v), y = size * (0.012 + 0.05 * v - 0.016 * v * v); o.p.set(r * Math.cos(a), y, -r * Math.sin(a)); o.t.set(u, v); }, K_STAMEN, bi, 0));
+  // the stamens: a ring of short cream straps round the cone's foot, flaring out a little; inside the cup, never out past
+  // the claws, where it would show from below as a ring
+  parts.push(surf(28, 3, (u, v, o) => { const a = u * TAU, r = R * (0.75 + 0.6 * v), y = size * (0.025 + 0.045 * v - 0.012 * v * v); o.p.set(r * Math.cos(a), y, -r * Math.sin(a)); o.t.set(u, v); }, K_STAMEN, bi, 0));
   // the receptacle the tepals stand in: a short green cup round their claws, so nothing of them shows below the bud
   parts.push(surf(18, 3, (u, v, o) => { const a = u * TAU, r = size * (0.03 + 0.1 * Math.sin(v * PI * 0.5)), y = size * (-0.05 + 0.075 * v); o.p.set(r * Math.cos(a), y, -r * Math.sin(a)); o.t.set(u, v); }, K_CUP, bi, 0));
   return parts;
@@ -149,18 +153,18 @@ vec3 tepal(float u, float v, vec4 P, float o, vec3 dn) {
   float down = max(dot(d, dn), 0.0), lim = asin(clamp(-dn.y, -1.0, 1.0)) + 0.22;
   float dk = down * down; ao = mix(ao, min(ao, lim), dk); bo = mix(bo, min(bo, 0.05), dk);
   float a = mix(ac, ao, o), b = mix(bc, bo, o); if (abs(b) < 1.0e-3) b = 1.0e-3;
-  float th = a + b * v, r0 = len * 0.11;
+  float th = a + b * v, r0 = len * 0.11 * (1.0 - 0.14 * wh * o);      // (open, each whorl stands a little inside the one before)
   vec2 sp = vec2(cos(a) - cos(th), sin(th) - sin(a)) / b * len;
-  vec3 S = d * (r0 + sp.x) + Y * sp.y;
+  vec3 S = d * (r0 + sp.x) + Y * (sp.y + len * 0.035 * wh * o);
   vec3 Nin = -d * cos(th) + Y * sin(th);
   // the cross-section: closed, an arc round the axis (the bud's own girth there); open, a gentle cup
   float spc = (cos(ac) - cos(ac + bc * v)) / bc * len, rhoC = max(r0 + spc, 0.035 * len);
-  float wf = 0.53 - 0.03 * wh, w = len * wf * tepW(v);
-  float c = 1.0 / mix(rhoC, len * wf / 2.1, o * o * (3.0 - 2.0 * o)); c = min(c, 2.4 / max(w, 1.0e-4));
+  float wf = 0.53 - 0.03 * wh, w = len * wf * tepW(v) * (1.0 - 0.09 * wh * (1.0 - o));      // (closed, the inner ones a little narrower: no edge of theirs shows through)
+  float so = o * o * (3.0 - 2.0 * o), c = 1.0 / mix(rhoC, len * wf / 0.9, so); c = min(c, mix(2.4, 1.0, so) / max(w, 1.0e-4));      // (open: a spoon, never a tube)
   float x = u * w;
   vec3 p = S + s * sin(c * x) / c + Nin * (1.0 - cos(c * x)) / c;
   // in the bud each one's leading edge lies just outside the next one's
-  p -= Nin * (1.0 - o) * (0.05 * rhoC * (u + 1.0) + 0.01 * len * (2.0 - wh));
+  p -= Nin * (1.0 - o) * (0.05 * rhoC * (u + 1.0) + 0.022 * len * (2.0 - wh));
   // open: the tip turned back, the rim rolled a little, a slow wave in it
   float tip = smoothstep(0.6, 1.0, v);
   p -= Nin * len * o * (0.03 * tip * tip + 0.03 * u * u * smoothstep(0.25, 0.9, v));
@@ -208,7 +212,7 @@ ${Array.from({ length: nb - 1 }, (_, i) => `    if (bi == ${i + 1}) { M = uBM[${
     } else {
       // the cone stands up a little and the stamens spread as the inner whorl opens
       float oi = clamp(op.z, 0.0, 1.2); vO = oi;
-      if (kind == ${K_CONE}) transformed.y *= mix(0.86, 1.0, oi);
+      if (kind == ${K_CONE}) transformed.y *= mix(0.62, 1.0, smoothstep(0.0, 0.7, oi));
       else if (kind == ${K_STAMEN}) { transformed.xz *= mix(0.4, 1.05, smoothstep(0.0, 0.8, oi)); transformed.y *= mix(0.7, 1.0, oi); }      // (in the bud the stamens lie close round the cone, inside it)
     }
     transformed = (M * vec4(transformed, 1.0)).xyz; ln = R * ln;
@@ -260,7 +264,7 @@ float nearAt(vec3 P, int self) {
     // is, going to cream at the rim and the tip
     float v = vUv2.y, au = abs(vUv2.x), wh = vP.y, sd = vP.w;
     float tone = nl + 0.06 * (mN(vec2(vUv2.x * 3.0 + sd * 9.0, v * 5.0)) - 0.5);
-    vec3 lt = ${C('#f0e8cf', 0.04)}, hf = ${C('#c2b99c', 0.04)}, dk = ${C('#66665a', 0.05)}, cold = ${C('#3d5a54', 0.1)};
+    vec3 lt = ${C('#cac192', 0.0)}, hf = ${C('#9b9978', 0.0)}, dk = ${C('#66695b', 0.0)}, cold = ${C('#3d5a54', 0.1)};      // (his creamy whites, as they come out through the game's grade, src/finish.js)
     if (back) {
       // the back: an outer tepal's is his bud's green, only a little paler once it is open; the inner ones' a cream
       float g = wh < 0.5 ? mix(1.0, 0.08, smoothstep(0.15, 0.9, clamp(vO, 0.0, 1.0))) * (1.0 - smoothstep(0.88, 1.0, v)) * (1.0 - 0.45 * smoothstep(0.88, 1.0, au)) : (wh < 1.5 ? 0.3 * (1.0 - clamp(vO, 0.0, 1.0)) : 0.0);
@@ -271,7 +275,7 @@ float nearAt(vec3 P, int self) {
     c = mix(c, c * 0.55 + cold * 0.55, 0.45 * max(-N.y, 0.0) * smoothstep(0.3, -0.4, tone));
     if (!back) c = mix(c, c * ${C('#d6d4a2', 0.0)} * 1.08, 0.5 * smoothstep(0.35, 0.0, v) * vO);
     // the cup is in its own shade down at the claw; less so where it is open
-    if (!back) c *= mix(mix(0.42, 0.6, clamp(vO, 0.0, 1.0)), 1.0, smoothstep(0.0, 0.8, v)) * (wh < 1.5 ? mix(1.0, 0.72, smoothstep(0.5, 0.1, v) * clamp(vO, 0.0, 1.0)) : 1.0);
+    if (!back) c *= mix(mix(0.85, 0.62, smoothstep(0.2, 0.9, clamp(vO, 0.0, 1.0))), 1.0, smoothstep(0.0, 0.8, v)) * (wh < 1.5 ? mix(1.0, 0.72, smoothstep(0.5, 0.1, v) * clamp(vO, 0.0, 1.0)) : 1.0);
     // a hair of shade at the rim, and the faintest grain along it
     c *= 1.0 - 0.07 * smoothstep(0.86, 1.0, au) - 0.025 * smoothstep(0.55, 1.0, sin(vUv2.x * 38.0 + v * 4.0 + sd * 20.0));
     // light through it where it is thin (the rim, the tip) and lit from behind
@@ -318,7 +322,7 @@ float nearAt(vec3 P, int self) {
     } else {
       // its back: a rusty brown felt, matt, the rib raised and paler
       float tone = nl + 0.1 * (mN(vec2(x * 9.0, v * 21.0)) - 0.5);
-      c = mix(${C('#160d06', 0.05)}, ${C('#3a2412', 0.06)}, smoothstep(-0.45, 0.35, tone)); c = mix(c, ${C('#5e3c1e', 0.06)}, smoothstep(0.3, 0.95, tone));
+      c = mix(${C('#2a1a0c', 0.05)}, ${C('#3e2814', 0.06)}, smoothstep(-0.45, 0.35, tone)); c = mix(c, ${C('#5e3c1e', 0.06)}, smoothstep(0.3, 0.95, tone));
       c = mix(c, ${C('#8a6a44', 0.05)}, 0.45 * (1.0 - smoothstep(0.015, 0.05, ax)));
       c *= 0.92 + 0.08 * mN(vec2(x * 60.0, v * 90.0));
       // (his backs are lit with a sheen of their own, a little gold)
@@ -347,11 +351,12 @@ float nearAt(vec3 P, int self) {
     vec3 q = vLP;
     float nap = mN(q.xz * 11.0 + q.y * 7.0), crush = mN(q.xz * 3.1 + vec2(q.y * 2.0, 0.0) + 4.0), fine = mN(vec2(q.x * 140.0 + q.y * 60.0, q.z * 140.0 - q.y * 30.0));
     float d = nl + 0.18 * (crush - 0.5);
-    c = mix(${C('#050c0a', 0.04)}, ${C('#0f2420', 0.05)}, smoothstep(-0.6, 0.15, d)); c = mix(c, ${C('#1d403a', 0.05)}, smoothstep(0.05, 0.8, d));
+    c = mix(${C('#202922', 0.0)}, ${C('#2e3c34', 0.0)}, smoothstep(-0.6, 0.15, d)); c = mix(c, ${C('#47574f', 0.0)}, smoothstep(0.1, 0.9, d));      // (his velvet's shade, middle and light, as they come out through src/finish.js)
+    c *= 0.62;      // (under his light, lit to 1.1 at the left: brought back down to his depth, L* about 20)
     float nv = max(dot(N, V), 0.0);
     float glance = pow(1.0 - nv, 4.0) * smoothstep(-0.1, 0.6, nl);
-    float catchL = smoothstep(0.38, 0.92, d + 0.4 * (crush - 0.5)) * (0.3 + 0.7 * nap) * (0.6 + 0.4 * smoothstep(0.3, 0.7, crush));
-    add = ${C('#a6c2be', 0.04)} * (0.55 * catchL + 0.22 * glance) * (0.85 + 0.15 * fine);
+    float catchL = smoothstep(0.5, 0.95, d + 0.45 * (crush - 0.5)) * (0.2 + 0.8 * nap) * smoothstep(0.35, 0.7, crush);
+    add = ${C('#656f63', 0.0)} * (0.35 * catchL + 0.1 * glance) * (0.85 + 0.15 * fine);
     float occ = nearAt(vW, -1);
     c *= (1.0 - 0.72 * shd) * (1.0 - 0.55 * occ); add *= (1.0 - 0.9 * shd) * (1.0 - 0.7 * occ);
     c *= 0.92 + 0.12 * fine;
