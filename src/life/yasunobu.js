@@ -428,7 +428,7 @@ export function* donkeyGeosGen(c, { seed = 5, line = 0.0066, light = 1 } = {}) {
     loft(G, secs, 14, coatTone, { hull: line, seed: 2, gap: 0.12 });
     // the hair, short, laid back along the barrel, a few dry strokes where the form turns
     const list = [];
-    for (let i = 0; i < 70; i++) {
+    for (let i = 0; i < 56; i++) {
       const z = -0.19 + R() * 0.37, a = R() * TAU, k = Math.sin(Math.PI * (z + 0.22) / 0.44), n = V(Math.cos(a), Math.sin(a) * 1.05, 0).normalize();
       if (Math.abs(n.x) < 0.35) continue;
       const p = V(Math.cos(a) * 0.09 * k, Math.sin(a) * 0.085 * k + 0.005, z);
@@ -469,7 +469,7 @@ export function* donkeyGeosGen(c, { seed = 5, line = 0.0066, light = 1 } = {}) {
   // ---- legs: an upper leg (the forearm or the gaskin), full at the top; a lower leg slim to the fetlock, a small hoof
   const legTone = (p, n, into) => tone(DARK, PALE, 0.35 + 0.25 * n.z - 0.6 * Math.max(0, -p.y - 0.12), into);
   const lowTone = (p, n, into) => (p.y < -0.114 ? into.copy(INK).lerp(DARK, 0.4) : tone(DARK, PALE, 0.5 + 0.2 * n.z, into));
-  const legLoft = (G, secs, col, h) => loft(G, secs.map(s => ({ z: s.y, rx: s.r, ry: s.rf || s.r, rb: s.rb || s.r })), 9, col, { M: DOWN, hull: h, seed: R() * 9, gap: 0.15 });
+  const legLoft = (G, secs, col, h) => loft(G, secs.map(s => ({ z: s.y, rx: s.r, ry: s.rf || s.r, rb: s.rb || s.r })), 7, col, { M: DOWN, hull: h, seed: R() * 9, gap: 0.15 });
   for (const s of ['FL', 'FR', 'HL', 'HR']) {
     const hind = s[0] === 'H';
     out['ul' + s] = part(G => legLoft(G, hind ? [{ y: -0.04, r: 0.04 }, { y: 0.0, r: 0.045, rb: 0.05 }, { y: 0.065, r: 0.03, rb: 0.034 }, { y: 0.122, r: 0.02 }, { y: 0.138, r: 0.018 }] : [{ y: -0.03, r: 0.036 }, { y: 0.0, r: 0.038 }, { y: 0.065, r: 0.027 }, { y: 0.122, r: 0.019 }, { y: 0.138, r: 0.017 }], legTone, line));
@@ -494,10 +494,10 @@ export function* donkeyGeosGen(c, { seed = 5, line = 0.0066, light = 1 } = {}) {
       // (the band at q 0.52: the profile's waist)
       const core = new THREE.Color().copy(STRAW_L).lerp(MUZZ, 0.35);
       loft(G, PROF.map(([q, k]) => ({ z: y(q), rx: r0 * k * 0.84, ry: r0 * k * 0.76 })), 10, (p, n, into) => into.copy(core).multiplyScalar(0.92 + 0.1 * n.y), { M: new THREE.Matrix4().makeTranslation(cx, 0, z0).multiply(UP), hull: 0, seed: 12 });
-      for (let i = 0; i < 40; i++) {
-        const a = (i + R() * 0.7) / 40 * TAU, ca = Math.cos(a), sa = Math.sin(a), q0 = R() * 0.06, q1 = 0.86 + R() * 0.1, pts = [];
+      for (let i = 0; i < 32; i++) {
+        const a = (i + R() * 0.7) / 32 * TAU, ca = Math.cos(a), sa = Math.sin(a), q0 = R() * 0.06, q1 = 0.86 + R() * 0.1, pts = [];
         for (const q of [q0, (q0 + 0.52) / 2, 0.52, (0.52 + q1) / 2, q1]) { const r = r0 * prof(q) * (0.98 + 0.06 * R()); pts.push(V(cx + ca * r, y(q), z0 + sa * r * 0.9)); }
-        const k = R(); ribbon(G, pts, 0.0085 + R() * 0.0055, V(ca, 0, sa * 1.1).normalize(), CELL.straw, k < 0.35 ? STRAW_D : k < 0.75 ? STRAW_M : STRAW_L, { v: [0, 1] });
+        const k = R(); ribbon(G, pts, 0.0095 + R() * 0.006, V(ca, 0, sa * 1.1).normalize(), CELL.straw, k < 0.35 ? STRAW_D : k < 0.75 ? STRAW_M : STRAW_L, { v: [0, 1] });
       }
       // the heads: bowing over and out, all round the top
       for (let i = 0; i < 12; i++) {
@@ -505,8 +505,8 @@ export function* donkeyGeosGen(c, { seed = 5, line = 0.0066, light = 1 } = {}) {
         ribbon(G, [b, b.clone().lerp(e, 0.4).add(V(0, 0.04, 0)), e], [0.012, 0.022, 0.018], V(-sa, 0.25, ca).normalize(), CELL.heads, R() < 0.6 ? STRAW_D : STRAW_M, { v: [0, 1] });
       }
       // the band of straw rope round the waist
-      const ring = []; for (let i = 0; i <= 16; i++) { const a = i / 16 * TAU, r = r0 * prof(band) * 1.04; ring.push(V(cx + Math.cos(a) * r, 0.004 * Math.sin(a * 3), z0 + Math.sin(a) * r * 0.9)); }
-      for (let i = 0; i < 16; i++) stroke(G, ring[i], ring[i + 1], 0.009, V(Math.cos((i + 0.5) / 16 * TAU), 0, Math.sin((i + 0.5) / 16 * TAU)), ROPE, { lift: 0.0015 });
+      const ring = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * TAU, r = r0 * prof(band) * 1.04; ring.push(V(cx + Math.cos(a) * r, 0.004 * Math.sin(a * 3), z0 + Math.sin(a) * r * 0.9)); }
+      for (let i = 0; i < 12; i++) stroke(G, ring[i], ring[i + 1], 0.009, V(Math.cos((i + 0.5) / 12 * TAU), 0, Math.sin((i + 0.5) / 12 * TAU)), ROPE, { lift: 0.0015 });
     }
     // the rope that slings them over the back
     stroke(G, V(sd * 0.05, 0.0, -0.062), V(-sd * 0.004, 0.075, -0.062), 0.007, V(0, 0, 1), ROPE, { bow: V(sd * 0.012, 0.02, 0) });

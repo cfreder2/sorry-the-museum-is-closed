@@ -1,11 +1,11 @@
 // Kano Yasunobu, Monkey Trainers and Scenes of Chinese Life (耕作図屏風) (Edo period, 17th century), Gallery 108.
 // The word: somersault.
 //
-// A six-panel screen in ink and a little colour on paper, by the Kano painter of the shogun's court, of a Chinese
+// A six-panel screen in ink and light colours on paper, by a painter of the Kano school, of a Chinese
 // village in the Japanese manner of painting Chinese things. At the left a thatched house under willows, a man at the
 // door; in the middle a great tree and a crowd under it, a man sitting cross-legged in front to watch; at the right,
-// carrying the harvest home, two farmers and the donkey and the ox they lead, loaded with sheaves of rice straw (the
-// screen's own title, 耕作図, is "pictures of the farming year"). And in the open ground between, the thing the crowd
+// farmers bringing the harvest home, one leading an ox and a donkey loaded with sheaves of rice straw (the screen's own
+// title, 耕作図, means pictures of farming). And in the open ground between, the thing the crowd
 // has come for: a monkey show. The trainer, in a fur hat, a bundle on his back, holds out a bamboo switch with its
 // leaves still on; at the end of its cord the monkey has stood up on its hind legs and holds out a little stick of its
 // own the same way, its tip curled over; a second man crouches by a second monkey with his hand on its back. The
@@ -121,6 +121,9 @@ lifeFor(158485, {
     const tex = canvasTexture(W, H, (g) => this.paintGround(g, W, H, col));
     yield;
     tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4;
+    // (its pixels sent to the graphics card now, each in a slice of its own, not in the show's first frame)
+    const Gr = L.k && L.k.G && L.k.G.renderer, up = t => { if (Gr && Gr.initTexture) Gr.initTexture(t); };
+    yield; up(tex); yield;
     {
       const F = (u, o) => L.floor(u, o).toArray(), pos = [];
       const a = F(GU0, GO0), b = F(GU1, GO0), c = F(GU1, GO1), d = F(GU0, GO1);
@@ -155,7 +158,7 @@ lifeFor(158485, {
     }
 
     // ---------------------------------------------------------- the rig: the monkey, the donkey, and the set
-    const mat = this.mat = sumiPaint({ glow: 0.55, edge: 0.6 });
+    const mat = this.mat = sumiPaint({ glow: 0.55, edge: 0.6 }); yield; up(mat.map); yield;
     this.U = mat.userData.u;
     const mg = yield* monkeyGeosGen(col), dg = yield* donkeyGeosGen(col), set = this.setGeo(L, col); yield;
     let verts = set.attributes.position.count; for (const k of MONKEY_PARTS) verts += mg[k].attributes.position.count; for (const k of DONKEY_PARTS) verts += dg[k].attributes.position.count;

@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import { escapeFor, batch, CELL as KCELL } from './kit.js';
 import { rng } from '../paintlife.js';
-import { sumiPaint, donkeyGeos, DONKEY_PARTS, newDonkeyPose, poseDonkey, donkeyWalk } from '../life/yasunobu.js';
+import { sumiPaint, donkeyGeosGen, DONKEY_PARTS, newDonkeyPose, poseDonkey, donkeyWalk } from '../life/yasunobu.js';
 
 const TAU = Math.PI * 2, SC = 1.1;
 const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
@@ -36,7 +36,10 @@ escapeFor(158485, {
 
   async build(E, L, { group, pal }) {
     const B = E.build, col = (h, k = 0.1) => (pal ? pal.near(h, k) : new THREE.Color(h));
-    const g = donkeyGeos(col), geos = DONKEY_PARTS.map(k => g[k]);
+    // (made a part at a time, a few milliseconds between waits, so its coming near never holds up a frame)
+    const gen = donkeyGeosGen(col); let r, t0 = performance.now();
+    while (!(r = gen.next()).done) if (performance.now() - t0 > 4) { await new Promise(res => setTimeout(res, 0)); t0 = performance.now(); }
+    const g = r.value, geos = DONKEY_PARTS.map(k => g[k]);
     const b = B.b = batch(geos, DONKEY_PARTS.length + 2, sumiPaint({ glow: 0.5 }));
     B.ids = {}; DONKEY_PARTS.forEach((k, i) => { B.ids[k] = b.add(i); });
     group.add(b.mesh);
