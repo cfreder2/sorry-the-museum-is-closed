@@ -53,7 +53,7 @@
 // picture was a devotion to him: it is quiet, and the birds are enough.
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp, canvasTexture, flight } from '../paintlife.js';
-import { strokes } from './brush.js';
+import { strokesJob } from './brush.js';
 import { score } from './stagecraft.js';
 
 const TAU = Math.PI * 2;
@@ -124,13 +124,43 @@ lifeFor(64729, {
   stage: { out: 1.0, half: 1.4, cam: { dist: 3.3, height: 0.95, side: 0.1, fov: 58, lookU: 0, lookOut: 0, lookH: 1.4, whole: false } },
   wake: 2, ret: 2.4,
 
+  // The build is long for one frame (his ground alone is some thirteen hundred smears of a brush, and the soft things
+  // an atlas of painted cards), so it is done a slice at a time (the kit's L.slices: a few ms of every drawn frame, from
+  // when the toy comes into the next room). A look that comes before it is done waits for it, the picture still, and
+  // the show begins from its start when it is; a test posing it has it finished at once.
   build(L) {
+    this.done = false; this.ready = false; this.wait = false; this.begun = false;
+    this.rand0 = L.rand;      // (the sequence of chances as the build began: a test that seeds L.rand again part way through builds it the same)
+    const job = L.slices(this.make(L), () => this.finished(L));
+    this.finish = () => job.finish();
+  },
+  finished(L) {
+    this.done = true; this.ready = true;
+    const G = L.k && L.k.G, r = G && G.renderer;
+    if (r && G.camera && L.group) {
+      const was = L.group.visible; L.group.visible = true;      // (all of it, as it is drawn: a compile skips what is hidden)
+      const p = G.warm ? G.warm(L.group) : r.compileAsync ? r.compileAsync(L.group, G.camera, G.scene) : null;
+      if (p && p.then) { this.ready = false; const ok = () => { this.ready = true; }; p.then(ok, ok); setTimeout(ok, 2500); }      // (and its shaders: drawn before they are ready, they would compile in its first frame)
+      L.group.visible = was;
+    }
+  },
+  live(L) { return this.done === true && (this.ready !== false || !!L.quiet); },
+  // A look begun before it was built: held, the picture still, until it is; then the show begins from its start.
+  held(L) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.wait) return this.done !== true;
+    if (!this.live(L) || (L.phase !== 'wake' && L.phase !== 'play')) { L.group.visible = false; return true; }
+    L.t = 0; L.wake = 0; L.phase = 'wake'; L.group.visible = true; this.start(L, false); return false;
+  },
+  *make(L) {
     const P = L.pal, col = (h, a = 0.22) => P.near(h, a);
     this.foot = L.cy - L.y;
     this.v = new THREE.Vector3(); this.c = new THREE.Color();
     this.m4 = new THREE.Matrix4(); this.mB = new THREE.Matrix4(); this.mT = new THREE.Matrix4(); this.mW = new THREE.Matrix4(); this.q4 = new THREE.Quaternion(); this.e4 = new THREE.Euler(0, 0, 0, 'YXZ'); this.s4 = new THREE.Vector3();
     this.grow = new Float32Array(NT); this.open = new Float32Array(NT); this.sway = new Float32Array(NT);
-    this.buildLand(L, col); this.buildTrunks(L, col); this.buildCards(L, col);
+    yield* this.buildLand(L, col); yield;
+    yield* this.buildTrunks(L, col); yield;
+    yield* this.buildCards(L, col); yield;
     this.way = flight(WAY.map(p => L.at(p[0], p[1] - this.foot, p[2], new THREE.Vector3())), { closed: false, tension: 0.5 });
     this.bird = { p: new THREE.Vector3(), d: new THREE.Vector3(0, 0, 1), on: false, s: 0, home: new THREE.Vector3(), from: new THREE.Vector3() };
     L.at(WAY[0][0], WAY[0][1] - this.foot, WAY[0][2], this.bird.home);
@@ -141,8 +171,9 @@ lifeFor(64729, {
   },
 
   // ---------------------------------------------------------------- his ground on the floor, his sky on the wall
-  buildLand(L, col) {
-    const pos = [], kind = [];
+  // (these three a slice at a time: see build)
+  *buildLand(L, col) {
+    const pos = [], kind = [], rand0 = this.rand0;
     const quad = (a, b, c, d, k) => { for (const p of [a, b, c, a, c, d]) { pos.push(p.x, p.y, p.z); kind.push(k); } };
     const F = (u, o) => { const p = L.floor(u, o, new THREE.Vector3()); p.y += 0.015; return p; }, W = (u, h) => L.at(u, h - this.foot, -L.wall + 0.004, new THREE.Vector3());
     quad(F(-1.5, -L.wall), F(1.5, -L.wall), F(1.5, 1.2), F(-1.5, 1.2), 0);
@@ -150,7 +181,7 @@ lifeFor(64729, {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aKind', new THREE.Float32BufferAttribute(kind, 1));
     // his ground: long level smears, scumbled one over another, umber and olive with ochre in it
-    const ground = strokes({
+    const ground = yield* strokesJob({
       size: 256, seed: 64729, n: 1300, len: [22, 64], width: [6, 15], bend: 0.16, lift: 0.05, base: col('#5a493c', 0.3).getStyle(),
       colors: [['#5c4a3c', 4], ['#6a5440', 3], ['#4c4a38', 2.5], ['#7a5c3a', 1.6], ['#57503a', 2], ['#463c34', 1.5]].map(([c, w]) => [col(c, 0.3).getStyle(), w]),
       angle: (x, y, r) => (r() - 0.5) * 0.22,
@@ -159,7 +190,7 @@ lifeFor(64729, {
     const cloud = canvasTexture(128, 128, (c, w, h) => {
       c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'lighter';
       for (const [ch, n, r0, r1] of [['255,0,0', 26, 10, 26], ['0,255,0', 9, 16, 34], ['0,0,255', 40, 5, 12]]) for (let i = 0; i < n; i++) {
-        const x = L.rand() * w, y = L.rand() * h, rx = r0 + L.rand() * (r1 - r0), a = 0.2 + 0.3 * L.rand();
+        const x = rand0() * w, y = rand0() * h, rx = r0 + rand0() * (r1 - r0), a = 0.2 + 0.3 * rand0();
         for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) {
           c.save(); c.translate(x + ox, y + oy); c.scale(ch === '0,255,0' ? 1.9 : 1, 1);
           const gr = c.createRadialGradient(0, 0, 0, 0, 0, rx); gr.addColorStop(0, `rgba(${ch},${a})`); gr.addColorStop(1, `rgba(${ch},0)`);
@@ -168,6 +199,7 @@ lifeFor(64729, {
       }
     }, false);
     cloud.wrapS = cloud.wrapT = THREE.RepeatWrapping;
+    yield;
     const u = this.lu = {
       uO: { value: L.floor(0, 0) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) },
       uShow: { value: new THREE.Vector4(0, 0, 0, 0) },            // the ground's spread, the sky's strength, the pink in it, the gold on the grass
@@ -227,8 +259,8 @@ varying float vKind; vec3 fCol; float fA;`)
   },
 
   // ---------------------------------------------------------------- the trunks: one mesh, grown from the floor in its shader
-  buildTrunks(L, col) {
-    const pos = [], axis = [], inf = [], aux = [], SEG = 8, lightDir = new THREE.Vector3(-0.5, 0.12, 0.86).normalize();
+  *buildTrunks(L, col) {
+    const rand0 = this.rand0, pos = [], axis = [], inf = [], aux = [], SEG = 8, lightDir = new THREE.Vector3(-0.5, 0.12, 0.86).normalize();
     const world = (u, h, o, into) => L.at(u, h - this.foot, o, into), a3 = new THREE.Vector3(), b3 = new THREE.Vector3(), n3 = new THREE.Vector3();
     const tube = (ti, pts, r0, r1, H, { flare = 0, dip = false, out0 = null } = {}) => {
       const cv = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], 0)), false, 'centripetal'), n = Math.max(3, Math.ceil(cv.getLength() / 0.1));
@@ -248,6 +280,7 @@ varying float vKind; vec3 fCol; float fA;`)
       tube(i, t.pts, t.r, t.r * (t.bare ? 0.72 : 0.42), t.H, { flare: 0.45 });
     });
     const bo = TRUNK_O + TREES[BARE].r * 0.25;
+    yield;
     for (const l of LIMBS) tube(BARE, l.pts, l.r, l.r * 0.35, BARE_H, { out0: bo });
     for (const s of STUBS) tube(s.tree, s.pts, s.r, s.r * 0.45, TREES[s.tree].H, { dip: !!s.perch, out0: TRUNK_O + TREES[s.tree].r * 0.25 });
     for (const b of BOUGHS) tube(b.tree, b.pts, b.r, b.r * 0.4, TREES[b.tree].H, { out0: TRUNK_O + TREES[b.tree].r * 0.25 });
@@ -256,8 +289,9 @@ varying float vKind; vec3 fCol; float fA;`)
     g.setAttribute('aInf', new THREE.Float32BufferAttribute(inf, 4)); g.setAttribute('aAux', new THREE.Float32BufferAttribute(aux, 2));
     // his paint on them: broken upright strokes, some warm (red), some cool (green), and the dark between the bark's
     // plates (blue). It wraps, once round a trunk and every 40 cm up it.
+    yield;
     const bark = canvasTexture(128, 256, (c, w, h) => {
-      const R = () => L.rand();
+      const R = () => rand0();
       c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
       const each = fn => { for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { c.save(); c.translate(ox, oy); fn(); c.restore(); } };
       for (const [ch, n] of [['255,0,0', 44], ['0,255,0', 32]]) for (let i = 0; i < n; i++) {
@@ -326,8 +360,8 @@ varying vec4 vInf; varying vec2 vAux;`)
   },
 
   // ---------------------------------------------------------------- every soft thing: painted cards, one instanced mesh
-  buildCards(L, col) {
-    const R = () => L.rand(), CS = 128;
+  *buildCards(L, col) {
+    const rand0 = this.rand0, R = () => rand0(), CS = 128;
     const atlas = canvasTexture(CS * 4, CS * 4, g => {
       g.clearRect(0, 0, CS * 4, CS * 4); g.lineCap = 'round'; g.lineJoin = 'round';
       const cell = (i, fn) => { g.save(); g.translate((i % 4) * CS, Math.floor(i / 4) * CS); g.beginPath(); g.rect(1, 1, CS - 2, CS - 2); g.clip(); fn(); g.restore(); };
@@ -409,6 +443,7 @@ varying vec4 vInf; varying vec2 vAux;`)
       cell(C_CLOUD, () => { for (let i = 0; i < 16; i++) { const x = 22 + R() * 84, k = 1 - Math.abs(x - 64) / 50; blob(x, 70 - R() * 16 * k, 12 + 16 * k * R(), 0.32, 255, 0.6); } blob(64, 70, 46, 0.5, 255, 0.3); });
     }, false);
     atlas.anisotropy = 4;
+    yield;
     const geo = new THREE.PlaneGeometry(1, 1);
     this.aInfo = new THREE.InstancedBufferAttribute(new Float32Array(MAXC * 4), 4).setUsage(THREE.DynamicDrawUsage);
     this.aCol = new THREE.InstancedBufferAttribute(new Float32Array(MAXC * 3), 3).setUsage(THREE.DynamicDrawUsage);
@@ -438,6 +473,7 @@ varying vec4 vInf; varying vec2 vAux;`)
     this.order = []; this.byDepth = (a, b) => this.dep[b] - this.dep[a]; this.n = 0;
 
     // ---- the colours (his, lifted a little: the galleries are dark at night)
+    yield;
     const C = this.C = {
       nightF: col('#2b363b', 0.12), nightF2: col('#34413f', 0.12),
       shade: col('#3f4a40', 0.3), mid: col('#525c38', 0.3), lit: col('#7a8242', 0.3), top: col('#93944e', 0.3),
@@ -452,6 +488,7 @@ varying vec4 vInf; varying vec2 vAux;`)
       twigN: col('#3c3c44', 0.12), twig: col('#8c7e74', 0.3), bud: col('#d49c90', 0.25),
       birdN: col('#8a93b0', 0.06), birdG: col('#f2c47e', 0.06), birdL: col('#e4d2b2', 0.08),
     };
+    yield;
     // ---- the crowns' dabs
     this.dabs = [];
     CROWNS.forEach(cr => {
@@ -522,14 +559,21 @@ varying vec4 vInf; varying vec2 vAux;`)
     this.lu.uShow.value.set(0, 0, 0, 0); this.lu.uDay.value.set(0, TOP, 0);
     this.bird.on = false;
   },
-  start(L, resumed) { if (!resumed) this.hideAll(); this.band.from(L.t); this.land.material.visible = true; this.trunks.visible = true; },
+  start(L, resumed) {
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.live(L) || (resumed && !this.begun)) { this.wait = true; L.group.visible = false; return; }      // (not built yet: held)
+    this.wait = false; this.begun = true;
+    if (!resumed) this.hideAll();
+    this.band.from(L.t); this.land.material.visible = true; this.trunks.visible = true;
+  },
   back(L) {
+    if (this.done !== true) return;
     const S = this.S0; S.t = L.t; S.grow.set(this.grow); S.open.set(this.open); S.far = this.farK || 0;
     const sh = this.lu.uShow.value; S.spread = sh.x; S.sky = sh.y; S.pink = sh.z; S.gold = sh.w; S.day = this.lu.uDay.value.x; S.sun = this.sunQ || 0;
     S.landed = this.bird.on && L.t >= T_LAND; S.birdOn = this.bird.on; this.bird.from.copy(this.bird.p); S.birdS = this.bird.s; S.birdLit = this.bird.lit || 0;
   },
-  end(L) { this.hideAll(); },
-  reset(L) { this.hideAll(); },
+  end(L) { this.wait = false; if (this.done === true) this.hideAll(); },
+  reset(L) { if (this.done === false && L && L.quiet) this.finish(); if (this.done === true) this.hideAll(); },
 
   // ---------------------------------------------------------------- one card: into the scratch rows
   put(cell, x, y, z, sx, sy, yaw, pitch, roll, c, a, keep = 1, flip = 1) {
@@ -560,6 +604,7 @@ varying vec4 vInf; varying vec2 vAux;`)
   },
 
   update(L, dt) {
+    if (this.held(L)) return;
     const ph = L.phase, t = L.t, showing = ph === 'wake' || ph === 'play', back = ph === 'return', r = L.ret, calm = L.calm, S = this.S0;
     const cam = L.k.G.camera, C = this.C, c = this.c, v = this.v, yo = L.yawOut, foot = this.foot;
     const time = showing ? t : S.t + r * 2.4;
