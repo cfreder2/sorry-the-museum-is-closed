@@ -1107,6 +1107,8 @@ SMASHED OPEN. "The service way is open." is "The door is open." (nobody says "se
 | W766 | Their own art: the museum’s lions, a few famous pictures done again, a mouse holding up a saucer. | voyage.js:1002 | voyage caption (upper middle), 4–6 s | STORY | _arrive: first time in the base's hall |  |  | keep as story | open |
 | W767 | Plants that glow, a pond of light, and fish in it: moonfish. [You have caught one before, on Monroe Harbor.] | voyage.js:1003 | voyage caption (upper middle), 4–6 s | STORY | _arrive: first time in the base's garden |  |  | keep as story | open |
 | W768 | Errands in, errands out, all day long. | voyage.js:1004 | voyage caption (upper middle), 4–6 s | STORY | _arrive: first time in the base's pad |  |  | keep as story | open |
+| W792 | The whole world. | voyage.js (_portBegin) | toast through src/words.js, about 3 s, once a voyage | STORY | the first look through the saucer's porthole, as the view opens (2.4 s in) |  |  | keep as story (added 2026-12-08) | open |
+| W793 | The porthole · E look [on glass: LOOK, then BACK on the look button] | voyage.js (_label, _portBtn) | voyage label (top left), while the toy is near the door's port | CONTROL | _near: 'port' |  | The key and the verb on the label, as at the star map: keep. | keep (added 2026-12-08) | open |
 
 </details>
 
