@@ -18,7 +18,7 @@
 // up, loses way and lies still; and her reflection comes together under her in the still water, as it is in the window.
 // That is the moment, and it is quiet: the eye goes back up to the window, where she is lying the same way on the same
 // calm. While you keep looking she lies there, rocking a little, the cloth stirring. When you stop she goes back into his
-// touches and the sea is taken back under the frame. The one line: "The wind drops, and the sea goes still."
+// touches and the sea is taken back under the frame. The one line, as the calm reaches her: "The sea goes still."
 //
 // Who is in it: a clothed adult merchant, and nobody else. He stays in his picture (nothing is made of him; a smooth
 // doll of a sitter in a wig would be the opposite of what Smibert did); the show is his ship and his sea, and ends with
@@ -41,6 +41,7 @@
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp, canvasTexture } from '../paintlife.js';
 import { strokesJob } from './brush.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { paint as shipPaint, solid, dabs, merge, CELL } from '../escape/kit.js';
 import { noise } from './stagecraft.js';
 import { LOWMEM as LOW } from '../budget.js';
@@ -85,10 +86,10 @@ vec3 sqSail(int k, float u, float v) {
   float zm = k == 0 ? ${F(SQ[0].zm)} : ${F(SQ[1].zm)}, yt = k == 0 ? ${F(SQ[0].yt)} : k == 1 ? ${F(SQ[1].yt)} : ${F(SQ[2].yt)};
   float yb = k == 0 ? ${F(SQ[0].yb)} : k == 1 ? ${F(SQ[1].yb)} : ${F(SQ[2].yb)}, ht = k == 0 ? ${F(SQ[0].ht)} : k == 1 ? ${F(SQ[1].ht)} : ${F(SQ[2].ht)};
   float hb0 = k == 0 ? ${F(SQ[0].hb)} : k == 1 ? ${F(SQ[1].hb)} : ${F(SQ[2].hb)}, d = k == 0 ? ${F(SQ[0].d)} : k == 1 ? ${F(SQ[1].d)} : ${F(SQ[2].d)};
-  float f = k == 0 ? uFill.x : k == 1 ? uFill.y : uFill.z, sk = clamp(1.0 - f, 0.0, 1.0), hb = hb0 * (1.0 - 0.12 * sk);
-  float x = (-ht + 2.0 * ht * u) * (1.0 - v) + (-hb + 2.0 * hb * u) * v, y = yt + (yb - 0.012 * sk - yt) * v;
+  float f = k == 0 ? uFill.x : k == 1 ? uFill.y : uFill.z, sk = clamp(1.0 - f, 0.0, 1.0), hb = hb0 * (1.0 - 0.2 * sk);
+  float x = (-ht + 2.0 * ht * u) * (1.0 - v) + (-hb + 2.0 * hb * u) * v, y = yt + (yb - 0.03 * sk - yt) * v;
   float bel = sin(PI * u) * (0.3 + 0.7 * sin(PI * (0.08 + 0.92 * v)));
-  float z = 0.006 + f * d * bel + sk * 0.004 * sin(u * 18.0 + 1.3) * v + uSh.z * 0.008 * sin(u * 6.0 - uSh.y * 7.0 + v * 2.5) * v;
+  float z = 0.006 + f * d * bel + sk * 0.008 * sin(u * 18.0 + 1.3) * v + uSh.z * 0.008 * sin(u * 6.0 - uSh.y * 7.0 + v * 2.5) * v;
   x += f * d * 0.35 * uSh.w * bel;
   return brace(vec3(x, y, zm + z), zm);
 }
@@ -116,6 +117,10 @@ vec3 sailAt(float kind, float u, float v) {
   if (k == 4 || k == 8) return latSail(u, v);
   return sqSail(k >= 5 ? k - 5 : k - 1, u, v);
 }`;
+// (a sail hanging empty loses the evening's light in it: its cloth a shade duller as it empties)
+const SLACK_COLOUR = /* glsl */`
+  { int kk = int(aSail.z + 0.5);
+    if (kk >= 1 && kk <= 8) { int si = kk >= 5 ? kk - 5 : kk - 1; float ff = si == 0 ? uFill.x : si == 1 ? uFill.y : si == 2 ? uFill.z : uFill.w; vColor.rgb *= 1.0 - 0.24 * clamp(1.0 - ff, 0.0, 1.0); } }`;
 const SAIL_MAIN = /* glsl */`
   vec3 sailP = position;
   if (aSail.z > 0.5 && aSail.z < 9.5) {
@@ -133,9 +138,9 @@ const SAIL_MAIN = /* glsl */`
 // first lies (so it is her shape wherever it is drawn without the shader).
 function sailRest(k, u, v, o) {
   if (k < 3) {
-    const s = SQ[k], hb = s.hb * 0.88;
-    const x = (-s.ht + 2 * s.ht * u) * (1 - v) + (-hb + 2 * hb * u) * v, y = s.yt + (s.yb - 0.012 - s.yt) * v;
-    return o.set(x, y, s.zm + 0.006 + 0.004 * Math.sin(u * 18 + 1.3) * v);
+    const s = SQ[k], hb = s.hb * 0.8;
+    const x = (-s.ht + 2 * s.ht * u) * (1 - v) + (-hb + 2 * hb * u) * v, y = s.yt + (s.yb - 0.03 - s.yt) * v;
+    return o.set(x, y, s.zm + 0.006 + 0.008 * Math.sin(u * 18 + 1.3) * v);
   }
   const tz = LAT.a[0] + (LAT.b[0] - LAT.a[0]) * u, ty = LAT.a[1] + (LAT.b[1] - LAT.a[1]) * u, bz = LAT.a[0] + (LAT.c[0] - LAT.a[0]) * u, by = LAT.a[1] + (LAT.c[1] - LAT.a[1]) * u;
   return o.set(0.004 * Math.sin(PI * u) * Math.sin(PI * (0.1 + 0.9 * v)), ty + (by - ty) * v, tz + (bz - tz) * v);
@@ -144,51 +149,90 @@ function sailRest(k, u, v, o) {
 const sailSpan = k => (k < 3 ? [SQ[k].ht + SQ[k].hb, SQ[k].yt - SQ[k].yb] : [0.27, 0.2]);
 
 // ---- her hull: stations from the stern to the stem; at each the rail, the tumblehome, the turn of the bilge and the keel
-const halfBeam = f => HULL.beam * (f < 0.45 ? 0.74 + 0.26 * Math.sin(PI / 2 * f / 0.45) : Math.pow(Math.max(0, Math.cos(PI / 2 * (f - 0.45) / 0.55)), 0.62));
+const halfBeam = f => HULL.beam * (f < 0.45 ? 0.6 + 0.4 * Math.pow(Math.sin(PI / 2 * f / 0.45), 0.75) : Math.pow(Math.max(0, Math.cos(PI / 2 * (f - 0.45) / 0.55)), 0.62));
 const sheer = f => 0.08 + 0.066 * sm((0.32 - f) / 0.32) + 0.024 * sm((f - 0.72) / 0.28);
+// (lean: how far aft her stern overhangs at the rail, as his does; the stem rakes forward the same way)
+const leanAt = f => 0.032 * sm((0.16 - f) / 0.16);
 const ringAt = f => {
-  const hb = halfBeam(f), sh = sheer(f), z = HULL.stern + f * (HULL.bow - HULL.stern), rake = 0.022 * sm((f - 0.84) / 0.16);
+  const hb = halfBeam(f), sh = sheer(f), z = HULL.stern + f * (HULL.bow - HULL.stern), rake = 0.022 * sm((f - 0.84) / 0.16) - leanAt(f);
   return [[hb * 0.86, sh, z + rake], [hb, sh * 0.6, z + rake * 0.6], [hb * 0.97, 0.008, z], [hb * 0.72, -0.016, z], [0, -0.026, z], [-hb * 0.72, -0.016, z], [-hb * 0.97, 0.008, z], [-hb, sh * 0.6, z + rake * 0.6], [-hb * 0.86, sh, z + rake]];
+};
+// the transom: her stern's face, raked aft with her quarters and swelling aft in the middle (a point on it: xn across
+// from -1 to 1, k up it from 0 to 1; its edge is the hull's own section there, so the two meet)
+const transomAt = (xn, k, o) => {
+  const hb = halfBeam(0), sh = sheer(0), y = 0.008 + (sh - 0.008) * k, half = y > sh * 0.6 ? hb * (1 - 0.14 * (y - sh * 0.6) / (sh * 0.4)) : hb * (0.97 + 0.03 * (y - 0.008) / (sh * 0.6 - 0.008));
+  return o.set(xn * half, y, HULL.stern - leanAt(0) * (y / sh) - 0.02 * (1 - xn * xn) * Math.sin(PI * (0.15 + 0.7 * k)));
 };
 // (colours: c(hex, k) is his palette's nearest swatch to the colour meant, mixed in k)
 function hullGeo(c) {
-  const st = 20, P = [];
+  const st = 24, P = [];
   const quad = (a, b, d, e) => P.push(...a, ...b, ...d, ...a, ...d, ...e);
   for (let i = 0; i < st; i++) { const A = ringAt(i / st), B = ringAt((i + 1) / st); for (let j = 0; j < 8; j++) quad(A[j], A[j + 1], B[j + 1], B[j]); }
   // the deck, a little under the rail
   for (let i = 0; i < st; i++) { const A = ringAt(i / st), B = ringAt((i + 1) / st), d = q => [q[0] * 0.9, q[1] - 0.007, q[2]]; quad(d(A[8]), d(B[8]), d(B[0]), d(A[0])); }
-  // the transom, flat across the stern
-  { const T = ringAt(0), mid = [0, T[0][1] * 0.5, HULL.stern - 0.004]; for (let j = 0; j < 8; j++) P.push(...mid, ...T[j], ...T[j + 1]); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.computeVertexNormals();
-  const rail = c('#4c4130'), wale = c('#40362a'), water = c('#3e3628'), lo = c('#5c4f36'), hi = c('#83724c'), gold = c('#8c7342'), goldHi = c('#a48a54'), deck = c('#6a5a40');
+  let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3));
+  g = mergeVertices(g, 1e-5); g.computeVertexNormals();      // (smooth: his hull is one rounded form, not planks of light)
+  const rail = c('#463c30'), wale = c('#3c3329'), water = c('#3a3329'), lo = c('#544a3d'), hi = c('#786b57'), gilt = c('#86704a'), deck = c('#62564a');
   const o = new THREE.Color();
-  return solid(g, 0xffffff, (x, y, z, out) => {
+  const side = solid(g, 0xffffff, (x, y, z, out) => {
     const f = Math.max(0, Math.min(1, (z - HULL.stern) / (HULL.bow - HULL.stern))), sh = sheer(f), hb = halfBeam(f);
-    if (z < HULL.stern + 0.002) return out.copy(gold).lerp(goldHi, sm(y / 0.1) * 0.6);                   // the transom
     if (Math.abs(x) < hb * 0.8 && y > sh - 0.012) return out.copy(deck);
     if (y > sh - 0.008) return out.copy(rail);
     if (y < 0.009) return out.copy(water);
-    if (Math.abs(y - sh * 0.5) < 0.005) return out.copy(wale);
+    if (Math.abs(y - sh * 0.5) < 0.004) return out.copy(wale);
     o.copy(lo).lerp(hi, sm(y / sh) * 0.85);
-    if (f < 0.14 && y > sh * 0.42) o.lerp(gold, 0.75 * sm((0.14 - f) / 0.06));                              // the gilt round the quarter
+    if (f < 0.1 && y > sh * 0.45) o.lerp(gilt, 0.35 * sm((0.1 - f) / 0.05));                                // (the gilt round the quarter, faint)
     return out.copy(o);
   });
+  // the transom: raked aft, swelling, a soft dull gilt, darker low down
+  const T = [], NX = 8, NK = 6, a = V3();
+  for (let i = 0; i < NX; i++) for (let k = 0; k < NK; k++) {
+    const x0 = -1 + 2 * i / NX, x1 = -1 + 2 * (i + 1) / NX, k0 = k / NK, k1 = (k + 1) / NK, p = (x, kk) => transomAt(x, kk, a).toArray();
+    T.push(...p(x0, k0), ...p(x0, k1), ...p(x1, k1), ...p(x0, k0), ...p(x1, k1), ...p(x1, k0));
+  }
+  let tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(T), 3));
+  tg = mergeVertices(tg, 1e-5); tg.computeVertexNormals();
+  const gLo = c('#5e5040'), gMid = c('#7f6a48'), gHi = c('#94805a');
+  const transom = solid(tg, 0xffffff, (x, y, z, out) => out.copy(gLo).lerp(gMid, sm((y - 0.01) / 0.05)).lerp(gHi, 0.5 * sm((y - 0.07) / 0.05)));
+  // the quarter galleries: a gilt swelling on each quarter, under the rail
+  const qs = [];
+  for (const sd of [-1, 1]) {
+    const f = 0.07, hb = halfBeam(f), sh = sheer(f), q = new THREE.SphereGeometry(1, 12, 8);
+    q.scale(0.006, 0.02, 0.026); q.translate(sd * hb * 0.98, sh * 0.66, HULL.stern + f * (HULL.bow - HULL.stern) - leanAt(f) * 0.66);
+    // (the hull's own paint under a dull gilt, lit along its top)
+    qs.push(solid(q, 0xffffff, (x, y, z, out) => out.copy(lo).lerp(hi, sm(y / sh) * 0.85).lerp(gilt, 0.45).lerp(gHi, 0.35 * sm((y - sh * 0.74) / (sh * 0.1)))));
+  }
+  return [side, transom, ...qs];
 }
-// his touches on the hull: soft, laid along the planks; lighter high on her side, the gilt at the stern catching the light
-function hullDabs(c, R, n) {
-  const list = [], H = [['#71613f', 0.45, 0.9], ['#7c6b4a', 0.62, 0.92], ['#62543a', 0.2, 0.6], ['#5a4c36', 0.1, 0.42], ['#81704d', 0.7, 0.9]];
-  for (let i = 0; i < n; i++) {
-    const h = H[i % H.length], f = 0.12 + 0.8 * R(), side = i % 2 ? 1 : -1, hb = halfBeam(f), sh = sheer(f), k = h[1] + (h[2] - h[1]) * R(), y = sh * k;
-    const x = side * hb * (k > 0.6 ? 0.86 + (1 - 0.86) * (1 - (k - 0.6) / 0.4) : 0.97 + 0.03 * k / 0.6), z = HULL.stern + f * (HULL.bow - HULL.stern);
-    list.push({ p: V3(x, y, z), n: V3(side, 0, 0), s: 0.004 + 0.003 * R(), l: 7 + 4 * R(), a: PI / 2 + (R() - 0.5) * 0.06, c: c(h[0], 0.1) });
+// his touches on the hull: thin long strokes in rows along her sheer, close in value to the paint under them (a grain
+// along the planks, not spots); a few along the rail; on the stern, soft dull gilt round two rows of small dark windows
+function hullDabs(c, R, low) {
+  const list = [], lo = c('#544a3d'), hi = c('#786b57'), rows = low ? 6 : 9, q = new THREE.Color(), L = HULL.bow - HULL.stern;
+  for (const side of [-1, 1]) for (let r = 0; r < rows; r++) {
+    const k = 0.1 + 0.82 * (r + 0.5) / rows;
+    for (let f = 0.06 + 0.05 * R(); f < 0.9;) {
+      const len = 0.03 + 0.03 * R(), fm = f + len / 2 / L; if (fm > 0.92) break;
+      const hb = halfBeam(fm), sh = sheer(fm), y = sh * k, lean = leanAt(fm) * (y / sh);
+      // (a point on her side at that height, and the way her side faces there)
+      let x, nx, ny;
+      if (k > 0.6) { const t = (k - 0.6) / 0.4; x = hb * (1 - 0.14 * t); nx = 0.4 * sh; ny = 0.14 * hb; }
+      else { const t = k / 0.6; x = hb * (0.97 + 0.03 * t); nx = 0.6 * sh; ny = -0.03 * hb; }
+      q.copy(lo).lerp(hi, sm(k) * 0.85).multiplyScalar(0.95 + 0.1 * R());
+      const w = 0.0028 + 0.0016 * R();
+      list.push({ p: V3(side * x, y, HULL.stern + fm * L - lean), n: V3(side * nx, ny, 0), s: w, l: len / w, a: PI / 2, c: q.clone() });
+      f += len / L * (0.8 + 0.35 * R());
+    }
   }
   // along her rail, a little proud of it, so her line is his and not a ruled one
-  for (let i = 0; i < 18; i++) { const f = 0.04 + 0.9 * (i + R()) / 18, side = i % 2 ? 1 : -1, hb = halfBeam(f), sh = sheer(f); list.push({ p: V3(side * hb * 0.9, sh + 0.001, HULL.stern + f * (HULL.bow - HULL.stern)), n: V3(side, 0.5, 0), s: 0.006 + 0.003 * R(), l: 3 + 2 * R(), a: PI / 2, c: c(['#3e3224', '#5e4d3a', '#7a6548'][i % 3], 0.1) }); }
-  // the stern: gilt carving round two rows of windows, and the quarter galleries
-  const gold = ['#96794a', '#a88c58', '#846a40'];
-  for (let i = 0; i < 14; i++) { const x = (R() - 0.5) * 0.085, y = 0.02 + R() * 0.085; list.push({ p: V3(x, y, HULL.stern - 0.006), n: V3(0, 0, -1), s: 0.01 + 0.008 * R(), l: 1.4, a: R() * PI, c: c(gold[i % 3], 0.08) }); }
-  for (const [y, nw] of [[0.078, 4], [0.048, 3]]) for (let i = 0; i < nw; i++) { const x = (i - (nw - 1) / 2) * 0.018; list.push({ p: V3(x, y, HULL.stern - 0.008), n: V3(0, 0, -1), s: 0.0075, l: 1.4, a: 0, c: c('#4a3e30', 0.05), cell: CELL.solid }); }
-  for (const side of [-1, 1]) for (let i = 0; i < 6; i++) { const f = 0.02 + 0.09 * R(), hb = halfBeam(f), sh = sheer(f); list.push({ p: V3(side * hb * 0.99, sh * (0.45 + 0.45 * R()), HULL.stern + f * 0.44), n: V3(side, 0, -0.3), s: 0.012 + 0.008 * R(), l: 1.3, a: R() * PI, c: c(gold[i % 3], 0.08) }); }
+  for (let i = 0; i < 18; i++) { const f = 0.04 + 0.9 * (i + R()) / 18, side = i % 2 ? 1 : -1, hb = halfBeam(f), sh = sheer(f); list.push({ p: V3(side * hb * 0.9, sh + 0.001, HULL.stern + f * L - leanAt(f)), n: V3(side, 0.5, 0), s: 0.004 + 0.002 * R(), l: 5 + 3 * R(), a: PI / 2, c: c(['#463c30', '#544a3d', '#5e5244'][i % 3], 0.1) }); }
+  // the stern: soft dull gilt, larger touches, close to its paint; two rows of small dark windows
+  const gold = ['#7f6a48', '#8c7652', '#74613f'], at = V3(), sh0 = ringAt(0)[0][1], tn = V3(0, -leanAt(0) / sh0, -1).normalize();
+  for (let i = 0; i < 8; i++) { const x = (R() - 0.5) * 1.1, k = 0.3 + R() * 0.6; transomAt(x, k, at); list.push({ p: at.clone(), n: tn, s: 0.011 + 0.007 * R(), l: 1.3 + 0.5 * R(), a: R() * PI, c: c(gold[i % 3], 0.06) }); }
+  // (and his gilt along the taffrail and the counter: long level strokes across the stern)
+  for (const [k, n] of [[0.93, 3], [0.66, 2], [0.36, 2]]) for (let i = 0; i < n; i++) { transomAt((i - (n - 1) / 2) * 0.6, k, at); list.push({ p: at.clone(), n: tn, s: 0.004, l: 7 + 2 * R(), a: PI / 2, c: c(gold[(i + 1) % 3], 0.06) }); }
+  for (const [k, nw] of [[0.78, 4], [0.52, 3]]) for (let i = 0; i < nw; i++) { transomAt((i - (nw - 1) / 2) * 0.27, k, at); list.push({ p: at.clone(), n: tn, s: 0.0065, l: 1.45, a: 0, c: c('#4c4134', 0.05), cell: CELL.solid }); }
+  // the quarter galleries' windows, two small dark lights on each
+  for (const sd of [-1, 1]) for (let i = 0; i < 2; i++) { const f = 0.07, hb = halfBeam(f), sh = sheer(f), z = HULL.stern + f * L - leanAt(f) * 0.66 + (i - 0.5) * 0.02; list.push({ p: V3(sd * (hb * 0.98 + 0.0062), sh * 0.67, z), n: V3(sd, 0, 0), s: 0.0055, l: 1.5, a: 0, c: c('#4c4134', 0.05), cell: CELL.solid }); }
   return dabs(list, 0.0015, CELL.dab);
 }
 // a geometry made plain for the kit's merge (as solid() does), keeping the colours it was painted
@@ -208,11 +252,15 @@ function spar(a, b, r0, r1, seg = 5) {
 }
 
 // The whole of her, one geometry (position, normal, colour, uv and aSail). c(hex, k): a colour; R: a seeded random.
-export function shipGeometry(c, R, { low = LOW } = {}) {
+// (a generator, so a show can build her between frames: shipGeometryJob; shipGeometry builds her at once)
+export function shipGeometry(c, R, o) { const j = shipGeometryJob(c, R, o); let r; do r = j.next(); while (!r.done); return r.value; }
+export function* shipGeometryJob(c, R, { low = LOW } = {}) {
   const parts = [];       // [geometry, kind, per-vertex (u, v, side) or null]
   const add = (g, kind = 0, uvs = null) => { parts.push([g, kind, uvs]); return g; };
   const wood = c('#544634', 0.12), mast = c('#6a6250', 0.12), line = c('#4e4636', 0.1), furl = c('#a3936a', 0.12);
-  add(hullGeo(c)); add(hullDabs(c, R, low ? 40 : 70));
+  for (const g of hullGeo(c)) add(g);
+  add(hullDabs(c, R, low));
+  yield;
   // masts (lower mast and topmast in one taper), the tops, the bowsprit
   for (const [z, h] of [[MAST.fore, 0.445], [MAST.main, 0.505], [MAST.miz, 0.36]]) add(solid(spar([0, 0.02, z], [0, h, z], 0.0062, 0.0026, 6), mast.getHex()));
   for (const [z, y] of [[MAST.fore, 0.248], [MAST.main, 0.262]]) { const g = new THREE.BoxGeometry(0.034, 0.004, 0.026); g.translate(0, y, z); add(solid(g, wood.getHex())); }
@@ -269,10 +317,10 @@ export function shipGeometry(c, R, { low = LOW } = {}) {
     // his touches: soft, long, falling the way the cloth hangs; cream and gold where it is lit, grey in its shade
     const nd = low ? 14 : 26, [spanU, spanV] = sailSpan(k), list = [], at = [], Q = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
     for (let i = 0; i < nd * 2; i++) {
-      const edge = R() < 0.22, ue = R() < 0.5 ? 0.005 : 0.995, u = edge ? ue + (R() - 0.5) * 0.03 : 0.07 + 0.86 * R(), v = edge ? 0.08 + 0.84 * R() : 0.06 + 0.86 * R(), side = i < nd ? 1 : -1, lit = Math.sin(PI * u) * sm((0.8 - v) / 0.5);
+      const edge = R() < 0.22, ue = R() < 0.5 ? 0.04 : 0.96, u = edge ? ue + (R() - 0.5) * 0.015 : 0.07 + 0.86 * R(), v = edge ? 0.08 + 0.84 * R() : 0.06 + 0.86 * R(), side = i < nd ? 1 : -1, lit = Math.sin(PI * u) * sm((0.8 - v) / 0.5);
       // (each touch the cloth's own colour where it lies, a shade lighter or darker: a soft grain, not spots)
       clothAt(u, v, q); q.multiplyScalar(0.94 + 0.12 * R());
-      const w = 0.005 + 0.004 * R(), h = w * (3.2 + 2 * R()), ang = PI / 2 + (R() - 0.5) * 0.25;
+      const w = edge ? 0.0035 + 0.0015 * R() : 0.005 + 0.004 * R(), h = w * (3.2 + 2 * R()), ang = PI / 2 + (edge ? 0 : (R() - 0.5) * 0.25);
       list.push({ p: V3(), n: V3(1, 0, 0), s: w, l: h / w, a: 0, c: q.clone() });
       const ca = Math.cos(ang), sa = Math.sin(ang);
       for (const [qx, qy] of Q) { const ox = qx * w / 2, oy = qy * h / 2, du = (ox * ca - oy * sa) / spanU, dv = (ox * sa + oy * ca) / spanV; at.push(u + du, v + dv, side); }
@@ -280,6 +328,7 @@ export function shipGeometry(c, R, { low = LOW } = {}) {
     const dg = dabs(list, 0, CELL.dab), dp = dg.attributes.position;
     for (let i = 0; i < dp.count; i++) { sailRest(k, at[i * 3], at[i * 3 + 1], o); dp.setXYZ(i, o.x + 0.002 * at[i * 3 + 2], o.y, o.z); }
     add(dg, k + 5, Float32Array.from(at));
+    yield;
   }
   // the pennant, dull red, hanging in the calm
   {
@@ -289,6 +338,7 @@ export function shipGeometry(c, R, { low = LOW } = {}) {
     for (let i = 0; i < idx.length; i++) { uvs[i * 3] = uv[idx[i] * 3]; uvs[i * 3 + 1] = uv[idx[i] * 3 + 1]; }
     add(sg, 9, uvs);
   }
+  yield;
   const geo = merge(parts.map(q => q[0]));
   const aS = new Float32Array(geo.attributes.position.count * 4); let at = 0;
   for (const [g, kind, uvs] of parts) {
@@ -309,6 +359,7 @@ export function shipMaterial(su, { glow = 0.5 } = {}) {
   m.onBeforeCompile = (sh, r) => {
     was.call(m, sh, r); Object.assign(sh.uniforms, su);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + SAIL_GLSL)
+      .replace('#include <color_vertex>', '#include <color_vertex>' + SLACK_COLOUR)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>' + SAIL_MAIN).replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed = sailP;');
   };
   m.customProgramCacheKey = () => 'escapepaint-smibert-ship';
@@ -374,7 +425,7 @@ const SEA_MAIN = /* glsl */`
   vec4 s1 = texture2D(tSea, vec2(pc.x * 0.7, pc.y * 1.5)), s2 = texture2D(tSea, vec2(pc.x * 0.33 + 0.31, pc.y * 0.9 + 0.17), 3.0);
   vec3 c = mix(s2.rgb, s1.rgb, 0.24);
   // the evening on it: lighter and warmer towards the window it came from (some strokes catch it), deeper out in the room
-  float far = disc ? 0.4 : 1.0 - smoothstep(-0.1, 1.35, so);
+  float far = disc ? 0.12 : 1.0 - smoothstep(-0.1, 1.35, so);
   c = mix(c, cGlow, far * (0.12 + 0.2 * smoothstep(0.55, 0.9, s2.a)));
   c = mix(c, cDeep, (1.0 - far) * 0.3);
   // the breeze ruffles it (uRuff); the calm comes out over it from under the window (uFront: how far out), glassy
@@ -387,7 +438,7 @@ const SEA_MAIN = /* glsl */`
   c = mix(c, ch.rgb, rough * 0.78);
   c = mix(c, cGlow, 0.1 * band);
   // still, it holds the evening: lighter and warmer under the window, where the sky is in it
-  c = mix(c, cGlow, (disc ? 0.12 : 0.1 + 0.3 * far) * (1.0 - rough) * smoothstep(0.0, 1.0, uPaw + (disc ? 1.0 : 0.0)));
+  c = mix(c, cGlow, (disc ? 0.04 : 0.1 + 0.3 * far) * (1.0 - rough) * smoothstep(0.0, 1.0, uPaw + (disc ? 1.0 : 0.0)));
   // her, in it: where she sits on it, her reflection, her bow wave and her wake
   vec2 S = uShip.xy, fw = vec2(sin(uShip.z), cos(uShip.z)), rt = vec2(fw.y, -fw.x), ds = vW.xz - S;
   float lz = dot(ds, fw), lx = dot(ds, rt), hs = pow(lx / 0.085, 2.0) + pow(lz / 0.24, 2.0);
@@ -425,7 +476,7 @@ const SEA_MAIN = /* glsl */`
     float rr = length(q) / (1.0 + 0.08 * sin(3.0 * th + 1.0) + 0.05 * sin(5.0 * th + 0.3) + 0.03 * sin(8.0 * th + 2.1));
     al = smoothstep(0.0, 0.08, uGrow - rr + (s1.a - 0.62) * 0.22);
   } else {
-    vec2 q = vec2((su - 0.15) / 1.28, (so - 0.62) / (so > 0.62 ? 1.24 : 2.2)); float th = atan(q.y, q.x);
+    vec2 q = vec2((su - 0.15) / (su > 0.15 ? 0.98 : 1.28), (so - 0.62) / (so > 0.62 ? 1.24 : 2.2)); float th = atan(q.y, q.x);
     float rr = length(q) / (1.0 + 0.07 * sin(3.0 * th + 0.4) + 0.05 * sin(5.0 * th + 2.1) + 0.035 * sin(9.0 * th + 0.9));
     float body = smoothstep(0.0, 0.12, 1.0 - rr + (s1.a - 0.6) * 0.3 + (texture2D(tSea, vec2(pc.x * 0.21 + 0.5, pc.y * 0.6 + 0.2)).a - 0.6) * 0.35);
     float grow = length(vec2((su - 0.33) * 0.7, so + 0.1));
@@ -484,7 +535,7 @@ let TOLD = false;
 lifeFor(49702, {
   title: /^Richard Bill/,
   word: 'calm',
-  stage: { out: 1.6, half: 1.2, cam: { dist: 3.5, side: -0.3, height: 1.2, fov: 54, lookU: 0.15, lookOut: 0.5, lookH: 0.91 } },
+  stage: { out: 1.6, half: 1.2, cam: { dist: 3.5, side: -0.6, height: 1.2, fov: 54, lookU: 0.15, lookOut: 0.5, lookH: 0.91 } },
   wake: 2, ret: 2.6,
 
   // Built a slice at a time (the kit's L.slices): the two water textures are the long part.
@@ -511,7 +562,7 @@ lifeFor(49702, {
     this.s = { a: V3(), p: V3(), o: {}, w: {}, e: new THREE.Euler(0, 0, 0, 'YXZ'), wind: new THREE.Vector2(L.nx, L.nz) };
     // the ship
     this.su = shipUniforms();
-    const geo = shipGeometry(c, R);
+    const geo = yield* shipGeometryJob(c, R);
     yield;
     this.ship = new THREE.Mesh(geo, shipMaterial(this.su, { glow: 0.42 })); this.ship.frustumCulled = false; this.ship.scale.setScalar(S_SHIP); L.add(this.ship);
     this.gone = this.ship.material.userData.u.uGone;
@@ -522,7 +573,7 @@ lifeFor(49702, {
     yield;
     const u = this.u = seaUniforms(L, tex, c); u.uY.value = L.y + 0.014; u.uSrc.value.set(SRC[0], SRC[1]);
     const F2 = (a, o) => L.floor(a, o, V3()).toArray(), pos = [];
-    const A = F2(-1.3, -L.wall), B = F2(1.65, -L.wall), C2 = F2(1.65, 2.0), D = F2(-1.3, 2.0);
+    const A = F2(-1.3, -L.wall), B = F2(1.3, -L.wall), C2 = F2(1.3, 2.0), D = F2(-1.3, 2.0);
     pos.push(...A, ...B, ...C2, ...A, ...C2, ...D);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     this.sea = new THREE.Mesh(g, seaMaterial(u)); this.sea.position.y = 0.014; this.sea.renderOrder = 5; L.add(this.sea);
@@ -538,7 +589,7 @@ lifeFor(49702, {
     this.ship.visible = false; this.sea.visible = false; this.u.uSpread.value = 0; this.u.uShip.value.w = 0;
   },
   start(L) {
-    this.off = 0; this.hideAll(); this.cue = 0; this.stem = -1; this.lastT = 0;
+    this.off = 0; this.wt = null; this.hideAll(); this.cue = 0; this.stem = -1; this.lastT = 0;
     this.alone = typeof L.after === 'function'; this.noShip = this.alone; this.fade = this.alone ? 1 : 0;
     this.heel = 0; this.yawS = null;
   },
@@ -567,7 +618,13 @@ lifeFor(49702, {
     // ---- the sea: out from under the window; taken back at the end
     const spread = (showing || ret ? ease.out(ramp(t, 0.0, 1.9)) : 0) * (ret ? 1 - ease.inOut(ramp(r, 1.1, 2.55)) : 1);
     u.uSpread.value = spread; this.sea.visible = spread > 0.002;
-    u.uT.value = (calm ? 0.5 : 1) * (t < T_DIE ? t : T_DIE + (t - T_DIE) * (0.35 + 0.65 * (1 - sm((t - T_DIE) / 3))));
+    // ("Reduce motion" eases in and out (cm), so switching it mid-show moves nothing at once: the water's own time runs on
+    // from where it is, at half speed; posed, it is worked out from t)
+    const cmTo = calm ? 1 : 0; this.cm = dt > 0 && this.cm != null ? this.cm + (cmTo - this.cm) * Math.min(1, dt * 2) : cmTo;
+    const cm = this.cm, wrate = t < T_DIE ? 1 : 0.35 + 0.65 * (1 - sm((t - T_DIE) / 3));
+    if (dt > 0 && this.wt != null) this.wt += dt * wrate * (1 - 0.5 * cm);
+    else this.wt = (1 - 0.5 * cm) * (t < T_DIE ? t : T_DIE + (t - T_DIE) * (0.35 + 0.65 * (1 - sm((t - T_DIE) / 3))));
+    u.uT.value = this.wt;
     // the breeze on it, ruffling it; then the calm, out from under the window over the whole of it
     u.uRuff.value = 0.85 * (1 - ramp(t, T_DIE + 2.6, T_DIE + 4.2));
     u.uFront.value = t < T_DIE ? -1 : (t - T_DIE) * CALM_V; u.uPaw.value = ramp(t, T_DIE, T_DIE + 0.3);
@@ -584,21 +641,21 @@ lifeFor(49702, {
     const wa = S.wind.x * fx + S.wind.y * fz, wl = S.wind.x * rx + S.wind.y * rz;
     // ---- her sails: full on the breeze; as the calm reaches her each falls in, backs a little and hangs
     const f4 = su.uFill.value;
-    for (let i = 0; i < 4; i++) f4.setComponent(i, emptying(t - reach - EMPTY[i], calm) * (i === 3 ? 0.8 : 1));
+    for (let i = 0; i < 4; i++) f4.setComponent(i, lerp(emptying(t - reach - EMPTY[i], false), emptying(t - reach - EMPTY[i], true), cm) * (i === 3 ? 0.8 : 1));
     const full = Math.max(0, (f4.x + f4.y + f4.z + f4.w) / 4);
     // (hanging in the calm, the cloth stirs now and then as she rocks)
-    const slat = calm ? 0 : (1 - Math.min(1, full)) * 0.45 * sm(t - reach - 0.6) * (0.6 + 0.4 * Math.sin(t * 0.7));
-    su.uSh.value.set(BRACE, calm ? 0 : t * 0.32, slat, wl * Math.min(1, full));
+    const slat = (1 - cm) * (1 - Math.min(1, full)) * 0.45 * sm(t - reach - 0.6) * (0.6 + 0.4 * Math.sin(t * 0.7));
+    su.uSh.value.set(BRACE, t * 0.32, slat, wl * Math.min(1, full));
     { const n = Math.hypot(wl, wa) || 1; su.uPen.value.set(wl / n, wa / n, Math.max(0, air), 0); }
     // she leans away from the air while it fills her; on the calm she stands up and only rocks a little
-    const heelTo = -0.1 * wl * Math.min(1, full) * (calm ? 0.6 : 1);
+    const heelTo = -0.1 * wl * Math.min(1, full) * (1 - 0.4 * cm);
     this.heel = dt > 0 && Number.isFinite(this.heel) ? this.heel + (heelTo - this.heel) * Math.min(1, dt * 1.8) : heelTo;
-    const rest = sm((t - reach) / 2), rock = calm ? 0 : 0.014 * Math.sin(t * 1.1) * rest, pitch = (calm ? 0 : 0.006 * Math.sin(t * 0.8 + 1) * rest) - 0.025 * sm(v / 0.2);
+    const rest = sm((t - reach) / 2), rock = (1 - cm) * 0.014 * Math.sin(t * 1.1) * rest, pitch = (1 - cm) * 0.006 * Math.sin(t * 0.8 + 1) * rest - 0.025 * sm(v / 0.2);
     // coming out of the paint (and the wall), and going back into it
     const gone = Math.max(1 - ease.out(ramp(t, 0.0, 0.6)), ret ? sm((r - 0.7) / 1.6) : 0, sm(this.fade || 0));
     this.gone.value = gone;
     this.ship.visible = shipOn && gone < 0.995 && (showing || ret);
-    this.ship.position.set(S.p.x, L.y + 0.016 + (calm ? 0 : 0.0025 * Math.sin(t * 1.3) * rest), S.p.z);
+    this.ship.position.set(S.p.x, L.y + 0.016 + (1 - cm) * 0.0025 * Math.sin(t * 1.3) * rest, S.p.z);
     this.ship.quaternion.setFromEuler(S.e.set(pitch, this.yawS, this.heel + rock, 'YXZ'));
     // ---- the water round her: her reflection, where she sits, her bow wave and her wake (back along her way)
     u.uShip.value.set(S.p.x, S.p.z, this.yawS, this.ship.visible ? (1 - gone) : 0);
@@ -607,7 +664,7 @@ lifeFor(49702, {
     for (let i = 0; i < 8; i++) { this.along(sNow - 0.22 * S_SHIP - i * 0.085, S.w); L.floor(S.w.u, S.w.o, S.a); wk[i].set(S.a.x, S.a.z); }
     // ---- sound, and the one line
     if (showing && !L.quiet) this.sound(L, t, calm, reach, v);
-    if (showing && !TOLD && !L.quiet && shipOn && t > reach + 1.6) { TOLD = true; L.k.say('The wind drops, and the sea goes still.', 3.5); }
+    if (showing && !TOLD && !L.quiet && shipOn && t > reach) { TOLD = true; L.k.say('The sea goes still.', 0, 3.5); }
   },
 
   // The sounds of it: the air and the water at her stem while she sails; the air going; each sail falling in (a soft

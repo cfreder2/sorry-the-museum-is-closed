@@ -22,7 +22,7 @@ import * as THREE from 'three';
 import { escapeFor, CELL } from './kit.js';
 import { rng } from '../paintlife.js';
 import { LOWMEM as LOW } from '../budget.js';
-import { HULL, shipGeometry, shipUniforms, shipMaterial, seaTexturesJob, paintSide, seaUniforms, seaMaterial } from '../life/49702-richard-bill.js';
+import { HULL, shipGeometryJob, shipUniforms, shipMaterial, seaTexturesJob, paintSide, seaUniforms, seaMaterial } from '../life/49702-richard-bill.js';
 
 const S = 1.2;                                     // (the show's ship, a little smaller: she goes through doorways)
 const SEA_R = 0.62, BRACE = 0.6;
@@ -31,7 +31,8 @@ const WATER = ['#56676b', '#617275', '#6d7d7d', '#7b8986'], WHITE = '#d8d2bd';
 const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const _e = new THREE.Euler(0, 0, 0, 'YXZ');
-const run = gen => { let r; do r = gen.next(); while (!r.done); return r.value; };
+// a generator run a few milliseconds at a time, the rest of the frame left to the game (her body is made between frames)
+async function run(gen) { let r; do { const t0 = performance.now(); do r = gen.next(); while (!r.done && performance.now() - t0 < 4); if (!r.done) await new Promise(res => setTimeout(res, 0)); } while (!r.done); return r.value; }
 
 escapeFor(49702, {
   name: 'the ship', tag: 'SHIP',
@@ -51,10 +52,11 @@ escapeFor(49702, {
     const c = (h, a = 0.14) => { const k = h + '|' + a; let q = CC.get(k); if (!q) CC.set(k, q = pal ? pal.near(h, a) : new THREE.Color(h)); return q.clone(); };
     // her: the show's ship
     B.su = shipUniforms();
-    const m = B.mesh = new THREE.Mesh(shipGeometry(c, R, { low: true }), shipMaterial(B.su, { glow: 0.45 }));
+    const m = B.mesh = new THREE.Mesh(await run(shipGeometryJob(c, R, { low: true })), shipMaterial(B.su, { glow: 0.45 }));
     m.scale.setScalar(S); m.frustumCulled = false; group.add(m);
     // her water: the show's sea, a round of it
-    const tex = run(seaTexturesJob(c, { low: true, seed: 49703 }));
+    const tex = await run(seaTexturesJob(c, { low: true, seed: 49703 }));
+    await new Promise(res => setTimeout(res, 0));
     tex.side = paintSide(c);
     for (const t of [tex.sea, tex.chop, tex.side]) t.userData.own = true;
     const u = B.u = seaUniforms(null, tex, c);
