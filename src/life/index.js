@@ -110,3 +110,4 @@ import './92975-anushirwan-and-the-owls.js'; // 143  Iran (Tabriz), King Anushir
 import './36610-joyous-banquet-guo-ziyi.js'; // 105  Korea, Joyous Banquet of Guo Ziyi: longevity
 import './47089-plum-blossoms-crane.js'; // 134e Xugu, Plum Blossoms, Crane, and Spring: descend
 import './142526-milarepa-on-mount-kailash.js'; // 140  Tibet, Milarepa on Mount Kailash: unfurl
+import './81564-husking-bee.js'; // 262  Johnson, Husking Bee, Island of Nantucket: husk
