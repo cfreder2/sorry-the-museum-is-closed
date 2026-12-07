@@ -70,8 +70,8 @@ const MAKE = {
   // a canvas rolled on a card tube: lying along the shelf, white caps on its ends, a paper label round it
   s_tube() {
     const L = 0.84, R = 0.055, p = [];
-    p.push(cy(R, R, L, 0, R, 0, 0x9a7a52, 12, 'x'), cy(R + 0.003, R + 0.003, 0.025, L / 2 - 0.012, R, 0, WHITE, 12, 'x'), cy(R + 0.003, R + 0.003, 0.025, -L / 2 + 0.012, R, 0, WHITE, 12, 'x'));
-    p.push(cy(R + 0.0015, R + 0.0015, 0.13, 0.12, R, 0, 0xece6d6, 12, 'x'), cy(R + 0.002, R + 0.002, 0.008, 0.12, R, 0, INK, 12, 'x'));
+    p.push(cy(R, R, L, 0, R, 0, 0x9a7a52, 9, 'x'), cy(R + 0.003, R + 0.003, 0.025, L / 2 - 0.012, R, 0, WHITE, 9, 'x'), cy(R + 0.003, R + 0.003, 0.025, -L / 2 + 0.012, R, 0, WHITE, 9, 'x'));
+    p.push(cy(R + 0.0015, R + 0.0015, 0.13, 0.12, R, 0, 0xece6d6, 9, 'x', true));
     return p;
   },
   // a framed picture wrapped for store: glassine over it, corner protectors of brown card on all four corners, a cross of
@@ -88,28 +88,28 @@ const MAKE = {
   // a vase, a jar: turned, glazed, a band of darker glaze round the shoulder
   s_vase() {
     const p = [], prof = [[0.001, 0], [0.05, 0], [0.058, 0.012], [0.085, 0.07], [0.105, 0.14], [0.1, 0.2], [0.075, 0.26], [0.045, 0.3], [0.036, 0.33], [0.042, 0.355], [0.052, 0.365], [0.046, 0.37]];
-    p.push(lathe(prof, 14, 0xffffff), lathe([[0.106, 0.15], [0.107, 0.165], [0.104, 0.18]], 14, 0x7a8a8a), lathe([[0.059, 0.012], [0.06, 0.02]], 14, 0x6a6a64));
-    for (const s of [-1, 1]) p.push(bar([s * 0.04, 0.3, 0], [s * 0.085, 0.27, 0], 0.008, 0xffffff), bar([s * 0.085, 0.27, 0], [s * 0.09, 0.2, 0], 0.008, 0xffffff));      // two handles
+    p.push(lathe(prof, 10, 0xffffff), lathe([[0.106, 0.15], [0.107, 0.165], [0.104, 0.18]], 10, 0x7a8a8a));
+    for (const s of [-1, 1]) p.push(bar([s * 0.04, 0.3, 0], [s * 0.085, 0.27, 0], 0.008, 0xffffff, 4), bar([s * 0.085, 0.27, 0], [s * 0.09, 0.2, 0], 0.008, 0xffffff, 4));      // two handles
     return p;
   },
   s_jar() {
     const p = [], prof = [[0.001, 0], [0.06, 0], [0.068, 0.012], [0.1, 0.06], [0.112, 0.12], [0.098, 0.18], [0.07, 0.215], [0.055, 0.225]];
-    p.push(lathe(prof, 14, 0xffffff), lathe([[0.001, 0.25], [0.04, 0.248], [0.06, 0.236], [0.062, 0.222], [0.05, 0.22]], 14, 0xffffff, 0), sp(0.016, 0, 0.255, 0, 0xffffff, 1, 0.8, 1, 8, 5));
-    p.push(lathe([[0.113, 0.1], [0.114, 0.11], [0.112, 0.125]], 14, 0x2a3a6a));      // a painted band (darker for any glaze)
+    p.push(lathe(prof, 10, 0xffffff), lathe([[0.001, 0.25], [0.04, 0.248], [0.06, 0.236], [0.062, 0.222], [0.05, 0.22]], 10, 0xffffff, 0), sp(0.016, 0, 0.255, 0, 0xffffff, 1, 0.8, 1, 6, 4));
+    p.push(lathe([[0.113, 0.1], [0.114, 0.11], [0.112, 0.125]], 10, 0x2a3a6a));      // a painted band (darker for any glaze)
     return p;
   },
   // a plaster bust on its socle: a moulded base and stem, the shoulders and chest cut off square at the back, the neck,
   // the head (a nose, ears, the hair swept back), looking slightly to one side
   s_bust() {
     const p = [], S = PLASTER, S2 = 0xe2dccf;
-    p.push(bx(0.15, 0.03, 0.15, 0, 0.015, 0, S2), cy(0.045, 0.055, 0.05, 0, 0.055, 0, S2, 10), bx(0.12, 0.018, 0.1, 0, 0.089, 0, S2));
-    p.push(lathe([[0.001, 0.098], [0.08, 0.098], [0.1, 0.12], [0.104, 0.16], [0.09, 0.2], [0.06, 0.225], [0.034, 0.235], [0.03, 0.24]], 12, S, 0, 1.55, 0.78));
-    p.push(cy(0.03, 0.033, 0.06, 0, 0.265, 0.004, S, 8));
+    p.push(bx(0.15, 0.03, 0.15, 0, 0.015, 0, S2), cy(0.045, 0.055, 0.05, 0, 0.055, 0, S2, 8), bx(0.12, 0.018, 0.1, 0, 0.089, 0, S2));
+    p.push(lathe([[0.001, 0.098], [0.08, 0.098], [0.1, 0.12], [0.104, 0.16], [0.09, 0.2], [0.06, 0.225], [0.034, 0.235], [0.03, 0.24]], 9, S, 0, 1.55, 0.78));
+    p.push(cy(0.03, 0.033, 0.06, 0, 0.265, 0.004, S, 7));
     const hy = 0.335, turn = 0.25;
-    const head = [sp(0.056, 0, hy, 0, S, 0.9, 1.12, 1.0, 12, 9), sp(0.058, 0, hy + 0.02, -0.012, 0xd8d0bf, 0.92, 0.95, 1.0, 10, 6),       // the hair, over the crown and back
+    const head = [sp(0.056, 0, hy, 0, S, 0.9, 1.12, 1.0, 9, 7), sp(0.058, 0, hy + 0.02, -0.012, 0xd8d0bf, 0.92, 0.95, 1.0, 8, 4),       // the hair, over the crown and back
       bx(0.014, 0.03, 0.025, 0, hy - 0.005, 0.054, S, 0, 0, -0.35), bx(0.03, 0.006, 0.01, 0, hy - 0.035, 0.05, 0xd0c8b8),                // the nose, the mouth
       bx(0.012, 0.026, 0.016, 0.051, hy, 0.0, S), bx(0.012, 0.026, 0.016, -0.051, hy, 0.0, S),                                          // ears
-      bx(0.04, 0.006, 0.008, 0, hy + 0.022, 0.05, 0xd8d0bf), sp(0.03, 0, hy - 0.05, 0.02, S, 1.1, 0.7, 1, 8, 5)];                       // the brow, the chin
+      bx(0.04, 0.006, 0.008, 0, hy + 0.022, 0.05, 0xd8d0bf), sp(0.03, 0, hy - 0.05, 0.02, S, 1.1, 0.7, 1, 6, 4)];                       // the brow, the chin
     for (const g of head) { g.translate(0, -hy, 0); g.rotateY(turn); g.translate(0, hy, 0.006); p.push(g); }
     return p;
   },
@@ -117,31 +117,31 @@ const MAKE = {
   s_horse() {
     const p = [], B = 0xffffff, BASE = 0x2c2a28;
     p.push(bx(0.36, 0.03, 0.12, 0, 0.015, 0, BASE), bx(0.34, 0.006, 0.1, 0, 0.033, 0, 0x4a4640));
-    p.push(tint(new THREE.CapsuleGeometry(0.052, 0.17, 4, 10).rotateZ(Math.PI / 2).scale(1, 1.05, 0.85).translate(0, 0.2, 0), C(B)));
-    p.push(bar([0.1, 0.22, 0], [0.16, 0.31, 0], 0.03, B, 8), tint(new THREE.BoxGeometry(0.1, 0.04, 0.042).rotateZ(-0.7).translate(0.19, 0.3, 0), C(B)));
+    p.push(tint(new THREE.CapsuleGeometry(0.052, 0.17, 3, 7).rotateZ(Math.PI / 2).scale(1, 1.05, 0.85).translate(0, 0.2, 0), C(B)));
+    p.push(bar([0.1, 0.22, 0], [0.16, 0.31, 0], 0.03, B, 6), tint(new THREE.BoxGeometry(0.1, 0.04, 0.042).rotateZ(-0.7).translate(0.19, 0.3, 0), C(B)));
     p.push(bx(0.018, 0.035, 0.012, 0.155, 0.345, 0.012, B), bx(0.018, 0.035, 0.012, 0.155, 0.345, -0.012, B), bx(0.08, 0.012, 0.012, 0.13, 0.31, 0, 0x3a3020, 0, -0.95));      // ears, the mane
-    for (const [x, z, fx] of [[0.085, 0.028, 0.03], [0.07, -0.028, -0.01], [-0.085, 0.028, -0.02], [-0.095, -0.028, 0.025]]) { p.push(bar([x, 0.19, z], [x + fx, 0.036, z], 0.011, B, 6), bx(0.02, 0.012, 0.02, x + fx + 0.004, 0.04, z, B)); }
-    p.push(bar([-0.12, 0.22, 0], [-0.17, 0.11, 0], 0.012, B, 6));
+    for (const [x, z, fx] of [[0.085, 0.028, 0.03], [0.07, -0.028, -0.01], [-0.085, 0.028, -0.02], [-0.095, -0.028, 0.025]]) { p.push(bar([x, 0.19, z], [x + fx, 0.036, z], 0.011, B, 4), bx(0.02, 0.012, 0.02, x + fx + 0.004, 0.04, z, B)); }
+    p.push(bar([-0.12, 0.22, 0], [-0.17, 0.11, 0], 0.012, B, 4));
     return p;
   },
   // a seated figure, plaster: on a block, leaning forward, an elbow on a knee, the chin on the hand
   s_seated() {
     const p = [], S = 0xffffff;
     p.push(bx(0.2, 0.03, 0.24, 0, 0.015, 0, 0xdad2c2), bx(0.12, 0.13, 0.1, 0, 0.095, -0.06, 0xe6dfd2));        // the base, the rock it sits on
-    for (const s of [-1, 1]) { p.push(bar([s * 0.035, 0.17, -0.04], [s * 0.04, 0.165, 0.07], 0.024, S, 8), bar([s * 0.04, 0.165, 0.07], [s * 0.042, 0.03, 0.08], 0.019, S, 8), bx(0.03, 0.015, 0.05, s * 0.042, 0.037, 0.095, S)); }
-    p.push(tint(new THREE.CapsuleGeometry(0.045, 0.1, 4, 8).scale(1.15, 1, 0.8).rotateX(0.45).translate(0, 0.25, -0.01), C(S)));
-    p.push(sp(0.034, 0, 0.345, 0.045, S, 0.95, 1.1, 1, 10, 7), sp(0.035, 0, 0.355, 0.035, 0xe6dfd2, 0.95, 0.9, 1, 8, 5));
-    p.push(bar([0.05, 0.29, 0.0], [0.04, 0.19, 0.07], 0.014, S), bar([0.04, 0.19, 0.07], [0.012, 0.31, 0.06], 0.012, S), bx(0.03, 0.03, 0.03, 0.01, 0.315, 0.06, S));       // the right arm: the elbow on the knee, the hand at the chin
-    p.push(bar([-0.05, 0.29, 0.0], [-0.045, 0.2, 0.06], 0.014, S), bar([-0.045, 0.2, 0.06], [-0.02, 0.17, 0.11], 0.012, S));                                                  // the left, on the other knee
+    for (const s of [-1, 1]) { p.push(bar([s * 0.035, 0.17, -0.04], [s * 0.04, 0.165, 0.07], 0.024, S, 6), bar([s * 0.04, 0.165, 0.07], [s * 0.042, 0.03, 0.08], 0.019, S, 6), bx(0.03, 0.015, 0.05, s * 0.042, 0.037, 0.095, S)); }
+    p.push(tint(new THREE.CapsuleGeometry(0.045, 0.1, 3, 7).scale(1.15, 1, 0.8).rotateX(0.45).translate(0, 0.25, -0.01), C(S)));
+    p.push(sp(0.034, 0, 0.345, 0.045, S, 0.95, 1.1, 1, 8, 6), sp(0.035, 0, 0.355, 0.035, 0xe6dfd2, 0.95, 0.9, 1, 7, 4));
+    p.push(bar([0.05, 0.29, 0.0], [0.04, 0.19, 0.07], 0.014, S, 5), bar([0.04, 0.19, 0.07], [0.012, 0.31, 0.06], 0.012, S, 5), bx(0.03, 0.03, 0.03, 0.01, 0.315, 0.06, S));       // the right arm: the elbow on the knee, the hand at the chin
+    p.push(bar([-0.05, 0.29, 0.0], [-0.045, 0.2, 0.06], 0.014, S, 5), bar([-0.045, 0.2, 0.06], [-0.02, 0.17, 0.11], 0.012, S, 5));                                                  // the left, on the other knee
     return p;
   },
   // a cast of a hand, plaster, raised on a little block: the palm, four fingers a little apart, the thumb out
   s_hand() {
     const p = [], S = 0xffffff;
-    p.push(bx(0.12, 0.03, 0.1, 0, 0.015, 0, 0xdad2c2), cy(0.03, 0.035, 0.05, 0, 0.055, 0, S, 10));
+    p.push(bx(0.12, 0.03, 0.1, 0, 0.015, 0, 0xdad2c2), cy(0.03, 0.035, 0.05, 0, 0.055, 0, S, 8));
     p.push(bx(0.075, 0.09, 0.03, 0, 0.125, 0, S));
-    [[-0.028, 0.072, -0.08], [-0.009, 0.085, -0.02], [0.01, 0.08, 0.03], [0.028, 0.064, 0.09]].forEach(([x, L, a]) => p.push(bar([x, 0.165, 0], [x + Math.sin(a) * L, 0.165 + Math.cos(a) * L, 0.006], 0.0085, S, 6)));
-    p.push(bar([0.036, 0.11, 0.004], [0.072, 0.17, 0.012], 0.01, S, 6));
+    [[-0.028, 0.072, -0.08], [-0.009, 0.085, -0.02], [0.01, 0.08, 0.03], [0.028, 0.064, 0.09]].forEach(([x, L, a]) => p.push(bar([x, 0.165, 0], [x + Math.sin(a) * L, 0.165 + Math.cos(a) * L, 0.006], 0.0085, S, 4)));
+    p.push(bar([0.036, 0.11, 0.004], [0.072, 0.17, 0.012], 0.01, S, 4));
     return p;
   },
   // an open tray of pine full of packing straw, a pot sunk in it
@@ -150,23 +150,23 @@ const MAKE = {
     p.push(bx(W, 0.012, D, 0, 0.006, 0, PINE));
     for (const z of [-D / 2 + 0.006, D / 2 - 0.006]) p.push(bx(W, H, 0.012, 0, H / 2, z, PINE));
     for (const x of [-W / 2 + 0.006, W / 2 - 0.006]) p.push(bx(0.012, H, D - 0.024, x, H / 2, 0, PINE));
-    p.push(tint(new THREE.IcosahedronGeometry(0.2, 1).scale(1.18, 0.32, 0.88).translate(0, H - 0.01, 0), C(STRAW)));
-    for (let i = 0; i < 34; i++) { const a = rnd() * Math.PI, x = (rnd() - 0.5) * (W + 0.04), z = (rnd() - 0.5) * (D + 0.04), y = H + rnd() * 0.05, L = 0.08 + rnd() * 0.1; const g = new THREE.PlaneGeometry(L, 0.006); g.rotateX(-Math.PI / 2 + (rnd() - 0.5) * 0.8); g.rotateY(a); p.push(tint(g.translate(x, y, z), C(i % 3 ? STRAW : 0xc8a85a))); }
-    p.push(lathe([[0.001, 0.1], [0.07, 0.1], [0.085, 0.16], [0.08, 0.2], [0.05, 0.22], [0.045, 0.235]], 12, 0x9a5a3a, 0));
+    p.push(tint(new THREE.IcosahedronGeometry(0.2, 0).scale(1.18, 0.32, 0.88).translate(0, H - 0.01, 0), C(STRAW)));
+    for (let i = 0; i < 22; i++) { const a = rnd() * Math.PI, x = (rnd() - 0.5) * (W + 0.04), z = (rnd() - 0.5) * (D + 0.04), y = H + rnd() * 0.05, L = 0.08 + rnd() * 0.1; const g = new THREE.PlaneGeometry(L, 0.006); g.rotateX(-Math.PI / 2 + (rnd() - 0.5) * 0.8); g.rotateY(a); p.push(tint(g.translate(x, y, z), C(i % 3 ? STRAW : 0xc8a85a))); }
+    p.push(lathe([[0.001, 0.1], [0.07, 0.1], [0.085, 0.16], [0.08, 0.2], [0.05, 0.22], [0.045, 0.235]], 9, 0x9a5a3a, 0));
     return p;
   },
   // four lever-arch files, spines out: each its own colour, a white label and the ring to pull it out by
   s_binders() {
     const p = [], cols = [0x23395d, 0x19191b, 0x8a2a22, 0x4a6a4a];
-    cols.forEach((c, i) => { const x = -0.12 + i * 0.08; p.push(bx(0.075, 0.31, 0.28, x, 0.155, 0, c), pl(0.05, 0.11, x, 0.2, 0.141, WHITE), pl(0.04, 0.007, x, 0.215, 0.142, INK), pl(0.03, 0.007, x, 0.195, 0.142, INK), cy(0.014, 0.014, 0.004, x, 0.08, 0.141, 0x0c0c0c, 10, 'z')); });
+    cols.forEach((c, i) => { const x = -0.12 + i * 0.08; p.push(bx(0.075, 0.31, 0.28, x, 0.155, 0, c), pl(0.05, 0.11, x, 0.2, 0.141, WHITE), pl(0.04, 0.007, x, 0.215, 0.142, INK), pl(0.03, 0.007, x, 0.195, 0.142, INK), pl(0.026, 0.026, x, 0.08, 0.1412, 0x0c0c0c, 'z', Math.PI / 4)); });
     return p;
   },
   // a tin of paint, its lid hammered on, a dribble down the side, the wire handle folded over
   s_tin() {
     const p = [];
-    p.push(cy(0.085, 0.085, 0.19, 0, 0.095, 0, 0xc0c6cc, 14), cy(0.0855, 0.0855, 0.1, 0, 0.09, 0, 0xe8e2d2, 14, 'y', true), cy(0.082, 0.082, 0.008, 0, 0.192, 0, 0x8a9098, 14));
+    p.push(cy(0.085, 0.085, 0.19, 0, 0.095, 0, 0xc0c6cc, 10), cy(0.0855, 0.0855, 0.1, 0, 0.09, 0, 0xe8e2d2, 10, 'y', true), cy(0.082, 0.082, 0.008, 0, 0.192, 0, 0x8a9098, 10));
     p.push(pl(0.08, 0.03, 0, 0.1, 0.0862, 0x2c4f8a), pl(0.012, 0.06, 0.03, 0.16, 0.0862, 0x2c4f8a));
-    p.push(bar([-0.085, 0.17, 0], [-0.03, 0.198, 0], 0.003, 0x6c7076, 4), bar([-0.03, 0.198, 0], [0.03, 0.198, 0], 0.003, 0x6c7076, 4), bar([0.03, 0.198, 0], [0.085, 0.17, 0], 0.003, 0x6c7076, 4));
+    p.push(bar([-0.085, 0.17, 0], [-0.03, 0.198, 0], 0.003, 0x6c7076, 3), bar([-0.03, 0.198, 0], [0.03, 0.198, 0], 0.003, 0x6c7076, 3), bar([0.03, 0.198, 0], [0.085, 0.17, 0], 0.003, 0x6c7076, 3));
     return p;
   },
 };

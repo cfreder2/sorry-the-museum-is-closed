@@ -98,8 +98,8 @@ feature({
     const cv = document.createElement('canvas'); cv.width = 32; cv.height = 32;
     { const g = cv.getContext('2d'); g.fillStyle = '#c8ccd0'; g.fillRect(0, 0, 16, 32); g.fillStyle = '#ffffff'; g.fillRect(16, 0, 16, 32); g.fillStyle = '#101214'; g.beginPath(); g.roundRect ? g.roundRect(5, 7, 6, 16, 3) : g.rect(5, 7, 6, 16); g.fill(); g.fillStyle = '#e8ecef'; g.fillRect(3, 0, 1, 32); }
     const tex = new T.CanvasTexture(cv); tex.wrapS = T.ClampToEdgeWrapping; tex.wrapT = T.RepeatWrapping; tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; tex.generateMipmaps = true;
-    this.tex = tex;
-    this.mat = new T.MeshStandardMaterial({ vertexColors: true, map: tex, roughness: 0.55, metalness: 0.12, emissive: 0xffffff, emissiveIntensity: 0.08 });
+    this.tex = tex; try { if (k.G.renderer && k.G.renderer.initTexture) k.G.renderer.initTexture(tex); } catch { /* it goes up at its first draw */ }
+    this.mat =new T.MeshStandardMaterial({ vertexColors: true, map: tex, roughness: 0.55, metalness: 0.12, emissive: 0xffffff, emissiveIntensity: 0.08 });
     this.mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= vColor.rgb;'); };
     this.group = new T.Group(); this.group.name = 'shelves'; k.group.add(this.group);
     this.meshes = []; this.tris = 0;

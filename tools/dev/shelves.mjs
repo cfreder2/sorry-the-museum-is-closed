@@ -152,13 +152,17 @@ for (const w of what) {
     const enter = await measure(2500), now = await gpu();
     console.log('== perf enter:', JSON.stringify(enter), `programs ${was.prog} -> ${now.prog}, geometries ${was.geo} -> ${now.geo}, textures ${was.tex} -> ${now.tex}`);
     await sleep(2000);
-    console.log('== perf rest:', JSON.stringify(await measure(5000)));
+    // the shelving's own work each frame (src/shelves.js's update and src/loose.js's), timed apart from the rest of the frame
+    await p.evaluate(() => { const P = window.__P, t = window.__own = { s: [], l: [] }; for (const [o, k] of [[P.S, 's'], [P.L, 'l']]) { const f = o.update; o.update = function (...a) { const t0 = performance.now(); const r = f.apply(this, a); t[k].push(performance.now() - t0); return r; }; } });
+    const own = () => p.evaluate(() => { const t = window.__own, q = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? { med: +s[s.length >> 1].toFixed(2), p95: +s[Math.floor(s.length * 0.95)].toFixed(2), worst: +s[s.length - 1].toFixed(2) } : null; }, r = { shelves: q(t.s), loose: q(t.l) }; t.s.length = t.l.length = 0; return r; });
+    await own();
+    console.log('== perf rest:', JSON.stringify(await measure(5000)), 'own work ms', JSON.stringify(await own()));
     // the biggest domino: the longest run, hit flat out
     const r = usable[0], bay = r.bays.find(b => b.clear);
     await p.evaluate((x, z) => { window.__P.drive({ x, z, yaw: 0, v0: 6.8, th: 0.1 }); }, bay.x, r.lo - 2.4);
-    const dom = await measure(6000);
+    const dom = await measure(6000), ow = await own();
     const st = await p.evaluate(() => { const P = window.__P, s = P.stock(); P.stop(); P.release(); return { fallen: P.units().filter(u => Math.abs(u.th) > 0.5).length, ...s, peak: P.L.peak }; });
-    console.log('== perf domino:', JSON.stringify(dom), JSON.stringify(st));
+    console.log('== perf domino:', JSON.stringify(dom), JSON.stringify(st), 'own work ms', JSON.stringify(ow));
     await c.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   }
 }
