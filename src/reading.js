@@ -29,6 +29,7 @@ const COLS = 6, SP = 0.43, BW = 0.17, BH = 0.245, BT = 0.032;
 const ROWS = [{ z: 0.37, y: 0.0, tilt: 0.87 }, { z: 0.11, y: 0.09, tilt: 0.2 }];   // front (leaning well back on a rest), back (upright, on a step)
 const CLOTH = ['#6e2a22', '#2a3c5c', '#3c5a3a', '#7a6a3c', '#4a2a4a', '#8a4a28', '#243a44', '#5a2a2a', '#2e4a4a', '#3a3a52'];
 const GILT = '#d9bf78';
+const ASK_LIVE = false;      // (owner 2026-12-07: nothing live while playing; tools/books.mjs refreshes data/books.json at build time)
 const LIVE_AFTER = 4;          // seconds a look lasts before a maker with no saved book is asked about (src/bookslive.js)
 const SAY_GAP = 240;           // seconds between two lines about the reading list, at least
 
@@ -321,7 +322,7 @@ feature({
     const w = art.work; if (!w || w.id == null) return;
     L.t += dt; lookTick(w, dt);
     if (!L.scan) { const gl = k.G.greenlamp; if (gl && gl.scanning === 'scan') { L.scan = true; scanned(w); } }
-    if (!L.live && L.t >= LIVE_AFTER) {
+    if (ASK_LIVE && !L.live && L.t >= LIVE_AFTER) {
       L.live = true;
       loadBooks().then(d => {
         const want = d && wanting(w); if (!want || askedLive(want.key)) return;

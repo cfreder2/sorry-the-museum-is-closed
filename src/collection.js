@@ -1,4 +1,4 @@
-// Tonight's hang, from the Art Institute of Chicago's public API.
+// Tonight's hang, from the Art Institute of Chicago's public API, fetched at build time (tools/fetch_collection.mjs) and saved.
 //
 // Everything asked for is on view right now, but for a few paintings from the stores (src/reserve.js). Works go into
 // the room that carries their real gallery number. The same module runs in the
@@ -212,32 +212,16 @@ export function trim(raw) {
   return { fetched: raw.fetched, works: [...keep.values()] };
 }
 
-const CACHE = 'after-hours.hang.v5.c';      // (v5: the paintings from the stores; an answer kept from before has none)
+const OLD_CACHES = ['after-hours.hang.v5.c', 'after-hours.hang.v4.c', 'after-hours.hang.v3.c'];      // (live answers kept by older builds: cleared, never read)
 
-// Live if the API answers, the cached answer if it did so in the last twelve hours, an older cached answer if the
-// API cannot be reached now, and the saved copy only when this browser has never had a live answer. `why` says what
-// went wrong when it was not live, for the About screen.
-export async function loadCollection({ timeout = 12000 } = {}) {
-  let cached = null;
-  try {
-    cached = JSON.parse(localStorage.getItem(CACHE) || 'null');
-    if (cached && Date.now() - Date.parse(cached.fetched) < 12 * 3600e3) return curate({ ...cached, live: true });
-  } catch { cached = null; /* no storage, or a bad entry */ }
-  try {
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), timeout);
-    const raw = trim(await fetchLive(ctl.signal));
-    clearTimeout(timer);
-    if (raw.works.length < 100) throw new Error('too few works came back');
-    try { localStorage.setItem(CACHE, JSON.stringify(raw)); } catch { /* full or blocked */ }
-    return curate({ ...raw, live: true });
-  } catch (err) {
-    const why = err.name === 'AbortError' ? 'it did not answer in time' : /Failed to fetch|NetworkError|Load failed/i.test(err.message) ? 'it could not be reached' : err.message;
-    if (cached && Array.isArray(cached.works) && cached.works.length >= 100) { console.warn('Live collection unavailable (' + why + '), using the last live answer'); return curate({ ...cached, live: true, stale: true, why }); }
-    console.warn('Live collection unavailable, using the saved copy:', why);
-    const res = await fetch(new URL('../data/collection.json', import.meta.url));
-    return curate({ ...(await res.json()), live: false, why });
-  }
+// The hang is the saved copy, always (owner 2026-12-07: "live doesn't even need to be a thing; we can just do live at build
+// time"). The browser never asks the museum's API: every visit hangs exactly what the living paintings, the escapees and the
+// culling table were built and checked against, and the start does not wait on artic.edu. To update it, run
+// tools/fetch_collection.mjs (which still uses fetchLive above) and rebuild.
+export async function loadCollection() {
+  try { for (const k of OLD_CACHES) localStorage.removeItem(k); } catch { /* no storage */ }
+  const res = await fetch(new URL('../data/collection.json', import.meta.url));
+  return curate({ ...(await res.json()), live: false, why: '' });
 }
 
 export async function loadLocalImages() {

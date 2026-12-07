@@ -1161,7 +1161,7 @@ SMASHED OPEN. "The service way is open." is "The door is open." (nobody says "se
 | W777 | See it at artic.edu ↗ | main.js:1237 | panel / HUD text | STORY | endStudy |  |  | keep as story | open |
 | W778 | [[UFO \| DRONE] \| CAR] {String(kmh).padStart(2, ' ')} KM/H | main.js:1356 | panel / HUD text | STORY | hud: frame % 6 === 0 |  |  | keep as story | open |
 | W779 | The building would not open: {err.message} | main.js:2068,2069 | panel / HUD text | STORY |  |  |  | keep as story | open |
-| W780 | [Sourced from the live API. \| Sourced from a saved cache.] Images are public domain; data is CC0. A fan project, not affiliated with the museum. The … | main.js:457 | panel / HUD text | CONTROL | boot |  |  | keep | open |
+| W780 | From the Art Institute of Chicago's collection, as of {month year}. Images are public domain; data is CC0. A fan project, not affiliated with the museum. The … | main.js:457 | panel / HUD text | CONTROL | boot |  |  | keep | open |
 | W781 | [[fly \| [hold to go \| drive]] \| [climb · turn \| throttle]] | main.js:501 | panel / HUD text | CONTROL | setVehicle |  |  | keep | open |
 | W782 | [fly \| steer] | main.js:502 | panel / HUD text | CONTROL | setVehicle |  |  | keep | open |
 | W783 | Pull up to a work and look closer. It will be kept here. | main.js:863 | panel / HUD text | CONTROL · KEY | openNotebook: !G.seen.length && !learnt.length |  | The notebook’s empty state: keep, it is in a menu. | keep | done (words pass): kept, inside a panel the player opened |
