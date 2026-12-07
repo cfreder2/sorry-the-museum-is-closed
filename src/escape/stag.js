@@ -1,9 +1,9 @@
 // Out of the Joyous Banquet of Guo Ziyi (Korea, Joseon dynasty; Gallery 105): the stag from the hill behind the garden
 // wall, by the red plum, out for a wander in the galleries.
 //
-// He is the show's stag (src/life/36610-joyous-banquet-guo-ziyi.js), made the same way (src/life/banquet-deer.js: a thin
-// warm brown, a fine ink line, locks of hair with their ink, the dark eye and muzzle, the pale antlers; one draw call,
-// about 3,000 triangles). He walks a little way, stops, and does what a deer with time does: stands easy, lifts his head
+// He is the show's stag (src/life/36610-joyous-banquet-guo-ziyi.js), made the same way (src/life/banquet-deer.js: a flat
+// warm ochre, his white spots, a fine even ink line round every form, the dark eye and muzzle, the antlers; one draw call,
+// about 3,400 triangles). He walks a little way, stops, and does what a deer with time does: stands easy, lifts his head
 // and turns his ears to a sound, puts his muzzle down to the floor and works at it as if at grass, looks back over his
 // shoulder, and now and then folds his legs and lies down for a while. He looks at the room and at where he is going,
 // never at the player (if the toy is where his head would point, his head turns the other way, at once and for as long
@@ -21,9 +21,9 @@
 import * as THREE from 'three';
 import { escapeFor, batch, CELL } from './kit.js';
 import { rng } from '../paintlife.js';
-import { deerGeos, deerList, deerParts, showDeer, poseDeer, newDeerPose, DNECK, neckMix, neckAdd, pace, stand, strideFor, deerPaint, DEER_PARTS } from '../life/banquet-deer.js';
+import { deerGeos, deerList, deerParts, showDeer, poseDeer, newDeerPose, DNECK, neckMix, neckAdd, pace, stand, strideFor, deerPaint, lieDown, DEER_PARTS } from '../life/banquet-deer.js';
 
-const SIZE = 0.9;
+const SIZE = 0.82;
 const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 const hump = (t, a, b) => (t <= a || t >= b ? 0 : Math.sin(Math.PI * (t - a) / (b - a)));
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -43,7 +43,7 @@ escapeFor(36610, {
 
   async build(E, L, { group, pal }) {
     const B = E.build, c = (h, k = 0.1) => (pal ? pal.near(h, k) : new THREE.Color(h));
-    const geos = deerList(deerGeos(c, { stag: true })), b = B.b = batch(geos, DEER_PARTS + 2, deerPaint({ glow: 0.45 }));
+    const geos = deerList(deerGeos(c, { stag: true })), b = B.b = batch(geos, DEER_PARTS + 2, deerPaint());
     B.D = deerParts(i => b.add(i), geos.map((_, i) => i)); showDeer(b, B.D, true);
     group.add(b.mesh);
     B.P = newDeerPose(); B.R = rng(36610); B.yaw = E.yaw; B.ph = 0; B.go = 0; B.i = 0; B.it = 0; B.from = DNECK.rest; B.ny = 0; B.lit = 0; B.sign = 1; B.down = 0;
@@ -69,12 +69,7 @@ escapeFor(36610, {
     // lying down, a while, and up again (the hind end down first, the front first up)
     const wantDown = !moving && !lit && cur[3] === 'lie' && B.it < cur[1] - 1.6;
     B.down += ((wantDown ? 1 : 0) - B.down) * Math.min(1, dt * (calm ? 0.8 : 1.3));
-    if (B.down > 0.01) {
-      const kk = sm(B.down), back = sm(kk / 0.6), front = sm((kk - 0.35) / 0.65);
-      P.lift -= 0.2 * Math.min(back, front) + 0.05 * Math.abs(back - front); P.pitch += -0.32 * (back - front);
-      for (let q = 0; q < 4; q++) { const f = P.feet[q], hind = q >= 2, kq = hind ? back : front, side = q % 2 ? 1 : -1; f.x += side * (hind ? 0.05 : 0.012) * kq; f.z += (hind ? 0.1 : -0.02) * kq; f.lift = Math.max(f.lift, kq); }
-      neckAdd(P, DNECK.lie, Math.min(back, front));
-    }
+    if (B.down > 0.01) lieDown(P, sm(B.down));
     // where his head turns: his own way; and never to the player
     let want = moving || lit ? 0 : cur[2] * B.sign;
     const v = k.G.vehicle;

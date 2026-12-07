@@ -13,22 +13,23 @@
 // Look at it and the stream comes out from under the screen: a thin pale wash spreads over the floor in front of the
 // left half of it, and over the wash his lines of moving water draw themselves, fine, wavering and parallel, and go on
 // moving along it, the way the picture's water goes, from left to right. The two deer are drawn in at the foot of the
-// wall under their hill, as he drew them (the thin brown laid on first, then the hair, then the ink line round them), and
+// wall under their hill, as he drew them (the flat ochre laid on first, the white spots, then the ink line round them), and
 // step out, the stag to the near end of the water and the hind to the far one. They put their heads down and drink, and
 // rings go out from their muzzles in short ink lines. The stag lifts his head, the water running off his muzzle, and
 // turns it up to the picture, his ears forward, and stands looking up at the old man's birthday; the hind folds her
 // legs and lies down on the bank, her head up. While you keep looking they stay, and after a while the hind gets up
 // and they drink again. When you stop, the hind rises if she is lying, they walk back to the foot of the wall, the line
-// goes first, then the hair, then the brown, and the water draws back under the screen. The one line on the screen:
+// goes first, then the spots, then the colour, and the water draws back under the screen. The one line on the screen:
 // "The deer drink."
 //
 // How it is made: three draw calls. (1) Both deer, one rig in the manner of the picture (src/life/banquet-deer.js on
-// src/life/gongbi.js: a thin wash darker at its turning edge, an ink line round it that swells, thins and breaks, and
-// flat marks cut from one small atlas: locks of hair with their fine ink, the ears, the eyes and muzzle). Twenty parts
-// each (body, three lengths of neck, head, two ears, tail, four legs of two lengths and a hoof), about 3,000 triangles a
+// src/life/gongbi.js, drawn as his deer are: a flat warm ochre with no light and shade on it, a flat pale belly and
+// rump with a clean edge, his white spots in rows, and a fine, even ink line round every form, the ears, the eye, the
+// legs and hooves and the antlers; his proportions, a short neck, a small head with large ears, slender legs). Twenty parts
+// each (body, three lengths of neck, head, two ears, tail, four legs of two lengths and a hoof), about 3,400 triangles a
 // deer. (2) The water: one flat sheet with one shader (the wash, its broken edge, his moving lines, the rings). (3) Their
-// soft shadows. Nothing is solid and nothing stays out after the look; the toy drives through. The deer are about 0.38 m
-// at the shoulder (the toy is 0.5 m) and the stag's antlers reach about 0.75 m, under the screen's foot at 0.98 m, so
+// soft shadows. Nothing is solid and nothing stays out after the look; the toy drives through. The deer are about 0.33 m
+// at the shoulder (the toy is 0.5 m) and the stag's antlers reach about 0.62 m, under the screen's foot at 0.98 m, so
 // from the look camera the guard has nothing to cut. The frame's work allocates nothing (sounds aside). The build is made
 // in slices between frames (4 to 12 ms each), so the frame the toy comes into the next room is not lengthened; a look
 // that comes before it is done holds the picture still until it is.
@@ -48,7 +49,7 @@
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp } from '../paintlife.js';
 import { noise, hump } from './stagecraft.js';
-import { deerGeosJob, deerList, deerParts, showDeer, poseDeer, newDeerPose, DNECK, neckMix, neckAdd, pace, stand, deerPaint, DEER_PARTS } from './banquet-deer.js';
+import { deerGeosJob, deerList, deerParts, showDeer, poseDeer, newDeerPose, DNECK, neckMix, neckAdd, pace, stand, deerPaint, lieDown, DEER_PARTS } from './banquet-deer.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const sm = x => { x = clamp01(x); return x * x * (3 - 2 * x); };
@@ -58,7 +59,7 @@ const lerpA = (a, b, k) => a + wrap(b - a) * k;
 const trip = (x, a = 0.14) => { x = clamp01(x); return x < a ? (x * x) / (2 * a) / (1 - a) : x > 1 - a ? 1 - ((1 - x) * (1 - x)) / (2 * a) / (1 - a) : (x - a / 2) / (1 - a); };
 const curve = pts => { const c = new THREE.CatmullRomCurve3(pts.map(([u, o]) => V(u, 0, o)), false, 'centripetal'); c.arcLengthDivisions = 200; c.updateArcLengths(); return c; };
 
-const S = 0.9;                                    // the deer's size (0.38 m at the shoulder)
+const S = 0.82;                                   // the deer's size (0.33 m at the shoulder)
 // [along, out]: 0 the stag, 1 the hind. Drawn in at the wall's foot, the way each walks out, and where each drinks.
 const WAY = [[[-1.02, 0.14], [-1.12, 0.42], [-1.24, 0.7], [-1.2, 0.86]], [[0.36, 0.14], [0.48, 0.4], [0.62, 0.62], [0.6, 0.78]]];
 const DRINK = [[-0.9, 0.82], [0.32, 0.72]];       // where each one's muzzle goes into the water
@@ -73,21 +74,6 @@ let TOLD = false;
 
 // A deer's pose for one moment of a round (tau seconds in), into P; st.th its heading. i: 0 stag, 1 hind.
 function rest(P) { P.lift = 0; P.fwd = 0; P.pitch = 0; P.roll = 0; P.neckYaw = 0; P.headYaw = 0; P.headRoll = 0; P.tail = 0; for (let k = 0; k < 2; k++) { P.ears[k].turn = 0; P.ears[k].droop = 0; } stand(P); neckMix(P, DNECK.rest, DNECK.rest, 0); return P; }
-// Lying down: k 0 standing .. 1 lying, the hind end going down first, then the front (as a deer does it, the other way
-// to getting up), the legs folded under.
-function lie(P, k, getUp) {
-  if (k <= 0) return;
-  const back = sm(getUp ? (k - 0.0) / 0.55 : k / 0.6), front = sm(getUp ? k / 0.45 : (k - 0.35) / 0.65);
-  P.lift -= 0.2 * Math.min(back, front) + 0.05 * Math.abs(back - front);
-  P.pitch += -0.32 * (back - front);
-  for (let q = 0; q < 4; q++) {
-    const f = P.feet[q], hind = q >= 2, kk = hind ? back : front, side = q % 2 ? 1 : -1;
-    // (folded: the front hooves tucked under the chest, the hind legs folded alongside)
-    f.x += side * (hind ? 0.05 : 0.012) * kk; f.z += (hind ? 0.1 : -0.02) * kk; f.lift = Math.max(f.lift, kk);
-  }
-  neckAdd(P, DNECK.lie, Math.min(back, front));
-}
-
 lifeFor(36610, {
   title: /^Joyous Banquet of Guo Ziyi/,
   word: 'longevity',
@@ -130,7 +116,7 @@ lifeFor(36610, {
   *make(L) {
     const c = (h, k = 0.1) => L.pal.near(h, k);
     this.v = V(); this.w = V();
-    const mat = this.mat = deerPaint({ glow: 0.42 });
+    const mat = this.mat = deerPaint();
     yield;
     const stag = deerList(yield* deerGeosJob(c, { stag: true })), hind = deerList(yield* deerGeosJob(c, { stag: false, seed: 23 }));
     // (the hind is the stag's shapes but for her head, which has no antlers)
@@ -156,7 +142,7 @@ lifeFor(36610, {
     const u = this.u = {
       uO: { value: L.floor(0, 0) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) }, uSpread: { value: 0 }, uT: { value: 0 }, uFlow: { value: 1 },
       uRing: { value: this.ringU = Array.from({ length: NR }, () => new THREE.Vector4(0, 0, 0, 0)) },
-      cWash: { value: c('#56635f', 0.12) }, cDeep: { value: c('#3e4d4e', 0.12) }, cLine: { value: c('#1c2526', 0.06) }, cEdge: { value: c('#3a3326', 0.1) },
+      cWash: { value: c('#557a71', 0.1) }, cDeep: { value: c('#3d625f', 0.1) }, cLine: { value: c('#1a302e', 0.04) }, cEdge: { value: c('#221d16', 0.03) },
     };
     const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
     m.onBeforeCompile = sh => {
@@ -177,19 +163,23 @@ float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k,
   edge += (n1 - 0.5) * 0.22 + (n2 - 0.5) * 0.08;
   // how far it has come out from under the screen
   float front = uSpread * 1.35 - (st.y * 1.1 + abs(st.x + 0.38) * 0.35 + (n1 - 0.5) * 0.2 + (n2 - 0.5) * 0.06);
-  float body = (1.0 - smoothstep(0.92, 1.0, edge)) * smoothstep(0.0, 0.08, front);
-  float a = body * (0.34 + 0.2 * n1 + 0.08 * n2 + 0.12 * (1.0 - edge));
-  vec3 col = mix(cWash, cDeep, 0.45 * (1.0 - edge) + 0.25 * n2) * (0.95 + 0.08 * n3);
-  // the bank: a thin broken line where the water stops
-  float tide = smoothstep(0.89, 0.95, edge) * (1.0 - smoothstep(0.97, 1.0, edge)) * smoothstep(0.3, 0.6, n2 + 0.35 * n3) * smoothstep(0.0, 0.08, front);
-  col = mix(col, cEdge, 0.8 * tide); a = max(a, 0.45 * tide);
+  float shown = smoothstep(0.0, 0.08, front);
+  float body = (1.0 - smoothstep(0.975, 0.99, edge)) * shown;
+  float a = body * (0.5 + 0.12 * n1 + 0.06 * n2 + 0.1 * (1.0 - edge));
+  vec3 col = mix(cWash, cDeep, 0.5 * (1.0 - edge) + 0.2 * n2) * (0.96 + 0.06 * n3);
+  // the bank: his fine, even line where the water stops, and a few dots of moss along it outside, as he dots a bank
+  float ew = fwidth(edge) * 0.6 + 0.0025;
+  float bank = (1.0 - smoothstep(ew * 0.6, ew * 1.6, abs(edge - 0.982))) * shown;
+  vec2 cq = st * 38.0, cf = fract(cq) - 0.5; float h = fract(sin(dot(floor(cq), vec2(12.9898, 78.233))) * 43758.5453);
+  float moss = step(0.86, h) * (1.0 - smoothstep(0.16, 0.24, length(cf))) * smoothstep(0.99, 1.0, edge) * (1.0 - smoothstep(1.05, 1.09, edge)) * shown;
+  col = mix(col, cEdge, max(bank, moss)); a = max(a, 0.9 * max(bank, moss));
   // his lines of moving water: fine, wavering, side by side along the stream, moving with it from left to right; they
   // come and go along their length as his do (lost and found), and thin out towards the bank
   float yq = st.y * 15.0 + 0.55 * sin(st.x * 5.3 - uT * 1.5 * uFlow + st.y * 3.0) + 0.25 * sin(st.x * 11.0 - uT * 2.3 * uFlow + 1.7);
   float lw = fwidth(yq) * 1.1 + 0.035;
   float ln = 1.0 - smoothstep(lw * 0.5, lw * 1.5, abs(fract(yq) - 0.5));
   float run = smoothstep(0.35, 0.75, gw(vec2(st.x * 2.6 - uT * 0.35 * uFlow, floor(yq) * 1.7)) + 0.25 * n3);
-  float ink = ln * run * (1.0 - smoothstep(0.55, 0.92, edge)) * 0.55;
+  float ink = ln * run * (1.0 - smoothstep(0.6, 0.93, edge)) * 0.7;
   // and the rings round a muzzle: short curved strokes, not whole circles
   for (int i = 0; i < ${NR}; i++) {
     vec4 R = uRing[i]; if (R.w <= 0.0) continue;
@@ -244,7 +234,7 @@ float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k,
       // she folds her legs and lies down on the bank, her head up; later she gets up again
       const down = ramp(tau, 3.7, 3.7 + 1.5 * slow), getUp = ramp(tau, 8.6, 8.6 + 1.0 * slow);
       const k = getUp > 0 ? 1 - getUp : down;
-      if (k > 0) { lie(P, sine(k), getUp > 0); }
+      if (k > 0) { lieDown(P, sine(k), getUp > 0); }
       if (down >= 1 && getUp <= 0) P.head += 0.03 * Math.sin(tau * 2.6) * (calm ? 0.5 : 1);      // (chewing)
     }
   },
@@ -255,7 +245,7 @@ float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k,
     this.hurry = false; if (!this.shown) return;
     // where they stand as the look ends: from there, the hind rises if she is down, and both walk back to the wall's foot
     this.from = { show: this.mat.userData.u.uShow.value, spread: this.u.uSpread.value };
-    for (let i = 0; i < 2; i++) { const k = this.kst[i], st = this.st[i], P = this.P[i]; k.u = st.u; k.o = st.o; k.th = st.th; k.lift = P.lift; k.pitch = P.pitch; for (let j = 0; j < 3; j++) k.neck[j] = P.neck[j]; k.neck[3] = P.head; k.lie = clamp01(-P.lift / 0.2); }
+    for (let i = 0; i < 2; i++) { const k = this.kst[i], st = this.st[i], P = this.P[i]; k.u = st.u; k.o = st.o; k.th = st.th; k.lift = P.lift; k.pitch = P.pitch; for (let j = 0; j < 3; j++) k.neck[j] = P.neck[j]; k.neck[3] = P.head; k.lie = clamp01(-P.lift / 0.25); }
   },
   end(L) { this.hurry = false; this.hideAll(); if (this.lap) this.lap.set(0); },
   reset(L) { if (this.done === false && L && L.quiet) this.finish(); this.end(L); },
@@ -265,7 +255,7 @@ float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k,
     const k0 = this.kst[i], IN0 = WAY[i][0];
     rest(P);
     const rise = k0.lie > 0.02 ? ramp(rr, 0, 0.8) : 1, settle = sm(rr / 0.5);
-    if (rise < 1) lie(P, sine(k0.lie * (1 - rise)), true);
+    if (rise < 1) lieDown(P, sine(k0.lie * (1 - rise)), true);
     else { P.pitch = k0.pitch * (1 - settle); neckMix(P, k0.neck, DNECK.walk, settle); }
     const t0 = k0.lie > 0.02 ? 0.8 : 0.3, du = IN0[0] - k0.u, dO = IN0[1] - k0.o, dist = Math.hypot(du, dO), toWall = Math.atan2(du, dO);
     const x = ramp(rr, t0, 2.4), s = trip(x, 0.15), go = x > 0 && x < 1 ? clamp01(Math.min(x / 0.08, (1 - x) / 0.12)) : 0;
