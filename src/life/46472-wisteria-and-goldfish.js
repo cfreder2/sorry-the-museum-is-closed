@@ -13,23 +13,25 @@
 // ease: the joy of fish; the museum says nothing of it, and nothing on screen does), and it is how the show goes.
 //
 // Look at it and the room's air is the water. His weed draws itself up out of the floor in tufts either side of the
-// work, root to tip, a little blue-green leaf here and there, swaying in a slow current. Then the fish come out of the
+// work in broad beds of fine strokes, root to tip, soft blue-green washes among them, a slow current running through them. Then the fish come out of the
 // foot of the scroll, as they are swimming down it, one after another in his order from the bottom (the striped one, the
 // little grey one close behind it, the crimson-headed one, the coral one last), nose down and out from under the frame,
 // and level off at a toy's height in front of it, tails stirring, fins sculling, each round its own way among the weed.
 // The orange leaf comes out from behind the frame's left side, where he has it falling, and goes down through the water
-// as a leaf does, tipping to and fro, face out to the room; four florets of the wisteria come down beside the right side,
-// turning over and over. The fish see the leaf. The striped one comes in under it and noses it: it bobs up and turns,
+// as a leaf does, tipping to and fro, face out to the room; five broken-off tips of the wisteria come down beside the
+// right side, turning over and over, and catch in the weed there. Each fish leaves a trail of bubbles going up from its
+// mouth as it goes, which is how you know the air is water. The fish see the leaf. The striped one comes in under it and noses it: it bobs up and turns,
 // and a few bubbles go up (a soft plip); the crimson-headed one comes in from the other side and noses it again, and
-// then the little grey one; it comes to rest on the tips of a tuft of weed out in the swim, which give a little under
-// it and bob once, and the four of them go round it there, all the same way, slowly, turning it with them. Then they swim off at their ease, each its own round of the weed, and now and then one comes back
+// then the little grey one; it comes to rest on the tips of a darker tuft of weed out in the swim, tipped towards you,
+// which gives a little under it and bobs once, and the four of them go round it there, all the same way, slowly, turning
+// it with them. Then they swim off at their ease, each its own round of the weed, and now and then one comes back
 // to the leaf, for as long as you keep looking. When you stop, they swim back up under the scroll and into it the way
 // they came, the leaf and the florets go back up past the frame, and the weed draws itself back down to the floor.
 //
 // How it is made: two draw calls. (1) Everything is one buffer of his marks, moved on the CPU and drawn with one
 // material and one small atlas (a wash, a tail stroke, a weed, a leaf, a floret, a bubble, an eye, a line of ink): each
-// fish is a short deep body under some thirty to forty washes laid over it and bent to its curve (so its outline is his,
-// broken only where a wash gives out), the telescope eyes, a light touch of ink at the gill, the mouth, and its fins and
+// fish is a short deep body under some thirty to forty soft washes laid over it and bent to its curve, melting into each
+// other (so its outline is his, lost and found), his small red-orange dabs for eyes, the mouth, and its fins and
 // double tail as broad dry strokes that fan out, curl away from the middle and trail; the whole fish bends with a wave
 // that runs from the head to the tip of the tail and curls into its turns. The weed are long strokes turned to the eye
 // about their own length. (2) Soft shadows on the floor under the fish and the leaf, faint, as light comes down through
@@ -46,7 +48,7 @@
 // it, and the crimson-headed one and the little grey one nose the leaf.
 //
 // What it does not do: his inscription and seals are never moved, copied, read out or lit, and no character or seal-like
-// mark is drawn anywhere; the wisteria stays in the picture (only the leaf he lets fall and four florets come down beside
+// mark is drawn anywhere; the wisteria stays in the picture (only the leaf he lets fall and five broken-off tips come down beside
 // it); and no fish is fed, caught, chased or startled, because his fish are at their ease and the show is that.
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, canvasTexture } from '../paintlife.js';
@@ -73,18 +75,15 @@ export function fishAtlas() {
     const cell = (i, draw) => { g.save(); g.translate(i * PX, 0); g.beginPath(); g.rect(0, 0, PX, PY); g.clip(); draw(); g.restore(); };
     const rgba = (r, gg, b, a) => `rgba(${r | 0},${gg | 0},${b | 0},${a})`;
     cell(CELL.solid, () => { g.fillStyle = '#fff'; g.fillRect(0, 0, PX, PY); });
-    // a wash: a pale soft pool of colour, a little darker where it dried at its edge, its outline uneven
+    // a wash: a pale soft pool of colour, its outline uneven and lost: thick in the middle, thinning out to nothing at its
+    // edge (the paint stipples that thinning, so that one wash melts into the next)
     cell(CELL.wash, () => {
-      // (its outline: a few overlapping rounds, so that it is uneven; then darker towards that outline, as a wash dries)
-      g.fillStyle = '#fff';
-      for (let k = 0; k < 7; k++) { g.beginPath(); g.ellipse(64 + (R() - 0.5) * 26, 128 + (R() - 0.5) * 110, 34 + R() * 18, 52 + R() * 44, (R() - 0.5) * 0.3, 0, TAU); g.fill(); }
-      g.globalCompositeOperation = 'source-atop';
-      g.save(); g.translate(64, 128); g.scale(1, 2.0);
-      const gr = g.createRadialGradient(0, 0, 0, 0, 0, 64); gr.addColorStop(0, rgba(255, 255, 255, 1)); gr.addColorStop(0.62, rgba(252, 250, 247, 1)); gr.addColorStop(0.86, rgba(240, 236, 229, 1)); gr.addColorStop(1, rgba(226, 220, 210, 1));
-      g.fillStyle = gr; g.fillRect(-64, -64, 128, 128); g.restore();
-      // (the paint settling as it dried: a few faint streaks along the stroke)
-      for (let k = 0; k < 8; k++) { const x = 24 + R() * 80, sh = 236 + R() * 16; g.strokeStyle = rgba(sh, sh - 3, sh - 8, 0.4); g.lineWidth = 3 + R() * 6; g.beginPath(); g.moveTo(x, 20 + R() * 40); g.quadraticCurveTo(x + (R() - 0.5) * 20, 128, x + (R() - 0.5) * 16, 200 + R() * 40); g.stroke(); }
-      g.globalCompositeOperation = 'source-over';
+      for (let k = 0; k < 7; k++) {
+        const cx = 64 + (R() - 0.5) * 24, cy = 128 + (R() - 0.5) * 100, rx = 38 + R() * 16, ry = 60 + R() * 40;
+        g.save(); g.translate(cx, cy); g.scale(1, ry / rx);
+        const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx); gr.addColorStop(0, rgba(255, 255, 255, 0.8)); gr.addColorStop(0.55, rgba(253, 252, 250, 0.55)); gr.addColorStop(1, rgba(250, 248, 245, 0));
+        g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, TAU); g.fill(); g.restore();
+      }
     });
     // a tail stroke: his loaded brush pressed at the root and dragged out dry, so that it splits into hairs at the tip
     cell(CELL.tail, () => {
@@ -122,14 +121,10 @@ export function fishAtlas() {
         g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill();
       }
     });
-    // an eye: his goldfish's eye stands out from the head, a round of orange with a darker rim and a dot of ink
+    // an eye: his is a small dab of red-orange at the front of the head, soft at its edge, a little deeper at its heart
     cell(CELL.eye, () => {
-      const cx = 64, cy = 128;
-      g.fillStyle = '#c96446'; g.beginPath(); g.arc(cx, cy, 58, 0, TAU); g.fill();
-      const gr = g.createRadialGradient(cx - 8, cy + 6, 4, cx, cy, 52); gr.addColorStop(0, '#f2b083'); gr.addColorStop(0.6, '#e88b5c'); gr.addColorStop(1, '#d4683f');
-      g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, 50, 0, TAU); g.fill();
-      g.fillStyle = '#4a2418'; g.beginPath(); g.arc(cx + 2, cy - 2, 13, 0, TAU); g.fill(); g.fillStyle = '#26140e'; g.beginPath(); g.arc(cx + 2, cy - 2, 8, 0, TAU); g.fill();
-      g.fillStyle = 'rgba(255,240,222,0.7)'; g.beginPath(); g.arc(cx - 14, cy + 18, 7, 0, TAU); g.fill();
+      const gr = g.createRadialGradient(64, 128, 0, 64, 128, 60); gr.addColorStop(0, rgba(214, 84, 58, 1)); gr.addColorStop(0.45, rgba(226, 112, 74, 0.95)); gr.addColorStop(1, rgba(232, 130, 90, 0));
+      g.fillStyle = gr; g.beginPath(); g.arc(64, 128, 60, 0, TAU); g.fill();
     });
     // a leaf: the lobed leaf he lets fall at the left of the picture, warm orange going green, its veins in ink
     cell(CELL.leaf, () => {
@@ -152,22 +147,20 @@ export function fishAtlas() {
       g.lineWidth = 2;
       for (const a of [-2.1, -1.25, -0.5, 0.5, 1.25, 2.1]) { const r = 92 * (0.8 + 0.2 * Math.cos(a)); g.beginPath(); g.moveTo(cx, 208 - Math.abs(a) * 22); g.quadraticCurveTo(cx + Math.sin(a) * r * 0.35, cy - Math.cos(a) * r * 0.4, cx + Math.sin(a) * r * 0.8, cy - Math.cos(a) * r * 0.8); g.stroke(); }
     });
-    // a floret of the wisteria: a little curled flower of blue violet, darker at its heart
+    // a floret of the wisteria: the broken-off tip of one of his racemes, a fine stalk hung with dabs of pale blue violet,
+    // biggest at the top and smaller down to its tip (the stalk's end is at the top of the cell, the tip at its foot)
     cell(CELL.floret, () => {
-      const blob = (x, y, rx, ry, a, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, TAU); g.fill(); };
-      // the standard, round and turned back, with its notch; the wings and keel folded under it
-      blob(64, 112, 54, 50, 0, '#b4b8e0'); blob(64, 120, 44, 40, 0, '#a2a7d6');
-      g.globalCompositeOperation = 'destination-out'; blob(64, 60, 7, 14, 0, '#000'); g.globalCompositeOperation = 'source-over';
-      blob(64, 150, 13, 16, 0, '#e9e2b4'); blob(64, 146, 7, 9, 0, '#f3ecc8');
-      blob(46, 178, 18, 30, 0.35, '#8086bd'); blob(82, 178, 18, 30, -0.35, '#8086bd'); blob(64, 196, 13, 30, 0, '#6a70a8');
-      g.strokeStyle = 'rgba(70,74,120,0.35)'; g.lineWidth = 2; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(64, 150); g.quadraticCurveTo(64 + k * 14, 110, 64 + k * 22, 74); g.stroke(); }
+      g.strokeStyle = 'rgba(110,104,118,0.9)'; g.lineWidth = 4; g.beginPath(); g.moveTo(66, 4); g.quadraticCurveTo(58, 120, 64, 236); g.stroke();
+      for (let k = 0; k < 8; k++) {
+        const y = 34 + k * 27, r = 27 - k * 2.4, x = 64 + (k % 2 ? 1 : -1) * (15 - k * 1.2) + (R() - 0.5) * 6;
+        g.fillStyle = k % 3 === 2 ? '#9196cb' : '#aab0de'; g.beginPath(); g.ellipse(x, y, r, r * 0.82, (R() - 0.5) * 0.8, 0, TAU); g.fill();
+        g.fillStyle = 'rgba(108,112,168,0.85)'; g.beginPath(); g.ellipse(x + 2, y + r * 0.3, r * 0.5, r * 0.4, 0, 0, TAU); g.fill();
+      }
     });
-    // a bubble: a thin round of light with a bright fleck
+    // a bubble: a round of light with a bright fleck, clear inside
     cell(CELL.bubble, () => {
-      g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 9; g.beginPath(); g.arc(64, 128, 48, 0, TAU); g.stroke();
-      g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.arc(64, 128, 44, 0, TAU); g.fill();
-      g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,0.5)'; g.beginPath(); g.arc(64, 128, 40, 0, TAU); g.fill(); g.globalCompositeOperation = 'source-over';
-      g.fillStyle = '#fff'; g.beginPath(); g.ellipse(48, 150, 12, 8, -0.6, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,1)'; g.lineWidth = 12; g.beginPath(); g.arc(64, 128, 50, 0, TAU); g.stroke();
+      g.fillStyle = '#fff'; g.beginPath(); g.ellipse(46, 152, 14, 9, -0.6, 0, TAU); g.fill();
     });
     // a line of ink: a light touch, swelling in the middle and lifting off at both ends, dry in places
     cell(CELL.line, () => {
@@ -182,10 +175,10 @@ export function fishAtlas() {
 }
 
 // His paint: the atlas, lit by the room, glowing a little in its own colours (the galleries are dark at night). Both
-// faces of every mark are drawn.
+// faces of every mark are drawn. A wash, a blot, an eye or a bubble's rim thins out at its edge in a fine stipple (nothing is
+// blended: a mark is there or not), so that his washes melt into each other; the strokes keep their dry edge.
 export function fishPaint({ glow = 0.72, rough = 1, gone = false } = {}) {
-  const m = new THREE.MeshStandardMaterial({ map: fishAtlas(), vertexColors: true, roughness: rough, metalness: 0, emissive: 0xffffff, emissiveIntensity: glow, alphaTest: 0.42, side: THREE.DoubleSide });
-  m.alphaToCoverage = true;
+  const m = new THREE.MeshStandardMaterial({ map: fishAtlas(), vertexColors: true, roughness: rough, metalness: 0, emissive: 0xffffff, emissiveIntensity: glow, side: THREE.DoubleSide });
   // (gone: the escapee's, which comes apart in specks as it goes home: uGone 0 to 1, as the escape kit's own paint does)
   const u = gone ? (m.userData.u = { uGone: { value: 0 } }) : null;
   m.onBeforeCompile = sh => {
@@ -193,7 +186,7 @@ export function fishPaint({ glow = 0.72, rough = 1, gone = false } = {}) {
     sh.fragmentShader = (u ? 'uniform float uGone;\n' : '') + sh.fragmentShader
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= diffuseColor.rgb;')
       .replace('#include <lights_physical_fragment>', '  { float fr = abs(dot(normalize(normal), normalize(vViewPosition))); float k = mix(0.56, 1.0, smoothstep(0.06, 0.38, fr)); diffuseColor.rgb *= k; totalEmissiveRadiance *= k; }\n#include <lights_physical_fragment>')
-      .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>' + (u ? '\n  if (uGone > 0.0) { vec2 gq = floor(gl_FragCoord.xy / 2.0); if (fract(sin(dot(gq, vec2(12.9898, 78.233))) * 43758.5453) < uGone * 1.02) discard; }' : ''));
+      .replace('#include <alphatest_fragment>', '  { float ci = floor(vMapUv.x * 10.0); if (ci == 1.0 || ci == 4.0 || ci == 5.0 || ci == 8.0) { vec2 bq = mod(floor(gl_FragCoord.xy), 4.0); float bt = (mod(bq.x + bq.y * 2.0, 4.0) * 4.0 + mod(bq.x * 3.0 + bq.y, 4.0) + 0.5) / 16.0; if (diffuseColor.a < 0.04 + 0.9 * bt) discard; } else if (diffuseColor.a < 0.42) discard; }' + (u ? '\n  if (uGone > 0.0) { vec2 gq = floor(gl_FragCoord.xy / 2.0); if (fract(sin(dot(gq, vec2(12.9898, 78.233))) * 43758.5453) < uGone * 1.02) discard; }' : ''));
   };
   m.customProgramCacheKey = () => 'xugu-goldfish' + (u ? '-gone' : '');
   return m;
@@ -272,7 +265,7 @@ function bodyColor(K, x, y, z, R, out) {
     out.set(HEX.ink).lerp(_c1.set(HEX.inkDark), clamp01(y * 0.9 + 0.1)).lerp(_c2.set(HEX.inkPale), clamp01(-y * 1.1));
   } else {
     out.set(HEX.white);
-    if (K.body === 'redhead') out.lerp(_c1.set(HEX.crimson), sm(ramp(z, 0.3, 0.6)) * sm(ramp(y, -0.6, -0.15)));
+    if (K.body === 'redhead') out.lerp(_c1.set(HEX.crimson), sm(ramp(z, 0.28, 0.62)) * (0.8 + 0.2 * sm(ramp(y, -0.7, -0.2))));
     else if (K.body === 'stripe') {
       const s = sm(ramp(y, 0.25, 0.7)) * sm(1 - ramp(Math.abs(x), 0.25, 0.6)) * sm(ramp(z, -0.92, -0.62)), h = sm(ramp(z, 0.45, 0.75)) * sm(ramp(y, -0.55, -0.1));
       out.lerp(_c1.set(HEX.red), Math.max(s, h * 0.9));
@@ -305,16 +298,16 @@ export function makeFish(M, kindName, R) {
   const L2 = K.len / 2, W2 = K.wid / 2, H2 = K.hgt / 2, c = new THREE.Color(), P = [0, 0, 0], N = [0, 0, 0];
   const rest = [], nrm = [];
   const v0 = M.nv;
-  // the form under the washes, a little smaller than they are and a shade darker, so that what shows between them is depth
+  // the form under the washes, a little smaller than they are and almost their colour, so that nothing shows between them
   const NR = 10, NA = 12, core = M.verts((NR + 1) * NA + 2);
   for (let j = 0; j <= NR; j++) for (let i = 0; i < NA; i++) {
     const a = (i / NA) * TAU, zf = 0.985 - 1.97 * j / NR, v = core + j * NA + i;
     skin(K, a, zf, 0.87, P, N); rest.push(...P); nrm.push(...N);
-    M.uvAt(v, CELL.solid, 0, 0); bodyColor(K, P[0] / W2, P[1] / H2, P[2] / L2, R, c); M.tint(v, c, 0.8);
+    M.uvAt(v, CELL.solid, 0, 0); bodyColor(K, P[0] / W2, P[1] / H2, P[2] / L2, R, c); M.tint(v, c, 0.94);
   }
   const tip = core + (NR + 1) * NA, tail0 = tip + 1;
-  rest.push(0, -H2 * 0.05, L2); nrm.push(0, 0, 1); M.uvAt(tip, CELL.solid, 0, 0); bodyColor(K, 0, 0, 1, R, c); M.tint(tip, c, 0.84);
-  rest.push(0, 0, -L2); nrm.push(0, 0, -1); M.uvAt(tail0, CELL.solid, 0, 0); bodyColor(K, 0, 0, -1, R, c); M.tint(tail0, c, 0.84);
+  rest.push(0, -H2 * 0.05, L2); nrm.push(0, 0, 1); M.uvAt(tip, CELL.solid, 0, 0); bodyColor(K, 0, 0, 1, R, c); M.tint(tip, c, 0.94);
+  rest.push(0, 0, -L2); nrm.push(0, 0, -1); M.uvAt(tail0, CELL.solid, 0, 0); bodyColor(K, 0, 0, -1, R, c); M.tint(tail0, c, 0.94);
   for (let j = 0; j < NR; j++) for (let i = 0; i < NA; i++) { const a = core + j * NA + i, b = core + j * NA + (i + 1) % NA, d = a + NA, e = b + NA; M.tri(a, d, b); M.tri(b, d, e); }
   for (let i = 0; i < NA; i++) { M.tri(tip, core + i, core + (i + 1) % NA); M.tri(tail0, core + NR * NA + (i + 1) % NA, core + NR * NA + i); }
   // his washes over it: soft-edged pools of the body's colour laid along it, overlapping, a little darker where each dried,
@@ -338,7 +331,7 @@ export function makeFish(M, kindName, R) {
     skin(K, a0, zf, 1.0, P, N);
     const col = bodyColor(K, P[0] / W2, P[1] / H2, P[2] / L2, R, c).clone();
     // its size, in the form's own terms: so far round it (radians) and so far along it (of its half length)
-    const big = 1 - 0.4 * Math.abs(zf) ** 2, da = (K.slim ? 0.9 : 0.78) * (0.8 + R() * 0.4) * big, dz = (K.slim ? 0.55 : 0.5) * (0.8 + R() * 0.4) * big, tw = (R() - 0.5) * 0.5;
+    const big = 1 - 0.4 * Math.abs(zf) ** 2, da = (K.slim ? 1.0 : 1.05) * (0.8 + R() * 0.4) * big, dz = (K.slim ? 0.62 : 0.66) * (0.8 + R() * 0.4) * big, tw = (R() - 0.5) * 0.5;
     const lift = 1 + (K.slim ? 0.03 : 0.025) + R() * 0.025;
     M.patch(CELL.wash, col, PN);
     for (let j = 0; j <= PN; j++) for (let i = 0; i <= PN; i++) {
@@ -347,33 +340,24 @@ export function makeFish(M, kindName, R) {
       skin(K, aa, zz, lift, Q, QN); rest.push(...Q); nrm.push(...QN);
     }
   }
-  // the line of the gill behind each eye: a light touch of his ink, curved down the side of the head
-  for (const sd of [-1, 1]) for (let i = 0; i < 2; i++) {
-    const zf = 0.34 - i * 0.04, a = sd > 0 ? 0.15 - i * 0.55 : PI - 0.15 + i * 0.55;
-    skin(K, a, zf, 1.0, P, N);
-    const T2 = [-N[1] * sd, N[0] * sd, 0], tl = Math.hypot(T2[0], T2[1]) || 1; T2[0] /= tl; T2[1] /= tl;
-    const B2 = [N[1] * T2[2] - N[2] * T2[1], N[2] * T2[0] - N[0] * T2[2], N[0] * T2[1] - N[1] * T2[0]];
-    const lift = K.slim ? 0.004 : 0.009;
-    card(CELL.line, P[0] + N[0] * lift, P[1] + N[1] * lift, P[2] + N[2] * lift, N, B2, T2, K.hgt * 0.04, K.hgt * 0.3, c.set(K.body === 'ink' ? HEX.inkDark : K.body === 'redhead' ? '#9c3438' : '#b9ada2'));
-  }
   // the mouth: a small round of pink at the front of the blunt head
   card(CELL.wash, 0, -H2 * 0.1, L2 * 0.985, [0, 0, 1], [1, 0, 0], [0, 1, 0], K.len * 0.045, K.len * 0.036, c.set(K.slim ? HEX.inkPale : HEX.mouth));
-  // the eyes: a telescope's stand out from each side of the broad head, a round of his orange with a dot of ink looking
-  // out; the little one's are only a dot each side
+  // the eyes: his are small dabs of red-orange at the front of the head, standing out a little either side (a telescope's);
+  // the little one's are only a dot each side
   if (K.eyes) {
-    const er = K.len * 0.078, ex = W2 * 0.9, ey = H2 * 0.18, ez = L2 * 0.5, NE = 8, NEr = 5;
+    const er = K.len * 0.056, ex = W2 * 0.74, ey = H2 * 0.2, ez = L2 * 0.66, NE = 8, NEr = 5;
     for (const sd of [-1, 1]) {
       const b = M.verts(NE * (NEr + 1));
       for (let j = 0; j <= NEr; j++) for (let i = 0; i < NE; i++) {
         const th = (j / NEr) * PI, ph = (i / NE) * TAU, nx = Math.cos(th), ny = Math.sin(th) * Math.cos(ph), nz = Math.sin(th) * Math.sin(ph);
         rest.push(sd * (ex + nx * er * 0.9), ey + ny * er * 0.92, ez + nz * er); nrm.push(sd * nx, ny, nz);
-        const v = b + j * NE + i; M.uvAt(v, CELL.solid, 0, 0); M.tint(v, c.set(HEX.eye).lerp(_c1.set(HEX.coral), 0.4 + 0.3 * (1 - nx)), 0.95);
+        const v = b + j * NE + i; M.uvAt(v, CELL.solid, 0, 0); M.tint(v, c.set(HEX.eye).lerp(_c1.set(HEX.red), 0.3 + 0.3 * nx), 0.95);
       }
       for (let j = 0; j < NEr; j++) for (let i = 0; i < NE; i++) { const a = b + j * NE + i, bb = b + j * NE + (i + 1) % NE; if (sd > 0) { M.tri(a, a + NE, bb); M.tri(bb, a + NE, bb + NE); } else { M.tri(a, bb, a + NE); M.tri(bb, bb + NE, a + NE); } }
       const n = [sd * 0.94, 0.15, 0.3], nl = Math.hypot(...n); n[0] /= nl; n[1] /= nl; n[2] /= nl;
-      card(CELL.eye, sd * (ex + er * 0.9 + 0.002), ey + er * 0.1, ez + er * 0.2, n, [0, 0, -sd], [0, 1, 0], er * 0.92, er * 0.92, c.set(0xffffff), -0.5, 0.5);
+      card(CELL.eye, sd * (ex + er * 0.9 + 0.002), ey + er * 0.1, ez + er * 0.2, n, [0, 0, -sd], [0, 1, 0], er * 1.1, er * 1.1, c.set(0xffffff), -0.5, 0.5);
     }
-  } else for (const sd of [-1, 1]) card(CELL.eye, sd * (W2 * 0.68 + 0.002), H2 * 0.22, L2 * 0.58, [sd, 0, 0], [0, 0, -sd], [0, 1, 0], K.len * 0.05, K.len * 0.05, c.setRGB(0.3, 0.28, 0.27), -0.5, 0.5);
+  } else for (const sd of [-1, 1]) card(CELL.wash, sd * (W2 * 0.68 + 0.002), H2 * 0.22, L2 * 0.58, [sd, 0, 0], [0, 0, -sd], [0, 1, 0], K.len * 0.05, K.len * 0.06, c.setRGB(0.24, 0.23, 0.22), -0.6, 0.6);
   F.rigid = { v0, n: M.nv - v0, rest: new Float32Array(rest), nrm: new Float32Array(nrm) };
   // the strokes that move: the double tail, two fans spread to either side and a little down (the little one's tail is
   // single, forked up and down); the paired fins under the body, the anal fins, the dorsal fin along the back
@@ -394,7 +378,7 @@ export function makeFish(M, kindName, R) {
     finStroke('pel', sd, [sd * W2 * 0.22, -H2 * 0.78, -L2 * 0.08], [sd * 0.4, -0.72, -0.56], K.len * 0.3, K.len * 0.17, fin, finTip);
     if (!K.slim) finStroke('pel', sd, [sd * W2 * 0.1, -H2 * 0.62, -L2 * 0.62], [sd * 0.25, -0.62, -0.74], K.len * 0.26, K.len * 0.15, fin, finTip);
   }
-  for (let i = 0; i < (K.slim ? 2 : 4); i++) finStroke('dor', 0, [0, H2 * (0.86 - i * 0.06), L2 * (0.12 - i * 0.2)], [0, 0.62, -0.78], K.len * (0.36 - i * 0.04), K.len * 0.2, fin, finTip);
+  for (let i = 0; i < 2; i++) finStroke('dor', 0, [0, H2 * (0.86 - i * 0.08), L2 * (0.0 - i * 0.26)], [0, 0.42, -0.9], K.len * (0.26 - i * 0.05), K.len * 0.16, fin, finTip);
   F.mouth = 0;
   return F;
 }
@@ -521,7 +505,7 @@ const T = {
   leaf: 3.0, nose: [4.9, 5.55, 6.15], land: 6.75, gather: 7.0, free: 9.4,
 };
 const ORDER = ['stripe', 'little', 'crown', 'coral'];      // (the order they come out in)
-const TUFT = { u: -0.2, out: 1.15, h: 0.33 };                  // (the tuft of weed the leaf settles on)
+const TUFT = { u: -0.2, out: 1.15, h: 0.42 };                  // (the tuft of weed the leaf settles on)
 const SIZE = 1.2;                                     // (his fish, a little larger than life, so they read at a toy's height)
 const _p = new THREE.Vector3(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _w = new THREE.Vector3();
 const SWIM = { ph: 0, amp: 0, curl: 0, flare: 1, fin: 0.3, k: 1 };
@@ -529,12 +513,12 @@ const SWIM = { ph: 0, amp: 0, curl: 0, flare: 1, fin: 0.3, k: 1 };
 lifeFor(46472, {
   title: /^Wisteria and Goldfish/,
   word: 'ease',
-  stage: { out: 2.0, half: 1.3, cam: { dist: 3.0, side: 0.3, height: 1.2, fov: 60, lookU: 0.0, lookOut: 0.8, lookH: 0.95, floorOut: 1.2 } },
+  stage: { out: 2.0, half: 1.3, cam: { dist: 3.0, side: 0.3, height: 1.2, fov: 60, lookU: 0.0, lookOut: 0.8, lookH: 0.85, floorOut: 1.2 } },
   wake: 2, ret: 2.2,
 
   build(L) {
     const R = L.rand;
-    const M = this.M = new Marks(5600, 14000);
+    const M = this.M = new Marks(7200, 21000);
     // the fish
     this.fish = ORDER.map(k => makeFish(M, k, R));
     // where things are: u along the wall from the picture's middle, out from it, h above the floor (into a Vector3)
@@ -551,39 +535,54 @@ lifeFor(46472, {
 
   // ---------------------------------------------------------------- his water weeds: long grey-green strokes
   buildWeeds(L, M, R) {
-    const cols = ['#8e9b8c', '#7b8a80', '#9fab9b', '#6b7a72', '#94a39b', '#83958f'].map(h => new THREE.Color(h));
-    const tipC = new THREE.Color('#b9bcaa');
+    const cols = ['#6f7a5e', '#67735a', '#7a8366', '#5f6b55', '#737c61', '#6a755f'].map(h => new THREE.Color(h));
+    const tipC = new THREE.Color('#9c9d84');
     this.weeds = [];
-    const plant = (u, out, h, lean) => {
-      const c = cols[Math.floor(R() * cols.length)];
-      this.weeds.push({ u, out, h, w: 0.016 + R() * 0.012, lean, bend: (R() - 0.5) * 0.5, ph: R() * TAU, born: T.weeds + R() * 0.9, b: M.ribbon(CELL.weed, 5, c, c.clone().lerp(tipC, 0.55)), n: 5 });
+    const plant = (u, out, h, lean, c0, w0 = 0.009) => {
+      const c = c0 || cols[Math.floor(R() * cols.length)];
+      this.weeds.push({ u, out, h, w: w0 + R() * 0.009, lean, bend: (R() - 0.5) * 0.5, ph: R() * TAU, born: T.weeds + R() * 0.9, b: M.ribbon(CELL.weed, 5, c, c.clone().lerp(tipC, 0.5)), n: 5, gv: 0, sw: 0, cw: 0, cp: 0, g: 0 });
     };
-    // two stands either side of the swim, in tufts, thinning towards the middle; a few low ones near the wall and in front
-    for (const sd of [-1, 1]) for (let tuft = 0; tuft < 7; tuft++) {
-      const tu = sd * (0.68 + R() * 0.62), to = 0.12 + R() * 1.85, n = 3 + Math.floor(R() * 3), th = 0.3 + R() * 0.42;
-      for (let i = 0; i < n; i++) plant(tu + (R() - 0.5) * 0.12, to + (R() - 0.5) * 0.1, th * (0.6 + R() * 0.5), sd * (0.05 + R() * 0.2) + (R() - 0.5) * 0.2);
+    // two broad beds either side of the swim, in tufts of many fine strokes, thinning towards the middle; low ones near the
+    // wall and in front
+    for (const sd of [-1, 1]) for (let tuft = 0; tuft < 9; tuft++) {
+      const tu = sd * (0.6 + R() * 0.75), to = 0.1 + R() * 1.9, n = 6 + Math.floor(R() * 5), th = 0.3 + R() * 0.42;
+      for (let i = 0; i < n; i++) plant(tu + (R() - 0.5) * 0.2, to + (R() - 0.5) * 0.16, th * (0.55 + R() * 0.55), sd * (0.05 + R() * 0.2) + (R() - 0.5) * 0.3);
     }
-    for (let i = 0; i < 6; i++) plant((R() - 0.5) * 1.0, 0.06 + R() * 0.16, 0.12 + R() * 0.14, (R() - 0.5) * 0.4);
-    // and one tuft out in the swim, where the leaf will come to rest on its tips: these give a little under its weight
-    for (let i = 0; i < 7; i++) { plant(TUFT.u + (R() - 0.5) * 0.12, TUFT.out + (R() - 0.5) * 0.1, TUFT.h * (0.86 + R() * 0.2), (R() - 0.5) * 0.25); this.weeds[this.weeds.length - 1].tuft = true; }
-    for (let i = 0; i < 7; i++) plant(-0.55 + R() * 0.85, 1.45 + R() * 0.45, 0.08 + R() * 0.12, (R() - 0.5) * 0.4);
-    // and the soft blue-green touches among them, small leaves on the weeds
-    const bc = ['#9fb6ad', '#93aca5', '#abbfb3'].map(h => new THREE.Color(h));
+    for (let i = 0; i < 10; i++) plant((R() - 0.5) * 1.1, 0.06 + R() * 0.18, 0.12 + R() * 0.14, (R() - 0.5) * 0.4);
+    // and one tuft out in the swim, darker and thicker, where the leaf will come to rest on its tips: these give a little
+    // under its weight
+    const tc = [new THREE.Color('#4c5744'), new THREE.Color('#56614b'), new THREE.Color('#47513f')];
+    for (let i = 0; i < 13; i++) { plant(TUFT.u + (R() - 0.5) * 0.16, TUFT.out + (R() - 0.5) * 0.12, TUFT.h * (0.86 + R() * 0.2), (R() - 0.5) * 0.3, tc[i % 3], 0.014); this.weeds[this.weeds.length - 1].tuft = true; }
+    for (let i = 0; i < 10; i++) plant(-0.6 + R() * 0.95, 1.45 + R() * 0.45, 0.08 + R() * 0.12, (R() - 0.5) * 0.4);
+    // and the soft blue-green washes among them, low on the weeds
+    const bc = ['#7a9080', '#83978a', '#8c9f8f'].map(h => new THREE.Color(h));
     this.blots = [];
-    for (let i = 0; i < 18; i++) {
-      const w = this.weeds[Math.floor(R() * this.weeds.length)];
-      this.blots.push({ w, q: 0.3 + R() * 0.55, s: 0.018 + R() * 0.016, a: (R() - 0.5) * 2.4, tip: 0.3 + R() * 0.6, ph: R() * TAU, b: M.quad(CELL.wash, bc[i % 3]) });
+    const bed = this.weeds.filter(w => !w.tuft);
+    for (let i = 0; i < 40; i++) {
+      const w = bed[Math.floor(R() * bed.length)];
+      this.blots.push({ w, q: 0.1 + R() * 0.45, s: 0.06 + R() * 0.045, a: (R() - 0.5) * 2.4, tip: 0.3 + R() * 0.6, ph: R() * TAU, b: M.quad(CELL.blot, bc[i % 3]) });
     }
+  },
+  // a point up a weed (q, 0 at the root to 1 at the tip, of its grown length) as it is posed this frame, into o
+  weedPt(L, w, q, o) {
+    const hq = q * w.g, y = hq * (w.h - w.gv * q * q), off = w.lean * y + w.bend * y * hq + w.sw * hq * hq + w.cw * Math.sin(w.cp - q * 2.4) * hq;
+    return o.set(w.x + L.tx * off, w.y + y, w.z + L.tz * off);
   },
 
   // ---------------------------------------------------------------- the leaf, and a few florets of the wisteria
   buildLeaf(L, M, R) {
-    this.leaf = { b: M.quad(CELL.leaf, new THREE.Color(1, 1, 1)), s: 0.26, p: new THREE.Vector3() };
+    this.leaf = { b: M.quad(CELL.leaf, new THREE.Color(1, 1, 1)), s: 0.4, p: new THREE.Vector3() };
+    this._ls = { tilt: 0, spin: 0, roll: 0 };
     this.florets = [];
     // bubbles: a few from each mouth that touches the leaf, and from the fish going round it on the weed
     this.bubbles = [];
-    for (let i = 0; i < 15; i++) this.bubbles.push({ b: M.quad(CELL.bubble, new THREE.Color(0.92, 0.96, 1.0), -0.5, 0.5), s: 0.009 + R() * 0.008, ph: R() * TAU, dx: (R() - 0.5) * 0.05, dz: (R() - 0.5) * 0.05, t0: 0, o: new THREE.Vector3() });
-    for (let i = 0; i < 4; i++) this.florets.push({ b: M.quad(CELL.floret, new THREE.Color(1, 1, 1), -0.6, 0.6), s: 0.042 + R() * 0.012, t0: T.leaf + 0.5 + i * 0.45, ph: R() * TAU, u0: 0.5 + R() * 0.06, du: (R() - 0.5) * 0.5, out1: 0.8 + R() * 0.8, land: 0 });
+    for (let i = 0; i < 15; i++) this.bubbles.push({ b: M.quad(CELL.bubble, new THREE.Color(0.92, 0.96, 1.0), -0.5, 0.5), s: 0.022 + R() * 0.01, ph: R() * TAU, dx: (R() - 0.5) * 0.05, dz: (R() - 0.5) * 0.05, t0: 0, o: new THREE.Vector3() });
+    // (each floret comes down beside the frame's right side and catches on a weed of the bed there, and hangs from it)
+    const hang = this.weeds.filter(w => w.u > 0.55 && !w.tuft && w.h > 0.26);
+    for (let i = 0; i < 5; i++) this.florets.push({ b: M.quad(CELL.floret, new THREE.Color(1, 1, 1)), s: 0.03 + R() * 0.008, t0: T.leaf + 0.5 + i * 0.4, ph: R() * TAU, u0: R(), w: hang[Math.floor(R() * hang.length)], q: 0.62 + R() * 0.3 });
+    // and each fish's own trail of bubbles, from its mouth as it goes: five at a time
+    this.trail = [];
+    for (let i = 0; i < 20; i++) this.trail.push({ b: M.quad(CELL.bubble, new THREE.Color(0.92, 0.96, 1.0), -0.5, 0.5), s: 0.025 + R() * 0.012, ph: R() * TAU, dx: (R() - 0.5) * 0.04, dz: (R() - 0.5) * 0.04, o: new THREE.Vector3(), tb: -99 });
   },
 
   // ---------------------------------------------------------------- the ways they go
@@ -595,9 +594,9 @@ lifeFor(46472, {
       [T.leaf, side - 0.02, -L.wall - 0.04, H + 0.48],
       [T.leaf + 0.5, side - 0.08, 0.16, H + 0.38],
       [T.leaf + 1.1, side + 0.05, 0.5, H + 0.1],
-      [T.nose[0], -0.38, 0.85, 0.86],
-      [T.nose[1], -0.3, 1.0, 0.67],
-      [T.nose[2], -0.24, 1.1, 0.5],
+      [T.nose[0], -0.38, 0.85, 0.95],
+      [T.nose[1], -0.3, 1.0, 0.8],
+      [T.nose[2], -0.24, 1.1, 0.62],
       [T.land, TUFT.u, TUFT.out, TUFT.h + 0.02],
     ];
     this.leafTrack = track(lk.map(k => [k[0], k[1], k[3], k[2]]));      // (u, h, out)
@@ -613,7 +612,7 @@ lifeFor(46472, {
       for (let i = 0; i <= n; i++) {
         const a = a0 + dir * (i / n) * TAU, rr = r * (1 + 0.18 * Math.sin(i * 1.7 + a0)), hh = h + 0.08 * Math.sin(i * 2.1 + a0);
         const pt = [t0 + (i / n) * P, 0.1 + Math.cos(a) * rr * 1.2, 1.45 + Math.sin(a) * rr * 0.75, hh];
-        if (i === dip) { pt[1] = leafAt.x + Math.cos(a) * 0.24; pt[2] = leafAt.y + Math.sin(a) * 0.18; pt[3] = TUFT.h + 0.02; }
+        if (i === dip) { pt[1] = leafAt.x + Math.cos(a) * 0.46; pt[2] = leafAt.y + Math.sin(a) * 0.36; pt[3] = TUFT.h - 0.02; }
         out.push(pt);
       }
       out[n] = [t0 + P, out[0][1], out[0][2], out[0][3]];
@@ -621,21 +620,21 @@ lifeFor(46472, {
     };
     const tr = (keys, from) => track(keys.map(k => [k[0], k[1], k[3], k[2]]), from);      // (stored u, h, out)
     // round the leaf on its tuft, all four the same way, a quarter of the ring apart: from t0 to the end of it
-    const W0 = 1.0, ringR = 0.27;
-    const round = (a0, t0) => { const out = []; for (let tt = t0; tt < F - 0.3; tt += 0.42) { const a = a0 - W0 * (tt - T.gather); out.push([tt, leafAt.x + Math.cos(a) * ringR * 1.1, leafAt.y + Math.sin(a) * ringR * 0.85, TUFT.h + 0.01 + 0.03 * Math.sin(tt * 2.3 + a0)]); } return out; };
+    const W0 = 1.0, ringR = 0.42;
+    const round = (a0, t0) => { const out = []; for (let tt = t0; tt < F - 0.3; tt += 0.42) { const a = a0 - W0 * (tt - T.gather); out.push([tt, leafAt.x + Math.cos(a) * ringR * 1.1, leafAt.y + Math.sin(a) * ringR * 0.85, TUFT.h - 0.03 + 0.03 * Math.sin(tt * 2.3 + a0)]); } return out; };
     const F = T.free;
     const keys = {
       // the lead: out first, round to the right and out towards you, then in along under the falling leaf to nose it
-      stripe: [...emerge(T.out[0], 0.04), [2.5, 0.5, 1.2, 0.58], [3.3, 0.6, 1.75, 0.55], [4.1, 0.25, 1.7, 0.62], at(T.nose[0] - 0.5, 0.32, 0.03, -0.12), at(T.nose[0], 0.1, 0.0, -0.04),
+      stripe: [...emerge(T.out[0], 0.04), [2.5, 0.5, 1.2, 0.58], [3.3, 0.6, 1.75, 0.55], [4.1, 0.25, 1.7, 0.62], at(T.nose[0] - 0.5, 0.5, 0.04, -0.05), at(T.nose[0], 0.26, 0.02, -0.02),
         [T.nose[0] + 0.75, -0.62, 1.4, 0.52], ...round(0, T.gather - 0.3), ...loop(F, 0.4, 0.55, 0.52, 1, 3)],
       // the little dark one, close beside the lead as in the picture, and quicker
-      little: [...emerge(T.out[1], 0.14), [2.6, 0.6, 1.05, 0.5], [3.3, 0.78, 1.6, 0.45], [4.1, 0.3, 1.85, 0.5], [5.0, -0.1, 1.75, 0.42], at(T.nose[2] - 0.4, 0.04, 0.26, -0.08), at(T.nose[2], 0.01, 0.075, -0.01),
+      little: [...emerge(T.out[1], 0.14), [2.6, 0.6, 1.05, 0.5], [3.3, 0.78, 1.6, 0.45], [4.1, 0.3, 1.85, 0.5], [5.0, -0.1, 1.75, 0.42], at(T.nose[2] - 0.4, 0.05, 0.32, -0.06), at(T.nose[2], 0.02, 0.1, -0.02),
         ...round(PI * 1.5, T.gather - 0.1), ...loop(F, -0.9, 0.42, 0.44, -1, 2)],
       // the one with the crimson head, round the left, and in from that side
-      crown: [...emerge(T.out[2], -0.12), [3.1, -0.6, 1.1, 0.6], [3.9, -0.78, 1.55, 0.55], [4.5, -0.66, 1.3, 0.55], at(T.nose[1] - 0.5, -0.32, 0.04, -0.1), at(T.nose[1], -0.1, 0.02, -0.03),
+      crown: [...emerge(T.out[2], -0.12), [3.1, -0.6, 1.1, 0.6], [3.9, -0.78, 1.55, 0.55], [4.5, -0.66, 1.3, 0.55], at(T.nose[1] - 0.5, -0.5, 0.04, -0.05), at(T.nose[1], -0.26, 0.02, -0.02),
         [T.nose[1] + 0.7, 0.2, 1.4, 0.45], ...round(PI * 0.5, T.gather - 0.1), ...loop(F, 2.4, 0.5, 0.5, 1, 4)],
       // the white one with coral fins, last out, wide and slow; it comes to the leaf last
-      coral: [...emerge(T.out[3], -0.02), [3.4, 0.35, 1.0, 0.7], [4.2, 0.8, 1.45, 0.62], [5.1, 0.5, 1.9, 0.58], [5.9, 0.0, 1.8, 0.5], [6.6, ...ring(1.9, 0.42, 0.26)],
+      coral: [...emerge(T.out[3], -0.02), [3.4, 0.35, 1.0, 0.7], [4.2, 0.8, 1.45, 0.62], [5.1, 0.5, 1.9, 0.58], [5.9, 0.0, 1.8, 0.5], [6.6, ...ring(1.9, 0.55, TUFT.h - 0.05)],
         ...round(PI, T.gather + 0.1), ...loop(F, 1.3, 0.62, 0.6, -1, 5)],
     };
     this.tracks = ORDER.map(k => { const ks = keys[k], from = ks.findIndex(q => q[0] === F); return tr(ks, from); });
@@ -646,7 +645,7 @@ lifeFor(46472, {
     // (each bubble's moment and where it starts: three at each touch of the leaf, the rest from the fish going round it)
     this.bubbles.forEach((b, i) => {
       if (i < 9) { const tn = T.nose[Math.floor(i / 3)] + (i % 3) * 0.16; b.t0 = tn; b.lead = i < 3; lp(T.nose[Math.floor(i / 3)], _b); this.W(_b.x, _b.y, _b.z - 0.03, b.o); }
-      else { const k = i - 9, a = [0.25, 2.9, -1.45, 0.95][k % 4]; b.lead = k % 4 === 0; b.t0 = T.gather + 1.0 + k * 0.42; this.W(leafAt.x + Math.cos(a) * 0.12, leafAt.y + Math.sin(a) * 0.12, TUFT.h, b.o); }
+      else { const k = i - 9, a = [0.25, 2.9, -1.45, 0.95][k % 4]; b.lead = k % 4 === 0; b.t0 = T.gather + 1.0 + k * 0.42; this.W(leafAt.x + Math.cos(a) * 0.36, leafAt.y + Math.sin(a) * 0.3, TUFT.h - 0.02, b.o); }
     });
   },
 
@@ -659,11 +658,12 @@ lifeFor(46472, {
     // the see-saw of a leaf going down through water: side to side, tipping as it goes
     const ss = landed ? 0 : Math.sin((t - T.leaf) * 2.1) * (1 - fall * 0.6), calm = L.calm ? 0.5 : 1;
     this.W(_a.x + ss * 0.07 * calm, _a.z, Math.max(0.012, _a.y + bump - this.give(t)), o);
-    // (it goes down face out to the room, tipping to and fro, and lies down flat as it reaches the floor)
+    // (it goes down face out to the room, tipping to and fro, and settles on the tuft tipped back a little, still towards you)
     const lie = sm(ramp(t, T.land - 0.5, T.land));
     // (and at rest, turned slowly round by the fish going round it)
     const turned = 0.3 * Math.max(0, Math.min(t, T.free) - T.gather) * calm;
-    return { tilt: (0.95 + ss * 0.35 * calm) * (1 - lie), spin: (t - T.leaf) * 0.3 * calm + spin + turned, roll: ss * 0.3 * calm * (1 - lie) };
+    const st = this._ls; st.tilt = (0.95 + ss * 0.35 * calm) * (1 - lie) + 0.6 * lie; st.spin = (t - T.leaf) * 0.3 * calm * (1 - 0.7 * lie) + spin * (1 - 0.8 * lie) + turned; st.roll = ss * 0.3 * calm * (1 - lie);
+    return st;
   },
   // how far the leaf has pressed the tuft down, at t (it lands, sinks a little, bobs once and rests)
   give(t) { if (t < T.land) return 0; const x = t - T.land; return 0.035 * (1 - Math.exp(-x * 5)) + 0.012 * Math.exp(-x * 2.5) * Math.sin(x * 9); },
@@ -712,9 +712,11 @@ lifeFor(46472, {
       // (the stroke turned to face the eye about its own length: a weed is seen from any side as his stroke)
       let ax = cam.x - _p.x, az = cam.z - _p.z; const al = Math.hypot(ax, az) || 1; ax /= al; az /= al;
       const sx = -az, sz = ax;
-      w.sw = (0.05 * Math.sin(L.t * 0.9 * cur + w.ph + w.u * 1.3) + 0.025 * Math.sin(L.t * 1.7 * cur + w.ph * 2)) * cur * (w.h / 0.5);
+      w.sw = (0.06 * Math.sin(L.t * 0.9 * cur + w.ph + w.u * 1.3) + 0.025 * Math.sin(L.t * 1.7 * cur + w.ph * 2)) * cur * (w.h / 0.5);
+      // (and the current: a slow wave running through the beds along the wall, each stroke rippling up its length)
+      w.cp = L.t * 1.5 * cur - w.u * 2.4 + w.out * 0.8; w.cw = 0.05 * cur * (w.h / 0.5); w.gv = w.tuft ? this.give(tl) : 0;
       for (let j = 0; j <= w.n; j++) {
-        const q = j / w.n, hq = q * g, y = hq * (w.h - (w.tuft ? this.give(tl) * q * q : 0)), off = w.lean * y + w.bend * y * hq + w.sw * hq * hq, hw = w.w * 0.5 * (1 - 0.7 * q) * (0.4 + 0.6 * g);
+        const q = j / w.n, hq = q * g, y = hq * (w.h - w.gv * q * q), off = w.lean * y + w.bend * y * hq + w.sw * hq * hq + w.cw * Math.sin(w.cp - q * 2.4) * hq, hw = w.w * 0.5 * (1 - 0.7 * q) * (0.4 + 0.6 * g);
         const x = _p.x + L.tx * off, z = _p.z + L.tz * off;
         const yy = _p.y + (j === 0 ? -0.012 : y);
         M.put(w.b + j * 2, x - sx * hw, yy, z - sz * hw); M.put(w.b + j * 2 + 1, x + sx * hw, yy, z + sz * hw);
@@ -726,21 +728,23 @@ lifeFor(46472, {
       const b = this.blots[bi];
       const w = b.w, g = w.g;
       if (!(g > 0.05) || b.q > g) { M.hide(b.b, 4); continue; }
-      const y = b.q * w.h, off = w.lean * y + w.bend * y * b.q + w.sw * b.q * b.q, s = b.s * sm(clamp01((g - b.q) * 4));
-      const cx = w.x + L.tx * off, cy = w.y + y, cz = w.z + L.tz * off;
+      const s = b.s * sm(clamp01((g - b.q) * 4)); this.weedPt(L, w, b.q, _p);
+      const cx = _p.x, cy = _p.y, cz = _p.z;
       // (a little leaf out to one side of the stem, tipped up, turning a little in the current)
       const a = b.a + 0.25 * Math.sin(L.t * 1.1 * cur + b.ph), ca = Math.cos(a), sa = Math.sin(a);
       _a.set(L.tx * ca + L.nx * sa, b.tip, L.tz * ca + L.nz * sa).normalize(); _b.set(-_a.z, 0, _a.x).normalize();
       const px = cx + _a.x * s * 1.1, py = cy + _a.y * s * 1.1, pz = cz + _a.z * s * 1.1;
       for (let q = 0; q < 4; q++) { const sx = q === 1 || q === 2 ? 1 : -1, tq = q < 2 ? -1 : 1; M.put(b.b + q, px + _b.x * sx * s * 0.55 + _a.x * tq * s, py + _b.y * sx * s * 0.55 + _a.y * tq * s, pz + _b.z * sx * s * 0.55 + _a.z * tq * s); M.norm(b.b + q, 0, 1, 0); }
     }
+    // (the bubbles' own clock: on the way home no more are made, and those already going up go on up and are gone)
+    const tB = back ? t + L.ret * this.retDurOf(L) : t;
     // ---- the leaf and the florets (on the way home they rise back up the way they came, and behind the frame)
     const lp = this.poseLeaf(L, tl, 1);
     for (let fi = 0; fi < this.florets.length; fi++) this.poseFloret(L, this.florets[fi], tl);
     for (let bi = 0, BN = this.bubbles.length; bi < BN; bi++) {
       const b = this.bubbles[bi];
-      const x = t - b.t0, life = 2.2;
-      if (x < 0 || x > life || back || (loose && b.lead)) { M.hide(b.b, 4); continue; }
+      const x = tB - b.t0, life = 2.2;
+      if (x < 0 || x > life || ph === 'after' || (back && b.t0 > t) || (loose && b.lead)) { M.hide(b.b, 4); continue; }
       // rising, wobbling, a little bigger as they go, gone at the end
       const s = b.s * (0.6 + 0.5 * x / life) * (1 - sm(ramp(x, life - 0.3, life)));
       _p.set(b.o.x + b.dx * x + 0.008 * Math.sin(x * 9 + b.ph), b.o.y + 0.09 * x + 0.02 * x * x, b.o.z + b.dz * x + 0.008 * Math.cos(x * 8 + b.ph));
@@ -757,6 +761,24 @@ lifeFor(46472, {
     }
     if (lp && ns < 6) { const h = lp.y - L.y; sh.set(ns++, lp.x, lp.z, 0.07, 0.18 * clamp01(1 - h / 0.8) * (back ? 1 - r : 1)); }
     sh.count = ns;
+    // ---- each fish's trail of bubbles: one from its mouth every half second or so, going up wobbling, a little bigger as
+    // they go (worked from t: each slot's bubble left the fish when it was there)
+    const TP = calm ? 0.9 : 0.65, TL = 2.6;
+    for (let i = 0; i < 4; i++) {
+      const ph0 = i * 0.21, now = Math.floor((t - ph0) / TP), Kl = this.fish[i].K.len * SIZE * 0.55;
+      for (let m = 0; m < 5; m++) {
+        const b = this.trail[i * 5 + m], tb = (now - m) * TP + ph0, x = tB - tb;
+        if (ph === 'after' || tb < T.out[i] + 0.7 || x > TL || (loose && i === 0)) { M.hide(b.b, 4); continue; }
+        if (b.tb !== tb) {
+          b.tb = tb; this.tracks[i].at(tb, _a, _v); this.W(_a.x, _a.z, _a.y, b.o);
+          const fx = L.tx * _v.x + L.nx * _v.z, fz = L.tz * _v.x + L.nz * _v.z, fl = Math.hypot(fx, fz);
+          if (fl > 0.02) { b.o.x += fx / fl * Kl; b.o.z += fz / fl * Kl; }
+        }
+        const sz = b.s * (0.7 + 0.45 * x / TL) * (1 - sm(ramp(x, TL - 0.4, TL))) * sm(clamp01(x / 0.2));
+        _p.set(b.o.x + b.dx * x + 0.014 * Math.sin(x * 5 + b.ph), b.o.y + 0.08 * x + 0.025 * x * x, b.o.z + b.dz * x + 0.014 * Math.cos(x * 4.4 + b.ph));
+        for (let q = 0; q < 4; q++) { const sx = q === 1 || q === 2 ? 1 : -1, tq = q < 2 ? -1 : 1; M.put(b.b + q, _p.x + (rx * sx + ux * tq) * sz, _p.y + (ry * sx + uy * tq) * sz, _p.z + (rz * sx + uz * tq) * sz); M.norm(b.b + q, -ce[8], -ce[9], -ce[10]); }
+      }
+    }
     M.flush();
     // ---- sound: a soft plip as each fish noses the leaf; nothing else but the water
     if (v && showing) {
@@ -803,18 +825,23 @@ lifeFor(46472, {
   },
   retDurOf(L) { return L.retDur || 2.2; },
 
-  // a floret of the wisteria, out from behind the frame's right side, turning over and over down through the water
+  // a floret of the wisteria, out from behind the frame's right side, turning over and over down through the water, until
+  // it catches on a weed of the bed there and hangs from it, swaying with it (it never lies on the floor)
   poseFloret(L, f, t) {
     const M = this.M;
-    if (t < f.t0) { M.hide(f.b, 4); return; }
-    const x = t - f.t0, H = L.rail - L.y, D = 3.4, q = clamp01(x / D), e = ease.out(q);
-    const u = L.hw + L.fw + 0.1 + f.u0 * 0.1 + f.du * e, out = -L.wall + (f.out1 + L.wall) * ease.out(clamp01(x / 1.2)), h = Math.max(0.008, (H + 0.75) * (1 - ease.inOut(q)) + 0.008);
-    this.W(u + 0.03 * Math.sin(x * 2.2 + f.ph) * (1 - q), out, h, _p);
-    // (its face to the eye, turning in its own plane and fluttering edge-on now and then; flat when it is down)
-    const ce = L.k.G.camera.matrixWorld.elements, down = q >= 1, sp = L.calm ? 0.5 : 1, a = down ? f.ph : x * 1.9 * sp + f.ph, fl = down ? 1 : 0.35 + 0.65 * Math.abs(Math.cos(x * 2.6 * sp + f.ph)), s = f.s;
+    if (t < f.t0 || !(f.w.g > 0.05)) { M.hide(f.b, 4); return; }
+    const x = t - f.t0, H = L.rail - L.y, D = 3.2, q = clamp01(x / D), s = f.s, sp = L.calm ? 0.5 : 1;
+    this.W(L.hw + L.fw + 0.08 + f.u0 * 0.12, -L.wall, H + 0.75, _a);          // (where it comes from)
+    this.weedPt(L, f.w, f.q, _b); _b.y -= s * 1.7;                            // (where it hangs, from its stalk)
+    const eh = ease.out(clamp01(x / 1.7)), ev = ease.inOut(q), fl = 0.03 * Math.sin(x * 2.2 + f.ph) * (1 - q);
+    _p.set(_a.x + (_b.x - _a.x) * eh + L.tx * fl, _a.y + (_b.y - _a.y) * ev, _a.z + (_b.z - _a.z) * eh + L.tz * fl);
+    // (its face to the eye, turning in its own plane and fluttering edge-on now and then; hanging, it only sways)
+    const ce = L.k.G.camera.matrixWorld.elements, k = sm(ramp(q, 0.8, 1));
+    const tum = x * 1.9 * sp + f.ph, hang = 0.2 * Math.sin(L.t * 0.8 * sp + f.ph);
+    const a = tum + Math.atan2(Math.sin(hang - tum), Math.cos(hang - tum)) * k, flt = (0.35 + 0.65 * Math.abs(Math.cos(x * 2.6 * sp + f.ph))) * (1 - k) + k;
     const ca = Math.cos(a), sa = Math.sin(a);
-    if (down) { _a.set(L.tx * ca + L.nx * sa, 0, L.tz * ca + L.nz * sa); _b.set(-_a.z, 0, _a.x); }
-    else { _a.set(ce[0] * ca + ce[4] * sa, ce[1] * ca + ce[5] * sa, ce[2] * ca + ce[6] * sa).multiplyScalar(fl); _b.set(-ce[0] * sa + ce[4] * ca, -ce[1] * sa + ce[5] * ca, -ce[2] * sa + ce[6] * ca); }
-    for (let qq = 0; qq < 4; qq++) { const sx = qq === 1 || qq === 2 ? 1 : -1, tq = qq < 2 ? -1 : 1; M.put(f.b + qq, _p.x + (_a.x * sx + _b.x * tq) * s, _p.y + 0.003 + (_a.y * sx + _b.y * tq) * s, _p.z + (_a.z * sx + _b.z * tq) * s); M.norm(f.b + qq, 0, 1, 0); }
+    _a.set(ce[0] * ca + ce[4] * sa, ce[1] * ca + ce[5] * sa, ce[2] * ca + ce[6] * sa).multiplyScalar(flt);      // (across it)
+    _b.set(-ce[0] * sa + ce[4] * ca, -ce[1] * sa + ce[5] * ca, -ce[2] * sa + ce[6] * ca);                         // (along it, twice as long)
+    for (let qq = 0; qq < 4; qq++) { const sx = qq === 1 || qq === 2 ? 1 : -1, tq = qq < 2 ? -1 : 1; M.put(f.b + qq, _p.x + (_a.x * sx + _b.x * tq * 2) * s, _p.y + (_a.y * sx + _b.y * tq * 2) * s, _p.z + (_a.z * sx + _b.z * tq * 2) * s); M.norm(f.b + qq, -ce[8], -ce[9], -ce[10]); }
   },
 });
