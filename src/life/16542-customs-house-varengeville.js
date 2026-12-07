@@ -288,15 +288,20 @@ lifeFor(16542, {
   wake: 2, ret: 2.1,
 
   // The build is long (about 0.4 s at full speed, 1.5 s on a slow phone), and the kit runs it when the toy comes into
-  // the next room. So it is done a little at a time, in slices of about 4 ms between frames, from there; a show that
-  // begins before it is done finishes it at once (finish()).
+  // the next room. So it is done a little at a time, in slices between frames, from there; a look that comes before it
+  // is done waits for it, the picture still (see start and update); only a test finishes it at once (finish()).
   build(L) {
     this.done = false; this.stepMs = [];
     const job = this.job = this.make(L);
+    // (a slice is about 4 ms, or an eighth of the frame on a slow device, where the frames themselves take 50-100 ms and
+    // only one slice fits between two of them; a third of the frame, at least 10 ms, while a look is waiting for it)
+    let end = 0, frame = 16;
     const step = () => {
-      if (this.job !== job || this.done) return;                  // (let go while it was being built, or finished at once)
-      const t0 = performance.now(); let r; do r = job.next(); while (!r.done && performance.now() - t0 < 4);
-      this.stepMs.push(performance.now() - t0);
+      if (this.job !== job || this.done) return;                  // (let go while it was being built)
+      const t0 = performance.now(); if (end && t0 - end > 8) frame = frame * 0.8 + Math.min(200, t0 - end) * 0.2;
+      const cap = this.hurry ? Math.min(30, Math.max(10, frame * 0.33)) : Math.min(12, Math.max(4, frame * 0.12));
+      let r; do r = job.next(); while (!r.done && performance.now() - t0 < cap);
+      end = performance.now(); this.stepMs.push(end - t0);
       if (r.done) this.finished(L); else next();
     };
     // (the next slice as the next task, not a timer: nested timers wait at least 4 ms, so half of every idle stretch
@@ -308,12 +313,13 @@ lifeFor(16542, {
   },
   // done: hidden, and its shaders made ready off the main thread where the browser can (as the kit does after a build)
   finished(L) {
-    this.done = true; this.hideAll();
+    this.done = true; this.ready = true; this.hideAll();
     const G = L.k && L.k.G, r = G && G.renderer;
     if (r && r.compileAsync && G.camera && L.group) {
       const was = [L.group.visible, this.ground.visible, this.house.visible, this.cards.visible];
       L.group.visible = this.ground.visible = this.house.visible = this.cards.visible = true;
-      const p = G.warm ? G.warm(L.group) : r.compileAsync(L.group, G.camera, G.scene); if (p && p.catch) p.catch(() => {});
+      const p = G.warm ? G.warm(L.group) : r.compileAsync(L.group, G.camera, G.scene);
+      if (p && p.then) { this.ready = false; const ok = () => { this.ready = true; }; p.then(ok, ok); setTimeout(ok, 2000); }      // (a show waits for its shaders too: drawn before they are ready, they would compile in its first frame)
       [L.group.visible, this.ground.visible, this.house.visible, this.cards.visible] = was;
     }
   },
@@ -538,7 +544,7 @@ if (vUO.z < 0.5 || vUO.z > 1.5) {
         .replace('#include <opaque_fragment>', '  outgoingLight = hCol * uExpose; diffuseColor.a = hA;\n#include <opaque_fragment>');
     };
     m.customProgramCacheKey = () => 'varengeville-ground';
-    this.ground = new THREE.Mesh(g, m); this.ground.renderOrder = 5; this.ground.frustumCulled = false;
+    this.ground = new THREE.Mesh(g, m); this.ground.renderOrder = 5; this.ground.frustumCulled = false; this.ground.visible = false;
     L.add(this.ground);
   },
 
@@ -570,7 +576,11 @@ if (vUO.z < 0.5 || vUO.z > 1.5) {
       { const q = c.clone(), m = hole(q, p.x, 0.08, 0.122, p.y, 0.08, 0.135, C.dark); if (m > keep) { keep = m; c.copy(q); } }
       return [keep, Math.max(foot(p.x, p.y), 0.55 * sm(p.y, EH - 0.03, EH))];
     });
+    // (the back wall and the far gable are laid facing in, the others facing out: wall -1 says so, so the stone below
+    // goes only on what is seen from inside)
+    wall = -1;
     yield* face((s, t, o) => o.set(s * LEN, t * EH, -DEP / 2), 8, 3, (p, c) => [0, 0.3], shadeSt);
+    wall = 1;
     // (a floor of his stone just above its foot, inside: while it grows course by course you see it laid, never an empty frame)
     yield* face((s, t, o) => o.set(s * LEN, 0.012, (t - 0.5) * DEP), 6, 3, (p, c) => [0, 0.1]);
     // the gable ends: the near one, in shade (blue-violet), with its small high window and the pale square low down
@@ -584,7 +594,9 @@ if (vUO.z < 0.5 || vUO.z > 1.5) {
       if (mr > 0.02) { c.copy(C.rD).multiplyScalar(0.78).lerp(C.pale.clone().multiplyScalar(0.96 + 0.08 * vn(p.z * 90, p.y * 70)), mp); keep = Math.max(keep, mr * 0.95); }
       return [keep, foot(p.z, p.y)];
     }, shadeSt);
+    wall = -1;
     yield* face(gable(LEN), 8, 8, (p, c) => [0, 0.15 + foot(p.z, p.y) * 0.8]);
+    wall = 1;
     // the roof: lilac and rose greys laid on in touches down the slope; the far slope in the cool shade
     wall = 0;
     const slope = side => (s, t, o) => { const x = lerp(-OV, LEN + OV, s), z = side * lerp(0, DEP / 2 + OV, t), y = lerp(RH + 0.008, EH - 0.012, t); o.set(x, y + 0.002 * Math.sin(x * 60) * t, z); };
@@ -642,11 +654,11 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     diffuseColor.rgb *= mix(vec3(1.0), cWarm * 1.04, uWarm * lk);
     // (while it grows, what shows through the open top is the course being laid, his stone, never the empty inside)
     // (only the walls' inner faces: the roof and the chimney keep their own colour all through, outside or in)
-    if (!gl_FrontFacing && vK.z > 0.5) diffuseColor.rgb = greyed(texture2D(tLit, vWp.xz / 0.07).rgb, 0.86) * 0.82;
+    if (vK.z > 0.5 ? !gl_FrontFacing : vK.z < -0.5 && gl_FrontFacing) diffuseColor.rgb = greyed(texture2D(tLit, vWp.xz / 0.07).rgb, 0.86) * 0.82;
     diffuseColor.rgb = hazeOver(diffuseColor.rgb, vST.xy / 0.6 + vec2(3.1, 1.7), min(1.0, hazeD(uo, n2) * 0.9)) * uExpose; }`);
     };
     mat.customProgramCacheKey = () => 'varengeville-house';
-    const mesh = this.house = new THREE.Mesh(g, mat); mesh.frustumCulled = false;
+    const mesh = this.house = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.visible = false;
     mesh.matrixAutoUpdate = false;
     const Gw = this.Gw = L.floor(G[0], G[1]);
     const ax = new THREE.Vector3().addScaledVector(this.T3, DX[0]).addScaledVector(this.N3, DX[1]).multiplyScalar(HS), az = new THREE.Vector3().addScaledVector(this.T3, DZ[0]).addScaledVector(this.N3, DZ[1]).multiplyScalar(HS);
@@ -683,7 +695,7 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
 }`);
     };
     m.customProgramCacheKey = () => 'varengeville-marks';
-    const mesh = this.cards = new THREE.InstancedMesh(geo, m, NC); mesh.count = 0; mesh.renderOrder = 6; mesh.frustumCulled = false; this.n = 0;
+    const mesh = this.cards = new THREE.InstancedMesh(geo, m, NC); mesh.count = 0; mesh.renderOrder = 6; mesh.frustumCulled = false; mesh.visible = false; this.n = 0;
     L.add(mesh);
 
     // a mark at (u, o), h above the ground there (gh: the ground's height, which rises with the cliff)
@@ -797,11 +809,15 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     return s.done();
   },
 
-  hideAll() { this.cards.count = 0; this.cards.visible = false; this.ground.visible = false; this.house.visible = false; },
-  start(L, resumed) { if (this.done === false) this.finish(); if (!resumed) this.hideAll(); this.band.from(L.t); this.k0 = null; },
-  back(L) { if (this.done === false) this.finish(); this.k0 = { t: L.t }; },
-  end() { if (this.done === false) this.finish(); this.hideAll(); if (this.sea) this.sea.set(0); },
-  reset() { if (this.done === false) this.finish(); this.hideAll(); this.told = false; },
+  hideAll() { if (!this.done) return; this.cards.count = 0; this.cards.visible = false; this.ground.visible = false; this.house.visible = false; },
+  // A look that comes before the build is done (a player who drives straight in on a slow phone) is not made to wait in
+  // one long frame: the picture stays still while the build goes on, and the show's clock starts when it is ready
+  // (off: the kit's time spent waiting). Only a test posing it (L.quiet) has it finished at once.
+  start(L, resumed) { this.off = 0; this.shown = false; this.waited = !this.live(); if (!resumed) this.hideAll(); if (!this.waited) this.band.from(L.t); this.k0 = null; },
+  back(L) { this.k0 = { t: L.t - (this.off || 0) }; },
+  end() { this.hideAll(); if (this.sea) this.sea.set(0); },
+  reset(L) { if (this.done === false && L && L.quiet) this.finish(); this.hideAll(); this.told = false; this.off = 0; },
+  live() { return this.done === true && this.ready !== false; },
 
   // a mark at (u, h, o) lying along (dx, dy, dz)
   put(u, h, o, dx, dy, dz, len, wid, slot, cut, al, c) {
@@ -816,11 +832,17 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
   clr(u, n, f) { return sm(f - u + (n - 0.6) * 0.3, -0.05, 0.32); },
 
   update(L, dt) {
-    if (this.done === false) this.finish();
-    const calm = L.calm; if (calm !== this.calm) { this.calm = calm; this.band = this.bands[calm ? 1 : 0]; this.band.from(L.t); }
-    const ret = L.phase === 'return', Rr = ret ? L.ret : 0, U = this.U;
-    if (ret && !this.k0) this.k0 = { t: L.t };
-    const t = ret ? this.k0.t + L.r : L.t;
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.live() && !(L.quiet && this.done === true)) { this.hurry = true; if (L.phase !== 'return') this.off = L.t; this.hideAll(); return; }
+    this.hurry = false;
+    const ret = L.phase === 'return';
+    if (ret && !this.shown) { this.hideAll(); return; }      // (it went back before it was ever seen: nothing to take back)
+    const Lt = L.t - (this.off || 0);
+    if (!ret) { this.shown = true; if (this.waited) { this.waited = false; this.band.from(Lt); } }
+    const calm = L.calm; if (calm !== this.calm) { this.calm = calm; this.band = this.bands[calm ? 1 : 0]; this.band.from(Lt); }
+    const Rr = ret ? L.ret : 0, U = this.U;
+    if (ret && !this.k0) this.k0 = { t: Lt };
+    const t = ret ? this.k0.t + L.r : Lt;
     // the haze and the cliff come out of the picture; going back, the haze gathers again (the lift run backwards), the
     // house and the cliff sink, and it all goes back under the frame
     const te = ret ? lerp(Math.min(this.k0.t, T_CLEAR), T_LIFT - 0.3, sm(Rr, 0, 0.5)) : t;
@@ -879,7 +901,7 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
       this.sea.set(ret ? 0.006 * (1 - Rr) : (0.005 + 0.014 * U.uLive.value * (0.7 + 0.3 * surf)) * (calm ? 0.7 : 1));
     }
     if (!ret && L.phase !== 'after') {
-      this.band.play(L.t);
+      this.band.play(Lt);
       if (!L.quiet && !this.told && t > T_HOUSE + 0.8) { this.told = true; L.k.say('The haze is lifting.', 3); }
     }
   },
