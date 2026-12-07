@@ -9,18 +9,20 @@
 // going, never at the player (if the toy is where its head would point, its head turns the other way, at once), and it
 // does not come up to anyone. A robot's lamp on it and it lifts its head, holds a moment, and goes off, as a lizard
 // moves off from a shadow; it is not chased, cornered or frightened. Herded home by the toy it scuttles ahead of it, its
-// stride lengthening, never a blur, and goes in under its picture by itself. It leaves the faintest prints of sand from
-// its rock, a scatter of tiny dabs left and right, that last a while.
+// stride lengthening, never a blur, and goes in under its picture by itself. It leaves pale prints of sand from
+// its rock, a scatter of pale dabs left and right, that last a while.
 //
-// It is at the scale of the show's (the stage there is drawn 1.4 times his size), about 0.39 m from snout to tail tip,
-// so it reads at the toy's height on the floor. One draw call, about 1,500 triangles.
+// It is twice the size of the show's (about 0.78 m from snout to tail tip) and drawn 1.4 times as deep, so it stands
+// about 7 cm off the boards, its colours a little brighter in the dark: so it reads on the floor from the toy's height
+// and its chase camera three or four metres off. A painted lizard loose in a room is as big as it needs to be to be
+// found. One draw call, about 1,500 triangles.
 // The other lizard stays on the rock, and the owls on their wall.
 import * as THREE from 'three';
 import { escapeFor, batch, CELL } from './kit.js';
 import { rng } from '../paintlife.js';
 import { pagePaint, creatures, lizardGeos, lizardList, lizardParts, showLizard, lizardPose, poseLizard } from '../life/nizami.js';
 
-const TAU = Math.PI * 2, S = 1.15, STRIDE = 0.05;
+const TAU = Math.PI * 2, S = 2.3, STRIDE = 0.05;
 const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 const hump = (t, a, b) => (t <= a || t >= b ? 0 : Math.sin(Math.PI * (t - a) / (b - a)));
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -32,19 +34,19 @@ escapeFor(92975, {
   name: 'the lizard', tag: 'LIZARD',
   line: 'A lizard is out.',
   back: 'The lizard is home.',
-  count: 1, speed: 0.28, herd: 0.45, radius: 0.2, height: 0.08, need: 0.32, rest: [4, 9], react: 'off', hold: 2.2, chips: 30,
+  count: 1, speed: 0.3, herd: 0.5, radius: 0.42, height: 0.14, need: 0.46, rest: [4, 9], react: 'off', hold: 2.2, chips: 30,
   colors: ['#c9a76c', '#a98654', '#dcc591', '#6d5233', '#4c4440', '#2a1c18'],
   // his small flat touches of colour, laid along the way it goes
-  mark: { cell: CELL.dab, w: [0.008, 0.013], long: [1.4, 2.0], turn: 0, jit: 0.6 },
-  parts(E) { const y = E.build && E.build.yaw != null ? E.build.yaw : E.yaw; return [{ x: E.x, y: E.y + 0.03, z: E.z, r: 0.08, ry: 0.03 }, { x: E.x - Math.sin(y) * 0.12, y: E.y + 0.015, z: E.z - Math.cos(y) * 0.12, r: 0.07, ry: 0.02 }]; },
+  mark: { cell: CELL.dab, w: [0.014, 0.024], long: [1.4, 2.0], turn: 0, jit: 0.6 },
+  parts(E) { const y = E.build && E.build.yaw != null ? E.build.yaw : E.yaw; return [{ x: E.x, y: E.y + 0.05, z: E.z, r: 0.17, ry: 0.05 }, { x: E.x - Math.sin(y) * 0.26, y: E.y + 0.025, z: E.z - Math.cos(y) * 0.26, r: 0.15, ry: 0.03 }]; },
 
   async build(E, L, { group, pal }) {
     const B = E.build, c = (h, k = 0.08) => (pal ? pal.near(h, k) : new THREE.Color(h));
     const geos = lizardList(lizardGeos(c, { soak: -1, grp: 3 }));
-    const b = B.b = batch(geos, 12, pagePaint(creatures(), { glow: 0.55, edge: 0.84 }));
+    const b = B.b = batch(geos, 12, pagePaint(creatures(), { glow: 0.8, edge: 0.9 }));
     B.Z = lizardParts(i => b.add(i)); showLizard(b, B.Z, true);
     group.add(b.mesh);
-    B.P = lizardPose(); B.P.s = S; B.R = rng(92975); B.yaw = E.yaw; B.ph = 0; B.go = 0; B.i = 0; B.it = 0; B.lit = 0; B.hy = 0; B.sign = 1;
+    B.P = lizardPose(); B.P.s = S; B.P.sy = 1.4; B.R = rng(92975); B.yaw = E.yaw; B.ph = 0; B.go = 0; B.i = 0; B.it = 0; B.lit = 0; B.hy = 0; B.sign = 1;
   },
 
   pose(E, dt, k) {
@@ -76,8 +78,8 @@ escapeFor(92975, {
   // The show, while it is out: the rock has one lizard on it, the lower one.
   hide(L, S) { S.lizOut = true; if (S.rig && S.lz) showLizard(S.rig, S.lz[0], false); },
 
-  // the faintest prints of sand from its rock, left and right
-  trail() { return { color: '#b8a074', size: 0.014, long: 1.0, cell: CELL.dab, every: 0.06, life: 18, side: 0.03, turn: (Math.random() - 0.5) * 0.6 }; },
+  // pale prints of sand from its rock, left and right
+  trail() { return { color: '#e2d3a8', size: 0.034, long: 1.0, cell: CELL.dab, every: 0.09, life: 22, side: 0.07, turn: (Math.random() - 0.5) * 0.6 }; },
 
   // a dry scritch of claws now and then as it goes; nothing when it is still or in a lamp
   voice(E, k, vol) {

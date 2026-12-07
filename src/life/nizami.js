@@ -89,9 +89,9 @@ export function creatures() {
     // a breast feather: his owls' breasts are a pale mauve with fine dark streaks; the feather's edge is only a faint line
     cell(NC.breast, () => {
       const path = () => { g.beginPath(); g.moveTo(40, 254); g.bezierCurveTo(10, 190, 8, 80, 24, 40); g.bezierCurveTo(40, 4, 88, 4, 104, 40); g.bezierCurveTo(120, 80, 118, 190, 88, 254); g.closePath(); };
-      path(); g.fillStyle = lin(0, 254, 0, 10, [[0, '#b0948f'], [0.7, '#bba09b'], [1, '#c8b0a8']]); g.fill();
-      g.beginPath(); g.moveTo(64, 226); g.bezierCurveTo(60, 170, 60, 120, 64, 70); g.bezierCurveTo(68, 120, 68, 170, 64, 226); g.closePath(); g.fillStyle = '#5c3f3c'; g.fill();
-      path(); line(2.2, 'rgba(60,40,36,0.5)');
+      path(); g.fillStyle = '#8c7069'; g.fill();
+      g.beginPath(); g.moveTo(64, 236); g.bezierCurveTo(54, 170, 54, 110, 64, 50); g.bezierCurveTo(74, 110, 74, 170, 64, 236); g.closePath(); g.fillStyle = '#3a2523'; g.fill();
+      path(); line(1.6, 'rgba(60,40,36,0.25)');
     });
     // a wing covert: warm brown with two pale round spots, as owls' wings are spotted
     cell(NC.covert, () => {
@@ -218,7 +218,7 @@ function bodyAt(h, phi, p, n) {
 }
 export function owlGeos(c, { seed = 1, tone = 1, soak = 0, grp = 1 } = {}) {
   let s = seed * 7919 + 17; const R = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-  const K = { mauve: c('#7f6260'), breast: c('#b39592'), back: c('#5d4341'), belly: c('#c8b0a6'), face: c('#c9b3a7'), beak: c('#8e8781'), ink: new THREE.Color(INK), one: new THREE.Color(1, 1, 1), brow: c('#e0d0c2') };
+  const K = { mauve: c('#6a4f4c'), breast: c('#86695f'), back: c('#4f3937'), belly: c('#9c8276'), face: c('#bba395'), beak: c('#8e8781'), ink: new THREE.Color(INK), one: new THREE.Color(1, 1, 1), brow: c('#e0d0c2') };
   if (tone !== 1) for (const k of ['mauve', 'breast', 'back', 'belly', 'face']) K[k].multiplyScalar(tone);
   const mix = (a, b, k, into) => into.copy(a).lerp(b, clamp(k, 0, 1)), tmp = new THREE.Color(), p = V(), n = V(), q = V();
   const LINE = 0.0026, out = {};
@@ -237,14 +237,14 @@ export function owlGeos(c, { seed = 1, tone = 1, soak = 0, grp = 1 } = {}) {
       const tip = root.clone().addScaledVector(d, len), mid = V().lerpVectors(root, tip, 0.5).addScaledVector(n, 0.002);
       ribbon(G, [root, mid, tip], [hw * 0.7, hw, hw * 0.85], n.clone(), cell, col || toned());
     };
-    // the breast: small streaked feathers, row under row, close on it
-    for (let r = 0; r < 10; r++) { const h = 0.13 - r * 0.0105, cnt = 7; for (let i = 0; i < cnt; i++) { const ph = (i - (cnt - 1) / 2) * 0.27 + (r % 2 ? 0.135 : 0) + (R() - 0.5) * 0.06; if (Math.abs(ph) > 1.0) continue; feather(h + (R() - 0.5) * 0.003, ph, 0.019 + 0.004 * R(), 0.0072 + 0.0012 * R(), NC.breast, 0, 0.1, 0.0026 + r * 0.00012, toned(0.95, 1.05)); } }
+    // the breast: his owls are a flat dark brown, plain but for a few long dark streaks down the breast
+    for (let r = 0; r < 3; r++) { const h = 0.125 - r * 0.03, cnt = r === 1 ? 4 : 3; for (let i = 0; i < cnt; i++) { const ph = (i - (cnt - 1) / 2) * 0.42 + (R() - 0.5) * 0.06; feather(h + (R() - 0.5) * 0.004, ph, 0.04 + 0.006 * R(), 0.0125 + 0.0015 * R(), NC.breast, 0, 0.1, 0.0026 + r * 0.0004, toned(0.97, 1.03)); } }
     // the folded wings down the sides: spotted coverts from the shoulder down, then the long barred feathers laid back
     // to cross over the tail
     for (const side of [-1, 1]) {
-      for (let r = 0; r < 6; r++) for (let i = 0; i < 5; i++) {
-        const h = 0.124 - r * 0.0145 + (R() - 0.5) * 0.004, ph = side * (1.12 + i * 0.27 + (r % 2 ? 0.13 : 0) + (R() - 0.5) * 0.06);
-        feather(h, ph, 0.022 + 0.005 * R() + r * 0.0015, 0.0095 + 0.0015 * R(), NC.covert, 0.2, 0.25, 0.0036 + 0.0005 * r);
+      for (let r = 0; r < 3; r++) for (let i = 0; i < 3; i++) {
+        const h = 0.122 - r * 0.026 + (R() - 0.5) * 0.004, ph = side * (1.2 + i * 0.42 + (r % 2 ? 0.2 : 0) + (R() - 0.5) * 0.06);
+        feather(h, ph, 0.036 + 0.006 * R() + r * 0.002, 0.0145 + 0.002 * R(), NC.covert, 0.2, 0.25, 0.0036 + 0.0006 * r);
       }
       for (let i = 0; i < 5; i++) {
         bodyAt(0.064 - i * 0.004, side * (1.75 + i * 0.12), p, n); const root = V().copy(p).addScaledVector(n, 0.007 + i * 0.0009);
@@ -252,9 +252,9 @@ export function owlGeos(c, { seed = 1, tone = 1, soak = 0, grp = 1 } = {}) {
         ribbon(G, [root, V().lerpVectors(root, tip, 0.5).addScaledVector(n, 0.003), tip], [0.0085, 0.0095, 0.007], V(side * 0.8, 0.15, -0.3).normalize(), NC.flight, toned(0.88, 1.02));
       }
       // the back of the shoulders
-      for (let i = 0; i < 4; i++) feather(0.138 - i * 0.008, side * (2.5 + 0.18 * i), 0.024, 0.011, NC.back, 0, 0.6, 0.0036);
+      for (let i = 0; i < 2; i++) feather(0.136 - i * 0.012, side * (2.55 + 0.25 * i), 0.03, 0.013, NC.back, 0, 0.6, 0.0036);
     }
-    for (let i = 0; i < 4; i++) feather(0.13 - i * 0.02, Math.PI + (R() - 0.5) * 0.3, 0.026, 0.012, NC.back, 0, 0.5, 0.0038);
+    for (let i = 0; i < 3; i++) feather(0.13 - i * 0.03, Math.PI + (R() - 0.5) * 0.3, 0.034, 0.014, NC.back, 0, 0.5, 0.0038);
     // the feet, gripping the perch's edge in front
     for (const side of [-1, 1]) ribbon(G, [V(side * 0.016, 0.003, 0.004), V(side * 0.0175, 0.003, 0.03)], 0.0115, V(0, 1, 0), NC.talon, K.one);
     out.body = soakAt(G.geo(), soak, grp); }
@@ -320,19 +320,20 @@ export function owlGeos(c, { seed = 1, tone = 1, soak = 0, grp = 1 } = {}) {
 }
 
 // The pose of an owl, in its own terms; poseOwl() stands it.
-export const owlPose = () => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, s: 1, bob: 0, puff: 0, headYaw: 0, headPitch: 0, headRoll: 0, wing: 0, flap: 0, fold: 1, tail: 0, blink: 0, show: true });
+export const owlPose = () => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, s: 1, bob: 0, puff: 0, headYaw: 0, headPitch: 0, headRoll: 0, wing: 0, flap: 0, fold: 1, tail: 0, blink: 0, lean: 0, show: true });
 const _root = new THREE.Matrix4(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _l = new THREE.Matrix4(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = V(), _sc = V(1, 1, 1);
 const local = (out, x, y, z, yaw, pitch, roll, sx = 1, sy = sx, sz = sx) => out.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(pitch, yaw, roll, 'YXZ')), _sc.set(sx, sy, sz));
 // parts: { body, head, wing: [r, l], tail, lid: [r, l] } (the rig's instance numbers); base: a Matrix4 (the stage)
 export function poseOwl(rig, parts, P, base) {
   local(_l, P.x, P.y + P.bob, P.z, P.yaw, P.pitch, P.roll, P.s); _root.multiplyMatrices(base, _l);
   // the body: a hoot swells the throat and breast (most at the front), a puff swells all of it
-  const pf = 1 + 0.06 * P.puff;
-  _m.copy(_root).multiply(local(_l, 0, 0, 0, 0, 0, 0, pf, 1 + 0.02 * P.puff, pf));
+  // (the throat and breast push out in front, so the swelling is mostly forward)
+  _m.copy(_root).multiply(local(_l, 0, 0, 0.004 * P.puff, 0, 0, 0, 1 + 0.045 * P.puff, 1 + 0.02 * P.puff, 1 + 0.1 * P.puff));
   rig.mat(parts.body, _m);
   local(_l, OWL.tail[0], OWL.tail[1], OWL.tail[2], 0, -P.tail, 0); rig.mat(parts.tail, _m2.multiplyMatrices(_root, _l));
   // the head turns about the upright, then nods and tilts (an owl's head turns a long way, the body staying put)
-  local(_l, OWL.neck[0], OWL.neck[1] + 0.004 * P.puff, OWL.neck[2], P.headYaw, P.headPitch, P.headRoll); const H = _m2.multiplyMatrices(_root, _l); rig.mat(parts.head, H);
+  // (lean: the head thrust forward and down, as an owl hoots)
+  local(_l, OWL.neck[0], OWL.neck[1] + 0.004 * P.puff - 0.02 * P.lean, OWL.neck[2] + 0.03 * P.lean, P.headYaw, P.headPitch, P.headRoll); const H = _m2.multiplyMatrices(_root, _l); rig.mat(parts.head, H);
   // the lids: down over each eye from above (a blink), hidden when open
   for (let k = 0; k < 2; k++) {
     const side = k ? 1 : -1, b = P.blink;
@@ -418,7 +419,8 @@ export function poseLizard(rig, Z, P, base) {
   const go = P.go, w = P.ph * TAU;
   // the body swings side to side as it runs (a wave going back down it), and the legs reach with it
   const A = 0.32 * go, sp = j => A * Math.sin(w - j * 0.9) + P.bend * (j < 2 ? 0.5 : 1) * (j > 2 ? 0.6 : 1);
-  local(_l, P.x, P.y + LIZ.y * P.s + 0.0045 * P.push * P.s, P.z, P.yaw, 0, 0, P.s); _r2.multiplyMatrices(base, _l);
+  const sy = P.s * (P.sy || 1);      // (sy: taller than it is long, for the one loose on the floor: it stands up off the boards)
+  local(_l, P.x, P.y + LIZ.y * sy + 0.0045 * P.push * sy, P.z, P.yaw, 0, 0, P.s, sy, P.s); _r2.multiplyMatrices(base, _l);
   // fore body: up on its arms in a push-up
   local(_l, 0, 0, 0, sp(1) * 0.5, -0.2 * P.push, 0); _f.multiplyMatrices(_r2, _l); _f.multiply(local(_l, 0, 0, LIZ.fore, 0, 0, 0));
   rig.mat(Z.fore, _f);

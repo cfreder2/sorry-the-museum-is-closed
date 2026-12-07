@@ -15,31 +15,35 @@
 // Look at it and a piece of the ruined village comes out on the floor under the picture as paint comes onto paper,
 // soaking in in small pools: first the sage ground with its grass and small plants; then, at the back, his peach brick
 // walls in their melting corncob fingers, the white star-lattice panel and two pink star-tiled fingers; then the pink
-// brick wall the owls sit on, broken down at its left end in steps with loose bricks on them, and a coral wall with
-// bricks lying on its top; then, in front, the brown rock with its two lizards on its face and a white-tiled corner with
+// brick wall the owls sit on, its left end broken off along a crack and stepped, with loose peach and coral bricks
+// on its steps and its top, and a coral wall; then, in front, the brown rock with its two lizards on its face and a white-tiled corner with
 // its blue band and its battlements. Everything is cut flat, as he painted it, a few centimetres thick, each wall's face
 // his own pattern in a fine dark line (brick by brick, star by star). Then the two owls come out of the side of the frame
-// at their own height, one and then the other, fly down and round over the ground on soft wings, and land side by side
-// on the wall, as they sit in the picture, wings up as they land and folded away. They settle; they turn to each other.
-// The first owl calls, twice, its breast swelling with each hoot, its tail flicking. The second tilts its head one way
-// and the other, as an owl listens. Then it answers, four short hoots and a long one, and the ruin answers with it: at
-// each hoot a loose brick slips from a wall top and tumbles to the ground, and at the long one the broken steps of the
-// owls' wall give way, the last bricks sliding off together (one soft rumble, a clatter). Then both owls turn their
+// at their own height, one and then the other, fly down and round over the ground on soft wings, and land on the wall
+// side by side with air between them, as they sit in the picture, wings up as they land and folded away. They settle;
+// they half turn to each other. The first owl calls, twice: each hoot a held pose, the bird tipped forward, its head
+// thrust out and down, its throat and breast swelling, its tail cocked up. The second tilts its head right over one
+// way and then the other, as an owl listens. Then it answers, four short hoots and a long one, and the ruin answers
+// with it: at each short hoot a big loose brick (his peach, his coral) slips off the wall and tumbles forward onto the
+// sage, a small puff of paint dust where it lands; and at the long one the crack opens, the broken stepped end of the
+// owls' wall jolts, tips forward faster and faster and falls flat on the ground with a bounce, throwing its last bricks
+// off ahead of it (one soft rumble, a thump, a clatter, the dust). Then both owls turn their
 // heads right round over their shoulders and look up at the picture, where the king is listening, and back to each
 // other. While you keep looking they stay: they blink, call softly now and then, one preens, the other looks down at the
 // lizards; the lizards dash a little way and freeze, and do their push-ups. When you stop, the owls fly up and back into
 // the side of the frame, and the ruin soaks away into the floor.
 //
 // The lizards: one starts low on the rock and dashes up it, freezes, and bobs up and down on its arms; the other comes
-// after. They take no notice of the bricks, which fall far from them. The upper one is also what gets out of this
+// after. They take no notice of the bricks, which never fall near them. The upper one is also what gets out of this
 // picture (src/escape/lizard.js); while it is out, the show has the other alone.
 //
-// How it is made: two draw calls, one material (src/life/nizami.js). The ruin and the ground are one mesh: each wall an
+// How it is made: three draw calls, one material (src/life/nizami.js). The ruin and the ground are one mesh, and the
+// stepped end of the owls' wall that falls is a second, cut along the same crack and painted in the same courses: each wall an
 // outline measured off his walls, cut flat and given its depth, its face painted once on a canvas (his bricks outlined
 // one by one, his eight-pointed stars, the lattice of six-pointed ones, the blue band with its gold scroll, the rock's
 // streaks), the ground a ragged sheet of his sage with fine grass strokes. The owls, the lizards and the loose bricks are
-// one rig: each owl a body with its folded wings (breast feathers streaked, coverts spotted, barred long feathers crossed
-// over the tail), a round head with a pale face of two discs in dark rims, yellow eyes and a small hooked beak, two
+// one rig, with the puffs of dust (pale round touches): each owl a flat dark brown body with its folded wings (a few
+// long dark streaks down the breast, the coverts spotted, barred long feathers crossed over the tail), a round head with a pale face of two discs in dark rims, yellow eyes and a small hooked beak, two
 // tufts, lids that come down to blink, open wings for flight and a barred tail; each lizard a head, two lengths of body,
 // three of tail and four splayed legs with long-fingered hands. Every form has a fine line round it and no light or
 // shadow is modelled on it, as on the page. Nothing is solid: the toy drives through the ruin. The tallest wall stands
@@ -63,7 +67,8 @@ import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp, flight } from '../paintlife.js';
 import { LOWMEM } from '../budget.js';
 import { noise } from './stagecraft.js';
-import { pagePaint, soakAt, creatures, owlGeos, owlPose, poseOwl, OWL, lizardGeos, lizardList, lizardParts, showLizard, lizardPose, poseLizard, brickGeo, INK } from './nizami.js';
+import { Ink, ribbon } from './gongbi.js';
+import { pagePaint, soakAt, creatures, owlGeos, owlPose, poseOwl, OWL, lizardGeos, lizardList, lizardParts, showLizard, lizardPose, poseLizard, brickGeo, INK, NC } from './nizami.js';
 
 const TAU = Math.PI * 2;
 const sm = (x, a, b) => ease.smooth(ramp(x, a, b));
@@ -98,29 +103,34 @@ const lumpy = (w, peaks, end0, end1, n = 40) => {
   }
   P.push([0, end0]); return P;
 };
-// the owls' wall: its left end broken down in three steps (loose bricks on them), its top a melting edge, flat where they sit
-const OWLWALL = [[0, 0], [0.56, 0], [0.56, 0.3], [0.552, 0.345], [0.535, 0.385], [0.512, 0.418], [0.487, 0.44], [0.462, 0.452], [0.44, 0.459], [0.4, 0.462], [0.36, 0.458], [0.32, 0.463], [0.28, 0.461], [0.24, 0.464], [0.21, 0.46], [0.193, 0.45], [0.18, 0.428], [0.172, 0.39], [0.168, 0.352], [0.16, 0.334], [0.135, 0.331], [0.108, 0.33], [0.104, 0.3], [0.101, 0.268], [0.075, 0.265], [0.052, 0.264], [0.049, 0.232], [0.046, 0.2], [0.02, 0.199], [0, 0.198]];
+// the owls' wall, in two pieces in one frame (x from the wall's left end): the main wall, its top a melting edge, flat
+// where they sit; and its left end, broken down in three steps with loose bricks on them, standing against it along a
+// crack. That end is what gives way at the second owl's long hoot.
+const OWLMAIN = [[0.155, 0], [0.745, 0], [0.745, 0.3], [0.737, 0.345], [0.72, 0.385], [0.697, 0.418], [0.672, 0.44], [0.647, 0.452], [0.625, 0.459], [0.585, 0.462], [0.545, 0.458], [0.5, 0.463], [0.45, 0.461], [0.4, 0.464], [0.35, 0.46], [0.3, 0.463], [0.25, 0.461], [0.215, 0.462], [0.2, 0.455], [0.185, 0.43], [0.165, 0.39], [0.175, 0.335], [0.157, 0.27], [0.17, 0.2], [0.155, 0.12], [0.167, 0.05]];
+const OWLSTEP = [[0, 0], [0.155, 0], [0.167, 0.05], [0.155, 0.12], [0.17, 0.2], [0.157, 0.27], [0.175, 0.335], [0.135, 0.331], [0.108, 0.33], [0.104, 0.3], [0.101, 0.268], [0.075, 0.265], [0.052, 0.264], [0.049, 0.232], [0.046, 0.2], [0.02, 0.199], [0, 0.198]];
+const OWLWALL_AT = [-0.5, 0.45], OWLWALL_YAW = 0.1;
 const LATTICE = [[0, 0], [0.42, 0], [0.42, 0.49], [0.405, 0.515], [0.378, 0.51], [0.36, 0.545], [0.33, 0.553], [0.305, 0.59], [0.27, 0.6], [0.25, 0.64], [0, 0.64]];
 const CORAL = [[0, 0], [0.36, 0], [0.36, 0.2], [0.354, 0.262], [0.34, 0.31], [0.322, 0.35], [0.298, 0.38], [0.27, 0.396], [0.24, 0.402], [0.02, 0.402], [0, 0.39]];
 const BATTLE = (w, h) => { const P = [[0, 0], [w, 0], [w, h]]; const n = Math.round(w / 0.068); for (let i = n - 1; i >= 0; i--) { const x0 = w * i / n, x1 = w * (i + 1) / n, m0 = x0 + (x1 - x0) * 0.22, m1 = x0 + (x1 - x0) * 0.78; P.push([x1, h], [m1, h], [m1, h + 0.035], [m0, h + 0.035], [m0, h]); } P.push([0, h]); return P; };
 const PIECES = [
-  { key: 'peachA', pts: bullet(0.16, 0.86, -0.02, 0.004), u: -0.6, o: 0.15, yaw: 0.1, d: 0.07, pat: 'peach', side: '#cf9670', at: 0.42 },
-  { key: 'peachB', pts: bullet(0.15, 0.72, 0.03, 0.004), u: -0.45, o: 0.21, yaw: 0.06, d: 0.07, pat: 'peach', side: '#cf9670', at: 0.5 },
-  { key: 'peachC', pts: bullet(0.13, 0.57, 0.0, 0.003), u: -0.73, o: 0.27, yaw: 0.22, d: 0.06, pat: 'peach', side: '#cf9670', at: 0.56 },
-  { key: 'lattice', pts: LATTICE, u: -0.11, o: 0.17, yaw: 0, d: 0.05, pat: 'lattice', side: '#cbc4b4', at: 0.46 },
-  { key: 'starA', pts: bullet(0.17, 0.66, 0.0, 0.003), u: 0.21, o: 0.12, yaw: -0.05, d: 0.06, pat: 'star', side: '#c08a92', at: 0.48 },
-  { key: 'starB', pts: bullet(0.14, 0.52, 0.025, 0.003), u: 0.36, o: 0.17, yaw: -0.12, d: 0.06, pat: 'star', side: '#c08a92', at: 0.56 },
-  { key: 'owlwall', pts: OWLWALL, u: -0.14, o: 0.44, yaw: 0.1, d: 0.075, pat: 'pink', side: '#b57d82', at: 0.62 },
-  { key: 'coral', pts: CORAL, u: 0.56, o: 0.34, yaw: -0.35, d: 0.06, pat: 'coral', side: '#c75a44', at: 0.68 },
-  { key: 'rock', pts: lumpy(0.6, [[0.1, 0.255, 0.1], [0.25, 0.357, 0.13], [0.41, 0.306, 0.11], [0.53, 0.221, 0.08]], 0.11, 0.1), u: 0.44, o: 0.68, yaw: -0.18, d: 0.12, pat: 'rock', side: '#8a6a60', at: 0.78 },
-  { key: 'whiteF', pts: BATTLE(0.34, 0.3), u: -0.62, o: 0.68, yaw: 0.15, d: 0.05, pat: 'white', side: '#cfc8b8', at: 0.84 },
-  { key: 'whiteS', pts: BATTLE(0.22, 0.3), u: -0.795, o: 0.53, yaw: 0.15 + Math.PI / 2, d: 0.05, pat: 'white', side: '#cfc8b8', at: 0.9 },
+  { key: 'peachA', pts: bullet(0.16, 0.86, -0.02, 0.004), u: -0.6, o: 0.15, yaw: 0.1, d: 0.07, pat: 'peach', side: '#cf9670', at: 0.16 },
+  { key: 'peachB', pts: bullet(0.15, 0.72, 0.03, 0.004), u: -0.45, o: 0.21, yaw: 0.06, d: 0.07, pat: 'peach', side: '#cf9670', at: 0.22 },
+  { key: 'peachC', pts: bullet(0.13, 0.57, 0.0, 0.003), u: -0.73, o: 0.27, yaw: 0.22, d: 0.06, pat: 'peach', side: '#cf9670', at: 0.28 },
+  { key: 'lattice', pts: LATTICE, u: -0.08, o: 0.17, yaw: 0, d: 0.05, pat: 'lattice', side: '#cbc4b4', at: 0.2 },
+  { key: 'starA', pts: bullet(0.17, 0.66, 0.0, 0.003), u: 0.21, o: 0.12, yaw: -0.05, d: 0.06, pat: 'star', side: '#c08a92', at: 0.24 },
+  { key: 'starB', pts: bullet(0.14, 0.52, 0.025, 0.003), u: 0.36, o: 0.17, yaw: -0.12, d: 0.06, pat: 'star', side: '#c08a92', at: 0.3 },
+  { key: 'owlwall', pts: OWLMAIN, frame: OWLWALL_AT, yaw: OWLWALL_YAW, d: 0.075, pat: 'pink', side: '#b57d82', at: 0.38 },
+  { key: 'owlstep', pts: OWLSTEP, frame: OWLWALL_AT, yaw: OWLWALL_YAW, d: 0.075, pat: 'pink', side: '#b57d82', at: 0.4, alone: true },
+  { key: 'coral', pts: CORAL, u: 0.56, o: 0.34, yaw: -0.35, d: 0.06, pat: 'coral', side: '#c75a44', at: 0.42 },
+  { key: 'rock', pts: lumpy(0.6, [[0.1, 0.255, 0.1], [0.25, 0.357, 0.13], [0.41, 0.306, 0.11], [0.53, 0.221, 0.08]], 0.11, 0.1), u: 0.44, o: 0.68, yaw: -0.18, d: 0.12, pat: 'rock', side: '#8a6a60', at: 0.48 },
+  { key: 'whiteF', pts: BATTLE(0.34, 0.3), u: -0.72, o: 0.68, yaw: 0.15, d: 0.05, pat: 'white', side: '#cfc8b8', at: 0.54 },
+  { key: 'whiteS', pts: BATTLE(0.22, 0.3), u: -0.895, o: 0.53, yaw: 0.15 + Math.PI / 2, d: 0.05, pat: 'white', side: '#cfc8b8', at: 0.6 },
 ];
 // the ground: a ragged sheet of his sage from the foot of the wall out, only as far as the ruin needs
 const GROUND_U = [-0.95, 0.92], GROUND_O = [0.03, 0.88];
 const PLANTS = [[0.74, 0.86, 0.075], [-0.38, 0.92, 0.065], [0.02, 0.98, 0.06], [-0.9, 0.36, 0.07], [0.86, 0.5, 0.06]];
 // where the owls sit on their wall (x along it, from its left end), and which way they face (yaw: 0 out into the room)
-const PERCH = [{ x: 0.265, yaw: 0.55 }, { x: 0.395, yaw: -0.48 }];
+const PERCH = [{ x: 0.265, yaw: 0.3 }, { x: 0.535, yaw: -0.3 }];      // (side by side, with air between them, as on the page)
 
 // ---------------------------------------------------------------- the faces: his patterns, on a canvas
 function face(g, pc, P, pat, R) {
@@ -215,7 +225,7 @@ function* ground(g, rect, R) {
   for (let j = 0; j < rh; j++) for (let i = 0; i < rw; i++) {
     if (i === 0 && j % 20 === 19) yield 'ground rows';
     const x = i / PPG, y = D - j / PPG, e = edge(x, y), o = (j * rw + i) * 4, n = R();
-    img.data[o] = 132 + n * 10; img.data[o + 1] = 140 + n * 9; img.data[o + 2] = 108 + n * 8;
+    img.data[o] = 112 + n * 9; img.data[o + 1] = 130 + n * 9; img.data[o + 2] = 96 + n * 8;
     img.data[o + 3] = e > 0.012 ? 255 : e > -0.02 && n < (e + 0.02) / 0.032 ? 255 : 0;
   }
   // (through a canvas of its own: putImageData ignores the scale a phone's half-size sheet is drawn at)
@@ -224,7 +234,7 @@ function* ground(g, rect, R) {
 }
 function* grass(g, G, R) {
   const { edge, toPx, W, D } = G;
-  const cols = ['#6f7758', '#7a8262', '#636b4e', '#9ca07e', '#8f9574', '#56603f', '#6f7758'];
+  const cols = ['#647552', '#6e7f5b', '#586948', '#8a9a74', '#7f8f69', '#4d5e3e', '#647552'];
   for (let i = 0; i < 4200; i++) {
     const x = R() * W, y = R() * D; if (edge(x, y) < 0.035) continue;
     const [px, py] = toPx(x, y), len = 3 + R() * 6, a = -Math.PI / 2 + (R() - 0.5) * 1.1;
@@ -252,10 +262,10 @@ function plant(g, [rx, ry, rw, rh], R) {
 }
 
 // ---------------------------------------------------------------- shapes into geometry
-const _pm = new THREE.Matrix4(), _pq = new THREE.Quaternion(), _pv = new THREE.Vector3(), _ps = new THREE.Vector3(1, 1, 1), _py = new THREE.Vector3(0, 1, 0);
-const pieceMatrix = (pc, into = new THREE.Matrix4()) => into.compose(_pv.set(pc.u, 0, pc.o), _pq.setFromAxisAngle(_py, pc.yaw), _ps).multiply(_pm.makeTranslation(-pc.w / 2, 0, 0));
+const _pm = new THREE.Matrix4(), _pq = new THREE.Quaternion(), _pv = new THREE.Vector3(), _ps = new THREE.Vector3(1, 1, 1), _py = new THREE.Vector3(0, 1, 0), _px = new THREE.Vector3(1, 0, 0);
+const pieceMatrix = (pc, into = new THREE.Matrix4()) => pc.frame ? into.compose(_pv.set(pc.frame[0], 0, pc.frame[1]), _pq.setFromAxisAngle(_py, pc.yaw), _ps) : into.compose(_pv.set(pc.u, 0, pc.o), _pq.setFromAxisAngle(_py, pc.yaw), _ps).multiply(_pm.makeTranslation(-pc.w / 2, 0, 0));
 // One wall: its outline cut flat and given its depth; the faces take its patch of the canvas, the sides its side colour.
-function wallGeo(pc, TW, TH) {
+function wallGeo(pc, TW, TH, M = pieceMatrix(pc)) {
   const sh = new THREE.Shape(pc.pts.map(([x, y]) => new THREE.Vector2(x, y)));
   let g = new THREE.ExtrudeGeometry(sh, { depth: pc.d, bevelEnabled: false, curveSegments: 1 });
   g = g.index ? g.toNonIndexed() : g;
@@ -269,14 +279,14 @@ function wallGeo(pc, TW, TH) {
     ink[i * 3] = 0; ink[i * 3 + 1] = pc.at + 0.04 * P.getY(i); ink[i * 3 + 2] = 0;
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aInk', new THREE.BufferAttribute(ink, 3));
-  g.applyMatrix4(pieceMatrix(pc));
+  g.applyMatrix4(M);
   return g;
 }
 function groundGeo(rect, TW, TH) {
   const nu = 30, no = 16, W = GROUND_U[1] - GROUND_U[0], D = GROUND_O[1] - GROUND_O[0], pos = [], nor = [], uv = [], col = [], ink = [];
   const [rx, ry, , rh] = rect, vert = (i, j) => {
     const x = W * i / nu, y = D * j / no; pos.push(GROUND_U[0] + x, GROUND, GROUND_O[0] + y); nor.push(0, 1, 0);
-    uv.push((rx + x * PPG) / TW, 1 - (ry + (D - y) * PPG) / TH); col.push(0.86, 0.86, 0.86); ink.push(0, 0.04 + 0.28 * y / D + 0.06 * Math.abs(x / W - 0.5), 0);
+    uv.push((rx + x * PPG) / TW, 1 - (ry + (D - y) * PPG) / TH); col.push(0.8, 0.84, 0.8); ink.push(0, 0.02 + 0.16 * y / D + 0.04 * Math.abs(x / W - 0.5), 0);
   };
   for (let j = 0; j < no; j++) for (let i = 0; i < nu; i++) { vert(i, j); vert(i + 1, j + 1); vert(i + 1, j); vert(i, j); vert(i, j + 1); vert(i + 1, j + 1); }
   const g = new THREE.BufferGeometry();
@@ -324,6 +334,7 @@ const LIZ_IDLE = [
 // (the routes were laid out on a rock 1/0.85 as high: their heights are scaled to it)
 for (const R of [...LIZ_MAIN, ...LIZ_IDLE]) for (const p of R) p[2] *= 0.85;
 const LIZ_PUSH = [[4.4, 0.32], [4.75, 0.32], [8.65, 0.3]], LIZ_PUSH2 = [[6.0, 0.3], [6.35, 0.3]], LIZ_PUSH_IDLE = [[[4.0, 0.3], [4.35, 0.3]], [[5.4, 0.3]]];
+const IDLE_HOOTS = [2.6, 2.95];
 const BLINK = [[3.75, 5.7, 7.95, 9.95], [4.25, 6.0, 8.05, 10.2]], BLINK_IDLE = [[0.8, 4.2, 7.5], [1.2, 5.0, 8.2]];
 const crossed = (a, b, x) => a < x && b >= x;      // (a moment x passed between two clocks)
 const LIZ_S = 0.8, LIZ_STRIDE = 0.05, OWL_S = 1.15;
@@ -391,11 +402,17 @@ lifeFor(92975, {
     yield 'upload faces';
     // ---- the ruin and its ground: one mesh
     const geos = [groundGeo(gRect, TW, TH)];
-    for (const pc of PIECES) { geos.push(wallGeo(pc, TW, TH)); yield 'wall ' + pc.key; }
+    for (const pc of PIECES) { if (!pc.alone) geos.push(wallGeo(pc, TW, TH)); yield 'wall ' + pc.key; }
     PLANTS.forEach((p, i) => geos.push(plantGeo(plantRects[i], TW, TH, p, 0.85 + 0.05 * i, i * 1.3)));
     const setMat = this.setMat = pagePaint(tex, { glow: 0.62, edge: 1, soak: SOAK });
     const ruin = this.ruin = new THREE.Mesh(mergeAll(geos), setMat); ruin.name = 'ruin-walls';
     ruin.renderOrder = 5; L.add(ruin, stage);
+    // the broken stepped end of the owls' wall, a mesh of its own (the same material) that tips over: made about the
+    // foot of its face, the line it falls forward over
+    const sp = PIECES.find(q => q.key === 'owlstep');
+    const step = this.step = new THREE.Mesh(wallGeo(sp, TW, TH, new THREE.Matrix4().makeTranslation(0, 0, -sp.d / 2)), setMat); step.name = 'ruin-step';
+    step.renderOrder = 5; step.matrixAutoUpdate = false; this.stepBase = pieceMatrix(sp, new THREE.Matrix4()).multiply(new THREE.Matrix4().makeTranslation(0, 0, sp.d / 2)); this.stepSp = sp;
+    step.matrix.copy(this.stepBase); L.add(step, stage);
     yield 'ruin';
     // ---- the creatures' atlas, and the owls, the lizards and the loose bricks: one rig
     const atlas = creatures(); yield 'atlas'; if (rr && rr.initTexture) { rr.initTexture(atlas); }
@@ -403,11 +420,15 @@ lifeFor(92975, {
     const oa = owlGeos(c, { seed: 1, tone: 1, soak: OWL_T[0].show, grp: 1 }); yield 'owl a';
     const ob = owlGeos(c, { seed: 2, tone: 1.08, soak: OWL_T[1].show, grp: 2 }); yield 'owl b';
     const lz = lizardGeos(c, { soak: 0.98, grp: 3 }); yield 'lizards';
-    const bricks = [brickGeo(c('#e6b088', 0.05), { soak: 0.6 }), brickGeo(c('#c88b8f', 0.05), { soak: 0.62 }), brickGeo(c('#dd6f56', 0.05), { soak: 0.66 }), brickGeo(c('#ece5d6', 0.05), { w: 0.034, h: 0.014, d: 0.03, soak: 0.5 })];
+    // the loose bricks: big, his peach and coral (they fall onto the sage, where they show), a white tile's chip, and his
+    // pink for the old ones lying about; and a puff of paint dust, a pale round card
+    const BIG = { w: 0.08, h: 0.034, d: 0.045 };
+    const bricks = [brickGeo(c('#e9ad7e', 0.05), { ...BIG, soak: 0.5 }), brickGeo(c('#dc6a4f', 0.05), { ...BIG, soak: 0.52 }), brickGeo(c('#ece5d6', 0.05), { w: 0.034, h: 0.014, d: 0.03, soak: 0.36 }), brickGeo(c('#c88b8f', 0.05), { soak: 0.4 })];
+    { const G = new Ink(); ribbon(G, [V(0, -1, 0), V(0, 1, 0)], 1, V(0, 0, 1), NC.dot, c('#d6bfa2', 0.05), { v: [0.25, 0.75] }); bricks.push(soakAt(G.geo(), -1, 0)); }
     const list = [oa.body, oa.head, oa.wingR, oa.wingL, oa.tail, oa.lid, ob.body, ob.head, ob.wingR, ob.wingL, ob.tail, ob.lid, ...lizardList(lz), ...bricks];
     let verts = 0; for (const q of list) verts += q.attributes.position.count;
     const rigMat = this.rigMat = pagePaint(atlas, { glow: 0.55, edge: 0.84, soak: 0.45 });
-    const rig = this.rig = L.rig(64, verts + 64, rigMat); rig.mesh.name = 'ruin-creatures'; rig.mesh.renderOrder = 5;
+    const rig = this.rig = L.rig(112, verts + 64, rigMat); rig.mesh.name = 'ruin-creatures'; rig.mesh.renderOrder = 5;
     stage.add(rig.mesh);      // (guarded already: L.rig put it through L.add)
     const id = list.map(q => rig.geo(q)); yield 'rig';
     for (const q of list) q.dispose();
@@ -429,28 +450,35 @@ lifeFor(92975, {
       flight([this.door[0], V(-0.66, 0.84, 0.5), V(-0.52, 0.7, 0.86), V(-0.28, 0.66, 0.76), V(pa.x - 0.02, pa.y + 0.05, pa.z + 0.08), pa], { closed: false }),
       flight([this.door[1], V(-0.74, 0.92, 0.44), V(-0.24, 0.8, 0.98), V(0.12, 0.7, 0.8), V(pb.x + 0.04, pb.y + 0.06, pb.z + 0.09), pb], { closed: false }),
     ];
-    // the loose bricks: on the owls' wall's steps (the cascade), on the coral wall's top, two chips at the lattice's
-    // broken corner; and a few that fell long ago, lying at the walls' feet
-    const co = byKey.coral, coM = wallM(co), la = byKey.lattice, laM = wallM(la);
+    // the loose bricks: on the owls' wall's top and its steps, two chips at the lattice's broken corner; each falls
+    // forward onto the sage, in front of the wall, where the look camera sees it land. And a few that fell long ago.
+    const la = byKey.lattice, laM = wallM(la), wM = owM;
     const at = (M, x, y, z) => V(x, y, z).applyMatrix4(M);
-    const F = this.falls = [];
-    const fall = (geo, from, yaw, t, vx, vz, vy, spin, restYaw, keep = 0) => F.push({ i: rig.add(id[22 + geo]), geo, from, yaw, t, v: V(vx, vy, vz), axis: V(R() - 0.5, R() - 0.5, R() - 0.5).normalize(), spin, restYaw, keep, h: geo === 3 ? 0.014 : 0.022 });
-    const T5 = HOOTS[6][1];
-    fall(2, at(coM, 0.085, 0.402 + 0.011, 0.012), co.yaw + 0.1, HOOTS[2][1] + 0.05, -0.34, 0.16, 0.25, 9, 0.6);
-    fall(2, at(coM, 0.155, 0.402 + 0.011, 0.016), co.yaw - 0.15, HOOTS[3][1] + 0.05, -0.28, 0.26, 0.3, 11, -0.4);
-    fall(1, at(owM, 0.026, 0.198 + 0.011, 0.008), ow.yaw + 0.05, HOOTS[4][1] + 0.05, -0.3, 0.28, 0.32, 10, 1.1);
-    fall(3, at(laM, 0.39, 0.515 + 0.007, 0.012), 0.2, HOOTS[5][1] + 0.05, 0.12, 0.42, 0.25, 12, 0.3);
-    fall(1, at(owM, 0.077, 0.265 + 0.011, 0.01), ow.yaw - 0.08, T5 + 0.1, -0.33, 0.3, 0.22, 8, -0.7);
-    fall(1, at(owM, 0.132, 0.33 + 0.011, 0.006), ow.yaw + 0.06, T5 + 0.22, -0.24, 0.36, 0.2, 9, 0.2);
-    fall(1, at(owM, 0.142, 0.33 + 0.033, 0.0), ow.yaw + 0.3, T5 + 0.3, -0.12, 0.42, 0.28, 12, 1.4);
-    fall(0, at(owM, 0.03, 0.198 + 0.033, 0.0), ow.yaw - 0.25, T5 + 0.4, -0.38, 0.2, 0.25, 7, 2.2);
-    fall(2, at(coM, 0.225, 0.402 + 0.011, 0.01), co.yaw, T5 + 0.48, -0.2, 0.34, 0.3, 10, -1.2);
-    fall(3, at(laM, 0.355, 0.545 + 0.007, 0.008), -0.3, T5 + 0.36, 0.16, 0.36, 0.3, 13, 0.9);
-    this.T5 = T5;
+    const F = this.falls = [], HB = [0.034, 0.034, 0.014, 0.022];
+    const fall = (geo, from, yaw, t, vx, vz, vy, spin, restYaw) => F.push({ i: rig.add(id[22 + geo]), geo, from, yaw, t, v: V(vx, vy, vz), axis: V(R() - 0.5, R() - 0.5, R() - 0.5).normalize(), spin, restYaw, h: HB[geo] });
+    const T5 = this.T5 = HOOTS[6][1], top = x => topAt(ow.pts, x);
+    fall(0, at(wM, 0.655, top(0.655) + 0.018, 0.008), OWLWALL_YAW + 0.1, HOOTS[2][1] + 0.05, -0.12, 0.55, 0.26, 9, 0.6);
+    fall(1, at(wM, 0.705, top(0.705) + 0.016, 0.004), OWLWALL_YAW - 0.3, HOOTS[3][1] + 0.05, -0.26, 0.42, 0.3, 11, -0.4);
+    fall(0, at(wM, 0.14, 0.335 + 0.018, 0.008), OWLWALL_YAW + 0.05, HOOTS[4][1] + 0.05, -0.2, 0.5, 0.3, 10, 1.1);
+    fall(2, at(laM, 0.39, 0.515 + 0.007, 0.012), 0.2, HOOTS[5][1] + 0.05, 0.12, 0.42, 0.25, 12, 0.3);
+    // (on the steps, thrown off as the end gives way)
+    fall(1, at(wM, 0.035, 0.198 + 0.018, 0.006), OWLWALL_YAW - 0.08, T5 + 0.12, -0.24, 0.75, 0.42, 8, -0.7);
+    fall(0, at(wM, 0.04, 0.198 + 0.052, 0.0), OWLWALL_YAW + 0.3, T5 + 0.18, -0.3, 0.68, 0.5, 12, 1.4);
+    fall(0, at(wM, 0.077, 0.265 + 0.018, 0.004), OWLWALL_YAW - 0.25, T5 + 0.24, -0.12, 0.8, 0.45, 7, 2.2);
+    fall(2, at(laM, 0.355, 0.545 + 0.007, 0.008), -0.3, T5 + 0.36, 0.16, 0.36, 0.3, 13, 0.9);
     for (const f of F) this.land(f);
+    // the puffs of dust: where each big brick lands, and two along the far edge of the fallen end
+    const sd = sp.d, sH = 0.335, SL = this.stepLand = T5 + 0.6;
+    const edge = q => V(q, sd, sH + 0.03).applyMatrix4(this.stepBase);
+    this.puffs = [];
+    const puff = (p, t, size) => { for (let j = 0; j < 4; j++) { const a = j / 4 * TAU + R() * 0.8; this.puffs.push({ i: rig.add(id[26]), p, t, a, size: size * (0.75 + 0.5 * R()), up: 0.5 + 0.6 * R() }); } };
+    for (const f of F) if (f.geo < 2) puff(f.p1, f.t + f.t1, 0.017);
+    puff(edge(0.04), SL, 0.024); puff(edge(0.13), SL + 0.03, 0.024);
+    this.camL = V(); this.invS = new THREE.Matrix4();
     // (lying at the walls' feet from long ago)
-    this.lying = [[0, -0.5, 0.33, 0.6], [1, -0.3, 0.6, -0.3], [2, 0.3, 0.46, 1.3], [0, -0.7, 0.45, 2.0], [1, 0.06, 0.62, 0.9]].map(([geo, u, o, yaw]) => ({ i: rig.add(id[22 + geo]), u, o, yaw }));
+    this.lying = [[3, -0.62, 0.36, 0.6], [3, 0.3, 0.5, 1.3], [3, -0.82, 0.48, 2.0], [3, 0.6, 0.58, 0.9]].map(([geo, u, o, yaw]) => ({ i: rig.add(id[22 + geo]), u, o, yaw }));
     for (const b of this.lying) rig.put(b.i, b.u, GROUND + 0.011, b.o, b.yaw, 0, 0, 1);
+    for (const q of this.puffs) rig.show(q.i, false);
     this.Q = new THREE.Quaternion(); this.Q2 = new THREE.Quaternion(); this.E3 = new THREE.Euler(); this.M = new THREE.Matrix4(); this.v = V(); this.v2 = V(); this.s3 = V(1, 1, 1);
     this.lastT = -1; this.calm = false; this.lizOut = false;
     this.hideAll();
@@ -514,6 +542,8 @@ lifeFor(92975, {
     }
     // ---- the bricks
     for (const f of this.falls) this.brickAt(f, t);
+    this.stepAt(t);
+    this.puffsAt(L, t, calm);
     this.sounds(L, t, ret, calm);
     if (!ret && !L.quiet && !this.told && t > 4.5) { this.told = true; L.k.say('Two owls are talking.', 3); }
     L.voice().place();
@@ -524,7 +554,7 @@ lifeFor(92975, {
   // An owl in the show: out of the frame's side, the flight down and round, the landing, and then what it does on the wall.
   owlAt(L, k, t, P, calm) {
     const o = OWL_T[k], pr = this.perch[k], fl = this.paths[k];
-    P.show = t >= o.show; P.s = OWL_S; P.roll = 0; P.bob = 0; P.puff = 0; P.tail = 0; P.headRoll = 0; P.headPitch = 0; P.blink = 0; P.wing = 0; P.flap = 0;
+    P.show = t >= o.show; P.s = OWL_S; P.roll = 0; P.bob = 0; P.puff = 0; P.tail = 0; P.headRoll = 0; P.headPitch = 0; P.blink = 0; P.wing = 0; P.flap = 0; P.lean = 0;
     P.gone = 0;
     const beat = calm ? 1.7 : 3.4, deep = calm ? 0.45 : 0.75;
     if (t < o.land) {
@@ -558,14 +588,15 @@ lifeFor(92975, {
   },
   // What each does on the wall, by the show's clock (and then the loop while you keep looking).
   perched(L, k, t, P, calm) {
-    const o = OWL_T[k], A = k === 0, see = A ? 0.78 : -0.72, tl = t - o.land, sp = calm ? 2 : 1;
+    const o = OWL_T[k], A = k === 0, see = A ? 0.55 : -0.5, tl = t - o.land, sp = calm ? 2 : 1;
     // turned to the other, a little after landing
-    let yaw = see * sm(tl, 0.45, 0.45 + 0.35 * sp), pitch = 0, roll = 0, puff = P.puff, tail = 0, blink = 0;
-    // the hoots: the breast swells, the head dips, the tail flicks up
-    for (const [who, at, d, loud] of HOOTS) if (who === k) { const h = hump(t, at - 0.04, at + d + 0.08); puff += 1.6 * loud * h; pitch += 0.22 * h; tail += 0.4 * h; }
-    // the second listens: its head tilts one way, then the other
-    if (!A) roll += 0.36 * hump(t, 5.15, 5.6) - 0.3 * hump(t, 5.5, 5.95);
-    else roll += 0.14 * hump(t, 6.4, 7.6);
+    let yaw = see * sm(tl, 0.45, 0.45 + 0.35 * sp), pitch = 0, roll = 0, puff = P.puff, tail = 0, blink = 0, lean = 0;
+    // each hoot a held pose: the head thrust forward and down, the throat and breast out, the tail cocked up; in quickly,
+    // held for the hoot, eased out
+    for (const [who, at, d, loud] of HOOTS) if (who === k) { const h = sm(t, at - 0.12, at) * (1 - sm(t, at + d, at + d + 0.2)); puff += 1.5 * loud * h; pitch += 0.42 * h; lean += h; tail += 0.75 * h; }
+    // the second listens: its head tilts right over one way, then the other, lifting a little each time
+    if (!A) { roll += 0.62 * hump(t, 5.0, 5.5) - 0.58 * hump(t, 5.45, 5.98); pitch -= 0.1 * (hump(t, 5.0, 5.5) + hump(t, 5.45, 5.98)); }
+    else roll += 0.3 * hump(t, 5.95, 8.05);
     // the picture: both turn their heads right round over their shoulders and up, to the king, and back
     const pic = this.picYaw(k, P), up = sm(t, PIC[0], PIC[0] + 0.45 * sp) * (1 - sm(t, PIC[1], PIC[1] + 0.5 * sp));
     yaw = lerp(yaw, pic, up); pitch = lerp(pitch, -0.62, up);
@@ -575,13 +606,14 @@ lifeFor(92975, {
     if (t > IDLE0) {
       const q = (t - IDLE0) % IDLE;
       for (const b of BLINK_IDLE[k]) blink = Math.max(blink, hump(q, b, b + 0.22));
-      if (A) { const h = hump(q, 1.45, 1.95); puff += 0.7 * h; pitch += 0.1 * h; tail += 0.2 * h;
+      if (A) { const h = hump(q, 1.4, 1.95); puff += 0.9 * h; pitch += 0.3 * h; tail += 0.5 * h; lean += 0.8 * h;
         const look = sm(q, 5.0, 5.0 + 0.4 * sp) * (1 - sm(q, 6.6, 6.6 + 0.4 * sp)); yaw = lerp(yaw, 1.5, look); pitch = lerp(pitch, 0.42, look); }
-      else { for (const at of [2.6, 2.95]) { const h = hump(q, at - 0.03, at + 0.25); puff += 0.6 * h; pitch += 0.1 * h; tail += 0.18 * h; }
+      else { for (const at of IDLE_HOOTS) { const h = hump(q, at - 0.06, at + 0.27); puff += 0.8 * h; pitch += 0.3 * h; tail += 0.45 * h; lean += 0.8 * h; }
         const pr = sm(q, 4.0, 4.0 + 0.35 * sp) * (1 - sm(q, 5.3, 5.3 + 0.35 * sp)); yaw = lerp(yaw, -1.55, pr); pitch = lerp(pitch, 0.75, pr); roll += pr * (0.25 + 0.08 * Math.sin(q * (calm ? 6 : 12))); }
       puff += 0.5 * hump(q, A ? 3.0 : 7.0, A ? 3.6 : 7.6);
     }
-    P.headYaw = yaw; P.headPitch = pitch; P.headRoll = roll; P.puff = puff; P.tail = tail; P.blink = blink;
+    P.headYaw = yaw; P.headPitch = pitch; P.headRoll = roll; P.puff = puff; P.tail = tail; P.blink = blink; P.lean = lean;
+    P.pitch += 0.22 * Math.min(1, lean);      // (the whole bird tips forward into a hoot)
   },
   // the turn of an owl's head to look up at the picture's middle, over its shoulder
   picYaw(k, P) { const dx = 0 - P.x, dz = 0 - P.z, ang = wrap(Math.atan2(dx, dz) - P.yaw); return k === 0 ? Math.abs(ang) : -Math.abs(ang); },
@@ -598,7 +630,7 @@ lifeFor(92975, {
     const nx = u2 * u2 * u2 * p0x + 3 * u2 * u2 * s2 * p1x + 3 * u2 * s2 * s2 * p2x + s2 * s2 * s2 * D.x, nz = u2 * u2 * u2 * p0z + 3 * u2 * u2 * s2 * p1z + 3 * u2 * s2 * s2 * p2z + s2 * s2 * s2 * D.z;
     const head = Math.atan2(nx - P.x, nz - P.z);
     P.yaw = b.yaw + wrap(head - b.yaw) * sm(q, 0, 0.2);
-    P.pitch = 0.95 * sm(q, 0.05, 0.25); P.headPitch = -P.pitch * 0.85; P.headYaw = 0; P.headRoll = 0; P.puff = 0; P.blink = 0; P.tail = 0; P.bob = 0; P.roll = 0;
+    P.pitch = 0.95 * sm(q, 0.05, 0.25); P.headPitch = -P.pitch * 0.85; P.headYaw = 0; P.headRoll = 0; P.puff = 0; P.blink = 0; P.tail = 0; P.bob = 0; P.roll = 0; P.lean = 0;
     P.fold = 1 - sm(q, 0, 0.15); P.wing = 0.2; P.flap = (calm ? 0.45 : 0.75) * Math.sin(r * (calm ? 1.7 : 3.4) * TAU);
     P.gone = sm(q, 0.62, 0.98);
   },
@@ -635,6 +667,38 @@ lifeFor(92975, {
     this.M.compose(v, Q, this.s3); rig.mat(f.i, this.M);
   },
 
+  // The broken end of the owls' wall at the long hoot: a jolt as the crack opens, then it tips forward over the foot of its
+  // face, faster and faster, lands flat on the ground with a small bounce, and slides a little.
+  stepAt(t) {
+    const s = t - this.T5, M = this.step.matrix, Q = this.Q;
+    let th = 0, drop = 0, slide = 0;
+    if (s > 0) {
+      drop = 0.012 * sm(s, 0, 0.15);
+      if (s < 0.15) th = 0.07 * sm(s, 0, 0.15);
+      else if (s < 0.6) { const q = (s - 0.15) / 0.45; th = 0.07 + (Math.PI / 2 - 0.07) * q * q; }
+      else th = Math.PI / 2 - 0.09 * hump(s, 0.6, 0.8);
+      slide = 0.035 * sm(s, 0.6, 0.85);
+    }
+    Q.setFromAxisAngle(_px, th); this.M.compose(this.v.set(0, -drop, slide), Q, this.s3);
+    M.multiplyMatrices(this.stepBase, this.M); this.step.matrixWorldNeedsUpdate = true;
+  },
+  // The puffs of paint dust where things land: a few pale round touches that swell, drift up and out, and shrink away
+  // (each turned to the camera).
+  puffsAt(L, t, calm) {
+    const rig = this.rig, st = this.stage, cam = this.camL;
+    this.invS.copy(st.matrixWorld).invert(); cam.copy(L.k.G.camera.position).applyMatrix4(this.invS);
+    const life = calm ? 1.1 : 0.8;
+    for (const q of this.puffs) {
+      const s = t - q.t;
+      if (s <= 0 || s >= life) { rig.show(q.i, false); continue; }
+      rig.show(q.i, true);
+      const k = s / life, e = ease.out(k), r = 0.015 + 0.05 * e;
+      const x = q.p.x + Math.cos(q.a) * r, z = q.p.z + Math.sin(q.a) * r * 0.8, y = q.p.y + 0.01 + q.up * 0.06 * e;
+      const size = q.size * Math.sin(Math.PI * Math.min(1, k * 1.15 + 0.05)) * (calm ? 0.8 : 1);
+      rig.put(q.i, x, y, z, Math.atan2(cam.x - x, cam.z - z), 0, 0, Math.max(0.001, size));
+    }
+  },
+
   // The sounds, as their moments pass: hoots, wings, the bricks landing (each when it reaches the ground), the rumble.
   sounds(L, t, ret, calm) {
     const was = this.lastT; this.lastT = t;
@@ -645,6 +709,7 @@ lifeFor(92975, {
     for (const [who, at, d, loud] of HOOTS) if (crossed(was, t, at)) this.hoot(v, who, d, loud, calm);
     for (const f of this.falls) { if (crossed(was, t, f.t + f.t1)) this.knock(v, f, 1, calm); if (crossed(was, t, f.t + f.t1 + f.t2)) this.knock(v, f, 0.4, calm); }
     if (crossed(was, t, this.T5 + 0.12)) noise(v, 0, { d: 0.9, vol: 0.016 * soft, lp: 240, attack: calm ? 0.25 : 0.12 });
+    if (crossed(was, t, this.stepLand)) { noise(v, 0, { d: 0.5, vol: 0.022 * soft, lp: 420, attack: calm ? 0.08 : 0.01 }); noise(v, 0, { d: 0.08, vol: 0.02 * soft, bp: 1400, q: 1.2, attack: calm ? 0.02 : 0.003 }); }
     if (t > IDLE0) {
       const q = (t - IDLE0) % IDLE, qw = q - (t - was);
       if (crossed(qw, q, 1.45)) this.hoot(v, 0, 0.36, 0.6, calm);
@@ -663,8 +728,8 @@ lifeFor(92975, {
   // a brick lands: a dry knock, and the clay's note
   knock(v, f, k, calm) {
     const soft = calm ? 0.55 : 1, vol = 0.022 * k * soft;
-    noise(v, 0, { d: 0.05, vol, bp: f.geo === 3 ? 2600 : 1700, q: 1.6, attack: calm ? 0.012 : 0.002 });
-    v.note(f.geo === 3 ? 620 : 330 + 40 * Math.sin(f.spin), 0.08, { vol: vol * 0.55, type: 'triangle', attack: calm ? 0.012 : 0.003, to: 220 });
+    noise(v, 0, { d: 0.05, vol, bp: f.geo === 2 ? 2600 : 1700, q: 1.6, attack: calm ? 0.012 : 0.002 });
+    v.note(f.geo === 2 ? 620 : 330 + 40 * Math.sin(f.spin), 0.08, { vol: vol * 0.55, type: 'triangle', attack: calm ? 0.012 : 0.003, to: 220 });
   },
 });
 
