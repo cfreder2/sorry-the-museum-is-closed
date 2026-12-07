@@ -12,7 +12,7 @@
 //   makeAtlas(col, { low })   a generator (a pose at a time, so a build can be spread over frames) -> { tex, F }:
 //                             F[name] = { r: [u0, v0, du, dv], w, h (metres), pivot (metres up the card) }
 //   new Cards(n, tex)         n cards in one draw call: put(i, ...) then flush(camera position, in its own space)
-//   donkeyFrame(state)        the donkey's drawing for its state and the way it is seen
+//   donkeyViews(state, ph, along)  the donkey's drawings for its state and the way it is seen (two, dissolving, near head on)
 import * as THREE from 'three';
 
 const TAU = Math.PI * 2;
@@ -85,7 +85,7 @@ const MP = {
   sitLook: { hip: [-12, 36], sh: [2, 100], head: [8, 126, 20, 0.7], aN: [[22, 64], [34, 40]], aF: [[12, 62], [24, 36]], lN: [[24, 56], [26, 2]], lF: [[16, 52], [8, 2]], tail: [[-34, 22], [-56, 10], [-72, 6]], stick: [34, 40, 92, 6], hipR: 27, shR: 21 },
   scratch: { hip: [-12, 36], sh: [0, 98], head: [-4, 120, 20, -0.6], aN: [[18, 62], [34, 6]], aF: [[10, 60], [22, 30]], lN: [[26, 66], [-8, 74]], lF: [[16, 50], [8, 2]], tail: [[-34, 22], [-56, 10], [-72, 6]], stick: [34, 6, 96, 2], hipR: 27, shR: 21 },
   gather: { hip: [0, 52], sh: [24, 112], head: [42, 128, 21, 0.25], aN: [[4, 100], [-22, 84]], aF: [[0, 96], [-18, 80]], lN: [[34, 34], [16, 2]], lF: [[22, 32], [-2, 2]], tail: [[-20, 50], [-44, 40], [-60, 24]], stick: [-22, 84, -74, 46], hipR: 26, shR: 22 },
-  tuck: { hip: [-4, 70], sh: [14, 116], head: [36, 122, 20, -0.35], aN: [[30, 98], [40, 82]], aF: [[24, 96], [34, 80]], lN: [[34, 100], [16, 72]], lF: [[28, 94], [8, 70]], tail: [[-22, 64], [-34, 84], [-24, 100]], stick: [40, 82, 4, 40], hipR: 25, shR: 21 },
+  tuck: { hip: [-4, 70], sh: [14, 116], head: [36, 122, 20, -0.35], aN: [[30, 98], [40, 82]], aF: [[24, 96], [34, 80]], lN: [[34, 100], [16, 72]], lF: [[28, 94], [8, 70]], tail: [[-22, 64], [-34, 84], [-24, 100]], stick: [40, 82, 16, 58], hipR: 25, shR: 21 },
   land: { hip: [-4, 58], sh: [20, 118], head: [38, 138, 21, 0.2], aN: [[40, 104], [62, 112]], aF: [[30, 100], [48, 98]], lN: [[30, 38], [16, 2]], lF: [[6, 34], [-10, 2]], tail: [[-24, 56], [-46, 50], [-62, 32]], stick: [62, 112, 128, 80], hipR: 26, shR: 22 },
 };
 const segDist = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1, t = clamp(((px - ax) * dx + (py - ay) * dy) / l, 0, 1); return Math.hypot(px - ax - dx * t, py - ay - dy * t); };
@@ -113,7 +113,7 @@ function drawMonkey(g, P, R, c) {
   // the body: his soft dark wash
   washLayer(body, css(c.wash, 1), 0.9, 2.0, 34);
   // the fur at the edge: short strokes out from the form, flowing back and down, darker; and dry strokes over the back
-  g.strokeStyle = css(c.fur, 0.45); g.lineCap = 'round';
+  g.strokeStyle = css(c.fur, 0.32); g.lineCap = 'round';
   const all = [...body];
   for (const q of body) {
     const [ax, ay, bx, by, ra, rb] = q, len = Math.hypot(bx - ax, by - ay), n = Math.round(6 + (len + (ra + rb) * 3) * 0.3);
@@ -127,27 +127,25 @@ function drawMonkey(g, P, R, c) {
   g.strokeStyle = css(c.fur, 0.25);
   for (let i = 0; i < 40; i++) { const q = body[Math.floor(R() * 2)], t = R(), x = q[0] + (q[2] - q[0]) * t + (R() - 0.5) * 22, y = q[1] + (q[3] - q[1]) * t + (R() - 0.5) * 22; if (!inside(x, y, body, 3)) continue; dry(g, x, y, x - 4 - R() * 6, y - 5 - R() * 7, 2.5, R, 2); }
   // the chest and belly: a few pale hairs, as he puts them
-  g.strokeStyle = css(c.pale, 0.42);
+  g.strokeStyle = css(c.face, 0.3);
   { const dx = P.sh[0] - P.hip[0], dy = P.sh[1] - P.hip[1], d = Math.hypot(dx, dy) || 1, nx = dy / d, ny = -dx / d; for (let i = 0; i < 30; i++) { const t = 0.1 + R() * 0.8, x = P.hip[0] + dx * t + nx * (hipR * (0.35 + R() * 0.5)), y = P.hip[1] + dy * t + ny * (hipR * (0.35 + R() * 0.5)); g.lineWidth = 0.8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + nx * 3 - dx / d * 5, y + ny * 3 - dy / d * 5); g.stroke(); } }
   // the crown, darker; a few dark accents along the back, lost and found
   g.fillStyle = css(c.crown, 0.55); g.beginPath(); g.arc(hx - Math.cos(ht) * hr * 0.2, hy + hr * 0.2, hr * 0.78, 0, TAU); g.save(); g.filter = 'blur(1.5px)'; g.fill(); g.restore();
   g.fillStyle = css(c.ink, 0.75);
-  { const dx = P.sh[0] - P.hip[0], dy = P.sh[1] - P.hip[1], d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d; brushLine(g, [[P.hip[0] + nx * hipR * 0.95 - dx * 0.1, P.hip[1] + ny * hipR * 0.95 - dy * 0.1], [P.hip[0] + dx * 0.5 + nx * (hipR + shR) * 0.5, P.hip[1] + dy * 0.5 + ny * (hipR + shR) * 0.5], [P.sh[0] + nx * shR * 0.9, P.sh[1] + ny * shR * 0.9]], 2.6, R, { wob: 0.6 }); }
-  // the face: a pale mask turned the way it looks, under a low dark brow; the ear behind it
+  { const dx = P.sh[0] - P.hip[0], dy = P.sh[1] - P.hip[1], d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d; g.fillStyle = css(c.ink, 0.45); brushLine(g, [[P.hip[0] + nx * hipR * 0.95 - dx * 0.1, P.hip[1] + ny * hipR * 0.95 - dy * 0.1], [P.hip[0] + dx * 0.5 + nx * (hipR + shR) * 0.5, P.hip[1] + dy * 0.5 + ny * (hipR + shR) * 0.5], [P.sh[0] + nx * shR * 0.9, P.sh[1] + ny * shR * 0.9]], 1.6, R, { wob: 0.6 }); }
+  // the face, in profile and turned the way it looks: a small mid-toned face under an overhanging dark brow, the muzzle
+  // out, the eye a dark dash under the brow, a nostril, the line of the mouth; the ear a curl of line behind
   const fa = ht, fx = Math.cos(fa), fy = Math.sin(fa), ux = -fy, uy = fx;
-  const ex = hx + fx * hr * 0.62, ey = hy + fy * hr * 0.62;
-  g.save(); g.translate(ex, ey); g.rotate(fa); g.filter = 'blur(0.8px)'; g.fillStyle = css(c.face, 0.62);
-  g.beginPath(); g.ellipse(-3, -2, hr * 0.42, hr * 0.5, 0, 0, TAU); g.fill();
-  g.beginPath(); g.ellipse(hr * 0.28, -hr * 0.22, hr * 0.3, hr * 0.26, 0, 0, TAU); g.fill();       // the muzzle
-  g.restore();
-  g.strokeStyle = css(c.ink, 0.85); g.lineWidth = 1.3; g.beginPath(); g.arc(hx - fx * hr * 0.3 + ux * hr * 0.08, hy - fy * hr * 0.3 + uy * hr * 0.08, hr * 0.2, fa + 0.8, fa + 3.4); g.stroke();      // the ear, a curl of line
+  const P2 = (a, b) => [hx + fx * a * hr + ux * b * hr, hy + fy * a * hr + uy * b * hr];
+  const prof = [P2(0.05, 0.38), P2(0.58, 0.3), P2(0.62, 0.12), P2(0.95, -0.08), P2(0.92, -0.3), P2(0.62, -0.42), P2(0.38, -0.5), P2(0.12, -0.32)];
+  g.save(); g.filter = 'blur(0.6px)'; g.fillStyle = css(c.face, 0.9); g.beginPath(); { const cv = curve([...prof, prof[0]], 4); g.moveTo(cv[0][0], cv[0][1]); for (const p of cv) g.lineTo(p[0], p[1]); } g.fill(); g.restore();
+  g.strokeStyle = css(c.ink, 0.85); g.lineWidth = 1.3; g.beginPath(); g.arc(hx - fx * hr * 0.3 + ux * hr * 0.08, hy - fy * hr * 0.3 + uy * hr * 0.08, hr * 0.2, fa + 0.8, fa + 3.4); g.stroke();
   g.fillStyle = css(c.ink, 0.92);
-  const P2 = (a, b) => [ex + fx * a + ux * b, ey + fy * a + uy * b];
-  brushLine(g, [P2(-hr * 0.3, hr * 0.3), P2(-hr * 0.02, hr * 0.4), P2(hr * 0.22, hr * 0.32)], 2.6, R, { wob: 0.2 });                      // the brow
-  { const [x, y] = P2(-hr * 0.02, hr * 0.2); g.beginPath(); g.ellipse(x, y, 2.6, 2.1, fa, 0, TAU); g.fill(); }                          // the eye
-  { const [x, y] = P2(hr * 0.55, -hr * 0.02); g.beginPath(); g.arc(x, y, 1.2, 0, TAU); g.fill(); }                                       // the nostril
-  brushLine(g, [P2(hr * 0.14, -hr * 0.44), P2(hr * 0.36, -hr * 0.38), P2(hr * 0.52, -hr * 0.3)], 1.6, R, { wob: 0.2 });                // the mouth
-  g.strokeStyle = css(c.ink, 0.5); g.lineWidth = 1; g.beginPath(); for (const p of [P2(-hr * 0.5, -hr * 0.4), P2(-hr * 0.2, -hr * 0.62), P2(hr * 0.2, -hr * 0.55)]) g.lineTo(p[0], p[1]); g.stroke();    // the jaw, faint
+  brushLine(g, [P2(-0.05, 0.42), P2(0.3, 0.42), P2(0.62, 0.3)], 3.4, R, { wob: 0.2, taper: [0.1, 0.35] });                 // the brow, overhanging
+  { const [x, y] = P2(0.4, 0.17); g.beginPath(); g.ellipse(x, y, 2.4, 1.1, fa - 0.2, 0, TAU); g.fill(); }                         // the eye
+  { const [x, y] = P2(0.9, -0.06); g.beginPath(); g.arc(x, y, 1.1, 0, TAU); g.fill(); }                                            // the nostril
+  brushLine(g, [P2(0.88, -0.28), P2(0.7, -0.33), P2(0.5, -0.33)], 1.5, R, { wob: 0.2 });                                           // the mouth
+  g.strokeStyle = css(c.ink, 0.45); g.lineWidth = 1; g.beginPath(); for (const p of [P2(0.62, 0.12), P2(0.95, -0.08), P2(0.92, -0.3)]) g.lineTo(p[0], p[1]); g.stroke();      // the muzzle's edge, faint
   // hands and feet: small and dark, the fingers in a few fine lines
   const digits = (x, y, ang, n, l) => { g.strokeStyle = css(c.ink, 0.85); for (let i = 0; i < n; i++) { const a = ang + (i - (n - 1) / 2) * 0.28; g.lineWidth = 1.1; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * 0.6, y + Math.sin(a) * l * 0.6 + 1, x + Math.cos(a) * l, y + Math.sin(a) * l - 1); g.stroke(); } };
   g.fillStyle = css(c.fur, 0.85);
@@ -177,30 +175,36 @@ const DP = {
 // one of his sheaves: an hourglass of straw, flared at both ends from a tight roped waist, the cut ends ragged below, the
 // heads bowing over above
 function sheaf(g, cx, yb, yw, yt, wb, ww, wt, R, c, dim = 1) {
-  const edge = (side) => curve([[cx + side * wb, yb], [cx + side * (wb + ww) * 0.55, (yb + yw) * 0.5], [cx + side * ww, yw], [cx + side * (ww + wt) * 0.6, (yw + yt) * 0.5], [cx + side * wt, yt]], 5);
-  const L = edge(-1), Rr = edge(1);
-  g.fillStyle = css(c.straw, 0.82 * dim); g.beginPath(); g.moveTo(L[0][0], L[0][1]); for (const p of L) g.lineTo(p[0], p[1]); for (let i = Rr.length - 1; i >= 0; i--) g.lineTo(Rr[i][0], Rr[i][1]); g.closePath();
-  g.save(); g.filter = 'blur(1.2px)'; g.fill(); g.restore();
-  // the straws: dry strokes from the cut end up through the waist and out to the top
-  for (let i = 0; i < 46; i++) {
-    const s = (R() * 2 - 1) * 0.98, b0 = R() * 14, t1 = R() * 18;
-    const pts = [[cx + s * wb, yb + b0 * 0.6], [cx + s * ww * 1.0, yw], [cx + s * wt, yt - t1]];
-    const k = R(); g.strokeStyle = k < 0.35 ? css(c.ink, 0.72 * dim) : k < 0.75 ? css(c.strawDark, 0.75 * dim) : css(c.strawPale, 0.6 * dim);
-    g.lineWidth = 0.9 + R() * 1.6; g.beginPath(); const cv = curve(pts, 6); g.moveTo(cv[0][0], cv[0][1]); for (const p of cv) g.lineTo(p[0], p[1]); g.stroke();
+  // (its own shape: the two sides not alike, the whole leaning a little, its edges wandering)
+  const kL = [0.82 + R() * 0.32, 0.8 + R() * 0.4, 0.82 + R() * 0.36], kR = [0.82 + R() * 0.32, 0.8 + R() * 0.4, 0.82 + R() * 0.36], lean = (R() - 0.5) * 16, waist = (R() - 0.5) * 6;
+  const at = (side, q) => { const k = side < 0 ? kL : kR, w = q < 0.5 ? wb * k[0] + (ww * k[1] - wb * k[0]) * (q / 0.5) : ww * k[1] + (wt * k[2] - ww * k[1]) * ((q - 0.5) / 0.5); const bulge = Math.sin(Math.PI * Math.abs(q - 0.5) * 2) * 0.12 * w; return cx + lean * q + waist * (1 - Math.abs(q - 0.5) * 2) + side * (w + bulge * (side < 0 ? 0.6 : 1)); };
+  const yAt = q => (q < 0.5 ? yb + (yw - yb) * (q / 0.5) : yw + (yt - yw) * ((q - 0.5) / 0.5));
+  // a thin darker wash inside the straws, kept well inside them, no blur
+  g.fillStyle = css(c.strawFill, 0.5 * dim); g.beginPath();
+  for (let i = 0; i <= 12; i++) { const q = i / 12; g.lineTo(cx + (at(-1, q) - cx) * 0.78 + (R() - 0.5) * 2, yAt(q)); }
+  for (let i = 12; i >= 0; i--) { const q = i / 12; g.lineTo(cx + (at(1, q) - cx) * 0.78 + (R() - 0.5) * 2, yAt(q)); }
+  g.closePath(); g.fill();
+  // the straws: dry strokes from the cut end up through the waist and out to the top, past the outline here and there
+  for (let i = 0; i < 52; i++) {
+    const s0 = R() * 2 - 1, side = s0 < 0 ? -1 : 1, f = Math.abs(s0), over = R() < 0.25 ? 1.08 + R() * 0.1 : 1, b0 = (R() - 0.3) * 18, t1 = (R() - 0.4) * 20;
+    const xq = q => cx + (at(side, q) - cx) * f * over;
+    const pts = curve([[xq(0) + (R() - 0.5) * 3, yb - b0], [xq(0.27), yAt(0.27)], [xq(0.5), yAt(0.5)], [xq(0.75), yAt(0.75)], [xq(1) + (R() - 0.5) * 4, yt + t1]], 3);
+    const k = R(); g.strokeStyle = k < 0.4 ? css(c.ink, 0.72 * dim) : k < 0.8 ? css(c.strawDark, 0.78 * dim) : css(c.strawPale, 0.55 * dim);
+    g.lineWidth = 0.8 + R() * 1.7; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts) g.lineTo(p[0], p[1]); g.stroke();
   }
-  // the cut ends: short ragged strokes at the foot
-  g.strokeStyle = css(c.ink, 0.6 * dim); for (let i = 0; i < 16; i++) { const x = cx + (R() * 2 - 1) * wb, y = yb + R() * 4; g.lineWidth = 1 + R(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - 0.5) * 4, y - 6 - R() * 8); g.stroke(); }
-  // the heads, bowing over and out on either side
-  for (let i = 0; i < 14; i++) {
-    const side = i % 2 ? 1 : -1, s = 0.2 + R() * 0.75, x0 = cx + side * s * wt * 0.85, y0 = yt - 6, len = 14 + R() * 12;
-    // (a head of grain, heavy: up a little from the bundle's top and over, hanging down its outside)
-    const pts = curve([[x0, y0], [x0 + side * len * 0.45, y0 + 7 + R() * 4], [x0 + side * len * 0.9, y0 - 2], [x0 + side * len, y0 - 12 - R() * 8]], 5);
-    g.fillStyle = css(c.strawDark, 0.9 * dim); brushLine(g, pts, 3.6, R, { taper: [0.2, 0.3], wob: 0.3 });
-    g.fillStyle = css(c.ink, 0.55 * dim); for (let k = 3; k < pts.length; k += 2) { g.beginPath(); g.ellipse(pts[k][0] + side, pts[k][1], 2.2, 3, 0, 0, TAU); g.fill(); }
+  // the cut ends: ragged, uneven, a few stalks longer than the rest
+  g.strokeStyle = css(c.ink, 0.6 * dim); for (let i = 0; i < 22; i++) { const x = cx + (R() * 2 - 1) * wb * 1.05, y = yb + (R() - 0.6) * 10; g.lineWidth = 0.8 + R() * 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - 0.5) * 6, y - 5 - R() * 14); g.stroke(); }
+  // the heads: shaggy, many, breaking the top line; each a few stalks up and over, the grain hanging from them
+  for (let i = 0; i < 24; i++) {
+    const side = R() < 0.5 ? -1 : 1, f = R(), x0 = cx + (at(side, 1) - cx) * f * 0.95 + lean * 0.2, y0 = yt - 8 + R() * 8, len = 14 + R() * 22, rise = 4 + R() * 12, out = side * (0.35 + 0.65 * f + (R() - 0.5) * 0.4);
+    const pts = curve([[x0, y0], [x0 + out * len * 0.3, y0 + rise], [x0 + out * len * 0.75, y0 + rise * 0.7], [x0 + out * len, y0 + rise * 0.1 - R() * 10]], 4);
+    for (let j = 0; j < 2; j++) { g.strokeStyle = css(j ? c.strawDark : c.ink, (j ? 0.85 : 0.7) * dim); g.lineWidth = j ? 1.6 + R() : 0.9; g.beginPath(); g.moveTo(pts[0][0] + j * 1.5, pts[0][1]); for (const p of pts) g.lineTo(p[0] + j * 1.5 * (R() - 0.5), p[1] + j * 1.2); g.stroke(); }
+    g.fillStyle = css(c.ink, 0.55 * dim); for (let k = 2; k < pts.length; k++) { if (R() < 0.35) continue; g.beginPath(); g.ellipse(pts[k][0] + (R() - 0.5) * 2, pts[k][1] - 1.5, 1.4 + R(), 2.2 + R() * 1.4, 0.3 * out, 0, TAU); g.fill(); }
   }
-  // the rope round the waist: dark, twisted, a few turns
+  // the rope round the waist: dark, twisted, a few turns, not quite level
   g.fillStyle = css(c.ink, 0.92 * dim);
-  for (let k = 0; k < 4; k++) { const y = yw + (k - 1.5) * 4 + (R() - 0.5) * 2; brushLine(g, [[cx - ww * 1.4, y - 2], [cx, y + 3], [cx + ww * 1.4, y - 1]], 4.2, R, { wob: 0.3 }); }
+  const tilt = (R() - 0.5) * 6;
+  for (let k = 0; k < 4; k++) { const y = yw + (k - 1.5) * 3.6 + (R() - 0.5) * 2; brushLine(g, [[at(-1, 0.5) - 4, y - 2 - tilt], [cx + lean * 0.5, y + 2.5], [at(1, 0.5) + 4, y - 1 + tilt]], 3.6, R, { wob: 0.35 }); }
 }
 function leg(g, x, y, up, kn, lenU, lenL, wU, wL, R, c, dark) {
   const kx = x + Math.sin(up) * lenU, ky = y - Math.cos(up) * lenU, a2 = up + kn, fx = kx + Math.sin(a2) * lenL, fy = ky - Math.cos(a2) * lenL;
@@ -209,8 +213,12 @@ function leg(g, x, y, up, kn, lenU, lenL, wU, wL, R, c, dark) {
   quad(x, y + 8, kx, ky, wU, wL * 1.15); quad(kx, ky, fx, fy, wL * 1.1, wL * 0.85);
   // its line, swelling and thinning, down the front and the back of the leg; the small dark hoof
   g.fillStyle = css(c.ink, dark ? 0.6 : 0.9);
-  const side = s => { const a = Math.atan2(ky - y, kx - x) + s * Math.PI / 2, b = Math.atan2(fy - ky, fx - kx) + s * Math.PI / 2; brushLine(g, [[x + Math.cos(a) * wU, y + Math.sin(a) * wU], [kx + Math.cos(a) * wL * 1.15, ky + Math.sin(a) * wL * 1.15], [kx + Math.cos(b) * wL * 1.1, ky + Math.sin(b) * wL * 1.1], [fx + Math.cos(b) * wL * 0.85, fy + Math.sin(b) * wL * 0.85]], 2.4, R, { taper: [0.3, 0.05] }); };
+  // (two strokes a side, the brush lifted at the knee; and a few dry strokes down the leg)
+  const side = s => { const a = Math.atan2(ky - y, kx - x) + s * Math.PI / 2, b = Math.atan2(fy - ky, fx - kx) + s * Math.PI / 2;
+    brushLine(g, [[x + Math.cos(a) * wU, y + Math.sin(a) * wU], [(x + kx) / 2 + Math.cos(a) * (wU + wL) * 0.5, (y + ky) / 2 + Math.sin(a) * (wU + wL) * 0.5], [kx + Math.cos(a) * wL * 1.15 - (kx - x) * 0.06, ky + Math.sin(a) * wL * 1.15 - (ky - y) * 0.06]], 2.6, R, { taper: [0.3, 0.25] });
+    brushLine(g, [[kx + Math.cos(b) * wL * 1.1 + (fx - kx) * 0.08, ky + Math.sin(b) * wL * 1.1 + (fy - ky) * 0.08], [(kx + fx) / 2 + Math.cos(b) * wL, (ky + fy) / 2 + Math.sin(b) * wL], [fx + Math.cos(b) * wL * 0.85, fy + Math.sin(b) * wL * 0.85]], 2.2, R, { taper: [0.2, 0.05] }); };
   side(1); side(-1);
+  g.strokeStyle = css(c.coatDark, dark ? 0.35 : 0.5); for (let i = 0; i < 3; i++) { const t = 0.15 + R() * 0.6; dry(g, x + (kx - x) * t + (R() - 0.5) * wU, y + (ky - y) * t, x + (kx - x) * (t + 0.25), y + (ky - y) * (t + 0.25), 2, R, 2); }
   g.beginPath(); g.moveTo(fx - wL * 1.1, fy); g.lineTo(fx + wL * 1.4, fy); g.lineTo(fx + wL * 1.0, fy + 7); g.lineTo(fx - wL * 0.9, fy + 6); g.closePath(); g.fill();
 }
 function drawDonkeySide(g, P, R, c) {
@@ -219,7 +227,7 @@ function drawDonkeySide(g, P, R, c) {
   // far legs, far sheaves (their tops over the back), the tail
   leg(g, foreX - 8, legY, P.legs[1][0], P.legs[1][1], 62, 58, 9, 6, R, c, true);
   leg(g, hindX - 6, legY + 4, P.legs[3][0], P.legs[3][1], 62, 58, 12, 6, R, c, true);
-  sheaf(g, -40, 70, 156, 252, 36, 11, 40, R, c, 0.6); sheaf(g, 32, 72, 158, 248, 34, 10, 38, R, c, 0.6);
+  sheaf(g, -40, 72, 152, 218, 34, 11, 36, R, c, 0.6); sheaf(g, 32, 74, 154, 214, 32, 10, 34, R, c, 0.6);
   { const sw = P.tail || 0; g.fillStyle = css(c.ink, 0.85); brushLine(g, curve([[-86, 168], [-98 - sw * 8, 130], [-100 - sw * 14, 92]], 5), 4, R, { taper: [0.05, 0.3] });
     g.strokeStyle = css(c.ink, 0.8); for (let i = 0; i < 9; i++) { g.lineWidth = 1.2; g.beginPath(); g.moveTo(-100 - sw * 14, 96); g.lineTo(-100 - sw * 14 + (R() - 0.5) * 12, 70 + R() * 10); g.stroke(); } }
   // the body: his grey wash, a little darker along the back, and the line of the back and the belly
@@ -231,7 +239,7 @@ function drawDonkeySide(g, P, R, c) {
   brushLine(g, curve([[-80, 128], [-30, 106], [30, 106], [76, 124]], 6), 3.2, R);
   brushLine(g, curve([[-88, 170], [-94, 148], [-84, 128]], 4), 2.6, R);
   // the neck, up and forward from the chest; the dark upright mane along its top
-  const nr = P.neck, nx0 = 66, ny0 = 168, ang = 0.35 + nr * 0.55, nl = 70, nx1 = nx0 + Math.cos(ang) * nl, ny1 = ny0 + Math.sin(ang) * nl;
+  const nr = P.neck, nx0 = 66, ny0 = 166, ang = 0.2 + nr * 0.45, nl = 62, nx1 = nx0 + Math.cos(ang) * nl, ny1 = ny0 + Math.sin(ang) * nl;
   const nnx = -Math.sin(ang), nny = Math.cos(ang);
   g.save(); g.filter = 'blur(1.2px)'; g.fillStyle = css(c.coat, 0.95); g.beginPath(); g.moveTo(nx0 + nnx * 30 - 8, ny0 + nny * 30); g.lineTo(nx1 + nnx * 15, ny1 + nny * 15); g.lineTo(nx1 - nnx * 15, ny1 - nny * 15); g.lineTo(nx0 - nnx * 32 + 6, ny0 - nny * 32); g.closePath(); g.fill(); g.restore();
   g.fillStyle = css(c.ink, 0.9);
@@ -247,7 +255,8 @@ function drawDonkeySide(g, P, R, c) {
   g.fillStyle = css(c.ink, 0.92);
   brushLine(g, curve([H(0, 18), H(30, 22), H(62, 15), H(hl, 11), H(hl + 4, 0)], 5), 3.2, R);
   brushLine(g, curve([H(hl + 2, -4), H(hl - 2, -13), H(58, -15), H(30, -26), H(8, -24)], 5), 3.0, R);
-  { const [x, y] = H(22, 8); g.fillStyle = css(c.pale, 0.9); g.beginPath(); g.ellipse(x, y, 6, 4.5, -hd, 0, TAU); g.fill(); g.fillStyle = css(c.ink, 1); g.beginPath(); g.ellipse(x, y, 3.2, 2.6, -hd, 0, TAU); g.fill(); }
+  // the eye: a small dark almond under the line of the brow, no white in it
+  { const [x, y] = H(22, 8); g.fillStyle = css(c.ink, 0.95); g.beginPath(); g.ellipse(x, y, 4.2, 1.7, -hd - 0.35, 0, TAU); g.fill(); brushLine(g, [H(14, 13), H(22, 14), H(30, 11)], 2.2, R, { wob: 0.2 }); }
   { const [x, y] = H(hl - 2, 4); g.beginPath(); g.ellipse(x, y, 2.6, 1.8, -hd, 0, TAU); g.fill(); }
   brushLine(g, [H(hl - 14, -11), H(hl - 5, -9), H(hl + 1, -6)], 2, R);
   // ears: long, from the poll, the near one forward and the far one back, apart in a V
@@ -255,34 +264,34 @@ function drawDonkeySide(g, P, R, c) {
     g.fillStyle = css(c.head, dim); g.beginPath(); g.moveTo(b[0] + en[0] * 8, b[1] + en[1] * 8); g.quadraticCurveTo(b[0] + ex * lenE * 0.5 + en[0] * 13, b[1] + ey * lenE * 0.5 + en[1] * 13, tip[0], tip[1]); g.quadraticCurveTo(b[0] + ex * lenE * 0.5 - en[0] * 10, b[1] + ey * lenE * 0.5 - en[1] * 10, b[0] - en[0] * 7, b[1] - en[1] * 7); g.closePath(); g.fill();
     g.fillStyle = css(c.ink, 0.9 * dim); brushLine(g, curve([[b[0] + en[0] * 8, b[1] + en[1] * 8], [b[0] + ex * lenE * 0.5 + en[0] * 12, b[1] + ey * lenE * 0.5 + en[1] * 12], tip, [b[0] + ex * lenE * 0.5 - en[0] * 9, b[1] + ey * lenE * 0.5 - en[1] * 9], [b[0] - en[0] * 6, b[1] - en[1] * 6]], 4), 2.6, R, { taper: [0.1, 0.1] });
     g.strokeStyle = css(c.coatDark, 0.6 * dim); g.lineWidth = 1.2; g.beginPath(); g.moveTo(b[0], b[1]); g.lineTo(b[0] + ex * lenE * 0.75, b[1] + ey * lenE * 0.75); g.stroke(); };
-  ear(0.45, 52, 0.75); ear(-0.12, 56, 1);
-  // the forelock
-  g.strokeStyle = css(c.ink, 0.85); for (let i = 0; i < 5; i++) { const b = H(2, 4 - i * 3); g.lineWidth = 1.6; g.beginPath(); g.moveTo(b[0], b[1]); g.lineTo(b[0] + dirx * 12 + (R() - 0.5) * 4, b[1] + diry * 12 + (R() - 0.5) * 4); g.stroke(); }
+  ear(0.62, 40, 0.75); ear(0.12, 44, 1);
+  // the forelock: a few short dark strokes over the poll, between the ears
+  g.strokeStyle = css(c.ink, 0.8); for (let i = 0; i < 4; i++) { const b = H(-4 + i * 2, 16); g.lineWidth = 1.5; g.beginPath(); g.moveTo(b[0], b[1]); g.lineTo(b[0] + hnx * 8 + dirx * 3 + (R() - 0.5) * 3, b[1] + hny * 8 + diry * 3); g.stroke(); }
   // near legs, then the near sheaves, hanging over the barrel
   leg(g, foreX, legY, P.legs[0][0], P.legs[0][1], 62, 58, 10, 6.5, R, c, false);
   leg(g, hindX, legY + 4, P.legs[2][0], P.legs[2][1], 62, 58, 13, 6.5, R, c, false);
-  sheaf(g, -38, 62, 152, 258, 42, 12, 46, R, c, 1); sheaf(g, 36, 64, 154, 254, 40, 11, 44, R, c, 1);
+  sheaf(g, -38, 62, 148, 224, 40, 12, 42, R, c, 1); sheaf(g, 36, 64, 150, 220, 38, 11, 40, R, c, 1);
   void L;
 }
 // Head on and from behind: the head long and pale in the middle (or the rump and the tail), the legs, the sheaves standing
 // out on either side.
 function drawDonkeyEnd(g, front, R, c) {
-  for (const s of [-1, 1]) sheaf(g, s * 90, 66, 152, 256, 40, 12, 44, R, c, 0.92);
+  for (const s of [-1, 1]) sheaf(g, s * 90, 66, 148, 222, 38, 12, 42, R, c, 0.92);
   const lx = front ? 22 : 26;
   for (const s of [-1, 1]) leg(g, s * lx, 120, 0, 0, 62, 56, front ? 10 : 12, 6.5, R, c, false);
   g.save(); g.filter = 'blur(1.4px)'; g.fillStyle = css(c.coat, 0.96); g.beginPath(); g.ellipse(0, 150, 54, 46, 0, 0, TAU); g.fill(); g.restore();
   g.fillStyle = css(c.ink, 0.9); brushLine(g, curve([[-52, 140], [-40, 186], [0, 196], [40, 186], [52, 140]], 6), 3.4, R);
   if (front) {
     // ears in a V over a long pale face with a toned muzzle
-    for (const s of [-1, 1]) { const b = [s * 12, 236], t = [s * 44, 290]; g.fillStyle = css(c.head, 1); g.beginPath(); g.moveTo(b[0] - 8, b[1]); g.quadraticCurveTo(s * 34, 270, t[0], t[1]); g.quadraticCurveTo(s * 24, 262, b[0] + 8 * s, b[1] - 4); g.closePath(); g.fill(); g.fillStyle = css(c.ink, 0.9); brushLine(g, curve([[b[0] - 8 * s, b[1]], [s * 34, 270], t, [s * 22, 258], [b[0] + 8 * s, b[1] - 4]], 4), 2.6, R); }
-    g.save(); g.filter = 'blur(1px)'; g.fillStyle = css(c.head, 1); g.beginPath(); g.ellipse(0, 196, 25, 46, 0, 0, TAU); g.fill();
-    const mg = g.createRadialGradient(0, 160, 2, 0, 160, 24); mg.addColorStop(0, css(c.muzzle, 0.9)); mg.addColorStop(1, css(c.muzzle, 0)); g.fillStyle = mg; g.beginPath(); g.arc(0, 160, 24, 0, TAU); g.fill(); g.restore();
-    g.fillStyle = css(c.ink, 0.92); brushLine(g, curve([[-20, 232], [-26, 196], [-18, 158], [0, 150], [18, 158], [26, 196], [20, 232]], 5), 3, R);
-    for (const s of [-1, 1]) { g.fillStyle = css(c.pale, 0.9); g.beginPath(); g.ellipse(s * 19, 212, 5, 4, 0, 0, TAU); g.fill(); g.fillStyle = css(c.ink, 1); g.beginPath(); g.ellipse(s * 20, 212, 2.8, 2.6, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(s * 7, 160, 2.6, 2, 0, 0, TAU); g.fill(); }
-    g.strokeStyle = css(c.ink, 0.9); for (let i = 0; i < 6; i++) { g.lineWidth = 1.6; g.beginPath(); g.moveTo((i - 2.5) * 3, 238); g.lineTo((i - 2.5) * 4 + (R() - 0.5) * 3, 224); g.stroke(); }
+    for (const s of [-1, 1]) { const b = [s * 14, 212], t = [s * 44, 246]; g.fillStyle = css(c.head, 1); g.beginPath(); g.moveTo(b[0] + 9 * s, b[1] - 4); g.quadraticCurveTo(s * 48, 222, t[0], t[1]); g.quadraticCurveTo(s * 18, 242, b[0] - 7 * s, b[1] + 4); g.closePath(); g.fill(); g.fillStyle = css(c.ink, 0.9); brushLine(g, curve([[b[0] + 9 * s, b[1] - 4], [s * 44, 226], t, [s * 22, 238], [b[0] - 7 * s, b[1] + 4]], 4), 2.6, R); g.strokeStyle = css(c.coatDark, 0.6); g.lineWidth = 1.2; g.beginPath(); g.moveTo(b[0], b[1]); g.lineTo(s * 36, 236); g.stroke(); }
+    g.save(); g.filter = 'blur(1px)'; g.fillStyle = css(c.head, 1); g.beginPath(); g.ellipse(0, 182, 25, 40, 0, 0, TAU); g.fill();
+    const mg = g.createRadialGradient(0, 152, 2, 0, 152, 22); mg.addColorStop(0, css(c.muzzle, 0.9)); mg.addColorStop(1, css(c.muzzle, 0)); g.fillStyle = mg; g.beginPath(); g.arc(0, 152, 22, 0, TAU); g.fill(); g.restore();
+    g.fillStyle = css(c.ink, 0.92); brushLine(g, curve([[-20, 214], [-26, 184], [-18, 150], [0, 142], [18, 150], [26, 184], [20, 214]], 5), 3, R);
+    for (const s of [-1, 1]) { g.fillStyle = css(c.ink, 0.95); g.beginPath(); g.ellipse(s * 20, 198, 3.6, 1.4, s * 0.35, 0, TAU); g.fill(); brushLine(g, [[s * 13, 203], [s * 20, 204.5], [s * 27, 201]], 2, R, { wob: 0.2 }); g.beginPath(); g.ellipse(s * 7, 150, 2.6, 2, 0, 0, TAU); g.fill(); }
+    g.strokeStyle = css(c.ink, 0.85); for (let i = 0; i < 4; i++) { g.lineWidth = 1.4; g.beginPath(); g.moveTo((i - 1.5) * 4, 222); g.lineTo((i - 1.5) * 5 + (R() - 0.5) * 3, 213); g.stroke(); }
   } else {
     // the ears' tips over the back, the tail down the middle
-    for (const s of [-1, 1]) { g.fillStyle = css(c.head, 1); g.beginPath(); g.moveTo(s * 8, 214); g.quadraticCurveTo(s * 26, 248, s * 36, 272); g.quadraticCurveTo(s * 18, 244, s * 2, 212); g.closePath(); g.fill(); g.fillStyle = css(c.ink, 0.9); brushLine(g, curve([[s * 8, 214], [s * 26, 248], [s * 36, 272], [s * 18, 244]], 4), 2.4, R); }
+    for (const s of [-1, 1]) { g.fillStyle = css(c.head, 1); g.beginPath(); g.moveTo(s * 8, 200); g.quadraticCurveTo(s * 26, 226, s * 36, 242); g.quadraticCurveTo(s * 18, 222, s * 2, 198); g.closePath(); g.fill(); g.fillStyle = css(c.ink, 0.9); brushLine(g, curve([[s * 8, 200], [s * 26, 226], [s * 36, 242], [s * 18, 222]], 4), 2.4, R); }
     g.fillStyle = css(c.ink, 0.85); brushLine(g, curve([[0, 190], [2, 150], [0, 100]], 5), 4.5, R, { taper: [0.05, 0.3] });
     g.strokeStyle = css(c.ink, 0.8); for (let i = 0; i < 9; i++) { g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, 104); g.lineTo((R() - 0.5) * 14, 76 + R() * 10); g.stroke(); }
   }
@@ -302,8 +311,8 @@ export function* makeAtlas(col, { low = false } = {}) {
   const g = cv.getContext('2d'); g.lineCap = 'round'; g.lineJoin = 'round';
   const C = {
     ink: col('#1c1813', 0.04), wash: col('#57514a', 0.08), far: col('#4a453f', 0.08), fur: col('#2e2924', 0.06), crown: col('#1f1b17', 0.05),
-    face: col('#b9ae9b', 0.1), pale: col('#d9cfbb', 0.1), coat: col('#7a7268', 0.1), coatDark: col('#4f4943', 0.1), head: col('#958c7e', 0.1), muzzle: col('#4f4943', 0.1),
-    leg: col('#7c7468', 0.1), legFar: col('#5e574f', 0.1), straw: col('#b6ab92', 0.1), strawDark: col('#5d5546', 0.1), strawPale: col('#d0c5aa', 0.1),
+    face: col('#8e8577', 0.1), pale: col('#d9cfbb', 0.1), coat: col('#7a7268', 0.1), coatDark: col('#4f4943', 0.1), head: col('#958c7e', 0.1), muzzle: col('#4f4943', 0.1),
+    leg: col('#7c7468', 0.1), legFar: col('#5e574f', 0.1), straw: col('#b6ab92', 0.1), strawFill: col('#8a806c', 0.1), strawDark: col('#5d5546', 0.1), strawPale: col('#d0c5aa', 0.1),
   };
   const F = {};
   const cell = (name, draw, pxm, seed) => {
@@ -347,11 +356,11 @@ export class Cards {
       sh.fragmentShader = 'uniform float uGone; varying vec3 vCard; varying vec2 vLoc;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
   {
     float show = vCard.x;
-    vec2 q = vLoc * 23.0 + vCard.y * 7.0;
+    vec2 q = vLoc * 6.0 + vCard.y * 7.0;
     float nn = 0.5 + 0.5 * sin(q.x + 1.7 * sin(q.y * 0.83 + 0.6)) * sin(q.y * 1.13 + 1.5 * sin(q.x * 0.71 + 2.1));
     float lum = dot(diffuseColor.rgb, vec3(0.33));
     // (pale wash comes first, the dark marks last)
-    float key = 0.3 * nn + 0.7 * (1.0 - clamp(lum * 1.6, 0.0, 1.0));
+    float key = 0.6 * nn + 0.4 * (1.0 - clamp(lum * 1.6, 0.0, 1.0));
     diffuseColor.a *= smoothstep(key - 0.14, key + 0.14, show * 1.3 - 0.15);
     if (uGone > 0.0) { float hh = fract(sin(dot(floor(gl_FragCoord.xy / 2.0), vec2(12.9898, 78.233))) * 43758.5453); if (hh < uGone * 1.02) discard; }
     if (diffuseColor.a < 0.02) discard;
@@ -394,12 +403,14 @@ export function viewOf(x, z, hx, hz, ex, ez) {
   _view.flip = (hx * rx + hz * rz) / hl > 0; _view.along = (hx * tx + hz * tz) / (hl * tl);
   return _view;
 }
-// The donkey's drawing: state 'walk' (with its phase in strides), 'stand', 'up', 'graze'; seen nearly head on or from
-// behind, its front or its back.
+// The donkey's drawings: state 'walk' (with its phase in strides), 'stand', 'up', 'graze'; seen nearly head on or from
+// behind, its front or its back. Between 25 and 40 degrees off its line the side drawing and the end drawing dissolve into
+// each other (two cards), so it never pops: out.a the side drawing, out.b the end one (or null), out.k how much of b.
 const WALK = ['dWalk0', 'dWalk1', 'dWalk2', 'dWalk3'];
-export function donkeyFrame(state, ph, along) {
-  if (along > 0.84) return 'dFront';
-  if (along < -0.84) return 'dBack';
-  if (state === 'walk') return WALK[Math.floor((((ph % 1) + 1) % 1) * 4) % 4];
-  return state === 'up' ? 'dUp' : state === 'graze' ? 'dGraze' : 'dStand';
+const _dv = { a: 'dStand', b: null, k: 0 };
+export function donkeyViews(state, ph, along) {
+  _dv.a = state === 'walk' ? WALK[Math.floor((((ph % 1) + 1) % 1) * 4) % 4] : state === 'up' ? 'dUp' : state === 'graze' ? 'dGraze' : 'dStand';
+  const x = clamp((Math.abs(along) - 0.766) / (0.906 - 0.766), 0, 1);
+  _dv.k = x * x * (3 - 2 * x); _dv.b = _dv.k > 0 ? (along > 0 ? 'dFront' : 'dBack') : null;
+  return _dv;
 }

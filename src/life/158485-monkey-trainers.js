@@ -31,7 +31,7 @@
 // on a cord, nothing is aimed at it, and the trick is its own (Care 9). It does not copy anybody: the one gesture it
 // makes that answers the trainer's is the one the picture gives it. No music: a tune to say "China" or "Japan" would be
 // laid on (Care 5, 10); the sounds are its hands and feet, the stick on the ground, the air, the landing, its chatter,
-// and the donkey's hooves, its straw and its nose. With Reduce motion (L.calm, read as each round begins) the
+// and the donkey's hooves, its straw and its nose. With Reduce motion (L.calm, read at each somersault's start) the
 // somersault is a slow roll over backwards on the ground, at half the turn, the landing soft, the scratching slow;
 // switched on mid-round, it takes effect at the next somersault.
 //
@@ -40,14 +40,15 @@
 // his drawings, not models: each pose painted once, by the 2D canvas, into one sheet (src/life/yasunobu.js, shared with
 // the donkey that gets out), and shown on flat cards turned to the eye, all of them (and the grass) in one instanced
 // draw. The monkey is his soft blot of dark wash, darker on the back and the crown, paler down the chest in fine
-// hatched hairs, furred a little at its edge, with hardly a hard line but the fingers and the small pale face (a dark
-// eye under a low brow, the muzzle out a little); eleven drawings (two of the walk, crouched, standing as painted,
+// hatched hairs, furred a little at its edge, with hardly a hard line but the fingers and the small mid-toned face in
+// profile (an overhanging dark brow, the eye a dash under it, the muzzle out); eleven drawings (two of the walk, crouched, standing as painted,
 // looking up, tapping, gathered, tucked, landed, scratching, sitting and looking about) and the stick by itself. The
 // somersault is the tucked drawing turned once round through the arc of the jump, about its own middle, the way it
 // goes over backwards. The donkey is his grey wash under two great hourglass sheaves on each side, flared at the cut
 // ends and the bowing heads from a dark roped waist, its head heavy, its ears long and set apart, an upright dark mane,
 // a toned muzzle, its legs put in with a line that swells and thins; seven drawings from the side (standing, head up,
-// grazing, four of the walk keyed to its gait), and its front and its back for when it is seen straight on. The whole
+// grazing, four of the walk keyed to its gait), and its front and its back, dissolving in
+// as it comes within 40 degrees of being seen straight on. The whole
 // is built a part at a time between frames. Nothing is solid; nothing climbs the wall; the somersault tops out well
 // under the frame. What gets out: the donkey with its sheaves (src/escape/donkey.js); while it is out the monkey
 // performs alone.
@@ -57,12 +58,12 @@
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp, canvasTexture } from '../paintlife.js';
 import { noise } from './stagecraft.js';
-import { makeAtlas, Cards, viewOf, donkeyFrame } from './yasunobu.js';
+import { makeAtlas, Cards, viewOf, donkeyViews } from './yasunobu.js';
 import { LOWMEM } from '../budget.js';
 
 const TAU = Math.PI * 2;
 const sm = (x, a, b) => ease.smooth(ramp(x, a, b));
-const SCM = 1.06, SCD = 1.1;                         // the monkey's drawings (about 0.46 m to the crown standing), the donkey's (0.53 m to the withers)
+const SCM = 1.06, SCD = 0.98;                         // the monkey's drawings (about 0.46 m to the crown standing), the donkey's (0.53 m to the withers)
 // Where things are on the floor (along the wall from the middle, to the right; out from the canvas plane), metres.
 const HOME = [0.15, 0.32];                           // the monkey is drawn here, crouched, under its own place in the picture
 const SPOT = [-0.02, 1.06];                          // where it performs, facing left as it stands in the picture
@@ -81,7 +82,7 @@ const PER = 8.4;                                     // and repeats every so oft
 // The routine, from RISE (seconds into the round): it takes up its stick; stands, as painted; looks up at the picture;
 // taps twice; gathers; the somersault (TJ to TJ + air); lands; holds the pose; sits, scratches, looks about.
 const R_PICK = 0.48, R_UP = 0.95, R_LOOK = [1.75, 2.45], R_TAPS = [2.53, 2.83], R_GATHER = 2.95, TJ = 3.5, AIR = 0.52, AIR_CALM = 1.15, HOP = 0.18;
-const C_MONKEY = 0, C_STICK = 1, C_DONKEY = 2, C_GRASS = 3;
+const C_MONKEY = 0, C_STICK = 1, C_DONKEY = 2, C_DONKEY_END = 3, C_GRASS = 4;
 // (a point in the room in the floor's own terms: along the wall, and out from it)
 const LU = (L, x, z) => (x - L.cx) * L.tx + (z - L.cz) * L.tz, LO = (x, z, L) => (x - L.cx) * L.nx + (z - L.cz) * L.nz;
 
@@ -127,7 +128,7 @@ lifeFor(158485, {
 
   *make(L) {
     const P = L.pal, col = (h, a = 0.15) => P.near(h, a);
-    this.tmp = new THREE.Vector3(); this.pv = new THREE.Vector3(); this.tg = new THREE.Vector3();
+    this.tmp = new THREE.Vector3(); this.pv = new THREE.Vector3(); this.tg = new THREE.Vector3(); this.tg2 = new THREE.Vector3();
     this.mo = { u: 0, out: 0, hu: -1, ho: 0, frame: 'crouch', lift: 0, back: 0, turn: 0, pivot: 0, bob: 0, walk: 0 };
     this.mr = { u: 0, out: 0, hu: -1, ho: 0, frame: 'crouch', lift: 0, back: 0, turn: 0, pivot: 0, bob: 0, walk: 0 };
     this.calmAt = {};
@@ -232,8 +233,8 @@ lifeFor(158485, {
     if (t < RISE) {
       // drawn in, crouched at home; then out on all fours along its curve to the spot
       const k = clamp01((t - T_OUT[0]) / (T_OUT[1] - T_OUT[0])), d = ease.inOut(k) * this.outLen, s = clamp01(d / this.outLen);
-      this.outPath.getPointAt(s, this.pv); this.outPath.getTangentAt(Math.min(0.999, s), this.tg);
-      o.u = this.pv.x; o.out = this.pv.z; o.hu = this.tg.x; o.ho = this.tg.z;
+      this.outPath.getPointAt(s, this.pv); this.outPath.getPointAt(Math.min(1, s + 0.01), this.tg); this.outPath.getPointAt(Math.max(0, s - 0.01), this.tg2);
+      o.u = this.pv.x; o.out = this.pv.z; o.hu = this.tg.x - this.tg2.x; o.ho = this.tg.z - this.tg2.z;
       if (t < T_OUT[0] + 0.02) { o.frame = 'crouch'; return o; }
       const ph = d / 0.085; o.frame = Math.floor(ph) % 2 ? 'walkB' : 'walkA'; o.bob = 0.006 * Math.abs(Math.sin(ph * Math.PI)); o.walk = 1;
       return o;
@@ -326,9 +327,11 @@ lifeFor(158485, {
       if (!walking && r > 0) { if (rr > 2.6 && rr < 4.9) state = 'up'; else if (rr > 6.0 && rr < PER - 0.4) state = 'graze'; }
       L.floor(u, oo, this.tmp); dx = this.tmp.x; dz = this.tmp.z;
       const hx = -L.tx + 0.04 * L.nx, hz = -L.tz + 0.04 * L.nz, v = viewOf(dx, dz, hx, hz, cam.x, cam.z);
-      const fr = donkeyFrame(state, dist / 0.36, v.along), bob = walking ? 0.006 * Math.abs(Math.sin(dist / 0.36 * TAU)) : 0;
-      C.put(C_DONKEY, dx, Y + bob, dz, v.yaw, 0, 0, F[fr], SCD, !v.flip, showB);
-    } else C.off(C_DONKEY);
+      const dv = donkeyViews(state, dist / 0.36, v.along), bob = walking ? 0.006 * Math.abs(Math.sin(dist / 0.36 * TAU)) : 0;
+      // (seen near head on, its front drawing dissolves in as the side one goes)
+      if (dv.k < 0.999) C.put(C_DONKEY, dx, Y + bob, dz, v.yaw, 0, 0, F[dv.a], SCD, !v.flip, showB * (1 - dv.k)); else C.off(C_DONKEY);
+      if (dv.b) C.put(C_DONKEY_END, dx, Y + bob, dz, v.yaw, 0, 0, F[dv.b], SCD, false, showB * dv.k); else C.off(C_DONKEY_END);
+    } else { C.off(C_DONKEY); C.off(C_DONKEY_END); }
     C.flush(cam.x, cam.z);
     // ---- the shadows on the ground
     const S = this.gu.uSh.value;

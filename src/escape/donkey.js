@@ -18,9 +18,9 @@ import * as THREE from 'three';
 import { escapeFor, CELL as KCELL } from './kit.js';
 import { rng } from '../paintlife.js';
 import { LOWMEM } from '../budget.js';
-import { makeAtlas, Cards, viewOf, donkeyFrame } from '../life/yasunobu.js';
+import { makeAtlas, Cards, viewOf, donkeyViews } from '../life/yasunobu.js';
 
-const SC = 1.1;
+const SC = 0.98;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // What it does when it has stopped: [what, how long (s)]
 const IDLE = [['stand', 2.6], ['graze', 3.4], ['stand', 1.8], ['graze', 2.6], ['up', 1.6], ['stand', 2.2], ['graze', 3.0]];
@@ -44,7 +44,7 @@ escapeFor(158485, {
       while (!(r = gen.next()).done) if (performance.now() - t0 > 4) { await new Promise(res => setTimeout(res, 0)); t0 = performance.now(); }
       atlas = r.value; atlas.tex.userData.own = true;      // (its own: let go with it)
     }
-    B.F = atlas.F; B.C = new Cards(1, atlas.tex); group.add(B.C.mesh);
+    B.F = atlas.F; B.C = new Cards(2, atlas.tex); group.add(B.C.mesh);
     B.R = rng(158485); B.yaw = E.yaw; B.ph = 0; B.go = 0; B.i = 0; B.it = 0;
   },
 
@@ -61,13 +61,15 @@ escapeFor(158485, {
     // (in the group's own space: the kit stands the group at E and scales it as it comes out; the card faces the eye)
     const g = E.group, cam = k.G.camera.position, sc = g ? g.scale.x || 1 : 1;
     const hx = Math.sin(B.yaw), hz = Math.cos(B.yaw), v = viewOf(0, 0, hx, hz, (cam.x - E.x) / sc, (cam.z - E.z) / sc);
-    const fr = donkeyFrame(state, B.ph, v.along), bob = moving ? 0.006 * Math.abs(Math.sin(B.ph * Math.PI * 2)) : 0;
-    B.C.put(0, 0, bob, 0, v.yaw, 0, 0, B.F[fr], SC, !v.flip, 1);
+    const dv = donkeyViews(state, B.ph, v.along), bob = moving ? 0.006 * Math.abs(Math.sin(B.ph * Math.PI * 2)) : 0;
+    // (seen near head on or from behind, the end drawing dissolves in as the side one goes)
+    if (dv.k < 0.999) B.C.put(0, 0, bob, 0, v.yaw, 0, 0, B.F[dv.a], SC, !v.flip, 1 - dv.k); else B.C.off(0);
+    if (dv.b) B.C.put(1, 0, bob, 0, v.yaw, 0, 0, B.F[dv.b], SC, false, dv.k); else B.C.off(1);
     B.C.flush(0, 0);
   },
 
   // The show, while it is out: the monkey has no donkey watching it.
-  hide(L, S) { S.donkeyOut = true; if (S.cards && S.done === true) { S.cards.off(2); } if (S.gu) { S.gu.uSh.value[1].w = 0; S.gu.uSh.value[2].w = 0; } },
+  hide(L, S) { S.donkeyOut = true; if (S.cards && S.done === true) { S.cards.off(2); S.cards.off(3); } if (S.gu) { S.gu.uSh.value[1].w = 0; S.gu.uSh.value[2].w = 0; } },
 
   // now and then a stalk of straw, slipped from a sheaf, lying any way on the floor behind it
   trail() { return { color: '#8d8268', size: 0.011, long: 7, cell: KCELL.wet, every: 0.55, life: 45, side: 0.12, turn: (Math.random() - 0.5) * 2.4 }; },
