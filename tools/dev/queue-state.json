@@ -1,48 +1,59 @@
 {
  "assigned": {
-  "36610": {
-   "room": "G105",
-   "port": 8928,
-   "at": "2026-12-07T02:10"
+  "30709": {
+   "room": "G161",
+   "port": 8936,
+   "at": "2026-12-07T12:15"
   },
   "46472": {
    "room": "G135",
    "port": 8931,
    "at": "2026-12-07T02:10"
   },
-  "47089": {
-   "room": "G134e",
-   "port": 8932,
-   "at": "2026-12-07T02:10"
+  "49702": {
+   "room": "F1-library",
+   "port": 8935,
+   "at": "2026-12-07T12:15"
   },
-  "92975": {
-   "room": "G143",
-   "port": 8933,
-   "at": "2026-12-07T02:10"
+  "64724": {
+   "room": "G289",
+   "port": 8939,
+   "at": "2026-12-07T12:15"
   },
-  "111059": {
-   "room": "G234",
-   "port": 8927,
-   "at": "2026-12-07T02:10"
+  "72801": {
+   "room": "G264",
+   "port": 8938,
+   "at": "2026-12-07T12:15"
   },
-  "145807": {
-   "room": "G124B",
-   "port": 8926,
-   "at": "2026-12-07T02:10"
+  "76816": {
+   "room": "G141",
+   "port": 8941,
+   "at": "2026-12-07T12:15"
+  },
+  "81564": {
+   "room": "G262",
+   "port": 8937,
+   "at": "2026-12-07T12:15"
+  },
+  "142526": {
+   "room": "G140",
+   "port": 8940,
+   "at": "2026-12-07T12:15"
+  },
+  "146701": {
+   "room": "G200",
+   "port": 8942,
+   "at": "2026-12-07T12:18"
   },
   "158485": {
    "room": "G108",
    "port": 8930,
    "at": "2026-12-07T02:10"
-  },
-  "220730": {
-   "room": "G125",
-   "port": 8929,
-   "at": "2026-12-07T02:10"
   }
  },
  "skipped": {
-  "561": "people are the picture and must stay in it (a child; courtship); the man failed three passes as a doll; without them the show was props standing by the wall. Built work kept on branch worktree-agent-afe875c595cf062e7 (4afcdd3 with the figure, 8f87d62 without). Gallery 212 went to Heda 257286 instead, 2026-12-04"
+  "561": "people are the picture and must stay in it (a child; courtship); the man failed three passes as a doll; without them the show was props standing by the wall. Built work kept on branch worktree-agent-afe875c595cf062e7 (4afcdd3 with the figure, 8f87d62 without). Gallery 212 went to Heda 257286 instead, 2026-12-04",
+  "97910": "a man being shot, a wounded horse and gunfire from an unseen Sioux attacker, in a frontier myth the museum calls mythologized; everything beside the figures is part of the ambush, so no show and no escapee"
  },
- "port": 8933
+ "port": 8942
 }

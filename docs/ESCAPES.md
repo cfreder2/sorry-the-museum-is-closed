@@ -169,7 +169,7 @@ last after a look ends, and the robots have a job other than you.
 | 226 | Degas, The Millinery Shop (flutter) | Objects | The hats, fluttering like birds, roosting on benches and on robots | Flutter up when the light swings to them | Later |
 | 226 | Degas, Uncle and Niece (rustle) | Nothing | | | A house in mourning |
 | 241 | van Gogh, Self-Portrait (swirl) | Effect | A small whirl of his strokes, wandering like a dust-devil | Spins away | Not his likeness |
-| 241 | van Gogh, The Bedroom (tuck) | Object | One yellow chair, walking | Stands still against a wall | Folds flat like the pop-up when sent home |
+| 241 | van Gogh, The Bedroom (tuck) | Object | One yellow chair, walking | Stands still against a wall | **Built 2026-12-07** (`src/escape/chair.js`): the show's chair as five painted cards in his flat yellow and thick line, rocked from side to side as a chair is walked; in a lamp it backs up to the nearest bare wall and stands there like any chair, and it goes and stands against one now and then; leaves dashes of his green floor where its feet go; folds flat as it goes home. Keeps out of 243 (the wheatstack's) |
 | 241 | Gauguin, Arlésiennes (wrap) | Nothing | | | The women stay; the wind is Monet's gust already |
 | 242 | Toulouse-Lautrec, Moulin Rouge (cabaret) | Effect | The galop itself: a line of gas globes lighting down a corridor, the tune ahead of you | Globes pop out one by one | The dancers stay (nothing a floor camera can see under) |
 | 243 | Monet, Water Lilies (ripple) | Effect | One lily pad on its own small round of pond, sliding over the floors | Slides under a bench | |
