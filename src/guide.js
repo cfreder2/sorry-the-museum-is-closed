@@ -11,8 +11,10 @@
 //   When it comes out: after a step of the story is done (the "?" moves on), or when you have made no headway towards the
 //   mark for a while (about half a minute, a little more or less each time). Never while something else has you: a look,
 //   a cutscene, a race, the heist, the lockdown chase, the voyage. The one exception in the lockdown: the generator hall's
-//   breakers, after the loader and until the power is on; then it goes to the nearest breaker not yet thrown, whenever
-//   no robot is near you or it (src/baserunplan.js R.breakers).
+//   breakers, after the loader and until the power is on; then it goes to the nearest breaker not yet thrown
+//   (src/baserunplan.js R.breakers). And before the loader it SITS by the loader's shutter, the goal, waiting there from
+//   the moment the toy comes up to the concourse (a target with `sit`: src/baserun.js lead). Robots about do not send it
+//   away (the redesign of 2026-12-07: "the guide mouse stays visible near robots"): only a catch, a grab or a cut does.
 //   What it costs: one small figure, its halo and a pool of light (no light added, the glow is the fur's own and additive),
 //   a route worked out when it comes out and again only if you leave the way. Nothing at all while it is away.
 //
@@ -92,10 +94,10 @@ feature({
   },
   _busy() {
     const G = this.k.G;
-    return G.state !== 'play' || !!G.cutscene || !!G.study || !!G.voyage || !!(G.baserun && G.baserun.alarm && !this.breakers) || !!(G.race && G.race.active) || !!(G.heist && G.heist.active)
+    return G.state !== 'play' || !!G.cutscene || !!G.held || !!G.study || !!G.voyage || !!(G.baserun && G.baserun.alarm && !this.breakers) || !!(G.race && G.race.active) || !!(G.heist && G.heist.active)
       || !!(G.entry && G.entry.busy && G.entry.stage !== 'wait') || !!(G.finale && G.finale.launch && G.finale.launch.run);
   },
-  _chased() { const B = this.k.G.baserun, p = this.k.pos; return !!(B && B.alarm && !B.beat && B.chasers.some(c => c.on && !c.down && Math.hypot(c.x - p.x, c.z - p.z) < 4)); },
+  _chased() { return false; },      // (it used to keep clear of the lockdown's robots: away exactly when a child needed it. It stays now)
   _far(t) { const p = this.k.pos; return Math.hypot(t.x - p.x, t.z - p.z) + Math.abs(t.y - p.y) * 4; },
 
   update(dt, k) {
@@ -118,6 +120,8 @@ feature({
         else if (this.state === 'away' && this.breakers && !this.cool && d > 5 && !this._chased()) this._out();      // (the breakers: out whenever the way is clear)
       }
     }
+    if (this.target && this.target.sit && !this._busy() && (this.state === 'away' || this.state === 'lead')) this._sit(this.target);
+    if (this.state === 'sit' && (!this.target || !this.target.sit || this.target.key !== this.sitKey)) this._in();
     if (this.state === 'away') return;
     if (this._busy() || !this.target) this._in();      // (and it fades out below: never left half there)
     this._run(dt, k);
@@ -140,6 +144,13 @@ feature({
     this._place(); this.yaw = this._head();
     this._chirp(2);
     return true;
+  },
+  // Sat at a place, waiting there (a target with `sit`): put there at once, sat up, turned to the toy, until the target moves on.
+  _sit(t) {
+    this.state = 'sit'; this.sitKey = t.key; this.fade = 0; this.spd = 0; this.pitch = -0.38;
+    this.g.position.set(t.x, t.y + 0.002, t.z); this.g.visible = this.pool.visible = true;
+    const p = this.k.pos; this.yaw = Math.atan2(p.x - t.x, p.z - t.z);
+    this._chirp(2);
   },
   _in(now, cool) {
     if (this.state === 'away') return;
@@ -171,7 +182,12 @@ feature({
 
   _run(dt, k) {
     const g = this.g;
-    if (this.state === 'leaving' || this.state === 'there') {
+    if (this.state === 'sit') {
+      this.fade = Math.min(1, this.fade + dt * 2.5); this.spd = 0;
+      const p = k.pos, at = g.position;
+      this.yaw = turn(this.yaw, Math.atan2(p.x - at.x, p.z - at.z), dt * 6); this.pitch += (-0.38 - this.pitch) * Math.min(1, dt * 6);
+      if ((this.chirpT -= dt) <= 0 && Math.hypot(p.x - at.x, p.z - at.z) > 3.5) { this.chirpT = 2.2; this._chirp(1); }
+    } else if (this.state === 'leaving' || this.state === 'there') {
       // sat up, flared, and gone: shrinks away into its own light
       this.fade = Math.max(0, this.fade - dt * (this.state === 'there' ? 0.9 : 2.4));
       this.pitch += (-0.38 - this.pitch) * Math.min(1, dt * 6); this.spd = 0;
@@ -183,7 +199,6 @@ feature({
       this.offFor = pr.off > OFF_WAY ? this.offFor + dt : 0;
       if (this.offFor > 3) { this.offFor = 0; this.state = 'away'; g.visible = this.pool.visible = false; this._out(true); return; }
       // in the lockdown, it keeps clear of the chase: a robot near it or near you, and it is gone (back when the way is clear)
-      if (this.breakers && !k.G.baserun.beat && k.G.baserun.chasers.some(c => c.on && !c.down && (Math.hypot(c.x - g.position.x, c.z - g.position.z) < 4 || Math.hypot(c.x - k.pos.x, c.z - k.pos.z) < 3))) { this._in(false, 4); }
       const toGoal = this._far(this.target);
       if (toGoal < NEAR_GOAL || this.s >= this.len - 0.05 && this.sToy > this.len - 6) { this.state = 'there'; this.fade = Math.max(this.fade, 1.6); this._chirp(3); }
       // where it would like to be: a little ahead of the toy, but never past a turn in the way the toy has not reached
