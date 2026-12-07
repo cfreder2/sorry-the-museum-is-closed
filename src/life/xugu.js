@@ -45,7 +45,7 @@ export function cellRect(c) {
 // rouge of the plum.
 export const INK = {
   ink: '#211e1b', ink2: '#38332e', grey: '#77706a', grey2: '#9c958c', pale: '#c9c3b8', white: '#f1ede4', white2: '#e4dfd4',
-  crown: '#c23a30', rouge: '#d27a86', rouge2: '#b9505f', petal: '#f2e9de', paper: '#e9dccb', olive: '#8f8a6c', bark: '#7c746b', bark2: '#958d83',
+  crown: '#c23a30', rouge: '#d27a86', rouge2: '#b9505f', petal: '#f2e9de', paper: '#e9dccb', olive: '#8f8a6c', bark: '#615a53', bark2: '#80786f', bark3: '#35302b',
 };
 
 export function* atlasJob(low = false) {
@@ -128,14 +128,15 @@ export function* atlasJob(low = false) {
   // darker edge where the brush was pressed, a few black accents
   cell(CELL.bark, (w, h) => {
     const prof = t => 0.92 + 0.08 * Math.sin(t * 6);
-    bristles(64, 252, 4, 52, prof, 26, [INK.bark, INK.bark2, INK.bark, INK.grey, INK.bark2], { dry: t => 0.16 + 0.2 * Math.abs(t - 0.5), lw: [2.4, 4.6], alpha: [0.8, 1] });
-    bristles(64 - 40, 252, 4, 8, prof, 4, INK.ink2, { dry: () => 0.3, lw: [2, 3.5] });
+    bristles(64, 252, 4, 52, prof, 26, [INK.bark, INK.bark2, INK.bark3, INK.grey, INK.bark, INK.bark3], { dry: t => 0.12 + 0.2 * Math.abs(t - 0.5), lw: [2.4, 4.8], alpha: [0.85, 1] });
+    bristles(64 - 40, 252, 4, 8, prof, 4, INK.ink, { dry: () => 0.3, lw: [2.2, 3.6] });
+    bristles(64 + 30, 252, 4, 8, prof, 4, INK.ink2, { dry: () => 0.4, lw: [2, 3.5] });
     for (let i = 0; i < 4; i++) { blob(30 + R() * 68, 20 + R() * 216, 4 + R() * 7, 6 + R() * 10, 0.3); g.fillStyle = rgba(INK.ink, 0.85); g.fill(); }
   });
   yield;
   // a twig: a narrow, darker, quicker stroke, dry at its end
   cell(CELL.twig, (w, h) => {
-    bristles(64, 252, 6, 40, t => 1 - 0.35 * t, 12, [INK.grey, '#5a544d', INK.ink2], { dry: t => 0.08 + 0.4 * t * t * t, lw: [3, 5.5], alpha: [0.85, 1] });
+    bristles(64, 252, 6, 40, t => 1 - 0.35 * t, 12, [INK.bark3, '#4a443e', INK.ink2, INK.ink], { dry: t => 0.06 + 0.4 * t * t * t, lw: [3, 5.5], alpha: [0.9, 1] });
   });
   yield;
   // a covert, the small white feathers over the wing's root: white, its edge dragged grey
@@ -384,8 +385,8 @@ export class Crane {
     for (const [x, y, col, w] of RING) this.body.push({ i: card(CELL.wash, 'axial', col), x: x * 0.07, y: y * 0.066, w, z0: 0.15 - 0.03 * Math.abs(y), z1: -0.17 + 0.02 * Math.abs(x) });
     for (const [x, y, z, sz, col] of [[0, 0.02, 0.16, 0.1, '#fbf8f2'], [0, -0.03, 0.12, 0.11, '#e9e4da'], [0, 0.03, -0.14, 0.1, '#f6f2ea'], [0, -0.02, -0.1, 0.1, '#d9d3c8'], [0.05, 0.04, 0.02, 0.1, '#ffffff'], [-0.05, 0.04, 0.02, 0.1, '#ffffff'], [0.05, -0.04, 0.0, 0.09, '#e3ded3'], [-0.05, -0.04, 0.0, 0.09, '#e3ded3']])
       this.dabs.push({ i: card(CELL.wash, 'facing', col, (R() - 0.5) * 0.8), x, y, z, s: sz });
-    // two long dry grey strokes along the flanks, where his brush ran along the bird
-    this.streaks = []; for (let k = 0; k < 2; k++) this.streaks.push({ i: card(CELL.streak, 'axial', '#b9b2a6'), side: k % 2 ? 1 : -1, y: -0.035, z: 0.0 });
+    // (two long dry grey strokes along the flanks read as a hard seam side on: none)
+    this.streaks = []; for (let k = 0; k < 0; k++) this.streaks.push({ i: card(CELL.streak, 'axial', '#b9b2a6'), side: k % 2 ? 1 : -1, y: -0.035, z: 0.0 });
     // the tail: short, white, under the tertials
     this.tail = []; for (let k = 0; k < 4; k++) this.tail.push({ i: card(CELL.covert, 'planar', '#f4f0e8'), a: (k - 1.5) * 0.22 });
     // the neck: five lengths of black, and the white of the nape behind the upper two
@@ -512,9 +513,9 @@ export class Crane {
       w.pri.forEach((i, k) => {
         const f = k / (w.pri.length - 1), p = T[6].copy(wr).lerp(tip, f * 0.85);
         const d = T[7].copy(Tr).lerp(Hh, (0.25 + 0.7 * f) * sp + 0.1 * w.jit[k + 10]).normalize();
-        const len = (0.24 + 0.1 * f + 0.02 * w.jit[k + 20]) * S * (0.3 + 0.7 * sp);
+        const len = (0.24 + 0.1 * f + 0.02 * w.jit[k + 20]) * S * (0.12 + 0.88 * sp);
         p.addScaledVector(nrm, -0.003 * S * (1 + f));
-        m.planar(i, p.x + d.x * len * 0.45, p.y + d.y * len * 0.45, p.z + d.z * len * 0.45, d.x, d.y, d.z, nrm.x, nrm.y, nrm.z, len, (0.03 + 0.02 * sp) * S);
+        m.planar(i, p.x + d.x * len * 0.45, p.y + d.y * len * 0.45, p.z + d.z * len * 0.45, d.x, d.y, d.z, nrm.x, nrm.y, nrm.z, len, (0.018 + 0.032 * sp) * S);
       });
     }
   }
@@ -571,6 +572,7 @@ export const NECK = {
   bow: [[0.25, -0.25, -0.7, -1.0, -1.25], 0.15],
   probe: [[0.45, 0.0, -0.6, -1.15, -1.45], -0.15],      // the bill to the floor, as a crane feeds
   walk: [[0.95, 1.2, 1.35, 1.28, 1.05], -1.15],
+  tuck: [[1.15, 2.2, 2.85, 3.35, 3.7], 0.35],         // at rest: the neck laid back in an S, the head down on its back
 };
 const nk = (n, w, j) => (n && w ? (j < 5 ? NECK[n][0][j] : NECK[n][1]) * w : 0);
 // The neck as a mix of shapes: neckMix(P, 'stand', w, 'call', w, ...) (up to seven; nothing made each frame)

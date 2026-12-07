@@ -5,10 +5,12 @@
 // in the rooms it walks as a crane walks, slowly, lifting each foot high and setting it down, its head nodding a little
 // with the step; and when it stops it does what a crane with time does: stands tall and looks about, puts its bill to
 // the floor and works at it, preens its back, and now and then opens its wings and gives them a shake, or bows and
-// springs up in a small leap with its wings half open (a crane's dance; with "Reduce motion" it does not leap). It never
+// springs up in a small leap with its wings half open (a crane's dance; with "Reduce motion" it does not leap); and,
+// as only a crane does, it rests a long while up on one leg, the other drawn up under its body and its neck laid back
+// with the head down on its back. It never
 // flies: it is a walker out here, about 0.9 m to its crown, so it can be seen across a room and met eye to eye by the toy.
-// A plum petal falls off it now and then as it goes, shaken out of its feathers, and lies where it fell: follow them and
-// it is at the end of them.
+// A plum petal in his rouge falls off it every half metre or so as it goes, shaken out of its feathers, and lies where
+// it fell a while: follow them and it is at the end of them.
 //
 // It looks at the room and at where it is going, never at the player (if the toy is where its head would point, it
 // looks well to the other side, as Shen Kai's goose does), and it never comes up to anyone. A robot's lamp on it and it
@@ -29,14 +31,14 @@ const TAU = Math.PI * 2, S = 0.92;
 const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // What it does when it has stopped: [neck shape, seconds, the turn of its head, what else]
-const IDLE = [['stand', 2.4, 0, ''], ['tall', 2.2, 0.8, ''], ['probe', 3.0, 0.15, 'work'], ['stand', 1.8, -0.6, ''], ['preen', 2.6, 1.6, ''], ['tall', 1.6, -0.9, ''],
-  ['stand', 1.4, 0, 'shake'], ['probe', 2.6, -0.2, 'work'], ['stand', 2.0, 0.5, ''], ['bow', 1.0, 0, 'leap'], ['stand', 2.0, 0, '']];
+const IDLE = [['stand', 2.4, 0, ''], ['tall', 2.2, 0.8, ''], ['probe', 3.0, 0.15, 'work'], ['stand', 1.8, -0.6, ''], ['preen', 2.6, 1.6, ''], ['tuck', 8.0, 0, 'roost'], ['tall', 1.6, -0.9, ''],
+  ['stand', 1.4, 0, 'shake'], ['probe', 2.6, -0.2, 'work'], ['stand', 2.0, 0.5, ''], ['bow', 1.0, 0, 'leap'], ['stand', 2.0, 0, ''], ['tuck', 9.0, 0, 'roost']];
 
 escapeFor(47089, {
   name: 'the crane', tag: 'CRANE', tall: true,
   line: 'The crane is out.',
   back: 'The crane is home.',
-  count: 1, speed: 0.2, herd: 0.5, radius: 0.55, height: 1.0, need: 0.5, rest: [7, 14], react: 'off', hold: 2.8, chips: 30,
+  count: 1, speed: 0.2, herd: 0.5, radius: 0.55, height: 1.0, need: 0.5, rest: [7, 14], react: 'off', hold: 2.8, shade: 1.5, chips: 30,
   rooms: ['G134e'],
   colors: ['#f1ede4', '#e4dfd4', '#211e1b', '#38332e', '#c23a30', '#9c958c'],
   // his ink: a long wet stroke, laid the way it is going
@@ -86,6 +88,7 @@ escapeFor(47089, {
     }
     // where its head turns: its own way; never to the player (if the toy is near where its bill points, the other way)
     let want = moving || lit ? 0 : cur[2] * B.sign;
+    const roost = cur[3] === 'roost' && !moving && !lit ? Wi : 0;
     const v = k.G.vehicle;
     if (v) { const toy = wrap(Math.atan2(v.pos.x - E.x, v.pos.z - E.z) - B.yaw); if (Math.abs(toy) < 2.2 && Math.abs(wrap(toy - want)) < 0.7) want = Math.max(-1.4, Math.min(1.4, toy + (toy >= 0 ? -1.05 : 1.05))); }
     B.ny += (want - B.ny) * Math.min(1, dt * 3); P.nYaw = B.ny;
@@ -94,6 +97,14 @@ escapeFor(47089, {
     const bob = gait(P, 0, 0, 0, B.yaw, B.dist, go, S, 0.26);
     if (go > 0) P.neck[1] += 0.06 * go * Math.sin(B.dist / (0.26 * S) * TAU * 2);
     for (const f of P.feet) f.y += hop * 0.09 * S;
+    // at rest, as only a crane does it: up on one leg, the other drawn up under its body, the neck laid back and the
+    // head down on its back
+    if (roost > 0) {
+      const f = P.feet[1], sy = Math.sin(B.yaw), cy = Math.cos(B.yaw);
+      f.x += (sy * -0.03 * S - f.x + cy * 0.01 * S) * roost; f.z += (cy * -0.03 * S - f.z - sy * 0.01 * S) * roost; f.y += (STAND.body * S - 0.2 * S - f.y) * roost;
+      P.feet[0].x -= Math.cos(B.yaw) * 0.012 * S * roost; P.feet[0].z += Math.sin(B.yaw) * 0.012 * S * roost;
+      want *= 1 - roost; P.nYaw = B.ny * (1 - roost) + 0.25 * roost;
+    }
     P.bx = Math.sin(B.yaw) * 0.02 * S; P.bz = Math.cos(B.yaw) * 0.02 * S; P.by = STAND.body * S + bob + hop * 0.14 * S; P.yaw = B.yaw;
     P.pitch = -0.12 + 0.12 * hop - 0.35 * (cur[0] === 'bow' || cur[3] === 'leap' ? Wi * (1 - hop) : 0) + (cur[0] === 'probe' ? -0.25 * Wi : 0);
     P.toe = 1 - 0.5 * hop;
@@ -104,7 +115,7 @@ escapeFor(47089, {
   hide(L, S2) { S2.out = true; if (S2.crane && S2.done) { S2.crane.hide(); S2.blobs.count = 0; S2.marks.flush(); } },
 
   // a plum petal now and then, shaken out of its feathers
-  trail() { return { color: '#efd3d6', size: 0.045, long: 1.0, cell: KCELL.dab, every: 1.4, life: 40, side: 0.05, turn: Math.random() * TAU }; },
+  trail() { return { color: '#c4566a', size: 0.06, long: 1.0, cell: KCELL.dab, every: 0.5, life: 45, side: 0.05, turn: Math.random() * TAU }; },
 
   // a soft, low purr of a call, two notes, now and then (not the bugle: it is night in a museum)
   voice(E, k, vol) { if (E.lit > 0.02) return; const f = 520 + Math.random() * 40, a = E.calm ? 0.06 : 0.03; k.synth.note(f, 0.16, { type: 'square', vol: 0.006 * vol, attack: a }); k.synth.note(f * 1.26, 0.22, { type: 'square', vol: 0.006 * vol, at: 0.2, attack: a }); k.synth.note(f * 2.52, 0.2, { type: 'sine', vol: 0.004 * vol, at: 0.2, attack: a }); },

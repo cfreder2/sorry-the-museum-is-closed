@@ -1,8 +1,9 @@
 // Xugu, Plum Blossoms, Crane, and Spring (Qing dynasty, c. 1892), Gallery 134 (east). The word: descend.
 //
 // A tall hanging scroll in ink and colour on paper, which the museum dates to about 1892. Two things in
-// it, and the air between them. Low on the left, an old plum: grey branches laid in fast dry strokes that cross and turn
-// at angles, young shoots standing straight up off them, black accents at the joints, and all along them his flowers,
+// it, and the air between them. Low on the left, an old plum, a thicket: branches in wet and dry ink from pale grey to
+// near black, laid in fast strokes on the slant that cross and turn at angles, young shoots off them, heavy black
+// accents at the joints, and all along them his flowers,
 // five round petals drawn in ink with the rouge at their roots, and buds in dots of rouge. High on the right, a
 // red-crowned crane coming down at it: head first, the black neck bent down in a curve and the bill aimed below, the
 // vermilion crown, and both wings flung up high behind it, their long white feathers laid in streaks of dry brush so
@@ -14,9 +15,10 @@
 // Look at it and his plum is drawn in at the foot of the wall to the left of the picture, as it stands at the lower left
 // in it: the trunk first, stroke by stroke from the root as the brush went, then the limbs, the shoots, and its buds and
 // the few flowers already open. At the same time, just beside the top right of the frame, where he painted it, the
-// crane soaks into the air in ink, as he painted it: bill down, wings up. It beats its wings three times and rises away
-// out into the room, its shadow going over the floor, glides round high over the plum and the top of the picture, and
-// comes back down the right of it as it is in the picture, head first with its wings raised; it flares, its legs reach,
+// crane soaks into the air in ink, as he painted it: bill down, wings up. It beats its wings three times and rises out
+// into the room, its shadow going over the floor, glides round once in the air to the right of the picture (out of the
+// look for a moment at most), and comes back down there as it is in the picture, head first with its wings raised and
+// going to the left; it flares, its legs reach,
 // two beats to brake, and it lands on the floor at the right of the picture with its wings still high (the picture's
 // wings, on the floor) and takes two steps to its stand. It folds its wings, the black tertials falling over its tail;
 // it stretches its neck straight up, bill to the ceiling, and calls, twice, as a crane's call carries; and across the
@@ -36,15 +38,18 @@
 // hundred and two of them on a small skeleton (a body of long white strokes greyer underneath, five lengths of black
 // neck with the white nape behind the head, the head's white, crown, eye and the bill in two halves, legs that bend at
 // the heel and reach for the floor, each wing's coverts, black secondaries, three black tertials and nine long pale dry
-// primaries, which fan from folded to spread); it soaks in and out of the air in pools, as ink does in paper. The plum
-// is about ninety strokes and seventy flowers, each with its bud, drawn in by the show's clock root to tip. Two draw
-// calls: the cards, and the soft shadows on the floor (the crane's, wide and faint when it is high, gathering under it
-// as it comes down, and under its feet). About 370 cards, two triangles each. Nothing is solid; the toy drives through.
+// primaries, which fan from folded to spread and are short and tucked when folded); it soaks in and out of the air in
+// pools, as ink does in paper. The plum is a hand-laid trunk and thirteen limbs (most on the slant to the right, two
+// crossing the trunk the other way), their shoots and spurs in his dry grey-to-black bark and twig strokes, wet
+// near-black strokes laid back into half the larger wood, two dozen black accents, and sixty-odd flowers, each with its
+// bud, all drawn in by the show's clock root to tip. Two draw calls: the cards, and the soft shadows on the floor (the
+// crane's, wide and faint when it is high, gathering under it as it comes down, and under its feet). About 330 cards,
+// two triangles each. Nothing is solid; the toy drives through.
 //
 // Where it reaches: the plum from 1.8 m to 0.58 m left of the picture's middle (0.09 m clear of the frame), up to 1.9 m,
-// out to 0.6 m; the crane forms 0.45 m clear of the frame's right side, touches down 1.1 m right of the middle and
-// 0.85 m out and steps on to 0.9 m, its head below the label (0.73 m right, 1.22 m up) from the look; where it
-// crosses in front of the picture in the air it is above 2.8 m, well over the frame from every camera the checks use. It never
+// out to 0.6 m; the crane forms 0.4 m clear of the frame's right side at 1.45 m up, flies its round between 0.9 and
+// 1.6 m right of the middle and no higher than 2.1 m, touches down 1.2 m right and 0.85 m out and steps on to 1.0 m,
+// its bill clear below the label (0.73 m right, 1.22 m up) from the look. It never crosses in front of the picture. It never
 // comes nearer the toy than the toy goes to it. Nothing else in Gallery 134 (east) is alive.
 //
 // The sounds are its own: the wingbeats (low breaths of air), its feet on the floor, its call (two bugled notes and
@@ -73,13 +78,13 @@ const sm = (x, a = 0, b = 1) => ease.smooth(ramp(x, a, b));
 const S = 0.95;                                   // the crane: about 0.9 m to its crown standing, 1.4 m across the wings
 const ROOT = [-1.12, 0.24];                       // the plum's foot [along the wall from the picture's middle, out]
 // The timeline (show seconds)
-const T_SOAK = [0.45, 1.35];                      // the crane soaks into the air beside the picture, as he painted it
-const T_UP = 1.6, T_LAND = 4.5;                   // it beats up and away, round over the room, and comes down
-const T_FOLD = [4.95, 5.65], T_CALL = 5.8, T_BLOOM = 6.25, T_LOOK = 7.9, T_IDLE = 9.1, IDLE_CALL = 17;
+const T_SOAK = [0.4, 1.25];                      // the crane soaks into the air beside the picture, as he painted it
+const T_UP = 1.5, T_LAND = 4.1;                   // it beats up and away, round over the room, and comes down
+const T_FOLD = [4.55, 5.25], T_CALL = 5.4, T_BLOOM = 5.85, T_LOOK = 7.5, T_IDLE = 8.7, IDLE_CALL = 17;
 // the downbeats of the wings, in show seconds [t, loudness]: three to rise, one in the turn, two to brake
-const BEATS = [[T_UP + 0.05, 1], [T_UP + 0.47, 1], [T_UP + 0.89, 1], [T_UP + 1.35, 0.7], [T_LAND - 0.62, 1.2], [T_LAND - 0.3, 1.2]];
+const BEATS = [[T_UP + 0.05, 1], [T_UP + 0.47, 1], [T_UP + 0.89, 1], [T_UP + 1.3, 0.7], [T_LAND - 0.62, 1.2], [T_LAND - 0.3, 1.2]];
 const RUN = 0.16;                                 // the run-out after it touches down (m), towards the picture
-const NPETAL = 24, MAXSPOT = 76;
+const NPETAL = 18, MAXSPOT = 64;
 
 lifeFor(47089, {
   title: /^Plum Blossoms, Crane, and Spring/,
@@ -172,33 +177,36 @@ lifeFor(47089, {
       }
       return segs;
     };
-    // the trunk and the limbs, by hand (after his: a thick, knotted foot; one limb running up to the right towards the
-    // picture, one up the middle, two out to the left, short ones forward into the room)
-    const T = [P(0, 0, 0), P(0.05, 0.3, 0.04), P(-0.03, 0.56, 0.07), P(0.05, 0.86, 0.06), P(0.0, 1.06, 0.05)];
-    const L2 = [T[4], P(0.08, 1.32, 0.04), P(0.04, 1.6, 0.02), P(0.12, 1.88, 0.0)];
+    // the trunk and the limbs, by hand, after his: a short knotted trunk, and long straight runs going off it on the
+    // slant, most of them up and over to the right towards the picture, turning at an angle and crossing one another
+    // (two cross the trunk the other way), one up the middle, two out to the left, two short ones forward into the room
+    const T = [P(0, 0, 0), P(0.08, 0.25, 0.04), P(0.02, 0.48, 0.07), P(0.12, 0.72, 0.06), P(0.08, 0.9, 0.05)];
+    const E = [T[4], P(-0.05, 1.25, 0.06), P(0.05, 1.55, 0.04), P(-0.02, 1.9, 0.02)], F = [T[2], P(-0.25, 0.7, 0.12), P(-0.5, 0.85, 0.16), P(-0.6, 1.1, 0.12)];
+    const B = [T[2], P(0.22, 0.78, 0.1), P(0.4, 1.02, 0.1), P(0.53, 1.35, 0.08)];
     const limbs = [
-      limb(T, 0.17, 0.1, 0.05, 0.55, 0),
-      limb([T[1], P(0.2, 0.52, 0.1), P(0.38, 0.84, 0.12), P(0.5, 1.14, 0.1), P(0.56, 1.46, 0.08)], 0.075, 0.028, 0.35, 1.05),
-      limb(L2, 0.075, 0.026, 0.55, 1.15),
-      limb([T[2], P(-0.22, 0.76, 0.1), P(-0.42, 0.93, 0.16), P(-0.58, 1.18, 0.12), P(-0.66, 1.46, 0.1)], 0.068, 0.024, 0.4, 1.05),
-      limb([T[1], P(-0.12, 0.45, 0.28), P(-0.28, 0.58, 0.5)], 0.038, 0.016, 0.45, 0.85),
-      limb([T[2], P(0.18, 0.72, 0.24), P(0.36, 0.8, 0.4)], 0.045, 0.018, 0.55, 0.95),
-      limb([T[3], P(0.25, 1.18, 0.1), P(0.44, 1.52, 0.08), P(0.52, 1.8, 0.05)], 0.05, 0.02, 0.7, 1.2),
-      limb([T[2], P(-0.15, 0.95, 0.2), P(-0.38, 1.3, 0.24), P(-0.5, 1.68, 0.18)], 0.045, 0.018, 0.6, 1.2),
-      limb([L2[2], P(-0.18, 1.78, 0.04), P(-0.4, 1.9, 0.06)], 0.03, 0.014, 1.0, 1.3),
-      limb([T[3], P(-0.2, 1.1, 0.08), P(-0.3, 1.4, 0.1), P(-0.24, 1.7, 0.08)], 0.04, 0.015, 0.6, 1.15),
-      limb([L2[1], P(0.3, 1.52, 0.06), P(0.48, 1.7, 0.06)], 0.03, 0.013, 0.8, 1.2),
-      limb([T[1], P(-0.25, 0.38, 0.05), P(-0.48, 0.5, 0.09)], 0.035, 0.015, 0.4, 0.8),
+      limb(T, 0.15, 0.09, 0.05, 0.5, 0),
+      limb([T[1], P(0.25, 0.42, 0.12), P(0.45, 0.58, 0.16), P(0.53, 0.82, 0.14)], 0.075, 0.03, 0.3, 0.8),
+      limb(B, 0.08, 0.03, 0.35, 0.95),
+      limb([T[3], P(0.32, 0.95, 0.12), P(0.5, 1.12, 0.15)], 0.06, 0.025, 0.5, 0.9),
+      limb([T[4], P(0.15, 1.2, 0.05), P(0.34, 1.48, 0.04), P(0.52, 1.72, 0.03)], 0.075, 0.025, 0.55, 1.15),
+      limb(E, 0.075, 0.025, 0.55, 1.2),
+      limb(F, 0.07, 0.024, 0.4, 0.95),
+      limb([F[1], P(-0.05, 1.0, 0.2), P(0.2, 1.28, 0.22), P(0.45, 1.5, 0.18)], 0.055, 0.02, 0.6, 1.15),
+      limb([B[1], P(0.05, 1.05, 0.24), P(-0.2, 1.3, 0.26), P(-0.42, 1.45, 0.2)], 0.05, 0.018, 0.6, 1.1),
+      limb([T[1], P(-0.15, 0.4, 0.28), P(-0.32, 0.52, 0.48)], 0.04, 0.016, 0.45, 0.8),
+      limb([T[3], P(0.2, 0.82, 0.3), P(0.42, 0.9, 0.42)], 0.04, 0.016, 0.55, 0.9),
+      limb([E[1], P(0.25, 1.4, 0.1), P(0.45, 1.55, 0.1)], 0.035, 0.014, 0.8, 1.15),
+      limb([F[2], P(-0.68, 1.35, 0.12), P(-0.62, 1.62, 0.1)], 0.035, 0.014, 0.75, 1.1),
     ];
     const segs = limbs.flat();
     // young shoots off the limbs: mostly straight up, as plum shoots grow, some along the limb; a spur off a few
     const shoots = [];
     for (const s of segs) {
       if (s.depth === 0) continue;
-      const n = Math.floor(0.8 + R() * 1.9);
+      const n = Math.floor(0.6 + R() * 1.6);
       for (let k = 0; k < n; k++) {
         const f = 0.2 + 0.75 * R(), a = { u: lerp(s.a.u, s.b.u, f), h: lerp(s.a.h, s.b.h, f), o: lerp(s.a.o, s.b.o, f) };
-        const up = R() < 0.72, lean = (R() - 0.45) * 0.7, len = 0.14 + 0.24 * R();
+        const up = R() < 0.5, lean = (R() - 0.3) * 0.9, len = 0.12 + 0.2 * R();
         let du = up ? Math.sin(lean) : (s.b.u - s.a.u), dh = up ? Math.cos(lean) : (s.b.h - s.a.h) + 0.3, dO = (R() - 0.5) * 0.4;
         const l = Math.hypot(du, dh, dO); du /= l; dh /= l; dO /= l;
         const b = { u: Math.min(LIM, a.u + du * len), h: Math.min(1.94, a.h + dh * len), o: Math.max(0.02, a.o + dO * len) };
@@ -216,11 +224,19 @@ lifeFor(47089, {
       M.kind(i, cell, 'axial', 0, s.birth, s.dur, 0, R());
       cards.push({ i, seg: s }); i++;
     }
+    // wet ink laid into the dry: a narrower near-black stroke along half the trunk and limbs, as he goes back into the
+    // wood with a loaded brush
+    const ink = new THREE.Color('#1c1916');
+    for (const s of segs) {
+      if (s.w < 0.045 || R() < 0.55) continue;
+      M.kind(i, CELL.ink, 'axial', 0, s.birth + 0.12, s.dur, 0, R(), 0, 0, ink);
+      cards.push({ i, seg: { ...s, w: s.w * (0.3 + 0.15 * R()), depth: 1, wet: (R() - 0.5) * 0.4 } }); i++;
+    }
     // black accents where limbs meet, and moss dots at the foot
-    const acc = [T[1], T[2], T[3], T[4]]; for (const l of limbs.slice(1)) for (const g of l) if (R() < 0.45) acc.push({ u: lerp(g.a.u, g.b.u, 0.3 + 0.4 * R()), h: lerp(g.a.h, g.b.h, 0.5), o: lerp(g.a.o, g.b.o, 0.5) });
-    for (const p of acc.slice(0, 16)) {
+    const acc = [T[1], T[2], T[3], T[4], T[1], T[3]]; for (const l of limbs.slice(1)) for (const g of l) if (R() < 0.7) acc.push({ u: lerp(g.a.u, g.b.u, 0.3 + 0.4 * R()), h: lerp(g.a.h, g.b.h, 0.5), o: lerp(g.a.o, g.b.o, 0.5) });
+    for (const p of acc.slice(0, 26)) {
       M.kind(i, CELL.dot, 'facing', 0, 0.6 + 0.4 * R(), 0.2, 0, R(), R() * TAU);
-      cards.push({ i, dot: p, size: 0.022 + 0.014 * R() }); i++;
+      cards.push({ i, dot: p, size: 0.034 + 0.026 * R() }); i++;
     }
     for (let k = 0; k < 3; k++) { M.kind(i, CELL.moss, 'planar', 0, 0.1 + 0.1 * k, 0.3, 0, R()); cards.push({ i, moss: k }); i++; }
     // the flowers: along the shoots and the ends of the limbs; open, half open or in bud; and a bud at many a tip
@@ -231,7 +247,7 @@ lifeFor(47089, {
       const n = s.depth >= 2 ? 1 + Math.floor(R() * 1.9) : 1;
       for (let k = 0; k < n && spots.length < MAXSPOT; k++) {
         const f = 0.3 + 0.65 * R(), p = { u: Math.min(LIM - 0.02, lerp(s.a.u, s.b.u, f) + (R() - 0.5) * 0.03), h: lerp(s.a.h, s.b.h, f), o: lerp(s.a.o, s.b.o, f) + 0.012 };
-        const open0 = R() < 0.34, size = 0.085 + 0.03 * R(), birth = s.birth + s.dur + 0.1 + 0.3 * R();
+        const open0 = R() < 0.45, size = 0.085 + 0.03 * R(), birth = s.birth + s.dur + 0.1 + 0.3 * R();
         const bud = i; M.kind(i++, CELL.bud, 'facing', 3, birth, 0.3, 0, R(), R() * TAU);
         const r = R(), fl = i; M.kind(i++, r < 0.62 ? CELL.blossom : r < 0.85 ? CELL.blossom2 : CELL.half, 'facing', 3, birth, 0.35, 0, R(), R() * TAU);
         spots.push({ bud, fl, p, open0, size, bs: 0.03 + 0.01 * R(), k: R() });
@@ -249,12 +265,13 @@ lifeFor(47089, {
   },
   // stand the plum where it stands (once; its flowers are laid while they open)
   layPlum(L) {
-    const M = this.marks, a = V(), b = V();
+    const M = this.marks, a = V(), b = V(), q = V();
     for (const c of this.plumCards) {
       if (c.seg) {
         const s = c.seg; this.W(ROOT[0] + s.a.u, s.a.h, ROOT[1] + s.a.o, a); this.W(ROOT[0] + s.b.u, s.b.h, ROOT[1] + s.b.o, b);
+        if (s.wet != null) { const f0 = 0.2 + s.wet, f1 = 0.75 + s.wet; q.lerpVectors(a, b, f0); b.lerpVectors(a, b, f1); a.copy(q); a.z += 0.004 * L.nz; a.x += 0.004 * L.nx; b.z += 0.004 * L.nz; b.x += 0.004 * L.nx; }
         const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = Math.hypot(dx, dy, dz) || 1e-4, over = s.depth === 0 ? 0.12 : 0.18;
-        M.axial(c.i, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, dx / l, dy / l, dz / l, l * (1 + 2 * over), s.w * (s.depth === 0 ? 1.3 : s.depth === 1 ? 1.6 : 1.4));
+        M.axial(c.i, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, dx / l, dy / l, dz / l, l * (1 + 2 * over), s.w * (s.depth === 0 ? 1.25 : s.depth === 1 ? 1.25 : 1.3));
       } else if (c.dot) { this.W(ROOT[0] + c.dot.u, c.dot.h, ROOT[1] + c.dot.o + 0.025, a); M.facing(c.i, a.x, a.y, a.z, c.size); }
       else { this.W(ROOT[0] + 0.02 + (c.moss - 1) * 0.14, 0.006, ROOT[1] + 0.06 + 0.06 * (c.moss % 2), a); M.planar(c.i, a.x, a.y, a.z, this.L_t.x, 0, this.L_t.z, 0, 1, 0, 0.12, 0.12); }
     }
@@ -267,7 +284,7 @@ lifeFor(47089, {
   // body's middle. (Wherever it crosses in front of the picture it is far above it from the look.)
   flightPath(L) {
     const r = L.hw + L.fw;
-    const pts = this.PTS = [[r + 0.45, 1.8, 0.34], [1.3, 2.3, 1.3], [0.7, 2.9, 1.95], [-0.05, 3.1, 1.3], [0.55, 2.85, 0.95], [1.22, 2.2, 1.12], [1.4, 1.35, 1.2], [1.32, 0.85, 1.0], [1.08, STAND.body * S, 0.85]];
+    const pts = this.PTS = [[r + 0.4, 1.45, 0.34], [1.08, 1.8, 0.72], [1.38, 2.05, 1.12], [1.55, 1.88, 0.82], [1.5, 1.55, 0.6], [1.4, 1.05, 0.8], [1.18, STAND.body * S, 0.85]];
     this.FROM = pts[0]; this.LANDP = pts[pts.length - 1];
     const f = flight(pts.map(([u, h, o]) => this.W(u, h, o)), { closed: false, tension: 0.5 });
     // where the control points fall along it (by length), for the poses
@@ -277,8 +294,8 @@ lifeFor(47089, {
   // The idle round once it has landed: it stands looking up at the picture; walks a little way out into the room and
   // turns to it; preens; bows and leaps (a crane's dance); walks back. [along, out, seconds standing, facing along, out]
   idleWalk(L) {
-    const A = [this.LANDP[0] - RUN, this.LANDP[2]], B = [A[0] + 0.24, A[1] + 0.4];
-    const stops = [[...A, 4.4, -1, 0.1], [A[0] + 0.14, A[1] + 0.22], [...B, 6.0, -0.5, 1], [A[0] + 0.1, A[1] + 0.14], [...A]];
+    const A = [this.LANDP[0] - RUN, this.LANDP[2]], B = [A[0] - 0.12, A[1] + 0.4];
+    const stops = [[...A, 4.4, -1, 0.1], [A[0] - 0.08, A[1] + 0.22], [...B, 6.0, -0.5, 1], [A[0] - 0.02, A[1] + 0.14], [...A]];
     const legs = []; let T = 0, prev = null;
     for (let k = 0; k < stops.length - 1; k++) {
       const a = stops[k], b = stops[k + 1];
@@ -378,7 +395,7 @@ lifeFor(47089, {
   // up and away, a glide round high over the room, and down the right of the picture as painted again, with a flare,
   // the legs reaching, two beats to brake.
   airPose(L, t, calm) {
-    const P = this.P, Wg = P.wing, Lg = P.legs, v = this.v, w = this.w, A = this.at, path = this.path, n = A.length, iPIC = n - 5, iLOW = n - 4, iFLARE = n - 2;
+    const P = this.P, Wg = P.wing, Lg = P.legs, v = this.v, w = this.w, A = this.at, path = this.path, n = A.length, iPIC = n - 4, iLOW = n - 3, iFLARE = n - 2;
     const s = this.flightS(t);
     path.at(s, v); path.dir(Math.min(0.999, s + 0.002), w);
     if (t < T_UP) { const F0 = this.FROM; this.W(F0[0], F0[1], F0[2], v); v.y += 0.025 * Math.sin(t * 2.2); path.dir(0.03, w); w.y = 0; w.normalize(); }
