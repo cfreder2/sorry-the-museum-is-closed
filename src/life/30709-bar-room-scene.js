@@ -11,8 +11,8 @@
 // So who is in it decides what may move. The dancer is poor, drunk and the joke of the room: he is not brought out and
 // his dance is not played, not as a figure, a shadow or a beat. The boy is a child. The men who urge him on are doing
 // it at his expense, so their clapping is not played either. The man in the corner the museum reads as kept apart, and
-// the show does not speak for him: nothing is put near his side of the picture, no light, no door, and the hat keeps to
-// the left half of the floor, where it lies in the picture, from first to last. They all stay in
+// the show does not speak for him: nothing is put near his side of the picture, no light, no door, and no part of the
+// hat ever goes past the middle of the picture to his side, however the toy pushes it. They all stay in
 // the picture as Mount painted them, and nothing of the drink (the jug, the tin cup, the bottles), the pipe or the axe
 // comes out. What is left is the room itself and what lies on its floor. And on the floor, at the left, by the foot of
 // a chair, lies a hat: a dark beaver with a low bell crown, the hat of the man in the long pale coat, who has taken it off. It lies on
@@ -28,10 +28,11 @@
 // back to where it lay, slowing. And as it slows it comes up: over the edge of its brim that is on the floor, the crown
 // rising, with a soft knock as the brim lands; then round and round on that edge as a spun coin goes, faster and faster,
 // leaning less and less, rattling on the boards, and down flat with a last soft clack: standing, right way up, as a hat
-// set down on a table, where it lay, under the left of the picture. The eye goes up to where it came from. While you keep looking it
+// set down on a table, a hand's breadth from where it lay, below the left edge of the picture. The eye goes up to where it came from. While you keep looking it
 // stands there. When you stop, it goes over on its side again, as it lies in the picture, and the hat and the boards go,
 // the furthest boards first. While the toy is near it all stays: drive into the hat and it goes over, away from you,
-// rolls off round its crown (kept to his boards, on the left), knocks off the skirting or the toy, and stands itself up again.
+// rolls off round its crown (turned back before the middle, and never past it), knocks off the skirting or the toy, and
+// stands itself up again.
 //
 // Made, as he made it, in his light. The hat is two and a half times life (his low bell crown, the band, the brim
 // curled up at the sides and let down at front and back), with his light painted into it from the upper left and in
@@ -58,7 +59,7 @@
 // show to repeat or to answer for; it keeps to the one thing on the floor that no one is laughing at.
 
 import * as THREE from 'three';
-import { lifeFor, ease, ramp, clamp01, lerp } from '../paintlife.js';
+import { lifeFor, ease, ramp, clamp01 } from '../paintlife.js';
 
 const PI = Math.PI, TAU = PI * 2;
 
@@ -78,7 +79,6 @@ const R_S = RB * S;                                                          // 
 // (for the hat that gets out, src/escape/tophat.js: the same hat)
 export const HAT = { S, RB, HH, BETA, LIE, R: R_S, reach: th => S * RB * Math.hypot(Math.sin(th) * OVB, Math.cos(th)) };
 
-const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 function crownR(y) {                                                         // the crown's radius at height y (life)
   for (let i = 1; i < CROWN.length; i++) if (y <= CROWN[i][1]) { const a = CROWN[i - 1], b = CROWN[i], k = (y - a[1]) / Math.max(1e-6, b[1] - a[1]); return a[0] + (b[0] - a[0]) * k; }
   return 0;
@@ -132,7 +132,7 @@ export function hatGeometry(rand) {
       add(p, n, t, w, l, c, lift);
     };
     for (let i = 0; i < 300; i++) {
-      const w = 0.012 + rand() * 0.011, l = 1.8 + rand() * 1.3, hl = w / 2 * l, th = rand() * TAU, y = 0.032 + hl + rand() * Math.max(0, HH - 0.04 - 2 * hl);
+      const w = 0.012 + rand() * 0.011, l = 1.2 + rand() * 0.6, hl = w / 2 * l, th = rand() * TAU, y = 0.032 + hl + rand() * Math.max(0, HH - 0.04 - 2 * hl);
       side(th, y, w, l, tone());
     }
     // (round the turn of the top: standing up past it, a broken edge against whatever is behind)
@@ -190,7 +190,7 @@ export function hatMaterial(col, uLd, { floorY = 0 } = {}) {
   const u = {
     uLd: { value: uLd }, uK: { value: 1 }, uFloor: { value: floorY },
     uGone: { value: 0 }, uLamp: { value: 0 },
-    uDark: { value: col('#17120e', 0.1) }, uMid: { value: col('#2a221b', 0.1) }, uLit: { value: col('#463c31', 0.1) }, uSheen: { value: col('#6d6a56', 0.1) },
+    uDark: { value: col('#17120e', 0.1) }, uMid: { value: col('#221c17', 0.1) }, uLit: { value: col('#38322b', 0.1) }, uSheen: { value: col('#6d6a56', 0.1) },
     uLin: { value: col('#2b1e15', 0.12) }, uLeath: { value: col('#56402b', 0.15) }, uBoard: { value: col('#6e5a44', 0.2) },
   };
   // (drawn with the transparent things, after the gallery's lamp pools, though nothing of it is see-through: a pool's
@@ -262,14 +262,13 @@ const BW = 0.17, FU = -0.52;             // a board's width (as the hat is, two 
 // towards you and round, from where it lies (its crown to the right and a little out, as in the picture, under the
 // left of the frame) back to the same place. A round, so it turns at one even rate, never faster.
 const RING = { u: -0.43, o: 0.58, r: 0.32, a0: 210 * PI / 180 };
-const PATH = Array.from({ length: 25 }, (_, i) => { const a = RING.a0 - i / 24 * TAU; return [RING.u + RING.r * Math.cos(a), RING.o + RING.r * Math.sin(a)]; });
 const T_R1 = 2.15, T_R2 = 2.58, T_ROLL = 3.2, D_ROLL = 2.9, T_SET = T_ROLL + D_ROLL, D_SET = 1.9;
 const UP = 0.36, LEAN = 0.3;             // (of the settle: the part spent coming up onto its brim; how far it leans then, radians)
 const V_END = 0.34, RHO = 0.5, PIVOT = 0.3;         // (m/s as it ends its roll; for the toy's pushes, the round it rolls on; how much of a true pivot over its brim's edge it makes coming up, so that it stands where it lay)
 
 // a few points round its brim and its crown's top, scaled (to keep it off the wall)
 const RIMS = []; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; RIMS.push(new THREE.Vector3(Math.sin(a) * RB * OVB, 0, Math.cos(a) * RB).multiplyScalar(S), new THREE.Vector3(Math.sin(a) * RT * OVAL, HH, Math.cos(a) * RT).multiplyScalar(S)); }
-const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _e = new THREE.Euler(), _Y = new THREE.Vector3(0, 1, 0), _X = new THREE.Vector3(1, 0, 0);
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _Y = new THREE.Vector3(0, 1, 0), _X = new THREE.Vector3(1, 0, 0);
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 lifeFor(30709, {
@@ -302,7 +301,6 @@ lifeFor(30709, {
     // his light, in the world: from the upper left, and from in front of the picture
     const lu = -0.55, lo = 0.5, ly = 0.78, ll = Math.hypot(lu, lo, ly);
     this.Ld = new THREE.Vector3((L.tx * lu + L.nx * lo) / ll, ly / ll, (L.tz * lu + L.nz * lo) / ll);
-    this.v3 = new THREE.Vector3(); this.qq = new THREE.Quaternion();
 
     // ---------------------------------------------------------- the boards
     {
@@ -329,10 +327,9 @@ float bvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
   float bu = (j + 0.5) * ${BW.toFixed(3)} - 2.0 * ${BW.toFixed(3)} * 40.0, hj = bh1(j + 3.7), hj2 = bh1(j + 9.1);
   float span = 1.0 - pow(bu / 0.74, 2.0);
   float len = span > 0.0 ? 1.18 * sqrt(span) + 0.16 * (hj - 0.5) : -1.0;
-  if (len < 0.12 || so > len + 0.08) discard;
-  // (each board's end is his paint running out along it: broken into streaks, not cut)
-  float streak = bvn(vec2(fo * 9.0 + j * 3.3, so * 2.5)) * 0.7 + bvn(vec2(fo * 23.0 + j, so * 9.0)) * 0.3;
-  float endA = smoothstep(0.0, 0.03, len - so + (streak - 0.5) * 0.16) * smoothstep(0.0, 0.3, span);
+  if (len < 0.12 || so > len) discard;
+  // (each board's end cut square, and the floor fading out softly towards them and its sides)
+  float endA = smoothstep(0.0, 0.12, len - so) * smoothstep(0.0, 0.3, span);
   // laid board by board, from the middle out to either side (and taken up the other way)
   float a = clamp((uGrow * 1.3 - abs(bu) / 0.8 - 0.12 * hj2) / 0.12, 0.0, 1.0) * endA;
   if (a <= 0.0) discard;
@@ -383,17 +380,16 @@ float bvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
 
     // ---------------------------------------------------------- the path, and where it ends
     {
-      const c = this.path = new THREE.CatmullRomCurve3(PATH.map(([u, o]) => new THREE.Vector3(u, 0, o)), false, 'centripetal');
-      c.arcLengthDivisions = 300; c.updateArcLengths(); this.len = c.getLength();
+      this.len = TAU * RING.r;
       const m = V_END * D_ROLL / this.len; this.fa = m - 2; this.fb = 3 - m;          // s(x) = len * (fa x³ + fb x²): from rest, V_END at the end
       // which way it spins (it turns towards its crown, always the same way on this path)
-      const h0 = c.getTangentAt(0, new THREE.Vector3()), hw = this.toW(L, h0.x, h0.z, new THREE.Vector3()), cw = this.toW(L, h0.z, -h0.x, new THREE.Vector3());
+      const h0 = this.ringAt(0, _w, new THREE.Vector3()), hw = this.toW(L, h0.x, h0.z, new THREE.Vector3()), cw = this.toW(L, h0.z, -h0.x, new THREE.Vector3());
       this.sgn = Math.sign(hw.z * cw.x - hw.x * cw.z) || 1;
       // the end of the roll, for the settle
       const E = this.endPose = {}; this.rollPose(L, this.len, E);
       const E2 = {}; this.rollPose(L, this.len - 0.01, E2);
       this.w0 = wrapA(E.psi - E2.psi) / (0.01 / V_END);
-      const he = c.getTangentAt(1, new THREE.Vector3()); this.hEnd = [he.x, he.z];
+      const he = this.ringAt(this.len, _w, new THREE.Vector3()); this.hEnd = [he.x, he.z];
     }
     this.pose = { bu: 0, bo: 0, by: 0, psi: 0, phi: LIE, sig: 0, vis: 0 };
     this.sim = { mode: 'stand', t: 0, v: 0, cu: 0, co: 0, h: [0, 0], c: [1, 0], hh: [0, 0], E: {}, w0: 0, v0: 0, ts: 1, calm: false };
@@ -410,11 +406,15 @@ float bvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
   reach(th) { const s = Math.sin(th), c = Math.cos(th); return S * RB * Math.hypot(s * OVB, c); },
 
   // Rolling, at s metres along its path (s < 0: rocked back from where it lies).
+  // The round: at s metres along it, its point (p, as x = u, z = out) and the way it is going (returned, h); before and
+  // after the round, straight on.
+  ringAt(s, p, h) {
+    const k = Math.max(0, Math.min(this.len, s)), a = RING.a0 - k / RING.r;
+    h.set(Math.sin(a), 0, -Math.cos(a)); p.set(RING.u + RING.r * Math.cos(a), 0, RING.o + RING.r * Math.sin(a)).addScaledVector(h, s - k);
+    return h;
+  },
   rollPose(L, s, P) {
-    const c = this.path, h = _v, p = _w;
-    if (s <= 0) { c.getPointAt(0, p); c.getTangentAt(0, h); p.addScaledVector(h, s); }
-    else if (s >= this.len) { c.getPointAt(1, p); c.getTangentAt(1, h); p.addScaledVector(h, s - this.len); }
-    else { c.getPointAt(s / this.len, p); c.getTangentAt(s / this.len, h); }
+    const p = _w, h = this.ringAt(s, p, _v);
     const cu = h.z, co = -h.x, sb = Math.sin(BETA);                          // its crown, to the inside of the turn
     const sig = this.sgn * s / R_S, R = this.reach(sig);
     P.bu = p.x + cu * R * sb; P.bo = p.z + co * R * sb; P.by = R * Math.cos(BETA);
@@ -468,11 +468,12 @@ float bvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     _qa.setFromAxisAngle(_Y, P.psi); _qb.setFromAxisAngle(_X, P.phi); _q.setFromAxisAngle(_Y, P.sig);
     h.quaternion.copy(_qa).multiply(_qb).multiply(_q);
     // never into the wall: the nearest of its rims to the wall kept a few centimetres off it (a push can send it there)
-    let near = 9; for (const s of RIMS) { _v.copy(s).applyQuaternion(h.quaternion); near = Math.min(near, _v.x * L.nx + _v.z * L.nz); }
+    let near = 9, far = -9; for (const s of RIMS) { _v.copy(s).applyQuaternion(h.quaternion); near = Math.min(near, _v.x * L.nx + _v.z * L.nz); far = Math.max(far, _v.x * L.tx + _v.z * L.tz); }
     const gap = P.bo + near - 0.03;
     if (gap < 0) { P.bo -= gap; if (this.sim.mode === 'roll') { this.sim.co -= gap; this.bump = true; } }
-    // and never over to the right half of the floor, under the man in the corner, however it is pushed
-    if (this.sim.mode !== 'show' && P.bu > -0.12) { if (this.sim.mode === 'roll') this.sim.cu -= P.bu + 0.12; P.bu = -0.12; }
+    // and no part of it ever over to the right half of the floor, under the man in the corner, however it is pushed
+    const over = P.bu + far + 0.03; if (over > 0)      // (3 cm to spare: the touches and the curl of the brim reach past these points)
+      { P.bu -= over; if (this.sim.mode === 'roll') this.sim.cu -= over; }
     L.floor(P.bu, P.bo, h.position); h.position.y = L.y + 0.008 + P.by;
     this.hm.userData.u.uK.value = P.vis;
     h.visible = P.vis > 0.004 && !this.hidden;
@@ -492,7 +493,7 @@ float bvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     const P = this.pose; this.from = { bu: P.bu, bo: P.bo, by: P.by, psi: P.psi, phi: P.phi, sig: P.sig, vis: P.vis };
     this.grow0 = this.fu.uGrow.value;
     // which way it goes over: standing, its crown to the right, as it lies in the picture; part way up, the way it leans
-    this.tipC = P.phi < 0.05 ? [1, 0] : this.crownOf(L, P.psi, [0, 0]);
+    this.tipC = P.phi < 0.05 ? (P.bu + 0.42 < 0 ? [1, 0] : [-1, 0]) : this.crownOf(L, P.psi, [0, 0]);      // (crown to the right only where that stays on the left half)
   },
   end(L) { if (this.done) this.rest(L); },
   reset(L) { if (this.done) this.rest(L); },
@@ -592,12 +593,12 @@ float bvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
       if (dd < 0.5) { const nu = du / dd, no = dO / dd, d = sim.h[0] * nu + sim.h[1] * no; if (d < 0) { sim.h[0] -= 2 * d * nu; sim.h[1] -= 2 * d * no; sim.v *= 0.8; if (loud) this.tap(L, 0.012, 175); } }
       // turning towards its crown; harder when it is heading off his boards (which lie under the left half of the picture)
       let k = 1 / RHO; const outw = sim.h[0] * (sim.cu - FU) + sim.h[1] * (sim.co - 0.55);
-      if ((sim.cu > -0.15 || sim.cu < FU - 0.55 || sim.co > 0.95 || sim.co < 0.45) && outw > 0) k *= 3.2;
+      if ((sim.cu > -0.45 || sim.cu < FU - 0.55 || sim.co > 0.95 || sim.co < 0.45) && outw > 0) k *= 3.2;
       // (and it never goes over to the right half: past the middle of the picture it is brought up short, as by a
       // board's edge, and turned back)
-      if (sim.cu > -0.15 && sim.h[0] > 0) sim.v -= 1.6 * dt;
+      if (sim.cu > -0.45 && sim.h[0] > 0) sim.v -= 1.6 * dt;
       let a = sim.ts * Math.max(0, sim.v) * k * dt;
-      if (sim.cu > -0.15 && sim.h[0] > 0) a += (sim.h[1] >= 0 ? 1 : -1) * 3 * dt;      // (turned towards the left, the shorter way)
+      if (sim.cu > -0.45 && sim.h[0] > 0) a += (sim.h[1] >= 0 ? 1 : -1) * 3 * dt;      // (turned towards the left, the shorter way)
       const ca = Math.cos(a), sa = Math.sin(a), h0 = sim.h[0], h1 = sim.h[1];
       sim.h[0] = h0 * ca - h1 * sa; sim.h[1] = h0 * sa + h1 * ca;
       sim.c[0] = -sim.ts * sim.h[1]; sim.c[1] = sim.ts * sim.h[0];
