@@ -665,7 +665,8 @@ uniform sampler2D tAtlas; uniform float uExpose; varying vec4 vK; varying vec3 v
     const show = !away && down < 0.099;
     this.floe.visible = show;
     if (show) {
-      const fm = this.floeMat.userData.u; fm.uGone.value = 0; fm.uDim.value = 1;
+      // (its ice shows once the water is open round it: till then it is one with the snow of the bank)
+      const fm = this.floeMat.userData.u; fm.uGone.value = 0; fm.uDim.value = 1; fm.uIce.value = sm(u.uOpen.value * 2.6 - 0.75, 0.0, 0.35);
       this.w(fu, 0.006 + fh - down, fo, this.v3);
       this.me.set(fp, fyaw, fr, 'YXZ'); this.mq.setFromEuler(this.me); this.mq2.copy(this.qBase).multiply(this.mq);
       this.floe.matrix.compose(this.v3, this.mq2, this.v3b.set(1, 1, 1)); this.floe.matrixWorldNeedsUpdate = true;

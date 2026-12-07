@@ -10,7 +10,8 @@
 //                        a band of green ice at the water. Local metres: x across, y up, z the other way
 //   floeMaterial(o)      its paint: his snow on top (in the floe's own place, so the strokes go with it), lit from one
 //                        side and lavender-blue in its shade, and the green of thick ice at its edge. userData.u.uGone
-//                        takes it apart in specks (the escape kit's going home); uDim, uWarm for a lamp on it
+//                        takes it apart in specks (the escape kit's going home); uDim, uWarm for a lamp on it; uIce
+//                        (0..1) how much its ice shows (0: snow all over, as it is while the snow still covers the water)
 //
 // Only the geometry and the paint are here; who moves it, and how, is the show's or the escapee's.
 
@@ -140,7 +141,7 @@ export function floeGeometry({ rx = 0.15, rz = 0.12, cap = 0.04, rim = 0.03, und
 export function floeMaterial({ tSnow, light, expose = 0.82, near = h => h } = {}) {
   const C = h => new THREE.Color(near(h));
   const u = {
-    tSnow: { value: tSnow }, uLight: { value: light.clone() }, uExpose: { value: expose }, uGone: { value: 0 }, uDim: { value: 1 }, uWarm: { value: 0 },
+    tSnow: { value: tSnow }, uLight: { value: light.clone() }, uExpose: { value: expose }, uGone: { value: 0 }, uDim: { value: 1 }, uWarm: { value: 0 }, uIce: { value: 1 },
     cLit: { value: C(HUE.lit) }, cShade: { value: C(HUE.shade) }, cIce: { value: C(HUE.ice) }, cIceDeep: { value: C(HUE.iceDeep) },
   };
   const m = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false });
@@ -150,7 +151,7 @@ export function floeMaterial({ tSnow, light, expose = 0.82, near = h => h } = {}
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSide; attribute vec2 aL; varying float vSide; varying vec2 vL; varying vec3 vWN; varying float vY;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSide = aSide; vL = aL; vY = position.y; vWN = normalize(mat3(modelMatrix) * normal);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform sampler2D tSnow; uniform vec3 uLight, cLit, cShade, cIce, cIceDeep; uniform float uExpose, uGone, uDim, uWarm;
+uniform sampler2D tSnow; uniform vec3 uLight, cLit, cShade, cIce, cIceDeep; uniform float uExpose, uGone, uDim, uWarm, uIce;
 varying float vSide; varying vec2 vL; varying vec3 vWN; varying float vY;`)
       .replace('#include <map_fragment>', `{
   if (uGone > 0.0) { vec2 gq = floor(gl_FragCoord.xy / 2.0); if (fract(sin(dot(gq, vec2(12.9898, 78.233))) * 43758.5453) < uGone * 1.02) discard; }
@@ -165,7 +166,7 @@ varying float vSide; varying vec2 vL; varying vec3 vWN; varying float vY;`)
   // the band of ice: pale green at the top, deeper down to the water, with a sheen where it faces the light
   float dn = clamp(-vY / 0.022, 0.0, 1.0);
   vec3 ice = mix(cIce, cIceDeep, smoothstep(0.024, -0.004, vY)) * (0.72 + 0.3 * s.r) * mix(0.72, 1.0, k) + vec3(0.07) * smoothstep(0.5, 0.85, lam) * (1.0 - dn);
-  vec3 c = mix(snow, ice, smoothstep(0.15, 0.6, vSide));
+  vec3 c = mix(snow, ice, smoothstep(0.15, 0.6, vSide) * uIce);
   // a lamp on it: warm, and a little brighter (src/escape/icefloe.js)
   c *= uDim; c = mix(c, c * vec3(1.18, 1.06, 0.9), uWarm);
   diffuseColor = vec4(c * uExpose, 1.0);
