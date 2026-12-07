@@ -12,15 +12,16 @@
 // it blows through its nose, or (seldom, and softly) brays. Nobody leads it: the man who leads it in the picture stays
 // in the picture.
 //
-// One draw call, one card. It shares the show's sheet of drawings when the show has been built; else it paints its own,
-// a drawing at a time between frames. Its own work is a matrix a frame.
+// One draw call, two cards (the side drawing and, within 40 degrees of head on or behind, the end one, dissolving into
+// each other). It shares the show's sheet of drawings when the show has been built; else it paints its own, a drawing at
+// a time between frames. Its own work is a matrix or two a frame.
 import * as THREE from 'three';
 import { escapeFor, CELL as KCELL } from './kit.js';
 import { rng } from '../paintlife.js';
 import { LOWMEM } from '../budget.js';
 import { makeAtlas, Cards, viewOf, donkeyViews } from '../life/yasunobu.js';
 
-const SC = 0.93;
+const SC = 0.9;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // What it does when it has stopped: [what, how long (s)]
 const IDLE = [['stand', 2.6], ['graze', 3.4], ['stand', 1.8], ['graze', 2.6], ['up', 1.6], ['stand', 2.2], ['graze', 3.0]];
@@ -33,7 +34,7 @@ escapeFor(158485, {
   colors: ['#4d463f', '#776d61', '#a39783', '#2a231c', '#60584a', '#8d8268'],
   // his dry stroke, laid the way it is going
   mark: { cell: KCELL.wet, w: [0.02, 0.032], long: [1.8, 2.8], turn: 0, jit: 0.5 },
-  parts(E) { const y = E.build && E.build.yaw != null ? E.build.yaw : E.yaw; return [{ x: E.x, y: E.y + 0.36, z: E.z, r: 0.27, ry: 0.17 }, { x: E.x + Math.sin(y) * 0.3, y: E.y + 0.5, z: E.z + Math.cos(y) * 0.3, r: 0.08, ry: 0.11 }]; },
+  parts(E) { const y = E.build && E.build.yaw != null ? E.build.yaw : E.yaw; return [{ x: E.x, y: E.y + 0.27, z: E.z, r: 0.24, ry: 0.15 }, { x: E.x + Math.sin(y) * 0.24, y: E.y + 0.36, z: E.z + Math.cos(y) * 0.24, r: 0.07, ry: 0.09 }]; },      // (at its scale, 0.9)
 
   async build(E, L, { group, pal }) {
     const B = E.build, col = (h, k = 0.1) => (pal ? pal.near(h, k) : new THREE.Color(h));
@@ -63,8 +64,8 @@ escapeFor(158485, {
     const hx = Math.sin(B.yaw), hz = Math.cos(B.yaw), v = viewOf(0, 0, hx, hz, (cam.x - E.x) / sc, (cam.z - E.z) / sc);
     const dv = donkeyViews(state, B.ph, v.along), bob = moving ? 0.006 * Math.abs(Math.sin(B.ph * Math.PI * 2)) : 0;
     // (seen near head on or from behind, the end drawing dissolves in as the side one goes)
-    if (dv.k < 0.999) B.C.put(0, 0, bob, 0, v.yaw, 0, 0, B.F[dv.a], SC, !v.flip, 1 - dv.k); else B.C.off(0);
-    if (dv.b) B.C.put(1, 0, bob, 0, v.yaw, 0, 0, B.F[dv.b], SC, false, dv.k); else B.C.off(1);
+    if (dv.k < 0.999) B.C.put(0, 0, bob, 0, v.yaw, 0, 0, B.F[dv.a], SC, !v.flip, 1, dv.k > 0.001 ? -dv.k : 0); else B.C.off(0);
+    if (dv.b) B.C.put(1, 0, bob, 0, v.yaw, 0, 0, B.F[dv.b], SC, false, 1, dv.k < 0.999 ? dv.k : 0); else B.C.off(1);
     B.C.flush(0, 0);
   },
 

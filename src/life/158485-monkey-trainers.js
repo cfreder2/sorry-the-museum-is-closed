@@ -63,11 +63,11 @@ import { LOWMEM } from '../budget.js';
 
 const TAU = Math.PI * 2;
 const sm = (x, a, b) => ease.smooth(ramp(x, a, b));
-const SCM = 1.06, SCD = 0.93;                         // the monkey's drawings (about 0.46 m to the crown standing), the donkey's (0.53 m to the withers)
+const SCM = 1.06, SCD = 0.9;                          // the monkey's drawings (about 0.52 m to the crown standing), the donkey's (its top, ears and sheaves, about 0.57 m)
 // Where things are on the floor (along the wall from the middle, to the right; out from the canvas plane), metres.
-const HOME = [0.15, 0.32];                           // the monkey is drawn here, crouched, under its own place in the picture
-const SPOT = [-0.02, 1.06];                          // where it performs, facing left as it stands in the picture
-const D0 = [1.32, 0.86], D1 = [0.8, 0.8];            // the donkey: in from the right, under the harvest, to here, facing left
+const HOME = [0.24, 0.2];                            // the monkey is drawn here, crouched, under its own place in the picture
+const SPOT = [-0.02, 0.5];                           // where it performs, facing left as it stands in the picture (near the wall: from the toy's eye the top of the jump stays under the frame)
+const D0 = [1.3, 0.72], D1 = [0.8, 0.65];           // the donkey: in from the right, under the harvest, to here, facing left
 // The ground (u from GU0 to GU1, out from GO0 to GO1): the screen's own paper and its ink, as far as the action needs
 const GU0 = -1.25, GU1 = 1.95, GO0 = -0.3, GO1 = 1.55;
 // his grass, in clumps: [along, out, big]
@@ -81,7 +81,7 @@ const RISE = 3.05;                                   // it picks up its stick an
 const PER = 8.4;                                     // and repeats every so often while you look
 // The routine, from RISE (seconds into the round): it takes up its stick; stands, as painted; looks up at the picture;
 // taps twice; gathers; the somersault (TJ to TJ + air); lands; holds the pose; sits, scratches, looks about.
-const R_PICK = 0.48, R_UP = 0.95, R_LOOK = [1.75, 2.45], R_TAPS = [2.53, 2.83], R_GATHER = 2.95, TJ = 3.5, AIR = 0.52, AIR_CALM = 1.15, HOP = 0.18;
+const R_PICK = 0.48, R_UP = 0.95, R_LOOK = [1.75, 2.45], R_TAPS = [2.53, 2.83], R_GATHER = 2.95, TJ = 3.5, AIR = 0.52, AIR_CALM = 1.15, HOP = 0.12;
 const C_MONKEY = 0, C_STICK = 1, C_DONKEY = 2, C_DONKEY_END = 3, C_GRASS = 4;
 // (a point in the room in the floor's own terms: along the wall, and out from it)
 const LU = (L, x, z) => (x - L.cx) * L.tx + (z - L.cz) * L.tz, LO = (x, z, L) => (x - L.cx) * L.nx + (z - L.cz) * L.nz;
@@ -92,26 +92,13 @@ lifeFor(158485, {
   stage: { out: 1.5, half: 1.6, cam: { dist: 2.25, side: 0.3, height: 0.42, fov: 64, lookU: 0.25, lookOut: 0.6, lookH: 0.72 } },
   wake: 2, ret: 2.2,
 
-  // The build is done a little at a time, in slices between frames (the kit asks for it as the toy comes into the next
-  // room); a look that comes before it is done waits for it with the picture still (see update); only a test finishes it
-  // at once.
+  // The build is done a little at a time, in the kit's slices (L.slices: its build budget, shared with every show, a
+  // little each drawn frame); a look that comes before it is done waits for it with the picture still (see update); only
+  // a test finishes it at once.
   build(L) {
-    this.done = false; this.ready = false; this.stepMs = [];
-    const job = this.job = this.make(L);
-    let end = 0, frame = 16;
-    const step = () => {
-      if (this.job !== job || this.done) return;
-      const t0 = performance.now(); if (end && t0 - end > 8) frame = frame * 0.8 + Math.min(200, t0 - end) * 0.2;
-      const cap = this.hurry ? Math.max(8, frame * 0.5) : Math.min(8, Math.max(3, frame * 0.12));
-      let r; do r = job.next(); while (!r.done && performance.now() - t0 < cap);
-      end = performance.now(); this.stepMs.push(end - t0);
-      if (r.done) this.finished(L); else next();
-    };
-    // (the next slice as the next task: the browser draws its frames between them)
-    const ch = typeof MessageChannel === 'function' ? new MessageChannel() : null, next = ch ? () => ch.port2.postMessage(0) : () => setTimeout(step, 0);
-    if (ch) ch.port1.onmessage = step;
-    this.finish = () => { if (this.done) return; let r; do r = job.next(); while (!r.done); this.finished(L); };
-    next();
+    this.done = false; this.ready = false;
+    const sl = this.sl = L.slices(this.make(L), () => this.finished(L));
+    this.finish = () => sl.finish();
   },
   // done: hidden, and its shaders made ready off the main thread where the browser can
   finished(L) {
@@ -183,7 +170,7 @@ lifeFor(158485, {
     this.grass = GRASS.map(([u, o, big], i) => ({ p: L.floor(u, o), f: atlas.F[big ? 'grassA' : 'grassB'], s: big ? 0.46 : 0.38, t0: 0.3 + ((i * 0.37) % 0.6), flip: i % 2 === 1 }));
     // the walk out: a curve from where it is drawn to its spot, ending facing left
     const C3 = pts => { const c = new THREE.CatmullRomCurve3(pts.map(([u, o]) => new THREE.Vector3(u, 0, o)), false, 'centripetal'); c.arcLengthDivisions = 200; c.updateArcLengths(); return c; };
-    this.outPath = C3([HOME, [0.2, 0.6], [0.14, 0.94], [0.04, 1.04], SPOT]); this.outLen = this.outPath.getLength();
+    this.outPath = C3([HOME, [0.32, 0.42], [0.22, 0.58], [0.08, 0.56], SPOT]); this.outLen = this.outPath.getLength();
   },
 
   // ---------------------------------------------------------------- the ground, painted
@@ -332,8 +319,9 @@ lifeFor(158485, {
       const hx = -L.tx + 0.04 * L.nx, hz = -L.tz + 0.04 * L.nz, v = viewOf(dx, dz, hx, hz, cam.x, cam.z);
       const dv = donkeyViews(state, dist / 0.36, v.along), bob = walking ? 0.006 * Math.abs(Math.sin(dist / 0.36 * TAU)) : 0;
       // (seen near head on, its front drawing dissolves in as the side one goes)
-      if (dv.k < 0.999) C.put(C_DONKEY, dx, Y + bob, dz, v.yaw, 0, 0, F[dv.a], SCD, !v.flip, showB * (1 - dv.k)); else C.off(C_DONKEY);
-      if (dv.b) C.put(C_DONKEY_END, dx, Y + bob, dz, v.yaw, 0, 0, F[dv.b], SCD, false, showB * dv.k); else C.off(C_DONKEY_END);
+      // (the two drawings share one dissolve: the end one keeps the pools the side one gives up, so it never thins out)
+      if (dv.k < 0.999) C.put(C_DONKEY, dx, Y + bob, dz, v.yaw, 0, 0, F[dv.a], SCD, !v.flip, showB, dv.k > 0.001 ? -dv.k : 0); else C.off(C_DONKEY);
+      if (dv.b) C.put(C_DONKEY_END, dx, Y + bob, dz, v.yaw, 0, 0, F[dv.b], SCD, false, showB, dv.k < 0.999 ? dv.k : 0); else C.off(C_DONKEY_END);
     } else { C.off(C_DONKEY); C.off(C_DONKEY_END); }
     C.flush(cam.x, cam.z);
     // ---- the shadows on the ground
