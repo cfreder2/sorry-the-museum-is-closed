@@ -25,7 +25,7 @@
 import { installSecretFit } from './secretfit.js';
 import { assignBoards } from './boardtext.js';
 import { SHELF_ROOMS, SHELF, stockUnit, unitSolids, unitMass, shelfRuns } from './shelfplan.js';      // the shelving a toy can knock over, where it is switched on
-import { knockKind } from './knockables.js';      // what else is not fixed down: a desk, a plant, a bin (src/carts.js moves them)
+import { knockOf } from './knockables.js';      // what else is not fixed down: a desk, a plant, a bin (src/carts.js moves them)
 
 // --------------------------------------------------------------- the map --
 //
@@ -1101,7 +1101,11 @@ def('counter', 2.6, 0.9, (g, w, r, o = {}) => {
   g.s(-e, e, 0.7, 1.1, 0, 0.5);
 });
 def('brochures', 0.8, 0.3, (g, w, r) => { g.bs(-0.4, 0.4, 0, 1.5, 0, 0.06, C.steelD); for (let y = 0.3; y < 1.4; y += 0.3) { g.b(-0.38, 0.38, y, y + 0.02, 0.06, 0.2, C.steelD, 'metal', true); for (let u = -0.36; u < 0.3; u += 0.19) g.b(u, u + 0.15, y + 0.02, y + 0.24, 0.07, 0.1 + r() * 0.06, pick(r, MERCH), 'matte', true); } g.s(-0.4, 0.4, 0, 1.5, 0, 0.2); });
-def('stanchions', 2.2, 0.3, g => { for (const u of [-1, 0, 1]) { g.c(u, 0.48, 0.15, 0.025, 0.96, 'y', C.gilt, 'metal', 6); g.c(u, 0.02, 0.15, 0.15, 0.04, 'y', C.gilt, 'metal', 8); g.s(u - 0.05, u + 0.05, 0, 0.96, 0.1, 0.2); } g.b(-1, 1, 0.84, 0.89, 0.135, 0.165, C.velvet, 'matte', true); });
+def('stanchions', 2.2, 0.3, g => {
+  for (const u of [-1, 0, 1]) { if (g.part && u > -1) g.part('own:stanchion#' + u); g.c(u, 0.48, 0.15, 0.025, 0.96, 'y', C.gilt, 'metal', 6); g.c(u, 0.02, 0.15, 0.15, 0.04, 'y', C.gilt, 'metal', 8); g.s(u - 0.05, u + 0.05, 0, 0.96, 0.1, 0.2); }      // (knocked about, src/knockables.js: each post its own)
+  if (!g.part) g.b(-1, 1, 0.84, 0.89, 0.135, 0.165, C.velvet, 'matte', true);
+  else for (const u of [-1, 0]) { g.part('rope:' + (u + 1) + '-' + (u + 2)); g.b(u + 0.03, u + 0.97, 0.84, 0.89, 0.135, 0.165, C.velvet, 'matte', true); }      // (and a rope hooked between each two: src/carts.js links)
+});
 def('meetingTable', 2.4, 3.0, (g, w, r, o = {}) => {                    // one bay of a long table: bays stand end to end
   const e = w / 2; g.b(-e, e, 0.71, 0.75, 0.9, 2.1, o.grand ? C.woodD : C.woodL, 'matte', true);
   for (const u of [-e + 0.3, e - 0.3]) g.bs(u - 0.04, u + 0.04, 0, 0.71, 1.1, 1.9, o.grand ? C.woodD : C.steelD);
@@ -1410,7 +1414,7 @@ def('easel', 1.2, 1.3, (g, w, r, o = {}) => {
 });
 def('armlamp', 0.5, 0.5, g => { g.c(0, 0.02, 0.25, 0.18, 0.04, 'y', C.steelD, 'metal', 8); g.c(0, 0.85, 0.25, 0.015, 1.7, 'y', C.steelD, 'metal', 5); g.b(-0.3, 0.01, 1.68, 1.7, 0.24, 0.26, C.steelD, 'metal', true); g.c(-0.3, 1.62, 0.25, 0.1, 0.14, 'y', C.steelD, 'metal', 8); g.c(-0.3, 1.548, 0.25, 0.085, 0.006, 'y', C.lamp, 'glow', 8); g.s(-0.1, 0.1, 0, 1.7, 0.15, 0.35); });
 def('stool', 0.4, 0.4, g => stool(g, 0, 0.2));
-def('taboret', 0.6, 0.45, (g, w, r) => { g.bs(-0.28, 0.28, 0.1, 0.8, 0.02, 0.43, pick(r, [C.wood, C.greyL, C.white])); castors(g, -0.28, 0.28, 0.02, 0.43); for (let i = 0; i < 5; i++) g.c(-0.2 + r() * 0.4, 0.86, 0.1 + r() * 0.25, 0.03, 0.12, 'y', pick(r, TINS), 'matte', 6); g.q(0, 0.22, 0.3, 0.2, 0.8, 0.81, C.white); });
+def('taboret', 0.6, 0.45, (g, w, r) => { g.bs(-0.28, 0.28, 0.1, 0.8, 0.02, 0.43, pick(r, [C.wood, C.greyL, C.white])); castors(g, -0.28, 0.28, 0.02, 0.43); for (let i = 0; i < 5; i++) { if (g.part) g.part('top:tin#' + i); g.c(-0.2 + r() * 0.4, 0.86, 0.1 + r() * 0.25, 0.03, 0.12, 'y', pick(r, TINS), 'matte', 6); } if (g.part) g.part('body'); g.q(0, 0.22, 0.3, 0.2, 0.8, 0.81, C.white); });      // (knocked about, src/knockables.js: its tins ride it)
 def('worktable', 2.4, 1.2, (g, w, r, o = {}) => {
   const e = w / 2, h = o.k === 'inking' ? 0.9 : 0.86, top = o.k === 'packing' ? C.fabric : o.k === 'inking' ? C.glass : o.k === 'mounts' || o.k === 'parcels' ? C.woodL : C.white;
   table(g, -e, e, 0.05, 1.15, h, top, C.steel, { shelf: r() < 0.6 });
@@ -1588,7 +1592,7 @@ def('dustExtractor', 0.9, 0.8, g => { g.bs(-0.4, 0.4, 0, 0.12, 0.05, 0.75, C.ste
 def('sawhorses', 1.8, 1.0, (g, w, r) => { for (const u of [-0.6, 0.6]) { g.b(u - 0.04, u + 0.04, 0.68, 0.76, 0.1, 0.9, C.pine, 'matte', true); for (const d of [0.14, 0.86]) g.bs(u - 0.03, u + 0.03, 0, 0.68, d - 0.03, d + 0.03, C.pine); } const k = r(); if (k < 0.5) g.b(-0.85, 0.85, 0.76, 0.78 + r() * 0.04, 0.15, 0.85, pick(r, [C.ply, C.white, C.pine]), 'matte', true); else if (k < 0.8) { g.b(-0.3, 0.3, 0.76, 1.26, 0.2, 0.8, C.white, 'matte', true); } g.s(-0.85, 0.85, 0.66, 0.84, 0.1, 0.9); });
 def('bucket', 0.4, 0.4, (g, w, r) => { g.c(0, 0.15, 0.2, 0.14, 0.3, 'y', pick(r, [C.white, C.steelL, C.yellow, C.blue]), 'matte', 8); g.s(-0.13, 0.13, 0, 0.3, 0.07, 0.33); });
 def('lampStand', 0.7, 0.7, (g, w, r) => { g.c(0, 0.02, 0.35, 0.3, 0.04, 'y', C.black, 'metal', 8); const h = 1.8 + r() * 0.5; g.c(0, h / 2, 0.35, 0.02, h, 'y', C.black, 'metal', 6); g.c(0, h, 0.35, 0.13, 0.3, 'd', C.black, 'metal', 8); g.b(-0.2, 0.2, h - 0.2, h - 0.17, 0.33, 0.37, C.black, 'metal', true); g.s(-0.15, 0.15, 0, h + 0.14, 0.2, 0.5); });
-def('cableDrums', 0.9, 0.7, (g, w, r) => { for (const u of [-0.22, 0.24]) { const rr = 0.2 + r() * 0.1; g.c(u, rr, 0.35, rr, 0.03, 'u', C.ply, 'matte', 10); g.c(u + 0.2, rr, 0.35, rr, 0.03, 'u', C.ply, 'matte', 10); g.c(u + 0.1, rr, 0.35, rr * 0.7, 0.17, 'u', pick(r, [C.black, C.orange, C.blue]), 'matte', 10); } g.s(-0.25, 0.47, 0, 0.6, 0.05, 0.65); });
+def('cableDrums', 0.9, 0.7, (g, w, r) => { for (const u of [-0.22, 0.24]) { const rr = 0.2 + r() * 0.1; if (g.part && u > 0) g.part('own:drum#1'); g.c(u, rr, 0.35, rr, 0.03, 'u', C.ply, 'matte', 10); g.c(u + 0.2, rr, 0.35, rr, 0.03, 'u', C.ply, 'matte', 10); g.c(u + 0.1, rr, 0.35, rr * 0.7, 0.17, 'u', pick(r, [C.black, C.orange, C.blue]), 'matte', 10); if (g.part) g.s(u - 0.015, u + 0.215, 0, 2 * rr, 0.35 - rr, 0.35 + rr); } if (g.part) g.part('home'); g.s(-0.25, 0.47, 0, 0.6, 0.05, 0.65); });      // (knocked about, src/knockables.js: each drum its own; and where the two stand, as one, for plan.homes)
 
 // ---- the loading dock ----
 def('truck', 3.0, 3.4, (g, w, r) => {                                   // the back of a box van, reversed up to the wall
@@ -1717,8 +1721,8 @@ def('wetFloor', 0.35, 0.4, g => { g.bs(-0.15, 0.15, 0, 0.62, 0.17, 0.23, C.yello
 def('stackedChairs', 0.6, 0.65, (g, w, r) => { const n = 4 + Math.floor(r() * 7), c = pick(r, [C.fabric, C.velvet, C.black, C.steelL]); for (const u of [-0.2, 0.2]) for (const d of [0.1, 0.5]) g.q(u, d, 0.03, 0.03, 0, 0.42, C.steelL, 'metal'); for (let i = 0; i < n; i++) { const y = 0.42 + i * 0.09; g.b(-0.23, 0.23, y, y + 0.035, 0.08 + i * 0.012, 0.52 + i * 0.012, c); } g.b(-0.23, 0.23, 0.46, 0.82 + n * 0.09, 0.05, 0.11 + n * 0.012, c); g.s(-0.24, 0.24, 0, 0.9 + n * 0.09, 0.05, 0.65); });
 def('foldedTables', 1.9, 0.5, (g, w, r) => { g.b(-0.95, 0.95, 0.12, 0.18, 0, 0.5, C.steelD, 'metal', true); castors(g, -0.95, 0.95, 0, 0.5, 0.12); for (let d = 0.04; d < 0.44; d += 0.055) g.b(-0.9, 0.9, 0.18, 0.95, d, d + 0.035, d * 40 % 2 < 1 ? C.woodL : C.white, 'matte', true); for (const u of [-0.95, 0.92]) g.b(u, u + 0.03, 0.18, 1.1, 0, 0.5, C.steelD, 'metal', true); g.s(-0.95, 0.95, 0, 1.1, 0, 0.5); });
 def('risers', 2.0, 1.0, (g, w, r) => { const n = 2 + Math.floor(r() * 5); for (let i = 0; i < n; i++) { g.b(-1, 1, i * 0.12 + 0.02, i * 0.12 + 0.1, 0, 1.0, C.black, 'matte', true); g.b(-1, 1, i * 0.12 + 0.1, i * 0.12 + 0.12, 0, 1.0, C.steelL, 'metal', true); } g.s(-1, 1, 0, n * 0.12, 0, 1); });
-def('flightcase', 1.2, 0.7, (g, w, r) => { const cw = 0.6 + r() * 0.55, h = 0.5 + r() * 0.6, e = cw / 2; g.bs(-e, e, 0.1, 0.1 + h, 0.05, 0.65, C.black); castors(g, -e, e, 0.05, 0.65); for (const u of [-e, e - 0.02]) for (const d of [0.05, 0.63]) g.b(u, u + 0.02, 0.1, 0.1 + h, d, d + 0.02, C.steelL, 'metal', true); for (const y of [0.1, 0.08 + h]) { g.b(-e, e, y, y + 0.02, 0.63, 0.652, C.steelL, 'metal', true); g.b(-e, e, y, y + 0.02, 0.048, 0.07, C.steelL, 'metal', true); } g.b(-0.08, 0.08, 0.1 + h * 0.5, 0.14 + h * 0.5, 0.65, 0.66, C.steelL, 'metal', true); if (r() < 0.4) crateBox(g, -e + 0.05, e - 0.05, 0.1 + h, 0.4 + h, 0.1, 0.6, r); });
-def('musicStands', 1.4, 0.5, (g, w, r) => { for (let u = -0.55; u < 0.6; u += 0.37) { g.c(u, 0.55, 0.25, 0.012, 1.1, 'y', C.black, 'metal', 5); g.c(u, 0.015, 0.25, 0.14, 0.03, 'y', C.black, 'metal', 6); g.b(u - 0.22, u + 0.22, 1.05, 1.36, 0.26, 0.275, C.black, 'metal', true); g.s(u - 0.1, u + 0.1, 0, 1.36, 0.15, 0.35); } });
+def('flightcase', 1.2, 0.7, (g, w, r) => { const cw = 0.6 + r() * 0.55, h = 0.5 + r() * 0.6, e = cw / 2; g.bs(-e, e, 0.1, 0.1 + h, 0.05, 0.65, C.black); castors(g, -e, e, 0.05, 0.65); for (const u of [-e, e - 0.02]) for (const d of [0.05, 0.63]) g.b(u, u + 0.02, 0.1, 0.1 + h, d, d + 0.02, C.steelL, 'metal', true); for (const y of [0.1, 0.08 + h]) { g.b(-e, e, y, y + 0.02, 0.63, 0.652, C.steelL, 'metal', true); g.b(-e, e, y, y + 0.02, 0.048, 0.07, C.steelL, 'metal', true); } g.b(-0.08, 0.08, 0.1 + h * 0.5, 0.14 + h * 0.5, 0.65, 0.66, C.steelL, 'metal', true); if (r() < 0.4) { if (g.part) g.part('top'); crateBox(g, -e + 0.05, e - 0.05, 0.1 + h, 0.4 + h, 0.1, 0.6, r); } });      // (knocked about, src/knockables.js: the crate on it rides it)
+def('musicStands', 1.4, 0.5, (g, w, r) => { for (let u = -0.55, n = 0; u < 0.6; u += 0.37, n++) { if (g.part && n) g.part('own:musicstand#' + n); g.c(u, 0.55, 0.25, 0.012, 1.1, 'y', C.black, 'metal', 5); g.c(u, 0.015, 0.25, 0.14, 0.03, 'y', C.black, 'metal', 6); g.b(u - 0.22, u + 0.22, 1.05, 1.36, 0.26, 0.275, C.black, 'metal', true); g.s(u - 0.1, u + 0.1, 0, 1.36, 0.15, 0.35); } });
 def('lectern', 0.7, 0.6, g => { g.bs(-0.3, 0.3, 0, 1.1, 0.1, 0.5, C.woodD); g.b(-0.34, 0.34, 1.1, 1.16, 0.05, 0.55, C.woodD, 'matte', true); g.c(0.15, 1.3, 0.2, 0.008, 0.3, 'y', C.black, 'metal', 5); g.b(-0.15, 0.1, 1.16, 1.17, 0.2, 0.45, C.lamp, 'glow', true); });
 def('micStand', 0.4, 0.4, g => { g.c(0, 0.015, 0.2, 0.15, 0.03, 'y', C.black, 'metal', 8); g.c(0, 0.75, 0.2, 0.012, 1.5, 'y', C.steelL, 'metal', 5); g.c(0, 1.52, 0.2, 0.025, 0.14, 'd', C.black, 'matte', 6); g.s(-0.1, 0.1, 0, 1.55, 0.1, 0.3); });
 def('piano', 1.6, 3.1, (g, w, r) => {
@@ -1780,7 +1784,7 @@ def('cafeTable', 1.9, 1.9, (g, w, r, o = {}) => {
   if (o.square || o.cloth) { g.b(-0.4, 0.4, 0.71, 0.75, m - 0.4, m + 0.4, c, 'matte', true); if (o.cloth) g.b(-0.42, 0.42, 0.5, 0.71, m - 0.42, m + 0.42, c, 'matte', true); } else g.c(0, 0.73, m, 0.42, 0.04, 'y', c, 'matte', 28); g.c(0, 0.706, m, 0.4, 0.008, 'y', C.woodD, 'matte', 28);
   g.c(0, 0.36, m, 0.04, 0.7, 'y', C.steelD, 'metal', 12); g.c(0, 0.015, m, 0.24, 0.03, 'y', C.steelD, 'metal', 20); g.s(-0.06, 0.06, 0, 0.7, m - 0.06, m + 0.06); g.s(-0.4, 0.4, 0.68, 0.78, m - 0.4, m + 0.4);
   if (r() < 0.9) chair(g, 0, m - 0.66, 1, cc); if (r() < 0.9) chair(g, 0, m + 0.66, -1, cc);
-  if (o.cloth) { g.c(0, 0.82, m, 0.03, 0.14, 'y', C.glass, 'matte', 6); for (const d of [-0.22, 0.22]) g.c(0, 0.756, m + d, 0.11, 0.012, 'y', C.white, 'matte', 8); } else if (r() < 0.4) g.c(0.15, 0.8, m + 0.1, 0.035, 0.1, 'y', C.white, 'matte', 6);
+  if (o.cloth) { if (g.part) g.part('top:glass'); g.c(0, 0.82, m, 0.03, 0.14, 'y', C.glass, 'matte', 6); for (const d of [-0.22, 0.22]) { if (g.part) g.part('top:plate#' + d); g.c(0, 0.756, m + d, 0.11, 0.012, 'y', C.white, 'matte', 8); } } else if (r() < 0.4) { if (g.part) g.part('top:cup'); g.c(0.15, 0.8, m + 0.1, 0.035, 0.1, 'y', C.white, 'matte', 6); }      // (knocked about, src/knockables.js: what is on it rides it, and comes off)
 });
 def('servery', 5.0, 2.4, (g, w, r) => {                                 // the counter you queue along, and what is behind it
   const e = w / 2; g.bs(-e, e, 0, 0.9, 1.5, 2.2, C.woodD); g.b(-e, e, 0.9, 0.94, 1.45, 2.3, C.steelL, 'metal', true); g.b(-e, e, 0.86, 0.88, 2.3, 2.42, C.steelL, 'metal', true);
@@ -1810,9 +1814,14 @@ def('etchingPress', 1.8, 1.4, (g, w, r) => {
   g.c(0, 1.0, 0.7, 0.12, 0.9, 'u', C.steelL, 'metal', 10); g.c(0, 0.7, 0.7, 0.1, 0.9, 'u', C.steelL, 'metal', 10); g.c(0.62, 1.0, 0.7, 0.03, 0.16, 'u', C.steelD, 'metal', 6); g.c(0.72, 1.0, 0.7, 0.4, 0.03, 'u', C.steelD, 'metal', 12);
   for (const u of [-0.5, 0.5]) g.c(u, 1.42, 0.7, 0.025, 0.16, 'y', C.steelL, 'metal', 6); g.s(-0.55, 0.75, 0.8, 1.45, 0.0, 1.4);
 });
-def('kidsTable', 1.8, 1.9, (g, w, r) => { table(g, -0.7, 0.7, 0.55, 1.35, 0.55, pick(r, [C.woodL, C.white, C.yellow, C.blueL]), C.steelL); for (const u of [-0.4, 0.4]) for (const [d, s] of [[0.28, 1], [1.62, -1]]) { g.qs(u + (r() - 0.5) * 0.1, d, 0.3, 0.3, 0, 0.32, pick(r, MERCH)); } for (let i = 0; i < 4; i++) g.q(-0.5 + r() * 1.0, 0.75 + r() * 0.4, 0.2, 0.15, 0.55, 0.556, pick(r, [C.white, C.cream, C.pink, C.blueL, C.yellow])); if (r() < 0.6) g.c(0, 0.6, 0.95, 0.06, 0.1, 'y', pick(r, TINS), 'matte', 7); });
+def('kidsTable', 1.8, 1.9, (g, w, r) => {
+  table(g, -0.7, 0.7, 0.55, 1.35, 0.55, pick(r, [C.woodL, C.white, C.yellow, C.blueL]), C.steelL);
+  let n = 0; for (const u of [-0.4, 0.4]) for (const [d, s] of [[0.28, 1], [1.62, -1]]) { if (g.part) g.part('own:kidchair#' + n++); g.qs(u + (r() - 0.5) * 0.1, d, 0.3, 0.3, 0, 0.32, pick(r, MERCH)); }      // (knocked about, src/knockables.js: each little chair its own)
+  for (let i = 0; i < 4; i++) { if (g.part) g.part('top:sheets#' + i); g.q(-0.5 + r() * 1.0, 0.75 + r() * 0.4, 0.2, 0.15, 0.55, 0.556, pick(r, [C.white, C.cream, C.pink, C.blueL, C.yellow])); }      // (and what is on it rides it)
+  if (r() < 0.6) { if (g.part) g.part('top:tin'); g.c(0, 0.6, 0.95, 0.06, 0.1, 'y', pick(r, TINS), 'matte', 7); }
+});
 def('cubbies', 1.6, 0.4, (g, w, r) => { g.b(-0.8, 0.8, 0, 1.2, 0, 0.02, C.woodL); for (let u = -0.8; u <= 0.81; u += 0.4) g.b(u - 0.012, u + 0.012, 0, 1.2, 0, 0.4, C.woodL, 'matte', true); for (let y = 0; y < 1.21; y += 0.4) g.b(-0.8, 0.8, Math.max(0, y - 0.02), Math.max(0.02, y + 0.004), 0, 0.4, C.woodL, 'matte', true); for (let u = -0.78; u < 0.7; u += 0.4) for (let y = 0.004; y < 1.1; y += 0.4) if (r() < 0.7) g.b(u + 0.04, u + 0.33, Math.max(0.02, y), y + 0.15 + r() * 0.18, 0.05, 0.36, pick(r, MERCH), 'matte', true); g.s(-0.8, 0.8, 0, 1.2, 0, 0.4); });
-def('blocks', 0.9, 0.9, (g, w, r) => { for (let i = 0; i < 7; i++) { const s = 0.14 + r() * 0.14, u = (r() - 0.5) * 0.6, d = 0.45 + (r() - 0.5) * 0.6; g.q(u, d, s, s, 0, s, pick(r, MERCH)); g.s(u - s / 2, u + s / 2, 0, s, d - s / 2, d + s / 2); } });
+def('blocks', 0.9, 0.9, (g, w, r) => { for (let i = 0; i < 7; i++) { const s = 0.14 + r() * 0.14, u = (r() - 0.5) * 0.6, d = 0.45 + (r() - 0.5) * 0.6; if (g.part && i) g.part('own:block#' + i); g.q(u, d, s, s, 0, s, pick(r, MERCH)); g.s(u - s / 2, u + s / 2, 0, s, d - s / 2, d + s / 2); } });
 def('beanbag', 0.9, 0.9, (g, w, r) => { const c = pick(r, MERCH); g.c(0, 0.16, 0.45, 0.4, 0.32, 'y', c, 'matte', 10); g.c(0, 0.4, 0.45, 0.28, 0.18, 'y', c, 'matte', 10); g.s(-0.38, 0.38, 0, 0.5, 0.07, 0.83); });
 
 // ---- restrooms, shops ----
@@ -2140,7 +2149,7 @@ class Room {
   // anywhere, whatever src/knockables.js says can be knocked about there (a desk without the computer, a plant, a bin). The dice
   // are thrown as they always were, so the room comes out the same; and no batch of the room's is split, it only has less in it.
   _draw(name, it, ox, oz, fx, fz, d, w, o) {
-    const knock = this.phys ? (MOVABLE[name] ? null : undefined) : knockKind(name, o, this.room, this.recipe);
+    const kt = this.phys ? null : knockOf(name, o, this.room, this.recipe), knock = this.phys ? (MOVABLE[name] ? null : undefined) : kt && kt.kind;
     if (knock === undefined || (!this.phys && !knock)) return it.draw(new Pen(this, ox, oz, fx, fz, d), w, this.rnd, o);
     const R = this, parts = [], cap = Object.create(R), world = new Pen(R, ox, oz, fx, fz, d);
     let cur = null;
@@ -2154,7 +2163,8 @@ class Room {
     // a part with nothing said to be solid (the papers on a desk) is solid as far as it is drawn
     for (const q of parts) if (!q.s.length) { const bs = Object.values(q.b).filter(x => x.i.length); if (bs.length) q.s.push([Math.min(...bs.map(x => x.x0)), Math.max(...bs.map(x => x.x1)), Math.max(0, Math.min(...bs.map(x => x.y0))), Math.max(...bs.map(x => x.y1)), Math.min(...bs.map(x => x.z0)), Math.max(...bs.map(x => x.z1))]); }
     const geo = b => Object.fromEntries(Object.entries(b).filter(([, q]) => q.i.length).map(([m, q]) => [m, { p: new Float32Array(q.p), n: new Int8Array(q.n), c: new Uint8Array(q.c), i: new Uint16Array(q.i) }]));
-    this.out.marks.push({ kind: 'mover', room: R.room.id, type: name, ...(knock ? { knock } : {}), x: ox, y: R.y, z: oz, fx, fz, w, d, meta: g.meta, parts: parts.filter(q => q.s.length).map(q => ({ name: q.name, solids: q.s, geo: geo(q.b) })) });
+    this.out.marks.push({ kind: 'mover', room: R.room.id, type: name, ...(knock ? { knock } : {}), x: ox, y: R.y, z: oz, fx, fz, w, d, meta: g.meta, parts: parts.filter(q => q.s.length && q.name !== 'home').map(q => ({ name: q.name, solids: q.s, geo: geo(q.b) })) });      // (a part 'home' is only where it stands to begin with: plan.homes)
+    if (kt && kt.home) for (const q of parts) if (!q.name.startsWith('rope:')) for (const s of q.s) { const xa = world.X(s[0], s[4]), xb = world.X(s[1], s[5]), za = world.Z(s[0], s[4]), zb = world.Z(s[1], s[5]); (this.out.homes || (this.out.homes = [])).push({ x0: Math.min(xa, xb), x1: Math.max(xa, xb), z0: Math.min(za, zb), z1: Math.max(za, zb), y0: R.y + s[2], y1: R.y + s[3], home: true }); }      // (where it stands to begin with: plan.homes, for whatever is set down after the fit-out, src/placing.js)
   }
   // The same, by its middle.
   putC(spec, a, b, face, gap, extra) { const it = ITEMS[typeof spec === 'string' ? spec : spec[0]], f = typeof face === 'string' ? FACES[face] : face; return this.put(spec, a - f[0] * it.d / 2, b - f[1] * it.d / 2, f, gap, extra); }
@@ -2470,6 +2480,7 @@ export function furnish(plan) {
   for (const s of ghost.solids) { s.shut = true; plan.obstacles.push(s); }
   plan.fitout = rooms;
   plan.wc = out.wc || [];                                 // how each restroom block was divided, and what is in each part of it
+  plan.homes = out.homes || [];                           // where what can be knocked about stands to begin with: not in the way of anything (plan.obstacles), but nothing is set down there either (src/placing.js)
   plan.marks = out.marks;                                 // spots the fit-out leaves for others to dress: whiteboards (src/whiteboards.js), and what is under the building (src/secret.js)
   plan.arcades = arcades.sort((p, q) => p.slot - q.slot); plan.heistConsoles = consoles; plan.secDesks = desks;      // where src/arcade.js, src/heist.js and src/secdesk.js will find their things
   const batches = Object.values(out.batches).filter(b => b.i.length).map(b => ({

@@ -127,10 +127,10 @@ export class Paint {
   // ---- the easel in the studio ----
   _easel() {
     const room = this.room || (this.room = this._studio()); if (!room) return;
-    const plan = this.plan, O = plan.obstacles, m = 0.9;
+    const plan = this.plan, O = plan.obstacles, S = plan.homes ? O.concat(plan.homes) : O, m = 0.9;      // (S: and where what can be knocked about stood, src/furnish.js plan.homes)
     // A clear patch of floor as near the middle of the room as there is one, away from the doors.
     const doors = plan.doors.filter(d => d.a === room.id || d.b === room.id);
-    const clear = (x, z) => !O.some(o => o.y0 < room.y + 1.2 && o.y1 > room.y && o.x1 > x - m && o.x0 < x + m && o.z1 > z - m - 0.9 && o.z0 < z + m + 0.9)
+    const clear = (x, z) => !S.some(o => o.y0 < room.y + 1.2 && o.y1 > room.y && o.x1 > x - m && o.x0 < x + m && o.z1 > z - m - 0.9 && o.z0 < z + m + 0.9)
       && !doors.some(d => Math.hypot((d.x0 + d.x1) / 2 - x, (d.z0 + d.z1) / 2 - z) < 3) && x > room.x0 + 1.4 && x < room.x1 - 1.4 && z > room.z0 + 1.4 && z < room.z1 - 2.2;
     const cx = (room.x0 + room.x1) / 2, cz = (room.z0 + room.z1) / 2; let best = null;
     for (let x = room.x0 + 1.4; x <= room.x1 - 1.4; x += 0.4) for (let z = room.z0 + 1.4; z <= room.z1 - 2.2; z += 0.4) if (clear(x, z)) { const d = Math.hypot(x - cx, z - cz); if (!best || d < best.d) best = { x, z, d }; }
