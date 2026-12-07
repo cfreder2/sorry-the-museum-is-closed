@@ -557,7 +557,7 @@ Directions are listed first in each area. The other lines are folded away under 
 | W311 | A PAPER CROWN | presents.js:72 | callout (big, mid-screen), 2.2 s | FEEDBACK | open: what === 'crown' |  |  | keep as feedback | open |
 | W312 | COAL | presents.js:73 | callout (big, mid-screen), 2.2 s | FEEDBACK | open: what === 'crown' |  |  | keep as feedback | open |
 | W313 | A lump of coal. Somebody has seen you driving on the stairs. | presents.js:73 | toast, 8 s | FEEDBACK | open: what === 'crown' |  |  | keep as feedback | open |
-| W314 | [About {s.why} \| From Open Library] | reading.js:124 | panel / HUD text | FEEDBACK | show |  |  | keep as feedback | open |
+| W314 | [{s.why} (W813) \| About {s.why} \| From Open Library] | reading.js (Card.show) | panel / HUD text | FEEDBACK | show: a book from the player's reading list says why it is there (2026-12-07) |  |  | keep as feedback | open |
 | W315 | {c.callout} (e.g. ROBOTS OFF) | robotctl.js:282 | callout (big, mid-screen), 2.2 s | FEEDBACK | _end of the panel cutscene |  |  | keep as feedback | open |
 | W316 | {c.line} | robotctl.js:283 | toast (jumps the queue), 4 s | FEEDBACK | _end of the panel cutscene |  |  | keep as feedback | open |
 | W317 | LOVE OF WINTER | rooftops-east.js:111 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('roofrink') |  |  | keep as feedback | open |
@@ -765,6 +765,8 @@ Directions are listed first in each area. The other lines are folded away under 
 | W518 | Wipe away the old varnish. {pct}% clean. | wingplay.js:427 | panel / HUD text | CONTROL · RULES | _check: !this.done |  | Inside the restoration panel: keep, shorten to the % only. | shorten | open |
 | W519 | The left side is done. Drag across the rest to lift the varnish. {Math.round(this._clean() * 100}% clean. | wingplay.js:436 | panel / HUD text | CONTROL · RULES | open: !this.done |  | As above. | shorten | open |
 
+| W810 | On your reading list: {title}. | reading.js (_lookEnd) | toast, 4 s, no more than once in 4 minutes | FEEDBACK | a look ends and a book has come new into the top three of the reading list (src/taste.js rank) |  |  | keep as feedback: the reading list answering what you lingered at (added 2026-12-07) | open |
+| W815 | [For you \| Further reading] {book} ↗[ · {book} ↗] | reading.js (_line) | the label's last line, in a look | FEEDBACK | a look at a work with a book: For you when the first book is on the player's reading list (src/taste.js pickFor) |  |  | keep (added 2026-12-07) | open |
 </details>
 
 ### The thread: green lamp, mice, robots, the file
@@ -1173,6 +1175,10 @@ SMASHED OPEN. "The service way is open." is "The door is open." (nobody says "se
 | W791 | The wheatstack is home. | escape/wheatstack.js (back; said by escapes.js) | toast, 5 s | FEEDBACK | the toy brings it home (W557's line for it) |  |  | keep as feedback (added 2026-12-07) | open |
 | W794 | CART CRASH! | carts.js (_shelf) | callout (minor: dropped if a line is up), once in 3 s | FEEDBACK | a roll cage, trolley or dolly the toy pushed in the last 4 s runs into the shelving at over 2.2 m/s (src/carts.js) |  |  | keep as feedback (added 2026-12-08) | open |
 
+| W811 | Reading | index.html (#nbTabs), main.js openNotebook | notebook tab | CONTROL | the notebook open, once the reading list has a book (src/taste.js) |  |  | keep (added 2026-12-07) | open |
+| W812 | [1 book for you \| {n} books for you] | main.js (openNotebook: reading) | notebook heading | FEEDBACK | the Reading page open |  |  | keep as feedback (added 2026-12-07) | open |
+| W813 | [You woke \| You scanned \| You lingered at \| You looked at] [{Surname}’s ]{title}[ and {n} more] | taste.js (rank: why), shown by reading.js readingPage and the reading room's card (W314) | notebook Reading page, under each book; the card's top line for a book from the list | FEEDBACK | the Reading page open; the card on a book from the list |  |  | keep as feedback: why the book is there, never a direction (added 2026-12-07) | open |
+| W814 | {b.t} / {b.a}, {b.y} / Open Library ↗ | reading.js (readingPage) | notebook Reading page, each book a link out | CONTROL | the Reading page open |  |  | keep (added 2026-12-07) | open |
 </details>
 
 ## The first two minutes of each run

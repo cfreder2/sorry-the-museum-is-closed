@@ -73,7 +73,7 @@ import './terrace.js';           // what stands on that terrace: three sculpture
 import './welcome.js';           // the party is a welcome for visitors from the stars: banners, balloons, cake, the Director's note
 import './bridgeplay.js';      // the toy track down the Nichols Bridgeway: a triple loop, a launch off it into the park, rings
 import './icefish.js';
-import './reading.js';
+import { readingPage, hasReading } from './reading.js';
 import './guards.js';
 import './staffvent.js';        // the bin yard round the back and the vent down to the staff entrance (src/ventplan.js)
 import './lobby.js';
@@ -674,7 +674,7 @@ function newGame() {
   // What a new game does not undo keeps its secret: a collection left finished (features.js, `kept`), and the saucer once taken.
   if (G.features) G.features.kept(); if (G.secret.taken) secrets.keep('ufo');
   garage.fresh(pick);                                 // her own red RC Car, whatever was last driven
-  try { for (const k of [SAVE, IN, CTL_SEEN, 'after-hours.seen', 'after-hours.air', 'after-hours.voyage', 'after-hours.night', 'after-hours.escapes']) localStorage.removeItem(k); } catch { /* fine */ }
+  try { for (const k of [SAVE, IN, CTL_SEEN, 'after-hours.seen', 'after-hours.air', 'after-hours.voyage', 'after-hours.night', 'after-hours.escapes', 'after-hours.reading']) localStorage.removeItem(k); } catch { /* fine */ }
 }
 // The title screen offers Continue only when there is a game to continue.
 function titleButtons() {
@@ -883,7 +883,8 @@ function pause() {
 // as a scrapbook: each one a picture of the thing as it looked, stuck in, where it was found under it; tapped, it opens
 // large with its words in full (src/scrapbook.js). Paintings: the works looked at, each marked if it carries an anomaly (a work the visitors' dreaming
 // can wake, src/paintlife.js: asleep, or already woken), with a filter: All, Anomalies, No anomaly. Exhibits: what was
-// learned at the hands-on exhibits (src/learned.js), shown only once there is some. Every entry is a button, so a pad's
+// learned at the hands-on exhibits (src/learned.js), shown only once there is some. Reading: the books on what you have lingered
+// with most, each with why (src/taste.js, src/reading.js readingPage), shown only once there are some. Every entry is a button, so a pad's
 // d-pad walks down the page and the page scrolls with it; choosing one does nothing more.
 const nb = { tab: null, filter: 'all' };
 function nbAnomalies() {
@@ -893,12 +894,12 @@ function nbAnomalies() {
 }
 const nbEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 function openNotebook(tab) {
-  const found = clues(), learnt = lessons();
+  const found = clues(), learnt = lessons(), reading = hasReading();
   if (tab) nb.tab = tab;
-  if (!nb.tab || (nb.tab === 'learned' && !learnt.length)) nb.tab = found.length || !G.seen.length ? 'clues' : 'art';
+  if (!nb.tab || (nb.tab === 'learned' && !learnt.length) || (nb.tab === 'reading' && !reading)) nb.tab = found.length || !G.seen.length ? 'clues' : 'art';
   for (const b of document.querySelectorAll('#nbTabs [data-nb]')) {
     const on = b.dataset.nb === nb.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
-    b.hidden = b.dataset.nb === 'learned' && !learnt.length;
+    b.hidden = (b.dataset.nb === 'learned' && !learnt.length) || (b.dataset.nb === 'reading' && !reading);
   }
   $('nbFilter').hidden = nb.tab !== 'art';
   const grid = $('nbGrid');
@@ -912,6 +913,11 @@ function openNotebook(tab) {
   if (nb.tab === 'learned') {
     $('nbCount').textContent = `${learnt.length} learned at the exhibits`;
     for (const e of learnt) { const d = nbEl('button', 'lesson'); d.type = 'button'; d.append(nbEl('b', '', e.title), nbEl('small', '', e.where || ''), nbEl('p', '', e.text)); grid.append(d); }
+    return show('notebook');
+  }
+  if (nb.tab === 'reading') {
+    const n = readingPage(grid);
+    $('nbCount').textContent = n === 1 ? '1 book for you' : `${n} books for you`;
     return show('notebook');
   }
   // Paintings: the works looked at, newest first, and any woken work that somehow is not among them.

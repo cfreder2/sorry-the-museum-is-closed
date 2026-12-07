@@ -5,7 +5,11 @@
 //     own catalogues. Pull up to it and READ one: a card with the cover, title, author, year and a link to the
 //     book on Open Library; ‹ › leafs through the rest of the display.
 //   * Looking closer at a work, the label ends with one quiet line, "Further reading", one or two books on its
-//     maker (or its period or place), linked out.
+//     maker (or its period or place), linked out: chosen for what the player has liked so far (src/taste.js pickFor).
+//   * What the player is drawn to is counted here, look by look (time spent, the green lamp's scans; src/taste.js), and
+//     makes a short reading list: the notebook's Reading page (readingPage, below), and the display's front rows. A book
+//     new to the top of the list is said, now and then, as a look ends. For a maker data/books.json has no book on, Open
+//     Library is asked once a look at their work has lasted LIVE_AFTER seconds (src/bookslive.js).
 //
 // Nothing is asked of the network until it is wanted: data/books.json when the toy comes near the reading room or
 // a label wants a book, and each cover only while the toy is at the display or the card shows it. A cover that
@@ -14,7 +18,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { feature } from './features.js';
-import { loadBooks, booksFor, topicOf, coverUrl, bookUrl, nameKey, TOPICS } from './books.js';
+import { loadBooks, topicOf, coverUrl, bookUrl, nameKey, makerOf, wanting, TOPICS } from './books.js';
+import { ask as askLive, known as askedLive, stats as liveStats } from './bookslive.js';
+import { bindTaste, lookBegin, lookTick, scanned, opened, rank, readingList, listVersion, pickFor, forget, sourcesOf, listed } from './taste.js';
 import { blocked, freeFloor } from './placing.js';
 
 const ROOM = 'F1-library';
@@ -23,6 +29,8 @@ const COLS = 6, SP = 0.43, BW = 0.17, BH = 0.245, BT = 0.032;
 const ROWS = [{ z: 0.37, y: 0.0, tilt: 0.87 }, { z: 0.11, y: 0.09, tilt: 0.2 }];   // front (leaning well back on a rest), back (upright, on a step)
 const CLOTH = ['#6e2a22', '#2a3c5c', '#3c5a3a', '#7a6a3c', '#4a2a4a', '#8a4a28', '#243a44', '#5a2a2a', '#2e4a4a', '#3a3a52'];
 const GILT = '#d9bf78';
+const LIVE_AFTER = 4;          // seconds a look lasts before a maker with no saved book is asked about (src/bookslive.js)
+const SAY_GAP = 240;           // seconds between two lines about the reading list, at least
 
 // ---------------------------------------------------------------- the cloth binding (no cover, or not yet)
 function cloth(b, i, W = 128, H = 192) {
@@ -96,7 +104,8 @@ class Card {
       + `<div class="ft"><button class="p" aria-label="Previous book">‹</button><span class="n"></span><button class="nx" aria-label="Next book">›</button><button class="x">Close <kbd>E</kbd></button></div></div></div>`;
     document.body.append(el);
     el.addEventListener('click', e => {
-      if (e.target === el || e.target.closest('.x')) this.close();
+      if (e.target.closest('a')) { const it = this.list[this.i]; if (it) opened(it.b.k); }      // (opened: the label offers another book first, src/taste.js)
+      else if (e.target === el || e.target.closest('.x')) this.close();
       else if (e.target.closest('.p')) this.show(this.i - 1);
       else if (e.target.closest('.nx')) this.show(this.i + 1);
     });
@@ -121,7 +130,7 @@ class Card {
   show(i) {
     const n = this.list.length; this.i = ((i % n) + n) % n;
     const s = this.list[this.i], b = s.b, q = sel => this.el.querySelector(sel);
-    q('.k').textContent = s.why ? 'About ' + s.why : 'From Open Library';
+    q('.k').textContent = s.mine ? s.why : s.why ? 'About ' + s.why : 'From Open Library';      // (one from the player's own list says why it is there)
     q('.t').textContent = b.t;
     q('.a').textContent = [b.a, b.y || ''].filter(Boolean).join(', ');
     q('a').href = bookUrl(b);
@@ -144,7 +153,7 @@ feature({
   id: 'reading',
 
   init(k) {
-    this.k = k;
+    this.k = k; bindTaste(k.G); k.G.booksLive = liveStats;
     const r = k.plan.byId[ROOM]; if (!r) return;
     const P = k.plan, hx = LEN / 2 + 0.3, hz = DEP / 2 + 0.3;
     const clear = q => q && !blocked(P, q.x - hx, q.x + hx, q.z - hz, q.z + hz, r.y - 0.05, r.y + 1.2)
@@ -188,20 +197,22 @@ feature({
     k.group.add(g);
   },
 
-  // Which books stand on the display tonight: the museum's own catalogues, then the makers and the periods most hung.
+  // Which books stand on the display tonight: the player's own reading list first (src/taste.js), then the museum's own
+  // catalogues, then the makers and the periods most hung.
   _choose(d) {
     const arts = this.k.museum.arts || [], byA = new Map(), byT = new Map();
     for (const a of arts) {
-      const w = a.work, ak = nameKey(w.a);
-      if (d.artists.has(ak)) { const e = byA.get(ak) || { n: 0, name: w.a }; e.n++; byA.set(ak, e); }
+      const w = a.work, ak = nameKey(makerOf(w.a));
+      if (ak && d.artists.has(ak)) { const e = byA.get(ak) || { n: 0, name: makerOf(w.a) }; e.n++; byA.set(ak, e); }
       const t = topicOf(w); if (t && d.topics.has(t.id)) byT.set(t.id, (byT.get(t.id) || 0) + 1);
     }
-    const out = [], seen = new Set(), add = (b, why) => { if (b && !seen.has(b.k) && out.length < COLS * 4) { seen.add(b.k); out.push({ b, why }); } };
+    const out = [], seen = new Set(), add = (b, why, mine = false) => { if (b && !seen.has(b.k) && out.length < COLS * 4) { seen.add(b.k); out.push({ b, why, mine }); } };
     const topicName = id => (TOPICS.find(t => t.id === id) || {}).name || '';
+    for (const b of readingList().slice(0, 2 * COLS)) add(b, b.why, true);      // (the front rows, both faces: _order)
     for (const b of (d.topics.get('aic') || []).slice(0, 2)) add(b, 'the Art Institute of Chicago');
     const A = [...byA.values()].sort((a, b) => b.n - a.n), T = [...byT].sort((a, b) => b[1] - a[1]);
     for (let i = 0, j = 0; out.length < COLS * 4 && (i < A.length || j < T.length);) {
-      for (let n = 0; n < 2 && i < A.length; n++, i++) add(d.artists.get(nameKey(A[i].name))[0], A[i].name);
+      for (let n = 0; n < 2 && i < A.length; n++, i++) add(d.artists.get(nameKey(A[i].name))[0], makerOf(A[i].name));
       if (j < T.length) { const [id] = T[j++]; add(d.topics.get(id)[0], topicName(id)); }
     }
     for (const b of d.all) add(b, '');
@@ -215,13 +226,14 @@ feature({
     const n = COLS * 4, g = this.g, bodies = new THREE.InstancedMesh(new THREE.BoxGeometry(BW, BH, BT), new THREE.MeshStandardMaterial({ roughness: 0.75, emissive: 0x2a2620, emissiveIntensity: 1 }), n);
     const plane = new THREE.PlaneGeometry(BW * 0.985, BH * 0.985), m4 = new THREE.Matrix4(), o = new THREE.Object3D(), col = new THREE.Color();
     this.slots = [];
+    const order = this._order(), at = new Map(order.map((si, j) => [si, j]));
     let i = 0;
     for (const s of [-1, 1]) for (const row of ROWS) for (let c = 0; c < COLS; c++, i++) {
       // the slot's frame: face s, column c, leaning back by the row's tilt; the cover faces out
       const lx = (c - (COLS - 1) / 2) * SP;
       o.position.set(s * lx, TOP + row.y, s * row.z); o.rotation.set(0, s > 0 ? 0 : Math.PI, 0); o.updateMatrix();
       const frame = o.matrix.clone().multiply(m4.makeRotationX(-row.tilt));
-      const item = list[i] || null, slot = { i, face: s, col: c, front: row === ROWS[0], item };
+      const item = list[at.get(i)] || null, slot = { i, face: s, col: c, front: row === ROWS[0], item };
       if (item) item.slot = i;
       bodies.setMatrixAt(i, frame.clone().multiply(m4.makeTranslation(0, BH / 2, -BT / 2)));
       bodies.setColorAt(i, col.set(CLOTH[i % CLOTH.length]));
@@ -236,28 +248,52 @@ feature({
     // the card leafs through them in the order they stand
     this.items = this.slots.filter(s => s.item).map(s => s.item);
     this.queue = this.slots.filter(s => s.item && s.item.b.c);
+    this.stocked = listVersion();
+  },
+  // The slots in the order the books are put in them: the front rows of both faces first (each face's from its middle out), then the back.
+  _order() {
+    const mid = [2, 3, 1, 4, 0, 5], out = [];
+    for (const r of [0, 1]) for (const c of mid) for (const f of [0, 1]) out.push(f * COLS * 2 + r * COLS + c);
+    return out;
+  },
+  // The reading list has changed since the display was stocked: the books on it change places (the same covers' materials, new pictures on them).
+  _restock(d) {
+    if (!this.slots || !d) return;
+    const list = this._choose(d), order = this._order();
+    order.forEach((si, j) => {
+      const slot = this.slots[si], item = list[j] || null;
+      if (item) item.slot = si;
+      if ((slot.item && slot.item.b.k) === (item && item.b.k)) { slot.item = item; return; }
+      slot.item = item;
+      const tex = new THREE.CanvasTexture(cloth(item && item.b, si)); tex.colorSpace = THREE.SRGBColorSpace;
+      const old = slot.mat.map; slot.mat.map = tex; slot.mat.emissiveMap = tex; if (old) old.dispose();      // (a map for a map: the same program)
+      if (item && item.b.c) this.queue.push(slot);
+    });
+    this.items = this.slots.filter(s => s.item).map(s => s.item);
+    this.stocked = listVersion();
   },
 
   // One cover a moment, only while the toy is at the display.
   _covers(dt) {
     if (!this.queue || !this.queue.length) return;
     this.wait = (this.wait || 0) - dt; if (this.wait > 0) return; this.wait = 0.15;
-    const s = this.queue.shift();
-    cover(s.item.b).then(img => {
-      if (!img) return;                       // stays in cloth
+    const s = this.queue.shift(), b = s.item && s.item.b; if (!b) return;
+    cover(b).then(img => {
+      if (!img || !s.item || s.item.b !== b) return;                       // stays in cloth (or the book has since changed places)
       const tex = new THREE.Texture(img); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 2; tex.needsUpdate = true;
       const old = s.mat.map; s.mat.map = tex; s.mat.emissiveMap = tex; s.mat.needsUpdate = true; if (old) old.dispose();
     });
   },
 
-  active(k) { return !!this.card && (this.card.on || !!this.fr || this.g.visible || k.inRoom(ROOM, 6)); },
+  active(k) { return !!this.fr || (!!this.card && (this.card.on || this.g.visible || k.inRoom(ROOM, 6))); },
   update(dt, k) {
-    // The further-reading line goes when the look it was for is over.
-    if (this.fr && (k.G.state !== 'study' || k.looking !== this.fr)) { this.fr = null; this._line(null); }
+    if (this.fr) this._looking(dt, k);
+    if (!this.card) return;
     const near = k.inRoom(ROOM, 6);
     this.g.visible = near;
     if (!near) return;
-    if (!this.asked) { this.asked = true; loadBooks().then(d => this._stock(d)); }
+    if (!this.asked) { this.asked = true; loadBooks().then(d => { this.d = d; this._stock(d); }); }
+    else if (this.d && this.slots && this.stocked !== listVersion() && !this.card.on) this._restock(this.d);
     if (this.slots && k.close(this.at, 7, 2)) this._covers(dt);
     if (k.close(this.at, 4, 1.5)) k.once('reading', 'A display of books in the reading room: real ones, about what is on the walls tonight.', 5);
   },
@@ -271,10 +307,39 @@ feature({
     return { verb: 'READ', hint: 'Books about the works on view tonight. E to read one.', act: () => this.card.open(this.items, this.items.indexOf(slot.item)) };
   },
 
-  // Looking closer at a work: one line of further reading at the foot of its label.
+  // Looking closer at a work: one line of further reading at the foot of its label, and the look counted (src/taste.js).
   onLook(art, k) {
-    this.fr = art; this._line(null);
-    loadBooks().then(d => { if (d && this.fr === art && k.looking === art) this._line(booksFor(art.work, 2)); });
+    if (this.fr && this.fr !== art) this._lookEnd(k);
+    this.fr = art; this.lk = { t: 0, scan: false, live: false }; this._line(null);
+    if (art.work && art.work.id != null) lookBegin(art.work);
+    loadBooks().then(d => { if (d && this.fr === art && k.looking === art) this._line(pickFor(art.work, 2)); });
+  },
+  // Each frame of a look: its time, a scan by the green lamp, and (a few seconds in) books asked for live if the file has none.
+  _looking(dt, k) {
+    const art = this.fr, L = this.lk;
+    if (k.G.state !== 'study' || k.looking !== art) { this._lookEnd(k); return; }      // (the further-reading line goes when the look it was for is over)
+    const w = art.work; if (!w || w.id == null) return;
+    L.t += dt; lookTick(w, dt);
+    if (!L.scan) { const gl = k.G.greenlamp; if (gl && gl.scanning === 'scan') { L.scan = true; scanned(w); } }
+    if (!L.live && L.t >= LIVE_AFTER) {
+      L.live = true;
+      loadBooks().then(d => {
+        const want = d && wanting(w); if (!want || askedLive(want.key)) return;
+        askLive(want).then(found => {
+          if (!found || !found.length) return;
+          if (this.fr === art && k.looking === art) this._line(pickFor(w, 2));
+          else rank();      // (the look is over: the list takes them in now)
+        });
+      });
+    }
+  },
+  _lookEnd(k) {
+    const art = this.fr; this.fr = null; this._line(null);
+    if (!art || !art.work || art.work.id == null) return;
+    const fresh = rank(), mine = sourcesOf(art.work);
+    // A book on the work just looked at, new to the top of the list, said as the look ends: now and then (no more than once in SAY_GAP seconds).
+    const t = k.G.t || 0, b = fresh.find(f => mine.includes(f.src));
+    if (b && t - (this.saidAt == null ? -1e9 : this.saidAt) > SAY_GAP) { this.saidAt = t; k.say(`On your reading list: ${shortT(b.t)}.`, 4); }
   },
   _line(list) {
     if (!this.line) {
@@ -283,10 +348,10 @@ feature({
     }
     const el = this.line; el.textContent = ''; el.hidden = !list || !list.length;
     if (el.hidden) return;
-    el.append('Further reading ');
+    el.append(listed(list[0].k) ? 'For you ' : 'Further reading ');      // (the first book is one on the player's own reading list: src/taste.js)
     list.forEach((b, i) => {
       if (i) el.append(' · ');
-      const a = document.createElement('a'); a.href = bookUrl(b); a.target = '_blank'; a.rel = 'noopener';
+      const a = document.createElement('a'); a.href = bookUrl(b); a.target = '_blank'; a.rel = 'noopener'; a.addEventListener('click', () => opened(b.k));
       a.textContent = b.t + ' ↗'; a.title = [b.t, b.a, b.y || ''].filter(Boolean).join(', ') + ' (Open Library)';
       el.append(a);
     });
@@ -294,4 +359,24 @@ feature({
 
   spots() { return this.at ? [{ kind: 'todo', id: 'reading', name: 'Tonight’s reading (books from Open Library)', ...this.at }] : []; },
   reset() { if (this.card) this.card.close(true); },
+  fresh() { forget(); this.saidAt = null; },      // (a new game: nothing liked yet)
 });
+
+const shortT = t => { let s = String(t || ''); if (s.length > 40) s = s.replace(/\s*[:(].*$/, '').trim() || s; if (s.length > 40) s = s.slice(0, 39).replace(/\s+\S*$/, '') + '…'; return s; };
+
+// ---------------------------------------------------------------- the notebook's Reading page (main.js openNotebook)
+/** Is there a reading list yet? */
+export const hasReading = () => readingList().length > 0;
+/** The Reading page: each book on the list, its cover, title, author and year, why it is there, and its page on Open Library. */
+export function readingPage(grid) {
+  const list = readingList(), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  list.forEach((b, i) => {
+    const a = el('a', 'book'); a.href = bookUrl(b); a.target = '_blank'; a.rel = 'noopener'; a.addEventListener('click', () => opened(b.k));
+    const cv = el('span', 'cv'); cv.style.background = CLOTH[i % CLOTH.length];
+    if (b.c) { const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer'; img.onerror = () => img.remove(); img.src = coverUrl(b, 'M'); cv.append(img); }
+    const tx = el('span', 'tx');
+    tx.append(el('b', '', b.t), el('small', '', [b.a, b.y || ''].filter(Boolean).join(', ')), el('em', '', b.why || ''), el('span', 'ol', 'Open Library ↗'));
+    a.append(cv, tx); grid.append(a);
+  });
+  return list.length;
+}
