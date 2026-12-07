@@ -30,6 +30,8 @@
 //                        are born on these when it comes apart, and a robot's lamp throws their shadows. One ball if not given.
 //   rooms: [ids]         rooms it is known for: kept among the rooms it knows when they are within its two doors (it
 //                        knows nine at most, the nearest first, and a room with many doors would crowd these out)
+//   avoid: [ids]         rooms it never goes into, though they are a door off its own (a room that is not quiet for every
+//                        escapee, but is for this one: the Joyous Banquet's stag keeps out of 133's tomb figures and doors)
 //   may(E, k)            true if it may be out at all (never forced; asked again while it is out: not true, and it is home)
 // }
 //

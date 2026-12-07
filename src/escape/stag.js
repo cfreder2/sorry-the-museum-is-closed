@@ -15,26 +15,28 @@
 // He keeps to his own room and the rooms off it that are not quiet: the three small rooms of devotional pictures that
 // open off Gallery 105 (the Bodhisattva Seishi, the Kasuga Deer Mandala, Daruma) are quiet rooms in src/escapes.js, as is
 // 101A beyond it already, and he keeps his distance from the Ksitigarbha and the Buddhas in his own room and the figure of
-// Zhenwu next door (QUIET_WORKS there). The Kasuga deer are sacred messengers; this stag is a guest at a birthday, and he
+// Zhenwu next door (QUIET_WORKS there), and out of 133, the room of tomb figurines and tomb chamber doors
+// (avoid, below). The Kasuga deer are sacred messengers; this stag is a guest at a birthday, and he
 // never goes into their room.
 
 import * as THREE from 'three';
 import { escapeFor, batch, CELL } from './kit.js';
 import { rng } from '../paintlife.js';
-import { deerGeos, deerList, deerParts, showDeer, poseDeer, newDeerPose, DNECK, neckMix, neckAdd, pace, stand, strideFor, deerPaint, lieDown, DEER_PARTS } from '../life/banquet-deer.js';
+import { deerGeos, deerList, deerParts, showDeer, poseDeer, newDeerPose, DNECK, neckMix, neckAdd, pace, stand, strideFor, deerPaint, lieDown, drinkDown, DEER_PARTS } from '../life/banquet-deer.js';
 
 const SIZE = 0.82;
 const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 const hump = (t, a, b) => (t <= a || t >= b ? 0 : Math.sin(Math.PI * (t - a) / (b - a)));
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // What he does when he has stopped: [which shape of the neck, how long (s), the turn of his head, what else]
-const IDLE = [['rest', 2.6, 0, ''], ['alert', 2.4, 0.8, 'ears'], ['graze', 3.2, 0, 'graze'], ['rest', 1.8, -0.6, ''], ['alert', 2.0, -0.9, 'ears'],
-  ['graze', 2.6, 0, 'graze'], ['rest', 2.0, 1.4, ''], ['lie', 7.5, 0.3, 'lie'], ['rest', 2.2, 0, '']];
+const IDLE = [['rest', 2.6, 0, ''], ['alert', 2.4, 0.8, 'ears'], ['rest', 3.2, 0, 'graze'], ['rest', 1.8, -0.6, ''], ['alert', 2.0, -0.9, 'ears'],
+  ['rest', 2.6, 0, 'graze'], ['rest', 2.0, 1.4, ''], ['lie', 7.5, 0.3, 'lie'], ['rest', 2.2, 0, '']];
 
 escapeFor(36610, {
   name: 'the stag', tag: 'STAG',
   line: 'A stag is out.',
   back: 'The stag is home.',
+  avoid: ['G133'],      // (the room of tomb figurines and tomb chamber doors next door: he does not wander among them)
   count: 1, speed: 0.3, herd: 0.48, radius: 0.5, height: 0.8, need: 0.5, rest: [6, 12], react: 'off', hold: 2.8, chips: 30,
   colors: ['#7c5838', '#654629', '#d9c7a6', '#3a2617', '#b08a5c', '#24170e'],
   // his fine brush: short strokes of hair, laid the way he is going
@@ -63,7 +65,7 @@ escapeFor(36610, {
     neckMix(P, B.from, to, e);
     for (let q = 0; q < 2; q++) { P.ears[q].turn = 0; P.ears[q].droop = 0; }
     if (!moving && !lit) {
-      if (cur[3] === 'graze') { P.pitch += 0.06 * e; P.head += 0.06 * Math.sin(t * 1.4 * rate * Math.PI * 2) * e; P.feet[0].z += 0.03 * e; }
+      if (cur[3] === 'graze') { drinkDown(P, e); P.head += 0.03 * Math.sin(t * 1.4 * rate * Math.PI * 2) * e; }      // (the muzzle down to the floor, working at it)
       if (cur[3] === 'ears') { P.ears[0].turn = 0.6 * hump(B.it, 0.3, 1.2); P.ears[1].turn = 0.6 * hump(B.it, 1.0, 1.9); }
     }
     // lying down, a while, and up again (the hind end down first, the front first up)

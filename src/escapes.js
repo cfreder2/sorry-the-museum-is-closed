@@ -267,7 +267,7 @@ const F = {
   _grid(E) {
     if (E.grid && E.grid.rooms.includes(E.room)) return E.grid;
     const P = this.k.plan, start = E.room, r0 = P.byId[start]; if (!r0) return null;
-    const ok = id => !QUIET.has(id) || id === E.art.room, seen = new Map([[start, 0]]), q = [start], from = new Map();
+    const avoid = E.spec.avoid || [], ok = id => (!QUIET.has(id) && !avoid.includes(id)) || id === E.art.room, seen = new Map([[start, 0]]), q = [start], from = new Map();
     while (q.length) { const id = q.shift(), n = seen.get(id); if (n >= 5) continue; for (const l of this.adj.get(id) || []) if (!l.shut && !seen.has(l.to) && ok(l.to)) { seen.set(l.to, n + 1); from.set(l.to, id); q.push(l.to); } }
     const home = E.art.room, near = new Map([[home, 0]]), back = new Map(), hq = [home];
     while (hq.length) { const id = hq.shift(), n = near.get(id); if (n >= 2) continue; for (const l of this.adj.get(id) || []) if (!near.has(l.to) && ok(l.to)) { near.set(l.to, n + 1); back.set(l.to, id); hq.push(l.to); } }

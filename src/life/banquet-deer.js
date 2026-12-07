@@ -95,12 +95,12 @@ export function deerPaint(o = {}) {
 // large ears, a short tail; the stag's antlers rising up and a little forward from the crown.
 const BODY = [
   { z: -0.2, y: 0.008, rx: 0.024, ry: 0.03, rb: 0.026 }, { z: -0.182, y: 0.006, rx: 0.05, ry: 0.058, rb: 0.05 }, { z: -0.13, y: 0.002, rx: 0.062, ry: 0.068, rb: 0.06 },
-  { z: -0.06, y: 0.0, rx: 0.062, ry: 0.066, rb: 0.058 }, { z: 0.01, y: 0.002, rx: 0.062, ry: 0.066, rb: 0.066 }, { z: 0.08, y: 0.006, rx: 0.06, ry: 0.068, rb: 0.078 },
-  { z: 0.13, y: 0.012, rx: 0.052, ry: 0.064, rb: 0.074 }, { z: 0.168, y: 0.02, rx: 0.036, ry: 0.05, rb: 0.054 }, { z: 0.19, y: 0.028, rx: 0.014, ry: 0.022, rb: 0.02 },
+  { z: -0.06, y: 0.0, rx: 0.062, ry: 0.066, rb: 0.06 }, { z: 0.01, y: 0.002, rx: 0.063, ry: 0.066, rb: 0.074 }, { z: 0.08, y: 0.006, rx: 0.061, ry: 0.068, rb: 0.09 },
+  { z: 0.13, y: 0.012, rx: 0.053, ry: 0.064, rb: 0.086 }, { z: 0.168, y: 0.02, rx: 0.037, ry: 0.05, rb: 0.06 }, { z: 0.19, y: 0.028, rx: 0.014, ry: 0.022, rb: 0.02 },
 ];
 export const DEER = {
   bodyY: 0.33,                                      // the body's middle above the ground, standing
-  neck: [0.052, 0.05, 0.048], neckR: [0.042, 0.033, 0.026, 0.022], neckAt: [0, 0.045, 0.14],
+  neck: [0.06, 0.057, 0.054], neckR: [0.042, 0.033, 0.026, 0.022], neckAt: [0, 0.045, 0.14],
   front: { at: [0.036, -0.03, 0.11], up: 0.15, low: 0.155 },     // the leg from the elbow to the knee, and the knee to the hoof
   hind: { at: [0.042, -0.005, -0.135], up: 0.17, low: 0.17 },   // from the stifle to the hock, and the hock to the hoof
   hoof: 0.014, tailAt: [0, 0.04, -0.19],
@@ -115,20 +115,37 @@ function skin(z, phi, p, n) {
   return p;
 }
 // A smooth closed form as gongbi.js's loft() makes one, but with his line: the shell round it is the same width all the
-// way round (a sure, thin, even line, not a brush's swelling one).
+// way round (a sure, thin, even line, not a brush's swelling one). Its colour is laid on by the quad, not the corner:
+// col(P, N, into, ang) is asked once for each quad at its middle (ang: how far round its ring, from +x towards +y), so
+// where two colours meet the edge runs clean along the form's own lines. Returns the rings ([section][column] points),
+// for a drawn edge to follow.
 const SOLID_UV = [0.0625, 0.75];
 function form(G, secs, n, col, { M = null, line = 0.003, ink, cap = 0.35 } = {}) {
   const m = secs.length, pos = [], idx = [];
   for (let i = 0; i < m; i++) { const q = secs[i]; for (let j = 0; j < n; j++) { const a = j / n * TAU, sn = Math.sin(a); pos.push((q.x || 0) + q.rx * Math.cos(a), (q.y || 0) + (sn >= 0 ? q.ry : (q.rb == null ? q.ry : q.rb)) * sn, q.z); } }
   const f = secs[0], l = secs[m - 1], p0 = pos.length / 3; pos.push(f.x || 0, f.y || 0, f.z - cap * Math.min(f.rx, f.ry), l.x || 0, l.y || 0, l.z + cap * Math.min(l.rx, l.ry));
-  for (let i = 0; i < m - 1; i++) for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + (j + 1) % n, c = a + n, d = b + n; idx.push(a, b, c, b, d, c); }
-  for (let j = 0; j < n; j++) { idx.push(p0, (j + 1) % n, j); idx.push(p0 + 1, (m - 1) * n + j, (m - 1) * n + (j + 1) % n); }
+  const quad = [];      // (for each triangle: the quad it belongs to, as [i, j], so both halves of a quad share a colour)
+  for (let i = 0; i < m - 1; i++) for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + (j + 1) % n, c = a + n, d = b + n; idx.push(a, b, c, b, d, c); quad.push(i + 0.5, j + 0.5, i + 0.5, j + 0.5); }
+  for (let j = 0; j < n; j++) { idx.push(p0, (j + 1) % n, j); idx.push(p0 + 1, (m - 1) * n + j, (m - 1) * n + (j + 1) % n); quad.push(0, j + 0.5, m - 1, j + 0.5); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   if (M) g.applyMatrix4(M);
-  const P = g.attributes.position, N = g.attributes.normal, cc = new THREE.Color(), pv = V(), nv = V();
-  for (let q = 0; q < idx.length; q++) { pv.fromBufferAttribute(P, idx[q]); nv.fromBufferAttribute(N, idx[q]); col(pv, nv, cc); G.vert(pv, nv, cc, SOLID_UV[0], SOLID_UV[1], 0, -1); }
+  const P = g.attributes.position, N = g.attributes.normal, cc = new THREE.Color(), pv = V(), nv = V(), pc = V(), nc = V();
+  for (let q = 0; q < idx.length; q += 3) {
+    pc.set(0, 0, 0); nc.set(0, 0, 0);
+    for (let o = 0; o < 3; o++) { pv.fromBufferAttribute(P, idx[q + o]); nv.fromBufferAttribute(N, idx[q + o]); pc.add(pv); nc.add(nv); }
+    pc.multiplyScalar(1 / 3); nc.normalize(); col(pc, nc, cc, quad[(q / 3) * 2 + 1] / n * TAU);
+    for (let o = 0; o < 3; o++) { pv.fromBufferAttribute(P, idx[q + o]); nv.fromBufferAttribute(N, idx[q + o]); G.vert(pv, nv, cc, SOLID_UV[0], SOLID_UV[1], 0, -1); }
+  }
   if (line > 0) for (let q = 0; q < idx.length; q += 3) for (const o of [0, 2, 1]) { pv.fromBufferAttribute(P, idx[q + o]); nv.fromBufferAttribute(N, idx[q + o]); pv.addScaledVector(nv, line); G.vert(pv, nv, ink, SOLID_UV[0], SOLID_UV[1], 1, -1); }
+  const rings = []; for (let i = 0; i < m; i++) { const r = []; for (let j = 0; j < n; j++) { pv.fromBufferAttribute(P, i * n + j); nv.fromBufferAttribute(N, i * n + j); r.push({ p: pv.clone(), n: nv.clone() }); } rings.push(r); }
   g.dispose();
+  return rings;
+}
+// A fine ink line drawn along points on a form (each { p, n }), lifted just off it: a drawn edge, or an inner line.
+function inkLine(G, pts, w, ink, lift = 0.0012) {
+  const sp = pts.map(q => q.p.clone().addScaledVector(q.n, lift)), face = V();
+  for (const q of pts) face.add(q.n); face.normalize();
+  ribbon(G, sp, w, face, DC.solid, ink, { kind: 2 });
 }
 // A line with body and his line round it: a tube, and a tube a little wider seen only from inside (the outline).
 function stem(G, pts, r, sides, col, ink, line = 0.0022) {
@@ -149,13 +166,22 @@ export function* deerGeosJob(c, { seed = 11, stag = true } = {}) {
   };
   const out = {}, p = V(), n = V();
   const LINE = 0.0028;
-  // flat: the coat, or the pale of the belly where the form faces well down (a clean edge, no blend)
-  const coat = (N, into, under = -0.5) => into.copy(N.y < under ? K.pale : N.y > 0.72 ? K.back : K.coat);
+  // flat: the coat, a little darker along the back, the pale of the belly underneath; each by how far round its ring
+  // the quad lies, so the edges between them run clean along the form
+  const coat = (ang, into, belly = true) => { const sn = Math.sin(ang); return into.copy(belly && sn < -0.66 ? K.pale : sn > 0.83 ? K.back : K.coat); };
 
   // ---- the body: the flat coat, the pale belly, and his white spots in rows along the flank
   { const G = new Ink();
-    form(G, BODY, 18, (P, N, into) => { coat(N, into, -0.55); if (P.z < -0.185 && N.y < 0.3) into.copy(K.pale); return into; }, { line: LINE, ink: K.ink });
+    const rings = form(G, BODY, 18, (P, N, into, ang) => { coat(ang, into); if (P.z < -0.183 && Math.sin(ang) < 0.5) into.copy(K.pale); return into; }, { line: LINE, ink: K.ink });
     yield;
+    // (the belly's edge, drawn: along the two lines of the form where the pale meets the coat, from the chest to the flank)
+    for (const j of [11, 16]) inkLine(G, rings.slice(1, 8).map(r => r[j]), 0.0011, K.ink);
+    // (and his few fine inner lines: the shoulder's curve down from the withers, the haunch's round the thigh)
+    for (const side of [-1, 1]) {
+      const at = (z, ph) => { skin(z, side * ph, p, n); return { p: p.clone(), n: n.clone() }; };
+      inkLine(G, [at(0.105, 0.55), at(0.112, 0.9), at(0.108, 1.25), at(0.098, 1.6), at(0.085, 1.9)], 0.0009, K.ink);
+      inkLine(G, [at(-0.07, 0.75), at(-0.1, 1.05), at(-0.125, 1.35), at(-0.14, 1.65), at(-0.142, 1.95)], 0.0009, K.ink);
+    }
     // (the dapple: two loose rows along the flank, small, only a little paler than the coat)
     for (const side of [-1, 1]) for (const [phi, n0, z0, z1, r0] of [[0.9, 5, 0.1, -0.13, 0.005], [1.3, 5, 0.08, -0.14, 0.0048]]) for (let i = 0; i < n0; i++) {
       const z = z0 + (z1 - z0) * (i + 0.25 * (R() - 0.5)) / (n0 - 1), ph = side * (phi + (R() - 0.5) * 0.08); skin(z, ph, p, n);
@@ -165,19 +191,19 @@ export function* deerGeosJob(c, { seed = 11, stag = true } = {}) {
     out.body = G.drawnIn().geo(); }
   yield;
 
-  // ---- the neck, in three: short, the throat pale
+  // ---- the neck, in three: short, all one colour (a pale throat read as a hard wedge when the head went up)
   out.neck = DEER.neck.map((len, i) => {
     const G = new Ink(), r0 = DEER.neckR[i], r1 = DEER.neckR[i + 1];
     form(G, [{ z: -r0 * 0.8, rx: r0 * 0.55, ry: r0 * 0.6 }, { z: -r0 * 0.4, rx: r0 * 0.82, ry: r0 * 0.92 }, { z: 0, rx: r0 * 0.86, ry: r0 }, { z: len * 0.5, rx: (r0 + r1) * 0.43, ry: (r0 + r1) / 2 }, { z: len, rx: r1 * 0.86, ry: r1 }, { z: len + r1 * 0.5, rx: r1 * 0.72, ry: r1 * 0.85 }, { z: len + r1 * 0.85, rx: r1 * 0.45, ry: r1 * 0.5 }], 12,
-      (P, N, into) => coat(N, into, -0.6), { line: LINE * 0.9, ink: K.ink });
+      (P, N, into, ang) => coat(ang, into, false), { line: LINE * 0.9, ink: K.ink });
     return G.drawnIn().geo();
   });
   yield;
 
-  // ---- the head: small, a short face to a dark muzzle, the pale chin, the eye with its line; the stag's antlers
+  // ---- the head: small, a short face to a dark muzzle, the eye with its line; the stag's antlers
   { const G = new Ink();
     form(G, [{ z: -0.026, y: 0.005, rx: 0.016, ry: 0.018 }, { z: -0.01, y: 0.007, rx: 0.025, ry: 0.027, rb: 0.023 }, { z: 0.016, y: 0.003, rx: 0.024, ry: 0.025, rb: 0.021 }, { z: 0.048, y: -0.005, rx: 0.017, ry: 0.018, rb: 0.016 }, { z: 0.076, y: -0.012, rx: 0.012, ry: 0.013, rb: 0.012 }, { z: 0.092, y: -0.015, rx: 0.009, ry: 0.009, rb: 0.009 }], 14,
-      (P, N, into) => { coat(N, into, -0.55); if (P.z > 0.078) into.copy(K.dark); return into; }, { line: LINE * 0.85, ink: K.ink, cap: 0.5 });
+      (P, N, into, ang) => { coat(ang, into, false); if (P.z > 0.078) into.copy(K.dark); return into; }, { line: LINE * 0.85, ink: K.ink, cap: 0.5 });
     for (const side of [-1, 1]) {
       const f = V(side, 0.2, 0.15).normalize();
       ribbon(G, [V(side * 0.0228, 0.0085, 0.013), V(side * 0.0228, 0.0175, 0.013)], 0.0062, f, DC.blot, K.ink, { v: [0.25, 0.75], lift: 0.0015 });
@@ -195,7 +221,8 @@ export function* deerGeosJob(c, { seed = 11, stag = true } = {}) {
     out.head = G.drawnIn().geo(); }
   yield;
   // ---- an ear: a large leaf with its ink edge, on its own so it can turn
-  { const G = new Ink(); ribbon(G, [V(0, 0, 0), V(0, 0.032, 0), V(0, 0.062, 0)], [0.012, 0.019, 0.006], V(0, 0, 1), DC.ear, K.coat.clone()); out.ear = G.drawnIn().geo(); }
+  // (and a second leaf across it, so seen edge-on it is still an ear, not a sliver)
+  { const G = new Ink(); ribbon(G, [V(0, 0, 0), V(0, 0.032, 0), V(0, 0.062, 0)], [0.012, 0.019, 0.006], V(0, 0, 1), DC.ear, K.coat.clone()); ribbon(G, [V(0, 0, 0), V(0, 0.032, 0.002), V(0, 0.06, 0)], [0.008, 0.012, 0.004], V(1, 0, 0), DC.ear, K.coat.clone()); out.ear = G.drawnIn().geo(); }
   // ---- the tail: short, white under, with its line
   { const G = new Ink(); ribbon(G, [V(0, 0, 0), V(0, -0.02, -0.01), V(0, -0.042, -0.013)], [0.013, 0.016, 0.01], V(0, 0.3, -1).normalize(), DC.tail, K.one); out.tail = G.drawnIn().geo(); }
 
@@ -222,7 +249,7 @@ export function deerParts(add, ids) {
 }
 export const DEER_PARTS = 20;       // rig instances one deer takes
 export function showDeer(rig, D, on) {
-  for (const k of ['body', 'head', 'tail']) rig.show(D[k], on);
+  rig.show(D.body, on); rig.show(D.head, on); rig.show(D.tail, on);
   for (const i of D.neck) rig.show(i, on); for (const i of D.ear) rig.show(i, on);
   for (let k = 0; k < 4; k++) { rig.show(D.up[k], on); rig.show(D.low[k], on); rig.show(D.hoof[k], on); }
 }
@@ -233,16 +260,17 @@ export function showDeer(rig, D, on) {
 //   neck [3], neckYaw, head, headYaw, headRoll
 //   ears [l, r]             { turn (round to the side, + back), droop }
 //   tail                    0 down .. 1 up (flagged)
-//   feet [lf, rf, lh, rh]   { x, y, z (its own frame: y above the ground), lift (how far the hoof is tipped up, 0..1) }
+//   feet [lf, rf, lh, rh]   { x, y, z (its own frame: y above the ground), lift (how far the hoof is tipped up, 0..1),
+//                           px, py, pz (the way its joint bends: the knee forward, the hock back, unless told otherwise) }
 export const newDeerPose = () => ({ x: 0, y: 0, z: 0, yaw: 0, s: 1, lift: 0, fwd: 0, pitch: 0, roll: 0, neck: [0, 0, 0], neckYaw: 0, head: 0, headYaw: 0, headRoll: 0,
-  ears: [{ turn: 0, droop: 0 }, { turn: 0, droop: 0 }], tail: 0, feet: [0, 1, 2, 3].map(() => ({ x: 0, y: 0, z: 0, lift: 0 })) });
+  ears: [{ turn: 0, droop: 0 }, { turn: 0, droop: 0 }], tail: 0, feet: [0, 1, 2, 3].map(k => ({ x: 0, y: 0, z: 0, lift: 0, px: 0, py: 0, pz: k < 2 ? 1 : -1 })) });
 // The neck's shapes: three bends and the head's (radians; a bend up is negative; the first is at the shoulders).
 export const DNECK = {
   rest: [-0.95, -0.12, 0.1, 1.2],          // standing easy, the head up
   alert: [-1.2, -0.12, 0.0, 1.3],          // up and alert
   walk: [-0.72, -0.08, 0.1, 1.05],
   graze: [0.28, 0.42, 0.42, 0.42],         // the muzzle down to the ground in front
-  drink: [0.22, 0.5, 0.42, 0.25],          // the muzzle to the water, a little further out
+  drink: [0.6, 0.4, 0.35, 0.5],         // the muzzle down to the water in front of its forefeet
   look: [-1.3, -0.25, -0.2, 0.6],          // up, looking up at something above it
   lie: [-0.7, -0.1, 0.12, 1.15],           // lying down, the head up
   groom: [-0.2, 0.4, 0.6, 1.0],            // round to its own flank
@@ -251,7 +279,7 @@ export function neckMix(P, a, b, k) { for (let i = 0; i < 3; i++) P.neck[i] = a[
 export function neckAdd(P, a, k) { for (let i = 0; i < 3; i++) P.neck[i] += (a[i] - P.neck[i]) * k; P.head += (a[3] - P.head) * k; return P; }
 
 const _root = new THREE.Matrix4(), _body = new THREE.Matrix4(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _l = new THREE.Matrix4(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = V(), _sc = V(1, 1, 1);
-const _h = V(), _f = V(), _d1 = V(), _d2 = V(), _x = V(), _y = V(), _z = V(), _k = V(), FWD = V(0, 0, 1);
+const _h = V(), _f = V(), _d1 = V(), _d2 = V(), _x = V(), _y = V(), _z = V(), _k = V(), _pole = V(), _jnt = V(), FWD = V(0, 0, 1);
 const local = (out, x, y, z, yaw, pitch, roll) => out.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(pitch, yaw, roll, 'YXZ')), _sc.set(1, 1, 1));
 function aim(out, parent, at, dir) {
   _y.copy(dir).multiplyScalar(-1); _x.crossVectors(_y, FWD); if (_x.lengthSq() < 1e-6) _x.set(1, 0, 0); _x.normalize(); _z.crossVectors(_x, _y).normalize();
@@ -270,26 +298,29 @@ export function poseDeer(rig, D, P) {
   local(_l, 0, 0, Z.neck[2], hy * Math.cos(cum), P.head, P.headRoll - hy * Math.sin(cum)); _m2.multiplyMatrices(_m, _l); rig.mat(D.head, _m2);
   // (the ears, at the poll, out to the sides and up, turning)
   for (let k = 0; k < 2; k++) { const side = k ? 1 : -1, e = P.ears[k]; local(_l, side * 0.022, 0.026, -0.016, side * (0.5 + 0.8 * e.turn), -0.3, -side * (1.05 + 0.5 * e.droop)); rig.mat(D.ear[k], _m.multiplyMatrices(_m2, _l)); }
-  // the legs: from the elbow or the stifle to the hoof, two lengths, the joint forward on a front leg (the knee) and back
-  // on a hind one (the hock)
+  // the legs: from the elbow or the stifle to the hoof, two lengths; the joint between them bends the way the foot's pole
+  // says (the knee forward, the hock back; lying, the hocks out to the side)
   local(_l, 0, Z.bodyY + P.lift, P.fwd || 0, 0, P.pitch, P.roll);
   for (let k = 0; k < 4; k++) {
     const side = k % 2 ? 1 : -1, hind = k >= 2, L = hind ? Z.hind : Z.front, ft = P.feet[k];
     _h.set(side * L.at[0], L.at[1], L.at[2]).applyMatrix4(_l); _f.set(ft.x, ft.y + Z.hoof, ft.z);
-    _k.subVectors(_f, _h); let D2 = _k.length(); const a = L.up, b = L.low; if (D2 > (a + b) * 0.998) { D2 = (a + b) * 0.998; _k.setLength(D2); _f.addVectors(_h, _k); } if (D2 < Math.abs(a - b) + 0.02) D2 = Math.abs(a - b) + 0.02;
-    const dn = Math.hypot(_k.x, _k.y), base = Math.atan2(_k.z, dn), A1 = Math.acos(clamp((a * a + D2 * D2 - b * b) / (2 * a * D2), -1, 1)), A2 = Math.acos(clamp((b * b + D2 * D2 - a * a) / (2 * b * D2), -1, 1));
-    const j = hind ? -1 : 1, a1 = base + j * A1, a2 = base - j * A2;
-    const ex = dn > 1e-5 ? _k.x / dn : 0, ey = dn > 1e-5 ? _k.y / dn : -1;
-    _d1.set(ex * Math.cos(a1), ey * Math.cos(a1), Math.sin(a1)); _d2.set(ex * Math.cos(a2), ey * Math.cos(a2), Math.sin(a2));
+    _k.subVectors(_f, _h); let D2 = _k.length(); const a = L.up, b = L.low;
+    if (D2 > (a + b) * 0.998) D2 = (a + b) * 0.998; if (D2 < Math.abs(a - b) + 0.02) D2 = Math.abs(a - b) + 0.02;
+    _k.normalize(); _f.copy(_h).addScaledVector(_k, D2);
+    // (the bend: the pole, less its part along the leg)
+    _pole.set(ft.px, ft.py, ft.pz); _pole.addScaledVector(_k, -_pole.dot(_k)); if (_pole.lengthSq() < 1e-8) _pole.set(0, 0, hind ? -1 : 1).addScaledVector(_k, -_k.z * (hind ? -1 : 1)); _pole.normalize();
+    const c1 = clamp((a * a + D2 * D2 - b * b) / (2 * a * D2), -1, 1), s1 = Math.sqrt(1 - c1 * c1);
+    _d1.copy(_k).multiplyScalar(c1).addScaledVector(_pole, s1);
+    _jnt.copy(_h).addScaledVector(_d1, a); _d2.subVectors(_f, _jnt).normalize();
     aim(_m, _root, _h, _d1); rig.mat(D.up[k], _m);
-    _h.addScaledVector(_d1, a); aim(_m, _root, _h, _d2); rig.mat(D.low[k], _m);
-    _h.addScaledVector(_d2, b); local(_l, _h.x, _h.y - Z.hoof * 0.6, _h.z, 0, -1.1 * (ft.lift || 0), 0); rig.mat(D.hoof[k], _m.multiplyMatrices(_root, _l));
+    aim(_m, _root, _jnt, _d2); rig.mat(D.low[k], _m);
+    _jnt.addScaledVector(_d2, b); local(_l, _jnt.x, _jnt.y - Z.hoof * 0.6, _jnt.z, 0, -1.1 * (ft.lift || 0), 0); rig.mat(D.hoof[k], _m.multiplyMatrices(_root, _l));
     local(_l, 0, Z.bodyY + P.lift, P.fwd || 0, 0, P.pitch, P.roll);
   }
 }
 // Where the hooves stand, standing square.
 const STAND = [[-0.04, 0.128], [0.04, 0.128], [-0.044, -0.152], [0.044, -0.152]];
-export function stand(P) { for (let k = 0; k < 4; k++) { const f = P.feet[k]; f.x = STAND[k][0]; f.z = STAND[k][1]; f.y = 0; f.lift = 0; } return P; }
+export function stand(P) { for (let k = 0; k < 4; k++) { const f = P.feet[k]; f.x = STAND[k][0]; f.z = STAND[k][1]; f.y = 0; f.lift = 0; f.px = 0; f.py = 0; f.pz = k < 2 ? 1 : -1; } return P; }
 // Its walk: each leg in turn (left hind, left front, right hind, right front), a hoof lifted and swung forward while the
 // other three bear it; the body rocks a little and the head nods. ph: strides taken; stride in metres. Returns the nod.
 const PHASE = [0.25, 0.75, 0.0, 0.5];
@@ -306,18 +337,32 @@ export function pace(P, ph, stride = 0.24, go = 1, calm = false) {
 }
 export const strideFor = v => Math.max(0.2, Math.min(0.4, 0.16 + 0.45 * v));
 // Lying down: k 0 standing .. 1 lying (the hind end going down first and the front after it; getting up, the other way
-// round). Lying, the body rests on the ground, the front legs folded under the chest and the hind legs folded alongside,
-// the hocks back and the hooves forward under the belly, as a deer lies.
-const LIE = [[-0.034, 0.085], [0.034, 0.085], [-0.072, -0.05], [0.072, -0.05]];
+// round). Lying, as a deer lies: the front knees on the ground just under the chest, the cannons folded back beneath
+// it; the hind legs folded out to the side, each hock on the ground beside the haunch and the hoof forward under the
+// belly; the haunch rolled a little onto one side.
+// [x, z of the hoof; the pole's x, y, z]
+const LIE = [[-0.032, 0.0, 0, 0, 1], [0.032, 0.0, 0, 0, 1], [-0.05, -0.01, -1, -0.5, -0.35], [0.05, -0.01, 1, -0.5, -0.35]];
 export function lieDown(P, k, getUp = false) {
   if (k <= 0) return P;
   const back = sm(getUp ? k / 0.55 : k / 0.6), front = sm(getUp ? (k - 0.0) / 0.45 : (k - 0.35) / 0.65), low = Math.min(back, front);
-  P.lift -= 0.236 * low + 0.06 * Math.abs(back - front);
-  P.pitch += -0.3 * (back - front);
+  // (the chest held up on the folded forelegs, the haunch lower)
+  P.lift -= 0.17 * low + 0.05 * Math.abs(back - front);
+  P.pitch += -0.25 * low - 0.3 * (back - front); P.roll += 0.1 * back;
   for (let q = 0; q < 4; q++) {
-    const f = P.feet[q], kk = q >= 2 ? back : front;
-    f.x += (LIE[q][0] - f.x) * kk; f.z += (LIE[q][1] - f.z) * kk; f.y *= 1 - kk; f.lift = Math.max(f.lift, kk);
+    const f = P.feet[q], kk = q >= 2 ? back : front, L = LIE[q];
+    f.x += (L[0] - f.x) * kk; f.z += (L[1] - f.z) * kk; f.y = f.y * (1 - kk) + 0.004 * kk; f.lift = Math.max(f.lift, kk);
+    f.px += (L[2] - f.px) * kk; f.py += (L[3] - f.py) * kk; f.pz += (L[4] - f.pz) * kk;
   }
   neckAdd(P, DNECK.lie, low);
+  return P;
+}
+// Head down to the water (or the grass): k 0..1. The neck alone does not reach, as a deer's does not: the forequarters go
+// down, the forelegs splay forward and apart with the knees bowed out, and the muzzle meets the ground (within about
+// a centimetre: measured off the pose).
+export function drinkDown(P, k) {
+  if (k <= 0) return P;
+  neckAdd(P, DNECK.drink, k); P.pitch += 0.36 * k; P.lift -= 0.085 * k;
+  P.feet[0].z += 0.09 * k; P.feet[1].z += 0.08 * k; P.feet[0].x -= 0.06 * k; P.feet[1].x += 0.06 * k;
+  P.feet[0].px = -1.3 * k; P.feet[1].px = 1.3 * k;
   return P;
 }
