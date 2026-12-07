@@ -135,7 +135,7 @@ feature({
     const here = k.inRoom(this.rooms, 1.5);
     if (G.t - (this.prev.t ?? -9) > 0.2) this.prev.ok = false;      // (what the toy was doing when this last looked is too long ago to go by)
     if (here) { this._hits(k, v, dt); if (v.kind === 'car') this._tricks(k, v); }
-    if (here || this.ease) this._free(k, v, dt);
+    if ((here || this.ease) && dt > 0) this._free(k, v, dt);
     this.prev.x = v.vel.x; this.prev.z = v.vel.z; this.prev.ok = true; this.prev.t = G.t;
     if (L) this.mat.emissiveIntensity = 0.05 + 0.3 * (L._lum || 0);
     // the units that are moving
@@ -296,6 +296,7 @@ feature({
     const R = u.R, box = { x0: Math.max(R.x0, Math.min(...xs)), x1: Math.min(R.x1, Math.max(...xs)), z0: Math.max(R.z0, Math.min(...zs)), z1: Math.min(R.z1, Math.max(...zs)), y0: u.y, y1: u.y + Math.min(y1, H), fit: true, shelf: u.id, fallen: true, soft: true };      // (soft: a toy whose middle is in it is not thrown out of it, but eased out: _free)
     if (u.low) { u.low.y0 = u.low.y1 = OFF; }
     k.plan.obstacles.push(box); this.added.push(box); u.low = box;
+    if (k.G.carts) k.G.carts.wakeIn(box);      // (what is on wheels under it is shoved out from under it: src/carts.js)
     // a toy under it as it comes to rest is eased out from under it straight away, to the nearest open floor (_free): never boxed in
     const v = k.v, r = (v.radius || 0.19) + 0.03, p = v.pos;
     if (p.y < box.y1 && p.y > box.y0 - 0.3 && p.x > box.x0 - r && p.x < box.x1 + r && p.z > box.z0 - r && p.z < box.z1 + r) this.pin = Math.max(this.pin || 0, PIN);

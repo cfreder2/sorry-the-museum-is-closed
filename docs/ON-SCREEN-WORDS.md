@@ -1138,6 +1138,7 @@ SMASHED OPEN. "The service way is open." is "The door is open." (nobody says "se
 | W785 | touch {sec.clue.part} | main.js:1215 | panel / HUD text | CONTROL | setLabel: yes |  |  | keep | open |
 | W786 | [THROUGH THE SHELF \| OVER THE SHELF] | shelves.js (_trick) | callout (minor: dropped if a line is up), 2.2 s, once an air | FEEDBACK | the toy goes through a shelf unit's bay, or over it, in the air (src/shelves.js) |  |  | keep as feedback (added 2026-12-06) | open |
 | W787 | [THROUGH {n} SHELVES \| OVER AND THROUGH {n} SHELVES \| THROUGH THE SHELF \| OVER THE SHELF] + the AIR line | shelves.js (_tricks) | stunt line at the foot, 3.5 s | FEEDBACK | on landing, after one or more shelves in that air |  |  | keep as feedback (added 2026-12-06) | open |
+| W788 | CART CRASH! | carts.js (_shelf) | callout (minor: dropped if a line is up), once in 3 s | FEEDBACK | a roll cage, trolley or dolly the toy pushed in the last 4 s runs into the shelving at over 2.2 m/s (src/carts.js) |  |  | keep as feedback (added 2026-12-08) | open |
 
 </details>
 
