@@ -1,5 +1,43 @@
-// John Smibert, Richard Bill (1733), Research Center Franke Reading Room. The word: breeze.
-// (header: written when the show is done)
+// John Smibert, Richard Bill (1733), Research Center Franke Reading Room. The word: calm.
+//
+// A Boston merchant, painted the year Smibert had been five years in the town: a long white wig, a red-orange velvet coat
+// and waistcoat, a folded letter held out in his right hand, his left on a writing table under a blue-green cloth (an
+// inkstand with a quill, a written sheet), a carved chair behind. At the right the wall opens on a window, and in it his
+// ship: a merchantman of three masts seen from her stern quarter, the stern gilded round its windows, her topsails and
+// main course hanging half full, a lateen on the mizzen, on a glassy evening sea that holds her reflection, under heaped
+// clouds lit warm from below by a low sun. The museum: "A large ship is visible through the window in the background.
+// These details hint at Bill's success and prestige." What moves in the picture is the one thing in it that can: and
+// what the picture shows of it is a calm. The sea is a mirror, the sails hang, she waits for wind.
+//
+// So the show is the calm coming. Look at it and his sea comes out over the floor from under the window, ruffled by a
+// breeze, in his grey water with the evening lying warm on it under the picture; and his ship comes out after it, bow
+// first, from under the window, her sails full, leaning a little, the water white at her stem, and sails round to lie as
+// he painted her, her stern to us and her bow away to the right. As she goes the breeze dies: the calm comes out from
+// under the window over the water, a glassy edge going out across the ruffle; it reaches her, and her sails fall in one
+// after another (the fore topsail, the main topsail, the main course, the mizzen), back a little, and hang; she stands
+// up, loses way and lies still; and her reflection comes together under her in the still water, as it is in the window.
+// That is the moment, and it is quiet: the eye goes back up to the window, where she is lying the same way on the same
+// calm. While you keep looking she lies there, rocking a little, the cloth stirring. When you stop she goes back into his
+// touches and the sea is taken back under the frame. The one line: "The wind drops, and the sea goes still."
+//
+// Who is in it: a clothed adult merchant, and nobody else. He stays in his picture (nothing is made of him; a smooth
+// doll of a sitter in a wig would be the opposite of what Smibert did); the show is his ship and his sea, and ends with
+// her lying under the window he stands beside. Nobody is aboard her: there is nobody to be seen on her in the picture.
+// No music: the sounds are the air and the water at her stem, the sails falling in, a yard's creak, the water lapping.
+// It is not Brooklyn Bridge's moment (16545: a ship towed out and her sails filling on a gust) but the opposite one,
+// the wind going out of her, which is what this picture shows.
+//
+// How it is made: two draw calls. Her, one mesh (hull, spars, rigging, the four sails and his touches on them; the
+// sails and pennant shaped in the vertex shader from a few numbers a frame), in his own muted ochres and grey-browns,
+// sampled from his ship; and his sea, one flat mesh with one shader (two stroke textures and a picture of her side,
+// painted once; the ruffle, the calm's edge, her reflection met by each pixel's reflected ray, her bow wave and wake).
+// Built a slice at a time. With "Reduce motion and flashing" (read every frame): the sails empty without a spring, the
+// cloth does not stir, she does not rock, the water moves at half speed and every sound is softer.
+// What gets out: the ship, becalmed on a round of her own calm (src/escape/merchantman.js); while she is out the sea
+// comes out without her and the calm comes over it.
+//
+// What it leaves out: the merchant himself, his letter and his desk, because the picture's one moving thing is the ship
+// and a made figure of the sitter would only be a worse likeness of the one on the wall.
 import * as THREE from 'three';
 import { lifeFor, ease, ramp, clamp01, lerp, canvasTexture } from '../paintlife.js';
 import { strokesJob } from './brush.js';
@@ -138,18 +176,18 @@ function hullGeo(c) {
 }
 // his touches on the hull: soft, laid along the planks; lighter high on her side, the gilt at the stern catching the light
 function hullDabs(c, R, n) {
-  const list = [], H = [['#766647', 0.45, 0.9], ['#857450', 0.62, 0.92], ['#62543a', 0.2, 0.6], ['#574a33', 0.1, 0.42], ['#8e7c56', 0.7, 0.9]];
+  const list = [], H = [['#71613f', 0.45, 0.9], ['#7c6b4a', 0.62, 0.92], ['#62543a', 0.2, 0.6], ['#5a4c36', 0.1, 0.42], ['#81704d', 0.7, 0.9]];
   for (let i = 0; i < n; i++) {
     const h = H[i % H.length], f = 0.12 + 0.8 * R(), side = i % 2 ? 1 : -1, hb = halfBeam(f), sh = sheer(f), k = h[1] + (h[2] - h[1]) * R(), y = sh * k;
     const x = side * hb * (k > 0.6 ? 0.86 + (1 - 0.86) * (1 - (k - 0.6) / 0.4) : 0.97 + 0.03 * k / 0.6), z = HULL.stern + f * (HULL.bow - HULL.stern);
-    list.push({ p: V3(x, y, z), n: V3(side, 0, 0), s: 0.006 + 0.004 * R(), l: 5 + 3 * R(), a: PI / 2 + (R() - 0.5) * 0.08, c: c(h[0], 0.1) });
+    list.push({ p: V3(x, y, z), n: V3(side, 0, 0), s: 0.004 + 0.003 * R(), l: 7 + 4 * R(), a: PI / 2 + (R() - 0.5) * 0.06, c: c(h[0], 0.1) });
   }
   // along her rail, a little proud of it, so her line is his and not a ruled one
   for (let i = 0; i < 18; i++) { const f = 0.04 + 0.9 * (i + R()) / 18, side = i % 2 ? 1 : -1, hb = halfBeam(f), sh = sheer(f); list.push({ p: V3(side * hb * 0.9, sh + 0.001, HULL.stern + f * (HULL.bow - HULL.stern)), n: V3(side, 0.5, 0), s: 0.006 + 0.003 * R(), l: 3 + 2 * R(), a: PI / 2, c: c(['#3e3224', '#5e4d3a', '#7a6548'][i % 3], 0.1) }); }
   // the stern: gilt carving round two rows of windows, and the quarter galleries
   const gold = ['#96794a', '#a88c58', '#846a40'];
   for (let i = 0; i < 14; i++) { const x = (R() - 0.5) * 0.085, y = 0.02 + R() * 0.085; list.push({ p: V3(x, y, HULL.stern - 0.006), n: V3(0, 0, -1), s: 0.01 + 0.008 * R(), l: 1.4, a: R() * PI, c: c(gold[i % 3], 0.08) }); }
-  for (const [y, nw] of [[0.078, 4], [0.048, 3]]) for (let i = 0; i < nw; i++) { const x = (i - (nw - 1) / 2) * 0.018; list.push({ p: V3(x, y, HULL.stern - 0.008), n: V3(0, 0, -1), s: 0.011, l: 1.3, a: 0, c: c('#3e352b', 0.05), cell: CELL.dab }); }
+  for (const [y, nw] of [[0.078, 4], [0.048, 3]]) for (let i = 0; i < nw; i++) { const x = (i - (nw - 1) / 2) * 0.018; list.push({ p: V3(x, y, HULL.stern - 0.008), n: V3(0, 0, -1), s: 0.0075, l: 1.4, a: 0, c: c('#4a3e30', 0.05), cell: CELL.solid }); }
   for (const side of [-1, 1]) for (let i = 0; i < 6; i++) { const f = 0.02 + 0.09 * R(), hb = halfBeam(f), sh = sheer(f); list.push({ p: V3(side * hb * 0.99, sh * (0.45 + 0.45 * R()), HULL.stern + f * 0.44), n: V3(side, 0, -0.3), s: 0.012 + 0.008 * R(), l: 1.3, a: R() * PI, c: c(gold[i % 3], 0.08) }); }
   return dabs(list, 0.0015, CELL.dab);
 }
