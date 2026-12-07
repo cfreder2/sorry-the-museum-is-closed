@@ -15,46 +15,54 @@
 // Look at it and a piece of the ruined village comes out on the floor under the picture as paint comes onto paper,
 // soaking in in small pools: first the sage ground with its grass and small plants; then, at the back, his peach brick
 // walls in their melting corncob fingers, the white star-lattice panel and two pink star-tiled fingers; then the pink
-// brick wall the owls sit on, its left end broken off along a crack and stepped, with loose peach and coral bricks
-// on its steps and its top, and a coral wall; then, in front, the brown rock with its two lizards on its face and a white-tiled corner with
-// its blue band and its battlements. Everything is cut flat, as he painted it, a few centimetres thick, each wall's face
-// his own pattern in a fine dark line (brick by brick, star by star). Then the two owls come out of the side of the frame
-// at their own height, one and then the other, fly down and round over the ground on soft wings, and land on the wall
-// side by side with air between them, as they sit in the picture, wings up as they land and folded away. They settle;
-// they half turn to each other. The first owl calls, twice: each hoot a held pose, the bird tipped forward, its head
-// thrust out and down, its throat and breast swelling, its tail cocked up. The second tilts its head right over one
-// way and then the other, as an owl listens. Then it answers, four short hoots and a long one, and the ruin answers
-// with it: at each short hoot a big loose brick (his peach, his coral) slips off the wall and tumbles forward onto the
-// sage, a small puff of paint dust where it lands; and at the long one the crack opens, the broken stepped end of the
-// owls' wall jolts, tips forward faster and faster and falls flat on the ground with a bounce, throwing its last bricks
-// off ahead of it (one soft rumble, a thump, a clatter, the dust). Then both owls turn their
-// heads right round over their shoulders and look up at the picture, where the king is listening, and back to each
-// other. While you keep looking they stay: they blink, call softly now and then, one preens, the other looks down at the
-// lizards; the lizards dash a little way and freeze, and do their push-ups. When you stop, the owls fly up and back into
-// the side of the frame, and the ruin soaks away into the floor.
+// brick wall the owls sit on, its left end broken off along a crack and stepped, with loose peach and coral bricks on
+// its steps and its top, and a coral wall; then, in front, the brown rock with its two lizards on its face and a
+// white-tiled corner with its blue band and its battlements. Everything is cut flat, as he painted it, a few
+// centimetres thick, each wall's face his own pattern in a fine dark line (brick by brick, star by star). Then the two
+// owls come out beside the frame, the first from its left side and the second from its right, a little below its foot;
+// each flies down close to the wall well to the side of the picture, comes in low along the front of the ruin gliding
+// on level wings, and hops up onto the wall, where they sit side by side with air between them, as in the picture, and
+// fold their wings. They settle; they half turn to each other. The first owl calls, twice: each hoot a held pose, the
+// bird tipped forward, its head thrust out and down, its throat and breast swelling, its tail cocked up. The second
+// tilts its head right over one way and then the other, as an owl listens. Then it answers, four short hoots and a long
+// one, and the ruin answers with it: at each short hoot a big loose brick (his peach, his coral) slips off the wall and
+// tumbles forward onto the sage, a small puff of paint dust where it lands; and at the long one the crack opens, the
+// broken stepped end of the owls' wall jolts, tips forward faster and faster and falls flat on the ground with a
+// bounce, throwing its last bricks off ahead of it (one soft rumble, a thump, a clatter, the dust). Then both owls turn
+// their heads right round over their shoulders and look up at the picture, where the king is listening, and back to
+// each other. While you keep looking they stay: they blink, call softly now and then, one preens, the other looks down
+// at the lizards; the lizards dash a little way and freeze, and do their push-ups. When you stop, each owl goes back
+// the way it came, off the wall, out low along the ruin, up beside the frame and into it, and the ruin soaks away into
+// the floor.
 //
 // The lizards: one starts low on the rock and dashes up it, freezes, and bobs up and down on its arms; the other comes
 // after. They take no notice of the bricks, which never fall near them. The upper one is also what gets out of this
 // picture (src/escape/lizard.js); while it is out, the show has the other alone.
 //
 // How it is made: three draw calls, one material (src/life/nizami.js). The ruin and the ground are one mesh, and the
-// stepped end of the owls' wall that falls is a second, cut along the same crack and painted in the same courses: each wall an
-// outline measured off his walls, cut flat and given its depth, its face painted once on a canvas (his bricks outlined
-// one by one, his eight-pointed stars, the lattice of six-pointed ones, the blue band with its gold scroll, the rock's
-// streaks), the ground a ragged sheet of his sage with fine grass strokes. The owls, the lizards and the loose bricks are
-// one rig, with the puffs of dust (pale round touches): each owl a flat dark brown body with its folded wings (a few
-// long dark streaks down the breast, the coverts spotted, barred long feathers crossed over the tail), a round head with a pale face of two discs in dark rims, yellow eyes and a small hooked beak, two
-// tufts, lids that come down to blink, open wings for flight and a barred tail; each lizard a head, two lengths of body,
-// three of tail and four splayed legs with long-fingered hands. Every form has a fine line round it and no light or
-// shadow is modelled on it, as on the page. Nothing is solid: the toy drives through the ruin. The tallest wall stands
-// 1.2 m, under the frame's rail (1.3 m) and 0.84 m to the left of the picture's middle; the owls come out 0.4 m clear
-// of the frame's left side and fly beside it, never across it. The frame's work allocates nothing; the only objects made while it plays are the few a sound asks for.
+// stepped end of the owls' wall that falls is a second, cut along the same crack and painted in the same courses: each
+// wall an outline measured off his walls, cut flat and given its depth, its face painted once on a canvas (his bricks
+// outlined one by one, his eight-pointed stars, the lattice of six-pointed ones, the blue band with its gold scroll,
+// the rock's streaks), the ground a ragged sheet of his sage with fine grass strokes. The owls, the lizards and the
+// loose bricks are one rig, with the puffs of dust (pale round touches): each owl a flat dark brown body with its
+// folded wings (a few long dark streaks down the breast, the coverts spotted, barred long feathers crossed over the
+// tail), a round head with a face of two discs in its own brown in dark rims, small dark eyes (no glint) and a small
+// hooked beak, two tufts, lids that come down to blink, open wings for flight and a barred tail; each lizard a head,
+// two lengths of body, three of tail and four splayed legs with long-fingered hands. Every form has a fine line round
+// it and no light or shadow is modelled on it, as on the page. Nothing is solid: the toy drives through the ruin. The
+// tallest wall stands 1.2 m, under the frame's rail (1.3 m) and 0.84 m to the left of the picture's middle. The owls
+// come out 0.5 m clear of the frame's sides, a little below its foot, and fly beside it, never across it: low near the
+// ruin, and the owls' wall drawn low enough, that from every camera, the toy's own Low and Inside ones close in front
+// of the picture included, the guard has nothing of them to cut (checked with the toy 1.3 m and 2 m out, across the
+// width of the ruin, arriving and going back). The frame's work allocates nothing; the only objects made while it plays
+// are the few a sound asks for.
 //
 // The sounds all have a source here: the owls' hoots (soft, low, the second owl's a little higher, its long last hoot
 // quavering), the bricks' knocks as they land, one low rumble under the clatter, and the faintest brush of wings as they
 // land and leave (an owl flies all but silently). No tune: nothing is added to say where the picture is from (care rules
 // 5 and 10). With "Reduce motion and flashing" on (read as the show runs), the wingbeats are half as fast and half as
-// deep, the heads turn and the lizards bob at half speed, the long hoot does not quaver, and every sound (the bricks'
+// deep, the heads turn and the lizards bob at half speed, the bricks and the wall's broken end fall and turn at half
+// speed, the long hoot does not quaver, and every sound (the bricks'
 // knocks and the rumble most) is softer and comes in gently; nothing here flashes at any setting. The line on screen is
 // "Two owls are talking."
 //
@@ -109,6 +117,10 @@ const lumpy = (w, peaks, end0, end1, n = 40) => {
 const OWLMAIN = [[0.155, 0], [0.745, 0], [0.745, 0.3], [0.737, 0.345], [0.72, 0.385], [0.697, 0.418], [0.672, 0.44], [0.647, 0.452], [0.625, 0.459], [0.585, 0.462], [0.545, 0.458], [0.5, 0.463], [0.45, 0.461], [0.4, 0.464], [0.35, 0.46], [0.3, 0.463], [0.25, 0.461], [0.215, 0.462], [0.2, 0.455], [0.185, 0.43], [0.165, 0.39], [0.175, 0.335], [0.157, 0.27], [0.17, 0.2], [0.155, 0.12], [0.167, 0.05]];
 const OWLSTEP = [[0, 0], [0.155, 0], [0.167, 0.05], [0.155, 0.12], [0.17, 0.2], [0.157, 0.27], [0.175, 0.335], [0.135, 0.331], [0.108, 0.33], [0.104, 0.3], [0.101, 0.268], [0.075, 0.265], [0.052, 0.264], [0.049, 0.232], [0.046, 0.2], [0.02, 0.199], [0, 0.198]];
 const OWLWALL_AT = [-0.5, 0.45], OWLWALL_YAW = 0.1;
+// (the wall drawn 0.78 times that high, so the owls on it sit low enough that from the toy's own low cameras, close in
+// front of the picture, not a feather of them is ever seen across its canvas)
+const WALL_K = 0.78;
+for (const P of [OWLMAIN, OWLSTEP]) for (const p of P) p[1] *= WALL_K;
 const LATTICE = [[0, 0], [0.42, 0], [0.42, 0.49], [0.405, 0.515], [0.378, 0.51], [0.36, 0.545], [0.33, 0.553], [0.305, 0.59], [0.27, 0.6], [0.25, 0.64], [0, 0.64]];
 const CORAL = [[0, 0], [0.36, 0], [0.36, 0.2], [0.354, 0.262], [0.34, 0.31], [0.322, 0.35], [0.298, 0.38], [0.27, 0.396], [0.24, 0.402], [0.02, 0.402], [0, 0.39]];
 const BATTLE = (w, h) => { const P = [[0, 0], [w, 0], [w, h]]; const n = Math.round(w / 0.068); for (let i = n - 1; i >= 0; i--) { const x0 = w * i / n, x1 = w * (i + 1) / n, m0 = x0 + (x1 - x0) * 0.22, m1 = x0 + (x1 - x0) * 0.78; P.push([x1, h], [m1, h], [m1, h + 0.035], [m0, h + 0.035], [m0, h]); } P.push([0, h]); return P; };
@@ -335,6 +347,7 @@ const LIZ_IDLE = [
 for (const R of [...LIZ_MAIN, ...LIZ_IDLE]) for (const p of R) p[2] *= 0.85;
 const LIZ_PUSH = [[4.4, 0.32], [4.75, 0.32], [8.65, 0.3]], LIZ_PUSH2 = [[6.0, 0.3], [6.35, 0.3]], LIZ_PUSH_IDLE = [[[4.0, 0.3], [4.35, 0.3]], [[5.4, 0.3]]];
 const IDLE_HOOTS = [2.6, 2.95];
+const STEP_LAND = 0.6;      // (the wall's broken end lands this long after the long hoot begins)
 const BLINK = [[3.75, 5.7, 7.95, 9.95], [4.25, 6.0, 8.05, 10.2]], BLINK_IDLE = [[0.8, 4.2, 7.5], [1.2, 5.0, 8.2]];
 const crossed = (a, b, x) => a < x && b >= x;      // (a moment x passed between two clocks)
 const LIZ_S = 0.8, LIZ_STRIDE = 0.05, OWL_S = 1.15;
@@ -442,13 +455,17 @@ lifeFor(92975, {
     this.perch = PERCH.map(p => ({ at: V(p.x, topAt(ow.pts, p.x), 0).applyMatrix4(owM), yaw: ow.yaw + p.yaw }));
     const rk = byKey.rock; this.face = wallM(rk).multiply(new THREE.Matrix4().makeTranslation(0, 0, rk.d / 2 + 0.001)).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
     this.ident = new THREE.Matrix4();
-    // where the owls come out: beside the frame, a little lower than their height in the picture, clear of it
-    const out = (L.hw + L.fw + 0.38) / SCALE, h0 = (L.rail - L.y - 0.02) / SCALE;
-    this.door = [V(-out, h0, 0.14), V(-out - 0.05, h0 + 0.03, 0.18)];
+    // where the owls come out: beside the frame, a little below its foot and half a metre clear of its sides
+    const out = (L.hw + L.fw + 0.5) / SCALE, h0 = (L.rail - L.y - 0.15) / SCALE;
+    // (one out of each side of the frame: the first from the left, the second from the right)
+    this.door = [V(-out, h0, 0.14), V(out + 0.03, h0 + 0.03, 0.16)];
     const pa = this.perch[0].at, pb = this.perch[1].at;
     this.paths = [
-      flight([this.door[0], V(-0.66, 0.84, 0.5), V(-0.52, 0.7, 0.86), V(-0.28, 0.66, 0.76), V(pa.x - 0.02, pa.y + 0.05, pa.z + 0.08), pa], { closed: false }),
-      flight([this.door[1], V(-0.74, 0.92, 0.44), V(-0.24, 0.8, 0.98), V(0.12, 0.7, 0.8), V(pb.x + 0.04, pb.y + 0.06, pb.z + 0.09), pb], { closed: false }),
+      // (each comes down beside the frame, close to the wall and well to the side of the picture, then in low along the
+      // front of the ruin, below the wall's top, and hops up onto it: never in front of the canvas from any camera, the
+      // toy's own low ones included. Going back, each takes the same way backwards.)
+      flight([this.door[0], V(-0.62, 0.6, 0.27), V(-0.62, 0.3, 0.5), V(-0.44, 0.26, 0.55), V(pa.x - 0.08, pa.y - 0.05, pa.z + 0.1), pa], { closed: false }),
+      flight([this.door[1], V(0.62, 0.8, 0.28), V(0.66, 0.46, 0.5), V(0.36, 0.26, 0.54), V(pb.x + 0.08, pb.y - 0.05, pb.z + 0.1), pb], { closed: false }),
     ];
     // the loose bricks: on the owls' wall's top and its steps, two chips at the lattice's broken corner; each falls
     // forward onto the sage, in front of the wall, where the look camera sees it land. And a few that fell long ago.
@@ -459,21 +476,22 @@ lifeFor(92975, {
     const T5 = this.T5 = HOOTS[6][1], top = x => topAt(ow.pts, x);
     fall(0, at(wM, 0.655, top(0.655) + 0.018, 0.008), OWLWALL_YAW + 0.1, HOOTS[2][1] + 0.05, -0.12, 0.55, 0.26, 9, 0.6);
     fall(1, at(wM, 0.705, top(0.705) + 0.016, 0.004), OWLWALL_YAW - 0.3, HOOTS[3][1] + 0.05, -0.26, 0.42, 0.3, 11, -0.4);
-    fall(0, at(wM, 0.14, 0.335 + 0.018, 0.008), OWLWALL_YAW + 0.05, HOOTS[4][1] + 0.05, -0.2, 0.5, 0.3, 10, 1.1);
+    fall(0, at(wM, 0.14, 0.335 * WALL_K + 0.018, 0.008), OWLWALL_YAW + 0.05, HOOTS[4][1] + 0.05, -0.2, 0.5, 0.3, 10, 1.1);
     fall(2, at(laM, 0.39, 0.515 + 0.007, 0.012), 0.2, HOOTS[5][1] + 0.05, 0.12, 0.42, 0.25, 12, 0.3);
     // (on the steps, thrown off as the end gives way)
-    fall(1, at(wM, 0.035, 0.198 + 0.018, 0.006), OWLWALL_YAW - 0.08, T5 + 0.12, -0.24, 0.75, 0.42, 8, -0.7);
-    fall(0, at(wM, 0.04, 0.198 + 0.052, 0.0), OWLWALL_YAW + 0.3, T5 + 0.18, -0.3, 0.68, 0.5, 12, 1.4);
-    fall(0, at(wM, 0.077, 0.265 + 0.018, 0.004), OWLWALL_YAW - 0.25, T5 + 0.24, -0.12, 0.8, 0.45, 7, 2.2);
+    fall(1, at(wM, 0.035, 0.198 * WALL_K + 0.018, 0.006), OWLWALL_YAW - 0.08, T5 + 0.12, -0.24, 0.75, 0.42, 8, -0.7);
+    fall(0, at(wM, 0.04, 0.198 * WALL_K + 0.052, 0.0), OWLWALL_YAW + 0.3, T5 + 0.18, -0.3, 0.68, 0.5, 12, 1.4);
+    fall(0, at(wM, 0.077, 0.265 * WALL_K + 0.018, 0.004), OWLWALL_YAW - 0.25, T5 + 0.24, -0.12, 0.8, 0.45, 7, 2.2);
     fall(2, at(laM, 0.355, 0.545 + 0.007, 0.008), -0.3, T5 + 0.36, 0.16, 0.36, 0.3, 13, 0.9);
     for (const f of F) this.land(f);
     // the puffs of dust: where each big brick lands, and two along the far edge of the fallen end
-    const sd = sp.d, sH = 0.335, SL = this.stepLand = T5 + 0.6;
+    const sd = sp.d, sH = 0.335 * WALL_K;
     const edge = q => V(q, sd, sH + 0.03).applyMatrix4(this.stepBase);
     this.puffs = [];
-    const puff = (p, t, size) => { for (let j = 0; j < 4; j++) { const a = j / 4 * TAU + R() * 0.8; this.puffs.push({ i: rig.add(id[26]), p, t, a, size: size * (0.75 + 0.5 * R()), up: 0.5 + 0.6 * R() }); } };
-    for (const f of F) if (f.geo < 2) puff(f.p1, f.t + f.t1, 0.017);
-    puff(edge(0.04), SL, 0.024); puff(edge(0.13), SL + 0.03, 0.024);
+    // (t0, dt: what it is that lands begins to fall at t0 and lands dt later, on its own clock: twice as long with Reduce motion)
+    const puff = (p, t0, dt, size) => { for (let j = 0; j < 4; j++) { const a = j / 4 * TAU + R() * 0.8; this.puffs.push({ i: rig.add(id[26]), p, t0, dt, a, size: size * (0.75 + 0.5 * R()), up: 0.5 + 0.6 * R() }); } };
+    for (const f of F) if (f.geo < 2) puff(f.p1, f.t, f.t1, 0.017);
+    puff(edge(0.04), T5, STEP_LAND, 0.024); puff(edge(0.13), T5, STEP_LAND + 0.03, 0.024);
     this.camL = V(); this.invS = new THREE.Matrix4();
     // (lying at the walls' feet from long ago)
     this.lying = [[3, -0.62, 0.36, 0.6], [3, 0.3, 0.5, 1.3], [3, -0.82, 0.48, 2.0], [3, 0.6, 0.58, 0.9]].map(([geo, u, o, yaw]) => ({ i: rig.add(id[22 + geo]), u, o, yaw }));
@@ -524,7 +542,7 @@ lifeFor(92975, {
     U.uT.value = t; W.uT.value = t;
     U.uGone.value = ret ? sm(r, 0.55, 1.9) : 0; W.uGone.value = U.uGone.value;
     // ---- the owls
-    if (ret && !this.back0) this.back0 = this.op.map((P, k) => ({ x: P.x, y: P.y, z: P.z, yaw: P.yaw, on: t >= OWL_T[k].show }));
+    if (ret && !this.back0) this.back0 = this.op.map((P, k) => { const o = OWL_T[k]; return { yaw: P.yaw, on: t >= o.show, s0: t >= o.land ? 1 : t < o.go ? 0 : ease.inOut(ramp(t, o.go, o.land)) }; });
     for (let k = 0; k < 2; k++) {
       const P = this.op[k];
       if (ret) this.owlHome(L, k, t, r, P, calm); else this.owlAt(L, k, t, P, calm);
@@ -541,8 +559,8 @@ lifeFor(92975, {
       poseLizard(this.rig, this.lz[k], P, this.face);
     }
     // ---- the bricks
-    for (const f of this.falls) this.brickAt(f, t);
-    this.stepAt(t);
+    for (const f of this.falls) this.brickAt(f, t, calm);
+    this.stepAt(t, calm);
     this.puffsAt(L, t, calm);
     this.sounds(L, t, ret, calm);
     if (!ret && !L.quiet && !this.told && t > 4.5) { this.told = true; L.k.say('Two owls are talking.', 3); }
@@ -559,7 +577,7 @@ lifeFor(92975, {
     const beat = calm ? 1.7 : 3.4, deep = calm ? 0.45 : 0.75;
     if (t < o.land) {
       // in the air: it comes out of the side of the frame already flying (the paint soaking into it as it comes), flies
-      // its way down and round, gliding in the middle, and flares to land, its wings up and forward, its body upright
+      // down beside the frame, then in low, gliding on near-level wings, and hops up to land, its body upright
       const s = t < o.go ? 0 : ease.inOut(ramp(t, o.go, o.land)), q = ramp(t, o.go, o.land);
       fl.at(s, this.v); fl.dir(Math.min(0.999, Math.max(0.001, s)), this.v2);
       P.x = this.v.x; P.y = this.v.y; P.z = this.v.z;
@@ -567,9 +585,10 @@ lifeFor(92975, {
       const cruise = sm(t, o.go, o.go + 0.25) * (1 - sm(q, 0.78, 0.96));
       P.pitch = 1.05 * cruise - 0.25 * sm(q, 0.8, 0.97);
       P.headPitch = -P.pitch * 0.85;
-      const glide = hump(q, 0.3, 0.72);
-      P.flap = deep * (1 - 0.8 * glide) * Math.sin((t - o.show) * beat * TAU);
-      P.wing = 0.2 * glide + 0.75 * sm(q, 0.82, 0.98);
+      const low = sm(q, 0.4, 0.6);
+      // (the last of it a glide and a hop, the wings held level: nothing of it rises toward the picture)
+      P.flap = deep * (1 - 0.75 * low) * (1 - sm(q, 0.78, 0.92)) * Math.sin((t - o.show) * beat * TAU);
+      P.wing = 0.1 * low * (1 - sm(q, 0.85, 0.98));
       P.fold = 0;
     } else {
       // on the wall: the landing's give, the wings folded away, settling
@@ -580,7 +599,7 @@ lifeFor(92975, {
       P.yaw = yawIn + wrap(yawPerch - yawIn) * sm(tl, 0, 0.35);
       P.pitch = -0.25 * (1 - sm(tl, 0, 0.3)) + 0.06 * hump(tl, 0.15, 0.5);
       P.bob = -0.012 * hump(tl, 0, 0.3);
-      P.fold = sm(tl, 0.05, 0.42); P.wing = 0.75 * (1 - P.fold) + 0.2 * hump(tl, 0.05, 0.4);
+      P.fold = sm(tl, 0, 0.3); P.wing = 0;
       P.roll = 0.05 * Math.sin(tl * 9) * Math.exp(-tl * 3) * (calm ? 0.5 : 1);
       P.puff = 0.6 * hump(tl, 0.45, 0.95);
       this.perched(L, k, t, P, calm);
@@ -617,22 +636,20 @@ lifeFor(92975, {
   },
   // the turn of an owl's head to look up at the picture's middle, over its shoulder
   picYaw(k, P) { const dx = 0 - P.x, dz = 0 - P.z, ang = wrap(Math.atan2(dx, dz) - P.yaw); return k === 0 ? Math.abs(ang) : -Math.abs(ang); },
-  // Going back: from wherever it is, up and away to the side of the frame, soaking away as it reaches it.
+  // Going back: the way it came, backwards, from wherever it has got to: off the wall, out low along the front of the
+  // ruin to its side, up beside the frame, and into it, soaking away as it reaches it.
   owlHome(L, k, t0, r, P, calm) {
-    const b = this.back0[k], D = this.door[k];
+    const b = this.back0[k], fl = this.paths[k];
     if (!b.on) { P.show = false; P.gone = 1; return; }
-    P.show = true; P.s = OWL_S; const T = calm ? 1.6 : 1.3, q = clamp01(r / T), s = ease.inOut(q);
-    // a cubic from where it was, up and out, round to the door
-    const p0x = b.x, p0y = b.y, p0z = b.z, p1x = b.x, p1y = b.y + 0.3, p1z = b.z + 0.22, p2x = D.x + 0.12, p2y = D.y - 0.12, p2z = D.z + 0.3;
-    const u = 1 - s, w0 = u * u * u, w1 = 3 * u * u * s, w2 = 3 * u * s * s, w3 = s * s * s;
-    P.x = w0 * p0x + w1 * p1x + w2 * p2x + w3 * D.x; P.y = w0 * p0y + w1 * p1y + w2 * p2y + w3 * D.y; P.z = w0 * p0z + w1 * p1z + w2 * p2z + w3 * D.z;
-    const s2 = Math.min(1, s + 0.02), u2 = 1 - s2;
-    const nx = u2 * u2 * u2 * p0x + 3 * u2 * u2 * s2 * p1x + 3 * u2 * s2 * s2 * p2x + s2 * s2 * s2 * D.x, nz = u2 * u2 * u2 * p0z + 3 * u2 * u2 * s2 * p1z + 3 * u2 * s2 * s2 * p2z + s2 * s2 * s2 * D.z;
-    const head = Math.atan2(nx - P.x, nz - P.z);
+    P.show = true; P.s = OWL_S; const T = (calm ? 1.6 : 1.3) * Math.max(0.35, b.s0), q = clamp01(r / T), s = b.s0 * (1 - ease.inOut(q));
+    fl.at(s, this.v); fl.dir(Math.min(0.999, Math.max(0.001, s)), this.v2);
+    P.x = this.v.x; P.y = this.v.y; P.z = this.v.z;
+    const head = Math.atan2(-this.v2.x, -this.v2.z);
     P.yaw = b.yaw + wrap(head - b.yaw) * sm(q, 0, 0.2);
-    P.pitch = 0.95 * sm(q, 0.05, 0.25); P.headPitch = -P.pitch * 0.85; P.headYaw = 0; P.headRoll = 0; P.puff = 0; P.blink = 0; P.tail = 0; P.bob = 0; P.roll = 0; P.lean = 0;
-    P.fold = 1 - sm(q, 0, 0.15); P.wing = 0.2; P.flap = (calm ? 0.45 : 0.75) * Math.sin(r * (calm ? 1.7 : 3.4) * TAU);
-    P.gone = sm(q, 0.62, 0.98);
+    const low = sm(s, 0.4, 0.6);
+    P.pitch = 0.95 * sm(q, 0.05, 0.25) * (1 - sm(s, 0.82, 0.95)); P.headPitch = -P.pitch * 0.85; P.headYaw = 0; P.headRoll = 0; P.puff = 0; P.blink = 0; P.tail = 0; P.bob = 0; P.roll = 0; P.lean = 0;
+    P.fold = b.s0 < 1 ? 0 : 1 - sm(q, 0, 0.12); P.wing = 0; P.flap = (calm ? 0.45 : 0.75) * (1 - 0.75 * low) * (1 - sm(s, 0.78, 0.92)) * Math.sin(r * (calm ? 1.7 : 3.4) * TAU);
+    P.gone = sm(q, 0.5, 0.82);      // (gone before it reaches the frame's side)
   },
 
   // A lizard on the rock: where it is by its route (a dash from each point to the next), its push-ups, its head.
@@ -657,9 +674,10 @@ lifeFor(92975, {
   },
 
   // A loose brick: still in its place until it goes; in the air; one bounce; lying.
-  brickAt(f, t) {
+  // (Reduce motion: on a clock half as fast, so it falls and turns at half the speed)
+  brickAt(f, t, calm) {
     const rig = this.rig, Q = this.Q, v = this.v;
-    const s = t - f.t;
+    const s = (t - f.t) * (calm ? 0.5 : 1);
     if (s <= 0) { Q.copy(f.q0); v.copy(f.from); }
     else if (s < f.t1) { v.set(f.from.x + f.v.x * s, f.from.y + f.v.y * s - 0.5 * GRAV * s * s, f.from.z + f.v.z * s); Q.setFromAxisAngle(f.axis, f.spin * s).multiply(f.q0); }
     else if (s < f.t1 + f.t2) { const b = s - f.t1, k = b / f.t2; v.lerpVectors(f.p1, f.rest, k); v.y += f.vl * b - 0.5 * GRAV * b * b; Q.slerpQuaternions(f.q1, f.qr, ease.out(k)); }
@@ -669,8 +687,8 @@ lifeFor(92975, {
 
   // The broken end of the owls' wall at the long hoot: a jolt as the crack opens, then it tips forward over the foot of its
   // face, faster and faster, lands flat on the ground with a small bounce, and slides a little.
-  stepAt(t) {
-    const s = t - this.T5, M = this.step.matrix, Q = this.Q;
+  stepAt(t, calm) {
+    const s = (t - this.T5) * (calm ? 0.5 : 1), M = this.step.matrix, Q = this.Q;
     let th = 0, drop = 0, slide = 0;
     if (s > 0) {
       drop = 0.012 * sm(s, 0, 0.15);
@@ -689,7 +707,7 @@ lifeFor(92975, {
     this.invS.copy(st.matrixWorld).invert(); cam.copy(L.k.G.camera.position).applyMatrix4(this.invS);
     const life = calm ? 1.1 : 0.8;
     for (const q of this.puffs) {
-      const s = t - q.t;
+      const s = t - (q.t0 + q.dt * (calm ? 2 : 1));
       if (s <= 0 || s >= life) { rig.show(q.i, false); continue; }
       rig.show(q.i, true);
       const k = s / life, e = ease.out(k), r = 0.015 + 0.05 * e;
@@ -707,9 +725,10 @@ lifeFor(92975, {
     const soft = calm ? 0.6 : 1;
     for (const o of OWL_T) { if (crossed(was, t, o.land - 0.05)) noise(v, 0, { d: 0.28, vol: 0.005 * soft, lp: 900, hp: 180, attack: 0.06 }); }
     for (const [who, at, d, loud] of HOOTS) if (crossed(was, t, at)) this.hoot(v, who, d, loud, calm);
-    for (const f of this.falls) { if (crossed(was, t, f.t + f.t1)) this.knock(v, f, 1, calm); if (crossed(was, t, f.t + f.t1 + f.t2)) this.knock(v, f, 0.4, calm); }
+    const kk = calm ? 2 : 1;
+    for (const f of this.falls) { if (crossed(was, t, f.t + f.t1 * kk)) this.knock(v, f, 1, calm); if (crossed(was, t, f.t + (f.t1 + f.t2) * kk)) this.knock(v, f, 0.4, calm); }
     if (crossed(was, t, this.T5 + 0.12)) noise(v, 0, { d: 0.9, vol: 0.016 * soft, lp: 240, attack: calm ? 0.25 : 0.12 });
-    if (crossed(was, t, this.stepLand)) { noise(v, 0, { d: 0.5, vol: 0.022 * soft, lp: 420, attack: calm ? 0.08 : 0.01 }); noise(v, 0, { d: 0.08, vol: 0.02 * soft, bp: 1400, q: 1.2, attack: calm ? 0.02 : 0.003 }); }
+    if (crossed(was, t, this.T5 + STEP_LAND * kk)) { noise(v, 0, { d: 0.5, vol: 0.022 * soft, lp: 420, attack: calm ? 0.08 : 0.01 }); noise(v, 0, { d: 0.08, vol: 0.02 * soft, bp: 1400, q: 1.2, attack: calm ? 0.02 : 0.003 }); }
     if (t > IDLE0) {
       const q = (t - IDLE0) % IDLE, qw = q - (t - was);
       if (crossed(qw, q, 1.45)) this.hoot(v, 0, 0.36, 0.6, calm);

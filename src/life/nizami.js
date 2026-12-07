@@ -86,12 +86,11 @@ export function creatures() {
     const lin = (x0, y0, x1, y1, stops) => { const gr = g.createLinearGradient(x0, y0, x1, y1); for (const [o, c] of stops) gr.addColorStop(o, c); return gr; };
     const line = (w = 3.2, c = INK) => { g.strokeStyle = c; g.lineWidth = w; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(); };
     cell(NC.solid, () => { g.fillStyle = '#fff'; g.fillRect(0, 0, CW, CH); });
-    // a breast feather: his owls' breasts are a pale mauve with fine dark streaks; the feather's edge is only a faint line
+    // a breast feather: the colour of the breast under it, with only a soft darker streak (his owls' breasts are plain)
     cell(NC.breast, () => {
       const path = () => { g.beginPath(); g.moveTo(40, 254); g.bezierCurveTo(10, 190, 8, 80, 24, 40); g.bezierCurveTo(40, 4, 88, 4, 104, 40); g.bezierCurveTo(120, 80, 118, 190, 88, 254); g.closePath(); };
-      path(); g.fillStyle = '#8c7069'; g.fill();
-      g.beginPath(); g.moveTo(64, 236); g.bezierCurveTo(54, 170, 54, 110, 64, 50); g.bezierCurveTo(74, 110, 74, 170, 64, 236); g.closePath(); g.fillStyle = '#3a2523'; g.fill();
-      path(); line(1.6, 'rgba(60,40,36,0.25)');
+      path(); g.fillStyle = '#84675f'; g.fill();
+      g.beginPath(); g.moveTo(64, 226); g.bezierCurveTo(59, 170, 59, 110, 64, 66); g.bezierCurveTo(69, 110, 69, 170, 64, 226); g.closePath(); g.fillStyle = '#6a4d46'; g.fill();
     });
     // a wing covert: warm brown with two pale round spots, as owls' wings are spotted
     cell(NC.covert, () => {
@@ -128,13 +127,12 @@ export function creatures() {
       g.restore();
       g.beginPath(); g.arc(cx, cy, 57, 0, TAU); line(6, '#3e2a27');
     });
-    // an eye: a dark ring, a pale yellow iris, a black pupil, the smallest glint
+    // an eye: small and dark, as his owls' are: a fine dark ring, a dark brown iris, a black pupil, no glint
     cell(NC.eye, () => {
       const cx = 64, cy = 128;
-      g.beginPath(); g.arc(cx, cy, 60, 0, TAU); g.fillStyle = '#21150f'; g.fill();
-      g.beginPath(); g.arc(cx, cy, 50, 0, TAU); g.fillStyle = (() => { const r = g.createRadialGradient(cx, cy, 10, cx, cy, 50); r.addColorStop(0, '#f0dc8a'); r.addColorStop(1, '#d9b955'); return r; })(); g.fill();
-      g.beginPath(); g.arc(cx, cy, 25, 0, TAU); g.fillStyle = '#140c09'; g.fill();
-      g.beginPath(); g.arc(cx - 11, cy - 12, 6, 0, TAU); g.fillStyle = '#fff6e0'; g.fill();
+      g.beginPath(); g.arc(cx, cy, 60, 0, TAU); g.fillStyle = '#1c120d'; g.fill();
+      g.beginPath(); g.arc(cx, cy, 50, 0, TAU); g.fillStyle = '#3d281c'; g.fill();
+      g.beginPath(); g.arc(cx, cy, 30, 0, TAU); g.fillStyle = '#110a07'; g.fill();
     });
     // a small feather of the crown and back: mauve-brown, three pale specks
     cell(NC.crown, () => {
@@ -202,10 +200,10 @@ export function boxInk(G, sx, sy, sz, col, { hull = 0.0024, at = null, ink = new
 const SOLID_U = (0 + 0.035 + 0.5 * 0.93) / 8, SOLID_V = 1 - 1 / 2 + (0.012 + 0.5 * 0.976) / 2;
 
 // ------------------------------------------------------------------ the owl --
-// Measured off his two owls on the broken wall: small, round-headed, a little taller than a hand; a mauve-brown body
-// streaked down the breast, the wings spotted, pale round faces with a dark rim and big round eyes, two small tufts.
+// Measured off his two owls on the broken wall: small, round-headed, a little taller than a hand; a dark brown body
+// streaked down the breast, the wings spotted, round faces of their own brown in a dark rim, small dark eyes, two small tufts.
 // Its frame: y up, z the way it faces, the origin on the perch between its feet. About 0.22 m to the crown.
-export const OWL = { neck: [0, 0.142, -0.004], tail: [0, 0.03, -0.03], shoulder: [0.034, 0.112, -0.004], eye: [0.0185, 0.038, 0.0352], eyeR: 0.0108 };
+export const OWL = { neck: [0, 0.142, -0.004], tail: [0, 0.03, -0.03], shoulder: [0.034, 0.112, -0.004], eye: [0.0185, 0.038, 0.0352], eyeR: 0.0086 };
 // A point on the body: h above the perch, phi round from the front (to the owl's left, +x, positive).
 const BODY = [[0.006, 0.016, 0.012, 0.014], [0.024, 0.04, 0.033, 0.041], [0.05, 0.052, 0.041, 0.052], [0.08, 0.055, 0.045, 0.051], [0.108, 0.05, 0.042, 0.045], [0.13, 0.043, 0.037, 0.037], [0.148, 0.034, 0.03, 0.03]];      // [h, rx, back, front]
 function bodyAt(h, phi, p, n) {
@@ -218,7 +216,7 @@ function bodyAt(h, phi, p, n) {
 }
 export function owlGeos(c, { seed = 1, tone = 1, soak = 0, grp = 1 } = {}) {
   let s = seed * 7919 + 17; const R = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-  const K = { mauve: c('#6a4f4c'), breast: c('#86695f'), back: c('#4f3937'), belly: c('#9c8276'), face: c('#bba395'), beak: c('#8e8781'), ink: new THREE.Color(INK), one: new THREE.Color(1, 1, 1), brow: c('#e0d0c2') };
+  const K = { mauve: c('#6a4f4c'), breast: c('#86695f'), back: c('#4f3937'), belly: c('#9c8276'), face: c('#a08676'), beak: c('#8e8781'), ink: new THREE.Color(INK), one: new THREE.Color(1, 1, 1) };
   if (tone !== 1) for (const k of ['mauve', 'breast', 'back', 'belly', 'face']) K[k].multiplyScalar(tone);
   const mix = (a, b, k, into) => into.copy(a).lerp(b, clamp(k, 0, 1)), tmp = new THREE.Color(), p = V(), n = V(), q = V();
   const LINE = 0.0026, out = {};
@@ -259,7 +257,7 @@ export function owlGeos(c, { seed = 1, tone = 1, soak = 0, grp = 1 } = {}) {
     for (const side of [-1, 1]) ribbon(G, [V(side * 0.016, 0.003, 0.004), V(side * 0.0175, 0.003, 0.03)], 0.0115, V(0, 1, 0), NC.talon, K.one);
     out.body = soakAt(G.geo(), soak, grp); }
 
-  // ---- the head: round, a pale face of two discs with dark rims, the eyes, a pale brow, a small hooked beak, two tufts
+  // ---- the head: round, a face of two discs in its own brown with dark rims, small dark eyes, a small hooked beak, two tufts
   { const G = new Ink(), y0 = 0.035;
     loft(G, [{ z: -0.043, y: y0, rx: 0.014, ry: 0.013 }, { z: -0.032, y: y0, rx: 0.036, ry: 0.034, rb: 0.033 }, { z: -0.012, y: y0, rx: 0.047, ry: 0.043, rb: 0.04 }, { z: 0.01, y: y0, rx: 0.047, ry: 0.042, rb: 0.038 }, { z: 0.025, y: y0, rx: 0.04, ry: 0.035, rb: 0.031 }, { z: 0.034, y: y0, rx: 0.028, ry: 0.024, rb: 0.02 }], 16, (P, N, into) => {
       mix(K.mauve, K.back, sm((N.y - 0.2) / 0.7) * 0.6, into).lerp(K.face, sm((N.z - 0.45) / 0.4) * 0.8);
@@ -274,11 +272,9 @@ export function owlGeos(c, { seed = 1, tone = 1, soak = 0, grp = 1 } = {}) {
     }
     for (const side of [-1, 1]) {
       const fn = V(side * 0.36, 0.06, 1).normalize(), fc = V(side * 0.0195, y0 + 0.002, 0.029);
-      ribbon(G, [fc.clone().add(V(0, -0.0215, 0)), fc.clone().add(V(0, 0.0215, 0))], 0.0215, fn, NC.face, K.one, { v: [0.25, 0.75], lift: 0.002 });
+      ribbon(G, [fc.clone().add(V(0, -0.0215, 0)), fc.clone().add(V(0, 0.0215, 0))], 0.0215, fn, NC.face, new THREE.Color(0.8, 0.72, 0.68), { v: [0.25, 0.75], lift: 0.002 });      // (his face is the owl's own brown, a little paler)
       const ec = V(OWL.eye[0] * side, OWL.eye[1], OWL.eye[2]), en = V(side * 0.3, 0.05, 1).normalize();
       ribbon(G, [ec.clone().add(V(0, -OWL.eyeR, 0)), ec.clone().add(V(0, OWL.eyeR, 0))], OWL.eyeR, en, NC.eye, K.one, { v: [0.25, 0.75], lift: 0.0015 });
-      // the pale brow, over the eye and down to the beak
-      stroke(G, V(side * 0.034, y0 + 0.016, 0.027), V(side * 0.003, y0 + 0.005, 0.038), 0.007, V(side * 0.2, 0.3, 1).normalize(), K.brow, {});
       // a small tuft, up and out
       const tr = V(side * 0.027, y0 + 0.036, -0.002), tt = tr.clone().add(V(side * 0.012, 0.022, -0.004));
       ribbon(G, [tr, V().lerpVectors(tr, tt, 0.5), tt], [0.0065, 0.006, 0.003], V(side * 0.3, 0.1, 1).normalize(), NC.tuft, toned());
