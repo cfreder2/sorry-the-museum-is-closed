@@ -332,12 +332,12 @@ const WATER_FRAG = /* glsl */`
   // its edge: the sides and the near edge are the ends of his strokes, the near rows shorter, ragged
   // its outline: no rectangle. Straight along the wall (the far shore), then the sides swing in and out and round into
   // the near edge (a rounded, lobed end, no corners), and every edge is the ends of his strokes
-  float ue = ${WATER_U.toFixed(2)} * (1.0 + 0.16 * (wn(vec2(st.y * 1.5, 2.0)) - 0.5)) + 0.03 * (wn(vec2(st.y * 9.0, 7.0)) - 0.5) - 0.01 * hr;
-  float oe = ${(WATER_O - 0.04).toFixed(2)} - 0.22 * wn(vec2(st.x * 1.6, 5.0)) - 0.025 * wn(vec2(st.x * 9.0, 3.0));
+  float ue = ${WATER_U.toFixed(2)} * (1.0 + 0.35 * (wn(vec2(st.y * 1.5, 2.0)) - 0.5)) + 0.03 * (wn(vec2(st.y * 9.0, 7.0)) - 0.5) - 0.01 * hr;
+  float oe = ${(WATER_O - 0.04).toFixed(2)} - 0.35 * wn(vec2(st.x * 1.0, 5.0)) - 0.025 * wn(vec2(st.x * 9.0, 3.0));
   oe = mix(oe, -0.05, uTake) + 0.1 * uTake * (hr - 0.5);
   float y0 = 0.3 * oe, ny = max(st.y - y0, 0.0) / max(oe - y0, 0.05), nx = abs(st.x) / ue;
   float qd = pow(pow(nx, 2.4) + pow(ny, 2.2), 1.0 / 2.3);
-  float de = min((1.0 - qd) * min(ue, max(oe - y0, 0.05)) * 0.7, st.y + 0.03) + (tx.a - 0.62) * 0.035;
+  float de = min((1.0 - qd) * min(ue, max(oe - y0, 0.05)) * 0.7, st.y + 0.03) + (tx.a - 0.62) * 0.07;
   float alpha = smoothstep(0.0, 0.07, de) * laid;
   // his colour: the grey-green of dusk going to the blue of night; the sky's light on the far water, darker near
   vec3 c = mix(cMean, tx.rgb, 0.28) * uDim;      // (his water is a thin, nearly even wash: the sweeps only just show)
@@ -358,7 +358,7 @@ const WATER_FRAG = /* glsl */`
     float wid = 0.006 + 0.005 * wh1(rw * 3.1 + float(i));
     float wob = 0.0025 * sin(a * 30.0 + tt * 1.6 + float(i) * 1.7);
     float s = pr * (1.0 - smoothstep(wid * 0.5, wid, abs(b - wob))) * exp(-pow((a - cc) / len, 2.0) * 1.6) * smoothstep(-0.015, 0.01, a);
-    gold += (Lt.w < 0.0 ? cRed : cGold) * s * k * 0.72;
+    gold += (Lt.w < 0.0 ? cRed : cGold) * s * k * 0.55;
   }
   // the moon on the water: his level touches of orange across the line from its foot to the eye, thinning as they come
   float mk = uMoon.z * uMoon.w;
