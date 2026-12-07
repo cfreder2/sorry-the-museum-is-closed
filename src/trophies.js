@@ -202,7 +202,7 @@ export class Trophies {
       const ico = document.createElement('span'); ico.className = 'ico'; ico.innerHTML = t.tier === 'platinum' ? KEYICON : CUP;
       const body = document.createElement('div'); body.className = 'b';
       const n = document.createElement('b'); n.textContent = secret ? 'Hidden trophy' : t.name;
-      const d = document.createElement('span'); d.className = 'd'; d.textContent = secret ? 'Keep exploring. Not everything is in a gallery.' : t.desc;
+      const d = document.createElement('span'); d.className = 'd'; d.textContent = secret ? 'Not everything is in a gallery.' : t.desc;
       const meta = document.createElement('span'); meta.className = 'm';
       meta.textContent = TIERS[t.tier].name + (got ? ' · earned ' + new Date(got).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
       body.append(n, d);

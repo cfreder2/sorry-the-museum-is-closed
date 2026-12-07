@@ -247,7 +247,7 @@ feature({
       // They turn to watch: each mask's face follows the toy, as far as a neck would let it.
       for (const s of M.stands) { if (!s.mask) continue; let want = Math.atan2(p.x - s.x, p.z - s.z) - s.rest; want = Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(want), Math.cos(want)))); const cur = s.head.rotation.y - s.rest;
         s.head.rotation.y = s.rest + cur + (want - cur) * Math.min(1, dt * 2.5); s.head.rotation.x = Math.max(-0.4, Math.min(0.25, Math.atan2(1.24 - (p.y - M.y), Math.hypot(p.x - s.x, p.z - s.z)) * 0.6)); }
-      if (k.G.roomId === M.room.id) k.once('masks103', M.state === 'home' ? 'Four masks, each back where it belongs.' : 'Four stands, three masks. They watch you. The fourth has gone missing.', 6);
+      if (k.G.roomId === M.room.id) k.once('masks103', M.state === 'home' ? 'Four masks, all home.' : 'Four stands, three masks.', 6);
     }
     if (M.state === 'lost') {
       if (k.close(M.lost, 0.45, 0.6)) {
@@ -372,7 +372,7 @@ feature({
     F.from = { x: a.x + a.nx * 0.12, y: a.y - a.h / 2 - (a.frame || 0.08) - 0.04, z: a.z + a.nz * 0.12 };      // from under the frame, never across the picture
     F.to = this.spot(k, a.x + a.nx * 1.4, a.z + a.nz * 1.4, 0.2, 1.0) || { x: a.x + a.nx * 1.2, z: a.z + a.nz * 1.2 };
     F.to.y = F.y + 0.035; F.g.visible = true;
-    k.say('Something silver dropped from under the frame. It is flapping about on the floor.', 2.2, 6);
+    k.say('Something silver is flapping on the floor.', 2.2, 6);
   },
   active(k) { const F = this.F; return !!F && (F.sea > 0 || F.state !== 'net' && F.state !== 'caught' && k.inRoom(F.room.id, 4)); },
   update(dt, k) {
@@ -393,7 +393,7 @@ feature({
     F.g.position.set(F.x, F.y + 0.035 + Math.max(0, Math.sin(this.t * 9)) * 0.03, F.z); F.g.rotation.x = Math.sin(this.t * 13) * 0.6; F.tail.rotation.y = Math.sin(this.t * 20) * 0.5;
     if (Math.random() < dt * 1.2) k.sound.tick(0.03 * gain(k, F.x, F.z, 10), 1500, 0.03);
     if (!k.close({ x: F.x, y: F.y, z: F.z }, F.hops >= 4 ? 0.35 : 0.85, 0.6)) return;
-    if (F.hops >= 4) { F.state = 'caught'; F.g.visible = false; k.synth.noise(0.5, { vol: 0.06, lp: 2500 }); k.callout('CAUGHT IT'); k.find('herring161'); k.say('One herring, returned to the North Atlantic (by way of the conservation studio).', 0.4, 6); return; }
+    if (F.hops >= 4) { F.state = 'caught'; F.g.visible = false; k.synth.noise(0.5, { vol: 0.06, lp: 2500 }); k.callout('CAUGHT IT'); k.find('herring161'); k.say('One herring, back to the North Atlantic.', 0.4, 6); return; }
     const away = Math.atan2(F.z - p.z, F.x - p.x), to = this.spot(k, F.x + Math.cos(away) * 1.8, F.z + Math.sin(away) * 1.8, 0, 0.9) || this.spot(k, F.x, F.z, 1.4, 2.6);
     if (to) { F.hops++; F.state = 'hop'; F.t = 0; F.from = { x: F.x, y: F.y + 0.035, z: F.z }; F.to = { ...to, y: F.y + 0.035 }; k.sound.tick(0.06, 1800, 0.04); }
   },

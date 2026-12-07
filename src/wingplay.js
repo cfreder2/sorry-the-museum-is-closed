@@ -438,7 +438,7 @@ feature({
   },
   close(k) { if (!this.on) return; this.on = false; this.el.hidden = true; k.resume(); },
   active(k) { return !!this.room && k.inRoom('MW1-ed10', 2); },
-  update(dt, k) { if (k.close(this.at, 4, 1.5)) k.once('restoration', 'The restoration the signs promised: a painting on an easel, half of it still under old varnish.', 5); },
+  update(dt, k) { if (k.close(this.at, 4, 1.5)) k.once('restoration', 'A painting on an easel, half under old varnish.', 5); },
   spots() { return this.at ? [{ kind: 'secret', id: 'restoration', name: 'The restoration (Ryan Learning Center)', ...this.at }] : []; },
   reset() { if (this.var) this._varnish(); },
 });

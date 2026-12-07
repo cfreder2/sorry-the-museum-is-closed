@@ -300,7 +300,7 @@ export class Heist {
   // The button is pressed: say what the job is, and wait for a yes.
   brief(c) {
     const p = this._pick(c);
-    if (!p) { this.ui.say('The console hums, and thinks better of it. No gallery will do tonight.', 0, 5); return false; }
+    if (!p) { this.ui.say('No heist tonight.', 0, 5); return false; }
     this.pending = { ...p, console: c };
     this._card(p);
     $('heistBrief').hidden = false; this.briefing = true;
@@ -339,7 +339,7 @@ export class Heist {
       const q = this._pick(c); p = q ? { ...q, console: c } : null;
     }
     this.attempts++; this.avoid = null; this._save();
-    if (!set || !p) { this.ui.say('The lasers would not come on. Try the button again.', 0, 5); return; }
+    if (!set || !p) { this.ui.say('The lasers would not come on.', 0, 5); return; }
     this.seed = seed; this.target = p.r; this.door = door; this.art = p.art; this.console = c; this.route0 = p.rt; this.lv = p.level; this.kind = v ? v.kind : 'car';
     this.par = p.par; this.limit = p.par.total; this.left = this.limit; this.elapsed = 0; this.trips = 0; this.now = 0; this.safeUntil = 0; this.dim = 0;
     this.inRoom = 0; this.grabAt = -1; this.leftRoom = -1; this.tick = 11; this.gateBox = null;
@@ -457,7 +457,7 @@ export class Heist {
     v.vel.multiplyScalar(0.12); if (typeof v.speed === 'number') v.speed *= 0.12;      // it pulls up to take it: nobody coasts on into the new beams
     this.ui.callout('GOT IT'); G.sound.perfect();
     const P = this.par;
-    this.ui.say(`${clock(this.left)} left to get it to the button; par for the way back is ${clock(P.leave + P.back)}. The beams have moved.`, 0.6, 8);
+    this.ui.say('The beams have moved.', 0.6, 8);
     this._goal(); this._tell('grab');
   }
 
@@ -476,7 +476,7 @@ export class Heist {
     this._alarm();
     this.ui.callout('ALARM!');
     // (Once it is all over and the dumpster has had its say: what that was, if it was a hurdle driven into.)
-    if (this.lastTrip && this.lastTrip.hop && v.kind === 'car') this.ui.say(`That was a hurdle: a low beam with nothing over it. ${matchMedia('(pointer: coarse)').matches ? 'JUMP' : 'Space'} hops one. A tap will do.`, 15, 7);
+    if (this.lastTrip && this.lastTrip.hop && v.kind === 'car') this.ui.say('That was a hurdle.', 15, 7);
     $('heist').classList.remove('last'); $('heist').classList.add('caught');
     G.mapMarks = []; if (G.nav && G.nav.clear) try { G.nav.clear(); } catch { /* the map is somebody else's */ }
   }
@@ -500,7 +500,7 @@ export class Heist {
   }
   _finishCaught(say) {
     this._tell('lose', { why: 'caught' });
-    if (say) this.ui.say('Caged. The heist is off; it cost you nothing else. The button will be there when you are.', 0.5, 7);      // (otherwise the dumpster has the last word: src/guards.js)
+    if (say) this.ui.say('Caged. The heist is off.', 0.5, 7);      // (otherwise the dumpster has the last word: src/guards.js)
     this._end();
   }
   _alarm() {
@@ -519,19 +519,19 @@ export class Heist {
     if (paid) { if (P.earn) P.earn(pay); else P.spend(-pay); }
     this._save(); this._tell('win', { rank, ghost: rank === RANKS[0][1], left: +this.left.toFixed(1), pay: paid ? pay : 0 });
     this.ui.callout(`HEIST COMPLETE\n${rank}${paid ? `\n+${pay} CHIPS` : ''}`); G.sound.finish();
-    this.ui.say(`“${this.art.work.t}”, out of ${roomName(this.target)} in ${clock(time)}, with ${clock(this.left)} still on the clock and not a beam touched.${record && was ? ' A new best for that room.' : ''}${paid ? ` The job pays ${pay} chips.` : ''} The copy goes in the lost property box.`, 1.2, 10);
+    this.ui.say(`“${this.art.work.t}”, out in ${clock(time)}, not a beam touched.${record && was ? ' A new best for that room.' : ''}`, 1.2, 10);
     this._end();
   }
   _lose(why) {
     this.retry = null; this._save();                 // (the clock ran out: that room has had its chance)
     this._tell('lose', { why });
     this.ui.callout('THE HEIST IS OFF');
-    this.ui.say('The clock ran out. The lasers go dark, the copy goes back on its plinth, and the guards never knew.', 0.8, 9);
+    this.ui.say('The clock ran out.', 0.8, 9);
     this.G.sound.bump(2);
     this._end();
   }
   // Walk away from it: from the pause menu, or because the game itself is ending.
-  abandon(quiet) { if (this.briefing) this.decline(); if (!this.active) return; this._tell('lose', { why: 'left' }); if (!quiet) this.ui.say('The heist is off. The lasers go dark, and the guards never knew.', 0.3, 6); this._end(); }
+  abandon(quiet) { if (this.briefing) this.decline(); if (!this.active) return; this._tell('lose', { why: 'left' }); if (!quiet) this.ui.say('The heist is off.', 0.3, 6); this._end(); }
   // Everything back as it was.
   _end() {
     const G = this.G;

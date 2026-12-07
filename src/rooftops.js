@@ -480,7 +480,7 @@ feature({
       if (dd > 9) continue;
       if (v.kind !== 'drone') continue;      // (only something that flies can reach the pots: no line saying so)
       if (dd < 0.34 * 0.34 && p.y > s.pot.y - 0.1 && p.y < s.pot.y + 0.55) {
-        if (this.tally.has(s.id)) { k.once('roofchimney-had-' + s.id, 'That one has had its parcel. Another chimney.', 3); break; }
+        if (this.tally.has(s.id)) { k.once('roofchimney-had-' + s.id, 'That one has had its parcel.', 3); break; }
         const it = k.carry.drop(carrying.id); if (this.drop.mesh) k.group.remove(this.drop.mesh);
         const dm = this.drop.mesh = it.mesh; k.group.add(dm); dm.position.set(s.pot.x, p.y - 0.1, s.pot.z); dm.scale.setScalar(1.6); this.drop.t = 0;
         k.synth.chime([784, 659, 523, 392], { gap: 0.07, dur: 0.6 }); this.puff.emit(s.pot.x, s.pot.y, s.pot.z, 16, { spread: 0.1, up: 1.4, out: 0.4 }); this.smoke.emit(s.pot.x, s.pot.y, s.pot.z, 10, { spread: 0.1, up: 0.8, out: 0.3, life: 2.5 });

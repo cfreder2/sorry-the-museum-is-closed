@@ -323,7 +323,7 @@ feature({
   near(v, k) {
     if (!this.r || this.open || !k.room || k.room.id !== ROOM) return null;
     for (const gb of this.globes) if (k.close({ x: gb.x, y: this.y, z: gb.z - 0.55 }, 0.6, 1)) return { verb: 'SHAKE', hint: `A snow globe: ${gb.def.name}.`, act: () => this.shake(gb) };
-    if (k.close(this.till, 1.3, 1)) return { verb: 'SHOP', hint: 'The till. Spend your chips.', act: () => this.openPanel('flags') };
+    if (k.close(this.till, 1.3, 1)) return { verb: 'SHOP', hint: 'The till.', act: () => this.openPanel('flags') };
     for (const s of this.showcase) if (k.close({ x: s.front.x, y: this.y, z: s.front.z }, 0.7, 1)) return { verb: 'BUY', hint: s.v.name, act: () => this.openPanel('showroom') };
     return null;
   },
