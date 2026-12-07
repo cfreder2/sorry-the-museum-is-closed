@@ -41,19 +41,25 @@
 // the heel and reach for the floor, each wing's coverts, black secondaries, three black tertials and nine long pale dry
 // primaries, which fan from folded to spread and are short and tucked when folded); it soaks in and out of the air in
 // pools, as ink does in paper. The plum is a hand-laid trunk and thirteen limbs (most on the slant to the right, two
-// crossing the trunk the other way) and their shoots, each a stroke of grey wash pooled darker along one side with dry
-// bristles at its two ends; thirty sprays of fine crossing twigs (one card each, from the atlas); a near-black wet
-// stroke laid back into three lengths of the trunk; twenty-two slanted wet accents; and sixty-eight small flowers
-// (4 to 5.5 cm, a fine grey ring, the paper inside, rouge at the roots), each with its bud: a quarter open at first and
-// half the rest opening at the call, so buds still outnumber flowers. All drawn in by the show's clock root to tip. Two draw calls: the cards, and the soft shadows on the floor (the
-// crane's, wide and faint when it is high, gathering under it as it comes down, and under its feet). About 330 cards,
-// two triangles each. Nothing is solid; the toy drives through.
+// crossing the trunk the other way) and their shoots, each length one of his strokes and no more (pressed blunt at its
+// head, swelling, lifted to a taper; a flat grey wash with two to four darker pools off its middle; ragged at the edge;
+// dry only where the brush lifted), each starting a little on from the last and now and then with a gap; thirty sprays
+// of fine crossing twigs (one card each); a narrow near-black wet stroke laid into three of the heavier limbs;
+// twenty-two slanted wet accents; forty single small flowers (4 to 5.5 cm, a fine grey ring, the paper inside, rouge at
+// the roots), each with its bud; and twenty-six clusters at the ends of shoots and sprays, one card each (a twig's end
+// with its rouge buds and a flower or two), which change to the same twig open when the tree answers the crane, so the
+// flowering carries from across the room. A quarter of the single flowers are open at first and half the rest open at
+// the call: buds still outnumber flowers. All drawn in by the show's clock root to tip. Two draw calls: the cards, and
+// the soft shadows on the floor (the crane's, wide and faint when it is high, gathering under it as it comes down, and
+// under its feet). About 350 cards, two triangles each. Nothing is solid; the toy drives through.
 //
 // Where it reaches: the plum from 1.8 m to 0.58 m left of the picture's middle (0.09 m clear of the frame), up to 1.9 m,
 // out to 0.6 m; the crane forms 0.5 m clear of the frame's right side at 1.45 m up, flies a wide flat round between
-// 1.0 and 1.6 m right of the middle, 0.7 to 1.4 m out and no higher than 1.75 m, touches down 1.4 m right and 1.2 m out
-// and steps on to 1.25 m (out there, a low camera on its right sees it against the room, not across the picture), well
-// clear of the label (0.73 m right, 1.22 m up). It never crosses in front of the picture. It never
+// 1.0 and 1.6 m right of the middle, 0.7 to 1.3 m out and no higher than 1.65 m (so the look keeps it in view), touches
+// down 1.4 m right and 1.2 m out and steps on to 1.25 m (out there, a low camera on its right sees it against the room,
+// not across the picture), well clear of the label (0.73 m right, 1.22 m up). Flying, it keeps to the right of the
+// frame; going back it climbs to 0.7 m clear of it, where from some cameras a wing tip may come near the frame's right
+// edge (the guard keeps it off the picture). It never
 // comes nearer the toy than the toy goes to it. Nothing else in Gallery 134 (east) is alive.
 //
 // The sounds are its own: the wingbeats (low breaths of air), its feet on the floor, its call (two bugled notes and
@@ -88,12 +94,12 @@ const T_FOLD = [4.55, 5.25], T_CALL = 5.4, T_BLOOM = 5.85, T_LOOK = 7.5, T_IDLE 
 // the downbeats of the wings, in show seconds [t, loudness]: three to rise, one in the turn, two to brake
 const BEATS = [[T_UP + 0.05, 1], [T_UP + 0.47, 1], [T_UP + 0.89, 1], [T_UP + 1.3, 0.7], [T_LAND - 0.62, 1.2], [T_LAND - 0.3, 1.2]];
 const RUN = 0.14;                                 // the run-out after it touches down (m), towards the picture
-const NPETAL = 18, MAXSPOT = 68, NSPRAY = 30, NACC = 22;
+const NPETAL = 18, MAXSPOT = 40, NSPRAY = 30, NACC = 22, NCLUS = 26;
 
 lifeFor(47089, {
   title: /^Plum Blossoms, Crane, and Spring/,
   word: 'descend',
-  stage: { out: 1.4, half: 1.6, cam: { dist: 3.0, side: 0.35, height: 0.9, fov: 58, lookU: 0.15, lookOut: 0.5, lookH: 0.95 } },
+  stage: { out: 1.4, half: 1.6, cam: { dist: 3.0, side: 0.35, height: 0.9, fov: 62, lookU: 0.15, lookOut: 0.5, lookH: 0.95 } },
   wake: 2, ret: 2.6,
 
   // The build is light, but the atlas of his brush is drawn a cell at a time between frames, from the moment the toy
@@ -227,17 +233,19 @@ lifeFor(47089, {
     // own glow they would read paler than the picture beside them)
     const woodT = new THREE.Color(0.72, 0.72, 0.72), twigT = new THREE.Color(0.72, 0.72, 0.72);
     for (const s of [...segs, ...shoots]) {
-      const big = s.depth === 0 || s.w > 0.026, cell = big ? CELL.bark : CELL.twig;
+      const big = s.depth === 0 || s.w > 0.026, alt = R() < 0.5, cell = big ? (alt ? CELL.bark2 : CELL.bark) : (alt ? CELL.twig2 : CELL.twig);
       M.kind(i, cell, 'axial', 0, s.birth, s.dur, 0, R(), 0, 0, big ? woodT : twigT);
-      cards.push({ i, seg: s }); i++;
+      // (his strokes are separate: each starts a little on from where the last left off, and now and then there is a gap)
+      cards.push({ i, seg: s, gap: R() < 0.35 ? 0.04 + 0.06 * R() : 0 }); i++;
     }
-    // wet ink laid back into the wash: a narrower near-black stroke along a few lengths of the trunk only
+    // wet ink laid back into the wash: a narrow near-black stroke along three of the heavier limbs (not the trunk, where
+    // from the look it read as a hole)
     const ink = new THREE.Color('#2a2622');
     let wets = 0;
     for (const s of segs) {
-      if (s.depth !== 0 || wets >= 3) continue; wets++;
+      if (s.depth !== 1 || s.w < 0.05 || wets >= 3) continue; wets++;
       M.kind(i, CELL.ink, 'axial', 0, s.birth + 0.12, s.dur, 0, R(), 0, 0, ink);
-      cards.push({ i, seg: { ...s, w: s.w * (0.3 + 0.15 * R()), depth: 1, wet: (R() - 0.5) * 0.4 } }); i++;
+      cards.push({ i, seg: { ...s, w: s.w * 0.2, depth: 1, wet: (R() - 0.5) * 0.3 } }); i++;
     }
     // sprays of fine short twigs along the limbs, each a few straight strokes turning at angles and crossing: the
     // thicket his plum is
@@ -276,6 +284,17 @@ lifeFor(47089, {
       }
       if (s.depth >= 2 && spots.length < MAXSPOT && R() < 0.5) { const bud = i; M.kind(i++, CELL.bud, 'facing', 3, s.birth + s.dur + 0.2, 0.3, 0, R(), R() * TAU); spots.push({ bud, fl: -1, p: { ...s.b, o: s.b.o + 0.006 }, open0: false, size: 0, bs: 0.016 + 0.006 * R(), k: R(), tip: true }); }
     }
+    // clusters at the ends of shoots and sprays, one card each: a twig's end with its buds and a flower or two, and the
+    // same twig open, which takes its place when the tree answers the crane; they carry the flowering from across a room
+    const ends = shoots.filter(g => g.depth >= 2);
+    for (let j = ends.length - 1; j > 0; j--) { const k = Math.floor(R() * (j + 1)); [ends[j], ends[k]] = [ends[k], ends[j]]; }
+    for (const g of ends.slice(0, NCLUS)) {
+      const size = 0.13 + 0.05 * R(), rot = (R() - 0.5) * 1.2, birth = g.birth + g.dur + 0.15 + 0.3 * R();
+      const p = { u: Math.min(LIM - size * 0.3, g.b.u), h: g.b.h + size * 0.25, o: g.b.o + 0.015 };
+      const bud = i; M.kind(i++, CELL.cluster, 'facing', 3, birth, 0.35, 0, R(), rot);
+      const fl = i; M.kind(i++, CELL.clusterOpen, 'facing', 3, birth, 0.35, 0, R(), rot);
+      spots.push({ bud, fl, p, open0: false, will: R() < 0.85, size, bs: size, k: R(), cl: true });
+    }
     // the sway: each card of the tree moves by its height off the floor
     const A = M.aMore.array;
     for (const c of cards) A[c.i * 4 + 2] = Math.sqrt((c.seg ? (c.seg.a.h + c.seg.b.h) / 2 : c.acc ? c.acc.p.h : 0) / 1.9);
@@ -292,7 +311,8 @@ lifeFor(47089, {
       if (c.seg) {
         const s = c.seg; this.W(ROOT[0] + s.a.u, s.a.h, ROOT[1] + s.a.o, a); this.W(ROOT[0] + s.b.u, s.b.h, ROOT[1] + s.b.o, b);
         if (s.wet != null) { const f0 = 0.2 + s.wet, f1 = 0.75 + s.wet; q.lerpVectors(a, b, f0); b.lerpVectors(a, b, f1); a.copy(q); a.z += 0.004 * L.nz; a.x += 0.004 * L.nx; b.z += 0.004 * L.nz; b.x += 0.004 * L.nx; }
-        const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = Math.hypot(dx, dy, dz) || 1e-4, over = s.depth === 0 ? 0.12 : 0.18;
+        if (c.gap) { q.lerpVectors(a, b, c.gap); b.lerpVectors(a, b, 1 - c.gap * 0.5); a.copy(q); }
+        const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = Math.hypot(dx, dy, dz) || 1e-4, over = s.spray ? 0.1 : s.depth === 0 ? 0.05 : s.depth === 1 ? 0.03 : 0.06;
         M.axial(c.i, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, dx / l, dy / l, dz / l, l * (1 + 2 * over), s.w * (s.spray ? 1.25 : s.depth === 0 ? 1.05 : s.depth === 1 ? 1.0 : 1.2));
       } else if (c.acc) {
         const q2 = c.acc; this.W(ROOT[0] + q2.p.u, q2.p.h, ROOT[1] + q2.p.o, a);
@@ -309,7 +329,7 @@ lifeFor(47089, {
   // in front of the picture, and it keeps low enough to stay in the look but for a moment.
   flightPath(L) {
     const r = L.hw + L.fw;
-    const pts = this.PTS = [[r + 0.5, 1.45, 0.34], [1.18, 1.7, 0.72], [1.0, 1.74, 1.12], [1.12, 1.64, 1.42], [1.42, 1.5, 1.32], [1.56, 1.15, 1.25], [1.5, 0.8, 1.22], [1.39, STAND.body * S, 1.2]];
+    const pts = this.PTS = [[r + 0.5, 1.45, 0.34], [1.18, 1.62, 0.7], [1.0, 1.5, 1.0], [1.12, 1.45, 1.25], [1.42, 1.45, 1.25], [1.56, 1.15, 1.25], [1.5, 0.8, 1.22], [1.39, STAND.body * S, 1.2]];
     this.FROM = pts[0]; this.LANDP = pts[pts.length - 1];
     const f = flight(pts.map(([u, h, o]) => this.W(u, h, o)), { closed: false, tension: 0.5 });
     // where the control points fall along it (by length), for the poses
@@ -520,7 +540,7 @@ lifeFor(47089, {
   takeOff(L, t, x, calm) {
     const P = this.P, Wg = P.wing, Lg = P.legs;
     const s0 = this.retFrom || (this.retFrom = { x: P.bx, y: P.by, z: P.bz, yaw: P.yaw });
-    const to = this.W(this.FROM[0] + 0.1, this.FROM[1] + 0.25, this.FROM[2] + 0.1, this.q), up = sm(x, 0.3, 2.3);
+    const to = this.W(this.FROM[0] + 0.2, this.FROM[1] + 0.25, this.FROM[2] + 0.15, this.q), up = sm(x, 0.3, 2.3);
     P.bx = lerp(s0.x, to.x, ease.inOut(up)); P.bz = lerp(s0.z, to.z, ease.inOut(up)); P.by = lerp(s0.y, to.y, ease.in(up) * 0.4 + ease.inOut(up) * 0.6);
     const ty = Math.atan2(to.x - s0.x, to.z - s0.z);
     P.yaw = s0.yaw + Math.atan2(Math.sin(ty - s0.yaw), Math.cos(ty - s0.yaw)) * sm(x, 0, 0.5);
@@ -543,7 +563,7 @@ lifeFor(47089, {
       this.spotAt(s, p);
       let open = s.open0 ? 1 : 0;
       if (!s.open0 && !s.tip && s.will) { open = clamp01((t - t0 - s.at * k) / op); open = calm ? ease.out(open) : ease.outBack(open); }
-      const bs = s.bs * Math.max(0, 1 - open * 1.6), fs = s.size * Math.max(0, open);
+      const bs = s.bs * Math.max(0, 1 - open * (s.cl ? 1.25 : 1.6)), fs = s.size * Math.max(0, open);
       if (bs > 0.002) M.facing(s.bud, p.x, p.y, p.z, bs); else M.off(s.bud);
       if (s.fl >= 0) { if (fs > 0.003) M.facing(s.fl, p.x, p.y, p.z, fs); else M.off(s.fl); }
     }
