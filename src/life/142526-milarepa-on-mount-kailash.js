@@ -219,7 +219,7 @@ const FRAG_BODY = /* glsl */`
     vec2 s = vec2(u / uSkyShape.z, (v - uSkyShape.y) / (uSkyShape.w * (v < uSkyShape.y ? 2.0 : 1.0)));      // (down behind the skirting)
     vec4 tx = texture2D(tSky, vQ);      // (its unevenness, worked out once when it was built: see the build)
     float e = length(s) + (tx.r - 0.5) * 0.35 + (tx.a - 0.5) * 0.08;
-    float al = (1.0 - smoothstep(0.4, 1.0, e)) * uSky;
+    float al = (1.0 - smoothstep(0.75, 1.05, e)) * uSky;      // (soft only at its own rim, which lies outside the lamp's pool: no warm wall showing through as stains)
     // (flat, as he laid it; rubbed paler in places, and the weave of the cotton showing through in fine level streaks)
     vec3 c = mix(uSkyB, uSkyA, 0.72 + 0.28 * smoothstep(0.3, 0.7, tx.g));
     c = mix(c, uSkyC, 0.3 * smoothstep(0.6, 0.8, tx.b));
@@ -332,7 +332,7 @@ lifeFor(142526, {
     const sm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false, toneMapped: false,
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor,
       blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
-    sm.onBeforeCompile = patch;      // (its own copy of the patch: the guard wraps each material once) sm.customProgramCacheKey = () => 'life142526sky-mul';
+    sm.onBeforeCompile = patch;      // (its own copy of the patch: the guard wraps each material once)
     const sky = this.sky = new THREE.InstancedMesh(sg, sm, 1);
     sky.name = 'kailash-sky'; sky.renderOrder = 5; sky.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     L.add(sky);
