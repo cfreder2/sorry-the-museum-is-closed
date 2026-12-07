@@ -72,6 +72,8 @@ escapeFor(49702, {
 
   pose(E, dt, k) {
     const B = E.build, u = B.u, su = B.su, t = E.t, calm = E.calm, lit = sm(E.lit / 0.4);
+    // ("Reduce motion" eases in and out, so switching it moves nothing at once)
+    B.cm = B.cm == null ? (calm ? 1 : 0) : B.cm + ((calm ? 1 : 0) - B.cm) * Math.min(1, dt * 2); const cm = B.cm;
     B.yaw += wrap(E.yaw - B.yaw) * Math.min(1, dt * 2.2);
     const fx = Math.sin(B.yaw), fz = Math.cos(B.yaw);
     // now and then a breath of air of her own, if she is left alone (and never under a lamp)
@@ -82,14 +84,14 @@ escapeFor(49702, {
     // her sails: each a little after the last as the air comes and goes
     const f4 = su.uFill.value, fl = B.fill;
     f4.set(sm(fl * 1.15), sm(fl * 1.05 - 0.05), sm(fl * 1.1 - 0.02), sm(fl - 0.08) * 0.8);
-    const slat = calm ? 0 : (1 - fl) * 0.4 * (0.6 + 0.4 * Math.sin(t * 0.7));
+    const slat = (1 - cm) * (1 - fl) * 0.4 * (0.6 + 0.4 * Math.sin(t * 0.7));
     // (the air comes from astern of her, a little on one side: it is the toy's)
-    su.uSh.value.set(BRACE, calm ? 0 : t * 0.32, slat, 0.35 * fl);
+    su.uSh.value.set(BRACE, t * 0.32, slat, 0.35 * fl);
     su.uPen.value.set(0.3, 0.95, fl, 0);
-    B.heel += (-0.06 * fl * (calm ? 0.6 : 1) - B.heel) * Math.min(1, dt * 1.8);
-    const still = 1 - fl, rock = calm ? 0 : 0.012 * Math.sin(t * 1.1) * still, pitch = (calm ? 0 : 0.006 * Math.sin(t * 0.8 + 1) * still) - 0.02 * going;
+    B.heel += (-0.06 * fl * (1 - 0.4 * cm) - B.heel) * Math.min(1, dt * 1.8);
+    const still = 1 - fl, rock = (1 - cm) * 0.012 * Math.sin(t * 1.1) * still, pitch = (1 - cm) * 0.006 * Math.sin(t * 0.8 + 1) * still - 0.02 * going;
     // (her group stands where she is, and is scaled as she comes out: what is in it is placed from her middle)
-    B.mesh.position.set(0, 0.016 * S + (calm ? 0 : 0.0025 * Math.sin(t * 1.3) * still), 0);
+    B.mesh.position.set(0, 0.016 * S + (1 - cm) * 0.0025 * Math.sin(t * 1.3) * still, 0);
     B.mesh.quaternion.setFromEuler(_e.set(pitch, B.yaw, B.heel + rock, 'YXZ'));
     // her water: with her; drawn in where the way is narrow (a doorway, past a case); draining as she goes home
     B.wide += ((0.62 + 0.38 * sm(((E.clear == null ? 1 : E.clear) - 0.5) / 0.5)) - B.wide) * Math.min(1, dt * 1.5);
@@ -99,7 +101,7 @@ escapeFor(49702, {
     u.uDisc.value.set(E.x, E.z, SEA_R, 1);
     u.uShip.value.set(E.x, E.z, B.yaw, 1 - E.gone);
     u.uRuff.value = B.ruff; u.uWakeK.value = going * (1 - E.gone);
-    u.uT.value = calm ? t * 0.5 : t;
+    B.wt = (B.wt ?? t) + dt * (1 - 0.5 * cm); u.uT.value = B.wt;
     // her wake: back along where her stern has been
     const sx = E.x - fx * HULL.bow * S, sz = E.z - fz * HULL.bow * S, w = B.wake;
     w[0].set(sx, sz);

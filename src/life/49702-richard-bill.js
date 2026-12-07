@@ -194,23 +194,15 @@ function hullGeo(c) {
   tg = mergeVertices(tg, 1e-5); tg.computeVertexNormals();
   const gLo = c('#5e5040'), gMid = c('#7f6a48'), gHi = c('#94805a');
   const transom = solid(tg, 0xffffff, (x, y, z, out) => out.copy(gLo).lerp(gMid, sm((y - 0.01) / 0.05)).lerp(gHi, 0.5 * sm((y - 0.07) / 0.05)));
-  // the quarter galleries: a gilt swelling on each quarter, under the rail
-  const qs = [];
-  for (const sd of [-1, 1]) {
-    const f = 0.07, hb = halfBeam(f), sh = sheer(f), q = new THREE.SphereGeometry(1, 12, 8);
-    q.scale(0.006, 0.02, 0.026); q.translate(sd * hb * 0.98, sh * 0.66, HULL.stern + f * (HULL.bow - HULL.stern) - leanAt(f) * 0.66);
-    // (the hull's own paint under a dull gilt, lit along its top)
-    qs.push(solid(q, 0xffffff, (x, y, z, out) => out.copy(lo).lerp(hi, sm(y / sh) * 0.85).lerp(gilt, 0.45).lerp(gHi, 0.35 * sm((y - sh * 0.74) / (sh * 0.1)))));
-  }
-  return [side, transom, ...qs];
+  return [side, transom];
 }
 // his touches on the hull: thin long strokes in rows along her sheer, close in value to the paint under them (a grain
-// along the planks, not spots); a few along the rail; on the stern, soft dull gilt round two rows of small dark windows
+// along the planks, not spots); a few along the rail; on the stern, a band of dull gilt round one row of small dark windows that wraps round her quarters, as his does
 function hullDabs(c, R, low) {
   const list = [], lo = c('#544a3d'), hi = c('#786b57'), rows = low ? 6 : 9, q = new THREE.Color(), L = HULL.bow - HULL.stern;
   for (const side of [-1, 1]) for (let r = 0; r < rows; r++) {
     const k = 0.1 + 0.82 * (r + 0.5) / rows;
-    for (let f = 0.06 + 0.05 * R(); f < 0.9;) {
+    for (let f = 0.12 + 0.05 * R(); f < 0.9;) {
       const len = 0.03 + 0.03 * R(), fm = f + len / 2 / L; if (fm > 0.92) break;
       const hb = halfBeam(fm), sh = sheer(fm), y = sh * k, lean = leanAt(fm) * (y / sh);
       // (a point on her side at that height, and the way her side faces there)
@@ -225,14 +217,14 @@ function hullDabs(c, R, low) {
   }
   // along her rail, a little proud of it, so her line is his and not a ruled one
   for (let i = 0; i < 18; i++) { const f = 0.04 + 0.9 * (i + R()) / 18, side = i % 2 ? 1 : -1, hb = halfBeam(f), sh = sheer(f); list.push({ p: V3(side * hb * 0.9, sh + 0.001, HULL.stern + f * L - leanAt(f)), n: V3(side, 0.5, 0), s: 0.004 + 0.002 * R(), l: 5 + 3 * R(), a: PI / 2, c: c(['#463c30', '#544a3d', '#5e5244'][i % 3], 0.1) }); }
-  // the stern: soft dull gilt, larger touches, close to its paint; two rows of small dark windows
+  // the stern: his gilt band, in long level strokes; one row of small dark windows in it
   const gold = ['#7f6a48', '#8c7652', '#74613f'], at = V3(), sh0 = ringAt(0)[0][1], tn = V3(0, -leanAt(0) / sh0, -1).normalize();
-  for (let i = 0; i < 8; i++) { const x = (R() - 0.5) * 1.1, k = 0.3 + R() * 0.6; transomAt(x, k, at); list.push({ p: at.clone(), n: tn, s: 0.011 + 0.007 * R(), l: 1.3 + 0.5 * R(), a: R() * PI, c: c(gold[i % 3], 0.06) }); }
+  for (let i = 0; i < 8; i++) { const x = (R() - 0.5) * 1.1, k = 0.3 + R() * 0.6; transomAt(x, k, at); list.push({ p: at.clone(), n: tn, s: 0.006, l: 4 + 2 * R(), a: PI / 2, c: c(gold[i % 3], 0.06) }); }
   // (and his gilt along the taffrail and the counter: long level strokes across the stern)
-  for (const [k, n] of [[0.93, 3], [0.66, 2], [0.36, 2]]) for (let i = 0; i < n; i++) { transomAt((i - (n - 1) / 2) * 0.6, k, at); list.push({ p: at.clone(), n: tn, s: 0.004, l: 7 + 2 * R(), a: PI / 2, c: c(gold[(i + 1) % 3], 0.06) }); }
-  for (const [k, nw] of [[0.78, 4], [0.52, 3]]) for (let i = 0; i < nw; i++) { transomAt((i - (nw - 1) / 2) * 0.27, k, at); list.push({ p: at.clone(), n: tn, s: 0.0065, l: 1.45, a: 0, c: c('#4c4134', 0.05), cell: CELL.solid }); }
-  // the quarter galleries' windows, two small dark lights on each
-  for (const sd of [-1, 1]) for (let i = 0; i < 2; i++) { const f = 0.07, hb = halfBeam(f), sh = sheer(f), z = HULL.stern + f * L - leanAt(f) * 0.66 + (i - 0.5) * 0.02; list.push({ p: V3(sd * (hb * 0.98 + 0.0062), sh * 0.67, z), n: V3(sd, 0, 0), s: 0.0055, l: 1.5, a: 0, c: c('#4c4134', 0.05), cell: CELL.solid }); }
+  for (const [k, n] of [[0.93, 3], [0.8, 2], [0.44, 2]]) for (let i = 0; i < n; i++) { transomAt((i - (n - 1) / 2) * 0.6, k, at); list.push({ p: at.clone(), n: tn, s: 0.004, l: 7 + 2 * R(), a: PI / 2, c: c(gold[(i + 1) % 3], 0.06) }); }
+  for (const [k, nw] of [[0.62, 5]]) for (let i = 0; i < nw; i++) { transomAt((i - (nw - 1) / 2) * 0.24, k, at); list.push({ p: at.clone(), n: tn, s: 0.0065, l: 1.45, a: 0, c: c('#4c4134', 0.05), cell: CELL.solid }); }
+  // the row carried on round each quarter: three more small dark lights
+  for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) { const f = 0.02 + i * 0.022, hb = halfBeam(f), sh = sheer(f); list.push({ p: V3(sd * hb * 0.99, sh * 0.62, HULL.stern + f * L - leanAt(f) * 0.62), n: V3(sd, 0, 0), s: 0.0055, l: 1.5, a: 0, c: c('#4c4134', 0.05), cell: CELL.solid }); }
   return dabs(list, 0.0015, CELL.dab);
 }
 // a geometry made plain for the kit's merge (as solid() does), keeping the colours it was painted
@@ -288,9 +280,9 @@ export function* shipGeometryJob(c, R, { low = LOW } = {}) {
   const NU = low ? 6 : 8, NV = low ? 5 : 7, o = V3();
   const SC = [
     // [lit, middle, under the yard, at the foot, the gold of the evening on it]
-    ['#b6a06a', '#9f8b5e', '#76694b', '#877a58', '#c0a462'],
-    ['#bea668', '#a48f5c', '#7a6c4a', '#8f7f58', '#c8aa60'],
-    ['#a89a6e', '#938560', '#706650', '#80765a', '#b09c64'],
+    ['#bcaa7c', '#a3926a', '#7a6e54', '#8a7e62', '#c4ac74'],
+    ['#c4b07a', '#a99668', '#7e7154', '#928462', '#ccb274'],
+    ['#b0a27c', '#998c6c', '#746a58', '#847a64', '#b6a476'],
     ['#8c7a62', '#7c6c58', '#665a4a', '#726452', '#957f5e'],
   ];
   for (let k = 0; k < 4; k++) {
