@@ -719,7 +719,9 @@ export function buildMoon(P, nArts = 12, opts = {}) {
   // the beacon over the museum: a saucer on a beam down to the lantern, crystal rising up it (src/moonfleet.js); the glows
   const beacon = new Beacon({ top: outside.top, lowmem: opts.lowmem }); g.add(beacon.group);
   // the grounds: the forecourt, the long water, the mice's sculptures and gates, the banners, the lit ways in (src/moongrounds.js)
-  const grounds = buildGrounds(g, { tex, groundColour, ground: moonH, lampMat, halos, sun: SUN, earth: EARTH_DIR, lowmem: opts.lowmem });
+  // (the grounds' shadows kept off the way down's slot and its walls, a margin round them, and off any ground that is not flat)
+  const clip = (x, z) => (x > TUN.open - 2 && x < TUN.x1 + 2 && z > TUN.z0 - 2 && z < TUN.z1 + 2) || Math.abs(moonH(x, z)) > 0.04;
+  const grounds = buildGrounds(g, { tex, groundColour, ground: moonH, lampMat, halos, sun: SUN, earth: EARTH_DIR, clip, lowmem: opts.lowmem });
   const halo = makeHalos(halos); g.add(halo);
   const fresh = [...outside.mats, ...beacon.materials, halo.material, ...(gala.userData.fresh || []), ...extraMats, ...grounds.mats];      // (new tonight: warmed before they are first seen, src/voyage.js)
 
