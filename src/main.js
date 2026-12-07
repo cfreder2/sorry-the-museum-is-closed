@@ -96,6 +96,7 @@ import './boilerroom.js';        // the boiler room at work: firebox, gauge, the
 import './specimens.js';         // the two visitors in their cylinders on Sub-level 9, the pictures they paint, the postcards shown to one
 import './topsecret.js';         // TOP SECRET shutters on Sub-level 9 and in the base: E rolls one up, and behind the glass, what the Director studies them with
 import './secdesk.js';           // the computers in the security control rooms: a terminal, the robot tracker, a donut game
+import './shelves.js';           // shelving in a store that can be knocked over, and everything on it (src/shelfplan.js)
 import { lifeOf } from './paintlife.js';      // (telemetry: was a look at a living work long enough to see it come alive)
 import './life/index.js';        // paintings that come alive while you look at them (src/paintlife.js, docs/PAINTING-ANIMATIONS.md)
 import './escapes.js';           // what gets out of a living painting and wanders the building till it is sent or led home (docs/ESCAPES.md)
