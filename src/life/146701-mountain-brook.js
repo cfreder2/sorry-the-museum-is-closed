@@ -31,7 +31,8 @@
 // from the middle of each stone to a few planes with their corners rounded off, painted in their own shader (warm
 // lichened granite for the boulder, the sun on its crown from the upper left as in his picture, lichen spots, cracks,
 // moss on the tops of the others, all darker and glossy where they are wet; the branch silvery and grained, its
-// broken end rust-red); they rise through the floor and sink again. (3) Painted cards in one mesh (src/life/kingfisher.js):
+// broken end rust-red); over them a shell of his dabs, flat touches laid on the surface a little tilted, as Cotopaxi's rocks have,
+// breaks their planes into paint and their edges into the ends of strokes; they rise through the floor and sink again. (3) Painted cards in one mesh (src/life/kingfisher.js):
 // the kingfisher (his bird, as he paints it, a card for each way it can be seen, faded in as the last turns edge-on,
 // so from every side there is a drawing of it and never a sliver), the ferns (two cards a frond, unrolling), and the
 // drops of its splash and its shake. Nothing is solid: the toy drives through it all and rocks the pool. The boulder
@@ -46,8 +47,8 @@
 // empty and the pool and its fall are all there is.
 //
 // The sounds are the brook's (a pool's murmur, the fall's hiss), the kingfisher's rattle, its wings, the splash. With
-// "Reduce motion and flashing" on (read as the show runs) its wings beat at half the rate, the dive is slower and the
-// splash quieter, the light on the water moves at half speed and the glints do not sparkle.
+// "Reduce motion and flashing" on (read as the show runs) its wings beat at half the rate, the dive eases in more gently
+// and the splash is quieter, the light on the water moves at half speed and the glints do not sparkle.
 //
 // It leaves out the trees, the shafts of sun and the sky, and the waterfall's upper falls; the bird never catches
 // anything (a dive that took a fish would show an animal killed), and it never comes near the toy.
@@ -86,16 +87,16 @@ const PLUNGE = [0.22, 1.0];                                   // where it goes i
 const POOL = [0.08, 0.9, 0.52, 0.42];                         // the pool: its middle (u, out) and half sizes
 const FALL = { u0: 0.07, u1: 0.18, back: 0.34, lip: 0.4, top: 0.205, foot: 0.5 };   // the fall over the ledge
 const FERNS = [[0.66, 0.3, 0.2, 1.05], [0.8, 0.4, 0.75, 1.15], [0.9, 0.56, 1.25, 1.0], [0.6, 0.62, -0.2, 0.95], [0.86, 0.78, 1.7, 1.1], [0.95, 0.3, 0.6, 0.9], [0.62, 0.86, -0.6, 0.85], [-0.86, 0.5, -1.2, 0.9]];   // u, out, the way it leans (radians off straight out), size
-const SIZE = 1.85;                                            // the bird: about 0.52 m bill to tail
+const SIZE = 2.1;                                             // the bird: about 0.59 m bill to tail
 const K0 = 1.15;                                              // and the whole stage (every measure above) made this much bigger
 
 // ---- the timeline (seconds of show)
 const T = {
   rattle: 2.0, in0: 2.35, in1: 3.6, dive: 5.3, period: 9.5,
   // in a dive cycle, from its start: lean out and look down, go, the water, under, out, back on the branch, shake, call
-  lean: 0.55, go: 0.62, hit: 0.95, up: 1.22, land: 2.32, shake0: 2.5, shake1: 2.98, call: 3.1,
+  lean: 0.55, go: 0.62, hit: 1.06, splash: 0.97, under: 1.3, up: 1.38, land: 2.48, shake0: 2.66, shake1: 3.14, call: 3.26,
 };
-const NDROP = 30;
+const NDROP = 36;
 let TOLD = false;
 
 lifeFor(146701, {
@@ -171,7 +172,7 @@ lifeFor(146701, {
       const spots = STONES.map(s => new THREE.Vector4(s.u, s.out, s.r[0] * (1 - Math.pow(1 - s.top / s.r[1], 2)) ** 0.5 + 0.01, s.r[2] * (1 - Math.pow(1 - s.top / s.r[1], 2)) ** 0.5 + 0.01));
       const u = this.bu = {
         uO: { value: O }, uAx: { value: axes }, uT: { value: 0 }, uSpread: { value: 0 }, uFlow: { value: 0 }, uCalm: { value: 0 }, uRise: { value: 0 },
-        uRing: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uBird: { value: new THREE.Vector4(0, 0, 1, 0) }, uSpots: { value: spots },
+        uRing: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uBird: { value: new THREE.Vector4(0, 0, 1, 0) }, uSplash: { value: new THREE.Vector4(PLUNGE[0], PLUNGE[1], 0, 0) }, uSpots: { value: spots },
         uFallU: { value: new THREE.Vector4(FALL.u0, FALL.u1, FALL.foot, 0) },
         cDeep: { value: col('#100b07', 0.08) }, cWater: { value: col('#2c1f12', 0.12) }, cAmber: { value: col('#6a4a28', 0.12) }, cLight: { value: col('#b99a6e', 0.12) }, cFoam: { value: col('#ddd6c4', 0.08) },
         cEarth: { value: col('#33281b', 0.12) }, cLitter: { value: col('#5e4326', 0.14) }, cMoss: { value: col('#4b5423', 0.12) }, cMossL: { value: col('#7f8a36', 0.1) },
@@ -184,7 +185,7 @@ lifeFor(146701, {
         sh.vertexShader = 'attribute float aKind; attribute vec2 aQ; varying float vKind; varying vec2 vQ;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vKind = aKind; vQ = aQ;');
         sh.fragmentShader = sh.fragmentShader
           .replace('#include <common>', `#include <common>
-uniform vec3 uO; uniform vec4 uAx; uniform float uT, uSpread, uFlow, uCalm, uRise; uniform vec4 uRing[6], uBird, uSpots[${STONES.length}], uFallU;
+uniform vec3 uO; uniform vec4 uAx; uniform float uT, uSpread, uFlow, uCalm, uRise; uniform vec4 uRing[6], uBird, uSplash, uSpots[${STONES.length}], uFallU;
 uniform vec3 cDeep, cWater, cAmber, cLight, cFoam, cEarth, cLitter, cMoss, cMossL, cCob, cCobL, cCobD; uniform sampler2D tEarth, tMoss, tStone;
 uniform sampler2D tRefl; uniform mat4 reflMatrix; uniform float reflOn, reflY;
 varying float vKind; varying vec2 vQ;
@@ -199,7 +200,10 @@ vec3 fCol; float fA;`)
     float x = vQ.x, v = vQ.y;
     float run = v * 2.6 - tt * 1.5;
     float th = vn(vec2(x * 18.0, run * 0.5)) * 0.6 + vn(vec2(x * 41.0 + 4.0, run * 1.2)) * 0.4;
-    float side = smoothstep(0.0, 0.16 + 0.1 * vn(vec2(run * 3.0, 1.0)), x) * smoothstep(1.0, 0.82 - 0.1 * vn(vec2(run * 3.0, 7.0)), x);
+    // (its edges ragged: the water breaking off its sides in strands and drops, more as it falls)
+    float rag = 0.12 + 0.22 * v;
+    float side = smoothstep(0.0, 0.1 + rag * vn(vec2(run * 5.0, x * 3.0 + 1.0)), x) * smoothstep(1.0, 0.9 - rag * vn(vec2(run * 5.0, x * 3.0 + 7.0)), x);
+    side *= 1.0 - 0.6 * smoothstep(0.55, 0.85, vn(vec2(x * 30.0, run * 2.0))) * smoothstep(0.2, 0.6, v);
     float white = smoothstep(0.5, 0.82, th) * (0.35 + 0.65 * smoothstep(0.25, 0.75, v));
     vec3 c = mix(cDeep * 1.6, cAmber, 0.35 + 0.3 * vn(vec2(x * 9.0, run)));
     c = mix(c, cFoam, white * 0.9);
@@ -265,9 +269,12 @@ vec3 fCol; float fA;`)
     float rl = dot(grad, vec2(-0.6, 0.8));
     wc += cFoam * max(rl, 0.0) * 0.5; wc *= 1.0 - 0.35 * clamp(-rl, 0.0, 1.0);
     // foam at the fall's foot, sliding out
-    vec2 ff = (st - vec2((uFallU.x + uFallU.y) * 0.5, uFallU.z + 0.03)) / vec2(0.11, 0.08);
-    float foam = exp(-dot(ff, ff)) * uFlow * smoothstep(0.35, 0.7, vn(st * 30.0 + vec2(0.0, -tt * 1.4)));
+    vec2 ff = (st - vec2((uFallU.x + uFallU.y) * 0.5, uFallU.z + 0.05)) / vec2(0.15, 0.12);
+    float foam = exp(-dot(ff, ff)) * uFlow * (0.3 + 0.7 * smoothstep(0.25, 0.85, vn(st * 22.0 + vec2(0.0, -tt * 1.4)))) * 0.38;
     wc = mix(wc, cFoam, foam * 0.8);
+    // the white water where it went in (and came out): a boil of foam, spreading and breaking up
+    { vec2 sd = (st - uSplash.xy) / (0.07 + 0.12 * uSplash.w); float sp = exp(-dot(sd, sd) * 1.4) * uSplash.z * (0.35 + 0.65 * smoothstep(0.2, 0.85, vn(st * 26.0 + uSplash.w * 3.0)));
+      wc = mix(wc, cFoam * 0.8, clamp(sp * 0.7, 0.0, 0.5)); }
     // the bird's own shadow on the water under it
     vec2 bd = (st - uBird.xy) / (0.07 + 0.1 * uBird.z); float bs = exp(-dot(bd, bd) * 1.6) * uBird.w * (1.0 - smoothstep(0.1, 0.7, uBird.z));
     wc *= 1.0 - 0.45 * bs;
@@ -313,9 +320,18 @@ varying vec4 vS; varying vec3 vLoc; varying vec3 vWN;
 ${GLSL}`)
           .replace('#include <color_fragment>', `#include <color_fragment>
   if (lifeP.y < uFloor - 0.001) discard;
+  // a dab of his paint laid on the stone (kind 10 and up): a few loaded strokes side by side, ragged at the ends
+  float dab = step(9.5, vS.x), dj = 1.0, dl = 1.0;
+  if (dab > 0.5) {
+    vec2 dp = vColor.xy * 2.0 - 1.0;
+    float e = length(dp * vec2(1.0, 1.15)) + 0.22 * (vn(dp * 2.6 + vS.z) - 0.5) + 0.25 * smoothstep(0.55, 1.0, abs(dp.y)) * (vn(vec2(dp.x * 9.0, vS.z)) - 0.5);
+    float bristle = vn(vec2(dp.x * 11.0 + vS.z, dp.y * 1.2));
+    if (e > 0.92 - 0.25 * (1.0 - bristle) * smoothstep(0.3, 0.9, abs(dp.y))) discard;
+    dj = 0.9 + 0.2 * vColor.z; dl = 0.94 + 0.12 * smoothstep(-0.2, 0.9, dp.x) + 0.1 * (bristle - 0.5);
+  }
   vec3 fn = normalize(cross(dFdx(lifeP), dFdy(lifeP))); if (dot(fn, vWN) < 0.0) fn = -fn;
-  vec3 N = normalize(normalize(vWN) + 0.35 * fn);
-  float kind = vS.x, h = lifeP.y - uFloor, sun = dot(N, uSun);
+  vec3 N = dab > 0.5 ? normalize(vWN) : normalize(normalize(vWN) + 0.35 * fn);
+  float kind = vS.x - 10.0 * dab, h = lifeP.y - uFloor, sun = dot(N, uSun);
   vec3 q = vLoc;
   vec3 an = abs(vec3(dot(N.xz, uAx.xy), N.y, dot(N.xz, uAx.zw))); an = pow(an, vec3(3.0)); an /= (an.x + an.y + an.z);
   vec3 c;
@@ -336,18 +352,20 @@ ${GLSL}`)
     if (kind > 0.5 && kind < 1.5) st *= 0.55;           // (the ledge: dark, always wet)
     // moss on the tops: his olive and yellow-green, dark between
     vec3 ms = texture2D(tMoss, q.xz / 0.12).rgb;
-    float moss = smoothstep(0.42, 0.8, N.y + (vn3(q * 9.0 + 1.0) - 0.5) * 0.7) * (kind > 1.5 && kind < 2.5 ? 1.0 : kind > 0.5 && kind < 1.5 ? 0.7 : kind < 0.5 ? 0.3 : 0.0);
+    float moss = smoothstep(0.42, 0.8, N.y + (vn3(q * 9.0 + 1.0) - 0.5) * 0.7) * (kind > 1.5 && kind < 2.5 ? 1.0 : kind > 0.5 && kind < 1.5 ? 0.7 : kind < 0.5 ? 0.5 : 0.0);
     moss *= smoothstep(0.02, 0.06, h);
     c = mix(st, ms, clamp(moss, 0.0, 1.0));
     // his light: the shade side deep, the faces to the upper left lit, the boulder's crown warm cream in the sun
     float lam = smoothstep(-0.3, 0.9, sun);
     c *= mix(0.18, 0.95, lam * lam * (3.0 - 2.0 * lam));
     float crown = smoothstep(0.55, 0.95, sun) * smoothstep(0.12, 0.3, h) * (kind < 0.5 ? 1.0 : 0.35);
-    c = mix(c, mix(cWarm * (0.86 + 0.3 * n1), cMossSun, moss), crown * 0.55);
+    c = mix(c, mix(cWarm * (0.86 + 0.3 * n1), cMossSun, moss), crown * 0.38);
     c = mix(c, c * cShade * 3.0, smoothstep(0.1, -0.5, sun) * 0.4);
     // dark and glossy where the water wets them
     c = mix(c, cWet, clamp(smoothstep(0.06, 0.0, h) * 0.75 + (kind > 0.5 && kind < 1.5 ? 0.2 : 0.0), 0.0, 0.85));
     c *= (0.6 + 0.4 * smoothstep(0.0, 0.12, h)) * 0.88;
+    if (kind < 0.5) c *= 0.45 + 0.55 * smoothstep(0.02, 0.26, h + 0.12 * max(N.y, 0.0));      // (his boulder's dark undercut)
+    c *= dj * dl;
   } else {
     // the branch: grey-brown wood, its grain along it, paler where the light finds it; the break rust-brown
     float along = vS.w, ang = q.x;
@@ -373,14 +391,15 @@ ${GLSL}`)
       this.fern = FERNS.map(() => [C.add([768, 384, 256, 128]), C.add([768, 256, 256, 128])]);
       const fernTint = [col('#cfd28a', 0.1), col('#b5bf72', 0.1), col('#e0d48c', 0.1)];
       this.fern.forEach((f, i) => { C.tint(f[0], fernTint[i % 3]); C.tint(f[1], fernTint[i % 3]); });
-      this.drops = Array.from({ length: NDROP }, (_, i) => C.add(i % 3 ? 'drop' : 'streak'));
-      const dt = col('#e8e2d0', 0.06); for (const i of this.drops) C.tint(i, dt);
+      this.drops = Array.from({ length: NDROP }, () => C.add('drop'));
+      const dt = col('#c9cdc6', 0.06); for (const i of this.drops) C.tint(i, dt);
       // each drop's own launch: which burst (0 the dive, 1 coming out, 2 the shake), its speed and way
       const R = L.rand;
-      this.dropV = this.drops.map((_, i) => { const b = i < 12 ? 0 : i < 20 ? 1 : 2, a = R() * TAU, up = b === 2 ? 0.4 + R() * 0.8 : 1.4 + R() * 1.2, out = b === 2 ? 0.8 + R() * 0.7 : 0.25 + R() * 0.5; return { b, x: Math.cos(a) * out, z: Math.sin(a) * out, y: up, s: 0.008 + R() * 0.012, d: R() * 0.1 }; });
+      // (the splash is a crown: most of them thrown up and out together the moment the bill goes in, big enough to read)
+      this.dropV = this.drops.map((_, i) => { const b = i < 18 ? 0 : i < 26 ? 1 : 2, a = (b === 0 ? i / 18 * TAU + R() * 0.3 : R() * TAU), up = b === 2 ? 0.4 + R() * 0.8 : b === 0 ? 1.7 + R() * 1.1 : 1.3 + R() * 1.0, out = b === 2 ? 0.8 + R() * 0.7 : b === 0 ? 0.55 + R() * 0.45 : 0.25 + R() * 0.5; return { b, x: Math.cos(a) * out, z: Math.sin(a) * out, y: up, s: b === 0 ? 0.012 + R() * 0.016 : b === 1 ? 0.01 + R() * 0.012 : 0.008 + R() * 0.01, d: R() * 0.1 }; });
       const m = birdPaint({ glow: 0.52, low: LOWMEM, map: atlas });
       this.cu = m.userData.u;
-      this.cards = new THREE.Mesh(C.geo, m); this.cards.frustumCulled = false; L.add(this.cards);
+      this.cards = new THREE.Mesh(C.geo, m); this.cards.frustumCulled = false; this.cards.renderOrder = 6; L.add(this.cards);      // (after the water: its fades are blended)
       this.B = POSE(); this.B.size = SIZE; this.B2 = POSE(); this.B2.size = SIZE;
     }
     yield;
@@ -396,6 +415,10 @@ ${GLSL}`)
       this.ex = p(-0.8, 1.04, 0.04);
       this.tmp = { P: new THREE.Vector3(), Q: new THREE.Vector3(), D: new THREE.Vector3(), F: new THREE.Vector3(), E: new THREE.Vector3() };
       this.wPlunge = p(PLUNGE[0], 0, PLUNGE[1]);
+      // when its bill meets the water (the splash is then); and where its body sits on the branch (the shake's drops fly from there)
+      const B = this.B2; this.tSplash = T.hit;
+      for (let c = T.go; c < T.under; c += 0.004) { this.birdAt(L, T.dive + c, B, false); if (this.bird.bill(B, this.tmp.E).y <= L.y + 0.004) { this.tSplash = c; break; } }
+      this.perched(B, 0, 0); this.perchBody = B.pos.clone();
     }
     this.hideAll();
   },
@@ -407,7 +430,8 @@ ${GLSL}`)
     const g0 = mergeVertices(new THREE.IcosahedronGeometry(1, S.kind === 3 ? 2 : 3).deleteAttribute('normal').deleteAttribute('uv'));
     const p = g0.attributes.position, n = p.count, planes = [];
     for (let i = 0; i < 11; i++) { const a = R() * TAU, z = R() * 1.7 - 0.85, q = Math.sqrt(1 - z * z); planes.push([Math.cos(a) * q, z, Math.sin(a) * q, (S.kind === 3 ? 0.8 : 0.64) + R() * 0.2]); }
-    planes.push([0, 1, 0, 0.86 + R() * 0.08]);      // (a flattish crown)
+    planes.push(S.kind === 0 ? [-0.38, 0.88, 0.28, 0.8] : [0, 1, 0, 0.86 + R() * 0.08]);      // (a flattish crown; his boulder's tilted to the light at the upper left)
+    if (S.kind === 0) planes.push([0.2, -0.35, 0.9, 0.7]);      // (and cut back under at the front)
     const v = new THREE.Vector3(), cy = S.top - S.r[1];
     const base = S.kind === 0 ? col('#8f7560', 0.12) : S.kind === 1 ? col('#3c3427', 0.12) : S.kind === 2 ? col('#5a4f3a', 0.12) : col('#a17e64', 0.12);
     const C = new Float32Array(n * 3), A = new Float32Array(n * 4), Lc = new Float32Array(n * 3);
@@ -426,6 +450,30 @@ ${GLSL}`)
       Lc[i * 3] = x + S.seed * 3.1; Lc[i * 3 + 1] = y; Lc[i * 3 + 2] = o;
     }
     g0.computeVertexNormals();
+    // over it, a shell of his dabs (as Cotopaxi's rocks have): flat touches laid on the surface, a little tilted, so its
+    // planes are broken up into paint and its edges into the ends of strokes
+    const nd = S.kind === 0 ? 300 : S.kind === 3 ? 0 : 80, Nn = g0.attributes.normal, pos = [], nor = [], dcol = [], aS = [], loc = [], idx = [];
+    const P = new THREE.Vector3(), Nv = new THREE.Vector3(), T1 = new THREE.Vector3(), T2 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    for (let d = 0; d < nd; d++) {
+      const vi = Math.floor(R() * n); P.fromBufferAttribute(p, vi); if (P.y < L.y + 0.015) continue;
+      Nv.fromBufferAttribute(Nn, vi); Nv.x += (R() - 0.5) * 0.22; Nv.y += (R() - 0.5) * 0.22; Nv.z += (R() - 0.5) * 0.22; Nv.normalize();
+      T1.crossVectors(Math.abs(Nv.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : up, Nv).normalize(); T2.crossVectors(Nv, T1);
+      const a = R() * TAU, ca = Math.cos(a), sa = Math.sin(a), w = (S.kind === 0 ? 0.026 + 0.03 * R() : 0.02 + 0.022 * R()) * K0, l = w * (1.3 + 0.6 * R()), j = R(), b = pos.length / 3;
+      const lq = [(Lc[vi * 3]), Lc[vi * 3 + 1], Lc[vi * 3 + 2]];
+      for (const [qx, qy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        const tx = qx * w * ca - qy * l * sa, ty = qx * w * sa + qy * l * ca;
+        pos.push(P.x + T1.x * tx + T2.x * ty + Nv.x * 0.004, P.y + T1.y * tx + T2.y * ty + Nv.y * 0.004, P.z + T1.z * tx + T2.z * ty + Nv.z * 0.004);
+        nor.push(Nv.x, Nv.y, Nv.z); dcol.push((qx + 1) / 2, (qy + 1) / 2, j); aS.push(10 + S.kind, (S.top + 0.02) * K0, S.seed * 1.7 + d * 0.37, 0); loc.push(...lq);
+      }
+      idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    }
+    if (pos.length) {
+      const n0 = n, all = (name, extra, sz) => { const a = g0.attributes[name].array, o = new Float32Array(a.length + extra.length); o.set(a); o.set(extra, a.length); g0.setAttribute(name, new THREE.BufferAttribute(o, sz)); };
+      g0.setAttribute('color', new THREE.BufferAttribute(C, 3)); g0.setAttribute('aS', new THREE.BufferAttribute(A, 4)); g0.setAttribute('aLoc', new THREE.BufferAttribute(Lc, 3));
+      all('position', pos, 3); all('normal', nor, 3); all('color', dcol, 3); all('aS', aS, 4); all('aLoc', loc, 3);
+      g0.setIndex([...g0.index.array, ...idx.map(i => i + n0)]);
+      return g0;
+    }
     g0.setAttribute('color', new THREE.BufferAttribute(C, 3)); g0.setAttribute('aS', new THREE.BufferAttribute(A, 4)); g0.setAttribute('aLoc', new THREE.BufferAttribute(Lc, 3));
     return g0;
   },
@@ -538,25 +586,29 @@ ${GLSL}`)
     const c = t < T.dive ? -1 : (t - T.dive) % T.period, settle = t - T.in1;
     if (c < 0 || c > T.call + 0.4) { this.perched(B, t < T.dive ? settle : c - T.call, 0); B.pitch += 0.18 * Math.exp(-settle * 6) * Math.sin(settle * 18) * (settle < 0.8 ? 1 : 0); return 'perch'; }
     if (c < T.go) { this.perched(B, 0.1, sm(ramp(c, 0, T.lean))); B.pos.y -= 0.012 * Math.sin(Math.PI * ramp(c, T.lean, T.go)); return 'lean'; }
-    const dv = calm ? 1.3 : 1;
     if (c < T.hit) {
       // the plunge: a little spring up and out, then down bill first, the wings swept back
       const q = (c - T.go) / (T.hit - T.go);
       this.perched(B, 0.1, 1); tm.P.copy(B.pos);
       const Pw = this.wPlunge; tm.Q.copy(Pw).setY(L.y + 0.03);
-      B.pos.lerpVectors(tm.P, tm.Q, ease.in(q)); B.pos.y += 0.07 * Math.sin(Math.PI * Math.min(1, q * 1.6)) * (1 - q);
+      B.pos.lerpVectors(tm.P, tm.Q, Math.pow(q, calm ? 1.6 : 2.2)); B.pos.y += 0.07 * Math.sin(Math.PI * Math.min(1, q * 1.6)) * (1 - q);
       B.yaw = Math.atan2(tm.Q.x - tm.P.x, tm.Q.z - tm.P.z);
       B.pitch = lerp(0.12, -1.25, sm(ramp(q, 0.05, 0.55))); B.hpitch = B.pitch - 0.1; B.hyaw = 0;
       B.fly = sm(ramp(q, 0, 0.25)); B.sweep = sm(ramp(q, 0.25, 0.7)); B.beat = lerp(wingbeat(c * beatHz), 0.5, B.sweep);
       return 'dive';
     }
-    if (c < T.up) {
-      // under: gone into the water (the clip at the surface hides it), sinking a little and turning
-      const q = (c - T.hit) / (T.up - T.hit), Pw = this.wPlunge;
-      B.pos.copy(Pw); B.pos.y = L.y + 0.03 - 0.18 * Math.sin(Math.PI * 0.5 * Math.min(1, q * 2)) - 0.1;
-      B.yaw = Math.atan2(L.tx, L.tz); B.pitch = -1.25; B.fly = 1; B.sweep = 1; B.hpitch = -1.3;
-      return 'under';
+    if (c < T.under) {
+      // in: on along the dive's own line and at its own angle, through the surface (the clip there takes it, bill
+      // first), slowing as the water takes it
+      const tau = c - T.hit, e = calm ? 1.6 : 2.2;
+      this.perched(B, 0.1, 1); tm.P.copy(B.pos); tm.Q.copy(this.wPlunge).setY(L.y + 0.03);
+      tm.D.subVectors(tm.Q, tm.P); const v0 = tm.D.length() * e / (T.hit - T.go); tm.D.normalize();
+      B.pos.copy(tm.Q).addScaledVector(tm.D, v0 * tau - 0.5 * v0 / (T.under - T.hit) * tau * tau);
+      B.yaw = Math.atan2(tm.D.x, tm.D.z); B.pitch = -1.25; B.hpitch = -1.35; B.hyaw = 0;
+      B.fly = 1; B.sweep = 1; B.beat = 0.5;
+      return 'dive';
     }
+    if (c < T.up) { B.k = 0; return 'under'; }
     if (c < T.land) {
       // out: up through the surface in a burst, wings hard at it, round over the pool and back onto the branch
       const q = (c - T.up) / (T.land - T.up), s = ease.inOut(Math.min(1, q / 0.88)), f = this.pOut;
@@ -609,9 +661,10 @@ ${GLSL}`)
     // its shadow on the water
     { const dx = B.pos.x - L.cx, dz = B.pos.z - L.cz; bu.uBird.value.set((dx * L.tx + dz * L.tz) / K0, (dx * L.nx + dz * L.nz) / K0, Math.max(0, B.pos.y - L.y) / K0, B.k * on); }
     // ---- the rings: from the fall's foot, all the time; and where the bird went in and came out
-    const R = bu.uRing.value, cyc = t < T.dive ? -9 : (t - T.dive) % T.period;
-    for (let i = 0; i < 3; i++) { const a = (t * 0.9 + i / 3 * 2.2) % 2.2; R[i].set(lerp(FALL.u0, FALL.u1, 0.3 + 0.2 * i) , FALL.foot + 0.02, a, 0.35 * flow); }
-    const hitA = cyc - T.hit, upA = cyc - T.up;
+    const R = bu.uRing.value, cyc = t < T.dive ? -9 : (t - T.dive) % T.period + (ret ? r : 0);      // (the water's own clock: in the Return its rings, its foam and the drops go on and die away)
+    for (let i = 0; i < 3; i++) { const a = ((t + (ret ? r : 0)) * 0.9 + i / 3 * 2.2) % 2.2; R[i].set(lerp(FALL.u0, FALL.u1, 0.3 + 0.2 * i) , FALL.foot + 0.02, a, 0.35 * flow); }
+    const hitA = cyc - this.tSplash, upA = cyc - T.up;
+    { const sa = hitA > 0 && hitA < 1.6 ? Math.exp(-hitA * 2.2) * sm(hitA / 0.06) : 0, ua = upA > 0 && upA < 1.2 ? 0.6 * Math.exp(-upA * 3) * sm(upA / 0.05) : 0; bu.uSplash.value.set(PLUNGE[0], PLUNGE[1], loose ? 0 : Math.max(sa, ua), Math.max(0, sa >= ua ? hitA : upA)); }
     R[3].set(PLUNGE[0], PLUNGE[1], Math.max(0, hitA) * 0.7, !loose && hitA > 0 && hitA < 3.2 ? 1.1 : 0);
     R[4].set(PLUNGE[0] + 0.03, PLUNGE[1] + 0.02, Math.max(0, upA) * 0.75, !loose && upA > 0 && upA < 3 ? 0.8 : 0);
     // (the toy, rocking the pool as it drives through)
@@ -631,7 +684,7 @@ ${GLSL}`)
       if (t > T.dive) {
         const c0 = (t1 - T.dive) % T.period, c1 = (t - T.dive) % T.period;
         if (t1 >= T.dive || (t1 < T.dive && t >= T.dive)) {
-          if (this.crossed(c0, c1, T.hit)) { noise(v, 0, { d: 0.35, vol: calm ? 0.02 : 0.045, lp: 2400, attack: calm ? 0.04 : 0.006 }); noise(v, 0.05, { d: 0.5, vol: 0.016, bp: 900, q: 0.8, attack: 0.02 }); }
+          if (this.crossed(c0, c1, this.tSplash)) { noise(v, 0, { d: 0.35, vol: calm ? 0.02 : 0.045, lp: 2400, attack: calm ? 0.04 : 0.006 }); noise(v, 0.05, { d: 0.5, vol: 0.016, bp: 900, q: 0.8, attack: 0.02 }); }
           if (this.crossed(c0, c1, T.up)) noise(v, 0, { d: 0.4, vol: calm ? 0.015 : 0.03, bp: 1800, q: 0.6, attack: 0.01 });
           if (this.crossed(c0, c1, T.shake0 + 0.05)) noise(v, 0, { d: 0.45, vol: 0.012, bp: 3200, q: 0.9, attack: 0.03 });
           if (this.crossed(c0, c1, T.call)) this.rattle(L, 0.8);
@@ -685,15 +738,19 @@ ${GLSL}`)
     v.cr.setFromMatrixColumn(cam.matrixWorld, 0); v.cu.setFromMatrixColumn(cam.matrixWorld, 1);
     for (let i = 0; i < this.drops.length; i++) {
       const D = this.dropV[i], id = this.drops[i];
-      const t0 = D.b === 0 ? T.hit : D.b === 1 ? T.up + 0.02 : T.shake0 + 0.08 + D.d * 3, tau = cyc - t0 - (D.b === 2 ? 0 : D.d * 0.6);
-      if (loose || cyc < 0 || tau <= 0 || tau > 0.9) { C.hide(id); continue; }
+      const t0 = D.b === 0 ? this.tSplash : D.b === 1 ? T.up + 0.02 : T.shake0 + 0.08 + D.d * 3, tau = cyc - t0 - (D.b === 2 ? 0 : D.d * 0.15);
+      if (loose || cyc < 0 || tau <= 0 || tau > 1.0) { C.hide(id); continue; }
       const sp = calm ? 0.7 : 1;
-      if (D.b === 2) { v.a.copy(B.pos); v.a.y += 0.03; } else v.a.copy(Pw).setY(L.y + 0.01);
+      if (D.b === 2) { v.a.copy(this.perchBody); v.a.y += 0.03; } else v.a.copy(Pw).setY(L.y + 0.01);
       v.a.x += (L.tx * D.x + L.nx * D.z) * 0.5 * tau * sp; v.a.z += (L.tz * D.x + L.nz * D.z) * 0.5 * tau * sp;
       v.a.y += D.y * tau * sp - 4.9 * tau * tau;
       if (v.a.y < L.y + 0.005) { C.hide(id); continue; }
-      const s = D.s * (1 - 0.5 * tau);
-      v.X.copy(v.cr).multiplyScalar(s); v.Y.copy(v.cu).multiplyScalar(s * (i % 3 ? 1 : 2.2));
+      const s = D.s * (1 - 0.45 * tau) * (D.b === 0 ? 1 : 0.85);
+      // drawn along the way it is going (a drop thrown is a short streak, not a bead), across the eye
+      v.Y.set((L.tx * D.x + L.nx * D.z) * 0.5 * sp, D.y * sp - 9.8 * tau, (L.tz * D.x + L.nz * D.z) * 0.5 * sp);
+      const spd = v.Y.length(); v.Y.multiplyScalar(1 / Math.max(1e-4, spd));
+      v.d.subVectors(cam.position, v.a); v.X.crossVectors(v.Y, v.d); if (v.X.lengthSq() < 1e-8) v.X.copy(v.cr); v.X.normalize().multiplyScalar(s * 0.8);
+      v.Y.multiplyScalar(s * (1.2 + Math.min(2.2, spd * 0.9)));
       C.set(id, v.a, v.X, v.Y);
     }
   },

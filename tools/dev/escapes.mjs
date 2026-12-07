@@ -77,7 +77,7 @@ const TESTS = [
   { key: 'ducks', id: 869, what: 'Hobbema, The Watermill with the Great Red Roof: the three ducks off his pond, in file', lampAt: [23.6, 121.6], herdAt: [24.2, 122.8], doorFrom: [23.4, 121.8], door: [27.6, 121.8], eye: { d0: 2.4, h: 0.7, lift: 0.12 } },
   { key: 'wool', id: 14655, what: 'Renoir, Two Sisters (On the Terrace): the red ball of wool, paying out its strand', lampAt: [66.5, 109], herdAt: [65.5, 112.5], eye: { d0: 2.0, h: 0.6, lift: 0.1 } },
   { key: 'wheatstack', id: 81545, what: 'Monet, Stacks of Wheat (Sunset, Snow Effect): the littlest stack, hopping, with the hiccups', lampAt: [112.5, 110.2], herdAt: [113.5, 110.6], eye: { d0: 2.4, h: 0.8, lift: 0.22 } },
-  { key: 'kingfisher', id: 146701, what: 'Bierstadt, Mountain Brook: the small bird off the broken branch (a belted kingfisher)', lampAt: [46.5, 113.5], herdAt: [47.5, 114.2], eye: { d0: 2.4, h: 0.9, lift: 0.35 } },
+  { key: 'kingfisher', id: 146701, what: 'Bierstadt, Mountain Brook: the small bird off the broken branch (a belted kingfisher)', lampAt: [46.5, 113.5], herdAt: [47.5, 114.2], far: [47.5, 113.0], eye: { d0: 2.4, h: 0.9, lift: 0.35 } },
 ].filter(t => !ONLY || ONLY.includes(t.key));
 
 const b = await puppeteer.launch({ headless: 'new', protocolTimeout: 900000, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
@@ -201,7 +201,7 @@ for (const t of FILM ? [] : TESTS) {
       for (let i = 0; i < 180 && !E.armed; i++) { await sleep(250); if (i === 16) await T.shot(strip, '00-show'); }
       o.armed = E.armed ? secs() : null; o.life = L ? L.state : 'no show';
       G.shell.endLook(); await sleep(300);
-      const far = T.before(E, 5.2) || back; T.toy(g, far[0], far[1], y, [a.x, a.z]);
+      const far = T.before(E, 5.2) || t.far || back; T.toy(g, far[0], far[1], y, [a.x, a.z]);      // (t.far: a row's own spot well off, where T.before finds none: Gallery 200's stair wells)
       const t1 = performance.now(); for (let i = 0; i < 40 && E.state !== 'out'; i++) await sleep(150);
       o.natural = E.state === 'out'; o.after = +((performance.now() - t1) / 1000).toFixed(1);
       if (!o.natural) { o.release = esc.release(t.id, { force: true }); }

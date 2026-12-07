@@ -39,7 +39,7 @@ escapeFor(146701, {
     const B = E.build, C = B.C = new BirdCards(12);
     B.bird = new Kingfisher(C);
     const m = B.m = birdPaint({ glow: 0.55, low: LOWMEM, gone: true, map: kingfisherAtlas(LOWMEM) });
-    const mesh = new THREE.Mesh(C.geo, m); mesh.frustumCulled = false; group.add(mesh);
+    const mesh = new THREE.Mesh(C.geo, m); mesh.frustumCulled = false; mesh.renderOrder = 6; group.add(mesh);
     B.P = POSE(); B.P.size = SIZE; B.f = 0; B.yaw = E.yaw; B.ph = 0; B.h = STAND; B.hy = 0; B.it = 0; B.lit = 0; B.look = 0;
   },
 

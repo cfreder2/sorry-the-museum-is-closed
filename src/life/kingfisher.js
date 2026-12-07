@@ -8,7 +8,9 @@
 // It is flat painted cards, not a model: a side card for the body and one for the head (the drawing), and round them
 // smaller cards for the other ways it can be seen (from the front, from behind, from above, from below), each fading in
 // only as the card before it turns edge-on to the eye, so from every side there is a painting of the bird facing that
-// way and never a sliver. In flight the body is a flight card and the wings two cards, painted above and below.
+// way and never a sliver (those fades are blended, never a scatter of specks). Taking off, the body's drawing turns into
+// its flight drawing in the paint itself, and the wings, two cards painted above and below, open out from folded along
+// its back; landing, they fold back into it.
 //
 //   kingfisherAtlas(low)        the texture (1024 px square; 512 on a phone), painted once: KC, its cells
 //   kingfisherAtlasJob(low)     the same, a cell at a time (a generator: the show builds in slices)
@@ -188,8 +190,9 @@ function paintHead(P) {
   edge(P, CREST, K.crown, 50, 2.2);
   edge(P, HEAD, K.crown, 70, 1.8);
   // the eye, its light, and the white spot before it
-  dot(g, 140, 104, 6.2, K.eye); dot(g, 138.4, 102, 1.7, rgba(K.whiteL, 0.85));
-  g.save(); g.filter = 'blur(0.8px)'; ell(g, 158, 96, 6.5, 4.8, -0.4, rgba(K.whiteL, 0.95)); g.restore();
+  // (his eye is a dark touch in the dark of the head, no glint; the pale spot before it small and soft)
+  dot(g, 140, 104, 5.2, rgba(K.eye, 0.9));
+  g.save(); g.filter = 'blur(1.2px)'; ell(g, 157, 97, 4.6, 3.4, -0.4, rgba(K.whiteS, 0.85)); g.restore();
   // the bill: a long dagger, dark, the lower half greyer at its base, a line of light along the ridge
   g.fillStyle = K.bill; g.beginPath(); g.moveTo(168, 98); g.quadraticCurveTo(210, 106, 252, 120); g.lineTo(252, 122); g.quadraticCurveTo(212, 120, 176, 124); g.closePath(); g.fill();
   const lg = g.createLinearGradient(176, 0, 250, 0); lg.addColorStop(0, K.billL); lg.addColorStop(1, K.bill);
@@ -204,7 +207,7 @@ function paintHeadFront(P) {
   const collar = [[14, 150], [64, 160], [114, 150], [118, 196], [64, 212], [10, 196]];
   path(g, collar); g.fillStyle = K.white; g.fill(); touches(P, 50, R => inPts(collar, R), () => 0, (x, y, R) => (y > 196 ? K.whiteS : K.white), [4, 8], [1.4, 2.2]);
   const head = [[10, 120], [12, 84], [28, 58], [64, 48], [100, 58], [116, 84], [118, 120], [104, 148], [64, 160], [24, 148]];
-  path(g, head); const gr = g.createLinearGradient(0, 40, 0, 160); gr.addColorStop(0, K.crown); gr.addColorStop(0.55, K.head); gr.addColorStop(1, K.crown); g.fillStyle = gr; g.fill();
+  path(g, head); const gr = g.createLinearGradient(0, 40, 0, 160); gr.addColorStop(0, K.head); gr.addColorStop(0.55, K.headL); gr.addColorStop(1, K.head); g.fillStyle = gr; g.fill();
   const crest = [[26, 62], [22, 36], [36, 40], [40, 16], [54, 32], [64, 10], [74, 32], [88, 16], [92, 40], [106, 36], [102, 62], [64, 52]];
   path(g, crest); g.fillStyle = K.crown; g.fill();
   g.save(); path(g, head); g.clip(); touches(P, 120, R => inPts(head, R), (x, y) => Math.atan2(y - 110, x - 64) + Math.PI / 2, (x, y, R) => (y < 80 ? (R() < 0.5 ? K.headL : K.head) : R() < 0.6 ? K.head : K.crown), [4, 8], [1.4, 2.2]); g.restore();
@@ -213,7 +216,7 @@ function paintHeadFront(P) {
   // the throat
   const throat = [[44, 128], [84, 128], [92, 146], [64, 162], [36, 146]]; path(g, throat); g.fillStyle = K.white; g.fill(); edge(P, throat, K.whiteS, 24, 1.2);
   // eyes and white spots
-  dot(g, 22, 100, 5, K.eye); dot(g, 106, 100, 5, K.eye); ell(g, 42, 96, 6, 5, 0.3, K.white); ell(g, 86, 96, 6, 5, -0.3, K.white);
+  dot(g, 20, 100, 3.6, rgba(K.eye, 0.85)); dot(g, 108, 100, 3.6, rgba(K.eye, 0.85)); g.save(); g.filter = 'blur(1.2px)'; ell(g, 40, 98, 4, 3, 0.3, rgba(K.whiteS, 0.8)); ell(g, 88, 98, 4, 3, -0.3, rgba(K.whiteS, 0.8)); g.restore();
   // the bill, end on: a dark wedge, lit along its ridge
   g.fillStyle = K.bill; g.beginPath(); g.moveTo(50, 106); g.lineTo(78, 106); g.lineTo(66, 140); g.lineTo(62, 140); g.closePath(); g.fill();
   g.strokeStyle = rgba('#9aa2a8', 0.55); g.lineWidth = 1.4; g.beginPath(); g.moveTo(64, 107); g.lineTo(64, 136); g.stroke();
@@ -308,7 +311,10 @@ function feather(g, x0, y0, x1, y1, w0, w1, fill, round = 1) {
 }
 function paintWing(P, under = false) {
   const { g, R } = P;
-  const dark = under ? '#8e8c86' : K.prim, mid = under ? '#b3b0a6' : K.wing, edgeC = under ? '#6f6d68' : K.wingL;
+  // (below it is his slate, only a little paler than above: a pale underwing at full spread read as a paper fan)
+  const dark = under ? '#3e454e' : K.prim, mid = under ? '#5d6670' : K.wing, edgeC = under ? '#2c3138' : K.wingL;
+  // a hull under all the feathers, so the spread hand has no gaps between its fingers
+  path(g, [[8, 30], [236, 24], [330, 44], [430, 70], [500, 104], [470, 150], [400, 190], [330, 214], [200, 212], [8, 210]]); g.fillStyle = mid; g.fill();
   // the secondaries: from the arm's bones (along the leading third) back to the trailing edge
   for (let i = 0; i < 11; i++) {
     const bx = 16 + i * 21, by = 62, tx = bx + 10 + i * 1.5, ty = 190 - i * 3 + R() * 5;
@@ -330,11 +336,11 @@ function paintWing(P, under = false) {
   // the white patch at the base of the primaries (above), and the coverts over the arm and the hand
   if (!under) { g.save(); g.filter = 'blur(1.2px)'; ell(g, WRIST[0] + 58, WRIST[1] + 40, 26, 11, 0.12, rgba(K.whiteL, 0.85)); g.restore(); }
   const cov = [[WROOT[0], WROOT[1] - 20], [WRIST[0], WRIST[1] - 18], [WRIST[0] + 70, WRIST[1] - 4], [WRIST[0] + 96, WRIST[1] + 14], [WRIST[0] + 40, WRIST[1] + 40], [WRIST[0] - 40, WRIST[1] + 50], [WROOT[0], WROOT[1] + 46]];
-  path(g, cov); const cg = g.createLinearGradient(0, 20, 0, 100); cg.addColorStop(0, under ? K.white : K.backL); cg.addColorStop(1, under ? K.whiteS : K.back); g.fillStyle = cg; g.fill();
+  path(g, cov); const cg = g.createLinearGradient(0, 20, 0, 100); cg.addColorStop(0, under ? '#8a919a' : K.backL); cg.addColorStop(1, under ? '#6c747e' : K.back); g.fillStyle = cg; g.fill();
   for (let row = 0; row < 4; row++) for (let i = 0; i < 22; i++) {
     const x = WROOT[0] + 6 + i * 13 + row * 5, y = WROOT[1] - 6 + row * 13 + (x > WRIST[0] ? (x - WRIST[0]) * (0.1 + row * 0.08) : 0);
     if (!inside(cov, x, y)) continue;
-    g.fillStyle = under ? (R() < 0.5 ? K.whiteS : K.white) : row < 1 ? (R() < 0.5 ? K.backL : K.crestL) : R() < 0.5 ? K.back : K.wingL;
+    g.fillStyle = under ? (R() < 0.5 ? '#79818b' : '#8e959e') : row < 1 ? (R() < 0.5 ? K.backL : K.crestL) : R() < 0.5 ? K.back : K.wingL;
     g.beginPath(); g.ellipse(x, y, 8, 5, 0.25, 0, TAU); g.fill();
     g.strokeStyle = rgba(under ? K.whiteS : K.backD, 0.45); g.lineWidth = 1; g.beginPath(); g.ellipse(x, y + 1, 8, 5, 0.25, 0.2, Math.PI - 0.2); g.stroke();
   }
@@ -387,15 +393,19 @@ export { PAINT as _PAINT };
 
 // ------------------------------------------------------------------ the cards --
 // Each card is two quads back to back (the front one seen from the side its normal points to): a cell on each, a tint,
-// and a fade: [lo, hi] (it shows fully once the eye is that far off its edge: |cos| of the angle to its normal from lo to
-// hi; [0, 0] never fades) and k, how much of it there is (0 to 1, dithered, so two can cross over with no sorting).
+// a fade [lo, hi] (it shows fully once the eye is that far off its edge: |cos| of the angle to its normal from lo to hi;
+// [0, 0] never fades) and k, how much of it there is (0 to 1). A card can also hold a second pair of cells (alt) and
+// cross over to them by mix: the paint itself changes, the card never thins (the body's perched drawing becomes its
+// flight drawing as the wings open). The cards are drawn in the order they were added, so add the ones that are always
+// whole (the body, the head, the wings) before the ones that fade (the views from in front, above): those are blended
+// over what is drawn already, and never dissolve into specks.
 const QS = [-1, 1, 1, -1], QT = [-1, -1, 1, 1], _n = new THREE.Vector3();
 const cellOf = c => (typeof c === 'string' ? KC[c] : c);
 export class BirdCards {
   constructor(max) {
     this.max = max; this.count = 0;
     const g = this.geo = new THREE.BufferGeometry(), nv = max * 8;
-    this.pos = new Float32Array(nv * 3); this.nor = new Float32Array(nv * 3); this.uv = new Float32Array(nv * 2); this.col = new Float32Array(nv * 3).fill(1); this.fade = new Float32Array(nv * 3);
+    this.pos = new Float32Array(nv * 3); this.nor = new Float32Array(nv * 3); this.uv = new Float32Array(nv * 2); this.col = new Float32Array(nv * 3).fill(1); this.fade = new Float32Array(nv * 3); this.alt = new Float32Array(nv * 3);
     const idx = new Uint32Array(max * 12);
     for (let i = 0; i < max; i++) { const v = i * 8; idx.set([v, v + 1, v + 2, v, v + 2, v + 3, v + 4, v + 6, v + 5, v + 4, v + 7, v + 6], i * 12); }
     g.setIndex(new THREE.BufferAttribute(idx, 1));
@@ -404,12 +414,13 @@ export class BirdCards {
     g.setAttribute('uv', new THREE.BufferAttribute(this.uv, 2));
     g.setAttribute('color', new THREE.BufferAttribute(this.col, 3));
     g.setAttribute('aFade', new THREE.BufferAttribute(this.fade, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('aAlt', new THREE.BufferAttribute(this.alt, 3).setUsage(THREE.DynamicDrawUsage));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
     for (let i = 0; i < max; i++) this.hide(i);
   }
-  add(front, back = front, fade = [0, 0], tint = null) {
+  add(front, back = front, fade = [0, 0], tint = null, alt = null) {
     if (this.count >= this.max) throw new Error('BirdCards: more than ' + this.max);
-    const i = this.count++; this.cells(i, front, back);
+    const i = this.count++; this.cells(i, front, back); this.alts(i, alt ? alt[0] : front, alt ? alt[1] : back);
     for (let v = 0; v < 8; v++) { const j = (i * 8 + v) * 3; this.fade[j] = fade[0]; this.fade[j + 1] = fade[1]; this.fade[j + 2] = 1; if (tint) { this.col[j] = tint.r; this.col[j + 1] = tint.g; this.col[j + 2] = tint.b; } }
     this.hide(i); return i;
   }
@@ -421,9 +432,18 @@ export class BirdCards {
     }
     this.geo.attributes.uv.needsUpdate = true;
   }
+  alts(i, front, back = front) {
+    const a = cellOf(front), b = cellOf(back);
+    for (let k = 0; k < 4; k++) for (const [c, o] of [[a, 0], [b, 4]]) {
+      const px = c[0] + (QS[k] + 1) / 2 * c[2], py = c[1] + (1 - QT[k]) / 2 * c[3], j = (i * 8 + o + k) * 3;
+      this.alt[j] = px / ATLAS; this.alt[j + 1] = 1 - py / ATLAS;
+    }
+    this.geo.attributes.aAlt.needsUpdate = true;
+  }
   tint(i, c) { for (let v = 0; v < 8; v++) { const j = (i * 8 + v) * 3; this.col[j] = c.r; this.col[j + 1] = c.g; this.col[j + 2] = c.b; } this.geo.attributes.color.needsUpdate = true; }
-  // how much of card i there is (0 to 1)
+  // how much of card i there is (0 to 1); and how far its paint has crossed over to its alt cells
   k(i, v) { for (let q = 0; q < 8; q++) this.fade[(i * 8 + q) * 3 + 2] = v; this.dirtyK = true; }
+  mix(i, v) { for (let q = 0; q < 8; q++) this.alt[(i * 8 + q) * 3 + 2] = v; this.dirtyM = true; }
   set(i, P, X, Y) {
     _n.crossVectors(X, Y); const l = _n.length(); if (l < 1e-12) { this.hide(i); return; } _n.multiplyScalar(1 / l);
     const pos = this.pos, nor = this.nor;
@@ -437,40 +457,42 @@ export class BirdCards {
   flush() {
     const a = this.geo.attributes; a.position.needsUpdate = true; a.normal.needsUpdate = true;
     if (this.dirtyK) { a.aFade.needsUpdate = true; this.dirtyK = false; }
+    if (this.dirtyM) { a.aAlt.needsUpdate = true; this.dirtyM = false; }
   }
 }
 
-// Its material: the atlas, lit by the room and glowing a little in its own colours (the galleries are dark at night);
-// cut out by the paint's own edge; each card faded by how square it is to the eye, and by its k, in a fine ordered
-// dither (so nothing is sorted and nothing blends); nothing of it drawn below uClip (the water it goes into).
-// gone: the escape kit's uGone (it comes apart: specks of it go).
+// Its material: the atlas (each card's cells, crossed over to its alt cells by their mix), lit by the room and glowing
+// a little in its own colours (the galleries are dark at night); cut out by the paint's own edge; each card's fade (by
+// how square it is to the eye, and its k) a true transparency, blended (the mesh is drawn after the floor's water:
+// renderOrder 6); nothing of it drawn below uClip (the water it goes into).
+// gone: the escape kit's uGone (it comes apart: specks of it go, the kit's own way).
 export function birdPaint({ glow = 0.5, rough = 0.85, low = false, gone = false, map = null } = {}) {
   const u = { uClip: { value: -1e4 }, uGone: { value: 0 } };
-  const m = new THREE.MeshStandardMaterial({ map: map || kingfisherAtlas(low), vertexColors: true, roughness: rough, metalness: 0, emissive: 0xffffff, emissiveIntensity: glow, side: THREE.FrontSide });
+  const m = new THREE.MeshStandardMaterial({ map: map || kingfisherAtlas(low), vertexColors: true, roughness: rough, metalness: 0, emissive: 0xffffff, emissiveIntensity: glow, side: THREE.FrontSide, transparent: true, depthWrite: true });
   m.userData.u = gone ? u : { uClip: u.uClip };
   m.onBeforeCompile = sh => {
     sh.uniforms.uClip = u.uClip; sh.uniforms.uGone = u.uGone;
-    sh.vertexShader = 'attribute vec3 aFade;\nvarying vec3 vFade;\nvarying float vWy;\n' + sh.vertexShader
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vFade = aFade; vWy = (modelMatrix * vec4(transformed, 1.0)).y;');
-    sh.fragmentShader = 'uniform float uClip, uGone;\nvarying vec3 vFade;\nvarying float vWy;\n' + sh.fragmentShader
+    sh.vertexShader = 'attribute vec3 aFade; attribute vec3 aAlt;\nvarying vec3 vFade; varying vec3 vAlt;\nvarying float vWy;\n' + sh.vertexShader
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vFade = aFade; vAlt = aAlt; vWy = (modelMatrix * vec4(transformed, 1.0)).y;');
+    sh.fragmentShader = 'uniform float uClip, uGone;\nvarying vec3 vFade; varying vec3 vAlt;\nvarying float vWy;\n' + sh.fragmentShader
+      .replace('#include <map_fragment>', `
+  {
+    vec4 s1 = texture2D(map, vMapUv);
+    if (vAlt.z > 0.001) s1 = mix(s1, texture2D(map, vAlt.xy), vAlt.z);
+    diffuseColor *= s1;
+  }`)
       .replace('#include <alphatest_fragment>', `
   if (diffuseColor.a < 0.45 || vWy < uClip) discard;
   {
     float dv = abs(dot(normalize(vNormal), normalize(vViewPosition)));
     float vis = vFade.z * (vFade.y > 0.0 ? smoothstep(vFade.x, vFade.y, dv) : 1.0);
-    // (it thins in his touches, not in a screen of dots: the threshold is a noise laid on the paint itself, so a card
-    // half there is a scatter of its own strokes, still as the eye moves)
-    vec2 nq = vMapUv * 210.0, ni = floor(nq), nf = fract(nq); nf = nf * nf * (3.0 - 2.0 * nf);
-    float h00 = fract(sin(dot(ni, vec2(12.9898, 78.233))) * 43758.5453), h10 = fract(sin(dot(ni + vec2(1.0, 0.0), vec2(12.9898, 78.233))) * 43758.5453);
-    float h01 = fract(sin(dot(ni + vec2(0.0, 1.0), vec2(12.9898, 78.233))) * 43758.5453), h11 = fract(sin(dot(ni + vec2(1.0, 1.0), vec2(12.9898, 78.233))) * 43758.5453);
-    float bt = clamp((mix(mix(h00, h10, nf.x), mix(h01, h11, nf.x), nf.y) - 0.5) * 1.6 + 0.5, 0.02, 0.98);
-    if (vis < bt) discard;
+    if (vis < 0.01) discard;
     if (uGone > 0.0) { vec2 gq = floor(gl_FragCoord.xy / 2.0); if (fract(sin(dot(gq, vec2(12.9898, 78.233))) * 43758.5453) < uGone * 1.02) discard; }
-  }
-  diffuseColor.a = 1.0;`)
+    diffuseColor.a = vis * smoothstep(0.45, 0.6, diffuseColor.a);
+  }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= diffuseColor.rgb;');
   };
-  m.customProgramCacheKey = () => 'kingfisher-cards';
+  m.customProgramCacheKey = () => 'kingfisher-cards2';
   return m;
 }
 
@@ -482,7 +504,9 @@ const NECKL = [(NECK[0] - 256) / PXM, (128 - NECK[1]) / PXM];         // the nec
 const FEET = [(330 - 256) / PXM, (128 - 184) / PXM];                  // where it stands on its perch: under the belly
 const HC = [(128 - HEADPIV[0]) / PXM * HS, (HEADPIV[1] - 128) / PXM * HS];   // the head card's middle from its pivot
 const HH = 128 / PXM * HS;
-const SIDE = [0.1, 0.3], CROSS = [0.7, 0.88], FLAT = [0.6, 0.85];
+// the fades: the drawings from the side fade only when nearly edge-on; the ones from in front and from above come in
+// only as the side drawing turns away; a wing thins away before it can be seen as a line
+const SIDE = [0.06, 0.26], CROSS = [0.62, 0.9], FLAT = [0.55, 0.85], WINGF = [0.05, 0.3];
 const _fb = new THREE.Vector3(), _ub = new THREE.Vector3(), _rb = new THREE.Vector3(), _fh = new THREE.Vector3(), _uh = new THREE.Vector3(), _rh = new THREE.Vector3();
 const _P = new THREE.Vector3(), _X = new THREE.Vector3(), _Y = new THREE.Vector3(), _N = new THREE.Vector3(), _d = new THREE.Vector3(), _w = new THREE.Vector3();
 // facing yaw (forward (sin, 0, cos)), nose up by pitch, banked by roll (the right wing down for roll > 0)
@@ -492,21 +516,24 @@ export function birdFrame(yaw, pitch, roll, f, u, r) {
   if (roll) { const cr = Math.cos(roll), sr = Math.sin(roll); _d.copy(u).multiplyScalar(cr).addScaledVector(r, -sr); r.multiplyScalar(cr).addScaledVector(u, sr); u.copy(_d); }
 }
 export const POSE = () => ({ pos: new THREE.Vector3(), yaw: 0, pitch: 0, roll: 0, fly: 0, beat: 0, sweep: 0, hyaw: 0, hpitch: 0, fluff: 0, k: 1, size: 1 });
+const smw = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 export class Kingfisher {
   constructor(C) {
     this.C = C;
-    this.body = C.add('bodySide', 'bodySide', SIDE); this.fly = C.add('flySide', 'flySide', SIDE);
-    this.front = C.add('bodyFront', 'bodyBack', CROSS); this.top = C.add('bodyTop', 'bodyUnder', FLAT); this.ftop = C.add('flyTop', 'flyUnder', FLAT);
-    this.head = C.add('headSide', 'headSide', SIDE); this.hfront = C.add('headFront', 'headBack', CROSS); this.htop = C.add('headTop', 'headUnder', FLAT);
-    this.wr = C.add('wingUp', 'wingUnder'); this.wl = C.add('wingUnder', 'wingUp');
-    this.all = [this.body, this.fly, this.front, this.top, this.ftop, this.head, this.hfront, this.htop, this.wr, this.wl];
+    // (in drawing order: what is always whole first; see BirdCards)
+    this.body = C.add('bodySide', 'bodySide', SIDE, null, ['flySide', 'flySide']);
+    this.head = C.add('headSide', 'headSide', SIDE);
+    this.wr = C.add('wingUp', 'wingUnder', WINGF); this.wl = C.add('wingUnder', 'wingUp', WINGF);
+    this.front = C.add('bodyFront', 'bodyBack', CROSS); this.hfront = C.add('headFront', 'headBack', CROSS);
+    this.top = C.add('flyTop', 'flyUnder', FLAT); this.htop = C.add('headTop', 'headUnder', FLAT);
+    this.all = [this.body, this.head, this.wr, this.wl, this.front, this.hfront, this.top, this.htop];
   }
   hide() { for (const i of this.all) this.C.hide(i); }
   // The point under its belly that stands on a perch, for a body posed as B, into out (the world).
   feet(B, out) { birdFrame(B.yaw, B.pitch, B.roll, _fb, _ub, _rb); const s = B.size; return out.copy(B.pos).addScaledVector(_fb, FEET[0] * s).addScaledVector(_ub, FEET[1] * s); }
   // And the body's middle for feet at P: B.pos set so that its feet are on P.
   stand(B, P) { birdFrame(B.yaw, B.pitch, B.roll, _fb, _ub, _rb); const s = B.size; B.pos.copy(P).addScaledVector(_fb, -FEET[0] * s).addScaledVector(_ub, -FEET[1] * s); return B.pos; }
-  // The tip of its bill, for a pose (to put it in the water first).
+  // The tip of its bill, for a pose.
   bill(B, out) {
     birdFrame(B.yaw, B.pitch, B.roll, _fb, _ub, _rb); const s = B.size;
     _N.copy(B.pos).addScaledVector(_fb, NECKL[0] * s).addScaledVector(_ub, NECKL[1] * s);
@@ -517,17 +544,15 @@ export class Kingfisher {
     const C = this.C, s = B.size * (1 + 0.07 * B.fluff), fl = B.fly, k = B.k;
     if (k <= 0.001) { this.hide(); return; }
     birdFrame(B.yaw, B.pitch, B.roll, _fb, _ub, _rb);
-    // the body: the perched card (with its folded wing) or the flight card, crossing over as the wings open
+    // the body: one card, its perched drawing (the wing folded on it) turning into its flight drawing as the wings open
     _X.copy(_fb).multiplyScalar(BH[0] * s); _Y.copy(_ub).multiplyScalar(BH[1] * s);
-    C.set(this.body, B.pos, _X, _Y); C.k(this.body, k * (1 - fl));
-    C.set(this.fly, B.pos, _X, _Y); C.k(this.fly, k * fl);
+    C.set(this.body, B.pos, _X, _Y); C.k(this.body, k); C.mix(this.body, smw((fl - 0.15) / 0.5));
     // seen from in front and behind: across the body, a little forward of its middle
     _P.copy(B.pos).addScaledVector(_fb, 0.05 * s); _X.copy(_rb).multiplyScalar(-0.036 * s); _Y.copy(_ub).multiplyScalar(0.06 * s);
     C.set(this.front, _P, _X, _Y); C.k(this.front, k);
-    // seen from above and below
-    _P.copy(B.pos).addScaledVector(_ub, 0.012 * s); _X.copy(_fb).multiplyScalar(BH[0] * s); _Y.copy(_rb).multiplyScalar(-0.0376 * s);
-    C.set(this.top, _P, _X, _Y); C.k(this.top, 0);      // (a bird standing up is not seen as a plank from above or below: only in flight)
-    _X.multiplyScalar(0.98); _Y.multiplyScalar(0.9); C.set(this.ftop, _P, _X, _Y); C.k(this.ftop, k * fl);
+    // seen from above and below: only in flight (a bird standing up is not seen as a plank)
+    if (fl > 0.02) { _P.copy(B.pos).addScaledVector(_ub, 0.012 * s); _X.copy(_fb).multiplyScalar(BH[0] * 0.98 * s); _Y.copy(_rb).multiplyScalar(-0.034 * s); C.set(this.top, _P, _X, _Y); C.k(this.top, k * smw(fl)); }
+    else C.hide(this.top);
     // the head, on the neck: its own way (a turn from the body's), held level but for its own pitch
     _N.copy(B.pos).addScaledVector(_fb, NECKL[0] * s).addScaledVector(_ub, NECKL[1] * s);
     birdFrame(B.yaw + B.hyaw, B.hpitch, B.roll * 0.4, _fh, _uh, _rh);
@@ -536,18 +561,20 @@ export class Kingfisher {
     C.set(this.head, _P, _X, _Y); C.k(this.head, k);
     _P.copy(_N).addScaledVector(_uh, HC[1] * hs); _X.copy(_rh).multiplyScalar(-64 / PXM * HS * hs); _Y.copy(_uh).multiplyScalar(HH * hs);
     C.set(this.hfront, _P, _X, _Y); C.k(this.hfront, k);
-    _P.copy(_N).addScaledVector(_fh, HC[0] * hs).addScaledVector(_uh, (HEADPIV[1] - 108) / PXM * HS * hs); _X.copy(_fh).multiplyScalar(HH * hs); _Y.copy(_rh).multiplyScalar(-64 / PXM * HS * hs);
-    C.set(this.htop, _P, _X, _Y); C.k(this.htop, k);
-    // the wings: hinged at the shoulders, beating about the body's long axis, swept back as it dives
+    if (fl > 0.02) { _P.copy(_N).addScaledVector(_fh, HC[0] * hs).addScaledVector(_uh, (HEADPIV[1] - 108) / PXM * HS * hs); _X.copy(_fh).multiplyScalar(HH * hs); _Y.copy(_rh).multiplyScalar(-64 / PXM * HS * hs); C.set(this.htop, _P, _X, _Y); C.k(this.htop, k * smw(fl)); }
+    else C.hide(this.htop);
+    // the wings: hinged at the shoulders, beating about the body's long axis. They open from folded: short and swept
+    // back along the back while fly is small, out to their full span as it comes to 1 (and swept back again to dive).
     if (fl > 0.01) {
-      const span = 0.22 * s * (1 - 0.35 * B.sweep), chord = 0.05 * s;
+      const open = smw(fl), span = 0.22 * s * (0.22 + 0.78 * open) * (1 - 0.35 * B.sweep), chord = 0.05 * s * (0.6 + 0.4 * open);
+      const sweep = Math.max(B.sweep, 1 - open), beat = B.beat * open + 0.25 * (1 - open);
       for (const side of [1, -1]) {
-        _w.copy(_rb).multiplyScalar(side * Math.cos(B.beat)).addScaledVector(_ub, Math.sin(B.beat));
-        const sw = B.sweep * 1.05; _w.multiplyScalar(Math.cos(sw)).addScaledVector(_fb, -Math.sin(sw)).normalize();
+        _w.copy(_rb).multiplyScalar(side * Math.cos(beat)).addScaledVector(_ub, Math.sin(beat));
+        const sw = sweep * 1.25; _w.multiplyScalar(Math.cos(sw)).addScaledVector(_fb, -Math.sin(sw)).normalize();
         _Y.copy(_fb).addScaledVector(_w, -_fb.dot(_w)).normalize().multiplyScalar(chord);
         _X.copy(_w).multiplyScalar(span / 2);
         _P.copy(B.pos).addScaledVector(_fb, 0.075 * s).addScaledVector(_ub, 0.026 * s).addScaledVector(_w, span / 2 + 0.004 * s).addScaledVector(_Y, -0.72);
-        const i = side > 0 ? this.wr : this.wl; C.set(i, _P, _X, _Y); C.k(i, k * Math.min(1, fl * 1.5));
+        const i = side > 0 ? this.wr : this.wl; C.set(i, _P, _X, _Y); C.k(i, k);
       }
     } else { C.hide(this.wr); C.hide(this.wl); }
   }
