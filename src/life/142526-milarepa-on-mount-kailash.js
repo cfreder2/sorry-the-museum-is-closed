@@ -29,7 +29,7 @@
 // millimetres off it. The canvas stands four centimetres out from the wall and the label one centimetre, so nothing is
 // ever in front of the picture or of its label from any camera (the guard has nothing to cut), and the frame hides a
 // curl until it comes out from behind it. Each cloud is drawn by its shader as he drew it, so it can grow, open and
-// close at any size: five round lobes opening one after another into one flat shape, a deeper tone inside the line, the
+// close at any size: seven round lobes opening one after another into one broad flat shape, a deeper tone inside the line, the
 // gold line round the whole with a dark hairline inside it, in each lobe its curl (only the front lobe's where they
 // overlap, and the edge of a front lobe drawn on where it lies over one behind), the tail a ribbon with the same line,
 // ending in its hook; a little wobble in every line, his pigment rubbed paler and darkened in patches, and the grain of
@@ -58,28 +58,28 @@ const TAU = Math.PI * 2;
 
 // ---------------------------------------------------------------- his clouds
 // Each kind, in the cloud's own units (its body is about one unit across, its anchor the middle of the body; +x is the
-// way its tail streams): five lobes, back to front, [x, y, radius, which way its curl turns]; the tail, a curve from a
+// way its tail streams): seven lobes, back to front, [x, y, radius, which way its curl turns (0: none)]; the tail, a curve from a
 // through b to c, its width at the root and the size of the hook it curls into; and his four colours, the flat ground, the deeper
 // tone along the lines, the dark of the hairlines and the gold of the line round it.
 const KINDS = [
-  { name: 'pink',      // the great cloud over the peaks, upper left, and its tail curling over
-    lobes: [[-0.31, 0.0, 0.2, 1], [0.27, 0.03, 0.21, -1], [-0.02, 0.13, 0.27, 1], [-0.15, -0.15, 0.17, -1], [0.16, -0.14, 0.17, 1]],
-    tail: [[0.22, -0.2], [0.6, -0.42], [0.98, -0.12], 0.092, 0.06], col: ['#b88b79', '#9c665f', '#4a2a24', '#a8843f'] },
+  { name: 'pink',      // the great cloud over the peaks, upper left, broad, and its tail curling over
+    lobes: [[-0.39, 0.0, 0.14, 0], [0.41, 0.04, 0.13, 0], [0.0, 0.2, 0.19, 0], [-0.21, 0.1, 0.19, 1], [0.2, 0.12, 0.2, -1], [-0.15, -0.11, 0.15, -1], [0.16, -0.1, 0.14, 1]],
+    tail: [[0.26, -0.2], [0.62, -0.4], [1.0, -0.14], 0.085, 0.06], col: ['#8d6347', '#74483a', '#2e1a14', '#9a7838'] },
   { name: 'vermilion',  // the red clouds on the summits, with their long streaming tails
-    lobes: [[-0.33, -0.02, 0.18, -1], [0.3, 0.0, 0.19, 1], [0.0, 0.09, 0.24, -1], [-0.13, -0.12, 0.16, 1], [0.16, -0.11, 0.15, -1]],
-    tail: [[0.28, -0.06], [0.72, -0.02], [1.2, 0.06], 0.085, 0.0], col: ['#c25a3a', '#9a3a26', '#3e1a10', '#b08a44'] },
-  { name: 'green',     // green, with the curls in a dark green and a pale line round them
-    lobes: [[-0.29, 0.01, 0.19, 1], [0.27, 0.02, 0.2, -1], [-0.03, 0.11, 0.25, -1], [-0.11, -0.14, 0.16, 1], [0.18, -0.12, 0.15, -1]],
-    tail: [[0.24, -0.16], [0.6, 0.04], [0.98, -0.2], 0.088, 0.055], col: ['#6a8f72', '#46694f', '#1d2e26', '#a79a6c'] },
-  { name: 'grey-blue', // the pale grey-blue ones, high on the right
-    lobes: [[-0.3, -0.01, 0.19, -1], [0.29, 0.0, 0.2, 1], [0.0, 0.11, 0.26, 1], [-0.14, -0.14, 0.15, -1], [0.15, -0.13, 0.16, 1]],
-    tail: [[0.24, -0.13], [0.6, 0.1], [0.96, -0.05], 0.085, 0.06], col: ['#8e998f', '#6e7c77', '#2e3a38', '#a39670'] },
+    lobes: [[-0.4, -0.02, 0.13, 0], [0.42, 0.0, 0.12, 0], [0.01, 0.15, 0.17, 0], [-0.2, 0.07, 0.18, -1], [0.21, 0.08, 0.18, 1], [-0.13, -0.1, 0.14, 1], [0.15, -0.1, 0.13, -1]],
+    tail: [[0.3, -0.08], [0.72, -0.04], [1.2, 0.05], 0.075, 0.0], col: ['#a04a30', '#7c3222', '#2e140c', '#a07c3a'] },
+  { name: 'green',     // sage green, the curls in a dark green, high in the sky
+    lobes: [[-0.38, 0.02, 0.14, 0], [0.4, 0.0, 0.14, 0], [-0.02, 0.19, 0.18, 0], [-0.19, 0.11, 0.19, -1], [0.18, 0.1, 0.19, 1], [-0.12, -0.11, 0.15, 1], [0.17, -0.1, 0.14, -1]],
+    tail: [[0.26, -0.17], [0.6, 0.02], [0.98, -0.2], 0.08, 0.055], col: ['#5f7262', '#455646', '#18221c', '#968a5c'] },
+  { name: 'grey',      // the grey ones, high on the right, the colour of the snow in shadow
+    lobes: [[-0.4, 0.0, 0.13, 0], [0.4, 0.02, 0.14, 0], [0.0, 0.18, 0.18, 0], [-0.2, 0.1, 0.2, 1], [0.2, 0.09, 0.19, -1], [-0.15, -0.11, 0.14, -1], [0.14, -0.11, 0.15, 1]],
+    tail: [[0.26, -0.14], [0.6, 0.08], [0.96, -0.06], 0.078, 0.06], col: ['#7b7f74', '#5e6359', '#252a26', '#958a62'] },
   { name: 'crimson',   // the deep red one on the central peak
-    lobes: [[-0.3, 0.0, 0.18, 1], [0.28, 0.02, 0.19, -1], [-0.02, 0.1, 0.24, 1], [-0.14, -0.13, 0.15, -1], [0.15, -0.12, 0.16, 1]],
-    tail: [[0.24, -0.11], [0.62, -0.3], [0.98, -0.06], 0.085, 0.05], col: ['#a2403a', '#7c2a2c', '#3a1414', '#a07d40'] },
+    lobes: [[-0.38, -0.01, 0.13, 0], [0.41, 0.03, 0.13, 0], [0.0, 0.18, 0.17, 0], [-0.2, 0.09, 0.18, 1], [0.19, 0.11, 0.19, -1], [-0.14, -0.11, 0.14, -1], [0.15, -0.1, 0.14, 1]],
+    tail: [[0.26, -0.12], [0.62, -0.3], [0.98, -0.07], 0.078, 0.05], col: ['#86352f', '#652424', '#2c1010', '#92723a'] },
   { name: 'cream',     // the small cream ones low among the peaks
-    lobes: [[-0.3, 0.0, 0.19, -1], [0.28, 0.01, 0.2, 1], [-0.01, 0.12, 0.25, -1], [-0.13, -0.14, 0.16, 1], [0.16, -0.13, 0.15, -1]],
-    tail: [[0.23, -0.16], [0.6, -0.34], [0.96, -0.1], 0.088, 0.055], col: ['#c4ac88', '#a88e6e', '#4e3a2a', '#9e7e44'] },
+    lobes: [[-0.39, 0.0, 0.14, 0], [0.4, 0.01, 0.13, 0], [0.0, 0.19, 0.18, 0], [-0.2, 0.1, 0.19, -1], [0.19, 0.11, 0.19, 1], [-0.13, -0.11, 0.15, 1], [0.16, -0.11, 0.14, -1]],
+    tail: [[0.25, -0.17], [0.6, -0.34], [0.96, -0.1], 0.08, 0.055], col: ['#a48d6c', '#86705a', '#3c2e22', '#927540'] },
 ];
 // Where they go: u along the wall from the picture's centre (to the viewer's right), v up from it, in metres; s, the
 // body's width; the kind; which way the tail streams (1, to the right; -1, to the left: always away from the picture);
@@ -98,7 +98,7 @@ const CLOUDS = [
   { u: 1.72, v: 0.2, s: 0.4, k: 3, f: 1, at: 3.1 },
   { u: 0.02, v: 1.08, s: 0.56, k: 0, f: 1, at: 3.6, crown: true },
 ];
-const N = CLOUDS.length;
+const N = CLOUDS.length, NL = 7;      // (clouds; lobes in each kind)
 const EMERGE = 2.6;                       // seconds for a curl to come out and open
 const OFF_WALL = 0.007, SKY_OFF = 0.003;  // how far off the wall the clouds and the sky lie (the label is 0.01 m off it)
 const SKY = { v: 0.32, rx: 2.25, ry: 1.72 };      // the sky: its middle (v), and its half width and half height, metres
@@ -109,7 +109,7 @@ varying vec2 vQ; varying vec4 vI; varying vec4 vJ;
 `;
 const FRAG_HEAD = /* glsl */`
 varying vec2 vQ; varying vec4 vI; varying vec4 vJ;
-uniform vec4 uLobe[${KINDS.length * 5}];
+uniform vec4 uLobe[${KINDS.length * NL}];
 uniform vec4 uTailA[${KINDS.length}]; uniform vec4 uTailB[${KINDS.length}];
 uniform vec3 uCol[${KINDS.length * 4}];
 uniform vec3 uSkyA, uSkyB, uSkyC, uWarm;
@@ -138,13 +138,13 @@ vec4 mcloud(vec2 p0, int ty, float unf, float ph, float px) {
   // (a hand's line: nothing quite round, nothing quite even)
   vec2 p = p0 + 0.02 * vec2(mnoise(p0 * 4.5 + ph), mnoise(p0 * 5.5 + ph + 4.3)) - 0.01;
   vec3 fill = uCol[ty * 4], deep = uCol[ty * 4 + 1], ink = uCol[ty * 4 + 2], gold = uCol[ty * 4 + 3];
-  float lw = max(0.017 + 0.008 * mnoise(p0 * 7.0 + ph * 3.0), px * 1.4);      // his gold line round it, not quite even
+  float lw = max(0.013 + 0.007 * mnoise(p0 * 7.0 + ph * 3.0), px * 1.3);      // his gold line round it, not quite even
   float hw = max(0.0045, px * 0.7);                                          // and the dark hairline inside it
   // ---- the body: the lobes, opening one after another, as one flat shape
-  float dU = 1e3; float dk[5]; float rk[5];
-  for (int k = 0; k < 5; k++) {
-    vec4 Lb = uLobe[ty * 5 + k];
-    float g = smoothstep(float(k) * 0.12, float(k) * 0.12 + 0.42, unf);
+  float dU = 1e3; float dk[${NL}]; float rk[${NL}];
+  for (int k = 0; k < ${NL}; k++) {
+    vec4 Lb = uLobe[ty * ${NL} + k];
+    float g = smoothstep(float(k) * 0.075, float(k) * 0.075 + 0.42, unf);
     rk[k] = Lb.z * (0.18 + 0.82 * g);
     dk[k] = g > 0.001 ? length(p - Lb.xy) - rk[k] : 1e3;
     dU = min(dU, dk[k]);
@@ -187,16 +187,20 @@ vec4 mcloud(vec2 p0, int ty, float unf, float ph, float px) {
   // (the lobes overlap, the later in front: only the front one's curl shows, and where its edge lies over one behind
   // it, his line shows it, the contour running on into the cloud)
   float cl = 1e3, cg = 1e3, inner = 1e3; int own = -1;
-  for (int k = 4; k >= 0; k--) { if (own < 0 && dk[k] < 0.0) own = k; }
-  for (int k = 0; k < 5; k++) {
+  for (int k = ${NL - 1}; k >= 0; k--) { if (own < 0 && dk[k] < 0.0) own = k; }
+  for (int k = 0; k < ${NL}; k++) {
     if (k != own) continue;
-    vec4 Lb = uLobe[ty * 5 + k];
+    vec4 Lb = uLobe[ty * ${NL} + k];
     float r = rk[k];
-    vec2 sq = p - Lb.xy - vec2(0.1 * r * Lb.w, -0.14 * r);
-    float g = clamp(r / Lb.z, 0.0, 1.0);
-    vec2 sp = mspiral(sq, 0.08 * r, 0.088 * r, 6.2832 * (0.25 + 0.85 * g), Lb.w);
-    cl = sp.x; cg = abs(sp.x - 0.03 * r - hw * 2.2);
-    for (int j = 0; j < 5; j++) if (j < k && dk[j] < -lw) inner = min(inner, abs(dk[k] + hw));
+    if (Lb.w != 0.0) {
+      vec2 sq = p - Lb.xy - vec2(0.1 * r * Lb.w, -0.14 * r);
+      float g = clamp(r / Lb.z, 0.0, 1.0);
+      vec2 sp = mspiral(sq, 0.08 * r, 0.088 * r, 6.2832 * (0.25 + 0.85 * g), Lb.w);
+      cl = sp.x; cg = abs(sp.x - 0.03 * r - hw * 2.2);
+    }
+    // (his scallops: the top of a front lobe drawn on where it lies over one behind it, not its underside)
+    float up = smoothstep(-0.35, 0.05, (p.y - Lb.y) / max(r, 1e-3));
+    for (int j = 0; j < ${NL}; j++) if (j < k && dk[j] < -lw) inner = min(inner, abs(dk[k] + hw) + (1.0 - up) * 0.05);
   }
   cl = min(cl, inner);
   col = mix(col, deep, 0.45 * (1.0 - smoothstep(0.0, 0.05, cl)) + 0.4 * (1.0 - smoothstep(0.0, 0.035, -dS - lw)));
@@ -206,11 +210,12 @@ vec4 mcloud(vec2 p0, int ty, float unf, float ph, float px) {
   col = mix(col, ink, 0.9 * (1.0 - smoothstep(hw * 0.8, hw * 0.8 + px * 1.5, abs(-dS - lw - hw))));
   col = mix(col, gold, smoothstep(-lw - px, -lw + px, dS));
   // his pigment, five hundred years on: rubbed paler in patches, darkened in others, and the grain of the cotton
-  float wear = mnoise(p0 * 3.3 + ph * 1.7), grime = mnoise(p0 * 2.1 - ph);
-  col = mix(col, mix(col, vec3(0.84, 0.78, 0.68), 0.45), 0.35 * smoothstep(0.6, 0.85, wear));
+  float wear = mnoise(p0 * 9.0 + ph * 1.7) * 0.6 + mnoise(p0 * 23.0 - ph) * 0.4, grime = mnoise(p0 * 2.1 - ph);
+  col = mix(col, mix(col, vec3(0.8, 0.74, 0.64), 0.4), 0.3 * smoothstep(0.55, 0.85, wear));
+  col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))), 0.15);      // (a little of the colour gone out of it)
   col *= 1.0 - 0.18 * smoothstep(0.55, 0.9, grime);
   col *= 0.88 + 0.12 * mnoise(p0 * vec2(90.0, 14.0) + ph);
-  return vec4(col * 0.76, a);
+  return vec4(col * 0.92, a);
 }
 `;
 const FRAG_BODY = /* glsl */`
