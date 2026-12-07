@@ -104,13 +104,13 @@ lifeFor(76869, {
     this.V = new THREE.Vector3(); this.T = 0; this.awayN = 0; this.told = false;
     yield* atlasJob();
     const coats = [      // the coats (his colours, measured on screen against his page and set to come out as they are there)
-      { base: C('#a79d8e'), shade: C('#7d7366'), light: C('#e8ddcc'), hair: C('#5e554a'), dapple: 0.55, smoke: 1 },
+      { base: C('#a79d8e'), shade: C('#5f5a52'), light: C('#e8ddcc'), hair: C('#5e554a'), dapple: 0.55, smoke: 1 },
       { base: C('#f2e4d2'), shade: C('#c4b4a4'), light: C('#fff6ea'), patch: C('#b8a898'), hair: C('#9a8c7e'), patchy: 0.7, smoke: 0.8 },
-      { base: C('#bd7c62'), shade: C('#8f5a44'), light: C('#d8b098'), hair: C('#4a3a30'), smoke: 1 },
+      { base: C('#bd7668'), shade: C('#8f5448'), light: C('#d8b098'), hair: C('#4a3a30'), smoke: 1 },
       { base: C('#6f5848'), shade: C('#44372d'), light: C('#8e8478'), hair: C('#3e3128'), smoke: 1 },
       { base: C('#d2b08e'), shade: C('#a8866a'), light: C('#ece2d2'), hair: C('#6a5644'), dapple: 0.4, smoke: 1 },
       { base: C('#f2e4d2'), shade: C('#b0a090'), light: C('#fff6ea'), patch: C('#5b4d40'), hair: C('#5b4d40'), patchy: 1, smoke: 0.35 },
-      { base: C('#a2998d'), shade: C('#7f7668'), light: C('#ddd3c3'), hair: C('#544c42'), dapple: 0.45, smoke: 1 },
+      { base: C('#a2998d'), shade: C('#5d5850'), light: C('#ddd3c3'), hair: C('#544c42'), dapple: 0.45, smoke: 1 },
       { base: C('#af8f72'), shade: C('#866a50'), light: C('#cbb69e'), hair: C('#4a3a2e'), smoke: 1 },
       { base: C('#85745f'), shade: C('#85745f'), light: C('#85745f'), smoke: 0 },      // 8: the shadows
       { base: C('#cbb8a6'), shade: C('#cbb8a6'), light: C('#cbb8a6'), smoke: 0 },      // 9: the dust

@@ -32,7 +32,7 @@ const part = (name, rect, len, tr, draw) => { PARTS[name] = { name, x0: rect[0],
 const mirror = pts => pts.concat(pts.slice().reverse().filter(p => Math.abs(p[0]) > 1e-4).map(p => [-p[0], p[1]]));
 
 const T = (z, y) => [z, y - 0.73];      // the barrel is drawn as it stands (z forward, y up), its bone the line of the back at 0.73
-const TRUNK = [[0.27, 1.0], [0.15, 0.976], [0.02, 0.958], [-0.12, 0.96], [-0.25, 0.976], [-0.36, 0.992], [-0.45, 0.972], [-0.52, 0.915], [-0.553, 0.83], [-0.55, 0.73], [-0.52, 0.64], [-0.45, 0.575], [-0.36, 0.545], [-0.26, 0.535], [-0.15, 0.51], [-0.02, 0.48], [0.1, 0.462], [0.21, 0.462], [0.3, 0.49], [0.38, 0.56], [0.43, 0.66], [0.44, 0.76], [0.41, 0.86], [0.36, 0.94]];
+const TRUNK = [[0.27, 1.0], [0.15, 0.976], [0.02, 0.958], [-0.12, 0.96], [-0.25, 0.976], [-0.36, 0.992], [-0.45, 0.972], [-0.52, 0.915], [-0.553, 0.83], [-0.55, 0.73], [-0.52, 0.64], [-0.45, 0.575], [-0.36, 0.545], [-0.26, 0.535], [-0.15, 0.51], [-0.02, 0.48], [0.1, 0.462], [0.21, 0.462], [0.3, 0.49], [0.39, 0.56], [0.45, 0.66], [0.46, 0.77], [0.43, 0.87], [0.37, 0.945]];
 part('trunk', [-0.62, 0.52, 0.33], 1, 0.5, p => {
   p.fill(TRUNK.map(q => T(q[0], q[1])));
   for (let i = 0; i < 10; i++) p.shade(...T(0.3 - i * 0.08, 0.95 - 0.012 * Math.sin(i * 1.3)), 0.09, 0.07, 0, 0.42);      // his smoke along the back
@@ -44,14 +44,14 @@ part('trunk', [-0.62, 0.52, 0.33], 1, 0.5, p => {
   const line = (pts, o) => p.line(pts.map(q => T(q[0], q[1])), o);
   line([[0.33, 0.965], [0.27, 1.0], [0.15, 0.976], [0.02, 0.958], [-0.12, 0.96], [-0.25, 0.976], [-0.36, 0.992], [-0.45, 0.972], [-0.52, 0.915], [-0.553, 0.83], [-0.55, 0.73], [-0.53, 0.66]], { w: 0.0085 });
   line([[-0.3, 0.537], [-0.15, 0.51], [-0.02, 0.48], [0.1, 0.462], [0.21, 0.462], [0.29, 0.486]], { w: 0.008 });
-  line([[0.435, 0.8], [0.44, 0.72], [0.425, 0.64], [0.385, 0.565]], { w: 0.008 });
+  line([[0.455, 0.8], [0.46, 0.72], [0.445, 0.64], [0.395, 0.565]], { w: 0.008 });
   line([[0.25, 0.68], [0.22, 0.58], [0.235, 0.5]], { w: 0.005, a: 0.5 });      // the elbow
   line([[-0.33, 0.86], [-0.3, 0.75], [-0.32, 0.64], [-0.37, 0.56]], { w: 0.005, a: 0.45 });      // the stifle
   line([[-0.425, 0.79], [-0.425, 0.735]], { w: 0.006, a: 0.8 }); line([[-0.445, 0.745], [-0.405, 0.745]], { w: 0.005, a: 0.8 });      // the royal brand on the quarter: his trident, small
   line([[-0.448, 0.775], [-0.445, 0.748], [-0.425, 0.742], [-0.405, 0.748], [-0.402, 0.775]], { w: 0.005, a: 0.8 });
 });
 
-const CREST = [[-0.3, 0.13], [-0.16, 0.15], [-0.02, 0.17], [0.12, 0.188], [0.24, 0.192], [0.35, 0.178], [0.45, 0.145], [0.52, 0.1], [0.565, 0.045]], THROAT = [[0.56, -0.055], [0.48, -0.075], [0.38, -0.08], [0.26, -0.088], [0.13, -0.11], [0.0, -0.15], [-0.14, -0.2], [-0.3, -0.25]];      // the neck, from the middle of its root to the poll: long, carried high and arched, the crest a swan's, the throat clean; the crest arched like a swan's, the throat clean and hollow
+const CREST = [[-0.3, 0.13], [-0.16, 0.158], [-0.02, 0.186], [0.12, 0.208], [0.24, 0.22], [0.34, 0.214], [0.42, 0.19], [0.49, 0.148], [0.54, 0.09], [0.565, 0.035]], THROAT = [[0.56, -0.055], [0.48, -0.075], [0.38, -0.08], [0.26, -0.088], [0.13, -0.11], [0.0, -0.15], [-0.14, -0.2], [-0.3, -0.25]];      // the neck, from the middle of its root to the poll: long, carried high and arched, the crest a swan's, the throat clean; the crest arched like a swan's, the throat clean and hollow
 part('neck', [-0.32, 0.6, 0.27], 0.56, 0.6, p => {
   const cy = x => { let i = 0; while (i < CREST.length - 2 && CREST[i + 1][0] < x) i++; const a = CREST[i], b = CREST[i + 1]; return a[1] + (b[1] - a[1]) * clamp01((x - a[0]) / (b[0] - a[0])); };
   p.fill(CREST.concat(THROAT));
@@ -379,7 +379,7 @@ const GAIT = [      // the gaits, by g: 0 the walk, 1 the trot, 2 the canter (on
 const gv = (g, f) => { const i = Math.min(1, Math.floor(g)), k = g - i; return mix(GAIT[i][f], GAIT[i + 1][f], k); };
 const goff = (g, j) => { const i = Math.min(1, Math.floor(g)), k = g - i; return mix(GAIT[i].off[j], GAIT[i + 1].off[j], k); };
 export const strideM = (g, sc = 1) => gv(Math.max(0, Math.min(2, g)), 'stride') * HH * sc;      // metres to a stride at gait g
-const FORE = { z: 0.25, y: 0.55, a: 0.27, b: 0.225, x: 0.1, home: 0.27 }, HIND = { hz: -0.34, hy: 0.8, a: 0.33, b: 0.275, x: 0.11, home: -0.37 };
+const FORE = { z: 0.25, y: 0.55, a: 0.27, b: 0.225, x: 0.1, home: 0.3 }, HIND = { hz: -0.34, hy: 0.8, a: 0.33, b: 0.275, x: 0.11, home: -0.37 };
 const HOOF = 0.11, PIV = [-0.34, 0.8], LOIN = [-0.2, 0.86];
 const REAR_F = 50, REAR_H = 18;
 const UVA = [0, 0, 0, 0], UVB = [0, 0, 0, 0];
@@ -454,9 +454,9 @@ export function horse(coat, shadow = coat) {      // coat: an index into the car
       W(J.c, 0, hy(-0.36, 0.74), hz(-0.36, 0.74)); M.facing('rump', J.c, J.s, sc, coat, al, -0.004, 0.62, -sy, -cyw);
       W(h.withers, 0, ty(0.27, 1.0), tz(0.27, 1.0));
       const nb = 0.3, nby = 0.82, carry = st.carry || 0, nod = st.nod || 0, toss = st.toss || 0;      // the neck carried high and the head small, nodding with the stride (at the canter against the rock of the body)
-      const ne = pitch + (60 - 20 * rear) * RAD + carry - nod - 0.045 * Math.cos((phi - 0.2) * 2 * TAU) * spring * trotK - 1.3 * rock + 0.06 * Math.sin(phi * TAU * 2 + 0.4) * go * walk + toss * 0.3;
+      const ne = pitch + (65 - 20 * rear) * RAD + carry - nod - 0.045 * Math.cos((phi - 0.2) * 2 * TAU) * spring * trotK - 1.3 * rock + 0.06 * Math.sin(phi * TAU * 2 + 0.4) * go * walk + toss * 0.3;
       const n0z = tz(nb, nby), n0y = ty(nb, nby), n1z = n0z + Math.cos(ne) * 0.56, n1y = n0y + Math.sin(ne) * 0.56, look = st.look || 0;
-      const he = ne - (116 + 12 * rear) * RAD - 0.4 * carry + toss * 0.55 + nod * 0.4 + 0.6 * rock, m1z = n1z + Math.cos(he) * 0.36, m1y = n1y + Math.sin(he) * 0.36;
+      const he = ne - (122 + 12 * rear) * RAD - 0.4 * carry + toss * 0.55 + nod * 0.4 + 0.6 * rock, m1z = n1z + Math.cos(he) * 0.36, m1y = n1y + Math.sin(he) * 0.36;
       W(J.a, 0, n0y, n0z); W(J.b, look * 0.17, n1y, n1z - Math.abs(look) * 0.04); W(J.c, look * 0.42, m1y, m1z - Math.abs(look) * 0.15);
       M.bone('neck', J.a, J.b, J.s, -1, sc, coat, al, 0.012); M.bone('head', J.b, J.c, J.s, -1, sc, coat, al, 0.024, 4); M.bone('face', J.b, J.c, J.s, -1, sc, coat, al, 0.026, 3, FE_FACE);
       h.poll.copy(J.b); h.mouth.copy(J.c);

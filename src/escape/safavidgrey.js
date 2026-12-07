@@ -33,7 +33,7 @@ escapeFor(76869, {
     const B = E.build, c = (h, k = 0.05) => col(pal, h, k);
     await atlasReady();
     const M = B.M = cards(36, { coats: [
-      { base: c('#a79d8e'), shade: c('#7d7366'), light: c('#e8ddcc'), hair: c('#5e554a'), dapple: 0.55, smoke: 1 },
+      { base: c('#a79d8e'), shade: c('#5f5a52'), light: c('#e8ddcc'), hair: c('#5e554a'), dapple: 0.55, smoke: 1 },
       { base: c('#85745f'), shade: c('#85745f'), light: c('#85745f'), smoke: 0 },
     ], ink: c('#4a3626', 0), bright: 0.72, low: 0.8, grey: 0.08, tint: '#f6f2ea' });
     group.add(M.mesh);
