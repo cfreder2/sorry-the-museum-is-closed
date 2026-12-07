@@ -102,4 +102,6 @@ import './13954-visiting-dai-kui.js'; // 133  Xia Kui, Visiting Dai Kui on a Sno
 import './16545-brooklyn-bridge.js';    // G1   Ranger, Brooklyn Bridge: sail
 import './16542-customs-house-varengeville.js'; // 283  Monet, The Customs House at Varengeville: haze
 import './145807-thistles.js';         // 124B Sargent, Thistles: windblown
+import './111059-flowers-and-fruit.js'; // 234  Juan de Zurbarán, Flowers and Fruit in a Porcelain Bowl: ripe
+import './220730-study-of-rocks.js';   // 125  Durand, Study of Rocks in Pearson's Ravine: sunfleck
 import './92975-anushirwan-and-the-owls.js'; // 143  Iran (Tabriz), King Anushirwan and the Owls, from the Khamsa of Nizami: listen
