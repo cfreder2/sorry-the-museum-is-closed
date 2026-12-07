@@ -1,0 +1,446 @@
+// Tibet, Milarepa on Mount Kailash (c. 1500), Gallery 140. The word: unfurl.
+//
+// A thangka, pigment and gold on cotton, a little under half a metre high: one of the earliest surviving pictures of
+// Milarepa, the poet, singer and teacher whom many Buddhists hold a saint. He sits in his cave on Kailash in his white
+// cotton cloth with its gold flowers, his red meditation band over the shoulder, a quiet half-smile; his disciples stand
+// on either side, his teacher Marpa is in a ring of light over him, and the Five Sisters of Long Life are round the edge.
+// Lake Manasarovar runs in green and blue bands under him, and the snow peaks frame each figure. Over all of it is the
+// sky the painter laid in a deep, worn indigo and filled with clouds: pale pink and cream, vermilion, crimson, green,
+// grey-blue, each a cluster of round lobes edged with a gold line, a curl drawn in every lobe, and a long ribbon of a tail
+// streaming from it as if in wind. The cloth is made to be rolled up and carried, and unrolled where it is to be seen
+// (the museum says so); and every one of his clouds is a curl in the act of opening. So the word is unfurl, which is what
+// happens to the cloth in the room it was made for, and the show is his clouds, unfurling, round the picture.
+//
+// Look at it and his indigo comes out on the wall from behind the frame and spreads round it, the colour of his sky, its
+// edge soft and uneven. Then, one after another, from behind the frame's edges, small tight curls slip out on the wall
+// and drift away from it, and as each goes it opens: the first lobe swells round its curl, the next buds from it, and
+// the next, each with its gold line round it and its spiral turning out inside, until it is one of his clouds, and last
+// its tail streams out behind it. Nearest first: pink and green at his shoulders, then vermilion, grey-blue, crimson,
+// cream further out. The last is the largest, a pale pink and cream one like the great cloud over his peaks: it comes up
+// from behind the top of the frame and opens over it, its tail streaming across, and as it does the sky round the
+// picture warms a little, as if the light were coming. Then nothing hurries. The clouds drift slowly outward and up, their
+// tails waving, and the eye comes back to the still picture among them. While you keep looking, now and then a cloud
+// far out thins into the sky and a new curl comes out from behind the frame and opens. When you stop, they furl up
+// again, tails first, and slip back behind the frame, and his indigo goes in after them.
+//
+// How it is made: one draw call. Every cloud, and the sky, is one flat card on the wall, a few millimetres off it (the
+// canvas stands four centimetres out: so nothing is ever in front of the picture or of the label, which is in front of
+// them, and the frame hides them as they come from behind it). Nothing is a picture sent up: each card draws itself in
+// its shader as he drew it (five round lobes over one another, back to front, each with its pale core going to its
+// colour at the rim, its curl a spiral line in the darker tone with a pale line beside it, the gold line round it; a
+// ribbon of a tail, gold-edged with a dark line down it and a small hook at its end; a little wobble in every line, and
+// the worn grain of the cotton over it), so a cloud can grow, open and close at any size. The sky is his indigo, mottled
+// and worn, inside a soft uneven edge. The colours are his, taken from the picture and matched to its palette. The build
+// is a few small arrays and one material (well under a millisecond: no slices needed); its shader is compiled and warmed
+// off the main thread before the first look.
+//
+// With "Reduce motion and flashing" on (read as the show runs): the clouds drift and their tails wave at half speed, the
+// unfurling is slower, and the warmth comes and goes more gently. Nothing flashes. Sound: only the air: a faint wind that
+// rises as the clouds come out and falls when they go. No music: the picture's own tradition sings Milarepa's songs with
+// their words, and nothing synthesised stands in for that.
+//
+// Who is in it: a saint, his teacher, his disciples, the five goddesses; every one of them is holy to many people, so
+// none of them comes out, moves or is drawn, in any form (the brief's Care 2), and nothing of the picture is a thing to
+// push, drive through or play with: nothing is on the floor, nothing is solid. Nothing gets loose from it either: it is a
+// devotional picture, in a quiet room (the animals of its meadow, the goddesses' mounts and the dragon stay in it). What
+// the show does not do: it moves no figure, sounds no music and draws nothing over or in front of the picture, because
+// this is a sacred image and only its sky may come out round it.
+import * as THREE from 'three';
+import { lifeFor, ease, ramp, clamp01, lerp } from '../paintlife.js';
+import { LOWMEM } from '../budget.js';
+
+const TAU = Math.PI * 2;
+
+// ---------------------------------------------------------------- his clouds
+// Each kind, in the cloud's own units (its body is about one unit across, its anchor the middle of the body; +x is the
+// way its tail streams): five lobes, back to front, [x, y, radius, which way its curl turns]; the tail, a curve from a
+// through b to c, its width at the root (and a hook, not drawn); and his four colours, the flat ground, the deeper
+// tone along the lines, the dark of the hairlines and the gold of the line round it.
+const KINDS = [
+  { name: 'pink',      // the great pale cloud over the peaks, upper left: cream at the heart, rose at the rim
+    lobes: [[-0.31, 0.0, 0.2, 1], [0.27, 0.03, 0.21, -1], [-0.02, 0.13, 0.27, 1], [-0.15, -0.15, 0.17, -1], [0.16, -0.14, 0.17, 1]],
+    tail: [[0.22, -0.2], [0.6, -0.42], [0.98, -0.12], 0.092, 0.06], col: ['#b88b79', '#9c665f', '#4a2a24', '#a8843f'] },
+  { name: 'vermilion',  // the red clouds on the summits, with their long streaming tails
+    lobes: [[-0.33, -0.02, 0.18, -1], [0.3, 0.0, 0.19, 1], [0.0, 0.09, 0.24, -1], [-0.13, -0.12, 0.16, 1], [0.16, -0.11, 0.15, -1]],
+    tail: [[0.28, -0.06], [0.72, -0.02], [1.2, 0.06], 0.085, 0.0], col: ['#c25a3a', '#9a3a26', '#3e1a10', '#b08a44'] },
+  { name: 'green',     // green, with the curls in a dark green and a pale line round them
+    lobes: [[-0.29, 0.01, 0.19, 1], [0.27, 0.02, 0.2, -1], [-0.03, 0.11, 0.25, -1], [-0.11, -0.14, 0.16, 1], [0.18, -0.12, 0.15, -1]],
+    tail: [[0.24, -0.16], [0.6, 0.04], [0.98, -0.2], 0.088, 0.055], col: ['#6a8f72', '#46694f', '#1d2e26', '#a79a6c'] },
+  { name: 'grey-blue', // the pale grey-blue ones, high on the right
+    lobes: [[-0.3, -0.01, 0.19, -1], [0.29, 0.0, 0.2, 1], [0.0, 0.11, 0.26, 1], [-0.14, -0.14, 0.15, -1], [0.15, -0.13, 0.16, 1]],
+    tail: [[0.24, -0.13], [0.6, 0.1], [0.96, -0.05], 0.085, 0.06], col: ['#8e998f', '#6e7c77', '#2e3a38', '#a39670'] },
+  { name: 'crimson',   // the deep red one on the central peak
+    lobes: [[-0.3, 0.0, 0.18, 1], [0.28, 0.02, 0.19, -1], [-0.02, 0.1, 0.24, 1], [-0.14, -0.13, 0.15, -1], [0.15, -0.12, 0.16, 1]],
+    tail: [[0.24, -0.11], [0.62, -0.3], [0.98, -0.06], 0.085, 0.05], col: ['#a2403a', '#7c2a2c', '#3a1414', '#a07d40'] },
+  { name: 'cream',     // the small cream ones low among the peaks
+    lobes: [[-0.3, 0.0, 0.19, -1], [0.28, 0.01, 0.2, 1], [-0.01, 0.12, 0.25, -1], [-0.13, -0.14, 0.16, 1], [0.16, -0.13, 0.15, -1]],
+    tail: [[0.23, -0.16], [0.6, -0.34], [0.96, -0.1], 0.088, 0.055], col: ['#c4ac88', '#a88e6e', '#4e3a2a', '#9e7e44'] },
+];
+// Where they go: u along the wall from the picture's centre (to the viewer's right), v up from it, in metres; s, the
+// body's width; the kind; which way the tail streams (1, to the right; -1, to the left: always away from the picture);
+// and when, in show seconds, each comes out from behind the frame. Nearest first; the last and largest over the top.
+// (Clear of the label, low on the right, and of the picture lamp's arm over the frame.)
+const CLOUDS = [
+  { u: -0.72, v: 0.2, s: 0.46, k: 0, f: -1, at: 0.9 },
+  { u: 0.74, v: 0.1, s: 0.44, k: 2, f: 1, at: 1.15 },
+  { u: -0.8, v: -0.46, s: 0.36, k: 4, f: -1, at: 1.55 },
+  { u: 0.98, v: -0.5, s: 0.34, k: 5, f: 1, at: 1.8 },
+  { u: -1.12, v: 0.86, s: 0.42, k: 3, f: -1, at: 2.05 },
+  { u: 1.14, v: 0.78, s: 0.44, k: 0, f: 1, at: 2.25 },
+  { u: -0.52, v: 1.3, s: 0.4, k: 2, f: -1, at: 2.55 },
+  { u: 0.66, v: 1.36, s: 0.38, k: 4, f: 1, at: 2.8 },
+  { u: -1.68, v: 0.1, s: 0.4, k: 1, f: -1, at: 2.95 },
+  { u: 1.72, v: 0.2, s: 0.4, k: 3, f: 1, at: 3.1 },
+  { u: 0.0, v: 0.92, s: 0.56, k: 0, f: 1, at: 3.6, crown: true },
+];
+const N = CLOUDS.length;
+const EMERGE = 2.6;                       // seconds for a curl to come out and open
+const OFF_WALL = 0.007, SKY_OFF = 0.003;  // how far off the wall the clouds and the sky lie (the label is 0.01 m off it)
+const SKY = { v: 0.32, rx: 2.25, ry: 1.72 };      // the sky: its middle (v), and its half width and half height, metres
+
+const VERT_HEAD = /* glsl */`
+attribute vec4 aI; attribute vec4 aJ;
+varying vec2 vQ; varying vec4 vI; varying vec4 vJ;
+`;
+const FRAG_HEAD = /* glsl */`
+varying vec2 vQ; varying vec4 vI; varying vec4 vJ;
+uniform vec4 uLobe[${KINDS.length * 5}];
+uniform vec4 uTailA[${KINDS.length}]; uniform vec4 uTailB[${KINDS.length}];
+uniform vec3 uCol[${KINDS.length * 4}];
+uniform vec3 uSkyA, uSkyB, uSkyC, uWarm;
+uniform vec3 uO; uniform vec4 uAx; uniform vec4 uSkyShape;
+uniform float uT, uSky, uGlow;
+uniform sampler2D tSky;
+float mhash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float mnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mhash(i), mhash(i + vec2(1.0, 0.0)), f.x), mix(mhash(i + vec2(0.0, 1.0)), mhash(i + vec2(1.0, 1.0)), f.x), f.y); }
+float mfbm(vec2 p) { return 0.55 * mnoise(p) + 0.3 * mnoise(p * 2.03 + 7.1) + 0.15 * mnoise(p * 4.11 + 3.7); }
+// distance to an opening spiral (from radius r0, growing k a radian, turned through th1), turning one way or the
+// other; and how far along the line the nearest point of it is (0..1)
+vec2 mspiral(vec2 q, float r0, float k, float th1, float dir) {
+  float rho = length(q), ph = mod(atan(q.y, q.x * dir) + 6.2832, 6.2832);
+  float n = floor((rho - r0 - k * ph) / (6.2832 * k) + 0.5), th = ph + 6.2832 * n;
+  if (th < 0.0) th = ph; if (th > th1) th = th1;
+  float d = abs(rho - (r0 + k * th));
+  vec2 e = (r0 + k * th1) * vec2(cos(th1) * dir, sin(th1));      // (and the end of the line)
+  return vec2(th >= th1 ? min(d + 0.004, length(q - e)) : d, th / th1);
+}
+`;
+// A cloud, as he drew it: the tail behind, then the lobes back to front, each with its core and rim, its curl and its
+// gold line. p in the cloud's units; kind, how far it has opened (0..1), its phase.
+const FRAG_CLOUD = /* glsl */`
+vec4 mcloud(vec2 p0, int ty, float unf, float ph, float px) {
+  // (a hand's line: nothing quite round, nothing quite even)
+  vec2 p = p0 + 0.02 * vec2(mnoise(p0 * 4.5 + ph), mnoise(p0 * 5.5 + ph + 4.3)) - 0.01;
+  vec3 fill = uCol[ty * 4], deep = uCol[ty * 4 + 1], ink = uCol[ty * 4 + 2], gold = uCol[ty * 4 + 3];
+  float lw = max(0.017 + 0.008 * mnoise(p0 * 7.0 + ph * 3.0), px * 1.4);      // his gold line round it, not quite even
+  float hw = max(0.0045, px * 0.7);                                          // and the dark hairline inside it
+  // ---- the body: the lobes, opening one after another, as one flat shape
+  float dU = 1e3; float dk[5]; float rk[5];
+  for (int k = 0; k < 5; k++) {
+    vec4 Lb = uLobe[ty * 5 + k];
+    float g = smoothstep(float(k) * 0.12, float(k) * 0.12 + 0.42, unf);
+    rk[k] = Lb.z * (0.18 + 0.82 * g);
+    dk[k] = g > 0.001 ? length(p - Lb.xy) - rk[k] : 1e3;
+    dU = min(dU, dk[k]);
+  }
+  // ---- the tail: a ribbon along a curve, streaming and waving, growing out from the body, its end drawn to a point
+  float dT = 1e3, tg = smoothstep(0.5, 1.0, unf);
+  if (tg > 0.0) {
+    vec4 A = uTailA[ty], B = uTailB[ty];
+    float wv = uT * 0.9 + ph;
+    vec2 a0 = A.xy, b0 = A.zw + vec2(0.0, 0.05 * sin(wv)), c0 = B.xy + vec2(0.02 * sin(wv * 0.7 + 0.4), 0.09 * sin(wv - 1.3));
+    // (along the curve, then, where his tails do, curling over at the end into a small hook)
+    float hk = B.w * (0.75 + 0.25 * sin(wv * 0.8 + 1.0)), nseg = hk > 0.0 ? 13.0 : 8.0;
+    float best = 1e3, bt = 0.0; vec2 prev = a0, tan0 = vec2(1.0, 0.0), cen = vec2(0.0);
+    for (int j = 1; j <= 13; j++) {
+      vec2 cur;
+      if (j <= 8) {
+        float s = float(j) / 8.0; cur = mix(mix(a0, b0, s), mix(b0, c0, s), s);
+        cur.y += 0.05 * sin(s * 6.0 - wv * 1.3) * s;      // (a ripple travels down it)
+        if (j == 8) { tan0 = normalize(cur - prev); cen = cur + vec2(-tan0.y, tan0.x) * hk; }
+      } else {
+        if (hk <= 0.0) break;
+        float c = float(j - 8) / 5.0, an = atan(-tan0.x, tan0.y) + c * 3.8, rr = hk * (1.0 - 0.45 * c);
+        cur = cen + rr * vec2(cos(an), sin(an));
+      }
+      vec2 pa = p - prev, ba = cur - prev; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+      float d = length(pa - ba * h); if (d < best) { best = d; bt = (float(j) - 1.0 + h) / nseg; }
+      prev = cur;
+    }
+    float w = B.z * (0.08 + 0.92 * pow(1.0 - bt, 1.15)) * (1.0 - smoothstep(tg - 0.22, tg + 0.02, bt)) * smoothstep(-0.05, 0.1, bt + 0.05);
+    // (where it has drawn down to nothing it is not there: no hair of a line left on its own)
+    dT = best - w + (1.0 - smoothstep(0.004, 0.016, w)) * 0.06;
+  }
+  float dS = min(dU, dT);
+  if (dS > px) return vec4(0.0);
+  float a = 1.0 - smoothstep(-px, px, dS);
+  // flat, as he laid it, a little deeper in tone along the inside of the line and round the curls
+  vec3 col = fill;
+  // ---- the curls: in each lobe that has one, a line from near its edge winding in, drawn twice as he draws it, a dark
+  // hairline and a gold line beside it; and a little of the deeper tone along them
+  // (the lobes overlap, the later in front: only the front one's curl shows, and where its edge lies over one behind
+  // it, his line shows it, the contour running on into the cloud)
+  float cl = 1e3, cg = 1e3, inner = 1e3; int own = -1;
+  for (int k = 4; k >= 0; k--) { if (own < 0 && dk[k] < 0.0) own = k; }
+  for (int k = 0; k < 5; k++) {
+    if (k != own) continue;
+    vec4 Lb = uLobe[ty * 5 + k];
+    float r = rk[k];
+    vec2 sq = p - Lb.xy - vec2(0.1 * r * Lb.w, -0.14 * r);
+    float g = clamp(r / Lb.z, 0.0, 1.0);
+    vec2 sp = mspiral(sq, 0.08 * r, 0.088 * r, 6.2832 * (0.25 + 0.85 * g), Lb.w);
+    cl = sp.x; cg = abs(sp.x - 0.03 * r - hw * 2.2);
+    for (int j = 0; j < 5; j++) if (j < k && dk[j] < -lw) inner = min(inner, abs(dk[k] + hw));
+  }
+  cl = min(cl, inner);
+  col = mix(col, deep, 0.45 * (1.0 - smoothstep(0.0, 0.05, cl)) + 0.4 * (1.0 - smoothstep(0.0, 0.035, -dS - lw)));
+  col = mix(col, gold, (1.0 - smoothstep(hw * 1.1, hw * 1.1 + px * 1.5, cg)) * 0.85);
+  col = mix(col, ink, 1.0 - smoothstep(hw, hw + px * 1.5, cl));
+  // ---- the line round the whole of it: gold, the dark hairline just inside
+  col = mix(col, ink, 0.9 * (1.0 - smoothstep(hw * 0.8, hw * 0.8 + px * 1.5, abs(-dS - lw - hw))));
+  col = mix(col, gold, smoothstep(-lw - px, -lw + px, dS));
+  // his pigment, five hundred years on: rubbed paler in patches, darkened in others, and the grain of the cotton
+  float wear = mnoise(p0 * 3.3 + ph * 1.7), grime = mnoise(p0 * 2.1 - ph);
+  col = mix(col, mix(col, vec3(0.84, 0.78, 0.68), 0.45), 0.35 * smoothstep(0.6, 0.85, wear));
+  col *= 1.0 - 0.18 * smoothstep(0.55, 0.9, grime);
+  col *= 0.88 + 0.12 * mnoise(p0 * vec2(90.0, 14.0) + ph);
+  return vec4(col * 0.76, a);
+}
+`;
+const FRAG_BODY = /* glsl */`
+{
+  vec4 o = vec4(0.0);
+  if (vI.x < -0.5) {
+    // ---- his sky on the wall: indigo, mottled and worn, inside a soft uneven edge that grows from behind the frame
+    vec2 lq = lifeP.xz - uO.xz; float u = dot(lq, uAx.xy), v = lifeP.y - uO.y;
+    // (it comes up all at once, the whole of it, and spreads a little at its far edges: a shape growing round the picture
+    // read, half grown, as a shadow standing behind it)
+    float R = 0.84 + 0.24 * uSky;
+    vec2 s = vec2(u / uSkyShape.z, (v - uSkyShape.y) / (uSkyShape.w * (v < uSkyShape.y ? 1.45 : 1.0)));      // (down behind the skirting)
+    vec4 tx = texture2D(tSky, vQ);      // (its unevenness, worked out once when it was built: see skyJob)
+    float e = length(s) + (tx.r - 0.5) * 0.5 + (tx.a - 0.5) * 0.1;
+    float al = (1.0 - smoothstep(R - 0.4, R, e)) * uSky;
+    // (flat, as he laid it; rubbed paler in places, and the weave of the cotton showing through in fine level streaks)
+    vec3 c = mix(uSkyB, uSkyA, 0.72 + 0.28 * smoothstep(0.3, 0.7, tx.g));
+    c = mix(c, uSkyC, 0.3 * smoothstep(0.6, 0.8, tx.b));
+    c *= 0.9 + 0.1 * mnoise(vec2(u * 9.0, v * 140.0));
+    // (lit as the wall is, by the picture's lamp: his indigo near it, going down into the dark of the room further off,
+    // so it is never a patch of blue laid on the wall)
+    float dw = length(vec2(u, (v - 0.05) * 1.2));
+    c *= mix(0.28, 1.0, exp(-dw * 0.75));
+    // and a little warmth round the picture as the last cloud opens
+    c = mix(c, uWarm, uGlow * 0.32 * exp(-dw * 3.0));
+    o = vec4(c, al * 0.97);
+  } else {
+    // ---- a cloud (vQ across its card; the anchor, the middle of its body, is 0.45 of a unit in from the card's middle)
+    vec2 p = vec2((vQ.x - 0.5) * 2.0 * vI.w + 0.45, vQ.y - 0.5);      // (vI.w: which way it faces; mirrored here, not by the card)
+    float px = max(fwidth(p.x), fwidth(p.y)) * 0.75;
+    o = mcloud(p, int(vI.x + 0.5), vI.y, vJ.x, px);
+    // thinning into the sky: broken up, not faded evenly
+    float dis = vJ.y;
+    if (dis > 0.0) o.a *= smoothstep(dis * 1.15 - 0.15, dis * 1.15, mfbm(p * 3.2 + vJ.x));
+    o.a *= vI.z;
+  }
+  if (o.a < 0.004) discard;
+  diffuseColor = vec4(o.rgb, o.a);
+}
+`;
+
+// ---------------------------------------------------------------- the sky's unevenness, worked out once
+// Value noise as the shader's, for the sky's texture: its edge (r), its mottle (g), its rubbed places (b), a finer
+// unevenness of the edge (a); over the sky's card, from its own place on the wall.
+const hash2 = (x, y) => { let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+function vnoise(x, y) {
+  const ix = Math.floor(x), iy = Math.floor(y); let fx = x - ix, fy = y - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+  const a = hash2(ix, iy), b = hash2(ix + 1, iy), c = hash2(ix, iy + 1), d = hash2(ix + 1, iy + 1);
+  return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+}
+const vfbm = (x, y) => 0.55 * vnoise(x, y) + 0.3 * vnoise(x * 2.03 + 7.1, y * 2.03 + 7.1) + 0.15 * vnoise(x * 4.11 + 3.7, y * 4.11 + 3.7);
+const SKY_CARD = { w: SKY.rx * 1.25, h: SKY.ry * 2.5 };      // the sky card's half width and its height, metres (the plane is 2 x 1)
+
+lifeFor(142526, {
+  title: /^Milarepa on Mount Kailash/,
+  word: 'unfurl',
+  // (the picture whole, a little below the middle, with its sky round it: from low, as a child or the toy sees it)
+  stage: { out: 1.2, half: 1.6, cam: { dist: 1.9, side: 0.26, height: 1.1, fov: 56, lookU: 0, lookOut: 0, lookH: 2.02, whole: false } },
+  wake: 2, ret: 2.6,
+
+  // Built a slice at a time (the kit's L.slices): the cards and their material at once, then the sky's texture a few rows
+  // a slice. A look that comes before it is done holds the picture still, and the show's time starts when it is.
+  build(L) {
+    this.done = false; this.ready = false; this.mesh = null; this.wind = null;
+    const job = L.slices(this.make(L), () => this.finished(L));
+    this.finish = () => job.finish();
+  },
+  finished(L) {
+    this.done = true; this.ready = true;
+    this.skyTex.needsUpdate = true;
+    const G = L.k && L.k.G, r = G && G.renderer;
+    if (r && G.camera && L.group) {
+      const was = L.group.visible; L.group.visible = true; this.mesh.visible = true;      // (all of it, as it is drawn: a compile skips what is hidden)
+      const p = G.warm ? G.warm(L.group) : r.compileAsync ? r.compileAsync(L.group, G.camera, G.scene) : null;
+      if (p && p.then) { this.ready = false; const ok = () => { this.ready = true; }; p.then(ok, ok); setTimeout(ok, 2500); }
+      L.group.visible = was;
+    }
+    this.hideAll();
+  },
+  live() { return this.done === true && this.ready !== false; },
+
+  *make(L) {
+    const col = (h, a = 0.12) => L.pal.near(h, a);
+    // ---- the cards: one plane, drawn once for the sky and once for each cloud
+    const geo = new THREE.PlaneGeometry(2, 1, 1, 1);
+    const n = N + 1, mesh = new THREE.InstancedMesh(geo, null, n);
+    this.aI = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage);
+    this.aJ = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('aI', this.aI); geo.setAttribute('aJ', this.aJ);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    const lobes = [], ta = [], tb = [], cols = [];
+    for (const K of KINDS) {
+      for (const [x, y, r, d] of K.lobes) lobes.push(new THREE.Vector4(x, y, r, d));
+      ta.push(new THREE.Vector4(K.tail[0][0], K.tail[0][1], K.tail[1][0], K.tail[1][1]));
+      tb.push(new THREE.Vector4(K.tail[2][0], K.tail[2][1], K.tail[3], K.tail[4]));
+      for (const h of K.col) { const c = col(h); cols.push(new THREE.Vector3(c.r, c.g, c.b)); }
+    }
+    // the sky's texture (filled below, a few rows a slice)
+    const TW = LOWMEM ? 128 : 256, TH = LOWMEM ? 96 : 192, data = new Uint8Array(TW * TH * 4);
+    const tex = this.skyTex = new THREE.DataTexture(data, TW, TH, THREE.RGBAFormat);
+    tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true;
+    const v3 = c => new THREE.Vector3(c.r, c.g, c.b);
+    const u = this.u = {
+      uLobe: { value: lobes }, uTailA: { value: ta }, uTailB: { value: tb }, uCol: { value: cols },
+      uSkyA: { value: v3(col('#27324c', 0.08)) }, uSkyB: { value: v3(col('#1c253b', 0.06)) }, uSkyC: { value: v3(col('#3b4865', 0.06)) }, uWarm: { value: v3(col('#d9b27c', 0.06)) },
+      uO: { value: new THREE.Vector3(L.cx, L.cy, L.cz) }, uAx: { value: new THREE.Vector4(L.tx, L.tz, L.nx, L.nz) },
+      uSkyShape: { value: new THREE.Vector4(0, SKY.v, SKY.rx, SKY.ry) },
+      uT: { value: 0 }, uSky: { value: 0 }, uGlow: { value: 0 }, tSky: { value: tex },
+    };
+    const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false });
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, u);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_HEAD)
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vQ = uv; vI = aI; vJ = aJ;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG_HEAD + FRAG_CLOUD)
+        .replace('#include <map_fragment>', FRAG_BODY);
+    };
+    m.customProgramCacheKey = () => 'life142526sky';
+    mesh.material = m;
+    mesh.name = 'kailash-sky'; mesh.renderOrder = 6;      // (after the room's own washes of light on the wall, which would bleach it)
+    L.add(mesh);
+    this.mesh = mesh;
+    // ---- where each card is, and the scratch the frame uses (nothing made per frame)
+    this.M = new THREE.Matrix4(); this.Q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), L.yawOut);
+    this.P = new THREE.Vector3(); this.S = new THREE.Vector3(); this.Z = new THREE.Matrix4().makeScale(0, 0, 0);
+    this.st = CLOUDS.map((C, i) => {
+      // behind the frame: where it starts (at the frame's side for those beside it, under its top for those over it)
+      const over = Math.abs(C.v) > 0.85 * Math.abs(C.u) + 0.35, hu = over ? C.u * 0.25 : Math.sign(C.u) * 0.07, hv = over ? 0.16 : Math.max(-0.2, Math.min(0.2, C.v * 0.5));
+      const len = Math.hypot(C.u, C.v - 0.1) || 1;
+      return { C, i, hu, hv, du: C.u / len, dv: (C.v - 0.1) / len * 0.6 + 0.4, ph: L.rand() * TAU,
+        life: 22 + 9 * L.rand(), speed: 0.007 + 0.006 * L.rand(), bob: 0.6 + 0.5 * L.rand(),
+        // (now, and as it was when the look ended, for the way back)
+        cu: 0, cv: 0, cs: 0, cunf: 0, ca: 0, cdis: 0, bu: 0, bv: 0, bs: 0, bunf: 0, ba: 0, bdis: 0 };
+    });
+    this.wind = L.voice().loop({ lp: 820, hp: 210 });
+    this.clock = 0; this.sT = 0; this.bT = 0; this.skyB = 0; this.glowB = 0;
+    yield;
+    // ---- the sky's unevenness, over its card, a few rows at a time
+    for (let j = 0; j < TH; j++) {
+      const v = SKY.v + ((j + 0.5) / TH - 0.5) * SKY_CARD.h;
+      for (let i = 0; i < TW; i++) {
+        const uu = ((i + 0.5) / TW * 2 - 1) * SKY_CARD.w, k = (j * TW + i) * 4;
+        data[k] = 255 * vfbm(uu * 1.6 + 3, v * 1.6 + 3); data[k + 1] = 255 * vfbm(uu * 5 + 11, v * 5 + 11);
+        data[k + 2] = 255 * vfbm(uu * 4.5 + 5, v * 6 + 5); data[k + 3] = 255 * vnoise(uu * 3.1 + 1.7, v * 3.1 + 1.7);
+      }
+      if (j % 6 === 5) yield;
+    }
+  },
+
+  hideAll() { if (!this.mesh) return; this.mesh.visible = false; for (let i = 0; i <= N; i++) this.mesh.setMatrixAt(i, this.Z); this.mesh.instanceMatrix.needsUpdate = true; if (this.wind) this.wind.set(0); },
+  start() { this.clock = 0; this.sT = 0; },
+  back(L) {
+    this.bT = this.sT; this.skyB = this.u ? this.u.uSky.value : 0; this.glowB = this.u ? this.u.uGlow.value : 0;
+    if (this.st) for (const s of this.st) { s.bu = s.cu; s.bv = s.cv; s.bs = s.cs; s.bunf = s.cunf; s.ba = s.ca; s.bdis = s.cdis; }
+  },
+  end() { this.hideAll(); },
+  reset(L) { if (this.done === false && L && L.quiet) this.finish(); this.clock = 0; this.sT = 0; this.hideAll(); },
+
+  // One cloud at show time t (seconds from its first coming out, in a cycle: out and opening, drifting, thinning away,
+  // gone a moment; then out again from behind the frame). Into s.cu, cv, cs, cunf, ca, cdis.
+  place(s, t) {
+    const C = s.C, dur = EMERGE, first = t - C.at;
+    if (first < 0) { s.ca = 0; return; }
+    const cyc = s.life + dur + 4.5, n = Math.floor(first / cyc), tc = first - n * cyc;
+    const q = clamp01(tc / dur), e = ease.inOut(q);
+    // out along a bowed path from behind the frame to its place
+    const mu = (s.hu + C.u) / 2 - (C.v - s.hv) * 0.12 * Math.sign(C.u || 1), mv = (s.hv + C.v) / 2 + Math.abs(C.u - s.hu) * 0.1;
+    const a1 = 1 - e;
+    let u = a1 * a1 * s.hu + 2 * a1 * e * mu + e * e * C.u, v = a1 * a1 * s.hv + 2 * a1 * e * mv + e * e * C.v;
+    // then drifting, slowly, outward and up, and rising and falling a little
+    const drift = Math.max(0, tc - dur * 0.6), sp = s.speed;
+    u += s.du * sp * drift; v += s.dv * sp * drift * 0.8;
+    v += 0.012 * Math.sin(this.clock * 0.33 * s.bob + s.ph) * ease.smooth(ramp(tc, dur * 0.5, dur + 1.5));
+    s.cu = u; s.cv = v;
+    s.cs = C.s * (0.4 + 0.6 * ease.out(ramp(q, 0, 0.85))) * (1 + 0.015 * Math.sin(this.clock * 0.27 + s.ph));
+    s.cunf = ease.inOut(ramp(tc, dur * 0.12, dur + 0.5));
+    s.ca = 1;
+    const thin = tc - (dur + s.life);
+    s.cdis = thin > 0 ? Math.min(1, thin / 3.2) : 0;
+    if (s.cdis >= 1) s.ca = 0;
+  },
+
+  update(L, dt) {
+    const ph = L.phase, showing = ph === 'wake' || ph === 'play', back = ph === 'return';
+    if (this.done === false && L.quiet) this.finish();
+    if (!this.live()) return;      // (not built yet: the picture still; its time starts when it is)
+    if (!showing && !back) return;
+    // The show's own clock: everything that comes and goes runs on it, slower (0.6) while motion is reduced, so a change
+    // of the setting changes the pace from then on and nothing jumps.
+    const calm = L.calm, u = this.u, pace = calm ? 0.6 : 1;
+    this.clock += dt * pace; u.uT.value = this.clock;
+    if (showing) this.sT += dt * pace;
+    const t = showing ? this.sT : this.bT, r = back ? L.ret * L.retDur : 0;
+    // ---- the sky: the wall round the picture goes to his indigo, and back at the end, after the clouds
+    if (showing) {
+      u.uSky.value = ease.inOut(ramp(t, 0.05, 1.9));
+      u.uGlow.value = ease.inOut(ramp(t, 4.0, 6.8)) * (0.88 + 0.12 * Math.sin((t - 6.8) * (TAU / 13)));
+    } else {
+      u.uSky.value = this.skyB * (1 - ease.inOut(ramp(r, 1.0, 2.55)));
+      u.uGlow.value = this.glowB * (1 - ease.smooth(ramp(r, 0, 1.2)));
+    }
+    // ---- the clouds
+    const I = this.aI.array, J = this.aJ.array, M = this.M, P = this.P, S = this.S, Q = this.Q;
+    const out = -L.wall + OFF_WALL;
+    let live = 0;
+    for (const s of this.st) {
+      const i = s.i + 1;
+      if (showing) this.place(s, t);
+      else {
+        // furling up, tails first, and slipping back behind the frame: the nearest a little first
+        const d0 = 0.35 * clamp01((Math.hypot(s.C.u, s.C.v) - 0.4) / 1.3), k = ease.inOut(ramp(r, d0, d0 + 1.7));
+        s.cu = lerp(s.bu, s.hu, k); s.cv = lerp(s.bv, s.hv, k); s.cs = lerp(s.bs, s.C.s * 0.4, k);
+        s.cunf = s.bunf * (1 - ease.inOut(ramp(k, 0, 0.85))); s.ca = s.ba * (1 - ramp(k, 0.9, 1)); s.cdis = s.bdis;
+      }
+      if (s.ca <= 0.001) { this.mesh.setMatrixAt(i, this.Z); continue; }
+      live++;
+      const f = s.C.f, sc = s.cs;
+      // (the card's middle is 0.45 of a unit from the anchor, the way the tail streams)
+      L.at(s.cu + 0.45 * sc * f, s.cv, out, P);
+      M.compose(P, Q, S.set(sc, sc, 1)); this.mesh.setMatrixAt(i, M);
+      I[i * 4] = s.C.k; I[i * 4 + 1] = s.cunf; I[i * 4 + 2] = s.ca; I[i * 4 + 3] = f;
+      J[i * 4] = s.ph; J[i * 4 + 1] = s.cdis;
+    }
+    // ---- the sky's card (instance 0): behind all of them
+    if (u.uSky.value > 0.001) {
+      L.at(0, SKY.v, -L.wall + SKY_OFF, P);
+      M.compose(P, Q, S.set(SKY_CARD.w, SKY_CARD.h, 1)); this.mesh.setMatrixAt(0, M);
+      I[0] = -1; I[1] = 0; I[2] = 1; I[3] = 1;
+    } else this.mesh.setMatrixAt(0, this.Z);
+    this.mesh.instanceMatrix.needsUpdate = true; this.aI.needsUpdate = true; this.aJ.needsUpdate = true;
+    this.mesh.visible = u.uSky.value > 0.001 || live > 0;
+    // ---- the air: a faint wind as they come out, and as they go
+    if (!L.quiet && this.wind) {
+      const air = showing ? ease.smooth(ramp(t, 0.6, 3.5)) * (0.75 + 0.25 * Math.sin(this.clock * 0.21)) : (1 - ease.smooth(ramp(r, 0, 2.4)));
+      this.wind.set((calm ? 0.0026 : 0.0042) * air, calm ? 0.8 : 0.4);
+    }
+  },
+});
