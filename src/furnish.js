@@ -25,6 +25,7 @@
 import { installSecretFit } from './secretfit.js';
 import { assignBoards } from './boardtext.js';
 import { SHELF_ROOMS, SHELF, stockUnit, unitSolids, unitMass, shelfRuns } from './shelfplan.js';      // the shelving a toy can knock over, where it is switched on
+import { knockKind } from './knockables.js';      // what else is not fixed down: a desk, a plant, a bin (src/carts.js moves them)
 
 // --------------------------------------------------------------- the map --
 //
@@ -1018,12 +1019,14 @@ def('desk', 1.6, 1.5, (g, w, r, o = {}) => {
   // down at (src/officepc.js finds it by its mark). Any other desk has its papers and lamp and nothing to log into.
   const pc = o.pc || o.grand;
   if (pc) { monitor(g, -p * 0.12, 0.24, h, 1, r, o.grand); g.q(-p * 0.12, 0.56, 0.42, 0.14, h, h + 0.015, C.black); g.mark('officePC', -p * 0.12, 0.24, h, { grand: !!o.grand }); }
-  else { r(); g.q(-p * 0.12, 0.5, 0.5, 0.34, h, h + 0.02 + r() * 0.04, C.white); g.q(-p * 0.12 + 0.05, 0.48, 0.46, 0.3, h + 0.03, h + 0.034, C.card); }
-  g.q(pu, 0.36, 0.22, 0.3, h, h + 0.008 + r() * 0.05, C.white); if (r() < 0.6) g.c(-p * (e - 0.14), h + 0.05, 0.62, 0.04, 0.1, 'y', pick(r, MERCH), 'matte', 6);
-  if (r() < 0.5) lampArm(g, -p * (e - 0.1), 0.1, h, 0.3);
+  // (A desk that can be knocked about, src/knockables.js, has what is on it drawn as parts of their own, g.part: they ride it, and come off.)
+  else { r(); if (g.part) g.part('top:papers'); g.q(-p * 0.12, 0.5, 0.5, 0.34, h, h + 0.02 + r() * 0.04, C.white); g.q(-p * 0.12 + 0.05, 0.48, 0.46, 0.3, h + 0.03, h + 0.034, C.card); }
+  if (g.part) g.part('top:sheets'); g.q(pu, 0.36, 0.22, 0.3, h, h + 0.008 + r() * 0.05, C.white); if (r() < 0.6) { if (g.part) g.part('top:mug'); g.c(-p * (e - 0.14), h + 0.05, 0.62, 0.04, 0.1, 'y', pick(r, MERCH), 'matte', 6); }
+  if (r() < 0.5) { if (g.part) g.part('top:lamp'); lampArm(g, -p * (e - 0.1), 0.1, h, 0.3); }
+  if (g.part) g.part('body');
   // the chair is not fixed down: it is pushed back, and the toy can shove it about (src/loose.js)
   { const cu = -p * 0.1 + (r() - 0.5) * 0.3, cd = 1.1 + r() * 0.12, col = o.grand ? 0x4a2a1c : pick(r, [0x35465c, 0x19191b, 0x35465c, 0x2c4a3a]); g.loose('swivel', cu, cd, -1, col); }
-  g.s(-e, e, h - 0.06, h + 0.5, 0, 0.8);
+  g.s(-e, e, h - 0.06, g.part ? h : h + 0.5, 0, 0.8);      // (fixed down, it is solid up to what stands on it; knocked about, what stands on it is solid itself)
 });
 def('filing', 0.47, 0.62, (g, w, r) => {
   const h = r() < 0.6 ? 1.32 : 0.72, c = pick(r, [C.greyL, C.steel, C.cream]);
@@ -1086,7 +1089,7 @@ def('armchair', 0.85, 0.85, (g, w, r) => {
   g.b(-0.42, 0.42, 0.1, 0.42, 0.08, 0.85, c, 'matte', true); g.b(-0.42, 0.42, 0.1, 0.9, 0, 0.2, c, 'matte', true); g.b(-0.42, -0.27, 0.1, 0.62, 0.2, 0.85, c, 'matte', true); g.b(0.27, 0.42, 0.1, 0.62, 0.2, 0.85, c, 'matte', true);
   g.s(-0.42, 0.42, 0, 0.9, 0, 0.85);
 });
-def('coffeeTable', 1.1, 0.6, (g, w, r) => { table(g, -0.55, 0.55, 0, 0.6, 0.42, C.woodD, C.woodD); g.q(0.1, 0.3, 0.3, 0.22, 0.42, 0.45, pick(r, BOOKS)); g.q(-0.25, 0.25, 0.22, 0.3, 0.42, 0.435, C.white); g.s(-0.55, 0.55, 0.1, 0.45, 0, 0.6); });
+def('coffeeTable', 1.1, 0.6, (g, w, r) => { table(g, -0.55, 0.55, 0, 0.6, 0.42, C.woodD, C.woodD); if (g.part) g.part('top:book'); g.q(0.1, 0.3, 0.3, 0.22, 0.42, 0.45, pick(r, BOOKS)); if (g.part) g.part('top:sheets'); g.q(-0.25, 0.25, 0.22, 0.3, 0.42, 0.435, C.white); if (g.part) g.part('body'); g.s(-0.55, 0.55, 0.1, g.part ? 0.42 : 0.45, 0, 0.6); });
 def('sideboard', 1.8, 0.5, (g, w, r) => {
   const e = w / 2; g.bs(-e, e, 0.08, 0.85, 0, 0.5, C.woodD); for (const u of [-e / 2, 0, e / 2]) g.b(u - 0.005, u + 0.005, 0.12, 0.8, 0.5, 0.503, C.black);
   if (r() < 0.6) g.c(-e + 0.3, 1.0, 0.25, 0.09, 0.3, 'y', pick(r, [C.celadon, C.terracotta, C.white]), 'matte', 8); if (r() < 0.6) lampArm(g, e - 0.25, 0.2, 0.85, 0.1);
@@ -1102,8 +1105,9 @@ def('stanchions', 2.2, 0.3, g => { for (const u of [-1, 0, 1]) { g.c(u, 0.48, 0.
 def('meetingTable', 2.4, 3.0, (g, w, r, o = {}) => {                    // one bay of a long table: bays stand end to end
   const e = w / 2; g.b(-e, e, 0.71, 0.75, 0.9, 2.1, o.grand ? C.woodD : C.woodL, 'matte', true);
   for (const u of [-e + 0.3, e - 0.3]) g.bs(u - 0.04, u + 0.04, 0, 0.71, 1.1, 1.9, o.grand ? C.woodD : C.steelD);
-  for (const u of [-e / 2, e / 2]) { chair(g, u, 0.5, 1, o.grand ? C.leather : C.fabric); chair(g, u, 2.5, -1, o.grand ? C.leather : C.fabric); if (r() < 0.5) g.q(u, 1.2 + r() * 0.6, 0.22, 0.3, 0.75, 0.756, C.white); }
-  g.s(-e, e, 0.68, 0.78, 0.9, 2.1);
+  for (const u of [-e / 2, e / 2]) { chair(g, u, 0.5, 1, o.grand ? C.leather : C.fabric); chair(g, u, 2.5, -1, o.grand ? C.leather : C.fabric); if (r() < 0.5) { if (g.part) g.part(u < 0 ? 'top:papers' : 'top:sheets'); g.q(u, 1.2 + r() * 0.6, 0.22, 0.3, 0.75, 0.756, C.white); } }
+  if (g.part) g.part('body');
+  g.s(-e, e, 0.68, g.part ? 0.75 : 0.78, 0.9, 2.1);
 });
 def('console', 2.0, 1.7, (g, w, r) => {
   const e = w / 2; g.b(-e, e, 0.7, 0.74, 0, 0.9, C.grey, 'matte', true); g.bs(-e, -e + 0.04, 0, 0.7, 0, 0.9, C.steelD); g.bs(e - 0.04, e, 0, 0.7, 0, 0.9, C.steelD); g.bs(-e, e, 0, 0.7, 0, 0.05, C.steelD);
@@ -2064,7 +2068,7 @@ class Room {
       let zone, e;
       if (d.along === 'x') { const west = (d.x0 + d.x1) / 2 < (r.x0 + r.x1) / 2, x = west ? r.x0 : r.x1, s = west ? 1 : -1; zone = { x0: Math.min(x, x + s * DOOR_DEEP), x1: Math.max(x, x + s * DOOR_DEEP), z0: d.z0 - 0.25, z1: d.z1 + 0.25 }; e = [x + s * 0.9, (d.z0 + d.z1) / 2]; }
       else { const north = (d.z0 + d.z1) / 2 < (r.z0 + r.z1) / 2, z = north ? r.z0 : r.z1, s = north ? 1 : -1; zone = { z0: Math.min(z, z + s * DOOR_DEEP), z1: Math.max(z, z + s * DOOR_DEEP), x0: d.x0 - 0.25, x1: d.x1 + 0.25 }; e = [(d.x0 + d.x1) / 2, z + s * 0.9]; }
-      this.clear.push(zone);
+      this.clear.push(zone); (this.doorZones || (this.doorZones = [])).push(zone);
       const [ea, eb] = this.ab(e[0], e[1]); entries.push([ea, eb]); this.doorsAt.push([ea, eb]);
       if (ea < 2) this.ends[0]++; if (ea > L - 2) this.ends[1]++;
     }
@@ -2129,23 +2133,28 @@ class Room {
     this.taken.push({ x0: cx - m, x1: cx + m, z0: cz - m, z1: cz + m }); this.placed++;
     this._draw(name, it, ox, oz, fx, fz, it.d, w, extra ? { ...(o || {}), ...extra } : o);
   }
-  // Draw an item. In a shelving store (src/shelfplan.js) what is not fixed down (MOVABLE: the roll cages, the trolleys, the pallet
-  // trucks, the crates and the pallets) is drawn apart from the room, in its own frame (u across, y up, d out from its back),
-  // part by part (a crate on a crate is two), with its solid parts kept with it and not put in plan.obstacles: src/carts.js
-  // moves it and draws it, and stops the toy with it. The dice are thrown as they always were, so the room comes out the same.
+  // Draw an item. What is not fixed down is drawn apart from the room, in its own frame (u across, y up, d out from its back),
+  // part by part (a crate on a crate is two; a desk, and its papers, its mug and its lamp, which ride it), with its solid parts
+  // kept with it and not put in plan.obstacles: src/carts.js moves it and draws it, and stops the toy with it. That is, in a
+  // shelving store (src/shelfplan.js), MOVABLE: the roll cages, the trolleys, the pallet trucks, the crates and the pallets; and
+  // anywhere, whatever src/knockables.js says can be knocked about there (a desk without the computer, a plant, a bin). The dice
+  // are thrown as they always were, so the room comes out the same; and no batch of the room's is split, it only has less in it.
   _draw(name, it, ox, oz, fx, fz, d, w, o) {
-    if (!this.phys || !MOVABLE[name]) return it.draw(new Pen(this, ox, oz, fx, fz, d), w, this.rnd, o);
+    const knock = this.phys ? (MOVABLE[name] ? null : undefined) : knockKind(name, o, this.room, this.recipe);
+    if (knock === undefined || (!this.phys && !knock)) return it.draw(new Pen(this, ox, oz, fx, fz, d), w, this.rnd, o);
     const R = this, parts = [], cap = Object.create(R), world = new Pen(R, ox, oz, fx, fz, d);
     let cur = null;
-    const part = nm => { cur = { name: nm, b: {}, s: [] }; parts.push(cur); };
+    const part = nm => { cur = parts.find(q => q.name === nm) || null; if (!cur) { cur = { name: nm, b: {}, s: [] }; parts.push(cur); } };      // (back to one already begun, by its name)
     cap.batch = mat => cur.b[mat] || (cur.b[mat] = new Batch(mat, R.room.floor));
     cap.solid = (x0, x1, y0, y1, z0, z1) => { if (x1 - x0 > 0.005 && z1 - z0 > 0.005 && y1 > y0) cur.s.push([x0, x1, y0, y1, z0, z1]); };
     part('body');
     const g = new Pen(cap, 0, 0, 0, 1, d); g.y = 0; g.part = part; g.meta = {};
     g.loose = world.loose.bind(world); g.mark = world.mark.bind(world);      // (a note it leaves is the world's)
     it.draw(g, w, this.rnd, o);
+    // a part with nothing said to be solid (the papers on a desk) is solid as far as it is drawn
+    for (const q of parts) if (!q.s.length) { const bs = Object.values(q.b).filter(x => x.i.length); if (bs.length) q.s.push([Math.min(...bs.map(x => x.x0)), Math.max(...bs.map(x => x.x1)), Math.max(0, Math.min(...bs.map(x => x.y0))), Math.max(...bs.map(x => x.y1)), Math.min(...bs.map(x => x.z0)), Math.max(...bs.map(x => x.z1))]); }
     const geo = b => Object.fromEntries(Object.entries(b).filter(([, q]) => q.i.length).map(([m, q]) => [m, { p: new Float32Array(q.p), n: new Int8Array(q.n), c: new Uint8Array(q.c), i: new Uint16Array(q.i) }]));
-    this.out.marks.push({ kind: 'mover', room: R.room.id, type: name, x: ox, y: R.y, z: oz, fx, fz, w, d, meta: g.meta, parts: parts.filter(q => q.s.length).map(q => ({ name: q.name, solids: q.s, geo: geo(q.b) })) });
+    this.out.marks.push({ kind: 'mover', room: R.room.id, type: name, ...(knock ? { knock } : {}), x: ox, y: R.y, z: oz, fx, fz, w, d, meta: g.meta, parts: parts.filter(q => q.s.length).map(q => ({ name: q.name, solids: q.s, geo: geo(q.b) })) });
   }
   // The same, by its middle.
   putC(spec, a, b, face, gap, extra) { const it = ITEMS[typeof spec === 'string' ? spec : spec[0]], f = typeof face === 'string' ? FACES[face] : face; return this.put(spec, a - f[0] * it.d / 2, b - f[1] * it.d / 2, f, gap, extra); }
@@ -2435,7 +2444,7 @@ export function furnish(plan) {
     // A shut room (src/shut.js) is laid out like any other, so that whatever is dealt round it comes out as it always did (plan.js
     // buildPlan says why), but none of it is made: its triangles and marks go nowhere, and what is solid in it is marked to be
     // taken out again (stripShut).
-    const R = new Room(plan, room, room.shut ? ghost : out, OPTS[recipe]);
+    const R = new Room(plan, room, room.shut ? ghost : out, OPTS[recipe]); R.recipe = recipe;
     const slot = ARCADE_ROOMS.indexOf(room.gallery);
     if (slot >= 0) { const at = extra(R, 'arcade'); if (at) arcades.push({ slot, ...at }); }
     if (recipe === 'securityControl') { const at = extra(R, 'heist'); if (at) consoles.push(at); const dk = extraWide(R, 'secdesk', 2.2); if (dk) desks.push(dk); }
@@ -2453,7 +2462,7 @@ export function furnish(plan) {
       if (!m) { for (const gap of [0.1, 0]) if (!m && R.walls([['whiteboard', gap ? 1.8 : 1.5]], { once: true, gap })) m = blank(); }
       if (m) m.text = id;
     }
-    rooms[room.id] = { recipe, items: R.placed, clear: R.clear, entries: R.entries.map(([a, b]) => R.xz(a, b)), aisle: [R.xz(R.spine[0], R.mid), R.xz(R.spine[1], R.mid)] };
+    rooms[room.id] = { recipe, items: R.placed, clear: R.clear, doors: R.doorZones || [], keep: R.kept || [], entries: R.entries.map(([a, b]) => R.xz(a, b)), aisle: [R.xz(R.spine[0], R.mid), R.xz(R.spine[1], R.mid)] };
     items += R.placed;
     rooms[room.id].taken = R.taken;                       // every footprint, solid or not: src/lights.js keeps its switch plates off them
   }

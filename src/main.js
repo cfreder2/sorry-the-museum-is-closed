@@ -416,6 +416,7 @@ async function boot() {
   await loading(84, 'Closing the café', 85);
   // The café: furniture that can be knocked about (src/loose.js), and the machines that sell paint (src/vending.js).
   G.loose = new Loose(G.museum, plan, sound); scene.add(G.loose.group);
+  if (G.warm) Promise.resolve(G.warm(G.loose.group)).catch(() => {});      // (a room's furniture is one BatchedMesh, a shader of its own: compiled now, not on the way in)
   G.vending = new Vending(G, { museum: G.museum, plan, garage, poker: G.poker, sound, stage, resume: () => act('resume'), callout, secrets, trophies, onBuy: p => tm.event('paint-can', p.id) });
   if (G.vending.list.length) secrets.add('vending', 'The vending machines');
   G.hockey = new Hockey(G.museum, plan, sound);
