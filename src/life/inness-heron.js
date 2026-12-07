@@ -270,7 +270,7 @@ const SEG = 0.04, HIP = { up: -0.035, fwd: -0.015, side: 0.022 }, TIB = 0.135, T
 // The wing: three bones from the shoulder, each a direction in the body's frame (forward, up, out), folded and open.
 const WING = {
   len: [0.085, 0.11, 0.075],
-  fold: [[-0.96, -0.12, 0.24], [0.96, 0.06, 0.22], [-0.98, -0.06, 0.14]],
+  fold: [[-0.99, -0.1, 0.07], [0.99, 0.06, 0.05], [-0.99, -0.06, 0.03]],      // (close along the flank of a slim body)
   open: [[0.12, 0.4, 0.9], [-0.02, 0.12, 0.99], [-0.06, -0.16, 0.98]],      // (held out to the sides, their faces to the light, as a heron takes the sun)
 };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _n = new THREE.Vector3();
@@ -290,7 +290,7 @@ export class Heron {
       const n = [Math.cos(a) * q, y, Math.sin(a) * q];      // (x: forward, y: up, z: out to its left)
       const up = n[1], col = up > 0.25 ? C.back : up < -0.35 ? C.belly : C.body;
       mk(CELL.blot, 2, up > -0.2 ? 1 : 0.35, col, this.body);
-      this.bodyAt.push({ n, s: 0.05 + 0.014 * R() });
+      this.bodyAt.push({ n, s: 0.034 + 0.01 * R() });
     }
     // under them, a dark core of five blots along the body, each as big as the body is deep, so from any side (from under
     // it too) it is one dark mass; the dabs only break its edge
@@ -307,7 +307,7 @@ export class Heron {
     this.crest = []; mk(CELL.stroke, 1, 0, C.body, this.crest);
     this.bill = []; mk(CELL.bill, 1, 0, C.bill, this.bill);
     // the tail: short, under the wings' tips
-    this.tail = []; for (let i = 0; i < 2; i++) mk(CELL.stroke, 1, 0.5, C.body, this.tail);
+    this.tail = []; for (let i = 0; i < 2; i++) mk(CELL.bill, 1, 0, C.body, this.tail);      // (short, to a point)
     // the legs: the feathered thigh, the bare shank, the toes
     this.legs = [[], []];
     for (const L of this.legs) { mk(CELL.limb, 1, 0, C.body, L); mk(CELL.line, 1, 0, C.leg, L); for (let t = 0; t < 4; t++) mk(CELL.line, 1, 0, C.leg, L); }
@@ -347,21 +347,22 @@ export class Heron {
     F.u.set(-sy * sp, cp, -cy * sp);
     F.o.set(P.x, P.y + P.by * K, P.z);
     const br = 1 + 0.02 * (P.breathe || 0);
-    // the body: a long slim egg, 0.26 long, 0.11 deep, 0.09 wide, its marks laid a little inside it so their soft edges
-    // make its outline; the shoulders a little humped
+    // the body: a slim teardrop about 0.25 long and 0.085 deep (three times as long as it is deep), deepest at the breast
+    // and drawn to a point at the tail, a smooth line along its back; its marks laid a little inside it, small, so their
+    // soft edges make a clean outline
     for (let i = 0; i < this.body.length; i++) {
-      const b = this.bodyAt[i], n = b.n, fx = n[0] * (n[0] > 0 ? 0.1 : 0.095), hump = Math.max(0, n[0] + 0.2) * Math.max(0, n[1]) * 0.018;
-      this._at((fx + 0.004) * K, (n[1] * 0.036 + hump) * K * br, n[2] * 0.022 * K * br, _a);
+      const b = this.bodyAt[i], n = b.n, fx = n[0] * (n[0] > 0 ? 0.095 : 0.1), tap = 0.62 + 0.38 * sm((n[0] + 1) / 1.4);
+      this._at((fx + 0.004) * K, n[1] * 0.024 * tap * K * br, n[2] * 0.017 * tap * K * br, _a);
       this._dir(n[0], n[1], n[2], _n);
-      const s = b.s * K * this.sizes[i];
+      const s = b.s * K * this.sizes[i] * (0.75 + 0.25 * tap);
       c.facing(this.body[i], _a.x, _a.y, _a.z, s, s * 0.9, _n.x, _n.y, _n.z);
     }
-    for (let i = 0; i < 5; i++) { this._at((0.075 - i * 0.04) * K, (0.008 - i * 0.003) * K * br, 0, _a); const s = (0.125 - Math.abs(i - 1.5) * 0.012) * K * (1 + 0.15 * (P.fluff || 0)); c.facing(this.core[i], _a.x, _a.y, _a.z, s, s * 0.9, 0, 1, 0); }
+    for (let i = 0; i < 5; i++) { this._at((0.07 - i * 0.038) * K, 0.002 * K * br, 0, _a); const s = (0.07 - i * 0.008) * K; c.facing(this.core[i], _a.x, _a.y, _a.z, s, s * 0.85, 0, 1, 0); }      // (deepest forward, smaller to the tail)
     // the neck: from the base, up the front of the shoulders, each length at its angle; the upper three turned with the head
     this._at(0.092 * K, 0.03 * K, 0, _a);
     const base = _b.copy(_a); let px = 0, py = 0, pz = 0;
     for (let j = 0; j < 6; j++) {
-      const ang = P.neck[j], turn = j >= 3 ? P.nYaw * (j - 2) / 3 : 0;
+      const nk = P.neck, ang = j === 0 || j === 5 ? nk[j] : (nk[j - 1] + 2 * nk[j] + nk[j + 1]) / 4, turn = j >= 3 ? P.nYaw * (j - 2) / 3 : 0;      // (the curve smoothed: no corner where two lengths meet)
       const fw = Math.cos(ang), up = Math.sin(ang), dirF = fw * Math.cos(turn), dirS = fw * Math.sin(turn);
       // (in the frame of the body's yaw, not its pitch: the neck carries itself upright whatever the body does)
       _d.set(sy * dirF + cy * dirS, up, cy * dirF - sy * dirS).normalize();
@@ -370,7 +371,7 @@ export class Heron {
       c.axial(this.neck[j], _c.x, _c.y, _c.z, _d.x, _d.y, _d.z, SEG * K * 1.9, wid, -sy, 0.5, -cy);
       // over the joint below: along the two lengths' mean
       if (j === 0) { _w.copy(_d); } else { _w.set(px + _d.x, py + _d.y, pz + _d.z).normalize(); }
-      c.axial(this.neckDab[j], base.x, base.y, base.z, _w.x, _w.y, _w.z, SEG * K * 1.3, wid * 0.97, -sy, 0.5, -cy);
+      c.axial(this.neckDab[j], base.x, base.y, base.z, _w.x, _w.y, _w.z, SEG * K * 1.5, wid * 1.0, -sy, 0.5, -cy);
       base.addScaledVector(_d, SEG * K); px = _d.x; py = _d.y; pz = _d.z;
       if (j === 1) this.nb.copy(base);
     }
@@ -398,12 +399,14 @@ export class Heron {
       c.axial(this.plume[i], _c.x + _w.x * len * 0.45, _c.y + _w.y * len * 0.45, _c.z + _w.z * len * 0.45, _w.x, _w.y, _w.z, len, 0.026 * K, sy, 0, cy);
     }
     // the tail: short, sloping down from the back
-    for (let i = 0; i < 2; i++) { this._at(-0.105 * K, 0.0, (i - 0.5) * 0.016 * K, _c); this._dir(-1, -0.45, (i - 0.5) * 0.25, _w); _c.addScaledVector(_w, 0.02 * K); c.axial(this.tail[i], _c.x, _c.y, _c.z, _w.x, _w.y, _w.z, 0.05 * K, 0.03 * K, F.u.x, F.u.y, F.u.z); }
+    for (let i = 0; i < 2; i++) { this._at(-0.1 * K, 0.0, (i - 0.5) * 0.006 * K, _c); this._dir(-1, -0.2, (i - 0.5) * 0.1, _w); _c.addScaledVector(_w, 0.016 * K); c.axial(this.tail[i], _c.x, _c.y, _c.z, _w.x, _w.y, _w.z, 0.04 * K, 0.02 * K, F.u.x, F.u.y, F.u.z); }
     // the legs: from the hip, the heel bent back, to the foot where P says
     for (let L = 0; L < 2; L++) {
       const side = L ? -1 : 1, legs = this.legs[L], ft = P.feet[L];
       this._at(HIP.fwd * K, HIP.up * K, side * HIP.side * K, _a);      // the hip
       _b.set(ft.x, ft.y, ft.z);                                       // the foot
+      // (planted: under the hip, a little apart, on the floor, so the leg stands nearly straight under its weight)
+      if (P.plant > 0) { const k = P.plant; _b.x += (_a.x + F.f.x * 0.004 * K - _b.x) * k; _b.z += (_a.z + F.f.z * 0.004 * K - _b.z) * k; _b.y = P.y; ft.x = _b.x; ft.z = _b.z; ft.y = _b.y; }
       const dx = _b.x - _a.x, dy = _b.y - _a.y, dz = _b.z - _a.z, dd = Math.hypot(dx, dy, dz), a = TIB * K, b = TAR * K;
       const reach = clamp(dd, 0.02, (a + b) * 0.999);
       // (the heel bends back: the knee's way is the body's backward, square to the line from hip to foot)
@@ -430,7 +433,7 @@ export class Heron {
     const op = sm(P.wing || 0), fan = P.fan == null ? op : P.fan, droop = P.droop || 0;
     for (let s = 0; s < 2; s++) {
       const side = s ? -1 : 1, W = this.wings[s];
-      this._at(0.055 * K, 0.03 * K, side * 0.04 * K, _a);      // the shoulder
+      this._at(0.055 * K, 0.026 * K, side * lerp(0.016, 0.04, op) * K, _a);      // the shoulder
       const pts = this.pts; pts[0].copy(_a);      // (the shoulder, elbow, wrist and the hand's end)
       for (let j = 0; j < 3; j++) {
         const f = WING.fold[j], o = WING.open[j], dr = j === 2 ? droop : j === 1 ? droop * 0.4 : 0;
@@ -444,19 +447,19 @@ export class Heron {
         const t = (i + 0.5) / W.cov.length * 2.6, j = Math.min(2, Math.floor(t)), f = t - j;
         _c.lerpVectors(pts[j], pts[j + 1], f); this._dir(lerp(-0.4, -0.12, op), lerp(-0.15, -0.95, op), 0, _w); _c.addScaledVector(_w, (0.012 + 0.008 * op) * K);
         _d.subVectors(pts[j + 1], pts[j]).normalize();
-        c.axial(W.cov[i], _c.x, _c.y, _c.z, _d.x, _d.y, _d.z, (0.08 - 0.01 * j) * K, (0.066 - 0.01 * j) * K * this.sizes[i], _n.x, _n.y, _n.z);
+        c.axial(W.cov[i], _c.x, _c.y, _c.z, _d.x, _d.y, _d.z, (0.08 - 0.01 * j) * K, (0.066 - 0.01 * j) * K * this.sizes[i] * (0.5 + 0.5 * op), _n.x, _n.y, _n.z);
       }
       // tertials: from the arm, close to the body, hanging (or lying along the back, folded)
       for (let i = 0; i < W.ter.length; i++) {
         const f = (i + 0.6) / W.ter.length; _c.lerpVectors(pts[0], pts[1], f);
-        this._dir(lerp(-1, -0.3, op), lerp(0.15, -0.95, op), side * lerp(0.05, 0.02, op), _w);
+        this._dir(lerp(-1, -0.3, op), lerp(0.0, -0.95, op), side * lerp(0.0, 0.02, op), _w);
         const jj = W.j[i], len = lerp(0.05, 0.085 * jj[0], op) * K; this._jit(_w, jj[1] * op);
         c.planar(W.ter[i], _c.x + _w.x * len * 0.42, _c.y + _w.y * len * 0.42, _c.z + _w.z * len * 0.42, _w.x, _w.y, _w.z, _n.x, _n.y, _n.z, len, 0.062 * K);
       }
       // secondaries: from the forearm, trailing back (and down as it opens)
       for (let i = 0; i < W.sec.length; i++) {
         const f = (i + 0.5) / W.sec.length; _c.lerpVectors(pts[1], pts[2], f);
-        this._dir(lerp(-1, -0.2, op), lerp(0.12, -0.98, op), side * lerp(0.04, 0.04 + 0.14 * f, op), _w);
+        this._dir(lerp(-1, -0.2, op), lerp(0.0, -0.98, op), side * lerp(0.0, 0.04 + 0.14 * f, op), _w);
         const jj = W.j[W.ter.length + i], len = lerp(0.06, (0.095 + 0.008 * f) * jj[0], op) * K; this._jit(_w, jj[1] * op);
         c.planar(W.sec[i], _c.x + _w.x * len * 0.45, _c.y + _w.y * len * 0.45, _c.z + _w.z * len * 0.45, _w.x, _w.y, _w.z, _n.x, _n.y, _n.z, len, 0.066 * K * jj[2]);
       }
@@ -464,7 +467,7 @@ export class Heron {
       for (let i = 0; i < W.pri.length; i++) {
         const f = i / (W.pri.length - 1), k = f * fan;
         _c.lerpVectors(pts[2], pts[3], 0.05 + 0.95 * f);
-        this._dir(lerp(-0.98, lerp(-0.15, 0.0, k), op), lerp(0.06, lerp(-0.95, -0.12, k) - droop * 0.4, op), side * lerp(0.05 + 0.02 * f, lerp(0.3, 0.99, k), op), _w);
+        this._dir(lerp(-0.98, lerp(-0.15, 0.0, k), op), lerp(-0.02, lerp(-0.95, -0.12, k) - droop * 0.4, op), side * lerp(0.0, lerp(0.3, 0.99, k), op), _w);
         const jj = W.j[W.ter.length + W.sec.length + i], len = lerp(0.08, (0.13 + 0.03 * Math.sin(Math.PI * f)) * jj[0], op) * K; this._jit(_w, jj[1] * op);
         c.planar(W.pri[i], _c.x + _w.x * len * 0.45, _c.y + _w.y * len * 0.45, _c.z + _w.z * len * 0.45, _w.x, _w.y, _w.z, _n.x, _n.y, _n.z, len, 0.056 * K * jj[2]);
       }

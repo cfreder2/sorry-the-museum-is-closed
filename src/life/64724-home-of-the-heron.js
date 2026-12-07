@@ -13,14 +13,14 @@
 // running out of the picture on the slant and opening into a small pool. The water is dark at first; then the afterglow comes into it from
 // the wall end outward, the gold of his sky, a narrow uneven strip of it down the line of his water over dark umber, and in it lie long dark streaks, the reflections of his pine trunks,
 // each one under the trunk it belongs to in the picture above. A low haze stands over it. The heron gathers out of the
-// dusk at the foot of the wall, under the one he painted, as he painted it: a squat dark shape low on its legs, its neck
+// dusk at the foot of the wall, under the one he painted, as he painted it: a slim dark shape tipped tail down, its legs straight under it, its neck
 // a short thick upright line, a small dark head and a short bill to the right. It lifts its head, and wades out: slow, each foot drawn up with its toes closed and set down again, a ring of
 // light going out over the gold from every step, its reflection under it. Out in the pool it stops, turns to the room
 // with its back to the light, draws itself up to its height, and opens its wings, wide, as a heron does to take the sun;
 // the afterglow is at its strongest, the open wing is one dark shape against it, its feathers lost under soft dabs of his
 // tone and no light on any of them, and a ring
 // goes out from its feet over the whole pool. It holds them open a while, then folds them, turns slowly back to the
-// right, sinks low, its neck short and upright, its small head and short bill to the right as it is in the picture, and stands; the light settles to a low glow and stays. While you keep looking
+// right, settles, its legs straight under it, its neck short and upright, its small head and short bill to the right as it is in the picture, and stands; the light settles to a low glow and stays. While you keep looking
 // nothing happens, which is the picture: the haze drifts, its head turns now and then, and now and then a ring opens
 // somewhere on the water. When you stop looking the heron goes back into the dusk it came out of, the light leaves the
 // water, and the marsh draws back under the wall.
@@ -28,7 +28,7 @@
 // How it is made: two draw calls. (1) The marsh and its water: one flat sheet on the floor with one shader (his ground
 // from a texture of short umber strokes, a ragged edge that runs out from the wall; the water's gold, its trunks'
 // reflections, ripples, the rings). (2) Every mark, in one instanced mesh (src/life/inness-heron.js): the heron (about
-// 180 soft cards on a small skeleton: a dark core of five blots as big as the body is deep, so it is one mass from any
+// 180 soft cards on a small skeleton: a slim tapered body three times as long as it is deep (a dark core of five blots under small dabs), one mass from any
 // side, under it too, with soft dabs facing the eye breaking its edge; soft strokes along its legs and bill, and its neck one dark stroke in one colour, thick at the shoulders (about 6.5 cm)
 // and finer to the head; long feathers that lie in the wing's plane as it opens, each a little its own, with dabs of tone over them), the
 // brush (dry mounds facing the eye and blades as strokes about their own length),
@@ -37,7 +37,7 @@
 // edges of its body and head caught by the light behind it; its neck, legs and bill take none.
 //
 // Where it reaches: the marsh from 1.0 m left to 1.0 m right of the picture's middle, out to 1.6 m; the heron (about
-// 0.8 m to its crown drawn up, about 0.5 m settled) between 0.2 m left and 0.24 m right of
+// 0.8 m to its crown drawn up, about 0.65 m settled) between 0.2 m left and 0.24 m right of
 // the middle and between 0.24 and 0.92 m out, its open wings 1.15 m across and 0.3 to 0.6 m up, everything far below the
 // picture's foot (1.24 m) and its label. Where it opens its wings it is a metre out, so from the game's Low and Inside
 // cameras near it on the floor it may stand in front of the picture as a visitor would; nothing within 40 cm of the wall
@@ -323,12 +323,12 @@ lifeFor(64724, {
     const nod = go * Math.sin((d / STRIDE) * Math.PI * 2 * 2 - 0.6);      // (the head goes forward, then holds, with each step)
     P.neck[4] -= 0.1 * nod; P.neck[5] -= 0.06 * nod;
     P.head = -0.05 + 0.08 * tall - 0.04 * go;
-    // as he painted it, before and after: squat, low on its legs, its body near level, its neck drawn right down
+    // as he painted it, before and after: settled, its body tipped tail down, its legs straight under it, its neck short
     const squat = Math.max(1 - alert, hunch) * (1 - tall) * (1 - go);
-    P.pitch = lerp(0.42, 0.32, alert) * (1 - squat) * (1 - tall) + 0.16 * squat + 0.7 * tall * (1 - hunch) - 0.08 * go;      // (nose up: the tail down, as a heron stands)
+    P.pitch = lerp(0.42, 0.32, alert) * (1 - squat) * (1 - tall) + 0.35 * squat + 0.7 * tall * (1 - hunch) - 0.08 * go;      // (about 20 degrees tail down)      // (nose up: the tail down, as a heron stands)
     P.fluff = Math.max(1 - alert, hunch) * (1 - go);
-    P.by = lerp(0.3, 0.315, alert) - 0.075 * squat + 0.012 * tall + bob / K;
-    if (squat > 0) for (const f of P.feet) { f.x -= Math.sin(yaw) * 0.035 * K * squat; f.z -= Math.cos(yaw) * 0.035 * K * squat; }      // (its feet under it)
+    P.by = lerp(0.3, 0.315, alert) + 0.008 * squat + 0.012 * tall + bob / K;      // (settled, high enough that the legs stand nearly straight)
+    P.plant = squat;      // (settled, its feet under it and its legs nearly straight)
     // the wings: open wide in the light, a while; then folded
     const oT = calm ? [T.open[0], T.open[1] + 0.5] : T.open, fT = calm ? [T.fold[0], T.fold[1] + 0.5] : T.fold;
     let wing = sm(t, oT[0], oT[1]) * (1 - sm(t, fT[0], fT[1]));
