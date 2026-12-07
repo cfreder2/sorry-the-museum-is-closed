@@ -329,7 +329,7 @@ ${GLSL}`)
     float e = length(dp * vec2(1.0, 1.15)) + 0.22 * (vn(dp * 2.6 + vS.z) - 0.5) + 0.25 * smoothstep(0.55, 1.0, abs(dp.y)) * (vn(vec2(dp.x * 9.0, vS.z)) - 0.5);
     float bristle = vn(vec2(dp.x * 11.0 + vS.z, dp.y * 1.2));
     if (e > 0.92 - 0.25 * (1.0 - bristle) * smoothstep(0.3, 0.9, abs(dp.y))) discard;
-    dj = 0.9 + 0.2 * vColor.z; dl = 0.94 + 0.12 * smoothstep(-0.2, 0.9, dp.x) + 0.1 * (bristle - 0.5);
+    dj = 0.97 + 0.06 * vColor.z; dl = 0.98 + 0.04 * smoothstep(-0.2, 0.9, dp.x) + 0.03 * (bristle - 0.5);
   }
   vec3 fn = normalize(cross(dFdx(lifeP), dFdy(lifeP))); if (dot(fn, vWN) < 0.0) fn = -fn;
   vec3 N = dab > 0.5 ? normalize(vWN) : normalize(normalize(vWN) + 0.35 * fn);
@@ -460,24 +460,24 @@ ${GLSL}`)
     // over its flat faces, his dabs (as Cotopaxi's rocks have them): long touches laid flat on the face they are on, down
     // the slope of a steep face and across a level one, each well inside its face, so the planes read as paint and the
     // edges stay the stone's own
-    const nd = S.kind === 0 ? 520 : S.kind === 3 ? 0 : 160, pos = [], nor = [], dcol = [], aS = [], loc = [], idx = [];
-    const P = new THREE.Vector3(), Nv = new THREE.Vector3(), T1 = new THREE.Vector3(), T2 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    const nd = S.kind === 0 ? 900 : S.kind === 3 ? 0 : 260, pos = [], nor = [], dcol = [], aS = [], loc = [], idx = [];
+    const P = new THREE.Vector3(), Nv = new THREE.Vector3(), Ns = new THREE.Vector3(), T1 = new THREE.Vector3(), T2 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     const fn = planes.map(([a, b, c]) => new THREE.Vector3(L.tx * a / S.r[0] + L.nx * c / S.r[2], b / S.r[1], L.tz * a / S.r[0] + L.nz * c / S.r[2]).normalize());
     let placed = 0;
     for (let d = 0; d < nd * 4 && placed < nd; d++) {
-      const vi = Math.floor(R() * n); if (face[vi] < 0 || clear[vi] < (S.slab ? 1.1 : 1.14)) continue;
+      const vi = Math.floor(R() * n); if (face[vi] < 0 || clear[vi] < (S.slab ? 1.22 : 1.2)) continue;      // (well inside its face: none past the outline)
       P.fromBufferAttribute(p, vi); if (P.y < L.y + 0.02) continue;
-      Nv.copy(fn[face[vi]]);
+      Nv.copy(fn[face[vi]]); Ns.fromBufferAttribute(g0.attributes.normal, vi);      // (laid flat on its face; lit with the stone's own normal there, as the stone round it is)
       // its long way: down a steep face's slope; across a level face, along the wall, give or take
       if (Nv.y > 0.8) { const a = (R() - 0.5) * 0.6; T2.set(L.tx * Math.cos(a) + L.nx * Math.sin(a), 0, L.tz * Math.cos(a) + L.nz * Math.sin(a)); T2.addScaledVector(Nv, -T2.dot(Nv)).normalize(); }
       else { T2.copy(up).addScaledVector(Nv, -Nv.y).normalize(); const a = (R() - 0.5) * 0.5; T1.crossVectors(Nv, T2); T2.multiplyScalar(Math.cos(a)).addScaledVector(T1, Math.sin(a)).normalize(); }
       T1.crossVectors(T2, Nv).normalize();
-      const w = (S.kind === 0 ? 0.012 + 0.012 * R() : 0.009 + 0.008 * R()) * K0, l = w * (2.5 + 0.5 * R()), j = R(), b = pos.length / 3;
+      const w = (S.kind === 0 ? 0.006 + 0.006 * R() : 0.005 + 0.004 * R()) * K0, l = w * (2.5 + 0.5 * R()), j = R(), b = pos.length / 3;
       const lq = [(Lc[vi * 3]), Lc[vi * 3 + 1], Lc[vi * 3 + 2]];
       for (const [qx, qy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
         const tx = qx * w, ty = qy * l;
         pos.push(P.x + T1.x * tx + T2.x * ty + Nv.x * 0.003, P.y + T1.y * tx + T2.y * ty + Nv.y * 0.003, P.z + T1.z * tx + T2.z * ty + Nv.z * 0.003);
-        nor.push(Nv.x, Nv.y, Nv.z); dcol.push((qx + 1) / 2, (qy + 1) / 2, j); aS.push(10 + S.kind, (S.top + 0.02) * K0, S.seed * 1.7 + d * 0.37, 0); loc.push(...lq);
+        nor.push(Ns.x, Ns.y, Ns.z); dcol.push((qx + 1) / 2, (qy + 1) / 2, j); aS.push(10 + S.kind, (S.top + 0.02) * K0, S.seed * 1.7 + d * 0.37, 0); loc.push(...lq);
       }
       idx.push(b, b + 1, b + 2, b, b + 2, b + 3); placed++;
     }
@@ -630,6 +630,7 @@ ${GLSL}`)
       f.at(s, B.pos); f.dir(s, tm.D);
       B.yaw = Math.atan2(tm.D.x, tm.D.z); B.pitch = Math.asin(Math.max(-1, Math.min(1, tm.D.y))) * 0.7 + 0.2 * (1 - sm(ramp(q, 0, 0.15))); B.roll = f.bank(s) * 0.55;
       B.fly = 1; B.beat = wingbeat(c * beatHz * 1.15); B.sweep = 0.6 * (1 - sm(ramp(q, 0, 0.12)));
+      B.hpitch = lerp(0.45, -0.08, sm(ramp(q, 0.05, 0.3)));      // (its bill up as it comes out, not down)
       const land = sm(ramp(q, 0.8, 1.0));
       if (land > 0) {
         const yaw = B.yaw; tm.P.copy(B.pos); this.perched(B, 0, 0); tm.Q.copy(B.pos);

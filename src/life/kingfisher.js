@@ -142,7 +142,7 @@ function paintBody(P, w, h, fly = false) {
     touches(P, 120, R => inPts(WING, R), () => Math.PI + 0.16, (x, y, R) => (x > 330 && y < 100 ? (R() < 0.5 ? K.backL : K.wingL) : x < 230 ? (R() < 0.7 ? K.prim : K.wing) : R() < 0.6 ? K.wing : K.wingL), [7, 15], [1.3, 2.3], [0.35, 0.7]);
     for (let row = 0; row < 4; row++) for (let i = 0; i < 15; i++) {
       const x = 396 - i * 15 - row * 7 + R() * 4, y = 90 + row * 11 + (396 - x) * 0.085 + R() * 3;
-      if (inside(WING, x, y) && R() < (x > 230 ? 0.8 : 0.4)) ell(g, x, y, 1.8 + R() * 0.7, 1.1, 0.25, rgba(K.white, 0.5 + 0.3 * R()));
+      if (inside(WING, x, y) && R() < (x > 230 ? 0.4 : 0.2)) ell(g, x, y, 1.2 + R() * 0.4, 0.8, 0.25, rgba(K.whiteS, 0.4 + 0.2 * R()));
     }
     // the edges of the long feathers
     for (let i = 0; i < 6; i++) { const y = 118 + i * 3.4, x0 = 330 - i * 22; g.strokeStyle = rgba(K.wingL, 0.45); g.lineWidth = 1.2; g.beginPath(); g.moveTo(x0, y + 8); g.quadraticCurveTo(x0 - 60, y + 6, 150 + i * 6, 128 + i * 1.4); g.stroke(); }
@@ -151,6 +151,13 @@ function paintBody(P, w, h, fly = false) {
   } else {
     // in flight the wing is up and out of this card: the flank shows, white under a soft blue-grey shoulder
     under(g, [[430, 100], [400, 90], [340, 96], [280, 110], [300, 124], [360, 122], [420, 118]], mixHex(K.back, K.white, 0.25), 3);
+    // seen as it goes over, the underside is in shade: slate along the lower flank and round the vent, the band broad
+    // and dark across the breast, the white only a lit stripe down the middle of the side
+    g.save(); g.filter = 'blur(6px)';
+    path(g, [[450, 118], [430, 150], [380, 180], [300, 190], [230, 170], [200, 140], [260, 128], [340, 122], [420, 116]]); g.fillStyle = rgba(mixHex(K.whiteD, K.back, 0.35), 0.8); g.fill();
+    path(g, [[440, 140], [410, 168], [350, 186], [290, 184], [240, 164], [210, 146], [260, 150], [330, 160], [400, 150]]); g.fillStyle = rgba(K.backD, 0.8); g.fill();
+    path(g, [[456, 104], [450, 140], [428, 168], [396, 186], [360, 188], [356, 160], [392, 136], [420, 108]]); g.fillStyle = rgba(K.bandD, 0.95); g.fill();
+    g.restore();
   }
   // the light round the top of the head end of the back, and the shade along the belly
   g.save(); g.filter = 'blur(3px)'; g.strokeStyle = rgba(K.crestL, 0.55); g.lineWidth = 4; g.beginPath(); g.moveTo(440, 84); g.quadraticCurveTo(400, 56, 330, 62); g.quadraticCurveTo(280, 72, 240, 94); g.stroke();
@@ -252,7 +259,7 @@ function paintBodyBack(P) {
   g.save(); path(g, body); g.clip();
   // the two folded wings meeting down the back, spotted white; the white of the collar's back at the top
   touches(P, 160, R => inPts(body, R), (x) => Math.PI / 2 + (x < 64 ? 0.08 : -0.08), (x, y, R) => (y < 40 ? K.white : Math.abs(x - 64) < 14 ? (R() < 0.6 ? K.backL : K.back) : R() < 0.6 ? K.wing : K.wingL), [6, 12], [1.4, 2.4]);
-  for (let i = 0; i < 40; i++) { const x = 24 + R() * 80, y = 60 + R() * 140; if (Math.abs(x - 64) > 14 && R() < 0.8) ell(g, x, y, 1.8, 1.2, 1.4, rgba(K.white, 0.6)); }
+  for (let i = 0; i < 40; i++) { const x = 24 + R() * 80, y = 60 + R() * 140; if (Math.abs(x - 64) > 14 && R() < 0.35) ell(g, x, y, 1.2, 0.8, 1.4, rgba(K.whiteS, 0.45)); }
   g.restore(); edge(P, body, K.backD, 60, 2);
 }
 // From above (the back, the folded wings along it, the tail) and from below (white, the band, the tail's barred underside).
@@ -262,17 +269,25 @@ function paintBodyTop(P, fly = false) {
   const pts = fly ? [[500, 64], [470, 46], [400, 40], [300, 44], [200, 54], [60, 56], [14, 58], [14, 70], [60, 72], [200, 74], [300, 84], [400, 88], [470, 82]] : TOP;
   path(g, pts); g.fillStyle = K.back; g.fill(); g.save(); path(g, pts); g.clip();
   touches(P, fly ? 140 : 280, R => inPts(pts, R), () => Math.PI, (x, y, R) => (x < 150 ? (R() < 0.6 ? K.tail : K.prim) : fly ? (R() < 0.5 ? K.back : K.backL) : Math.abs(y - 64) < 12 ? (R() < 0.6 ? K.backL : K.back) : R() < 0.6 ? K.wing : K.wingL), [7, 14], [1.4, 2.6]);
-  if (!fly) for (let i = 0; i < 70; i++) { const x = 160 + R() * 300, y = 30 + R() * 70; if (inside(pts, x, y) && Math.abs(y - 64) > 12) ell(g, x, y, 1.8, 1.2, 0, rgba(K.white, 0.6)); }
+  if (!fly) for (let i = 0; i < 70; i++) { const x = 160 + R() * 300, y = 30 + R() * 70; if (inside(pts, x, y) && Math.abs(y - 64) > 12 && R() < 0.45) ell(g, x, y, 1.2, 0.8, 0, rgba(K.white, 0.6)); }
   // the white collar's band across the front end
   if (!fly) { g.fillStyle = rgba(K.white, 0.9); g.fillRect(476, 30, 30, 70); }
   g.restore(); edge(P, pts, K.backD, 80, 2);
 }
 function paintBodyUnder(P, fly = false) {
+  // From below: slate flanks down both sides (the wings' and the back's colour coming round), his dark band broad across
+  // the breast, white only down the middle of the belly, in half shade; the tail's barred underside.
   const { g, R } = P;
   const pts = fly ? [[500, 64], [470, 46], [400, 40], [300, 44], [200, 54], [60, 56], [14, 58], [14, 70], [60, 72], [200, 74], [300, 84], [400, 88], [470, 82]] : TOP;
-  path(g, pts); g.fillStyle = K.white; g.fill(); g.save(); path(g, pts); g.clip();
-  touches(P, 200, R => inPts(pts, R), () => Math.PI, (x, y, R) => (x < 150 ? (R() < 0.5 ? K.tail : K.whiteS) : x > 400 && x < 460 ? (R() < 0.7 ? K.band : K.bandD) : R() < 0.5 ? K.white : K.whiteS), [6, 12], [1.4, 2.4]);
-  g.restore(); edge(P, pts, K.whiteS, 60, 2);
+  path(g, pts); g.fillStyle = K.back; g.fill(); g.save(); path(g, pts); g.clip();
+  g.save(); g.filter = 'blur(5px)';
+  path(g, [[440, 64], [400, 52], [300, 54], [210, 60], [170, 64], [210, 68], [300, 74], [400, 76]]); g.fillStyle = K.whiteS; g.fill();
+  g.fillStyle = K.band; g.fillRect(368, 30, 62, 68);
+  g.fillStyle = K.whiteS; g.fillRect(440, 44, 40, 40);
+  g.restore();
+  touches(P, 160, R => inPts(pts, R), () => Math.PI, (x, y, R) => (x < 160 ? (R() < 0.5 ? K.tail : K.prim) : x > 368 && x < 430 ? (R() < 0.6 ? K.band : K.bandD) : Math.abs(y - 64) < 9 && x > 180 ? (R() < 0.5 ? K.whiteS : K.whiteD) : R() < 0.5 ? K.back : K.backD), [6, 12], [1.4, 2.4], [0.35, 0.65]);
+  for (let i = 0; i < 8; i++) { const x = 30 + i * 15; ell(g, x, 64, 3, 1.2, 0, rgba(K.whiteS, 0.5)); }
+  g.restore(); edge(P, pts, K.backD, 60, 2);
 }
 function paintHeadTop(P) {
   const { g, R } = P;
@@ -314,7 +329,7 @@ function feather(g, x0, y0, x1, y1, w0, w1, fill, round = 1) {
 function paintWing(P, under = false) {
   const { g, R } = P;
   // (below it is his slate, only a little paler than above: a pale underwing at full spread read as a paper fan)
-  const dark = under ? '#3e454e' : K.prim, mid = under ? '#5d6670' : K.wing, edgeC = under ? '#2c3138' : K.wingL;
+  const dark = under ? '#2c3137' : K.prim, mid = under ? '#3d434b' : K.wing, edgeC = under ? '#22262b' : K.wingL;
   // a hull under all the feathers, so the spread hand has no gaps between its fingers
   path(g, [[8, 30], [236, 24], [330, 44], [430, 70], [500, 104], [470, 150], [400, 190], [330, 214], [200, 212], [8, 210]]); g.fillStyle = mid; g.fill();
   // the secondaries: from the arm's bones (along the leading third) back to the trailing edge
@@ -322,7 +337,7 @@ function paintWing(P, under = false) {
     const bx = 16 + i * 21, by = 62, tx = bx + 10 + i * 1.5, ty = 190 - i * 3 + R() * 5;
     feather(g, bx, by, tx, ty, 26, 26, mixHex(dark, mid, 0.25 + 0.35 * R()), 0.7);
     g.strokeStyle = rgba(edgeC, 0.5); g.lineWidth = 1.2; g.beginPath(); g.moveTo(bx + 10, by + 10); g.lineTo(tx + 10, ty - 4); g.stroke();
-    if (!under) for (let k = 0; k < 4; k++) if (R() < 0.75) ell(g, bx + (tx - bx) * (0.35 + 0.15 * k) + 3, by + (ty - by) * (0.35 + 0.15 * k), 2.3, 1.5, 1.4, rgba(K.white, 0.6 + 0.3 * R()));
+    if (!under) for (let k = 0; k < 4; k++) if (R() < 0.4) ell(g, bx + (tx - bx) * (0.35 + 0.15 * k) + 3, by + (ty - by) * (0.35 + 0.15 * k), 1.6, 1.0, 1.4, rgba(K.white, 0.6 + 0.3 * R()));
     else for (let k = 0; k < 5; k++) { const y = by + (ty - by) * (0.3 + 0.13 * k); g.strokeStyle = rgba(K.whiteD, 0.55); g.lineWidth = 2; g.beginPath(); g.moveTo(bx - 9, y); g.lineTo(bx + 11, y + 2); g.stroke(); }
   }
   // the primaries: ten, fanned from the wrist; the outermost short, the third and fourth the longest (the wing's point)
@@ -332,17 +347,17 @@ function paintWing(P, under = false) {
     const tx = bx + Math.cos(a) * l, ty = by + Math.sin(a) * l;
     feather(g, bx, by, tx, ty, 26, 19, mixHex(dark, mid, 0.2 + 0.4 * R()), 1);
     g.strokeStyle = rgba(edgeC, 0.55); g.lineWidth = 1.1; g.beginPath(); g.moveTo(bx, by + 6); g.lineTo(tx - 2, ty + 4); g.stroke();
-    if (!under) { for (let k = 1; k < 6; k++) if (R() < 0.7) ell(g, bx + (tx - bx) * k / 6.5, by + (ty - by) * k / 6.5 + 3, 2.2, 1.4, a, rgba(K.white, 0.55 + 0.35 * R())); }
+    if (!under) { for (let k = 1; k < 6; k++) if (R() < 0.4) ell(g, bx + (tx - bx) * k / 6.5, by + (ty - by) * k / 6.5 + 3, 1.5, 1.0, a, rgba(K.white, 0.55 + 0.35 * R())); }
     else for (let k = 1; k < 7; k++) { const x = bx + (tx - bx) * k / 7.5, y = by + (ty - by) * k / 7.5; g.strokeStyle = rgba(K.whiteD, 0.5); g.lineWidth = 2; g.beginPath(); g.moveTo(x - 4 * Math.sin(a), y - 6); g.lineTo(x + 4 * Math.sin(a), y + 6); g.stroke(); }
   }
   // the white patch at the base of the primaries (above), and the coverts over the arm and the hand
   if (!under) { g.save(); g.filter = 'blur(1.2px)'; ell(g, WRIST[0] + 58, WRIST[1] + 40, 26, 11, 0.12, rgba(K.whiteL, 0.85)); g.restore(); }
   const cov = [[WROOT[0], WROOT[1] - 20], [WRIST[0], WRIST[1] - 18], [WRIST[0] + 70, WRIST[1] - 4], [WRIST[0] + 96, WRIST[1] + 14], [WRIST[0] + 40, WRIST[1] + 40], [WRIST[0] - 40, WRIST[1] + 50], [WROOT[0], WROOT[1] + 46]];
-  path(g, cov); const cg = g.createLinearGradient(0, 20, 0, 100); cg.addColorStop(0, under ? '#8a919a' : K.backL); cg.addColorStop(1, under ? '#6c747e' : K.back); g.fillStyle = cg; g.fill();
+  path(g, cov); const cg = g.createLinearGradient(0, 20, 0, 100); cg.addColorStop(0, under ? '#5c636c' : K.backL); cg.addColorStop(1, under ? '#4a5058' : K.back); g.fillStyle = cg; g.fill();
   for (let row = 0; row < 4; row++) for (let i = 0; i < 22; i++) {
     const x = WROOT[0] + 6 + i * 13 + row * 5, y = WROOT[1] - 6 + row * 13 + (x > WRIST[0] ? (x - WRIST[0]) * (0.1 + row * 0.08) : 0);
     if (!inside(cov, x, y)) continue;
-    g.fillStyle = under ? (R() < 0.5 ? '#79818b' : '#8e959e') : row < 1 ? (R() < 0.5 ? K.backL : K.crestL) : R() < 0.5 ? K.back : K.wingL;
+    g.fillStyle = under ? (R() < 0.5 ? '#525961' : '#5f666f') : row < 1 ? (R() < 0.5 ? K.backL : K.crestL) : R() < 0.5 ? K.back : K.wingL;
     g.beginPath(); g.ellipse(x, y, 8, 5, 0.25, 0, TAU); g.fill();
     g.strokeStyle = rgba(under ? K.whiteS : K.backD, 0.45); g.lineWidth = 1; g.beginPath(); g.ellipse(x, y + 1, 8, 5, 0.25, 0.2, Math.PI - 0.2); g.stroke();
   }
@@ -508,7 +523,7 @@ const HC = [(128 - HEADPIV[0]) / PXM * HS, (HEADPIV[1] - 128) / PXM * HS];   // 
 const HH = 128 / PXM * HS;
 // the fades: the drawings from the side fade only when nearly edge-on; the ones from in front and from above come in
 // only as the side drawing turns away; a wing thins away before it can be seen as a line
-const SIDE = [0.06, 0.26], CROSS = [0.5, 0.78], FLAT = [0.55, 0.85], WINGF = [0.05, 0.3];
+const SIDE = [0.06, 0.26], CROSS = [0.5, 0.72], FLAT = [0.55, 0.85], WINGF = [0.05, 0.3];
 const _fb = new THREE.Vector3(), _ub = new THREE.Vector3(), _rb = new THREE.Vector3(), _fh = new THREE.Vector3(), _uh = new THREE.Vector3(), _rh = new THREE.Vector3();
 const _P = new THREE.Vector3(), _X = new THREE.Vector3(), _Y = new THREE.Vector3(), _N = new THREE.Vector3(), _d = new THREE.Vector3(), _w = new THREE.Vector3();
 // facing yaw (forward (sin, 0, cos)), nose up by pitch, banked by roll (the right wing down for roll > 0)
