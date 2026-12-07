@@ -1,0 +1,265 @@
+// The deer of the Joyous Banquet of Guo Ziyi (src/life/36610-joyous-banquet-guo-ziyi.js), and the stag that gets out of
+// it (src/escape/stag.js), drawn as that screen's painter drew his pair on the hill behind the garden wall, by the red
+// plum: a warm brown laid on thin, darker along the back, pale at the belly and the throat, a fine ink line round all of
+// it, the dark eye and muzzle, the stag's pale antlers.
+//
+// Made of the marks of src/life/gongbi.js (a wash, a line that is the form's shell turned inside out, flat cards cut
+// from an atlas), with an atlas of its own (deerAtlas(): a lock of short hair with its ink, an ear, a blot, a hoof).
+//
+//   deerGeosJob(c, { stag })  a deer in parts, made a part at a time (a generator; deerGeos() makes it all at once):
+//                             body, three lengths of neck, head (with antlers for the stag), two ears, tail, and per leg
+//                             an upper and a lower length and a hoof (front and hind are different)
+//   deerList(geos) / deerParts(add, ids) / showDeer(rig, D, on)
+//   newDeerPose(), poseDeer(rig, D, P)        P: see POSE below
+//   pace(P, ph, stride, go, calm)            its walk: four legs, each in turn, the head nodding
+//   DNECK                                    the neck's shapes
+import * as THREE from 'three';
+import { canvasTexture } from '../paintlife.js';
+import { Ink, loft, ribbon, tube, inkPaint } from './gongbi.js';
+
+const TAU = Math.PI * 2;
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+const sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+
+// ------------------------------------------------------------------ the atlas --
+// gongbi.js's layout (eight cells of 128 by 256 in each of two rows; a mark's root at the foot of its cell, its tip at the
+// top), so its ribbon() cuts from it; cell 0 is solid white, as there.
+const COLS = 8, ROWS = 2, CW = 128, CH = 256;
+export const DC = { solid: 0, hair: 1, ear: 2, blot: 3, hoof: 4, tail: 5 };
+let _atlas = null;
+export function deerAtlas() {
+  if (_atlas) return _atlas;
+  _atlas = canvasTexture(COLS * CW, ROWS * CH, g => {
+    let s = 36611; const R = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+    const cell = (i, draw) => { g.save(); g.translate((i % COLS) * CW, Math.floor(i / COLS) * CH); g.beginPath(); g.rect(0, 0, CW, CH); g.clip(); draw(); g.restore(); };
+    const lin = (x0, y0, x1, y1, stops) => { const gr = g.createLinearGradient(x0, y0, x1, y1); for (const [o, c] of stops) gr.addColorStop(o, c); return gr; };
+    cell(DC.solid, () => { g.fillStyle = '#fff'; g.fillRect(0, 0, CW, CH); });
+    // a lock of short hair: a soft tapering shape in the wash's own colour (the vertex colour), with a few fine ink hairs
+    // drawn down it and its tip a little darker, as his hair strokes are
+    cell(DC.hair, () => {
+      const path = () => { g.beginPath(); g.moveTo(34, 254); g.bezierCurveTo(14, 180, 26, 80, 62, 6); g.bezierCurveTo(100, 80, 112, 180, 94, 254); g.closePath(); };
+      path(); g.fillStyle = lin(0, 254, 0, 6, [[0, '#f2f0ec'], [0.6, '#ffffff'], [1, '#dcd6cc']]); g.fill();
+      g.save(); path(); g.clip(); g.lineCap = 'round';
+      for (let i = 0; i < 9; i++) { const x = 36 + i * 7 + (R() - 0.5) * 4; g.strokeStyle = `rgba(48,30,18,${0.18 + 0.2 * R()})`; g.lineWidth = 1.2 + R(); g.beginPath(); g.moveTo(x, 250); g.quadraticCurveTo(x + (64 - x) * 0.4, 130, 62 + (R() - 0.5) * 10, 18 + 30 * R()); g.stroke(); }
+      g.restore();
+    });
+    // an ear: a long leaf, dark-edged, pale and a little pink inside
+    cell(DC.ear, () => {
+      const path = () => { g.beginPath(); g.moveTo(50, 254); g.bezierCurveTo(4, 190, 10, 70, 64, 8); g.bezierCurveTo(118, 70, 124, 190, 78, 254); g.closePath(); };
+      path(); g.fillStyle = '#ffffff'; g.fill();
+      g.beginPath(); g.moveTo(58, 240); g.bezierCurveTo(26, 180, 32, 90, 64, 40); g.bezierCurveTo(96, 90, 102, 180, 70, 240); g.closePath(); g.fillStyle = 'rgba(232,206,196,0.9)'; g.fill();
+      path(); g.strokeStyle = 'rgba(30,20,14,0.95)'; g.lineWidth = 5; g.stroke();
+    });
+    // a blot: an eye, a nose, the dark of the muzzle (in the middle half of the cell)
+    cell(DC.blot, () => { g.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU, r = 52 * (0.9 + 0.1 * Math.sin(a * 3 + 1)); g.lineTo(64 + Math.cos(a) * r, 128 + Math.sin(a) * r); } g.closePath(); g.fillStyle = '#fff'; g.fill(); });
+    // a hoof, seen side on: two dark toes
+    cell(DC.hoof, () => { g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(20, 250); g.lineTo(40, 120); g.lineTo(88, 120); g.lineTo(108, 250); g.closePath(); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 4; g.beginPath(); g.moveTo(64, 250); g.lineTo(64, 140); g.stroke(); });
+    // the tail: brown above, white below and round its edge
+    cell(DC.tail, () => {
+      const path = () => { g.beginPath(); g.moveTo(40, 254); g.bezierCurveTo(10, 170, 22, 60, 64, 10); g.bezierCurveTo(106, 60, 118, 170, 88, 254); g.closePath(); };
+      path(); g.fillStyle = '#f4f1ea'; g.fill();
+      g.beginPath(); g.moveTo(54, 254); g.bezierCurveTo(40, 170, 46, 80, 64, 40); g.bezierCurveTo(82, 80, 88, 170, 74, 254); g.closePath(); g.fillStyle = '#7a5434'; g.fill();
+      path(); g.strokeStyle = 'rgba(30,20,14,0.8)'; g.lineWidth = 3.5; g.stroke();
+    });
+  });
+  _atlas.anisotropy = 4;
+  return _atlas;
+}
+// The deer's material: gongbi.js's (a wash, a line, cards), on the deer's atlas.
+export function deerPaint(o = {}) { const m = inkPaint(o); m.map = deerAtlas(); m.customProgramCacheKey = () => 'gongbi'; return m; }
+
+// ------------------------------------------------------------------ its measures --
+// Its own frame: z the way it faces, y up, the origin on the ground between its feet. Metres, for a deer about 0.42 m
+// at the shoulder (scaled by the pose's s): the stag's antlers reach about 0.8 m.
+const BODY = [
+  { z: -0.228, y: 0.004, rx: 0.026, ry: 0.034, rb: 0.03 }, { z: -0.205, y: 0.004, rx: 0.056, ry: 0.064, rb: 0.058 }, { z: -0.15, y: 0.002, rx: 0.07, ry: 0.076, rb: 0.068 },
+  { z: -0.08, y: 0.0, rx: 0.07, ry: 0.074, rb: 0.07 }, { z: 0.0, y: 0.002, rx: 0.07, ry: 0.074, rb: 0.08 }, { z: 0.08, y: 0.006, rx: 0.068, ry: 0.076, rb: 0.092 },
+  { z: 0.14, y: 0.012, rx: 0.06, ry: 0.072, rb: 0.088 }, { z: 0.185, y: 0.022, rx: 0.042, ry: 0.056, rb: 0.064 }, { z: 0.212, y: 0.032, rx: 0.016, ry: 0.024, rb: 0.024 },
+];
+export const DEER = {
+  bodyY: 0.33,                                      // the body's middle above the ground, standing
+  neck: [0.068, 0.066, 0.064], neckR: [0.05, 0.04, 0.032, 0.028], neckAt: [0, 0.05, 0.15],
+  front: { at: [0.042, -0.03, 0.125], up: 0.15, low: 0.15 },     // the leg from the elbow to the knee, and the knee to the hoof
+  hind: { at: [0.048, -0.005, -0.15], up: 0.17, low: 0.165 },   // from the stifle to the hock, and the hock to the hoof
+  hoof: 0.018, tailAt: [0, 0.045, -0.21],
+};
+// A point on the body's skin: z along it, phi round it from the top (radians), and the way out.
+function skin(z, phi, p, n) {
+  let i = 0; while (i < BODY.length - 2 && BODY[i + 1].z < z) i++;
+  const a = BODY[i], b = BODY[i + 1], k = clamp((z - a.z) / (b.z - a.z), 0, 1), L = (q, w) => q + (w - q) * k;
+  const rx = L(a.rx, b.rx), ry = L(a.ry, b.ry), rb = L(a.rb, b.rb), y = L(a.y, b.y), cs = Math.cos(phi), sn = Math.sin(phi), rv = cs >= 0 ? ry : rb;
+  p.set(rx * sn, y + rv * cs, z);
+  if (n) n.set(sn / rx, cs / rv, 0).normalize();
+  return p;
+}
+
+export function deerGeos(c, o) { const g = deerGeosJob(c, o); let r; do r = g.next(); while (!r.done); return r.value; }
+export function* deerGeosJob(c, { seed = 11, stag = true } = {}) {
+  let s = seed * 7919 + 17; const R = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+  const K = {
+    coat: c('#94673f', 0.06), back: c('#6e4a2c', 0.06), pale: c('#d6c2a2', 0.06), belly: c('#e4d6bc', 0.04), dark: c('#3a2617', 0.05),
+    ink: new THREE.Color(0x24170e), horn: c('#c2ad8a', 0.08), hornDk: c('#7d6a50', 0.08), hoof: c('#2c2119', 0.04), one: new THREE.Color(1, 1, 1),
+  };
+  const mix = (a, b, k, into) => into.copy(a).lerp(b, clamp(k, 0, 1));
+  const out = {}, p = V(), n = V(), tmp = new THREE.Color();
+  const LINE = 0.0032;
+  // the coat's colour at a point of a form: darker along the top, pale underneath
+  const coat = (N, into, under = 1) => { mix(K.coat, K.back, sm((N.y - 0.45) / 0.5) * 0.85, into); return into.lerp(K.pale, sm((-N.y - 0.35) / 0.45) * under); };
+
+  // ---- the body: a warm brown wash, darker along the back, pale under the belly; locks of hair laid back along its flank
+  { const G = new Ink();
+    loft(G, BODY, 16, (P, N, into) => { coat(N, into); if (P.z < -0.19) into.lerp(K.pale, sm((-P.z - 0.205) / 0.02) * 0.7 * sm((-N.y + 0.2) / 0.6)); return into; }, { hull: LINE, ink: K.ink, seed: 3.1, gap: 0.12 });
+    yield;
+    for (const side of [-1, 1]) for (let i = 0; i < 26; i++) {
+      const z = 0.17 - 0.36 * R(), phi = side * (0.5 + 1.6 * R()); skin(z, phi, p, n);
+      const root = V(p.x + n.x * 0.003, p.y + n.y * 0.003, p.z + n.z * 0.003), d = V(n.x * 0.25, -0.35 - 0.3 * R(), -1).normalize(), len = 0.03 + 0.02 * R(), tip = root.clone().addScaledVector(d, len);
+      coat(n, tmp); tmp.multiplyScalar(0.92 + 0.12 * R());
+      ribbon(G, [root, V().lerpVectors(root, tip, 0.5), tip], [0.009, 0.011, 0.004], n.clone(), DC.hair, tmp.clone());
+    }
+    out.body = G.drawnIn().geo(); }
+  yield;
+
+  // ---- the neck, in three: thick at the shoulders, the throat pale
+  out.neck = DEER.neck.map((len, i) => {
+    const G = new Ink(), r0 = DEER.neckR[i], r1 = DEER.neckR[i + 1];
+    loft(G, [{ z: -r0 * 0.8, rx: r0 * 0.55, ry: r0 * 0.6 }, { z: -r0 * 0.4, rx: r0 * 0.85, ry: r0 * 0.92 }, { z: 0, rx: r0 * 0.9, ry: r0 }, { z: len * 0.5, rx: (r0 + r1) * 0.45, ry: (r0 + r1) / 2 }, { z: len, rx: r1 * 0.9, ry: r1 }, { z: len + r1 * 0.5, rx: r1 * 0.75, ry: r1 * 0.85 }, { z: len + r1 * 0.85, rx: r1 * 0.45, ry: r1 * 0.5 }], 10,
+      (P, N, into) => { coat(N, into, 0.9); }, { hull: LINE * 0.9, ink: K.ink, seed: 4.1 + i });
+    return G.drawnIn().geo();
+  });
+  yield;
+
+  // ---- the head: the long face tapering to a dark muzzle, the eye, the pale chin; for the stag, the antlers
+  { const G = new Ink();
+    loft(G, [{ z: -0.03, y: 0.006, rx: 0.018, ry: 0.02 }, { z: -0.012, y: 0.008, rx: 0.03, ry: 0.032, rb: 0.028 }, { z: 0.02, y: 0.004, rx: 0.029, ry: 0.03, rb: 0.026 }, { z: 0.06, y: -0.006, rx: 0.02, ry: 0.022, rb: 0.02 }, { z: 0.1, y: -0.016, rx: 0.015, ry: 0.016, rb: 0.015 }, { z: 0.122, y: -0.02, rx: 0.011, ry: 0.011, rb: 0.011 }], 12,
+      (P, N, into) => { coat(N, into, 1.0); into.lerp(K.dark, sm((P.z - 0.1) / 0.02) * 0.85); }, { hull: LINE * 0.85, ink: K.ink, seed: 5.3, cap: 0.5 });
+    for (const side of [-1, 1]) {
+      const f = V(side, 0.2, 0.1).normalize();
+      ribbon(G, [V(side * 0.027, 0.012, 0.016), V(side * 0.027, 0.024, 0.016)], 0.0075, f, DC.blot, K.dark, { v: [0.25, 0.75], lift: 0.0015 });
+      ribbon(G, [V(side * 0.0275, 0.0145, 0.017), V(side * 0.0275, 0.0205, 0.017)], 0.0035, f, DC.blot, K.ink, { v: [0.25, 0.75], lift: 0.0025 });
+    }
+    ribbon(G, [V(0, -0.012, 0.126), V(0, -0.004, 0.124)], 0.01, V(0, 0.1, 1).normalize(), DC.blot, K.ink, { v: [0.25, 0.75], lift: 0.002 });
+    if (stag) for (const side of [-1, 1]) {
+      // a sika's antlers: a beam up and back from the poll, a brow tine forward, a tine at the middle, a fork at the top
+      const b0 = V(side * 0.016, 0.03, -0.012), beam = [b0, V(side * 0.03, 0.08, -0.03), V(side * 0.045, 0.14, -0.035), V(side * 0.05, 0.2, -0.02), V(side * 0.046, 0.245, 0.0)];
+      const r = [0.0075, 0.006, 0.005, 0.004, 0.0025];
+      tube(G, beam, r, 6, K.horn);
+      tube(G, [V(side * 0.024, 0.05, -0.02), V(side * 0.03, 0.07, 0.02), V(side * 0.03, 0.08, 0.05)], [0.0045, 0.0035, 0.002], 5, K.horn);
+      tube(G, [V(side * 0.047, 0.15, -0.035), V(side * 0.056, 0.18, -0.07), V(side * 0.058, 0.2, -0.095)], [0.004, 0.003, 0.0018], 5, K.horn);
+      tube(G, [V(side * 0.05, 0.2, -0.02), V(side * 0.06, 0.23, -0.045), V(side * 0.062, 0.25, -0.06)], [0.0035, 0.0028, 0.0016], 5, K.horn);
+      // (the burr, dark, at the root)
+      tube(G, [V(side * 0.014, 0.026, -0.011), V(side * 0.018, 0.036, -0.014)], [0.011, 0.01], 7, K.hornDk);
+    }
+    out.head = G.drawnIn().geo(); }
+  yield;
+  // ---- an ear: a long leaf, on its own so it can turn
+  { const G = new Ink(); ribbon(G, [V(0, 0, 0), V(0, 0.03, 0), V(0, 0.062, 0)], [0.012, 0.018, 0.006], V(0, 0, 1), DC.ear, mix(K.coat, K.back, 0.3, new THREE.Color())); out.ear = G.drawnIn().geo(); }
+  // ---- the tail
+  { const G = new Ink(); ribbon(G, [V(0, 0, 0), V(0, -0.025, -0.012), V(0, -0.055, -0.016)], [0.016, 0.02, 0.012], V(0, 0.3, -1).normalize(), DC.tail, K.one); out.tail = G.drawnIn().geo(); }
+
+  // ---- the legs: each hangs down its own -y from its joint; the upper lengths thick, the lower thin, a dark hoof
+  const down = new THREE.Matrix4().makeRotationX(Math.PI / 2);
+  const leg = (len, r0, r1, col) => { const G = new Ink(); loft(G, [{ z: -r0 * 0.6, rx: r0 * 0.7, ry: r0 * 0.7 }, { z: 0, rx: r0, ry: r0 * 1.15 }, { z: len * 0.45, rx: (r0 + r1) * 0.55, ry: (r0 + r1) * 0.62 }, { z: len, rx: r1, ry: r1 * 1.1 }, { z: len + r1 * 0.6, rx: r1 * 0.7, ry: r1 * 0.75 }], 8, col, { M: down, hull: LINE * 0.7, ink: K.ink, seed: 6 + len * 30 }); return G.drawnIn().geo(); };
+  const legCol = (P, N, into) => coat(N, into, 0.5).lerp(K.back, 0.15);
+  out.frontUp = leg(DEER.front.up, 0.022, 0.011, legCol); out.frontLow = leg(DEER.front.low, 0.0095, 0.0085, (P, N, into) => mix(K.coat, K.back, 0.35, into));
+  yield;
+  out.hindUp = leg(DEER.hind.up, 0.03, 0.012, legCol); out.hindLow = leg(DEER.hind.low, 0.01, 0.0085, (P, N, into) => mix(K.coat, K.back, 0.35, into));
+  { const G = new Ink(); loft(G, [{ z: -0.012, rx: 0.009, ry: 0.01 }, { z: 0.0, rx: 0.011, ry: 0.013 }, { z: 0.016, rx: 0.012, ry: 0.016, y: -0.002 }, { z: 0.024, rx: 0.008, ry: 0.01, y: -0.004 }], 7, (P, N, into) => into.copy(K.hoof), { hull: LINE * 0.5, ink: K.ink, seed: 9.9 });
+    out.hoof = G.drawnIn().geo(); }
+  out.K = K;
+  return out;
+}
+
+// The order the parts go into a rig: body, neck0-2, head, ear, tail, frontUp, frontLow, hindUp, hindLow, hoof.
+export function deerList(g) { return [g.body, ...g.neck, g.head, g.ear, g.tail, g.frontUp, g.frontLow, g.hindUp, g.hindLow, g.hoof]; }
+export const DEER_N = 12;
+// legs: 0 left front, 1 right front, 2 left hind, 3 right hind
+export function deerParts(add, ids) {
+  return { body: add(ids[0]), neck: [add(ids[1]), add(ids[2]), add(ids[3])], head: add(ids[4]), ear: [add(ids[5]), add(ids[5])], tail: add(ids[6]),
+    up: [add(ids[7]), add(ids[7]), add(ids[9]), add(ids[9])], low: [add(ids[8]), add(ids[8]), add(ids[10]), add(ids[10])], hoof: [add(ids[11]), add(ids[11]), add(ids[11]), add(ids[11])] };
+}
+export const DEER_PARTS = 20;       // rig instances one deer takes
+export function showDeer(rig, D, on) {
+  for (const k of ['body', 'head', 'tail']) rig.show(D[k], on);
+  for (const i of D.neck) rig.show(i, on); for (const i of D.ear) rig.show(i, on);
+  for (let k = 0; k < 4; k++) { rig.show(D.up[k], on); rig.show(D.low[k], on); rig.show(D.hoof[k], on); }
+}
+
+// POSE: what poseDeer reads.
+//   x, y, z, yaw, s         where it is, which way it faces, its size
+//   lift, fwd, pitch, roll  the body: above its standing height, carried forward, nose down (+), its +x side up
+//   neck [3], neckYaw, head, headYaw, headRoll
+//   ears [l, r]             { turn (round to the side, + back), droop }
+//   tail                    0 down .. 1 up (flagged)
+//   feet [lf, rf, lh, rh]   { x, y, z (its own frame: y above the ground), lift (how far the hoof is tipped up, 0..1) }
+export const newDeerPose = () => ({ x: 0, y: 0, z: 0, yaw: 0, s: 1, lift: 0, fwd: 0, pitch: 0, roll: 0, neck: [0, 0, 0], neckYaw: 0, head: 0, headYaw: 0, headRoll: 0,
+  ears: [{ turn: 0, droop: 0 }, { turn: 0, droop: 0 }], tail: 0, feet: [0, 1, 2, 3].map(() => ({ x: 0, y: 0, z: 0, lift: 0 })) });
+// The neck's shapes: three bends and the head's (radians; a bend up is negative; the first is at the shoulders).
+export const DNECK = {
+  rest: [-0.95, -0.12, 0.1, 1.2],          // standing easy, the head up
+  alert: [-1.2, -0.12, 0.0, 1.3],          // up and alert
+  walk: [-0.72, -0.08, 0.1, 1.05],
+  graze: [0.28, 0.42, 0.42, 0.42],         // the muzzle down to the ground in front
+  drink: [0.22, 0.5, 0.42, 0.25],          // the muzzle to the water, a little further out
+  look: [-1.3, -0.25, -0.2, 0.6],          // up, looking up at something above it
+  lie: [-0.7, -0.1, 0.12, 1.15],           // lying down, the head up
+  groom: [-0.2, 0.4, 0.6, 1.0],            // round to its own flank
+};
+export function neckMix(P, a, b, k) { for (let i = 0; i < 3; i++) P.neck[i] = a[i] + (b[i] - a[i]) * k; P.head = a[3] + (b[3] - a[3]) * k; return P; }
+export function neckAdd(P, a, k) { for (let i = 0; i < 3; i++) P.neck[i] += (a[i] - P.neck[i]) * k; P.head += (a[3] - P.head) * k; return P; }
+
+const _root = new THREE.Matrix4(), _body = new THREE.Matrix4(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _l = new THREE.Matrix4(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = V(), _sc = V(1, 1, 1);
+const _h = V(), _f = V(), _d1 = V(), _d2 = V(), _x = V(), _y = V(), _z = V(), _k = V(), FWD = V(0, 0, 1);
+const local = (out, x, y, z, yaw, pitch, roll) => out.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(pitch, yaw, roll, 'YXZ')), _sc.set(1, 1, 1));
+function aim(out, parent, at, dir) {
+  _y.copy(dir).multiplyScalar(-1); _x.crossVectors(_y, FWD); if (_x.lengthSq() < 1e-6) _x.set(1, 0, 0); _x.normalize(); _z.crossVectors(_x, _y).normalize();
+  _l.makeBasis(_x, _y, _z).setPosition(at); return out.multiplyMatrices(parent, _l);
+}
+export function poseDeer(rig, D, P) {
+  const Z = DEER;
+  _root.compose(_p.set(P.x, P.y, P.z), _q.setFromEuler(_e.set(0, P.yaw, 0, 'YXZ')), _sc.setScalar(P.s)); _sc.set(1, 1, 1);
+  local(_l, 0, Z.bodyY + P.lift, P.fwd || 0, 0, P.pitch, P.roll); _body.multiplyMatrices(_root, _l); rig.mat(D.body, _body);
+  local(_l, Z.tailAt[0], Z.tailAt[1], Z.tailAt[2], 0, -0.5 - 1.2 * (P.tail || 0), 0); rig.mat(D.tail, _m.multiplyMatrices(_body, _l));
+  // the neck and the head (the turn of the neck shared out along it, about each length's own upright)
+  const ny = P.neckYaw / 3.4; let cum = P.pitch + P.neck[0];
+  local(_l, Z.neckAt[0], Z.neckAt[1], Z.neckAt[2], ny * Math.cos(cum), P.neck[0], -ny * Math.sin(cum)); _m.multiplyMatrices(_body, _l); rig.mat(D.neck[0], _m);
+  for (let i = 1; i < 3; i++) { cum += P.neck[i]; local(_l, 0, 0, Z.neck[i - 1], ny * Math.cos(cum), P.neck[i], -ny * Math.sin(cum)); _m2.multiplyMatrices(_m, _l); _m.copy(_m2); rig.mat(D.neck[i], _m); }
+  cum += P.head; const hy = ny + P.headYaw;
+  local(_l, 0, 0, Z.neck[2], hy * Math.cos(cum), P.head, P.headRoll - hy * Math.sin(cum)); _m2.multiplyMatrices(_m, _l); rig.mat(D.head, _m2);
+  // (the ears, at the poll, out to the sides and up, turning)
+  for (let k = 0; k < 2; k++) { const side = k ? 1 : -1, e = P.ears[k]; local(_l, side * 0.022, 0.026, -0.016, side * (0.5 + 0.8 * e.turn), -0.3, -side * (1.05 + 0.5 * e.droop)); rig.mat(D.ear[k], _m.multiplyMatrices(_m2, _l)); }
+  // the legs: from the elbow or the stifle to the hoof, two lengths, the joint forward on a front leg (the knee) and back
+  // on a hind one (the hock)
+  local(_l, 0, Z.bodyY + P.lift, P.fwd || 0, 0, P.pitch, P.roll);
+  for (let k = 0; k < 4; k++) {
+    const side = k % 2 ? 1 : -1, hind = k >= 2, L = hind ? Z.hind : Z.front, ft = P.feet[k];
+    _h.set(side * L.at[0], L.at[1], L.at[2]).applyMatrix4(_l); _f.set(ft.x, ft.y + Z.hoof, ft.z);
+    _k.subVectors(_f, _h); let D2 = _k.length(); const a = L.up, b = L.low; if (D2 > (a + b) * 0.998) { D2 = (a + b) * 0.998; _k.setLength(D2); _f.addVectors(_h, _k); } if (D2 < Math.abs(a - b) + 0.02) D2 = Math.abs(a - b) + 0.02;
+    const dn = Math.hypot(_k.x, _k.y), base = Math.atan2(_k.z, dn), A1 = Math.acos(clamp((a * a + D2 * D2 - b * b) / (2 * a * D2), -1, 1)), A2 = Math.acos(clamp((b * b + D2 * D2 - a * a) / (2 * b * D2), -1, 1));
+    const j = hind ? -1 : 1, a1 = base + j * A1, a2 = base - j * A2;
+    const ex = dn > 1e-5 ? _k.x / dn : 0, ey = dn > 1e-5 ? _k.y / dn : -1;
+    _d1.set(ex * Math.cos(a1), ey * Math.cos(a1), Math.sin(a1)); _d2.set(ex * Math.cos(a2), ey * Math.cos(a2), Math.sin(a2));
+    aim(_m, _root, _h, _d1); rig.mat(D.up[k], _m);
+    _h.addScaledVector(_d1, a); aim(_m, _root, _h, _d2); rig.mat(D.low[k], _m);
+    _h.addScaledVector(_d2, b); local(_l, _h.x, _h.y - Z.hoof * 0.6, _h.z, 0, -1.1 * (ft.lift || 0), 0); rig.mat(D.hoof[k], _m.multiplyMatrices(_root, _l));
+    local(_l, 0, Z.bodyY + P.lift, P.fwd || 0, 0, P.pitch, P.roll);
+  }
+}
+// Where the hooves stand, standing square.
+const STAND = [[-0.04, 0.128], [0.04, 0.128], [-0.044, -0.152], [0.044, -0.152]];
+export function stand(P) { for (let k = 0; k < 4; k++) { const f = P.feet[k]; f.x = STAND[k][0]; f.z = STAND[k][1]; f.y = 0; f.lift = 0; } return P; }
+// Its walk: each leg in turn (left hind, left front, right hind, right front), a hoof lifted and swung forward while the
+// other three bear it; the body rocks a little and the head nods. ph: strides taken; stride in metres. Returns the nod.
+const PHASE = [0.25, 0.75, 0.0, 0.5];
+export function pace(P, ph, stride = 0.24, go = 1, calm = false) {
+  const half = stride * 0.5 * go;
+  for (let k = 0; k < 4; k++) {
+    const f = ((ph + PHASE[k]) % 1 + 1) % 1, ft = P.feet[k];
+    ft.x = STAND[k][0]; ft.lift = 0; ft.y = 0;
+    if (f < 0.7) ft.z = STAND[k][1] + half - (f / 0.7) * 2 * half;
+    else { const q = (f - 0.7) / 0.3, e = q * q * (3 - 2 * q); ft.z = STAND[k][1] - half + e * 2 * half; ft.y = (k < 2 ? 0.045 : 0.035) * go * Math.sin(Math.PI * q); ft.lift = 0.6 * go * Math.sin(Math.PI * q); }
+  }
+  P.roll = (calm ? 0.006 : 0.014) * Math.sin(ph * TAU) * go; P.lift += 0.004 * go * Math.cos(ph * TAU * 2);
+  return Math.sin(ph * TAU * 2) * go;
+}
+export const strideFor = v => Math.max(0.2, Math.min(0.4, 0.16 + 0.45 * v));
