@@ -208,10 +208,10 @@ export function* monkeyGeosGen(c, { seed = 3, line = 0.0056 } = {}) {
   // a trunk lofted along y: secs as above (rz: front, toward +z; rb: back)
   const trunk = (G, secs, col, hull, M = null) => {
     // (the loft's y above its axis turns to -z under UP, so: ry = back, rb = front)
-    loft(G, secs.map(s => ({ z: s.y, x: s.x || 0, y: -(s.z || 0), rx: s.rx, ry: s.rb, rb: s.rz })), 14, col, { M: along(M, UP), hull, seed: R() * 9, gap: 0.12 });
+    loft(G, secs.map(s => ({ z: s.y, x: s.x || 0, y: -(s.z || 0), rx: s.rx, ry: s.rb, rb: s.rz })), 14, col, { M: along(M, UP), hull, seed: R() * 9, gap: 0.05 });
   };
   // a limb lofted down -y from its joint: secs [{ y (down, positive), r, rf (front), rb (back) }]
-  const limb = (G, secs, col, hull, M = null) => loft(G, secs.map(s => ({ z: s.y, x: s.x || 0, y: s.z || 0, rx: s.r, ry: s.rf || s.r, rb: s.rb || s.r })), 10, col, { M: along(M, DOWN), hull, seed: R() * 9, gap: 0.15 });
+  const limb = (G, secs, col, hull, M = null) => loft(G, secs.map(s => ({ z: s.y, x: s.x || 0, y: s.z || 0, rx: s.r, ry: s.rf || s.r, rb: s.rb || s.r })), 10, col, { M: along(M, DOWN), hull, seed: R() * 9, gap: 0.08 });
   const onLimb = (secs) => (t, a) => {
     const f = t * (secs.length - 1), i = Math.min(secs.length - 2, Math.floor(f)), q = f - i, A = secs[i], B = secs[i + 1];
     const y = A.y + (B.y - A.y) * q, r = A.r + (B.r - A.r) * q, ca = Math.cos(a), sa = Math.sin(a);
@@ -223,17 +223,17 @@ export function* monkeyGeosGen(c, { seed = 3, line = 0.0056 } = {}) {
   const HIPS = [{ y: -0.04, rx: 0.02, rz: 0.02, rb: 0.022, z: -0.006 }, { y: -0.03, rx: 0.038, rz: 0.036, rb: 0.04, z: -0.006 }, { y: -0.008, rx: 0.048, rz: 0.044, rb: 0.048 }, { y: 0.025, rx: 0.05, rz: 0.046, rb: 0.046 }, { y: 0.06, rx: 0.047, rz: 0.044, rb: 0.044 }, { y: 0.085, rx: 0.043, rz: 0.04, rb: 0.042 }];
   out.hips = part(G => {
     trunk(G, HIPS, furTone(0.9), line);
-    coat(G, 90, onTrunk(HIPS), { wash: furTone(0.9), dark: 0.75, keep: (s) => s.p.y > -0.03 });
-    coat(G, 22, onTrunk(HIPS), { wash: furTone(0.9), cell: CELL.fringe, len: [0.012, 0.02], w: [0.01, 0.016], dark: 1, keep: (s) => s.n.z < -0.3, rise: 0.35 });
+    coat(G, 162, onTrunk(HIPS), { wash: furTone(0.9), dark: 0.75, keep: (s) => s.p.y > -0.03 });
+    coat(G, 40, onTrunk(HIPS), { wash: furTone(0.9), cell: CELL.fringe, len: [0.012, 0.02], w: [0.01, 0.016], dark: 1, keep: (s) => s.n.z < -0.3, rise: 0.35 });
   }); yield;
   // ---- the chest: broad at the shoulders, the back deeper grey, the chest paler with fine hairs, the neck short
   const CHEST = [{ y: -0.02, rx: 0.043, rz: 0.04, rb: 0.042 }, { y: 0.02, rx: 0.048, rz: 0.044, rb: 0.046 }, { y: 0.06, rx: 0.053, rz: 0.044, rb: 0.05 }, { y: 0.095, rx: 0.056, rz: 0.038, rb: 0.05, z: -0.004 }, { y: 0.115, rx: 0.042, rz: 0.03, rb: 0.04, z: -0.002 }, { y: 0.13, rx: 0.028, rz: 0.024, rb: 0.03, z: 0.004 }, { y: 0.145, rx: 0.022, rz: 0.02, rb: 0.024, z: 0.008 }];
   out.chest = part(G => {
     trunk(G, CHEST, furTone(1.1), line);
-    coat(G, 120, onTrunk(CHEST), { wash: furTone(1.1), dark: 0.75 });
+    coat(G, 216, onTrunk(CHEST), { wash: furTone(1.1), dark: 0.75 });
     // the fine hairs on the chest he draws in short pale strokes, and a fringe along the back's outline
-    coat(G, 40, onTrunk(CHEST), { wash: furTone(1.1), dark: 0.0, light: 0.4, len: [0.012, 0.02], w: [0.0025, 0.004], keep: (s) => s.n.z > 0.5 && s.p.y < 0.1 });
-    coat(G, 26, onTrunk(CHEST), { wash: furTone(1.1), cell: CELL.fringe, len: [0.012, 0.022], w: [0.012, 0.018], dark: 1, keep: (s) => s.n.z < -0.2, rise: 0.4 });
+    coat(G, 72, onTrunk(CHEST), { wash: furTone(1.1), dark: 0.0, light: 0.4, len: [0.012, 0.02], w: [0.0025, 0.004], keep: (s) => s.n.z > 0.5 && s.p.y < 0.1 });
+    coat(G, 47, onTrunk(CHEST), { wash: furTone(1.1), cell: CELL.fringe, len: [0.012, 0.022], w: [0.012, 0.018], dark: 1, keep: (s) => s.n.z < -0.2, rise: 0.4 });
   }); yield;
   // ---- the head: the crown dark, a ruff of hair round the face, the face a pale mask under a low brow, a short muzzle
   out.head = part(G => {
@@ -268,8 +268,8 @@ export function* monkeyGeosGen(c, { seed = 3, line = 0.0056 } = {}) {
   const FORE = [{ y: -0.006, r: 0.0135 }, { y: 0.02, r: 0.014 }, { y: 0.06, r: 0.0105 }, { y: 0.082, r: 0.0085 }, { y: 0.09, r: 0.007 }];
   const limbTone = (p, n, into) => tone(BACK, PALE, 0.4 + 0.35 * n.z + 0.15 * Math.sin(p.y * 80), into);
   for (const s of ['L', 'R']) {
-    out['arm' + s] = part(G => { limb(G, ARM, limbTone, line); coat(G, 40, onLimb(ARM), { wash: limbTone, dark: 0.75, len: [0.016, 0.028] }); }); yield;
-    out['fore' + s] = part(G => { limb(G, FORE, limbTone, line); coat(G, 28, onLimb(FORE), { wash: limbTone, dark: 0.7, len: [0.012, 0.022], keep: s => s.p.y > -0.075 }); }); yield;
+    out['arm' + s] = part(G => { limb(G, ARM, limbTone, line); coat(G, 72, onLimb(ARM), { wash: limbTone, dark: 0.75, len: [0.016, 0.028] }); }); yield;
+    out['fore' + s] = part(G => { limb(G, FORE, limbTone, line); coat(G, 50, onLimb(FORE), { wash: limbTone, dark: 0.7, len: [0.012, 0.022], keep: s => s.p.y > -0.075 }); }); yield;
   }
   // ---- hands: a narrow palm and long fingers, drawn in a few sure lines; the fingers along +z, curled down a little
   const handTone = (p, n, into) => tone(MID, FACE, 0.18 + 0.22 * Math.max(0, -n.y), into);
@@ -289,8 +289,8 @@ export function* monkeyGeosGen(c, { seed = 3, line = 0.0056 } = {}) {
   const THIGH = [{ y: -0.014, r: 0.024 }, { y: 0.0, r: 0.027, rf: 0.028 }, { y: 0.04, r: 0.023, rf: 0.025 }, { y: 0.082, r: 0.016 }, { y: 0.097, r: 0.013 }];
   const SHIN = [{ y: -0.006, r: 0.0145 }, { y: 0.02, r: 0.015, rb: 0.018 }, { y: 0.055, r: 0.012, rb: 0.013 }, { y: 0.088, r: 0.0085 }, { y: 0.096, r: 0.0075 }];
   for (const s of ['L', 'R']) {
-    out['thigh' + s] = part(G => { limb(G, THIGH, limbTone, line); coat(G, 48, onLimb(THIGH), { wash: limbTone, dark: 0.75, len: [0.018, 0.03] }); }); yield;
-    out['shin' + s] = part(G => { limb(G, SHIN, limbTone, line); coat(G, 26, onLimb(SHIN), { wash: limbTone, dark: 0.7, len: [0.012, 0.022], keep: s => s.p.y > -0.08 }); }); yield;
+    out['thigh' + s] = part(G => { limb(G, THIGH, limbTone, line); coat(G, 86, onLimb(THIGH), { wash: limbTone, dark: 0.75, len: [0.018, 0.03] }); }); yield;
+    out['shin' + s] = part(G => { limb(G, SHIN, limbTone, line); coat(G, 47, onLimb(SHIN), { wash: limbTone, dark: 0.7, len: [0.012, 0.022], keep: s => s.p.y > -0.08 }); }); yield;
     out['foot' + s] = part(G => {
       egg(G, [0, -0.006, 0.016], [0.011, 0.0065, 0.024], handTone, { hull: line * 0.65, n: 10, rings: 5, seed: 31 });
       for (let f = 0; f < 4; f++) {
@@ -303,7 +303,7 @@ export function* monkeyGeosGen(c, { seed = 3, line = 0.0056 } = {}) {
   // ---- the tail, in three lengths, each from its root down -y, tapering, darker; hair along it
   for (let i = 0; i < MK.tailSeg.length; i++) { const len = MK.tailSeg[i];
     const r0 = 0.0105 - i * 0.0025, r1 = r0 - 0.0025, T = [{ y: -0.006, r: r0 }, { y: len * 0.5, r: (r0 + r1) / 2 }, { y: len + 0.004, r: Math.max(0.003, r1) }];
-    out['tail' + i] = part(G => { limb(G, T, (p, n, into) => tone(BACK, MID, 0.3 + 0.2 * n.z, into), line * 0.85); coat(G, 14, onLimb(T), { wash: (p, n, into) => tone(BACK, MID, 0.3, into), dark: 0.8, len: [0.016, 0.026], w: [0.004, 0.007] }); });
+    out['tail' + i] = part(G => { limb(G, T, (p, n, into) => tone(BACK, MID, 0.3 + 0.2 * n.z, into), line * 0.85); coat(G, 25, onLimb(T), { wash: (p, n, into) => tone(BACK, MID, 0.3, into), dark: 0.8, len: [0.016, 0.026], w: [0.004, 0.007] }); });
   yield; }
   // ---- his stick: a thin peeled switch, the tip curled over in a little hook, in one line of ink. Along +z from the grip.
   out.stick = part(G => {
@@ -443,6 +443,10 @@ export function* donkeyGeosGen(c, { seed = 5, line = 0.0066, light = 1 } = {}) {
     const list = [];
     for (let i = 0; i < 16; i++) { const z = 0.0 + i / 15 * (DK.neckLen - 0.01), top = 0.058 - z * 0.15, p = V(0, top - 0.004, z).applyMatrix4(T), up = V(0, 1, 0.12).normalize().transformDirection(T); list.push({ p, n: V(1, 0, 0), d: up, l: 0.02 + R() * 0.01, w: 0.016, c: R() < 0.6 ? DARK : INK, rise: 0.0 }); }
     hairs(G, list, CELL.fringe, 0);
+    // short dry hair laid down the neck's sides
+    const nl = [];
+    for (let i = 0; i < 26; i++) { const z = 0.01 + R() * (DK.neckLen - 0.02), sd = R() < 0.5 ? 1 : -1, rx = 0.046 - z * 0.12, p = V(sd * rx, (R() - 0.3) * 0.03, z).applyMatrix4(T); nl.push({ p, n: V(sd, 0, 0), d: V(0, -0.6, -0.4).normalize(), l: 0.02 + R() * 0.015, w: 0.008 + R() * 0.006, c: R() < 0.5 ? DARK : MID, rise: 0.06 }); }
+    hairs(G, nl, CELL.hair);
   }); yield;
   // ---- the head: a long face, deep at the jaw, narrowing to a soft pale muzzle; a pale ring round a dark eye
   out.head = part(G => {
@@ -494,8 +498,8 @@ export function* donkeyGeosGen(c, { seed = 5, line = 0.0066, light = 1 } = {}) {
       // (the band at q 0.52: the profile's waist)
       const core = new THREE.Color().copy(STRAW_L).lerp(MUZZ, 0.35);
       loft(G, PROF.map(([q, k]) => ({ z: y(q), rx: r0 * k * 0.84, ry: r0 * k * 0.76 })), 10, (p, n, into) => into.copy(core).multiplyScalar(0.92 + 0.1 * n.y), { M: new THREE.Matrix4().makeTranslation(cx, 0, z0).multiply(UP), hull: 0, seed: 12 });
-      for (let i = 0; i < 32; i++) {
-        const a = (i + R() * 0.7) / 32 * TAU, ca = Math.cos(a), sa = Math.sin(a), q0 = R() * 0.06, q1 = 0.86 + R() * 0.1, pts = [];
+      for (let i = 0; i < 28; i++) {
+        const a = (i + R() * 0.7) / 28 * TAU, ca = Math.cos(a), sa = Math.sin(a), q0 = R() * 0.06, q1 = 0.86 + R() * 0.1, pts = [];
         for (const q of [q0, (q0 + 0.52) / 2, 0.52, (0.52 + q1) / 2, q1]) { const r = r0 * prof(q) * (0.98 + 0.06 * R()); pts.push(V(cx + ca * r, y(q), z0 + sa * r * 0.9)); }
         const k = R(); ribbon(G, pts, 0.0095 + R() * 0.006, V(ca, 0, sa * 1.1).normalize(), CELL.straw, k < 0.35 ? STRAW_D : k < 0.75 ? STRAW_M : STRAW_L, { v: [0, 1] });
       }
