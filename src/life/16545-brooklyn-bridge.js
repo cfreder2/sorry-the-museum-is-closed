@@ -696,6 +696,8 @@ lifeFor(16545, {
     const HZ = 60, n = Math.ceil((P - C.fill) * HZ) + 2, S = this.runS = new Float32Array(n); let s = 0;
     for (let i = 0; i < n; i++) { S[i] = s; const t = C.fill + i / HZ; s += C.vmax * sm(t, C.fill + 0.05, C.fill + 1.6) / HZ; }
     this.sAt = cc => { if (cc <= C.fill) return 0; const f = (cc - C.fill) * HZ, i = Math.min(n - 2, Math.floor(f)); return S[i] + (S[i + 1] - S[i]) * Math.min(1, f - i); };
+    // (when she is three-quarters gone into the strokes at the wall's foot: the chimneys' smoke comes back from then)
+    this.tClear = P - 1.4; for (let cc = C.fill; cc < P; cc += 1 / HZ) if (sm(this.sAt(cc), len - 0.62, len - 0.04) >= 0.75) { this.tClear = cc; break; }
     this.q = { u: 0, o: 0, du: 0, dv: 0 };
   },
 
@@ -939,22 +941,22 @@ lifeFor(16545, {
       Object.assign(sh.uniforms, cu);
       // (aInfo: kind, alpha, turn on the screen, laid: 1 when the matrix lays it in the room, 0 when it faces the eye, 2
       // when it is a plume of smoke, whose matrix holds where it goes instead: see plume())
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aInfo; attribute vec3 aCol; varying vec4 vInfo; varying vec3 vCol; varying vec2 vQ; varying vec2 vPl; varying float vCut;')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aInfo; attribute vec3 aCol; varying vec4 vInfo; varying vec3 vCol; varying vec2 vQ; varying vec2 vPl; varying vec2 vCut; uniform float uTime;')
         .replace('#include <project_vertex>', `vec4 mvPosition;
-  vQ = position.xy + 0.5; vInfo = aInfo; vCol = aCol; vPl = vec2(0.0); vCut = 0.0;
+  vQ = position.xy + 0.5; vInfo = aInfo; vCol = aCol; vPl = vec2(0.0); vCut = vec2(0.0, 1.0);
   if (aInfo.w > 1.5) {
     // a plume: up from the pot, leaning a little always, bent over and drawn out by the wind the higher it is, a slow
     // sway in it; as wide as it is at that height, turned square to the eye
     vec4 A = instanceMatrix[0], B = instanceMatrix[1], K = instanceMatrix[2]; vec3 base = instanceMatrix[3].xyz;
     float s = position.y + 0.5, wind = K.y;
     vec3 dir = vec3(A.x, 0.0, A.y), side = vec3(-A.y, 0.0, A.x);
-    float sway = B.z * s * sin(K.x * 6.2832 + K.z * 0.9 - s * 3.0);
+    float sway = B.z * s * sin(K.x * 6.2832 + uTime * 0.9 - s * 3.0);
     vec3 c = base + vec3(0.0, A.w * s * (1.0 - 0.35 * wind * s), 0.0) + dir * (A.z * s * s) + side * sway;
-    vec3 tg = vec3(0.0, A.w * (1.0 - 0.7 * wind * s), 0.0) + dir * (2.0 * A.z * s) + side * (B.z * sin(K.x * 6.2832 + K.z * 0.9 - s * 3.0));
+    vec3 tg = vec3(0.0, A.w * (1.0 - 0.7 * wind * s), 0.0) + dir * (2.0 * A.z * s) + side * (B.z * sin(K.x * 6.2832 + uTime * 0.9 - s * 3.0));
     vec3 ac = normalize(cross(normalize(tg), normalize(cameraPosition - c)));
     c += ac * position.x * mix(B.x, B.y, s) * (0.3 + 0.7 * smoothstep(0.0, 0.2, s));
     mvPosition = modelViewMatrix * vec4(c, 1.0);
-    vPl = vec2(B.w, K.x); vCut = K.w;
+    vPl = vec2(B.w, K.x); vCut = K.wz;
   }
   else if (aInfo.w > 0.5) mvPosition = modelViewMatrix * (instanceMatrix * vec4(position, 1.0));
   else {
@@ -967,7 +969,7 @@ lifeFor(16545, {
         .replace('#include <common>', `#include <common>
 uniform sampler2D tAtlas, tStroke, tRiver, tShape; uniform float uTime, uCalm; uniform vec4 uSheet, uS1, uS2, uK; uniform vec3 uGust;
 uniform vec3 cDarkW, cGoldW, cSilver, cFoam, cShadW, cGlass;
-varying vec4 vInfo; varying vec3 vCol; varying vec2 vQ; varying vec2 vPl; varying float vCut;
+varying vec4 vInfo; varying vec3 vCol; varying vec2 vQ; varying vec2 vPl; varying vec2 vCut;
 // the water round a boat: under her shadow, at her bow and in her wake, white (S: u, o, du, dv; sp: her speed, on: her paint)
 vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float n) {
   vec2 d = m - S.xy; float a = dot(d, S.zw), l = abs(d.x * S.w - d.y * S.z);
@@ -998,7 +1000,9 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
     // (once the wind has it, torn into wisps)
     a *= mix(1.0, smoothstep(0.38, 0.68, n2.a + 0.25 * (n1.b - 0.5)), vInfo.z * smoothstep(0.1, 0.45, s));
     // (torn away as she passes behind it: its upper part first, then all of it, as her bow comes up to it)
-    a *= 1.0 - vCut * mix(smoothstep(0.1, 0.3, s + 0.1 * (n1.a - 0.5)), 1.0, smoothstep(0.45, 0.9, vCut));
+    a *= 1.0 - vCut.x * mix(smoothstep(0.1, 0.3, s + 0.1 * (n1.a - 0.5)), 1.0, smoothstep(0.45, 0.9, vCut.x));
+    // (coming back once she has gone: a fresh puff rising from the pot, the plume growing up behind it)
+    float gw = vCut.y * 1.2; a *= 1.0 - smoothstep(gw - 0.18, gw, s + 0.06 * (n1.a - 0.5));
     c = vCol * (0.86 + 0.24 * n2.r);
   }
   else {
@@ -1106,13 +1110,19 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
     I[n * 4] = kind; I[n * 4 + 1] = a; I[n * 4 + 2] = 0; I[n * 4 + 3] = 1;
     C3[n * 3] = c.r * k; C3[n * 3 + 1] = c.g * k; C3[n * 3 + 2] = c.b * k;
   },
+  // how far a plume standing at (pu, po) and leaning `lean` along the wall is torn away by her at Q: it is carried on to
+  // her line from the eye at (cu, co), and set against where her bow and stern are (1 when she is behind it)
+  torn(Q, pu, po, lean, cu, co) {
+    const kp = co > po + 0.05 ? (co - Q.o) / (co - po) : 1, pr = cu + (pu - cu) * kp, f0 = Q.u + Q.du * 0.82, f1 = Q.u - Q.du * 0.55;
+    return 1 - sm(Math.max(0, Math.min(f0, f1) - pr - 0.03, pr - lean * 0.93 * kp - Math.max(f0, f1)), 0.1, 0.45);
+  },
   // a plume of smoke from (x, y, z): its way over with the wind on the floor (dx, dz, unit) and how far over it goes by
   // its top, how high it rises, its width at the pot and at the top, its sway, how far its paint has gone up it, its
-  // phase, the wind on it (0..1), the time, and how much of its upper part is torn away (0..1)
-  plume(x, y, z, dx, dz, lean, rise, w0, w1, sway, flow, ph, wind, t, a, c, cut = 0) {
+  // phase, the wind on it (0..1), how far it has grown up from the pot again (0..1), and how much of it is torn away
+  plume(x, y, z, dx, dz, lean, rise, w0, w1, sway, flow, ph, wind, grow, a, c, cut = 0) {
     const n = this.n++, M = this.cM, m = n * 16, I = this.aInfo.array, C3 = this.aCol.array;
     M[m] = dx; M[m + 1] = dz; M[m + 2] = lean; M[m + 3] = rise; M[m + 4] = w0; M[m + 5] = w1; M[m + 6] = sway; M[m + 7] = flow;
-    M[m + 8] = ph; M[m + 9] = wind; M[m + 10] = t % 1000; M[m + 11] = cut; M[m + 12] = x; M[m + 13] = y; M[m + 14] = z; M[m + 15] = 1;
+    M[m + 8] = ph; M[m + 9] = wind; M[m + 10] = grow; M[m + 11] = cut; M[m + 12] = x; M[m + 13] = y; M[m + 14] = z; M[m + 15] = 1;
     I[n * 4] = 7; I[n * 4 + 1] = a; I[n * 4 + 2] = wind; I[n * 4 + 3] = 2;
     C3[n * 3] = c.r; C3[n * 3 + 1] = c.g; C3[n * 3 + 2] = c.b;
   },
@@ -1278,22 +1288,28 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
     // the still air, bent over and drawn out once the wind has reached it, thinning as it goes
     {
       const ex = cam.position.x - L.cx, ez = cam.position.z - L.cz, cu = ex * L.tx + ez * L.tz, co = ex * L.nx + ez * L.nz;
+      const S2 = c > this.tClear ? this.shipAt(this.tClear, this.sq2 || (this.sq2 = { u: 0, o: 0, du: 0, dv: 0, sp: 0 })) : null;      // (where she was when she had all but gone)
       const SC = this.SC, wx = T.x * SMOKE_WIND[0] + N.x * SMOKE_WIND[1], wz = T.z * SMOKE_WIND[0] + N.z * SMOKE_WIND[1], wl = Math.hypot(wx, wz);
       for (const ch of this.chim) {
         const B = ch.c.B, rv = sm(ch.c.r, 0.7, 1) * wk; if (rv <= 0.01) continue;
         if (!ch.p) { L.floor(B.u + ch.x, B.o + ch.z, v); ch.p = [v.x, L.y + LIFT + ch.y, v.z]; ch.dW = Math.hypot(B.u + ch.x - gU, (B.o + ch.z - gO) * 0.75); }
-        const wind = 0.3 + 0.7 * (gR > 0 ? sm(gR - ch.dW, 0, 0.6) : 0), i0 = Math.floor(ch.k) % SC.length;
+        // (the wind on it; going round again, it was in the wind at the end of the last sailing, and the air stills over
+        // two seconds)
+        const wind = 0.3 + 0.7 * Math.max(gR > 0 ? sm(gR - ch.dW, 0, 0.6) : 0, cyc > 0 ? 1 - sm(c, 0, 1.8) : 0), i0 = Math.floor(ch.k) % SC.length;
         // (it rises to between 0.55 and 0.9 m in the still air, under the picture's frame; the wind bends it over, lower,
         // and along the wall, not out over her)
-        const rise = 0.55 + 0.35 * ch.hi - (ch.p[1] - L.y), tw = ch.turn * 0.5 * (1 - wind), cs = Math.cos(tw), sn = Math.sin(tw);
+        const rise = 0.55 + 0.35 * ch.hi - (ch.p[1] - L.y), tw = ch.turn * (0.5 - 0.3 * wind), cs = Math.cos(tw), sn = Math.sin(tw);
         const dx = (wx * cs - wz * sn) / wl, dzw = (wx * sn + wz * cs) / wl;
         // (as she comes behind it, seen from where the eye is, it is torn away, its upper part first: where it stands
         // and how far it leans, carried on to her line from the eye, against where her bow and stern are)
-        const lean = (0.02 + 0.14 * ch.lean + 0.24 * wind) * ch.big, pu = B.u + ch.x, po = B.o + ch.z, kp = co > po + 0.05 ? (co - S.o) / (co - po) : 1;
-        const pr = cu + (pu - cu) * kp, f0 = S.u + S.du * 0.82, f1 = S.u - S.du * 0.55;
-        const gap = Math.max(0, Math.min(f0, f1) - pr - 0.03, pr - lean * 0.93 * kp - Math.max(f0, f1)), cut = shipRev > 0.01 ? (1 - sm(gap, 0.1, 0.45)) * (1 - sm(endGo, 0.75, 1)) : 0;
+        const lean = (0.02 + 0.14 * ch.lean + (0.16 + 0.16 * ch.lean) * wind) * ch.big, pu = B.u + ch.x, po = B.o + ch.z;
+        // (once she has all but gone, one that was torn away comes back on its own clock, a little after the last,
+        // growing up from its pot; one only partly torn away comes whole again over half a second)
+        let cut = 0, grow = 1;
+        if (c > this.tClear) { const c0 = this.torn(S2, pu, po, lean, cu, co); if (c0 > 0.9) grow = clamp01((c - this.tClear - 0.75 * ch.ph) / 0.6); else cut = c0 * (1 - sm(c, this.tClear, this.tClear + 0.5)); }
+        else if (shipRev > 0.01) cut = this.torn(S, pu, po, lean, cu, co) * (c < 2 ? sm(shipRev, 0.01, 0.35) : 1);      // (as she is laid in at the wharf)
         this.kc.copy(SC[i0]).lerp(SC[(i0 + 1) % SC.length], ch.k - Math.floor(ch.k));
-        this.plume(ch.p[0], ch.p[1], ch.p[2], dx, dzw, lean, rise, 0.022 * ch.big, (0.075 - 0.03 * wind) * ch.big, calm ? 0 : 0.02, t * ch.rate * 0.35, ch.ph, wind, t, 0.2 * (1 - 0.35 * wind) * rv, this.kc, cut);
+        this.plume(ch.p[0], ch.p[1], ch.p[2], dx, dzw, lean, rise, 0.022 * ch.big, (0.075 - 0.03 * wind) * ch.big, calm ? 0 : 0.02, t * ch.rate * 0.35, ch.ph, wind, grow, 0.2 * (1 - 0.35 * wind) * rv, this.kc, cut);
       }
     }
     // the tug's smoke: dark, a puff to each beat of the engine, lying back from the funnel
