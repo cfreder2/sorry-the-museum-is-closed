@@ -75,7 +75,7 @@ const SUN = (() => { const v = [0.56, 0.76, 0.33], l = Math.hypot(...v); return 
 // The stones: where each stands (u, o), how tall, and the ball that stands for it when shadows are cast (centre u, h,
 // o and radii, in the same terms). 0 the tall stone, 1 the low mossy one in front of it, 2-4 the small ones.
 const STONES = [
-  { u: -0.1, o: 0.38, H: 0.75, occ: [-0.09, 0.36, 0.38, 0.22, 0.39, 0.13] },
+  { u: -0.1, o: 0.38, H: 0.84, occ: [-0.09, 0.4, 0.38, 0.2, 0.43, 0.13] },
   { u: 0.3, o: 0.86, H: 0.18, occ: [0.3, 0.06, 0.86, 0.25, 0.11, 0.17] },
   { u: -0.6, o: 0.64, H: 0.12 },
   { u: 0.62, o: 0.40, H: 0.17 },
@@ -95,7 +95,7 @@ const mound = (u, o) => {
 const T_SUN = 3.1, T_TOP = 6.3, T_LEAF = 6.6, LEAF_EVERY = 10;
 // where the shaft's axis meets the floor (u, o) as the sun comes on and finds the stone: among the flowers at the
 // front right, over the low stone, then up the tall one to its crown
-const G0 = [0.6, 1.06], G1 = [0.17, 0.78], G2 = [-0.25, 0.2];
+const G0 = [0.6, 1.06], G1 = [0.17, 0.78], G2 = [-0.5, 0.09];
 const beamFoot = (t, out) => {
   const s = ease.inOut(ramp(t, T_SUN + 0.25, T_TOP));
   // a curve through G1 at the middle (a quadratic whose control point is pulled so it passes there)
@@ -106,6 +106,8 @@ const beamFoot = (t, out) => {
   out[0] += w * 0.035 * Math.sin(t * 0.37 + 1.1); out[1] += w * 0.025 * Math.sin(t * 0.29 + 0.4);
   return out;
 };
+// the crown's beat: the light lands, and within half a second the crown is warm (slower with "Reduce motion")
+const crownAt = (t, calm) => ease.out(ramp(t, T_TOP - 0.15, T_TOP + (calm ? 0.9 : 0.4)));
 // the wind in the canopy: a breath before the sun, and one now and then after
 const wind = t => 0.25 + 0.75 * Math.exp(-(((t - 2.4) / 0.9) ** 2)) + 0.5 * Math.exp(-(((t - 9.5) / 1.1) ** 2)) + 0.4 * Math.max(0, Math.sin(t * 0.55 - 2.0)) ** 6;
 const NC = 420;
@@ -232,7 +234,7 @@ function* markAtlas(rand) {
     for (let k = 0; k < heads; k++) {
       const a = (k + R(0.25, 0.75)) / heads * 2 - 1, ex = a * R(44, 54), ey = Y * (0.5 + 0.22 * (1 - a * a)) + R(-6, 6);
       line(0, -Y * 0.95, ex, ey - 6, 1.2, 110, 0.25);
-      for (let i = 0; i < 9; i++) { const r = Math.sqrt(R()), b = R(0, TAU); blob(ex + Math.cos(b) * r * 6.5, ey + Math.sin(b) * r * 16, R(2.2, 3.2), R(5, 8), 0, 205 + R(-30, 50)); }
+      for (let i = 0; i < 6; i++) { const r = Math.sqrt(R()), b = R(0, TAU); blob(ex + Math.cos(b) * r * 8, ey + Math.sin(b) * r * 22, R(1.8, 2.6), R(4, 6.5), 0, 205 + R(-30, 50)); }
     }
   });
   yield;
@@ -250,7 +252,10 @@ function* markAtlas(rand) {
   yield;
   // BEAM: the shaft: soft across, long streaks along it, fading out at both ends (its foot short, its top long)
   cell(BEAM, Y => {
-    for (let i = 0; i < 10; i++) { const x = (R() + R() - 1) * 9, w = R(5, 12), y0 = -Y * R(0.8, 0.92), y1 = Y * R(0.4, 0.9); for (let k = 0; k < 10; k++) { const a = y0 + (y1 - y0) * k / 10, b = y0 + (y1 - y0) * (k + 1) / 10, f = Math.sin(Math.PI * Math.pow((k + 0.5) / 10, 0.7)); line(x, a, x, b, w, 215, 0.16 * f * f); } }
+    // (one broad soft shaft, the whole way down to the floor behind the stone, brightest about where it crosses the crown,
+    // fading away upward and fading in from its foot; a few faint streaks along it)
+    for (let k = 0; k < 16; k++) { const a = -Y * 0.95 + 1.85 * Y * k / 16, b = -Y * 0.95 + 1.85 * Y * (k + 1) / 16, q = (k + 0.5) / 16, f = Math.min(1, q / 0.45) ** 1.5 * Math.pow(1 - Math.max(0, q - 0.5) / 0.5, 1.4);
+      line(0, a, 0, b, 60, 200, 0.3 * f); line(0, a, 0, b, 34, 210, 0.25 * f); for (const x of [-16, 5, 18]) line(x, a, x, b, 6, 220, 0.08 * f); }
   });
   yield;
   // MOTE: a small soft glint
@@ -271,7 +276,7 @@ function* markAtlas(rand) {
   // (each cell softened by itself: a little, and the shaft and the glint more)
   for (let i = 0; i < 16; i++) { const x0 = (i % 8) * CW, y0 = Math.floor(i / 8) * CHH, T = new Float32Array(CW * CHH);
     for (let y = 0; y < CHH; y++) for (let x = 0; x < CW; x++) T[y * CW + x] = A[(y0 + y) * W + x0 + x];
-    blur(T, CW, CHH, 1, 1); if (i === BEAM || i === MOTE) blur(T, CW, CHH, i === BEAM ? 5 : 3, 2);
+    blur(T, CW, CHH, 1, 1); if (i === BEAM || i === MOTE) blur(T, CW, CHH, i === BEAM ? 9 : 3, 2);
     for (let y = 0; y < CHH; y++) for (let x = 0; x < CW; x++) A[(y0 + y) * W + x0 + x] = T[y * CW + x]; yield; }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (x === 0 && y % 32 === 31) yield;
@@ -296,15 +301,18 @@ const FORMS = [
   // footing; jointed upright and across (the same joints are drawn in its paint)
   { c: [0, 0.3, 0], s: 1.1, f(x, y, z) {
     const tx = x * Math.cos(0.04) + y * Math.sin(0.04), ty = -x * Math.sin(0.04) + y * Math.cos(0.04);
-    let d = rbox(tx, ty, z, -0.02, 0.3, 0, 0.15, 0.4, 0.11, 0.01);
-    const top = Math.min(0.68 + 1.1 * (tx + 0.04), 0.68 - 0.6 * (tx + 0.04));
-    d = Math.max(d, (ty - top) * 0.8);
-    d = chip(d, tx, ty, z, -0.55, 0.1, 0.83, 0.135); d = chip(d, tx, ty, z, 0.6, 0.1, 0.8, 0.14); d = chip(d, tx, ty, z, 0, 0.5, 0.87, 0.415);
-    d = chip(d, tx, ty, z, -0.75, -0.1, -0.65, 0.14); d = chip(d, tx, ty, z, 0.7, 0.3, -0.65, 0.15); d = chip(d, tx, ty, z, -0.45, 0.6, 0.66, 0.33);
+    let d = rbox(tx, ty, z, -0.02, 0.36, 0, 0.15, 0.46, 0.11, 0.01);
+    // its crown: one point, right of the middle and well above the shoulders, falling sheer to the right, in a long slope
+    // to the left, and away to front and back too (a pitched point, not a ridge)
+    const AX = 0.04, AY = 0.76, AZ = -0.01, dx = tx - AX;
+    const top = AY - (dx > 0 ? 2.6 * dx : 0.8 * -dx) - 0.95 * Math.abs(z - AZ);
+    d = Math.max(d, (ty - top) * 0.6);
+    d = chip(d, tx, ty, z, -0.55, 0.1, 0.83, 0.135); d = chip(d, tx, ty, z, 0.6, 0.1, 0.8, 0.14);
+    d = chip(d, tx, ty, z, -0.75, -0.1, -0.65, 0.14); d = chip(d, tx, ty, z, 0.7, 0.3, -0.65, 0.15);
     // (the lower block on its right: low, set back, grown into the main mass, a shoulder of it and not a second stone)
     let b = rbox(x, y, z, 0.14, 0.13, -0.025, 0.08, 0.17, 0.08, 0.012); b = chip(b, x, y, z, 0.6, 0.8, 0, 0.32); b = chip(b, x, y, z, 0.5, 0, 0.85, 0.12); b = chip(b, x, y, z, 0.3, 0.5, 0.8, 0.2);
     d = smin(d, b, 0.035);
-    d = smin(d, chip(rbox(x, y, z, 0.0, 0.0, 0.02, 0.25, 0.08, 0.16, 0.04), x, y, z, 0.3, 0.6, 0.7, 0.13), 0.02);
+    d = smin(d, chip(rbox(x, y, z, -0.01, -0.01, 0.01, 0.19, 0.06, 0.13, 0.02), x, y, z, 0.3, 0.6, 0.7, 0.1), 0.012);      // (its footing: low, no flare)
     // (one faint upright fissure down its face, no more: grooves across it read as a niche cut in it)
     d = groove(d, tx + 0.05 + 0.012 * Math.sin(ty * 17), 0.004, 0.005);
     return d + rough(x, y, z, 0.012);
@@ -408,7 +416,6 @@ lifeFor(220730, {
       uOccC0: { value: c0 }, uOccR0: { value: rw(r0) }, uOccC1: { value: c1 }, uOccR1: { value: rw(r1) },
       uCrown: { value: 0 }, uGrow: { value: 0 }, uRise: { value: [0, 0, 0, 0, 0] }, uFloor: { value: L.y },
     };
-    this.occW = [[c0, rw(r0)], [c1, rw(r1)]];
     // each stone comes up once the leaves have reached its foot (the floor's edge moves out from the wall: see its shader)
     this.riseAt = STONES.map(s => { let t = 0; while (t < 2 && sm(t, 0, 1.5) * 1.75 - 0.2 - (s.o + 0.1) < 0.05) t += 0.02; return t; });
     yield* this.buildGround(L, col, css); yield* this.buildStones(L, col, css); yield* this.buildCards(L, col);
@@ -493,7 +500,7 @@ ${COMMON}`)
       parts.push(g);
       // the tops, for the moss tufts (points that face up, on the stone's own surface)
       if (!this.tops) this.tops = [];
-      for (let k = 0; k < n; k += 3) if (nor.getY(k) > 0.62 && pos.getY(k) - L.y > s.H * 0.45) this.tops.push({ i, x: pos.getX(k), y: pos.getY(k) - L.y, z: pos.getZ(k), ny: nor.getY(k) });
+      for (let k = 0; k < n; k += 3) if (nor.getY(k) > 0.62 && pos.getY(k) - L.y > s.H * 0.45) this.tops.push({ i, x: pos.getX(k), y: pos.getY(k) - L.y, z: pos.getZ(k), ny: nor.getY(k), nu: nor.getX(k) * this.T3.x + nor.getZ(k) * this.T3.z });
       yield;
     }
     // one geometry, indexed
@@ -553,20 +560,22 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     } else if (vId < 1.5) j = abs(ql.x * 0.3 + ql.z - 0.04 + 0.01 * sin(ql.x * 20.0));
     float ck = abs(vn3(vec3(ql.x * 6.0, ql.y * 1.4, ql.z * 6.0) + 2.0) - 0.5) * 0.5;
     ck += step(vn3(q * 2.6 + 1.0), 0.5);      // (only here and there)
-    float jl = 1.0 - smoothstep(0.0015, 0.005, min(j, ck + 0.002 * n3));
-    float stain = (1.0 - smoothstep(0.0, 0.035, min(j, ck) + 0.01 * (n1 - 0.5))) * smoothstep(0.3, 0.7, vn3(vec3(ql.x * 14.0, ql.y * 3.0, ql.z * 14.0) + 3.0));
-    st = mix(st, cRust, 0.5 * stain);
-    st = mix(st, vec3(0.15, 0.11, 0.08), 0.85 * jl);
+    // (dark only in short runs that taper to nothing, the rust stain carrying the line between them)
+    float run = smoothstep(0.45, 0.75, vn3(vec3(ql.x * 5.0, ql.y * 13.0, ql.z * 5.0) + 13.0)), dc = min(j, ck + 0.002 * n3), w = 0.0045 * run;
+    float jl = (1.0 - smoothstep(w * 0.3, w + 0.0006, dc)) * run;
+    float stain = (1.0 - smoothstep(0.0, 0.03, min(j, ck) + 0.01 * (n1 - 0.5))) * smoothstep(0.3, 0.7, vn3(vec3(ql.x * 14.0, ql.y * 3.0, ql.z * 14.0) + 3.0)) * (0.45 + 0.55 * smoothstep(0.2, 0.6, run + 0.3));
+    st = mix(st, cRust, 0.55 * stain);
+    st = mix(st, vec3(0.24, 0.16, 0.1), 0.7 * jl);
     // moss where it faces up: a cap on the crowns, along the tall one's long left slope, on the low one's top
     float up = n.y + 0.3 * (n2 - 0.5) + 0.25 * (n1 - 0.5);
     float mo = smoothstep(0.6, 0.78, up) * smoothstep(0.38, 0.6, vn3(q * 6.0 + 11.0) + 0.15 * (n1 - 0.5)) * (vId < 0.5 ? 0.45 : 1.0);
-    if (vId < 0.5) mo = max(mo, smoothstep(0.15, 0.4, -n.x + 0.3 * (n2 - 0.5)) * smoothstep(0.1, 0.35, n.y) * smoothstep(0.3, 0.45, ql.y));
+    if (vId < 0.5) mo = max(mo, smoothstep(0.15, 0.4, -dot(n.xz, uTN.xy) + 0.3 * (n2 - 0.5)) * smoothstep(0.1, 0.35, n.y) * smoothstep(0.3, 0.45, ql.y));      // (the long slope down the left)
     vec3 ms = texture2D(tMoss, (q.xz + q.y * 0.3) / 0.11).rgb;
     float s = sunAt(vWp, vId) * max(dot(n, uSunDir), 0.0);
     vec3 sky = cShade * (0.4 + 0.3 * max(n.y, 0.0) + 0.08 * n2) * (0.82 + 0.18 * dot(n, uSunDir)) * (1.0 - 0.35 * jl);
     // (the tall stone is the palest thing in his picture even in the shade: it holds what light the wood has)
     float crm = 0.0;      // (the crown, and the upper faces turned to the right)
-    if (vId < 0.5) { sky *= 1.45; crm = clamp(smoothstep(0.46, 0.66, ql.y) + 0.85 * smoothstep(0.15, 0.6, dot(n.xz, uTN.xy)) * smoothstep(0.25, 0.55, ql.y), 0.0, 1.0); s *= mix(0.5, 1.0, crm); mo *= 1.0 - 0.7 * crm; }
+    if (vId < 0.5) { sky *= 1.45; crm = clamp(smoothstep(0.56, 0.76, ql.y) + 0.85 * smoothstep(0.15, 0.6, dot(n.xz, uTN.xy)) * smoothstep(0.3, 0.62, ql.y), 0.0, 1.0); s *= mix(0.5, 1.0, crm); mo *= 1.0 - crm * smoothstep(-0.1, 0.25, dot(n, uSunDir)); }
     // (the tall stone is the pale one, as his is; the low ones are darker, and mossier)
     if (vId > 0.5) { st *= vec3(0.6, 0.6, 0.56); mo = max(mo, 0.6 * smoothstep(0.3, 0.55, up) * smoothstep(0.45, 0.6, vn3(q * 4.0 + 30.0))); s *= 0.62; }      // (and the sun lies less bright on them: the tall one is the light's)
     vec3 c = mix(st, ms, mo) * (sky + cSun * s * 2.3);
@@ -654,7 +663,7 @@ uniform sampler2D tAtlas; uniform vec3 cSun, cShade; uniform float uExpose; vary
       }
     }
     // ---- the white flowers: umbels on thin stalks, broad toothed leaves at their feet, mostly round the low stone
-    const white = col('#d8d2bc', 0.06), stemC = col('#4c5430', 0.1), lfC = col('#3f4a28', 0.1), lfC2 = col('#55602e', 0.1);
+    const white = col('#d8d2bc', 0.06), stemC = col('#6a7444', 0.1), lfC = col('#3f4a28', 0.1), lfC2 = col('#55602e', 0.1);
     const UMB = [[0.05, 1.1, 0.2], [0.18, 1.14, 0.15], [0.36, 1.15, 0.22], [0.52, 1.08, 0.17], [0.66, 0.92, 0.24], [0.72, 0.74, 0.16], [-0.05, 0.95, 0.13], [0.86, 0.98, 0.2], [-0.6, 0.86, 0.17], [-0.42, 1.0, 0.12], [0.45, 1.24, 0.1], [0.12, 0.62, 0.14]];
     this.umbels = [];
     for (const [u, o, h] of UMB) {
@@ -677,7 +686,7 @@ uniform sampler2D tAtlas; uniform vec3 cSun, cShade; uniform float uExpose; vary
     }
     // ---- the undergrowth gone russet, at the right (his warm note against the greens): a few woody stems you can see,
     // each with its leaves overlapping along it, a dark mass of them inside and the lit ones at the tips
-    const rus = [col('#7e4222', 0.12), col('#93522a', 0.12), col('#a2643a', 0.12), col('#b5773f', 0.12)], rusD = [col('#4e3420', 0.12), col('#62361e', 0.12)];
+    const rus = [col('#6e3e26', 0.2), col('#7a4430', 0.2), col('#8a5236', 0.2), col('#955e3e', 0.2)], rusD = [col('#4a3022', 0.2), col('#563224', 0.2)];
     for (let k = 0; k < 4; k++) {
       const u = 0.84 + 0.07 * k + RR(-0.02, 0.02), o = 0.28 + 0.09 * ((k * 3) % 4) + RR(-0.03, 0.03), hh = RR(0.22, 0.34), lean = RR(-0.3, 0.3), lz = RR(-0.2, 0.2), g0 = gH(u, o), tg = when(u, o) + 0.2;
       const l = Math.hypot(lean, 1, lz), su = lean / l, sv = 1 / l, sz = lz / l;
@@ -703,7 +712,7 @@ uniform sampler2D tAtlas; uniform vec3 cSun, cShade; uniform float uExpose; vary
     const mossC = [col('#5a5c2c', 0.1), col('#6e6e32', 0.1), col('#4a5028', 0.1)], tops = this.tops || [];
     this.mossFrom = list.length;
     const pickTops = [];
-    for (let i = 0; i < 2; i++) { const t = tops.filter(q => q.i === i); for (let k = 0; k < (i ? 10 : 14) && t.length; k++) pickTops.push(t[Math.floor(R() * t.length)]); }
+    for (let i = 0; i < 2; i++) { const t = tops.filter(q => q.i === i && (i || q.nu < -0.15)); /* (on the tall stone, only on its long left slope) */ for (let k = 0; k < (i ? 10 : 14) && t.length; k++) pickTops.push(t[Math.floor(R() * t.length)]); }
     for (const q of pickTops) {
       const lu = (q.x - this.O.x) * this.T3.x + (q.z - this.O.z) * this.T3.z, lo = (q.x - this.O.x) * this.N3.x + (q.z - this.O.z) * this.N3.z;
       add(lu, q.y - 0.006, lo, RR(-0.3, 0.3), 1, RR(-0.3, 0.3), RR(0.018, 0.028), RR(0.05, 0.08), MOSS, mossC[Math.floor(R() * 3)].clone().multiplyScalar(0.85), { sway: 0, tg: 1.2, cut: 0.3 });
@@ -713,10 +722,10 @@ uniform sampler2D tAtlas; uniform vec3 cSun, cShade; uniform float uExpose; vary
     // things come up in order of where they are from the look camera: the far ones first (drawn first)
     list.sort((a, b) => a.o - b.o);
     // ---- the light: the shaft (cards along it), the motes in the air over the floor, and a dry leaf that comes down
-    this.beams = []; for (let k = 0; k < 9; k++) { const a = R() * TAU, r = Math.sqrt(R()) * 0.75; this.beams.push([Math.cos(a) * r * 0.3, Math.sin(a) * r * 0.3, RR(0.18, 0.4), RR(0.11, 0.17) * (1 - 0.5 * r)]); }
+    this.beams = [[0, 0, 0.55, 0.26], [0.03, 0.02, 0.3, 0.2]];      // (one broad soft shaft, and a narrower one in it)
     this.motes = [];
     for (let k = 0; k < (LOWMEM ? 50 : 84); k++) this.motes.push({ u: RR(-0.75, 0.75), h: RR(0.06, 0.95), o: RR(0.15, 1.2), s: RR(0.008, 0.016), ph: R() * TAU, sp: RR(0.008, 0.02), sw: RR(0.01, 0.03) });
-    this.leafC = col('#b0763a', 0.1).clone(); this.beamC = new THREE.Color(1.0, 0.9, 0.7); this.moteC = new THREE.Color(1.0, 0.92, 0.75);
+    this.leafC = col('#8a6236', 0.2).clone(); this.beamC = new THREE.Color(1.0, 0.9, 0.7); this.moteC = new THREE.Color(1.0, 0.92, 0.75);
     for (const q of list) { const c = q.c.clone().multiplyScalar(q.vary); q.cd = c; }
     this.umbels = null;      // (found again by their slot, after the sort)
   },
@@ -759,17 +768,6 @@ uniform sampler2D tAtlas; uniform vec3 cSun, cShade; uniform float uExpose; vary
     const U = this.U, A = U.uBeamA.value, d = this.v3c.copy(P).sub(A), q1 = d.dot(U.uE1.value), q2 = d.dot(U.uE2.value);
     return U.uSunK.value * (1 - sm(Math.hypot(q1, q2) / U.uBeamR.value, 0.5, 1.05));
   },
-  // where the shaft's axis, coming down from the sky through A, first meets a stone (its ball) or the floor
-  beamHit(A, out) {
-    const S = this.sunW; let best = -(A.y - this.O.y) / S.y;      // (s along the sun's way from A: negative is below A)
-    for (const [C, Rr] of this.occW) {
-      const ox = (A.x - C.x) / Rr.x, oy = (A.y - C.y) / Rr.y, oz = (A.z - C.z) / Rr.z, dx = S.x / Rr.x, dy = S.y / Rr.y, dz = S.z / Rr.z;
-      const a = dx * dx + dy * dy + dz * dz, b = ox * dx + oy * dy + oz * dz, c = ox * ox + oy * oy + oz * oz - 1, disc = b * b - a * c;
-      if (disc > 0) { const s = (-b + Math.sqrt(disc)) / a; if (s > best) best = s; }
-    }
-    return out.copy(A).addScaledVector(S, best);
-  },
-
   update(L, dt) {
     if (this.done === false && L.quiet) this.finish();
     if (!this.live() && !(L.quiet && this.done === true)) { this.hurry = L.phase !== 'return'; if (this.hurry) this.off = L.t; this.hideAll(); return; }
@@ -791,8 +789,7 @@ uniform sampler2D tAtlas; uniform vec3 cSun, cShade; uniform float uExpose; vary
     const sunOn = away ? 0 : sm(tt, T_SUN, T_SUN + (calm ? 1.6 : 1.0)) * (ret ? 1 - sm(Rr, 0, 0.45) : 1);
     U.uSunK.value = sunOn;
     // the crown's beat: the light lands, and within half a second the crown is warm, and stays
-    const crownAt = x => ease.out(ramp(x, T_TOP - 0.15, T_TOP + (calm ? 0.9 : 0.4)));
-    U.uCrown.value = away ? 0 : ret ? crownAt(this.k0.t) * (1 - sm(Rr, 0, 0.4)) : crownAt(t);
+    U.uCrown.value = away ? 0 : ret ? crownAt(this.k0.t, calm) * (1 - sm(Rr, 0, 0.4)) : crownAt(t, calm);
     U.uFleck.value = (away ? 0.7 : 0.75 * sm(t, 1.6, 2.4) * (1 - 0.6 * sunOn)) * (ret ? 1 - sm(Rr, 0, 0.4) : 1) * (calm ? 0.7 : 1);
     beamFoot(tt, this.foot);
     const A = this.w(this.foot[0], 0, this.foot[1], U.uBeamA.value);
@@ -822,14 +819,14 @@ uniform sampler2D tAtlas; uniform vec3 cSun, cShade; uniform float uExpose; vary
       const lt = (t - T_LEAF) % LEAF_EVERY, f = lt / 3.6;
       if (lt >= 0 && f < 1) {
         const y = 0.92 * (1 - f) + 0.012, sp = t * 2.3 * (calm ? 0.5 : 1);
-        const u = lerp(0.18, 0.08, f) + 0.09 * Math.sin(sp) * (1 - f * 0.6), o = lerp(0.55, 0.92, f) + 0.05 * Math.cos(sp * 0.8);
+        const u = lerp(0.3, 0.18, f) + 0.09 * Math.sin(sp) * (1 - f * 0.6), o = lerp(0.8, 1.05, f) + 0.05 * Math.cos(sp * 0.8);
         const land = sm(f, 0.92, 1);
-        this.put(u, y, o, Math.cos(sp) * (1 - land), 0.4 + 0.5 * Math.sin(sp * 1.3) * (1 - land), Math.sin(sp) * (1 - land) + land, 0.055, 0.045, LEAF, 0.2, 1 - sm(f, 0.97, 1), this.leafC, 0);
+        this.put(u, y * 0.8, o, Math.cos(sp) * (1 - land), 0.4 + 0.5 * Math.sin(sp * 1.3) * (1 - land), Math.sin(sp) * (1 - land) + land, 0.07, 0.055, LEAF, 0.2, 1 - sm(f, 0.97, 1), this.leafC, 0);
       }
     }
     // ---- the shaft: from where it first meets a stone or the floor, up into the dark, fading out above
     if (sunOn > 0.01) {
-      const S = this.sunW, foot = this.beamHit(A, this.v3b), top = this.v3c.copy(foot).addScaledVector(S, Math.max(0.2, (this.O.y + 0.98 - foot.y) / S.y));
+      const S = this.sunW, foot = this.v3b.copy(A), top = this.v3c.copy(foot).addScaledVector(S, Math.max(0.2, (this.O.y + 0.98 - foot.y) / S.y));
       const len = foot.distanceTo(top), E1 = U.uE1.value, E2 = U.uE2.value, R = U.uBeamR.value;
       const lu = ((foot.x + top.x) / 2 - this.O.x) * this.T3.x + ((foot.z + top.z) / 2 - this.O.z) * this.T3.z, lo = ((foot.x + top.x) / 2 - this.O.x) * this.N3.x + ((foot.z + top.z) / 2 - this.O.z) * this.N3.z, lh = (foot.y + top.y) / 2 - this.O.y;
       const sl = SUN, breathe = 0.85 + 0.15 * Math.sin(t * 0.7 * sway);
