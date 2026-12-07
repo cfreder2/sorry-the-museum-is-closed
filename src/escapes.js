@@ -63,6 +63,7 @@ import './escape/wool.js';
 import './escape/wheatstack.js';
 import './escape/chair.js';
 import './escape/hen.js';
+import './escape/rooster.js';
 // (Seurat's monkey is not an escapee. Its getting-out is the chase in src/life/27992-la-grande-jatte.js (under the bench in 240, away to
 // the Director's whiteboard, back on its lead), and that monkey is the only one there is. The first test of it as an
 // escapee, escape/monkey.js, would have put a second monkey in the building: nothing imported it, and it is gone.)
@@ -97,8 +98,9 @@ const QUIET = new Set(['G202', 'G209', 'G211', 'G218', 'G223', 'G247',
 // and the three Buddhas; and next door in 132, Zhenwu with the Eight Trigrams.
 // And Ike Taiga's Group Pilgrimage to the Jizo Nun (185222, Gallery 107, a door off the room of Yasunobu's Monkey Trainers,
 // whose donkey may come through): pilgrims at a holy woman's door. And Courbet's Mère Grégoire in 222 and Gauguin's
-// Arlésiennes in 241 (see QUIET above).
-const QUIET_WORKS = [14574, 35688, 31173, 242449, 239143, 78290, 4652, 37698, 18202, 154057, 185222, 4428, 19339];
+// Arlésiennes in 241 (see QUIET above); and in 222 too, where Daubigny's cock gets out (escape/rooster.js), Manet's Jesus
+// Mocked by the Soldiers, a scene of the Passion, as the sacred works in 212 are.
+const QUIET_WORKS = [14574, 35688, 31173, 242449, 239143, 78290, 4652, 37698, 18202, 154057, 185222, 4428, 19339, 16499];
 
 const _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _col = new THREE.Color(), _vp = new THREE.Vector4();
 const UP = new THREE.Vector3(0, 1, 0);

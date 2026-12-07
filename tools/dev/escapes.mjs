@@ -80,6 +80,7 @@ const TESTS = [
   { key: 'wheatstack', id: 81545, what: 'Monet, Stacks of Wheat (Sunset, Snow Effect): the littlest stack, hopping, with the hiccups', lampAt: [112.5, 110.2], herdAt: [113.5, 110.6], eye: { d0: 2.4, h: 0.8, lift: 0.22 } },
   { key: 'chair', id: 28560, what: 'van Gogh, The Bedroom: one of his yellow rush chairs, walking on its four legs (backs up to a bare wall in a lamp)', lampAt: [108.6, 105.3], herdAt: [107.4, 104.4], eye: { d0: 2.4, h: 0.75, lift: 0.22 } },
   { key: 'hen', id: 81564, what: 'Eastman Johnson, Husking Bee, Island of Nantucket: the white hen', lampAt: [155.5, 141.5], herdAt: [154.0, 143.0], eye: { d0: 2.2, h: 0.7, lift: 0.12 } },
+  { key: 'rooster', id: 81507, what: 'Daubigny, House of Mère Bazot: the cock who has not gone in', lampAt: [62.0, 70.5], herdAt: [63.2, 68.6], doorFrom: [61.2, 71.8], door: [57.6, 71.8], eye: { d0: 2.3, h: 0.7, lift: 0.18 } },
 ].filter(t => !ONLY || ONLY.includes(t.key));
 
 const b = await puppeteer.launch({ headless: 'new', protocolTimeout: 900000, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
