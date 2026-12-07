@@ -601,7 +601,7 @@ lifeFor(210513, {
   if (vH < 0.0) discard;
   // (the marking copy, only while he is coming or going: where the part is wholly solid, its depth and nothing else;
   // the ends the painter thinned, at the shoulder and the elbow, are left unmarked, so what is under them still shows)
-  if (vPass < 0.5) { if (diffuseColor.a < 0.98 || vFade < 0.02 || vFade > 0.98) discard; gl_FragColor = vec4(0.0); return; }
+  if (vPass < 0.5) { if (diffuseColor.a < (vFade < ${GRAIN} ? 0.5 : 0.98) || vFade < 0.02 || vFade > 0.98) discard; gl_FragColor = vec4(0.0); return; }
   // (coming and going he is whole, all of him at once, one alpha over every part. Arriving, for a frame or two he is
   // powder: bright grains of his own jet's colour, pale saffron or pale rose, gathering in his shape, the gaps filling
   // with a light haze of the same colour; then he is there as a painting of himself, already more than half solid,
@@ -620,11 +620,14 @@ lifeFor(210513, {
     float h1 = fract(sin(dot(gc, vec2(12.9898, 78.233))) * 43758.5453), h2 = fract(sin(dot(gc, vec2(39.346, 11.135))) * 24634.6345), h3 = fract(sin(dot(gc, vec2(73.156, 52.235))) * 15731.743);
     float inGrain = step(length(fract(q) - 0.5 - (vec2(h2, h3) - 0.5) * 0.5), 0.2 + 0.22 * fract(h1 * 7.31)) * step(h1, p);
     float haze = 0.3 * smoothstep(0.15, 0.9, p);
-    float a = max(inGrain * 0.85, haze);
+    // (his shape, hard: as the powder is drawn, and as it is marked, so no part shows its edge through another)
+    float a = max(inGrain * 0.85, haze) * step(0.5, diffuseColor.a);
     if (a <= 0.0) discard;
-    // (the haze between the grains is light, a little more laid on than over, so it never dulls the wall behind)
-    diffuseColor.rgb = mix(mix(vWet, vec3(1.0), 0.55) * 2.6, pale * 1.2, inGrain) * uDim;
-    diffuseColor.a *= a;
+    // (grains and haze in his jet's own colour, saffron or rose, barely paled (vWet is linear: a little white goes a
+    // long way on the screen); the haze a touch lifted so it does not dull the wall, never so far that it whitens)
+    vec3 jet = mix(vWet, vec3(1.0), 0.06);
+    diffuseColor.rgb = jet * uDim * mix(1.6, 1.0, inGrain);
+    diffuseColor.a = a;
   } else {
     float x = hz > 0.5 ? (f - ${GRAIN}) / (1.0 - ${GRAIN}) : f;
     float wk = hz * max(0.5 * (1.0 - smoothstep(0.0, 0.36, x)), (1.0 - smoothstep(0.0, 0.07, vH)) * min(1.0, gone * 4.0));
@@ -634,7 +637,7 @@ lifeFor(210513, {
     diffuseColor.a *= fa;
   }`);
     };
-    fm.customProgramCacheKey = () => 'holi-figures-6';
+    fm.customProgramCacheKey = () => 'holi-figures-7';
     const fmesh = this.fmesh = new THREE.Mesh(fg, fm); fmesh.renderOrder = 6; fmesh.frustumCulled = false; L.add(fmesh);
     this.fpos = pos; this.ffade = fade; this.fgeo = fg;
 
@@ -736,6 +739,7 @@ lifeFor(210513, {
     // each) does not fall in the frame where the first jet flies)
     if (!L.quiet) { this.hiss[0].set(HUSH); this.hiss[1].set(HUSH); this.patter.set(HUSH); }
     if (resumed) return;
+    this.Q = {};                                          // (the cycle's blooms, worked out afresh for a new look)
     if (!L.quiet) { this.heard.clear(); noise(L.voice(), 0.05, { d: 1.6, vol: 0.012, lp: 700, hp: 90, attack: 0.5 }); }
   },
   back(L) { this.tb = L.t; },
