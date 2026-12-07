@@ -118,3 +118,5 @@ import './76816-young-emperor-akbar.js'; // 141  Basawan and Shankar, The Young 
 import './72801-icebound.js';        // 264  Twachtman, Icebound: current
 import './146701-mountain-brook.js';  // 200  Bierstadt, Mountain Brook: plunge
 import './100829-magnolias.js'; // 262  Heade, Magnolias on Light Blue Velvet Cloth: open
+import './56905-nocturne-blue-and-gold.js'; // 200  Whistler, Nocturne: Blue and Gold—Southampton Water: glimmer
+import './49195-bhim-singh-in-procession.js'; // 142  Ghasi, Maharana Bhim Singh in Procession: rain

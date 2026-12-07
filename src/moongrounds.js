@@ -6,7 +6,7 @@
 // mice's own sculpture garden, made of what they had: moon rock and cheese. A cheese arch on the way to their way down, a
 // rock arch on the way to the jump park, a balanced cairn, a crown of wedges, a cheese moon in a ring of rock, a tower of
 // wheels, and a moon-rock mouse on its plinth looking up at the Earth. Banners on tall poles round it all, stiff on their
-// crossbars as flags are where there is no wind. Everything throws its shadow, long and black, away from the low Sun.
+// crossbars as flags are where there is no wind. Everything throws its shadow on the ground, away from the low Sun.
 //
 // No light of its own: the lines, the studs and the pools are emissive or drawn in their shader, and they come up with the
 // house lights (setLights). Flush with the plain everywhere a toy drives: nothing here changes the ground's height, so the
@@ -211,16 +211,23 @@ function gates(parts) {
 }
 
 // ----------------------------------------------------------------- shadows --
-// Each solid thing's shadow, as it falls on the flat forecourt: its own triangles squashed down along the Sun's light onto
-// the ground. Drawn darkening to a floor (MIN blending), so where they overlap they are no darker: one black shape each.
+// Each solid thing's shadow, as it falls on the flat ground round the forecourt: its own triangles laid down on the ground
+// away from the Sun, the plain's Sun (the way its baked shadows and the rocks' fall), so a pole gives a thin line and a
+// banner its rectangle along it. Not the full length a Sun 13 degrees up would throw (4.3 times the height: a pole's ran
+// thirty metres, past the forecourt and out over the way down; the owner, 2026-12-08, "this shadow is not right"): a
+// steady LEN times the height, the shadow paling towards its tip as the plain's soften. Never on ground that is not flat,
+// nor over the way down's slot and its walls (`clip`): a point that would be is drawn back along the shadow to its edge.
 // (Only the triangles turned to the Sun: a closed shape's are its shadow once over, so it is no darker where it doubles.)
-function flatten(geos, sun, all = false) {
-  const out = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+const LEN = 1.6, FADE = 11;
+function flatten(geos, sun, clip, all = false) {
+  const out = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), h = Math.hypot(sun.x, sun.z), dx = -sun.x / h, dz = -sun.z / h;
   for (const g of geos) {
-    const p = g.attributes.position, keep = [];
+    const p = g.attributes.position, keep = [], tone = [];
     for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2); if (!all && b.sub(a).cross(c.sub(a)).dot(sun) <= 0) continue;
-      for (let k = 0; k < 3; k++) { const y = Math.max(0, p.getY(i + k)); keep.push(p.getX(i + k) - sun.x / sun.y * y, 0.03, p.getZ(i + k) - sun.z / sun.y * y); } }
-    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(keep, 3)); out.push(q);
+      for (let k = 0; k < 3; k++) { const x0 = p.getX(i + k), z0 = p.getZ(i + k); let L = Math.max(0, p.getY(i + k)) * LEN;
+        while (L > 0 && clip(x0 + dx * L, z0 + dz * L)) L = Math.max(0, L - 0.2);
+        keep.push(x0 + dx * L, 0.03, z0 + dz * L); const f = 0.55 * Math.min(1, L / FADE); tone.push(f, f, f); } }
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(keep, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(tone, 3)); out.push(q);
   }
   return out;
 }
@@ -467,12 +474,14 @@ export function buildGrounds(g, o) {
     }
     const sm = new THREE.Mesh(mergeGeometries([...studs, ...tips].map(q => q.toNonIndexed())), o.lampMat); sm.name = 'studs and pole lamps'; root.add(sm); }
 
-  // ---- the shadows of all of it, long and black away from the low Sun
+  // ---- the shadows of all of it, away from the low Sun
   { const solid = [...parts.cheese, ...parts.rock, ...parts.basalt].map(q => q.index ? q.toNonIndexed() : q);
     for (const [x, z] of POLES) solid.push(new THREE.CylinderGeometry(0.06, 0.06, 7.1, 5).translate(x, 3.55, z).toNonIndexed());
-    const sg = mergeGeometries([...flatten(solid, o.sun), ...flatten(banners.map(q => q.toNonIndexed()), o.sun, true)]);
-    // (darkening what is under it, its grain kept: the colour times the shadow's, as dark as the plain's own baked shadows)
-    const sMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.1, 0.105), transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide,
+    const sg = mergeGeometries([...flatten(solid, o.sun, o.clip), ...flatten(banners.map(q => q.toNonIndexed()), o.sun, o.clip, true)]);
+    // (darkening what is under it, its grain kept: the colour times the shadow's, 0.12 at the foot as the plain's baked
+    // shadows are (src/moon.js terrain), paler towards the tip: the vertex colour, 0 at the foot, is how far towards none)
+    { const t = sg.attributes.color; for (let i = 0; i < t.count; i++) { const f = 0.12 + 0.88 * t.getX(i); t.setXYZ(i, f, f, f * 1.03); } }
+    const sMat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide,
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
     mats.push(sMat); const sh = new THREE.Mesh(sg, sMat); sh.name = 'grounds shadows'; sh.renderOrder = 2; root.add(sh); }
 
