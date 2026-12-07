@@ -280,7 +280,9 @@ wall, which is how figures and apples come out from under the bottom rail). `L.y
 
 **The guarantee, built in.** Everything added with `L.add(object)` has every material put through `protectArt()`: a
 shader guard that throws away any pixel which, seen from the camera drawing it, lies in front of the work's canvas,
-**or any other picture's canvas in the same room**, with 3 cm to spare; within 5 to 8 cm of a canvas things dissolve
+**or any other picture's canvas in the same room**, with 3 cm to spare, and within 40 cm of it (`NEAR_ART`): near
+enough to read as drawn on the picture. A figure standing farther out in the room is not cut: it hides the picture
+as a visitor standing there would. Within 5 to 8 cm of a canvas's edge, and of that 40 cm line, things dissolve
 (solid) or fade (transparent) rather than stopping at a hard line. It works for meshes, instanced and batched meshes,
 points (a point is hidden whole), lines, sprites and ShaderMaterials, from every camera, the floor's reflection included.
 If you make a material yourself and add it some other way, pass it through `L.mat()`. On the CPU, `L.hides(x, y, z, r)`
