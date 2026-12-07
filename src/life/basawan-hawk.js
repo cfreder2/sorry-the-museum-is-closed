@@ -26,11 +26,11 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 // (sampled from the page by eye and by the picture's own pixels: the hawk, the glove's yellow, the cloth wall)
 export const HC = {
   ink: '#4a3b33', inkSoft: '#6d5a4e',
-  back: '#8c8076', backLo: '#74685f', backHi: '#a89c90', edge: '#c9bfb2',
-  quill: '#7a6b62', bar: '#4f4440', quillHi: '#a39587',
-  breast: '#dcd3c9', breastLo: '#c6bcb1', barring: '#8b7f78',
+  back: '#9d948b', backLo: '#887e76', backHi: '#b4aba1', edge: '#d3cbc0',
+  quill: '#8e837b', bar: '#6c615b', quillHi: '#b2a89d',
+  breast: '#e1dad1', breastLo: '#d0c8be', barring: '#a1968f',
   white: '#ece7df', whiteLo: '#d6cfc4',
-  head: '#7c7067', crown: '#5a4f49', brow: '#d9d1c6', cheek: '#6a5e56',
+  head: '#857a71', crown: '#655a53', brow: '#d9d1c6', cheek: '#6a5e56',
   iris: '#e0a12e', pupil: '#231b17', bill: '#3d3a3c', billHi: '#6b6668', cere: '#d1ae55',
   leg: '#d8a43c', legLo: '#b3812a', claw: '#211915',
   gold: '#c9a24c', goldHi: '#ecd48c', goldLo: '#8d6a2c',
@@ -76,7 +76,7 @@ function smooth(g, pts, close = true) {
 // One feather: a blade from its root (x0, y0) to its tip (x1, y1), w wide at its widest: narrow at the root, rounded at
 // the tip (narrow: the tip drawn in, as the long primaries' fingers are). Barred across with n fine darker bars, as he
 // barred them, a little darker at its tip; its shaft a fine line; a fine line round it.
-function feather(g, x0, y0, x1, y1, w, { col = HC.quill, bars = 0, barCol = HC.bar, barA = 0.55, tipCol = null, edgeCol = null, lineW = 0.85, lineCol = HC.ink, narrow = 0, R = null, vane = 0 } = {}) {
+function feather(g, x0, y0, x1, y1, w, { col = HC.quill, bars = 0, barCol = HC.bar, barA = 0.4, tipCol = null, edgeCol = null, lineW = 0.85, lineCol = HC.ink, narrow = 0, R = null, vane = 0 } = {}) {
   const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
   const P = (s, t) => [x0 + ux * s * L + nx * t * w / 2, y0 + uy * s * L + ny * t * w / 2];
   // its half-width along it: (side 1 and side -1 can differ: vane > 0 narrows the leading side)
@@ -218,9 +218,8 @@ function bodyVentral(g, R, folded) {
   half(g, () => { smooth(g, [[60, 40], [150, 24], [230, 36], [250, 60], [200, 54], [140, 50], [80, 58]]); fill(g, HC.breastLo); });
   barring(g, 66, 240, 30, 130, 5.2, rng(31));
   // the thighs, barred, and the white feathers under the tail
-  half(g, () => { smooth(g, [[44, 80], [58, 56], [94, 50], [116, 62], [108, 80]]); fill(g, HC.breastLo); });
+  half(g, () => { smooth(g, [[44, 80], [58, 58], [94, 54], [116, 64], [108, 80]]); fill(g, HC.breast); });
   barring(g, 50, 112, 50, 110, 4.2, rng(37), { len: 5 });
-  half(g, () => { smooth(g, [[44, 80], [58, 56], [94, 50], [116, 62], [108, 80]], false); line(g, 0.7, HC.inkSoft); });
   smooth(g, [[22, 80], [30, 68], [48, 66], [54, 80], [48, 94], [30, 92]]); fill(g, HC.white);
   g.restore();
   smooth(g, O); line(g, 1.3);
@@ -245,7 +244,7 @@ function tailTop(g, R, under) {
   for (let i = 0; i < 12; i++) {
     const j = i % 2 ? 11 - (i >> 1) : i >> 1;      // (the outer ones first, the middle pair last, on top)
     const a = (j / 11 - 0.5) * 0.64, x1 = 4 + Math.cos(a) * 186, y1 = 64 + Math.sin(a) * 186 * 0.98;
-    feather(g, 4, 64 + (j / 11 - 0.5) * 16, x1, y1, 24, { col: under ? (j % 2 ? HC.under : HC.underLo) : (j % 2 ? HC.back : HC.quill), bars: 5, barCol: under ? '#8e837b' : HC.bar, barA: under ? 0.4 : 0.5, tipCol: null, edgeCol: under ? null : HC.quillHi, R, lineW: 0.7 });
+    feather(g, 4, 64 + (j / 11 - 0.5) * 16, x1, y1, 24, { col: under ? (j % 2 ? HC.under : HC.underLo) : (j % 2 ? HC.back : HC.quill), bars: 5, barCol: under ? '#8e837b' : HC.bar, barA: under ? 0.28 : 0.32, tipCol: null, edgeCol: under ? null : HC.quillHi, R, lineW: 0.7 });
   }
   // the pale tip
   g.restore();
@@ -256,7 +255,7 @@ function tailSide(g, R) {
   const O = [[4, 24], [90, 21], [176, 19], [190, 31], [186, 43], [90, 44], [4, 40]];
   smooth(g, O); fill(g, HC.back);
   g.save(); smooth(g, O); g.clip();
-  g.globalAlpha = 0.5;
+  g.globalAlpha = 0.3;
   for (let b = 0; b < 5; b++) { const x = 34 + b * 30; g.beginPath(); g.moveTo(x, 10); g.quadraticCurveTo(x + 5, 32, x, 54); g.lineTo(x + 6, 54); g.quadraticCurveTo(x + 11, 32, x + 6, 10); g.closePath(); fill(g, HC.bar); }
   g.globalAlpha = 1;
   g.fillStyle = HC.white; g.fillRect(180, 0, 20, 64);
@@ -329,26 +328,31 @@ function headSide(g, R) {
   g.beginPath(); g.moveTo(104, 61); g.lineTo(114, 61); line(g, 0.8);
 }
 function headFront(g, R) {
-  // a hawk's head met face to face: a flat crown, the white brows sweeping back from over the bill in a frown, the eyes
-  // under them toward the sides, the hooked bill down the middle
+  // a hawk's head met face to face: narrow, a flat crown, the white brows sweeping back from over the bill, the eyes
+  // set to the sides under them, and the strong hooked bill down the middle (drawn narrowed, about the middle)
+  g.save(); g.translate(64, 0); g.scale(0.78, 1); g.translate(-64, 0);
   const O = [[64, 22], [86, 24], [100, 36], [104, 56], [98, 78], [84, 96], [64, 104], [44, 96], [30, 78], [24, 56], [28, 36], [42, 24]];
   smooth(g, O); fill(g, HC.head);
   g.save(); smooth(g, O); g.clip();
   smooth(g, [[26, 34], [64, 18], [102, 34], [96, 46], [64, 44], [32, 46]]); fill(g, HC.crown);
-  smooth(g, [[44, 98], [64, 82], [84, 98], [76, 112], [52, 112]]); fill(g, HC.brow);
-  barring(g, 48, 82, 86, 110, 3.6, R, { len: 4, col: HC.barring, w: 0.6 });
-  for (const s of [-1, 1]) { smooth(g, [[64 + s * 6, 52], [64 + s * 20, 46], [64 + s * 40, 50], [64 + s * 42, 58], [64 + s * 22, 54], [64 + s * 8, 58]]); fill(g, HC.brow); }
-  for (const s of [-1, 1]) { smooth(g, [[64 + s * 14, 62], [64 + s * 30, 60], [64 + s * 40, 70], [64 + s * 28, 80], [64 + s * 16, 72]]); fill(g, HC.cheek); }
+  smooth(g, [[46, 98], [64, 86], [82, 98], [74, 112], [54, 112]]); fill(g, HC.brow);
+  barring(g, 50, 80, 88, 110, 3.6, R, { len: 4, col: HC.barring, w: 0.6 });
+  for (const s of [-1, 1]) { smooth(g, [[64 + s * 8, 50], [64 + s * 22, 44], [64 + s * 42, 50], [64 + s * 42, 58], [64 + s * 22, 52], [64 + s * 10, 56]]); fill(g, HC.brow); }
+  for (const s of [-1, 1]) { smooth(g, [[64 + s * 18, 60], [64 + s * 32, 58], [64 + s * 42, 70], [64 + s * 30, 82], [64 + s * 20, 72]]); fill(g, HC.cheek); }
   g.restore();
   smooth(g, O); line(g, 1.3);
+  // the eyes at the sides, half under the brow: almond, not round
   for (const s of [-1, 1]) {
-    const x = 64 + s * 24;
-    g.beginPath(); g.ellipse(x, 62, 5.2, 5.6, 0, 0, TAU); fill(g, HC.iris); line(g, 1.1);
-    g.beginPath(); g.arc(x - s * 0.8, 62, 2.6, 0, TAU); fill(g, HC.pupil);
-    g.beginPath(); g.moveTo(x - 7, 57); g.quadraticCurveTo(x, 53, x + 7, 57); line(g, 1.6, HC.crown);
+    const x = 64 + s * 30;
+    g.beginPath(); g.ellipse(x, 61, 3.8, 4.6, 0, 0, TAU); fill(g, HC.iris); line(g, 1.0);
+    g.beginPath(); g.arc(x - s * 0.6, 61.5, 2.1, 0, TAU); fill(g, HC.pupil);
+    g.beginPath(); g.moveTo(x - 7, 56); g.quadraticCurveTo(x, 53, x + 7, 57); line(g, 2.2, HC.crown);
   }
-  smooth(g, [[57, 60], [71, 60], [72, 67], [64, 70], [56, 67]]); fill(g, HC.cere); line(g, 0.9);
-  smooth(g, [[58, 66], [70, 66], [68, 80], [64, 88], [60, 80]]); fill(g, HC.bill); line(g, 0.9);
+  g.restore();
+  // the bill: the cere, then a long dark hook over the chin
+  smooth(g, [[56, 56], [72, 56], [74, 64], [64, 67], [54, 64]]); fill(g, HC.cere); line(g, 0.9);
+  smooth(g, [[55, 63], [73, 63], [72, 76], [67, 90], [64, 96], [61, 90], [56, 76]]); fill(g, HC.bill); line(g, 1.0);
+  g.beginPath(); g.moveTo(61, 66); g.quadraticCurveTo(63, 78, 63.5, 88); line(g, 1.0, HC.billHi);
 }
 function headBack(g, R) {
   const O = [[64, 22], [86, 24], [100, 36], [104, 56], [98, 78], [84, 94], [64, 100], [44, 94], [30, 78], [24, 56], [28, 36], [42, 24]];
@@ -364,10 +368,11 @@ function headBack(g, R) {
 // ---- a leg, from the hip (top) to the toes (bottom), toes to the right: the barred feathered thigh, the yellow scaled
 // leg, the falconer's bell, the foot and its black claws.
 function leg(g, R) {
-  const TH = [[18, 4], [46, 4], [50, 34], [44, 62], [34, 70], [26, 64], [16, 36]];
+  // (the feathered thigh tapering into the leg, as long trousers: no round end to it)
+  const TH = [[22, 2], [42, 2], [44, 30], [40, 58], [36, 78], [29, 78], [24, 58], [20, 30]];
   smooth(g, TH); fill(g, HC.breastLo);
-  g.save(); smooth(g, TH); g.clip(); barring(g, 18, 50, 4, 70, 4.2, R, { len: 5 }); g.restore();
-  smooth(g, TH); line(g, 0.9);
+  g.save(); smooth(g, TH); g.clip(); barring(g, 18, 50, 4, 78, 4.2, R, { len: 5 }); g.restore();
+  smooth(g, TH); line(g, 0.7, HC.inkSoft);
   poly(g, [[27, 64], [37, 64], [37, 156], [27, 156]]); fill(g, HC.leg); line(g, 0.9);
   for (let y = 74; y < 152; y += 6) { g.beginPath(); g.moveTo(28, y); g.quadraticCurveTo(32, y + 2.5, 36, y); line(g, 0.6, HC.legLo); }
   // the bell on its strap
@@ -475,13 +480,11 @@ export class Cards {
   // corners in order: (a0, top) (a1, top) (a1, bottom) (a0, bottom) of the cell
   corner(q, i, x, y, z) { const o = (q * 4 + i) * 3; this.pos[o] = x; this.pos[o + 1] = y; this.pos[o + 2] = z; }
   // the sheet places of a quad: cells A and B ([x, y, w, h] in design px of a sheet W by H), mirrored if asked
-  rects(q, A, B, W, H, flipA = false, flipB = false) {
-    const put = (arr, Rc, fl) => {
-      let u0 = Rc[0] / W, u1 = (Rc[0] + Rc[2]) / W; const v0 = 1 - Rc[1] / H, v1 = 1 - (Rc[1] + Rc[3]) / H;
-      if (fl) { const t = u0; u0 = u1; u1 = t; }
-      const o = q * 8; arr[o] = u0; arr[o + 1] = v0; arr[o + 2] = u1; arr[o + 3] = v0; arr[o + 4] = u1; arr[o + 5] = v1; arr[o + 6] = u0; arr[o + 7] = v1;
-    };
-    put(this.uv, A, flipA); put(this.uvB, B || A, flipB);
+  rects(q, A, B, W, H, flipA = false, flipB = false) { this.put(this.uv, q, A, W, H, flipA); this.put(this.uvB, q, B || A, W, H, flipB); }
+  put(arr, q, Rc, W, H, fl) {
+    let u0 = Rc[0] / W, u1 = (Rc[0] + Rc[2]) / W; const v0 = 1 - Rc[1] / H, v1 = 1 - (Rc[1] + Rc[3]) / H;
+    if (fl) { const t = u0; u0 = u1; u1 = t; }
+    const o = q * 8; arr[o] = u0; arr[o + 1] = v0; arr[o + 2] = u1; arr[o + 3] = v0; arr[o + 4] = u1; arr[o + 5] = v1; arr[o + 6] = u0; arr[o + 7] = v1;
   }
   key(q, mix, fold, fade, form) { for (let i = 0; i < 4; i++) { const o = (q * 4 + i) * 4; this.k[o] = mix; this.k[o + 1] = fold; this.k[o + 2] = fade; this.k[o + 3] = form; } }
   flush() { const a = this.geo.attributes; a.position.needsUpdate = a.uv.needsUpdate = a.aUvB.needsUpdate = a.aK.needsUpdate = true; }
@@ -507,6 +510,8 @@ export function newPose() {
 }
 const QI = { armL: 0, handL: 1, armR: 2, handR: 3, tail: 4, legL: 5, legR: 6, body: 7, head: 8 };
 const V3 = () => new THREE.Vector3();
+// (four corners' sheet places into an array, from o)
+function quad8(a, o, x0, y0, x1, y1, x2, y2, x3, y3) { a[o] = x0; a[o + 1] = y0; a[o + 2] = x1; a[o + 3] = y1; a[o + 4] = x2; a[o + 5] = y2; a[o + 6] = x3; a[o + 7] = y3; }
 export class Hawk {
   constructor(material) {
     this.C = new Cards(9, [QI.armL, QI.handL]);
@@ -521,11 +526,12 @@ export class Hawk {
     D.subVectors(E, P0); N.copy(D).addScaledVector(A, -D.dot(A)); if (N.lengthSq() < 1e-10) N.copy(Up); N.normalize();
     B.crossVectors(N, A).normalize();
     const cphi = N.dot(Up); if (B.dot(Up) < 0) B.negate();
-    const C = this.C, h = wid / 2;
-    const p = (i, a, b) => C.corner(q, i, P0.x + A.x * a * len + B.x * b * h, P0.y + A.y * a * len + B.y * b * h, P0.z + A.z * a * len + B.z * b * h);
-    p(0, 0, 1); p(1, 1, 1); p(2, 1, -1); p(3, 0, -1);
+    const C = this.C, h = wid / 2, lx = A.x * len, ly = A.y * len, lz = A.z * len, bx = B.x * h, by = B.y * h, bz = B.z * h;
+    C.corner(q, 0, P0.x + bx, P0.y + by, P0.z + bz); C.corner(q, 1, P0.x + lx + bx, P0.y + ly + by, P0.z + lz + bz);
+    C.corner(q, 2, P0.x + lx - bx, P0.y + ly - by, P0.z + lz - bz); C.corner(q, 3, P0.x - bx, P0.y - by, P0.z - bz);
     return cphi;
   }
+  cv(q, i, p) { this.C.corner(q, i, p.x, p.y, p.z); }
   facing(P0, A, E, Up) { const { N, D } = this.v; D.subVectors(E, P0); N.copy(D).addScaledVector(A, -D.dot(A)); if (N.lengthSq() < 1e-10) return 1; N.normalize(); return N.dot(Up); }
   pose(P, E) {
     const v = this.v, C = this.C, s = P.s, { F, U, R } = v;
@@ -536,7 +542,7 @@ export class Hawk {
     const puff = 1 + 0.16 * P.puff, form = P.form;
     const body = this.at.body.set(P.x, P.y, P.z);
     // ---- the body: tail end to neck along F (its folded set is the same cell, a row down: the shader's fold)
-    const BL = 0.26 * s, BW = BL * 160 / 256 * puff * (1 + 0.14 * P.folded);
+    const BL = 0.26 * s, BW = BL * 160 / 256 * puff * (0.9 + 0.04 * P.folded);
     v.P.copy(body).addScaledVector(F, -0.125 * s);
     const cb = this.axisCard(QI.body, v.P, F, BL, BW, E, U);
     C.rects(QI.body, cb >= 0 ? CELLS.dorsO : CELLS.ventO, CELLS.sideO, HW, HH);
@@ -562,16 +568,16 @@ export class Hawk {
     const N = v.N.subVectors(E, H).normalize();
     const Y = v.Y.copy(Uh).addScaledVector(N, -Uh.dot(N)); if (Y.lengthSq() < 1e-8) Y.set(0, 1, 0); Y.normalize();
     const X = v.X.crossVectors(Y, N).normalize();
-    const ca = Fh.dot(N), hside = sm(Math.acos(Math.min(1, Math.abs(ca))) / (Math.PI / 2));
+    const ca = Fh.dot(N), hside = sm(Math.min(1, 1.55 * Math.acos(Math.min(1, Math.abs(ca))) / (Math.PI / 2)));
     const mir = Fh.dot(X) >= 0 ? 1 : -1;
     // (in profile the card turns in its own plane with the head's pitch)
     const fx = Fh.dot(X) * mir, fy = Fh.dot(Y), th = Math.atan2(fy, Math.max(1e-4, fx)) * hside;
     const c3 = Math.cos(th), s3 = Math.sin(th);
     const ex = v.ex.copy(X).multiplyScalar(mir * c3).addScaledVector(Y, s3), ey = v.ey.copy(Y).multiplyScalar(c3).addScaledVector(X, -mir * s3);
     const HS = 0.1 * s * (1 + 0.1 * P.puff), cx = 60 / 128, cyy = 60 / 128;
-    const hp4 = (i, a, b) => C.corner(QI.head, i, H.x + ex.x * (a - cx) * HS + ey.x * (cyy - b) * HS, H.y + ex.y * (a - cx) * HS + ey.y * (cyy - b) * HS, H.z + ex.z * (a - cx) * HS + ey.z * (cyy - b) * HS);
-    hp4(0, 0, 0); hp4(1, 1, 0); hp4(2, 1, 1); hp4(3, 0, 1);
-    C.rects(QI.head, ca >= 0 ? CELLS.headF : CELLS.headB, CELLS.headS, HW, HH, mir < 0, mir < 0);
+    for (let i = 0; i < 4; i++) { const a = i === 1 || i === 2 ? 1 : 0, b = i >= 2 ? 1 : 0, ka = (a - cx) * HS, kb = (cyy - b) * HS; C.corner(QI.head, i, H.x + ex.x * ka + ey.x * kb, H.y + ex.y * ka + ey.y * kb, H.z + ex.z * ka + ey.z * kb); }
+    // (the card's own axis is already turned to the side the bill points, so the sheet is never mirrored again)
+    C.rects(QI.head, ca >= 0 ? CELLS.headF : CELLS.headB, CELLS.headS, HW, HH, false, false);
     C.key(QI.head, hside, 0, 1, form);
     // ---- the legs: hip to foot, the toes forward
     for (let j = 0; j < 2; j++) {
@@ -579,21 +585,20 @@ export class Hawk {
       v.S.copy(body).addScaledVector(F, -0.012 * s).addScaledVector(R, sd * 0.022 * s).addScaledVector(U, -0.03 * s);
       const f = P.feet && P.feet[j];
       let len = 0;
-      if (f && P.legs > 0.001) { v.A.set(f[0] - v.S.x, f[1] - v.S.y, f[2] - v.S.z); len = v.A.length(); }
+      if (f && P.legs > 0.001) { v.A.set(f[0] - v.S.x, f[1] - v.S.y, f[2] - v.S.z); len = Math.min(v.A.length(), 0.1 * s); }
       if (len < 0.01) { v.A.copy(U).negate(); len = 0.05 * s; }
       v.A.normalize();
       this.axisCard(q, v.S, v.A, len * 192 / 158, 0.064 * s, E, F);
       // (the cell runs hip (top) to toes (bottom) on the sheet, along the card; its toes to F)
-      const [x, y, w, h] = CELLS.leg, u0 = x / HW, u1 = (x + w) / HW, vT = 1 - y / HH, vB = 1 - (y + h) / HH, o = q * 8;
-      const vals = [u1, vT, u1, vB, u0, vB, u0, vT];
-      for (let i = 0; i < 8; i++) C.uv[o + i] = C.uvB[o + i] = vals[i];
+      const LC = CELLS.leg, u0 = LC[0] / HW, u1 = (LC[0] + LC[2]) / HW, vT = 1 - LC[1] / HH, vB = 1 - (LC[1] + LC[3]) / HH, o = q * 8;
+      quad8(C.uv, o, u1, vT, u1, vB, u0, vB, u0, vT); quad8(C.uvB, o, u1, vT, u1, vB, u0, vB, u0, vT);
       C.key(q, 0, 0, P.legs, form);
     }
     C.flush();
   }
   wing(P, k, qa, qh, sd) {
-    const v = this.v, C = this.C, s = P.s, { F, U, R } = v, pick = (n) => (P[n + k] != null ? P[n + k] : P[n]);
-    const el = pick('el'), sw = pick('sweep'), bend = pick('bend'), fold = pick('fold'), tw = P.twist;
+    const v = this.v, C = this.C, s = P.s, { F, U, R } = v, right = k === 'R';
+    const el = (right ? P.elR : P.elL) ?? P.el, sw = (right ? P.sweepR : P.sweepL) ?? P.sweep, bend = (right ? P.bendR : P.bendL) ?? P.bend, fold = (right ? P.foldR : P.foldL) ?? P.fold, tw = P.twist;
     const S = v.S.copy(this.at.body).addScaledVector(F, 0.03 * s).addScaledVector(R, sd * 0.028 * s).addScaledVector(U, 0.022 * s);
     // its frame: out along the wing (o), back along the chord (c), up from its upper side (n)
     const csw = Math.cos(sw), ssw = Math.sin(sw);
@@ -605,15 +610,14 @@ export class Hawk {
     if (tw) { const c4 = Math.cos(tw), s4 = Math.sin(tw); v.tmp.copy(c); c.multiplyScalar(c4).addScaledVector(n, -s4); n.multiplyScalar(c4).addScaledVector(v.tmp, s4); }
     const LA = 0.16 * s, CA = 0.13 * s, LH = 0.175 * s, CH = 0.14 * s;
     const W = v.W.copy(S).addScaledVector(o, LA);
-    const set = (q, i, p) => C.corner(q, i, p.x, p.y, p.z);
-    set(qa, 0, S); set(qa, 1, W); set(qa, 2, v.P.copy(W).addScaledVector(c, CA)); set(qa, 3, v.P.copy(S).addScaledVector(c, CA * 0.86));
+    this.cv(qa, 0, S); this.cv(qa, 1, W); this.cv(qa, 2, v.P.copy(W).addScaledVector(c, CA)); this.cv(qa, 3, v.P.copy(S).addScaledVector(c, CA * 0.86));
     // the hand: bent up at the wrist, then folded back
     const cb = Math.cos(bend), sb = Math.sin(bend);
     const oh = v.oh.copy(o).multiplyScalar(cb).addScaledVector(n, sb);
     const cf = Math.cos(fold), sf = Math.sin(fold); v.tmp.copy(oh);
     oh.multiplyScalar(cf).addScaledVector(c, sf);
     const ch = v.ch.copy(c).multiplyScalar(cf).addScaledVector(v.tmp, -sf);
-    set(qh, 0, W); set(qh, 1, v.P.copy(W).addScaledVector(oh, LH)); set(qh, 2, v.P.copy(W).addScaledVector(oh, LH).addScaledVector(ch, CH)); set(qh, 3, v.P.copy(W).addScaledVector(ch, CH));
+    this.cv(qh, 0, W); this.cv(qh, 1, v.P.copy(W).addScaledVector(oh, LH)); this.cv(qh, 2, v.P.copy(W).addScaledVector(oh, LH).addScaledVector(ch, CH)); this.cv(qh, 3, v.P.copy(W).addScaledVector(ch, CH));
     C.rects(qa, CELLS.armT, CELLS.armU, HW, HH); C.rects(qh, CELLS.handT, CELLS.handU, HW, HH);
     C.key(qa, -1, 0, P.wing, P.form); C.key(qh, -1, 0, P.wing, P.form);
   }
@@ -737,10 +741,10 @@ export class Qanat {
   //       index), form (0..1) }; E the eye.
   update(st, E) {
     const L = this.lay, y0 = L.y, np = this.np, P = this.pos, U = this.uv, UB = this.uvB, K = this.k;
-    const [ax, ay, aw, ah] = QCELLS.panelA, [bx] = QCELLS.panelB;
+    const PA = QCELLS.panelA, ax = PA[0], ay = PA[1], aw = PA[2], ah = PA[3], bx = QCELLS.panelB[0];
     // poles: each swings up about its foot, from lying outward on the floor
     for (let j = 0; j < np; j++) {
-      const r = st.rise[j], ang = (1 - r) * Math.PI / 2, [px, pz] = L.poles[j], [nx, nz] = L.out[j];
+      const r = st.rise[j], ang = (1 - r) * Math.PI / 2, px = L.poles[j][0], pz = L.poles[j][1], nx = L.out[j][0], nz = L.out[j][1];
       const up = Math.cos(ang), outk = Math.sin(ang);
       const dx = nx * outk, dy = up, dz = nz * outk;
       const top = this.tops[j].set(px + dx * this.poleH, y0 + dy * this.poleH, pz + dz * this.poleH);
@@ -792,9 +796,8 @@ export class Qanat {
     const P = this.pos, o = b * 3;
     P[o] = B.x - cx; P[o + 1] = B.y - cy; P[o + 2] = B.z - cz; P[o + 3] = B.x + cx; P[o + 4] = B.y + cy; P[o + 5] = B.z + cz;
     P[o + 6] = A.x + cx; P[o + 7] = A.y + cy; P[o + 8] = A.z + cz; P[o + 9] = A.x - cx; P[o + 10] = A.y - cy; P[o + 11] = A.z - cz;
-    const [x, y, ww, hh] = cell, u0 = x / QW, u1 = (x + ww) / QW, vT = 1 - y / QH, vB = 1 - (y + hh) / QH, U = this.uv, UB = this.uvB, K = this.k;
-    const vals = [u0, vT, u1, vT, u1, vB, u0, vB];
-    for (let i = 0; i < 8; i++) U[b * 2 + i] = UB[b * 2 + i] = vals[i];
+    const u0 = cell[0] / QW, u1 = (cell[0] + cell[2]) / QW, vT = 1 - cell[1] / QH, vB = 1 - (cell[1] + cell[3]) / QH, K = this.k;
+    quad8(this.uv, b * 2, u0, vT, u1, vT, u1, vB, u0, vB); quad8(this.uvB, b * 2, u0, vT, u1, vT, u1, vB, u0, vB);
     for (let i = 0; i < 4; i++) { const q = (b + i) * 4; K[q] = 0; K[q + 1] = 0; K[q + 2] = 1; K[q + 3] = form; }
   }
 }

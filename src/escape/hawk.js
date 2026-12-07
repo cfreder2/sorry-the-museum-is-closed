@@ -30,6 +30,8 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const ss = (x, a, b) => sm((x - a) / (b - a));
 const hump = (t, a, b) => (t <= a || t >= b ? 0 : Math.sin(Math.PI * (t - a) / (b - a)));
 // standing: [where its head turns (from its body), how long (s), what else]
+// (a head's turn kept off q: if it would point within 0.8 of q, it turns that far to the side it is on)
+const away = (hy, q, E) => { if (!q) return hy; const to = Math.atan2(q.x - E.x, q.z - E.z), dd = wrap(hy - to); return Math.abs(dd) < 0.8 ? to + (dd >= 0 ? 0.8 : -0.8) : hy; };
 const IDLE = [[0.6, 2.4, ''], [-0.7, 2.0, ''], [0.2, 1.6, 'rouse'], [1.1, 2.2, ''], [-0.3, 2.6, 'down'], [-1.0, 1.8, ''], [0.4, 2.2, '']];
 
 escapeFor(76816, {
@@ -41,6 +43,9 @@ escapeFor(76816, {
   colors: ['#8c8076', '#74685f', '#a89c90', '#dcd3c9', '#4f4440', '#d8a43c', '#c9bfb2'],
   // his fine short strokes, laid the way it goes
   mark: { cell: CELL.dab, w: [0.014, 0.024], long: [1.5, 2.3], turn: 0, jit: 0.5 },
+  // (somewhere it would rather go: the open middle of its room, between the rows of gods along the north and south walls,
+  // so it does not stay long by its own picture, which is a little inside the Nataraja's 4.5 m)
+  where(E, k, g) { const r = k.plan && k.plan.byId && k.plan.byId.G141; if (!r || E.room !== 'G141') return null; return { x: r.x0 + 2.2 + Math.random() * (r.x1 - r.x0 - 4.4), z: 107 + Math.random() * 6 }; },
   parts(E) { const B = E.build || {}; return [{ x: E.x, y: E.y + (B.h || 0.2) + 0.04, z: E.z, r: 0.2, ry: 0.17 }]; },
 
   async build(E, L, { group }) {
@@ -102,11 +107,7 @@ escapeFor(76816, {
     } else B.rung = false;
     // its head: never toward the toy or the eye (it looks well to the other side)
     let hy = B.yaw + want;
-    for (const q of [k.G.vehicle && k.G.vehicle.pos, cam]) {
-      if (!q) continue;
-      const to = Math.atan2(q.x - E.x, q.z - E.z), dd = wrap(hy - to);
-      if (Math.abs(dd) < 0.8) hy = to + (dd >= 0 ? 0.8 : -0.8);
-    }
+    hy = away(hy, k.G.vehicle && k.G.vehicle.pos, E); hy = away(hy, cam, E);
     B.ny += wrap(hy - B.ny) * Math.min(1, dt * 3);
     P.hYaw = lerp(B.ny, B.yaw, f); P.hPitch = cur[2] === 'down' ? -0.45 * e : -0.05;
     P.form = 1;
