@@ -234,15 +234,14 @@ lifeFor(81564, {
     const earGeo = (cK, cL, cD, seg = 18, rows = 22, s = 1) => {
       const pr = earProf(s), fine = []; for (let i = 0; i < pr.length - 1; i++) for (let j = 0; j < 3; j++) fine.push(pr[i].clone().lerp(pr[i + 1], j / 3)); fine.push(pr[pr.length - 1]);
       const g = own(new THREE.LatheGeometry(fine, seg), '#fff');
-      const Rr = rng(seg * 31 + rows);
-      shape.paint(g, (c) => {
-        // (rows of kernels straight down the ear: a row a column of faces, every other a shade apart; each face its own
-        // touch, a few catching the light; the butt and the tip darker)
-        const a = Math.atan2(c.x, c.z), col = Math.floor((a / TAU + 0.5) * seg), kr = Math.floor(c.y / 0.0085), hq = Math.sin(col * 12.9898 + kr * 78.233 + seg) * 43758.5453, r = hq - Math.floor(hq);      // (one touch a kernel, not a face)
-        const base = col % 2 ? cK.clone() : cK.clone().lerp(cD, 0.16);
-        if (r < 0.14) base.lerp(cL, 0.55); else if (r > 0.9) base.lerp(cD, 0.25); else base.lerp(cL, r * 0.2);
-        return base.lerp(cD, c.y > 0.138 || c.y < 0.003 ? 0.45 : 0);
-      });
+      // (by vertex, not by face: rows of kernels straight down the ear and a touch along each, a few catching the
+      // light; the butt and the tip darker. Neighbouring faces share their corners' colours, so it reads as paint, not tiles.)
+      { const P = g.attributes.position, Cc = g.attributes.color, c = new THREE.Vector3();
+        for (let i = 0; i < P.count; i++) { c.fromBufferAttribute(P, i);
+          const a = Math.atan2(c.x, c.z), row = Math.cos(a * seg / 2) * 0.5 + 0.5, kr = 0.5 + 0.5 * Math.cos(c.y / 0.0085 * Math.PI + a * 3), hq = Math.sin(c.x * 917.1 + c.y * 311.7 + c.z * 577.3) * 43758.5453, r = hq - Math.floor(hq);
+          const base = cK.clone().lerp(cD, 0.18 * row).lerp(cL, 0.25 * kr * (1 - row) + (r < 0.15 ? 0.3 : 0));
+          base.lerp(cD, 0.5 * Math.max(clamp01((c.y - 0.128) / 0.02), clamp01((0.012 - c.y) / 0.014)));
+          Cc.setXYZ(i, base.r, base.g, base.b); } }
       return g;
     };
     const gold = earGeo(col('#d8a535', 0.08), col('#f0cc62', 0.06), col('#9a6c1f', 0.08));
@@ -255,7 +254,7 @@ lifeFor(81564, {
       for (let j = 0; j < nL; j++) for (let i = 0; i < nA - 1; i++) { const a = P(i, j), b = P(i + 1, j), c = P(i + 1, j + 1), d = P(i, j + 1); pos.push(...a, ...b, ...c, ...a, ...c, ...d); }
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       own(g, '#fff');
-      shape.paint(g, (c) => { const q = c.y / LEAF.len, vein = 0.5 + 0.5 * Math.sin(Math.atan2(c.x, c.z + LEAF.r) * 26 + k); return c0.clone().lerp(c1, clamp01(0.3 * vein + 0.45 * q + (Rr() - 0.5) * 0.3)); });
+      { const P = g.attributes.position, Cc = g.attributes.color, c = new THREE.Vector3(); for (let i = 0; i < P.count; i++) { c.fromBufferAttribute(P, i); const q = c.y / LEAF.len, vein = 0.5 + 0.5 * Math.sin(Math.atan2(c.x, c.z + LEAF.r) * 26 + k), hq = Math.sin(c.x * 917.1 + c.y * 311.7 + c.z * 577.3 + k) * 43758.5453, r = hq - Math.floor(hq); const k2 = c0.clone().lerp(c1, clamp01(0.3 * vein + 0.45 * q + (r - 0.5) * 0.3)); Cc.setXYZ(i, k2.r, k2.g, k2.b); } }      // (by vertex)
       return g;
     };
     const leafCols = [['#c2b083', '#8f7d55'], ['#cdbd92', '#9c8a60'], ['#b5aa78', '#878056'], ['#c8b98b', '#937f56']].map(([a, b]) => [col(a, 0.08), col(b, 0.08)]);
@@ -358,7 +357,7 @@ lifeFor(81564, {
       t += dur; u = u1; o = o1; hd = h1; key(t, 'stand');
     };
     const peck = d => { const t1 = t + d; let tt = t; while (tt < t1 - 0.2) { key(tt, 'peck'); tt += 0.55 + R() * 0.6; if (tt < t1 - 0.25) { key(tt, R() < 0.3 ? 'scratch' : 'stand'); tt += 0.18 + R() * 0.15; } } key(t1, 'stand'); stay(d); };
-    const scratch = () => { key(t, 'scratch'); key(t + 0.22, 'stand'); key(t + 0.4, 'scratch'); key(t + 0.62, 'stand'); stay(0.8); const back = 0.07, bu = u - Math.cos(hd) * back, bo = o - Math.sin(hd) * back; segs.push({ t0: t, t1: t + 0.3, kind: 'walk', u0: u, o0: o, u1: bu, o1: bo, h0: hd, h1: hd }); key(t, 'walkA'); key(t + 0.15, 'walkB'); t += 0.3; u = bu; o = bo; key(t, 'peck'); key(t + 0.5, 'stand'); stay(0.7); };
+    const scratch = () => { key(t, 'scratch'); key(t + 0.22, 'stand'); key(t + 0.4, 'scratch'); key(t + 0.62, 'stand'); stay(0.8); const back = 0.07, bu = Math.max(zone[0], Math.min(zone[1], u - Math.cos(hd) * back)), bo = Math.max(zone[2], Math.min(zone[3], o - Math.sin(hd) * back)); segs.push({ t0: t, t1: t + 0.3, kind: 'walk', u0: u, o0: o, u1: bu, o1: bo, h0: hd, h1: hd }); key(t, 'walkA'); key(t + 0.15, 'walkB'); t += 0.3; u = bu; o = bo; key(t, 'peck'); key(t + 0.5, 'stand'); stay(0.7); };
     const inZone = () => [zone[0] + R() * (zone[1] - zone[0]), zone[2] + R() * (zone[3] - zone[2])];
     // out from the wall, painted in standing, to its first place
     key(0, 'stand'); stay(h.tin + 0.75);
@@ -410,7 +409,7 @@ lifeFor(81564, {
   // lying, to upright, to thrown. Into the rig: the ear, and its four leaves (closed on it, peeling, falling, lying).
   earPose(e, s, calm, m) {
     const S = this.s, E = this.E[e], W = this.W, isRed = e === RED, D = isRed ? RED_D : GOLD_D, q = S.q, spinK = calm ? 0.5 : 1;
-    const hov = W(HOVER.u + (e % 3 - 1) * 0.05, HOVER.out, isRed ? 0.42 : HOVER.y, S.v3 || (S.v3 = V3())), heap = W(E.u, E.o, E.y, S.v4 || (S.v4 = V3()));
+    const hov = W(HOVER.u + (e % 3 - 1) * 0.05, HOVER.out, isRed ? 0.34 : HOVER.y, S.v3 || (S.v3 = V3())), heap = W(E.u, E.o, E.y, S.v4 || (S.v4 = V3()));
     const lyingQ = q2 => q2.setFromEuler(S.e.set(Math.PI / 2, E.yaw, E.roll, 'YXZ'));
     const upQ = (q2, yaw, tilt = 0, roll = 0) => q2.setFromEuler(S.e.set(tilt, yaw, roll, 'YXZ'));
     let px, py, pz;
@@ -449,10 +448,10 @@ lifeFor(81564, {
     rig.show(I.ears[e], true); rig.mat(I.ears[e], m);
     // the leaves: closed round it, then splitting and peeling back one after another, then each coming away and
     // fluttering down to lie in the husks round the heap
-    const pe0 = D[0] - 0.04, pe1 = D[1], PHI = isRed ? 2.75 : 2.3;      // (peeled right back: they hang from the butt, as husks do)
+    const pe0 = D[0] - 0.04, pe1 = D[1], PHI = isRed ? 1.7 : 2.3;      // (peeled right back: they hang from the butt, as husks do)
     for (let j = 0; j < 4; j++) {
       const li = I.leaves[e][j], F = E.fall[j], open = s <= pe0 ? 0 : ease.out(clamp01((s - pe0 - j * 0.06) / (pe1 - pe0 - 0.2)));
-      const td = pe1 - 0.16 + F.d, drop = s - td;      // (when it comes away, and how long since)
+      const td = isRed ? pe0 + 0.24 + j * 0.08 + F.d * 0.4 : pe1 - 0.16 + F.d, drop = s - td;      // (when it comes away, and how long since: the red one's fall as they open, never hanging under it)
       rig.show(li, true);
       if (drop <= 0) { rig.mat(li, this.leafOn(m, j, PHI * open + 0.04 * open * (1 - open) * Math.sin(s * 23 + j), S.m3)); continue; }
       // where it came away: as it was then (worked out again for that moment, so any time can be posed)

@@ -51,7 +51,7 @@ const COCK = {
   peck: { body: [2, 72, 60, 42, -0.24], sickle: [[-42, 108], [-56, 152], [-78, 172], [-98, 162], [-108, 130]], tw: 30, neck: [[36, 80], [60, 50], [76, 26]], nw: 40, head: [83, 18, 13], legs: [[6, 48, 2, 0], [18, 48, 20, 0]] },
   scratch: { body: [-2, 80, 60, 42, 0.06], sickle: [[-44, 104], [-64, 148], [-88, 164], [-104, 146], [-108, 112]], tw: 30, neck: [[32, 98], [52, 96], [65, 83]], nw: 41, head: [70, 76, 13], legs: [[4, 48, -32, 11], [16, 48, 16, 0]] },
   alert: { body: [-6, 88, 58, 43, 0.44], sickle: [[-44, 108], [-60, 152], [-80, 172], [-98, 158], [-106, 126]], tw: 30, neck: [[20, 116], [30, 154], [36, 182]], nw: 52, head: [38, 188, 14], legs: [[2, 50, -2, 0], [16, 50, 20, 0]] },
-  back: { egg: [0, 78, 54, 46], mass: [6, 136, 30, 42], cockFan: true, head: [40, 150, 12], legs: [[-13, 40, -15, 0], [13, 40, 15, 0]] },
+  back: { egg: [0, 78, 54, 46], mass: [6, 136, 30, 42], cockFan: true, head: [4, 182, 12], legs: [[-13, 40, -15, 0], [13, 40, 15, 0]] },
   front: { egg: [0, 78, 48, 44], mass: [-4, 122, 38, 20], neck: [[0, 108], [0, 140], [0, 160]], nw: 46, head: [0, 172, 14], legs: [[-13, 40, -15, 0], [13, 40, 15, 0]] },
 };
 // His colours for each, as he mixed them (the work's own palette pulls them a little closer to the picture's).
@@ -229,7 +229,10 @@ function* drawBird(g, lay, kind, pose, c, R) {
   {
     const [hx, hy, hr] = P.head, cs = cock ? 1.6 : 1;
     if (pose === 'back') {
-      l.fillStyle = COMB; l.globalAlpha = 0.8; l.beginPath(); l.ellipse(X(hx + hr * 0.4), Y(hy - hr * 0.2), 3.4 * cs, 4.4 * cs, 0.5, 0, TAU); l.fill(); l.globalAlpha = 1;
+      // (a hen's head is down at the side, the comb's red low beside her; the cock's is up over his back, the comb on top of it)
+      l.fillStyle = COMB; l.globalAlpha = 0.8; l.beginPath();
+      if (cock) l.ellipse(X(hx), Y(hy + hr * 0.85), 2.4 * cs, 5 * cs, 0, 0, TAU); else l.ellipse(X(hx + hr * 0.4), Y(hy - hr * 0.2), 3.4 * cs, 4.4 * cs, 0.5, 0, TAU);
+      l.fill(); l.globalAlpha = 1;
     } else if (pose === 'front') {
       l.fillStyle = COMB; l.beginPath(); l.ellipse(X(hx), Y(hy + hr + 2 * cs), 2.8 * cs, 6 * cs, 0, 0, TAU); l.fill();
       l.fillStyle = COMB_L; l.globalAlpha = 0.5; l.beginPath(); l.ellipse(X(hx) - 1, Y(hy + hr + 4 * cs), 1.3 * cs, 2.8 * cs, 0, 0, TAU); l.fill(); l.globalAlpha = 1;
