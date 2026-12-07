@@ -29,7 +29,7 @@ export const HUE = {
   lit: '#fff8ea', shade: '#9ea6cc', hollow: '#8691bd', refl: '#c9cee2', under: '#3f4f6e',
   rock: '#8d879d', rockDark: '#5f5a70',
   pool: '#8db0ae', run: '#2a6460', deep: '#163a3a', brown: '#4f3f40',
-  ice: '#a9d6cd', iceDeep: '#3f8580',
+  ice: '#8ea7a4', iceDeep: '#35524f',
   water: [['#2f6c68', 4], ['#3a7f79', 3.5], ['#4d918b', 2.4], ['#6aa7a0', 1.6], ['#85b8b0', 1.0], ['#22504f', 2.2], ['#1c4342', 1.0], ['#5b4a45', 0.5], ['#4a6f8a', 0.6], ['#b2d6cf', 0.45], ['#e2efe9', 0.22]],
   waterBase: '#2f6a66',
   leaf: ['#e1673a', '#ec8150', '#cd5330', '#f29b6a', '#d55c2e', '#e8743f'],
@@ -90,37 +90,53 @@ export function* snowSheet({ size = 512, seed = 72801, near = h => h } = {}) {
     colors: HUE.snow.map(([c, w]) => [near(c), w]), angle: (x, y, r) => (r() - 0.5) * 1.3 + (r() < 0.2 ? Math.PI / 2 : 0) });
 }
 // his open water: long level strokes, dragged; a few flecks
-export function* waterSheet({ size = 512, seed = 72802, near = h => h } = {}) {
+// (round: shorter, broader strokes, for a small patch of it whose edge breaks up stroke by stroke: the long ones made a
+// star of its edge)
+export function* waterSheet({ size = 512, seed = 72802, near = h => h, round = false } = {}) {
   const k = size / 512;
-  return yield* sheetJob({ size, seed, n: Math.round(1100 * k * k), len: [30 * k, 96 * k], width: [7 * k, 17 * k], bend: 0.25, lift: 0.2, base: near(HUE.waterBase),
+  return yield* sheetJob({ size, seed, n: Math.round((round ? 1500 : 1100) * k * k), len: round ? [16 * k, 36 * k] : [30 * k, 96 * k], width: round ? [10 * k, 20 * k] : [7 * k, 17 * k], bend: 0.25, lift: 0.2, base: near(HUE.waterBase),
     colors: HUE.water.map(([c, w]) => [near(c), w]), angle: (x, y, r) => (r() - 0.5) * 0.22 });
 }
 
 // ---------------------------------------------------------------- the floe
-// Its outline: lobed, longer one way than the other (a pan broken off a shelf, its edges his sinuous curves).
+// Its outline: lobed, longer one way than the other, its edge broken small (his sinuous curves, chipped), and one side
+// straight and cracked: the side it broke off the shelf by (local -x, the back). out(a) -> radius; out.ph (six phases)
+// and out.cut (where the straight side is) are there for a shader that draws the same outline.
 export function floeOutline(seed = 72801, rx = 0.15, rz = 0.12) {
-  const R = rng(seed), ph = [R() * TAU, R() * TAU, R() * TAU, R() * TAU];
-  return a => {
-    const e = 1 + 0.09 * Math.sin(2 * a + ph[0]) + 0.06 * Math.sin(3 * a + ph[1]) + 0.035 * Math.sin(5 * a + ph[2]) + 0.02 * Math.sin(7 * a + ph[3]);
+  const R = rng(seed), ph = [R() * TAU, R() * TAU, R() * TAU, R() * TAU, R() * TAU, R() * TAU], cut = 0.8 * rx;
+  const out = a => {
+    const e = 1 + 0.09 * Math.sin(2 * a + ph[0]) + 0.06 * Math.sin(3 * a + ph[1]) + 0.035 * Math.sin(5 * a + ph[2]) + 0.02 * Math.sin(7 * a + ph[3]) + 0.026 * Math.sin(11 * a + ph[4]) + 0.016 * Math.sin(17 * a + ph[5]);
     const c = Math.cos(a), s = Math.sin(a);
-    return e / Math.hypot(c / rx, s / rz);
+    let r = e / Math.hypot(c / rx, s / rz);
+    if (c < -0.05) r = Math.min(r, cut * (1 + 0.012 * Math.sin(29 * a)) / -c);
+    return r;
   };
+  out.ph = ph; out.cut = cut;
+  return out;
 }
-// The pan: its top a cushion of snow (highest a little off its middle, as snow lies), its rim rounded over, then a band
-// of ice down into the water and a little below it. aSide: 0 snow, 1 ice; aL: where on the floe (for the strokes).
-export function floeGeometry({ rx = 0.15, rz = 0.12, cap = 0.04, rim = 0.03, under = 0.022, seed = 72801, rings = 9, segs = 52 } = {}) {
-  const out = floeOutline(seed, rx, rz), R = rng(seed + 3), bump = [R() * TAU, R() * TAU, R() * TAU];
-  const P = [], S = [], Lc = [], I = [];
-  // (snow lies in a cushion, a little humped and lumpy, higher towards one end; its edge rounded over the ice)
-  const top = (f, a) => rim + cap * Math.pow(Math.max(0, 1 - f * f), 0.55) * (1 + 0.2 * Math.sin(3 * a + bump[0]) * f + 0.12 * Math.sin(5 * a + bump[1]) * f + 0.18 * Math.cos(a - bump[2]) * f * (1 - f) * 2) + 0.008 * (1 - f) * Math.cos(a - 0.6);
-  // rows: the cushion of snow from the middle out (to SNOW of the way), a bare rim of ice round it, then the ice's
-  // rounded edge, the waterline and under it
-  const SNOW = 0.84, rows = [];
-  for (let i = 0; i <= rings; i++) rows.push({ f: SNOW * i / rings, y: null, side: 0, g: i / rings });
-  rows.push({ f: 0.9, y: rim + 0.003, side: 0.85 }, { f: 0.985, y: rim * 0.92, side: 1 }, { f: 1.004, y: rim * 0.62, side: 1 }, { f: 1.0, y: rim * 0.25, side: 1 }, { f: 0.985, y: 0.0, side: 1 }, { f: 0.95, y: -under, side: 1 });
+// The pan: a slab of shelf ice, flat and uneven on top, with a thin crust of snow lying on it in drifts and hollows
+// (highest at one end, a dip near the other); round most of its edge the snow comes to the edge, and in places it stops
+// short and a ledge of grey ice shows. Its sides go straight down, cut sharp: no rounded rim. aSide: 0 snow, 1 ice; aL:
+// where on the floe (for the strokes).
+export function floeGeometry({ rx = 0.15, rz = 0.12, cap = 0.02, rim = 0.022, under = 0.02, seed = 72801, rings = 9, segs = 64 } = {}) {
+  const out = floeOutline(seed, rx, rz), R = rng(seed + 3), q = Array.from({ length: 8 }, () => R() * TAU);
+  const P = [], S = [], Lc = [], I = [], N = [];
+  // (how far out the snow comes, by the way round: mostly to the edge, short of it in two or three places)
+  const snowTo = a => Math.min(0.975, 0.82 + 0.2 * Math.max(0, 0.35 + 0.65 * Math.sin(2 * a + q[0]) * Math.sin(3 * a + q[1])) + (Math.cos(a) < -0.6 ? 0.1 : 0));
+  // (the top: drifts and hollows, a little higher at one end, never a dome)
+  const top = (g, a, x, z) => rim + cap * Math.pow(Math.max(0, 1 - g * g), 0.3) * Math.max(0.25, 0.7 + 0.3 * Math.sin(x * 29 + q[2]) * Math.sin(z * 33 + q[3]) + 0.25 * Math.sin(x * 61 + z * 17 + q[4]) + 0.25 * Math.cos(a - q[5]) * g);
+  const rows = [];
+  for (let i = 0; i <= rings; i++) rows.push({ k: 'snow', g: i / rings });
+  rows.push({ k: 'ledge' }, { k: 'edge' }, { k: 'face' }, { k: 'water' }, { k: 'under' });
   for (const row of rows) for (let j = 0; j < segs; j++) {
-    const a = j / segs * TAU, r = out(a) * row.f, x = Math.cos(a) * r, z = Math.sin(a) * r;
-    P.push(x, row.y == null ? top(row.g, a) : row.y, z); S.push(row.side); Lc.push(x, z);
+    const a = j / segs * TAU, ro = out(a), st = snowTo(a), ca = Math.cos(a), sa = Math.sin(a);
+    let f, y, side, nx = 0, ny = 1, nz = 0;
+    if (row.k === 'snow') { f = st * row.g; const x = ca * ro * f, z = sa * ro * f; y = top(row.g, a, x, z); side = 0; nx = NaN; }
+    else if (row.k === 'ledge') { f = 0.985; y = rim + 0.002; side = st > 0.96 ? 0.1 : 0.9; nx = NaN; }
+    else if (row.k === 'edge') { f = 1.0; y = rim; side = st > 0.96 ? 0.25 : 1; nx = NaN; }
+    else { f = row.k === 'under' ? 0.95 : 1.0; y = row.k === 'face' ? rim * 0.9 : row.k === 'water' ? 0 : -under; side = 1; nx = ca; ny = 0; nz = sa; }
+    const r = ro * f, x = ca * r, z = sa * r;
+    P.push(x, y, z); S.push(side); Lc.push(x, z); N.push(nx, ny, nz);
   }
   for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < segs; j++) {
     const a = i * segs + j, b = i * segs + (j + 1) % segs, c = (i + 1) * segs + j, d = (i + 1) * segs + (j + 1) % segs;
@@ -133,6 +149,8 @@ export function floeGeometry({ rx = 0.15, rz = 0.12, cap = 0.04, rim = 0.03, und
   g.setAttribute('aSide', new THREE.Float32BufferAttribute(S, 1));
   g.setAttribute('aL', new THREE.Float32BufferAttribute(Lc, 2));
   g.setIndex(I); g.computeVertexNormals();
+  // (the sides face straight out, so the edge is cut sharp, not rounded over: shading, not shape, was the float's)
+  const n = g.attributes.normal; for (let i = 0; i < n.count; i++) if (!Number.isNaN(N[i * 3])) n.setXYZ(i, N[i * 3], N[i * 3 + 1], N[i * 3 + 2]);
   g.userData.outline = out;
   return g;
 }
@@ -161,11 +179,12 @@ varying float vSide; varying vec2 vL; varying vec3 vWN; varying float vY;`)
   // (his strokes break the edge between light and shade, as on the banks)
   float k = smoothstep(0.02, 0.82, lam + (s.a - 0.62) * 0.42);
   vec3 snow = s.rgb * mix(cShade, cLit, k);
-  // (the rim, turned over towards the water, goes cold)
-  snow = mix(snow, snow * cShade, 0.35 * smoothstep(0.55, 0.1, n.y));
-  // the band of ice: pale green at the top, deeper down to the water, with a sheen where it faces the light
-  float dn = clamp(-vY / 0.022, 0.0, 1.0);
-  vec3 ice = mix(cIce, cIceDeep, smoothstep(0.024, -0.004, vY)) * (0.72 + 0.3 * s.r) * mix(0.72, 1.0, k) + vec3(0.07) * smoothstep(0.5, 0.85, lam) * (1.0 - dn);
+  // (a few of his lavender shade strokes laid across it, and colder where it dips)
+  float lav = smoothstep(0.5, 0.85, sin(dot(vL, vec2(21.0, 8.0)) + s.a * 3.4 + 1.3)) * smoothstep(0.45, 0.8, s.a);
+  snow = mix(snow, snow * cShade * 0.93, 0.55 * lav);
+  snow = mix(snow, snow * cShade, 0.3 * smoothstep(0.03, 0.022, vY) * step(vSide, 0.5));
+  // the ice: grey and dark, greener only low down at the water; no sheen
+  vec3 ice = mix(cIce, cIceDeep, smoothstep(0.02, -0.004, vY)) * (0.74 + 0.28 * s.r) * mix(0.7, 1.0, k);
   vec3 c = mix(snow, ice, smoothstep(0.15, 0.6, vSide) * uIce);
   // a lamp on it: warm, and a little brighter (src/escape/icefloe.js)
   c *= uDim; c = mix(c, c * vec3(1.18, 1.06, 0.9), uWarm);

@@ -25,7 +25,7 @@
 // And the toy can play with it. Stop looking and it all stays while the toy is near: drive into the water and the floe
 // is shoved along (never solid), bumps off the banks and the stones, and the current takes it back to its eddy.
 //
-// What gets out: the floe itself (src/escape/icefloe.js), a pan of his ice with its cushion of snow on a patch of the
+// What gets out: the floe itself (src/escape/icefloe.js), a pan of his ice with its crust of snow on a patch of the
 // brook's open water, sliding over the gallery floors, turning as it goes. While it is out the show plays without it:
 // the bay it lay in is open water, and nothing creaks.
 //
@@ -86,16 +86,37 @@ const openD = (u, o) => {
 };
 // The snow-capped stones standing in it: [u, o, r, h]. The one the floe knocks against, KNOCK, is put where the floe's
 // edge passes (below, once the floe's way is known).
-const PILLOWS = [[0.3, 0.29, 0.085, 0.075], [-0.06, 0.72, 0.06, 0.06], [-0.8, 0.9, 0.07, 0.06], [-0.15, 1.21, 0.062, 0.052], [0.44, 0.52, 0.055, 0.045],
-  [0.15, 0.69, 0.045, 0.04], [-0.64, 1.33, 0.048, 0.042], [-0.63, 0.66, 0.045, 0.04], [0.06, 1.0, 0.042, 0.036], [-0.86, 1.14, 0.04, 0.035]];
+const PILLOWS = [[0.3, 0.29, 0.085, 0.05], [-0.06, 0.72, 0.06, 0.045], [-0.8, 0.9, 0.075, 0.045], [-0.15, 1.21, 0.045, 0.03], [0.44, 0.52, 0.04, 0.028],
+  [0.15, 0.69, 0.03, 0.022], [-0.64, 1.33, 0.058, 0.04], [-0.63, 0.66, 0.034, 0.026], [0.06, 1.0, 0.048, 0.032], [-0.86, 1.14, 0.028, 0.02]];
 const KNOCK = 1;
 // (the distance to the nearest; which one it is, in PD.i: nothing made for the answer, it is asked every frame in play)
 const PD = { i: -1 };
-const pillowD = (u, o) => { let d = 9, i = -1; for (let k = 0; k < PILLOWS.length; k++) { const p = PILLOWS[k], q = Math.hypot((u - p[0]) / 1.15, o - p[1]) - p[2]; if (q < d) { d = q; i = k; } } PD.i = i; return d; };
+// (each stone's outline broken, not round: a radius that wanders with the way round)
+const pillowD = (u, o) => { let d = 9, i = -1; for (let k = 0; k < PILLOWS.length; k++) { const p = PILLOWS[k], du = (u - p[0]) / 1.15, dO = o - p[1], th = Math.atan2(dO, du), q = Math.hypot(du, dO) - p[2] * (1 + 0.18 * Math.sin(3 * th + k * 1.7) + 0.1 * Math.sin(5 * th + k * 3.1) + 0.05 * Math.sin(9 * th + k)); if (q < d) { d = q; i = k; } } PD.i = i; return d; };
 // how far into the water (u, o) is (negative) or onto a bank or a stone (positive)
 const landD = (u, o) => Math.max(Math.min(openD(u, o), bayD(u, o)), -pillowD(u, o));
 // Rocks in the banks: the ledge either side of the fall at the wall, and a few on the banks: [u, o, r, h]
-const ROCKS = [[-0.12, 0.06, 0.14, 0.13], [0.38, 0.08, 0.15, 0.15], [0.68, 0.3, 0.1, 0.09], [-0.82, 0.42, 0.12, 0.08], [0.52, 0.9, 0.08, 0.05]];
+// [u, o, r, h, turn]: of every size, the two by the fall the biggest
+const ROCKS = [[-0.12, 0.05, 0.17, 0.12, 0.4], [0.38, 0.07, 0.13, 0.1, 1.9], [0.25, 0.02, 0.06, 0.05, 2.7], [0.68, 0.3, 0.08, 0.055, 1.1], [-0.82, 0.42, 0.13, 0.075, 2.2],
+  [-0.45, 0.1, 0.07, 0.045, 0.7], [0.52, 0.9, 0.05, 0.03, 3.1], [0.84, 0.66, 0.06, 0.04, 0.3]];
+// A rock as he has them: a dark, broken mass, not a dome. Its outline wanders; its sides rise steeply; its top is cut by
+// two tilted planes (the broken faces, a ridge where they meet) and lumpy; it stands half buried in the snow round it.
+// Its height at (u, o), and how far in it is (0 outside, 1 well inside), into RK.
+const RK = { h: 0, k: 0 };
+function rockAt(u, o) {
+  RK.h = 0; RK.k = 0;
+  for (const r of ROCKS) {
+    const du = u - r[0], dO = o - r[1]; if (Math.abs(du) > r[2] * 1.4 || Math.abs(dO) > r[2] * 1.4) continue;
+    const c = Math.cos(r[4]), s = Math.sin(r[4]), x = (du * c - dO * s) / r[2], z = (du * s + dO * c) / (r[2] * 0.8), th = Math.atan2(z, x);
+    const q = Math.hypot(x, z) / (1 + 0.22 * Math.sin(3 * th + r[4] * 2) + 0.12 * Math.sin(5 * th + r[4] * 3) + 0.06 * Math.sin(9 * th + r[4]));
+    if (q >= 1) continue;
+    const wall = sm(1 - q, 0, 0.3);
+    const cut = Math.min(1.25 - 0.55 * (x * 0.8 + z * 0.6), 1.15 - 0.5 * (-x * 0.7 + z * 0.7), 1.0);
+    const hh = r[3] * wall * cut * (0.88 + 0.24 * (fbm(u * 21 + r[4], o * 21) - 0.5));
+    if (hh > RK.h) { RK.h = hh; RK.k = sm(1 - q, 0, 0.2); }
+  }
+  return RK;
+}
 // The edge of it all: lobed, squarish at the wall, out to 1.65 m; it breaks up stroke by stroke.
 const edgeE = (u, o) => {
   const q = Math.pow(Math.pow(Math.abs(u) / 1.13, 3.4) + Math.pow(Math.abs(o - 0.66) / 0.85, 3.4), 1 / 3.4), a = Math.atan2(o - 0.66, u);
@@ -136,19 +157,20 @@ function ground(u, o, g) {
   // the banks: low at the shelf, heaped higher to the sides and back (his hillsides), low at the front (the toy sees in)
   const side = sm(Math.abs(u), 0.45, 1.1), back = 1 - sm(o, 0.1, 0.6), front = sm(o, 1.0, 1.5);
   const big = 0.045 + 0.075 * side + 0.035 * back - 0.03 * front;
-  let rock = 0, rh = 0;
-  // (a boulder: a rounded dome with steep sides, lumpy; the snow lies on its top and its sides show)
-  for (const r of ROCKS) { const q = Math.hypot((u - r[0]) / r[2], (o - r[1]) / (r[2] * 0.8)) * (1 + 0.12 * (fbm(u * 9 + r[0] * 7, o * 9) - 0.5)); if (q >= 1) continue; const m = Math.pow(1 - Math.pow(q, 2.4), 0.45); if (m * r[3] > rh) { rh = m * r[3]; rock = Math.max(rock, sm(q, 0.25, 0.75)); } }
-  let h;
+  let rock = 0, h;
   if (d < 0) h = wl;
   else {
     const dl = Math.max(dw, 0), lip = 0.026 * sm(dl, 0, 0.032);
-    h = wl + lip + big * sm(dl, 0.03, 0.42) + rh * sm(dl, 0.0, 0.08) + 0.014 * (fbm(u * 4.3 + 1, o * 4.3 + 7) - 0.5) * sm(dl, 0.03, 0.2);
+    h = wl + lip + big * sm(dl, 0.03, 0.42) + 0.014 * (fbm(u * 4.3 + 1, o * 4.3 + 7) - 0.5) * sm(dl, 0.03, 0.2);
+    // a rock, half buried: it rises out of the snow from half the bank's height, and the snow lies round its foot
+    const R = rockAt(u, o), rh = R.h * sm(dl, 0.0, 0.06);
+    if (rh > 0) { const hr = wl + (h - wl) * 0.5 + rh; if (hr > h) { h = hr; rock = R.k; } }
   }
   if (pd < 0) {
-    // a stone: steep where it meets the water, its cap of snow rounded over the top (at a bank's edge, it stands out of it)
-    const p = PILLOWS[pi], q = clamp01(-pd / p[2]), ph = wl + p[3] * Math.pow(Math.sin(q * Math.PI / 2), 0.4);
-    if (ph > h) { h = ph; rock = Math.max(rock, 1 - sm(q, 0.12, 0.4)); }
+    // a stone in the water: a sheer dark side out of the water, a broken top, snow lying on it in a lumpy cap
+    const p = PILLOWS[pi], q = clamp01(-pd / p[2]);
+    const ph = wl + p[3] * sm(q, 0, 0.2) * (0.6 + 0.4 * sm(q, 0.15, 0.7)) * (0.85 + 0.3 * (fbm(u * 25 + pi, o * 25) - 0.5));
+    if (ph > h) { h = ph; rock = Math.max(rock, 1 - sm(q, 0.1, 0.38)); }
   }
   h *= sm(e, 0.02, 0.26);
   g.d = d; g.h = Math.max(0.002, h); g.wl = wl; g.e = e; g.rock = rock;
@@ -162,13 +184,19 @@ function ground(u, o, g) {
 const T_SNOW = [0.05, 1.5], T_OPEN = [0.85, 2.2], T_CREAK = [2.3, 2.95, 3.35], T_GO = 3.55, T_EDDY = 7.7, CALL = 8.7;
 // The floe's way from the bay, out over the pool, down the run past the stone, to the top of the near pool's eddy.
 const ER = 0.065, EW = 0.42;      // the eddy's round (m) and how fast the floe goes round it (rad/s)
-const PATH = [[FLOE.u, FLOE.o], [-0.38, 0.45], [-0.27, 0.47], [-0.17, 0.53], [-0.23, 0.64], [-0.31, 0.75], [-0.38, 0.85], [P2[0], P2[1] - ER]];
+// (it begins where the creaking left it, eased out from the bank; and its last stretch runs along the wall, +u, the way the
+// eddy turns at the top of its round, so it goes on round without a stop or a turn)
+const CREAK_OUT = [0.016, 0.012];
+const PATH = [[FLOE.u + CREAK_OUT[0], FLOE.o + CREAK_OUT[1]], [-0.39, 0.465], [-0.27, 0.48], [-0.17, 0.53], [-0.23, 0.64], [-0.31, 0.75], [-0.4, 0.86], [-0.52, 0.955], [P2[0], P2[1] - ER]];
 const WAY = flight(PATH.map(([u, o]) => new THREE.Vector3(u, 0, o)), { closed: false, tension: 0.5 });
 // how far down its way at x (0..1 of the time from letting go to the eddy): slow to start, with the current, and still
 // moving a little as it comes into the eddy
 const wayAt = x => { x = clamp01(x); return x * x * (3 - 2 * x) * 0.55 + 0.45 * (1 - Math.pow(1 - x, 2)) * x; };
 const SPIN0 = 0.24, SPIN_E = 0.18, KICK = -0.62;
-const yawBefore = tau => FLOE.yaw + 0.007 + SPIN0 * (tau - (1 - Math.exp(-1.5 * tau)) / 1.5);
+// its speed as it comes to the eddy (wayAt's slope at 1 is 0.45), as a turn round the eddy (rad/s)
+const W_IN = 0.45 * WAY.length / (T_EDDY - T_GO) / ER;
+// (it turns only once it is clear of its notch: a corner swung round sooner went into the bank)
+const yawBefore = tau => FLOE.yaw + SPIN0 * (tau - (1 - Math.exp(-0.6 * tau)) / 0.6);
 const KNOCK_AT = [0, 0];
 // The stone it knocks: where its way comes nearest the stone's place, the stone is set against the floe's edge (so it
 // touches, and does not go through). And when.
@@ -253,11 +281,11 @@ lifeFor(72801, {
       this.floeAt(t, false, P); const c = Math.cos(P.yaw), s = Math.sin(P.yaw);
       for (let k = 0; k < 32; k++) { const a = k / 32 * TAU, r = OUT(a), x = Math.cos(a) * r, z = Math.sin(a) * r, u = P.u + x * c + z * s, o = P.o - x * s + z * c;
         const w = Math.min(openD(u, o), bayD(u, o)); let pd = 9; PILLOWS.forEach((p, i) => { if (i !== KNOCK || Math.abs(t - T_KNOCK) > 0.4) pd = Math.min(pd, Math.hypot((u - p[0]) / 1.15, o - p[1]) - p[2]); });
-        const land = Math.max(w, -pd); if (t > T_GO + 0.25) out.push([t, land]); }
+        const land = Math.max(w, -pd); if (t > T_GO + 0.25) out.push([t, land, +u.toFixed(3), +o.toFixed(3), +a.toFixed(2), +w.toFixed(3), +pd.toFixed(3)]); }
     }
-    for (const [t, land] of out) if (land > -worst && t < T_EDDY) { worst = -land; wt = t; }
+    let wp = null; for (const q of out) if (q[1] > -worst && q[0] < T_EDDY) { worst = -q[1]; wt = q[0]; wp = q; }
     let w2 = 9, t2 = 0; for (const [t, land] of out) if (land > -w2 && t >= T_EDDY) { w2 = -land; t2 = t; }
-    return { t: T_KNOCK, at: PILLOWS[KNOCK].slice(), way: +worst.toFixed(3), wayT: +wt.toFixed(2), eddy: +w2.toFixed(3), eddyT: +t2.toFixed(2) };
+    return { t: T_KNOCK, at: PILLOWS[KNOCK].slice(), way: +worst.toFixed(3), wayT: +wt.toFixed(2), wp, eddy: +w2.toFixed(3), eddyT: +t2.toFixed(2) };
   },
 
   *make(L) {
@@ -281,7 +309,7 @@ lifeFor(72801, {
     yield* this.buildGround(L, col, lightW);
     // ---- the floe: his ice, the bay's pan
     {
-      const g = floeGeometry({ rx: FLOE.rx, rz: FLOE.rz, seed: FLOE.seed, segs: LOWMEM ? 36 : 52, rings: LOWMEM ? 6 : 9 });
+      const g = floeGeometry({ rx: FLOE.rx, rz: FLOE.rz, seed: FLOE.seed, segs: LOWMEM ? 44 : 64, rings: LOWMEM ? 6 : 9 });
       const m = this.floeMat = floeMaterial({ tSnow, light: lightW, expose: EXPOSE, near: h => css(h) });
       const mesh = this.floe = new THREE.Mesh(g, m); mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 6;
       L.add(mesh);
@@ -325,12 +353,12 @@ lifeFor(72801, {
     geo.setIndex(idx); yield; geo.computeVertexNormals(); yield;
     // (which way is up the slope does not change as the banks rise, so the normals are those of the full height)
     const C = h => new THREE.Color().copy(col(h, 0.1));
-    const ph = (() => { const R = rng(FLOE.seed); return [R() * TAU, R() * TAU, R() * TAU, R() * TAU]; })();
+    const ph = OUT.ph;
     const u = this.gu = {
       tSnow: { value: this.tSnow }, tWater: { value: this.tWater }, uLight: { value: lightW }, uExpose: { value: EXPOSE },
       uGrow: { value: 0 }, uOpen: { value: 0 }, uT: { value: 0 }, uCrack: { value: 0 }, uFloe: { value: new THREE.Vector4(FLOE.u, FLOE.o, FLOE.yaw, 0) },
       uRing: { value: [new THREE.Vector4(0, 0, 9, 0), new THREE.Vector4(0, 0, 9, 0)] },
-      uBay: { value: new THREE.Vector4(FLOE.u, FLOE.o, FLOE.yaw, 0) }, uBayR: { value: new THREE.Vector2(FLOE.rx, FLOE.rz) }, uBayPh: { value: new THREE.Vector4(...ph) },
+      uBay: { value: new THREE.Vector4(FLOE.u, FLOE.o, FLOE.yaw, 0) }, uBayR: { value: new THREE.Vector2(FLOE.rx, FLOE.rz) }, uBayPh: { value: new THREE.Vector4(ph[0], ph[1], ph[2], ph[3]) }, uBayPh2: { value: new THREE.Vector3(ph[4], ph[5], OUT.cut) },
       cLit: { value: C(HUE.lit) }, cShade: { value: C(HUE.shade) }, cHollow: { value: C(HUE.hollow) }, cRock: { value: C(HUE.rock) }, cRockD: { value: C(HUE.rockDark) },
       cPool: { value: C(HUE.pool) }, cRun: { value: C(HUE.run) }, cDeep: { value: C(HUE.deep) }, cBrown: { value: C(HUE.brown) }, cRefl: { value: C(HUE.refl) }, cUnder: { value: C(HUE.under) },
     };
@@ -347,15 +375,16 @@ varying vec4 vUO; varying vec4 vW; varying vec3 vF; varying vec3 vWN;`)
   transformed.y -= aUO.w * (1.0 - smoothstep(0.0, 0.5, fr));`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 uniform sampler2D tSnow, tWater; uniform vec3 uLight, cLit, cShade, cHollow, cRock, cRockD, cPool, cRun, cDeep, cBrown, cRefl, cUnder; uniform float uExpose, uGrow, uOpen, uT, uCrack;
-uniform vec4 uFloe, uRing[2], uBay, uBayPh; uniform vec2 uBayR;
+uniform vec4 uFloe, uRing[2], uBay, uBayPh; uniform vec3 uBayPh2; uniform vec2 uBayR;
 varying vec4 vUO; varying vec4 vW; varying vec3 vF; varying vec3 vWN;
 float ih(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float ivn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(ih(i), ih(i + vec2(1.0, 0.0)), f.x), mix(ih(i + vec2(0.0, 1.0)), ih(i + vec2(1.0, 1.0)), f.x), f.y); }
 // the floe's outline (as src/life/twachtman.js draws it), and how far outside it a point (u, o) is, for a floe at f
 float floeOut(vec2 p, vec4 f) {
   vec2 q = p - f.xy; float c = cos(f.z), s = sin(f.z); vec2 l = vec2(q.x * c - q.y * s, q.x * s + q.y * c);
-  float a = atan(l.y, l.x), e = 1.0 + 0.09 * sin(2.0 * a + uBayPh.x) + 0.06 * sin(3.0 * a + uBayPh.y) + 0.035 * sin(5.0 * a + uBayPh.z) + 0.02 * sin(7.0 * a + uBayPh.w);
+  float a = atan(l.y, l.x), e = 1.0 + 0.09 * sin(2.0 * a + uBayPh.x) + 0.06 * sin(3.0 * a + uBayPh.y) + 0.035 * sin(5.0 * a + uBayPh.z) + 0.02 * sin(7.0 * a + uBayPh.w) + 0.026 * sin(11.0 * a + uBayPh2.x) + 0.016 * sin(17.0 * a + uBayPh2.y);
   float r = e / length(vec2(cos(a) / uBayR.x, sin(a) / uBayR.y));
+  if (cos(a) < -0.05) r = min(r, uBayPh2.z * (1.0 + 0.012 * sin(29.0 * a)) / -cos(a));      // (its straight, cracked side)
   return length(l) - r;
 }
 // his strokes carried along by the current: two layers half a cycle apart, each carried for a cycle (P s) and then let go
@@ -378,9 +407,10 @@ vec4 flowed(sampler2D t, vec2 p, vec2 f, float sc, float P, vec2 off) {
   // (the lip of the bank catches the light, the last centimetre before the water)
   sn = mix(sn, s.rgb * cLit * 1.04, 0.5 * (1.0 - smoothstep(0.003, 0.014, d)) * step(0.0, d) * smoothstep(0.2, 0.6, k));
   // the rocks: where it is too steep for snow to lie, his grey violet shows through
-  float rk = vW.z * smoothstep(0.88, 0.62, n.y + (s.a - 0.6) * 0.3);
-  vec3 ro = mix(cRockD, cRock, k) * (0.78 + 0.45 * s.r);
-  sn = mix(sn, ro, clamp(rk * 1.5, 0.0, 1.0));
+  // (his rocks are dark: grey violet, near black in their shade; the snow lies only on their flatter tops, and not all over)
+  float rk = vW.z * max(smoothstep(0.95, 0.74, n.y + (s.a - 0.6) * 0.35), 0.6 * smoothstep(0.52, 0.4, s.a));
+  vec3 ro = mix(cRockD * 0.62, cRock * 0.82, k * 0.6) * (0.7 + 0.4 * s.r);
+  sn = mix(sn, ro, clamp(rk * 1.6, 0.0, 1.0));
   // ---- the water
   float open = smoothstep(0.0, 0.08, uOpen * 2.6 - vF.z + (s.a - 0.6) * 0.3);
   vec3 c = sn;
@@ -555,8 +585,9 @@ uniform sampler2D tAtlas; uniform float uExpose; varying vec4 vK; varying vec3 v
     const spinK = 1;      // (its slow turn is the current's, the same with "Reduce motion": it is no spin)
     if (t < T_GO) {
       // trembling as the current works at it (not with "Reduce motion"), and easing out from the bank as the crack opens
-      const cr = sm(t, T_CREAK[0] - 0.1, T_GO), tr = calm ? 0 : cr * (0.0016 * Math.sin(t * 41) + 0.0011 * Math.sin(t * 67 + 1.3));
-      P.u = FLOE.u + 0.016 * cr + tr; P.o = FLOE.o + 0.004 * cr + tr * 0.6; P.yaw = FLOE.yaw + (calm ? 0 : 0.004 * cr * Math.sin(t * 23)); P.h = 0; P.pitch = 0; P.roll = 0;
+      // (the trembling dies away in the last quarter second, so it lets go from exactly where its way begins: PATH[0])
+      const cr = sm(t, T_CREAK[0] - 0.1, T_GO), sh = calm ? 0 : cr * (1 - sm(t, T_GO - 0.25, T_GO)), tr = sh * (0.0016 * Math.sin(t * 41) + 0.0011 * Math.sin(t * 67 + 1.3));
+      P.u = FLOE.u + CREAK_OUT[0] * cr + tr; P.o = FLOE.o + CREAK_OUT[1] * cr + tr * 0.6; P.yaw = FLOE.yaw + 0.004 * sh * Math.sin(t * 23); P.h = 0; P.pitch = 0; P.roll = 0;
       return P;
     }
     const tau = t - T_GO, D = T_EDDY - T_GO;
@@ -565,19 +596,22 @@ uniform sampler2D tAtlas; uniform float uExpose; varying vec4 vK; varying vec3 v
     else {
       // round the eddy: the way ends at its top; from there it goes round, coming up to speed
       // (the way ends at the top of the eddy's round, (P2.u, P2.o - ER), where th is -pi/2)
-      const te = t - T_EDDY, th = -Math.PI / 2 + EW * spinK * (te - 0.9 * (1 - Math.exp(-te / 0.9)));
+      // (it comes into the eddy at the speed its way brought it, along the same line, and settles to the eddy's own pace)
+      const te = t - T_EDDY, th = -Math.PI / 2 + EW * te + (W_IN - EW) * 0.8 * (1 - Math.exp(-te / 0.8));
       P.u = P2[0] + ER * Math.cos(th); P.o = P2[1] + ER * Math.sin(th);
     }
     // turning as it goes: up to its turn, kicked the other way by the stone, then the eddy's turn
     const t1 = Math.min(tau, T_KNOCK - T_GO);
-    let yaw = FLOE.yaw + 0.007 + (yawBefore(t1) - FLOE.yaw - 0.007) * spinK;
+    let yaw = yawBefore(t1) * spinK + FLOE.yaw * (1 - spinK);
     if (t > T_KNOCK) { const tk = t - T_KNOCK; yaw += spinK * (SPIN_E * tk + KICK * (1 - Math.exp(-0.9 * tk)) / 0.9); }
     P.yaw = yaw;
     // dropping in, rocking and settling; a little lift and tilt from the current after
     const dk = calm ? 0.6 : 1;
-    P.h = dk * (-0.011 * Math.exp(-2.2 * tau) * Math.cos(5.5 * tau) + 0.011 * Math.exp(-9 * tau) - 0.0) + 0.0012 * Math.sin(t * 1.7);
-    P.pitch = dk * (0.09 * Math.exp(-1.8 * tau) * Math.sin(4.6 * tau + 0.3)) + 0.012 * Math.sin(t * 1.1 + 0.5);
-    P.roll = dk * (0.06 * Math.exp(-1.6 * tau) * Math.sin(3.9 * tau + 1.4)) + 0.01 * Math.sin(t * 1.3);
+    // (every term starts from nothing at the moment it lets go: no tilt or lift arrives in one frame)
+    const on = sm(tau, 0, 1.2);
+    P.h = dk * (-0.011 * Math.exp(-2.2 * tau) * Math.cos(5.5 * tau) + 0.011 * Math.exp(-9 * tau)) + 0.0012 * Math.sin(t * 1.7) * on;
+    P.pitch = dk * (0.09 * Math.exp(-1.8 * tau) * Math.sin(4.6 * tau)) + 0.012 * Math.sin(t * 1.1 + 0.5) * on;
+    P.roll = dk * (0.06 * Math.exp(-1.6 * tau) * Math.sin(3.9 * tau)) + 0.01 * Math.sin(t * 1.3) * on;
     if (t > T_KNOCK) { const tk = t - T_KNOCK; P.roll += dk * 0.05 * Math.exp(-2.5 * tk) * Math.sin(7 * tk); }
     return P;
   },

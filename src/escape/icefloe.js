@@ -1,8 +1,9 @@
 // Out of John Henry Twachtman's Icebound (Gallery 264): the ice floe. In the show a pan of the shelf ice lets go of the
 // bank, and the current takes it down the brook; this is that pan, loose in the rooms, on a little of the brook's open
 // water. It goes as a floe goes on a slow current: it drifts a way, turning as it goes, rocks a little, and rests, and
-// drifts on. It is his paint: the cushion of snow on it in his creamy strokes, lit from one side and lavender in its
-// shade, a bare rim of grey-green ice round the snow, and under it his water, teal and moving, with the snow's light in
+// drifts on. It is his paint: a flat, uneven slab, one side straight where it cracked off the shelf, a thin crust of snow
+// on it in his creamy strokes with lavender laid across it, grey ice showing at its edge in places, and under it his
+// water, teal and moving, with the snow's light in
 // it. The floor where it has been is left wet for a while, a few of his water's strokes that dry. It is easy to bring
 // home: it never hurries, and with the toy behind it it drifts on ahead, home, and goes in under its picture. In a
 // robot's lamp it stops where it is, its snow warm in the light, and its water draws in round it; then it goes home in
@@ -21,7 +22,8 @@ import { LOWMEM as LOW } from '../budget.js';
 
 const FL = { rx: 0.21, rz: 0.165, seed: 72801 }, WATER = { r: 0.44, y: 0.012 };
 const LIGHT = new THREE.Vector3(-0.5, 0.72, 0.42).normalize();      // (one light for it wherever it is: from above and a side)
-const run = job => { let r; do r = job.next(); while (!r.done); return r.value; };
+// (his sheets painted a few milliseconds at a time, letting the frames be drawn between: painted at once they were 20 ms)
+const run = async job => { let r, t = performance.now(); do { r = job.next(); if (performance.now() - t > 4) { await new Promise(res => setTimeout(res, 0)); t = performance.now(); } } while (!r.done); return r.value; };
 const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 const WET = ['#5e8a85', '#4f7c78', '#6d958f', '#57807c'];
 
@@ -38,12 +40,12 @@ escapeFor(72801, {
   async build(E, L, { group, pal }) {
     const B = E.build, near = h => '#' + col(pal, h, 0.1).getHexString();
     // the floe: the show's own, and its paint (his snow's strokes, a sheet of its own, small)
-    const tSnow = run(snowSheet({ size: LOW ? 128 : 256, near }));
+    const tSnow = await run(snowSheet({ size: LOW ? 128 : 256, near }));
     const m = B.mat = floeMaterial({ tSnow, light: LIGHT, expose: 0.76, near });
-    B.floe = new THREE.Mesh(floeGeometry({ rx: FL.rx, rz: FL.rz, seed: FL.seed, segs: LOW ? 32 : 44, rings: LOW ? 6 : 8 }), m);
+    B.floe = new THREE.Mesh(floeGeometry({ rx: FL.rx, rz: FL.rz, seed: FL.seed, segs: LOW ? 44 : 64, rings: LOW ? 6 : 8 }), m);
     group.add(B.floe);
     // the water it rides: his open water's strokes, a little swell, the snow's light at its edge
-    const map = run(waterSheet({ size: LOW ? 128 : 256, near }));
+    const map = await run(waterSheet({ size: LOW ? 128 : 256, near, round: true }));
     map.userData.own = true;
     B.water = patch({ r: WATER.r, map, tile: 0.62, wave: 0.004, bright: 1.0, crest: col(pal, '#e2efe9', 0.1).getHex(), foam: 0.3 });
     B.water.position.y = WATER.y; group.add(B.water);
