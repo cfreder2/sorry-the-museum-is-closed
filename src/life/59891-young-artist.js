@@ -817,7 +817,7 @@ float gA;`)
     const voice = L.voice(); voice.level = calm ? 0.55 : 1; voice.place();
     this.things.visible = true; this.soft.visible = true;
     if (showing) { const md = this.mode(calm); if (md !== this.snd) { this.snd = md; md.sc.from(t < 0.1 ? 0 : t); } md.sc.play(t); }
-    if (showing && !TOLD && !L.quiet && t > T_SNICK + 0.5) { TOLD = true; L.k.say('He has stopped drawing to cut his quill pen. Here it is cut, dipped and tried, and it draws the hill outside his window.', 6); }
+    if (showing && !TOLD && !L.quiet && t > T_SNICK + 0.5) { TOLD = true; L.k.say('His quill is cut, and it draws the hill outside.', 6); }
     this.pose(t, calm);
     if (back) this.goBack(L.ret);
     this.commit();

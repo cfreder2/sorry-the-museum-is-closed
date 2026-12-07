@@ -557,7 +557,7 @@ vec3 hC; float hA;`)
     this.xt.fill(0); this.brushed = -1; this.toyAt.u = 99; this.nod = 0; this.glowM = 0; for (const r of this.toyRings) r.t = -99;
     this.sc = this.band(L, 1 / this.speed); this.sc.from(0);
     this.sh.uCfg.value.set(0, L.calm ? 14 : 40, L.calm ? 0.5 : 1, L.calm ? 0.5 : 0.07); this.su.uCalm.value = L.calm ? 1 : 0; this.base.uWind.value.set(0, L.calm ? 0.7 : 1.3, L.calm ? 2.4 : 5.2, L.calm ? 0.5 : 1);
-    if (!this.told && !L.quiet) { this.told = true; L.k.say('A harp comes up out of a still sea and plays. Its reflection plays the notes back.', 4); }
+    if (!this.told && !L.quiet) { this.told = true; L.k.say('A harp comes up out of the sea and plays.', 4); }
   },
   end() { this.hide(); this.lap.set(0); },
   reset() { this.told = false; this.hide(); if (this.lap) this.lap.set(0); },

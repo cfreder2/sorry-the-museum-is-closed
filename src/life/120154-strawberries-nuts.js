@@ -802,7 +802,7 @@ vec3 gCol, gAdd; float gA;`)
     if (linger && this.cap === Infinity) { this.lidAt(t, lo); this.cap = lo.y > 0 ? T_CLINK + Math.ceil((t - T_CLINK) / PERIOD) * PERIOD + 0.01 : t; }
     const tc = Math.min(t, this.cap);
     if (!back) this.sc.play(tc);
-    if (showing && !TOLD && !L.quiet && t > T_CLINK + 0.25) { TOLD = true; L.k.say('The glass lid comes down on its urn, and everything on the shelf rings.', 4); }
+    if (showing && !TOLD && !L.quiet && t > T_CLINK + 0.25) { TOLD = true; L.k.say('The glass lid comes down, and the shelf rings.', 4); }
     this.lidAt(tc, lo);
     let lidY = lo.y, last = lo.last, hard = lo.k;
 

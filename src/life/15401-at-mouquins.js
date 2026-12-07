@@ -980,7 +980,7 @@ vec4 mqWaiter(vec3 P, vec3 r, float tm) {
     // ---- the sound of the room
     this.murmur(L, dt, ease.smooth(open), built * (showing ? ease.smooth(ramp(L.t, T_SEAM - 0.2, T_SEAM + 0.8)) : 1) * (calm ? 0.75 : 1));
     voice.level = calm ? 0.8 : 1; voice.place();
-    if (showing && !this.told && !L.quiet && this.pR >= 1) { this.told = true; L.k.say('The looking-glass opens, and it has kept the whole room: the lamps, the talk, the crowd. Go up to it, and you are in the room too.', 5); }
+    if (showing && !this.told && !L.quiet && this.pR >= 1) { this.told = true; L.k.say('The looking-glass has kept the whole room.', 5); }
     if (back && L.ret >= 1) this.hide();
   },
 

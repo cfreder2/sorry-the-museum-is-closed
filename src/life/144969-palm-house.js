@@ -426,7 +426,7 @@ vec3 palmC; float palmA;`)
     if (resumed) { this.off = this.T - L.t; if (this.sc) this.sc.from(1e9); return; }      // (still out: carry on from where it is, without the song)
     this.T = 0; this.off = 0; this.calm = L.calm;
     this.sc = this.band(L, this.calm); this.sc.from(0);
-    if (!this.told && !L.quiet) { this.told = true; L.k.say('The sun comes down through the palm leaves and lies on the floor in spots.', 4); }
+    if (!this.told && !L.quiet) { this.told = true; L.k.say('Sun through the palm leaves, in spots on the floor.', 4); }
   },
   end() { this.hide(); },
   reset() { this.told = false; this.T = 0; this.hide(); },

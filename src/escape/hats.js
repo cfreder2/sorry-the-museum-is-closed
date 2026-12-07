@@ -43,8 +43,8 @@ function seatBy(E, k, within = 2.2) {
 
 escapeFor(14572, {
   name: 'the hats', tag: 'HATS',
-  line: 'The hats are off their stands in Degas’s Millinery Shop, and out of the shop: a flock of five, on their bows.',
-  back: 'The hats are back on their stands in the Millinery Shop.',
+  line: 'The hats are out.',
+  back: 'The hats are home.',
   // (They were known for G205, two doors off, for its bench to roost on: 44 m from their picture. They keep near it now,
   // like the rest: src/escapes.js TUNE.reach. A bench or a crate within that, they roost on; else they stay on the wing.)
   count: N, speed: 0.95, herd: 1.5, radius: 2.0, height: 1.4, need: 0.62, rest: [7, 14], react: 'off', hold: 2.8, chips: 30, stroke: 0.95, strokeLong: 2.0,

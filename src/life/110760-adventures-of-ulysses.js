@@ -545,7 +545,7 @@ float sdEl(vec2 p, vec4 e) { return (length((p - e.xy) / e.zw) - 1.0) * min(e.z,
       this.band.play(t);
       if (!L.quiet) {
         if (!this.yip && t > 5.05) { this.yip = true; for (const at of [0, 0.24]) v.chirp(640, 900, 0.07, { at, vol: calm ? 0.01 : 0.018 }); }
-        if (!this.told && t > TA + 0.5) { this.told = true; L.k.say('The ship makes for home. Look for the loom, just right of the middle of the panel: the painter wrote PENELOPE on its beam.', 6); }
+        if (!this.told && t > TA + 0.5) { this.told = true; L.k.say('The ship makes for home.', 6); }
       }
     }
     v.place();

@@ -391,7 +391,7 @@ lifeFor(81533, {
     if (!resumed) { this.hideAll(); this.tOff = 0; this.sExtra = 0; this.phExtra = 0; this.vx = 0; this.cheerT = -99; for (const H of this.field) H.ax = 0; for (const f of this.folk) f.ax = f.ao = 0; for (const p of this.pales) p.bend = 0; }
     else this.tOff = Math.max(T_FIN + 2.5, this.tc || 0) - L.t;
     this.band.from(L.t + this.tOff); this.lastT = -1; this.lastPh = null; this.toyWas = null;
-    if (!this.told && !L.quiet) { this.told = true; L.k.say('Longchamp, 1866. Stand back from the rail: here they come.', 4); }
+    if (!this.told && !L.quiet) { this.told = true; L.k.say('Longchamp, 1866. Here they come.', 4); }
   },
   back(L) {
     if (!this.begun) return;

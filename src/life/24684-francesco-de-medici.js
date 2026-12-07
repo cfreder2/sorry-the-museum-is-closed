@@ -642,7 +642,7 @@ vec3 gCol; float gA;`)
     const far = -(TZ + XL * Math.sin(TA) + this.wall + 0.08);
     u.uT.value = t;
     if (showing) this.sc.play(t);
-    if (showing && !TOLD && !L.quiet && t > T_SHOW + 0.3) { TOLD = true; L.k.say('The cameo he holds on its side is turned upright, to be looked at: a woman in profile. The museum does not say who she is.', 5); }
+    if (showing && !TOLD && !L.quiet && t > T_SHOW + 0.3) { TOLD = true; L.k.say('The cameo turns upright: a woman in profile.', 5); }
 
     let slide, light, dk, out, glow, shown;
     if (!back) {

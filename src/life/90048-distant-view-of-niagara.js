@@ -778,7 +778,7 @@ if (fA < 0.012) discard;`)
     const farK = sm(ramp(t, 0.2, 2.4)) * (1 - 0.45 * hump(t, T_LIP - 0.25, T_PLUNGE + 0.2)) * (1 - sm(ramp(R, 1.0, 2.4)));
     const roar = Math.max(hitH, 0.6 * hitA) * (1 + 0.07 * Math.sin(tt * 0.9));
     this.far.set(q * (0.016 * farK + 0.022 * roar), tau); this.body.set(q * 0.034 * roar, tau); this.hiss.set(q * 0.011 * roar, tau);
-    if (showing && !TOLD && !L.quiet && t > T_HIT + 0.3) { TOLD = true; L.k.say('Niagara goes over its edge and the spray climbs. Cole wrote of the rainbow in it, though he painted none here.', 4.5); }
+    if (showing && !TOLD && !L.quiet && t > T_HIT + 0.3) { TOLD = true; L.k.say('Niagara goes over its edge, and the spray climbs.', 4.5); }
   },
 
   // One leaf at show-time t: where it is on the river, on the curtain or in the basin.

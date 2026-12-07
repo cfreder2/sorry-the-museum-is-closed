@@ -376,7 +376,7 @@ ${GLSL_NOISE}`)
       if (!L.quiet) {
         if (this.sfxT < TR2 && T >= TR2) this.knock(L, 'thud', 1, calm);
         if (this.sfxT < TR3 && T >= TR3) this.knock(L, 'thud', 0.4, calm);
-        if (!this.told && !out && T > T_LAUNCH + 0.4) { this.told = true; L.k.say('The orange disc goes round the red one, trailing its white arrows, to a Bach invention. Hartley wanted his painting to be more like music.', 5.5); }
+        if (!this.told && !out && T > T_LAUNCH + 0.4) { this.told = true; L.k.say('The orange disc goes round the red one, to Bach.', 5.5); }
       }
       this.sfxT = T;
     }

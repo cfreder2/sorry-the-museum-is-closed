@@ -412,7 +412,7 @@ lifeFor(16146, {
   start(L, resumed) {
     if (!resumed) this.hideAll();
     this.band.from(L.t); this.lastT = L.t - 1e-3; this.home = null;
-    if (!this.told && !L.quiet) { this.told = true; L.k.say('The Cirque Fernando, Montmartre. The band strikes up, and a clown holds out the paper hoop.', 4.5); }
+    if (!this.told && !L.quiet) { this.told = true; L.k.say('The band strikes up. A clown holds out the paper hoop.', 4.5); }
   },
   back(L) {
     // where the grey is, and its way home: round to the middle of the ring and in under the picture
@@ -512,7 +512,7 @@ lifeFor(16146, {
     if (showing) {
       this.band.play(t);
       if (!L.quiet && this.lastT < T_BURST - 0.3 && t >= T_BURST - 0.3) this.crash(L, T_BURST - t, calm);
-      if (!L.quiet && !this.told2 && this.lastT < T_BURST + 0.5 && t >= T_BURST + 0.5) { this.told2 = true; L.k.say('Through the paper! In the picture that leap is still to come, and it is the rider’s.', 4.5); }
+      if (!L.quiet && !this.told2 && this.lastT < T_BURST + 0.5 && t >= T_BURST + 0.5) { this.told2 = true; L.k.say('Through the paper!', 4.5); }
     }
     const cam = L.k.G.camera.position, near = Math.max(0, 1 - Math.hypot(cam.x - L.cx, cam.z - L.cz) / 12);
     const cheer = showing ? ease.out(ramp(t, T_BURST + 0.3, T_BURST + 0.6)) * (1 - ease.smooth(ramp(t, T_BURST + 2.0, T_BURST + 3.2))) : 0;
