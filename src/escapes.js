@@ -49,6 +49,7 @@ import './escape/beachdog.js';
 import './escape/peach.js';
 import './escape/snowfall.js';
 import './escape/sailboat.js';
+import './escape/donkey.js';
 // (Seurat's monkey is not an escapee. Its getting-out is the chase in src/life/27992-la-grande-jatte.js (under the bench in 240, away to
 // the Director's whiteboard, back on its lead), and that monkey is the only one there is. The first test of it as an
 // escapee, escape/monkey.js, would have put a second monkey in the building: nothing imported it, and it is gone.)
@@ -74,8 +75,9 @@ const QUIET = new Set(['G202', 'G209', 'G211', 'G218', 'G222', 'G223', 'G241', '
 // And quiet works in rooms a loose thing may pass through: Degas's uncle and niece, in mourning (226, the Millinery Shop's
 // room); Carpeaux's Ugolino and his Children (F1-fullerton, near Bonheur's study), a father among his starving sons; and the
 // three sacred works in Gallery 212 (van Hoogstraten's Resurrection, Sánchez's Crucifixion, the Calvary), whose 4.5 m reach
-// into the R2-w corridor a loose thing may pass along.
-const QUIET_WORKS = [14574, 35688, 31173, 242449, 239143];
+// into the R2-w corridor a loose thing may pass along. And Ike Taiga's Group Pilgrimage to the Jizo Nun (185222, Gallery 107,
+// a door off the room of Yasunobu's Monkey Trainers, whose donkey may come through): pilgrims at a holy woman's door.
+const QUIET_WORKS = [14574, 35688, 31173, 242449, 239143, 185222];
 
 const _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _col = new THREE.Color(), _vp = new THREE.Vector4();
 const UP = new THREE.Vector3(0, 1, 0);
