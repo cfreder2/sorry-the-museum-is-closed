@@ -348,7 +348,10 @@ ${GLSL}`)
     float li = smoothstep(0.62, 0.72, vn3(q * 18.0 + 5.0) * 0.75 + n1 * 0.25) * (kind < 0.5 ? 1.0 : 0.4);
     st = mix(st, vec3(0.42, 0.42, 0.35), 0.2 * li);
     st = mix(st, vec3(0.34, 0.21, 0.06), 0.25 * smoothstep(0.7, 0.8, vn3(q * 11.0 + 8.0)) * (kind < 0.5 ? 1.0 : 0.0));
-    float crack = smoothstep(0.03, 0.0, abs(vn3(q * 6.0 + 2.0) - 0.5)) * smoothstep(0.3, 0.6, n2);
+    // (his cracks: thin, jagged and broken into short lengths, never one smooth curve; a long arc on the slab's face
+    // read as a closed eye or a little doorway)
+    vec3 qw = q * 6.0 + 2.0 + (vec3(vn3(q * 31.0), vn3(q * 31.0 + 7.0), vn3(q * 31.0 + 3.0)) - 0.5) * 0.35;
+    float crack = smoothstep(0.018, 0.0, abs(vn3(qw) - 0.5)) * smoothstep(0.3, 0.6, n2) * smoothstep(0.5, 0.65, vn3(q * 24.0 + 5.0)) * 0.8;
     st *= 1.0 - 0.6 * crack;
     if (kind > 2.5) st *= vec3(0.86, 0.74, 0.64);      // (the cobbles: his pinker, rounder stones, wet)
     if (kind > 0.5 && kind < 1.5) st *= 0.55;           // (the ledge: dark, always wet)
