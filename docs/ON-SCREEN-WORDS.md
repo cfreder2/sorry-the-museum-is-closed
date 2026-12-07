@@ -937,6 +937,13 @@ lines, all FEEDBACK and a word or two, through `k.say` (one at a time, at once, 
 "Shut out!", "Shorted out!", "Buried!", "Flattened!" (a robot knocked out by the world) and "Shaken off!". The
 callouts SECURITY ROBOTS (the reveal, once a game, in place of LOCKDOWN) and THROWN OUT (the SL9 bin).
 
+*The redesign, "Simplify, keep the bones" (2026-12-07):* knock-out lines come only from something the player did:
+"Buried!" (crates the toy smashed), "Shorted out!" (a breaker it threw), "Flattened!" (the loader it woke). "Pile-up!"
+and "Shut out!" no longer happen (robots do not knock each other out, and a shutter coming down on its own stops a robot
+without knocking it out). Every robot that chases comes with its own cut and callout, SECURITY ROBOTS (two) or SECURITY
+ROBOT (one); LOCKDOWN is no longer said (the sirens and beacons say it). THE LOADER is cut (the cut shows it). THROUGH is
+SMASHED OPEN. "The service way is open." is "The door is open." (nobody says "service way" anywhere else).
+
 43 lines, 12 of them directions.
 
 **Directions**
@@ -963,8 +970,8 @@ callouts SECURITY ROBOTS (the reveal, once a game, in place of LOCKDOWN) and THR
 | W665 | LOCKDOWN | baserun.js:401 | callout (big, mid-screen), 2.2 s | FEEDBACK | _alarmOn | W619 W653 |  | keep as feedback | done, lockdown branch: kept; nothing else is called out within 1.5 s of it (THE LOADER waits) |
 | W666 | The alarm stops. | baserun.js:409 | toast, 3 s | FEEDBACK | _alarmOff: was |  |  | keep as feedback | open |
 | W667 | Caught. Back to the checkpoint. | baserun.js:535 | toast, 3 s | FEEDBACK · DANGER | _caught | W287 W511 | Being replaced by the SL9 bin (THROWN OUT). | shorten | done, lockdown branch: cut; caught = the robot’s grip and bolt in the world, then the SL9 bin and THROWN OUT |
-| W668 | THE LOADER | baserun.js:595 | callout (big, mid-screen), 2.2 s | FEEDBACK | _wake |  |  | keep as feedback | done, lockdown branch: kept; never within 1.5 s of LOCKDOWN |
-| W669 | THROUGH | baserun.js:614 | callout (big, mid-screen), 2.2 s | FEEDBACK | _landed |  |  | keep as feedback | in flux |
+| W668 | THE LOADER | baserun.js:595 | callout (big, mid-screen), 2.2 s | FEEDBACK | _wake |  |  | cut | done, redesign (2026-12-07): cut; the loader's wake is a cut that shows it |
+| W669 | THROUGH → SMASHED OPEN | baserun.js _landed | callout (big, mid-screen), 2.2 s | FEEDBACK | _landed |  |  | replace (plain words) | done, redesign (2026-12-07): SMASHED OPEN |
 | W670 | POWER ON | baserun.js:649 | callout (big, mid-screen), 2.2 s | FEEDBACK | _throw: n >= 3 && !this.st.power |  |  | keep as feedback | open |
 | W671 | ALIEN BLASTER | baserun.js:718 | callout (big, mid-screen), 2.2 s | FEEDBACK | _take |  |  | keep as feedback | done, lockdown branch: gone with the blaster |
 | W672 | ACCESS GRANTED | finale.js:238 | callout (big, mid-screen), 2.2 s | FEEDBACK | _openBlast |  |  | keep as feedback | open |
@@ -975,7 +982,7 @@ callouts SECURITY ROBOTS (the reveal, once a game, in place of LOCKDOWN) and THR
 | W677 | THE HANGAR | finale.js:814 | callout (big, mid-screen), 2.2 s | FEEDBACK | _arrive: first time in B-hangar |  |  | keep as feedback | in flux |
 | W678 | [One. \| Two.] | baserun.js:603,650 | toast, 1.5 s | STORY | _hitGiant: g.hits &lt; 3 |  |  | keep as story | done, lockdown branch: the loader’s "One. Two." gone with the blaster; the breakers’ stay |
 | W679 | Timber! | baserun.js:605 | toast, 2 s | STORY | _hitGiant |  |  | keep as story | open |
-| W680 | The service way is open. | baserun.js:649 | toast, 3 s | STORY | _throw: n >= 3 && !this.st.power |  |  | keep as story | open |
+| W680 | The service way is open. → The door is open. | baserun.js _throw | toast, 3 s | FEEDBACK | _throw: n >= 3 && !this.st.power |  |  | replace (plain words) | done, redesign (2026-12-07): The door is open. |
 | W681 | The blast door rolls aside. A tunnel runs east, a long way. | finale.js:239 | toast, 6 s | STORY | _openBlast |  |  | keep as story | open |
 | W682 | Five keys. A mouse on top. | finale.js:266 | toast once, on pulling up (feature hint), 6 s | STORY | near: c && c.near(v) |  | Said again by the room line and the mouse in the chair (C3). | cut | done (topsecret helper): hint cut |
 | W683 | Under the railway, under Columbus Drive. The lights know you are coming. | finale.js:385 | toast, 6 s | STORY | _tunnelTick: inside && !this.told('tunnel') | W511 |  | keep as story | done, lockdown branch: kept; never said while the alarm is on |
@@ -1129,6 +1136,8 @@ callouts SECURITY ROBOTS (the reveal, once a game, in place of LOCKDOWN) and THR
 | W783 | Pull up to a work and look closer. It will be kept here. | main.js:863 | panel / HUD text | CONTROL · KEY | openNotebook: !G.seen.length && !learnt.length |  | The notebook’s empty state: keep, it is in a menu. | keep | done (words pass): kept, inside a panel the player opened |
 | W784 | [TOUCH \| {KEY}] | main.js:1215 | panel / HUD text | CONTROL | setLabel: yes |  |  | keep | open |
 | W785 | touch {sec.clue.part} | main.js:1215 | panel / HUD text | CONTROL | setLabel: yes |  |  | keep | open |
+| W786 | [THROUGH THE SHELF \| OVER THE SHELF] | shelves.js (_trick) | callout (minor: dropped if a line is up), 2.2 s, once an air | FEEDBACK | the toy goes through a shelf unit's bay, or over it, in the air (src/shelves.js) |  |  | keep as feedback (added 2026-12-06) | open |
+| W787 | [THROUGH {n} SHELVES \| OVER AND THROUGH {n} SHELVES \| THROUGH THE SHELF \| OVER THE SHELF] + the AIR line | shelves.js (_tricks) | stunt line at the foot, 3.5 s | FEEDBACK | on landing, after one or more shelves in that air |  |  | keep as feedback (added 2026-12-06) | open |
 
 </details>
 

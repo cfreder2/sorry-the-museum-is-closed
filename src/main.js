@@ -96,6 +96,7 @@ import './boilerroom.js';        // the boiler room at work: firebox, gauge, the
 import './specimens.js';         // the two visitors in their cylinders on Sub-level 9, the pictures they paint, the postcards shown to one
 import './topsecret.js';         // TOP SECRET shutters on Sub-level 9 and in the base: E rolls one up, and behind the glass, what the Director studies them with
 import './secdesk.js';           // the computers in the security control rooms: a terminal, the robot tracker, a donut game
+import './shelves.js';           // shelving in a store that can be knocked over, and everything on it (src/shelfplan.js)
 import { lifeOf } from './paintlife.js';      // (telemetry: was a look at a living work long enough to see it come alive)
 import './life/index.js';        // paintings that come alive while you look at them (src/paintlife.js, docs/PAINTING-ANIMATIONS.md)
 import './escapes.js';           // what gets out of a living painting and wanders the building till it is sent or led home (docs/ESCAPES.md)
@@ -208,7 +209,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.11.25.172';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.11.25.179';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
@@ -1090,11 +1091,11 @@ function chase(dt, snap) {
     if (cc) { want.set(cc.at.x, cc.at.y, cc.at.z); tmp.set(cc.look.x, cc.look.y, cc.look.z); rate = 6; }      // a feature can stand the camera somewhere (features.js k.camClose)
     // (hard: stood there as it is, with no easing: in a duct, src/ductcam.js, the feature has eased it already, and kept it inside;
     // eased again from here it cut through the duct's shell, and out of doors the ground under the street lifted it out of the staff vent onto the street)
-    const hard = !!(cc && cc.hard);
-    camera.position.lerp(want, snap || hard ? 1 : 1 - Math.exp(-dt * rate));
+    const hard = !!(cc && cc.hard), cut = !!(cc && cc.cut);      // (cut: a cut to somewhere else, where and what it looks at both at once: src/guards.js, the toy carried to the bin)
+    camera.position.lerp(want, snap || hard || cut ? 1 : 1 - Math.exp(-dt * rate));
     // ...and where it actually is, on its way there, as well as where it is going: it must not cut the corner through a crest.
     if (out && !hard) { const gy = groundRound(camera.position, 0.4, lifted ? v.pos.y + 0.05 : Math.max(camera.position.y, v.pos.y) + 0.3); if (camera.position.y < gy + 0.22) camera.position.y = gy + 0.22; }
-    camLook.lerp(tmp, snap ? 1 : 1 - Math.exp(-dt * 14));
+    camLook.lerp(tmp, snap || cut ? 1 : 1 - Math.exp(-dt * 14));
     camera.up.set(0, 1, 0);
     camera.lookAt(camLook);
   }
@@ -1709,7 +1710,7 @@ function play(dt, real) {
     // The conservation line's bench, and the light switches (src/repair.js, src/lights.js). A switch is the last thing to have the button:
     // after anything you have pulled up to, and after a picture to look at, unless the toy's nose is plainly at the plate.
     G.repairNear = !stallNear && !easelNear && !paintNear && !simonNear && !G.poker.near(v) ? G.repair.near(v) : null;
-    G.switchNear = calm && !(stallNear || easelNear || paintNear || frameNear || simonNear || G.repairNear || G.poker.near(v) || G.arcade.near(v) || G.heist.near(v)) ? G.lights.near(v, G.roomId) : null;
+    G.switchNear = calm && !(G.baserun && G.baserun.alarm) && !(stallNear || easelNear || paintNear || frameNear || simonNear || G.repairNear || G.poker.near(v) || G.arcade.near(v) || G.heist.near(v)) ? G.lights.near(v, G.roomId) : null;      // (no light switch in the base's lockdown: at the generator hall's door its card pulled a child to the wrong job)
     if (G.switchNear && G.facing && !G.switchNear.facing) G.switchNear = null;
     const repairTap = !!G.repairNear && input.took('look'), switchTap = !!G.switchNear && input.took('look');
     G.pokerNear = G.poker.near(v);

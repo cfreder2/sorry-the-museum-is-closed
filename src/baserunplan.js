@@ -109,16 +109,19 @@ export function addRun(plan, F) {
   // the shutter past the laboratory: shut; the loader falls on it (src/baserun.js)
   const s1x = Math.min(LA.x1 + 2, 348);
   shutter('s1', s1x - 0.15, s1x + 0.15, cz0, cz1, cy, C.h || 5, 'x', null, 0, true).gate.off = false;
-  // The loader (the owner, 2026-12-05, of the old one that edged after the toy and charged either way: "no idea what the heck
-  // happens here ... it was chaos ... It's not simple"). Now one beat: it stands at the west end of the concourse facing the
-  // shutter, its lane painted with chevrons straight at it, and a lit safe bay beside the lane by the shutter. Drive past
-  // it and it wakes, revs, and charges down its lane: in the bay you watch it go by and smash the shutter open.
-  R.loader = { home: { x: C.x0 + 8, z: czm, y: cy }, fall: { x0: s1x - 5.5, x1: s1x + 1.5, z0: cz0, z1: czm - 0.4 }, s1x,
-    lane: { x0: C.x0 + 9.4, x1: s1x - 0.2, z0: czm - 1.35, z1: czm + 1.35 },
-    bay: { x0: s1x - 9.2, x1: s1x - 4.4, z0: czm + 1.75, z1: cz1 - 0.05 } };
+  // The loader: one staged set piece, the door-opener (the owner, 2026-12-07: "The forklift, like, why?"; the redesign
+  // "Simplify, keep the bones"). It is parked along the north wall a little way into the concourse, off the way through,
+  // facing the shut shutter down its own chevron lane by that wall. The lit bay is on the south side, before it: drive into
+  // the bay and, ahead of you and in sight, it wakes, revs and charges down its lane into the shutter, and falls on it,
+  // smashing it open (src/baserun.js). The way on is along the south side, past where it lies.
+  const lz = cz0 + 1.55;
+  R.loader = { home: { x: C.x0 + 11.1, z: lz, y: cy }, fall: { x0: s1x - 5.5, x1: s1x + 1.5, z0: cz0, z1: lz + 1.5 }, s1x,
+    lane: { x0: C.x0 + 12.5, x1: s1x - 0.2, z0: cz0 + 0.15, z1: lz + 1.35 },
+    bay: { x0: C.x0 + 4, x1: C.x0 + 8.8, z0: czm + 1.75, z1: cz1 - 0.05 } };
+  rt(C.x0 + 6.4, cz1 - 1.5);      // (through the bay)
   // (the laboratory's two long benches and its back bench are gone: the owner, 2026-12-05, "it's giant, and repetitive". Its
   // one thing is the reaction rig in its middle: src/finalefit.js bReactionRig, src/baserooms.js.)
-  rt(s1x - 4, cz1 - 1.6); rt(s1x + 2, cz1 - 1.6);
+  rt(s1x - 4, cz1 - 1.5); rt(s1x + 2, cz1 - 1.5);
   // a maze of crate stacks: from one wall or the other, then a full wall of them to shoot or smash through
   const cr = (x, from, len) => {
     if (from === 'all') return brk('crates', x - 0.6, x + 0.6, cz0, cz1, 1.0);
@@ -175,7 +178,7 @@ export function addRun(plan, F) {
   const cp = (id, x, z, ry, yaw) => R.checkpoints.push({ id, x, z, y: ry, yaw });
   cp('tunnel', T.x0 + 5, tzm, y, Math.PI / 2);
   cp('check', CK.x0 + 3, tzm, y, Math.PI / 2);
-  cp('lab', (LA.x0 + LA.x1) / 2 - 1, czm + 2.6, cy, Math.PI / 2);      // (beside the loader's lane, not in it: it charges along the middle)
+  cp('lab', C.x0 + 1.8, czm + 0.6, cy, Math.PI / 2);      // (just inside the concourse, before the lit bay: the loader still to come)
   cp('crates', s1x + 3, czm, cy, Math.PI / 2);
   cp('power', wd ? (wd.x0 + wd.x1) / 2 - 4 : C.x1 - 16, czm, cy, Math.PI / 2);
   cp('way', wxm, W.z0 + 4, wy, 0);
