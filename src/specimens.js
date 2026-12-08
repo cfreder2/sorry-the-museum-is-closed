@@ -193,8 +193,9 @@ feature({
     if (!el) {
       el = this.chipEl = document.createElement('div'); el.className = 'cardchip'; el.setAttribute('aria-hidden', 'true');
       const css = document.createElement('style');
-      css.textContent = '.cardchip{position:fixed;right:16px;top:132px;width:46px;height:58px;background:#efe9dc;border-radius:3px;box-shadow:0 2px 10px rgba(0,0,0,.5);padding:4px;box-sizing:border-box;pointer-events:none;z-index:30;transform:rotate(4deg);transition:opacity .3s}.cardchip img{width:100%;height:100%;object-fit:cover;display:block}.cardchip[hidden]{display:none}@media (max-width:900px),(max-height:500px){.cardchip{width:32px;height:40px;top:170px;right:14px;padding:3px}}';
-      document.head.appendChild(css); el.appendChild(document.createElement('img')); document.body.appendChild(el);
+      // (under the radar, centred on it, at each of its sizes in style.css #map: it sat over the radar's edge at top 132px)
+      css.textContent = '.cardchip{position:fixed;right:calc(max(14px, env(safe-area-inset-right)) + 62px);top:calc(max(14px, env(safe-area-inset-top)) + 180px);width:46px;height:58px;background:#efe9dc;border-radius:3px;box-shadow:0 2px 10px rgba(0,0,0,.5);padding:4px;box-sizing:border-box;pointer-events:none;z-index:30;transform:rotate(4deg);transition:opacity .3s}.cardchip img{width:100%;height:100%;object-fit:cover;display:block}.cardchip[hidden]{display:none}.studying .cardchip,.cine .cardchip{opacity:0}@media (max-width:720px){.cardchip{width:32px;height:40px;padding:3px;right:calc(max(14px, env(safe-area-inset-right)) + 44px);top:calc(max(14px, env(safe-area-inset-top)) + 128px)}}@media (max-height:520px){.cardchip{width:32px;height:40px;padding:3px;right:calc(max(14px, env(safe-area-inset-right)) + 36px);top:calc(max(12px, env(safe-area-inset-top)) + 156px)}}';
+      document.head.appendChild(css); el.appendChild(document.createElement('img')); (document.getElementById('hud') || document.body).appendChild(el);      // (in the HUD, so it goes when the HUD does)
     }
     el.hidden = !c;
     if (c) { const img = el.firstChild; img.alt = c.work.t || ''; const src = imageUrl(c.work, 400); if (img.dataset.src !== src) { img.dataset.src = src; img.onerror = () => { if (c.work.lq && img.src !== c.work.lq) img.src = c.work.lq; }; img.src = src; } }      // (the card's own picture, already loaded)
