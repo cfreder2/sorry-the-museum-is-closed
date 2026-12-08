@@ -1034,11 +1034,19 @@ def('filing', 0.47, 0.62, (g, w, r) => {
   for (let y = 0.3; y < h; y += 0.3) { g.b(-0.2, 0.2, y - 0.012, y, 0.62, 0.624, C.steelD); g.b(-0.06, 0.06, y - 0.18, y - 0.16, 0.62, 0.64, C.steelL, 'metal', true); g.b(-0.045, 0.045, y - 0.135, y - 0.095, 0.62, 0.6225, C.steelL, 'metal'); g.b(-0.038, 0.038, y - 0.129, y - 0.101, 0.6225, 0.6235, 0xeee8d4); }      // (and a card in a holder on each drawer)
   if (r() < 0.5) g.q(0, 0.3, 0.3, 0.24, h, h + 0.04 + r() * 0.14, pick(r, [C.card, C.white, C.archive]));
 });
+// A shelf of books in a bookcase, a stack or on a trolley: not drawn here but noted (rows, the heights of its shelves), and
+// src/bookshop.js stands real books there, from data/books.json. The dice are thrown just as fill() threw them, so the room
+// furnishes as it did. Anything else on the shelf (archive boxes) is drawn as ever.
+function shelfOf(g, u0, u1, y, d0, d1, hmax, r, kind, rows) {
+  if (kind !== 'books') return fill(g, u0, u1, y, d0, d1, hmax, r, kind);
+  const slots = []; fill(g, u0, u1, y, d0, d1, hmax, r, kind, slots); if (slots.length) rows.push([0, 0, y]);
+}
 def('bookcase', 1.0, 0.34, (g, w, r) => {
-  const h = 2.1, e = w / 2, c = pick(r, [C.wood, C.woodD, C.woodL]);
+  const h = 2.1, e = w / 2, c = pick(r, [C.wood, C.woodD, C.woodL]), rows = [];
   g.b(-e, -e + 0.03, 0, h, 0, 0.34, c); g.b(e - 0.03, e, 0, h, 0, 0.34, c); g.b(-e, e, 0, h, 0, 0.02, c); g.b(-e, e, h - 0.03, h, 0, 0.34, c, 'matte', true);
-  for (let y = 0.08; y < h - 0.3; y += 0.38) { g.b(-e + 0.03, e - 0.03, y - 0.025, y, 0.02, 0.33, c, 'matte', true); fill(g, -e + 0.03, e - 0.03, y, 0.02, 0.33, 0.33, r, r() < 0.82 ? 'books' : 'archive'); }
+  for (let y = 0.08; y < h - 0.3; y += 0.38) { g.b(-e + 0.03, e - 0.03, y - 0.025, y, 0.02, 0.33, c, 'matte', true); shelfOf(g, -e + 0.03, e - 0.03, y, 0.02, 0.33, 0.33, r, r() < 0.82 ? 'books' : 'archive', rows); }
   g.s(-e, e, 0, h, 0, 0.34);
+  if (rows.length) g.mark('books', 0, 0, 0, { stock: 'books', slots: rows, w: w - 0.07, back: 0.33 });
 });
 def('plant', 0.6, 0.6, (g, w, r) => {
   g.c(0, 0.2, 0.3, 0.19, 0.4, 'y', pick(r, [C.terracotta, C.white, C.steelD]), 'matte', 8); g.c(0, 0.6, 0.3, 0.025, 0.5, 'y', C.woodD, 'matte', 5);
@@ -1261,16 +1269,20 @@ function physShelf(g, w, r, o) {
   R.out.marks.push({ kind: 'shelfunit', room: rm.id, id, x: g.X(0, 0), y: R.y, z: g.Z(0, 0), fx: g.fx, fz: g.fz, w, bays, fall, solids, col: o.cold ? C.steelL : pick(r, [C.steel, C.galv, C.steel, 0x7d8a96]), m: unitMass(w, n) });
 }
 def('stack', 1.0, 0.62, (g, w, r, o = {}) => {                          // a library stack, books both faces
-  const e = w / 2, h = 2.3, c = C.cream;
+  const e = w / 2, h = 2.3, c = C.cream, front = [], back = [];
   g.b(-e, -e + 0.025, 0, h, 0, 0.62, c, 'metal'); g.b(e - 0.025, e, 0, h, 0, 0.62, c, 'metal'); g.b(-e, e, h - 0.03, h, 0, 0.62, c, 'metal', true); g.b(-e, e, 0, h, 0.3, 0.32, c, 'metal');
-  for (let y = 0.1; y < h - 0.3; y += 0.36) { g.b(-e, e, y - 0.02, y, 0, 0.62, c, 'metal', true); fill(g, -e + 0.025, e - 0.025, y, 0.02, 0.3, 0.32, r, o.k || 'books'); fill(g, -e + 0.025, e - 0.025, y, 0.32, 0.6, 0.32, r, o.k || 'books'); }
+  for (let y = 0.1; y < h - 0.3; y += 0.36) { g.b(-e, e, y - 0.02, y, 0, 0.62, c, 'metal', true); shelfOf(g, -e + 0.025, e - 0.025, y, 0.02, 0.3, 0.32, r, o.k || 'books', back); shelfOf(g, -e + 0.025, e - 0.025, y, 0.32, 0.6, 0.32, r, o.k || 'books', front); }
+  if (front.length) g.mark('books', 0, 0, 0, { stock: 'books', slots: front, w: w - 0.06, back: 0.6 });
+  if (back.length) g.mark('books', 0, 0.62, 0, { stock: 'books', slots: back, w: w - 0.06, back: 0.6, fx: -g.fx, fz: -g.fz });      // (the other face: turned round, its back at the stack's far side)
   if (o.cage) for (const d of [0.005, 0.615]) { for (let u = -e; u <= e + 0.001; u += w / 5) g.b(u - 0.006, u + 0.006, 0, h, d - 0.005, d + 0.005, C.steelD, 'metal'); for (let y = 0.3; y < h; y += 0.4) g.b(-e, e, y, y + 0.012, d - 0.005, d + 0.005, C.steelD, 'metal'); }
   g.s(-e, e, 0, h, 0, 0.62);
 });
 def('booktrolley', 0.9, 0.45, (g, w, r) => {
   for (const u of [-0.43, 0.43]) g.b(u - 0.015, u + 0.015, 0.1, 1.05, 0.02, 0.43, C.steel, 'metal', true);
-  for (const y of [0.2, 0.55, 0.9]) { g.b(-0.43, 0.43, y - 0.02, y, 0.02, 0.43, C.steel, 'metal', true); fill(g, -0.42, 0.42, y, 0.04, 0.4, 0.3, r, r() < 0.7 ? 'books' : 'archive'); }
+  const rows = [];
+  for (const y of [0.2, 0.55, 0.9]) { g.b(-0.43, 0.43, y - 0.02, y, 0.02, 0.43, C.steel, 'metal', true); shelfOf(g, -0.42, 0.42, y, 0.04, 0.4, 0.3, r, r() < 0.7 ? 'books' : 'archive', rows); }
   castors(g, -0.43, 0.43, 0.02, 0.43); g.s(-0.44, 0.44, 0, 1.2, 0.02, 0.43);
+  if (rows.length) g.mark('books', 0, 0, 0, { stock: 'books', slots: rows, w: 0.83, back: 0.4 });
 });
 def('kickstool', 0.45, 0.45, g => { g.c(0, 0.13, 0.22, 0.2, 0.26, 'y', C.red, 'matte', 10); g.c(0, 0.3, 0.22, 0.15, 0.1, 'y', C.red, 'matte', 10); g.s(-0.2, 0.2, 0, 0.36, 0.02, 0.42); });
 def('cardcatalogue', 1.1, 0.5, (g, w, r) => { g.bs(-0.55, 0.55, 0.3, 1.5, 0, 0.5, C.wood); for (const u of [-0.5, 0.45]) g.bs(u, u + 0.05, 0, 0.3, 0.05, 0.45, C.wood); for (let y = 0.36; y < 1.45; y += 0.14) for (let u = -0.5; u < 0.5; u += 0.2) g.b(u + 0.06, u + 0.14, y + 0.04, y + 0.07, 0.5, 0.515, C.gilt, 'metal', true); });
