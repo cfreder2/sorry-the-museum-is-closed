@@ -26,6 +26,7 @@ import { installSecretFit } from './secretfit.js';
 import { assignBoards } from './boardtext.js';
 import { SHELF_ROOMS, SHELF, stockUnit, unitSolids, unitMass, shelfRuns } from './shelfplan.js';      // the shelving a toy can knock over, where it is switched on
 import { knockOf } from './knockables.js';      // what else is not fixed down: a desk, a plant, a bin (src/carts.js moves them)
+import { TRACK_ROOM } from './toytrackplan.js';      // the room the orange track has (nothing of its fit-out is built)
 
 // --------------------------------------------------------------- the map --
 //
@@ -2454,7 +2455,9 @@ export function furnish(plan) {
     // A shut room (src/shut.js) is laid out like any other, so that whatever is dealt round it comes out as it always did (plan.js
     // buildPlan says why), but none of it is made: its triangles and marks go nowhere, and what is solid in it is marked to be
     // taken out again (stripShut).
-    const R = new Room(plan, room, room.shut ? ghost : out, OPTS[recipe]); R.recipe = recipe;
+    // (The Railway-side range is the orange track's, src/toytrack.js: its fit-out is dealt as a shut room's is, so that nothing
+    // anywhere comes out differently, and then not built: what is solid in it goes with the shut rooms' at plan.js stripShut.)
+    const R = new Room(plan, room, room.shut || room.id === TRACK_ROOM ? ghost : out, OPTS[recipe]); R.recipe = recipe;
     const slot = ARCADE_ROOMS.indexOf(room.gallery);
     if (slot >= 0) { const at = extra(R, 'arcade'); if (at) arcades.push({ slot, ...at }); }
     if (recipe === 'securityControl') { const at = extra(R, 'heist'); if (at) consoles.push(at); const dk = extraWide(R, 'secdesk', 2.2); if (dk) desks.push(dk); }

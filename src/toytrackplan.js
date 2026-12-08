@@ -1,0 +1,138 @@
+// The orange track in the Railway-side range, on paper: where it runs, and the shape of every piece of it. (The owner,
+// 2026-12-08: "this should be an entire super cool orange track trick show, with sides that bounce you off keeping you in
+// the track and a wheel that spins that makes your car go extra fast, with loops, upside down pretzel twists, jumps
+// through boxes you explode into the room, jump through panes of glass you break, raised corners for speed ... You should
+// obviously go through some type of chrome skull sculpture.")
+//
+// No three.js in here: src/furnish.js reads TRACK_ROOM from it (the room's fit-out is dealt as it always was, then not
+// built: the course has the room), and src/toytrack.js builds, draws and drives what is laid out here.
+//
+// One lap, a closed circuit round the room (x 73.9-89.4, z 61.2-102.9; both doors are in its north-west corner, so the
+// north end is kept low and clear of them):
+//   down the west side   the start gate, a booster, the loop, a climb onto stands, a booster, the box jump, the landing;
+//   the south end        a raised corner, banked hard over;
+//   up the east side     the glass jump, a booster, the pretzel (a roll one way, then the other), the skull, down to the floor;
+//   the north end        a low banked corner round to the gate.
+// The track is drawn round its centreline: a deck LANE either side of it, with a rail along each edge.
+//
+// sample i: p (the middle of the deck's top), t (along it), n (the deck's up: into the loop, towards the roll's axis),
+// b (its right, t x n), s (metres from the start), gap (no track here: the air over a jump), tag (what piece it is in).
+
+export const TRACK_ROOM = 'B1-rail';
+export const LANE = 0.45;           // half the deck's width between the rails
+export const RAIL_H = 0.14;         // a rail's height over the deck
+export const RAIL_W = 0.05;         // and its thickness
+export const DECK = 0.04;           // the deck's thickness
+export const DS = 0.05;             // metres between samples
+
+const smooth = u => u * u * (3 - 2 * u);
+const fwd = a => [Math.sin(a), 0, Math.cos(a)];
+const left = a => [Math.cos(a), 0, -Math.sin(a)];      // (heading a: forward is (sin a, cos a), and a turn to the left raises a)
+
+/** The course: { n, p, t, nrm, b, s, gap, tag (strings), len, marks: { gate, boosters: [s], box: {...}, glass: {...}, skull: {...}, ... } } */
+export function buildCourse() {
+  const pts = [], marks = { boosters: [] };
+  let x = 76.5, y = 0.06, z = 67.3, psi = 0;
+  const add = (p, o) => pts.push({ p, n: o.n || null, bank: o.bank || 0, gap: !!o.gap, tag: o.tag || '' });
+  const mark = name => { marks[name] = pts.length; };
+  // A straight, from where we are, L long, to height y1: eased (ease), coming up off the flat to a lip (kick: steepest at
+  // the end), or coming down onto the flat (land: steepest at the start).
+  const straight = (L, o = {}) => {
+    const y0 = y, y1 = o.y1 ?? y, f = fwd(psi), n = Math.max(1, Math.round(L / DS));
+    for (let i = 1; i <= n; i++) {
+      const u = i / n, k = o.prof === 'kick' ? u * u : o.prof === 'land' ? 1 - (1 - u) * (1 - u) : o.prof === 'line' ? u : smooth(u);
+      add([x + f[0] * L * u, y0 + (y1 - y0) * k, z + f[2] * L * u], o);
+    }
+    x += f[0] * L; z += f[2] * L; y = y1;
+  };
+  // A corner of radius R through ang (positive: to the left), banked over by up to `bank` (radians, into the corner) and
+  // lifted by up to `lift` in the middle of it.
+  const arc = (R, ang, o = {}) => {
+    const sg = Math.sign(ang), A = Math.abs(ang), L = R * A, n = Math.max(1, Math.round(L / DS)), lf = left(psi), y0 = y, y1 = o.y1 ?? y;
+    const cx = x + lf[0] * R * sg, cz = z + lf[2] * R * sg;
+    for (let i = 1; i <= n; i++) {
+      const u = i / n, a = psi + sg * A * u, l = left(a), hold = Math.min(1, Math.sin(Math.PI * u) * (o.hold || 1));
+      add([cx - l[0] * R * sg, y0 + (y1 - y0) * smooth(u) + (o.lift || 0) * hold, cz - l[2] * R * sg], { ...o, bank: sg * (o.bank || 0) * hold });
+    }
+    psi += sg * A; x = cx - left(psi)[0] * R * sg; z = cz - left(psi)[2] * R * sg; y = y1;
+  };
+  // A loop of radius r: up, over upside down, and down again where it went in, moved `shift` to the left (so as to miss
+  // itself on the way out).
+  const loop = (r, shift) => {
+    const f = fwd(psi), lf = left(psi), n = Math.round(2 * Math.PI * r / DS);
+    for (let i = 1; i <= n; i++) {
+      const th = 2 * Math.PI * i / n, sh = shift * (th / (2 * Math.PI) - Math.sin(th) / (2 * Math.PI));
+      add([x + f[0] * r * Math.sin(th) + lf[0] * sh, y + r * (1 - Math.cos(th)), z + f[2] * r * Math.sin(th) + lf[2] * sh], { n: [-Math.sin(th) * f[0], Math.cos(th), -Math.sin(th) * f[2]], tag: 'loop' });
+    }
+    x += lf[0] * shift; z += lf[2] * shift;
+  };
+  // A roll: L along, the deck turning once right round an axis r over it (dir 1: over to the left first), so that halfway
+  // along it is upside down over the axis. Eased in and out, so the turning starts and stops gently.
+  const roll = (L, r, dir) => {
+    const f = fwd(psi), lf = left(psi), n = Math.round(L / DS);
+    for (let i = 1; i <= n; i++) {
+      const u = i / n, ph = dir * 2 * Math.PI * (u - Math.sin(2 * Math.PI * u) / (2 * Math.PI)), c = Math.cos(ph), s = Math.sin(ph);
+      const ax = x + f[0] * L * u, ay = y + r, az = z + f[2] * L * u;
+      add([ax + r * s * lf[0], ay - r * c, az + r * s * lf[2]], { n: [-s * lf[0], c, -s * lf[2]], tag: 'roll' });
+    }
+    x += f[0] * L; z += f[2] * L;
+  };
+
+  // ---- down the west side, heading south (+z)
+  add([x, y, z], {});
+  straight(0.7); mark('gate'); straight(0.5);
+  straight(1.4, { tag: 'boost' }); marks.boosters.push(pts.length - 14);
+  straight(2.1);
+  mark('loopIn'); loop(1.7, 0.9); mark('loopOut');
+  straight(3.0);
+  straight(7.0, { y1: 1.3 });                                                   // up onto the stands
+  straight(0.6); straight(0.9, { tag: 'boost' }); marks.boosters.push(pts.length - 9);
+  // (The lips are low, 12 and 8 cm over the run up: a booster has just fired the toy on at 15 m/s, and off a steeper one it
+  // flew clean over its landing. From 11 to 15.5 m/s it comes down on the landing or just past it.)
+  mark('boxKick'); straight(1.5, { y1: 1.42, prof: 'kick', tag: 'kick' });
+  mark('boxGap'); straight(3.4, { y1: 1.4, gap: true, prof: 'line', tag: 'gap' }); mark('boxLand');
+  straight(3.6, { y1: 1.2, prof: 'land', tag: 'land' });
+  straight(4.6);
+  // ---- the south end: a raised corner, banked hard over
+  mark('south'); arc(4.8, Math.PI, { bank: 0.62, lift: 0.25, hold: 2.2, tag: 'bank' });
+  // ---- up the east side, heading north (-z)
+  straight(1.6);
+  mark('glassKick'); straight(1.4, { y1: 1.28, prof: 'kick', tag: 'kick' });
+  mark('glassGap'); straight(3.2, { y1: 1.25, gap: true, prof: 'line', tag: 'gap' }); mark('glassLand');
+  straight(3.4, { y1: 1.0, prof: 'land', tag: 'land' });
+  straight(1.2, { tag: 'boost' }); marks.boosters.push(pts.length - 12);
+  mark('pretzel'); roll(5.2, 0.6, 1); roll(5.2, 0.6, -1); mark('pretzelOut');
+  mark('skullIn'); straight(3.4, { tag: 'skull' }); mark('skullOut');
+  straight(4.7, { y1: 0.06 });                                                  // down to the floor
+  // ---- the north end: low, banked, round to the gate
+  mark('north'); arc(5.25, Math.PI, { bank: 0.42, lift: 0.24, hold: 1.4, tag: 'bank' });
+  pts.pop();                                                                    // (the last point is the first: a closed circuit)
+
+  // tangents (one-sided at the ends of the track, either side of a jump), the deck's up (a piece's own, or the world's
+  // up banked over), its right, and how far along
+  const N = pts.length, P = new Float32Array(N * 3), T = new Float32Array(N * 3), U = new Float32Array(N * 3), B = new Float32Array(N * 3), S = new Float32Array(N + 1), gap = new Uint8Array(N), tag = [];
+  for (let i = 0; i < N; i++) { P.set(pts[i].p, i * 3); gap[i] = pts[i].gap ? 1 : 0; tag.push(pts[i].tag); }
+  const at = (i, k) => P[((i + N) % N) * 3 + k];
+  for (let i = 0; i < N; i++) {
+    const g = gap[i], gp = gap[(i - 1 + N) % N], gn = gap[(i + 1) % N];
+    let a = i - 1, c = i + 1; if (g !== gn) c = i; else if (g !== gp) a = i;
+    let tx = at(c, 0) - at(a, 0), ty = at(c, 1) - at(a, 1), tz = at(c, 2) - at(a, 2); const l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l;
+    T[i * 3] = tx; T[i * 3 + 1] = ty; T[i * 3 + 2] = tz;
+    let nx, ny, nz;
+    if (pts[i].n) { [nx, ny, nz] = pts[i].n; }
+    else {
+      nx = -ty * tx; ny = 1 - ty * ty; nz = -ty * tz; let m = Math.hypot(nx, ny, nz) || 1; nx /= m; ny /= m; nz /= m;
+      const lx = ny * tz - nz * ty, ly = nz * tx - nx * tz, lz = nx * ty - ny * tx, cb = Math.cos(pts[i].bank), sb = Math.sin(pts[i].bank);      // (left = n x t)
+      nx = nx * cb + lx * sb; ny = ny * cb + ly * sb; nz = nz * cb + lz * sb;
+    }
+    const d = nx * tx + ny * ty + nz * tz; nx -= d * tx; ny -= d * ty; nz -= d * tz; const m = Math.hypot(nx, ny, nz) || 1; nx /= m; ny /= m; nz /= m;
+    U[i * 3] = nx; U[i * 3 + 1] = ny; U[i * 3 + 2] = nz;
+    B[i * 3] = ty * nz - tz * ny; B[i * 3 + 1] = tz * nx - tx * nz; B[i * 3 + 2] = tx * ny - ty * nx;      // right = t x n
+    if (i) S[i] = S[i - 1] + Math.hypot(at(i, 0) - at(i - 1, 0), at(i, 1) - at(i - 1, 1), at(i, 2) - at(i - 1, 2));
+  }
+  S[N] = S[N - 1] + Math.hypot(at(0, 0) - at(N - 1, 0), at(0, 1) - at(N - 1, 1), at(0, 2) - at(N - 1, 2));
+  const sOf = i => S[i];
+  for (const k of Object.keys(marks)) if (typeof marks[k] === 'number') marks[k] = { i: marks[k], s: sOf(marks[k]) };
+  marks.boosters = marks.boosters.map(i => ({ i, s: sOf(i) }));
+  return { n: N, p: P, t: T, nrm: U, b: B, s: S, len: S[N], gap, tag, marks };
+}
