@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // What can be knocked about in the back rooms (src/knockables.js, src/carts.js, src/loose.js), driven headless.
 //   node tools/dev/loose.mjs <port> <outdir> <what> [...] [--phone] [--film] [--tries=N] [--kinds=ram,wedge,under,pile,drop] [--v]
-//                            [--room=ID] (trash, reload) [--max=N] (trash: at most N things rammed) [--rooms=ID,ID] (draws: stand in these instead)
+//                            [--room=ID] (trash, reload) [--max=N] (trash: at most N things rammed) [--rooms=ID,ID] (draws: stand in these instead; stuck: try only in these)
 // what: boot     errors, and what there is: bodies by kind, rooms, meshes, how long it took to make
 //       draws    draw calls and frame time (median, one in twenty) standing in the lobby and in the office cluster on B2,
 //                and the knocking-about's own work each frame (src/carts.js and src/loose.js updates); --phone: 390x844, ?lowmem,
@@ -125,7 +125,7 @@ for (const w of what) {
   }
   if (w === 'stuck') {
     const kinds = (flags.kinds || 'ram,wedge,under,pile,drop').split(','), N = +(flags.tries || 20), all = [];
-    await p.evaluate(async () => { const G = window.__ah; await window.__P.hand(true); G.testEye = null; if (G.shell && G.shell.chase) G.shell.chase(); });
+    await p.evaluate(async only => { const G = window.__ah; window.__onlyRooms = only; await window.__P.hand(true); G.testEye = null; if (G.shell && G.shell.chase) G.shell.chase(); }, named);      // (--rooms: the tries only in these)
     const bad = r => r.wallFrames || r.insideAtEnd || r.stuck || r.doorBlocked.length;
     for (const kind of kinds) {
       const rs = [];

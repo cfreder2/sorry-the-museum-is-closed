@@ -10,17 +10,20 @@
 // through between two decks, or over the top, and that is a trick. Once it has gone over they are taken out and one block
 // is put where it lies: low, to be jumped or driven round; the robots' floor and the map's ways are told.
 //
-// Safe by design: src/furnish.js says which way each unit may fall (never across a doorway, the aisle, the way from a door
-// to the aisle, a stair or a grille), and a unit that may not fall a way only rocks that way. Nothing here hangs on a wall,
-// so nothing can fall on a picture.
+// Safe by design: src/furnish.js says which way each unit may fall (never across a doorway, a stair or a grille; in the
+// shelving store not across its aisle or the way from a door to it either), and a unit that may not fall a way only rocks
+// that way; nor towards a picture hung in the room (init). Nothing here hangs on a wall, so nothing can fall on a picture.
+// A unit stood against a wall, hit hard enough, slams into it and comes back off it, over towards the toy (_hits).
 //
-// It costs nothing at rest: nothing runs unless the toy is in the room or something is still moving. What has fallen
-// stays where it fell, through a reload, until New game.
+// It costs nothing at rest: nothing runs unless the toy is in the room or something is still moving. What has fallen in
+// the shelving store (src/shelfplan.js SHELF_ROOMS) stays where it fell, through a reload, until New game; anywhere else it
+// is all stood up again every session.
 
 import { feature, features } from './features.js';
-import { SHELF } from './shelfplan.js';
+import { SHELF, SHELF_ROOMS } from './shelfplan.js';
 import { shut as shutCells } from './guardplan.js';
 import { solidsNear, groundAt } from './plan.js';
+import { artGuards } from './knockables.js';
 
 const { H, D, LEVELS, POST } = SHELF;
 export const KEY = 'after-hours.shelves';
@@ -60,6 +63,18 @@ feature({
       let l = this.byRoom.get(R.id); if (!l) this.byRoom.set(R.id, l = []); l.push(u);
     }
     this.rooms = [...this.byRoom.keys()];
+    // never over onto a picture: a way it may fall whose sweep reaches the floor before a work hung in the room (src/knockables.js
+    // artGuards) is a way it only rocks (src/furnish.js knew where the doors and the aisle were, not where the pictures hang)
+    for (const [id, list] of this.byRoom) {
+      const R = P.byId[id], arts = artGuards(k.museum && k.museum.arts, R, 0.8); if (!arts.length) continue;
+      for (const u of list) for (const i of [0, 1]) {
+        if (!u.fall || !u.fall[i]) continue;
+        const d0 = i ? D : -H - 0.15, d1 = i ? D + H + 0.15 : 0, xs = [], zs = [];
+        for (const uu of [-u.w / 2, u.w / 2]) for (const dd of [d0, d1]) { xs.push(u.x + uu * u.fz + dd * u.fx); zs.push(u.z - uu * u.fx + dd * u.fz); }
+        const q = { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
+        if (arts.some(a => q.x0 < a.x1 && q.x1 > a.x0 && q.z0 < a.z1 && q.z1 > a.z0)) u.fall[i] = false;
+      }
+    }
     // who is next to whom: in each direction along its row, the nearest unit across the same stretch; and the walls and the
     // fixed things it would meet going over
     for (const u of this.units) {
@@ -96,7 +111,7 @@ feature({
   // slots, decks with their lips and the bars under them, a label holder on every bay, the end frames braced.
   _frames(k) {
     const T = k.THREE, sizes = new Map();
-    for (const u of this.units) { const key = u.w.toFixed(3) + '|' + u.bays; let l = sizes.get(key); if (!l) sizes.set(key, l = []); l.push(u); }
+    for (const u of this.units) { const key = u.R.id + '|' + u.w.toFixed(3) + '|' + u.bays; let l = sizes.get(key); if (!l) sizes.set(key, l = []); l.push(u); }
     const cv = document.createElement('canvas'); cv.width = 32; cv.height = 32;
     { const g = cv.getContext('2d'); g.fillStyle = '#c8ccd0'; g.fillRect(0, 0, 16, 32); g.fillStyle = '#ffffff'; g.fillRect(16, 0, 16, 32); g.fillStyle = '#101214'; g.beginPath(); g.roundRect ? g.roundRect(5, 7, 6, 16, 3) : g.rect(5, 7, 6, 16); g.fill(); g.fillStyle = '#e8ecef'; g.fillRect(3, 0, 1, 32); }
     const tex = new T.CanvasTexture(cv); tex.wrapS = T.ClampToEdgeWrapping; tex.wrapT = T.RepeatWrapping; tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; tex.generateMipmaps = true;
@@ -126,11 +141,13 @@ feature({
     u.mesh.setMatrixAt(u.mi, m); u.mesh.instanceMatrix.needsUpdate = true;
   },
 
-  active(k) { return this.units.length > 0 && (this.busy > 0 || this.saveAt > 0 || k.inRoom(this.rooms, 3)); },
+  // (the frames are shown here, every frame, and not in update: update runs only in and by a room with shelving, and with
+  // shelving in forty rooms a frame left showing from the last one was some sixty draws wherever the toy was)
+  active(k) { if (!this.units.length) return false; this._vis(k.v); return this.busy > 0 || this.saveAt > 0 || k.inRoom(this.rooms, 3); },
+  _vis(v) { for (const m of this.meshes) { const R = m.userData.room, on = v.pos.x > R.x0 - 16 && v.pos.x < R.x1 + 16 && v.pos.z > R.z0 - 16 && v.pos.z < R.z1 + 16 && Math.abs(v.pos.y - R.y) < 4; if (m.visible !== on) m.visible = on; } },
 
   update(dt, k) {
     const v = k.v, G = k.G, L = G.loose;
-    for (const m of this.meshes) { const R = m.userData.room; m.visible = v.pos.x > R.x0 - 16 && v.pos.x < R.x1 + 16 && v.pos.z > R.z0 - 16 && v.pos.z < R.z1 + 16 && Math.abs(v.pos.y - R.y) < 4; }
     dt = Math.min(dt, 0.05);
     const here = k.inRoom(this.rooms, 1.5);
     if (G.t - (this.prev.t ?? -9) > 0.2) this.prev.ok = false;      // (what the toy was doing when this last looked is too long ago to go by)
@@ -162,7 +179,13 @@ feature({
       if (into < 0.8) continue;
       // how hard: by the toy's speed into it, how high it hit (a drone up at the top deck has more leverage), how heavy it is laden
       const lever = fly ? Math.max(0.85, Math.min(2.0, 0.85 + hy * 0.55)) : 1, VT = 4.6 + 0.08 * u.M, w0 = 1.06 * W_CRIT * Math.pow(into / VT, 0.4) * lever * (fly ? 0.8 : 1);      // (eased: half the speed that tips it still rocks it plainly, several degrees)
-      this._push(k, u, (d < D / 2 ? 1 : -1) * w0);
+      // A unit stood against a wall may not go over backwards (src/furnish.js), so a toy hitting its face only ever rocked it.
+      // Hit hard enough to have tipped it, it slams into the wall behind it and comes back off it: over, towards the toy. (Most
+      // shelving outside the shelving store stands on a wall: the owner, 2026-12-08, "We need the physics shelves ... everywhere".)
+      let sg = d < D / 2 ? 1 : -1;
+      const to = sg > 0 ? 1 : 0, behind = u.stops[sg * u.fe > 0 ? 1 : 0];
+      if (u.fall[1 - to] && w0 > W_CRIT && behind.some(q => q.h === 99 && q.g < 0.35)) sg = -sg;
+      this._push(k, u, sg * w0);
       u.cool = 0.35; this.hits.push({ t: +k.G.t.toFixed(2), unit: u.i, into: +into.toFixed(2), w: +(w0 / W_CRIT).toFixed(2) }); if (this.hits.length > 20) this.hits.shift();      // (the last few, for tools/dev/shelves.mjs)
       this.clank(k, Math.min(1, into / 6), u);
       if (k.G.tm && into > VT) k.G.tm.event('shelf', null, { unit: u.id, v: +into.toFixed(1) });
@@ -419,8 +442,11 @@ feature({
   // ---- a new night, a new game, and what is kept between visits ----
   _save(k) {
     const L = k.G.loose, C = k.G.carts; if (!L) return;
-    const units = this.units.filter(u => u.th !== 0).map(u => [u.i, Math.round(u.th * 1e4) / 1e4, u.state === 'down' ? 2 : 1]);
-    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, made: k.plan.made, n: this.units.length, ns: L.stock.length, units, stock: L.stockState(), nc: C ? C.kept.length : 0, carts: C ? C.state() : [] })); } catch { /* a private window: it lasts the visit */ }      // (carts: what is on wheels, the crates and pallets, src/carts.js)
+    // (only the shelving store's: elsewhere the shelving is stood up again, and its stock put back, every session, as everything
+    // else knocked about is: the owner, 2026-12-08, "Continue is a tidy building")
+    const units = this.units.filter(u => u.th !== 0 && SHELF_ROOMS.has(u.R.id)).map(u => [u.i, Math.round(u.th * 1e4) / 1e4, u.state === 'down' ? 2 : 1]);
+    const stock = L.stockState().filter(e => { const b = L.stock[e[0]]; return b && SHELF_ROOMS.has(b.set.R.id); });
+    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, made: k.plan.made, n: this.units.length, ns: L.stock.length, units, stock, nc: C ? C.kept.length : 0, carts: C ? C.state() : [] })); } catch { /* a private window: it lasts the visit */ }      // (carts: what is on wheels, the crates and pallets, src/carts.js)
   },
   reset(k) {
     if (!this.units || !this.units.length) return;
