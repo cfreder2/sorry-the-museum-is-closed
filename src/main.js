@@ -98,6 +98,7 @@ import './topsecret.js';         // TOP SECRET shutters on Sub-level 9 and in th
 import './secdesk.js';           // the computers in the security control rooms: a terminal, the robot tracker, a donut game
 import './shelves.js';           // shelving in a store that can be knocked over, and everything on it (src/shelfplan.js)
 import './carts.js';             // what is on wheels in that store, and its crates and pallets: pushed about (src/carts.js)
+import './toytrack.js';          // the orange track in the Railway-side range: loop, pretzel, boosters, the box and glass jumps, the chrome skull (src/toytrackplan.js)
 import { lifeOf } from './paintlife.js';      // (telemetry: was a look at a living work long enough to see it come alive)
 import './life/index.js';        // paintings that come alive while you look at them (src/paintlife.js, docs/PAINTING-ANIMATIONS.md)
 import './escapes.js';           // what gets out of a living painting and wanders the building till it is sent or led home (docs/ESCAPES.md)
