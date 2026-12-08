@@ -18,6 +18,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { crystalUnit, crystalGlass, crystalCore } from './crystal.js';
 import { fbm } from './cosmos.js';
 import { buildVehicle, VEHICLES } from './garage.js';
 import { buildKind, Fish } from './fishkit.js';
@@ -311,26 +312,9 @@ function plainCrystals(P, root, on, pt, ground) {
       if (keepOff.some(([kx, kz, kr]) => Math.hypot(cx - kx, cz - kz) < kr)) continue;
       const roll = r(); clusters.push({ x: cx, z: cz, s: s * (0.28 + r() * 0.3), hue: XTAL_HUES[roll < 0.12 ? 6 : roll < 0.3 ? 5 : roll < 0.5 ? 4 : Math.floor(r() * 4)] }); }
   }
-  // the unit prism: radius 1, from its foot (y 0) to its point (y 1); tf of it the point
-  const unit = tf => { const g = mergeGeometries([new THREE.CylinderGeometry(1, 1, 1 - tf, 6, 1, true).translate(0, (1 - tf) / 2, 0), new THREE.ConeGeometry(1, tf, 6, 1, true).translate(0, 1 - tf / 2, 0)].map(q => q.toNonIndexed())); g.computeVertexNormals(); return g; };
-  const shapes = [unit(0.17), unit(0.34)];
-  const glass = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.06, metalness: 0.0, transparent: true, opacity: 0.4, depthWrite: false, flatShading: true });
-  glass.onBeforeCompile = sh => {
-    sh.vertexShader = 'varying float vH; varying vec3 vL;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vH = position.y; vL = position * vec3(1.0, 3.0, 1.0);');
-    sh.fragmentShader = 'varying float vH; varying vec3 vL;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-  { float fr = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.2);
-    float fl = fract(sin(dot(floor(vL * 5.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-    float tw = step(0.93, fl) * (0.5 + 0.5 * sin(dot(vViewPosition, vec3(2.3, 1.7, 2.9)) + fl * 40.0));
-    totalEmissiveRadiance += diffuseColor.rgb * (0.32 + 0.55 * (1.0 - vH) * (1.0 - vH) + 0.9 * fr) + vec3(0.6) * tw * 0.35;
-    diffuseColor.a = clamp(opacity + 0.5 * fr + 0.25 * (1.0 - vH), 0.0, 0.92); }`);
-  };
-  glass.customProgramCacheKey = () => 'moonxtal';
-  const core = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  core.onBeforeCompile = sh => {
-    sh.vertexShader = 'varying float vH;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vH = position.y;');
-    sh.fragmentShader = 'varying float vH;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= mix(1.25, 0.35, vH);');
-  };
-  core.customProgramCacheKey = () => 'moonxtalcore';
+  // the unit prism and the glass and its core: src/crystal.js (the same crystal grows on the frames of the sleeping works)
+  const shapes = [crystalUnit(0.17), crystalUnit(0.34)];
+  const glass = crystalGlass(), core = crystalCore();
   // the prisms, by shape of point: [matrix, colour]
   const items = [[], []], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), T = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), ax = new THREE.Vector3(), tip = new THREE.Vector3();
   for (const cl of clusters) {

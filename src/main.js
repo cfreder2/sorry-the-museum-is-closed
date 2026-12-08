@@ -210,7 +210,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.11.25.220';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.11.25.221';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
@@ -1396,12 +1396,15 @@ function studyCam(dt) {
   const k = Math.min(1, s.t / 1.7), e = k * k * (3 - 2 * k);
   camera.position.lerpVectors(s.from, want, e);
   camLook.lerpVectors(s.look, tmp, e);
+  // (a glance away for a moment, asked for by a feature: s.peek = { at, look, fov, k }; the green lamp's meld, down to the toy)
+  const pk = s.peek; if (pk && pk.k > 0) { camera.position.lerp(pk.at, pk.k); camLook.lerp(pk.look, pk.k); }
   camera.up.set(0, 1, 0);
   camera.lookAt(camLook);
   // (and wider for a moment while the green lamp's readout hangs under the work and needs the room: src/scanholo.js zoomFov)
   const base = s.fov + (((fc && fc.fov) || 46) - s.fov) * e;
   s.zk = (s.zk || 0) + (Math.max(0, (s.zoomFov || 0) - base) - (s.zk || 0)) * Math.min(1, dt * 4);
   camera.fov = base + s.zk;
+  if (pk && pk.k > 0) camera.fov += (pk.fov - camera.fov) * pk.k;
   camera.updateProjectionMatrix();
 }
 // Where the look stands and what it looks at, for a work at s.t into the look (s.wide: the room left for the label): into

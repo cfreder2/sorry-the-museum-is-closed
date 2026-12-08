@@ -263,7 +263,10 @@ export class ScanHolo {
     this.flick = Math.max(0, (this.flick || 0) - dt * 1.2);
     const U = this.pane.material.uniforms, F = this.fan.material.uniforms, col = this.col === 'a' ? AMBER : GREEN;
     U.uCol.value.copy(col); F.uCol.value.copy(col);
-    U.uK.value = 1.25 * kIn * kOut; F.uK.value = kIn * kOut; this.glass.material.uniforms.uK.value = kIn * kOut; U.uTime.value = F.uTime.value = this.t;
+    // (while the look glances down to the toy for the meld, the readout steps aside: it would stand over the toy)
+    const pk = G.study.peek, kPeek = pk ? Math.max(0, 1 - pk.k * 1.6) : 1;
+    U.uK.value = 1.25 * kIn * kOut * kPeek; F.uK.value = kIn * kOut * kPeek; this.glass.material.uniforms.uK.value = kIn * kOut * kPeek;
+    if (kPeek <= 0) { this.group.visible = false; return; } U.uTime.value = F.uTime.value = this.t;
     U.uFlick.value = this.flick + (this.mode === 'miss' ? 0.25 : 0); U.uCalm.value = this.calm ? 1 : 0;
     this.group.visible = true;
   }

@@ -142,7 +142,9 @@ export function roomShade(mat, room, k = {}) {
     uAoF: { value: new THREE.Vector4(f[0], f[1], c[0], c[1]) },
     uAoC: { value: new THREE.Vector3(n[0], n[1], grain) },
     uPlaster: { value: shared() },
+    uCeilK: { value: new THREE.Vector4(1, 1, 1, k.ceilCol ? 1 : 0) },      // (k.ceilCol: the ceiling's own paint, where the surface faces down; its glow the walls' glow in that colour)
   };
+  if (k.ceilCol) u.uCeilK.value.set(k.ceilCol.r, k.ceilCol.g, k.ceilCol.b, 1);
   mat.userData.shade = u;
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
@@ -152,7 +154,11 @@ export function roomShade(mat, room, k = {}) {
       .replace('#include <common>', '#include <common>\nvarying vec3 vAoW;\nvarying vec3 vAoN;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvAoW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvAoN = mat3(modelMatrix) * objectNormal;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vAoW;\nvarying vec3 vAoN;\nuniform vec4 uAoBox;\nuniform vec2 uAoY;\nuniform vec4 uAoF;\nuniform vec3 uAoC;\nuniform sampler2D uPlaster;\nfloat aoFall(float d, float r) { float s = 1.0 - smoothstep(0.0, r, d); return s * s; }')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vAoW;\nvarying vec3 vAoN;\nuniform vec4 uAoBox;\nuniform vec2 uAoY;\nuniform vec4 uAoF;\nuniform vec3 uAoC;\nuniform vec4 uCeilK;\nuniform sampler2D uPlaster;\nfloat aoFall(float d, float r) { float s = 1.0 - smoothstep(0.0, r, d); return s * s; }')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        { float ce = uCeilK.w * step(normalize(vAoN).y, -0.5);
+          diffuseColor.rgb = mix(diffuseColor.rgb, uCeilK.rgb, ce);
+          totalEmissiveRadiance = mix(totalEmissiveRadiance, uCeilK.rgb * dot(totalEmissiveRadiance, vec3(0.3333)) * 3.0, ce); }`)
       .replace('#include <opaque_fragment>', `{
           vec3 p = vAoW, nn = normalize(vAoN);
           float wy = 1.0 - abs(nn.y), wx = 1.0 - abs(nn.x), wz = 1.0 - abs(nn.z);

@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import * as TX from './textures.js';
+import { look as roomLook, floorTex, FLOOR_TILE } from './interiors.js';      // what a gallery looks like inside, from the photographs
 import { T, HW, SPRING, VAULT_R, SLAB, LIFT, wallPoint, hang, heightOf, roomAt, ceilingAt, carve, streetY, groundOpenings } from './plan.js';
 import { imageUrl } from './collection.js';
 import { Geo } from './geo.js';
@@ -78,6 +79,40 @@ function frameStyle(work, mini) {
   if (year < 1840) return h < 4 ? 'neoclassical' : 'baroque';
   if (year < 1905) return h === 0 ? 'walnut' : h < 4 ? 'salon' : h === 6 ? 'oak' : 'neoclassical';
   return h < 3 ? 'modern' : 'oak';
+}
+// How far out from the canvas a picture's moulding reaches (buildFrame's W, by style): for what grows on it (src/framecrystals.js).
+const REACH = { baroque: 1, salon: 1, neoclassical: 0.8, ebony: 0.78, walnut: 0.8, white: 0.92, oak: 0.62, gothic: 0.9, tabernacle: 0.82 };
+export function frameReach(work, f) { const s = frameStyle(work, false); return s === 'modern' ? Math.max(0.022, f * 0.34) : f * (REACH[s] || 1); }
+
+// The frames of a room: one material, each ring of moulding carrying its own colour and glowing in it. The gilt rings are
+// carved (the owner, 2026-12-08, of the photographs' frames: "can these be some type of texture map?"): a scroll of leaves
+// and a run of beads cut into the gold, darker in the hollows and catching the light on the raised parts; worked out in
+// the wall's own plane from where the surface is, so it runs the same way up the stiles as along the rails, and costs no
+// texture. Ebony, walnut, oak, white and the modern strips are left plain.
+const FRAME_CARVE = /* glsl */`
+  #ifdef USE_COLOR
+  {
+    float gilt = smoothstep(0.16, 0.3, vColor.r - vColor.b) * step(0.28, vColor.r);
+    vec3 fn = normalize(vFrN); vec3 tg = abs(fn.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : normalize(vec3(fn.z, 0.0, -fn.x));
+    float u = dot(vFrW, tg), v = vFrW.y + (abs(fn.y) > 0.9 ? dot(vFrW, vec3(fn.z, 0.0, fn.x)) : 0.0);
+    float leaf = sin(u * 118.0 + 2.8 * sin(v * 59.0 + u * 21.0)) * sin(v * 118.0 + 2.8 * sin(u * 59.0 - v * 17.0));
+    float bead = smoothstep(0.35, 0.9, sin(u * 230.0) * sin(v * 230.0));
+    float carve = clamp(0.5 + 0.42 * leaf + 0.25 * bead, 0.0, 1.0);
+    frCarve = mix(1.0, 0.5 + 0.75 * pow(carve, 1.4), gilt);
+    diffuseColor.rgb *= frCarve;
+  }
+  #endif`;
+function frameMaterial() {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.3, emissive: new THREE.Color(0.62, 0.56, 0.46), emissiveIntensity: 0.03 });
+  mat.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFrW; varying vec3 vFrN;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvFrW = (modelMatrix * vec4(transformed, 1.0)).xyz; vFrN = mat3(modelMatrix) * objectNormal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFrW; varying vec3 vFrN;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat frCarve = 1.0;' + FRAME_CARVE)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n  totalEmissiveRadiance *= vColor.rgb * frCarve;\n#endif');
+  };
+  mat.customProgramCacheKey = () => 'frame-carved';
+  return mat;
 }
 
 function buildFrame(g, p, style) {
@@ -668,14 +703,19 @@ export class Museum {
           this.shade.soft(Pw, U, [0, 1, 0], o.lo - 0.3, o.hi + 0.3, Math.max(0, o.y), top, 0.26, 0.26, o.y > 0.1 ? 0.26 : 0, mT, 0.5, false);
         }
       }
-      const tint = new THREE.Color(r.tint);
+      // (src/interiors.js: the walls, mouldings, ceiling and floor of a gallery by what hangs in it; otherwise the plan's paint)
+      const lk = r.look = roomLook(r);
+      const tint = new THREE.Color(lk ? lk.wall : r.tint);
       const wallMat = new THREE.MeshStandardMaterial({
         color: tint, roughness: 0.94, metalness: 0,
         emissive: tint.clone().lerp(WARM, 0.35), emissiveMap: this.textures.wallGlow, emissiveIntensity: 0,
       });
-      const trimMat = new THREE.MeshStandardMaterial({ color: 0xb9ae9b, roughness: 0.8, emissive: new THREE.Color(0.75, 0.62, 0.45), emissiveIntensity: 0 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: lk ? lk.trim : 0xb9ae9b, roughness: 0.8, emissive: new THREE.Color(0.75, 0.62, 0.45), emissiveIntensity: 0 });
       // Soft shade where the walls meet the floor, the ceiling and each other, and the plaster's unevenness (src/finish.js).
-      roomShade(wallMat, r, r.kind === 'hall' ? { floor: [0.55, 1.5], ceil: [0, 1], corner: [0.4, 1.1] } : { floor: [0.62, 0.95], ceil: [0.6, 0.9], corner: [0.5, 0.8], grain: 0.12 });
+      // (A gallery's ceiling is white or cream, whatever its walls: its own paint where the surface faces down, brought down
+      // as the walls' is, src/interiors.js WALL_K; its glow the walls' glow, in its colour.)
+      const ceilCol = lk ? new THREE.Color(lk.ceil).multiplyScalar(0.62) : null;
+      roomShade(wallMat, r, r.kind === 'hall' ? { floor: [0.55, 1.5], ceil: [0, 1], corner: [0.4, 1.1] } : { floor: [0.62, 0.95], ceil: [0.6, 0.9], corner: [0.5, 0.8], grain: 0.12, ceilCol });
       roomShade(trimMat, r, { floor: [0.3, 0.5], ceil: [0.4, 0.7], corner: [0.3, 0.5], grain: 0 });
       this.group.add(lift(walls.mesh(wallMat), r.y));
       if (!trim.empty) this.group.add(lift(trim.mesh(trimMat), r.y));
@@ -691,11 +731,16 @@ export class Museum {
         for (const [x0, x1, z0, z1] of [[r.x0, r.x1, r.z0, r.z0 + e], [r.x0, r.x1, r.z1 - e, r.z1], [r.x0, r.x0 + e, r.z0 + e, r.z1 - e], [r.x1 - e, r.x1, r.z0 + e, r.z1 - e]]) fq(wcEdge, x0, x1, z0, z1, 0.8, y);
       }
       else if (lower) for (const c of boards) fq(slate, c.x0, c.x1, c.z0, c.z1, 1.6, r.y);
-      else if (r.kind === 'hall' || r.floor === '1' || r.id === 'G200') for (const c of boards) fq(stone, c.x0, c.x1, c.z0, c.z1, 1.3, r.y);
+      else if (lk ? lk.floor === 'stone' : (r.kind === 'hall' || r.floor === '1' || r.id === 'G200')) for (const c of boards) fq(stone, c.x0, c.x1, c.z0, c.z1, 1.3, r.y);
       else {
+        // Wood: the old dark boards, or (src/interiors.js) a gallery's own parquet, herringbone or pale oak
+        const kind = lk && lk.floor !== 'boards' ? lk.floor : null, map = kind ? floorTex(kind) : woodTex, s = kind ? FLOOR_TILE[kind] : 1.7;
         const fl = new Geo();
-        for (const c of boards) fq(fl, c.x0, c.x1, c.z0, c.z1, 1.7, r.y);
-        const fm = relief(mirror.patch(new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.55, emissiveMap: woodTex, emissive: new THREE.Color(1, 0.86, 0.7), emissiveIntensity: 0.02 }), [0.02, 0.5]), { depth: 1.2, px: 1024 });
+        if (kind === 'herring') {      // (its boards on the slant to the walls: the texture's square turned 45 degrees)
+          const R = Math.SQRT1_2 / s, uv = (x, z) => [(x + z) * R, (x - z) * R];
+          for (const c of boards) fl.quad(P3(c.x0, r.y, c.z0), P3(c.x1, r.y, c.z0), P3(c.x1, r.y, c.z1), P3(c.x0, r.y, c.z1), [0, 1, 0], [uv(c.x0, c.z0), uv(c.x1, c.z0), uv(c.x1, c.z1), uv(c.x0, c.z1)]);
+        } else for (const c of boards) fq(fl, c.x0, c.x1, c.z0, c.z1, s, r.y);
+        const fm = relief(mirror.patch(new THREE.MeshStandardMaterial({ map, roughness: kind === 'oak' ? 0.5 : 0.55, emissiveMap: map, emissive: new THREE.Color(1, 0.86, 0.7), emissiveIntensity: 0.02 }), [0.02, 0.5]), { depth: 1.2, px: 1024 });
         this.floors.push(fl.mesh(fm));
         state.floorMat = fm;
       }
@@ -1418,7 +1463,12 @@ export class Museum {
       const cw = mini ? 0.18 : 0.16, ch = mini ? 0.055 : 0.11;
       if (obj) V.set(p.x, fy + p.plinth * 0.6, p.z + p.half + 0.012);
       else if (mini) V.set(p.x + p.nx * 0.03, p.y - hh - f - 0.1, p.z + p.nz * 0.03);
-      else V.set(p.x + tx * (hw + f + 0.24) - p.nx * 0.03, fy + 1.22, p.z + tz * (hw + f + 0.24) - p.nz * 0.03);
+      else {
+        // As the photographs have it: a few centimetres right of the frame's outer edge, its middle a little over the
+        // frame's foot (and never far from a reader's eye: 1.0-1.5 m up)
+        const rch = frameReach(p.work, f), cu = hw + rch + 0.06 + cw / 2, cy = Math.min(fy + 1.5, Math.max(fy + 1.0, p.y - hh - rch + 0.22));
+        V.set(p.x + tx * cu - p.nx * 0.03, cy, p.z + tz * cu - p.nz * 0.03);
+      }
       S.set(cw, ch, 1);
       this.cards.setMatrixAt(i, M.compose(V, Q, S));
       return art;
@@ -1437,13 +1487,12 @@ export class Museum {
 
     for (const [room, geo] of Object.entries(frames)) {
       // One material per room; each ring of moulding carries its own colour, and glows in it.
-      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.3, emissive: new THREE.Color(0.62, 0.56, 0.46), emissiveIntensity: 0.03 });
-      mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n  totalEmissiveRadiance *= vColor.rgb;\n#endif'); };
+      const mat = frameMaterial();
       if (!geo.empty) this.group.add(geo.mesh(mat));
       this.rooms[room].frameMats = [mat];
     }
     for (const a of this.arts) if (a.panelFrame) {
-      const st = this.rooms[a.room], mat = st.frameMats[0] || (st.frameMats[0] = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.3, emissive: new THREE.Color(0.62, 0.56, 0.46), emissiveIntensity: 0.03 }));
+      const st = this.rooms[a.room], mat = st.frameMats[0] || (st.frameMats[0] = frameMaterial());
       const m = a.frameMesh = a.panelFrame.mesh(mat); m.matrixAutoUpdate = false; m.updateMatrix(); this.group.add(m); a.panelFrame = null;
     }
     if (!plinths.empty) {
@@ -1514,12 +1563,20 @@ export class Museum {
     this.cards.instanceMatrix.needsUpdate = true;
   }
 
+  // What a wash round a work is multiplied by for the paint of its wall: its hue, more than half way, and its lightness.
+  _washK(a) {
+    const st = this.rooms[a.room], lk = st && st.room.look; if (!lk) return [1, 1, 1];
+    const w = new THREE.Color(lk.wall), lum = Math.max(1e-3, 0.3 * w.r + 0.59 * w.g + 0.11 * w.b), k = Math.min(1.35, Math.max(0.42, Math.sqrt(lum / 0.09)));
+    return [w.r, w.g, w.b].map(v => Math.min(3.5, Math.pow(v / lum, 1.6)) * k);      // (hue strengthened: the lamp's warmth would cancel a cool paint)
+  }
   _paint(a) {
     const c = this._col, b = a.boost || 0, l = a.lit * (1 + 1.6 * b);
     a.mat.emissiveIntensity = (a.mini ? 0.05 + 1.1 * a.lit : a.obj ? 0.08 + 0.8 * a.lit : 0.035 + 0.88 * a.lit) * (1 + 0.5 * b);
     if (a.lamp >= 0) {
       this.lamps.setColorAt(a.lamp, c.setRGB(0.05 + 3.6 * l, 0.04 + 2.9 * l, 0.03 + 1.9 * l));
-      this.washes.setColorAt(a.lamp, c.setRGB(0.6 * l, 0.43 * l, 0.23 * l));
+      // (the light on the wall is the lamp's off the room's paint: src/interiors.js. Navy gives back a deep blue, white a white.)
+      const wk = a.washK || (a.washK = this._washK(a));
+      this.washes.setColorAt(a.lamp, c.setRGB(0.6 * l * wk[0], 0.43 * l * wk[1], 0.23 * l * wk[2]));
     }
     if (a.can >= 0) this.canLens.setColorAt(a.can, c.setRGB(0.06 + 3.4 * l, 0.05 + 2.6 * l, 0.04 + 1.6 * l));
     const k = a.mini ? 0.22 : 0.21;

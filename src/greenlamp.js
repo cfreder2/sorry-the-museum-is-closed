@@ -2,7 +2,9 @@
 //
 // Every living work (src/paintlife.js, one show each in src/life/) starts the game asleep, and nothing gives it away across
 // a room (the owner, 2026-12-04: green marks on the sleeping ones had players look at those and nothing else). It is found
-// by looking: a tap of E shows any picture, still, and round the frame of a sleeping one green crystals glint now and then.
+// by looking: a tap of E shows any picture, still, and on the frame of a sleeping one grow the Moon's translucent green
+// crystals (src/framecrystals.js; the owner, 2026-12-08: "growing on the frames of paintings with anomalies"): round the
+// work looked at only, until the lamp is given; then on every sleeping work, breathing slowly.
 //
 //   * The first time the toy comes near a sleeping work (in its room, about 6 m off, in sight) and is free, the saucer
 //     comes to give its headlamp the green. Free: not in a race, the heist, a cutscene, a robot's grip, a ride, a look, the
@@ -24,25 +26,28 @@
 //   * From then on, in a look at any picture (not one already awake), a line says "Hold E · scan" (on glass a
 //     SCAN button in the look's bar, held). E there does two things (main.js hands the press here: lookPress()). Tapped
 //     (let go within HOLD seconds), a step back, as ever. Held: the scan, every picture alike: the very light the saucer
-//     woke the Turner with (src/wakelight.js, shared with src/entry.js) climbs round the frame on the charge (only while
-//     the button is held). Let go before it has closed over the top and the light drains back round the frame. Closed over
-//     the top: at a living work it runs down to the label as its numeral appears beneath it and flares (src/twenty.js),
-//     the call, the crystals swirl round the frame and go out, and the show plays there in the look (paintlife's update
+//     green line sweeps the frame down, up and down again on the charge (SCAN seconds; only while the button is held), and
+//     the crystals brighten and shake harder as it fills, each lighting as the line passes. Let go before it is done and
+//     the line fades. Done: at a living work, the meld (_meldBegin): the light streams out of the crystals' points, round
+//     the frame and into the toy's lamp, which takes the green and flares, the look glancing down to the toy from behind it
+//     (s.peek, main.js studyCam; never from inside a case: plan.obstacles); then the very light the saucer woke the Turner
+//     with (src/wakelight.js) runs from the top of the frame down to the label as its numeral appears beneath it and flares
+//     (src/twenty.js), the call, the crystals flare, shrink into the frame and are gone, and the show plays there in the look (paintlife's update
 //     sees it woken and frames its floor). From then on it is awake (src/paintlife.js awaken), and its escapee, if it has
-//     one, may get out (src/escapes.js). At any other picture the light drains away. What the scan finds is said by a readout
+//     one, may get out (src/escapes.js). At any other picture the line fades. What the scan finds is said by a readout
 //     the toy throws up under the picture (src/scanholo.js): SCANNING, then NO ANOMALY DETECTED, or CRYSTAL DETECTED and
 //     MARKED FOR TRANSPORT.
 //   * A robot's searchlight is a pool of light of its own (src/guards.js), not this lamp: it never wakes a work, nor puts
 //     one to sleep.
 //
-// Nothing here is drawn on a picture or its frame. The crystals, the charge round the frame and the saucer's glows are all
-// light added with probe.js's artSafe() (weighted by the frame's alpha, which is 0 on a canvas), the crystals a few
-// centimetres clear of the frame, on its sides and top only (the label is low beside it); the saucer's hull and glass go
-// through the kit's guard (paintlife.js protectArt, on a roaming key holding the room's canvases).
+// Nothing here is drawn on a picture. The crystals stand on the frame, and any part of one that would cover its canvas
+// from where it is seen is thrown away (src/framecrystals.js); the scan line, the meld's light, the charge round the frame
+// and the saucer's glows are light added with probe.js's artSafe() (weighted by the surface's alpha, which is 0 on a
+// canvas); the saucer's hull and glass go through the kit's guard (paintlife.js protectArt, on a roaming key holding the
+// room's canvases).
 //
-// What it costs: one draw call for the crystals of every living work (THREE.Points, a few thousand vertices, written once;
-// all but the looked-at work's thrown away in the vertex shader); while a scan is on, the band round the frame
-// (src/wakelight.js). All are drawn by the view alone, not again in the floor's reflection (layer VIEW, src/visible.js).
+// What it costs: four draw calls for the crystals of every living work (src/framecrystals.js: instanced, written once);
+// while a scan is on, its line; while the meld plays, its motes; after it, the band round the frame (src/wakelight.js). All are drawn by the view alone, not again in the floor's reflection (layer VIEW, src/visible.js).
 // The saucer is built only when a power-up is near, and drawn only while it plays.
 //
 // For tests: G.greenlamp = { given, at, woken, busy, T, beat, scanning, scanT, target, charge, missed, errand,
@@ -54,13 +59,13 @@ import { confine } from './plan.js';
 import { GREEN, artSafe, buildProbe } from './probe.js';
 import { protectArt, roamGuard, placeRoam, guardBlock, GUARD_MAX } from './paintlife.js';
 import { ART_LAMP } from './finish.js';
-import { LOWMEM } from './budget.js';
 import { VIEW } from './visible.js';
 import { ROOM, rowCanvas } from './glyphs.js';
 import { story } from './story.js';
 import { mice } from './mice.js';
 import { WakeLight, WAKE } from './wakelight.js';
 import { ScanHolo } from './scanholo.js';
+import { FrameCrystals, MELD_T } from './framecrystals.js';
 import * as TX from './textures.js';
 
 const KEY = 'after-hours.greenlamp';
@@ -69,7 +74,7 @@ const NEAR = 6;              // how near a sleeping work brings the saucer (metr
 const HOLD = 0.3;            // E held this long (seconds) in a look is a scan, not a step back (a tap is about a tenth of a second)
 const AFTER = 2.5;           // seconds after a story errand is over (or given up) before the saucer may come
 const SHOW = 14;             // seconds a show woken by the lamp plays with nobody looking (then it goes back as after a look)
-const MOTES = LOWMEM ? 30 : 40;      // crystals round each sleeping work's frame (and motes when it wakes)
+const SCAN = 2.4;            // seconds of the button held for a scan to fill: the scan line down, up and down again over the frame
 // The power-up, in seconds from the moment it has you. A gift, not an abduction: the toy turns to the open room, the saucer
 // comes down slowly in front of it, its light pours into the headlamps, the lamp flares green, it shows the twenty (the
 // first already lit), it rises away, the toy turns to the sleeping work, and the card says what it has been given.
@@ -103,98 +108,10 @@ body:has(#gcard.on) #room { opacity: 0 !important; }      /* (the room's name si
 .bigtext #gcap { font-size: clamp(20px, 2.6vw, 28px); }
 `;
 
-// ---------------------------------------------------------------- the crystals round the sleeping works
-// One THREE.Points for the whole building. Each point knows its work (the canvas's middle, which way the wall faces, the
-// frame's half size), where round the frame it sits, its own phase, pace, size and tilt; the shader does the rest.
-// Asleep: small long crystals of the visitors' green sit on the wall a few centimetres clear of the frame, up the sides from
-// a quarter of the way up and along the top (never the bottom, nor low on the sides, where the label is). Before the lamp is
-// given, only round the work being looked at (uIdx). Once given (uAll), round every sleeping work: faint, with glimmers
-// often enough, and drawn big enough, to catch the eye driving by (the owner, 2026-12-04). In a look a glint also runs
-// round them; charged by a scan (uCharge), they come brighter and glint faster. Reduce motion: only a slow brightening here
-// and there. Woken: nothing is drawn (the owner: no green balls after the scan, just play the animation).
-// 2026-12-05 the owner: make them more visible. Driving by they are now twice the size, always lit (not faint between
-// glimmers), the whole frame's crystals breathe together, and each sits on a soft shadow (the same points drawn first
-// with uHalo, subtracting): green added to a lit cream wall barely shows; green on a darkened patch of it does.
-function moteMaterial() {
-  return artSafe(new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uScale: { value: 800 }, uMinPx: { value: 3.5 }, uCalm: { value: 0 }, uIdx: { value: -1 }, uCharge: { value: 0 }, uAll: { value: 0 }, uK: { value: 1 }, uCol: { value: new THREE.Color(0.1, 1, 0.24) }, uHalo: { value: 0 } },
-    vertexShader: /* glsl */`
-      uniform float uTime; uniform float uScale; uniform float uMinPx; uniform float uCalm; uniform float uIdx; uniform float uCharge; uniform float uAll; uniform float uHalo;
-      attribute vec4 aF; attribute vec4 aS; attribute vec2 aW;
-      varying float vA; varying float vG; varying float vM; varying float vR; varying float vS;
-      // a point round the frame, l metres from its bottom left corner, going up the left side, over the top, down the
-      // right and back along the bottom; d metres outside it
-      vec2 round1(float l, float W, float H, float d) {
-        if (l < 2.0 * H) return vec2(-W - d, -H + l);
-        l -= 2.0 * H; if (l < 2.0 * W) return vec2(-W + l, H + d);
-        l -= 2.0 * W; if (l < 2.0 * H) return vec2(W + d, H - l);
-        l -= 2.0 * H; return vec2(W - l, -H - d);
-      }
-      void main() {
-        vA = 0.0; vG = 0.0; vM = 0.0; vR = 0.0; vS = 1.0; gl_PointSize = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-        float W = aF.z, H = aF.w, side = 4.0 * H + 2.0 * W, P = side + 2.0 * W;
-        float me = step(abs(aW.x - uIdx), 0.5), c = me * uCharge;
-        float off = 0.025 + 0.045 * fract(aS.y * 5.1);      // (out from the canvas's plane: nearer the wall, the frame's soft shadow there hid them)
-        vec2 q; float a, size, glint = 0.0;
-        if (aW.y < -0.5 && aW.y > -2.0) {
-          // asleep: the work being looked at; once the lamp is given (uAll), every sleeping one, glimmering as you go by
-          if (me < 0.5 && uAll < 0.5) return;
-          float s1 = 1.5 * H, run = 2.0 * s1 + 2.0 * W, l = aS.x * run, d = (me > 0.5 ? 0.045 : 0.07) + 0.05 * fract(aS.y * 3.7);
-          q = l < s1 ? vec2(-W - d, -0.5 * H + l) : l < s1 + 2.0 * W ? vec2(-W + (l - s1), H + d) : vec2(W + d, H - (l - s1 - 2.0 * W));
-          float g;
-          float breath = uCalm > 0.5 ? 0.5 : 0.5 + 0.5 * sin(uTime * 1.7 + aW.x * 2.3);      // (driving by: the frame's crystals brighten and dim together, which the eye catches across a room)
-          if (uCalm > 0.5) g = 0.6 * pow(max(0.0, sin(uTime * (0.25 + 0.2 * aS.z) + aS.y * 40.0)), 6.0);
-          else if (me < 0.5) g = pow(max(0.0, sin(uTime * (1.3 + 1.4 * aS.z) + aS.y * 40.0)), 10.0);      // (driving by: no sweep, only glimmers, plenty of them)
-          else {
-            float lap = mix(4.6, 1.4, c), h = fract(uTime / lap + 0.37) * 1.9 - 0.3;      // the glint running round (past the end: a rest)
-            float sweep = exp(-pow((aS.x - h) / 0.045, 2.0));
-            float tw = pow(max(0.0, sin(uTime * (0.8 + 0.9 * aS.z) * (1.0 + 2.5 * c) + aS.y * 40.0)), 36.0);
-            g = max(sweep, tw);
-          }
-          a = (me > 0.5 ? 0.6 : 0.85 + 0.5 * breath) + 0.45 * c + (me > 0.5 ? 1.1 : 1.6) * g; vG = g; vM = 1.0; vR = (aS.w - 0.5) * 0.9; vS = 1.0 + (me > 0.5 ? 1.3 : 1.6) * g;
-          float base = me > 0.5 ? 0.034 + 0.02 * aS.w : 0.055 + 0.03 * aS.w;
-          size = base * vS; glint = (1.0 - me) * g;
-          if (uHalo > 0.5) { a = 0.75 + 0.2 * breath * (1.0 - me); size = base * 2.4; glint = 0.0; }      // (its shadow: steady, wider than the crystal)
-        } else {
-          // woken: nothing (the owner, 2026-12-04: no green balls round it after the scan, just play the animation)
-          return;
-        }
-        vec3 n = vec3(aF.x, 0.0, aF.y), t = vec3(aF.y, 0.0, -aF.x);
-        vec3 w = position + t * q.x + vec3(0.0, q.y, 0.0) + n * off;
-        vec4 mv = modelViewMatrix * vec4(w, 1.0);
-        float z = max(0.05, -mv.z); if (z > 45.0) return;
-        float px = size * uScale / z;
-        vA = a * min(1.0, px / uMinPx + 0.55);      // (one too small to draw is drawn at the smallest, a little fainter)
-        gl_PointSize = max(px, uMinPx * (1.0 + (1.0 - me) * (uHalo > 0.5 ? 1.8 : 0.6)) + 10.0 * glint);      // (a glimmer from across the room is drawn big enough to catch the eye)
-        gl_Position = projectionMatrix * mv;
-        // (its depth taken 12 cm nearer the camera, where it is drawn unchanged: the frame's mouldings and the shading round
-        // them, a few centimetres off, hid most of them; a wall between rooms still does)
-        vec4 nearer = projectionMatrix * (mv + vec4(0.0, 0.0, 0.12, 0.0)); gl_Position.z = nearer.z / nearer.w * gl_Position.w;
-      }`,
-    fragmentShader: /* glsl */`
-      uniform vec3 uCol; uniform float uK; uniform float uHalo; varying float vA; varying float vG; varying float vM; varying float vR; varying float vS;
-      void main() {
-        vec2 q = gl_PointCoord * 2.0 - 1.0;
-        if (uHalo > 0.5) { float r = dot(q, q); if (r > 1.0 || vM < 0.5) discard; gl_FragColor = vec4(vec3(0.78, 0.5, 0.74) * exp(-r * 2.6) * vA * uK, 1.0); return; }      // (the shadow, taken away from the wall: a little more red and blue than green, so what is left leans green)
-        if (vM < 0.5) {
-          float r = dot(q, q); if (r > 1.0) discard;
-          gl_FragColor = vec4((uCol * exp(-r * 3.0) + vec3(exp(-r * 28.0)) * 0.3) * vA * uK, 1.0);      // (a saturated green, and only a touch of white at the heart: on a lit cream wall a paler one read as white)
-          return;
-        }
-        // a crystal: a long diamond, tilted a little, its faces lit differently, a brighter rim; at a glint, a white heart
-        // and four fine rays (the point is drawn bigger then, vS, the crystal not)
-        float cs = cos(vR), sn = sin(vR); vec2 p = vec2(cs * q.x - sn * q.y, sn * q.x + cs * q.y) * vS;
-        float e = abs(p.x) * 2.2 + abs(p.y);
-        float body = 1.0 - smoothstep(0.86, 1.0, e);
-        float face = (p.x < 0.0 ? 0.5 : 1.0) * (p.y > 0.0 ? 1.0 : 0.72);
-        float rim = smoothstep(0.55, 0.92, e) * body;
-        vec3 col = uCol * (face * 0.75 + rim * 0.55) * body * vA;
-        float rays = (exp(-abs(q.x) * 36.0) * (1.0 - abs(q.y)) + exp(-abs(q.y) * 36.0) * (1.0 - abs(q.x))) * vG;
-        float core = exp(-dot(p, p) * 9.0) * vG;
-        gl_FragColor = vec4((col + vec3(0.55, 1.0, 0.66) * (core * 1.1 + rays * 0.7)) * uK, 1.0);      // (the glint green too: on a lit cream wall a white one is only a lamp's sparkle)
-      }`,
-  }));
-}
+// ---------------------------------------------------------------- the crystals on the sleeping works
+// Real crystal, growing on the frames (src/framecrystals.js, the owner, 2026-12-08: "the same type of translucent crystals
+// found on the moon"). Before the lamp is given, only on the work being looked at; once given, on every sleeping work
+// (the owner, 2026-12-04 and 12-05: they must catch the eye driving by). Woken: they flare and go back into the frame.
 
 // The row the saucer projects (rowCanvas: twenty slots; uLit brings in the filled ones' numerals): drawn out from the
 // left (uP), lines of light running through it, brightest at the edge being drawn.
@@ -237,7 +154,7 @@ feature({
     if (!pl || !pl.lives || !pl.lives.length) { this.off = true; return; }
     this.lives = pl.lives;
     pl.onAwake = (L, how) => this.awoke(L, how);
-    this._motes(k);
+    this.xt = new FrameCrystals(this.lives, k.museum.group);      // the crystals on the frames, the scan line, the meld
     // The scan's light, and the saucer's beam into the headlamps at the power-up: the very look of the entrance hall's
     // waking (src/wakelight.js, shared with src/entry.js), on a clock of its own, drawn by the view alone.
     this.U = { uTime: { value: 0 } };
@@ -249,42 +166,8 @@ feature({
     this.holo = new ScanHolo(k);      // what the scan says, as a readout in the room (src/scanholo.js), not on the label
   },
 
-  // ---------------------------------------------------------------- the motes
-  _motes(k) {
-    const list = this.lives, n = list.length * MOTES;
-    const pos = new Float32Array(n * 3), F = new Float32Array(n * 4), S = new Float32Array(n * 4), W = new Float32Array(n * 2);
-    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;      // (its own stream: nothing dealt with the game's seed moves)
-    list.forEach((L, j) => {
-      const a = L.art, fw = Math.max(0.05, a.frame || 0.1);
-      L.moteI = j;
-      for (let m = 0; m < MOTES; m++) {
-        const i = j * MOTES + m;
-        pos[i * 3] = a.x; pos[i * 3 + 1] = a.y; pos[i * 3 + 2] = a.z;
-        F[i * 4] = a.nx; F[i * 4 + 1] = a.nz; F[i * 4 + 2] = a.w / 2 + fw; F[i * 4 + 3] = a.h / 2 + fw;
-        S[i * 4] = (m + rnd() * 0.8) / MOTES; S[i * 4 + 1] = rnd(); S[i * 4 + 2] = rnd(); S[i * 4 + 3] = rnd();
-        W[i * 2] = j; W[i * 2 + 1] = L.awake ? -1e5 : -1;
-      }
-    });
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aF', new THREE.BufferAttribute(F, 4)); g.setAttribute('aS', new THREE.BufferAttribute(S, 4));
-    this.wake = new THREE.BufferAttribute(W, 2); g.setAttribute('aW', this.wake);
-    const m = this.motes = new THREE.Points(g, moteMaterial());
-    m.frustumCulled = false; m.renderOrder = 4; m.name = 'sleeping-motes'; m.userData.always = true;      // (scattered over the whole building: never culled by src/stream.js)
-    m.layers.set(VIEW);      // (the view's alone: not drawn a second time in the floor's reflection)
-    k.museum.group.add(m);
-    // Their shadows: the same points, drawn first, taking a soft patch of light off the wall round each crystal (weighted
-    // like the crystals by the surface's alpha, so never on a canvas). A child, so it shows and hides with them.
-    const hm = moteMaterial(); hm.uniforms = { ...m.material.uniforms, uHalo: { value: 1 } }; hm.blendEquation = THREE.ReverseSubtractEquation;
-    const sh = this.moteShadow = new THREE.Points(g, hm);
-    sh.frustumCulled = false; sh.renderOrder = 3; sh.name = 'sleeping-motes-shadow'; sh.userData.always = true; sh.layers.set(VIEW);
-    m.add(sh);
-  },
-  // One work's motes: asleep (-1), swirling from `when` on the motes' clock, or gone for good (-1e5).
-  _mark(L, when) {
-    const W = this.wake.array, j = L.moteI; if (j == null) return;
-    for (let m = 0; m < MOTES; m++) W[(j * MOTES + m) * 2 + 1] = when;
-    this.wake.needsUpdate = true;
-  },
+  // One work's crystals: asleep (-1), woken at `when` on the clock (they flare and go), or gone for good (-1e5).
+  _mark(L, when) { this.xt.mark(L, when); },
 
   // The look button, by the name of what is in your hands (as main.js's prompts name it); in a look on glass, SCAN.
   _key(look) { const I = this.k.G.input; return I && I.pad ? 'X' : I && I.usedTouch ? (look ? 'SCAN' : 'LOOK') : 'E'; },
@@ -298,19 +181,17 @@ feature({
     const G = k.G, calm = !!k.museum.calm;
     if (G.camera && !G.camera.layers.isEnabled(VIEW)) G.camera.layers.enable(VIEW);      // (src/visible.js tells the view's camera to draw VIEW; with ?nocull nobody does)
     this.clock += dt * (calm ? 0.5 : 1); this.U.uTime.value = this.t;
-    const U = this.motes.material.uniforms; U.uTime.value = this.clock; U.uCalm.value = calm ? 1 : 0;
-    { const r = G.renderer, c = G.camera; if (r && c) { const h = r.getContext().drawingBufferHeight; U.uScale.value = h / (2 * Math.tan(c.fov * Math.PI / 360)); U.uMinPx.value = Math.max(3.5, Math.min(10, 5 * h / 720)); } }      // (the smallest a mote is drawn: 5 px of a 720-line picture, however far: plain across a 20 m gallery)
+    { const r = G.renderer, c = G.camera; if (r && c) this.pxScale = r.getContext().drawingBufferHeight / (2 * Math.tan(c.fov * Math.PI / 360)); }      // (the meld's motes: metres to pixels)
     if (this.run) return this._play(dt, k);
     // the crystals: the sleeping work being looked at (or scanned), and how far the scan has charged it
     { const S = G.study, Ls = S && this.pl.lifeOf(S.art), sc = this.scan && this.scan.L, d = this.drain && this.drain.L;
-      U.uAll.value = st.given ? 1 : 0;
-      U.uIdx.value = sc ? sc.moteI : Ls && !Ls.awake ? Ls.moteI : d ? d.moteI : -1;
-      U.uCharge.value = this.scan ? this.scan.charge : this.drain ? this.drain.charge : 0; }
+      this.xt.frame(this.clock, sc || (Ls && !Ls.awake ? Ls : null) || d || null, st.given, this.scan ? this.scan.charge : this.drain ? this.drain.charge : 0, calm); }
     this._shows(dt, k);
     this._prompt(k);
     if (!st.given) return this._due(dt, k);
     this._scanStep(dt, k);
     this.holo.update(dt, k);
+    this._meldStep(dt, k);
   },
 
   // In a look at a picture that can be scanned, once the saucer has been: "Hold E · scan", a line of the label (never on
@@ -672,24 +553,33 @@ feature({
     }
     if (s && s.phase === 'scan') {
       s.t += dt;
-      // let go (or the look over) before the light has closed over the top: nothing wakes. (Once it has, it is done.)
+      // let go (or the look over) before it has filled: nothing wakes. (Once it has, it is done.)
       if (!s.full && (!this._held(G) || !inLook)) { this._scanEnd(k, s, false); return this._scanStep(0, k); }
-      // the climb: on the charge, at the entrance hall's pace
-      if (!s.full && s.t > 0.15) s.charge = Math.min(1, s.charge + dt / (WAKE.top - WAKE.climb));
+      // the charge, while the button is held: the scan line goes down the frame, up it and down again (the owner, 2026-12-08:
+      // "a whole scanning up and down thing"), the crystals brightening and shaking as it fills
+      if (!s.full && s.t > 0.15) s.charge = Math.min(1, s.charge + dt / SCAN);
       if (s.full) s.sinceTop += dt;
-      wl.frame(s.charge, s.full ? s.sinceTop : null, this.t); wl.tick(k.synth, dt, s.full ? 1 : s.charge);
+      this._line(s.art, s.charge, s.full ? Math.max(0, 1 - s.sinceTop / 0.35) : Math.min(1, s.t / 0.2));
+      wl.tick(k.synth, dt, s.full ? 1 : s.charge);
       if (!s.full) this.holo.scan(s.charge);
-      if (!s.full && s.charge >= 1) { if (!s.L) return this._miss(k, s); s.full = true; s.sinceTop = 0; this.holo.found(); }
-      if (s.full && s.sinceTop >= WAKE.label - WAKE.top && !s.labelled) { s.labelled = true; this._label(k, s.L); }
-      if (s.full && s.sinceTop >= WAKE.wake - WAKE.top) { this._scanEnd(k, s, true); this._wake(k, s.L); this.after = { L: s.L, sinceTop: s.sinceTop }; }
+      if (!s.full && s.charge >= 1) {
+        if (!s.L) return this._miss(k, s);
+        s.full = true; s.sinceTop = 0; this.holo.found();
+        this._meldBegin(k, s);      // the crystals give up their light, into the toy's lamp
+      }
+      // after the meld: the band closes round the frame, the light runs down to the label and the work wakes (src/wakelight.js)
+      const after = s.full ? s.sinceTop - MELD_T : -1;
+      if (after >= 0) { wl.place(s.art, k.museum.cards); wl.frame(1, after, this.t); }
+      if (after >= WAKE.label - WAKE.top && !s.labelled) { s.labelled = true; this._label(k, s.L); }
+      if (after >= WAKE.wake - WAKE.top) { this._scanEnd(k, s, true); this._wake(k, s.L); this.after = { L: s.L, sinceTop: after }; }
       return;
     }
-    // after a scan: a charge let go, or one that found nothing, drains back round the frame
+    // after a scan: a charge let go, or one that found nothing: the line fades where it is and the crystals settle
     const d = this.drain;
     if (d) {
-      d.charge = Math.max(0, d.charge - dt / 0.6);
-      wl.place(d.art, k.museum.cards); wl.frame(d.charge, null, this.t);
-      if (d.charge <= 0) { this.drain = null; if (!this.after) wl.band(0, 0, 0, this.t); }
+      d.charge = Math.max(0, d.charge - dt / 0.6); d.k = Math.max(0, (d.k ?? 1) - dt / 0.35);
+      this._line(d.art, d.at ?? d.charge, d.k);
+      if (d.charge <= 0 && d.k <= 0) { this.drain = null; this._line(null, 0, 0); if (!this.after) wl.band(0, 0, 0, this.t); }
     }
     // the light round the frame of a work just woken: the label's spot, then back into the wall (as in the entrance hall)
     const A = this.after;
@@ -697,6 +587,81 @@ feature({
       A.sinceTop += dt; wl.place(A.L.art, k.museum.cards); wl.frame(1, A.sinceTop, this.t);
       if (A.sinceTop > WAKE.wake - WAKE.top + WAKE.fade[1]) { this.after = null; wl.hide(); }
     }
+  },
+  // The scan line over `art` at charge q (0 to 1: three passes, down, up, down, from the top of the frame to its foot), at
+  // strength k. (Reduce motion: the line all the same, it is the scan; the crystals do not shake.)
+  _line(art, q, k) {
+    if (!art || k <= 0.002) return this.xt.scanLine(null, 0, 1, 0, this.t);
+    const f = (art.frame || 0.08) * 0.9, top = art.y + art.h / 2 + f, foot = art.y - art.h / 2 - f;
+    const p = Math.min(2.999, Math.max(0, q) * 3), seg = Math.floor(p), u = p - seg, e = u * u * (3 - 2 * u), down = seg !== 1;
+    this.xt.scanLine(art, down ? top - (top - foot) * e : foot + (top - foot) * e, down ? -1 : 1, k, this.t);
+  },
+  // The meld (the owner, 2026-12-08: "the whole mind meld particle effect thing comes out of them and into the car
+  // briefly"): the light streams out of the crystals' points, round the frame and into the toy's headlamp, which takes the
+  // green as it arrives and flares. The toy, put away for the look, is set out where it was, and the look glances back and
+  // down to it for the meld (s.peek, main.js studyCam): from behind and above the toy, the picture over it; then back.
+  // Reduce motion: no glance; the light goes down out of the view to the toy below it.
+  _meldBegin(k, s) {
+    const G = k.G, v = G.vehicle, a = s.art; if (!this.xt.meld(s.L, this.clock)) return;
+    this.melding = { L: s.L, t: 0, lampOn: G.lampOn, white: G.lamp ? G.lamp.color.clone() : null, shown: false, peek: null };
+    if (v && v.group) { v.group.visible = true; this.melding.shown = true; }
+    if (v && G.study && !k.museum.calm) {
+      // behind the toy, away from the wall, up a little; looking at a point between its nose and the foot of the frame
+      // (The cases, plinths and benches of a room are no part of the plan's volumes, so a place found for the glance is
+      // asked of them too (plan.obstacles): the first of these, behind the toy and over it, that stands in none of them and
+      // sees the toy past them. None: the glance is not taken, and the light goes down out of the view as with Reduce motion.)
+      const p = v.pos, d = Math.max(0.6, (p.x - a.x) * a.nx + (p.z - a.z) * a.nz), c = G.camera.position;
+      const sx = c.x - p.x, sz = c.z - p.z, sl = Math.hypot(sx, sz) || 1;
+      let at = null;
+      for (const [back, up, turn] of [[1.2, 0.8, 0], [0.9, 0.72, 0], [1.2, 0.8, 0.6], [1.2, 0.8, -0.6], [0.6, 0.6, 0], [0.55, 0.55, 1.1], [0.55, 0.55, -1.1]]) {
+        // (behind: back from the wall the way the toy faces out; leaning toward where the look stands, so the frame stays in it)
+        const ox = a.nx * 0.7 + sx / sl * 0.3, oz = a.nz * 0.7 + sz / sl * 0.3, cs = Math.cos(turn), sn = Math.sin(turn), ol = Math.hypot(ox, oz) || 1;
+        const q = new THREE.Vector3(p.x + (ox * cs - oz * sn) / ol * back, p.y + up, p.z + (ox * sn + oz * cs) / ol * back);
+        const q0 = q.clone(); confine(k.plan, q, 0.16, true, null, true);
+        if (q.distanceTo(q0) > 0.05 || !this._clear(k.plan, q, p)) continue;
+        at = q; break;
+      }
+      // (looking at a point a little in front of the toy and up from it: the toy low in the view, the work's foot over it)
+      const look = at && new THREE.Vector3(p.x - a.nx * d * 0.45, p.y + 0.12 + Math.max(0.25, (a.y - a.h / 2 - p.y) * 0.5), p.z - a.nz * d * 0.45);
+      if (at) this.melding.peek = G.study.peek = { at, look, fov: 70, k: 0 };
+    }
+    const P = this.probe; if (P && P._note) { P._note(2, { gain: 0.022, dur: 0.6 }); P._note(3, { gain: 0.022, dur: 0.7, at: 0.5 }); }
+  },
+  // Nothing fixed in the room (plan.obstacles) stands at q, or between q and the toy at p (a little over it).
+  _clear(plan, q, p) {
+    const pad = 0.12, x0 = Math.min(q.x, p.x) - pad, x1 = Math.max(q.x, p.x) + pad, z0 = Math.min(q.z, p.z) - pad, z1 = Math.max(q.z, p.z) + pad;
+    for (const o of plan.obstacles || []) {
+      if (o.shut || o.x1 < x0 || o.x0 > x1 || o.z1 < z0 || o.z0 > z1) continue;
+      for (let i = 0; i <= 8; i++) {
+        const t = i / 8, x = q.x + (p.x - q.x) * t, y = q.y + (p.y + 0.12 - q.y) * t, z = q.z + (p.z - q.z) * t, e = i === 0 ? pad : 0.02;
+        if (x > o.x0 - e && x < o.x1 + e && z > o.z0 - e && z < o.z1 + e && y > (o.y0 ?? -1e9) - e && y < (o.y1 ?? 1e9) + e) return false;
+      }
+    }
+    return true;
+  },
+  _meldStep(dt, k) {
+    const m = this.melding, G = k.G; if (!m) return;
+    m.t += dt;
+    const v = G.vehicle, lamp = G.lamp, to = this.v3;
+    if (v && v.group) v.group.localToWorld(to.copy(lamp ? lamp.position : this.v4.set(0, 0.14, 0.2))); else to.set(0, 0, 0);
+    const got = this.xt.step(this.clock, to, this.pxScale || 800);
+    if (m.peek) m.peek.k = ease(span(m.t, 0, 0.55)) * (1 - ease(span(m.t, MELD_T + 0.15, MELD_T + 0.85)));
+    // the lamp takes the green as the light reaches it, and flares
+    if (lamp && m.white) {
+      const g = Math.min(1, got * 1.5) * (1 - ease(span(m.t, MELD_T + 0.1, MELD_T + 0.9)));
+      lamp.color.copy(m.white).lerp(LAMP_GREEN, g);
+      lamp.intensity = (m.lampOn ? 14 : 0) + 90 * g * (k.museum.calm ? 0.4 : 1);
+      ART_LAMP.value.setRGB(m.white.r / Math.max(1e-3, lamp.color.r), m.white.g / Math.max(1e-3, lamp.color.g), m.white.b / Math.max(1e-3, lamp.color.b));
+    }
+    if (m.t >= MELD_T + 0.9 || !G.study) this._meldEnd(k);
+  },
+  _meldEnd(k) {
+    const m = this.melding, G = k.G; if (!m) return;
+    this.melding = null; this.xt.stop();
+    if (m.peek && G.study && G.study.peek === m.peek) G.study.peek = null;
+    if (G.lamp && m.white) { G.lamp.color.copy(m.white); G.lamp.intensity = G.state === 'study' ? (G.lampOn ? 14 : 0) : (G.lampOn ? 70 : 0); }
+    ART_LAMP.value.setRGB(1, 1, 1);
+    if (m.shown && G.state === 'study' && G.vehicle && G.vehicle.group) G.vehicle.group.visible = false;      // (put away again: the look goes on)
   },
   // Held past HOLD: the scan. The light gathers round the frame (the toy is put away while you look: no beam).
   _scanBegin(k, s) {
@@ -710,14 +675,14 @@ feature({
     const G = k.G;
     this.scan = null;
     if (!done) {
-      this.drain = { L: s.L, art: s.art, charge: s.charge }; this.holo.cancel();
+      this.drain = { L: s.L, art: s.art, charge: s.charge, at: s.charge, k: 1 }; this.holo.cancel();
       if (G.tm) G.tm.event('scan-cancel', s.art.work.id, { charge: Math.round(s.charge * 100) / 100 });
     }
   },
   // Closed over the top of a picture with nothing asleep in it: the light drains away; the readout, NO ANOMALY DETECTED,
   // with the two low notes and a buzz (src/scanholo.js).
   _miss(k, s) {
-    this.scan = null; this.drain = { L: null, art: s.art, charge: 1 };
+    this.scan = null; this.drain = { L: null, art: s.art, charge: 1, at: 1, k: 1 };
     this.missed = s.art; this.missUntil = this.t + 3;
     this.holo.miss();
     if (k.G.tm) k.G.tm.event('scan-miss', s.art.work.id, { t: String(s.art.work.t || '').slice(0, 80) });
@@ -738,7 +703,7 @@ feature({
     this.pl.wake(a, true); L.lampShow = true;
     this.shows = this.shows.filter(s => s.L !== L); this.shows.push({ L, t: 0 });
   },
-  // Told by the kit when a work wakes (by the lamp, or by the monkey's touch): its motes swirl and go out; it is counted.
+  // Told by the kit when a work wakes (by the lamp, or by the monkey's touch): its crystals flare and go back into the frame; it is counted.
   awoke(L, how) {
     this._mark(L, this.clock);
     this.pl.expose(L.art, true); this.pl.flare(L.art);
@@ -769,7 +734,7 @@ feature({
     for (const s of this.shows) { this.pl.wake(s.L.art, false); s.L.lampShow = false; }
     this.shows = []; this.after = null; this.drain = null; if (this.wl) this.wl.hide();
     this.scan = null; this.missed = null; if (this.holo) this.holo.hide();
-    if (this.motes) this.motes.material.uniforms.uIdx.value = -1;
+    this._meldEnd(k); if (this.xt) this.xt.stop();
   },
   fresh(k) {
     st = { given: false, at: null }; save();

@@ -4,13 +4,13 @@
 import * as THREE from 'three';
 import { shrink } from './budget.js';
 
-function canvas(w, h) {
+export function canvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   return [c, c.getContext('2d')];
 }
 
-function tex(c, { repeat = false, srgb = true } = {}) {
+export function tex(c, { repeat = false, srgb = true } = {}) {
   const t = new THREE.CanvasTexture(shrink(c));      // (smaller on a phone: budget.js)
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
