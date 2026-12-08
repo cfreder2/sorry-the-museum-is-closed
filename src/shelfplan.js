@@ -6,10 +6,11 @@
 // four or six uprights and four steel decks, solid only where it is solid, so a toy can jump through between two decks.
 // It rocks on its bottom edge, front or back, when the toy runs into it; hard enough, it goes over; going over, it can
 // take the next one with it. What is on the decks is one loose thing each (src/loose.js, the `stock` kinds), at rest until
-// the shelf moves or the toy hits it. To give another room the same, add its id here: whatever recipe furnishes it, every
-// 'shelf' it asks for is made this way. (A recipe that wants the dominoes lays its rows close: see shelfRuns.)
+// the shelf moves or the toy hits it. Every room src/knockables.js physRoom allows has its shelving made this way (whatever
+// recipe furnishes it, each 'shelf' it asks for of a sort there is stock for), laid out as it always was; a room in
+// SHELF_ROOMS is laid out for dominoes as well (its recipe lays its rows close: see shelfRuns).
 
-export const SHELF_ROOMS = new Set(['B1-riceW']);
+export const SHELF_ROOMS = new Set(['B1-riceW']);      // (laid out for dominoes: every other room where shelving is real, src/knockables.js physRoom, keeps its own layout)
 
 export const SHELF = {
   H: 2.25,                         // to the top of the uprights
@@ -49,15 +50,25 @@ const TINT = {
   s_horse: [0x8a6a3a, 0x6a5a3a, 0x5a6a5a], s_seated: [0xe8e2d6, 0xc88a5a, 0xd8cfc0], s_hand: [0xf2eee6, 0xe2ded2], s_straw: [0xffffff], s_binders: [0xffffff], s_tin: [0xffffff, 0xe8e8e8],
 };
 
+// The middle decks of a unit on a shelf of some other sort than a general store's (src/knockables.js SHELF_STOCK): an
+// objects store's casts and pots, a paint shop's tins, a records room's boxes and binders.
+const MIDS = {
+  objects: [['casts', 3], ['ceramics', 3], ['frames', 1], ['empty', 1]],
+  tins: [['tins', 4], ['cartons', 2], ['empty', 1]],
+  archive: [['archive', 4], ['binders', 3], ['cartons', 1], ['empty', 1]],
+  supplies: [['cartons', 4], ['binders', 2], ['tins', 2], ['empty', 1]],
+};
+
 // Lay out what stands on one unit. `put(type, u, d, y, yaw0, col, flip)`: a thing of that kind with its middle at u across
-// and d out, standing on height y (a deck's top), turned yaw0 from square (and flip: turned end for end).
-export function stockUnit(r, w, bays, put) {
+// and d out, standing on height y (a deck's top), turned yaw0 from square (and flip: turned end for end). `sort`: what kind
+// of shelf it is (MIDS), or none: a general store's.
+export function stockUnit(r, w, bays, put, sortOf) {
   const { D, LEVELS } = SHELF, bw = w / bays, margin = 0.035;
   let empties = 0;
   LEVELS.forEach((y, li) => {
     const deck = li === 0 ? 'bottom' : li === LEVELS.length - 1 ? 'top' : 'mid', hmax = li === LEVELS.length - 1 ? 0.5 : LEVELS[li + 1] - y - SHELF.DECK - 0.03;
     for (let b = 0; b < bays; b++) {
-      let sort = pickW(r, SORTS[deck]);
+      let sort = pickW(r, deck === 'mid' && MIDS[sortOf] ? MIDS[sortOf] : SORTS[deck]);
       if (deck === 'bottom' && b === bays - 1 && !empties) sort = 'empty';      // every unit keeps one bottom bay clear: a way through, for a toy in the air
       if (sort === 'empty') { if (deck === 'bottom') empties++; continue; }
       const u0 = -w / 2 + b * bw + POSTW + margin, u1 = -w / 2 + (b + 1) * bw - POSTW - margin, kinds = FILL[sort];

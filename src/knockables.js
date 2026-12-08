@@ -41,6 +41,31 @@ export function knockOf(name, o, room, recipe) {
   return null;
 }
 
+/** Where the steel shelving is real and what stands on wheels rolls (the owner, 2026-12-08: "We need the physics shelves and
+ *  rolling things everywhere now"): every furnished room but one that is shut, secret, quiet (src/quietrooms.js) or a way
+ *  through (a service corridor is one: a trolley pushed along it would block it), and but those on NO_PHYS. Its 'shelf' items
+ *  (of the sorts src/shelfplan.js can stock: SHELF_STOCK) become units src/shelves.js knocks over, and its roll cages,
+ *  trolleys, pallet trucks, forklifts, crates, pallets, wrapped furniture and folded-table stands bodies src/carts.js moves.
+ *  The rooms in SHELF_ROOMS (src/shelfplan.js) are laid out for dominoes as well; the rest keep the layout they always had. */
+export function physRoom(room, recipe) {
+  return !!(room && recipe && !room.shut && !room.secret && room.use !== 'secret' && !room.passage && !QUIET.has(room.id) && !NO_PHYS.has(room.id) && !NO_PHYS_RECIPE.has(recipe));
+}
+// Not these: the railway-side range is to be a toy-track stunt course (its furniture cleared), and the north range is the
+// way into it (kept as it is); the library stacks and the bookshop's rooms are books, not stock. Projection booth B2-213 keeps
+// its amp racks fixed: rolling, one could shove the toy into its north-west corner, where a wall fixture pins it.
+const NO_PHYS = new Set(['B1-rail', 'B1-north', 'B2-213']);
+const NO_PHYS_RECIPE = new Set(['stacks', 'library', 'liftLobby', 'serviceCorridor']);
+/** The conservation studios: a work is on the easels and the benches there (drawn into the fit-out, not one of the museum's
+ *  arts, so artGuards cannot see it). Their shelving rocks and sheds what is on it, but never goes over; nothing there rolls. */
+export const STUDIOS = new Set(['paintingsStudio', 'paperStudio', 'objectsStudio', 'varnishing', 'xray', 'wetRoom']);
+/** The sorts of shelf (its `k`) that src/shelfplan.js can stock, and with what (null: as a general store is). A shelf of
+ *  anything else (pots, linen, lights, film, coats) stays fixed down, as it was. */
+export const SHELF_STOCK = { boxes: null, objects: 'objects', tins: 'tins', archive: 'archive', supplies: 'supplies' };
+/** The kind of body each wheeled or movable thing becomes (src/carts.js KIND). */
+export const MOVER_KIND = { rollcage: 'cage', trolley: 'cart', foldedTables: 'tables', pallettruck: 'jack', forklift: 'lift', crate: 'crate', pallets: 'pallets',
+  // and whatever else stands on castors (the owner, 2026-12-08: "the carts in the mail room pushed about like any other mover")
+  slimTrolley: 'cart', janitorCart: 'cart', trayRack: 'cage', trayReturn: 'cage', dryingRack: 'cage', toolchest: 'dolly', ampRack: 'dolly', aframe: 'dolly', dumpster: 'dumpster' };
+
 /** The floor kept clear of anything knocked about in front of a work of art: [{ x0, x1, z0, z1, y0, y1, art }] for the works in
  *  room R (deep metres out from the wall, the work's width and 0.15 m each side, floor to ceiling). Nothing leans on a picture. */
 export function artGuards(arts, R, deep = 0.5) {

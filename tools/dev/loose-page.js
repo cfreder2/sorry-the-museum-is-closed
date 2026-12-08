@@ -14,7 +14,7 @@ export function knocks() {
   for (const b of C.bodies) if (!b.keep) { by[b.kind] = (by[b.kind] || 0) + 1; rooms.add(b.R.id); }
   return { bodies: C.knocks, kept: C.kept.length, rooms: rooms.size, by, meshes: C.meshes.length, initMs: +(C.initMs || 0).toFixed(1), looseMeshes: L.meshes.length };
 }
-export function knockRooms() { return [...new Set(C.bodies.filter(b => !b.keep).map(b => b.R.id))]; }
+export function knockRooms() { const only = window.__onlyRooms; return [...new Set(C.bodies.filter(b => !b.keep && (!only || only.includes(b.R.id))).map(b => b.R.id))]; }      // (--rooms: only these)
 export function room(id) { const R = G.plan.byId[id]; return { id, name: R.gallery, x0: R.x0, x1: R.x1, z0: R.z0, z1: R.z1, y: R.y, h: R.h }; }
 export function bodiesIn(id) { return C.bodies.filter(b => b.R.id === id).map(b => ({ i: b.i, kind: b.kind, x: +b.x.toFixed(2), z: +b.z.toFixed(2), y: +(b.y - b.R.y).toFixed(2), yaw: +b.yaw.toFixed(2), hu: +b.hu.toFixed(2), hd: +b.hd.toFixed(2), tip: +b.tip.toFixed(2), lying: b.lying, rest: b.rest, rider: !!b.under })); }
 /** How many in a room (or all) are off where they stood: moved, gone over, fallen off what they stood on. */

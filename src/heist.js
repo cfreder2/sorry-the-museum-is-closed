@@ -58,7 +58,9 @@ class Beams {
     }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 6;
     // The little boxes they come out of, and the posts at the corners.
-    this.boxes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0x16181c }), MAXB * 2 + 64);
+    // (the posts were near-black, two dark lines down the gallery with nothing on them between patterns, "the two vertical strips": the owner,
+    // 2026-12-08. Steel now, each with a red emitter at its top: something that plainly puts out beams.)
+    this.boxes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }), MAXB * 2 + 128);
     this.boxes.frustumCulled = false; this.boxes.count = 0;
     this.group = new THREE.Group(); this.group.add(this.mesh, this.boxes); this.group.visible = false; parent.add(this.group);
     this.o = {}; this.m = new THREE.Matrix4();
@@ -67,7 +69,8 @@ class Beams {
   draw(sets, now, cam, dim, calm) {
     const P = this.pos, A = this.alpha, o = this.o, m = this.m;
     let n = 0, k = 0;
-    const box = (x, y, z, sx, sy, sz) => { if (k >= MAXB * 2 + 64) return; m.makeScale(sx, sy, sz); m.setPosition(x, y, z); this.boxes.setMatrixAt(k++, m); };
+    const C = this.c || (this.c = new THREE.Color());
+    const box = (x, y, z, sx, sy, sz, col = 0x16181c) => { if (k >= MAXB * 2 + 128) return; m.makeScale(sx, sy, sz); m.setPosition(x, y, z); this.boxes.setColorAt(k, C.set(col)); this.boxes.setMatrixAt(k++, m); };
     const strip = (ax, ay, az, bx, by, bz, sx, sy, sz, a) => {
       const i = n * 12;
       P[i] = ax - sx; P[i + 1] = ay - sy; P[i + 2] = az - sz; P[i + 3] = ax + sx; P[i + 4] = ay + sy; P[i + 5] = az + sz;
@@ -92,11 +95,11 @@ class Beams {
         // Its line on the floor, straight under it.
         if (o.ay - fy < 0.3 && !b.net) { const l = Math.hypot(dx, dz) || 1, u = 0.05 / l; strip(o.ax, fy + 0.012, o.az, o.bx, fy + 0.012, o.bz, -dz * u, 0, dx * u, a * 0.3); }
       }
-      for (const p of set.posts || []) box(p.x, p.y + p.h / 2, p.z, 0.05, p.h, 0.05);
+      for (const p of set.posts || []) { box(p.x, p.y + p.h / 2, p.z, 0.06, p.h, 0.06, 0x8a929c); box(p.x, p.y + p.h - 0.04, p.z, 0.09, 0.08, 0.09, dim > 0.5 ? 0x5a1410 : 0xff3a28); }
     }
     this.count = n;
     this.geo.setDrawRange(0, n * 6); this.geo.attributes.position.needsUpdate = true; this.geo.attributes.aA.needsUpdate = true;
-    this.boxes.count = k; this.boxes.instanceMatrix.needsUpdate = true;
+    this.boxes.count = k; this.boxes.instanceMatrix.needsUpdate = true; if (this.boxes.instanceColor) this.boxes.instanceColor.needsUpdate = true;
     this.group.visible = n > 0 || k > 0;
   }
   clear() { this.count = 0; this.geo.setDrawRange(0, 0); this.boxes.count = 0; this.group.visible = false; }

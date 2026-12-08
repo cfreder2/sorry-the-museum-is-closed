@@ -630,7 +630,7 @@ export class Museum {
       const tint = new THREE.Color(lk ? lk.wall : r.tint);
       const wallMat = new THREE.MeshStandardMaterial({
         color: tint, roughness: 0.94, metalness: 0,
-        emissive: tint.clone().lerp(WARM, 0.35), emissiveMap: this.textures.wallGlow, emissiveIntensity: 0,
+        emissive: tint.clone().lerp(WARM, lk ? 0.12 : 0.35), emissiveMap: this.textures.wallGlow, emissiveIntensity: 0,      // (a gallery's paint keeps its own hue in its glow, up the wall where no wash reaches)
       });
       const trimMat = new THREE.MeshStandardMaterial({ color: lk ? lk.trim : 0xb9ae9b, roughness: 0.8, emissive: new THREE.Color(0.75, 0.62, 0.45), emissiveIntensity: 0 });
       // Soft shade where the walls meet the floor, the ceiling and each other, and the plaster's unevenness (src/finish.js).

@@ -70,15 +70,15 @@ export function rng(seed) {
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 }
 
-// Brightest at picture height, falling away into the dark near the ceiling.
+// Brightest at picture height, a little dimmer up to the ceiling.
 export function wallGlow() {
   const [c, g] = canvas(4, 256);
   const grad = g.createLinearGradient(0, 256, 0, 0);
   grad.addColorStop(0, '#6a6a6a');
   grad.addColorStop(0.2, '#ffffff');
-  grad.addColorStop(0.42, '#b0b0b0');
-  grad.addColorStop(0.75, '#3a3a3a');
-  grad.addColorStop(1, '#161616');
+  grad.addColorStop(0.45, '#d4d4d4');
+  grad.addColorStop(0.8, '#a2a2a2');
+  grad.addColorStop(1, '#868686');      // (the paint goes up to the ceiling: it fell to near black, and in a 7 m gallery the top half of the wall was grey, the owner, 2026-12-08)
   g.fillStyle = grad; g.fillRect(0, 0, 4, 256);
   return tex(c, { srgb: false });
 }
@@ -244,6 +244,10 @@ export function lampWash() {
   const side = g.createLinearGradient(0, 0, 128, 0);
   side.addColorStop(0, '#000'); side.addColorStop(0.22, 'rgba(0,0,0,0)'); side.addColorStop(0.78, 'rgba(0,0,0,0)'); side.addColorStop(1, '#000');
   g.fillStyle = side; g.fillRect(0, 0, 128, 256);
+  // and its top: it was cut off square, a bright line across the wall over every picture
+  const top = g.createLinearGradient(0, 0, 0, 64);
+  top.addColorStop(0, '#000'); top.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = top; g.fillRect(0, 0, 128, 64);
   return tex(c, { srgb: false });
 }
 

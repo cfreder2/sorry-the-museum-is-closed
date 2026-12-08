@@ -863,7 +863,7 @@ export function solidsNear(plan, r, top = 1.3, pad = 0.8) {
   const lap = q => q.x1 > r.x0 - pad && q.x0 < r.x1 + pad && q.z1 > r.z0 - pad && q.z0 < r.z1 + pad;
   for (const o of plan.obstacles) if (o.y1 > y + 0.05 && o.y0 < y + top && lap(o)) out.push(o);
   for (const s of plan.surfaces) {
-    if (s.axis || s.hill || s.roof || !lap(s)) continue;                 // (slopes are climbed: src/loose.js follows the ground up them)
+    if (s.axis || s.flank || s.hill || s.roof || !lap(s)) continue;                 // (slopes are climbed: src/loose.js follows the ground up them)
     const y0 = s.thick ? s.h0 - s.thick : s.base || 0;
     if (s.h0 > y + 0.2 && y0 < y + top) out.push({ x0: s.x0, x1: s.x1, z0: s.z0, z1: s.z1, y0, y1: s.h0, climb: 0.2 });
   }
@@ -1278,6 +1278,7 @@ function addStunts(plan) {
   const hoop = (F, u, v, y, dir = 'u', r = 0.8, kind = '') => { const [x, z] = at(F, u, v); H.push({ x, y: y + (F.y || 0), z, axis: dir === 'y' ? 'y' : dir === 'u' ? F.ax : other(F.ax), r, kind }); };
   const decal = (F, u0, u1, v0, v1, dir) => { const [x0, x1, z0, z1] = world(F, u0, u1, v0, v1); D.push({ x0, x1, z0, z1, y: F.y || 0, axis: F.ax, dir }); };
   const cone = (F, u, v) => { const [x, z] = at(F, u, v); P.push({ type: 'cone', x, y: F.y || 0, z }); };
+  const hipped = [];      // the tabletops and funboxes, given sloping sides at the end (hips, below)
 
   // Would this patch of floor sit in a doorway's path?
   const lanes = r => plan.doorsOf(r.id).filter(d => same(d.y, r.y)).map(d => {
@@ -1307,6 +1308,7 @@ function addStunts(plan) {
   const tabletop = (F, u, v, h = 0.42, w = 1.8, run = 1.6, top = 0.6) => {
     if (!free(F, u - top - run - 1.2, u + top + run + 1.2, v - w / 2, v + w / 2)) return false;
     ramp(F, u - top - run, u - top, v - w / 2, v + w / 2, 0, h); flat(F, u - top, u + top, v - w / 2, v + w / 2, h); ramp(F, u + top, u + top + run, v - w / 2, v + w / 2, h, 0);
+    hipped.push({ F, kind: 'tabletop', u, v, h, w, run, top, own: S.slice(-3) });
     if (!F.onLine && (hash(F.r ? F.r.id : 'park') % 3 === 0 || !F.r)) hoop(F, u, v, h + 0.72, 'u', 0.95, 'tabletop');
     if (!F.onLine && (!F.r || hash(F.r.id) % 2)) { cone(F, u - top - run - 0.5, v - w / 2 - 0.35); cone(F, u + top + run + 0.5, v + w / 2 + 0.35); }
     return true;
@@ -1316,6 +1318,7 @@ function addStunts(plan) {
     flat(F, u - top, u + top, v - top, v + top, h);
     ramp(F, u - top - run, u - top, v - top, v + top, 0, h); ramp(F, u + top, u + top + run, v - top, v + top, h, 0);
     rampV(F, u - top, u + top, v - top - run, v - top, 0, h); rampV(F, u - top, u + top, v + top, v + top + run, h, 0);
+    hipped.push({ F, kind: 'funbox', u, v, h, run, top });
     if (hash(F.r.id) % 2) hoop(F, u, v, h + 0.72, 'u', 0.95, 'funbox');
     return true;
   };
@@ -1568,9 +1571,71 @@ function addStunts(plan) {
     if (axis === 'x') { push('snow', [x - run, x, z - w, z + w], 'x', 0, hh, { ease: true }); push('snow', [x, x + run, z - w, z + w], 'x', hh, 0, { ease: true }); }
     else { push('snow', [x - w, x + w, z - run, z], 'z', 0, hh, { ease: true }); push('snow', [x - w, x + w, z, z + run], 'z', hh, 0, { ease: true }); }
   };
+  hips(plan, hipped, { at, world, hits, onLine });
   hump(88, 18.5, 'x'); hump(104, 18.5, 'x', 0.45); hump(137, 46, 'z'); hump(205, 75.25, 'x'); hump(232, 75.25, 'x', 0.45); hump(250, 98, 'z'); hump(250, 122, 'z', 0.45); hump(24, 204, 'x');
   // Snowmen, to be driven through.
   for (const m of PG.snowmen) P.push({ type: 'snowman', x: m.x, z: m.z, s: m.s, yaw: (m.x * 7 + m.z * 3) % 6.28 });
+}
+
+// ------------------------------------------------------------------- the hips --
+//
+// Every side of a tabletop and a funbox slopes (the owner, 2026-12-08: "can these ramps be all sides"): its long sides were
+// cut straight down, a sheer drop off the deck and a wall to drive into; a funbox's four corners were holes between its
+// ramps. A hip roof now: off each long side of a tabletop a slope down to the floor (as steep as there is room for: 1.2 m
+// out, or 0.9, or 0.6, or none where even that would run into a doorway, a wall, another piece, the racing line or anything
+// fixed down), meeting the ramps' slopes in a crease at each end; and each corner of a funbox filled, its two ramps meeting
+// in a crease from the deck's corner to the floor's. Each is a surface of flat facets (fn: the height inside them, the floor
+// outside), `flank` (src/kitlook.js plyFacets draws it), laid after every piece is placed so that nothing is placed
+// differently for it. Facets: world [x, y, z] triangles.
+function hips(plan, list, { at, world, hits, onLine }) {
+  const S = plan.surfaces;
+  const facet = (F, tris) => {
+    const Y = F.y || 0, T = tris.map(t => t.map(([u, v, h]) => { const [x, z] = at(F, u, v); return [x, h + Y, z]; }));
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, top = Y;
+    for (const t of T) for (const q of t) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[2]); z1 = Math.max(z1, q[2]); top = Math.max(top, q[1]); }
+    const fn = (x, z) => {
+      for (const [a, b, c] of T) {
+        const d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]); if (Math.abs(d) < 1e-9) continue;
+        const l1 = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d, l2 = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d, l3 = 1 - l1 - l2;
+        if (l1 >= -1e-6 && l2 >= -1e-6 && l3 >= -1e-6) return l1 * a[1] + l2 * b[1] + l3 * c[1];
+      }
+      return Y - 1;      // (between the facets, in the box round them: the floor is what is there)
+    };
+    const s = { skin: 'ply', flank: true, tris: T, fn, x0, x1, z0, z1, axis: null, h0: top, h1: top, thick: 0, base: Y };
+    S.push(s); return s;
+  };
+  // Is this patch of floor (u0..u1, v0..v1 of frame F) clear for a slope standing up to h?
+  const clear = (F, u0, u1, v0, v1, h, own) => {
+    const Y = F.y || 0, rect = world(F, u0, u1, v0, v1);
+    if (v0 < -F.W / 2 + 0.05 || v1 > F.W / 2 - 0.05 || u0 < -F.L / 2 + 0.05 || u1 > F.L / 2 - 0.05) return false;
+    if (F.lanes.some(l => hits(rect, l))) return false;
+    if (!F.onLine && onLine(rect, 0.3, Y)) return false;
+    if (plan.lifts.some(l => l.stops[0] < Y + 3 && l.stops[l.stops.length - 1] > Y - 0.1 && hits(rect, l, 0.2))) return false;
+    if (S.some(q => !own.includes(q) && !q.hill && Math.abs((q.base || 0) - Y) < 0.6 && hits(rect, q, -0.02))) return false;
+    return !plan.obstacles.some(o => o.y1 > Y + 0.02 && o.y0 < Y + h && hits(rect, o, 0.05));
+  };
+  for (const p of list) {
+    const { F, u, v, h, run, top } = p, U = top + run;
+    if (p.kind === 'funbox') {
+      // the four corners: two facets each, meeting on the diagonal from the deck's corner to the floor's
+      for (const su of [-1, 1]) for (const sv of [-1, 1]) {
+        const I = [u + su * top, v + sv * top, h], Ou = [u + su * U, v + sv * top, 0], Ov = [u + su * top, v + sv * U, 0], O = [u + su * U, v + sv * U, 0];
+        facet(F, [[I, Ou, O], [I, O, Ov]]);
+      }
+      continue;
+    }
+    // a tabletop's two long sides: a slope off the deck, and at each end a triangle where it meets the ramp's
+    for (const sv of [-1, 1]) {
+      const ve = v + sv * p.w / 2;
+      for (const FS of [Math.min(run, 1.2), 0.9, 0.6]) {
+        const vo = ve + sv * FS;
+        if (!clear(F, u - U, u + U, Math.min(ve, vo), Math.max(ve, vo), h, p.own)) continue;
+        const A = [u - top, ve, h], B = [u + top, ve, h], C = [u + U, vo, 0], D = [u - U, vo, 0];
+        facet(F, [[A, B, C], [A, C, D], [B, [u + U, ve, 0], C], [A, D, [u - U, ve, 0]]]);
+        break;
+      }
+    }
+  }
 }
 
 // ------------------------------------------------------------------- the land --

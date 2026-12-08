@@ -3,14 +3,14 @@
 //     on the ice. Shake one (drive up, E) and its snow swirls, the model comes to life, and the way there is lit.
 //   * The till at the back: chips buy flags for the car's aerial, a hot chocolate (with marshmallows) for a burst
 //     of speed, and little things for your own shelf behind the counter.
-//   * A showroom corner: the special toys for sale (garage.js VEHICLES marked `showroom`, or failing that the ones
-//     with a shop price), each turning on its plinth. One bought is parked in the garage down the west wall
-//     (src/showroom.js), where every toy you own waits and toys are changed.
+//   * The SHOWROOM tab at the till: the toys for sale on the showroom's tables down the west wall (garage.js VEHICLES
+//     marked `showroom`: the RC Drone among them; src/showroom.js, where every toy turns on a table of its own).
 // Everything is built here (furnish.js leaves this room empty). Purchases are kept in localStorage.
 import * as THREE from 'three';
 import { fitText } from './textures.js';
 import { feature } from './features.js';
-import { VEHICLES, buildVehicle } from './garage.js';
+import { roomAt } from './plan.js';
+import { VEHICLES } from './garage.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const ROOM = 'F1-shop', STORE = 'after-hours.giftshop';
@@ -48,12 +48,14 @@ function glowing(k = 0.22, o = {}) {
 // ---------------------------------------------------------------- what is for sale
 // Flags for the aerial, each drawn here. (Designs of our own: a lion, a snowflake, a chequer, four stars, a sun, a palette.)
 const FLAGS = [
-  { id: 'lion', name: 'Lion', price: 80, line: 'A gold lion on red, for the two on the steps.', draw(c, w, h) { c.fillStyle = '#a3201e'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2c450'; lion(c, w * 0.5, h * 0.55, h * 0.36); } },
+  { id: 'lion', name: 'Lion', price: 80, line: 'A gold lion on red, for the two on the steps.', draw(c, w, h) { c.fillStyle = '#a3201e'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2c450'; lion(c, w * 0.5, h * 0.48, h * 0.4); } },
   { id: 'snow', name: 'Snowflake', price: 60, line: 'White on winter blue.', draw(c, w, h) { c.fillStyle = '#1f4f8c'; c.fillRect(0, 0, w, h); flake(c, w / 2, h / 2, h * 0.34); } },
   { id: 'chequer', name: 'Chequered', price: 100, line: 'For the race.', draw(c, w, h) { const n = 8, s = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < Math.ceil(h / s); j++) { c.fillStyle = (i + j) % 2 ? '#111' : '#f4f4f0'; c.fillRect(i * s, j * s, s, s); } } },
   { id: 'stars', name: 'Four Stars', price: 120, line: 'Two blue stripes, four red stars.', draw(c, w, h) { c.fillStyle = '#f6f6f2'; c.fillRect(0, 0, w, h); c.fillStyle = '#7fc4ea'; c.fillRect(0, h * 0.17, w, h * 0.13); c.fillRect(0, h * 0.7, w, h * 0.13); c.fillStyle = '#d8232a'; for (let i = 0; i < 4; i++) star6(c, w * (0.2 + i * 0.2), h * 0.5, h * 0.12); } },
   { id: 'sun', name: 'Sun', price: 90, line: 'A low winter sun on teal.', draw(c, w, h) { c.fillStyle = '#167a7a'; c.fillRect(0, 0, w, h); c.fillStyle = '#f7c548'; c.beginPath(); c.arc(w / 2, h / 2, h * 0.2, 0, 7); c.fill(); c.strokeStyle = '#f7c548'; c.lineWidth = h * 0.05; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; c.beginPath(); c.moveTo(w / 2 + Math.cos(a) * h * 0.28, h / 2 + Math.sin(a) * h * 0.28); c.lineTo(w / 2 + Math.cos(a) * h * 0.42, h / 2 + Math.sin(a) * h * 0.42); c.stroke(); } } },
-  { id: 'palette', name: 'Palette', price: 150, line: 'Six dabs of paint on a painter’s palette.', draw(c, w, h) { c.fillStyle = '#2b2b33'; c.fillRect(0, 0, w, h); c.fillStyle = '#c99a5b'; c.beginPath(); c.ellipse(w / 2, h / 2, w * 0.36, h * 0.36, 0, 0, 7); c.fill(); c.fillStyle = '#2b2b33'; c.beginPath(); c.arc(w * 0.62, h * 0.62, h * 0.08, 0, 7); c.fill(); ['#d8232a', '#f2c450', '#2c5fb0', '#3a9a4a', '#f4f4f0', '#8a3aa0'].forEach((col, i) => { const a = -2.6 + i * 0.75; c.fillStyle = col; c.beginPath(); c.arc(w / 2 + Math.cos(a) * w * 0.24, h / 2 + Math.sin(a) * h * 0.24, h * 0.07, 0, 7); c.fill(); }); } },
+  { id: 'palette', name: 'Palette', price: 150, line: 'Six dabs of paint on a painter’s palette.', draw(c, w, h) { c.fillStyle = '#2b2b33'; c.fillRect(0, 0, w, h); c.fillStyle = '#c99a5b'; c.beginPath(); c.ellipse(w / 2, h / 2, w * 0.36, h * 0.36, 0, 0, 7); c.fill(); c.fillStyle = '#2b2b33'; c.beginPath(); c.arc(w * 0.62, h * 0.62, h * 0.08, 0, 7); c.fill(); ['#d8232a', '#f2c450', '#2c5fb0', '#3a9a4a', '#f4f4f0', '#8a3aa0'].forEach((col, i) => { const a = -2.6 + i * 0.75; c.fillStyle = col; c.beginPath(); c.arc(w / 2 + Math.cos(a) * w * 0.24, h / 2 + Math.sin(a) * h * 0.24, h * 0.07, 0, 7); c.fill(); });
+    // and a brush across it, its tip in the red
+    c.save(); c.translate(w * 0.5, h * 0.5); c.rotate(-0.6); c.fillStyle = '#6b3d1f'; c.fillRect(-w * 0.05, -h * 0.025, w * 0.42, h * 0.05); c.fillStyle = '#b8bec6'; c.fillRect(-w * 0.1, -h * 0.03, w * 0.06, h * 0.06); c.fillStyle = '#d8232a'; c.beginPath(); c.moveTo(-w * 0.1, -h * 0.03); c.quadraticCurveTo(-w * 0.17, 0, -w * 0.1, h * 0.03); c.fill(); c.restore(); } },
 ];
 // Things for your shelf behind the till.
 const SHELF = [
@@ -67,10 +69,56 @@ const TREATS = [
   { id: 'cocoa', name: 'Hot chocolate', price: 25, line: 'With marshmallows. Thirty seconds of extra pep.' },
 ];
 
-function lion(c, x, y, s) { c.beginPath(); c.ellipse(x - s * 0.1, y + s * 0.1, s * 0.9, s * 0.38, 0, 0, 7); c.fill(); c.beginPath(); c.arc(x + s * 0.7, y - s * 0.25, s * 0.42, 0, 7); c.fill(); c.fillRect(x - s * 0.9, y + s * 0.2, s * 0.18, s * 0.6); c.fillRect(x + s * 0.5, y + s * 0.2, s * 0.18, s * 0.6); c.beginPath(); c.moveTo(x - s, y); c.quadraticCurveTo(x - s * 1.5, y - s * 0.6, x - s * 1.2, y - s * 0.9); c.lineWidth = s * 0.12; c.strokeStyle = c.fillStyle; c.stroke(); }
+// A lion passant, facing the hoist: one forepaw raised, tail curled up over its back with a tuft, a full mane. Like the
+// two on the steps, standing guard. (s: its scale, about the height of its body; x, y: the middle of its body.)
+function lion(c, x, y, s) {
+  const col = c.fillStyle, dark = 'rgba(90,40,10,.55)';
+  c.save(); c.translate(x, y); c.scale(s, s); c.lineCap = 'round'; c.lineJoin = 'round';
+  const ell = (ex, ey, rx, ry, a = 0) => { c.beginPath(); c.ellipse(ex, ey, rx, ry, a, 0, 7); c.fill(); };
+  const limb = (pts, w) => { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.stroke(); };
+  // the tail: up from the rump, over, and down to its tuft
+  c.lineWidth = 0.07; c.strokeStyle = col; c.beginPath(); c.moveTo(0.82, -0.08); c.bezierCurveTo(1.12, -0.2, 1.05, -0.62, 0.86, -0.66); c.stroke();
+  ell(0.8, -0.62, 0.1, 0.06, -0.5);
+  // the legs: hind two planted, the near forepaw planted, the far one raised
+  limb([[0.58, 0.05], [0.52, 0.34], [0.6, 0.6]], 0.15); limb([[0.78, 0.05], [0.84, 0.34], [0.8, 0.6]], 0.13);
+  limb([[-0.32, 0.1], [-0.36, 0.6]], 0.14); limb([[-0.18, 0.08], [-0.28, 0.32], [-0.5, 0.3]], 0.12);
+  for (const [px, py] of [[0.62, 0.62], [0.82, 0.62], [-0.38, 0.62]]) ell(px - 0.04, py, 0.1, 0.05);
+  ell(-0.54, 0.29, 0.07, 0.06);
+  // the body: haunch, barrel, chest
+  ell(0.66, -0.02, 0.24, 0.27); ell(0.15, 0.0, 0.58, 0.22); ell(-0.28, -0.04, 0.26, 0.3);
+  // the mane: a ragged ring of locks round the head
+  c.beginPath(); for (let i = 0; i <= 22; i++) { const a = (i / 22) * Math.PI * 2, r = i % 2 ? 0.27 : 0.36; c.lineTo(-0.48 + Math.cos(a) * r, -0.28 + Math.sin(a) * r * 1.1); } c.fill();
+  // the head and muzzle, an ear
+  ell(-0.62, -0.28, 0.17, 0.16); ell(-0.79, -0.2, 0.12, 0.085); ell(-0.5, -0.47, 0.05, 0.06);
+  // a little drawing in the gold: the eye, the jaw, the mane's locks, the line of the belly
+  c.strokeStyle = dark; c.lineWidth = 0.022;
+  c.beginPath(); c.arc(-0.69, -0.32, 0.025, 0, 7); c.stroke();
+  c.beginPath(); c.moveTo(-0.88, -0.16); c.quadraticCurveTo(-0.78, -0.12, -0.7, -0.16); c.stroke();
+  for (let i = 0; i < 7; i++) { const a = -2.2 + i * 0.55; c.beginPath(); c.moveTo(-0.48 + Math.cos(a) * 0.2, -0.28 + Math.sin(a) * 0.22); c.lineTo(-0.48 + Math.cos(a) * 0.31, -0.28 + Math.sin(a) * 0.34); c.stroke(); }
+  c.beginPath(); c.moveTo(-0.1, 0.17); c.quadraticCurveTo(0.2, 0.24, 0.5, 0.16); c.stroke();
+  c.restore(); c.fillStyle = col;
+}
 function flake(c, x, y, r) { c.strokeStyle = '#f4f8ff'; c.lineWidth = r * 0.14; c.lineCap = 'round'; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, ex = x + Math.cos(a) * r, ey = y + Math.sin(a) * r; c.beginPath(); c.moveTo(x, y); c.lineTo(ex, ey); c.stroke(); for (const t of [0.5, 0.75]) { const mx = x + Math.cos(a) * r * t, my = y + Math.sin(a) * r * t; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(mx, my); c.lineTo(mx + Math.cos(a + s * 0.8) * r * 0.25, my + Math.sin(a + s * 0.8) * r * 0.25); c.stroke(); } } } }
 function star6(c, x, y, r) { c.beginPath(); for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + i * Math.PI / 6, rr = i % 2 ? r * 0.45 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); c.fill(); }
-const flagTex = f => tex(128, 84, (c, w, h) => f.draw(c, w, h));
+const flagTex = f => tex(384, 256, (c, w, h) => f.draw(c, w, h));
+// A flag as the shop shows it: flying from a little brass pole, the cloth rippling (each column of it shifted and shaded
+// as the waves run out to the fly), on a canvas the shape of the card's picture so nothing is boxed in.
+function flagArt(f, W = 520, H = 240) {
+  const src = document.createElement('canvas'); src.width = 384; src.height = 256; f.draw(src.getContext('2d'), 384, 256);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  const fh = H * 0.78, fw = fh * 1.5, px = (W - fw) / 2 + 4, top = H * 0.1;
+  // the pole, its finial
+  c.fillStyle = '#8a7340'; c.fillRect(px - 7, top - 6, 7, H - top); c.fillStyle = '#d9b860'; c.beginPath(); c.arc(px - 3.5, top - 10, 8, 0, 7); c.fill();
+  // the cloth, a column at a time
+  for (let x = 0; x < fw; x++) {
+    const s = x / fw, wave = Math.sin(s * 7.5 - 0.6) * 9 * s, shade = 0.84 + 0.2 * Math.cos(s * 7.5 - 0.6 - 0.9);
+    const sx = s * 384, sy0 = 0;
+    c.drawImage(src, sx, sy0, Math.max(1, 384 / fw), 256, px + x, top + wave, 1.4, fh * (1 - 0.06 * s));
+    if (shade < 1) { c.fillStyle = `rgba(0,0,0,${(1 - shade).toFixed(3)})`; c.fillRect(px + x, top + wave, 1.4, fh * (1 - 0.06 * s)); }
+    else { c.fillStyle = `rgba(255,255,255,${((shade - 1) * 0.8).toFixed(3)})`; c.fillRect(px + x, top + wave, 1.4, fh * (1 - 0.06 * s)); }
+  }
+  return cv;
+}
 
 // The height of the snowy ground inside a globe, r from its middle (a low mound, 0.1 below the ball's centre).
 const snowAt = r => -0.1 + 0.0208 * Math.sqrt(Math.max(0, 1 - (r / 0.1735) ** 2)) + 0.003;
@@ -132,6 +180,7 @@ feature({
   init(k) {
     this.k = k; const r = k.plan.byId[ROOM]; if (!r) return;
     this.r = r; this.y = r.y; this.state = this._load();
+    k.G.giftshop = { open: tab => this.openPanel(tab) };      // (the showroom's tables sell through the till: src/showroom.js)
     k.keeps('shelf', () => this.state.shelf.length >= SHELF.length); k.keeps('globes', () => this.state.globes.length >= GLOBES.length);      // (what you bought and shook is kept, so their secrets are: features.js)
     const g = this.g = new THREE.Group(); g.position.y = r.y; k.group.add(g);
     const kit = new Kit(), glass = new Kit(), light = new Kit(), rnd = rng(77);
@@ -243,43 +292,15 @@ feature({
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.22), new THREE.MeshBasicMaterial({ map: tex(448, 70, (c, w, h) => { c.fillStyle = '#16233a'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2e6c4'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 34px Georgia, serif'; c.fillText('YOUR SHELF', w / 2, h / 2 + 2); }) }));
       sign.position.set((sx0 + sx1) / 2, 2.12, sz - 0.04); sign.rotation.y = Math.PI; g.add(sign);
     }
-    // ---- the showroom: the back corner by the far wall, dark floor, spotlights, plinths that turn
-    this.showcase = [];
-    { const goods = VEHICLES.filter(v => v.showroom); this.goods = goods.length ? goods : VEHICLES.filter(v => v.shop);
-      const sx0 = CX + 1.6, sx1 = X1 - 0.3, sz0 = Z1 - 8.6, sz1 = Z1 - 0.3;
-      kit.span(sx0, sx1, 0.002, 0.008, sz0, sz1, 0x121318); kit.span(sx0, sx1, 0.008, 0.012, sz0, sz0 + 0.05, BRASS); kit.span(sx0, sx0 + 0.05, 0.008, 0.012, sz0, sz1, BRASS);
-      const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.45), new THREE.MeshBasicMaterial({ map: tex(560, 115, (c, w, h) => { c.fillStyle = '#0c0d12'; c.fillRect(0, 0, w, h); const gr = c.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#c9a24a'); gr.addColorStop(0.5, '#fff0c0'); gr.addColorStop(1, '#c9a24a'); c.fillStyle = gr; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 60px Georgia, serif'; c.fillText('SHOWROOM', w / 2, h / 2 + 3); }) }));
-      sign.position.set((sx0 + sx1) / 2, 2.6, sz0); sign.rotation.y = Math.PI; g.add(sign);
-      const cols = 2, rowsN = Math.max(1, Math.ceil(this.goods.length / cols));
-      this.goods.slice(0, 6).forEach((v, i) => {
-        const cx = sx0 + (sx1 - sx0) * ((i % cols) + 0.5) / cols, cz = sz0 + 1.2 + Math.floor(i / cols) * Math.min(2.4, (sz1 - sz0 - 1.6) / rowsN);
-        const R = v.id === 'semi' ? 0.62 : 0.48;
-        kit.cyl(R + 0.02, R + 0.05, 0.1, 0x1c1e26, cx, 0.05, cz, 32); light.add(new THREE.TorusGeometry(R + 0.035, 0.008, 6, 40), v.kind === 'car' ? 0xff8a3a : 0x3ad8ff, cx, 0.1, cz, 0, Math.PI / 2);
-        O(cx - R - 0.05, cx + R + 0.05, cz - R - 0.05, cz + R + 0.05, 0.12);
-        const turn = new THREE.Group(); turn.position.set(cx, 0.1, cz); g.add(turn);
-        const top = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.02, 32), new THREE.MeshStandardMaterial({ color: 0x2a2c34, roughness: 0.25, metalness: 0.5, emissive: 0x0a0b10 })); top.position.y = 0.01; turn.add(top);
-        let model = null; try { model = buildVehicle(v.id); } catch { model = null; }
-        const hold = new THREE.Group(); hold.position.y = v.kind === 'car' ? 0.02 : 0.25; turn.add(hold);
-        if (model) { hold.add(model.group); if (model.group.scale && v.kind === 'car') model.group.scale.setScalar(1.6); else if (model.group.scale) model.group.scale.setScalar(1.6); }
-        // a beam of light down on it
-        // (a faint shaft that fades out towards the floor, so the car under it is not washed out)
-        const bg = new THREE.ConeGeometry(R * 0.85, r.h - 0.2, 24, 4, true), bp = bg.attributes.position, bc = [];
-        for (let q = 0; q < bp.count; q++) { const t = (bp.getY(q) + (r.h - 0.2) / 2) / (r.h - 0.2), a = 0.02 + 0.13 * t * t; bc.push(a * 1.0, a * 0.92, a * 0.75); }
-        bg.setAttribute('color', new THREE.Float32BufferAttribute(bc, 3));
-        const beam = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-        beam.position.set(cx, (r.h - 0.2) / 2, cz); g.add(beam);
-        // the price card on a stand in front of it
-        const card = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.2), new THREE.MeshBasicMaterial({ map: this._priceTex(v) })); card.position.set(cx, 0.32, cz - R - 0.12); card.rotation.set(-0.3, Math.PI, 0); g.add(card);
-        kit.span(cx - 0.01, cx + 0.01, 0, 0.26, cz - R - 0.1, cz - R - 0.08, BRASS);
-        this.showcase.push({ v, x: cx, z: cz, R, turn, card, front: { x: cx, z: cz - R - 0.45 } });
-      });
-    }
+    // ---- what the SHOWROOM tab sells: the toys on the tables down the west wall marked `showroom` (src/showroom.js), cheapest first
+    this.goods = VEHICLES.filter(v => v.showroom && v.shop).sort((p, q) => p.shop - q.shop);
+    this.showcase = this.goods.map(v => ({ v }));
     // ---- hanging banners down the room, of our own design
     const banner = (x, z, draw) => { const t = tex(180, 360, draw); for (const ry of [Math.PI / 2, -Math.PI / 2]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.8), new THREE.MeshBasicMaterial({ map: t })); m.position.set(x + (ry > 0 ? 0.002 : -0.002), r.h - 1.2, z); m.rotation.y = ry; g.add(m); } kit.span(x - 0.01, x + 0.01, r.h - 0.29, r.h - 0.27, z - 0.48, z + 0.48, BRASS); };
     banner(X0 + 1.6, Z0 + 10, (c, w, h) => { c.fillStyle = '#8a1e22'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2c450'; lion(c, w * 0.5, h * 0.4, 40); c.font = '700 26px Georgia, serif'; c.textAlign = 'center'; fitAt(c, 'GIFTS', w, h * 0.68); fitAt(c, 'BOOKS', w, h * 0.77); fitAt(c, 'PRINTS', w, h * 0.86); });
     banner(X1 - 1.6, Z0 + 10, (c, w, h) => { c.fillStyle = '#16335a'; c.fillRect(0, 0, w, h); c.save(); c.translate(w / 2, h * 0.36); flake(c, 0, 0, 52); c.restore(); c.fillStyle = '#f2e6c4'; c.font = '700 24px Georgia, serif'; c.textAlign = 'center'; fitAt(c, 'WINTER', w, h * 0.7); fitAt(c, 'NIGHTS', w, h * 0.79); });
     banner(X0 + 1.6, Z0 + 16, (c, w, h) => { c.fillStyle = '#1d4a40'; c.fillRect(0, 0, w, h); c.fillStyle = '#c99a5b'; c.beginPath(); c.ellipse(w / 2, h * 0.36, 58, 46, 0, 0, 7); c.fill(); ['#d8232a', '#f2c450', '#2c5fb0', '#f4f4f0'].forEach((col, i) => { c.fillStyle = col; c.beginPath(); c.arc(w / 2 - 34 + i * 22, h * 0.32, 9, 0, 7); c.fill(); }); c.fillStyle = '#f2e6c4'; c.font = '700 24px Georgia, serif'; c.textAlign = 'center'; fitAt(c, 'MAKE', w, h * 0.7); fitAt(c, 'SOMETHING', w, h * 0.79); });
-    banner(X1 - 1.6, Z0 + 16, (c, w, h) => { c.fillStyle = '#2a2420'; c.fillRect(0, 0, w, h); c.fillStyle = '#c9a24a'; c.font = '700 120px Georgia, serif'; c.textAlign = 'center'; fitAt(c, '★', w, h * 0.46); c.font = '700 24px Georgia, serif'; c.fillStyle = '#f2e6c4'; fitAt(c, 'THE', w, h * 0.66); fitAt(c, 'SHOWROOM', w, h * 0.75); fitAt(c, '→', w, h * 0.86); });
+    banner(X1 - 1.6, Z0 + 16, (c, w, h) => { c.fillStyle = '#2a2420'; c.fillRect(0, 0, w, h); c.fillStyle = '#c9a24a'; c.font = '700 120px Georgia, serif'; c.textAlign = 'center'; fitAt(c, '★', w, h * 0.46); c.font = '700 24px Georgia, serif'; c.fillStyle = '#f2e6c4'; fitAt(c, 'RC', w, h * 0.7); fitAt(c, 'TOYS', w, h * 0.79); });
     // ---- a welcome mat and a sign over the door from the lobby
     { const d = DOORS.find(q => q.a === 'lobby' || q.b === 'lobby'); if (d) { const dx = (d.x0 + d.x1) / 2; kit.span(dx - 1.1, dx + 1.1, 0.002, 0.01, Z0 + 0.1, Z0 + 1.3, 0x5a1a1e);
       const s = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.42), new THREE.MeshBasicMaterial({ map: tex(600, 105, (c, w, h) => { c.fillStyle = '#16120c'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2dca0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 50px Georgia, serif'; c.fillText('THE MUSEUM SHOP', w / 2, h / 2 + 3); }) }));
@@ -297,11 +318,6 @@ feature({
   // ---------------------------------------------------------------- remembered
   _load() { try { const s = JSON.parse(localStorage.getItem(STORE) || '{}'), list = v => (Array.isArray(v) ? v : []); return { flags: list(s.flags), flag: s.flag || null, shelf: list(s.shelf), globes: list(s.globes) }; } catch { return { flags: [], flag: null, shelf: [], globes: [] }; } },
   _save() { try { localStorage.setItem(STORE, JSON.stringify(this.state)); } catch { /* private window: it lasts the visit */ } },
-
-  _priceTex(v) {
-    const owned = this.k.G.shop && this.k.G.shop.garage && this.k.G.shop.garage.isOpen(v.id);
-    return tex(256, 122, (c, w, h) => { c.fillStyle = '#0c0d12'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c9a24a'; c.lineWidth = 3; c.strokeRect(5, 5, w - 10, h - 10); c.fillStyle = '#f2e6c4'; c.textAlign = 'center'; c.font = '700 28px Georgia, serif'; fitAt(c, v.name, w, 48); c.font = '700 30px ui-monospace, monospace'; c.fillStyle = owned ? '#9fe0b0' : '#f2c450'; fitAt(c, owned ? 'YOURS' : `${(v.shop || 0).toLocaleString()} CHIPS`, w, 92); });
-  },
 
   // The collectibles you own, each in its place on your shelf.
   _fillShelf() {
@@ -324,7 +340,6 @@ feature({
     if (!this.r || this.open || !k.room || k.room.id !== ROOM) return null;
     for (const gb of this.globes) if (k.close({ x: gb.x, y: this.y, z: gb.z - 0.55 }, 0.6, 1)) return { verb: 'SHAKE', hint: `A snow globe: ${gb.def.name}.`, act: () => this.shake(gb) };
     if (k.close(this.till, 1.3, 1)) return { verb: 'SHOP', hint: 'The till.', act: () => this.openPanel('flags') };
-    for (const s of this.showcase) if (k.close({ x: s.front.x, y: this.y, z: s.front.z }, 0.7, 1)) return { verb: 'BUY', hint: s.v.name, act: () => this.openPanel('showroom') };
     return null;
   },
   shake(gb) {
@@ -333,11 +348,13 @@ feature({
     for (let j = 0; j < gb.N; j++) { const a = Math.random() * 6.28; gb.V[j * 3] = Math.cos(a) * (0.1 + Math.random() * 0.2); gb.V[j * 3 + 1] = 0.25 + Math.random() * 0.35; gb.V[j * 3 + 2] = Math.sin(a) * (0.1 + Math.random() * 0.2); }
     k.synth.noise(0.35, { vol: 0.03, lp: 3000 }); k.synth.chime([1318, 1568, 1976], { gap: 0.09, dur: 0.9, vol: 0.025 });
     if (!this.state.globes.includes(gb.def.to)) { this.state.globes.push(gb.def.to); this._save(); }
-    if (this.state.globes.length >= GLOBES.length && k.find('globes')) k.callout('EVERY GLOBE SHAKEN');
-    // and the way to the real thing, lit
+    if (this.state.globes.length >= GLOBES.length) k.find('globes');      // (no callout of its own: the owner, 2026-12-08, "remove the 'every globe is shaken' line")
+    // and the way to the real thing, lit; said as the room it is in (the owner, 2026-12-08: "Follow the path to [room name].")
     const sp = this._spotOf(gb.def.to), G = k.G;
-    if (sp && G.nav && G.nav.goTo({ x: sp.x, y: sp.y, z: sp.z, label: gb.def.name })) k.say(`${gb.def.name}, ${gb.def.where}. The way is lit.`, 5);
-    else k.say(`${gb.def.name}, ${gb.def.where}.`, 4);
+    if (sp && G.nav && G.nav.goTo({ x: sp.x, y: sp.y, z: sp.z, label: gb.def.name })) {
+      const r = roomAt(k.plan, sp.x, sp.z, (sp.y || 0) + 0.5);
+      k.say(`Follow the path to ${(r && r.gallery) || gb.def.where}.`, 5);
+    } else k.say(`${gb.def.name}, ${gb.def.where}.`, 4);
   },
   _spotOf(id) { try { const all = this.k.G.features.spots(); return all.find(s => s.id === id) || null; } catch { return null; } },
 
@@ -368,7 +385,6 @@ feature({
         gb.snow.geometry.attributes.position.needsUpdate = true;
       }
     }
-    for (const s of this.showcase) s.turn.rotation.y += dt * 0.45;
     for (const o of this.shelfGroup.children) if (o.userData.walk) { o.rotation.y = Math.sin(T * 0.7) * 0.6; o.position.x += Math.sin(T * 0.7) * 0.0006; }
   },
 
@@ -449,7 +465,7 @@ feature({
     };
     const price = (n, owned, use) => owned ? use : chips >= n ? `BUY · ${n.toLocaleString()}` : `${(n - chips).toLocaleString()} MORE`;
     if (this.tab === 'flags') {
-      for (const f of FLAGS) { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 84; f.draw(cv.getContext('2d'), 128, 84); const own = this.state.flags.includes(f.id), wearing = this.state.flag === f.id; card('flag:' + f.id, f.name, f.line, cv, wearing ? 'FLYING · TAKE OFF' : own ? 'FLY IT' : price(f.price, false), !own && chips < f.price, wearing); }
+      for (const f of FLAGS) { const cv = flagArt(f); const own = this.state.flags.includes(f.id), wearing = this.state.flag === f.id; card('flag:' + f.id, f.name, f.line, cv, wearing ? 'FLYING · TAKE OFF' : own ? 'FLY IT' : price(f.price, false), !own && chips < f.price, wearing); }
     } else if (this.tab === 'treats') {
       for (const t of TREATS) { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 84; const c = cv.getContext('2d'); c.fillStyle = '#e8dfca'; c.fillRect(44, 22, 40, 50); c.fillStyle = '#5a3420'; c.fillRect(46, 24, 36, 10); c.fillStyle = '#fff'; for (const [x, y] of [[52, 22], [62, 20], [72, 23]]) c.fillRect(x, y, 8, 7); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 2; for (const x of [56, 70]) { c.beginPath(); c.moveTo(x, 18); c.quadraticCurveTo(x - 6, 10, x, 2); c.stroke(); }
         card('treat:' + t.id, t.name, t.line + (this.boost ? ' (Drinking one now.)' : ''), cv, chips >= t.price ? `BUY · ${t.price}` : `${t.price - chips} MORE`, chips < t.price || !!this.boost || this.k.G.vehicle.kind !== 'car'); }
@@ -489,9 +505,8 @@ feature({
       const s = this.showcase.find(q => q.v.id === id), garage = k.G.shop && k.G.shop.garage; if (!s || !garage || garage.isOpen(id)) return;
       if (!k.chips(-(s.v.shop || 0))) return this._draw('Not enough chips.');
       garage.buy(id); if (k.G.shop.onBuy) k.G.shop.onBuy(s.v);
-      s.card.material.map = this._priceTex(s.v); s.card.material.needsUpdate = true;
       k.synth.chime([523, 659, 784, 1046], { gap: 0.08, dur: 0.6, vol: 0.05 });
-      return this._draw(`The ${s.v.name} is yours: it is parked in your garage, along the wall.`);      // (src/showroom.js)
+      return this._draw(`The ${s.v.name} is yours.`);
     }
   },
   spots() {

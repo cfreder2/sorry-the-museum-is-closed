@@ -537,7 +537,7 @@ feature({
     const k = this.k, n = v.n, c = v.clue;
     if (this.showing === c) { this._show(null); return; }
     this._show(c, k.pos);
-    if (this.state.read[n.wing]) return;
+    if (this.state.read[n.wing]) { this._way(); return; }
     this.state.read[n.wing] = true; this.state.last = n.wing; if (c.kind === 'key') this.state.key = true; this.save();
     if (v.item) v.item.mesh.visible = false;
     k.synth.chime([1175, 1568, 2349], { vol: 0.045, gap: 0.1, dur: 1 });
@@ -547,6 +547,22 @@ feature({
     k.say(this._line(v), 0, 8, true);      // (at once, not in its turn: it is about the card that has just come up, and behind other lines it was said after the toy had driven off)
     if (got >= this.list.length && k.find('nests')) k.say('Every nest found.', 6);
     this._marks();
+    this._way();
+  },
+  // The map lights the way to where the clue just read sends you ("Traps set in Gallery 105": the way to Gallery 105, the
+  // owner, 2026-12-08): the same place _line names, the next mouse where it sits (or its grille, once it has been seen
+  // home), or with the key in hand the Director's desk.
+  _way() {
+    const st = this.state, P = this.k.plan, nav = this.k.G.nav; if (!nav || !nav.goTo || st.desk) return;
+    let at = null, r = null;
+    if (st.key) { const D = this._desk(); if (D) { r = D.room; at = { x: D.at.x + D.fx * 0.9, y: D.at.y, z: D.at.z + D.fz * 0.9 }; } }
+    else {
+      const w = nextNest(st); if (!w) return;
+      const m = (mice.list || []).find(q => q.wing && q.wing.id === w), n = (P.nests || []).find(q => q.wing === w);
+      if (m && !mice.seenHome(w) && m.pts && m.pts[0]) { at = { x: m.pts[0].x, y: m.y, z: m.pts[0].z }; r = roomAt(P, at.x, at.z, m.y + 0.1); }
+      else if (n && n.vent) { r = P.byId[n.room]; at = { x: n.vent.x + (n.nx || 0) * 1.1, y: n.y, z: n.vent.z + (n.nz || 0) * 1.1 }; }      // (its grille, out in front of it: where the card sends you once its mouse is home, or if it has none tonight)
+    }
+    if (at) try { nav.goTo({ ...at, label: r ? (st.key ? 'the Director’s desk' : roomName(r)) : 'the next mouse' }); } catch { /* the map is somebody else's */ }
   },
   // What is said as a nest is read: what the thing is, and where the chain goes from here (nextNest above: the same answer
   // the map's "?" gives).

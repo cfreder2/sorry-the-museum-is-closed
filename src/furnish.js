@@ -25,7 +25,8 @@
 import { installSecretFit } from './secretfit.js';
 import { assignBoards } from './boardtext.js';
 import { SHELF_ROOMS, SHELF, stockUnit, unitSolids, unitMass, shelfRuns } from './shelfplan.js';      // the shelving a toy can knock over, where it is switched on
-import { knockOf } from './knockables.js';      // what else is not fixed down: a desk, a plant, a bin (src/carts.js moves them)
+import { knockOf, physRoom, SHELF_STOCK, STUDIOS } from './knockables.js';      // what else is not fixed down: a desk, a plant, a bin (src/carts.js moves them); where the shelving is real and what is on wheels rolls
+import { TRACK_ROOM } from './toytrackplan.js';      // the room the orange track has (nothing of its fit-out is built)
 
 // --------------------------------------------------------------- the map --
 //
@@ -300,7 +301,7 @@ const RECIPES = {
     R.services('lights', 'duct');
   },
   generalStore(R) {
-    if (R.phys) {      // the shelving here is real (src/shelfplan.js): rows of it, close enough to go over one into the next
+    if (R.dominoes) {      // the shelving here is laid out for dominoes (src/shelfplan.js): rows of it, close enough to go over one into the next
       shelfRuns(R, ['shelf', 0, { k: 'boxes' }], { runs: Math.max(1, Math.min(5, Math.round(R.L / 21))), per: 5 });
       R.walls(['crates', 'planchest', 'crate', 'stackedChairs', 'foldedTables', 'tempWall', 'crates'], { gap: 0.4, skip: 0.25 });
       R.scatter(['crate', 'pallets', 'trolley', 'ladder', 'plinth', 'plinth', 'rollcage', 'palletFigure', 'pallettruck', 'wrappedFurniture'], 6 + Math.floor(R.L * R.W / 60));
@@ -917,8 +918,10 @@ const pick = (r, a) => a[Math.floor(r() * a.length) % a.length];
 // width it was given (some items stretch), `r` the room's dice, `o` its options.
 
 const ITEMS = {};
-// What is not fixed down in a shelving store (Room._draw, src/carts.js)
+// What is not fixed down in a shelving store, and in every room src/knockables.js physRoom allows (Room._draw, src/carts.js)
 const MOVABLE = { rollcage: 1, trolley: 1, pallettruck: 1, forklift: 1, crate: 1, pallets: 1, wrappedFurniture: 1, foldedTables: 1 };
+// and, in the rooms other than the shelving store, all else on castors (src/knockables.js MOVER_KIND; not a book trolley: books are another's)
+const ROLLS = { slimTrolley: 1, janitorCart: 1, trayRack: 1, trayReturn: 1, dryingRack: 1, toolchest: 1, ampRack: 1, aframe: 1, dumpster: 1 };
 const def = (name, w, d, draw) => { ITEMS[name] = { w, d, draw }; };
 
 // Parts that several items share.
@@ -1034,11 +1037,19 @@ def('filing', 0.47, 0.62, (g, w, r) => {
   for (let y = 0.3; y < h; y += 0.3) { g.b(-0.2, 0.2, y - 0.012, y, 0.62, 0.624, C.steelD); g.b(-0.06, 0.06, y - 0.18, y - 0.16, 0.62, 0.64, C.steelL, 'metal', true); g.b(-0.045, 0.045, y - 0.135, y - 0.095, 0.62, 0.6225, C.steelL, 'metal'); g.b(-0.038, 0.038, y - 0.129, y - 0.101, 0.6225, 0.6235, 0xeee8d4); }      // (and a card in a holder on each drawer)
   if (r() < 0.5) g.q(0, 0.3, 0.3, 0.24, h, h + 0.04 + r() * 0.14, pick(r, [C.card, C.white, C.archive]));
 });
+// A shelf of books in a bookcase, a stack or on a trolley: not drawn here but noted (rows, the heights of its shelves), and
+// src/bookshop.js stands real books there, from data/books.json. The dice are thrown just as fill() threw them, so the room
+// furnishes as it did. Anything else on the shelf (archive boxes) is drawn as ever.
+function shelfOf(g, u0, u1, y, d0, d1, hmax, r, kind, rows) {
+  if (kind !== 'books') return fill(g, u0, u1, y, d0, d1, hmax, r, kind);
+  const slots = []; fill(g, u0, u1, y, d0, d1, hmax, r, kind, slots); if (slots.length) rows.push([0, 0, y]);
+}
 def('bookcase', 1.0, 0.34, (g, w, r) => {
-  const h = 2.1, e = w / 2, c = pick(r, [C.wood, C.woodD, C.woodL]);
+  const h = 2.1, e = w / 2, c = pick(r, [C.wood, C.woodD, C.woodL]), rows = [];
   g.b(-e, -e + 0.03, 0, h, 0, 0.34, c); g.b(e - 0.03, e, 0, h, 0, 0.34, c); g.b(-e, e, 0, h, 0, 0.02, c); g.b(-e, e, h - 0.03, h, 0, 0.34, c, 'matte', true);
-  for (let y = 0.08; y < h - 0.3; y += 0.38) { g.b(-e + 0.03, e - 0.03, y - 0.025, y, 0.02, 0.33, c, 'matte', true); fill(g, -e + 0.03, e - 0.03, y, 0.02, 0.33, 0.33, r, r() < 0.82 ? 'books' : 'archive'); }
+  for (let y = 0.08; y < h - 0.3; y += 0.38) { g.b(-e + 0.03, e - 0.03, y - 0.025, y, 0.02, 0.33, c, 'matte', true); shelfOf(g, -e + 0.03, e - 0.03, y, 0.02, 0.33, 0.33, r, r() < 0.82 ? 'books' : 'archive', rows); }
   g.s(-e, e, 0, h, 0, 0.34);
+  if (rows.length) g.mark('books', 0, 0, 0, { stock: 'books', slots: rows, w: w - 0.07, back: 0.33 });
 });
 def('plant', 0.6, 0.6, (g, w, r) => {
   g.c(0, 0.2, 0.3, 0.19, 0.4, 'y', pick(r, [C.terracotta, C.white, C.steelD]), 'matte', 8); g.c(0, 0.6, 0.3, 0.025, 0.5, 'y', C.woodD, 'matte', 5);
@@ -1238,39 +1249,62 @@ def('coffeeCart', 1.6, 0.9, (g, w, r) => {
 
 // ---- books and paper ----
 def('shelf', 1.2, 0.5, (g, w, r, o = {}) => {                           // steel shelving, open both sides
-  if (g.R.phys) return physShelf(g, w, r, o);                            // (in a room where it can be knocked over: below)
+  if (g.R.dominoes) return physShelf(g, w, r, o);                        // (in a room where it can be knocked over: below)
+  const k = o.k || 'boxes';
+  if (g.R.phys && k in SHELF_STOCK) {
+    // Real here too (src/knockables.js physRoom), but in a room laid out as it always was: the room's dice are thrown just
+    // as the fixed shelf threw them (drawn into nothing), so everything set down after it comes out where it did; and the unit
+    // and its stock are dealt from dice of their own.
+    plainShelf(ghostPen(g), w, r, o);
+    return physShelf(g, w, dice(hash(g.R.room.id + '#' + ((g.R.units || 0) + 1))), o, SHELF_STOCK[k], true);
+  }
+  plainShelf(g, w, r, o);
+});
+function plainShelf(g, w, r, o) {
   const e = w / 2, h = 2.25, c = o.cold ? C.steelL : pick(r, [C.steel, C.galv, C.steel]);
   for (const u of [-e + 0.02, e - 0.02]) for (const d of [0.02, 0.48]) g.q(u, d, 0.04, 0.04, 0, h, c, 'metal');
   for (const y of [0.15, 0.75, 1.35, 1.95]) { g.b(-e, e, y - 0.03, y, 0, 0.5, c, 'metal', y > 0.5); if (y < 1.9 || r() < 0.5) fill(g, -e + 0.04, e - 0.04, y, 0, 0.5, 0.55, r, o.k || 'boxes'); }
   g.s(-e, e, 0, h, 0, 0.5);
-});
+}
+// A pen that draws nothing and marks nothing: an item drawn with it throws the room's dice as it would, and that is all.
+function ghostPen(g) { const o = Object.create(g); for (const n of Object.getOwnPropertyNames(Pen.prototype)) if (n !== 'constructor' && n !== 'X' && n !== 'Z') o[n] = () => {}; return o; }
 // Shelving that can be knocked over (src/shelfplan.js, src/shelves.js): nothing of it is drawn here. Its solid parts go into
 // plan.obstacles as any furniture's do (each marked with the unit it belongs to, so that src/shelves.js can take them out
 // when it goes over), and a note is left of the unit and of each thing on it (src/loose.js stands those).
 // Which way it may go over is decided here, where the room knows what must stay clear: not across a doorway, the aisle,
 // the way from a door to the aisle, a stair or a mouse's grille. (It may still rock that way; it will not fall.)
-function physShelf(g, w, r, o) {
+function physShelf(g, w, r, o, sort, home) {
   const R = g.R, { H, D } = SHELF, bays = o.bays || Math.max(1, Math.round(w / SHELF.BAY)), id = R.room.id + '#' + (R.units = (R.units || 0) + 1), rm = R.room;
   const box = (u0, u1, d0, d1) => { const xa = g.X(u0, d0), xb = g.X(u1, d1), za = g.Z(u0, d0), zb = g.Z(u1, d1); return { x0: Math.min(xa, xb), x1: Math.max(xa, xb), z0: Math.min(za, zb), z1: Math.max(za, zb) }; };
   const solids = unitSolids(w, bays).map(([u0, u1, y0, y1, d0, d1]) => { const s = { ...box(u0, u1, d0, d1), y0: R.y + y0, y1: R.y + y1, fit: true, shelf: id }; R.out.solids.push(s); return s; });
-  const sweep = (d0, d1) => { const q = box(-w / 2, w / 2, d0, d1); q.x0 = Math.max(q.x0, rm.x0); q.x1 = Math.min(q.x1, rm.x1); q.z0 = Math.max(q.z0, rm.z0); q.z1 = Math.min(q.z1, rm.z1); return !R.clear.some(c => q.x0 < c.x1 && q.x1 > c.x0 && q.z0 < c.z1 && q.z1 > c.z0); };
-  const fall = [sweep(-H - 0.15, -0.01), sweep(D + 0.01, D + H + 0.15)];
+  // (in the shelving store, nothing it keeps clear; anywhere else, where most shelving stands on a wall and its aisle is in front of
+  // it, only its doorways and what joins the levels, a mouse's grille, a duct's mouth: across the aisle it lies low, to be jumped
+  // or driven round, and it is stood up again every session, src/shelves.js)
+  const keep = R.dominoes ? R.clear : (R.doorZones || []).concat(R.kept || []);
+  const sweep = (d0, d1) => { const q = box(-w / 2, w / 2, d0, d1); q.x0 = Math.max(q.x0, rm.x0); q.x1 = Math.min(q.x1, rm.x1); q.z0 = Math.max(q.z0, rm.z0); q.z1 = Math.min(q.z1, rm.z1); return !keep.some(c => q.x0 < c.x1 && q.x1 > c.x0 && q.z0 < c.z1 && q.z1 > c.z0); };
+  const fall = STUDIOS.has(R.recipe) ? [false, false] : [sweep(-H - 0.15, -0.01), sweep(D + 0.01, D + H + 0.15)];      // (in a conservation studio it only rocks: a work is on the easel)
   let n = 0;
   const base = Math.atan2(g.fx, g.fz);
-  stockUnit(r, w, bays, (type, u, d, y, yaw0, col, flip) => { R.out.marks.push({ kind: 'loose', room: rm.id, type, x: g.X(u, d), y: R.y + y, z: g.Z(u, d), yaw: base + yaw0 + (flip ? Math.PI : 0), col, unit: id }); n++; });
+  stockUnit(r, w, bays, (type, u, d, y, yaw0, col, flip) => { R.out.marks.push({ kind: 'loose', room: rm.id, type, x: g.X(u, d), y: R.y + y, z: g.Z(u, d), yaw: base + yaw0 + (flip ? Math.PI : 0), col, unit: id }); n++; }, sort);
+  // (where the fixed shelf stood, whole, for whatever is set down after the fit-out: plan.homes, src/placing.js, src/mice.js)
+  if (home) (R.out.homes || (R.out.homes = [])).push({ ...box(-w / 2, w / 2, 0, D), y0: R.y, y1: R.y + Math.min(H, R.H), home: true });
   R.out.marks.push({ kind: 'shelfunit', room: rm.id, id, x: g.X(0, 0), y: R.y, z: g.Z(0, 0), fx: g.fx, fz: g.fz, w, bays, fall, solids, col: o.cold ? C.steelL : pick(r, [C.steel, C.galv, C.steel, 0x7d8a96]), m: unitMass(w, n) });
 }
 def('stack', 1.0, 0.62, (g, w, r, o = {}) => {                          // a library stack, books both faces
-  const e = w / 2, h = 2.3, c = C.cream;
+  const e = w / 2, h = 2.3, c = C.cream, front = [], back = [];
   g.b(-e, -e + 0.025, 0, h, 0, 0.62, c, 'metal'); g.b(e - 0.025, e, 0, h, 0, 0.62, c, 'metal'); g.b(-e, e, h - 0.03, h, 0, 0.62, c, 'metal', true); g.b(-e, e, 0, h, 0.3, 0.32, c, 'metal');
-  for (let y = 0.1; y < h - 0.3; y += 0.36) { g.b(-e, e, y - 0.02, y, 0, 0.62, c, 'metal', true); fill(g, -e + 0.025, e - 0.025, y, 0.02, 0.3, 0.32, r, o.k || 'books'); fill(g, -e + 0.025, e - 0.025, y, 0.32, 0.6, 0.32, r, o.k || 'books'); }
+  for (let y = 0.1; y < h - 0.3; y += 0.36) { g.b(-e, e, y - 0.02, y, 0, 0.62, c, 'metal', true); shelfOf(g, -e + 0.025, e - 0.025, y, 0.02, 0.3, 0.32, r, o.k || 'books', back); shelfOf(g, -e + 0.025, e - 0.025, y, 0.32, 0.6, 0.32, r, o.k || 'books', front); }
+  if (front.length) g.mark('books', 0, 0, 0, { stock: 'books', slots: front, w: w - 0.06, back: 0.6 });
+  if (back.length) g.mark('books', 0, 0.62, 0, { stock: 'books', slots: back, w: w - 0.06, back: 0.6, fx: -g.fx, fz: -g.fz });      // (the other face: turned round, its back at the stack's far side)
   if (o.cage) for (const d of [0.005, 0.615]) { for (let u = -e; u <= e + 0.001; u += w / 5) g.b(u - 0.006, u + 0.006, 0, h, d - 0.005, d + 0.005, C.steelD, 'metal'); for (let y = 0.3; y < h; y += 0.4) g.b(-e, e, y, y + 0.012, d - 0.005, d + 0.005, C.steelD, 'metal'); }
   g.s(-e, e, 0, h, 0, 0.62);
 });
 def('booktrolley', 0.9, 0.45, (g, w, r) => {
   for (const u of [-0.43, 0.43]) g.b(u - 0.015, u + 0.015, 0.1, 1.05, 0.02, 0.43, C.steel, 'metal', true);
-  for (const y of [0.2, 0.55, 0.9]) { g.b(-0.43, 0.43, y - 0.02, y, 0.02, 0.43, C.steel, 'metal', true); fill(g, -0.42, 0.42, y, 0.04, 0.4, 0.3, r, r() < 0.7 ? 'books' : 'archive'); }
+  const rows = [];
+  for (const y of [0.2, 0.55, 0.9]) { g.b(-0.43, 0.43, y - 0.02, y, 0.02, 0.43, C.steel, 'metal', true); shelfOf(g, -0.42, 0.42, y, 0.04, 0.4, 0.3, r, r() < 0.7 ? 'books' : 'archive', rows); }
   castors(g, -0.43, 0.43, 0.02, 0.43); g.s(-0.44, 0.44, 0, 1.2, 0.02, 0.43);
+  if (rows.length) g.mark('books', 0, 0, 0, { stock: 'books', slots: rows, w: 0.83, back: 0.4 });
 });
 def('kickstool', 0.45, 0.45, g => { g.c(0, 0.13, 0.22, 0.2, 0.26, 'y', C.red, 'matte', 10); g.c(0, 0.3, 0.22, 0.15, 0.1, 'y', C.red, 'matte', 10); g.s(-0.2, 0.2, 0, 0.36, 0.02, 0.42); });
 def('cardcatalogue', 1.1, 0.5, (g, w, r) => { g.bs(-0.55, 0.55, 0.3, 1.5, 0, 0.5, C.wood); for (const u of [-0.5, 0.45]) g.bs(u, u + 0.05, 0, 0.3, 0.05, 0.45, C.wood); for (let y = 0.36; y < 1.45; y += 0.14) for (let u = -0.5; u < 0.5; u += 0.2) g.b(u + 0.06, u + 0.14, y + 0.04, y + 0.07, 0.5, 0.515, C.gilt, 'metal', true); });
@@ -2058,7 +2092,7 @@ class Room {
     this.longX = room.x1 - room.x0 >= room.z1 - room.z0;
     this.L = this.longX ? room.x1 - room.x0 : room.z1 - room.z0; this.W = this.longX ? room.z1 - room.z0 : room.x1 - room.x0;
     this.y = room.y; this.H = (room.ceil != null ? room.ceil : room.h - 0.15); this.rnd = dice(hash(room.id));
-    this.phys = SHELF_ROOMS.has(room.id);      // its shelving can be knocked over (src/shelfplan.js)
+    this.dominoes = this.phys = SHELF_ROOMS.has(room.id);      // its shelving can be knocked over, laid out for dominoes (src/shelfplan.js); phys: its shelving is real and what is on wheels rolls (set with the recipe: src/knockables.js physRoom)
     this.aisle = o.aisle || AISLE; this.clear = []; this.taken = []; this.placed = 0; this.ends = [0, 0]; this.doorsAt = [];
     this.key = room.floor + '|' + Math.floor((room.x0 + room.x1) / 2 / CELL) + '|' + Math.floor((room.z0 + room.z1) / 2 / CELL);
     this._mark(o);
@@ -2149,8 +2183,9 @@ class Room {
   // anywhere, whatever src/knockables.js says can be knocked about there (a desk without the computer, a plant, a bin). The dice
   // are thrown as they always were, so the room comes out the same; and no batch of the room's is split, it only has less in it.
   _draw(name, it, ox, oz, fx, fz, d, w, o) {
-    const kt = this.phys ? null : knockOf(name, o, this.room, this.recipe), knock = this.phys ? (MOVABLE[name] ? null : undefined) : kt && kt.kind;
-    if (knock === undefined || (!this.phys && !knock)) return it.draw(new Pen(this, ox, oz, fx, fz, d), w, this.rnd, o);
+    const dom = this.dominoes, kt = dom ? null : knockOf(name, o, this.room, this.recipe), knock = dom ? (MOVABLE[name] ? null : undefined) : kt && kt.kind;
+    const tidy = !dom && !knock && this.phys && !!(MOVABLE[name] || ROLLS[name]) && !STUDIOS.has(this.recipe);      // (on wheels, or a crate, in any room src/knockables.js physRoom allows: put back every session, as the rest is)
+    if (knock === undefined || (!dom && !knock && !tidy)) return it.draw(new Pen(this, ox, oz, fx, fz, d), w, this.rnd, o);
     const R = this, parts = [], cap = Object.create(R), world = new Pen(R, ox, oz, fx, fz, d);
     let cur = null;
     const part = nm => { cur = parts.find(q => q.name === nm) || null; if (!cur) { cur = { name: nm, b: {}, s: [] }; parts.push(cur); } };      // (back to one already begun, by its name)
@@ -2163,8 +2198,8 @@ class Room {
     // a part with nothing said to be solid (the papers on a desk) is solid as far as it is drawn
     for (const q of parts) if (!q.s.length) { const bs = Object.values(q.b).filter(x => x.i.length); if (bs.length) q.s.push([Math.min(...bs.map(x => x.x0)), Math.max(...bs.map(x => x.x1)), Math.max(0, Math.min(...bs.map(x => x.y0))), Math.max(...bs.map(x => x.y1)), Math.min(...bs.map(x => x.z0)), Math.max(...bs.map(x => x.z1))]); }
     const geo = b => Object.fromEntries(Object.entries(b).filter(([, q]) => q.i.length).map(([m, q]) => [m, { p: new Float32Array(q.p), n: new Int8Array(q.n), c: new Uint8Array(q.c), i: new Uint16Array(q.i) }]));
-    this.out.marks.push({ kind: 'mover', room: R.room.id, type: name, ...(knock ? { knock } : {}), x: ox, y: R.y, z: oz, fx, fz, w, d, meta: g.meta, parts: parts.filter(q => q.s.length && q.name !== 'home').map(q => ({ name: q.name, solids: q.s, geo: geo(q.b) })) });      // (a part 'home' is only where it stands to begin with: plan.homes)
-    if (kt && kt.home) for (const q of parts) if (!q.name.startsWith('rope:')) for (const s of q.s) { const xa = world.X(s[0], s[4]), xb = world.X(s[1], s[5]), za = world.Z(s[0], s[4]), zb = world.Z(s[1], s[5]); (this.out.homes || (this.out.homes = [])).push({ x0: Math.min(xa, xb), x1: Math.max(xa, xb), z0: Math.min(za, zb), z1: Math.max(za, zb), y0: R.y + s[2], y1: R.y + s[3], home: true }); }      // (where it stands to begin with: plan.homes, for whatever is set down after the fit-out, src/placing.js)
+    this.out.marks.push({ kind: 'mover', room: R.room.id, type: name, ...(knock ? { knock } : {}), ...(tidy ? { tidy } : {}), x: ox, y: R.y, z: oz, fx, fz, w, d, meta: g.meta, parts: parts.filter(q => q.s.length && q.name !== 'home').map(q => ({ name: q.name, solids: q.s, geo: geo(q.b) })) });      // (a part 'home' is only where it stands to begin with: plan.homes)
+    if ((kt && kt.home) || tidy) for (const q of parts) if (!q.name.startsWith('rope:')) for (const s of q.s) { const xa = world.X(s[0], s[4]), xb = world.X(s[1], s[5]), za = world.Z(s[0], s[4]), zb = world.Z(s[1], s[5]); (this.out.homes || (this.out.homes = [])).push({ x0: Math.min(xa, xb), x1: Math.max(xa, xb), z0: Math.min(za, zb), z1: Math.max(za, zb), y0: R.y + s[2], y1: R.y + s[3], home: true }); }      // (where it stands to begin with: plan.homes, for whatever is set down after the fit-out, src/placing.js)
   }
   // The same, by its middle.
   putC(spec, a, b, face, gap, extra) { const it = ITEMS[typeof spec === 'string' ? spec : spec[0]], f = typeof face === 'string' ? FACES[face] : face; return this.put(spec, a - f[0] * it.d / 2, b - f[1] * it.d / 2, f, gap, extra); }
@@ -2454,7 +2489,9 @@ export function furnish(plan) {
     // A shut room (src/shut.js) is laid out like any other, so that whatever is dealt round it comes out as it always did (plan.js
     // buildPlan says why), but none of it is made: its triangles and marks go nowhere, and what is solid in it is marked to be
     // taken out again (stripShut).
-    const R = new Room(plan, room, room.shut ? ghost : out, OPTS[recipe]); R.recipe = recipe;
+    // (The Railway-side range is the orange track's, src/toytrack.js: its fit-out is dealt as a shut room's is, so that nothing
+    // anywhere comes out differently, and then not built: what is solid in it goes with the shut rooms' at plan.js stripShut.)
+    const R = new Room(plan, room, room.shut || room.id === TRACK_ROOM ? ghost : out, OPTS[recipe]); R.recipe = recipe; R.phys = R.dominoes || physRoom(room, recipe);
     const slot = ARCADE_ROOMS.indexOf(room.gallery);
     if (slot >= 0) { const at = extra(R, 'arcade'); if (at) arcades.push({ slot, ...at }); }
     if (recipe === 'securityControl') { const at = extra(R, 'heist'); if (at) consoles.push(at); const dk = extraWide(R, 'secdesk', 2.2); if (dk) desks.push(dk); }

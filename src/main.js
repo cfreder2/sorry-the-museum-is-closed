@@ -99,6 +99,7 @@ import './topsecret.js';         // TOP SECRET shutters on Sub-level 9 and in th
 import './secdesk.js';           // the computers in the security control rooms: a terminal, the robot tracker, a donut game
 import './shelves.js';           // shelving in a store that can be knocked over, and everything on it (src/shelfplan.js)
 import './carts.js';             // what is on wheels in that store, and its crates and pallets: pushed about (src/carts.js)
+import './toytrack.js';          // the orange track in the Railway-side range: loop, pretzel, boosters, the box and glass jumps, the chrome skull (src/toytrackplan.js)
 import { lifeOf } from './paintlife.js';      // (telemetry: was a look at a living work long enough to see it come alive)
 import './life/index.js';        // paintings that come alive while you look at them (src/paintlife.js, docs/PAINTING-ANIMATIONS.md)
 import './escapes.js';           // what gets out of a living painting and wanders the building till it is sent or led home (docs/ESCAPES.md)
@@ -211,7 +212,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.11.25.221';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.11.25.222';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
@@ -555,6 +556,24 @@ function setVehicle(kind) {
   garage.drove(garage.sel[kind]);                     // (remembered: the mice on the Moon make a statue of every toy you drove, src/moonbase.js)
 }
 
+// Into a toy you own, where you are: V (above, in the frame), or a table in the showroom (src/showroom.js). False if it is not yours or you are in it.
+function useToy(id) {
+  const to = garage.get(id), from = G.vehicle;
+  if (!to || !garage.isOpen(id) || G.state !== 'play' || G.racing || G.held) return false;
+  if (from && from.kind === to.kind && garage.sel[to.kind] === id) return false;
+  score.flush();
+  const x = from.pos.x, z = from.pos.z, yaw = from.yaw, y = from.pos.y;
+  garage.choose(id, pick);
+  if (from.kind !== to.kind) setVehicle(to.kind);
+  garage.apply(G.car, G.drone); garage.drove(id);
+  endFlyby();
+  if (to.kind === 'drone') G.drone.place(x, z, yaw, y + (from.kind === 'drone' ? 0 : 0.5)); else G.car.place(x, z, yaw, y);      // (out of the drone, the car drops to the floor)
+  if (G.tm && G.tm.event) G.tm.event('toy', id, { was: from.kind });
+  say(to.name + '.', 0, 2.5, true);
+  sound.tick(0.1, 1200, 0.08);
+  return true;
+}
+
 function start(fresh = false) {
   const isNew = fresh || !hasGame();                  // a new game (not Continue): it opens with the cold open, src/opening.js
   queueMicrotask(() => tm.begin({ mode: 'explore', toy: G.toy, resumed: resumed && !fresh, seen: G.museum.seenCount }));
@@ -600,7 +619,7 @@ function start(fresh = false) {
   $('hud').hidden = false;
   $('race').hidden = true;
   $('tally').hidden = false;
-  $('bSwap').hidden = false;
+  $('bSwap').hidden = garage.open.size < 2;
   $('pLeave').hidden = true;
   canvas.focus();
   if (!fresh) resumeVoyage(G);       // a voyage under way when the page was left picks up where it was
@@ -1533,7 +1552,8 @@ function hud() {
     nav.radar();                                       // every frame: it only turns a picture it already has
   }
   // The race display is up while a race is run (src/racespots.js starts them), in place of the tally.
-  if ($('race').hidden === G.racing) { $('race').hidden = !G.racing; $('tally').hidden = G.racing; $('bSwap').hidden = G.racing; $('pLeave').hidden = !G.racing; }
+  if ($('race').hidden === G.racing) { $('race').hidden = !G.racing; $('tally').hidden = G.racing; $('pLeave').hidden = !G.racing; }
+  { const b = $('bSwap'), off = G.racing || garage.open.size < 2; if (b.hidden !== off) b.hidden = off; }      // (SWAP: once there is a second toy to go to)
   if (G.racing) {
     const R = G.race, b = R.bearing();
     // Every frame, so a place won or lost shows the moment it happens. (Only what has changed is written.)
@@ -1662,12 +1682,10 @@ function play(dt, real) {
   if (racing && input.took('look') && G.raceSpots) G.raceSpots.quit();      // E again gives the race up
   if (input.took('reset')) { if (racing) R.reset(); else { v.vel.set(0, 0, 0); } }
   if (input.took('swap') && !racing && !G.held) {      // (not while a robot has the toy: the one swapped out kept the zap's roll and pitch for the session)
-    const to = v.kind === 'car' ? 'drone' : 'car', from = v;
-    score.flush();
-    setVehicle(to);
-    endFlyby();
-    if (to === 'drone') G.drone.place(from.pos.x, from.pos.z, from.yaw, from.pos.y + 0.5); else G.car.place(from.pos.x, from.pos.z, from.yaw, from.pos.y);
-    sound.tick(0.1, 1200, 0.08);
+    // V goes round every toy you own, cars and drones alike, in the garage's order (the owner, 2026-12-08)
+    const own = garage.owned(), i = own.findIndex(q => q.id === garage.sel[v.kind]);
+    if (own.length > 1) useToy(own[(i + 1) % own.length].id);
+    else if (!garage.isOpen('quad')) say('The RC Drone is for sale in the Museum Shop.', 0, 3, true);
   }
 
   // Bump the rivals aside, and be bumped (they have shoved themselves clear of you already: this is what is left).
@@ -1825,7 +1843,7 @@ function play(dt, real) {
     const on = v.kind === 'car' && !v.air ? v.on : null;
     if (on && on.perch && Math.abs(v.speed) < 2.5) {
       const key = on.perch + '@' + Math.round(on.x0) + ',' + Math.round(on.z0);
-      if (!G.perched.has(key)) { G.perched.add(key); lastSave = -9; callout('A VIEW FROM UP HERE'); sound.lap(); say(`The ${on.perch}.`, 0.5, 4); }      // (lastSave: kept at once, with the place, by keep() below)
+      if (!G.perched.has(key)) { G.perched.add(key); lastSave = -9; }      // (lastSave: kept at once, with the place, by keep() below.) Counted for the tally, and no more: "A VIEW FROM UP HERE" went up on running into a wall by a low ledge, "who cares? what achievement is that" (the owner, 2026-12-08)
     }
   }
   keep();
@@ -2234,7 +2252,7 @@ if (params.has('probe')) setTimeout(() => {
 }, 14000);
 
 // What the voyage needs of this file, to hand the game back when it is over.
-G.shell = { setVehicle, chase: () => chase(0, true), newGame: () => { quit(); newGame(); G.toy = pick.toy; start(true); },
+G.shell = { setVehicle, toy: useToy, chase: () => chase(0, true), newGame: () => { quit(); newGame(); G.toy = pick.toy; start(true); },
   look: art => beginStudy(art), endLook: () => endStudy() };      // (look and endLook: test aids, tools/lifesheet.mjs)
 
 boot().then(() => requestAnimationFrame(tick)).catch(err => {
