@@ -284,7 +284,8 @@ feature({
       if (riding && want === this.stops[this.stops.length - 1]) { if (k.find('goingup')) k.callout('GOING UP'); else k.say('The roof of the west pavilion.', 2.5); }
     }
   },
-  spots() { const b = this.box; return b ? [{ kind: 'secret', id: 'goingup', name: 'Going up (the glass lift to the roof)', x: (b.x0 + b.x1) / 2, y: 0, z: (b.z0 + b.z1) / 2 }] : []; },
+  // (the ground landing, out in front of its door, where the car is called: the middle of the shaft is no place a way can be found to)
+  spots() { const b = this.box; return b ? [{ kind: 'secret', id: 'goingup', name: 'Going up (the glass lift to the roof)', x: b.x0 + 0.75, y: 0, z: b.z0 - 1.2 }] : []; },
   reset(k) { if (!this.box) return; this.y = this.stops[0]; this.goal = null; this.doors.forEach((d, i) => { d.u = i === 0 ? 1 : 0; }); this._sync(); this._display(); },
 });
 

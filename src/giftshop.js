@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { fitText } from './textures.js';
 import { feature } from './features.js';
+import { roomAt } from './plan.js';
 import { VEHICLES, buildVehicle } from './garage.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -333,11 +334,13 @@ feature({
     for (let j = 0; j < gb.N; j++) { const a = Math.random() * 6.28; gb.V[j * 3] = Math.cos(a) * (0.1 + Math.random() * 0.2); gb.V[j * 3 + 1] = 0.25 + Math.random() * 0.35; gb.V[j * 3 + 2] = Math.sin(a) * (0.1 + Math.random() * 0.2); }
     k.synth.noise(0.35, { vol: 0.03, lp: 3000 }); k.synth.chime([1318, 1568, 1976], { gap: 0.09, dur: 0.9, vol: 0.025 });
     if (!this.state.globes.includes(gb.def.to)) { this.state.globes.push(gb.def.to); this._save(); }
-    if (this.state.globes.length >= GLOBES.length && k.find('globes')) k.callout('EVERY GLOBE SHAKEN');
-    // and the way to the real thing, lit
+    if (this.state.globes.length >= GLOBES.length) k.find('globes');      // (no callout of its own: the owner, 2026-12-08, "remove the 'every globe is shaken' line")
+    // and the way to the real thing, lit; said as the room it is in (the owner, 2026-12-08: "Follow the path to [room name].")
     const sp = this._spotOf(gb.def.to), G = k.G;
-    if (sp && G.nav && G.nav.goTo({ x: sp.x, y: sp.y, z: sp.z, label: gb.def.name })) k.say(`${gb.def.name}, ${gb.def.where}. The way is lit.`, 5);
-    else k.say(`${gb.def.name}, ${gb.def.where}.`, 4);
+    if (sp && G.nav && G.nav.goTo({ x: sp.x, y: sp.y, z: sp.z, label: gb.def.name })) {
+      const r = roomAt(k.plan, sp.x, sp.z, (sp.y || 0) + 0.5);
+      k.say(`Follow the path to ${(r && r.gallery) || gb.def.where}.`, 5);
+    } else k.say(`${gb.def.name}, ${gb.def.where}.`, 4);
   },
   _spotOf(id) { try { const all = this.k.G.features.spots(); return all.find(s => s.id === id) || null; } catch { return null; } },
 
