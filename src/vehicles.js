@@ -189,6 +189,9 @@ function wheelGeos(r, w, front) {
   return out;
 }
 
+// The RC Car's kit, for the other cars in the garage to be made the same way (src/garage.js).
+export { studio, rimmed, shell, wheelGeos, Kit, topAt, ss };
+
 export function buildCar(colour = 0xd2261c) {
   const g = new THREE.Group();
   const body = new THREE.Group();
