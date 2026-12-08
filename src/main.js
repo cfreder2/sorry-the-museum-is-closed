@@ -24,6 +24,7 @@ import { Stage } from './stage.js';
 import { Presents } from './presents.js';
 import { LiveMirror } from './livemirror.js';
 import { Museum } from './museum.js';
+import { loadFrames } from './frames.js';
 import { FloorMirror } from './reflect.js';
 import { Car, Drone } from './vehicles.js';
 import { Input } from './input.js';
@@ -352,7 +353,7 @@ async function boot() {
   await loading(8, 'Seeing the last visitors out');
   // The hang is always the saved copy (src/collection.js); ?remote ignores any offline image copy, which is only looked for when run locally.
   const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || params.has('local');
-  const [collection] = await Promise.all([loadCollection(), local && !params.has('remote') ? loadLocalImages() : null]);
+  const [collection] = await Promise.all([loadCollection(), local && !params.has('remote') ? loadLocalImages() : null, loadFrames()]);      // (loadFrames: which frame each work hangs in, data/frames.json)
   await loading(30, 'Walking the galleries', 40);
   const plan = G.plan = buildPlan();
   await loading(42, 'Pulling down the blinds', 46);

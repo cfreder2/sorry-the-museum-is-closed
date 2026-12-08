@@ -369,7 +369,7 @@ feature({
     const F = this.F; if (!F || a !== F.art) return;
     F.sea = 30; if (F.state !== 'net') return;
     F.state = 'jump'; F.t = 0;
-    F.from = { x: a.x + a.nx * 0.12, y: a.y - a.h / 2 - (a.frame || 0.08) - 0.04, z: a.z + a.nz * 0.12 };      // from under the frame, never across the picture
+    F.from = { x: a.x + a.nx * 0.12, y: a.y - a.h / 2 - (a.reach || a.frame || 0.08) - 0.04, z: a.z + a.nz * 0.12 };      // from under the frame, never across the picture
     F.to = this.spot(k, a.x + a.nx * 1.4, a.z + a.nz * 1.4, 0.2, 1.0) || { x: a.x + a.nx * 1.2, z: a.z + a.nz * 1.2 };
     F.to.y = F.y + 0.035; F.g.visible = true;
     k.say('Something silver is flapping on the floor.', 2.2, 6);

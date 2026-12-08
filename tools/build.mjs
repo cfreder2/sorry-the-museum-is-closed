@@ -13,7 +13,7 @@ const ROOT = path.dirname(path.dirname(new URL(import.meta.url).pathname));
 const DIST = path.join(ROOT, 'dist');
 // What the page loads: the page, its style and manifest, the code, three.js, the icons, and the
 // two data files read at run time (the collection, and the art books).
-const SHIP = ['index.html', 'style.css', 'manifest.webmanifest', 'src', 'vendor', 'assets', 'data/collection.json', 'data/books.json'];
+const SHIP = ['index.html', 'style.css', 'manifest.webmanifest', 'src', 'vendor', 'assets', 'data/collection.json', 'data/books.json', 'data/frames.json'];
 
 const files = execFileSync('git', ['ls-files', '-z', '--', ...SHIP], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean);
 if (!files.includes('index.html')) { console.error('build stopped: index.html is not tracked.'); process.exit(1); }

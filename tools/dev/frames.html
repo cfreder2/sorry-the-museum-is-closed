@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<!-- The frame catalogue (src/frames.js), drawn with the game's own frames and material, lit as a woken gallery lights them.
+     Serve the repo (python3 tools/dev/serve.py <port> .) and open /tools/dev/frames.html: every profile in its own finish,
+     each seen from the front and close at its top corner. ?finish=aged draws them all in that finish; ?p=louis14,barbizon
+     only those; ?w=0.53&h=0.75 the picture's size (m); ?img=<image id> the picture (data/img). window.shot() gives a PNG
+     data URL of the page's canvas (tools/dev/framebook.mjs saves it). -->
+<html><head><meta charset="utf-8"><title>Frames</title>
+<style>body { margin: 0; background: #111; } canvas { display: block; }</style>
+<script type="importmap">{"imports":{"three":"../../vendor/three.module.min.js"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { PROFILES, CATALOGUE, FrameGeo, buildFrame, frameMaterial, frameSize, FINISHES } from '../../src/frames.js';
+const q = new URLSearchParams(location.search);
+const list = (q.get('p') ? q.get('p').split(',') : CATALOGUE);
+const pw = +(q.get('w') || 0.6), ph = +(q.get('h') || 0.75), IMG = q.get('img') || '48268fc7-2eb4-ded6-1293-e91f27b66478';
+const CW = +(q.get('cw') || 440), CH = +(q.get('ch') || 330), cols = +(q.get('cols') || 4);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+renderer.setPixelRatio(1); renderer.setSize(CW, CH);
+const out = document.createElement('canvas'); const rows = Math.ceil(list.length / cols) * 2;
+out.width = CW * cols; out.height = (CH + 24) * rows; document.body.appendChild(out);
+const g2 = out.getContext('2d'); g2.fillStyle = '#e8e4dc'; g2.fillRect(0, 0, out.width, out.height);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x26303c);
+scene.add(new THREE.HemisphereLight(0x8ea6dc, 0x2a2018, 0.42));
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), new THREE.MeshStandardMaterial({ color: 0x3a4656, roughness: 0.9, emissive: 0x3a4656, emissiveIntensity: 0.5 }));
+scene.add(wall);
+const tex = await new THREE.TextureLoader().loadAsync(`../../data/img/${IMG}-843.jpg`).catch(() => null);
+if (tex) tex.colorSpace = THREE.SRGBColorSpace;
+const pic = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map: tex, color: tex ? 0xffffff : 0x777777 }));
+pic.position.set(0, 0, 0.04); scene.add(pic);
+const cam = new THREE.PerspectiveCamera(30, CW / CH, 0.01, 50);
+let mesh = null; const mat = frameMaterial(); mat.emissiveIntensity = +(q.get('wake') || 0.9);
+window.draw = (i, spec) => {
+  if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); }
+  const G = new FrameGeo(), p = { x: 0, y: 0, z: 0.04, nx: 0, nz: 1, w: pw, h: ph, frame: 0.2 };
+  const { W, reach } = frameSize(spec, pw, ph, 0.2);
+  buildFrame(G, p, spec, W, ph / 2 + reach + 0.17);
+  mesh = G.mesh(mat); scene.add(mesh);
+  const span = Math.max(pw, ph) / 2 + reach;
+  const col = i % cols, row = Math.floor(i / cols) * 2;
+  // front, a little from the left and below eye height
+  cam.fov = 30; cam.aspect = CW / CH; cam.updateProjectionMatrix();
+  const d = span / Math.tan(15 * Math.PI / 180) * 1.12;
+  cam.position.set(-d * 0.2, -0.05, d); cam.lookAt(0, 0, 0); renderer.render(scene, cam);
+  g2.drawImage(renderer.domElement, col * CW, row * (CH + 24) + 24);
+  // close on the top right corner, from the side
+  const cx = pw / 2 + reach * 0.5, cy = ph / 2 + reach * 0.5;
+  cam.fov = 34; cam.updateProjectionMatrix();
+  cam.position.set(cx - 0.32, cy - 0.12, 0.42); cam.lookAt(cx - 0.04, cy - 0.04, 0.03); renderer.render(scene, cam);
+  g2.drawImage(renderer.domElement, col * CW, (row + 1) * (CH + 24) + 24);
+  g2.fillStyle = '#111'; g2.font = 'bold 17px Helvetica, Arial'; g2.fillText(`${i + 1}. ${spec.profile}`, col * CW + 8, row * (CH + 24) + 18);
+  g2.font = '14px Helvetica, Arial'; g2.fillText(`${PROFILES[spec.profile].name} (${spec.finish})${spec.liner ? ', liner' : ''}  W ${(W * 100).toFixed(1)} cm`, col * CW + 150, row * (CH + 24) + 18);
+};
+const fin = q.get('finish');
+list.forEach((name, i) => { const [prof, f, ln] = name.split(':'); window.draw(i, { profile: prof, finish: f || fin || PROFILES[prof].finish, width: 1, liner: ln === 'liner' || (!ln && prof === 'hudson' && false) }); });
+window.shot = () => out.toDataURL('image/png');
+window.done = true;
+</script></body></html>

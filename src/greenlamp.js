@@ -592,7 +592,7 @@ feature({
   // strength k. (Reduce motion: the line all the same, it is the scan; the crystals do not shake.)
   _line(art, q, k) {
     if (!art || k <= 0.002) return this.xt.scanLine(null, 0, 1, 0, this.t);
-    const f = (art.frame || 0.08) * 0.9, top = art.y + art.h / 2 + f, foot = art.y - art.h / 2 - f;
+    const f = (art.reach || art.frame || 0.08) * 0.9, top = art.y + art.h / 2 + f, foot = art.y - art.h / 2 - f;
     const p = Math.min(2.999, Math.max(0, q) * 3), seg = Math.floor(p), u = p - seg, e = u * u * (3 - 2 * u), down = seg !== 1;
     this.xt.scanLine(art, down ? top - (top - foot) * e : foot + (top - foot) * e, down ? -1 : 1, k, this.t);
   },
