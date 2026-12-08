@@ -698,3 +698,15 @@ body.menu #keeperCard, body.menu #storyCard, body.menu #portalCard, body.menu #n
 #camName { position: fixed; left: 50%; top: 16%; transform: translateX(-50%); z-index: 30; pointer-events: none; font: 600 12px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--cream); background: rgba(10,9,7,.6); border: 1px solid rgba(226,205,148,.35); border-radius: 999px; padding: 5px 12px; opacity: 0; transition: opacity .25s; }
 #camName.on { opacity: 1; }
 .panel.ctlpanel { max-width: 720px; width: 100%; text-align: center; max-height: 100%; overflow: auto; padding: 18px 22px 14px; box-sizing: border-box; margin: auto; }
+
+/* The menus hang in a picture frame (src/menuframe.js paints the carved gilt moulding, --menuFrame): the pause menu, the
+   Controls screen and the controls card. The panel is the picture: dark, with a pale slip inside the frame. */
+.panel.framed, #ctlCard .panel.framed { border: 26px solid #8a6528; border-image: var(--menuFrame) 64 / 26px round; border-radius: 0; background: rgba(12,11,9,.95);
+  box-shadow: inset 0 0 0 3px #d8c99c, inset 0 0 0 4px rgba(0,0,0,.5), inset 0 6px 18px rgba(0,0,0,.55), 0 16px 44px rgba(0,0,0,.65); box-sizing: border-box; }
+#pause .panel.framed { padding: 22px 26px 18px; max-width: 440px; }
+.panel.ctlpanel.framed { padding: 18px 22px; }
+#ctlCard .panel.framed { padding: 18px 24px 14px; }
+@media (max-width: 560px), (max-height: 460px) {
+  .panel.framed, #ctlCard .panel.framed { border-width: 14px; border-image-width: 14px; }
+  #pause .panel.framed { padding: 14px 14px 10px; }
+}

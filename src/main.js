@@ -59,6 +59,7 @@ import './lostfound.js';
 import './mice.js';
 import './nests.js';
 import './notes.js';
+import './menuframe.js';      // the pause menu and the controls hang in a gilt picture frame
 import './music.js';
 import './latergalleries.js';
 import './l2-galleries.js';
