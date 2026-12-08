@@ -33,6 +33,8 @@
 //     side and its drawers, and only a drone meets its top. What is on it (its papers, its mug, its lamp) rides it, a body each,
 //     and comes off when it is shoved from under them, or when a drone knocks them off.
 //   * A plant, a bin, a coat stand, a water cooler: light and tall for their foot; hit hard, over they go.
+// And in every room src/knockables.js physRoom allows (the owner, 2026-12-08: "We need the physics shelves and rolling things
+// everywhere now"), what is on wheels, the crates and the pallets, as in the shelving store, but put back every session.
 // None of that is kept: every session the building is tidy again (the owner, 2026-12-08), and a crash has no effect on the
 // robots. Nothing comes to rest in a doorway; a heavy one never goes into the floor a room keeps clear (its doorways, the aisle
 // and the ways to it, the stairs: src/furnish.js); nothing goes up to a picture (src/knockables.js artGuards); and whatever
@@ -42,7 +44,7 @@ import { feature, features } from './features.js';
 import { SHELF_ROOMS } from './shelfplan.js';
 import { KEY as SHELVES_KEY } from './shelves.js';
 import { confine, solidsNear, GRAVITY } from './plan.js';
-import { artGuards, KINDS } from './knockables.js';
+import { artGuards, KINDS, MOVER_KIND } from './knockables.js';
 import { LOWMEM } from './budget.js';
 
 // By kind. m: how heavy (the toy is 1; per: more for each thing it is laden with); wheels: castor (swivel), fixed (along its
@@ -59,6 +61,11 @@ const KIND = {
   top: { m: 3, wheels: null, side: 4.0, push: 1.2, snd: 'wood' },
   pallets: { m: 1.5, wheels: null, side: 3.5, push: 0.9, snd: 'wood' },
   wrapped: { m: 8, wheels: null, side: 5, push: 2.6, snd: 'wood' },
+  // a crate, wrapped furniture, out of the shelving store: as there, but a toy leaning on one creeps it along (as on a desk),
+  // so that one shoved against the toy in a corner is never a wall it cannot get out past
+  tcrate: { m: 6, wheels: null, side: 4.5, push: 2.4, heavy: true, nudge: true, creep: 0.25, snd: 'wood' },
+  twrapped: { m: 8, wheels: null, side: 5, push: 2.6, heavy: true, nudge: true, creep: 0.2, snd: 'wood' },
+  dumpster: { m: 14, wheels: 'castor', roll: 1.2, side: 8, push: 0.8, heavy: true, snd: 'cart' },      // (a wheelie bin the size of a car: it trundles off when shoved, and never tips)
 };
 // What can be knocked about elsewhere (src/knockables.js). nudge: heavy, never tips, and a toy leaning on it creeps it along
 // (creep: how much of the toy's speed into it); compound: it is its own solid boxes, not one block; hcK: how high its weight sits,
@@ -82,7 +89,7 @@ Object.assign(KIND, {
   lamp: { m: 0.9, wheels: null, side: 3.5, rider: true, tip: true, hcK: 0.55, lever: 0.9, snd: 'bin' },
 });
 Object.assign(KIND, KINDS);      // (and those the public rooms' and the teaching rooms' tables bring: src/knock/public.js, src/knock/teaching.js)
-const KIND_OF = { rollcage: 'cage', trolley: 'cart', foldedTables: 'tables', pallettruck: 'jack', forklift: 'lift', crate: 'crate', pallets: 'pallets' };
+const KIND_OF = MOVER_KIND;
 const STEP = 1 / 60, KEEP = 'carts';
 const GATE = LOWMEM ? 12 : 16;      // drawn only with the toy this near the room (metres), on its level
 const CAP = LOWMEM ? 40 : 120;      // on the move at once, at most: past it, what has been moving longest settles where it is
@@ -97,14 +104,14 @@ feature({
   id: 'carts',
 
   init(k) {
-    const t0 = performance.now(), P = k.plan, marks = (P.marks || []).filter(m => m.kind === 'mover' && (SHELF_ROOMS.has(m.room) || (m.knock && KIND[m.knock])));
+    const t0 = performance.now(), P = k.plan, marks = (P.marks || []).filter(m => m.kind === 'mover' && (SHELF_ROOMS.has(m.room) || m.tidy || (m.knock && KIND[m.knock])));
     this.k = k; this.bodies = []; this.kept = []; this.links = []; this.byRoom = new Map(); this.awake = []; this.log = []; this._c = { nx: 0, nz: 0, d: 0, x: 0, z: 0 }; this._cb = { nx: 0, nz: 0, d: 0, inside: false };
     if (!marks.length) return;
     const T = k.THREE;
     // the bodies: one for each part (a crate on a crate is two; a desk and each thing on it), centred on its footprint
     for (const m of marks) {
       const R = P.byId[m.room]; if (!R) continue;
-      const kind = m.knock || (m.type === 'wrappedFurniture' ? (m.meta.kind === 'dolly' ? 'dolly' : 'wrapped') : KIND_OF[m.type]), keep = !m.knock;      // (keep: in a shelving store, where it is left is kept)
+      const kind0 = m.knock || (m.type === 'wrappedFurniture' ? (m.meta.kind === 'dolly' ? 'dolly' : 'wrapped') : KIND_OF[m.type]), kind = m.tidy && KIND['t' + kind0] ? 't' + kind0 : kind0, keep = !m.knock && !m.tidy;      // (keep: in the shelving store, where it is left is kept; tidy: on wheels elsewhere, put back every session)
       let under = null; const own = [], ropes = [];
       for (const pt of m.parts) {
         if (pt.name.startsWith('rope:')) { ropes.push(pt); continue; }      // (a rope hooked between two of its parts: a link, below)
@@ -115,7 +122,7 @@ feature({
         if (!K || (top && !under)) continue;
         const cu = (u0 + u1) / 2, cd = (d0 + d1) / 2, hu = (u1 - u0) / 2, hd = (d1 - d0) / 2, h = y1 - (top ? y0 : 0);
         const load = m.meta.load || 0, vol = hu * hd * h * 4;
-        const M = kind === 'pallets' ? K.m * (m.meta.n || 3) : (kind === 'crate' && !m.knock) || pk === 'top' ? K.m + 5 * vol : K.m + (K.per || 0) * load;
+        const M = kind === 'pallets' ? K.m * (m.meta.n || 3) : ((kind === 'crate' || kind === 'tcrate') && !m.knock) || pk === 'top' ? K.m + 5 * vol : K.m + (K.per || 0) * load;
         const yaw = Math.atan2(m.fx, m.fz), x = m.x + cu * m.fz + cd * m.fx, z = m.z - cu * m.fx + cd * m.fz, yb = top ? y0 : 0;
         const b = {
           i: this.bodies.length, R, K, kind: pk, type: m.type, hu, hd, h, M, I: M * (hu * hu + hd * hd) / 3, load, keep,
