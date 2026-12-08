@@ -22,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { curate, fetchLive } from '../src/collection.js';
 import { buildPlan, hang } from '../src/plan.js';
 import { TOPICS, surname, nameKey, makerOf, keepBook as keep, bookScore as score, bookRow, titleKey, OL_FIELDS } from '../src/books.js';
+import { enrich, writeNotes } from './bookmore.mjs';      // (what can be read, how long, what it is about: for the open book and the shop's spines)
 
 const UA = 'SorryTheMuseumIsClosed-books/1.0 (a hobby browser game; build-time reading list)';
 const FRESH = process.argv.includes('--fresh');
@@ -118,11 +119,13 @@ for (const [i, [maker, e]] of makers.entries()) {
 }
 
 const out = {
-  about: 'Books about the works on view, from Open Library (openlibrary.org). Written by tools/books.mjs. books: work key -> [title, author, first published, cover id].',
+  about: 'Books about the works on view, from Open Library (openlibrary.org). Written by tools/books.mjs and tools/bookmore.mjs. books: work key -> [title, author, first published, cover id, Internet Archive identifier to read or preview, access (public | borrowable | ""), pages].',
   made: new Date().toISOString().slice(0, 10),
   books, artists, topics,
 };
+const notes = await enrich(out);
 writeFileSync(OUT, JSON.stringify(out));
+writeNotes(notes);
 const none = makers.filter(([m]) => !artists[m]).map(([m]) => m);
 if (before) console.log(`before (${before.made}): ${before.books} books, ${before.artists} makers (${before.hungCovered} of the ${makers.length} hung now), ${before.topics} topics`);
 console.log(`after: ${count()} books, ${Object.keys(artists).length} makers (of the ${makers.length} hung now), ${Object.keys(topics).length} topics; ${Math.round(JSON.stringify(out).length / 1024)} KB; ${asked} requests made, ${cached} answered from the cache`);

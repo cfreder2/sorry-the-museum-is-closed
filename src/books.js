@@ -1,7 +1,8 @@
 // Real books about the works on view, from Open Library (openlibrary.org).
 //
 // tools/books.mjs asks Open Library, once, by hand, for books on the artists the game hangs and on the
-// periods and places their works come from, and saves the good matches in data/books.json. While the game
+// periods and places their works come from, and saves the good matches in data/books.json; tools/bookmore.mjs adds what
+// can be read of each (an Internet Archive copy) and its length, and writes data/booknotes.json, what each one is about. While the game
 // runs, Open Library is asked for a book's cover, only when that book is in front of you (the reading room's
 // display, a card, the notebook's reading page); and, for a maker the file has no book on, once a look at
 // their work has lasted a few seconds, its search (src/bookslive.js: the name alone, cached, rate-limited).
@@ -158,7 +159,8 @@ const found = new Map();      // maker or topic key -> books asked of Open Libra
 export function loadBooks() {
   if (!asked) asked = fetch(new URL('../data/books.json', import.meta.url)).then(r => (r.ok ? r.json() : null)).then(d => {
     if (!d || !d.books) return null;
-    const book = k => { const b = d.books[k]; return b ? { k, t: b[0], a: b[1], y: b[2], c: b[3] } : null; };
+    // (ia, ac, p: a copy on the Internet Archive to read or preview, whether it is 'public' or 'borrowable', its pages: tools/bookmore.mjs)
+    const book = k => { const b = d.books[k]; return b ? { k, t: b[0], a: b[1], y: b[2], c: b[3], ia: b[4] || '', ac: b[5] || '', p: b[6] || 0 } : null; };
     const list = ks => (ks || []).map(book).filter(Boolean);
     const artists = new Map(Object.entries(d.artists || {}).map(([n, ks]) => [norm(n), list(ks)]));
     const topics = new Map(Object.entries(d.topics || {}).map(([id, ks]) => [id, list(ks)]));
@@ -167,6 +169,14 @@ export function loadBooks() {
   }).catch(() => null);
   return asked;
 }
+/** data/booknotes.json (a few lines on what each book is: tools/bookmore.mjs), fetched the first time a book is opened. Resolves to a Map, empty if it cannot be had. */
+let notes = null;
+export function loadNotes() {
+  if (!notes) notes = fetch(new URL('../data/booknotes.json', import.meta.url)).then(r => (r.ok ? r.json() : null)).then(d => new Map(Object.entries((d && d.notes) || {}))).catch(() => new Map());
+  return notes;
+}
+/** The Internet Archive's reader for a book's copy, to embed (a whole book if it is public, a preview if it is lent), or ''. */
+export const previewUrl = b => (b && b.ia && (b.ac === 'public' || b.ac === 'borrowable') ? `https://archive.org/embed/${encodeURIComponent(b.ia)}` : '');
 /** Has data/books.json come? */
 export const booksReady = () => !!data;
 /** Books found live for a maker ('a:' + nameKey) or a topic ('t:' + id) (src/bookslive.js keeps them). */
