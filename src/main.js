@@ -554,6 +554,24 @@ function setVehicle(kind) {
   garage.drove(garage.sel[kind]);                     // (remembered: the mice on the Moon make a statue of every toy you drove, src/moonbase.js)
 }
 
+// Into a toy you own, where you are: V (above, in the frame), or a table in the showroom (src/showroom.js). False if it is not yours or you are in it.
+function useToy(id) {
+  const to = garage.get(id), from = G.vehicle;
+  if (!to || !garage.isOpen(id) || G.state !== 'play' || G.racing || G.held) return false;
+  if (from && from.kind === to.kind && garage.sel[to.kind] === id) return false;
+  score.flush();
+  const x = from.pos.x, z = from.pos.z, yaw = from.yaw, y = from.pos.y;
+  garage.choose(id, pick);
+  if (from.kind !== to.kind) setVehicle(to.kind);
+  garage.apply(G.car, G.drone); garage.drove(id);
+  endFlyby();
+  if (to.kind === 'drone') G.drone.place(x, z, yaw, y + (from.kind === 'drone' ? 0 : 0.5)); else G.car.place(x, z, yaw, y);      // (out of the drone, the car drops to the floor)
+  if (G.tm && G.tm.event) G.tm.event('toy', id, { was: from.kind });
+  say(to.name + '.', 0, 2.5, true);
+  sound.tick(0.1, 1200, 0.08);
+  return true;
+}
+
 function start(fresh = false) {
   const isNew = fresh || !hasGame();                  // a new game (not Continue): it opens with the cold open, src/opening.js
   queueMicrotask(() => tm.begin({ mode: 'explore', toy: G.toy, resumed: resumed && !fresh, seen: G.museum.seenCount }));
@@ -599,7 +617,7 @@ function start(fresh = false) {
   $('hud').hidden = false;
   $('race').hidden = true;
   $('tally').hidden = false;
-  $('bSwap').hidden = false;
+  $('bSwap').hidden = garage.open.size < 2;
   $('pLeave').hidden = true;
   canvas.focus();
   if (!fresh) resumeVoyage(G);       // a voyage under way when the page was left picks up where it was
@@ -1532,7 +1550,8 @@ function hud() {
     nav.radar();                                       // every frame: it only turns a picture it already has
   }
   // The race display is up while a race is run (src/racespots.js starts them), in place of the tally.
-  if ($('race').hidden === G.racing) { $('race').hidden = !G.racing; $('tally').hidden = G.racing; $('bSwap').hidden = G.racing; $('pLeave').hidden = !G.racing; }
+  if ($('race').hidden === G.racing) { $('race').hidden = !G.racing; $('tally').hidden = G.racing; $('pLeave').hidden = !G.racing; }
+  { const b = $('bSwap'), off = G.racing || garage.open.size < 2; if (b.hidden !== off) b.hidden = off; }      // (SWAP: once there is a second toy to go to)
   if (G.racing) {
     const R = G.race, b = R.bearing();
     // Every frame, so a place won or lost shows the moment it happens. (Only what has changed is written.)
@@ -1661,12 +1680,10 @@ function play(dt, real) {
   if (racing && input.took('look') && G.raceSpots) G.raceSpots.quit();      // E again gives the race up
   if (input.took('reset')) { if (racing) R.reset(); else { v.vel.set(0, 0, 0); } }
   if (input.took('swap') && !racing && !G.held) {      // (not while a robot has the toy: the one swapped out kept the zap's roll and pitch for the session)
-    const to = v.kind === 'car' ? 'drone' : 'car', from = v;
-    score.flush();
-    setVehicle(to);
-    endFlyby();
-    if (to === 'drone') G.drone.place(from.pos.x, from.pos.z, from.yaw, from.pos.y + 0.5); else G.car.place(from.pos.x, from.pos.z, from.yaw, from.pos.y);
-    sound.tick(0.1, 1200, 0.08);
+    // V goes round every toy you own, cars and drones alike, in the garage's order (the owner, 2026-12-08)
+    const own = garage.owned(), i = own.findIndex(q => q.id === garage.sel[v.kind]);
+    if (own.length > 1) useToy(own[(i + 1) % own.length].id);
+    else if (!garage.isOpen('quad')) say('The RC Drone is for sale in the Museum Shop.', 0, 3, true);
   }
 
   // Bump the rivals aside, and be bumped (they have shoved themselves clear of you already: this is what is left).
@@ -2233,7 +2250,7 @@ if (params.has('probe')) setTimeout(() => {
 }, 14000);
 
 // What the voyage needs of this file, to hand the game back when it is over.
-G.shell = { setVehicle, chase: () => chase(0, true), newGame: () => { quit(); newGame(); G.toy = pick.toy; start(true); },
+G.shell = { setVehicle, toy: useToy, chase: () => chase(0, true), newGame: () => { quit(); newGame(); G.toy = pick.toy; start(true); },
   look: art => beginStudy(art), endLook: () => endStudy() };      // (look and endLook: test aids, tools/lifesheet.mjs)
 
 boot().then(() => requestAnimationFrame(tick)).catch(err => {
