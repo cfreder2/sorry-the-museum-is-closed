@@ -22,6 +22,9 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
   // The hidden level (X) is not on the map at all until you have been down there: nothing but the clues mentions it before.
   const secretLevel = () => (G.secrets && G.secrets.has('vault')) || (G.vehicle && G.vehicle.pos.y < -8);
   const levels = () => Object.entries(G.plan.levels || { 1: 0 }).filter(([name]) => name !== 'X' || secretLevel()).map(([name, y]) => ({ name, y })).sort((a, b) => a.y - b.y);
+  // The tabs, though, name it from the start (the owner, 2026-12-08: the map's "Sub-level 9" under a big RESTRICTED was a clue,
+  // and it forced the issue): until you have been down there its tab shows nothing of it but that stamp.
+  const tabLevels = () => { const L = levels(); return L.some(l => l.name === 'X') ? L : [{ name: 'X', y: (G.plan.levels && G.plan.levels.X) ?? -12, locked: true }, ...L]; };      // (plan.levels.X is set only once src/secret.js opens the way down)
   const levelOf = y => { let best = null; for (const l of levels()) if (!best || Math.abs(l.y - y) < Math.abs(best.y - y)) best = l; return best; };
   const onLevel = (r, ly) => Math.abs(r.y - ly) < 0.7 || (r.y < ly && r.top > ly + 2.5);    // its floor is here, or it is a tall room rising through
   // The floor you are on: the room's own, or the highest deck in it under you (a bridge over Griffin Court is upstairs),
@@ -1047,6 +1050,7 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
     if (big.hidden) { drawing = false; return; }
     drawing = true;
     fit();
+    if (state.level.locked) { if (secretLevel()) state.level = levels().find(l => l.name === 'X'); else { drawRestricted(bx, bc.width, bc.height, performance.now() / 1000, state.fit.dpr); requestAnimationFrame(drawBig); return; } }
     const { s, ox, oz, dpr } = state.fit, c = bx, t = performance.now() / 1000, ly = state.level.y, v = G.vehicle, here = Math.abs(youY() - ly) < 0.7;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, bc.width, bc.height);
     c.setTransform(s, 0, 0, s, ox, oz);
@@ -1070,12 +1074,27 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
     if (here) drawHere(c, v.pos.x, v.pos.z);
     requestAnimationFrame(drawBig);
   }
+  // Sub-level 9 before you have been down there: hatched over, the outline of something large, and the stamp.
+  function drawRestricted(c, W, H, t, dpr) {
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
+    c.save(); c.strokeStyle = 'rgba(226,205,148,.09)'; c.lineWidth = 6 * dpr; c.beginPath(); for (let x = -H; x < W; x += 22 * dpr) { c.moveTo(x, H); c.lineTo(x + H, 0); } c.stroke();
+    c.setLineDash([10 * dpr, 8 * dpr]); c.strokeStyle = 'rgba(226,205,148,.35)'; c.lineWidth = 1.5 * dpr; c.strokeRect(W * 0.22, H * 0.3, W * 0.56, H * 0.4); c.setLineDash([]);
+    c.translate(W / 2, H / 2); c.rotate(-0.14);
+    const fs = Math.max(18 * dpr, Math.min(W / 9, 84 * dpr)), pulse = 0.88 + 0.12 * Math.sin(t * 2.2);
+    c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = `800 ${fs}px ${MONO}`;
+    const tw = c.measureText('RESTRICTED').width + fs * 1.2;
+    c.fillStyle = 'rgba(10,8,8,.9)'; c.fillRect(-tw / 2, -fs * 1.3, tw, fs * 2.6);
+    c.strokeStyle = `rgba(255,70,54,${pulse})`; c.lineWidth = Math.max(3, fs / 11); c.strokeRect(-tw / 2, -fs * 1.3, tw, fs * 2.6);
+    c.fillStyle = `rgba(255,70,54,${pulse})`; c.fillText('RESTRICTED', 0, -fs * 0.4);
+    c.font = `700 ${fs * 0.46}px ${MONO}`; c.fillText('SUB-LEVEL 9 · CLEARANCE 9', 0, fs * 0.62);
+    c.restore();
+  }
   const NAMES = { LL: 'Sub-level 1', 1: 'First', 2: 'Second', 3: 'Third', X: 'Sub-level 9', B: 'Sub-level 10' };      // (B: the base's lower storey, once it has been found: src/finale.js)
   const levelText = n => { const t = NAMES[n] || n; return /^Sub/.test(t) ? t.toLowerCase() : `the ${t.toLowerCase()} level`; };
   function tabs() {
     const el = document.getElementById('bmLevels'); el.textContent = '';
     const you = levelOf(youY()), tg = state.target && levelOf(state.target.place === 'OUT' || (state.path && state.path.out) ? 0 : state.target.y);
-    for (const l of levels().slice().reverse()) {
+    for (const l of tabLevels().slice().reverse()) {
       const b = document.createElement('button'); b.dataset.level = l.name;
       // The level you are on carries your star, whichever level is being looked at.
       if (l.name === you.name) { const i = document.createElement('span'); i.className = 'here'; i.textContent = '★'; b.append(i); b.setAttribute('aria-label', `${NAMES[l.name] || l.name}, you are here`); }
@@ -1087,7 +1106,7 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
     const off = document.getElementById('bmYou');
     off.hidden = you.name === state.level.name;
     if (!off.hidden) { off.innerHTML = '<b>★</b>'; off.append(`You are on ${levelText(you.name)}`); }
-    document.getElementById('bmNote').textContent = state.target
+    document.getElementById('bmNote').textContent = state.level.locked ? 'Not on any drawing.' : state.target
       ? (state.path ? `To ${state.target.label}${tg.name !== you.name ? ` (${levelText(tg.name)})` : ''}: about ${Math.round(state.path.length)} m.${state.path.jumpIn != null ? ' There is a jump on the way.' : ''}` : `No way found to ${state.target.label}.`)
       : 'Tap a room for its card.';
     document.getElementById('bmClear').hidden = !state.target;
@@ -1147,6 +1166,7 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
     return null;
   }
   function pick(ev) {
+    if (state.level.locked) return;
     const r = bc.getBoundingClientRect(), { s, ox, oz, dpr } = state.fit;
     const x = ((ev.clientX - r.left) * dpr - ox) / s, z = ((ev.clientY - r.top) * dpr - oz) / s;
     const at = placeUnder(x, z);
@@ -1184,7 +1204,7 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
   addEventListener('keydown', e => { if (e.code === 'Escape' && !big.hidden && state.card) { e.preventDefault(); e.stopImmediatePropagation(); card(null); } }, true);
   big.addEventListener('click', ev => {
     const b = ev.target.closest('button');
-    if (b && b.dataset.level) { state.level = levels().find(l => l.name === b.dataset.level); tabs(); }
+    if (b && b.dataset.level) { state.level = tabLevels().find(l => l.name === b.dataset.level); if (state.card) card(null); tabs(); }
     else if (b && b.id === 'bmClear') { clear(); tabs(); }
     else if (b && b.id === 'bmClose') close();
     else if (b && b.id === 'bmIn') state.zoom *= 1.5;

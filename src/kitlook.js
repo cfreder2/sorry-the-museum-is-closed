@@ -303,6 +303,7 @@ function shut(plan, s, run, e, dir, h, base) {
 // Every plywood piece in `list`, into G = { top, frame, steel (KGeos), stencil (a Geo of museum.js's) }.
 export function plyPieces(plan, list, G) {
   for (const s of list) {
+    if (s.tris) { plyFacets(plan, s, G); continue; }
     const run = s.axis || s.run || (s.x1 - s.x0 >= s.z1 - s.z0 ? 'x' : 'z'), X = run === 'x';
     const L = X ? s.x1 - s.x0 : s.z1 - s.z0, Wd = X ? s.z1 - s.z0 : s.x1 - s.x0, o0 = X ? s.x0 : s.z0, c0 = X ? s.z0 : s.x0;
     const P = (u, y, v) => (X ? [o0 + u, y, c0 + v] : [c0 + v, y, o0 + u]);          // along, up, across -> the world
@@ -400,6 +401,29 @@ export function plyPieces(plan, list, G) {
           } else prev = null;
         }
       }
+    }
+  }
+}
+
+// The sloping sides of a tabletop or a funbox (src/plan.js hips): flat sheets of the same ply, cut to triangles, with no
+// paint on them; a steel angle along the foot where a sheet meets the floor.
+function plyFacets(plan, s, G) {
+  const seed = hash1(s.x0 + s.h0, s.z0), out = outdoors(plan, s) ? 1 : 0, so = hash1(seed, 3) * 4, Y = s.base || 0, kS = [seed, out, 0, 0];
+  for (const [a, b, c] of s.tris) {
+    const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    let n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+    const l = Math.hypot(n[0], n[1], n[2]) || 1; n = n.map(q => q / l); if (n[1] < 0) n = n.map(q => -q);
+    const uv = q => [q[0] / 1.22 + so, q[2] / 2.44 + so], k = q => [seed, out, 0, (q[1] - Y) * 0.6];
+    G.top.quad([a, b, c, c], n, [uv(a), uv(b), uv(c), uv(c)], [k(a), k(b), k(c), k(c)]);
+    // the foot: an edge of this facet lying on the floor (no two facets share one), a strip of steel 5 cm up the sheet
+    for (const [p, q] of [[a, b], [b, c], [c, a]]) {
+      if (p[1] - Y > 0.01 || q[1] - Y > 0.01) continue;
+      const L = Math.hypot(q[0] - p[0], q[2] - p[2]); if (L < 0.05) continue;
+      const mx = (a[0] + b[0] + c[0]) / 3 - p[0], mz = (a[2] + b[2] + c[2]) / 3 - p[2], dx = (q[0] - p[0]) / L, dz = (q[2] - p[2]) / L;
+      let ix = -dz, iz = dx; if (ix * mx + iz * mz < 0) { ix = -ix; iz = -iz; }      // (in: towards the facet's middle)
+      const up = (x, z) => Math.max(Y, s.fn(x, z)) + 0.004, P0 = [p[0] + ix * 0.05, 0, p[2] + iz * 0.05], Q0 = [q[0] + ix * 0.05, 0, q[2] + iz * 0.05];
+      P0[1] = up(P0[0], P0[2]); Q0[1] = up(Q0[0], Q0[2]);
+      G.steel.quad([[p[0], Y + 0.004, p[2]], [q[0], Y + 0.004, q[2]], Q0, P0], n, null, kS);
     }
   }
 }

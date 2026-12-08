@@ -1824,7 +1824,7 @@ function play(dt, real) {
     const on = v.kind === 'car' && !v.air ? v.on : null;
     if (on && on.perch && Math.abs(v.speed) < 2.5) {
       const key = on.perch + '@' + Math.round(on.x0) + ',' + Math.round(on.z0);
-      if (!G.perched.has(key)) { G.perched.add(key); lastSave = -9; callout('A VIEW FROM UP HERE'); sound.lap(); say(`The ${on.perch}.`, 0.5, 4); }      // (lastSave: kept at once, with the place, by keep() below)
+      if (!G.perched.has(key)) { G.perched.add(key); lastSave = -9; }      // (lastSave: kept at once, with the place, by keep() below.) Counted for the tally, and no more: "A VIEW FROM UP HERE" went up on running into a wall by a low ledge, "who cares? what achievement is that" (the owner, 2026-12-08)
     }
   }
   keep();
