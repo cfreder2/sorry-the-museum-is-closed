@@ -5,7 +5,8 @@
 // think was awesome. You should obviously go through some type of chrome skull sculpture.")
 //
 // Where it runs and the shape of every piece: src/toytrackplan.js. The room's fit-out is dealt and not built (src/furnish.js),
-// so the course has the room to itself.
+// so the course has the room to itself; the room is dressed for it (src/toytrackroom.js: paint, strip lights, banners,
+// bunting, grandstands, a pit), and its working lights come on by themselves the first time the toy comes to it.
 //
 // Pull up to the start gate, E: the toy sits on the line, three beeps and it is away. On the track it runs on a rail, as
 // on the park's loop (src/vehicles.js _loop): one number for how far round it is, one for how far across the lane, and its
@@ -28,6 +29,7 @@ import { feature } from './features.js';
 import { LOWMEM } from './budget.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildCourse, TRACK_ROOM, LANE, RAIL_H, RAIL_W, DECK } from './toytrackplan.js';
+import { dressRoom } from './toytrackroom.js';
 
 const VMAX = 10.5;            // flat out on the throttle (m/s)
 const BOOST = 15.5;           // what a booster fires it on at
@@ -47,17 +49,27 @@ function canvasTex(w, h, draw, repeat = false) {
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 }
-// What the chrome reflects: the room round it, the orange track all round, and the lights over it.
+// What the chrome reflects: the room round it (src/toytrackroom.js: a white ceiling and its strip lights, blue walls hung
+// with banners, the yellow dado and its chequered band, the pale floor), and the orange track all round.
 function showEnv() {
   const t = canvasTex(1024, 512, (c, w, h) => {
-    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#05060f'); g.addColorStop(0.35, '#1b1d3a'); g.addColorStop(0.5, '#3a2c48'); g.addColorStop(0.62, '#120d10'); g.addColorStop(1, '#050404');
-    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    const g = c.createLinearGradient(0, 0, 0, h * 0.34); g.addColorStop(0, '#5a606c'); g.addColorStop(1, '#3a4250');
+    c.fillStyle = g; c.fillRect(0, 0, w, h * 0.34);
     const lamp = (x, y, r, col) => { const q = c.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = q; c.fillRect(x - r, y - r, 2 * r, 2 * r); };
-    for (let i = 0; i < 10; i++) { lamp(50 + i * 102, 70 + (i % 2) * 30, 54, 'rgba(255,248,230,0.95)'); lamp(50 + i * 102, 70 + (i % 2) * 30, 16, '#ffffff'); }
-    c.fillStyle = '#ff6a10'; c.fillRect(0, 286, w, 22); c.fillStyle = '#ffb060'; c.fillRect(0, 286, w, 4);      // the track, all round
-    c.fillStyle = '#ff7a20'; for (let i = 0; i < 6; i++) c.fillRect(i * 180 + 30, 220 + (i % 3) * 18, 110, 10);
-    for (let i = 0; i < 6; i++) lamp(90 + i * 170, 250, 80, ['rgba(60,120,255,.5)', 'rgba(255,60,180,.45)', 'rgba(255,200,40,.5)'][i % 3]);
-    lamp(512, 380, 160, 'rgba(255,90,20,.35)');
+    for (let i = 0; i < 10; i++) { lamp(50 + i * 102, 70 + (i % 2) * 30, 54, 'rgba(255,248,236,0.9)'); lamp(50 + i * 102, 70 + (i % 2) * 30, 14, '#ffffff'); c.fillStyle = '#ffffff'; c.fillRect(30 + i * 102, 150, 44, 5); }
+    const wall = c.createLinearGradient(0, h * 0.34, 0, h * 0.55); wall.addColorStop(0, '#2a5aa8'); wall.addColorStop(1, '#0e3478');
+    c.fillStyle = wall; c.fillRect(0, h * 0.34, w, h * 0.21);
+    const pen = ['#e0261c', '#ffc21a', '#1f6fe0', '#1fae4a', '#f4f4f0', '#ff6a10'];
+    for (let i = 0; i < 64; i++) { c.fillStyle = pen[i % 6]; c.beginPath(); c.moveTo(i * 16, h * 0.345); c.lineTo(i * 16 + 12, h * 0.345); c.lineTo(i * 16 + 6, h * 0.345 + 12); c.fill(); }
+    for (let i = 0; i < 7; i++) { c.fillStyle = ['#e0261c', '#141414', '#1fae4a', '#ffc21a'][i % 4]; c.fillRect(40 + i * 150, h * 0.42, 70, 34); }
+    c.fillStyle = '#ffc21a'; c.fillRect(0, h * 0.55, w, h * 0.07);
+    for (let i = 0; i < 128; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? '#141414' : '#f4f4f0'; c.fillRect(i * 8, h * 0.55 + j * 6, 8, 6); }
+    for (let i = 0; i < 32; i++) { c.fillStyle = i % 2 ? '#f4f4f0' : '#e0261c'; c.fillRect(i * 32, h * 0.62, 32, 8); }
+    const fl = c.createLinearGradient(0, h * 0.63, 0, h); fl.addColorStop(0, '#202228'); fl.addColorStop(0.35, '#6a7078'); fl.addColorStop(1, '#8a9098');
+    c.fillStyle = fl; c.fillRect(0, h * 0.63, w, h * 0.37);
+    c.fillStyle = '#ff6a10'; c.fillRect(0, h * 0.6, w, 16); c.fillStyle = '#ffb060'; c.fillRect(0, h * 0.6, w, 4);      // the track, all round
+    c.fillStyle = '#ff7a20'; for (let i = 0; i < 6; i++) c.fillRect(i * 180 + 30, h * 0.5 + (i % 3) * 14, 110, 8);
+    c.fillStyle = '#1a1a20'; c.fillRect(0, h * 0.63, w, 3);
   });
   t.mapping = THREE.EquirectangularReflectionMapping;
   return t;
@@ -199,6 +211,11 @@ feature({
     this.g.visible = this.ready && near;
     if (!this.ready || !near) return;
     if (!this.S && k.inRoom(TRACK_ROOM)) k.once('toytrack', 'A toy race track, the length of the room.', 3);
+    // The room's working lights (src/lights.js) come on by themselves, as a gallery wakes, unless its switch has been thrown
+    // this game (switched off, it stays off); and what dresses the room shows by them.
+    const st = k.museum.rooms[TRACK_ROOM], L = k.G.lights;
+    if (st && st.sw === undefined && L && L.active && L.set) L.set(TRACK_ROOM, true);
+    if (st && this.room && st.work !== this.lv) { this.lv = st.work; this.room.level(st.work); this.mats.track.emissiveIntensity = 0.16 + 0.26 * st.work; }
     // the boosters' tyres turn, the skull's eyes glow, what was knocked flying flies
     this._spin(this.wheelA = (this.wheelA + dt * 34) % (Math.PI * 2));
     const flash = Math.max(0, (this.eyeFlash || 0) - this.t);
@@ -368,6 +385,11 @@ feature({
       this.skull = { c, f };
     }
     parts.done(this.g);
+    yield;
+    // ---- the room round it (src/toytrackroom.js): what stands on its floor is solid with the track's
+    this.room = yield* dressRoom(k, { R: this.R, solids, rnd });
+    for (const m of this.room.meshes) this.g.add(m);
+    this.lv = -1;
     this.puffs = k.puffs(LOWMEM ? 90 : 160, { color: 0xffaa33, size: 0.08 });
     yield;
   },
