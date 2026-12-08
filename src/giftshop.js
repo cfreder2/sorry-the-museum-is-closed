@@ -3,15 +3,14 @@
 //     on the ice. Shake one (drive up, E) and its snow swirls, the model comes to life, and the way there is lit.
 //   * The till at the back: chips buy flags for the car's aerial, a hot chocolate (with marshmallows) for a burst
 //     of speed, and little things for your own shelf behind the counter.
-//   * A showroom corner: the special toys for sale (garage.js VEHICLES marked `showroom`, or failing that the ones
-//     with a shop price), each turning on its plinth. One bought is parked in the garage down the west wall
-//     (src/showroom.js), where every toy you own waits and toys are changed.
+//   * The SHOWROOM tab at the till: the toys for sale on the showroom's tables down the west wall (garage.js VEHICLES
+//     marked `showroom`: the RC Drone among them; src/showroom.js, where every toy turns on a table of its own).
 // Everything is built here (furnish.js leaves this room empty). Purchases are kept in localStorage.
 import * as THREE from 'three';
 import { fitText } from './textures.js';
 import { feature } from './features.js';
 import { roomAt } from './plan.js';
-import { VEHICLES, buildVehicle } from './garage.js';
+import { VEHICLES } from './garage.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const ROOM = 'F1-shop', STORE = 'after-hours.giftshop';
@@ -181,6 +180,7 @@ feature({
   init(k) {
     this.k = k; const r = k.plan.byId[ROOM]; if (!r) return;
     this.r = r; this.y = r.y; this.state = this._load();
+    k.G.giftshop = { open: tab => this.openPanel(tab) };      // (the showroom's tables sell through the till: src/showroom.js)
     k.keeps('shelf', () => this.state.shelf.length >= SHELF.length); k.keeps('globes', () => this.state.globes.length >= GLOBES.length);      // (what you bought and shook is kept, so their secrets are: features.js)
     const g = this.g = new THREE.Group(); g.position.y = r.y; k.group.add(g);
     const kit = new Kit(), glass = new Kit(), light = new Kit(), rnd = rng(77);
@@ -292,43 +292,15 @@ feature({
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.22), new THREE.MeshBasicMaterial({ map: tex(448, 70, (c, w, h) => { c.fillStyle = '#16233a'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2e6c4'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 34px Georgia, serif'; c.fillText('YOUR SHELF', w / 2, h / 2 + 2); }) }));
       sign.position.set((sx0 + sx1) / 2, 2.12, sz - 0.04); sign.rotation.y = Math.PI; g.add(sign);
     }
-    // ---- the showroom: the back corner by the far wall, dark floor, spotlights, plinths that turn
-    this.showcase = [];
-    { const goods = VEHICLES.filter(v => v.showroom); this.goods = goods.length ? goods : VEHICLES.filter(v => v.shop);
-      const sx0 = CX + 1.6, sx1 = X1 - 0.3, sz0 = Z1 - 8.6, sz1 = Z1 - 0.3;
-      kit.span(sx0, sx1, 0.002, 0.008, sz0, sz1, 0x121318); kit.span(sx0, sx1, 0.008, 0.012, sz0, sz0 + 0.05, BRASS); kit.span(sx0, sx0 + 0.05, 0.008, 0.012, sz0, sz1, BRASS);
-      const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.45), new THREE.MeshBasicMaterial({ map: tex(560, 115, (c, w, h) => { c.fillStyle = '#0c0d12'; c.fillRect(0, 0, w, h); const gr = c.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#c9a24a'); gr.addColorStop(0.5, '#fff0c0'); gr.addColorStop(1, '#c9a24a'); c.fillStyle = gr; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 60px Georgia, serif'; c.fillText('SHOWROOM', w / 2, h / 2 + 3); }) }));
-      sign.position.set((sx0 + sx1) / 2, 2.6, sz0); sign.rotation.y = Math.PI; g.add(sign);
-      const cols = 2, rowsN = Math.max(1, Math.ceil(this.goods.length / cols));
-      this.goods.slice(0, 6).forEach((v, i) => {
-        const cx = sx0 + (sx1 - sx0) * ((i % cols) + 0.5) / cols, cz = sz0 + 1.2 + Math.floor(i / cols) * Math.min(2.4, (sz1 - sz0 - 1.6) / rowsN);
-        const R = v.id === 'semi' ? 0.62 : 0.48;
-        kit.cyl(R + 0.02, R + 0.05, 0.1, 0x1c1e26, cx, 0.05, cz, 32); light.add(new THREE.TorusGeometry(R + 0.035, 0.008, 6, 40), v.kind === 'car' ? 0xff8a3a : 0x3ad8ff, cx, 0.1, cz, 0, Math.PI / 2);
-        O(cx - R - 0.05, cx + R + 0.05, cz - R - 0.05, cz + R + 0.05, 0.12);
-        const turn = new THREE.Group(); turn.position.set(cx, 0.1, cz); g.add(turn);
-        const top = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.02, 32), new THREE.MeshStandardMaterial({ color: 0x2a2c34, roughness: 0.25, metalness: 0.5, emissive: 0x0a0b10 })); top.position.y = 0.01; turn.add(top);
-        let model = null; try { model = buildVehicle(v.id); } catch { model = null; }
-        const hold = new THREE.Group(); hold.position.y = v.kind === 'car' ? 0.02 : 0.25; turn.add(hold);
-        if (model) { hold.add(model.group); if (model.group.scale && v.kind === 'car') model.group.scale.setScalar(1.6); else if (model.group.scale) model.group.scale.setScalar(1.6); }
-        // a beam of light down on it
-        // (a faint shaft that fades out towards the floor, so the car under it is not washed out)
-        const bg = new THREE.ConeGeometry(R * 0.85, r.h - 0.2, 24, 4, true), bp = bg.attributes.position, bc = [];
-        for (let q = 0; q < bp.count; q++) { const t = (bp.getY(q) + (r.h - 0.2) / 2) / (r.h - 0.2), a = 0.02 + 0.13 * t * t; bc.push(a * 1.0, a * 0.92, a * 0.75); }
-        bg.setAttribute('color', new THREE.Float32BufferAttribute(bc, 3));
-        const beam = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-        beam.position.set(cx, (r.h - 0.2) / 2, cz); g.add(beam);
-        // the price card on a stand in front of it
-        const card = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.2), new THREE.MeshBasicMaterial({ map: this._priceTex(v) })); card.position.set(cx, 0.32, cz - R - 0.12); card.rotation.set(-0.3, Math.PI, 0); g.add(card);
-        kit.span(cx - 0.01, cx + 0.01, 0, 0.26, cz - R - 0.1, cz - R - 0.08, BRASS);
-        this.showcase.push({ v, x: cx, z: cz, R, turn, card, front: { x: cx, z: cz - R - 0.45 } });
-      });
-    }
+    // ---- what the SHOWROOM tab sells: the toys on the tables down the west wall marked `showroom` (src/showroom.js), cheapest first
+    this.goods = VEHICLES.filter(v => v.showroom && v.shop).sort((p, q) => p.shop - q.shop);
+    this.showcase = this.goods.map(v => ({ v }));
     // ---- hanging banners down the room, of our own design
     const banner = (x, z, draw) => { const t = tex(180, 360, draw); for (const ry of [Math.PI / 2, -Math.PI / 2]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.8), new THREE.MeshBasicMaterial({ map: t })); m.position.set(x + (ry > 0 ? 0.002 : -0.002), r.h - 1.2, z); m.rotation.y = ry; g.add(m); } kit.span(x - 0.01, x + 0.01, r.h - 0.29, r.h - 0.27, z - 0.48, z + 0.48, BRASS); };
     banner(X0 + 1.6, Z0 + 10, (c, w, h) => { c.fillStyle = '#8a1e22'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2c450'; lion(c, w * 0.5, h * 0.4, 40); c.font = '700 26px Georgia, serif'; c.textAlign = 'center'; fitAt(c, 'GIFTS', w, h * 0.68); fitAt(c, 'BOOKS', w, h * 0.77); fitAt(c, 'PRINTS', w, h * 0.86); });
     banner(X1 - 1.6, Z0 + 10, (c, w, h) => { c.fillStyle = '#16335a'; c.fillRect(0, 0, w, h); c.save(); c.translate(w / 2, h * 0.36); flake(c, 0, 0, 52); c.restore(); c.fillStyle = '#f2e6c4'; c.font = '700 24px Georgia, serif'; c.textAlign = 'center'; fitAt(c, 'WINTER', w, h * 0.7); fitAt(c, 'NIGHTS', w, h * 0.79); });
     banner(X0 + 1.6, Z0 + 16, (c, w, h) => { c.fillStyle = '#1d4a40'; c.fillRect(0, 0, w, h); c.fillStyle = '#c99a5b'; c.beginPath(); c.ellipse(w / 2, h * 0.36, 58, 46, 0, 0, 7); c.fill(); ['#d8232a', '#f2c450', '#2c5fb0', '#f4f4f0'].forEach((col, i) => { c.fillStyle = col; c.beginPath(); c.arc(w / 2 - 34 + i * 22, h * 0.32, 9, 0, 7); c.fill(); }); c.fillStyle = '#f2e6c4'; c.font = '700 24px Georgia, serif'; c.textAlign = 'center'; fitAt(c, 'MAKE', w, h * 0.7); fitAt(c, 'SOMETHING', w, h * 0.79); });
-    banner(X1 - 1.6, Z0 + 16, (c, w, h) => { c.fillStyle = '#2a2420'; c.fillRect(0, 0, w, h); c.fillStyle = '#c9a24a'; c.font = '700 120px Georgia, serif'; c.textAlign = 'center'; fitAt(c, '★', w, h * 0.46); c.font = '700 24px Georgia, serif'; c.fillStyle = '#f2e6c4'; fitAt(c, 'THE', w, h * 0.66); fitAt(c, 'SHOWROOM', w, h * 0.75); fitAt(c, '→', w, h * 0.86); });
+    banner(X1 - 1.6, Z0 + 16, (c, w, h) => { c.fillStyle = '#2a2420'; c.fillRect(0, 0, w, h); c.fillStyle = '#c9a24a'; c.font = '700 120px Georgia, serif'; c.textAlign = 'center'; fitAt(c, '★', w, h * 0.46); c.font = '700 24px Georgia, serif'; c.fillStyle = '#f2e6c4'; fitAt(c, 'RC', w, h * 0.7); fitAt(c, 'TOYS', w, h * 0.79); });
     // ---- a welcome mat and a sign over the door from the lobby
     { const d = DOORS.find(q => q.a === 'lobby' || q.b === 'lobby'); if (d) { const dx = (d.x0 + d.x1) / 2; kit.span(dx - 1.1, dx + 1.1, 0.002, 0.01, Z0 + 0.1, Z0 + 1.3, 0x5a1a1e);
       const s = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.42), new THREE.MeshBasicMaterial({ map: tex(600, 105, (c, w, h) => { c.fillStyle = '#16120c'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2dca0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 50px Georgia, serif'; c.fillText('THE MUSEUM SHOP', w / 2, h / 2 + 3); }) }));
@@ -346,11 +318,6 @@ feature({
   // ---------------------------------------------------------------- remembered
   _load() { try { const s = JSON.parse(localStorage.getItem(STORE) || '{}'), list = v => (Array.isArray(v) ? v : []); return { flags: list(s.flags), flag: s.flag || null, shelf: list(s.shelf), globes: list(s.globes) }; } catch { return { flags: [], flag: null, shelf: [], globes: [] }; } },
   _save() { try { localStorage.setItem(STORE, JSON.stringify(this.state)); } catch { /* private window: it lasts the visit */ } },
-
-  _priceTex(v) {
-    const owned = this.k.G.shop && this.k.G.shop.garage && this.k.G.shop.garage.isOpen(v.id);
-    return tex(256, 122, (c, w, h) => { c.fillStyle = '#0c0d12'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c9a24a'; c.lineWidth = 3; c.strokeRect(5, 5, w - 10, h - 10); c.fillStyle = '#f2e6c4'; c.textAlign = 'center'; c.font = '700 28px Georgia, serif'; fitAt(c, v.name, w, 48); c.font = '700 30px ui-monospace, monospace'; c.fillStyle = owned ? '#9fe0b0' : '#f2c450'; fitAt(c, owned ? 'YOURS' : `${(v.shop || 0).toLocaleString()} CHIPS`, w, 92); });
-  },
 
   // The collectibles you own, each in its place on your shelf.
   _fillShelf() {
@@ -373,7 +340,6 @@ feature({
     if (!this.r || this.open || !k.room || k.room.id !== ROOM) return null;
     for (const gb of this.globes) if (k.close({ x: gb.x, y: this.y, z: gb.z - 0.55 }, 0.6, 1)) return { verb: 'SHAKE', hint: `A snow globe: ${gb.def.name}.`, act: () => this.shake(gb) };
     if (k.close(this.till, 1.3, 1)) return { verb: 'SHOP', hint: 'The till.', act: () => this.openPanel('flags') };
-    for (const s of this.showcase) if (k.close({ x: s.front.x, y: this.y, z: s.front.z }, 0.7, 1)) return { verb: 'BUY', hint: s.v.name, act: () => this.openPanel('showroom') };
     return null;
   },
   shake(gb) {
@@ -419,7 +385,6 @@ feature({
         gb.snow.geometry.attributes.position.needsUpdate = true;
       }
     }
-    for (const s of this.showcase) s.turn.rotation.y += dt * 0.45;
     for (const o of this.shelfGroup.children) if (o.userData.walk) { o.rotation.y = Math.sin(T * 0.7) * 0.6; o.position.x += Math.sin(T * 0.7) * 0.0006; }
   },
 
@@ -540,9 +505,8 @@ feature({
       const s = this.showcase.find(q => q.v.id === id), garage = k.G.shop && k.G.shop.garage; if (!s || !garage || garage.isOpen(id)) return;
       if (!k.chips(-(s.v.shop || 0))) return this._draw('Not enough chips.');
       garage.buy(id); if (k.G.shop.onBuy) k.G.shop.onBuy(s.v);
-      s.card.material.map = this._priceTex(s.v); s.card.material.needsUpdate = true;
       k.synth.chime([523, 659, 784, 1046], { gap: 0.08, dur: 0.6, vol: 0.05 });
-      return this._draw(`The ${s.v.name} is yours: it is parked in your garage, along the wall.`);      // (src/showroom.js)
+      return this._draw(`The ${s.v.name} is yours.`);
     }
   },
   spots() {

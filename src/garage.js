@@ -86,7 +86,7 @@ export const VEHICLES = [
   { id: 'plow', kind: 'car', name: 'Snowplow', hint: 'Clears a path through the snow and shoves things aside.', shop: 1500, showroom: true, how: 'For sale in the Museum Shop', spec: { top: 0.8, accel: 0.9, grip: 1.3, steer: 0.85, jump: 0.9, ice: 0.85 } },
   { id: 'semi', kind: 'car', name: 'Semi Truck', hint: 'Hauls a trailer. Swings wide in the turns.', shop: 3000, showroom: true, how: 'For sale in the Museum Shop', spec: { top: 0.86, accel: 0.7, grip: 1.3, steer: 0.75, jump: 0.6 } },
   { id: 'xmas', kind: 'car', name: 'Candy Cane Express', hint: 'Red, white and lit up like the tree it came from under.', gift: true, how: 'Somebody left it under a tree', spec: { top: 1.03, grip: 1.12, jump: 1.1 } },
-  { id: 'quad', kind: 'drone', name: 'RC Drone', hint: 'Goes up to the glass. Meets a painting eye to eye.', need: 0, spec: {} },
+  { id: 'quad', kind: 'drone', name: 'RC Drone', hint: 'Goes up to the glass. Meets a painting eye to eye.', shop: 750, showroom: true, how: 'For sale in the Museum Shop', spec: {} },      // (bought, not given: the owner, 2026-12-08. A first game's 1,000 chips, src/poker.js STAKE, cover it)
   { id: 'hex', kind: 'drone', name: 'Hexacopter', hint: 'Six rotors. Climbs hard, turns steadily.', need: 25, spec: { accel: 0.95, climb: 1.2, yaw: 0.95 } },
   { id: 'airship', kind: 'drone', name: 'Airship', hint: 'Drifts. Good for standing off from a large canvas.', need: 60, spec: { accel: 0.82, climb: 0.85, yaw: 0.85 } },
   { id: 'fpv', kind: 'drone', name: 'Racing Quad', hint: 'Small and sharp. Quicker in every direction.', trophy: 'bullet', how: 'Land a Stunt Look in slow motion', spec: { accel: 1.15, climb: 1.12, yaw: 1.2 } },
@@ -908,8 +908,8 @@ const pct = (k, name) => (k && Math.abs(k - 1) > 0.005 ? `${name} ${k > 1 ? '+' 
 
 export class Garage {
   constructor() {
-    this.open = new Set(['buggy', 'quad']);
-    this.sel = { car: 'buggy', drone: 'quad' };       // the last chosen of each, which SWAP goes between
+    this.open = new Set(['buggy']);                   // (the RC Drone is bought in the Museum Shop; a game saved with it owned keeps it, below)
+    this.sel = { car: 'buggy', drone: 'quad' };       // the last chosen of each (the drone's: the body the drone wears, owned or not)
     this.kind = 'car';
     this.shown = 'buggy';                             // what the title screen shows: the toy you are driving
     this.seen = 0; this.trophies = new Set();
@@ -924,7 +924,7 @@ export class Garage {
       if (s) {
         for (const id of s.open || []) if (BY_ID[id]) this.open.add(id);
         for (const k of ['car', 'drone']) if (s.sel && BY_ID[s.sel[k]] && BY_ID[s.sel[k]].kind === k && this.open.has(s.sel[k])) this.sel[k] = s.sel[k];
-        if (s.kind === 'drone') this.kind = 'drone';
+        if (s.kind === 'drone' && this.open.has(this.sel.drone)) this.kind = 'drone';
         for (const id of s.paints || []) if (PAINT_OF[id]) this.paints.add(id);
         for (const [v, c] of Object.entries(s.coat || {})) if (BY_ID[v] && this.paints.has(c)) this.coat[v] = c;
         for (const id of s.driven || []) if (BY_ID[id]) this.driven.add(id);
@@ -974,12 +974,14 @@ export class Garage {
     return v;
   }
   /** The last one used of a kind (a saved game remembers whether it was a car or a drone). */
-  chooseKind(kind, pick) { return this.choose(this.sel[kind === 'drone' ? 'drone' : 'car'], pick); }
-  /** `?toy=`: car, drone, or the id of any toy (which opens it, for testing). */
-  fromParam(p, pick) { return (BY_ID[p] ? this.choose(p, pick, true) : this.chooseKind(p, pick)).kind; }
+  chooseKind(kind, pick) { return this.choose(this.sel[kind === 'drone' && this.open.has(this.sel.drone) ? 'drone' : 'car'], pick); }      // (a drone not yet bought: the car)
+  /** `?toy=`: car, drone, or the id of any toy (which opens it, for testing: so does `drone`). */
+  fromParam(p, pick) { return (BY_ID[p] ? this.choose(p, pick, true) : p === 'drone' ? this.choose(this.sel.drone, pick, true) : this.chooseKind(p, pick)).kind; }
   ready() { return this.open.has(this.shown); }
   /** A new game begins with the RC Car, and every toy in its own paint (whatever has been unlocked stays in the garage, and so do the cans). */
-  fresh(pick) { this.coat = {}; this.sel.drone = 'quad'; this.driven.clear(); return this.choose('buggy', pick); }
+  fresh(pick) { this.coat = {}; this.sel.drone = this.open.has('quad') ? 'quad' : VEHICLES.find(v => v.kind === 'drone' && this.open.has(v.id))?.id || 'quad'; this.driven.clear(); return this.choose('buggy', pick); }
+  /** Every toy you own, in the order of VEHICLES (what V goes round, main.js). */
+  owned() { return VEHICLES.filter(v => this.open.has(v.id)); }
   /** A toy put in play (main.js setVehicle): remembered for the game. */
   drove(id) { if (BY_ID[id] && !this.driven.has(id)) { this.driven.add(id); this.save(); } }      // (every toy, not only the first car and drone: the others kept the last game's colours)
 
