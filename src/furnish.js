@@ -24,6 +24,7 @@
 
 import { installSecretFit } from './secretfit.js';
 import { assignBoards } from './boardtext.js';
+import { boardFor } from './noticetext.js';      // which noticeboard goes up in a room (src/noticeboards.js reads them)
 import { SHELF_ROOMS, SHELF, stockUnit, unitSolids, unitMass, shelfRuns } from './shelfplan.js';      // the shelving a toy can knock over, where it is switched on
 import { knockOf, physRoom, SHELF_STOCK, STUDIOS, LANES } from './knockables.js';     // what else is not fixed down: a desk, a plant, a bin (src/carts.js moves them); where the shelving is real and what is on wheels rolls
 import { TRACK_ROOM, trackKeep } from './toytrackplan.js';      // the room the orange track has (its own fit-out is dealt and not built: it is a loading dock, trackDock below, kept off the course)
@@ -938,9 +939,9 @@ const pick = (r, a) => a[Math.floor(r() * a.length) % a.length];
 
 const ITEMS = {};
 // What is not fixed down in a shelving store, and in every room src/knockables.js physRoom allows (Room._draw, src/carts.js)
-const MOVABLE = { rollcage: 1, trolley: 1, pallettruck: 1, forklift: 1, crate: 1, pallets: 1, wrappedFurniture: 1, foldedTables: 1 };
+const MOVABLE = { rollcage: 1, trolley: 1, pallettruck: 1, forklift: 1, crate: 1, pallets: 1, wrappedFurniture: 1, foldedTables: 1, ladder: 1 };
 // and, in the rooms other than the shelving store, all else on castors (src/knockables.js MOVER_KIND; not a book trolley: books are another's)
-const ROLLS = { slimTrolley: 1, janitorCart: 1, trayRack: 1, trayReturn: 1, dryingRack: 1, toolchest: 1, ampRack: 1, aframe: 1, dumpster: 1 };
+const ROLLS = { slimTrolley: 1, janitorCart: 1, trayRack: 1, trayReturn: 1, dryingRack: 1, toolchest: 1, ampRack: 1, aframe: 1, dumpster: 1, ladder: 1 };
 const def = (name, w, d, draw) => { ITEMS[name] = { w, d, draw }; };
 
 // Parts that several items share.
@@ -1098,10 +1099,15 @@ def('whiteboard', 1.8, 0.08, (g, w, r, o = {}) => {
   g.c(e * 0.45, y0 + 0.009, 0.05, 0.009, 0.13, 'u', C.black, 'matte', 5); g.c(e * 0.62, y0 + 0.009, 0.045, 0.009, 0.13, 'u', C.red, 'matte', 5); g.b(e * 0.72, e * 0.72 + 0.13, y0, y0 + 0.035, 0.015, 0.065, C.steelD); g.b(e * 0.72, e * 0.72 + 0.13, y0 + 0.035, y0 + 0.04, 0.015, 0.065, 0x6a6a64);      // two pens and the duster, on the ledge
   g.mark('board', 0, 0.04, (y0 + y1) / 2, { w: w - 0.06, h: y1 - y0 - 0.06, ...(o.text ? { text: o.text } : {}) });
 });
-def('noticeboard', 1.2, 0.05, (g, w, r) => {
-  const e = w / 2; g.b(-e, e, 1.0, 1.9, 0, 0.03, C.wood); g.b(-e + 0.04, e - 0.04, 1.04, 1.86, 0.03, 0.034, 0x6a5038);
-  for (let i = 0; i < 7; i++) { const u = -e + 0.08 + r() * (w - 0.42), y = 1.08 + r() * 0.5, c = pick(r, [C.white, C.white, C.yellow, C.pink, C.blueL, C.cream]); g.b(u, u + 0.16 + r() * 0.1, y, y + 0.2 + r() * 0.08, 0.034, 0.037 + i * 0.0006, c); }
-});
+// A cork noticeboard in a wooden frame. What is pinned to it is src/noticetext.js's (a rota, a memo, a polaroid, a lost-and-found
+// card...), by the room's recipe: src/noticeboards.js lays it over the cork, and pulled up in front of it, the toy can read it.
+function notice(g, w, h, y0, d, r) {
+  const R = g.R, n = R.boards = (R.boards || 0) + 1, e = w / 2;
+  g.b(-e, e, y0, y0 + h, d, d + 0.025, C.woodD); g.b(-e + 0.035, e - 0.035, y0 + 0.035, y0 + h - 0.035, d + 0.025, d + 0.03, 0xb58a58);
+  g.mark('notice', 0, d + 0.032, y0 + h / 2, { w: w - 0.07, h: h - 0.07, board: boardFor(R.recipe, n - 1, hash(R.room.id) % 7) });
+  if (r) for (let i = 0; i < 35; i++) r();      // (the dice the coloured slips used to be dealt with, thrown as they were)
+}
+def('noticeboard', 1.2, 0.05, (g, w, r) => notice(g, w, 0.9, 1.0, 0, r));
 def('pinboard', 2.0, 0.05, (g, w, r) => {
   const e = w / 2; g.b(-e, e, 0.7, 2.5, 0, 0.03, C.cream);
   for (let u = -e + 0.1; u < e - 0.5; ) { const pw = 0.35 + r() * 0.5, ph = 0.4 + r() * 0.8, y = 0.85 + r() * (1.5 - ph * 0.8); if (u + pw > e - 0.05) break; picture(g, 'd', u, u + pw, y, Math.min(2.45, y + ph), 0.03, 0.012, r, true); u += pw + 0.08 + r() * 0.2; }
@@ -1359,9 +1365,27 @@ def('rack', 3.2, 2.7, (g, w, r) => {                                    // rolli
   g.s(-w / 2, w / 2, 0, h + 0.14, 0, 2.7);
 });
 def('palletFigure', 1.25, 1.05, (g, w, r) => {
-  pallet(g, -0.6, 0.6, 0.02, 1.02); const k = r(); let h = 1.2;
+  const k = r(); let h = 1.2;
+  if (k >= 0.35 && k < 0.55) {
+    // A statue out of its crate, in the crating frame it travels in: a frame each side, braced, and open at the front and the
+    // back, on a low skid. It is not fixed down (the owner, 2026-12-09: "the statue should be something you can knock over and
+    // break"): src/statuefall.js stands it there from the mark left here, rocks it, topples it out of the frame and breaks it.
+    const col = pick(r, [C.plaster, C.bronze, C.terracotta, C.plaster, C.greyL]), hf = 1.0 + r() * 0.7;      // (the dice thrown as figure() threw them)
+    h = hf + 0.3;
+    for (const u of [-0.55, 0.55]) { g.b(u - 0.04, u + 0.04, 0, 0.02, 0.04, 1.0, C.pine); }      // the skid: two runners and a thin deck, low enough to drive over (nothing solid: a toy goes up on it)
+    g.b(-0.6, 0.6, 0.02, 0.035, 0.02, 1.02, C.ply, 'matte', true);
+    for (const u of [-0.5, 0.45]) {
+      for (const d of [0.1, 0.9]) g.b(u, u + 0.05, 0.035, 0.07 + h, d, d + 0.05, C.pine);
+      g.b(u, u + 0.05, 0.02 + h, 0.07 + h, 0.1, 0.95, C.pine, 'matte', true); g.b(u, u + 0.05, 0.35, 0.42, 0.1, 0.95, C.pine, 'matte', true);      // its top rail and its middle one
+      const len = Math.hypot(0.8, h - 0.4), a = Math.atan2(h - 0.4, 0.8);      // and a brace across, corner to corner
+      g.ob(u + 0.025, 0.42 + (h - 0.4) / 2 - 0.02, 0.52, [0, Math.sin(a) * len / 2, Math.cos(a) * len / 2], [0.02, 0, 0], 0.03, C.pine);
+      g.s(u, u + 0.05, 0.035, 0.07 + h, 0.1, 0.95);
+    }
+    g.mark('statue', 0, 0.52, 0.035, { h: hf, col, n: Math.round(k * 1e6) });
+    return;
+  }
+  pallet(g, -0.6, 0.6, 0.02, 1.02);
   if (k < 0.35) h = figure(g, 0, 0.52, 0.14, r, true);
-  else if (k < 0.55) { h = figure(g, 0, 0.52, 0.14, r, false) + 0.25; for (const u of [-0.5, 0.45]) for (const d of [0.1, 0.9]) g.b(u, u + 0.05, 0.14, 0.14 + h, d, d + 0.05, C.pine); for (const d of [0.1, 0.9]) g.b(-0.5, 0.5, 0.09 + h, 0.14 + h, d, d + 0.05, C.pine, 'matte', true); for (const u of [-0.5, 0.45]) g.b(u, u + 0.05, 0.09 + h, 0.14 + h, 0.1, 0.95, C.pine, 'matte', true); }
   else if (k < 0.75) { g.q(0, 0.52, 0.5, 0.5, 0.14, 0.7, C.ply); const c = pick(r, [C.plaster, C.bronze, C.tissue]); g.c(0, 0.85, 0.52, 0.2, 0.3, 'y', c, 'matte', 8); g.c(0, 1.12, 0.52, 0.14, 0.26, 'y', c, 'matte', 8); h = 1.2; }
   else if (k < 0.9) { g.c(0, 0.42, 0.52, 0.28, 0.56, 'y', C.terracotta, 'matte', 10); g.c(0, 0.8, 0.52, 0.2, 0.2, 'y', C.terracotta, 'matte', 10); g.c(0, 0.98, 0.52, 0.11, 0.16, 'y', C.terracotta, 'matte', 8); h = 1.0; }
   else { h = 0.5 + r() * 0.5; crateBox(g, -0.5, 0.5, 0.14, 0.14 + h, 0.12, 0.92, r); }
@@ -1383,11 +1407,44 @@ def('crates', 2.4, 1.3, (g, w, r) => {                                  // a sta
   g.s(-1.2, u, 0, top, 0.02, 1.3);
 });
 def('pallets', 1.25, 1.05, (g, w, r) => { const n = 2 + Math.floor(r() * 6); if (g.meta) g.meta.n = n; for (let i = 0; i < n; i++) { const y = i * 0.15; g.b(-0.6, 0.6, y + 0.1, y + 0.14, 0.02, 1.02, C.pine, 'matte', true); for (const f of [0, 0.5, 1]) { const u = -0.6 + 1.1 * f; g.b(u, u + 0.1, y, y + 0.1, 0.02, 1.02, C.pine); } } g.s(-0.6, 0.6, 0, n * 0.15, 0.02, 1.02); });
+// A hand pallet truck, parked with its forks down: two forks a toy can hop over (8.5 cm), on nylon load rollers under their
+// tips; the pump at the heel on its two steer wheels; the tiller stood up from it, a loop to hold at the top. Solid only where
+// it is (the owner, 2026-12-09: "It's like there is an invisible bounding box? I can't jump over it"): each fork, the pump and
+// its wheels, the tiller's tube, the loop. Moved by src/carts.js (kind 'jack'): it rolls along its length when it is hit, and
+// hit off its middle it swings round on its steer wheels, about the rollers under the forks.
 def('pallettruck', 0.7, 1.6, (g, w, r) => {
-  const c = pick(r, [C.yellow, C.red, C.orange]);
-  for (const u of [-0.2, 0.2]) g.bs(u - 0.08, u + 0.08, 0.05, 0.1, 0.4, 1.6, c, 'metal', true);
-  g.bs(-0.27, 0.27, 0.05, 0.42, 0.18, 0.42, c, 'metal', true); g.c(0, 0.09, 0.2, 0.09, 0.14, 'u', C.rubber, 'matte', 8);
-  g.b(-0.02, 0.02, 0.42, 1.15, 0.1, 0.14, C.black, 'matte', true); g.b(-0.18, 0.18, 1.12, 1.16, 0.06, 0.1, C.black, 'matte', true); g.s(-0.18, 0.18, 0.42, 1.16, 0.06, 0.2);
+  const c = pick(r, [C.yellow, C.red, C.orange]), st = C.steelD, ny = 0xdcd8cc, rub = C.rubber, blk = 0x1c1d20;
+  for (const u of [-0.19, 0.19]) {
+    g.cu(u - 0.08, u + 0.08, 0.03, 0.085, 0.36, 1.44, 0.014, c, 'metal');                    // the fork, its top edges eased
+    g.cu(u - 0.066, u + 0.066, 0.026, 0.074, 1.44, 1.53, 0.014, c, 'metal');                 // tapering to its tip
+    g.cu(u - 0.046, u + 0.046, 0.022, 0.06, 1.53, 1.585, 0.012, c, 'metal');
+    g.c(u, 0.026, 1.58, 0.022, 0.07, 'u', rub, 'matte', 12);                                  // the entry roller at the very tip
+    for (const d of [1.33, 1.44]) { g.c(u, 0.038, d, 0.038, 0.11, 'u', ny, 'matte', 14); g.c(u, 0.038, d, 0.012, 0.125, 'u', st, 'metal', 8); }      // the load rollers, two in tandem, on their axle
+    g.b(u - 0.01, u + 0.01, 0.045, 0.06, 0.42, 1.3, st, 'metal');                            // the push rod down the fork's channel
+    g.s(u - 0.085, u + 0.085, 0, 0.09, 0.36, 1.6);
+  }
+  // the heel: the frame across, rising to the pump
+  g.cu(-0.27, 0.27, 0.03, 0.13, 0.3, 0.42, 0.025, c, 'metal');
+  for (const u of [-0.19, 0.19]) g.cu(u - 0.08, u + 0.08, 0.03, 0.12, 0.36, 0.48, 0.03, c, 'metal');
+  g.cu(-0.15, 0.15, 0.12, 0.2, 0.1, 0.34, 0.03, c, 'metal');                                  // the pump's housing
+  g.k(0, 0.2, 0.22, [[0.075, 0, c], [0.075, 0.13], [0.062, 0.16], [0.03, 0.17, 0xc8ccd0], [0.03, 0.2], [0.045, 0.21, c], [0.045, 0.24], [0, 0.245]], c, 'metal', 14);      // the pump, its chrome ram, the cap
+  // the steer wheels, under the pump, in their yoke
+  for (const s of [-1, 1]) { g.c(s * 0.065, 0.09, 0.21, 0.09, 0.05, 'u', rub, 'matte', 16); g.c(s * 0.065, 0.09, 0.21, 0.04, 0.056, 'u', 0x9ea3a8, 'metal', 12); g.b(s * 0.1 - 0.008, s * 0.1 + 0.008, 0.06, 0.13, 0.17, 0.25, st, 'metal'); }
+  g.c(0, 0.09, 0.21, 0.012, 0.22, 'u', st, 'metal', 8);
+  g.s(-0.27, 0.27, 0, 0.44, 0.1, 0.48);
+  // the tiller: its yoke on the pump, the tube stood up and leaning back a little, the loop, its grip and the lever
+  for (const s of [-1, 1]) g.b(s * 0.045 - 0.01, s * 0.045 + 0.01, 0.3, 0.46, 0.14, 0.27, c, 'metal');
+  const B = [0, 0.4, 0.2], T = [0, 1.06, 0.075], L = Math.hypot(T[1] - B[1], T[2] - B[2]), V = [0, (T[1] - B[1]) / L, (T[2] - B[2]) / L], N = [0, -V[2], V[1]];
+  g.ob(0, (B[1] + T[1]) / 2, (B[2] + T[2]) / 2, [0, V[1] * L / 2, V[2] * L / 2], [0.019, 0, 0], 0.019, blk, 'metal');
+  const lc = [0, T[1] + V[1] * 0.1, T[2] + V[2] * 0.1], la = 0.15, lb = 0.11, n = 14;
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2, P = a => [la * Math.cos(a), lc[1] + V[1] * lb * Math.sin(a), lc[2] + V[2] * lb * Math.sin(a)];
+    const p0 = P(a0), p1 = P(a1), m = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2], hA = [(p1[0] - p0[0]) / 2 * 1.08, (p1[1] - p0[1]) / 2 * 1.08, (p1[2] - p0[2]) / 2 * 1.08];
+    const top = Math.sin((a0 + a1) / 2) > 0.55;
+    g.ob(m[0], m[1], m[2], hA, [N[0] * (top ? 0.024 : 0.017), N[1] * (top ? 0.024 : 0.017), N[2] * (top ? 0.024 : 0.017)], top ? 0.024 : 0.017, top ? rub : blk, top ? 'matte' : 'metal');      // (its top, the grip, in rubber)
+  }
+  g.ob(0, lc[1] + V[1] * 0.06, lc[2] + V[2] * 0.06 + 0.015, [0.05, 0, 0], [0, V[1] * 0.012, V[2] * 0.012], 0.01, C.red, 'matte');      // the lift and lower lever, under the grip
+  g.s(-0.03, 0.03, 0.44, 1.04, 0.06, 0.24); g.s(-0.17, 0.17, 1.03, 1.29, 0.0, 0.12);
 });
 def('trolley', 0.7, 1.1, (g, w, r) => {
   g.bs(-0.33, 0.33, 0.14, 0.2, 0.05, 1.05, pick(r, [C.blue, C.steel, C.woodL]), 'matte', true); castors(g, -0.33, 0.33, 0.05, 1.05, 0.14);
@@ -1404,7 +1461,32 @@ def('aframe', 1.5, 0.8, (g, w, r) => {                                  // the t
   for (const s of [-1, 1]) if (r() < 0.75) { const pw = 0.7 + r() * 0.6, ph = 0.6 + r() * 0.6; picture(g, 'd', -pw / 2, pw / 2, 0.22, 0.22 + ph, 0.4 + s * 0.045, s * 0.06, r); }
   g.s(-0.75, 0.75, 0.2, 1.5, 0.3, 0.5);
 });
-def('ladder', 0.6, 0.35, (g, w, r) => { const h = 2.4; for (const u of [-0.22, 0.22]) g.b(u - 0.02, u + 0.02, 0, h, 0.02, 0.08, C.steelL, 'metal', true); for (let y = 0.28; y < h; y += 0.28) g.b(-0.22, 0.22, y, y + 0.025, 0.03, 0.07, C.steelL, 'metal', true); g.s(-0.24, 0.24, 0, h, 0.02, 0.1); });
+// A rolling platform ladder, the kind a store picks stock from the top shelves with: four treads up to a platform with a
+// guard rail round it, handrails both sides, on four castors. It stands up by itself, its platform at its back (against the
+// racking, or a wall, when it is set down against one). (It was a straight ladder stood up on end, against nothing: the
+// owner, 2026-12-09, "The ladder goes where?") On castors, it rolls when it is shoved (src/carts.js, kind 'cage').
+def('ladder', 0.76, 1.3, (g, w, r) => {
+  const fr = C.steelL, rail = C.yellow, tr = 0x8a9096, e = 0.36, P = 1.5, top = P + 0.95, d0 = 0.06, dp = 0.52, dF = 1.22;      // (P: the platform's height; dp: its front edge; dF: where the stiles meet the floor)
+  const at = y => dF - (dF - dp) * (y / P);      // how far out the stiles are at height y
+  const len = Math.hypot(dF - dp, P), sd = (dp - dF) / len, sy = P / len;      // (along a stile, up)
+  for (const s of [-1, 1]) {
+    const u = s * (e - 0.02);
+    g.b(u - 0.02, u + 0.02, 0.06, top, d0, d0 + 0.04, fr, 'metal');                                                      // the back legs, up to the guard rail
+    g.ob(u, (0.06 + P) / 2, (at(0.06) + dp) / 2, [0, sy * len / 2, sd * len / 2], [0.02, 0, 0], 0.03, fr, 'metal');          // the stiles
+    g.ob(u, (0.95 + top) / 2 - 0.02, (at(0) + dp) / 2 - 0.02, [0, sy * len / 2, sd * len / 2], [0.016, 0, 0], 0.016, rail, 'matte');      // the handrails, a metre over the treads
+    g.b(u - 0.016, u + 0.016, top - 0.04, top, d0, dp + 0.02, rail, 'matte', true);                                     // and round the platform
+    g.b(u - 0.016, u + 0.016, P + 0.45, P + 0.48, d0, dp, rail, 'matte', true);
+    g.b(u - 0.016, u + 0.016, 0.1, 0.97, at(0) - 0.05, at(0) - 0.02, rail, 'matte');                                    // the handrail's post at the foot
+    for (const y of [0.55, 1.05]) g.b(u - 0.012, u + 0.012, y, y + 0.025, d0 + 0.04, at(y), fr, 'metal', true);       // braces back to the legs
+    for (const d of [d0 + 0.03, dF - 0.03]) { g.c(u, 0.045, d, 0.045, 0.03, 'u', C.rubber, 'matte', 12); g.b(u - 0.025, u + 0.025, 0.06, 0.08, d - 0.03, d + 0.03, C.steelD, 'metal', true); }      // the castors in their forks
+  }
+  g.b(-e, e, top - 0.04, top, d0, d0 + 0.03, rail, 'matte', true); g.b(-e, e, P + 0.45, P + 0.48, d0, d0 + 0.03, rail, 'matte', true);      // the guard rail across the back
+  for (let i = 1; i <= 4; i++) { const y = P * i / 5, d = at(y); g.b(-e + 0.04, e - 0.04, y - 0.03, y, d - 0.21, d + 0.02, tr, 'metal', true); for (let k = 0; k < 5; k++) g.b(-e + 0.08 + k * 0.13, -e + 0.12 + k * 0.13, y, y + 0.004, d - 0.19, d, 0x6a7076, 'metal'); }      // the treads, ribbed
+  g.b(-e + 0.02, e - 0.02, P - 0.04, P, d0 + 0.02, dp + 0.02, tr, 'metal', true); for (let k = 0; k < 5; k++) g.b(-e + 0.08 + k * 0.13, -e + 0.12 + k * 0.13, P, P + 0.004, d0 + 0.05, dp, 0x6a7076, 'metal');      // the platform
+  for (const s of [-1, 1]) g.b(s * (e - 0.02) - 0.02, s * (e - 0.02) + 0.02, 0.06, 0.1, d0, dF, fr, 'metal', true); for (const d of [d0 + 0.02, dF - 0.03]) g.b(-e + 0.02, e - 0.02, 0.06, 0.1, d - 0.02, d + 0.02, fr, 'metal', true);      // the base frame
+  g.b(-0.12, 0.12, P + 0.12, P + 0.3, d0 + 0.042, d0 + 0.046, 0xf2efe6); g.b(-0.1, 0.1, P + 0.26, P + 0.28, d0 + 0.046, d0 + 0.047, C.red);      // its inspection tag
+  g.s(-e - 0.02, e + 0.02, 0, top, 0.02, dF + 0.04);
+});
 def('rollcage', 0.85, 0.75, (g, w, r) => {
   g.b(-0.4, 0.4, 0.14, 0.18, 0.03, 0.72, C.steel, 'metal', true); castors(g, -0.4, 0.4, 0.03, 0.72, 0.14);
   for (const u of [-0.4, 0.4]) for (const d of [0.03, 0.72]) g.q(u, d, 0.025, 0.025, 0.18, 1.7, C.steelL, 'metal');
@@ -1445,8 +1527,10 @@ def('vitrine', 0.9, 0.9, (g, w, r) => { g.qs(0, 0.45, 0.7, 0.7, 0, 0.9, C.white)
 def('tempWall', 4.0, 0.7, (g, w, r) => {                                // a show wall on feet, waiting for its next exhibition
   const e = w / 2, h = Math.min(3.2, g.H - 0.8), c = pick(r, [C.white, C.greyL, 0x4a5a6a, 0x6a3a34, C.cream]);
   g.bs(-e, e, 0.02, h, 0.25, 0.45, c); for (const u of [-e + 0.3, e - 0.3]) g.bs(u - 0.06, u + 0.06, 0, 0.1, 0, 0.7, C.steelD, 'metal');
-  if (r() < 0.4) picture(g, 'd', -0.6, 0.6, 1.1, 2.0, 0.45, 0.05, r);
-  if (r() < 0.5) for (let i = 0; i < 4; i++) g.b(-e + 0.3 + i * 0.5, -e + 0.6 + i * 0.5, 1.4, 1.46, 0.45, 0.452, C.blue);
+  // (in a store it is a partition, and the board on it is the store's noticeboard, src/noticeboards.js: the owner, 2026-12-09)
+  const store = g.R.recipe === 'generalStore';
+  if (r() < 0.4) { if (store) { notice(g, 1.6, 1.1, 1.0, 0.45, null); for (let i = 0; i < 12; i++) r(); } else picture(g, 'd', -0.6, 0.6, 1.1, 2.0, 0.45, 0.05, r); }      // (the dice a picture is dealt with, thrown as they were)
+  if (r() < 0.5 && !store) for (let i = 0; i < 4; i++) g.b(-e + 0.3 + i * 0.5, -e + 0.6 + i * 0.5, 1.4, 1.46, 0.45, 0.452, C.blue);
 });
 def('scissorLift', 1.0, 2.0, (g, w, r) => {
   g.bs(-0.45, 0.45, 0.12, 0.5, 0.1, 1.9, C.orange, 'metal'); for (const d of [0.4, 1.6]) for (const u of [-0.45, 0.45]) g.c(u, 0.15, d, 0.15, 0.1, 'u', C.rubber, 'matte', 8);
