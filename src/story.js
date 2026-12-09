@@ -185,7 +185,9 @@ feature({
     return true;
   },
   _skyTick(dt, k) {
-    const out = !k.room && !k.G.roofed && k.G.state === 'play';
+    // (not under a cinematic: the launch's shots over the park are out of doors too, and the light fell and said its line over
+    // the saucer going up. Seen in a capture of the launch, 2026-12-09)
+    const out = !k.room && !k.G.roofed && k.G.state === 'play' && !k.G.cineEye && !k.G.cutscene;
     if (this.streak) {
       const S = this.streak; S.t += dt;
       const f = Math.min(1, S.t / S.dur), e = f * f * (3 - 2 * f), p = this._path(), h = this._bez(p, e, this._h || (this._h = new THREE.Vector3()));
@@ -198,7 +200,7 @@ feature({
       if (f >= 1) {
         this.trail.visible = this.head.visible = false; this.streak = null;
         this._call(k, { below: false, transpose: 12, gain: 0.018, beat: 0.5, at: 0.4, lp: 2400 });     // far off, the call, thin and high
-        if (S.seen && story.add('lights')) k.say('A green light, falling towards the park. Not a sound.', 1.2, 6);
+        if (S.seen && !k.G.cineEye && story.add('lights')) k.say('A green light, falling towards the park. Not a sound.', 1.2, 6);
       }
       return;
     }
