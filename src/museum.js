@@ -2087,7 +2087,7 @@ export class Museum {
       const k = s.room.kind;
       const target = k === 'gallery' ? (s.lit && s.sw !== false ? 1 : 0) : 0;
       s.wake += (target - s.wake) * Math.min(1, dt * 1.1);
-      const base = s.room.glow != null ? s.room.glow : k === 'hall' ? 0.05 : k === 'corridor' ? 0.012 : 0.022;      // (glow: a room that is lit whether or not anybody has woken it)
+      const base = s.room.glow != null ? s.room.glow : s.room.look && s.room.look.glow != null ? s.room.look.glow : k === 'hall' ? 0.05 : k === 'corridor' ? 0.012 : 0.022;      // (glow: a room that is lit whether or not anybody has woken it)
       s.wallMat.emissiveIntensity = base + 0.24 * s.wake;      // (a little darker between the works: the washes round each one carry the light)
       s.trimMat.emissiveIntensity = 0.02 + 0.2 * s.wake;
       if (s.floorMat) s.floorMat.emissiveIntensity = 0.02 + 0.26 * s.wake;

@@ -12,27 +12,18 @@
 //     card coming out of it, and the staff's chairs; against the wall behind, a cabinet of welcome packs under a claret
 //     panel with MEMBER SERVICES on it in gilt (src/members.js letters it and lights it), with a picture light over it;
 //     and three pendant lamps over the desk. In front of it, the queue, between rope and counter (the stanchions);
-//   * behind a glazed walnut screen at the north end, the back office: a desk, filing, the kitchenette, a fridge;
-//   * across the aisle, the members' lounge: a rug, a sofa and two armchairs round a coffee table, lamps on side tables;
-//     and racks of membership leaflets in every colour, a MEMBERSHIP stand, an upholstered bench before framed posters of
-//     the museum's exhibitions (src/members.js paints them), plants in the corners.
-// The posters and the lettering are marks ('msSign', 'msPoster') for src/members.js, and so are the pools of light under
-// the lamps ('msPool'); everything else is drawn here, into the room's batches, as every fit-out is.
+//   * at the north end, no back office (the owner, 2026-12-09: "this is a place customers go"): a large painting, a bench
+//     before it, a lamp and plants;
+//   * across the aisle, the members' lounge: a rug, a chesterfield and two club chairs in oxblood leather round a coffee
+//     table, lamps on side tables, paintings over them; and racks of membership leaflets in every colour, a MEMBERSHIP
+//     stand, an upholstered bench before more paintings, plants in the corners. The paintings are real works from the
+//     museum's collection (the owner: "we would have real art here"), chosen and hung by src/members.js.
+// The paintings, the rug and the lettering are marks ('msSign', 'msPoster', 'msRug') for src/members.js, and so are the
+// pools of light under the lamps ('msPool'); everything else is drawn here, into the room's batches, as every fit-out is.
 //
 // No three.js and no DOM in here: src/furnish.js calls installMemberFit with what it lends.
 
 export const MEMBER_ROOM = 'F1-member';
-// The posters on its walls, by number (src/members.js paints each one): the exhibitions of the museum's own collection.
-export const POSTERS = [
-  { t: 'IMPRESSIONISM', art: 'lilies', bg: '#24395c', ink: '#f3ead6' },
-  { t: 'THE THORNE ROOMS', art: 'room', bg: '#6a2a24', ink: '#f2e2c0' },
-  { t: 'ANCIENT EGYPT', art: 'egypt', bg: '#c9a25a', ink: '#2a2016' },
-  { t: 'ARMS AND ARMOUR', art: 'helm', bg: '#1f2a28', ink: '#e6dcc4' },
-  { t: 'ARTS OF AFRICA', art: 'kente', bg: '#b4572a', ink: '#f7eedc' },
-  { t: 'THE MODERN WING', art: 'modern', bg: '#e9e5dc', ink: '#1d1d22' },
-  { t: 'THE CHAGALL WINDOWS', art: 'windows', bg: '#152a5a', ink: '#f2ead2' },
-];
-
 export function installMemberFit({ def, RECIPES, OPTS, C, pick, hang }) {
   const X = {
     walnut: 0x4a2c18, walnutD: 0x2e1b0e, panel: 0x5a3620, panelL: 0x6a4428, rail: 0x3a2414, oak: 0x9a7a52,
@@ -177,12 +168,43 @@ export function installMemberFit({ def, RECIPES, OPTS, C, pick, hang }) {
     g.s(-e, e, 0.36, 0.52, 0.02, 0.58);
   });
 
-  // A framed poster on the wall (src/members.js paints it, by `i`, from POSTERS). Hung with hang(): it has no floor of its own.
+  // A painting on the wall, in a gilt frame: a work from the museum's own collection, chosen and hung by src/members.js
+  // (by `i`). Hung with hang(): it has no floor of its own. (o.land: a landscape frame; o.y0: the height of its foot)
   def('msPoster', 0.84, 0.05, (g, w, r, o = {}) => {
-    const e = w / 2, y0 = o.y0 || 1.3, h = e * 2 * 1.36, y1 = y0 + h, black = o.i % 2 === 0;
-    g.b(-e, e, y0, y1, 0.01, 0.045, black ? 0x1a1a1c : X.gilt, black ? 'matte' : 'metal');
-    g.b(-e + 0.04, e - 0.04, y0 + 0.04, y1 - 0.04, 0.045, 0.048, 0xf2eee4);
-    g.mark('msPoster', 0, 0.049, (y0 + y1) / 2, { w: w - 0.16, h: h - 0.16, i: o.i || 0 });
+    const e = w / 2, y0 = o.y0 || 1.3, h = e * 2 * (o.land ? 0.78 : 1.3), y1 = y0 + h, f = Math.min(0.1, w * 0.09);
+    g.b(-e, e, y0, y1, 0.01, 0.03, X.walnutD);                                                  // the backboard
+    for (const [a0, a1, b0, b1] of [[-e, e, y0, y0 + f], [-e, e, y1 - f, y1], [-e, -e + f, y0, y1], [e - f, e, y0, y1]]) {
+      g.b(a0, a1, b0, b1, 0.03, 0.06, X.gilt, 'metal');                                          // the frame: a gilt moulding,
+      g.b(a0 + (a0 === -e && a1 !== e ? f * 0.35 : 0), a1 - (a1 === e && a0 !== -e ? f * 0.35 : 0), b0 + (b0 === y0 && b1 !== y1 ? f * 0.35 : 0), b1 - (b1 === y1 && b0 !== y0 ? f * 0.35 : 0), 0.06, 0.072, 0xd8b45a, 'metal');      // its raised bead
+    }
+    g.b(-e + f, e - f, y0 + f, y1 - f, 0.03, 0.04, 0x1a1410);                                    // behind the canvas, in its rebate
+    g.b(-0.09, 0.09, y0 - 0.12, y0 - 0.06, 0.01, 0.018, X.brass, 'metal');                       // the label plate under it
+    g.mark('msPoster', 0, 0.041, (y0 + y1) / 2, { w: w - 2 * f, h: h - 2 * f, i: o.i || 0 });
+  });
+
+  // A chesterfield, in oxblood leather: a deep buttoned back, rolled arms the height of the back, three seat cushions, turned feet.
+  def('msSofa', 2.1, 0.92, (g, w, r) => {
+    const e = w / 2, L = 0x7e2c1c, LD = 0x4e1810, top = 0.76;
+    for (const u of [-e + 0.1, e - 0.1]) for (const d of [0.12, 0.82]) g.k(u, 0, d, [[0.035, 0], [0.045, 0.03], [0.03, 0.08], [0.04, 0.1]], X.walnut, 'sheen', 10);
+    g.cu(-e, e, 0.1, 0.42, 0.04, 0.9, 0.05, L, 'sheen');
+    g.cu(-e, e, 0.1, top, 0.02, 0.24, 0.07, L, 'sheen');
+    for (const s of [-1, 1]) { const u = s * (e - 0.11); g.cu(u - 0.11, u + 0.11, 0.1, top - 0.08, 0.04, 0.9, 0.05, L, 'sheen'); g.c(u + s * 0.02, top - 0.08, 0.47, 0.12, 0.88, 'd', L, 'sheen', 14); }
+    g.c(0, top - 0.02, 0.13, 0.11, w - 0.1, 'u', L, 'sheen', 14);                                // the back's roll along its top
+    const n = 3, cw = (w - 0.44) / n;
+    for (let i = 0; i < n; i++) { const u0 = -e + 0.22 + i * cw; g.cu(u0 + 0.01, u0 + cw - 0.01, 0.42, 0.53, 0.26, 0.88, 0.05, L, 'sheen'); }
+    for (let row = 0; row < 3; row++) for (let u = -e + 0.28 + (row % 2) * 0.11; u < e - 0.24; u += 0.22) g.b(u - 0.012, u + 0.012, 0.56 + row * 0.07 - 0.012, 0.56 + row * 0.07 + 0.012, 0.24, 0.252, LD, 'sheen');      // the buttons, in diamonds
+    g.s(-e, e, 0, top + 0.08, 0, 0.92);
+  });
+  // A club chair to go with it: the same leather, a low rounded back and arms, one deep cushion.
+  def('msChair', 0.9, 0.88, (g, w, r) => {
+    const e = w / 2, L = 0x7e2c1c, LD = 0x4e1810;
+    for (const u of [-e + 0.08, e - 0.08]) for (const d of [0.1, 0.78]) g.k(u, 0, d, [[0.032, 0], [0.042, 0.03], [0.028, 0.08], [0.036, 0.1]], X.walnut, 'sheen', 10);
+    g.cu(-e, e, 0.1, 0.42, 0.04, 0.86, 0.05, L, 'sheen');
+    g.cu(-e, e, 0.1, 0.8, 0.02, 0.24, 0.08, L, 'sheen');
+    for (const s of [-1, 1]) { const u = s * (e - 0.1); g.cu(u - 0.1, u + 0.1, 0.1, 0.6, 0.04, 0.86, 0.06, L, 'sheen'); g.c(u + s * 0.01, 0.6, 0.45, 0.1, 0.84, 'd', L, 'sheen', 14); }
+    g.cu(-e + 0.2, e - 0.2, 0.42, 0.54, 0.24, 0.84, 0.05, L, 'sheen');
+    for (let row = 0; row < 2; row++) for (let u = -0.16 + (row % 2) * 0.08; u < 0.17; u += 0.16) g.b(u - 0.012, u + 0.012, 0.6 + row * 0.08 - 0.012, 0.6 + row * 0.08 + 0.012, 0.24, 0.252, LD, 'sheen');
+    g.s(-e, e, 0, 0.88, 0, 0.88);
   });
 
   // A pendant lamp, an opal globe on a brass rod from the ceiling. Hung with hang(): nothing of it is on the floor.
@@ -207,16 +229,6 @@ export function installMemberFit({ def, RECIPES, OPTS, C, pick, hang }) {
     g.s(-0.22, 0.22, 0, 1.12, 0.05, 0.5);
   });
 
-  // A glazed screen on a walnut base: the back office behind it.
-  def('msScreen', 2.4, 0.08, (g, w, r) => {
-    const e = w / 2, n = Math.max(2, Math.round(w / 0.8)), p = w / n;
-    g.bs(-e, e, 0, 0.92, 0.0, 0.08, X.walnut); g.b(-e, e, 0.92, 0.96, -0.01, 0.09, X.rail, 'matte', true);
-    g.b(-e, e, 0.96, 1.95, 0.035, 0.045, X.glass, 'sheen'); g.s(-e, e, 0.96, 1.95, 0.0, 0.08);
-    for (let i = 0; i <= n; i++) { const u = -e + i * p; g.b(Math.max(-e, u - 0.025), Math.min(e, u + 0.025), 0.96, 1.95, 0.0, 0.08, X.walnut); }
-    g.b(-e, e, 1.95, 2.0, -0.01, 0.09, X.rail, 'matte', true);
-    g.b(-e + 0.1, e - 0.1, 1.38, 1.44, 0.045, 0.047, 0xf2eee4);                          // a frosted band at eye height
-  });
-
   // The walls: walnut panelling to dado height (a skirting, a field, a fielded panel every 0.9 m, a rail) broken at each
   // doorway, and a cornice in three steps under the ceiling. (src/furnish.js finish() is not run for this room: no tiles.)
   function walls(R) {
@@ -236,14 +248,11 @@ export function installMemberFit({ def, RECIPES, OPTS, C, pick, hang }) {
       }
     }
   }
-  // A rug: a navy border, a gold band, a claret field with a gold lozenge in the middle. (a0..a1 along the room, b0..b1 across.)
+  // A rug, painted whole by src/members.js ('msRug'): one flat sheet a hair over the floor, nothing stacked to fight over it.
+  // (a0..a1 along the room, b0..b1 across.)
   function rug(R, a0, a1, b0, b1) {
-    const m = R.batch('matte'), y = R.y, q = (p0, p1, q0, q1, h, hex) => { const k = R.rect(p0, p1, q0, q1); m.box(k.x0, k.x1, y + h, y + h + 0.003, k.z0, k.z1, hex, false); };
-    { const k = R.rect(a0, a1, b0, b1); m.box(k.x0, k.x1, y, y + 0.01, k.z0, k.z1, 0x1c2c4a, false); }
-    q(a0 + 0.12, a1 - 0.12, b0 + 0.12, b1 - 0.12, 0.01, 0xa8843a); q(a0 + 0.2, a1 - 0.2, b0 + 0.2, b1 - 0.2, 0.013, 0x5a1a1e);
-    const ca = (a0 + a1) / 2, cb = (b0 + b1) / 2;
-    for (let i = 0; i < 6; i++) { const s = 0.9 - i * 0.15; q(ca - s, ca + s, cb - (0.9 - s) * 0.7 - 0.06, cb + (0.9 - s) * 0.7 + 0.06, 0.016, i % 2 ? 0xa8843a : 0x7a2a2a); }
-    for (const s of [-1, 1]) q(ca + s * ((a1 - a0) / 2 - 0.6) - 0.25, ca + s * ((a1 - a0) / 2 - 0.6) + 0.25, cb - 0.25, cb + 0.25, 0.016, 0x1c2c4a);
+    const k = R.rect(a0, a1, b0, b1);
+    R.out.marks.push({ kind: 'msRug', room: R.room.id, x0: k.x0, x1: k.x1, z0: k.z0, z1: k.z1, y: R.y + 0.006, longX: k.x1 - k.x0 > k.z1 - k.z0 });
   }
 
   // The room is 19 m along z (a) by 10.5 m across (b), with doors at both ends (the lobby, the north range) and in the east
@@ -257,13 +266,13 @@ export function installMemberFit({ def, RECIPES, OPTS, C, pick, hang }) {
     R.put(['msBack', Math.min(4.4, cw - 1.2)], ca, 0.02, 'b+');
     for (const a of [-1.15, 1.15]) R.put('stanchions', ca + a, west, 'b-');
     for (const a of [-2, 0, 2]) hang(R, ['msPendant', 0.4, { y: 2.75, on: 1.07, pool: 1.0 }], ca + a, cb + 0.6, 'b+');      // (over the stone, and lighting the queue)
-    // the back office, behind its screen at the north end
-    const oa = ca - cw / 2 - 0.05;
-    R.put(['msScreen', 2.3], oa, 1.25, 'a-');
-    R.put('kitchenette', 0.02, 1.05, 'a+'); R.put('fridge', 0.02, 2.4, 'a+'); R.put('waterCooler', 0.02, 3.15, 'a+');
-    R.put(['desk', 1.5], 2.55, 0.02, 'b+');
-    for (const b of [1.85, 2.4]) R.put('filing', oa - 0.13, b, 'a-');
-    R.put('coatstand', 0.9, 3.7, 'a+');
+    // north of the desk, where the public are (no back office: the staff's rooms are elsewhere): a large painting on the
+    // west wall, a bench before it, a lamp and plants
+    const oa = ca - cw / 2 - 0.05, pa = Math.max(1.6, oa / 2);
+    hang(R, ['msPoster', 1.7, { i: 7, y0: 1.1, land: true }], pa, 0.02, 'b+');
+    R.put('msBench', pa, 1.35, 'b+');
+    R.put('lampTable', pa + 1.45, 0.02, 'b+');
+    R.put('plant', 0.06, 0.55, 'a+'); R.put('plant', oa - 0.1, 0.5, 'a-');
     // the leaflets, the membership stand and a plant down the west wall, south of the desk
     let a = ca + cw / 2 + 0.6;
     for (let i = 0; i < 3; i++, a += 0.95) R.put('leafletRack', a + 0.45, 0.02, 'b+');
@@ -273,13 +282,14 @@ export function installMemberFit({ def, RECIPES, OPTS, C, pick, hang }) {
     // across the aisle: the members' lounge at the north end, on its rug
     const east = R.mid + R.aisle + 0.1, la = Math.min(4.0, (R.doorsAt.find(p => p[1] > W - 2) || [8.8])[0] - 4.6);
     rug(R, la - 2.7, la + 2.7, east + 0.35, W - 0.3);
-    R.put('sofa', la, W - 0.02, 'b-');
-    for (const s of [-1, 1]) R.put('armchair', la + s * 1.05, east + 0.45, 'b+');
+    R.put('msSofa', la, W - 0.02, 'b-');
+    for (const s of [-1, 1]) R.put('msChair', la + s * 1.05, east + 0.45, 'b+');
     R.put('coffeeTable', la, east + 1.85, 'b+');
     for (const s of [-1, 1]) R.put('lampTable', la + s * 1.55, W - 0.02, 'b-');
     R.put('msBench', 0.06, east + 1.4, 'a+');
     R.put('plant', 0.06, W - 0.4, 'a+');
-    for (let i = 0; i < 3; i++) hang(R, ['msPoster', 0.84, { i: 1 + i, y0: 1.15 }], la + (i - 1) * 1.15, W - 0.02, 'b-');      // (under the wall lights, src/lobby.js: they light them)
+    hang(R, ['msPoster', 1.5, { i: 1, y0: 1.2, land: true }], la, W - 0.02, 'b-');
+    for (const s of [-1, 1]) hang(R, ['msPoster', 0.7, { i: s < 0 ? 2 : 3, y0: 1.3 }], la + s * 1.55, W - 0.02, 'b-');      // (under the wall lights, src/lobby.js: they light them)
     // south of the way to the Fullerton Hall lobby: leaflets, the posters and a bench before them, a plant
     const sa = (R.doorsAt.find(p => p[1] > W - 2) || [9.5])[0] + 2.1;
     for (let i = 0; i < 2; i++) R.put('leafletRack', sa + i * 0.95, W - 0.02, 'b-');

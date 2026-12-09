@@ -1,15 +1,19 @@
 // Member Services, what cannot be made of painted boxes (src/memberfit.js draws the rest and leaves a mark for each of these):
 //   * the room's name over the members' desk, MEMBER SERVICES in gilt capitals on a walnut board, lit from the picture light
 //     over it, and the warm wash that light throws on the claret panel round it ('msSign', 'msHalo');
-//   * the framed posters of the museum's exhibitions on its walls, and the MEMBERSHIP stand's ('msPoster': src/memberfit.js
-//     POSTERS, by number), one sheet for all of them;
+//   * the paintings in its gilt frames: real works from the museum's collection (the owner, 2026-12-09: "we would have real
+//     art here"), public-domain paintings not hung in the galleries tonight, each the shape of its frame as near as the
+//     collection has one; and the MEMBERSHIP stand's poster ('msPoster');
+//   * the rug in the lounge, painted whole on one sheet ('msRug');
 //   * the pools of light under its lamps, on the stone of the desk and on the floor ('msPool').
-// Four meshes in all, built once; nothing runs after.
+// Built once; nothing runs after but the pictures arriving.
 import * as THREE from 'three';
 import { once, LOWMEM } from './budget.js';
 import { fitText, radial, SERIF } from './textures.js';
 import { feature } from './features.js';
-import { MEMBER_ROOM, POSTERS } from './memberfit.js';
+import { MEMBER_ROOM } from './memberfit.js';
+import { imageUrl } from './collection.js';
+import { keepTrue } from './finish.js';
 
 const canvasTex = (w, h, draw) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(once(cv)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 const rng = s => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
@@ -30,65 +34,49 @@ function caps(c, t, x, y, w, h, px, fill, spacing = 0.16, weight = '600') {
   return r;
 }
 
-// ---------------------------------------------------------------- the posters' pictures
-const ART = {
-  lilies(c, x, y, w, h, r) {      // the pond at Giverny: dabs of blue, green and violet, pads, pink flowers
-    const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#2e5a7a'); g.addColorStop(1, '#16324e'); c.fillStyle = g; c.fillRect(x, y, w, h);
-    for (let i = 0; i < 260; i++) { c.fillStyle = ['#4f86a8', '#6aa0b0', '#3e6e5a', '#7a76b0', '#a8c8d0', '#2a4a6a'][Math.floor(r() * 6)]; c.globalAlpha = 0.5 + r() * 0.5; c.fillRect(x + r() * w, y + r() * h, 6 + r() * 16, 2 + r() * 3); }
-    c.globalAlpha = 1;
-    for (let i = 0; i < 9; i++) { const px = x + w * (0.1 + r() * 0.8), py = y + h * (0.15 + r() * 0.75), s = w * (0.06 + r() * 0.06); c.fillStyle = ['#3f7a3a', '#5a9a4a', '#2e6a3a'][i % 3]; c.beginPath(); c.ellipse(px, py, s, s * 0.45, 0, 0.3, Math.PI * 2); c.lineTo(px, py); c.fill(); if (r() < 0.6) { c.fillStyle = r() < 0.5 ? '#f0a0b8' : '#f6e0e8'; c.beginPath(); c.arc(px + s * 0.2, py - s * 0.1, s * 0.22, 0, 7); c.fill(); } }
-  },
-  room(c, x, y, w, h) {           // a room an inch to the foot: back wall, floor, a window, a chair, a picture
-    c.fillStyle = '#e8d6b0'; c.fillRect(x, y, w, h);
-    const bx = x + w * 0.22, by = y + h * 0.16, bw = w * 0.56, bh = h * 0.52;
-    c.fillStyle = '#c9a77a'; c.beginPath(); c.moveTo(x, y + h); c.lineTo(bx, by + bh); c.lineTo(bx + bw, by + bh); c.lineTo(x + w, y + h); c.fill();
-    c.fillStyle = '#b48a5a'; c.beginPath(); c.moveTo(x, y); c.lineTo(bx, by); c.lineTo(bx, by + bh); c.lineTo(x, y + h); c.fill();
-    c.fillStyle = '#d4b68a'; c.beginPath(); c.moveTo(x + w, y); c.lineTo(bx + bw, by); c.lineTo(bx + bw, by + bh); c.lineTo(x + w, y + h); c.fill();
-    c.fillStyle = '#f2e6cc'; c.fillRect(bx, by, bw, bh);
-    c.fillStyle = '#9ec4e0'; c.fillRect(bx + bw * 0.6, by + bh * 0.15, bw * 0.28, bh * 0.5); c.strokeStyle = '#6a4a2a'; c.lineWidth = 3; c.strokeRect(bx + bw * 0.6, by + bh * 0.15, bw * 0.28, bh * 0.5);
-    c.fillStyle = '#8a3a2a'; c.fillRect(bx + bw * 0.1, by + bh * 0.2, bw * 0.3, bh * 0.25); c.strokeStyle = '#c8a040'; c.strokeRect(bx + bw * 0.1, by + bh * 0.2, bw * 0.3, bh * 0.25);
-    c.fillStyle = '#5a2a1a'; c.fillRect(bx + bw * 0.2, by + bh * 0.68, bw * 0.22, bh * 0.08); c.fillRect(bx + bw * 0.2, by + bh * 0.48, bw * 0.04, bh * 0.4); c.fillRect(bx + bw * 0.38, by + bh * 0.7, bw * 0.04, bh * 0.2);
-  },
-  egypt(c, x, y, w, h) {          // a low sun over three pyramids
-    const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#f0d89a'); g.addColorStop(1, '#d9a85a'); c.fillStyle = g; c.fillRect(x, y, w, h);
-    c.fillStyle = '#b8402a'; c.beginPath(); c.arc(x + w * 0.68, y + h * 0.3, w * 0.13, 0, 7); c.fill();
-    for (const [px, s, col] of [[0.3, 0.42, '#8a5a2a'], [0.68, 0.32, '#a0703a'], [0.88, 0.2, '#7a4a22']]) { c.fillStyle = col; c.beginPath(); c.moveTo(x + w * (px - s * 0.6), y + h * 0.86); c.lineTo(x + w * px, y + h * (0.86 - s)); c.lineTo(x + w * (px + s * 0.6), y + h * 0.86); c.fill(); }
-    c.fillStyle = '#6a4220'; c.fillRect(x, y + h * 0.86, w, h * 0.14);
-  },
-  helm(c, x, y, w, h) {           // a close helmet, its visor down, in steel on black
-    c.fillStyle = '#141a18'; c.fillRect(x, y, w, h);
-    const cx = x + w / 2, cy = y + h * 0.5, s = Math.min(w, h) * 0.36;
-    const g = c.createLinearGradient(cx - s, 0, cx + s, 0); g.addColorStop(0, '#5a6066'); g.addColorStop(0.45, '#d8dde0'); g.addColorStop(1, '#4a5056'); c.fillStyle = g;
-    c.beginPath(); c.moveTo(cx - s * 0.8, cy + s * 0.9); c.quadraticCurveTo(cx - s * 1.05, cy - s * 0.6, cx, cy - s * 1.05); c.quadraticCurveTo(cx + s * 1.05, cy - s * 0.6, cx + s * 0.8, cy + s * 0.9); c.closePath(); c.fill();
-    c.fillStyle = '#c8a040'; c.fillRect(cx - s * 0.05, cy - s * 1.25, s * 0.1, s * 0.3);
-    c.fillStyle = '#0c0e0e'; for (const dy of [-0.15, 0.0]) c.fillRect(cx - s * 0.6, cy + dy * s, s * 1.2, s * 0.06);
-    c.strokeStyle = '#2a2e30'; c.lineWidth = 2; c.beginPath(); c.moveTo(cx, cy - s); c.lineTo(cx, cy + s * 0.9); c.stroke();
-  },
-  kente(c, x, y, w, h) {          // strips of woven cloth, sewn edge to edge
-    const cols = ['#e8b020', '#1f7a3a', '#b8281e', '#141414', '#2a4aa0'], n = 5, sw = w / n;
-    for (let i = 0; i < n; i++) for (let j = 0, yy = y; yy < y + h; j++) { const bh = 8 + ((i * 7 + j * 13) % 5) * 6; c.fillStyle = cols[(i + j) % cols.length]; c.fillRect(x + i * sw, yy, sw, bh); if (j % 3 === 0) { c.fillStyle = cols[(i + j + 2) % cols.length]; for (let k = 0; k < 4; k++) c.fillRect(x + i * sw + k * sw / 4 + 2, yy + 2, sw / 8, bh - 4); } yy += bh; }
-  },
-  modern(c, x, y, w, h) {         // red, blue and yellow between black lines
-    c.fillStyle = '#f4f1ea'; c.fillRect(x, y, w, h);
-    c.fillStyle = '#c8281e'; c.fillRect(x, y, w * 0.62, h * 0.55); c.fillStyle = '#1f3c8a'; c.fillRect(x + w * 0.7, y + h * 0.62, w * 0.3, h * 0.38); c.fillStyle = '#e8c020'; c.fillRect(x, y + h * 0.82, w * 0.22, h * 0.18);
-    c.fillStyle = '#111'; for (const f of [0.62, 0.7]) c.fillRect(x + w * f - 3, y, 6, h); for (const f of [0.55, 0.82, 0.62]) c.fillRect(x, y + h * f - 3, w, 6); c.fillRect(x + w * 0.22 - 3, y + h * 0.55, 6, h * 0.45);
-  },
-  windows(c, x, y, w, h, r) {     // stained glass, blue on blue, a yellow sun and figures in it
-    c.fillStyle = '#10245a'; c.fillRect(x, y, w, h);
-    for (let i = 0; i < 70; i++) { c.fillStyle = ['#1e4aa8', '#2a62c8', '#183a8a', '#3a7ad8', '#0e2a6a', '#b8202a', '#e8c030'][Math.floor(r() * (i < 64 ? 5 : 7))]; c.beginPath(); const px = x + r() * w, py = y + r() * h, s = 10 + r() * 30; c.moveTo(px, py); c.lineTo(px + s, py + r() * s); c.lineTo(px + r() * s, py + s); c.fill(); }
-    c.fillStyle = '#f0c840'; c.beginPath(); c.arc(x + w * 0.5, y + h * 0.32, w * 0.12, 0, 7); c.fill();
-    c.strokeStyle = '#0a0a14'; c.lineWidth = 3; for (let i = 1; i < 3; i++) { c.beginPath(); c.moveTo(x + w * i / 3, y); c.lineTo(x + w * i / 3, y + h); c.stroke(); }
-  },
-};
-// One poster into the sheet at (x, y), w by h: the title, the picture, a rule and the museum's name under it.
-function poster(c, P, x, y, w, h, r) {
-  c.fillStyle = P.bg; c.fillRect(x, y, w, h);
-  const m = w * 0.08, ty = y + h * 0.13;
-  caps(c, P.t, x + w / 2, ty, w - 2 * m, h * 0.13, w * 0.13, P.ink, 0.12, '700');
-  ART[P.art](c, x + m, y + h * 0.24, w - 2 * m, h * 0.6, r);
-  c.fillStyle = P.ink; c.fillRect(x + m, y + h * 0.88, w - 2 * m, Math.max(1, h * 0.004));
-  caps(c, 'THE MUSEUM', x + w / 2, y + h * 0.935, w - 2 * m, h * 0.05, w * 0.06, P.ink, 0.3, '600');
+// ---------------------------------------------------------------- the rug
+// A wool rug, long side along the canvas: a navy outer border with a gold guard stripe, a running vine in the border, a
+// claret field under a faint lattice, a medallion of rings at its heart, corner pieces, and the weave over all of it.
+function rugSheet(c, w, h, r) {
+  const nv = '#1c2c4a', gd = '#b48c3e', cl = '#6a1e22', clD = '#561a1d', ivory = '#e6d6b0';
+  c.fillStyle = nv; c.fillRect(0, 0, w, h);
+  const B = h * 0.12, G = h * 0.018;
+  c.fillStyle = gd; c.fillRect(G, G, w - 2 * G, h - 2 * G); c.fillStyle = nv; c.fillRect(2 * G, 2 * G, w - 4 * G, h - 4 * G);
+  // the vine in the border: a wave with leaves
+  c.strokeStyle = gd; c.lineWidth = Math.max(2, h * 0.008);
+  const vine = (x0, y0, x1, y1) => {
+    const L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, nx = -uy, ny = ux, A = B * 0.22, step = B * 1.1;
+    c.beginPath(); for (let t = 0; t <= L; t += 4) { const o = Math.sin(t / step * Math.PI) * A; c.lineTo(x0 + ux * t + nx * o, y0 + uy * t + ny * o); } c.stroke();
+    for (let t = step / 2, n = 0; t < L; t += step, n++) { const sg = n % 2 ? -1 : 1; c.fillStyle = n % 2 ? gd : ivory; c.beginPath(); c.ellipse(x0 + ux * t + nx * A * sg, y0 + uy * t + ny * A * sg, B * 0.13, B * 0.07, Math.atan2(uy, ux) + sg * 0.6, 0, 7); c.fill(); }
+  };
+  const m = B / 2 + G;
+  vine(m, m, w - m, m); vine(m, h - m, w - m, h - m); vine(m, m, m, h - m); vine(w - m, m, w - m, h - m);
+  c.fillStyle = gd; c.fillRect(B, B, w - 2 * B, h - 2 * B);
+  c.fillStyle = cl; c.fillRect(B + G, B + G, w - 2 * B - 2 * G, h - 2 * B - 2 * G);
+  // a lattice in the field, faint
+  c.strokeStyle = clD; c.lineWidth = Math.max(1, h * 0.006);
+  const s0 = h * 0.11; c.save(); c.beginPath(); c.rect(B + G, B + G, w - 2 * B - 2 * G, h - 2 * B - 2 * G); c.clip();
+  for (let x = -h; x < w + h; x += s0) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + h, h); c.stroke(); c.beginPath(); c.moveTo(x, h); c.lineTo(x + h, 0); c.stroke(); }
+  c.restore();
+  // the medallion: a lozenge of rings, gold, navy, ivory, claret, a rosette at its heart
+  const cx = w / 2, cy = h / 2, R = h * 0.3;
+  const lozenge = (rx, ry, fill) => { c.fillStyle = fill; c.beginPath(); c.moveTo(cx - rx, cy); c.quadraticCurveTo(cx - rx * 0.35, cy - ry * 0.35, cx, cy - ry); c.quadraticCurveTo(cx + rx * 0.35, cy - ry * 0.35, cx + rx, cy); c.quadraticCurveTo(cx + rx * 0.35, cy + ry * 0.35, cx, cy + ry); c.quadraticCurveTo(cx - rx * 0.35, cy + ry * 0.35, cx - rx, cy); c.fill(); };
+  for (const [k, f] of [[1, gd], [0.94, nv], [0.8, ivory], [0.75, cl], [0.5, gd], [0.45, nv]]) lozenge(R * 2.1 * k, R * 0.98 * k, f);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; c.fillStyle = i % 2 ? gd : ivory; c.beginPath(); c.ellipse(cx + Math.cos(a) * R * 0.22, cy + Math.sin(a) * R * 0.22, R * 0.14, R * 0.06, a, 0, 7); c.fill(); }
+  c.fillStyle = cl; c.beginPath(); c.arc(cx, cy, R * 0.1, 0, 7); c.fill();
+  // corner pieces in the field
+  for (const [sx, sy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+    const x = sx ? w - B - G : B + G, y = sy ? h - B - G : B + G, dx = sx ? -1 : 1, dy = sy ? -1 : 1, q = h * 0.2;
+    c.fillStyle = nv; c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx * q * 1.4, y); c.quadraticCurveTo(x + dx * q * 0.6, y + dy * q * 0.6, x, y + dy * q); c.fill();
+    c.strokeStyle = gd; c.lineWidth = Math.max(2, h * 0.006); c.beginPath(); c.moveTo(x + dx * q * 1.4, y); c.quadraticCurveTo(x + dx * q * 0.6, y + dy * q * 0.6, x, y + dy * q); c.stroke();
+  }
+  // the weave: fine rows and speckle; and a softer middle where feet have been
+  const img = c.getImageData(0, 0, w, h), d = img.data;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, k = 1 + (r() - 0.5) * 0.16 + ((x + (y & 1)) % 3 === 0 ? -0.05 : 0.02); d[i] *= k; d[i + 1] *= k; d[i + 2] *= k; }
+  c.putImageData(img, 0, 0);
+  const wear = c.createRadialGradient(cx, cy, 0, cx, cy, w * 0.45); wear.addColorStop(0, 'rgba(255,240,220,0.06)'); wear.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = wear; c.fillRect(0, 0, w, h);
 }
+
 // The MEMBERSHIP stand's: claret, the word in gilt, a member's card drawn large, a gilt rule.
 function join(c, x, y, w, h) {
   c.fillStyle = '#5e1c22'; c.fillRect(x, y, w, h);
@@ -126,20 +114,48 @@ feature({
     const R = radial(0, 1.2), add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
     const halos = marks.filter(q => q.kind === 'msHalo').map(m => face(m, m.w, m.h, 0.001));
     if (halos.length) { const o = new THREE.Mesh(mergeAll(halos), new THREE.MeshBasicMaterial({ map: R, color: new THREE.Color(0.32, 0.22, 0.12), ...add })); o.renderOrder = 2; g.add(o); }
-    // -- the posters, one sheet: a column of it each (src/memberfit.js POSTERS by number; the stand's its own)
-    const ps = marks.filter(q => q.kind === 'msPoster');
+    // -- the MEMBERSHIP stand's poster
+    const ps = marks.filter(q => q.kind === 'msPoster' && q.join);
     if (ps.length) {
       const CW = Math.round(256 * S), SH = Math.round(1024 * S), SW = CW * ps.length, geos = [];
       const t = canvasTex(SW, SH, (c) => {
         ps.forEach((m, j) => {
-          const h = Math.min(SH, Math.round(CW * m.h / m.w)), r = rng(101 + j * 37);
-          if (m.join) join(c, j * CW, 0, CW, h); else poster(c, POSTERS[(m.i || 0) % POSTERS.length], j * CW, 0, CW, h, r);
+          const h = Math.min(SH, Math.round(CW * m.h / m.w));
+          join(c, j * CW, 0, CW, h);
           geos.push(face(m, m.w, m.h, 0.001, [j / ps.length, 1 - h / SH, (j + 1) / ps.length, 1]));
         });
       });
       t.flipY = true;
       g.add(new THREE.Mesh(mergeAll(geos), new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.28 })));
     }
+    // -- the rug
+    for (const m of marks.filter(q => q.kind === 'msRug')) {
+      const lx = m.x1 - m.x0, lz = m.z1 - m.z0, long = Math.max(lx, lz), short = Math.min(lx, lz), W = Math.round(1024 * S), H = Math.round(W * short / long);
+      const t = canvasTex(W, H, (c, w, h) => rugSheet(c, w, h, rng(977)));
+      const q = new THREE.PlaneGeometry(long, short); q.rotateX(-Math.PI / 2); if (!m.longX) q.rotateY(Math.PI / 2); q.translate((m.x0 + m.x1) / 2, m.y, (m.z0 + m.z1) / 2);
+      g.add(new THREE.Mesh(q, new THREE.MeshStandardMaterial({ map: t, roughness: 0.97, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.16, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })));
+    }
+    // -- the paintings: real works, the shape of their frames, from the saved collection (and its own copies of the pictures)
+    const hangs = marks.filter(q => q.kind === 'msPoster' && !q.join).sort((a, b) => (a.i || 0) - (b.i || 0));
+    if (hangs.length) fetch('data/collection.json').then(r => r.json()).then(data => {
+      const hung = new Set(((k.museum && k.museum.arts) || []).map(a => a.work && a.work.id));
+      const here = w => !/artic\.edu/.test(imageUrl(w, 843));
+      const pool = (data.works || []).filter(w => w && !w.c && w.k === 'Painting' && w.img && w.iw > 0 && w.ih > 0 && !hung.has(w.id) && here(w)).sort((a, b) => a.id - b.id);
+      const used = new Set();
+      for (const m of hangs) {
+        const want = m.h / m.w, step = 37 + (m.i || 0) * 11;
+        let best = null, bd = 1e9;
+        for (let j = 0; j < pool.length; j++) { const w = pool[(j * step + (m.i || 0) * 101) % pool.length]; if (used.has(w.id)) continue; const d = Math.abs(Math.log((w.ih / w.iw) / want)); if (d < bd - 1e-6) { bd = d; best = w; } if (bd < 0.03 && j > 40) break; }
+        if (!best) break;
+        used.add(best.id);
+        const a = best.ih / best.iw, pw = a > want ? m.h / a : m.w, ph = a > want ? m.h : m.w * a;      // (the whole picture, in the frame's opening: never cropped)
+        const mat = keepTrue(new THREE.MeshBasicMaterial({ color: 0x2a2622 }));      // a work of art: no grade or glow over it (src/finish.js)
+        const onTex = tt => { tt.colorSpace = THREE.SRGBColorSpace; tt.anisotropy = 8; if (mat.map) mat.map.dispose(); mat.map = tt; mat.color.setRGB(0.82, 0.8, 0.76); mat.needsUpdate = true; };
+        if (best.lq) new THREE.TextureLoader().load(best.lq, tt => { if (!mat.map) onTex(tt); });
+        new THREE.TextureLoader().load(imageUrl(best, 843), onTex, undefined, () => {});
+        const o = new THREE.Mesh(face(m, pw, ph, 0.001), mat); o.matrixAutoUpdate = false; o.updateMatrix(); o.userData.work = best; g.add(o);
+      }
+    }).catch(() => { /* no collection: the frames stay dark */ });
     // -- the pools of light under the lamps
     const pools = marks.filter(q => q.kind === 'msPool').map(m => { const q = new THREE.PlaneGeometry(m.r * 2, m.r * 2); q.rotateX(-Math.PI / 2); q.translate(m.x, m.y + 0.002, m.z); const n = q.attributes.position.count, col = new Float32Array(n * 3).fill(m.k == null ? 1 : m.k); q.setAttribute('color', new THREE.BufferAttribute(col, 3)); return q; });
     if (pools.length) { const o = new THREE.Mesh(mergeAll(pools), new THREE.MeshBasicMaterial({ map: R, vertexColors: true, color: new THREE.Color(0.5, 0.38, 0.2), ...add, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); o.renderOrder = 2; g.add(o); }
