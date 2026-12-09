@@ -374,7 +374,7 @@ class Voyage {
     else if (a === 'new') { this._menu(null); this._home(true); }
     else if (a === 'skip') { if (this.phase === 'credits') this._summary(); }
     else if (a === 'skipintro') { if (this.phase === 'intro') this._introEnd(); else if (this.phase === 'ramp') this._famSkip(); }
-    else if (a === 'explore') { this.$('.vsum').hidden = true; this.open = null; this._setPhase('explore'); this._stage('The Moon · Lunar Base'); this.$('[data-v="home"]').hidden = false; this._cap('The Moon is yours.', 4); }      // (FLY HOME is on the screen: docs/ON-SCREEN-WORDS.md W727)
+    else if (a === 'explore') { this.$('.vsum').hidden = true; this.open = null; this._setPhase('explore'); this._stage('The Moon · Lunar Base'); this.$('[data-v="home"]').hidden = false; /* (cut: the owner, 2026-12-09, alerts purged) */ }      // (FLY HOME is on the screen: docs/ON-SCREEN-WORDS.md W727)
   }
   _menu(name) {
     for (const n of ['vlook', 'vpause']) this.$('.' + n).hidden = n !== name;
@@ -648,7 +648,7 @@ class Voyage {
     if (this.delivered) return;
     this.delivered = true; this._setPhase('deliver');
     let delay = 0.4, note = 0;
-    this._cap('Welcome to the Lunar Museum of Art.', 5);
+    // (no welcome line: THE MUSEUM IS OPEN says it. The owner, 2026-12-09: alerts purged)
     const calm = !!this.G.set.reduce;
     for (const q of this.items) {
       if (q.state === 'placed') continue;
@@ -811,7 +811,7 @@ class Voyage {
   // ------------------------------------------------------------- going home --
   _home(fresh) {
     if (this.leaving) return; this.leaving = true;
-    this._cap(fresh ? '' : 'Home, then.', 2);
+    // (no 'Home, then.': the owner, 2026-12-09, alerts purged)
     this._fade(1, false, 0.8);
     setTimeout(() => { this.end(fresh); }, 850);
   }
@@ -850,7 +850,7 @@ class Voyage {
     else {
       // The craft is home below: the silo stands open beside you, and closes over it (src/finale.js hangar.doors).
       try { const h = G.finale && G.finale.hangar; if (h && h.doors) { h.doors.set(1); setTimeout(() => h.doors.close(6), 1200); } } catch (e) { console.warn('silo doors', e); }
-      if (G.features && G.features.kit && G.features.kit.say) G.features.kit.say('Back on Butler Field. Below you, the silo closes.', 0.5, 6);
+      // (no line on landing back on Butler Field: it is seen. The owner, 2026-12-09, alerts purged)
     }
   }
 
@@ -1833,7 +1833,7 @@ class Voyage {
     this._portHum = this.thrust || 0.55;
     // the music swells to the moment the Sun clears the limb
     this.music.wonder(true, { riseAt: Math.max(4, (RISE_AT - this._rise) * (red ? PORT.RISE_RED : PORT.RISE)), reduce: red });
-    if (!this._portSaid && this.G.words) { this._portSaid = true; this.G.words.say('The whole world.', PORT.IN + 0.6, 4.5); this._wordsUntil = this.t + 14; }      // (once a voyage, as the view opens: docs/ON-SCREEN-WORDS.md W792)
+    if (!this._portSaid && this.G.words) { this._portSaid = true; /* (no 'The whole world.': the view says it. The owner, 2026-12-09, alerts purged) */ }      // (once a voyage, as the view opens: docs/ON-SCREEN-WORDS.md W792)
   }
   _portLeave() {
     const s = this.plook; if (!s || s.ph === 'back' || s.ph === 'outback') return;

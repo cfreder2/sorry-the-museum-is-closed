@@ -399,8 +399,9 @@ export function moonVisit({ pair, held, parent, voyage, reduce = () => false, ki
     b.mode = 'talk'; b.t = 0; b.came = true; S.came = true; b.v = 0;
     let dly = 0;
     if (first) { say(SAY.thanks, 0, 2.6); S.said.add('thanks'); dly = 2.4; }
-    if (!id || busyPainting()) { if (!first) say(given.size >= GIFTS.length ? SAY.after : SAY.thanks, 0, 3); b.gift = null; b.talkFor = first ? 3.2 : 2.6; return; }
-    say(id === 'car' ? SAY[toyKind()] : id === 'you' ? SAY.forYou : SAY.gift, dly, 3);
+    if (!id || busyPainting()) { b.gift = null;      // (a thank-you the first time only: the owner, 2026-12-09, alerts purged)
+      b.talkFor = first ? 3.2 : 2.6; return; }
+    // (no line as it starts a gift: the painting is seen. The owner, 2026-12-09, alerts purged)
     b.gift = id; b.talkFor = dly + 2.4;
   }
   function canTalk(b) {
@@ -644,7 +645,7 @@ export function moonVisit({ pair, held, parent, voyage, reduce = () => false, ki
       g.obj.position.set(P0.x * k0 + P1.x * k1 + P2.x * k2, P0.y * k0 + P1.y * k1 + P2.y * k2, P0.z * k0 + P1.z * k1 + P2.z * k2);
       g.obj.quaternion.slerpQuaternions(g.from.q, W.q, u);
       if (g.t > 0.6) easelAway();
-      if (g.t >= T) { hang(g); const w = SAY[GIFT[g.id].done]; if (w) say(w, 0.2, 3.5); }
+      if (g.t >= T) hang(g);      // (no line when it is done: the owner, 2026-12-09, "it shouldn't say 'your home'", and so the rest)
     }
   }
   // a shimmer: the haze of a thought, from the brow to a point (a picture's foot, the toy, the canvas), passing again and
