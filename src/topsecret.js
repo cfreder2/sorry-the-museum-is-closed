@@ -11,14 +11,20 @@
 // scanner's line of light. Each is a handful of small meshes, drawn only while the toy is near it (and only underground).
 // No light is added: the lamp, the screens and the scan line are their own colour.
 //
-// What has been opened is kept between visits ('after-hours.topsecret'); a new game shuts them all again. Open every one and
-// that is a secret ('eyesonly').
+// And behind every one of them, mice: the Director's pets that did not get away. Open it and the glass lifts, and they run
+// out to the toy, thank it and are gone (the owner, 2026-12-09; src/secretmice.js has all of it).
 //
-// For tests: G.topsecret = { list: [{ id, kind, room, x, y, z, open }], open(i) }.
+// What has been opened is kept between visits ('after-hours.topsecret'), and which of them the mice are out of ('freed:'
+// and its id, in the same list); a new game shuts them all again, mice and all. Open every one and that is a secret
+// ('eyesonly'). (Opened in a game from before there were mice in them, the mice are there behind the glass: pull up and
+// press E again to let them out.)
+//
+// For tests: G.topsecret = { list: [{ id, kind, room, x, y, z, open, freed, mice }], open(i), free(i), mice: { freed, total } }.
 
 import * as THREE from 'three';
 import { feature } from './features.js';
 import { clue } from './cluelog.js';      // the Field-trip notebook's clue log
+import { SecretMice } from './secretmice.js';
 
 const KEY = 'after-hours.topsecret';
 const RISE = 2.2;                    // seconds the shutter takes to roll up
@@ -111,7 +117,8 @@ feature({
     const G = k.G, marks = (k.plan.marks || []).filter(m => m.kind === 'topsecret' && SAYS[m.k]);
     let saved = []; try { saved = JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch { saved = []; }
     this.list = []; this.t = 0;
-    if (!marks.length) { G.topsecret = { list: [], open() {} }; return; }
+    if (!marks.length) { G.topsecret = { list: [], open() {}, free() {}, mice: { freed: 0, total: 0 } }; return; }
+    const mice = this.mice = new SecretMice(k); mice.list = this.list; mice.onFreed = r => { r.cam = Math.min(r.cam, 0.8); this._save(); };
     const sTex = shutterTex(), shutterMat = new THREE.MeshStandardMaterial({ map: sTex, roughness: 0.7, metalness: 0.3, emissive: 0xffffff, emissiveMap: sTex, emissiveIntensity: 0.3 });      // (a little light of its own: the base's stores are lit by nothing much)
     const glassMat = new THREE.MeshBasicMaterial({ map: glassTex(), color: 0xcfeeff, transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending });
     const tint = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.035, depthWrite: false });
@@ -138,7 +145,7 @@ feature({
       // the lamp over the shutter
       const lampMat = new THREE.MeshBasicMaterial({ color: 0xff3a2e }), lamp = new THREE.Mesh(lampGeo, lampMat); lamp.position.set(0, 2.3, 0.07); g.add(lamp);
       const lb = new THREE.Mesh(lampBase, darkMat); lb.position.set(0, 2.285, 0.07); g.add(lb);
-      const r = { id, kind: m.k, room: m.room, x: m.x, y: m.y, z: m.z, fx: m.fx, fz: m.fz, w, y0, y1, g, shutter, lampMat, open: saved.includes(id), k: 0, cam: 0 };
+      const r = { id, kind: m.k, room: m.room, x: m.x, y: m.y, z: m.z, fx: m.fx, fz: m.fz, w, y0, y1, g, shutter, lampMat, glass, tint: tg, open: saved.includes(id), freed: saved.includes('freed:' + id), k: 0, cam: 0 };
       r.k = r.open ? 1 : 0;
       if (m.k === 'monitors') { const s = new THREE.Mesh(new THREE.PlaneGeometry(1.72, 1.1), new THREE.MeshBasicMaterial({ map: screensTex(pickNames) })); s.position.set(0, 1.41, -(0.95 - 0.205)); g.add(s); }
       if (m.k === 'scanner') { const s = r.sweep = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.76), new THREE.MeshBasicMaterial({ map: sweepTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.position.set(0, 0.99, -(0.95 - 0.4)); s.renderOrder = 6; g.add(s); }
@@ -146,12 +153,17 @@ feature({
       const R = k.plan.byId && k.plan.byId[m.room];
       if (R) { const tx = m.fx > 0.5 ? R.x1 - m.x : m.fx < -0.5 ? m.x - R.x0 : 1e9, tz = m.fz > 0.5 ? R.z1 - m.z : m.fz < -0.5 ? m.z - R.z0 : 1e9; r.space = Math.min(tx, tz); }
       this._shutter(r);
+      g.updateMatrix(); mice.add(r, this.list.length + [...id].reduce((a, c) => a + c.charCodeAt(0), 0));      // (its mice, shut in behind the glass)
       this.list.push(r);
     }
     const me = this;
-    G.topsecret = { get list() { return me.list.map(r => ({ id: r.id, kind: r.kind, room: r.room, x: r.x, y: r.y, z: r.z, fx: r.fx, fz: r.fz, open: r.open })); }, open: i => { const r = me.list[i]; if (r) me._open(r, k); } };
+    G.topsecret = {
+      get list() { return me.list.map(r => ({ id: r.id, kind: r.kind, room: r.room, x: r.x, y: r.y, z: r.z, fx: r.fx, fz: r.fz, open: r.open, freed: !!r.freed, mice: (r.mice || []).length, busy: !!r.res })); },
+      open: i => { const r = me.list[i]; if (r) me._open(r, k); }, free: i => { const r = me.list[i]; if (r && mice.caged(r)) me._free(r, k); },
+      get mice() { return { freed: mice.count(true), total: mice.count(false) }; },
+    };
     // compile what is new here now, not on the frame it is first seen
-    if (G.warm) { for (const r of this.list) r.g.visible = true; const hide = () => { for (const r of this.list) r.g.visible = false; }; const p = G.warm(k.group); if (p && p.then) p.then(hide, hide); else hide(); }
+    if (G.warm) { for (const r of this.list) r.g.visible = true; mice.warm(true); const hide = () => { for (const r of this.list) r.g.visible = false; mice.warm(false); }; const p = G.warm(k.group); if (p && p.then) p.then(hide, hide); else hide(); }
   },
   // the shutter's foot at r.k (0 shut, 1 rolled up), its texture going up with it
   _shutter(r) {
@@ -160,14 +172,16 @@ feature({
     U.array.set([0, 0, 1, 0, 1, v, 0, v]); U.needsUpdate = true;
     r.shutter.visible = r.k < 0.999;
   },
-  active(k) { return !!(this.list && this.list.length) && k.pos.y < -6; },
+  active(k) { return !!(this.list && this.list.length) && (k.pos.y < -6 || this.mice.shown); },      // (and a frame more, to put the mice away)
   update(dt, k) {
     this.t += dt;
-    const p = k.pos, calm = !!(k.G.set && k.G.set.reduce);
+    const p = k.pos, G = k.G, calm = !!(G.set && G.set.reduce);
+    // the mice wait while something else has the toy: a scene, a look, a robot's grip, a ride
+    const busy = G.state !== 'play' || !!G.held || !!G.cutscene || !!G.cineEye || !!G.study || !!G.ride;
     for (const r of this.list) {
       const near = Math.abs(p.y - r.y) < 3 && Math.hypot(p.x - r.x, p.z - r.z) < SEE;
       if (r.g.visible !== near) r.g.visible = near;
-      if (!near) continue;
+      if (!near) { if (r.res) this.mice.finish(r); continue; }      // (gone off while they were coming out: they got away, unseen)
       if (r.open && r.k < 1) {
         r.k = Math.min(1, r.k + dt / RISE); this._shutter(r);
         if (r.k >= 1) this._opened(r, k);
@@ -176,19 +190,28 @@ feature({
       const q = r.open && r.k >= 1 ? 0 : 0.5 + 0.5 * Math.sin(this.t * (r.open ? 14 : 3.2) * (calm ? 0.4 : 1));
       if (r.open && r.k >= 1) r.lampMat.color.setRGB(0.3, 1.1, 0.45); else if (r.open) r.lampMat.color.setRGB(1.4 * (0.4 + 0.6 * q), 0.8 * (0.4 + 0.6 * q), 0.1); else r.lampMat.color.setRGB(0.35 + 0.9 * q, 0.06, 0.04);
       if (r.sweep) { r.sweep.visible = r.k > 0.6; r.sweep.position.x = Math.sin(this.t * (calm ? 0.35 : 0.7)) * 0.72; }
+      this.mice.tick(r, dt, k, busy);
+      // (the camera stands back for the mice as well, while the toy stays where it was when it opened it)
+      if (r.res && r.cam > 0 && r.camAt && Math.hypot(p.x - r.camAt.x, p.z - r.camAt.z) > 1.2) r.cam = 0;
       // while it rolls up, the camera stands back to see it all (where the room leaves space for that)
       if (r.cam > 0) {
         r.cam -= dt;
         const back = Math.min(3.4, (r.space || 0) - 0.6);
-        if (back > 2.2) k.camClose = { at: { x: r.x + r.fx * back, y: r.y + 1.45, z: r.z + r.fz * back }, look: { x: r.x - r.fx * 0.4, y: r.y + 1.05, z: r.z - r.fz * 0.4 } };
+        if (back > 2.2 && r.res && r.res.t > 0.9) {
+          // the mice out: lower, looking down at the floor between the toy and the alcove, where they are
+          const ahead = Math.max(0.4, Math.min(2.6, (p.x - r.x) * r.fx + (p.z - r.z) * r.fz)), b2 = Math.min((r.space || 0) - 0.6, ahead + 1.7);
+          if (b2 > 2.2) k.camClose = { at: { x: r.x + r.fx * b2, y: r.y + 1.2, z: r.z + r.fz * b2 }, look: { x: r.x + r.fx * ahead * 0.45, y: r.y + 0.2, z: r.z + r.fz * ahead * 0.45 } };
+        } else if (back > 2.2) k.camClose = { at: { x: r.x + r.fx * back, y: r.y + 1.45, z: r.z + r.fz * back }, look: { x: r.x - r.fx * 0.4, y: r.y + 1.05, z: r.z - r.fz * 0.4 } };
       }
     }
+    this.mice.draw(dt, k);
   },
-  // The one the toy has pulled up in front of: shut, near, on its level, the toy facing more or less at it.
+  // The one the toy has pulled up in front of: shut (or open with its mice still shut in behind the glass), near, on its
+  // level, the toy facing more or less at it.
   _facing(v) {
     if (!v) return null; const p = v.pos; let at = null, best = 2.6;
     for (const r of this.list || []) {
-      if (r.open || Math.abs(p.y - r.y) > 1.3) continue;
+      if ((r.open && !this.mice.caged(r)) || Math.abs(p.y - r.y) > 1.3) continue;
       const dx = p.x - r.x, dz = p.z - r.z, ahead = dx * r.fx + dz * r.fz, side = Math.abs(dx * r.fz - dz * r.fx);
       if (ahead > 0.1 && ahead < best && side < 1.15) { at = r; best = ahead; }
     }
@@ -196,11 +219,12 @@ feature({
   },
   near(v, k) {
     const r = this._facing(v); if (!r) return null;
+    if (r.open) return { verb: 'OPEN', card: ['TOP SECRET', 'Mice behind the glass.', 'let them out'], act: () => this._free(r, k) };
     return { verb: 'OPEN', card: ['TOP SECRET', 'Eyes only', 'open it'], act: () => this._open(r, k) };
   },
   _open(r, k) {
     if (r.open) return;
-    r.open = true; r.cam = RISE + 1.6; this._save();
+    r.open = true; r.cam = RISE + 1.6; r.camAt = { x: k.pos.x, z: k.pos.z }; this._save();
     if (SAYS[r.kind]) clue('plate:' + r.kind, 'plate', 'TOP SECRET', SAYS[r.kind].join('\n') + '\n— D.', r.room || r);
     const s = k.synth;
     if (s) {
@@ -215,16 +239,22 @@ feature({
     if (k.synth) { k.synth.note(60, 0.35, { type: 'square', vol: 0.04 }); k.synth.noise(0.12, { vol: 0.05, lp: 400 }); }
     k.say(`“${SAYS[r.kind].join(' ')}”  — D.`, 0.2, 4);
     if (this.list.every(q => q.open) && k.find('eyesonly')) k.callout('EYES ONLY');
+    this._free(r, k);
   },
-  _save() { try { localStorage.setItem(KEY, JSON.stringify(this.list.filter(r => r.open).map(r => r.id))); } catch { /* fine */ } },
+  // The glass lifts and the mice come out: the camera stays stood back for them (as long as the toy stays put).
+  _free(r, k) {
+    if (r.freed || r.res || !r.mice || !r.mice.length) return;
+    this.mice.free(r, k); r.cam = Math.max(r.cam, 8); r.camAt = r.camAt || { x: k.pos.x, z: k.pos.z };
+  },
+  _save() { try { localStorage.setItem(KEY, JSON.stringify([...this.list.filter(r => r.open).map(r => r.id), ...this.list.filter(r => r.freed).map(r => 'freed:' + r.id)])); } catch { /* fine */ } },
   spots() {
     const out = (this.list || []).map(r => ({ kind: 'thing', id: 'topsecret-' + r.id, name: `TOP SECRET (${r.kind})`, x: r.x + r.fx * 1.2, y: r.y, z: r.z + r.fz * 1.2 }));
     if (out.length) out.push({ kind: 'secret', id: 'eyesonly', name: 'Eyes only (open every TOP SECRET shutter)', x: out[0].x, y: out[0].y, z: out[0].z });
     return out;
   },
-  reset() { for (const r of this.list || []) r.cam = 0; },
+  reset() { for (const r of this.list || []) { r.cam = 0; if (r.res) this.mice.finish(r); } },      // (a new night, mid-way through: they got away)
   fresh() {
     try { localStorage.removeItem(KEY); } catch { /* fine */ }
-    for (const r of this.list || []) { r.open = false; r.k = 0; r.cam = 0; this._shutter(r); }
+    for (const r of this.list || []) { r.open = false; r.freed = false; r.k = 0; r.cam = 0; this._shutter(r); if (this.mice) this.mice.cage(r); }
   },
 });
