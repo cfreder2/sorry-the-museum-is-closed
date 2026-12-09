@@ -24,8 +24,17 @@ export const RAIL_H = 0.14;         // a rail's height over the deck
 export const RAIL_W = 0.05;         // and its thickness
 export const DECK = 0.04;           // the deck's thickness
 export const DS = 0.05;             // metres between samples
+export const LOOP_R = 2.0;          // the loop's radius: 4 m high, in a room 4.7 m high
+export const BOOST = 15.5;          // what the boosters on the stands and before the pretzel throw the toy on at (m/s)
+export const BOOST_LOOP = 11.5;     // and the one before the loop
+// Where the deck is at the floor, a stretch of it has no rail on one side: a way on (and off) from the floor. side: 1 the
+// right of the way round (b), -1 its left; s0, s1 metres from the start (s0 < 0: before it, round the end of the lap).
 
 const smooth = u => u * u * (3 - 2 * u);
+// A climb that steepens quickly and then comes over its top gently: its slope rises to its steepest a quarter of the way up
+// and falls away evenly to level at the top. (The crest is where a toy going fast leaves the track: over a smoothstep's
+// top it did at 12 m/s. Over this one it stays down to 13.5.)
+const climb = u => (u < 0.25 ? 4 * u * u : 0.25 + (8 / 3) * (u - u * u / 2 - 0.21875));
 const fwd = a => [Math.sin(a), 0, Math.cos(a)];
 const left = a => [Math.cos(a), 0, -Math.sin(a)];      // (heading a: forward is (sin a, cos a), and a turn to the left raises a)
 
@@ -40,7 +49,7 @@ export function buildCourse() {
   const straight = (L, o = {}) => {
     const y0 = y, y1 = o.y1 ?? y, f = fwd(psi), n = Math.max(1, Math.round(L / DS));
     for (let i = 1; i <= n; i++) {
-      const u = i / n, k = o.prof === 'kick' ? u * u : o.prof === 'land' ? 1 - (1 - u) * (1 - u) : o.prof === 'line' ? u : smooth(u);
+      const u = i / n, k = o.prof === 'kick' ? u * u : o.prof === 'land' ? 1 - (1 - u) * (1 - u) : o.prof === 'line' ? u : o.prof === 'climb' ? climb(u) : smooth(u);
       add([x + f[0] * L * u, y0 + (y1 - y0) * k, z + f[2] * L * u], o);
     }
     x += f[0] * L; z += f[2] * L; y = y1;
@@ -79,33 +88,36 @@ export function buildCourse() {
   };
 
   // ---- down the west side, heading south (+z)
+  // (Each booster says how fast it throws the toy on. The loop's is the least: what it takes to get round is that and the
+  // motor, flat out, all the way up; at half throttle, or braking, it comes off. See BOOST_LOOP.)
+  const booster = (back, v) => marks.boosters.push({ i: pts.length - back, v });
   add([x, y, z], {});
   straight(0.7); mark('gate'); straight(0.5);
-  straight(1.4, { tag: 'boost' }); marks.boosters.push(pts.length - 14);
+  straight(1.4, { tag: 'boost' }); booster(14, BOOST_LOOP);
   straight(2.1);
-  mark('loopIn'); loop(1.7, 0.9); mark('loopOut');
+  mark('loopIn'); loop(LOOP_R, 1.05); mark('loopOut');
   straight(3.0);
-  straight(7.0, { y1: 1.3 });                                                   // up onto the stands
-  straight(0.6); straight(0.9, { tag: 'boost' }); marks.boosters.push(pts.length - 9);
+  straight(8.0, { y1: 1.3, prof: 'climb' });                                      // up onto the stands
+  straight(0.6); straight(0.9, { tag: 'boost' }); booster(9, BOOST);
   // (The lips are low, 12 and 8 cm over the run up: a booster has just fired the toy on at 15 m/s, and off a steeper one it
   // flew clean over its landing. From 11 to 15.5 m/s it comes down on the landing or just past it.)
   mark('boxKick'); straight(1.5, { y1: 1.42, prof: 'kick', tag: 'kick' });
   mark('boxGap'); straight(3.4, { y1: 1.4, gap: true, prof: 'line', tag: 'gap' }); mark('boxLand');
   straight(3.6, { y1: 1.2, prof: 'land', tag: 'land' });
-  straight(4.6);
+  straight(3.6);
   // ---- the south end: a raised corner, banked hard over
-  mark('south'); arc(4.8, Math.PI, { bank: 0.62, lift: 0.25, hold: 2.2, tag: 'bank' });
+  mark('south'); arc(4.8, Math.PI, { bank: 0.85, lift: 0.25, hold: 2.2, tag: 'bank' });
   // ---- up the east side, heading north (-z)
-  straight(1.6);
+  straight(0.4); straight(1.2, { tag: 'boost' }); booster(12, BOOST);              // (and one before the glass: out of the south corner the toy is at its own speed, short of the jump)
   mark('glassKick'); straight(1.4, { y1: 1.28, prof: 'kick', tag: 'kick' });
   mark('glassGap'); straight(3.2, { y1: 1.25, gap: true, prof: 'line', tag: 'gap' }); mark('glassLand');
   straight(3.4, { y1: 1.0, prof: 'land', tag: 'land' });
-  straight(1.2, { tag: 'boost' }); marks.boosters.push(pts.length - 12);
+  straight(1.2, { tag: 'boost' }); booster(12, BOOST);
   mark('pretzel'); roll(5.2, 0.6, 1); roll(5.2, 0.6, -1); mark('pretzelOut');
   mark('skullIn'); straight(3.4, { tag: 'skull' }); mark('skullOut');
   straight(4.7, { y1: 0.06 });                                                  // down to the floor
   // ---- the north end: low, banked, round to the gate
-  mark('north'); arc(5.25, Math.PI, { bank: 0.42, lift: 0.24, hold: 1.4, tag: 'bank' });
+  mark('north'); arc(5.325, Math.PI, { bank: 0.42, lift: 0.24, hold: 1.4, tag: 'bank' });
   pts.pop();                                                                    // (the last point is the first: a closed circuit)
 
   // tangents (one-sided at the ends of the track, either side of a jump), the deck's up (a piece's own, or the world's
@@ -133,6 +145,17 @@ export function buildCourse() {
   S[N] = S[N - 1] + Math.hypot(at(0, 0) - at(N - 1, 0), at(0, 1) - at(N - 1, 1), at(0, 2) - at(N - 1, 2));
   const sOf = i => S[i];
   for (const k of Object.keys(marks)) if (typeof marks[k] === 'number') marks[k] = { i: marks[k], s: sOf(marks[k]) };
-  marks.boosters = marks.boosters.map(i => ({ i, s: sOf(i) }));
-  return { n: N, p: P, t: T, nrm: U, b: B, s: S, len: S[N], gap, tag, marks };
+  marks.boosters = marks.boosters.map(q => ({ i: q.i, s: sOf(q.i), v: q.v }));
+  // the ways on: by the start gate on its right (the doorways' side), after the loop on its left (the middle of the room),
+  // and at the foot of the way down from the skull, on its left
+  const L = S[N], open = marks.openings = [
+    { s0: -0.6, s1: marks.boosters[0].s - 0.4, side: 1 },      // (through the gate, short of the first booster's housing)
+    { s0: marks.loopOut.s + 0.4, s1: marks.loopOut.s + 2.6, side: -1 },
+    { s0: marks.north.s - 0.85, s1: marks.north.s + 0.6, side: -1 },
+  ];
+  const railR = new Uint8Array(N).fill(1), railL = new Uint8Array(N).fill(1);
+  for (let i = 0; i < N; i++) for (const o of open) { const s = S[i], inside = (s >= o.s0 && s <= o.s1) || (s - L >= o.s0 && s - L <= o.s1); if (inside) (o.side > 0 ? railR : railL)[i] = 0; }
+  // the laps: a lap is the gate to the gate by way of each of these in turn
+  marks.checks = [marks.loopOut, marks.south, marks.pretzelOut, marks.north];
+  return { n: N, p: P, t: T, nrm: U, b: B, s: S, len: L, gap, tag, marks, railR, railL };
 }

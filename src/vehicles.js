@@ -483,17 +483,10 @@ export class Car {
     if (t) { const sx = Math.sin(t.yaw), sz = Math.cos(t.yaw), H = this._hitch(this._hv3 || (this._hv3 = new THREE.Vector3())); for (const s of [0.2, 0.42]) out.push({ x: H.x - sx * s, y: t.y, z: H.z - sz * s, vx: sx * t.v, vz: sz * t.v, r: t.width + 0.02 }); }
   }
 
-  update(dt, inp) {
-    const GRAVITY = this.gravity;          // (everything below falls at this toy's own gravity)
-    this.launched = 0; this.landed = null; this.bump = 0;
-    this.clock = (this.clock || 0) + dt;
-    if (this.rail) return this._loop(dt, inp);
-    const S = this.spec, TOP = 12 * S.top * (this.gentle ? 0.72 : 1), REV = 4.5;
-    const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
-    const rx = -fz, rz = fx;
-    let vf = this.vel.x * fx + this.vel.z * fz;
-    let vl = this.vel.x * rx + this.vel.z * rz;
-    this._vf0 = vf;              // speed before the motor has its say (wheels spin on a wet floor)
+  // ---- the car's own feel, for anything that drives it on a surface of its own (the orange track, src/toytrack.js): the same
+  // hands, motor, brakes and steering as on the floor.
+  // The hands on the controls: the steering eased, the throttle (and the gentle car's power, coming on over 0.6 s). Returns the throttle.
+  hands(inp, dt) {
     const th = inp.throttle;
     this.throttle = th;
     // (The gentle car eases into a turn over about a quarter of a second, so a tap is a nudge, and comes straight back
@@ -505,14 +498,44 @@ export class Car {
     // until the car points the right way lets go a third of a second late: at 120 degrees a second that is a 40 degree
     // overshoot, and the press that answers it overshoots back (a zigzag down every corridor); at 70 it is not. At a
     // crawl it turns as tightly as ever, and flat out it still gets round the same corner the quick car does flat out.
+    this.power = !this.gentle ? th : th > 0 ? Math.min(th, (this.power || 0) + dt / 0.6) : 0;
+    return th;
+  }
+  // The motor and the brakes on vf, the speed along the way it points (m/s), and what holds it back. Part throttle is a lower
+  // top speed, not just a slower run up to the same one. `free`: faster than that top speed, the motor lets it run on rather
+  // than holding it back (on the orange track a booster throws it on faster than it can drive, src/toytrack.js).
+  motor(vf, th, dt, free = false) {
+    const S = this.spec, TOP = 12 * S.top * (this.gentle ? 0.72 : 1), REV = 4.5;
+    if (th > 0) { const k = 1 - Math.max(0, vf) / (TOP * (0.22 + 0.78 * th)); vf += (vf < 0 ? th : this.power) * 13 * S.accel * (free ? Math.max(0, k) : k) * dt * (vf < 0 ? 2.2 : 1); }
+    else if (th < 0) vf += th * (vf > 0.4 ? 20 : 9 * (1 - Math.max(0, -vf) / REV)) * dt;
+    vf -= vf * 0.24 * dt + Math.sign(vf) * Math.min(Math.abs(vf), 0.4 * dt);     // tops out near 9.5 m/s
+    return vf;
+  }
+  // How fast it turns (radians a second; positive, to the right) at speed vf, the tyres biting `bite` (-1 to 1).
+  turnRate(vf, bite) {
     const gentle = !!this.gentle;
-    this.power = !gentle ? th : th > 0 ? Math.min(th, (this.power || 0) + dt / 0.6) : 0;
+    const rate = this.steer * bite * 3.6 * this.spec.steer / (1 + Math.abs(vf) / (gentle ? 4 : 13));
+    // (the owner, 2026-12-06: players still found it turned too fast. It did, at a crawl: about 150 degrees a second at
+    // walking pace, where the speed rule above lets it turn hardest. The gentle car never turns faster than GENTLE_TURN.)
+    return gentle ? Math.max(-GENTLE_TURN, Math.min(GENTLE_TURN, rate)) : rate;
+  }
+
+  update(dt, inp) {
+    const GRAVITY = this.gravity;          // (everything below falls at this toy's own gravity)
+    this.launched = 0; this.landed = null; this.bump = 0;
+    this.clock = (this.clock || 0) + dt;
+    if (this.rail) return this._loop(dt, inp);
+    if (this.deckCatch && this.deckCatch(this, dt, inp)) return;      // (driven onto the orange track, or come down on it: src/toytrack.js drives it from here)
+    const S = this.spec;
+    const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+    const rx = -fz, rz = fx;
+    let vf = this.vel.x * fx + this.vel.z * fz;
+    let vl = this.vel.x * rx + this.vel.z * rz;
+    this._vf0 = vf;              // speed before the motor has its say (wheels spin on a wet floor)
+    const th = this.hands(inp, dt);
     let rate = 0;
     if (!this.air) {
-      // Part throttle is a lower top speed, not just a slower run up to the same one.
-      if (th > 0) vf += (vf < 0 ? th : this.power) * 13 * S.accel * (1 - Math.max(0, vf) / (TOP * (0.22 + 0.78 * th))) * dt * (vf < 0 ? 2.2 : 1);
-      else if (th < 0) vf += th * (vf > 0.4 ? 20 : 9 * (1 - Math.max(0, -vf) / REV)) * dt;
-      vf -= vf * 0.24 * dt + Math.sign(vf) * Math.min(Math.abs(vf), 0.4 * dt);     // tops out near 9.5 m/s
+      vf = this.motor(vf, th, dt);
       // Marble is slippery; a gallery's wood floor is not; a mopped floor is something else.
       const room = roomAt(this.plan, this.pos.x, this.pos.z, this.pos.y);
       this.out = this._proud(room);
@@ -533,10 +556,7 @@ export class Car {
       // (A sheet may say how crusted it is at a spot, 0 glassy to 1 snowed over: crust(x, z). The harbour's does: src/icefield.js.)
       const crust = !icy ? 0 : typeof sheet.crust === 'function' ? sheet.crust(this.pos.x, this.pos.z) : sheet.crust ? 0.85 : 0;
       if (icy) { const ice = Math.max(S.ice || 0, crust); grip = 0.15 + ice * 2.4 * S.grip; bite *= 0.8 + 0.2 * ice; vf -= (vf - this._vf0) * 0.8 * (1 - ice * 0.85); }
-      rate = this.steer * bite * 3.6 * S.steer / (1 + Math.abs(vf) / (gentle ? 4 : 13));
-      // (the owner, 2026-12-06: players still found it turned too fast. It did, at a crawl: about 150 degrees a second at
-      // walking pace, where the speed rule above lets it turn hardest. The gentle car never turns faster than GENTLE_TURN.)
-      if (gentle) rate = Math.max(-GENTLE_TURN, Math.min(GENTLE_TURN, rate));
+      rate = this.turnRate(vf, bite);
       this.yaw -= rate * dt;
       this.slip = Math.abs(vl);
       const nfx = Math.sin(this.yaw), nfz = Math.cos(this.yaw);

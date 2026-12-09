@@ -685,7 +685,7 @@ function hasGame() { return G.museum && (G.museum.seenIds.size > 0 || G.museum.v
 let lastSave = 0;
 function keep() {
   const v = G.vehicle;
-  if (G.racing || G.state !== 'play' || G.t - lastSave < 3 || v.air || v.rail || G.held) return;
+  if (G.racing || G.state !== 'play' || G.t - lastSave < 3 || v.air || v.rail || G.held || G.ride) return;
   lastSave = G.t;
   try { localStorage.setItem(SAVE, JSON.stringify({ x: +v.pos.x.toFixed(2), y: +v.pos.y.toFixed(2), z: +v.pos.z.toFixed(2), yaw: +v.yaw.toFixed(3), toy: v.kind, plan: G.plan.made, perched: [...G.perched] })); } catch { /* fine */ }
 }
@@ -1072,7 +1072,12 @@ function chase(dt, snap) {
   const v = G.vehicle, drone = v.kind === 'drone';
   if (snap) { G.look.yaw = G.look.pitch = 0; input.look(0); } else if (G.state === 'play') freeLook(dt, v);
   G.camYaw += angDiff(v.yaw, G.camYaw) * (snap ? 1 : Math.min(1, dt * (drone ? 6 : 4.2)));
-  if (G.view === 'fpv') {
+  const DC = !drone && v.deckCam;      // (on the orange track: the way the toy points and its up, eased, src/toytrack.js _camAim)
+  if (G.view === 'fpv' && DC) {
+    camera.position.set(v.pos.x + DC.f.x * 0.25 + DC.u.x * 0.17, v.pos.y + DC.f.y * 0.25 + DC.u.y * 0.17, v.pos.z + DC.f.z * 0.25 + DC.u.z * 0.17);
+    camLook.set(v.pos.x + DC.f.x * 3 + DC.u.x * 0.3, v.pos.y + DC.f.y * 3 + DC.u.y * 0.3, v.pos.z + DC.f.z * 3 + DC.u.z * 0.3);
+    camera.up.copy(DC.u); camera.lookAt(camLook);
+  } else if (G.view === 'fpv') {
     // A car on a slope looks along it (its tilt, nose down positive): looking level from a steep ramp or the scavengers' duct
     // slides, the view went straight through the floor or the duct's lining and out under the building. In the air it stays level.
     const tl = drone || v.air || v.rail ? 0 : Math.max(-0.9, Math.min(0.9, v.tilt || 0)), ct = Math.cos(tl), st = Math.sin(tl);
@@ -1093,7 +1098,15 @@ function chase(dt, snap) {
     const ay = v.yaw + G.look.yaw;
     tmp.set(v.pos.x + Math.sin(ay) * 2.2, v.pos.y + (drone ? P.dl : P.l) - 0.9 * Math.sin(G.look.pitch), v.pos.z + Math.cos(ay) * 2.2);
     let rate = 10;
-    if (v.rail) {
+    if (DC) {
+      // On the orange track: behind along the way it points and up by its up, so round the loop the room turns about it.
+      // (G.camYaw kept with it, so that off the track the camera carries on from where it is.)
+      const f = DC.f, u = DC.u;
+      want.set(v.pos.x - f.x * dist + u.x * up, v.pos.y - f.y * dist + u.y * up, v.pos.z - f.z * dist + u.z * up);
+      const l = drone ? P.dl : P.l; tmp.set(v.pos.x + f.x * 2.2 + u.x * l, v.pos.y + f.y * 2.2 + u.y * l, v.pos.z + f.z * 2.2 + u.z * l);
+      if (Math.hypot(f.x, f.z) > 0.3) G.camYaw = Math.atan2(f.x, f.z);
+      rate = 12;
+    } else if (v.rail) {
       // On the loop: stand back and to one side, and watch it go round.
       const L = v.rail.L;
       want.set(L.x - v.rail.way * (L.r + 2.5), L.r * 1.05, L.z - 2.4);
@@ -1121,7 +1134,7 @@ function chase(dt, snap) {
     // stops at the first wall in the way. (Just being inside some room is not enough: that lets it sit in the room
     // next door, or out in the street, looking in through the wall.)
     {
-      camFrom.set(v.pos.x, v.pos.y + 0.22, v.pos.z);
+      if (DC) camFrom.set(v.pos.x + DC.u.x * 0.22, v.pos.y + DC.u.y * 0.22, v.pos.z + DC.u.z * 0.22); else camFrom.set(v.pos.x, v.pos.y + 0.22, v.pos.z);
       const D = camFrom.distanceTo(want), n = Math.max(1, Math.ceil(D / 0.1)); let good = 0;
       const solid = camSolids(camFrom, want, v.pos);      // (and the solid things confine() leaves out for it: a plinth, a planter, the front of a building seen from outside)
       // Tall furniture stops it too, as a wall does (shelving, cases, booths, the snow wave on the roof: anything in
@@ -1129,7 +1142,7 @@ function chase(dt, snap) {
       // from those near the line it walks out along.
       camObs.length = 0;
       { const P = 0.12, x0 = Math.min(camFrom.x, want.x) - P, x1 = Math.max(camFrom.x, want.x) + P, z0 = Math.min(camFrom.z, want.z) - P, z1 = Math.max(camFrom.z, want.z) + P, y0 = Math.min(camFrom.y, want.y) - P, y1 = Math.max(camFrom.y, want.y) + P;
-        for (const o of G.plan.obstacles) if (o.y1 - o.y0 > 0.6 && o.x1 > x0 && o.x0 < x1 && o.z1 > z0 && o.z0 < z1 && o.y1 > y0 && o.y0 < y1 && !(o.gate && o.gate.off)) camObs.push(o); }
+        for (const o of G.plan.obstacles) if (o.y1 - o.y0 > 0.6 && o.x1 > x0 && o.x0 < x1 && o.z1 > z0 && o.z0 < z1 && o.y1 > y0 && o.y0 < y1 && !(o.gate && o.gate.off) && !(DC && o.toytrack)) camObs.push(o); }
       const inObs = p => { for (const o of camObs) if (p.x > o.x0 - 0.1 && p.x < o.x1 + 0.1 && p.z > o.z0 - 0.1 && p.z < o.z1 + 0.1 && p.y > o.y0 - 0.05 && p.y < o.y1 + 0.1) return true; return false; };
       for (let i = 1; i <= n; i++) {
         camTry.lerpVectors(camFrom, want, i / n); camHit.copy(camTry);
@@ -1162,11 +1175,11 @@ function chase(dt, snap) {
     // ...and where it actually is, on its way there, as well as where it is going: it must not cut the corner through a crest.
     if (out && !hard) { const gy = groundRound(camera.position, 0.4, lifted ? v.pos.y + 0.05 : Math.max(camera.position.y, v.pos.y) + 0.3); if (camera.position.y < gy + 0.22) camera.position.y = gy + 0.22; }
     camLook.lerp(tmp, snap || cut ? 1 : 1 - Math.exp(-dt * 14));
-    camera.up.set(0, 1, 0);
+    if (DC && !cc) camera.up.copy(DC.u); else camera.up.set(0, 1, 0);
     camera.lookAt(camLook);
   }
   const ccFov = G.features && G.features.kit.camClose && G.features.kit.camClose.fov;      // (a feature standing the camera somewhere can narrow it too)
-  const fov = ccFov || (G.view === 'fpv' ? 84 : (CAMS[G.cam] || CAMS.high).fov) + (set.reduce ? 0 : Math.min(14, Math.abs(v.speed) * 1.1)) + (G.view === 'fpv' ? 0 : 6 * (G.camPull || 0));
+  const fov = ccFov || (G.view === 'fpv' ? 84 : (CAMS[G.cam] || CAMS.high).fov) + (set.reduce ? 0 : Math.min(14, Math.abs(v.speed) * 1.1)) + (G.view === 'fpv' ? 0 : 6 * (G.camPull || 0)) + (set.reduce || !v.deckCam ? 0 : 12 * (v.deckCam.kick || 0));      // (a booster on the orange track kicks the view wide: src/toytrack.js)
   camera.fov += (fov - camera.fov) * (snap ? 1 : Math.min(1, dt * 5));
   camera.updateProjectionMatrix();
 }
@@ -1591,7 +1604,7 @@ function hud() {
 // car held nose-first against something for most of a second backs itself out and turns away.
 const _probe = { x: 0, y: 0, z: 0 }, _push = { x: 0, y: 0, z: 0 }, help = { stuck: 0, back: 0, turn: 1 };
 function steerHelp(v, inp, dt) {
-  if (v.air || v.rail) { help.stuck = 0; return; }
+  if (v.air || v.rail || G.ride) { help.stuck = 0; return; }
   // Not on a flight of stairs, a ramp or anything else that slopes, nor at the foot or head of one:
   // the steps and the rails either side are not walls to be steered away from or backed out of.
   {
