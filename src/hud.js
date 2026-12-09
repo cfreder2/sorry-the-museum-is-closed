@@ -36,7 +36,7 @@ export class LoopHud {
 #loop > span.tw.pulse { animation: twPulse .9s ease-out 2; }      /* (not grown, as the others are: it is the widest thing in the corner) */
 #loop > span.tw.pulse b { color: #f2fff4; }
 @keyframes twPulse { 0%, 100% { text-shadow: 0 1px 3px #000; } 30% { text-shadow: 0 0 12px rgba(140,255,170,.95), 0 1px 6px #000; } }
-.tw20 { display: grid; grid-template-columns: repeat(20, 12px); gap: 2px; color: #7dffa0; filter: drop-shadow(0 0 1.5px rgba(0,0,0,.95)); }
+.tw20 { display: grid; grid-auto-flow: column; grid-auto-columns: 12px; gap: 2px; color: #7dffa0; filter: drop-shadow(0 0 1.5px rgba(0,0,0,.95)); }
 .tw20 .gl { width: 12px; height: 12px; display: block; }
 .tw20 .gl.e { opacity: .38; }
 .tw20 .gl.flare { animation: glFlare 1.1s ease-out; }
@@ -49,7 +49,7 @@ export class LoopHud {
 .reduce #loop > span.pulse, .reduce .tw20.full, .reduce .tw20 .gl.flare { animation: none; }
 .reduce #map.clue { animation: none; box-shadow: 0 2px 14px rgba(0,0,0,.6), 0 0 0 4px rgba(157,255,176,.7); }
 .bigtext #loop { font-size: 15px; background: rgba(0,0,0,.82); padding: 6px 10px; border-radius: 4px; color: #fff; } .bigtext #loop b { font-size: 18px; }
-.bigtext .tw20 { grid-template-columns: repeat(20, 15px); } .bigtext .tw20 .gl { width: 15px; height: 15px; }
+.bigtext .tw20 { grid-auto-columns: 15px; } .bigtext .tw20 .gl { width: 15px; height: 15px; }
 @media (max-height: 460px) { #loop { font-size: 10.5px; gap: 8px; padding: 5px 10px 4px; } #loop b { font-size: 13px; } #loop .tw { gap: 5px; }
   #loop .tw20 { grid-template-columns: repeat(10, 11px); gap: 2px; } #loop .tw20 .gl { width: 11px; height: 11px; } }`;
     document.head.append(st);

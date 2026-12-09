@@ -876,7 +876,7 @@ feature({
       if (d < 3.6 && Math.abs(p.y - a.y) < 1.5 && !this.chairTurn) { this.chairTurn = 0.001; k.sound.creak(); }
       if (this.chairTurn && this.chairTurn < 1) {
         this.chairTurn = Math.min(1, this.chairTurn + dt / 2.2); this.chair.rotation.y = this.chairFace + Math.PI * ease(this.chairTurn);
-        if (this.chairTurn >= 1) k.say('Oh. Only a mouse. A glowing one, in the big chair.', 0, 5);
+        // (no line when it has turned: the mouse in it is seen. The owner, 2026-12-09: "Remove the text 'oh, only a mouse in chair'")
       }
       if (this.chair.userData.mouse) this.chair.userData.mouse.material.color.setRGB(0.5, 1.8 + 0.4 * Math.sin(t * 3), 0.7);
     }

@@ -470,10 +470,10 @@ legend { font: 11px var(--mono); letter-spacing: .2em; text-transform: uppercase
 .bigtext #label .no { font-size: 15px; } .bigtext #label .no .gl { width: 20px; height: 20px; }
 /* the pause screen: the twenty inside the Green Cheese file's button, the story first */
 #pFile { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-#pTw { display: flex; align-items: center; gap: 8px; font: 12px var(--mono); letter-spacing: .06em; color: #9dffb0; white-space: nowrap; }
+#pTw { display: flex; flex-wrap: wrap; justify-content: center; max-width: 100%; align-items: center; gap: 4px 8px; font: 12px var(--mono); letter-spacing: .06em; color: #9dffb0; white-space: nowrap; }
 #pTw[hidden] { display: none; }
 #pTw b { color: #c8ffd4; font-weight: 600; }
-@media (max-height: 460px) { #pFile { gap: 3px; } #pTw { font-size: 10.5px; gap: 6px; } #pTw .tw20 { grid-template-columns: repeat(20, 9px); gap: 1.5px; } #pTw .tw20 .gl { width: 9px; height: 9px; } }
+@media (max-height: 460px) { #pFile { gap: 3px; } #pTw { font-size: 10.5px; gap: 6px; } #pTw .tw20 { grid-auto-columns: 9px; gap: 1.5px; } #pTw .tw20 .gl { width: 9px; height: 9px; } }
 .bigtext #label .v { font-size: 13px; color: #1b1a17; }
 
 #stunt { position: absolute; left: 0; right: 0; top: 60%; text-align: center; opacity: 0; pointer-events: none; text-shadow: 0 2px 12px #000, 0 0 3px #000; padding: 0 16px; }
