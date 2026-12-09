@@ -240,7 +240,7 @@ feature({
     const mesh = maskMesh(2); mesh.rotation.x = -Math.PI / 2; mesh.position.set(lost.x, lost.y + 0.055, lost.z); k.group.add(mesh);
     this.M = { room, y, stands, empty, lost, mesh, state: 'lost', anim: 0 };
   },
-  active(k) { const M = this.M; return !!M && (M.state === 'flying' || M.state === 'carried' || k.inRoom(M.room.id, 4) || M.state === 'lost' && k.inRoom(M.lost.room.id, 1)); },
+  active(k) { const M = this.M; return !!M && (M.state === 'flying' || M.state === 'carried' || k.inRoom(M.room.id, 4) || M.state === 'lost' && (k.inRoom(M.lost.room.id, 1) || k.close(M.lost, 2, 2))); },      // (or near where it was dropped, out of doors)
   update(dt, k) {
     const M = this.M, p = k.pos; this.t += dt;
     if (k.inRoom(M.room.id, 4)) {
@@ -251,7 +251,9 @@ feature({
     }
     if (M.state === 'lost') {
       if (k.close(M.lost, 0.45, 0.6)) {
-        if (k.carry.take({ id: 'noh-mask', mesh: M.mesh, lift: 0.09 })) { M.state = 'carried'; M.mesh.rotation.set(-Math.PI / 2, 0, 0); k.sound.tick(0.08, 2600, 0.05); k.callout('A NOH MASK'); }
+        // (DROP in the inventory, src/inventory.js: it lies where the toy was, and is found there again)
+        const put = at => { M.lost = { x: at.x, y: at.y, z: at.z, room: k.room || M.lost.room }; this._lose(k); };
+        if (k.carry.take({ id: 'noh-mask', mesh: M.mesh, lift: 0.09, name: 'A Noh mask', put })) { M.state = 'carried'; M.mesh.rotation.set(-Math.PI / 2, 0, 0); k.sound.tick(0.08, 2600, 0.05); k.callout('A NOH MASK'); }
       } else M.mesh.rotation.z = Math.sin(this.t * 0.5) * 0.04;
     } else if (M.state === 'carried') {
       if (!k.carry.has('noh-mask')) { this._lose(k); return; }

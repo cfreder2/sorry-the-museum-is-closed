@@ -181,6 +181,14 @@ feature({
     this.k = k; const r = k.plan.byId[ROOM]; if (!r) return;
     this.r = r; this.y = r.y; this.state = this._load();
     k.G.giftshop = { open: tab => this.openPanel(tab) };      // (the showroom's tables sell through the till: src/showroom.js)
+    // What you have bought here, for the inventory (src/inventory.js), and the flag flown changed from there as the till changes it.
+    Object.assign(k.G.giftshop, {
+      flags: () => FLAGS.filter(f => this.state.flags.includes(f.id)).map(f => ({ id: f.id, name: f.name, draw: f.draw })),
+      flag: () => this.state.flag,
+      fly: id => { this.state.flag = id && this.state.flags.includes(id) ? id : null; this._save(); try { this._flag(0, k); } catch { /* on at the next frame */ } },
+      shelf: () => SHELF.filter(it => this.state.shelf.includes(it.id)).map(it => ({ id: it.id, name: it.name, icon: it.icon })),
+      shelfAll: SHELF.length,
+    });
     k.keeps('shelf', () => this.state.shelf.length >= SHELF.length); k.keeps('globes', () => this.state.globes.length >= GLOBES.length);      // (what you bought and shook is kept, so their secrets are: features.js)
     const g = this.g = new THREE.Group(); g.position.y = r.y; k.group.add(g);
     const kit = new Kit(), glass = new Kit(), light = new Kit(), rnd = rng(77);

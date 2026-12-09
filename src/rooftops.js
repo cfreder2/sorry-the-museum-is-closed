@@ -465,7 +465,9 @@ feature({
     if (!this.sack || !k.close(this.sack, 1.0, 1.4)) return null;
     const n = this.taken.indexOf(false); if (n < 0) return null;
     return { verb: 'TAKE', hint: 'A parcel for a chimney.', act: () => {
-      const m = this.parcel(n); if (!k.carry.take({ id: 'parcel' + n, mesh: m })) return;
+      // (DROP in the inventory, src/inventory.js: it goes back in the sack, the one place a parcel is taken from)
+      const m = this.parcel(n), put = () => { this.taken[n] = false; this.inSack[n].visible = true; return 'The parcel is back in the sack.'; };
+      if (!k.carry.take({ id: 'parcel' + n, mesh: m, name: 'A parcel', put })) return;
       this.taken[n] = true; this.inSack[n].visible = false; k.synth.chime([659, 880], { gap: 0.08, dur: 0.5 });
       k.once('roofchimney', 'Three chimneys.', 3);
     } };

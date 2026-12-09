@@ -49,6 +49,8 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 const k = (t, cls = '') => `<kbd class="k ${cls}">${t}</kbd>`;
 const item = (pic, label, sub, wide) => { const d = el('div', 'it' + (wide ? ' wide' : '')); d.innerHTML = `<div class="pic">${pic}</div><div class="lab">${label}${sub ? `<span class="sub">${sub}</span>` : ''}</div>`; return d; };
 
+// The shopping bag by the pause button (index.html #bInv): the inventory.
+const BAG = `<svg width="30" height="30" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 7h11l1.2 10.5H3.3z" fill="#f3ead6"/><path d="M7.2 10V5.8a2.8 2.8 0 0 1 5.6 0V10" fill="none" stroke="#f3ead6" stroke-width="1.4"/><circle cx="7.2" cy="10" r="1" fill="#14120e"/><circle cx="12.8" cy="10" r="1" fill="#14120e"/></svg>`;
 const CAMS = '<span class="cams">high · low · inside</span>';
 
 // A thumbstick: the ring, the knob pushed a little forward, arrows round it.
@@ -78,7 +80,7 @@ ${T(286, 102, 'X')}${T(300, 88, 'Y')}${T(314, 102, 'B')}${T(300, 116, 'A')}
 ${L(155, 30, 90, 14)}${T(84, 18, 'LT  brake / back', 'end')}${L(285, 30, 350, 14)}${T(356, 18, 'RT  go', 'start')}
 ${L(140, 50, 90, 40)}${T(84, 44, 'LB  swap toy', 'end')}${L(300, 50, 350, 40)}${T(356, 44, 'RB  map', 'start')}
 ${L(146, 98, 90, 74)}${T(84, 78, 'left stick  steer', 'end')}
-${L(196, 140, 90, 200)}${T(84, 204, 'D-pad  map · lights', 'end')}
+${L(196, 140, 90, 200)}${T(84, 204, 'D-pad  map · inventory', 'end')}
 ${L(252, 148, 252, 204)}${T(258, 208, 'right stick  look round', 'start')}
 ${L(211, 80, 211, 12)}${T(218, 12, 'view  notebook', 'start')}
 ${L(321, 98, 360, 86)}${T(364, 90, 'B  camera', 'start')}${L(307, 84, 360, 66)}${T(364, 70, 'Y  lights', 'start')}
@@ -105,6 +107,7 @@ export function controlsCard(kind, o = {}) {
       item(`<span class="pill">LIGHTS</span>`, 'Lights'),
       item(`<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="#f3ead6" stroke-width="2"/><path d="M17 8l4 10h-8z" fill="#f3ead6"/></svg>`, 'Map', 'tap the round map'),
       item(`<span class="pill">II</span>`, 'Pause'),
+      item(BAG, 'Inventory'),
     );
   } else {
     grid.append(
@@ -116,6 +119,7 @@ export function controlsCard(kind, o = {}) {
       item(k('V'), 'Swap toy'),
       item(`<div class="row">${k('M')}${k('Tab')}</div>`, 'Map'),
       item(k('N'), 'Notebook'),
+      item(k('I'), 'Inventory'),
       item(`<div class="row">${k('L')}${k('Esc')}</div>`, 'Lights · Pause'),
     );
     grid.append(item(`<div class="row">${k('↑')}${k('↓')}</div>`, 'Drone', 'climb and sink · ← → slide', true));
