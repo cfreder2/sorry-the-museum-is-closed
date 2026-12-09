@@ -22,7 +22,7 @@ Each thing puts itself back about 2 s after the toy has left its room. A new gam
 | Generator hall (B-power) | The breakers. Its door is wide; once the loader is down its lights come on and spill out over the concourse, while the service way's door stands dark, barred and chained. No robot waits inside: one comes out after the first breaker | Thrown, they cut the lockdown's power; one thrown beside a robot shorts it out |
 | Stores (B-stores) | The box trap: drive under the box hanging on its rope and it drops over the toy | Under it, the robots cannot see the toy (no chase, no catch) until it leaves the room or 30 s pass |
 | Service way (B-way) | The stunts and the closing shutter | The way to the control room |
-| Office (B-office) | TOP SECRET: E at the scanner | The story: how the copies are made |
+| Office (B-office) | TOP SECRET: E at the scanner. And his files (`src/dirfiles.js`, 2026-12-09): the long cabinet, three drawers | The story: how the copies are made; and what he made of them, in his own words |
 | Situation room (B-sit) | The plan table: drive onto the green plate beside it and a plan of light stands up off the table | The base, the way to the craft (moving green), the breakers (red, or green once thrown) and where the toy is |
 | Control room (B-ctrl) | The tone console | The launch |
 | Hangar (B-hangar) | The craft | The ending |
@@ -54,3 +54,27 @@ shelves you can knock over and they break and fize and sparkle". Besides the rig
   the flame goes out after 11 s.
 
 All of it puts itself back with the rest of the room.
+
+## The Director's files (2026-12-09)
+
+The owner: "the directors office should let you see more files. Should contain secret files on each of the aliens ... He
+should misunderstand their intentions ... lots of 'ordered' studies as to the use of some deadly artifacts he recovered
+(which should amount to like futuristic paint brushes, etc)." A long, low cabinet of olive steel against a wall of the office
+(`src/finalefit.js` `bDirFiles`, placed by the room's recipe, the floor in front of it kept clear), a sloped reading board on
+its top under a green banker's lamp. Three drawers:
+
+- **The visitors**: a dossier each on Subject A ("Bubbles", the elder, Jar 1) and Subject B ("Smudge", the young one, Jar 2),
+  and one on their 31 pets. What the night guards saw (kind, curious, homesick) and what he made of it (infiltrators).
+- **Studies ordered**: nine things found in the craft, each his order (what he fears it does), what the laboratory found
+  (a brush that paints in light, a palette of colours nobody has seen, a sketchbook that draws back, glowing chalk, a humming
+  easel, spectacles that show a picture as its painter saw it, a frame that copies, a crown that shares a thought, a music box
+  with a picture of home) and his conclusion, still wrong.
+- **His journal**: six entries, from the first night to the night he listens to the call instead of humming it back, and
+  goes to write the note on the floor (`src/story.js`).
+
+Pull up to a drawer and press the action button: it slides out, the folder lifts onto the board and opens, and the camera
+comes down over the page (`k.camClose`; `G.cineEye` in the inside view). Left and right (keys, stick, D-pad; on glass a
+swipe or a tap on either half; a mouse click) turn the pages, on into the next file. On a short screen (a phone on its
+side) a page is read in two views, the camera gliding down it. The button again, Esc, a pad's B, or driving off puts it
+back. Each file read is ticked on the drawer's card and inside the cover, and goes whole into the notebook's clues; kept in
+`after-hours.dfiles`, forgotten by a new game. Built the first time the toy comes near, drawn only near.

@@ -47,6 +47,31 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     g.s(-e, e, 0.86, 2.74, 0, 0.16);
     g.mark('signalscreen', 0, 0.122, 0.96, { w: w - 0.14, h: 1.68 });
   });
+  // The Director's files (src/dirfiles.js; the words, src/dirfiletext.js): a long, low cabinet of olive steel with three
+  // wide drawers (the visitors, the studies he ordered, his journal), and on its top a sloped reading board under a green
+  // banker's lamp, where a file is laid open to be read. The owner, 2026-12-09: "the directors office should let you see
+  // more files". Low, so a toy on the floor can reach the drawers. The drawers' fronts are src/dirfiles.js's (they slide
+  // out); drawn here are the dark openings they shut over, the board, the lamp, his in-tray and his rubber stamp.
+  def('bDirFiles', 1.7, 0.62, (g, w) => {
+    const e = w / 2, D = 0.6, top = 0.78, ang = 25 * Math.PI / 180, ca = Math.cos(ang), sa = Math.sin(ang), DU = [-0.54, 0, 0.54], DW = 0.5;
+    g.b(-e + 0.02, e - 0.02, 0, 0.06, 0.03, D - 0.03, X.black);
+    g.b(-e, e, 0.06, top, 0, D, X.oliveD, 'metal'); g.s(-e, e, 0, top + 0.03, 0, D);
+    for (const u of DU) g.f(u - DW / 2, u + DW / 2, 0.1, 0.7, D + 0.002, X.black);
+    g.b(-e - 0.02, e + 0.02, top, top + 0.03, -0.0, D + 0.03, C.woodD);
+    // the reading board: its lower edge on a rail at the front, its upper edge on a block at the back
+    const bd = 0.333, by = 0.976, L2 = 0.25;
+    g.ob(0, by, bd, [0.37, 0, 0], [0, L2 * sa, -L2 * ca], 0.012, C.woodD);
+    g.ob(0, by + 0.013 * ca, bd + 0.013 * sa, [0.345, 0, 0], [0, 0.235 * sa, -0.235 * ca], 0.0015, 0x2c5a3c);      // (green leather)
+    g.b(-0.38, 0.38, top + 0.03, 0.872, 0.548, 0.578, C.woodD); g.b(-0.36, 0.36, top + 0.03, 1.07, 0.07, 0.11, C.woodD);
+    g.s(-0.38, 0.38, top, 1.08, 0.07, 0.58);
+    // the lamp: brass foot and stem, a green glass shade
+    g.c(-0.62, top + 0.045, 0.3, 0.075, 0.03, 'y', C.gilt, 'metal', 12); g.c(-0.62, top + 0.17, 0.3, 0.012, 0.24, 'y', C.gilt, 'metal');
+    g.c(-0.62, top + 0.31, 0.33, 0.065, 0.36, 'u', 0x1f7a44, 'glow', 10); g.b(-0.8, -0.44, top + 0.25, top + 0.262, 0.27, 0.39, C.lamp, 'glow');
+    // the in-tray, full; the ink pad and the stamp he uses on every study
+    g.b(0.42, 0.8, top + 0.03, top + 0.05, 0.1, 0.46, C.steelL, 'metal'); g.b(0.45, 0.77, top + 0.05, top + 0.1, 0.13, 0.43, C.white);
+    g.b(0.47, 0.67, top + 0.03, top + 0.045, 0.49, 0.6, C.redD); g.c(0.62, top + 0.09, 0.54, 0.022, 0.07, 'y', C.woodL); g.c(0.62, top + 0.135, 0.54, 0.035, 0.03, 'y', C.woodD);
+    g.mark('dfiles', 0, D, 0, { w, D, du: DU, dw: DW, dy: [0.1, 0.7], board: { d: bd + 0.0145 * sa, y: by + 0.0145 * ca }, ang });
+  });
   // The chair at it: a footprint only, drawn and turned by src/finale.js. Pushed back to the console's end, out of the
   // way: stood in front of the pads, it hid them from the toy pulled up to play (the owner, 2026-12-04).
   def('bSwivel', 0.9, 0.9, (g) => { g.s(-0.3, 0.3, 0, 0.5, 0.15, 0.75); g.mark('swivel', 0, 0.45, 0, {}); });
@@ -257,6 +282,11 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     R.rug(e ? 0.72 : 0.28, 0.5, 4.6, 3.2);
     R.end(['desk', 2.4, { grand: true }], e, 1.2, true);
     R.walls([['xSecret', 2.0, { kind: 'amp' }]], { gap: 0.4, once: true });      // (TOP SECRET, the amplifier: src/topsecret.js)
+    // His files (src/dirfiles.js), and the floor in front of them kept clear: the toy pulls up there to open a drawer.
+    if (R.walls(['bDirFiles'], { gap: 0.4, once: true }) && R.last) {
+      const q = R.last, m = 1.7;
+      R.clear.push(q.fx > 0.5 ? { x0: q.x1, x1: q.x1 + m, z0: q.z0, z1: q.z1 } : q.fx < -0.5 ? { x0: q.x0 - m, x1: q.x0, z0: q.z0, z1: q.z1 } : q.fz > 0.5 ? { x0: q.x0, x1: q.x1, z0: q.z1, z1: q.z1 + m } : { x0: q.x0, x1: q.x1, z0: q.z0 - m, z1: q.z0 });
+    }
     R.walls(['bookcase', 'bookcase', 'pictureWall', 'sideboard', 'plant', 'bookcase', 'filing', 'pictureWall', 'noticeboard'], { gap: 0.3, once: true });
     R.scatter(['armchair', 'armchair', 'coffeeTable', 'plant'], 4);
     R.services('lights');

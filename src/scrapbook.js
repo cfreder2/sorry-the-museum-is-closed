@@ -17,6 +17,7 @@
 //   notice  the corridor's notice board      level3-back.js drawNotice()
 //   book    the party's guest book           welcome.js bookCard()
 //   log     Clarice's log, the note pinned   probe.js logCard(), noteCard()
+//   dfile   a file from the Director's cabinet  dirfiletext.js drawPage(), its first page
 //   letter  the Director's note (story.js noteCard), the party note (welcome.js noteCard), the groundskeeper's
 //           (tuxportal.js noteCanvas), the grounds crew's (fieldcall.js noteCanvas)
 // and where it has none, a look-alike painted here in the same style:
@@ -40,6 +41,7 @@ import { drawFax, drawNotice } from './level3-back.js';
 import { logCard, noteCard as harbourNote } from './probe.js';
 import { noteCanvas as portalNote } from './tuxportal.js';
 import { noteCanvas as crewNote } from './fieldcall.js';
+import { filePicture } from './dirfiletext.js';
 
 const PEN = '"Bradley Hand", "Segoe Print", "Marker Felt", "Comic Sans MS", cursive';
 const MARKER = '"Marker Felt", "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive';
@@ -183,6 +185,7 @@ export function picture(c, big = false) {
       case 'l3:fax': return fax();
       case 'l3:notice': return cv(512, 320, drawNotice);
     }
+    if (id.startsWith('dfile:')) { const p = filePicture(id); if (p) return p; }      // (the Director's files, src/dirfiles.js: the file's first page)
     if (id.startsWith('nest:')) return nestCard({ kind: look.card || (c.kind === 'page' ? 'file' : NEST_LOOK(c.title)), title: c.title, lines: c.text.split('\n') });
     switch (c.kind) {
       case 'note': return guardNote(c.text, 360);
