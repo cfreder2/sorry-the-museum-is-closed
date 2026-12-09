@@ -148,18 +148,59 @@ export function card(c) {
     for (let i = 0; i < 40; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(106,74,42,.9)' : 'rgba(30,40,80,.8)'; g.fillRect(W - 120 + rnd() * 100, H - 120 + rnd() * 100, 2 + rnd() * 4, 2 + rnd() * 4); }
     paw(W * 0.2, H * 0.9, 1.2);
   } else {
-    // the key ring, on a scrap of card the mice had it on
-    g.fillStyle = '#20262a'; g.fillRect(0, 0, W, H);
-    const v = g.createRadialGradient(W / 2, H * 0.4, 20, W / 2, H * 0.4, W * 0.6); v.addColorStop(0, 'rgba(90,255,130,.28)'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
-    const sx = W * 0.32, sy = H * 0.36;
-    g.fillStyle = '#c9ced6'; g.beginPath(); g.ellipse(sx, sy, 110, 30, 0, 0, 7); g.fill();          // the saucer
-    g.fillStyle = '#8fd6ff'; g.beginPath(); g.ellipse(sx, sy - 18, 44, 30, 0, Math.PI, 0); g.fill();
-    g.fillStyle = '#7dff9a'; for (let i = 0; i < 7; i++) { g.beginPath(); g.arc(sx - 84 + i * 28, sy + 6, 5, 0, 7); g.fill(); }
-    g.strokeStyle = '#d8dde2'; g.lineWidth = 7; g.beginPath(); g.arc(W * 0.56, H * 0.28, 34, 0, 7); g.stroke();      // the ring
-    g.beginPath(); g.moveTo(sx + 96, sy - 10); g.lineTo(W * 0.53, H * 0.32); g.stroke();
-    g.fillStyle = '#c99a3a'; g.beginPath(); g.arc(W * 0.6, H * 0.4, 26, 0, 7); g.fill(); g.fillStyle = '#20262a'; g.beginPath(); g.arc(W * 0.6, H * 0.4, 9, 0, 7); g.fill();     // the key
-    g.fillStyle = '#c99a3a'; g.fillRect(W * 0.6 - 7, H * 0.4 + 20, 14, 130); for (const [y, w] of [[H * 0.4 + 112, 26], [H * 0.4 + 132, 20]]) g.fillRect(W * 0.6 + 6, y, w, 12);
-    g.fillStyle = '#efe6cf'; g.save(); g.translate(W * 0.76, H * 0.52); g.rotate(0.22); g.fillRect(-70, -26, 140, 52); g.fillStyle = '#1d3a2c'; g.font = 'bold 22px "Courier New", monospace'; g.textAlign = 'center'; g.fillText(c.title, 0, 8); g.restore();      // the tag
+    // the key ring, on a scrap of brown card the mice had it on: chewed at its edges, a paw print, the green glow over it
+    g.fillStyle = '#14191c'; g.fillRect(0, 0, W, H);
+    const cardTop = 26, cardBot = H - 150;
+    g.save(); g.translate(W / 2, (cardTop + cardBot) / 2); g.rotate(-0.025);
+    const cw = W - 64, ch = cardBot - cardTop;
+    const cb = g.createLinearGradient(0, -ch / 2, 0, ch / 2); cb.addColorStop(0, '#7a5a38'); cb.addColorStop(1, '#5e4428'); g.fillStyle = cb;
+    g.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40; g.lineTo(-cw / 2 + t * cw, -ch / 2 + (rnd() - 0.5) * 6); } for (let i = 0; i <= 30; i++) { const t = i / 30; g.lineTo(cw / 2 + (rnd() - 0.5) * 6, -ch / 2 + t * ch); }
+    for (let i = 0; i <= 40; i++) { const t = i / 40; g.lineTo(cw / 2 - t * cw, ch / 2 - (rnd() < 0.3 ? rnd() * 18 : rnd() * 4)); } for (let i = 0; i <= 30; i++) { const t = i / 30; g.lineTo(-cw / 2 + (rnd() - 0.5) * 6, ch / 2 - t * ch); } g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(40,26,12,.35)'; g.lineWidth = 2; for (let y = -ch / 2 + 12; y < ch / 2; y += 11) { g.beginPath(); g.moveTo(-cw / 2 + 4, y); g.lineTo(cw / 2 - 4, y + (rnd() - 0.5) * 2); g.stroke(); }      // the corrugation showing through
+    g.restore();
+    const glow = g.createRadialGradient(W * 0.5, H * 0.36, 10, W * 0.5, H * 0.36, W * 0.62); glow.addColorStop(0, 'rgba(110,255,150,.30)'); glow.addColorStop(0.5, 'rgba(110,255,150,.08)'); glow.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = glow; g.fillRect(0, 0, W, H);
+    paw(W * 0.86, cardBot - 36, 1.1, 0.35); paw(W * 0.12, cardTop + 40, 0.9, 0.25);
+    const shadow = (f) => { g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 14; g.shadowOffsetX = 6; g.shadowOffsetY = 8; f(); g.restore(); };
+    // the saucer: a steel disc, a ring of lights round its rim, a glass dome with a highlight
+    const sx = W * 0.3, sy = H * 0.3;
+    shadow(() => { const body = g.createLinearGradient(0, sy - 30, 0, sy + 30); body.addColorStop(0, '#f2f5f8'); body.addColorStop(0.45, '#aab3bd'); body.addColorStop(0.55, '#7d8792'); body.addColorStop(1, '#c4ccd4'); g.fillStyle = body; g.beginPath(); g.ellipse(sx, sy, 108, 28, 0, 0, 7); g.fill(); });
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.beginPath(); g.ellipse(sx, sy - 2, 104, 24, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
+    g.fillStyle = '#5d6670'; g.beginPath(); g.ellipse(sx, sy + 10, 46, 9, 0, 0, Math.PI); g.fill();
+    for (let i = 0; i < 9; i++) { const a = Math.PI * (0.08 + i * 0.105), lx = sx + Math.cos(a) * 92, ly = sy + Math.sin(a) * 18; g.save(); g.shadowColor = '#6eff8c'; g.shadowBlur = 10; g.fillStyle = '#b8ffc8'; g.beginPath(); g.arc(lx, ly, 4.5, 0, 7); g.fill(); g.restore(); }
+    const dome = g.createRadialGradient(sx - 14, sy - 38, 4, sx, sy - 22, 50); dome.addColorStop(0, '#e8fbff'); dome.addColorStop(0.35, '#8fd6ff'); dome.addColorStop(1, '#2f6f9a'); g.fillStyle = dome; g.beginPath(); g.ellipse(sx, sy - 16, 46, 34, 0, Math.PI, 0); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(sx - 18, sy - 34, 12, 5, -0.5, 0, 7); g.fill();
+    // its loop, the split ring through it, and the key on the ring
+    const rx = W * 0.53, ry = H * 0.21, rr = 34;
+    const steel = (x0, y0, x1, y1) => { const q = g.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, '#f4f6f8'); q.addColorStop(0.5, '#8e98a2'); q.addColorStop(1, '#dfe4e8'); return q; };
+    g.strokeStyle = steel(sx + 90, sy - 20, sx + 120, sy); g.lineWidth = 5; g.beginPath(); g.arc(sx + 108, sy - 8, 10, 0, 7); g.stroke();
+    shadow(() => { g.strokeStyle = steel(rx - rr, ry - rr, rx + rr, ry + rr); g.lineWidth = 6; g.beginPath(); g.arc(rx, ry, rr, 0, 7); g.stroke(); });
+    g.strokeStyle = 'rgba(60,66,72,.8)'; g.lineWidth = 1.5; g.beginPath(); g.arc(rx, ry, rr - 3, 0.2, 5.9); g.stroke();      // (split: two turns of it)
+    // the key: a trefoil bow with a hole, a collar, the shaft, a bit with its wards; brass, lit from the top left
+    const kx = W * 0.55, ky = H * 0.35, brass = (x0, y0, x1, y1) => { const q = g.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, '#f6d77a'); q.addColorStop(0.45, '#c99a3a'); q.addColorStop(1, '#7a5418'); return q; };
+    g.save(); g.translate(kx, ky); g.rotate(-0.18);
+    shadow(() => {
+      g.fillStyle = brass(-34, -34, 34, 34);
+      g.beginPath(); for (const [dx, dy] of [[0, -16], [-15, 8], [15, 8]]) { g.moveTo(dx + 17, dy); g.arc(dx, dy, 17, 0, 7); } g.fill();
+      g.fillRect(-7, 18, 14, 150);
+      g.fillRect(-12, 24, 24, 9); g.fillRect(-11, 38, 22, 6);
+      g.beginPath(); g.moveTo(-7, 120); g.lineTo(-40, 120); g.lineTo(-40, 132); g.lineTo(-30, 132); g.lineTo(-30, 140); g.lineTo(-40, 140); g.lineTo(-40, 158); g.lineTo(-22, 158); g.lineTo(-22, 150); g.lineTo(-7, 150); g.closePath(); g.fill();      // (its bit to the left: the tag hangs to the right)
+    });
+    g.fillStyle = '#14191c'; g.beginPath(); g.arc(0, -2, 8, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,240,190,.55)'; g.fillRect(-5, 46, 3, 110); g.beginPath(); g.arc(-12, -20, 6, 0, 7); g.fill();
+    g.restore();
+    g.strokeStyle = steel(rx, ry + rr, kx, ky - 30); g.lineWidth = 5; g.beginPath(); g.moveTo(rx + 8, ry + rr - 2); g.quadraticCurveTo(kx + 6, ky - 44, kx - 2, ky - 22); g.stroke();
+    // the tag: a manila luggage label on a loop of string, its words in two lines, each set to fit
+    const tx = W * 0.77, ty = H * 0.6, tw = 144, th = 78;
+    g.strokeStyle = '#d8cfb4'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(rx + rr - 6, ry + 14); g.quadraticCurveTo(tx - 30, ty - 70, tx - tw / 2 + 18, ty - 6); g.stroke();
+    g.save(); g.translate(tx, ty); g.rotate(0.24);
+    shadow(() => { g.fillStyle = '#e9dcb4'; g.beginPath(); g.moveTo(-tw / 2 + 22, -th / 2); g.lineTo(tw / 2, -th / 2); g.lineTo(tw / 2, th / 2); g.lineTo(-tw / 2 + 22, th / 2); g.lineTo(-tw / 2, th / 2 - 20); g.lineTo(-tw / 2, -th / 2 + 20); g.closePath(); g.fill(); });
+    g.fillStyle = '#d6c592'; g.beginPath(); g.arc(-tw / 2 + 18, 0, 10, 0, 7); g.fill(); g.fillStyle = '#14191c'; g.beginPath(); g.arc(-tw / 2 + 18, 0, 5, 0, 7); g.fill();
+    g.fillStyle = 'rgba(120,90,40,.12)'; for (let i = 0; i < 30; i++) g.fillRect(-tw / 2 + 30 + rnd() * (tw - 40), -th / 2 + rnd() * th, 2 + rnd() * 14, 1);
+    const words = c.title.split(/\s*·\s*/), room = tw - 48;
+    g.fillStyle = '#1d3a2c'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    words.forEach((t, i) => { let fz = 24; g.font = `bold ${fz}px "Courier New", monospace`; while (fz > 12 && g.measureText(t).width > room) { fz--; g.font = `bold ${fz}px "Courier New", monospace`; } g.fillText(t, 14, words.length > 1 ? (i - (words.length - 1) / 2) * 26 : 0); });
+    g.restore();
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
     let fs = 25; g.font = `${fs}px "Courier New", monospace`;      // (as big as will fit: at 25 px the first line ran off the card's edge)
     while (fs > 15 && Math.max(...c.lines.map(l => g.measureText(l).width)) > W - 80) { fs--; g.font = `${fs}px "Courier New", monospace`; }
     g.fillStyle = '#e8efe6'; c.lines.forEach((l, i) => g.fillText(l, 40, H - 92 + i * 34));
