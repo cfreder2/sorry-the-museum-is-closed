@@ -154,7 +154,10 @@ card flips from *Sorry, the Museum is Closed* to *The Museum is Open*.
 
 - **`src/finalelaunch.js`** sets `G.finale.console.onUse`. Three phrases (3, 4, 5 notes), each answered by the
   craft, the hangar lights and three, then four, then five easels lighting (twelve in all). A miss is a sour chord and the
-  phrase again. Keys 1–5, the 3D pads or five big buttons; Esc or LEAVE steps away.
+  phrase again. Played in the world (2026-12-09: the panel over the screen is gone): balls of light fall down the
+  columns over the console's five pads into the rings round them; the arrows move a white selector along the pads and
+  Space plays it, keys 1–5 play a pad, a gamepad's D-pad and A, a tap on a pad's column on glass. The phrases are dots on
+  the cargo display. Esc, B or pausing steps away.
 - **The beam** lifts the twelve pictures with their frames, eight books chosen to match them, and the lost property
   handed in; then the toy, from the hangar floor. Skippable.
 - **The launch** (about 27 s, skippable): sirens and amber, the silo doors open, snow down the shaft, the rise out
