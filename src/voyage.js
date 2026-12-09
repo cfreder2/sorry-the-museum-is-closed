@@ -35,6 +35,8 @@ import { MoonMice, mouseFigure, NECK as MOUSE_NECK, TAIL_AT as MOUSE_TAIL } from
 import { furMaterial } from './mice.js';
 import { GreenMagic } from './moonmagic.js';
 import { lifeElsewhere } from './paintlife.js';
+import { earthFrame, fitBay, wearEarthFrame } from './moonframes.js';
+import { frameLife } from './lookframe.js';      // (a look at a picture with a show, aboard: all of it in view)      // (the Moon's pictures in their Earth frames, fitted to their bays)
 import { Fleet, makeCart } from './moonfleet.js';
 import { MOUTH, PAD, SHAFT, PIECES, CAVE, inCave, inTunnel, TUN, zoneAt } from './moonbase.js';
 import { Track, samples as trackSamples } from './moontrack.js';
@@ -661,8 +663,9 @@ class Voyage {
   _slotFor(q) {
     const M = this.moonW;
     if (q.kind === 'art') {
-      const s = M.layout.slots[q.i], a = q.a, k = Math.min(s.tall / a.h, s.room / a.w, Math.max(1.45, 1.55 / a.h));
-      if (!q.scaled) { const h = this.craft.hangAt(this.cargo.arts.length)[q.i], kc = Math.min(h.tall / a.h, h.room / a.w, 1), wc = a.w * kc, hc = a.h * kc; q.scaleTo = k / kc; q.disp = { w: a.w * k, h: a.h * k, f: Math.min(0.09, 0.05 + 0.02 * Math.max(wc, hc)) * k / kc }; q.scaled = true; }
+      const s = M.layout.slots[q.i], a = q.a;
+      // (in the frame it wears at home, and, frame and all, inside its bay: a little smaller if it must be, src/moonframes.js)
+      if (!q.scaled) { const F = q.frame = earthFrame(a), k = fitBay(s, a, F, Math.min(s.tall / a.h, s.room / a.w, Math.max(1.45, 1.55 / a.h))), h = this.craft.hangAt(this.cargo.arts.length)[q.i], kc = q.obj.userData.w ? q.obj.userData.w / a.w : Math.min(h.tall / a.h, h.room / a.w, 1); q.scaleTo = k / kc; q.disp = { w: a.w * k, h: a.h * k, f: F.reach * k }; q.scaled = true; wearEarthFrame(q.obj, a, F, q.scaleTo); }
       return { pos: new V3(s.x, s.y, s.z), rot: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, s.rot, 0)), scale: q.scaleTo };
     }
     if (q.kind === 'book') {
@@ -1348,15 +1351,22 @@ class Voyage {
     const s = this.dlook, a = s.art, cam = this.cam, C = this.craft, want = this._lw || (this._lw = new V3()), at = this._la || (this._la = new V3());
     s.wide += ((s.label && innerWidth > 720 ? 0.72 : 1) - s.wide) * Math.min(1, dt * 2.5);
     const tx = Math.cos(a.rot), tz = -Math.sin(a.rot), c = new V3(a.x + a.nx * 0.35, a.y, a.z + a.nz * 0.35), q = new V3();
-    want.set(a.x + a.nx * 1.1, a.y, a.z + a.nz * 1.1);
-    if (!cabinOpen(want.x, want.y, want.z, 0.1)) {
-      let ok = 0; for (let i = 1; i <= 16; i++) { q.lerpVectors(c, want, i / 16); if (cabinOpen(q.x, q.y, q.z, 0.1)) ok = i / 16; else break; }
-      want.lerpVectors(c, want, ok);
+    // (drawn in towards the picture until clear of the hull and the helm)
+    const clear = p => { if (cabinOpen(p.x, p.y, p.z, 0.1)) return; c.y = p.y; const to = q.copy(p); let ok = 0; for (let i = 1; i <= 24; i++) { if (cabinOpen(c.x + (to.x - c.x) * i / 24, p.y, c.z + (to.z - c.z) * i / 24, 0.1)) ok = i / 24; else break; } p.lerpVectors(c, to, ok); };
+    let fov;
+    // a picture with a show (the owner, 2026-12-09: "when on the ship and you view art, you view it too close so you can't see
+    // any animation"): stood back, the whole of it and the floor its show plays on in view (src/lookframe.js)
+    const fl = s.life && s.life.made === true && a.floorFrame;
+    if (fl) fov = frameLife(a, fl, cam.aspect, s.wide, s.t, want, at, clear);
+    else {
+      want.set(a.x + a.nx * 1.1, a.y, a.z + a.nz * 1.1);
+      clear(want);
+      const d = Math.max(0.3, (want.x - a.x) * a.nx + (want.z - a.z) * a.nz), hh = (a.h / 2 + 0.07) * 1.06, hw = (a.w / 2 + 0.07) * 1.06;
+      const tv = Math.max(hh / d, hw / (d * cam.aspect * s.wide)), side = (1 - s.wide) * d * tv * cam.aspect;
+      fov = Math.min(46, 2 * Math.atan(tv) * 180 / Math.PI);
+      want.x -= tx * side; want.z -= tz * side;
+      at.set(want.x - a.nx * d, a.y, want.z - a.nz * d);
     }
-    const d = Math.max(0.3, (want.x - a.x) * a.nx + (want.z - a.z) * a.nz), hh = (a.h / 2 + 0.07) * 1.06, hw = (a.w / 2 + 0.07) * 1.06;
-    const tv = Math.max(hh / d, hw / (d * cam.aspect * s.wide)), fov = Math.min(46, 2 * Math.atan(tv) * 180 / Math.PI), side = (1 - s.wide) * d * tv * cam.aspect;
-    want.x -= tx * side; want.z -= tz * side;
-    at.set(want.x - a.nx * d, a.y, want.z - a.nz * d);
     const k = Math.min(1, s.t / 1.7), e = k * k * (3 - 2 * k);
     const pos = s.posNow || (s.posNow = new V3()), look = s.lookNow || (s.lookNow = new V3());
     pos.lerpVectors(s.from, want, e); look.lerpVectors(s.look, at, e);
@@ -1738,6 +1748,7 @@ class Voyage {
 
   _render() {
     const R = this.G.renderer, cam = this.cam, sc = this.skyCam, w = innerWidth, h = innerHeight;
+    const te = this.G.testEye; if (te) { cam.position.fromArray(te.at); cam.up.set(0, 1, 0); cam.lookAt(te.look[0], te.look[1], te.look[2]); if (te.fov) cam.fov = te.fov; }      // (a test aid, as main.js's: look from here, at there)
     cam.aspect = w / h; cam.near = this.where === 'space' && (this.view === 'outside' || (this.phase === 'intro' && this.ph < 9)) ? 0.5 : 0.05; cam.far = this.where === 'space' ? 9000 : 6000; cam.updateProjectionMatrix();
     sc.aspect = cam.aspect; sc.fov = cam.fov; sc.position.copy(this.skyAt || ORIGIN); sc.quaternion.copy(cam.quaternion); sc.updateProjectionMatrix();
     this.stars.position.copy(sc.position);

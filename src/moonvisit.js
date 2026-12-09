@@ -9,9 +9,10 @@
 //   * look at it: turn to it, the bird's tilt of the head, a lean; then the mind thing: the glow inside the head comes up,
 //     a shimmer of motes goes from the brow toward the foot of the picture (never nearer it than 40 cm, never over it), the
 //     green glow comes up on the wall round its frame, and its living-painting show plays: the same show a look plays
-//     (src/paintlife.js, hosted here by src/voyage.js _lifeFor), seen from the room wherever you are. One show at a time:
-//     none while you are in a look, or while another plays; your look begun takes over (one at the same picture keeps it
-//     playing, one elsewhere sends this one back); a while between the visitors' shows;
+//     (src/paintlife.js, hosted here by src/voyage.js _lifeFor), seen from the room wherever you are. And it stays awake
+//     (the owner, 2026-12-09): it plays on after they move on, so the room fills with living pictures as they go round, the
+//     few woken last playing at once (KEEP), every one woken keeping a faint breathing glow round its frame. None wakes
+//     while you are in a look; a few seconds between wakings. You wake them too: pull up to one and stop, or look at it;
 //   * notice you: once, as you come in, the nearer of the two comes over to you and waits, glowing; any time you are near
 //     one, its head glows and the label at the top shows its name and E talk (tap it on glass);
 //   * thank you: E, and it speaks in your head (a few words, src/words.js), turns to an easel that unfolds beside it and
@@ -35,6 +36,8 @@ import { framedArt } from './craft.js';
 import { gift as paintGift, GIFTS } from './moonpaint.js';
 import { thoughtHaze } from './visitor.js';
 import { LOWMEM } from './budget.js';
+import { MOTIF, motifVoice } from './motif.js';
+import { GLYPH_GREEN } from './glyphs.js';
 
 export const GIFTS_KEY = 'after-hours.moongifts';
 // (kept as { gift: who painted it }: 'elder', 'young', 'both')
@@ -68,6 +71,48 @@ const ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 
 const angD = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), UP = new THREE.Vector3(0, 1, 0);
 
+// The green on the wall round a woken picture's frame: one plane a picture, laid on the wall behind its frame (so the
+// frame and the canvas, standing out in front of it, hide all of it but what reaches past the frame's edge), shaded by how
+// far each point is outside the frame: bright at the frame's edge, gone within half a metre. At a waking a brighter light
+// runs once round it (not when motion is reduced). Additive, one draw for every picture; never on the picture.
+const RIM = 0.5;
+function rimGlow(n) {
+  const g = new THREE.PlaneGeometry(1, 1);
+  const half = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2), glow = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2);
+  g.setAttribute('aHalf', half); g.setAttribute('aGlow', glow);
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uCol: { value: new THREE.Color(GLYPH_GREEN) } },
+    vertexShader: `attribute vec2 aHalf; attribute vec2 aGlow; varying vec2 vP; varying vec2 vHalf; varying vec2 vGlow;
+      void main() { vHalf = aHalf; vGlow = aGlow; vP = (uv - 0.5) * 2.0 * (aHalf + ${RIM.toFixed(2)});
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform vec3 uCol; varying vec2 vP; varying vec2 vHalf; varying vec2 vGlow;
+      void main() {
+        if (vGlow.x < 0.002) discard;
+        vec2 q = max(abs(vP) - vHalf, 0.0); float d = length(q);
+        float a = vGlow.x * (exp(-d / 0.11) * 0.8 + exp(-d / 0.035) * 0.5) * (1.0 - smoothstep(${(RIM * 0.6).toFixed(2)}, ${RIM.toFixed(2)}, d));
+        // the light running round: a bright patch at its place on the way round (vGlow.y, 0..1 from the bottom middle)
+        if (vGlow.y > 0.0) { float u = fract(atan(vP.x, -vP.y) / 6.2831853 + 1.0), r = abs(u - vGlow.y); r = min(r, 1.0 - r); a += smoothstep(0.09, 0.0, r) * exp(-d / 0.08) * 1.4 * sin(3.14159 * vGlow.y); }
+        gl_FragColor = vec4(uCol * a, 1.0);
+      }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false,
+  });
+  const mesh = new THREE.InstancedMesh(g, m, n); mesh.name = 'the green round the woken pictures'; mesh.frustumCulled = false; mesh.renderOrder = 3;
+  const zero = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < n; i++) mesh.setMatrixAt(i, zero);
+  const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), placed = [];
+  return {
+    mesh,
+    /** picture i (a slot) at its place: p, its middle on the wall side (src/craft.js framedArt's origin, 5 cm out from the
+     *  wall); rot, its turn; n, out of the wall; hw, hh, its frame's outer half size */
+    place(i, p, rot, nx, nz, hw, hh) {
+      if (placed[i] === hw + hh) return; placed[i] = hw + hh;
+      M.compose(P.set(p.x - nx * 0.038, p.y, p.z - nz * 0.038), Q.setFromAxisAngle(Y, rot), S.set(2 * (hw + RIM), 2 * (hh + RIM), 1));
+      mesh.setMatrixAt(i, M); mesh.instanceMatrix.needsUpdate = true; half.setXY(i, hw, hh); half.needsUpdate = true;
+    },
+    set(i, k, run) { if (glow.getX(i) === k && glow.getY(i) === run) return; glow.setXY(i, k, run); glow.needsUpdate = true; },
+    dispose() { g.dispose(); m.dispose(); mesh.removeFromParent(); },
+  };
+}
+
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); draw(x, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return { c, x, t }; }
 
 // A plain wooden easel: two legs splayed in front, one behind, a ledge, a top bar. Its front faces +z; the canvas rests at
@@ -100,7 +145,10 @@ export function moonVisit({ pair, held, parent, voyage, reduce = () => false }) 
     return { f, i, x: f.g.position.x, z: f.g.position.z, yaw: f.g.rotation.y, v: 0, mode: 'rest', t: 0, wait: 2 + i * 3 + Math.random() * 3, art: null, spot: null, life: null, shown: false, seen: [], haze, hz: { on: 0, p: 0, from: null, to: new THREE.Vector3(), period: 2.2 },
       think: 0, tilt: 0, lean: 0, love: 0, paint: 0, look: null, lookAt: new THREE.Vector3(), side: i ? -1 : 1, near: 0, came: false, gift: null };
   });
-  const S = { came: false, inT: 0, lastShow: -1e9, clock: 0, show: null, talkLines: 0, prompt: null, wordsUntil: 0, said: new Set() };
+  const S = { came: false, inT: 0, lastShow: -1e9, clock: 0, show: null, talkLines: 0, prompt: null, wordsUntil: 0, said: new Set(),
+    woke: new Map(), alive: [], lastWake: -1e9, face: { a: null, t: 0, L: null }, glowOn: new Set(), at: new Map() };
+
+  const rims = rimGlow(Math.max(1, L.slots.length)); parent.add(rims.mesh); warm(rims.mesh);
 
   // ---- the gifts: one framed canvas each, made when first painted (or, given already, hung at once)
   const gifts = {};
@@ -169,17 +217,51 @@ export function moonVisit({ pair, held, parent, voyage, reduce = () => false }) 
   const arts = () => (V._domeArts ? V._domeArts() : []);
   function lives() { return V._lives ? [...V._lives.values()] : []; }
   const playing = L => !!L && L.state !== 'off' && L.state !== 'after';
-  function canShow(L) { return !!L && L.made === true && !V.dlook && V.phase === 'explore' && !lives().some(q => q !== L && playing(q)) && S.clock - S.lastShow > (LOWMEM ? 40 : 16); }
-  function startShow(b) {
-    const L = b.life; if (!L) return false;
-    L.force = true; if (L.state === 'off' || L.state === 'after') L.step(0, true);      // (it begins; the voyage's own tick steps it from here, _looksTick)
-    S.show = { b, L }; b.shown = true; b.showAt = b.t; return true;
+  // The pictures woken here stay awake (the owner, 2026-12-09: "in the end, as the aliens explore the museum, and look at
+  // the paintings they should come to life"; and "On the moon, when I view a painting, it should get its animation"). A
+  // picture a visitor stops at and looks at, or one you pull up to or look at, wakes: the green comes up on the wall round
+  // its frame, a note of the call, and its show plays (src/paintlife.js, the same show as at home), and it goes on playing
+  // after the visitor has moved on and you have driven away. So the room fills with living pictures as they go round. The
+  // shows cost a little each frame (a tenth of a millisecond each, and their draws), so only the few woken last play at once (KEEP; two on a phone short of memory): the
+  // one woken longest goes back into its picture as another wakes, and is still awake, its frame's glow breathing on the
+  // wall; woken again (a visitor stops at it again, or you do) it plays again. S.woke: work id -> { a, at, n }; S.alive:
+  // the Lives playing for good, the one woken last at the end.
+  const KEEP = LOWMEM ? 2 : 5, GAP = LOWMEM ? 20 : 7;
+  const kept = L => S.alive.includes(L);
+  function chime(n) { const m = V.music; try { if (m && m.ctx && m.out) motifVoice(m.ctx, m.out, MOTIF[n % 5].midi + 12, m.ctx.currentTime + 0.02, 0.8, reduce() ? 0.02 : 0.032); } catch { /* no sound yet */ } }
+  function keep(L, a) {
+    L.force = true;
+    const j = S.alive.indexOf(L); if (j >= 0) S.alive.splice(j, 1); S.alive.push(L);
+    if (a && a.work && !S.woke.has(a.work.id)) { S.woke.set(a.work.id, { a, at: S.clock, n: S.woke.size }); chime(S.woke.size - 1); }
+    else if (a && a.work && j < 0) { S.woke.get(a.work.id).at = S.clock; chime(S.woke.get(a.work.id).n); }      // (woken again: the glow and the note again)
+    S.lastWake = S.clock;
+    while (S.alive.length > KEEP) {
+      const old = S.alive.find(q => q !== L && !(V.dlook && V.dlook.life === q) && !B.some(b => b.mode === 'view' && b.life === q));
+      if (!old) break; letGo(old);
+    }
   }
-  function endShow(b) {
-    const s = S.show; if (!s || s.b !== b) return;
-    const L = s.L; S.show = null; S.lastShow = S.clock;
+  function letGo(L) {
+    const j = S.alive.indexOf(L); if (j >= 0) S.alive.splice(j, 1);
     if (L.force != null) { L.force = null; if (!(V.dlook && V.dlook.life === L) && (L.state === 'show' || L.state === 'linger')) L.toReturn(); }
     S.trim = S.clock + (L.retDur || 1.5) + 1;
+  }
+  // a picture's show begun with nobody looking (by a visitor, by the toy at it), and kept
+  function wake(a, L) {
+    if (!L || L.made !== true) return false;
+    L.force = true; if (L.state === 'off' || L.state === 'after' || L.state === 'return') { if (L.state === 'return') L.finish(); L.step(0, true); }
+    keep(L, a); return true;
+  }
+  function canShow(L) { return !!L && L.made === true && !V.dlook && V.phase === 'explore' && S.clock - S.lastWake > GAP; }
+  function startShow(b) {
+    const L = b.life; if (!L) return false;
+    if (!(kept(L) && playing(L)) && !wake(b.art, L)) return false;      // (playing already: it watches; its glow and note again)
+    if (kept(L)) keep(L, b.art);
+    S.show = { b, L }; b.shown = true; b.showAt = b.t; return true;
+  }
+  // the visitor moves on: its picture plays on
+  function endShow(b) {
+    const s = S.show; if (!s || s.b !== b) return;
+    S.show = null; S.lastShow = S.clock;
   }
   // the spot to stand at a picture: out past the floor its show plays on, a little to one side, facing it
   function spotFor(a, side) {
@@ -202,6 +284,7 @@ export function moonVisit({ pair, held, parent, voyage, reduce = () => false }) 
       const d = Math.hypot(a.x - b.x, a.z - b.z); w *= Math.exp(-d / 14);
       _v.set(a.x - cp.x, a.y - cp.y, a.z - cp.z); const dd = _v.length(); if (dd > 0.1 && _v.dot(fw) / dd > 0.55 && dd < 16) w *= 3;      // (in your view: you see it wake)
       if (b.noLife && b.noLife.has(a.work.id)) w *= 0.3;
+      if (S.woke.has(a.work.id)) w *= S.woke.size < list.length ? 0.3 : 1;      // (the ones still asleep first)
       w *= 0.6 + Math.random();
       if (w > bw) { bw = w; best = a; }
     }
@@ -313,14 +396,10 @@ export function moonVisit({ pair, held, parent, voyage, reduce = () => false }) 
         think = 0.15 + 0.85 * mind; love = 0.3 + 0.6 * mind;
         b.hz.to.set(a.x + a.nx * 0.75, Math.max(FLOOR + 0.3, a.y - a.h / 2 - 0.08), a.z + a.nz * 0.75); b.hz.on = mind;
         // its show: asked for (built, if it is not yet: a slice a frame, src/paintlife.js) only when one could play now
-        if (!b.asked && T > 0.6 && V.phase === 'explore' && V._lifeFor && canShow({ made: true })) { b.asked = true; try { b.life = V._lifeFor(a); } catch { b.life = null; } }
-        if (b.life && !b.shown && T > 2.8 && T < 12 && canShow(b.life)) startShow(b);
-        const hold = b.shown ? b.showAt + (calm ? 14 : 11) : b.asked && b.life && b.life.made !== true && T < 12 ? T + 1 : 6.5;
-        if (S.show && S.show.b === b) {
-          const L = S.show.L;
-          if (V.dlook && V.dlook.life === L) { L.force = null; S.show = null; S.lastShow = S.clock; }      // (you have come to look at it too: yours now)
-          else if (V.dlook || !playing(L) && T > 4) endShow(b);
-        }
+        if (!b.asked && T > 0.6 && V.phase === 'explore' && V._lifeFor && !V.dlook) { b.asked = true; try { b.life = V._lifeFor(a); } catch { b.life = null; } }
+        if (b.life && !b.shown && T > 2.8 && T < 14 && (kept(b.life) && playing(b.life) || canShow(b.life))) startShow(b);
+        // (it stays to see it wake: while it is being built, or another has just woken, or you are in a look, a while)
+        const hold = b.shown ? b.showAt + (calm ? 14 : 11) : T < 14 && V.phase === 'explore' && (!b.asked || b.life && b.life.made !== 'broken') ? T + 1 : 6.5;
         if (T > hold) { if (S.show && S.show.b === b) endShow(b); if (!b.life && a.work) (b.noLife || (b.noLife = new Set())).add(a.work.id); b.mode = 'rest'; b.wait = (calm ? 6 : 3) + Math.random() * 4; b.hz.on = 0; }
         break;
       }
@@ -424,14 +503,29 @@ export function moonVisit({ pair, held, parent, voyage, reduce = () => false }) 
     if (G.words && G.t < S.wordsUntil) G.words.run();
     // the shows they began, done going back: let go of the old ones (the voyage keeps a few built)
     if (S.trim && S.clock > S.trim && !V.dlook) { S.trim = 0; try { if (V._trimLives) V._trimLives(); } catch { /* fine */ } }
-    // the frames' glow on the wall while a picture is woken
-    const H = V.moonW && V.moonW.hang;
+    // you, at a picture: pulled up to it and stopped, facing it (its placard up), it wakes for you as for them; looked at
+    // (E), its show is the look's, and it is kept playing when the look ends
+    youWake(dt);
+    // the newest woken is heard as it was; the others, playing on round the room, more softly
+    for (const L of S.alive) if (L._voice) L._voice.level = L === S.alive[S.alive.length - 1] || (V.dlook && V.dlook.life === L) ? 1 : 0.45;
+    // the frames' glow on the wall: while a visitor looks (the mind thing), at a waking (up bright and back), and, faint and
+    // slowly breathing (still when motion is reduced), round every picture woken
+    const glows = S.glowW || (S.glowW = new Map()), runs = S.runW || (S.runW = new Map()); glows.clear(); runs.clear();
     for (const b of B) {
-      const want = b.mode === 'view' && b.art && b.art.q ? b.hz.on * 0.8 : 0;
+      const want = b.mode === 'view' && b.art && b.art.q ? b.hz.on * 0.55 : 0;
       b.glowK = (b.glowK || 0) + (want - (b.glowK || 0)) * Math.min(1, dt * 1.5);
-      if (H && b.art && b.art.q && (b.glowK > 0.002 || b.glowWas)) { H.glow(b.art.q.i, b.glowK); b.glowWas = b.glowK > 0.002; }
+      if (b.art && b.art.q && b.glowK > 0.002) { glows.set(b.art.q.i, Math.max(glows.get(b.art.q.i) || 0, b.glowK)); S.at.set(b.art.q.i, b.art); }
       haze(b, dt, calm);
     }
+    for (const w of S.woke.values()) {
+      if (!w.a.q) continue;
+      const t = S.clock - w.at, flare = ss(0, calm ? 1.2 : 0.5, t) * (1 - ss(1.6, calm ? 4.5 : 3.4, t)), rest = (calm ? 0.45 : 0.42 + 0.1 * Math.sin(S.clock * 1.05 + w.n * 1.7)) * ss(0.4, 2.4, t);
+      glows.set(w.a.q.i, Math.max(glows.get(w.a.q.i) || 0, flare, rest)); S.at.set(w.a.q.i, w.a);
+      if (!calm && t < 1.8) runs.set(w.a.q.i, Math.max(0.001, t / 1.8));
+    }
+    for (const i of S.glowOn) if (!glows.has(i)) rims.set(i, 0, 0);
+    S.glowOn.clear();
+    for (const [i, g] of glows) { const a = S.at.get(i), q = a.q; rims.place(i, q.obj.position, a.rot, a.nx, a.nz, q.disp.w / 2 + q.disp.f, q.disp.h / 2 + q.disp.f); rims.set(i, g, runs.get(i) || 0); S.glowOn.add(i); }
     // the easel: unfolds, folds away
     EZ.on += (EZ.want - EZ.on) * Math.min(1, dt * 2.5);
     easel.visible = EZ.on > 0.02; easel.scale.set(1, Math.max(0.02, EZ.on), 1);
@@ -443,6 +537,16 @@ export function moonVisit({ pair, held, parent, voyage, reduce = () => false }) 
       while (made && g.drawn < g.P.n && performance.now() - t0 < (LOWMEM ? 2 : 3)) { g.P.draw(g.cv.x, g.drawn, g.drawn + 40); g.drawn += 40; }
       if (g.drawn >= g.P.n) { g.drawn = g.P.n; g.cv.t.needsUpdate = true; hang(g); backlog.shift(); }
     }
+  }
+  function youWake(dt) {
+    const dl = V.dlook;
+    if (dl && !dl.cab && dl.life && dl.life.made === true && dl.life.state === 'show' && !kept(dl.life)) keep(dl.life, dl.art);
+    const F = S.face, a = !dl && open() && V._face && V._face.q ? V._face : null;
+    if (a !== F.a) { F.a = a; F.t = 0; F.L = null; }
+    if (!a) return;
+    F.t += dt;
+    if (F.t > 0.4 && !F.L && V._lifeFor) { try { F.L = V._lifeFor(a) || false; } catch { F.L = false; } }      // (built while you stop: a slice a frame)
+    if (F.L && F.t > 1.5 && F.L.made === true && !(kept(F.L) && playing(F.L))) wake(a, F.L);
   }
   function giftTick(g, dt, calm) {
     if (g.state === 'painting') {
@@ -498,11 +602,16 @@ export function moonVisit({ pair, held, parent, voyage, reduce = () => false }) 
     /** tests: what each is doing, and the gifts */
     state: () => ({ B: B.map(b => ({ id: pair[b.i].id, mode: b.mode, t: +b.t.toFixed(2), x: +b.x.toFixed(2), z: +b.z.toFixed(2), art: b.art && b.art.work.id, shown: b.shown, gift: b.gift })), show: S.show && S.show.L.id, given: Object.fromEntries(given), gifts: Object.fromEntries(Object.entries(gifts).map(([k, g]) => [k, { state: g.state, drawn: g.drawn, n: g.P.n }])), prompt: S.prompt && pair[S.prompt.i].id }),
     talk: i => talk(B[i]),
+    /** tests: the pictures woken here (work ids), the ones playing now; wake(id) wakes one as a visitor's look does */
+    awake: () => ({ woke: [...S.woke.keys()], playing: S.alive.filter(playing).map(L => L.id), keep: KEEP }),
+    wake: id => { const a = arts().find(q => q.work.id === id); if (!a || !V._lifeFor) return false; const L = V._lifeFor(a); if (!L) return false; if (L.made === true) return wake(a, L); return Promise.resolve(L._ready).then(() => wake(a, L)); },
     send: (i, id) => { const a = arts().find(q => q.work.id === id); if (a && B[i]) { if (S.show && S.show.b === B[i]) endShow(B[i]); send(B[i], a); } return !!a; },
     place: (i, x, z) => { const b = B[i]; if (b) { b.x = x; b.z = z; b.v = 0; } },
     dispose() {
       prompt(null); if (lab) lab.removeEventListener('click', onTap); easelAway();
       for (const b of B) { b.haze.removeFromParent(); b.haze.geometry.dispose(); b.haze.material.dispose(); if (S.show && S.show.b === b) endShow(b); }
+      for (const L of [...S.alive]) letGo(L);
+      rims.dispose();
       for (const g of Object.values(gifts)) { g.obj.removeFromParent(); g.obj.traverse(o => { if (o.geometry) o.geometry.dispose(); }); g.obj.userData.mat && g.obj.userData.mat.dispose(); g.cv.t.dispose(); }
       easel.removeFromParent(); easel.geometry.dispose(); easel.material.dispose(); labMat.dispose(); labels.t.dispose();
     },

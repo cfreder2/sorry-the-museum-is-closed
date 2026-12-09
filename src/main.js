@@ -122,6 +122,7 @@ import { clues, forgetClues, bindClues, KINDS as CLUE_KINDS } from './cluelog.js
 import { scrapbookPage } from './scrapbook.js';      // ...and its Clues page, each clue drawn as it looked (after every feature: it draws with their drawers)
 import { createWords, undirected } from './words.js';      // ONE channel for every line said on the screen: one at a time, read before replaced, no directions (src/words.js)
 import { controlsCard } from './controlscard.js';      // the controls, drawn: the card at the start of a new game and the Controls screen
+import { frameLife } from './lookframe.js';      // where a look at a living work stands: the whole work and its show in view
 import { Seal } from './seal.js';        // nothing of the world above drawn while shut in down below      // what was learned at them, for the notebook
 import './look.js';              // the look pass over the finished world: the snow's drifts, soft shadows under what moves (last: src/finish.js)
 
@@ -1461,6 +1462,9 @@ function studyPose(a, s, aspect, plan, at, look) {
   // lookU, lookOut, lookH, fov }: out from the wall, along it, above the floor; and the point looked at): low, near, a little
   // to one side, so what comes out onto the floor fills the view and the work is still there above it.
   const fc = fl && fl.cam;
+  // (since 2026-12-09 that camera is not stood at as it was: the look stands where the whole work and its show are in view,
+  // src/lookframe.js, and fc says only that the work has a show)
+  if (fc) return { fov: frameLife(a, fl, aspect, wide, s.t, at, look, plan ? p => confine(plan, p, 0.25, true, null, true) : null) };
   if (fc) at.set(a.x + a.nx * fc.dist * (1 - 0.05 * Math.min(1, s.t / 30)) + tx * fc.side, fl.y + fc.height, a.z + a.nz * fc.dist * (1 - 0.05 * Math.min(1, s.t / 30)) + tz * fc.side);
   else at.set(a.x + a.nx * dist - tx * side, eyeY, a.z + a.nz * dist - tz * side);
   if (plan) confine(plan, at, 0.25, true, null, true);
