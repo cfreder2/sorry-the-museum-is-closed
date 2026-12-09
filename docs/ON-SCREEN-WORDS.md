@@ -1453,6 +1453,8 @@ they were. Not listed: code-only strings (ids, CSS, dev readouts) and the files 
 | W1024 | Weave a strip of kente · Asante and Ewe weavers make one long narrow strip, then sew lengths edge to edge. | exhibits-africa.js:178 | science-centre exhibit card | STORY | the Africa galleries |  |  | keep | open (added by the copy review 12-07) |
 | W1025 | [Look through the telescope. \| Look down through the glass.] | rooftops-high.js:114, rooftops.js:325 | action card (the channel cuts both: the card falls back to the verb, LOOK / PEER) | CONTROL | near the telescope / a skylight |  |  | keep | open (added by the copy review 12-07) |
 | W1026 | 240: the monkey is out of the painting AGAIN. under the bench. the robots can’t catch it. | notes.js:17 | a night guard's note (opened with E) | STORY | reading the note in Gallery 240 |  |  | keep as story | done (copy review 12-07, F): was “a monkey has come out of the painting in 240 AGAIN. it’s hiding under the bench. we can’t get it. the robots a…” |
+| W1061 | Thank you! | secretmice.js:175 | toast, 2.4 s (once a shutter; dropped in the lockdown, as calm lines are) | STORY | the mice let out of a TOP SECRET alcove sit up round the toy |  | The mice sit up, squeak and a heart goes up over each: the line is their words. | keep as story | open (added with the TOP SECRET mice 12-09) |
+| W1062 | TOP SECRET · Mice behind the glass. · let them out | topsecret.js:222 | action card | CONTROL | a shutter opened in a game from before there were mice in them, its mice still shut in |  |  | keep | open (added with the TOP SECRET mice 12-09) |
 
 ## The first two minutes of each run
 
