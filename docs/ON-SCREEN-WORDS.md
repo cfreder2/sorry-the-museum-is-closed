@@ -1550,6 +1550,12 @@ The alerts purge cut these too. None had a row above. All are done.
 - life/55706-cornelius-allerton.js: "The horse is saddled."; escape/saddledhorse.js: "The saddled horse is home.".
 - The escapees' `back` lines are gone from src/escape/*.js (W557 and the rows for each), and with them escapes.js's
   "{Name} is back in its painting.".
+| W1090 | Orange track  {t} s [   best {b} s \| (nothing)] | toytrack.js:284 | timer line (k.timer hud), while on the orange track | FEEDBACK | update: a lap under way (this.lap) and the toy on the deck |  |  | keep as feedback | open (added with the drivable track 12-09) |
+| W1091 | Orange track  {t} s [  BEST \|    best {b} s] | toytrack.js:771 | timer line, held 3 s | FEEDBACK | _gate: over the start line having gone round by the loop, the south corner, the pretzel and the north corner |  |  | keep as feedback | open (added with the drivable track 12-09) |
+| W1092 | ONE LAP | toytrack.js:773 | big callout | FEEDBACK | _gate: the first lap of a game |  |  | keep as feedback | open (added with the drivable track 12-09) |
+| W1093 | [DOCK 1 \| DOCK 2 \| TRACK SECTIONS] | toytrackroom.js atlas() | stencilled on the walls of the orange track's room: over the two roller shutters, over the racking | STORY | always (in the world) |  |  | keep | open (added with the loading dock 12-09) |
+| W1094 | [TRACK SECTIONS \| LOOPS \| CONNECTORS \| FRAGILE] | toytrackroom.js atlas() | printed on the boxes on the racking and by the half-built length of track | STORY | always (in the world) |  |  | keep | open (added with the loading dock 12-09) |
+| W1095 | THIS WAY UP | toytrack.js:99 | printed on the box jump's boxes | STORY | always (in the world) |  |  | keep | open (on the boxes since the track was built, 12-08) |
 
 ## The first two minutes of each run
 

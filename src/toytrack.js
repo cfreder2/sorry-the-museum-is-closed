@@ -1,45 +1,65 @@
-// The orange track: a toy race track the length of the Railway-side range, and a ride round it. (The owner, 2026-12-08:
-// "an entire super cool orange track trick show, with sides that bounce you off keeping you in the track and a wheel that
-// spins that makes your car go extra fast, with loops, upside down pretzel twists, jumps through boxes you explode into
-// the room, jump through panes of glass you break, raised corners for speed ... a really cool track any 7 year old would
-// think was awesome. You should obviously go through some type of chrome skull sculpture.")
+// The orange track: a toy race track round the Railway-side range, driven. (The owner, 2026-12-08: "an entire super cool
+// orange track trick show, with sides that bounce you off keeping you in the track and a wheel that spins that makes your
+// car go extra fast, with loops, upside down pretzel twists, jumps through boxes you explode into the room, jump through
+// panes of glass you break, raised corners for speed ... You should obviously go through some type of chrome skull
+// sculpture." And then: "my car can't drive on it. It should be physics based, so I need speed to hit the loops and the
+// twist without falling off the track." And 2026-12-09: "There is no way on the track. The car can't drive on it. The
+// 'shooter' things don't actually move you faster, etc. You are supposed to be able to have fun on the track!!")
 //
-// Where it runs and the shape of every piece: src/toytrackplan.js. The room's fit-out is dealt and not built (src/furnish.js),
-// so the course has the room to itself; the room is dressed for it (src/toytrackroom.js: paint, strip lights, banners,
-// bunting, grandstands, a pit), and its working lights come on by themselves the first time the toy comes to it.
+// Where it runs and the shape of every piece: src/toytrackplan.js. The room is the loading dock the track was put
+// together in (src/furnish.js trackDock: the shutters, the shelving, the forklift, the workbench; src/toytrackroom.js: the
+// concrete and its paint, the racking and the track's boxes, the half-built length, the tyres, the high-bay lamps).
 //
-// Pull up to the start gate, E: the toy sits on the line, three beeps and it is away. On the track it runs on a rail, as
-// on the park's loop (src/vehicles.js _loop): one number for how far round it is, one for how far across the lane, and its
-// speed. The throttle pushes it, gravity pulls it back up the climbs, the steering moves it across the lane, and a rail it
-// hits bounces it back in. Three boosters (a spinning tyre each side of the track) fire it on faster than it can drive.
-// Round the loop and through the pretzel (a roll one way, then back the other) it stays on as long as it is going fast
-// enough to be pressed to the track: too slow at the top and it drops off. Off a kicker it is in the air, and comes down
-// on the track if it flies far enough, through a stack of cardboard boxes (they burst all over the room) and a pane of
-// glass (it shatters); then the chrome skull, in at its mouth and out under the back of its head. Every lap through the
-// gate is timed; the boxes and the glass are back for the next one. E again, and it is off beside the track.
+// Nothing to press: the toy drives onto the track where it is at the floor without a rail on that side (by the start gate,
+// in from the west door; after the loop; at the foot of the way down from the skull), or lands on it from a jump. On the
+// deck the toy is driven as on the floor (src/vehicles.js hands, motor, turnRate: the same throttle, top speed, brakes and
+// steering), on a surface that can stand on end and turn upside down: one number for how far round the course it is, one
+// for how far across the lane, its speed along and across, and which way it points on the deck. The orange plastic is
+// slick (it keeps a fifth of the floor's drag: a booster's speed lasts), and with the steering let go the toy comes round to
+// run along the track, as a toy does in its track. Gravity pulls along the deck (a climb slows it, a drop speeds it up);
+// the rails bounce it back into the lane; a corner it is too fast for puts it against the outside rail, which carries it
+// round. The deck holds it only while it is pressed onto it: round the loop and the twist that is the speed (v squared
+// over the radius against gravity), and too slow it lets go and falls, turning over as it goes, onto the track below or to
+// the floor (the floor car takes it from there: a crash, and it rights itself). Off a kicker it flies (the boxes and the
+// glass are in the way) and lands on the track if it flies far enough. Four boosters (a spinning tyre each side) each throw
+// it on 4 m/s faster than it was going, at least their own speed: before the loop, the box jump, the glass jump and the
+// pretzel. Space hops, off the deck as anywhere; and it is driven off where it was driven on. Every lap through the start
+// gate that went round by the loop, the south corner, the twist and the north corner is timed. The drone and anything
+// towing do not ride it: the drone flies over it, the track's stands and posts as solid to it as any furniture.
 //
 // Drawn cheaply: the track is one mesh, everything that holds it up one more per material (k.parts), the skull one mesh
-// (an SDF meshed here once, skullGeometry below), the boxes, the boosters' wheels and the glass's shards an instanced mesh each. Built a few
-// milliseconds a frame when the toy first comes near the room (a phone never builds what is never visited), and only
-// drawn while the toy is in it or at its doors. What is solid of it goes into plan.obstacles once everything dealt round
-// the building has been dealt (plan.stripped), so nothing anywhere is dealt differently for it.
+// (an SDF meshed here once, skullGeometry below), the boxes, the boosters' wheels and the glass's shards an instanced mesh
+// each. Built a few milliseconds a frame when the toy first comes near the room (a phone never builds what is never
+// visited), and only drawn while the toy is in it or at its doors. What is solid of it goes into plan.obstacles once
+// everything dealt round the building has been dealt (plan.stripped), so nothing anywhere is dealt differently for it.
 
 import * as THREE from 'three';
 import { feature } from './features.js';
 import { LOWMEM } from './budget.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { confine } from './plan.js';
 import { buildCourse, TRACK_ROOM, LANE, RAIL_H, RAIL_W, DECK } from './toytrackplan.js';
 import { dressRoom } from './toytrackroom.js';
 
-const VMAX = 10.5;            // flat out on the throttle (m/s)
-const BOOST = 15.5;           // what a booster fires it on at
 const CAR_HALF = 0.13;        // half the toy's width: how far across the lane it can go
-const COUNT = 1.8;            // the countdown (s)
 const BOX = 0.36;             // a cardboard box
 const DOORS = ['B1-north', 'B1-24'];
+const CELL = 0.5;             // the grid the course's samples are filed in, to find the deck under a point
+const RESET = 15;             // seconds after the boxes or the glass are smashed before they are put back (unless a lap does it first)
+// (The owner, 2026-12-09: "The car can't drive on it. The 'shooter' things don't actually move you faster ... You are
+// supposed to be able to have fun on the track!!" The gentle car, as every car comes, tops out at 8.6 m/s, and on the
+// floor's own drag a booster's 15.5 was back under 10 in two seconds: the jumps fell short and a booster was a blip.)
+const SLICK = 0.22;           // what the orange plastic keeps of the drag that slows the toy on the floor (it rolls on, as a toy car does down its track)
+const KICK = 4;               // what a booster adds to what the toy is already doing (m/s), at least up to its own speed
+const VCAP = 18;              // and never past this
+const GRIP = 7;               // the tyres on the deck (the floor's indoor grip is 5.2): it goes where it points
+const ALIGN = 2.2;            // how fast, with the steering let go, the toy comes round to run along the track (1/s): a toy in its track
 
-const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion();
+const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), tmp3 = new THREE.Vector3(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion();
+const E = new THREE.Euler(0, 0, 0, 'YXZ'), UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
 const rnd = (() => { let a = 20261208; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; })();
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // ------------------------------------------------------------------ pictures
 
@@ -49,27 +69,24 @@ function canvasTex(w, h, draw, repeat = false) {
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 }
-// What the chrome reflects: the room round it (src/toytrackroom.js: a white ceiling and its strip lights, blue walls hung
-// with banners, the yellow dado and its chequered band, the pale floor), and the orange track all round.
+// What the chrome reflects: the store round it (dark ceiling, a row of high-bay lamps, the racking along grey walls with
+// their pale dado, the dark floor in their pools of light), and the orange track all round.
 function showEnv() {
   const t = canvasTex(1024, 512, (c, w, h) => {
-    const g = c.createLinearGradient(0, 0, 0, h * 0.34); g.addColorStop(0, '#5a606c'); g.addColorStop(1, '#3a4250');
-    c.fillStyle = g; c.fillRect(0, 0, w, h * 0.34);
+    c.fillStyle = '#15181e'; c.fillRect(0, 0, w, h * 0.36);
     const lamp = (x, y, r, col) => { const q = c.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = q; c.fillRect(x - r, y - r, 2 * r, 2 * r); };
-    for (let i = 0; i < 10; i++) { lamp(50 + i * 102, 70 + (i % 2) * 30, 54, 'rgba(255,248,236,0.9)'); lamp(50 + i * 102, 70 + (i % 2) * 30, 14, '#ffffff'); c.fillStyle = '#ffffff'; c.fillRect(30 + i * 102, 150, 44, 5); }
-    const wall = c.createLinearGradient(0, h * 0.34, 0, h * 0.55); wall.addColorStop(0, '#2a5aa8'); wall.addColorStop(1, '#0e3478');
-    c.fillStyle = wall; c.fillRect(0, h * 0.34, w, h * 0.21);
-    const pen = ['#e0261c', '#ffc21a', '#1f6fe0', '#1fae4a', '#f4f4f0', '#ff6a10'];
-    for (let i = 0; i < 64; i++) { c.fillStyle = pen[i % 6]; c.beginPath(); c.moveTo(i * 16, h * 0.345); c.lineTo(i * 16 + 12, h * 0.345); c.lineTo(i * 16 + 6, h * 0.345 + 12); c.fill(); }
-    for (let i = 0; i < 7; i++) { c.fillStyle = ['#e0261c', '#141414', '#1fae4a', '#ffc21a'][i % 4]; c.fillRect(40 + i * 150, h * 0.42, 70, 34); }
-    c.fillStyle = '#ffc21a'; c.fillRect(0, h * 0.55, w, h * 0.07);
-    for (let i = 0; i < 128; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? '#141414' : '#f4f4f0'; c.fillRect(i * 8, h * 0.55 + j * 6, 8, 6); }
-    for (let i = 0; i < 32; i++) { c.fillStyle = i % 2 ? '#f4f4f0' : '#e0261c'; c.fillRect(i * 32, h * 0.62, 32, 8); }
-    const fl = c.createLinearGradient(0, h * 0.63, 0, h); fl.addColorStop(0, '#202228'); fl.addColorStop(0.35, '#6a7078'); fl.addColorStop(1, '#8a9098');
-    c.fillStyle = fl; c.fillRect(0, h * 0.63, w, h * 0.37);
-    c.fillStyle = '#ff6a10'; c.fillRect(0, h * 0.6, w, 16); c.fillStyle = '#ffb060'; c.fillRect(0, h * 0.6, w, 4);      // the track, all round
-    c.fillStyle = '#ff7a20'; for (let i = 0; i < 6; i++) c.fillRect(i * 180 + 30, h * 0.5 + (i % 3) * 14, 110, 8);
-    c.fillStyle = '#1a1a20'; c.fillRect(0, h * 0.63, w, 3);
+    for (let i = 0; i < 8; i++) { const x = 64 + i * 128, y = 96 + (i % 2) * 24; lamp(x, y, 70, 'rgba(255,240,214,0.75)'); c.fillStyle = '#2a2d33'; c.beginPath(); c.moveTo(x - 26, y - 4); c.lineTo(x + 26, y - 4); c.lineTo(x + 12, y - 20); c.lineTo(x - 12, y - 20); c.fill(); lamp(x, y, 16, '#ffffff'); }
+    const wall = c.createLinearGradient(0, h * 0.36, 0, h * 0.58); wall.addColorStop(0, '#2c3038'); wall.addColorStop(1, '#3a4048');
+    c.fillStyle = wall; c.fillRect(0, h * 0.36, w, h * 0.22);
+    // racking: blue uprights, orange beams, boxes on the shelves
+    for (let i = 0; i < 12; i++) { const x = i * 88 + 10; c.fillStyle = '#2b4f8c'; c.fillRect(x, h * 0.38, 5, h * 0.22); c.fillRect(x + 76, h * 0.38, 5, h * 0.22); c.fillStyle = '#d86a1a'; for (const y of [0.44, 0.51, 0.58]) c.fillRect(x, h * y, 81, 4); for (let j = 0; j < 4; j++) { c.fillStyle = ['#b98a52', '#a77846', '#c9a06a', '#8d6a3e'][(i + j) % 4]; c.fillRect(x + 8 + j * 17, h * 0.47, 14, 13); c.fillRect(x + 6 + j * 18, h * 0.54, 15, 13); } }
+    c.fillStyle = '#cfd6de'; c.fillRect(0, h * 0.6, w, h * 0.04);
+    const fl = c.createLinearGradient(0, h * 0.64, 0, h); fl.addColorStop(0, '#16181c'); fl.addColorStop(0.4, '#40444c'); fl.addColorStop(1, '#5a5e66');
+    c.fillStyle = fl; c.fillRect(0, h * 0.64, w, h * 0.36);
+    for (let i = 0; i < 8; i++) lamp(64 + i * 128, h * 0.86, 90, 'rgba(255,236,200,0.22)');
+    c.fillStyle = '#ffd21a'; for (let i = 0; i < 16; i++) c.fillRect(i * 64, h * 0.75, 40, 5);        // the yellow lines on the floor
+    c.fillStyle = '#ff6a10'; c.fillRect(0, h * 0.62, w, 16); c.fillStyle = '#ffb060'; c.fillRect(0, h * 0.62, w, 4);      // the track, all round
+    c.fillStyle = '#ff7a20'; for (let i = 0; i < 6; i++) c.fillRect(i * 180 + 30, h * 0.52 + (i % 3) * 14, 110, 8);
   });
   t.mapping = THREE.EquirectangularReflectionMapping;
   return t;
@@ -83,11 +100,6 @@ const cardboard = () => canvasTex(256, 256, (c, w, h) => {
   for (const x of [w * 0.3, w * 0.7]) { c.beginPath(); c.moveTo(x, h * 0.66); c.lineTo(x - 18, h * 0.8); c.lineTo(x - 6, h * 0.8); c.lineTo(x - 6, h * 0.92); c.lineTo(x + 6, h * 0.92); c.lineTo(x + 6, h * 0.8); c.lineTo(x + 18, h * 0.8); c.closePath(); c.fill(); }
 });
 const checks = () => canvasTex(64, 64, (c) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { c.fillStyle = (i + j) % 2 ? '#111' : '#f4f4f4'; c.fillRect(i * 16, j * 16, 16, 16); } }, true);
-const banner = (text) => canvasTex(512, 128, (c, w, h) => {
-  for (let i = 0; i < 32; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? '#111' : '#f4f4f4'; c.fillRect(i * 16, j * 16, 16, 16); c.fillRect(i * 16, h - 32 + j * 16, 16, 16); }
-  c.fillStyle = '#e0261c'; c.fillRect(0, 32, w, h - 64);
-  c.fillStyle = '#fff'; c.font = 'bold 54px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, w / 2, h / 2 + 2);
-});
 const chevrons = () => canvasTex(128, 128, (c, w, h) => {
   c.clearRect(0, 0, w, h); c.fillStyle = '#ffd21a';
   for (const y of [8, 50, 92]) { c.beginPath(); c.moveTo(14, y + 30); c.lineTo(64, y); c.lineTo(114, y + 30); c.lineTo(114, y + 44); c.lineTo(64, y + 14); c.lineTo(14, y + 44); c.closePath(); c.fill(); }
@@ -178,6 +190,7 @@ export function* skullGeometry(h) {
   return g;
 }
 
+
 // ------------------------------------------------------------------ the feature
 
 feature({
@@ -186,19 +199,54 @@ feature({
   init(k) {
     this.k = k; this.R = k.plan.byId[TRACK_ROOM];
     if (!this.R) { this.off = true; return; }
-    const C = this.C = buildCourse(), m = C.marks, P = C.p, B = C.b;
+    const C = this.C = buildCourse();
     this.g = new THREE.Group(); this.g.name = 'toytrack'; this.g.visible = false; k.group.add(this.g);
-    this.S = null; this.t = 0; this.solids = []; this.ready = false; this.built = false;
+    this.S = null; this.t = 0; this.solids = []; this.ready = false; this.built = false; this.lap = null; this.show = 0; this.hudText = null;
     // the gaps (each one's first sample, last, and the first of the track after it)
     this.gaps = []; for (let i = 0; i < C.n; i++) if (C.gap[i] && !C.gap[(i - 1 + C.n) % C.n]) { let j = i; while (C.gap[(j + 1) % C.n]) j = (j + 1) % C.n; this.gaps.push({ a: i, b: j, land: (j + 1) % C.n }); }
-    // where to pull up to race: beside the gate on the side away from the middle of the room
-    const gi = m.gate.i * 3; this.spot = { x: P[gi] + B[gi] * (LANE + 0.9), y: this.R.y, z: P[gi + 2] + B[gi + 2] * (LANE + 0.9) };
-    this.timer = k.timer({ id: 'toytrack', name: 'Orange track' });
-    this.ride = (dt, inp) => this._ride(dt, inp); this.ride._k = k;      // (so that if this feature breaks, features.js takes the toy back)
+    this._prep();
+    this.timer = k.timer({ id: 'toytrack-drive', name: 'Orange track' });
+    this.ride = (dt, inp) => { const v = k.v; v.launched = 0; v.landed = null; v.bump = 0; v.clock = (v.clock || 0) + dt; this._drive(dt, inp); }; this.ride._k = k;      // (so that if this feature breaks, features.js takes the toy back)
+    this.catch = (v, dt, inp) => this._catch(v, dt, inp);
     this.fr = { p: new THREE.Vector3(), t: new THREE.Vector3(), n: new THREE.Vector3(), b: new THREE.Vector3() };
-    this.cam = new THREE.Vector3(); this.camLook = new THREE.Vector3(); this.camMode = '';
+    this.pq = new THREE.Quaternion(); this.pr = { al: 0, dd: 0, hh: 0 };
+    k.G.toytrack = this;      // (a test aid: tools drive it, and read S, C and lap)
   },
-  active(k) { return !this.off && (!!this.S || k.inRoom(TRACK_ROOM, 32)); },
+  active(k) { return !this.off && (!!this.S || !!k.v.deckCam || k.inRoom(TRACK_ROOM, 32)); },
+
+  // How the track bends at each sample, per metre along it: towards its own deck (KN: what presses the toy onto it at
+  // speed, a loop's 1/r), to its right (KG: a corner), and how fast it twists about its length (TW: the roll). And the
+  // samples filed by where they are across the floor, to find the deck under a point.
+  _prep() {
+    const C = this.C, n = C.n, P = C.p, T = C.t, N = C.nrm, B = C.b;
+    const KN = this.KN = new Float32Array(n), KG = this.KG = new Float32Array(n), TW = this.TW = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      if (C.gap[i]) continue;
+      let a = (i - 1 + n) % n, b = (i + 1) % n; if (C.gap[a]) a = i; if (C.gap[b]) b = i; if (a === b) continue;
+      let ds = C.s[b] - C.s[a]; if (ds <= 0) ds += C.len; ds = Math.max(1e-4, ds);
+      const tx = T[b * 3] - T[a * 3], ty = T[b * 3 + 1] - T[a * 3 + 1], tz = T[b * 3 + 2] - T[a * 3 + 2];
+      KN[i] = (tx * N[i * 3] + ty * N[i * 3 + 1] + tz * N[i * 3 + 2]) / ds;
+      KG[i] = (tx * B[i * 3] + ty * B[i * 3 + 1] + tz * B[i * 3 + 2]) / ds;
+      TW[i] = ((N[b * 3] - N[a * 3]) * B[i * 3] + (N[b * 3 + 1] - N[a * 3 + 1]) * B[i * 3 + 1] + (N[b * 3 + 2] - N[a * 3 + 2]) * B[i * 3 + 2]) / ds;
+    }
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y1 = -1e9;
+    for (let i = 0; i < n; i++) { x0 = Math.min(x0, P[i * 3]); x1 = Math.max(x1, P[i * 3]); z0 = Math.min(z0, P[i * 3 + 2]); z1 = Math.max(z1, P[i * 3 + 2]); y1 = Math.max(y1, P[i * 3 + 1]); }
+    this.bb = { x0: x0 - 1.2, x1: x1 + 1.2, z0: z0 - 1.2, z1: z1 + 1.2, y1: y1 + 1 };
+    const gx = this.gx = x0 - 1, gz = this.gz = z0 - 1, gw = this.gw = Math.ceil((x1 - x0 + 2) / CELL), gh = this.gh = Math.ceil((z1 - z0 + 2) / CELL);
+    const cnt = new Int32Array(gw * gh + 1), cell = i => Math.floor((P[i * 3] - gx) / CELL) * gh + Math.floor((P[i * 3 + 2] - gz) / CELL);
+    for (let i = 0; i < n; i++) cnt[cell(i) + 1]++;
+    for (let c = 0; c < gw * gh; c++) cnt[c + 1] += cnt[c];
+    const at = cnt.slice(), ids = new Int32Array(n); for (let i = 0; i < n; i++) ids[at[cell(i)]++] = i;
+    this.cellStart = cnt; this.cellIds = ids;
+  },
+  // Every sample filed within a cell of (x, z).
+  _each(x, z, fn) {
+    const cx = Math.floor((x - this.gx) / CELL), cz = Math.floor((z - this.gz) / CELL), S = this.cellStart, I = this.cellIds;
+    for (let a = cx - 1; a <= cx + 1; a++) {
+      if (a < 0 || a >= this.gw) continue;
+      for (let b = cz - 1; b <= cz + 1; b++) { if (b < 0 || b >= this.gh) continue; const c = a * this.gh + b; for (let q = S[c]; q < S[c + 1]; q++) fn(I[q]); }
+    }
+  },
 
   update(dt, k) {
     this.t += dt;
@@ -207,32 +255,37 @@ feature({
       for (const t0 = performance.now(); performance.now() - t0 < (LOWMEM ? 4 : 6);) { const r = this.building.next(); if (r.done) { this.building = null; this.built = true; this._done(k); break; } }
     }
     if (this.built && !this.solid && k.plan.stripped) this._solidify(k);
+    // (the loading dock's fit-out, src/furnish.js trackDock, is drawn with the building's but held back from plan.obstacles until
+    // the dealing round the building is done: in as soon as it is, built or not)
+    if (!this.dockSolid && k.plan.stripped) { this.dockSolid = true; for (const o of k.plan.trackSolids || []) k.plan.obstacles.push(o); }
+    const v = k.v;
+    if (v.kind === 'car') v.deckCatch = this.ready && this.solid ? this.catch : null;      // (src/vehicles.js asks this every step: onto the deck?)
+    if (!this.S && v.deckCam) this._camAim(dt);      // (just off the track: the camera comes back level)
     const near = !!this.S || k.inRoom(TRACK_ROOM, 1.5) || (k.inRoom(DOORS, 0) && k.inRoom(TRACK_ROOM, 14));      // (B1-north is a long corridor: only its end by the doorway)
     this.g.visible = this.ready && near;
-    if (!this.ready || !near) return;
+    if (!this.ready || !near) { this._hud(null); return; }
     // (no line on coming in: the track is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     // The room's working lights (src/lights.js) come on by themselves, as a gallery wakes, unless its switch has been thrown
     // this game (switched off, it stays off); and what dresses the room shows by them.
     const st = k.museum.rooms[TRACK_ROOM], L = k.G.lights;
     if (st && st.sw === undefined && L && L.active && L.set) L.set(TRACK_ROOM, true);
-    if (st && this.room && st.work !== this.lv) { this.lv = st.work; this.room.level(st.work); this.mats.track.emissiveIntensity = 0.16 + 0.26 * st.work; }
+    if (st && this.room && st.work !== this.lv) { this.lv = st.work; this.room.level(st.work); this.mats.track.emissiveIntensity = 0.1 + 0.16 * st.work; }
     // the boosters' tyres turn, the skull's eyes glow, what was knocked flying flies
     this._spin(this.wheelA = (this.wheelA + dt * 34) % (Math.PI * 2));
     const flash = Math.max(0, (this.eyeFlash || 0) - this.t);
     this.eyeMat.color.setRGB(1, 0.12 + flash * 0.8, 0.06 + flash * 0.6).multiplyScalar(0.85 + 0.25 * Math.sin(this.t * 3.2) + flash * 0.7);
     this._boxes(dt, k); this._shards(dt); this.puffs.update(dt);
-    if (this.chomp && this.t > this.chomp) { this.chomp = 0; k.synth.note(85, 0.35, { type: 'sawtooth', vol: 0.06, to: 45 }); k.synth.noise(0.15, { vol: 0.05, lp: 500, at: 0.04 }); }
-    if (this.S) this._cam(dt, k);
-    if (this.lights) this._lights();
+    if (this.chomp && this.t > this.chomp) { this.chomp = 0; k.synth.note(85, 0.35, { type: 'sawtooth', vol: 0.06, to: 45 }); k.synth.noise(0.15, { vol: 0.05, lp: 500 }); }
+    // smashed a while ago, and nobody about: put back
+    const far = (c, r) => !this.S && (v.pos.x - c.x) ** 2 + (v.pos.z - c.z) ** 2 > r * r;
+    if (this.boxStack.burst && this.t - this.boxStack.at > RESET && far(this.boxStack.c, 4)) this._restack(true);
+    if (this.glass.broken && this.t - this.glass.at > RESET && far(this.glass.c, 4)) this._reglaze(true);
+    // the lap's clock
+    if (this.lap) { this.lap.t += dt; if (this.lap.t > 300) this.lap = null; }
+    if (this.t > this.show) this._hud(this.lap && this.S ? `Orange track  ${this.lap.t.toFixed(2)} s` + (this.timer.best ? `   best ${this.timer.best.toFixed(2)} s` : '') : null);
   },
-
-  near(v, k) {
-    if (this.off || !this.ready) return null;
-    if (this.S) return { verb: 'OFF', hint: '', act: () => this._off('') };
-    if (k.G.racing || v.kind !== 'car' || v.trailer || !k.close(this.spot, 1.6, 1.2)) return null;      // (a car: not the drone, nor anything towing)
-    return { verb: 'RACE', hint: 'E to race.', act: () => this._on() };
-  },
-  reset(k) { if (this.S) this._off(''); if (this.ready) { this._restack(false); this._reglaze(false); } },
+  reset(k) { if (this.S) this._let(); this.lap = null; this._hud(null); if (this.ready) { this._restack(false); this._reglaze(false); } },
+  _hud(text, hold) { if (text === this.hudText && !hold) return; this.hudText = hold ? null : text; this.timer.hud(text, hold); },
 
   // ============================================================ building it
 
@@ -240,27 +293,28 @@ feature({
     const C = this.C, mk = C.marks, P = C.p, T = C.t, N = C.nrm, B = C.b;
     this.env = showEnv();
     const M = this.mats = {
-      track: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0, emissive: 0xff5000, emissiveIntensity: 0.16 }),
-      post: new THREE.MeshStandardMaterial({ color: 0x2c6fe8, roughness: 0.4, emissive: 0x102a66, emissiveIntensity: 0.5 }),
-      yellow: new THREE.MeshStandardMaterial({ color: 0xffcc14, roughness: 0.4, emissive: 0x664a00, emissiveIntensity: 0.5 }),
+      track: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0, emissive: 0xff5000, emissiveIntensity: 0.1 }),
+      post: new THREE.MeshStandardMaterial({ color: 0x8e959e, roughness: 0.45, metalness: 0.55, envMap: this.env, envMapIntensity: 0.6 }),      // galvanised steel, as the racking's frames
+      yellow: new THREE.MeshStandardMaterial({ color: 0xffc414, roughness: 0.45, emissive: 0x4a3600, emissiveIntensity: 0.4 }),
       black: new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.75 }),
       steel: new THREE.MeshStandardMaterial({ color: 0xc8ccd4, roughness: 0.3, metalness: 0.8, envMap: this.env, envMapIntensity: 1.1 }),
       chrome: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.07, metalness: 1, envMap: this.env, envMapIntensity: 2.0 }),
-      checks: new THREE.MeshStandardMaterial({ map: checks(), roughness: 0.5, emissive: 0x222222, emissiveIntensity: 0.4 }),
-      table: new THREE.MeshStandardMaterial({ color: 0xffcc14, roughness: 0.45, emissive: 0x664a00, emissiveIntensity: 0.5 }),
+      board: new THREE.MeshStandardMaterial({ map: checks(), roughness: 0.5, emissive: 0x222222, emissiveIntensity: 0.3 }),
+      line: new THREE.MeshStandardMaterial({ map: checks(), roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 }),
+      wood: new THREE.MeshStandardMaterial({ color: 0xb48a58, roughness: 0.8 }),
     };
-    M.checks.map.repeat.set(1, 6);
+    M.board.map.repeat.set(3.5, 1); M.line.map.repeat.set(2, 0.5);
     // ---- the track
     this.g.add(this._trackMesh(M.track)); yield;
     // ---- what holds it up
-    const parts = k.parts(), solids = this.solids;
+    const parts = k.parts(), solids = this.solids, fy = this.R.y;
     const box = (x0, x1, y0, y1, z0, z1) => solids.push({ x0, x1, y0, y1, z0, z1 });
     const rod = (a, b, r, mat, solid = true) => {
       const d = tmp.subVectors(b, a), L = d.length(); if (L < 1e-3) return;
       const geo = new THREE.CylinderGeometry(r, r, L, 10);
       Q.setFromUnitVectors(tmp2.set(0, 1, 0), d.normalize()); M4.compose(tmp2.addVectors(a, b).multiplyScalar(0.5), Q, new THREE.Vector3(1, 1, 1));
       parts.add(geo, mat, M4.clone());
-      if (solid && Math.min(a.y, b.y) < 1.2) box(Math.min(a.x, b.x) - r - 0.03, Math.max(a.x, b.x) + r + 0.03, 0, Math.max(a.y, b.y), Math.min(a.z, b.z) - r - 0.03, Math.max(a.z, b.z) + r + 0.03);
+      if (solid && Math.min(a.y, b.y) < 1.2) box(Math.min(a.x, b.x) - r - 0.03, Math.max(a.x, b.x) + r + 0.03, fy, Math.max(a.y, b.y), Math.min(a.z, b.z) - r - 0.03, Math.max(a.z, b.z) + r + 0.03);
     };
     const V = (x, y, z) => new THREE.Vector3(x, y, z), at = (i, d, n) => V(P[i * 3] + B[i * 3] * d + N[i * 3] * n, P[i * 3 + 1] + B[i * 3 + 1] * d + N[i * 3 + 1] * n, P[i * 3 + 2] + B[i * 3 + 2] * d + N[i * 3 + 2] * n);
     // (x across to the left, n x t: so x, n, t turn the right way round, and a box set on it is not drawn inside out)
@@ -271,19 +325,19 @@ feature({
       if (C.gap[i] || C.tag[i] === 'loop' || C.tag[i] === 'roll' || C.tag[i] === 'skull' || N[i * 3 + 1] < 0.7 || P[i * 3 + 1] < 0.45) continue;
       if (C.s[i] - lastS < 1.6) continue; lastS = C.s[i];
       const e = LANE + RAIL_W + 0.05;
-      for (const sd of [-1, 1]) { const top = at(i, sd * e, -DECK - 0.03); rod(V(top.x, 0, top.z), top, 0.035, M.post); parts.add(new THREE.BoxGeometry(0.2, 0.03, 0.2), M.post, top.x, 0.015, top.z); }
+      for (const sd of [-1, 1]) { const top = at(i, sd * e, -DECK - 0.03); rod(V(top.x, fy, top.z), top, 0.035, M.post); parts.add(new THREE.BoxGeometry(0.2, 0.03, 0.2), M.post, top.x, fy + 0.015, top.z); }
       parts.add(new THREE.BoxGeometry(2 * e + 0.1, 0.05, 0.09), M.post, frameAt(i, at(i, 0, -DECK - 0.03)));
     }
     yield;
-    // the loop: hung from one post on the far side of it from the middle of the room (the side the camera watches it from),
-    // an arm out over its top (which is over where it goes in and comes out, 0.9 to the left: the post clear of both)
+    // the loop: hung from one post on the far side of it from the middle of the room, an arm out over its top (which is
+    // over where it goes in and comes out, 0.9 to the left: the post clear of both)
     {
       const i0 = mk.loopIn.i, li = Math.round((mk.loopIn.i + mk.loopOut.i) / 2), top = at(li, 0, 0), lf = V(-B[i0 * 3], 0, -B[i0 * 3 + 2]);
-      const a = V(top.x - lf.x * 1.25, 0, top.z - lf.z * 1.25), b = V(top.x, 0, top.z), y = top.y + DECK + 0.06;
+      const a = V(top.x - lf.x * 1.25, fy, top.z - lf.z * 1.25), b = V(top.x, fy, top.z), y = top.y + DECK + 0.06;
       rod(a, V(a.x, y, a.z), 0.05, M.post); rod(V(a.x, y, a.z), V(b.x, y, b.z), 0.04, M.post);
       parts.add(new THREE.BoxGeometry(0.16, 0.08, 0.5), M.post, frameAt(li, at(li, 0, -DECK - 0.04)));
     }
-    // the pretzel: rings round it, each on two legs (round its axis, which is along the way in, 0.6 over the deck; the
+    // the twist: rings round it, each on two legs (round its axis, which is along the way in, 0.6 over the deck; the
     // last short of the skull's teeth)
     {
       const a = mk.pretzel.i, b = mk.pretzelOut.i, f = V(T[a * 3], 0, T[a * 3 + 2]).normalize(), y = P[a * 3 + 1] + 0.6;
@@ -292,7 +346,7 @@ feature({
         const c = V(P[a * 3] + f.x * len * u, y, P[a * 3 + 2] + f.z * len * u);
         const ring = new THREE.TorusGeometry(0.86, 0.035, 8, 40); Q.setFromUnitVectors(V(0, 0, 1), f); M4.compose(c, Q, V(1, 1, 1)); parts.add(ring, M.post, M4.clone());
         const side = V(f.z, 0, -f.x);
-        for (const sd of [-1, 1]) rod(V(c.x + side.x * sd * 0.75, 0, c.z + side.z * sd * 0.75), V(c.x + side.x * sd * 0.42, y - 0.75, c.z + side.z * sd * 0.42), 0.04, M.post);
+        for (const sd of [-1, 1]) rod(V(c.x + side.x * sd * 0.75, fy, c.z + side.z * sd * 0.75), V(c.x + side.x * sd * 0.42, y - 0.75, c.z + side.z * sd * 0.42), 0.04, M.post);
       }
     }
     yield;
@@ -310,7 +364,7 @@ feature({
           bases.push({ m: new THREE.Matrix4().compose(at(i, sd * (LANE + RAIL_W + 0.2), 0.11), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), nv), V(1, 1, 1)), dir: sd });
           const base = at(i, sd * (LANE + RAIL_W + 0.2), 0.0);
           parts.add(new THREE.BoxGeometry(0.46, 0.06, 0.5), M.yellow, frameAt(i, base));
-          if (base.y < 1) box(base.x - 0.28, base.x + 0.28, 0, base.y + 0.2, base.z - 0.28, base.z + 0.28);
+          if (base.y < 1) box(base.x - 0.28, base.x + 0.28, fy, base.y + 0.2, base.z - 0.28, base.z + 0.28);
         }
         M4.makeBasis(V(B[i * 3], B[i * 3 + 1], B[i * 3 + 2]), V(T[i * 3], T[i * 3 + 1], T[i * 3 + 2]), nv); M4.setPosition(at(i, 0, 0.006));
         parts.add(new THREE.PlaneGeometry(0.7, 0.9), this.arrowMat || (this.arrowMat = new THREE.MeshBasicMaterial({ map: chevrons(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })), M4.clone());
@@ -318,24 +372,24 @@ feature({
       this.wheels = new THREE.InstancedMesh(wheel, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.2 }), bases.length);
       this.wheels.frustumCulled = false; this.wheels.bases = bases; this.wheelA = 0; this.g.add(this.wheels); this._spin(0);
     }
-    // ---- the start gate: chequered posts, a banner, three lights
+    // ---- the start gate: a chequered line across the deck, and a plain steel gantry over it with a chequered board
     {
-      const i = mk.gate.i, e = LANE + 0.35, h = 1.45;
-      for (const sd of [-1, 1]) { const p = at(i, sd * e, 0); parts.add(new THREE.BoxGeometry(0.12, h + 0.06, 0.12), M.checks, p.x, p.y + h / 2, p.z); box(p.x - 0.09, p.x + 0.09, 0, p.y + h, p.z - 0.09, p.z + 0.09); }
-      const c = at(i, 0, h), bm = new THREE.MeshStandardMaterial({ map: banner('START'), roughness: 0.5, emissive: 0xffffff, emissiveIntensity: 0.55 }); bm.emissiveMap = bm.map;
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(2 * e + 0.12, 0.34, 0.06), [M.checks, M.checks, M.checks, M.checks, bm, bm]); bar.position.copy(c); bar.quaternion.setFromRotationMatrix(frameAt(i, c)); this.g.add(bar);
-      this.lights = [];
-      for (let q = 0; q < 3; q++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 8), new THREE.MeshBasicMaterial({ color: 0x331111 })); l.position.copy(at(i, (q - 1) * 0.2, h + 0.24)); this.g.add(l); this.lights.push(l); }
+      const i = mk.gate.i, e = LANE + 0.3, h = 1.25;
+      for (const sd of [-1, 1]) { const p = at(i, sd * e, 0); rod(V(p.x, fy, p.z), V(p.x, p.y + h, p.z), 0.035, M.post); parts.add(new THREE.BoxGeometry(0.2, 0.03, 0.2), M.post, p.x, fy + 0.015, p.z); }
+      parts.add(new THREE.BoxGeometry(2 * e + 0.08, 0.05, 0.05), M.post, frameAt(i, at(i, 0, h)));
+      parts.add(new THREE.BoxGeometry(0.9, 0.24, 0.02), M.board, frameAt(i, at(i, 0, h - 0.15)));
+      M4.makeBasis(V(B[i * 3], B[i * 3 + 1], B[i * 3 + 2]), V(T[i * 3], T[i * 3 + 1], T[i * 3 + 2]), V(N[i * 3], N[i * 3 + 1], N[i * 3 + 2])); M4.setPosition(at(i, 0, 0.004));
+      parts.add(new THREE.PlaneGeometry(2 * LANE, 0.12), M.line, M4.clone());
     }
     yield;
-    // ---- the boxes on their table, in the air over the first jump
+    // ---- the boxes on a trestle, in the air over the first jump
     {
       const gp = this.gaps.find(q => q.a === mk.boxGap.i) || this.gaps[0], mid = Math.round((gp.a + gp.b) / 2), c = at(mid, 0, 0), top = 1.4;
       const f = V(T[mid * 3], 0, T[mid * 3 + 2]).normalize(), side = V(f.z, 0, -f.x);
       const legs = [[-0.6, -0.22], [0.6, -0.22], [-0.6, 0.22], [0.6, 0.22]];
-      parts.add(new THREE.BoxGeometry(1.3, 0.05, 0.5), M.table, frameAt(mid, V(c.x, top - 0.025, c.z)));
-      for (const [u, w] of legs) { const x = c.x + side.x * u + f.x * w, z = c.z + side.z * u + f.z * w; rod(V(x, 0, z), V(x, top - 0.05, z), 0.03, M.table); }
-      const mat = new THREE.MeshStandardMaterial({ map: cardboard(), roughness: 0.85, emissive: 0xffffff, emissiveIntensity: 0.3 }), geo = new THREE.BoxGeometry(BOX, BOX, BOX); mat.emissiveMap = mat.map;
+      parts.add(new THREE.BoxGeometry(1.3, 0.05, 0.5), M.wood, frameAt(mid, V(c.x, top - 0.025, c.z)));
+      for (const [u, w] of legs) { const x = c.x + side.x * u + f.x * w, z = c.z + side.z * u + f.z * w; rod(V(x, fy, z), V(x, top - 0.05, z), 0.03, M.post); }
+      const mat = new THREE.MeshStandardMaterial({ map: cardboard(), roughness: 0.85, emissive: 0xffffff, emissiveIntensity: 0.2 }), geo = new THREE.BoxGeometry(BOX, BOX, BOX); mat.emissiveMap = mat.map;
       this.boxList = []; this.boxMesh = new THREE.InstancedMesh(geo, mat, 6); this.boxMesh.frustumCulled = false; this.g.add(this.boxMesh);      // (one draw for the six)
       for (let r = 0; r < 2; r++) for (let q = -1; q <= 1; q++) {
         const mesh = new THREE.Object3D(), home = V(c.x + side.x * q * BOX * 1.02, top + BOX / 2 + r * BOX * 1.01, c.z + side.z * q * BOX * 1.02);      // (where each one is: drawn by boxMesh)
@@ -344,17 +398,17 @@ feature({
         this.boxList.push({ mesh, home: home.clone(), yaw, v: V(0, 0, 0), w: V(0, 0, 0), rest: true, b: { x: home.x, z: home.z, y: 0, hw: BOX / 2, hd: BOX / 2, vx: 0, vz: 0 } });
       }
       this._boxSync();
-      this.boxStack = { burst: false, min: V(c.x - 0.75, top, c.z - 0.75), max: V(c.x + 0.75, top + 2 * BOX + 0.05, c.z + 0.75) };
+      this.boxStack = { burst: false, at: 0, c: c.clone(), min: V(c.x - 0.75, top, c.z - 0.75), max: V(c.x + 0.75, top + 2 * BOX + 0.05, c.z + 0.75) };
     }
     // ---- the pane of glass, framed, over the second jump
     {
       const gp = this.gaps.find(q => q.a === mk.glassGap.i) || this.gaps[1], mid = Math.round((gp.a + gp.b) / 2), c0 = at(mid, 0, 0);
       const f = V(T[mid * 3], 0, T[mid * 3 + 2]).normalize(), side = V(f.z, 0, -f.x), hw = 0.68, y0 = c0.y - 0.08, y1 = c0.y + 1.0, c = V(c0.x, (y0 + y1) / 2, c0.z);
-      for (const sd of [-1, 1]) { const x = c.x + side.x * sd * (hw + 0.06), z = c.z + side.z * sd * (hw + 0.06); rod(V(x, 0, z), V(x, y1 + 0.08, z), 0.04, M.steel); }
+      for (const sd of [-1, 1]) { const x = c.x + side.x * sd * (hw + 0.06), z = c.z + side.z * sd * (hw + 0.06); rod(V(x, fy, z), V(x, y1 + 0.08, z), 0.04, M.steel); }
       for (const y of [y0 - 0.04, y1 + 0.04]) rod(V(c.x - side.x * (hw + 0.1), y, c.z - side.z * (hw + 0.1)), V(c.x + side.x * (hw + 0.1), y, c.z + side.z * (hw + 0.1)), 0.03, M.steel, false);
       this.glassMat = new THREE.MeshStandardMaterial({ color: 0xcfefff, transparent: true, opacity: 0.26, roughness: 0.03, metalness: 0.2, envMap: this.env, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide });
       const pane = new THREE.Mesh(new THREE.PlaneGeometry(2 * hw, y1 - y0), this.glassMat); pane.position.copy(c); pane.rotation.y = Math.atan2(f.x, f.z); this.g.add(pane);
-      this.glass = { pane, broken: false, c, n: f.clone(), u: side.clone(), hw, hh: (y1 - y0) / 2 };
+      this.glass = { pane, broken: false, at: 0, c, n: f.clone(), u: side.clone(), hw, hh: (y1 - y0) / 2 };
       // the shards it breaks into: an instanced triangle, scaled each its own way
       const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.4, 0, 0.55, -0.3, 0, -0.1, 0.6, 0], 3)); tri.computeVertexNormals();
       const NS = LOWMEM ? 40 : 72, sm = new THREE.MeshStandardMaterial({ color: 0xdff6ff, transparent: true, opacity: 0.6, roughness: 0.02, metalness: 0.3, envMap: this.env, envMapIntensity: 2, side: THREE.DoubleSide, depthWrite: false });
@@ -376,41 +430,52 @@ feature({
       // inside its mouth: red light strips along the tunnel's roof
       const strip = new THREE.MeshBasicMaterial({ color: 0xff3020, toneMapped: false });
       for (const sd of [-1, 1]) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.008, 0.62), strip); s.position.set(sd * 0.16, 0.292, 0.05); sk.add(s); }
-      const back = (u, w) => V(c.x + f.z * u * S + f.x * w * S, 0, c.z - f.x * u * S + f.z * w * S);
+      const back = (u, w) => V(c.x + f.z * u * S + f.x * w * S, fy, c.z - f.x * u * S + f.z * w * S);
       const tp = back(0, 0.15);
-      parts.add(new THREE.TorusGeometry(0.95, 0.28, 14, 40), M.black, tp.x, 0.28, tp.z, Math.PI / 2, 0, 0);
-      parts.add(new THREE.CylinderGeometry(0.62, 0.62, 0.3, 24), M.steel, tp.x, 0.2, tp.z);
-      for (const sd of [-1, 1]) { const q = back(sd * 0.3, -0.33); rod(V(q.x, 0, q.z), V(q.x, base + 0.36 * S, q.z), 0.11, M.chrome); }
-      box(c.x - 1.5, c.x + 1.5, 0, base + 1.02 * S, c.z - 1.9, c.z + 1.7);
+      parts.add(new THREE.TorusGeometry(0.95, 0.28, 14, 40), M.black, tp.x, fy + 0.28, tp.z, Math.PI / 2, 0, 0);
+      parts.add(new THREE.CylinderGeometry(0.62, 0.62, 0.3, 24), M.steel, tp.x, fy + 0.2, tp.z);
+      for (const sd of [-1, 1]) { const q = back(sd * 0.3, -0.33); rod(V(q.x, fy, q.z), V(q.x, base + 0.36 * S, q.z), 0.11, M.chrome); }
+      box(c.x - 1.5, c.x + 1.5, fy, base + 1.02 * S, c.z - 1.9, c.z + 1.7);
       this.skull = { c, f };
     }
     parts.done(this.g);
     yield;
-    // ---- the room round it (src/toytrackroom.js): what stands on its floor is solid with the track's
-    this.room = yield* dressRoom(k, { R: this.R, solids, rnd });
+    // ---- the room round it (src/toytrackroom.js): its lamps
+    this.room = yield* dressRoom(k, { R: this.R, solids, rnd, course: C });
     for (const m of this.room.meshes) this.g.add(m);
     this.lv = -1;
     this.puffs = k.puffs(LOWMEM ? 90 : 160, { color: 0xffaa33, size: 0.08 });
     yield;
   },
   // The track: its cross-section (a deck with a rail each side, flat-shaded) swept along the course, except over the gaps;
-  // capped where it stops at a lip and starts again at a landing. Brighter on the rails' tops, a darker band at every join.
+  // capped where it stops at a lip and starts again at a landing. Where a side has no rail (a way on from the floor) the
+  // deck runs on flat over where the rail would be, and down a short apron to the floor. Brighter on the rails' tops, a
+  // darker band at every join.
   _trackMesh(mat) {
-    const C = this.C, P = C.p, T = C.t, N = C.nrm, B = C.b, L = LANE, W = RAIL_W, H = RAIL_H, D = DECK;
-    const prof = [[-L, 0], [L, 0], [L, H], [L + W, H], [L + W, -D], [-L - W, -D], [-L - W, H], [-L, H]];
+    const C = this.C, P = C.p, T = C.t, N = C.nrm, B = C.b, L = LANE, W = RAIL_W, H = RAIL_H, D = DECK, fy = this.R.y;
+    const full = [[-L, 0], [L, 0], [L, H], [L + W, H], [L + W, -D], [-L - W, -D], [-L - W, H], [-L, H]];
+    const prof = (i) => {
+      const r = C.railR[i], l = C.railL[i], drop = Math.max(D, (P[i * 3 + 1] - fy) / Math.max(0.5, N[i * 3 + 1])), o = full.slice();
+      if (!r) { o[2] = [L, 0]; o[3] = [L + W, 0]; o[4] = [L + W + 0.16, -drop]; }
+      if (!l) { o[5] = [-L - W - 0.16, -drop]; o[6] = [-L - W, 0]; o[7] = [-L, 0]; }
+      return o;
+    };
     const shade = [1, 0.92, 1.12, 0.86, 0.62, 0.86, 1.12, 0.92];
     const pos = [], nor = [], col = [], idx = [];
     const pt = (i, d, n) => [P[i * 3] + B[i * 3] * d + N[i * 3] * n, P[i * 3 + 1] + B[i * 3 + 1] * d + N[i * 3 + 1] * n, P[i * 3 + 2] + B[i * 3 + 2] * d + N[i * 3 + 2] * n];
     const dir = (i, d, n) => [B[i * 3] * d + N[i * 3] * n, B[i * 3 + 1] * d + N[i * 3 + 1] * n, B[i * 3 + 2] * d + N[i * 3 + 2] * n];
     const orange = [1.0, 0.36, 0.03];
     const tint = (i, e) => { const j = (C.s[i] % 1.22) < 0.05 ? 0.72 : 1, k = shade[e] * j; return [Math.min(1, orange[0] * k), Math.min(1, orange[1] * k), Math.min(1, orange[2] * k)]; };
+    const same = (a, b) => C.railR[a] === C.railR[b] && C.railL[a] === C.railL[b] && !C.gap[a] && !C.gap[b];
     for (let e = 0; e < 8; e++) {
-      const [d0, n0] = prof[e], [d1, n1] = prof[(e + 1) % 8], nd = -(n1 - n0), nn = d1 - d0, l = Math.hypot(nd, nn), ed = nd / l, en = nn / l;
+      const [fd0, fn0] = full[e], [fd1, fn1] = full[(e + 1) % 8], fl = Math.hypot(fn1 - fn0, fd1 - fd0);
       let prev = -1;
       for (let i = 0; i <= C.n; i++) {
         const ii = i % C.n;
         if (C.gap[ii]) { prev = -1; continue; }
-        if (LOWMEM && (ii & 1) && !C.gap[(ii + 1) % C.n] && !C.gap[(ii - 1 + C.n) % C.n]) continue;      // (on a phone every other sample: 10 cm a step, half the triangles)
+        if (LOWMEM && (ii & 1) && same(ii, (ii + 1) % C.n) && same(ii, (ii - 1 + C.n) % C.n)) continue;      // (on a phone every other sample: 10 cm a step, half the triangles)
+        const pr = prof(ii), [d0, n0] = pr[e], [d1, n1] = pr[(e + 1) % 8], l = Math.hypot(n1 - n0, d1 - d0);
+        const ed = l > 1e-4 ? -(n1 - n0) / l : -(fn1 - fn0) / fl, en = l > 1e-4 ? (d1 - d0) / l : (fd1 - fd0) / fl;
         const base = pos.length / 3, c = tint(ii, e), q = dir(ii, ed, en);
         pos.push(...pt(ii, d0, n0), ...pt(ii, d1, n1)); nor.push(...q, ...q); col.push(...c, ...c);
         if (prev >= 0) idx.push(prev, prev + 1, base + 1, prev, base + 1, base);
@@ -435,57 +500,225 @@ feature({
     const show = () => { this.ready = true; };
     if (k.G.warm) { const g = this.g; g.visible = true; k.G.warm(g).then(show, show); setTimeout(show, 3000); } else show();
   },
-  // What is solid of it, for a toy driving about the room on its wheels: the track wherever it is low enough to run into
-  // (from the floor up to its rails' tops), and every post, leg and stand; the skull. Not for a toy on the track: the ride
-  // moves it itself.
+  // What is solid of it, for a toy driving about the room on its wheels. Where the deck lies on the floor, only its rails
+  // (the deck itself is driven onto: _catch); where it is low enough to run into, all of it, from the floor up to its rails'
+  // tops; where it is high enough to drive under, nothing but what holds it up. Every post, leg and stand; the skull.
   _solidify(k) {
     this.solid = true;
-    const C = this.C, P = C.p, B = C.b, N = C.nrm, O = k.plan.obstacles, e = LANE + RAIL_W;
-    for (let i = 0; i < C.n; i += 8) {
-      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, lo = 1e9, hi = -1e9, ok = true;
-      for (let q = i; q <= Math.min(i + 8, C.n - 1); q++) {
-        if (C.gap[q] || N[q * 3 + 1] < 0.5) { ok = false; break; }
-        for (const sd of [-1, 1]) for (const n of [-DECK, RAIL_H]) { const x = P[q * 3] + B[q * 3] * e * sd + N[q * 3] * n, y = P[q * 3 + 1] + B[q * 3 + 1] * e * sd + N[q * 3 + 1] * n, z = P[q * 3 + 2] + B[q * 3 + 2] * e * sd + N[q * 3 + 2] * n; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); lo = Math.min(lo, y); hi = Math.max(hi, y); }
+    const C = this.C, P = C.p, B = C.b, N = C.nrm, O = k.plan.obstacles, fy = this.R.y, L = LANE, W = RAIL_W, n = C.n;
+    const put = (x0, x1, z0, z1, y1) => O.push({ x0, x1, z0, z1, y0: fy, y1, toytrack: true });
+    const corner = (q, d, h, b) => { const x = P[q * 3] + B[q * 3] * d + N[q * 3] * h, y = P[q * 3 + 1] + B[q * 3 + 1] * d + N[q * 3 + 1] * h, z = P[q * 3 + 2] + B[q * 3 + 2] * d + N[q * 3 + 2] * h; b[0] = Math.min(b[0], x); b[1] = Math.max(b[1], x); b[2] = Math.min(b[2], z); b[3] = Math.max(b[3], z); b[4] = Math.min(b[4], y); b[5] = Math.max(b[5], y); };
+    const STEP = 6;
+    for (let i = 0; i < n; i += STEP) {
+      let ok = true, top = -1e9;
+      for (let q = i; q <= Math.min(i + STEP, n - 1); q++) { if (C.gap[q] || N[q * 3 + 1] < 0.5) { ok = false; break; } top = Math.max(top, P[q * 3 + 1]); }
+      if (!ok) continue;
+      if (top - fy < 0.13) {
+        for (const sd of [-1, 1]) {
+          const b = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
+          for (let q = i; q <= Math.min(i + STEP, n - 1); q++) if (sd > 0 ? C.railR[q] : C.railL[q]) for (const d of [L - 0.01, L + W + 0.01]) for (const h of [-DECK, RAIL_H]) corner(q, sd * d, h, b);
+          if (b[0] < 1e8) put(b[0], b[1], b[2], b[3], b[5]);
+        }
+        continue;
       }
-      if (ok && lo < 0.42) O.push({ x0, x1, z0, z1, y0: 0, y1: hi, toytrack: true });
+      const b = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
+      for (let q = i; q <= Math.min(i + STEP, n - 1); q++) for (const sd of [-1, 1]) for (const h of [-DECK, RAIL_H]) corner(q, sd * (L + W), h, b);
+      if (b[4] - fy < 0.42) put(b[0], b[1], b[2], b[3], b[5]);
     }
     for (const s of this.solids) O.push({ ...s, toytrack: true });
   },
 
-  // ============================================================ the ride
+  // ============================================================ driving it
 
-  _on() {
-    const k = this.k, v = k.v, C = this.C, m = C.marks;
-    this.S = { v: 0, vd: 0, d: 0, s: m.gate.s + 0.6, i: m.gate.i, f: 0, air: null, count: COUNT, lapT: 0, laps: 0, beep: 4, boostK: 0, kick: 0, from: v };
-    this._seek(this.S.s);
-    v.vel.set(0, 0, 0); if (v.kind === 'car') { v.air = false; v.rail = null; v.vy = 0; v.flip = v.spin = 0; }
-    this.camMode = ''; this._restack(false); this._reglaze(false);
-    k.G.ride = this.ride; this.timer.hud(null);
-    this._pose(0, { throttle: 0, steer: 0 });
+  // Onto the deck from the floor car (src/vehicles.js, every step): driving onto it where it is at the floor with no rail
+  // on that side, or coming down onto it out of the air.
+  _catch(v, dt, inp) {
+    const k = this.k, G = k.G;
+    if (!this.ready || !this.solid || this.S || v !== k.v || v.kind !== 'car' || v.trailer || G.held || G.racing || v.rail) return false;
+    const p = v.pos, bb = this.bb;
+    if (p.x < bb.x0 || p.x > bb.x1 || p.z < bb.z0 || p.z > bb.z1 || p.y > bb.y1 || p.y < this.R.y - 0.2) return false;
+    const air = v.air, vy = air ? v.vy : 0, g = v.gravity || 9.8;
+    const q = tmp.set(p.x + v.vel.x * dt, p.y + (air ? vy * dt - 0.5 * g * dt * dt : 0), p.z + v.vel.z * dt);
+    const C = this.C, P = C.p, T = C.t, N = C.nrm, B = C.b, fy = this.R.y;
+    let best = -1, bal = 0, bdd = 0, bs = 1e9;
+    this._each(q.x, q.z, i => {
+      if (C.gap[i]) return;
+      const j = i * 3, dx = q.x - P[j], dy = q.y - P[j + 1], dz = q.z - P[j + 2];
+      const al = dx * T[j] + dy * T[j + 1] + dz * T[j + 2]; if (Math.abs(al) > 0.05) return;
+      const hh = dx * N[j] + dy * N[j + 1] + dz * N[j + 2], dd = dx * B[j] + dy * B[j + 1] + dz * B[j + 2];
+      if (!air) {
+        if (N[j + 1] < 0.85 || P[j + 1] - fy > 0.2 || Math.abs(dd) > LANE - 0.02 || hh < -0.15 || hh > 0.06) return;
+        // (from over the side: only where that side has no rail)
+        const d0 = (p.x - P[j]) * B[j] + (p.y - P[j + 1]) * B[j + 1] + (p.z - P[j + 2]) * B[j + 2];
+        if (Math.abs(d0) > LANE - 0.02 && (d0 > 0 ? C.railR[i] : C.railL[i])) return;
+      } else {
+        if (N[j + 1] < 0.3 || Math.abs(dd) > LANE + 0.04 || hh > 0.005) return;
+        if ((p.x - P[j]) * N[j] + (p.y - P[j + 1]) * N[j + 1] + (p.z - P[j + 2]) * N[j + 2] < -0.03) return;
+        if (v.vel.x * N[j] + vy * N[j + 1] + v.vel.z * N[j + 2] >= 0) return;
+      }
+      if (Math.abs(al) < bs) { bs = Math.abs(al); best = i; bal = al; bdd = dd; }
+    });
+    if (best < 0) return false;
+    this.pq.copy(v.group.quaternion);
+    this._attach(v, best, bal, bdd, tmp2.set(v.vel.x, vy, v.vel.z), air ? v.airT || 0 : 0, air ? { x: v._from.x, z: v._from.z } : null);
+    G.ride = this.ride;
+    this._drive(dt, inp);
+    return true;
   },
-  // Off, beside the track (E), or because it came off: dropped back onto its own wheels in the air (fell).
-  _off(why, fell) {
-    const k = this.k, G = k.G, S = this.S, v = k.v; if (!S) return;
-    this.S = null; if (G.ride === this.ride) G.ride = null; this.timer.hud(null);
-    for (const l of this.lights || []) l.material.color.setHex(0x331111);
-    if (v !== S.from) return;
-    if (fell) {
-      const vel = S.air ? S.air.vel : tmp2.copy(this.fr.t).multiplyScalar(S.v).addScaledVector(this.fr.b, S.vd);
-      if (S.air) v.pos.copy(S.air.p); else v.pos.copy(this.fr.p).addScaledVector(this.fr.b, S.d);      // (where it let go, this step: not where it was last drawn)
-      const sp = Math.hypot(vel.x, vel.z);
-      v.vel.set(vel.x, 0, vel.z); v.vy = vel.y; v.air = true; v.airT = 0; v.rail = null; v.on = null; v.flip = v.spin = 0; v.fromHop = false; v.fellOff = true;
-      if (v._from) { v._from.x = v.pos.x; v._from.z = v.pos.z; }
-      if (sp > 0.4) v.yaw = Math.atan2(vel.x, vel.z); v.tilt = 0; v.lean = 0;
-      if (why) k.say(why, 2.5);
-      return;
+  // Onto the deck at sample i (al along it, dd across), going at vel; out of the air after airT seconds.
+  _attach(v, i, al, dd, vel, airT, from) {
+    const C = this.C, k = this.k, F = this._frame(i, 0, this.fr);
+    const S = this.S = { from: v, i, f: 0, s: C.s[i], air: null, light: 0, bump: 0, kick: 0, vf: 0, rightK: 40, at: new THREE.Vector3(), d: 0, ut: 0, ub: 0, psi: 0 };
+    this._seek(C.s[i] + al);
+    S.d = clamp(dd, -(LANE - CAR_HALF), LANE - CAR_HALF);
+    const impact = Math.max(0, -vel.dot(F.n));
+    S.ut = vel.dot(F.t); S.ub = vel.dot(F.b) * (airT > 0 ? 0.5 : 1);
+    const fw = tmp3.copy(FWD).applyQuaternion(this.pq);
+    let a = fw.dot(F.t), b = fw.dot(F.b); if (a * a + b * b < 0.04) { a = S.ut >= 0 ? 1 : -1; b = 0; }
+    S.psi = Math.atan2(b, a);
+    const crash = airT > 0 && tmp3.copy(UP).applyQuaternion(this.pq).dot(F.n) < 0.5;
+    if (crash) { S.ut *= 0.4; S.ub *= 0.4; S.rightK = 5; v.squash = 1; k.synth.noise(0.3, { vol: 0.07, lp: 700 }); }
+    if (airT > 0.22) { v.landed = { air: airT, dist: from ? Math.hypot(v.pos.x - from.x, v.pos.z - from.z) : 0, impact, crash, flips: 0, spins: 0, hop: false, perfect: false, vert: false }; v.squash = Math.max(v.squash || 0, Math.min(1, impact / 5)); }
+    if (impact > 1) { k.synth.noise(0.16, { vol: Math.min(0.07, 0.02 + impact * 0.01), lp: 800 }); S.bump = impact * 0.5; if (this.puffs) this.puffs.emit(F.p.x, F.p.y + 0.05, F.p.z, 8, { spread: 0.3, up: 0.4, life: 0.5, color: 0xffd080 }); }
+    v.air = false; v.rail = null; v.vert = null; v.on = null;
+  },
+  // Let go, leaving the toy where it is (put somewhere else, or taken).
+  _let() {
+    const G = this.k.G; this.S = null; if (G.ride === this.ride) G.ride = null; this.lap = null; this._hud(null);
+  },
+  _drive(dt, inp) {
+    const k = this.k, S = this.S, v = k.v;
+    if (!S || v !== S.from || k.G.held || (S.placed && v.pos.distanceToSquared(S.at) > 0.25)) { this._let(); return; }      // (moved away by something else: a respawn, the guards)
+    const g = v.gravity || 9.8, th = v.hands(inp, dt);
+    S.kick = Math.max(0, S.kick - dt * 1.6); S.cool = (S.cool || 0) - dt;
+    if (v.deckCam) v.deckCam.kick = S.kick;      // (src/main.js chase: the view widens as a booster fires)
+    // Space: a hop, as anywhere (off the deck, the way it is going, up by its up: back down onto it, or over a rail to the floor)
+    if (inp.jump && !S.air && S.cool <= 0) { this._leave('hop'); S.cool = 0.3; }
+    const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
+    for (let q = 0; q < n && this.S; q++) { if (this.S.air) this._fly(h, g); else this._roll(h, g, th); }      // (landing makes it a new S: driven on from there)
+    if (this.S) this._pose(dt);
+  },
+  // A step on the deck.
+  _roll(h, g, th) {
+    const S = this.S, C = this.C, v = S.from, i = S.i, j = (i + 1) % C.n, f = S.f, F = this._frame(i, f, this.fr);
+    const kn = this.KN[i] + (this.KN[j] - this.KN[i]) * f, kg = this.KG[i] + (this.KG[j] - this.KG[i]) * f;
+    // Pressed onto the deck, or not. (Over a crest the right way up it is held, as a toy car is in its track: only where the
+    // deck faces sideways or down, round the loop and the twist, does it come off for going too slowly.)
+    const press = S.ut * S.ut * kn + g * F.n.y;
+    if (press < -0.4 && F.n.y < 0.3) { if ((S.light += h) > 0.025) { this._leave('fall'); return; } } else S.light = 0;
+    // the wheels: the car's own motor, brakes, grip and steering, in its own frame (vf along the way it points, vl across)
+    let c = Math.cos(S.psi), s = Math.sin(S.psi), vf = S.ut * c + S.ub * s, vl = -S.ut * s + S.ub * c;
+    const vf0 = vf; vf = v.motor(vf, th, h, true);
+    if (th >= 0 && vf0 > 0 && vf < vf0) vf = vf0 - (vf0 - vf) * SLICK;      // (rolling on: only the brakes, the climbs and the rails slow it much)
+    S.psi = wrap(S.psi + v.turnRate(vf, clamp(vf / 1.4, -1, 1)) * h);
+    if (vf > 0.5) S.psi *= Math.exp(-ALIGN * (1 - Math.min(1, Math.abs(v.steer) * 1.5)) * h);      // (hands off: it follows the track)
+    vl *= Math.exp(-GRIP * v.spec.grip * h);
+    c = Math.cos(S.psi); s = Math.sin(S.psi); S.ut = vf * c - vl * s; S.ub = vf * s + vl * c; S.vf = vf;
+    // gravity, along the deck and across it; and the deck turning under it (a corner carries it to the outside)
+    // (In the pretzel the deck swings out sideways round the twist's axis, 60 cm over it, as it turns over: a jink to the
+    // left and back at every end of it, at a booster's speed 130 m/s^2 across the lane, and the toy was slammed into a
+    // rail and stopped dead. The twist holds it in its lane as a tube would: its own swing, and most of gravity across it,
+    // are the track's, not the toy's.)
+    const tube = C.tag[i] === 'roll', kgt = tube ? 0 : kg;
+    S.ut -= g * F.t.y * h; S.ub -= g * F.b.y * h * (tube ? 0.35 : 1);
+    const ut = S.ut; S.ut += kgt * ut * S.ub * h; S.ub -= kgt * ut * ut * h; S.psi = wrap(S.psi - kgt * ut * h);
+    // across the lane: the rails
+    S.d += S.ub * h;
+    const lim = LANE - CAR_HALF, sd = S.d > 0 ? 1 : -1;
+    if (S.d * sd > lim) {
+      if (sd > 0 ? C.railR[i] : C.railL[i]) {
+        S.d = sd * lim;
+        const into = S.ub * sd;
+        if (into > 0) {
+          if (into > 0.9) { S.ub = -0.35 * S.ub; this._clack(into); S.bump = Math.max(S.bump, into * 0.6); } else S.ub = 0;
+          S.ut -= Math.sign(S.ut) * Math.min(Math.abs(S.ut), 0.02 * into);      // (scraping round a corner on the outside rail costs a little, not the corner)
+        }
+        if (Math.sin(S.psi) * sd > 0) { const to = Math.cos(S.psi) >= 0 ? 0 : Math.PI * Math.sign(S.psi); S.psi += (to - S.psi) * (1 - Math.exp(-18 * h)); }      // (scraping along it turns it to run along it)
+      } else if (S.d * sd > LANE + 0.02) { this._leave('side'); return; }
     }
-    // beside the track, on the floor, inside the room
-    const F = this.fr, R = this.R;
-    for (const sd of [1, -1]) {
-      const x = Math.max(R.x0 + 0.4, Math.min(R.x1 - 0.4, F.p.x + F.b.x * sd * (LANE + 0.75))), z = Math.max(R.z0 + 0.4, Math.min(R.z1 - 0.4, F.p.z + F.b.z * sd * (LANE + 0.75)));
-      if (sd < 0 || !k.plan.obstacles.some(o => o.toytrack && x > o.x0 - 0.2 && x < o.x1 + 0.2 && z > o.z0 - 0.2 && z < o.z1 + 0.2 && o.y0 < 0.3)) { v.place(x, z, Math.atan2(F.t.x, F.t.z), R.y); break; }
-    }
-    if (why) k.say(why, 2.5);
+    // along
+    const s0 = S.s; this._seek(S.s + S.ut * h);
+    this._passing(s0, S.s);
+    if (this.S === S && (C.gap[S.i] || C.gap[(S.i + 1) % C.n])) this._leave('jump');
+  },
+  // Off the deck: off a lip into a jump, over the side, or let go of (too slow, the deck facing down).
+  _leave(kind) {
+    const S = this.S, C = this.C, k = this.k;
+    // (Off a lip, the way the lip points: a fast step can carry it a sample into the gap, whose line is near flat, and it
+    // flew off the box jump level, under its landing.)
+    let i = S.i, f = S.f; if (kind === 'jump') { for (let q = 0; q < 40 && C.gap[i]; q++) i = (i - 1 + C.n) % C.n; if (i !== S.i || C.gap[(i + 1) % C.n]) f = 0; }
+    const F = this._frame(i, f, this.fr);
+    const p = new THREE.Vector3().copy(F.p).addScaledVector(F.b, S.d), vel = new THREE.Vector3().copy(F.t).multiplyScalar(S.ut).addScaledVector(F.b, S.ub);
+    if (kind === 'side' && F.p.y - this.R.y < 0.25 && F.n.y > 0.8) { this._toFloor(p, vel, false); return; }      // (where it is at the floor: just driven off)
+    const w = new THREE.Vector3();
+    if (kind === 'fall') {
+      // turning over as the deck was turning it, and a little more
+      w.copy(F.b).multiplyScalar(this.KN[i]).addScaledVector(F.n, -this.KG[i]).addScaledVector(F.t, this.TW[i]).multiplyScalar(S.ut);
+      w.add(tmp3.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(2));
+      k.synth.noise(0.5, { vol: 0.04, lp: 900 });      // (no line: it falls, and that says it)
+    } else if (kind === 'side') w.copy(F.t).multiplyScalar(3 * Math.sign(S.d));
+    else if (kind === 'hop') { vel.addScaledVector(F.n, 3.0 * S.from.spec.jump); k.synth.note(520, 0.08, { type: 'square', vol: 0.03, to: 760 }); }
+    else k.synth.noise(0.25, { vol: 0.03, lp: 2000 });
+    S.air = { p, vel, t: 0, w, tumble: kind !== 'jump' && kind !== 'hop', hop: kind === 'hop', from: p.clone() };
+  },
+  // A step in the air, still the track's: down onto the deck, or handed to the car's own wheels just over the floor.
+  _fly(h, g) {
+    const S = this.S, A = S.air, k = this.k, R = this.R;
+    const p0 = tmp3.copy(A.p);
+    A.vel.y -= g * h; A.p.addScaledVector(A.vel, h); A.t += h;
+    if (A.tumble) { const wl = A.w.length(); if (wl > 1e-4) { Q.setFromAxisAngle(tmp.copy(A.w).divideScalar(wl), wl * h); this.pq.premultiply(Q).normalize(); } A.w.multiplyScalar(Math.exp(-0.3 * h)); }
+    this._hits(p0, A.p, A.vel);
+    // the ceiling, the walls and what stands about
+    const top = R.y + R.h - 0.15; if (A.p.y > top) { A.p.y = top; if (A.vel.y > 0) A.vel.y *= -0.2; }
+    const push = this._push || (this._push = { x: 0, y: 0, z: 0 });
+    if (confine(k.plan, A.p, 0.16, false, push)) { const l = Math.hypot(push.x, push.z); if (l > 1e-6) { const nx = push.x / l, nz = push.z / l, into = A.vel.x * nx + A.vel.z * nz; if (into < 0) { A.vel.x -= nx * into * 1.3; A.vel.z -= nz * into * 1.3; } } }
+    const i = A.t > 0.05 ? this._landing(p0, A.p, A.vel) : -1;      // (not straight back onto the lip it left)
+    if (i >= 0) { this._attach(S.from, i, this.pr.al, this.pr.dd, A.vel, A.t, A.from); return; }
+    if (A.p.y < R.y + 0.005 || (A.vel.y < 0 && A.p.y < R.y + 0.14 && !this._over(A.p)) || A.t > 4) this._toFloor(A.p, A.vel, A.tumble);
+  },
+  // Where (if anywhere) the step p0 to p1 comes down through the top of the deck: the sample, or -1.
+  _landing(p0, p1, vel) {
+    const C = this.C, P = C.p, T = C.t, N = C.nrm, B = C.b;
+    let best = -1, bs = 1e9;
+    this._each(p1.x, p1.z, i => {
+      if (C.gap[i]) return;
+      const j = i * 3; if (N[j + 1] < 0.3) return;
+      const dx = p1.x - P[j], dy = p1.y - P[j + 1], dz = p1.z - P[j + 2], al = dx * T[j] + dy * T[j + 1] + dz * T[j + 2];
+      if (Math.abs(al) > 0.06 || Math.abs(al) >= bs) return;
+      const hh = dx * N[j] + dy * N[j + 1] + dz * N[j + 2]; if (hh > 0) return;
+      if ((p0.x - P[j]) * N[j] + (p0.y - P[j + 1]) * N[j + 1] + (p0.z - P[j + 2]) * N[j + 2] < -0.03) return;
+      if (vel.x * N[j] + vel.y * N[j + 1] + vel.z * N[j + 2] >= 0) return;
+      const dd = dx * B[j] + dy * B[j + 1] + dz * B[j + 2]; if (Math.abs(dd) > LANE + 0.04) return;
+      bs = Math.abs(al); best = i; this.pr.al = al; this.pr.dd = dd;
+    });
+    return best;
+  },
+  // Is there deck under p, within half a metre? (Then it keeps falling until it lands on it.)
+  _over(p) {
+    const C = this.C, P = C.p, T = C.t, N = C.nrm, B = C.b; let yes = false;
+    this._each(p.x, p.z, i => {
+      if (yes || C.gap[i]) return; const j = i * 3; if (N[j + 1] < 0.3) return;
+      const dx = p.x - P[j], dy = p.y - P[j + 1], dz = p.z - P[j + 2];
+      if (Math.abs(dx * T[j] + dy * T[j + 1] + dz * T[j + 2]) > 0.08) return;
+      const hh = dx * N[j] + dy * N[j + 1] + dz * N[j + 2]; if (hh < -0.02 || hh > 0.5) return;
+      if (Math.abs(dx * B[j] + dy * B[j + 1] + dz * B[j + 2]) < LANE + 0.04) yes = true;
+    });
+    return yes;
+  },
+  // Back to the car's own wheels: at p, going at vel, the way it is turned (upside down as nose over, so that it comes down
+  // on its roof and rights itself, as from any jump gone wrong). Off the track, the lap is off.
+  _toFloor(p, vel, fell) {
+    const S = this.S, k = this.k, v = S.from, A = S.air;
+    this._let();
+    v.pos.copy(p); v.vel.set(vel.x, 0, vel.z); v.vy = vel.y;
+    v.air = true; v.airT = A ? A.t : 0; v._from.x = A ? A.from.x : p.x; v._from.z = A ? A.from.z : p.z;
+    if (!A && p.y - this.R.y < 0.1) { v.pos.y = this.R.y; v.vy = 0; v.air = false; }      // (driven off the side where the deck is on the floor: just on, on its wheels)
+    v.rail = null; v.on = null; v.vert = null; v.flip = v.spin = 0; v.fromHop = false; v.hopped = false; v.fellOff = false;      // (no line for it: the owner is having every line that tells what happened cut, 2026-12-09)
+    E.setFromQuaternion(this.pq, 'YXZ'); let yaw = E.y, tilt = E.x, lean = E.z;
+    if (Math.abs(lean) > Math.PI / 2) { yaw += Math.PI; tilt = Math.PI - tilt; lean -= Math.PI * Math.sign(lean); }
+    v.yaw = wrap(yaw); v.tilt = wrap(tilt); v.lean = lean;
+    v.speed = vel.x * Math.sin(v.yaw) + vel.z * Math.cos(v.yaw);
+    v.sync(0);
   },
   // Find the sample s lies in (from the one it was in).
   _seek(s) {
@@ -497,7 +730,7 @@ feature({
     while (guard++ < C.n) { if (s < C.s[i]) i = (i - 1 + C.n) % C.n; else if (s >= C.s[i + 1]) i = (i + 1) % C.n; else break; }
     S.i = i; S.f = (s - C.s[i]) / Math.max(1e-6, C.s[i + 1] - C.s[i]);
   },
-  // The track's frame where the toy is: p, t, n, b.
+  // The track's frame at sample i, f of the way to the next: p, t, n, b.
   _frame(i, f, o) {
     const C = this.C, j = (i + 1) % C.n, P = C.p, T = C.t, N = C.nrm, g = 1 - f;
     o.p.set(P[i * 3] * g + P[j * 3] * f, P[i * 3 + 1] * g + P[j * 3 + 1] * f, P[i * 3 + 2] * g + P[j * 3 + 2] * f);
@@ -506,134 +739,44 @@ feature({
     o.n.addScaledVector(o.t, -o.n.dot(o.t)).normalize(); o.b.crossVectors(o.t, o.n);
     return o;
   },
-  // How hard the track turns up towards its own deck here (dT/ds . n): what presses the toy onto it, at speed.
-  _kappa(i) {
-    const C = this.C, a = (i - 1 + C.n) % C.n, b = (i + 1) % C.n, T = C.t, N = C.nrm;
-    if (C.gap[a] || C.gap[b]) return 0;
-    let ds = C.s[b] - C.s[a]; if (ds <= 0) ds += C.len; ds = Math.max(1e-4, ds);
-    return ((T[b * 3] - T[a * 3]) * N[i * 3] + (T[b * 3 + 1] - T[a * 3 + 1]) * N[i * 3 + 1] + (T[b * 3 + 2] - T[a * 3 + 2]) * N[i * 3 + 2]) / ds;
-  },
-  _ride(dt, inp) {
-    const k = this.k, S = this.S, v = k.v;
-    if (!S || v !== S.from || k.G.held) { this._off(''); return; }
-    const g = v.gravity || 9.8;
-    if (S.count > 0) {
-      S.count -= dt; const b = Math.ceil(S.count / (COUNT / 3));
-      if (b < S.beep) { S.beep = b; if (b > 0) { k.synth.note(660, 0.16, { type: 'square', vol: 0.05 }); k.callout(String(b)); } else { k.synth.note(1320, 0.45, { type: 'square', vol: 0.06 }); k.callout('GO'); } }
-      this._pose(dt, { throttle: 0, steer: 0 }); return;
-    }
-    S.lapT += dt; S.kick = Math.max(0, S.kick - dt * 1.6);
-    const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
-    if (S.air && S.air.fall) this._under(S.air);
-    for (let q = 0; q < n; q++) { if (S.air) this._airStep(h, g); else this._railStep(h, g, inp); if (this.S !== S) return; }
-    this._pose(dt, inp);
-    if (S.show > 0) S.show -= dt;      // (the last lap's time, held a moment)
-    else this.timer.hud(`Orange track  ${S.lapT.toFixed(2)} s` + (this.timer.best ? `   best ${this.timer.best.toFixed(2)} s` : ''));
-  },
-  _railStep(h, g, inp) {
-    const S = this.S, C = this.C, F = this._frame(S.i, S.f, this.fr), k = this.k;
-    const th = inp.throttle || 0;
-    let a = -g * F.t.y;
-    if (th > 0) a += S.v < 0 ? 9 * th : S.v < VMAX ? 7.5 * th * (1 - S.v / VMAX) : 0;
-    else if (th < 0) a += S.v > 0.3 ? 9 * th : S.v > -2.5 ? 3 * th : 0;
-    a -= 0.004 * S.v * Math.abs(S.v) + (Math.abs(S.v) > 0.05 ? 0.15 * Math.sign(S.v) : 0);
-    S.v += a * h;
-    // pressed onto the track, or not: too slow upside down and it lets go. (Over a crest the right way up it is held, as a
-    // toy car is in its track: at a booster's speed the top of the climb onto the stands would otherwise throw it off.)
-    const press = S.v * S.v * this._kappa(S.i) + g * F.n.y;
-    if (press < -2.5 && F.n.y < 0.2) { this._fall(C.tag[S.i] === 'roll' ? 'Too slow for the pretzel.' : 'Too slow for the loop.'); return; }
-    // across the lane, and off the rails
-    S.vd += (inp.steer || 0) * 4.2 * h; S.vd *= Math.exp(-3.5 * h); S.d += S.vd * h;
-    const lim = LANE - CAR_HALF;
-    if (Math.abs(S.d) > lim) { const sg = Math.sign(S.d); S.d = sg * lim; if (S.vd * sg > 0) { const hit = Math.abs(S.vd); S.vd = -S.vd * 0.55; if (hit > 0.3) this._clack(hit); S.v *= 1 - Math.min(0.05, hit * 0.025); } }
-    // along
-    const s0 = S.s; this._seek(S.s + S.v * h);
-    this._passing(s0, S.s);
-    if (C.gap[S.i] || C.gap[(S.i + 1) % C.n]) this._launch();
-  },
-  // What it went past between s0 and s1: a booster, the gate (a lap), into the loop, the pretzel, the skull.
+  // What it went past between s0 and s1: a booster, a corner of the lap, the skull, the start gate.
   _passing(s0, s1) {
     const S = this.S, C = this.C, m = C.marks, k = this.k;
-    if (S.v <= 0) return;
-    const past = s => (s1 >= s0 ? s > s0 && s <= s1 : s > s0 || s <= s1);
-    for (const b of m.boosters) if (past(b.s)) {
-      S.v = Math.max(S.v, BOOST); S.kick = 1;
-      k.synth.note(180, 0.45, { type: 'sawtooth', vol: 0.045, to: 900 }); k.synth.noise(0.4, { vol: 0.06, lp: 5000 });
-      const F = this.fr; this.puffs.emit(F.p.x, F.p.y + 0.15, F.p.z, 18, { spread: 0.25, up: 1.2, life: 0.6, color: 0xffc040, out: 1.4 });
+    if (S.ut > 0) {
+      const past = s => (s1 >= s0 ? s > s0 && s <= s1 : s > s0 || s <= s1);
+      for (const b of m.boosters) if (past(b.s)) this._boost(b);
+      if (past(m.skullIn.s)) { this.eyeFlash = this.t + 1.2; k.synth.note(110, 0.5, { type: 'sawtooth', vol: 0.04, to: 70 }); }
+      if (past(m.skullOut.s)) this.chomp = this.t + 0.15;
+      if (this.lap) { const cp = m.checks[this.lap.cp]; if (cp && past(cp.s)) this.lap.cp++; }
+      if (past(m.gate.s)) this._gate();
+    } else if (S.ut < 0) {
+      const back = s => (s1 <= s0 ? s <= s0 && s > s1 : s <= s0 || s > s1);
+      if (back(m.gate.s)) { this.lap = null; this._hud(null); }      // (backed over the line: no lap)
+      else if (this.lap && this.lap.cp > 0 && back(m.checks[this.lap.cp - 1].s)) this.lap.cp--;
     }
-    if (past(m.loopIn.s) || past(m.pretzel.s)) k.synth.noise(0.7, { vol: 0.05, lp: 1300 });
-    if (past(m.skullIn.s)) { this.eyeFlash = this.t + 1.2; k.synth.note(110, 0.5, { type: 'sawtooth', vol: 0.04, to: 70 }); }
-    if (past(m.skullOut.s)) this.chomp = this.t + 0.15;
-    if (past(m.gate.s)) this._lap();
   },
-  _lap() {
-    const S = this.S, k = this.k, t = S.lapT; if (t < 3) return;      // (backed over the line and forward again: not a lap)
-    S.laps++; S.lapT = 0; S.show = 2.5;
-    const best = !this.timer.best || t < this.timer.best;
-    if (best) { this.timer.best = t; try { localStorage.setItem('ah.best.toytrack', String(t)); } catch { /* a private window */ } }
-    this.timer.hud(`Orange track  ${t.toFixed(2)} s` + (best ? '  BEST' : `   best ${this.timer.best.toFixed(2)} s`));
-    k.synth.chime([784, 988, 1175], { gap: 0.09, dur: 0.8 });
-    if (S.laps === 1) k.callout('ONE LAP');
+  // A booster: the spinning tyres throw it on at their speed (straightened up in the lane as they pinch it).
+  _boost(b) {
+    const S = this.S, k = this.k, F = this.fr;
+    const was = S.ut; S.ut = Math.min(VCAP, Math.max(b.v, S.ut + KICK)); S.boosted = { was, now: S.ut };
+    S.ub *= 0.3; S.psi *= 0.3; S.kick = 1;
+    k.synth.note(180, 0.45, { type: 'sawtooth', vol: 0.045, to: 900 }); k.synth.noise(0.4, { vol: 0.06, lp: 5000 });
+    this.puffs.emit(F.p.x, F.p.y + 0.15, F.p.z, 18, { spread: 0.25, up: 1.2, life: 0.6, color: 0xffc040, out: 1.4 });
+  },
+  // Over the start line, forwards: a lap, if it went the whole way round since the last time; and the next one starts.
+  _gate() {
+    const k = this.k, L = this.lap, n = this.C.marks.checks.length;
+    if (L && L.cp >= n && L.t > 3) {
+      const t = L.t, best = !this.timer.best || t < this.timer.best;
+      if (best) { this.timer.best = t; try { localStorage.setItem('ah.best.toytrack-drive', String(t)); } catch { /* a private window */ } }
+      this._hud(`Orange track  ${t.toFixed(2)} s` + (best ? '  BEST' : `   best ${this.timer.best.toFixed(2)} s`), 3); this.show = this.t + 3;
+      k.synth.chime([784, 988, 1175], { gap: 0.09, dur: 0.8 });
+      this.laps = (this.laps || 0) + 1; if (this.laps === 1) k.callout('ONE LAP');
+    }
+    this.lap = { t: 0, cp: 0 };
     this._restack(true); this._reglaze(true);
   },
   _clack(hit) { this.k.synth.note(650 + rnd() * 350, 0.05, { type: 'square', vol: Math.min(0.06, 0.018 + hit * 0.02) }); },
-  // Off a lip, or over the end of the track: into the air, going the way it was going.
-  _launch() {
-    const S = this.S, F = this.fr, C = this.C;
-    const gp = this.gaps.find(q => (S.i >= q.a - 1 && S.i <= q.b) || (S.i === (q.a - 1 + C.n) % C.n));
-    if (!gp || S.v < 0) { this._fall('Off the track.'); return; }
-    S.air = { p: F.p.clone().addScaledVector(F.b, S.d), vel: F.t.clone().multiplyScalar(S.v).addScaledVector(F.b, S.vd), t: 0, land: gp.land, pi: gp.land, n: F.n.clone() };
-    this.k.synth.noise(0.25, { vol: 0.03, lp: 2000 });
-  },
-  // Let go: falling, still the ride's, onto whatever of the track is under it (from the top of the loop, its bottom), or
-  // else handed back to the toy's own wheels on the way down to the floor (_off). (Handed back over the low track, it came
-  // down inside what the track is to a toy on the floor, and could not drive out.)
-  _fall(why) {
-    const S = this.S, F = this.fr;
-    if (!S.air) S.air = { p: F.p.clone().addScaledVector(F.b, S.d), vel: F.t.clone().multiplyScalar(S.v).addScaledVector(F.b, S.vd), t: 0, n: F.n.clone() };
-    const A = S.air; A.fall = true; A.land = -1; A.t = 0; A.cand = []; this._under(A);
-    if (why) this.k.say(why, 2.5);
-  },
-  // The samples of the track under a falling toy (within a metre of it across the floor, and below it).
-  _under(A) {
-    const C = this.C, P = C.p; A.cand.length = 0;
-    for (let i = 0; i < C.n; i++) { if (C.gap[i] || C.nrm[i * 3 + 1] < 0.5) continue; const dx = P[i * 3] - A.p.x, dz = P[i * 3 + 2] - A.p.z; if (dx * dx + dz * dz < 1 && P[i * 3 + 1] < A.p.y + 0.1) A.cand.push(i); }
-  },
-  _airStep(h, g) {
-    const S = this.S, A = S.air, C = this.C, P = C.p, T = C.t, N = C.nrm, B = C.b;
-    tmp.copy(A.p);
-    A.vel.y -= g * h; A.p.addScaledVector(A.vel, h); A.t += h;
-    this._hits(tmp, A.p, A.vel);
-    if (A.fall) {
-      for (const i of A.cand) {
-        const dx = A.p.x - P[i * 3], dy = A.p.y - P[i * 3 + 1], dz = A.p.z - P[i * 3 + 2], al = dx * T[i * 3] + dy * T[i * 3 + 1] + dz * T[i * 3 + 2];
-        if (Math.abs(al) > 0.04) continue;
-        const hh = dx * N[i * 3] + dy * N[i * 3 + 1] + dz * N[i * 3 + 2], dd = dx * B[i * 3] + dy * B[i * 3 + 1] + dz * B[i * 3 + 2];
-        if (Math.abs(dd) < LANE + 0.05 && hh <= 0.02 && hh > -0.25) { this._land(i, al, dd); return; }
-      }
-      if ((A.p.y < this.R.y + 0.4 && !A.cand.length) || A.p.y < this.R.y + 0.02 || A.t > 3) this._off('', true);
-      return;
-    }
-    // ahead along the landing to the sample it is over
-    const L0 = A.land;
-    for (let guard = 0; guard < 400; guard++) { const j = (A.pi + 1) % C.n; if (C.gap[j]) break; if ((A.p.x - P[j * 3]) * T[j * 3] + (A.p.y - P[j * 3 + 1]) * T[j * 3 + 1] + (A.p.z - P[j * 3 + 2]) * T[j * 3 + 2] > 0) A.pi = j; else break; }
-    const past = (A.p.x - P[L0 * 3]) * T[L0 * 3] + (A.p.y - P[L0 * 3 + 1]) * T[L0 * 3 + 1] + (A.p.z - P[L0 * 3 + 2]) * T[L0 * 3 + 2] >= 0;
-    if (past) {
-      const i = A.pi, dx = A.p.x - P[i * 3], dy = A.p.y - P[i * 3 + 1], dz = A.p.z - P[i * 3 + 2];
-      const hh = dx * N[i * 3] + dy * N[i * 3 + 1] + dz * N[i * 3 + 2], dd = dx * B[i * 3] + dy * B[i * 3 + 1] + dz * B[i * 3 + 2];
-      if (Math.abs(dd) < LANE + 0.05 && hh <= 0.02 && hh > -0.22 && N[i * 3 + 1] > 0.45) { this._land(i, dx * T[i * 3] + dy * T[i * 3 + 1] + dz * T[i * 3 + 2], dd); return; }
-      if (hh <= -0.22 && Math.abs(dd) < LANE + 0.4) { this._fall('Short.'); return; }
-    }
-    if (A.p.y < 0.35 || A.t > 3) this._fall('Off the track.');
-  },
-  _land(i, along, dd) {
-    const S = this.S, A = S.air, C = this.C, k = this.k, F = this._frame(i, 0, this.fr);
-    const impact = Math.max(0, -A.vel.dot(F.n));
-    S.i = i; S.v = A.vel.dot(F.t); S.vd = A.vel.dot(F.b) * 0.4; S.d = Math.max(-(LANE - CAR_HALF), Math.min(LANE - CAR_HALF, dd));
-    S.air = null; this._seek(C.s[i] + Math.max(0, along));
-    k.synth.noise(0.16, { vol: Math.min(0.07, 0.02 + impact * 0.01), lp: 800 }); S.bump = impact * 0.5;
-    this.puffs.emit(F.p.x, F.p.y + 0.05, F.p.z, 8, { spread: 0.3, up: 0.4, life: 0.5, color: 0xffd080 });
-  },
   // In the air: the boxes, the glass.
   _hits(p0, p1, vel) {
     const bs = this.boxStack, gl = this.glass;
@@ -644,7 +787,7 @@ feature({
     }
   },
   _burst(vel) {
-    const k = this.k; this.boxStack.burst = true; this.S && (this.S.air.vel.multiplyScalar(0.93));
+    const k = this.k; this.boxStack.burst = true; this.boxStack.at = this.t; vel.multiplyScalar(0.93);
     for (const b of this.boxList) {
       b.rest = false; b.v.set(vel.x * (0.45 + rnd() * 0.35) + (rnd() - 0.5) * 3, 1.5 + rnd() * 3, vel.z * (0.45 + rnd() * 0.35) + (rnd() - 0.5) * 3);
       b.w.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize().multiplyScalar(5 + rnd() * 9);
@@ -653,8 +796,8 @@ feature({
     const c = this.boxStack.min; this.puffs.emit(c.x + 0.75, c.y + 0.4, c.z + 0.75, 24, { spread: 0.5, up: 1.2, life: 1.0, color: 0xc8a070, out: 1.5 });
   },
   _shatter(vel, p) {
-    const k = this.k, gl = this.glass; gl.broken = true; gl.pane.visible = false; this.shardMesh.visible = true;
-    if (this.S && this.S.air) this.S.air.vel.multiplyScalar(0.96);
+    const k = this.k, gl = this.glass; gl.broken = true; gl.at = this.t; gl.pane.visible = false; this.shardMesh.visible = true;
+    vel.multiplyScalar(0.96);
     for (const s of this.shardList) {
       s.rest = false; s.p.copy(gl.c).addScaledVector(gl.u, (rnd() * 2 - 1) * gl.hw).add(tmp2.set(0, (rnd() * 2 - 1) * gl.hh, 0));
       const near = Math.max(0, 1 - s.p.distanceTo(p) / 0.9);
@@ -716,7 +859,7 @@ feature({
     this.shardMesh.instanceMatrix.needsUpdate = true;
     if (moving && rnd() < 0.15) this.k.synth.note(3000 + rnd() * 3000, 0.06, { type: 'sine', vol: 0.012 });
   },
-  // Back as they were for a new lap (`pop`: with a puff, as a toy box would be put back).
+  // Back as they were (`pop`: with a puff, as a toy box would be put back).
   _restack(pop) {
     if (!this.boxStack || !this.boxStack.burst) return;
     this.boxStack.burst = false;
@@ -729,58 +872,54 @@ feature({
     gl.broken = false; gl.pane.visible = true; this.shardMesh.visible = false;
     if (pop) this.puffs.emit(gl.c.x, gl.c.y, gl.c.z, 10, { spread: 0.5, up: 0.3, life: 0.6, color: 0xe8f8ff });
   },
-  _lights() {
-    const S = this.S, L = this.lights;
-    if (!S) return;
-    const on = S.count > 0 ? 3 - Math.ceil(S.count / (COUNT / 3)) : 3, go = S.count <= 0 && S.lapT < 1.2;
-    L.forEach((l, i) => l.material.color.setHex(go ? 0x30ff50 : i < on ? 0xff2a1a : 0x331111));
-  },
-  // The toy, posed on the track (or in the air), its wheels turning.
-  _pose(dt, inp) {
-    const S = this.S, v = this.k.v, F = this.fr;
-    let T, Nv;
+  // The toy, where the track has it: on the deck, turned to it; or in the air. Its own state kept up for everything else
+  // that asks (yaw, nose down, lean, speed), and drawn turned exactly as it is.
+  _pose(dt) {
+    const S = this.S, v = S.from, F = this.fr;
+    let vel;
     if (S.air) {
-      const A = S.air; v.pos.copy(A.p); v.vel.copy(A.vel); v.speed = A.vel.length();
-      T = tmp.copy(A.vel).normalize();
-      A.n.lerp(tmp2.set(0, 1, 0), Math.min(1, dt * 2)); A.n.addScaledVector(T, -A.n.dot(T)).normalize(); Nv = A.n;
-      v.air = true;
+      const A = S.air; v.pos.copy(A.p); vel = A.vel;
+      if (!A.tumble && !A.hop) {      // (off a lip: its nose comes round to the way it is flying, gently)
+        const f = tmp.copy(vel).normalize(), u = tmp2.copy(UP).applyQuaternion(this.pq); u.addScaledVector(f, -u.dot(f));
+        if (u.lengthSq() > 1e-4) { u.normalize(); M4.makeBasis(tmp3.crossVectors(u, f), u, f); Q.setFromRotationMatrix(M4); this.pq.slerp(Q, 1 - Math.exp(-dt * 3)); }
+      }
+      v.air = true; v.airT = A.t;
     } else {
-      this._frame(S.i, S.f, F); v.pos.copy(F.p).addScaledVector(F.b, S.d); v.vel.copy(F.t).multiplyScalar(S.v).addScaledVector(F.b, S.vd); v.speed = S.v;
-      T = F.t; Nv = F.n; v.air = false;
+      this._frame(S.i, S.f, F);
+      v.pos.copy(F.p).addScaledVector(F.b, S.d);
+      vel = tmp3.copy(F.t).multiplyScalar(S.ut).addScaledVector(F.b, S.ub);
+      const f = tmp.copy(F.t).multiplyScalar(Math.cos(S.psi)).addScaledVector(F.b, Math.sin(S.psi));
+      M4.makeBasis(tmp2.crossVectors(F.n, f), F.n, f); Q.setFromRotationMatrix(M4);
+      this.pq.slerp(Q, 1 - Math.exp(-dt * S.rightK)); S.rightK = Math.min(40, S.rightK + dt * 8);
+      v.air = false; v.airT = 0;
     }
-    if (Math.hypot(T.x, T.z) > 0.35 && (S.air || this.C.tag[S.i] !== 'loop')) v.yaw = Math.atan2(T.x, T.z);
-    v.tilt = -Math.asin(Math.max(-1, Math.min(1, T.y))); v.lean = 0; v.roll = 0; v.pitch = 0;
-    v.throttle = inp.throttle || 0; v.steer = (inp.steer || 0) * 0.5; v.on = null; v.landed = null; v.launched = 0; v.rail = null; v.squash = 0;
-    v.bump = S.bump || 0; S.bump = 0;
+    v.vel.set(vel.x, 0, vel.z); v.vy = vel.y;
+    const fw = tmp2.copy(FWD).applyQuaternion(this.pq); v.speed = S.air ? vel.dot(fw) : S.vf;
+    E.setFromQuaternion(this.pq, 'YXZ'); v.yaw = E.y; v.tilt = E.x; v.lean = E.z;
+    v.roll = 0; v.pitch = 0; v.on = null; v.rail = null; v.vert = null;
+    v.squash = Math.max(0, (v.squash || 0) - dt * 5); v.bump = Math.max(v.bump || 0, S.bump); S.bump = 0;
     v.sync(dt);
-    const X = tmp2.crossVectors(Nv, T);
-    M4.makeBasis(X, Nv, T); v.group.quaternion.setFromRotationMatrix(M4);
+    v.group.quaternion.copy(this.pq);
+    S.at.copy(v.pos); S.placed = true;
+    this._camAim(dt);
   },
-  // The camera: behind the toy along the track; side on to the loop (a cut to it as the toy comes up to it, and back
-  // after); down the middle of the pretzel; low through the skull.
-  _cam(dt, k) {
-    const S = this.S, C = this.C, m = C.marks, v = k.v, p = v.pos;
-    const s = S.s, inLoop = !S.air && s > m.loopIn.s - 1.2 && s < m.loopOut.s + 0.8, inRoll = !S.air && s > m.pretzel.s - 0.4 && s < m.pretzelOut.s + 0.3;
-    const inSkull = !S.air && s > m.skullIn.s - 2.0 && s < m.skullOut.s + 0.6;
-    let at = tmp, look = tmp2, mode = 'chase', rate = 9;
-    if (inLoop) {
-      mode = 'loop'; const i0 = m.loopIn.i, li = Math.round((m.loopIn.i + m.loopOut.i) / 2), P = C.p;
-      const lf = { x: -C.b[i0 * 3], z: -C.b[i0 * 3 + 2] }, cx = P[li * 3] + lf.x * 0.45, cz = P[li * 3 + 2] + lf.z * 0.45, cy = P[i0 * 3 + 1] + 1.7;
-      at.set(cx + lf.x * 4.6, cy + 0.2, cz + lf.z * 4.6); look.set(cx * 0.5 + p.x * 0.5, cy * 0.5 + p.y * 0.5, cz * 0.5 + p.z * 0.5); rate = 12;
-    } else if (inRoll) {
-      mode = 'roll'; const i0 = m.pretzel.i, f = { x: C.t[i0 * 3], z: C.t[i0 * 3 + 2] }, P = C.p, ax = P[i0 * 3], ay = P[i0 * 3 + 1] + 0.6, az = P[i0 * 3 + 2];
-      const along = (p.x - ax) * f.x + (p.z - az) * f.z;
-      at.set(ax + f.x * (along - 2.3), ay + 0.15, az + f.z * (along - 2.3)); look.set(ax + f.x * (along + 1.5), ay - 0.1, az + f.z * (along + 1.5));
-    } else {
-      // (in the air, further back and higher: over the boxes and through the glass, the toy is seen over what it hits)
-      const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), back = inSkull ? 1.25 : S.air ? 2.3 : 1.75, up = inSkull ? 0.24 : S.air ? 1.0 : 0.72;
-      at.set(p.x - fx * back, p.y + up, p.z - fz * back); look.set(p.x + fx * 1.4, p.y + (inSkull ? 0.1 : 0.18), p.z + fz * 1.4);
+  // The chase camera's frame on the track (src/main.js chase: v.deckCam): behind the toy along the way it points, and
+  // above it by the deck's up, so that round the loop and the twist the room turns about the toy, not the toy in the room.
+  // Eased, so it never snaps; falling or off the track, it comes back round to the room's up.
+  _camAim(dt) {
+    const v = this.k.v, S = this.S;
+    let D = v.deckCam;
+    if (!D) { D = v.deckCam = { f: new THREE.Vector3(Math.sin(v.yaw), 0, Math.cos(v.yaw)), u: UP.clone(), q: new THREE.Quaternion() }; M4.makeBasis(tmp.crossVectors(D.u, D.f), D.u, D.f); D.q.setFromRotationMatrix(M4); }
+    if (S && !(S.air && S.air.tumble)) Q2.copy(this.pq);
+    else {
+      const vx = S ? S.air.vel.x : v.vel.x, vz = S ? S.air.vel.z : v.vel.z, l = Math.hypot(vx, vz);
+      const f = l > 1 ? tmp.set(vx / l, 0, vz / l) : tmp.set(D.f.x, 0, D.f.z); if (f.lengthSq() < 1e-4) f.set(Math.sin(v.yaw), 0, Math.cos(v.yaw)); f.normalize();
+      if (!S) f.set(Math.sin(v.yaw), 0, Math.cos(v.yaw));
+      M4.makeBasis(tmp2.crossVectors(UP, f), UP, f); Q2.setFromRotationMatrix(M4);
     }
-    if (mode !== this.camMode && (mode === 'loop' || this.camMode === 'loop' || !this.camMode)) { this.cam.copy(at); this.camLook.copy(look); }
-    else { this.cam.lerp(at, 1 - Math.exp(-dt * rate)); this.camLook.lerp(look, 1 - Math.exp(-dt * rate * 1.6)); }
-    this.camMode = mode;
-    const calm = !!v.calm, sp = Math.abs(v.speed || 0);
-    const fov = 62 + Math.min(calm ? 5 : 16, sp * (calm ? 0.3 : 0.9)) + (calm ? 0 : S.kick * 10);
-    k.camClose = { at: this.cam, look: this.camLook, hard: true, fov, near: inSkull ? 0.04 : undefined };
+    D.q.slerp(Q2, 1 - Math.exp(-dt * (S ? 9 : 4)));      // (out of the pretzel at a booster's speed it was still rolled over going through the skull at 6)
+    { const m = this.C.marks, s = S && !S.air ? S.s : -9, inSkull = s > m.skullIn.s - 1.6 && s < m.skullOut.s + 0.4 ? 1 : 0; D.close = (D.close || 0) + (inSkull - (D.close || 0)) * (1 - Math.exp(-dt * 7)); }
+    D.f.copy(FWD).applyQuaternion(D.q); D.u.copy(UP).applyQuaternion(D.q);
+    if (!S && D.u.y > 0.995 && Math.abs(D.f.y) < 0.05) v.deckCam = null;
   },
 });
