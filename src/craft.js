@@ -21,7 +21,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MOTIF } from './motif.js';
 import { CRAFT as HC, hullY } from './finaleplan.js';
-import { CABIN, hangSpots, fitIn, recessFrame, cabinSolids, cabinClear } from './cabinlayout.js';
+import { CABIN, hangSpots, fitIn, recessFrame, cabinSolids, cabinClear, passRoof } from './cabinlayout.js';
 export { fitIn };
 
 const TAU = Math.PI * 2;
@@ -283,11 +283,12 @@ function buildCabin(dark) {
   glowG.push(tint(arc(PIT - 0.035, 0.03, gap0, gap1, 0.016, 160), 0.3, 1.5, 0.85), tint(arc(PIT - 0.035, WH - 0.045, gap0, gap1, 0.02, 160), 1.15, 1.45, 1.4));
   darkG.push(arc(PIT - 0.05, WH - 0.015, gap0, gap1, 0.035, 160));      // (the cornice the light is under)
 
-  // ---- the passage out to the door: its two walls, each as high as the hull over it, the two recesses let into them
+  // ---- the passage out to the door: its two walls, each up to the top of its ceiling (passRoof), the two recesses let into them
   const passMat = std(0x8c969f, { roughness: 0.6, metalness: 0.35, side: THREE.DoubleSide, emissive: 0x141a20, emissiveIntensity: 0.5 });
+  const RF = CABIN.ROOF, roofY = r => passRoof(r) + RF.skin;      // (the walls' top: the lid's, outside)
   const strip = (a, ra, rb, yb) => {
     const sx = Math.sin(a), sz = Math.cos(a), pos = [], idx = [], N = Math.max(2, Math.ceil((rb - ra) / 0.4));
-    for (let i = 0; i <= N; i++) { const r = ra + (rb - ra) * i / N, y = ROOF(r) - 0.03; pos.push(sx * r, yb, sz * r, sx * r, y, sz * r); if (i < N) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
+    for (let i = 0; i <= N; i++) { const r = ra + (rb - ra) * i / N, y = roofY(r); pos.push(sx * r, yb, sz * r, sx * r, y, sz * r); if (i < N) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); return plain(geo);
   };
   const recess = {};
@@ -312,6 +313,36 @@ function buildCabin(dark) {
     for (const e of [-1, 1]) for (const y of [0.2, 0.44]) darkG.push(plain(new THREE.BoxGeometry(0.05, 0.06, 0.03).translate(e * ((R.r1 - R.r0) / 2 - 0.03), y, -0.012)).applyMatrix4(M));      // (their buckles)
   }
   darkG.push(new THREE.BoxGeometry(0.5, 0.02, 2 * hinge * Math.tan(door)).translate(-hinge + 0.15, 0.01, 0));      // the threshold, out to the hinge
+
+  // ---- the passage's ceiling (the owner, 2026-12-09: "I don't like how there is no ceiling here": the passage ran along the
+  // slot in the hull, open to the sky over its walls). A lid from the well's cornice out over the door, at passRoof: plates
+  // underneath between ribs across it, a faint glow in each, and a strip light along each side, cold white as the well's top
+  // light; outside, dark, a little proud of the hull, like the doorway's jambs. The ports are still the way to see out.
+  { const r0 = PIT - 0.05, r1 = hinge + 0.05, N = 24, aL = DT - door, aR = DT + door;
+    const lid = dy => {      // the slot's wedge from the well to the hinge, dy over the ceiling's underside
+      const pos = [], idx = [];
+      for (let i = 0; i <= N; i++) { const r = r0 + (r1 - r0) * i / N, y = passRoof(r) + dy; for (const a of [aL, aR]) pos.push(Math.sin(a) * r, y, Math.cos(a) * r); if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); return plain(geo);
+    };
+    const ceilMat = std(0x56606a, { roughness: 0.7, metalness: 0.4, side: THREE.DoubleSide, emissive: 0x121a21, emissiveIntensity: 0.7 });
+    cabin.add(new THREE.Mesh(lid(0), ceilMat));
+    darkG.push(lid(RF.skin));      // (its top, outside)
+    // the ribs across it, a plate glowing faintly between each two, and the two strip lights along it
+    const pitch = 0.62, wAt = r => r * Math.sin(door);      // (half the passage's width at r)
+    for (let r = PIT + 0.32; r < hinge - 0.1; r += pitch) {
+      const y = passRoof(r), w = wAt(r) * 2 + 0.01;
+      darkG.push(new THREE.BoxGeometry(0.06, 0.05, w).translate(-r * Math.cos(door), y - 0.025, 0));
+      const rp = r + pitch / 2; if (rp < hinge - 0.35) glowG.push(tint(new THREE.PlaneGeometry(pitch - 0.2, wAt(rp) * 2 - 0.34).rotateX(Math.PI / 2).translate(-rp * Math.cos(door), passRoof(rp) - 0.006, 0), 0.11, 0.135, 0.15));
+    }
+    for (const s of [-1, 1]) {
+      const a = DT + s * (door - 0.016), pts = [];
+      for (let i = 0; i <= 8; i++) { const r = PIT + 0.08 + (hinge - 0.2 - PIT - 0.08) * i / 8; pts.push(new THREE.Vector3(Math.sin(a) * r, passRoof(r) - 0.014, Math.cos(a) * r)); }
+      glowG.push(tint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.012, 5, false), 0.85, 1.1, 1.05));
+    }
+    // where it meets the well (a header under the cornice) and over the door (the door is 0.74 high: the rest of the way up)
+    darkG.push(new THREE.BoxGeometry(0.05, WH - passRoof(PIT) + 0.01, 2 * PIT * Math.sin(door) + 0.04).translate(-PIT, (WH + passRoof(PIT)) / 2, 0));
+    { const XD = hinge - 0.12, y0 = 0.68, y1 = passRoof(XD) + RF.skin; darkG.push(new THREE.BoxGeometry(0.1, y1 - y0, 2 * XD * Math.tan(door) + 0.12).translate(-XD - 0.03, (y0 + y1) / 2, 0)); }
+  }
 
   // ---- the helm: a low curved desk against the wall at the front, a ledge along its front and its top sloping up away from
   // you, so the toy's camera sees over it; the five pads on the slope (left to right as you face forward)
@@ -445,7 +476,7 @@ const FRAME = new THREE.MeshStandardMaterial({ color: 0xc9a24e, roughness: 0.35,
 // floor of the well and of the passage out to the door; the well's wall, the passage's walls and the helm (src/cabinlayout.js
 // cabinSolids, the same as the hangar's and the Moon's); the door, shut in flight; and the glass over it all, for a drone.
 const NOWHERE = -1e9;
-const SOLIDS = () => cabinSolids({ sill: CRAFT.SILL, door: CRAFT.DOOR, hinge: CRAFT.HINGE, roof: r => hullY(r) - HC.floor });
+const SOLIDS = () => cabinSolids({ sill: CRAFT.SILL, door: CRAFT.DOOR, hinge: CRAFT.HINGE, roof: passRoof });
 export function cabinPlan() {
   const C = CRAFT, H = HC, door = -Math.PI / 2, angDist = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
   const inSlot = (x, z) => angDist(Math.atan2(x, z), door) < C.DOOR + 0.01;
@@ -462,6 +493,9 @@ export function cabinPlan() {
   const top = H.top - H.floor, sill = C.SILL;
   const glass = { x0: -H.domeR, x1: H.domeR, z0: -H.domeR, z1: H.domeR, axis: null, thick: 0.3, skin: 'craft', fixed: true, fn: (x, z) => { const r = Math.hypot(x, z); return r > H.domeR ? NOWHERE : sill + (top - sill) * Math.sqrt(Math.max(0, 1 - (r / H.domeR) ** 2)); } };
   P.surfaces.push(glass); P.slabs.push(glass);
+  // and the passage's ceiling (a drone flies under it, not out through the slot)
+  const lid = { x0: -C.HINGE - 0.1, x1: -C.PIT + 0.1, z0: -1.2, z1: 1.2, axis: null, thick: CABIN.ROOF.skin, skin: 'craft', fixed: true, fn: (x, z) => { const r = Math.hypot(x, z); return inSlot(x, z) && r > C.PIT - 0.05 && r < C.HINGE + 0.05 ? passRoof(r) + CABIN.ROOF.skin : NOWHERE; } };
+  P.surfaces.push(lid); P.slabs.push(lid);
   P.obstacles.push(...SOLIDS());
   // the door at the passage's end, shut
   { const r = C.HINGE - 0.15, half = C.HINGE * Math.tan(C.DOOR) + 0.2; P.obstacles.push({ x0: -r - 0.1, x1: -r + 0.1, z0: -half, z1: half, y0: -0.1, y1: 2 }); }
@@ -470,5 +504,13 @@ export function cabinPlan() {
 }
 /** The cabin's solids (src/cabinlayout.js cabinSolids) with the voyage's numbers: for the Moon's plan of the craft. */
 export const craftSolids = SOLIDS;
+/** Is (x, y, z), in the cabin's frame, in the passage under its ceiling? */
+export function inPassage(x, y, z) {
+  const r = Math.hypot(x, z), a = Math.atan2(x, z), d = Math.abs(Math.atan2(Math.sin(a - DOOR_T), Math.cos(a - DOOR_T)));
+  return d < CRAFT.DOOR + 0.02 && r > CRAFT.PIT - 0.05 && r < CRAFT.HINGE + 0.6 && y > -0.5 && y < passRoof(Math.min(r, CRAFT.HINGE));
+}
+/** The highest a camera at (x, z) in the cabin's frame may be, `pad` under the passage's ceiling (the Moon's camera, src/voyage.js
+ * _camMoon, keeps out of walls but knows no ceilings: with the toy in the passage it is held under this one). */
+export const lidUnder = (x, z, pad) => passRoof(Math.min(Math.hypot(x, z), CRAFT.HINGE)) - pad;
 /** Is a point in the cabin (its frame) clear of its walls by `pad`: for the camera (src/voyage.js _camCabin). */
-export const cabinOpen = (x, y, z, pad) => cabinClear(x, y, z, pad, { door: CRAFT.DOOR, hinge: CRAFT.HINGE, roof: r => hullY(r) - HC.floor, glass: GLASS });
+export const cabinOpen = (x, y, z, pad) => cabinClear(x, y, z, pad, { door: CRAFT.DOOR, hinge: CRAFT.HINGE, roof: passRoof, glass: GLASS });

@@ -28,7 +28,7 @@ import { GRAVITY, confine, groundAt } from './plan.js';
 import { imageUrl } from './collection.js';
 import { loadBooks } from './books.js';
 import { KINDS } from './lostfound.js';
-import { buildCraft, framedArt, CRAFT, cabinPlan, cabinOpen } from './craft.js';
+import { buildCraft, framedArt, CRAFT, cabinPlan, cabinOpen, inPassage, lidUnder } from './craft.js';
 import { CABIN } from './cabinlayout.js';      // (the cabin's well, a show's room aboard: _cabKit)
 import { moonPlan, buildMoon, moonH, Dust, TyreTracks, DOME, SAUCER, MOON_G } from './moon.js';
 import { MoonMice, mouseFigure, NECK as MOUSE_NECK, TAIL_AT as MOUSE_TAIL } from './moonmice.js';
@@ -1173,6 +1173,15 @@ class Voyage {
     const h2 = Math.hypot(p.x - D.x, p.z - D.z), y2 = p.y - D.WALL;
     this._wasIn = y2 <= 0 ? h2 < D.IN : Math.hypot(h2, y2) < D.IN + 0.01;
   }
+  // with the toy in the craft's passage, the camera under its ceiling (src/cabinlayout.js passRoof: the owner, 2026-12-09, "I
+  // don't like how there is no ceiling here"; on the Moon the camera keeps out of walls, and knows no ceilings)
+  _underLid(q) {
+    const C = this.craft, v = this.v; if (!C || !C.cabin || Math.abs(v.pos.x - SAUCER.x) + Math.abs(v.pos.z - SAUCER.z) > 14) return;
+    const t = this._ul || (this._ul = new V3()); C.cabin.updateWorldMatrix(true, false);
+    C.cabin.worldToLocal(t.copy(v.pos)); if (!inPassage(t.x, t.y + 0.05, t.z)) return;
+    C.cabin.worldToLocal(t.copy(q)); const top = lidUnder(t.x, t.z, 0.12); if (t.y <= top) return;
+    t.y = top; C.cabin.localToWorld(q.copy(t));
+  }
   _inShell(q, m) {
     const D = DOME, dx = q.x - D.x, dy = q.y - D.WALL, dz = q.z - D.z, r = Math.hypot(dx, dy, dz), lim = D.IN - m;
     if (dy > 0 && r > lim) { const k = lim / r; q.set(D.x + dx * k, D.WALL + dy * k, D.z + dz * k); }
@@ -1719,6 +1728,7 @@ class Voyage {
     if (!this._moonCam) { cam.position.copy(want); this._look = look.clone(); this._moonCam = true; }
     cam.position.lerp(want, 1 - Math.exp(-dt * 9)); this._look.lerp(look, 1 - Math.exp(-dt * 14));
     if (this._wasIn) this._inShell(cam.position, 0.3);
+    this._underLid(cam.position);
     cam.up.set(0, 1, 0); cam.lookAt(this._look);
     const fov = 70 + Math.min(14, Math.abs(v.speed || 0) * 1.1); cam.fov += (fov - cam.fov) * Math.min(1, dt * 5);
   }
