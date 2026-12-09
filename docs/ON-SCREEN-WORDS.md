@@ -1182,6 +1182,29 @@ SMASHED OPEN. "The service way is open." is "The door is open." (nobody says "se
 | W814 | {b.t} / {b.a}, {b.y} / Open Library ↗ | reading.js (readingPage) | notebook Reading page, each book a link out | CONTROL | the Reading page open |  |  | keep (added 2026-12-07) | open |
 </details>
 
+### The inventory (2026-12-09)
+
+The owner, 2026-12-09: "where do I see my inventory slots for my car, and the number of credits I have? I feel like I should
+be able to press "i" to see all of this in a frame?" One panel the player opens on purpose (I, the pad's D-pad down, the
+bag by the pause button, Inventory in the pause menu): `#inv` in index.html, drawn by `src/inventory.js`. It names
+things and reports; it never directs. (Ids from W1101, to keep clear of rows other work adds the same day.)
+
+| id | text | file:line | channel | class | when it fires | collides with | replacement in the world | action | status |
+|---|---|---|---|---|---|---|---|---|---|
+| W1101 | Inventory | index.html (#pause button, #invH, #bInv aria-label), controlscard.js (keys: I; glass: the bag) | pause menu button; the panel's title; the HUD bag's name; the controls card | CONTROL | always (the menu, the card); the panel open |  |  | keep (added 2026-12-09) | open |
+| W1102 | Chips {n} | inventory.js (draw) | panel, at the top, big | FEEDBACK | the panel open |  |  | keep as feedback: the balance, as the shops show it (added 2026-12-09) | open |
+| W1103 | Your toy · {toy name} | inventory.js (draw) | panel heading and line | FEEDBACK | the panel open |  |  | keep (added 2026-12-09) | open |
+| W1104 | Flag [{flag name} \| None] · None (a button; each flag a button named for it) | inventory.js (draw) | panel line and choices | CONTROL | the panel open; the choices once a flag is owned |  |  | keep (added 2026-12-09) | open |
+| W1105 | Paint [{paint name} \| Its own] (each can a swatch named for it; Its own paint) | inventory.js (draw) | panel line and choices | CONTROL | the panel open (not on the saucer); the swatches once a can is owned |  |  | keep (added 2026-12-09) | open |
+| W1106 | Carrying {n} of {max} · Empty | inventory.js (draw) | panel heading and the empty slots | FEEDBACK | the panel open |  |  | keep (added 2026-12-09) | open |
+| W1107 | {what is carried}: A Noh mask \| A tilting lance \| A small brass key \| A plate \| A parcel \| A postcard: {title} \| {a lost thing's name, capitalised} | inventory.js (draw); the names from galleries1.js, feature-upstairs.js, level3-terrace.js, rooftops.js, specimens.js, lostfound.js | panel, a slot each | FEEDBACK | the panel open, something carried |  |  | keep (added 2026-12-09) | open |
+| W1108 | DROP | inventory.js (draw) | button on a slot | CONTROL | the panel open, a thing its feature can put down |  |  | keep (added 2026-12-09) | open |
+| W1109 | [The lance is back where you found it. \| The key is back by the tall clock. \| The parcel is back in the sack. \| The plate is back on the pass. \| The postcard is back where you found it.] | feature-upstairs.js, rooftops.js, level3-terrace.js, specimens.js (put) | panel note, under the slots | FEEDBACK | DROP on a thing that goes back to its place (the lance and the key only out of their own rooms) |  |  | keep as feedback: where it went (added 2026-12-09) | open |
+| W1110 | Your shelf {n} of 5 · {each thing's name} · Nothing yet. | inventory.js (draw) | panel heading and list | FEEDBACK | the panel open |  |  | keep (added 2026-12-09) | open |
+| W1111 | Toys {n} · {each toy's name} | inventory.js (draw) | panel heading and list | FEEDBACK | the panel open |  |  | keep (added 2026-12-09) | open |
+| W1112 | Close | index.html (#inv) | panel button | CONTROL | the panel open |  |  | keep (added 2026-12-09) | open |
+| W1113 | D-pad  map · inventory | controlscard.js (padPicture) | the controls card, a pad | CONTROL | Controls, a pad in hand |  |  | keep: was “D-pad  map · lights” (the lights are on Y) | done (inventory 12-09) |
+
 ### Added by the copy review (2026-12-07)
 
 238 lines the catalogue did not have, found by `.claude/skills/copy-review/scan.mjs` and read by eye: every caption a woken

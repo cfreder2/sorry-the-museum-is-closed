@@ -144,7 +144,11 @@ feature({
       const L = this.lying, d = this.lying === this.lanceAt ? Math.max(Math.abs(p.x - L.x) - 0.08, 0) ** 2 + Math.max(Math.abs(p.z - (L.z + 0.31)) - 0.31, 0) ** 2 : (p.x - L.x) ** 2 + (p.z - L.z) ** 2;
       if (Math.abs(p.y - L.y) < 1 && d < 0.3 * 0.3) {
         if (k.carry.list.length >= k.carry.max) k.once('lance-full', 'Hands full.', 2);
-        else { this.toy.rotation.set(0, 0, 0); this.lying = null; k.carry.take({ id: 'lance', mesh: this.toy }); k.say(L === this.lanceAt ? 'A tilting lance.' : 'The lance again.', 3); }
+        else {
+          // (DROP in the inventory, src/inventory.js: it lies where the toy was, in these rooms; anywhere else, back where it was found)
+          const put = at => { const here = k.inRoom(['G239', 'B2-125']); this.layLance(k, here ? at : this.lanceAt); return here ? '' : 'The lance is back where you found it.'; };
+          if (k.carry.take({ id: 'lance', mesh: this.toy, name: 'A tilting lance', put })) { this.toy.rotation.set(0, 0, 0); this.lying = null; k.say(L === this.lanceAt ? 'A tilting lance.' : 'The lance again.', 3); }
+        }
       }
     }
     if (!k.inRoom('G239', 1) && this.phase === 'idle') return;
@@ -375,7 +379,7 @@ feature({
     const key = new THREE.Group(); const ring = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.008, 6, 14), M.brass); key.add(ring);
     box(0.008, 0.008, 0.09, M.brass, 0, 0, 0.075, key); box(0.008, 0.025, 0.02, M.brass, 0, -0.014, 0.11, key); ring.rotation.x = Math.PI / 2;
     this.key = key; this.keyG = key; key.visible = false; k.group.add(key);
-    const mc = this.clocks[11]; this.keyAt = { x: mc.x + mc.nx * 0.45, y, z: mc.z };
+    const mc = this.clocks[11]; this.keyAt = this.keyHome = { x: mc.x + mc.nx * 0.45, y, z: mc.z };
     if (cab) {
       const cx = cab.x1 - 0.2; let cz = cab.z0 + 6.8;
       for (const dz of [0, -1, 1, -2, 2, -3, -4]) { const zz = cab.z0 + 6.8 + dz; if (clear(k.plan, cab, cx - 0.35, zz, 0.32, 1.2) && bareWall(k.museum, cab, cab.x1, zz, -1, 0, 0.5)) { cz = zz; break; } }
@@ -408,7 +412,11 @@ feature({
     }
     if (this.key.visible && this.key.parent === k.group && !this.kf && k.close(this.keyAt, 0.4, 1)) {
       if (k.carry.list.length >= k.carry.max) k.once('key-full', 'Hands full.', 2);
-      else if (k.carry.take({ id: 'clockkey', mesh: this.key, lift: 0.02 })) this.key.rotation.set(0, 0, 0), k.say('A small brass key.', 3);
+      else {
+        // (DROP in the inventory, src/inventory.js: it lies where the toy was, in the clock rooms; anywhere else, back at the tall clock's foot)
+        const put = at => { const here = k.inRoom(['G231_233', 'G234e']); this.keyAt = here ? { x: at.x, y: at.y, z: at.z } : this.keyHome; k.group.add(this.key); this.key.position.set(this.keyAt.x, this.keyAt.y + 0.015, this.keyAt.z); return here ? '' : 'The key is back by the tall clock.'; };
+        if (k.carry.take({ id: 'clockkey', mesh: this.key, lift: 0.02, name: 'A small brass key', put })) this.key.rotation.set(0, 0, 0), k.say('A small brass key.', 3);
+      }
     }
     const C = this.cab;
     if (C && C.opening && C.open < 1) { C.open = Math.min(1, C.open + dt * 1.5); C.door.rotation.y = -C.open * 1.9; if (C.open >= 1) C.chips.visible = false; }
@@ -445,7 +453,7 @@ feature({
   reset(k) {
     if (this.off) return;
     this.clocks.forEach((c, i) => { c.t = c.shown = this.startH[i] * 60 + 7 + Math.floor(Math.random() * 46); });
-    this.done = false; this.midT = -1; this.panel.position.x = 0; this.key.visible = false; this.kf = 0; if (this.key.parent !== k.group) k.group.add(this.key);
+    this.done = false; this.midT = -1; this.panel.position.x = 0; this.key.visible = false; this.kf = 0; this.keyAt = this.keyHome; if (this.key.parent !== k.group) k.group.add(this.key);
     if (this.cab) { this.cab.opening = false; this.cab.open = 0; this.cab.door.rotation.y = 0; }
   },
 });

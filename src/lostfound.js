@@ -118,7 +118,8 @@ feature({
       if (it.state !== 'floor' || Math.abs(p.y - it.y) > 0.6 || Math.abs(p.x - it.x) > 0.5 || Math.abs(p.z - it.z) > 0.5 || Math.hypot(p.x - it.x, p.z - it.z) > 0.42) continue;
       const bb = this.geos[it.kind.id].boundingBox, size = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z, bb.max.y - bb.min.y);
       const mesh = new THREE.Mesh(this.geos[it.kind.id], this.mat); mesh.scale.setScalar(Math.min(1, 0.2 / size)); mesh.rotation.y = 0.6;
-      if (!k.carry.take({ id: it.id, mesh, lost: true })) break;
+      // (DROP in the inventory, src/inventory.js: it lies where the toy was, and is picked up from there, and goes back there on a new night)
+      if (!k.carry.take({ id: it.id, mesh, lost: true, name: it.kind.name, put: at => { it.x = at.x; it.y = at.y; it.z = at.z; it.state = 'floor'; this._matrices(); } })) break;
       it.state = 'carried'; this._matrices(); k.synth.note(1500, 0.08, { type: 'square', vol: 0.03 });
       k.say(k.find('lostfirst') ? `Picked up ${it.kind.name}. Somebody will want it back.` : `Picked up ${it.kind.name}. ${k.carry.list.length} of ${k.carry.max}.`, 3);
       if (k.carry.list.length >= k.carry.max) k.say('Hands full.', 2);

@@ -177,7 +177,9 @@ feature({
     return g;
   },
   _take(c) {
-    const k = this.k, item = { id: 'card:' + c.work.id, mesh: this._cardMesh(c, 0.13), lift: 0.05, card: c };
+    // (DROP in the inventory, src/inventory.js: it goes back where it was found, as on a new night)
+    const put = () => { c.state = 'spot'; c.mesh.visible = c.glint.visible = true; this._chip(); return 'The postcard is back where you found it.'; };
+    const k = this.k, item = { id: 'card:' + c.work.id, mesh: this._cardMesh(c, 0.13), lift: 0.05, card: c, name: c.work.t ? `A postcard: ${c.work.t}` : 'A postcard', put };
     item.mesh.rotation.set(-0.35, Math.PI, 0); item.mesh.userData.notToy = true; item.mesh.traverse(o => { o.userData.notToy = true; });
     if (!k.carry.take(item)) return false;
     c.state = 'carried'; c.mesh.visible = c.glint.visible = false; if (c.sticky) c.sticky.visible = true;

@@ -29,6 +29,7 @@
 //   k.close(p, r, dy = 1.5)          within r metres of {x,y,z} (and dy vertically)
 //   k.chips(n)            give n chips (negative to take; returns false if there are not enough)
 //   k.carry               what the toy is carrying: k.carry.take(item), k.carry.has(id), k.carry.drop(id), k.carry.list
+//                         (give an item a name and a put(at), and the inventory can show it and DROP it: class Carry)
 //   k.synth               small synthesised sounds: k.synth.note(freq, dur, opts), k.synth.chime(freqs), k.synth.noise(dur, opts)
 //   k.camClose            set to { at: {x,y,z}, look: {x,y,z} } from update() to stand the chase camera there this frame (inside a small
 //                         enclosure, say, where the usual camera behind the toy would end up in a wall). Cleared before each update round.
@@ -42,7 +43,7 @@
 //   k.roofAt(x, z), k.roofSolid(piece, mat), k.parts()   up on the roofs, and drawing many small things cheaply (see "added for the roofs")
 //   k.tune(mel, opts)     a melody in carols.js's notation, played on k.synth (pre-1900 music only)
 
-import { confine, onRoof } from './plan.js';
+import { confine, onRoof, groundAt } from './plan.js';
 import { LOWMEM } from './budget.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { parse } from './carols.js';
@@ -84,13 +85,27 @@ export function tonight(change) {
 
 // ---------------------------------------------------------------- carrying
 // One thing-on-the-car system for everything that is picked up and taken somewhere (lost property, the lance,
-// the mask, a key...). An item: { id, mesh (THREE.Object3D, carried on the car's roof), onDrop? }.
+// the mask, a key...). An item: { id, mesh (THREE.Object3D, carried on the car's roof), lift?, name?, put? }. name: what the
+// inventory calls it (src/inventory.js). put(at): set by the feature that gave it, how to let it go at `at` (the floor under
+// the toy), for the inventory's DROP; it may return a short line for where it went, if not where the toy is. Without a put
+// it cannot be dropped there.
 class Carry {
-  constructor(k) { this.k = k; this.list = []; }
+  constructor(k) { this.k = k; this.list = []; this.left = []; }
   // Three things, or as many as the toy in use is built to carry (a long one, more: garage spec.carry).
   get max() { const v = this.k.G.vehicle; return (v && v.spec && v.spec.carry) || 3; }
   has(id) { return this.list.some(i => i.id === id); }
+  // DROP in the inventory (the owner, 2026-12-09: "I can then manage my inventory, drop stuff, etc."). Put down under the
+  // toy, it would be driven straight back into and picked up again: take() passes it by until the toy has left the spot.
+  letGo(id) {
+    const it = this.list.find(q => q.id === id); if (!it || !it.put) return null;
+    const G = this.k.G, p = G.vehicle.pos; let y = p.y;
+    try { const g = groundAt(G.plan, p.x, p.z, p.y + 0.1); if (g > -Infinity) y = g; } catch { /* the toy's own height */ }
+    this.drop(id); this.left.push({ id, x: p.x, z: p.z });
+    return it.put({ x: p.x, y, z: p.z }) || '';
+  }
+  tick() { if (!this.left.length) return; const p = this.k.G.vehicle && this.k.G.vehicle.pos; if (p) this.left = this.left.filter(q => (p.x - q.x) ** 2 + (p.z - q.z) ** 2 < 0.8 * 0.8); }
   take(item) {
+    if (this.left.some(q => q.id === item.id)) return false;
     if (this.has(item.id)) return true;
     if (this.list.length >= this.max) { this.k.say('Hands full.', 2); return false; }
     this.list.push(item); this._mount(); return true;
@@ -487,7 +502,7 @@ function kitFor(o) {
     // The hidden roots of the features already built that the toy will find at p (src/opening.js warms them).
     unseenNear(p) { return features.filter(f => f._unseen && f.lazy && Math.hypot(p.x - f.lazy.x, p.z - f.lazy.z) < f.lazy.r).map(f => f._unseen); },
     prebuild(p) { pre = p ? { x: p.x, y: p.y || 0, z: p.z } : null; },
-    update(dt, quiet = false) { k.camClose = null; if (!quiet || pre) wake(dt); for (const f of features) { if (f._broken || f._pending) continue; if (f._unseen) { const p = G.vehicle && G.vehicle.pos; if (quiet || !p || Math.hypot(p.x - f.lazy.x, p.z - f.lazy.z) >= f.lazy.r) continue; f._unseen.visible = true; f._unseen = null; } if (!f.update) continue; try { if (!f.active || f.active(k)) f.update(dt, k); } catch (e) { broke(f, e); } } },
+    update(dt, quiet = false) { k.camClose = null; k.carry.tick(); if (!quiet || pre) wake(dt); for (const f of features) { if (f._broken || f._pending) continue; if (f._unseen) { const p = G.vehicle && G.vehicle.pos; if (quiet || !p || Math.hypot(p.x - f.lazy.x, p.z - f.lazy.z) >= f.lazy.r) continue; f._unseen.visible = true; f._unseen = null; } if (!f.update) continue; try { if (!f.active || f.active(k)) f.update(dt, k); } catch (e) { broke(f, e); } } },
     // The big park features not built yet (a phone builds each only when the toy comes near: begin, above): where each is and how near.
     pending() { return features.filter(f => f._pending && f.lazy).map(f => f.lazy); },
     look(art) { for (const f of features) if (!f._broken && !f._pending && f.onLook) try { f.onLook(art, k); } catch (e) { console.error('feature ' + f.id, e); } },

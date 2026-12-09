@@ -7,16 +7,17 @@
 // sticks' up and down are the other way round: see read).
 
 const KEYS = {
-  look: ['KeyE', 'Enter', 'KeyF'], info: ['KeyI'], camera: ['KeyC'], swap: ['KeyV'], pause: ['Escape', 'KeyP'],
+  look: ['KeyE', 'Enter', 'KeyF'], info: ['KeyI'], inventory: ['KeyI'], camera: ['KeyC'],      // (I: a work's label in a look, the inventory while driving, src/inventory.js)
+  swap: ['KeyV'], pause: ['Escape', 'KeyP'],
   reset: ['KeyR'], notebook: ['KeyN'], lights: ['KeyL'], map: ['KeyM', 'Tab', 'KeyG'],      // (music is in Settings, not on a key)
 };
 // A gamepad's buttons while driving, by their numbers in the standard layout (the owner's layout, set on a ROG Ally): A
 // jumps (see read), B changes the view (and steps back from a work or a board), X looks closer and does things, Y the
 // lights, the left bumper swaps toys, the right bumper the map, View the notebook, Menu pauses; on the D-pad, up is the
-// map too, down the lights, left a work's label, right stops the toy (in a race, back on the course). The triggers are
+// map too, down the inventory (the owner, 2026-12-09: "I should be able to press 'i'"; the lights are on Y), left a work's label, right stops the toy (in a race, back on the course). The triggers are
 // the pedals (see read). The stick clicks do nothing: a thumb leaning hard on a stick presses them without meaning to.
 // ('left' and 'right': the D-pad as it lies, for the one thing played with it while driving, the five pads of src/finalelaunch.js)
-const PAD = { 1: ['camera', 'back'], 2: ['look'], 3: ['lights'], 4: ['swap'], 5: ['map'], 8: ['notebook'], 9: ['pause'], 12: ['map'], 13: ['lights'], 14: ['info', 'left'], 15: ['right', 'reset'] };
+const PAD = { 1: ['camera', 'back'], 2: ['look'], 3: ['lights'], 4: ['swap'], 5: ['map'], 8: ['notebook'], 9: ['pause'], 12: ['map'], 13: ['inventory'], 14: ['info', 'left'], 15: ['right', 'reset'] };
 // Anywhere else (a menu, a card table, an arcade cabinet) the pad is a keyboard, so whatever works with keys works with
 // it: the D-pad or the left stick are the arrows, A is Enter, B and Menu are Escape, X and Y the two spare buttons.
 const PADKEY = { 0: 'Enter', 1: 'Escape', 2: 'KeyF', 3: 'Space', 9: 'Escape', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' };

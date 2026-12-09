@@ -338,7 +338,7 @@ feature({
   ring(k) {
     k.synth.note(2093, 1.2, { type: 'sine', vol: 0.07 }); k.synth.note(3136, 0.8, { type: 'sine', vol: 0.03, at: 0.01 });
     this.bell.position.y = 0.33; setTimeout(() => (this.bell.position.y = 0.335), 120);
-    const item = { id: 'l3plate', mesh: plateMesh(), lift: 0.02 };
+    const item = { id: 'l3plate', mesh: plateMesh(), lift: 0.02, name: 'A plate', put: () => 'The plate is back on the pass.' };      // (DROP in the inventory, src/inventory.js: update() sees it gone and puts it back)
     if (!k.carry.take(item)) return;
     this.plate.visible = false; this.carrying = true; this.timer.cancel(); this.timer.state = 'idle';
     k.say('Table for two.', 3);

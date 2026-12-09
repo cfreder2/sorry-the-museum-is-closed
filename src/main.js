@@ -50,6 +50,7 @@ import { Secret } from './secret.js';
 import { Traffic } from './traffic.js';
 import { Loose } from './loose.js';
 import { Vending } from './vending.js';
+import { Inventory } from './inventory.js';      // chips, the toy's flag and paint, what it carries, your things (I)
 import { startFeaturesInTurn, features as FEATURES } from './features.js';
 import { startVoyage, testCargo, resumeVoyage, clearVoyage, voyageFinished } from './voyage.js';
 import { jump } from './devstart.js';      // ?at=console&n=20: a new game begun at a step of the ending, with n pictures awake (src/devstart.js)      // the finale's flight to the Moon (docs/FINALE.md)
@@ -245,6 +246,7 @@ const stage = G.stage = new Stage(camera, on => { if (G.vehicle) { G.vehicle.gro
 // Secrets: everything in the building that is not a room or a picture. Each one found is counted (src/secrets.js).
 const secrets = G.secrets = new Secrets({ onFind: f => { toast({ head: `Secret ${f.count} of ${f.total}`, name: f.name, sound: () => sound.lap() }); tm.event('secret', f.id); } });
 const garage = G.garage = new Garage();
+const inv = new Inventory(G, garage);
 trophies.onEarn = t => { toast({ tier: t.tier, head: t.tier === 'platinum' ? 'Platinum trophy earned' : 'Trophy earned', name: t.name, sound: () => (t.tier === 'platinum' ? sound.finish() : sound.perfect()), hold: t.tier === 'platinum' ? 6500 : 4200 }); tm.event('trophy', t.id, { tier: t.tier }); };
 garage.onUnlock = v => { toast({ head: 'New toy · in the shop’s garage', name: v.name, sound: () => sound.lap() }); tm.event('unlock', v.id); };      // (it waits parked there: src/showroom.js)
 function stuntCall(c, big) {
@@ -766,10 +768,11 @@ function quit() {
 
 let shown = 'title';
 function show(name) {
-  for (const id of ['title', 'pause', 'notebook', 'settings', 'controls', 'about', 'bigmap']) $(id).hidden = id !== name;
+  for (const id of ['title', 'pause', 'notebook', 'settings', 'controls', 'about', 'bigmap', 'inv']) $(id).hidden = id !== name;
   shown = name;
   document.body.classList.toggle('menu', !!name);      // (a note being read stays under the menu, not over it: style.css)
   document.body.classList.toggle('nb-open', name === 'notebook');      // (the notebook reads either way up: a phone turned upright to read it is not asked to turn back, style.css)
+  document.body.classList.toggle('inv-open', name === 'inv');      // (and so does the inventory: src/inventory.js)
   sound.quiet(!!name);      // (a menu is up: the train, the traffic and every other sound that goes on in the world wait in silence, src/audio.js)
   if (name === 'title') $('titleMoon').hidden = !voyageFinished();      // a small Moon by the title once the museum on the Moon has opened
   // Keyboard and switch users land on the first control of whatever just opened.
@@ -806,7 +809,7 @@ document.addEventListener('input', e => {
   applySettings(true);
   if (k === 'motor' || k === 'master') sound.preview('motor'); else if (k === 'music') sound.preview('music');
 });
-let settingsFrom = 'title', infoFrom = 'title';
+let settingsFrom = 'title', infoFrom = 'title', invFrom = null;
 addEventListener('keydown', e => {
   // The map shuts with the key that opened it.
   if (shown === 'bigmap' && !e.repeat && (e.code === 'KeyM' || e.code === 'Tab' || e.code === 'KeyG') && !(e.target && e.target.tagName === 'INPUT')) { e.preventDefault(); act('resume'); input.queue.delete('map'); return; }      // (or the same press would open it again; not while a name is typed into the map's Find)
@@ -814,6 +817,7 @@ addEventListener('keydown', e => {
   if (shown === 'settings') act('closeSettings');
   else if (shown === 'controls' || shown === 'about') act('closeInfo');
   else if (shown === 'notebook') act('closeNotebook');
+  else if (shown === 'inv') act('closeInv');
   else return;
   input.queue.delete('pause');      // (Esc shut that screen and is not also Carry on: it landed on the pause menu or back in the game, by whether a slider or a button had the focus)
 });
@@ -889,6 +893,10 @@ function act(a) {
     case 'notebook': openNotebook(); break;
     case 'greenfile': if (G.story) G.story.open(); break;
     case 'closeNotebook': show(G.state === 'title' ? 'title' : 'pause'); break;
+    // The inventory (src/inventory.js): from the game (I, the pad's D-pad down, the bag by the pause button) it closes back to
+    // the game; from the pause menu, back to the pause menu.
+    case 'inventory': if (!G.museum || !(G.state === 'play' || shown === 'pause')) break; invFrom = shown === 'pause' ? 'pause' : null; G.state = 'paused'; inv.draw(); show('inv'); break;
+    case 'closeInv': if (invFrom === 'pause') show('pause'); else act('resume'); break;
     case 'settings': settingsFrom = G.state === 'title' ? 'title' : 'pause'; applySettings(); show('settings'); break;
     case 'closeSettings': show(settingsFrom); break;
     case 'controls': case 'about': infoFrom = shown === 'settings' ? 'settings' : G.state === 'title' ? 'title' : 'pause'; controlsList(); show(a); break;
@@ -1688,6 +1696,7 @@ function play(dt, real) {
   if (input.took('notebook')) { pause(); openNotebook(); }
   if (input.took('map')) nav.open();
   if (input.took('pause')) pause();
+  else if (input.took('inventory')) act('inventory');
   if (racing && input.took('look') && G.raceSpots) G.raceSpots.quit();      // E again gives the race up
   if (input.took('reset')) { if (racing) R.reset(); else { v.vel.set(0, 0, 0); } }
   if (input.took('swap') && !racing && !G.held) {      // (not while a robot has the toy: the one swapped out kept the zap's roll and pitch for the session)
@@ -2128,7 +2137,8 @@ function tick(now) {
     if (!G.heist.briefing) { G.state = 'play'; canvas.focus({ preventScroll: true }); }
     sound.update(G.vehicle, false);
   } else if (G.state === 'paused') {
-    if (input.took('pause') && shown) act('resume');      // (only from the game's own menus: the stall, a till, a vending machine, the film, the pads and the rest pause the game for a screen of their own, and P there started the game again under it)
+    if (shown === 'inv' && input.took('inventory')) act('closeInv');      // (I shuts it again)
+    else if (input.took('pause') && shown) act('resume');      // (only from the game's own menus: the stall, a till, a vending machine, the film, the pads and the rest pause the game for a screen of their own, and P there started the game again under it)
     sound.update(G.vehicle, false);
   }
   input.endFrame();
