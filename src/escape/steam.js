@@ -35,7 +35,6 @@ const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 escapeFor(16571, {
   name: 'the steam', tag: 'STEAM',
   line: 'The engine’s steam is out.',
-  back: 'The steam is home.',
   count: 1, speed: 0.5, herd: 1.15, radius: 0.55, height: 0.9, need: 0.5, rest: [3, 7], react: 'still', hold: 2.0, shade: 1.3, chips: 30, stroke: 0.9, strokeLong: 1.6,
   colors: ['#647898', '#6f8884', '#7a80a6', '#8490ac', '#748890', '#a6b4ca', '#b2c2d6', '#ece8d8', '#56769e'],
   // Monet's short commas, each turned its own way

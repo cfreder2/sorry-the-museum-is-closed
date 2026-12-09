@@ -127,7 +127,6 @@ function setSail(B, t) {
 escapeFor(16545, {
   name: 'the sailboat', tag: 'SAILBOAT',
   line: 'The sailboat is out.',
-  back: 'The sailboat is home.',
   count: 1, speed: 0.4, herd: 0.95, radius: 0.55, height: 0.7, need: 0.5, rest: [2.5, 6], react: 'still', hold: 1.6, chips: 25,
   colors: ['#232c38', '#3c5a78', '#4a4458', '#7b5a3c', '#e9e2c8', '#f0d890', '#c8c4b4', '#a8a4b0', '#68886f', '#a8baa2'],
   // his short broken strokes, laid nearly level

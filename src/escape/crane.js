@@ -37,7 +37,6 @@ const IDLE = [['stand', 2.4, 0, ''], ['tall', 2.2, 0.8, ''], ['probe', 3.0, 0.15
 escapeFor(47089, {
   name: 'the crane', tag: 'CRANE', tall: true,
   line: 'The crane is out.',
-  back: 'The crane is home.',
   count: 1, speed: 0.2, herd: 0.5, radius: 0.55, height: 1.0, need: 0.5, rest: [7, 14], react: 'off', hold: 2.8, shade: 1.5, chips: 30,
   rooms: ['G134e'],
   colors: ['#f1ede4', '#e4dfd4', '#211e1b', '#38332e', '#c23a30', '#9c958c'],

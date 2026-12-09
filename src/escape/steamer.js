@@ -31,7 +31,6 @@ const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = new THREE.Vector3(), _n = new T
 escapeFor(58984, {
   name: 'the steamer', tag: 'STEAMER',
   line: 'The steamer is out.',
-  back: 'The steamer is home.',
   count: 1, speed: 0.42, herd: 0.95, radius: 0.7, height: 0.66, need: 0.5, rest: [2.5, 6], react: 'still', hold: 1.6, chips: 25,
   colors: ['#1b2a30', '#2d3e46', '#3d525b', '#7d8f95', '#8d9886', '#b2b7a1', '#c0c3b0', '#e0e1d6', '#59605a', '#999c90'],
   // Sisley's short level dashes, lying across the way they run: soft, blunt at both ends

@@ -43,7 +43,6 @@ function slipPaint() {
 escapeFor(127644, {
   name: 'the poem slip', tag: 'POEM SLIP',
   line: 'A poem slip has come untied.',
-  back: 'The slip is back on its bough.',
   count: 1, speed: 0.85, herd: 1.5, radius: 1.0, height: 0.7, need: 0.5, rest: [3, 7], react: 'still', hold: 1.8, shade: 1.6, chips: 20,
   colors: HUES,
   // his touch is flat and exact: small plain dabs, laid square to the way they go

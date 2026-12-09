@@ -32,7 +32,6 @@ const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 escapeFor(49195, {
   name: 'the rain cloud', tag: 'RAIN CLOUD',
   line: 'A rain cloud is out.',
-  back: 'The cloud is home.',
   count: 1, speed: 0.32, herd: 0.85, radius: 0.5, height: 1.35, need: 0.55, rest: [5, 10], react: 'still', hold: 1.8, shade: 1.1, chips: 30,
   colors: ['#16234a', '#101a3a', '#2c4579', '#5b7bb4', '#d6b25a', '#f2dea0'],
   // his indigo, laid on thick: soft dabs

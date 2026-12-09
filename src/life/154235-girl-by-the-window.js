@@ -228,7 +228,7 @@ void main() {
     this.T = 0; this.off = 0; this.speed = L.calm ? 0.6 : 1;
     this.mu.uTw.value = L.calm ? 0 : 1; this.u.uCurt.value.z = L.calm ? 0.4 : 1;
     this.sc = this.band(L, 1 / this.speed); this.sc.from(0);
-    if (!this.told && !L.quiet) { this.told = true; L.k.say('Moonlight comes in at the window and lies on the floor.', 4); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   end() { this.hide(); },
   reset() { this.told = false; this.hide(); },

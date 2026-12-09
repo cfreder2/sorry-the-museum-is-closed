@@ -276,7 +276,6 @@ const walls = r => [
 escapeFor(28560, {
   name: 'the chair', tag: 'CHAIR',
   line: 'A chair is out.',
-  back: 'The chair is home.',
   avoid: ['G243'],      // (Monet's wheatstack is about in 243: it is left to it)
   count: 1, speed: 0.26, herd: 0.46, radius: 0.5, height: 0.52, need: 0.36, rest: [4, 9], react: 'still', hold: 5.5, chips: 30,
   colors: ['#dcae3c', '#b8862a', '#ecc85a', '#c9a548', '#a8883a', '#4e3c16', '#80aa90'],

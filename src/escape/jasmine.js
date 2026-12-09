@@ -50,7 +50,6 @@ function petalPaint() {
 escapeFor(111059, {
   name: 'the jasmine flower', tag: 'JASMINE',
   line: 'A jasmine flower is out.',
-  back: 'The jasmine is home.',
   count: 1, speed: 0.4, herd: 0.8, radius: 0.24, height: 0.4, need: 0.36, rest: [3, 8], react: 'still', hold: 1.8, shade: 1.4, chips: 25,
   colors: ['#f4f1e8', '#e9e4d8', '#d8d2c4', '#bdb7aa', '#e0c0bd', '#c98f93', '#9a8a5a'],
   // his touch is smooth and small: short soft dabs

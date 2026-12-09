@@ -243,7 +243,7 @@ lifeFor(64724, {
   },
   start(L) {
     this.off = 0; this.lastT = -1; this.lastShow = 0; this.back0 = null;
-    if (!TOLD && !L.quiet) { TOLD = true; L.k.say('The heron wades in the last light.', 3.5); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   back(L) { this.back0 = { wing: this.P.wing }; },
   end(L) { this.hideAll(); },

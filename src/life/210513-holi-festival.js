@@ -775,7 +775,7 @@ lifeFor(210513, {
     // ---- the blooms
     this.blooms(ret ? tj : t, back);
     // ---- words, once in a game
-    if (!L.quiet && !TOLD && !ret && t > PUSH[0][0] + 0.3) { TOLD = true; L.k.say('The colour flies.', 3); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     // ---- sound
     if (!L.quiet && !ret) this.sounds(L, t, dt);
     if (ret) { this.hiss[0].set(0); this.hiss[1].set(0); }

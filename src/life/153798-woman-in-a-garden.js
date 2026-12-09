@@ -793,7 +793,7 @@ vec3 lifeTurn(vec3 v, vec3 ax, float a) { float c = cos(a), s = sin(a); return v
     put(7, Math.max(RAKE.x, lead), ZT + 0.2, 0.1, 0.5 * kz);
     if (showing && g > 0.9) this.soften(L, dt);
     voice.level = calm ? 0.65 : 1; voice.place();
-    if (showing && !this.told && !L.quiet && S.found > 0.55) { this.told = true; L.k.say('A fan moves, and there she is.', 5); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     if (back && L.ret >= 1) this.hide();
   },
 });

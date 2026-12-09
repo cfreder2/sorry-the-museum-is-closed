@@ -20,7 +20,6 @@ const hump = (t, a, b) => (t <= a || t >= b ? 0 : Math.sin(Math.PI * (t - a) / (
 escapeFor(93781, {
   name: 'the chestnut', tag: 'CHESTNUT', tall: true,
   line: 'A horse is loose.',
-  back: 'The horse is home.',
   count: 1, speed: 0.46, herd: 0.98, radius: 0.62, height: 0.78, need: 0.5, rest: [4, 9], react: 'still', hold: 2.6, chips: 30, stroke: 0.8, strokeLong: 2.4,
   colors: ['#a35c34', '#8a4a28', '#b99a5c', '#c4a569', '#6a4426', '#55301a', '#b57a5e', '#a88a52'],
   // her line: a long thin stroke of the brush, laid the way it is going

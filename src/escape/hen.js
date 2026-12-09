@@ -28,7 +28,6 @@ const IDLE = [['peck', 2.4], ['stand', 0.9], ['scratch', 1.1], ['peck', 1.8], ['
 escapeFor(81564, {
   name: 'the white hen', tag: 'HEN',
   line: 'A hen is out.',
-  back: 'The hen is home.',
   count: 1, speed: 0.24, herd: 0.42, radius: 0.36, height: 0.42, need: 0.44, rest: [5, 10], react: 'off', hold: 2.6, chips: 30,
   colors: ['#b0a99b', '#dcd6c7', '#6e6760', '#2c2723', '#8a847b', '#3e3832', '#a52a1b'],
   // his soft stroke, laid the way she is going

@@ -334,7 +334,7 @@ float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k,
           if (!aOut && a < 3.4 && b >= 3.4) noise(v, 0, { d: 0.18, vol: 0.006 * soft, lp: 1200, hp: 300, attack: calm ? 0.04 : 0.015 });      // (a soft snort as he lifts his head)
           if (a < 4.9 && b >= 4.9) noise(v, 0, { d: 0.25, vol: 0.006 * soft, lp: 400, hp: 60, attack: calm ? 0.08 : 0.03 });       // (she settles on the bank)
         }
-        if (!TOLD && t > C0 + 1.2) { TOLD = true; L.k.say('The deer drink.', 3.5); }
+        // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
       }
     }
     L.voice().place();

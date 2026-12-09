@@ -28,7 +28,6 @@ const IDLE = [['rest', 2.6, 0, 0], ['tall', 2.2, 0.9, 0], ['rest', 1.6, -0.5, 0]
 escapeFor(212492, {
   name: 'the goose', tag: 'GOOSE',
   line: 'A goose is out.',
-  back: 'The goose is home.',
   count: 1, speed: 0.3, herd: 0.45, radius: 0.46, height: 0.7, need: 0.48, rest: [6, 12], react: 'off', hold: 2.8, chips: 30,
   colors: ['#bdb3a2', '#93897b', '#6c6c71', '#515156', '#8f8e90', '#2a231c', '#bb9383'],
   // a brush's long wet stroke, laid the way it is going

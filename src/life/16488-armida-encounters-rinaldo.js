@@ -493,7 +493,7 @@ float cN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     if (!resumed) this.hide();
     if (this.wasCalm !== L.calm) { this.wasCalm = L.calm; this.sc = this.makeScore(L); }      // (the setting may have changed since it was built)
     this.sc.from(L.t);
-    if (!this.told && !L.quiet) { this.told = true; L.k.say('A shield topples. A cloud catches it.', 4.5); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   back(L) { this.S0.t = L.t; },
   end() { this.hide(); },

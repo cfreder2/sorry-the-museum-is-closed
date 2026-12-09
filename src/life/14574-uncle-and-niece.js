@@ -352,7 +352,7 @@ lifeFor(14574, {
     this.lin = resumed ? this.at - L.t : 0; this.run = 0;
     if (!resumed) { this.speed = L.calm ? 0.6 : 1; this.sc = this.band(L, 1 / this.speed, L.calm ? 0.6 : 1); for (const p of this.push) p.u = p.o = p.vu = p.vo = 0; this.stir = 0; }
     this.sc.from(resumed ? this.at : 0);
-    if (!this.told && !L.quiet) { this.told = true; L.k.say('A door comes ajar. The papers on the table lift.', 4); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   back(L) { if (!this.begun) return; if (!L.quiet) { const v = L.voice(); if (v.ctx) L.k.synth.noise(1.4, { vol: 0.006, lp: 3000 }); } },
   end() { this.wait = false; if (!this.begun) return; this.hide(); this.air.stop(); },

@@ -549,7 +549,7 @@ vec3 dustC; float dustA;`)
     const B = this.cu.uB.value;
     B[0].set(LAND[0], 0.03, 0.08, 1); B[1].set(LAND[0], LAND[1], T_LAND, 1); B[2].set(REST[0], REST[1], T_HOP, 1);
     this.sc = this.band(L); this.sc.from(0);
-    if (!this.told && !L.quiet) { this.told = true; L.k.say('The powder comes up in her brushstrokes.', 4); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   back(L) { if (!this.begun) return; this.ret0 = { ...this.pose }; this.hop = null; },
   end() { this.wait = false; if (this.begun) this.hide(); },

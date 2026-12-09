@@ -290,7 +290,7 @@ float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     }
     this.GU.uProg.value = Math.max(this.GU.uProg.value * (back ? 1 : 0), prog);
     this.GU.uFade.value = back ? sm((L.ret - 0.45) / 0.55) : 0;
-    if (!L.quiet && !back && !this.told && t > 2.0) { this.told = true; L.k.say('The herd gathers.', 4); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     M.end();
     L.voice().place();
   },

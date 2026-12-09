@@ -28,7 +28,6 @@ const _F = new THREE.Vector3();
 escapeFor(146701, {
   name: 'the small bird', tag: 'SMALL BIRD',
   line: 'A bird is out.',
-  back: 'The bird is home.',
   count: 1, speed: 0.9, herd: 1.5, radius: 0.36, height: 0.75, need: 0.45, rest: [4, 9], react: 'off', hold: 1.6, shade: 1.3, chips: 30,
   colors: ['#3b4552', '#59636e', '#89939e', '#ebe4d3', '#bdb8aa', '#4b535d', '#202226'],
   // his small touches, laid along it

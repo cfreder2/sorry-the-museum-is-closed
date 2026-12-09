@@ -235,7 +235,6 @@ function half(d) { return (W0 + WK * d) * 1.12 + 0.012; }
 escapeFor(65916, {
   name: 'the orange disc', tag: 'DISC',
   line: 'The orange disc is out.',
-  back: 'The orange disc is home.',
   count: 1, speed: 0.5, herd: 0.95, radius: 0.62, height: 0.42, need: 0.45, rest: [12, 22], react: 'still', hold: 1.8, chips: 30,
   colors: ['#d2691f', '#eda21a', '#a5361c', '#cf9a50', '#f1dc86', '#fbf6e2', '#231f1e'],
   // his loaded brush: short, broad, flat strokes

@@ -113,7 +113,6 @@ uniform float uWarm; varying float vA; varying float vW;`)
 escapeFor(145807, {
   name: 'the thistledown', tag: 'THISTLEDOWN',
   line: 'Thistledown is loose.',
-  back: 'The thistledown is home.',
   count: 1, speed: 0.34, herd: 0.9, radius: 0.36, height: 0.68, need: 0.4, rest: [3, 7], react: 'still', hold: 1.6, shade: 1.1, chips: 30, stroke: 0.8,
   colors: ['#f2ede2', '#e8e2d4', '#d8d0bc', '#c8bea6', '#b8a886', '#f8f4ea'],
   rooms: ['G124B', 'G124A', 'G126'],

@@ -321,7 +321,7 @@ uniform sampler2D uIce, uSnow, uTrail; uniform float uR, uRMax, uO0, uBank; unif
     else this.tOff = Math.max(T_END, this.tc || 0) - L.t;
     for (const sp of this.spray) sp.set = false;
     this.band.from(L.t + this.tOff);
-    if (!this.told && !L.quiet) { this.told = true; L.k.say('The pond has frozen. Everyone has brought their skates.', 4); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   back(L) {
     if (this.wait) return;

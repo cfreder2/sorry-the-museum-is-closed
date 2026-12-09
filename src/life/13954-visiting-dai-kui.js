@@ -1028,7 +1028,7 @@ lifeFor(13954, {
         if (was < c0 + R_AT && t >= c0 + R_AT) { v.note(150, 0.14, { vol: 0.012 * soft, type: 'sine', to: 110, attack: calm ? 0.04 : 0.006 }); noise(v, 0, { d: 0.12, vol: 0.006 * soft, lp: 700, attack: calm ? 0.04 : 0.004 }); }
         if (was < c0 + R_TURN + 0.2 && t >= c0 + R_TURN + 0.2) noise(v, 0, { d: 1.2, vol: 0.008 * soft, lp: 700, hp: 150, attack: 0.3 });
       }
-      if (!TOLD && t >= C0 + R_TURN) { TOLD = true; L.k.say('At the gate, he turns back.', 3.5); }
+      // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     }
     L.voice().place();
     this.lastT = showing ? t : this.lastT;

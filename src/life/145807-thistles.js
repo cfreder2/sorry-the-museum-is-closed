@@ -854,7 +854,7 @@ gl_Position = projectionMatrix * mvPosition;`);
     }
     if (!ret && L.phase !== 'linger' && L.phase !== 'after') {
       this.band.play(T);
-      if (!L.quiet && !away && !this.told && T > T_SAY && T < T_SAY + 4) { this.told = true; L.k.say('The wind takes the thistledown.', 3); }
+      // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     }
   },
   // a dry rattle among the stalks

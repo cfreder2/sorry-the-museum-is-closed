@@ -418,7 +418,7 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     if (this.calmBand !== L.calm) { this.score = this.band(L.calm); this.calmBand = L.calm; }
     this.score.from(0);
     this.u.uSoft.value = L.calm ? 0.3 : 0.1;
-    if (!this.told && !L.quiet) { this.told = true; L.k.say('His pavement comes out, and his dog, as far as the tiles go.', 4); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   back(L) {
     // where it is now, and its way home: it turns to face the foot of the wall under the picture, then trots straight in

@@ -24,7 +24,6 @@ const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _ax = new THREE.Vector3(), _p = new 
 escapeFor(100829, {
   name: 'the magnolia', tag: 'MAGNOLIA',
   line: 'A magnolia is out.',
-  back: 'The magnolia is home.',
   count: 1, speed: 0.32, herd: 0.7, radius: 0.26, height: 0.28, need: 0.4, rest: [3, 8], react: 'still', hold: 1.8, shade: 1.3, chips: 25,
   colors: ['#f1ebd6', '#ddd6bf', '#bdb8a2', '#a9ab6c', '#5c6152', '#aab874', '#3e5a22', '#22381a'],
   // his touch is smooth and close: small soft dabs

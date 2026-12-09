@@ -31,7 +31,6 @@ const POSE = { stand: [0, 0, 0, 0], graze: [-1.55, 0.42, 1, 0], up: [0.18, 0.22,
 escapeFor(55706, {
   name: 'the saddled horse', tag: 'SADDLED HORSE',
   line: 'The saddled horse is out.',
-  back: 'The saddled horse is home.',
   count: 1, speed: 0.26, herd: 0.46, radius: 0.36, height: 0.5, need: 0.46, rest: [5, 10], react: 'off', hold: 2.6, chips: 30,
   colors: ['#6c6e6b', '#8d918c', '#454849', '#272827', '#93603d', '#a8452a', '#9a9e98'],
   // his smooth paint: soft dabs, laid the way it is going

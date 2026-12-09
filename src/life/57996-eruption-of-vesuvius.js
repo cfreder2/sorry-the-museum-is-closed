@@ -888,7 +888,7 @@ ${GLSL_LAVA}`)
     if (showing) this.band.play(L.t);
     const near = Math.max(0, 1 - Math.hypot(cam.position.x - L.cx, cam.position.z - L.cz) / 12), q = L.quiet ? 0 : (calm ? 0.6 : 1) * near;
     this.rumble.set(0.05 * F * q, calm ? 0.6 : 0.3); this.hiss.set(0.011 * F * F * q, calm ? 0.6 : 0.3);
-    if (showing && !this.told && !L.quiet && L.t > T_SWELL + 0.6) { this.told = true; L.k.say('Vesuvius is erupting.', 3); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
 
   // ---------------------------------------------------------------- his tourists

@@ -192,7 +192,7 @@ lifeFor(76816, {
 
   start(L) {
     this.off = 0; this.lastT = -1; this.retFrom = null; this.avoidSide = 0; this.alpha = 0; this.alphaV = 0; this.hideAll();
-    if (!L.quiet) L.k.say('The hawk flies down.', 3.5);
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   back(L) {
     // where it is now, so it can go home from there

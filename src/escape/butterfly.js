@@ -36,7 +36,6 @@ function wingPaint() {
 escapeFor(64029, {
   name: 'the butterfly', tag: 'BUTTERFLY', tall: true,
   line: 'A butterfly is out.',
-  back: 'The butterfly is home.',
   count: 1, speed: 0.6, herd: 1.25, radius: 0.45, height: 0.95, need: 0.42, rest: [3, 8], react: 'off', hold: 1.6, shade: 1.5, chips: 20,
   colors: HUES,
   // his touch on a wing is a fine short stroke, laid along the scales

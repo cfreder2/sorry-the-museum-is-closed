@@ -457,7 +457,7 @@ lifeFor(44018, {
     this.claps(L, 8);
     for (const f of Object.values(this.figs)) f.clapT = 1.4;
     this.passes++;
-    if (!this.foundIt && !L.quiet) { this.foundIt = true; if (L.k.find('croquet')) L.k.callout('THROUGH THE HOOP'); L.k.say('A lovely shot. The players are clapping.', 3.5); }
+    if (!this.foundIt && !L.quiet) { this.foundIt = true; if (L.k.find('croquet')) L.k.callout('THROUGH THE HOOP'); }      // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
 
   // ---------------------------------------------------------------- going home

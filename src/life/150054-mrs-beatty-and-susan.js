@@ -359,7 +359,7 @@ lifeFor(150054, {
     const ph = L.phase, showing = ph !== 'return' && ph !== 'after', R = showing ? 0 : L.ret * RET, t = showing ? L.t : this.bT;
     const rig = this.rig, bn = this.bones, M = this.M, Mb = this.Mb, Mc = this.Mc, v = this.v, calm = this.calm, F = this.fall;
     const tt = t + R, stir = calm ? 0.5 : 1;                       // (the air goes on while it folds)
-    if (showing) { this.band.play(t); if (!TOLD && !L.quiet && t > F.tDrop) { TOLD = true; L.k.say('A strawberry falls from under the picture and takes root.', 4); } }
+    if (showing) this.band.play(t);      // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     const early = !showing && this.bT < T0;                        // the look ended before the berry had landed
     let nb = 0;
 

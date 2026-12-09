@@ -207,7 +207,7 @@ float lPud, lDry;`)
 
   start(L) {
     const k = L.k;
-    if (!this.found && !L.quiet) { this.found = true; if (k.find('rain')) k.callout('RAIN INDOORS'); k.say('It has started to rain. In here.', 4); }
+    if (!this.found && !L.quiet) { this.found = true; if (k.find('rain')) k.callout('RAIN INDOORS'); }      // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     for (const w of this.walkers) w.back = null;
     this.spread0 = this.spreadV;                     // (still wet from last time: the street is already laid)
     const v = L.voice(); v.note(587.3, 1.6, { vol: 0.025, type: 'sine', attack: 0.3 }); v.note(440, 2.2, { at: 0.35, vol: 0.022, type: 'sine', attack: 0.4 }); v.note(349.2, 2.8, { at: 0.75, vol: 0.02, type: 'sine', attack: 0.5 });

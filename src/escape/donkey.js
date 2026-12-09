@@ -29,7 +29,6 @@ const IDLE = [['stand', 2.6], ['graze', 3.4], ['stand', 1.8], ['graze', 2.6], ['
 escapeFor(158485, {
   name: 'the donkey', tag: 'DONKEY',
   line: 'A donkey is out.',
-  back: 'The donkey is home.',
   count: 1, speed: 0.24, herd: 0.4, radius: 0.46, height: 0.8, need: 0.5, rest: [6, 12], react: 'off', hold: 2.8, chips: 30,
   colors: ['#4d463f', '#776d61', '#a39783', '#2a231c', '#60584a', '#8d8268'],
   // his dry stroke, laid the way it is going

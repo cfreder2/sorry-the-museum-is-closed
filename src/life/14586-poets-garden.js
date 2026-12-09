@@ -610,7 +610,7 @@ varying vec2 vQ; varying vec3 vCol; varying vec4 vK; varying vec2 vLoc;` + COMMO
   start(L, resumed) {
     if (!resumed) { this.tc = 0; this.hideAll(); }
     this.band.from(this.tc); this.bandCalm.from(this.tc);
-    if (!this.told && !L.quiet) { this.told = true; L.k.say('The leaves turn gold.', 3.5); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   back(L) { this.growFrom = this.U.uGrow.value; this.skyFrom = this.sky || 0; },
   end() { this.hideAll(); this.air.set(0); },

@@ -366,7 +366,7 @@ vec3 lwCol; float lwA;`)
 
   start(L) {
     this.calm = L.calm; this.sc = this.band(L, this.calm); this.sc.from(0); this.hold = 0;
-    if (!this.told && !L.quiet) { this.told = true; L.k.say('The garden is wrapped in straw against the mistral.', 4); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   back(L) { this.hold = L.t; if (!L.quiet) L.k.synth.noise(0.7, { vol: 0.014, lp: 1200 }); },
   end() { this.hideAll(); },

@@ -910,7 +910,7 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     }
     if (!ret && L.phase !== 'after') {
       this.band.play(Lt);
-      if (!L.quiet && !this.told && t > T_HOUSE + 0.8) { this.told = true; L.k.say('The haze is lifting.', 3); }
+      // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     }
   },
 });

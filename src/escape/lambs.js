@@ -57,7 +57,6 @@ function lampNear(E, k) {
 escapeFor(111559, {
   name: 'the lambs', tag: 'LAMBS',
   line: 'Three lambs are out, and the boy after them.',
-  back: 'The lambs are home.',
   count: N, speed: 0.62, herd: 1.25, radius: 0.95, height: 0.55, need: 0.5, rest: [5, 10], react: 'off', hold: 3.2, chips: 35, stroke: 0.8, strokeLong: 1.7,
   colors: ['#e9dfc8', '#d8cbb0', '#f3ecda', '#c7b99c', '#b9a27a', '#8f9a6a', '#6f7f5a', '#5a4a3e'],
   // Goya's soft dab, any way up, no bigger than the dabs of their wool

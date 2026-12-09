@@ -411,7 +411,7 @@ lifeFor(47089, {
     this.flowers(L, t, ret, Rr, calm, away);
     this.petalsPose(L, t, ret, Rr, calm, away);
     M.flush();
-    if (!L.quiet && !this.told && !away && t > T_LAND + 0.3 && !ret) { this.told = true; L.k.say('The crane comes down.', 3); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     if (!ret) L.voice().place();
   },
 

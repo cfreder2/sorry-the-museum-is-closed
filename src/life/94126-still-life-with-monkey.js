@@ -754,7 +754,7 @@ lifeFor(94126, {
   },
   start(L) {
     this.off = 0; this.hideAll(); this.lastT = -1; this.lastShow = 0; this.leap = null; this.lastN = [-99, -99, -99, -99];
-    if (!TOLD && !L.quiet) { TOLD = true; L.k.say('The monkey snatches some grapes.', 3.5); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   back(L) {
     // where he is now, so the leap home can start from there

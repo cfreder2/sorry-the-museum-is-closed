@@ -305,7 +305,7 @@ float ch(float n) { return fract(sin(n * 91.7 + 17.3) * 43758.5453); }`)
       const v = L.voice(), t1 = this.lastT;
       if (t1 >= 0 && t1 < T.bell && t >= T.bell) { const vol = calm ? 0.012 : 0.022; v.bell(1180, 0, vol, 2.6); v.bell(1180, 0.42, vol * 0.9, 2.6); }
       if (t > this.nextLap) { this.nextLap = t + 1.6 + 1.8 * L.rand(); noise(v, 0, { d: 0.35, vol: calm ? 0.004 : 0.006, lp: 650, hp: 140, attack: 0.04 }); }
-      if (!TOLD && !away && t > T.moon1 - 0.3) { TOLD = true; L.k.say('The moon is on the water.', 3); }
+      // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     }
     L.voice().place();
     this.lastT = showing ? t : this.lastT;

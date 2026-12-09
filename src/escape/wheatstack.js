@@ -193,7 +193,6 @@ function stackPaint() {
 escapeFor(81545, {
   name: 'the wheatstack', tag: 'WHEATSTACK',
   line: 'A wheatstack is out.',
-  back: 'The wheatstack is home.',
   count: 1, speed: 0.26, herd: 0.5, radius: 0.55, height: 0.6, need: 0.46, rest: [3, 8], react: 'still', hold: 2.6, chips: 30,
   colors: ['#8c5868', '#6c5e96', '#c07078', '#e08850', '#c4b8dc', '#7c72ac'],
   // his short broken strokes

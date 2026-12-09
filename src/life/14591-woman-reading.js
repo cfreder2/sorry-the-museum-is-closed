@@ -573,7 +573,7 @@ varying vec3 vN; varying vec2 vUvB; varying float vSheet;`).replace('#include <b
     if (!this.live(L) || (resumed && !this.begun)) { this.wait = true; L.group.visible = false; return; }      // (not built yet: held)
     this.wait = false; this.begun = true;
     this.sc = this.band(L); this.sc.from(0); this.T = 0;
-    if (!this.told && !L.quiet) { this.told = true; L.k.say('A leaf of the paper gets loose.', 4); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   back() {},
   end() { this.wait = false; if (this.begun) this.hide(); },

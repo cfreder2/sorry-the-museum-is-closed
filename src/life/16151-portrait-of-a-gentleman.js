@@ -807,7 +807,7 @@ vec4 gvPiece(int i, vec2 Pw, vec2 D) {
     u.uSway.value = (calm ? 0.5 : 1) + this.gust;
 
     if (loud) { voice.level = calm ? 0.8 : 1; voice.place(L.cx + L.tx * EYE0[0], L.cz + L.tz * EYE0[0]); }
-    if (showing && !this.told && !L.quiet && this.open >= 1) { this.told = true; L.k.say('A whole country, in the window behind him.', 6); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     if (back && L.ret >= 1) this.hide();
   },
 });

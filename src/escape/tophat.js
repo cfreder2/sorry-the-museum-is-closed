@@ -27,7 +27,6 @@ const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THRE
 escapeFor(30709, {
   name: 'the top hat', tag: 'TOP HAT',
   line: 'A top hat is out.',
-  back: 'The top hat is home.',
   count: 1, speed: 0.42, herd: 0.7, radius: 0.36, height: 0.5, need: 0.45, rest: [3, 7], react: 'still', hold: 2.2, shade: 1.4, chips: 30,
   colors: ['#1d1814', '#2a231d', '#463f35', '#5a584c', '#36302a', '#56402b'],
   // his soft touch, a little long, as on the crown

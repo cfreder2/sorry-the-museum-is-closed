@@ -35,7 +35,6 @@ const IDLE = [['rest', 2.6, 0, ''], ['alert', 2.4, 0.8, 'ears'], ['rest', 3.2, 0
 escapeFor(36610, {
   name: 'the stag', tag: 'STAG',
   line: 'A stag is out.',
-  back: 'The stag is home.',
   avoid: ['G133'],      // (the room of tomb figurines and tomb chamber doors next door: he does not wander among them)
   count: 1, speed: 0.3, herd: 0.48, radius: 0.5, height: 0.8, need: 0.5, rest: [6, 12], react: 'off', hold: 2.8, chips: 30,
   colors: ['#7c5838', '#654629', '#d9c7a6', '#3a2617', '#b08a5c', '#24170e'],
