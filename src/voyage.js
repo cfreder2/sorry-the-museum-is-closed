@@ -1508,8 +1508,9 @@ class Voyage {
       pad: ['THE LANDING PAD', 'Errands in, errands out, all day long.'],
     }[id];
     if (!L) return;
+    // (the place's name, and no line under it saying what is there: the owner, 2026-12-09, of "Every errand on the board...":
+    // "These type of 'alerts' need to be purged". What is there is seen.)
     if (L[0]) this._call(L[0], 3);
-    this._cap(L[1], 6, L[0] ? 1.2 : 0);
     const m = this.music;
     if (m.ctx && m.out) { const t = m.ctx.currentTime + 0.05, n = id === 'monument' ? 5 : 3; for (let i = 0; i < n; i++) motifVoice(m.ctx, m.out, MOTIF[i].midi + (id === 'monument' ? 0 : 12), t + i * (id === 'monument' ? 0.32 : 0.16), id === 'monument' && i === 4 ? 1.4 : 0.4, 0.045); if (id === 'monument') for (let i = 0; i < 5; i++) motifVoice(m.ctx, m.out, MOTIF[i].midi - 12, t + i * 0.32, 0.5, 0.025); m.played++; }      // (a little fanfare of the call at the monument)
     if (id === 'monument' || id === 'mouth') { for (const q of this.mice.of('follow')) { q.cheer = 2.5; this.mice.hop(q, 1.2); } this.mice.squeak(4, 0.018); }

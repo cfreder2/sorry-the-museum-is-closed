@@ -901,8 +901,9 @@ feature({
       'B-hangar': ['THE HANGAR', 'It is real, and it is full size.'],
     }[id];
     if (!line) return;
+    // (the room's name where it has one, and no line saying what is in it: the owner, 2026-12-09, "These type of 'alerts' need
+    // to be purged". The lines are kept here, unsaid, as what each room is for.)
     if (line[0]) k.callout(line[0]);
-    k.say(line[1], line[0] ? 0.8 : 0.2, 6);
     if (id === 'B-hangar') { if (k.find('greencheese')) k.sound.finish(); }
   },
 
