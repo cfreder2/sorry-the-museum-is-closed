@@ -8,7 +8,8 @@
 // bollards, the shelving behind the pretzel, the workbench, the forklift and the pallet truck, pallets, crates, cable
 // drums). What is here is what only this room has:
 //   * the floor: bare concrete, sawn into bays, with painted lines (the racking's aisle, the bays the pallets stand in, the
-//     forklift's parking bay) and hazard stripes in front of each shutter round its dock leveller plate;
+//     forklift's parking bay), yellow chevrons pointing the way onto the track, and hazard stripes in front of each
+//     shutter round its dock leveller plate;
 //     DOCK 1 and DOCK 2 stencilled over them;
 //   * the walls painted as a warehouse's are: grey to shoulder height over a hazard-striped foot, a yellow line, pale above;
 //   * pallet racking down the west wall, under TRACK SECTIONS stencilled on the wall: blue frames, orange beams, and on it
@@ -235,6 +236,20 @@ export function* dressRoom(k, o) {
   bay(78.75, 80.95, 80.8, 87.9, COL.white);
   // and down the middle, the walkway the forklift keeps off
   line(81.02, 81.1, 70.2, 96.5, COL.white); line(82.22, 82.3, 70.2, 96.5, COL.white);
+  // The ways onto the track (src/toytrackplan.js openings: where a rail is left off at the floor), shown as a warehouse shows
+  // the forklifts their way: big yellow chevrons on the floor, pointing in. No words. (By the west door, on to the start;
+  // from the middle of the room, on after the loop; and on at the foot of the skull's way down.)
+  {
+    const chev = (x, z, dx, dz) => {
+      const l = Math.hypot(dx, dz), fx = dx / l, fz = dz / l, rx = -fz, rz = fx, W = 0.42, T = 0.15, y = LY + 0.002;
+      for (const sd of [-1, 1]) {      // each arm: from the tip back and out to one side
+        const ax = x + fx * 0.24, az = z + fz * 0.24, bx = x - fx * 0.2 + rx * sd * W, bz = z - fz * 0.2 + rz * sd * W;
+        const q = [V(ax, y, az), V(bx, y, bz), V(bx - fx * T, y, bz - fz * T), V(ax - fx * T, y, az - fz * T)];
+        col.quad(...(sd > 0 ? q : [q[0], q[3], q[2], q[1]]), [0, 1, 0], null, COL.yellow);
+      }
+    };
+    for (const [x, z, dx, dz] of [[74.55, 66.95, 1, 0.2], [75.25, 67.1, 1, 0.25], [80.1, 72.35, -0.7, 0.7], [79.4, 73.05, -0.7, 0.7], [84.75, 69.35, 0.7, -0.7], [85.45, 68.65, 0.7, -0.7]]) chev(x, z, dx, dz);
+  }
   yield;
   // ---- the dock doors on the east wall (src/furnish.js: dockDoor): in front of each, its leveller plate, a hazard-striped
   // edge, and DOCK 1 and DOCK 2 over it (its bumpers are the door's own)
