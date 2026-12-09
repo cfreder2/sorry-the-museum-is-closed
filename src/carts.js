@@ -10,8 +10,9 @@
 //   * On castors (cage, trolley, dolly, tables) it rolls freely along the way its castors point, and slides stiffly across it;
 //     the castors swivel round to the way it is being pushed, so after a moment it rolls any way. It slows by its own rolling,
 //     a laden one more. A light one rolls off when bumped; a laden one barely moves.
-//   * The pallet truck rolls only along its length, stiffly, and is heavy: a toy nudges it, a fast one shoves it a few
-//     centimetres. It turns on its wheels if it is hit off its middle, its forks rattle, and it never tips.
+//   * The pallet truck rolls only along its length: a toy at a run sends it a metre or two (the owner, 2026-12-09). Hit off its
+//     middle it swings round on its steer wheels, about the rollers under its forks; its forks rattle, and it never tips. It is
+//     solid only where it is (low forks to hop over, the pump, the tiller), as the forklift is (forks, mast, cab).
 //   * A crate, a stack of pallets, a wrapped piece of furniture has no wheels: it slides, only when hit hard, and stops soon.
 //     A crate on a crate rides the one under it, is left behind when that one is shoved hard, and falls off it.
 //   * A tall one (the cage, the cabinet, the tables) rocks on an edge when it is stopped short or hit high, and goes over if
@@ -55,8 +56,12 @@ const KIND = {
   cart: { m: 2, per: 3, wheels: 'castor', roll: 0.3, rollPer: 0.3, side: 6, snd: 'cart' },
   dolly: { m: 7, wheels: 'castor', roll: 0.45, side: 7, tip: true, snd: 'wood' },
   tables: { m: 8, wheels: 'castor', roll: 0.5, side: 7, tip: true, snd: 'cart' },
-  jack: { m: 14, wheels: 'fixed', roll: 2.6, side: 4, push: 0.9, heavy: true, snd: 'jack' },
-  lift: { m: 30, wheels: 'fixed', roll: 2.5, side: 10, push: 1.2, heavy: true, snd: 'jack' },
+  // a pallet truck: light for its size on its nylon rollers (the owner, 2026-12-09: "this thing should be on wheels and should
+  // move if I actually hit it"): a toy at a run sends it rolling a metre or two along its length; hit off its middle, it swings
+  // round on its steer wheels, about the rollers under its forks (pivot: that far along its length from its middle; spin: how
+  // soon its turning dies away). Its own solid boxes (compound): low forks to hop over, the pump, the tiller.
+  jack: { m: 3.5, wheels: 'fixed', roll: 0.45, side: 5, push: 0.35, compound: true, pivot: 0.62, spin: 1.4, spinF: 0.9, rattle: true, snd: 'jack' },
+  lift: { m: 30, wheels: 'fixed', roll: 2.5, side: 10, push: 1.2, heavy: true, compound: true, snd: 'jack' },      // (its forks low, its mast and its cab: not one block)
   crate: { m: 6, wheels: null, side: 4.5, push: 2.4, snd: 'wood' },
   top: { m: 3, wheels: null, side: 4.0, push: 1.2, snd: 'wood' },
   pallets: { m: 1.5, wheels: null, side: 3.5, push: 0.9, snd: 'wood' },
@@ -355,7 +360,7 @@ feature({
         v.vel.x += nx * j / mT; v.vel.z += nz * j / mT;
         this._impulse(b, -nx * j, -nz * j, kk * -j, hitY, k);
         if (-vn > 1) this._sound(k, b, -vn);
-        if (b.K.heavy && -vn > 0.8) b.shake = Math.max(b.shake, Math.min(0.6, -vn * 0.08));      // (its forks rattle)
+        if ((b.K.heavy || b.K.rattle) && -vn > 0.8) b.shake = Math.max(b.shake, Math.min(0.6, -vn * 0.08));      // (its forks rattle)
         if (k.G.tm && b.keep && -vn > 3 && !b.knocked) { b.knocked = true; k.G.tm.event('cart', null, { kind: b.kind, v: +(-vn).toFixed(1) }); }      // (knocked about elsewhere: nothing is sent)
       }
       this._pin(k, b, p, nx, nz, depth, dt);
@@ -429,8 +434,12 @@ feature({
         b.vx = a * ux + c * uz; b.vz = a * uz - c * ux;
       } else { const s = Math.max(0, sp - (b.lying ? 5 : K.side) * h) / sp; b.vx *= s; b.vz *= s; }
     }
-    b.w = toward0(b.w * Math.exp(-(K.wheels === 'castor' && !b.lying ? 1.2 : 4) * h), (K.wheels === 'castor' && !b.lying ? 0.4 : 3) * h);
-    b.x += b.vx * h; b.z += b.vz * h; b.yaw += b.w * h;
+    const spin = K.spin != null && !b.lying, cas = K.wheels === 'castor' && !b.lying;
+    b.w = toward0(b.w * Math.exp(-(spin ? K.spin : cas ? 1.2 : 4) * h), (spin ? K.spinF : cas ? 0.4 : 3) * h);
+    b.x += b.vx * h; b.z += b.vz * h;
+    if (K.pivot && !b.lying && b.w) {      // (turning about a point along its length, not its middle: a pallet truck's load rollers)
+      const px = b.x + Math.sin(b.yaw) * K.pivot, pz = b.z + Math.cos(b.yaw) * K.pivot; b.yaw += b.w * h; b.x = px - Math.sin(b.yaw) * K.pivot; b.z = pz - Math.cos(b.yaw) * K.pivot;
+    } else b.yaw += b.w * h;
     if (b.shake > 0) b.shake = Math.max(0, b.shake - h * 1.6);
     this._fp(b);
   },

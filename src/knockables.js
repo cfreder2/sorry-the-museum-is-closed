@@ -71,7 +71,8 @@ export const SHELF_STOCK = { boxes: null, objects: 'objects', tins: 'tins', arch
 /** The kind of body each wheeled or movable thing becomes (src/carts.js KIND). */
 export const MOVER_KIND = { rollcage: 'cage', trolley: 'cart', foldedTables: 'tables', pallettruck: 'jack', forklift: 'lift', crate: 'crate', pallets: 'pallets',
   // and whatever else stands on castors (the owner, 2026-12-08: "the carts in the mail room pushed about like any other mover")
-  slimTrolley: 'cart', janitorCart: 'cart', trayRack: 'cage', trayReturn: 'cage', dryingRack: 'cage', toolchest: 'dolly', ampRack: 'dolly', aframe: 'dolly', dumpster: 'dumpster' };
+  slimTrolley: 'cart', janitorCart: 'cart', trayRack: 'cage', trayReturn: 'cage', dryingRack: 'cage', toolchest: 'dolly', ampRack: 'dolly', aframe: 'dolly', dumpster: 'dumpster',
+  ladder: 'cage' };      // (a rolling platform ladder, on its castors)
 
 /** The floor kept clear of anything knocked about in front of a work of art: [{ x0, x1, z0, z1, y0, y1, art }] for the works in
  *  room R (deep metres out from the wall, the work's width and 0.15 m each side, floor to ceiling). Nothing leans on a picture. */
