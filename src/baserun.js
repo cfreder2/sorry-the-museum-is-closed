@@ -6,15 +6,16 @@
 // everywhere. The forklift, like, why?"), the owner chose "Simplify, keep the bones": the same rooms and stunts, a few robots,
 // each one seen coming, a catch that costs little, the loader one staged set piece. So:
 //   * LOCKDOWN: a little way into the tunnel the base's alarm goes off: amber beacons turning, a two-tone klaxon (quiet).
-//   * THE ROBOTS: the base's own security robots, squat, tracked, yellow-and-black, a red bar for an eye. Five on a clean
+//   * THE ROBOTS: the base's own security robots, squat, tracked, yellow-and-black, a red bar for an eye. Three on a clean
 //     run, never more than two after the toy at once, and every one that chases is shown first (_reveal: a two-second cut,
 //     any key or tap skips it, to it bursting out of a hatch in the wall AHEAD of the toy, siren turning: SECURITY ROBOTS):
 //       - the tunnel: two, out of hatches either side as the alarm goes off. They chase through the tunnel and the
 //         checkpoint and no further (zone 'tunnel');
 //       - the concourse: one standing guard at the loader's shutter, in its lane, facing you. It never chases: the loader
 //         flattens it;
-//       - the generator hall: none waiting. One comes out after the first breaker is thrown (zone 'power');
-//       - the service way: one, as you go in (zone 'way').
+//       - after the loader, none: the generator hall and the service way send no robots. The owner, 2026-12-08, of the second
+//         half: "probably no bot there, you already outran 2". (Zones 'power' and 'way', and their reveals, are kept for a
+//         robot sent there some other time; nothing sends one.)
 //     No robot ever comes at the toy head on.
 //   * HOW THEY CHASE (_tickChasers): each keeps beside the toy, a metre behind its nose and to one side, where the chase
 //     camera shows it (it was under the camera, three metres back, and only a red glow said it was there). Where there is no
@@ -522,9 +523,7 @@ feature({
     const once = (key, n, fn) => { if (this.spawned.has(key) || chasing + n > 2) return; this.spawned.add(key); fn(); };
     if (id === 'B-tunnel' && p.x > this.R.route[1].x) once('t-pair', 2, () => this._reveal(k, 'tunnel', 2));
     if ((id === 'B-check' || id === 'B-conc') && !this.st.giant && this.giant && this.giant.state === 'asleep') once('c-guard', 0, () => this._guard());
-    const nb = this.st.breakers.filter(Boolean).length;      // (after a breaker is thrown; after a catch in the hall, only after another one)
-    if (id === 'B-power' && nb > (this.pOneAfter || 0) && !this.st.power) once('p-one', 1, () => this._reveal(k, 'power', 1));
-    if (id === 'B-way' && p.z > this.R.checkpoints[this.R.checkpoints.length - 1].z + 2) once('w-one', 1, () => this._reveal(k, 'way', 1));
+    // (the generator hall and the service way send none: the header)
   },
   _spawn(zone, s, dir = 1, lat = 0, at = null) {
     const c = this.chasers.find(q => !q.on); if (!c) return null;
@@ -1208,9 +1207,27 @@ feature({
   // a puff of dust or smoke: grows and fades
   _puff(x, y, z, size, col) { const q = this.puffs && this.puffs.find(p => p.life <= 0); if (!q) return; q.life = 1.1; q.size = size; q.s.material.color.setHex(col); q.s.position.set(x, y, z); q.v.set((Math.random() - 0.5) * 0.6, 0.5 + Math.random() * 0.5, (Math.random() - 0.5) * 0.6); q.s.visible = true; },
   _tickPuffs(dt) { if (!this.puffs) return; for (const q of this.puffs) { if (q.life <= 0) continue; q.life -= dt; const t = 1 - q.life / 1.1; q.s.position.addScaledVector(q.v, dt); q.s.scale.setScalar(q.size * (0.4 + t * 1.2)); q.s.material.opacity = 0.55 * (1 - t); if (q.life <= 0) q.s.visible = false; } },
-  // a little shake of the camera (never with Reduce motion)
-  _shake(amp, secs) { if (this.k.G.set && this.k.G.set.reduce) return; this.shakeA = Math.max(this.shakeA || 0, amp); this.shakeT = Math.max(this.shakeT || 0, secs); this.shakeT0 = this.shakeT; },
-  _tickShake(dt, k) { if (!(this.shakeT > 0)) return; this.shakeT -= dt; const cam = k.G.camera; if (!cam) return; const f = this.shakeA * Math.max(0, this.shakeT / this.shakeT0); cam.position.x += (Math.random() - 0.5) * f; cam.position.y += (Math.random() - 0.5) * f; cam.position.z += (Math.random() - 0.5) * f; },
+  // a little shake of the camera (never with Reduce motion). A stronger one takes over from what is left of a weaker one;
+  // a weaker one under a stronger one is lost in it. (It kept the strongest amplitude ever asked for: after the loader's
+  // crash every crate smashed in the maze shook the camera as hard as the loader, the owner, 2026-12-08: "really really bad".)
+  _shake(amp, secs) {
+    if (this.k.G.set && this.k.G.set.reduce) return;
+    const left = this.shakeT > 0 ? this.shakeA * this.shakeT / this.shakeT0 : 0;
+    if (amp >= left) { this.shakeA = amp; this.shakeT = this.shakeT0 = secs; if (!this.shakeO) { this.shakeO = new THREE.Vector3(); this.shakeP = [0, 1, 2].map(() => Math.random() * TAU); } this.shakeS = 0; }
+  },
+  // A wobble, not a jump to somewhere new every frame (that read as the game stuttering): two sines a direction, fading
+  // out, laid on the camera as a change from last frame's offset, so it never adds up and the camera comes back.
+  _tickShake(dt, k) {
+    const cam = k.G.camera; if (!cam || !this.shakeO) return;
+    const o = this.shakeO; let x = 0, y = 0, z = 0;
+    if (this.shakeT > 0) {
+      this.shakeT -= dt; this.shakeS += dt; const f = this.shakeA * Math.max(0, this.shakeT / this.shakeT0) * 0.5, t = this.shakeS * TAU, P = this.shakeP;
+      x = f * (Math.sin(t * 9 + P[0]) * 0.7 + Math.sin(t * 14.3 + P[1]) * 0.3);
+      y = f * (Math.sin(t * 11 + P[1]) * 0.7 + Math.sin(t * 6.1 + P[2]) * 0.3);
+      z = f * (Math.sin(t * 8.3 + P[2]) * 0.7 + Math.sin(t * 13.1 + P[0]) * 0.3);
+    } else if (!o.x && !o.y && !o.z) return;
+    cam.position.x += x - o.x; cam.position.y += y - o.y; cam.position.z += z - o.z; o.set(x, y, z);
+  },
   // ---------------------------------------------------------------- beacons and the klaxon
   _tickBeacons(dt) {
     if (!this.beacons) return;
