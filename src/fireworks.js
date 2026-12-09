@@ -186,7 +186,7 @@ feature({
     this.pressTo = 1;
     k.synth.noise(0.08, { vol: 0.08, lp: 900 }); k.synth.note(110, 0.15, { type: 'square', vol: 0.03 });
     k.callout('FIREWORKS!');
-    k.say('Fire in the hole!', 0.3, 3.5);
+    // (no line as they go up: the owner, 2026-12-09, "remove 'fire in the hole' when you shoot off the fireworks")
   },
 
   active(k) { return !!(this.run || this.live > 0 || this.shells.length || this.cool > 0 || this.press !== this.pressTo); },

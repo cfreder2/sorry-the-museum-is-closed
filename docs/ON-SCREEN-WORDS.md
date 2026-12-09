@@ -629,7 +629,7 @@ Directions are listed first in each area. The other lines are folded away under 
 | W383 | Midnight. A small brass key drops out of the tall clock. | feature-upstairs.js:406 | toast, 5 s | STORY | update: this.midT > 6 && this.midT &lt; 50 |  |  | keep as story | done (copy review 12-07, B F): was “Midnight, everywhere at once. A panel in the tall clock has slid open, and a small brass key has dropped out.” |
 | W384 | A small brass key, but your hands are full. | feature-upstairs.js:410 | toast once a game, 3 s | STORY | update: k.carry.list.length >= k.carry.max |  |  | keep as story | done (words pass): now “Hands full.” |
 | W385 | Reloading the tubes… | fireworks.js:161 | toast once, on pulling up (feature hint), 6 s | STORY | near: this.cool > 0 |  |  | keep as story | done (words pass): an action card now, “Reloading the tubes…” |
-| W386 | Fire in the hole! | fireworks.js:189 | toast, 3.5 s | STORY | start |  |  | keep as story | done (copy review 12-07, B C): was “Fire in the hole… stand well back.” |
+| W386 | Fire in the hole! | fireworks.js:189 | toast, 3.5 s | STORY | start |  |  | cut (the owner, 2026-12-09) | done |
 | W387 | Welcome to Earth. | fireworks.js:214 | toast, 4 s | STORY | update: R.t > R.end |  |  | keep as story | open |
 | W388 | [Four masks, all home. \| Four stands, three masks.] | galleries1.js:250 | toast once a game, 6 s | STORY | update: k.G.roomId === M.room.id |  |  | keep | done (copy review 12-07, B F): was “[Four masks, each back where it belongs. \| Four stands, three masks. They watch you. The fourth has gone mi…” |
 | W389 | Turns in sharply and holds a line on marble. | garage.js:79 | garage card (title screen) | STORY |  |  |  | keep as story | open |
