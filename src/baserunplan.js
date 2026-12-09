@@ -36,11 +36,6 @@ export function addRun(plan, F) {
     return from === 'n' ? (z1 + hz1) / 2 : (hz0 + z0) / 2;      // the middle of the lane left
   };
   const rt = (x, z) => R.route.push({ x, z, y });
-  rt(T.x0 + 1.5, tzm); rt(T.x0 + 14, tzm);
-  let k = 0;
-  for (const x of [138, 145, 152, 159]) { const lz = across(x, k++ % 2 ? 's' : 'n', R.barriers); rt(x - 2.4, (lz + tzm) / 2); rt(x - 0.9, lz); rt(x + 0.9, lz); rt(x + 2.4, (lz + tzm) / 2); }      // (through the lane's middle, the whole barrier's thickness)
-  rt(163.5, tzm);
-  // jump one: a ramp over a fall of rubble from the roof, a squeeze lane past it along the south wall
   const ramp = (x0, x1, z0, z1, h, axis = 'x', dir = 1, ry = y) => {
     const s = { skin: 'run', run: true, fixed: true, x0, x1, z0, z1, axis, h0: dir > 0 ? ry : ry + h, h1: dir > 0 ? ry + h : ry, thick: h };
     S.push(s); R.ramps.push({ ...s, dir, h }); return s;
@@ -50,6 +45,17 @@ export function addRun(plan, F) {
   // off its far end and fell through the top of the down-ramp to the floor inside it, stuck there. The owner, 2026-12-05: "when
   // you land you fall inside of a ramp".) The block stays, for the robots, its top just under the deck.
   const deck = (o, top) => { o.y1 = top - 0.04; S.push({ skin: 'run', run: true, fixed: true, deck: true, x0: o.x0, x1: o.x1, z0: o.z0, z1: o.z1, axis: 'x', h0: top, h1: top, thick: top - o.y0 }); };
+  // Every other barrier of the slaloms has a kicker up to its top in front of it, across the part that blocks (the owner,
+  // 2026-12-09: "a barrier, then a barrier with a ramp, then a barrier, etc."): go round it through its lane, or over it.
+  // Its top is ground (deck), as the rubble's is: a toy that comes down short on it drives off the far side.
+  // (The block under the deck is cut down to 0.45 m: the deck is the wall to the toy and its top the ground. Left just under the
+  // deck, the block's edge caught the toy's nose at the top of the kicker and held it there, wheels spinning.)
+  const hop = (x, b) => { ramp(x - 0.3 - 2.6, x - 0.3, b.z0, b.z1, 0.9); const o = O[O.length - 1]; deck(o, y + 0.9); o.y1 = y + 0.45; b.ramp = true; };
+  rt(T.x0 + 1.5, tzm); rt(T.x0 + 14, tzm);
+  let k = 0;
+  for (const x of [138, 145, 152, 159]) { const odd = k % 2, lz = across(x, k++ % 2 ? 's' : 'n', R.barriers); if (odd) hop(x, R.barriers[R.barriers.length - 1]); rt(x - 2.4, (lz + tzm) / 2); rt(x - 0.9, lz); rt(x + 0.9, lz); rt(x + 2.4, (lz + tzm) / 2); }      // (through the lane's middle, the whole barrier's thickness)
+  rt(163.5, tzm);
+  // jump one: a ramp over a fall of rubble from the roof, a squeeze lane past it along the south wall
   // (A kicker 0.9 m high, a short fall of rubble and a down-ramp to land on: the toys top out near 7 m/s, and at that the old
   // 0.5 m ramp threw them into the side of 2.4 m of rubble. Driven at full throttle out of the last lane of the slalom this
   // clears it with a metre to spare and comes down on the down-ramp; a careful driver takes the squeeze lane.)
@@ -69,7 +75,7 @@ export function addRun(plan, F) {
   soft('cones', 200.6, 201.4, tz0 + 1.0, tz1 - 1.0, 0.3);
   // a quicker slalom
   rt(205, tzm);
-  for (const x of [210, 216, 222]) { const lz = across(x, k++ % 2 ? 's' : 'n', R.barriers); rt(x - 2.2, (lz + tzm) / 2); rt(x - 0.9, lz); rt(x + 0.9, lz); rt(x + 2.2, (lz + tzm) / 2); }
+  for (const x of [210, 216, 222]) { const odd = k % 2, lz = across(x, k++ % 2 ? 's' : 'n', R.barriers); if (odd) hop(x, R.barriers[R.barriers.length - 1]); rt(x - 2.2, (lz + tzm) / 2); rt(x - 0.9, lz); rt(x + 0.9, lz); rt(x + 2.2, (lz + tzm) / 2); }
   rt(227, tzm);
   // jump two: a maintenance cart parked in the middle, its loading ramp left down in front of it (round it either side)
   ramp(228.6, 231.2, tzm - 1.1, tzm + 1.1, 0.9);
