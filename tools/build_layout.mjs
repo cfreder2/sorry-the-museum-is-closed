@@ -550,14 +550,17 @@ function BASE(brief, sec, door) {
   const check = room('B-check', 'Security checkpoint', 300, 318, 62, 88);
   const conc = room('B-conc', 'Concourse', 318.4, 438, 71.6, 78.6, way);
   // (no crew quarters between the crystal laboratory and the mess hall: the owner, 2026-12-09, "crew quarters can be blocked off")
-  const north = [['B-labA', 'Laboratory', 322, 346], ['B-labB', 'Crystal laboratory', 346.4, 372], ['B-mess', 'Mess hall', 396.4, 416], ['B-power', 'Generator hall', 416.4, 438, { h: 6 }]]
-    .map(([id, name, x0, x1, o]) => room(id, name, x0, x1, 48, 71.2, o));
+  // The rooms off the concourse and the service way were cut down to about half (the owner, 2026-12-09: "All of the rooms
+  // that off shoot sub level 9 are simply too big"): each keeps the middle of its doorway where it was, so the concourse,
+  // the run along it and the doors are as they were; the rock takes the rest.
+  const north = [['B-labA', 'Laboratory', 325, 343], ['B-labB', 'Crystal laboratory', 352.2, 366.2], ['B-mess', 'Mess hall', 399.2, 413.2], ['B-power', 'Generator hall', 420.2, 434.2, { h: 6 }]]
+    .map(([id, name, x0, x1, o]) => room(id, name, x0, x1, 58, 71.2, o));
   // (no records room between the bay and the stores: the owner, 2026-12-09, "remove the records room, or seal it". Its TOP
   // SECRET shutter, the scanner, is in the stores now: src/finalefit.js.)
-  const south = [['B-bay', 'Robot bay', 322, 352], ['B-stores', 'Stores', 384.4, 421.6]].map(([id, name, x0, x1]) => room(id, name, x0, x1, 79, 112));
+  const south = [['B-bay', 'Robot bay', 328, 346], ['B-stores', 'Stores', 395, 411]].map(([id, name, x0, x1]) => room(id, name, x0, x1, 79, 95));
   const sway = room('B-way', 'Service way', 422, 429, 79, 144.6, way);
-  const office = room('B-office', 'Office of the Director, special projects', 429.4, 452, 79, 95.6);
-  const sit = room('B-sit', 'Situation room', 429.4, 452, 96, 144.6);
+  const office = room('B-office', 'Office of the Director, special projects', 429.4, 445, 80, 93);
+  const sit = room('B-sit', 'Situation room', 429.4, 445, 118, 136);
   const ctrl = room('B-ctrl', 'Control room', 418, 446, 145, 155.6);
   const hangar = room('B-hangar', 'Hangar', 410, 454, 156, 196, { y: LOWER, h: 12 });
   const archive = room('B-archive', 'Archive', 366, 409.6, 160, 192, { y: LOWER, h: 5.5 });

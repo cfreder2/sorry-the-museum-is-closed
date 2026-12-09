@@ -195,10 +195,13 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     // (the owner, 2026-12-05: "I'm not sure what is the point of the laboratory room, it's giant, and repetitive ... you can
     // combine two beakers to make an explosion". The rig is the room: src/baserooms.js. Round it, things in ones and twos.)
     R.force(['bReactionRig', 3.6], L / 2, W / 2 + 0.6, 'b-', 2.2);
+    // Two banks of tall racks either side of it, three to a row, close enough that one knocked over takes the next with it
+    // (src/labkit.js. The owner, 2026-12-09: "The lab should have rows of shelves you can knock over").
+    for (const [a0, f] of [[2.3, 'a+'], [L - 2.3, 'a-']]) for (let i = 0; i < 3; i++) R.force(['bLabRack', 2.0], f === 'a+' ? a0 + i * 1.45 : a0 - i * 1.45, W * 0.42, f, 0.25);
     R.walls(['fumecupboard', 'bLabShelf', 'sink', 'xShelfJars', 'bLabShelf', 'microscopeBench', 'gasBottles', ['bSign', 1.2, { k: 1 }], 'bLabFridge', 'bLabShelf', 'washTank', 'dryingRack', 'bLabShelf'], { gap: 0.6, once: true });
     for (const [a, b, f, it] of [[0.3, 0.62, 'b-', 'bTesla'], [0.68, 0.84, 'b-', 'bBunsenBench']]) R.putC(it, L * a, W * b, f, 0.4);      // (src/labkit.js: glass to knock off, the fridge, the coil, the burner)
-    for (const [a, b, f, it] of [[0.22, 0.28, 'a+', ['xTable', 2.0]], [0.8, 0.7, 'a-', ['xTable', 1.6]], [0.3, 0.8, 'b-', 'lightTable'], [0.74, 0.24, 'b+', 'xrayTable'], [0.16, 0.6, 'a+', 'leadScreen'], [0.86, 0.46, 'a-', 'microscopeBench']]) R.putC(it, L * a, W * b, f, 0.3);
-    R.scatter(['stool', 'stool', 'xDevice', 'xDevice', 'taboret'], 5);
+    for (const [a, b, f, it] of [[0.3, 0.8, 'b-', 'lightTable'], [0.74, 0.18, 'b+', 'xrayTable']]) R.putC(it, L * a, W * b, f, 0.3);      // (fewer tables: the racks have the floor. The room was cut down too, 2026-12-09)
+    R.scatter(['stool', 'xDevice', 'taboret'], 3);
     R.services('coldlights', 'duct');
   };
   RECIPES.bCrystal = R => {

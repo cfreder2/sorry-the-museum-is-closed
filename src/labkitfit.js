@@ -24,6 +24,11 @@ export function installLabKitFit({ def, X, C, hazard }) {
     g.mark('labshelf', 0, 0, 0, { w, d: 0.4, tiers: T.slice(1), u0: -e + 0.07, u1: e - 0.07 });
   });
 
+  // A tall rack standing on its own, in rows across the room: glass on both faces of four boards. All of it is src/labkit.js's
+  // (it goes over, and takes the next one in its row with it); here, only the floor it needs. The owner, 2026-12-09: "The lab
+  // should have rows of shelves you can knock over".
+  def('bLabRack', 2.0, 0.5, (g, w) => { g.mark('labrack', 0, 0.25, 0, { w, d: 0.5, h: 1.75, tiers: [0.12, 0.56, 1.0, 1.44] }); });
+
   // The lab fridge: white, its door src/labkit.js's (it swings open, the light comes on). Here, the cabinet with its front
   // open: the sides, back, top and plinth, three wire shelves inside.
   def('bLabFridge', 0.8, 0.74, (g, w) => {

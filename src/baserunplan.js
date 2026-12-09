@@ -126,7 +126,7 @@ export function addRun(plan, F) {
   const cz0 = C.z0, cz1 = C.z1, czm = (cz0 + cz1) / 2, cy = C.y;
   rt(C.x0 + 1, czm);
   // the shutter past the laboratory: shut; the loader falls on it (src/baserun.js)
-  const s1x = Math.min(LA.x1 + 2, 348);
+  const s1x = C.x0 + 29.6;      // (where it always was, 2 m past the laboratory's old east wall: the laboratory was cut down, 2026-12-09, and the loader's lane kept its length)
   shutter('s1', s1x - 0.15, s1x + 0.15, cz0, cz1, cy, C.h || 5, 'x', null, 0, true).gate.off = false;
   // The loader: one staged set piece, the door-opener (the owner, 2026-12-07: "The forklift, like, why?"; the redesign
   // "Simplify, keep the bones"). It is parked along the north wall a little way into the concourse, off the way through,

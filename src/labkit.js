@@ -9,6 +9,9 @@
 //                    of glass, a splash, a puddle glowing in its colour that fizzes up into foam, sparkles, and fades.
 //   mixing           two colours spilled close together react: a bigger fizz, a pop, a puff of coloured smoke, a burst of
 //                    sparks in both colours, and any robot within three metres is knocked out (as the rig's foam does)
+//   the racks        rows of tall shelves standing free, glass on both faces: drive into one hard and it goes over away from
+//                    you, onto the next in its row, and that one goes too: the last lies flat, the rest lean on the one
+//                    after. The glass rides down with them, comes off as they go and breaks; a robot under one is flattened
 //   the fridge       pull up to it and press the action button (or bump it): the door swings open, the light inside comes
 //                    on, cold mist spills out over the floor: jars of specimens, a rack of samples, a wedge of green
 //                    cheese, and a violet flask on the edge of a shelf that tips out and breaks. Shut again with the
@@ -180,6 +183,79 @@ export function buildLabKit(run, kit) {
     });
     shelves.push(S);
   }
+  // The racks: tall shelves standing free in rows, glass on both faces (the owner, 2026-12-09: "The lab should have rows of
+  // shelves you can knock over"). Bumped, the glass on the face you hit rocks, as a shelf's does; driven into hard, the rack
+  // goes over away from you, onto the next in its row, which goes over in its turn: the last lies flat, the rest lean on the
+  // one after. What is on them rides down with them and comes off as they go, and breaks.
+  const racks = [];
+  const nextOf = R => { const j = R.i + R.dir; return R.row && j >= 0 && j < R.row.length ? R.row[j] : null; };
+  const gapTo = (R, Q) => Math.abs(Q.s - R.s) - (R.D + Q.D) / 2;
+  // How far over it goes, the way it is going: leaning on the next one in its row (on its top, once that one is down), or
+  // flat; towards a wall, it comes to lean on what stands along it, not through it.
+  const endOf = R => {
+    const N = nextOf(R); if (N) return Math.acos(Math.min(0.99, N.D / R.H));
+    const hx = R.cx + R.dir * R.nx * R.D / 2, hz = R.cz + R.dir * R.nz * R.D / 2, ex = R.dir * R.nx, ez = R.dir * R.nz;
+    const far = ex > 0.5 ? room.x1 - hx : ex < -0.5 ? hx - room.x0 : ez > 0.5 ? room.z1 - hz : hz - room.z0;
+    return far - 0.5 < R.H ? Math.asin(Math.max(0.3, Math.min(1, (far - 0.5) / R.H))) : Math.PI / 2;
+  };
+  {
+    const lit = (c, e, o = {}) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: e, ...o });      // (lit a little from within, as the base's other moving things are: src/baserooms.js std)
+    const steelM = lit(0xaab3ba, 0.3, { metalness: 0.15, roughness: 0.5 }), boardM = lit(0xd8dde0, 0.35, { metalness: 0.1, roughness: 0.55 }), backM = lit(0xeef0ec, 0.45, { roughness: 0.85 });      // (not shiny: there is nothing in the lab for steel to show, and shiny came out black)      // (not shiny: there is nothing in the lab for steel to show, and shiny came out black)
+    for (const m of marks.filter(q => q.kind === 'labrack')) {
+      const W = m.w, D = m.d, H = m.h, nx = m.fx, nz = m.fz, ux = nz, uz = -nx, cx = m.x, cz = m.z;
+      // its body, in its own frame (x along it, z out of its front, y up; the middle of its foot at the origin)
+      const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+      const frame = [], boards = [];
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) frame.push(box(0.04, H, 0.04, sx * (W / 2 - 0.02), H / 2, sz * (D / 2 - 0.02)));
+      for (const y of m.tiers) { boards.push(box(W, 0.024, D, 0, y - 0.012, 0)); frame.push(box(W, 0.03, 0.012, 0, y - 0.02, D / 2 - 0.006), box(W, 0.03, 0.012, 0, y - 0.02, -D / 2 + 0.006)); }
+      boards.push(box(W, 0.03, D, 0, H - 0.015, 0));
+      const pivot = new THREE.Group(); pivot.position.set(cx, Y, cz); pivot.rotation.y = Math.atan2(nx, nz); g.add(pivot);
+      const hinge = new THREE.Group(), body = new THREE.Group(); pivot.add(hinge); hinge.add(body);
+      body.add(new THREE.Mesh(mergeGeometries(frame), steelM), new THREE.Mesh(mergeGeometries(boards), boardM), new THREE.Mesh(box(W - 0.08, H - 0.14, 0.012, 0, 0.07 + (H - 0.14) / 2, 0), backM));
+      const hw = (Math.abs(ux) * W + Math.abs(nx) * D) / 2, hd = (Math.abs(uz) * W + Math.abs(nz) * D) / 2;
+      const ob = { x0: cx - hw, x1: cx + hw, z0: cz - hd, z1: cz + hd, y0: Y, y1: Y + H, gate: { off: false }, domino: true };
+      plan.obstacles.push(ob);
+      const R = { cx, cz, nx, nz, ux, uz, W, D, H, pivot, hinge, body, ob, lies: {}, a: 0, w: 0, dir: 0, state: 'up', end: Math.PI / 2, faces: [], pieces: [], row: null, i: 0 };
+      // its glass, on both faces, as a shelf's is laid out
+      for (const sd of [1, -1]) {
+        const S = { bx: cx, bz: cz, fx: sd * nx, fz: sd * nz, w: W, d: D / 2, rack: R, cool: 0, pieces: [], ax: new THREE.Vector3(sd * nz, 0, -sd * nx) };
+        const rnd = seeded(cx + sd * 0.37, cz - sd * 0.21);
+        m.tiers.forEach((ty, ti) => {
+          let u = -W / 2 + 0.07, last = -1;
+          for (let n = 0; n < 24; n++) {
+            let x = rnd(), kind = KIND_LIST[0]; for (const kk of KIND_LIST) { x -= KINDS[kk].odds; if (x <= 0) { kind = kk; break; } }
+            const K = KINDS[kind]; if (u + 2 * K.r > W / 2 - 0.07) break;
+            if (ty + K.h > (m.tiers[ti + 1] || H) - 0.03) { u += 0.06; continue; }      // (it has to fit under the board above)
+            if (rnd() < 0.12) { u += 0.09; continue; }
+            let ci = Math.floor(rnd() * LIQ.length); if (ci === last) ci = (ci + 1 + Math.floor(rnd() * 3)) % LIQ.length; last = ci;
+            const P = addPiece(S, kind, u + K.r, D / 2 - K.r - 0.03 - rnd() * 0.05, ty, ti, ci);
+            const dx = P.home.x - cx, dz = P.home.z - cz;
+            P.loc = new THREE.Vector3(dx * ux + dz * uz, ty, dx * nx + dz * nz); P.rel = 0.3 + rnd() * 0.55 - ti * 0.04; R.pieces.push(P);
+            u += 2 * K.r + 0.02 + rnd() * 0.05;
+          }
+        });
+        shelves.push(S); R.faces.push(S);
+      }
+      racks.push(R);
+    }
+    // the rows: racks one behind the other, facing the same way, side by side along their fronts
+    for (const R of racks) {
+      if (R.row) continue;
+      const row = racks.filter(Q => Math.abs(Q.nx - R.nx) < 0.01 && Math.abs(Q.nz - R.nz) < 0.01 && Math.abs((Q.cx - R.cx) * R.ux + (Q.cz - R.cz) * R.uz) < 0.3);
+      row.sort((A, B) => ((A.cx - R.cx) * R.nx + (A.cz - R.cz) * R.nz) - ((B.cx - R.cx) * R.nx + (B.cz - R.cz) * R.nz));
+      row.forEach((Q, i) => { Q.row = row; Q.i = i; Q.s = (Q.cx - row[0].cx) * R.nx + (Q.cz - row[0].cz) * R.nz; });
+    }
+    // Where each comes to rest, going over either way, and the floor it takes there: worked out now, so that the solid it
+    // will be lying there is in the plan from the start (switched on as it comes down), where it is filed by where it is.
+    for (const R of racks) for (const dir of [1, -1]) {
+      R.dir = dir; const end = endOf(R);
+      const d0 = dir * R.D / 2, d1 = dir * (R.D / 2 + R.H * Math.sin(end)), hu = R.W / 2;
+      const xs = [d0 * R.nx + hu * R.ux, d0 * R.nx - hu * R.ux, d1 * R.nx + hu * R.ux, d1 * R.nx - hu * R.ux].map(v => R.cx + v), zs = [d0 * R.nz + hu * R.uz, d0 * R.nz - hu * R.uz, d1 * R.nz + hu * R.uz, d1 * R.nz - hu * R.uz].map(v => R.cz + v);
+      const lie = { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), y0: Y, y1: Y + R.D, gate: { off: true }, domino: true };
+      plan.obstacles.push(lie); R.lies[dir] = { ob: lie, end };
+    }
+    for (const R of racks) R.dir = 0;
+  }
   // the fridge's own: a violet flask on the edge of its lower shelf, that tips out when the door opens
   let fridgeFlask = null, FR = null;
   if (fm) {
@@ -291,6 +367,63 @@ export function buildLabKit(run, kit) {
       } else { P.on = false; active.splice(i, 1); }
     }
     for (const n in meshes) { const M = meshes[n]; if (M.dirty) { M.dirty = false; M.gl.instanceMatrix.needsUpdate = true; M.lq.instanceMatrix.needsUpdate = true; } }
+  };
+  // ---------------------------------------------------------------- the racks going over
+  const _rq = new THREE.Quaternion(), _rp = new THREE.Vector3();
+  const topple = (R, dir, push = 0.7) => {
+    if (R.state !== 'up') return;
+    R.state = 'fall'; R.dir = dir || 1; R.w = push; T.used = true; busy = 9;
+    R.hinge.position.z = R.dir * R.D / 2; R.body.position.z = -R.dir * R.D / 2;
+    // where it ends: flat, or leaning on the next one down the row (once that one is down, on its top)
+    const N = nextOf(R); R.end = R.lies[R.dir].end;
+    R.touch = N ? Math.asin(Math.min(0.99, Math.max(0.05, gapTo(R, N)) / R.H)) : 9;
+    for (const P of R.pieces) if (P.state === 'home' || P.state === 'rock') { P.state = 'ride'; P.prev = P.p.clone(); }
+    const sy = k.synth; if (sy) { sy.noise(0.5, { vol: 0.03, lp: 900 }); sy.note(70, 0.5, { type: 'sawtooth', vol: 0.012, to: 55 }); for (let i = 0; i < 6; i++) sy.note(1600 + Math.random() * 2400, 0.08, { type: 'triangle', vol: 0.006, at: i * 0.05 }); }
+  };
+  const tickRacks = dt => {
+    for (const R of racks) {
+      if (R.state !== 'fall') continue;
+      const N = nextOf(R);
+      let lim = R.end;
+      if (N && N.state === 'up' && R.a >= R.touch) topple(N, R.dir, R.w * 0.8 + 0.4);      // (it catches the next one, and that one goes)
+      if (N && N.state !== 'up' && N.dir === R.dir) lim = Math.min(lim, N.a + R.touch);      // (and cannot go through it on the way down)
+      else if (N && N.state === 'up') lim = Math.min(lim, R.touch);
+      R.w += dt * (2.2 + 9 * Math.sin(R.a)); R.a = Math.min(lim, R.a + R.w * dt);
+      if (R.a >= lim) R.w = Math.min(R.w, 0.4);
+      R.hinge.rotation.x = R.dir * R.a;
+      if (R.a > 0.75 && !R.ob.gate.off) {      // (solid where it stood until it is well over: the toy that knocked it stops against it, and does not drive on through it)
+        // and from then, where it is coming down: across the floor from its foot, low, for the toy and the robots
+        R.ob.gate.off = true; R.lies[R.dir].ob.gate.off = false;
+      }
+      R.body.updateMatrixWorld(true); R.body.getWorldQuaternion(_rq);
+      for (const P of R.pieces) {
+        if (P.state !== 'ride') continue;
+        P.prev.copy(P.p); P.p.copy(P.loc).applyMatrix4(R.body.matrixWorld);
+        P.q.copy(_rq).multiply(_q2.setFromAxisAngle(UP, P.yaw - R.pivot.rotation.y)); place(P);
+        if (R.a >= P.rel) {      // off it comes, as fast as it was going
+          P.state = 'fall'; P.v.copy(P.p).sub(P.prev).divideScalar(Math.max(dt, 1e-3)); P.v.x += (Math.random() - 0.5) * 0.5; P.v.z += (Math.random() - 0.5) * 0.5;
+          P.w.set((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 9); wake(P);
+        }
+      }
+      if (R.a >= R.end - 1e-3 && (!N || N.state === 'down' || R.end >= Math.PI / 2 - 1e-3)) {
+        R.state = 'down'; R.w = 0;
+        const s0 = R.D / 2, s1 = R.D / 2 + R.H * Math.sin(R.a);
+        const mx = R.cx + R.dir * R.nx * (s0 + s1) / 2, mz = R.cz + R.dir * R.nz * (s0 + s1) / 2;
+        kit.robots(mx, Y, mz, 1.2, c => run._down(c, k, 'domino'));
+        const sy = k.synth; if (sy) { sy.noise(0.45, { vol: R.end >= Math.PI / 2 - 1e-3 ? 0.08 : 0.05, lp: 650 }); sy.note(110, 0.3, { type: 'square', vol: 0.02, to: 60 }); }
+        run._puff(mx, Y + 0.25, mz, 1.1, 0x8a8680); if (R.end >= Math.PI / 2 - 1e-3) run._shake(0.1, 0.35);
+        for (const P of R.pieces) if (P.state === 'ride') { P.state = 'fall'; P.v.set(0, 0.2, 0); P.w.set(3, 0, 3); wake(P); }      // (whatever was still on it)
+      }
+    }
+  };
+  const rackHits = () => {
+    const v = toy(); if (!v || !playing() || !racks.length) return;
+    const p = k.pos, s = v.bump || 0; if (s < 1.1 || Math.abs(p.y - Y) > 0.8) return;
+    for (const R of racks) {
+      if (R.state !== 'up' || p.x < R.ob.x0 - 0.35 || p.x > R.ob.x1 + 0.35 || p.z < R.ob.z0 - 0.35 || p.z > R.ob.z1 + 0.35) continue;
+      const away = (R.cx - p.x) * R.nx + (R.cz - p.z) * R.nz;
+      topple(R, away >= 0 ? 1 : -1, 0.5 + s * 0.25); break;
+    }
   };
   const tickBits = dt => {
     // shards: fly, land, slide to a stop, lie, and go
@@ -537,6 +670,7 @@ export function buildLabKit(run, kit) {
       const dx = p.x - S.bx, dz = p.z - S.bz, u = dx * S.fz - dz * S.fx, d = dx * S.fx + dz * S.fz;
       if (Math.abs(u) > S.w / 2 + 0.34 || d < -0.1 || d > S.d + 0.36) continue;
       const s = v.bump || 0; if (s < 0.45) continue;
+      if (S.rack && (S.rack.state !== 'up' || s >= 1.1)) continue;      // (hard into a rack, it goes over: rackHits; and one going or gone is not a shelf)
       S.cool = 0.35; knock(S, clamp(u, -S.w / 2, S.w / 2), s);
     }
   };
@@ -546,11 +680,12 @@ export function buildLabKit(run, kit) {
     if (!nearLab && !active.length && busy <= 0) return;      // (away, and nothing settling: nothing to do)
     busy -= dt;
     if (shards.q.length || foam.q.length || puddles.q.length || fizzes.length) busy = Math.max(busy, 0.5);
-    hits(dt); tickGlass(dt); tickFridge(dt); tickTesla(dt); tickBunsen(dt); tickBits(dt);
-    T.state = active.length ? 'falling' : fizzes.length ? 'fizzing' : (fr && fr.open) ? 'fridge' : 'still';
+    hits(dt); rackHits(); tickRacks(dt); tickGlass(dt); tickFridge(dt); tickTesla(dt); tickBunsen(dt); tickBits(dt);
+    T.state = racks.some(R => R.state === 'fall') ? 'toppling' : active.length ? 'falling' : fizzes.length ? 'fizzing' : (fr && fr.open) ? 'fridge' : 'still';
   };
-  T.done = () => T.used || pieces.some(P => P.state !== 'home');
+  T.done = () => T.used || pieces.some(P => P.state !== 'home') || racks.some(R => R.state !== 'up');
   T.rearm = () => {
+    for (const R of racks) { R.state = 'up'; R.a = 0; R.w = 0; R.dir = 0; R.hinge.rotation.x = 0; R.hinge.position.z = 0; R.body.position.z = 0; R.ob.gate.off = false; R.lies[1].ob.gate.off = true; R.lies[-1].ob.gate.off = true; }
     for (const P of pieces) { home(P); P.on = false; } active.length = 0;
     for (const n in meshes) { meshes[n].gl.instanceMatrix.needsUpdate = true; meshes[n].lq.instanceMatrix.needsUpdate = true; }
     shards.q.length = 0; foam.q.length = 0; puddles.q.length = 0; fizzes.length = 0; shards.done(0); foam.done(0); puddles.done(0);
@@ -581,6 +716,8 @@ export function buildLabKit(run, kit) {
     shelves: shelves.map(S => ({ x: S.bx, z: S.bz, fx: S.fx, fz: S.fz, w: S.w, d: S.d, bench: S.bench, n: S.pieces.length })),
     pieces: () => { const o = {}; for (const P of pieces) o[P.state] = (o[P.state] || 0) + 1; return o; },
     knock: (i, speed = 3, u = 0) => knock(shelves[i], u, speed),
+    racks: racks.map((R, i) => ({ i, x: R.cx, z: R.cz, nx: R.nx, nz: R.nz, w: R.W, n: R.pieces.length, row: R.row ? R.row.indexOf(R) : 0, get state() { return R.state; }, get angle() { return R.a; } })),
+    topple: (i, dir = 1) => topple(racks[i], dir),
     fridge: fr ? { x: fr.x, z: fr.z, fx: fr.fx, fz: fr.fz, get open() { return fr.open; }, get angle() { return fr.a; }, toggle: () => fr.toggle() } : null,
     tesla: tes ? { x: tes.top.x, z: tes.top.z, r: tes.r, get state() { return tes.state; }, get zaps() { return tes.zaps; } } : null,
     bunsen: bun ? { x: bun.base.x, z: bun.base.z, get state() { return bun.state; }, light: () => bun.light() } : null,
