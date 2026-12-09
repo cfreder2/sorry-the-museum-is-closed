@@ -69,7 +69,7 @@ export function wallSpots(plan, museum, r, { step = 0.6, clear = 0.7, depth = 0.
     const works = (museum.arts || []).filter(a => a.room === r.id && Math.abs((horiz ? a.z : a.x) - at) < 0.3);
     for (let u = lo + 0.5; u <= hi - 0.5; u += step) {
       if (doors.some(([a, b]) => u > a - clear && u < b + clear)) continue;
-      if (works.some(a => Math.abs((horiz ? a.x : a.z) - u) < a.w / 2 + 0.3 && a.y - a.h / 2 - (a.frame || 0) < r.y + height + 0.15)) continue;
+      if (works.some(a => Math.abs((horiz ? a.x : a.z) - u) < a.w / 2 + 0.3 && a.y - a.h / 2 - (a.reach || a.frame || 0) < r.y + height + 0.15)) continue;
       const x = horiz ? u : at, z = horiz ? at : u;
       const bx0 = horiz ? u - width : Math.min(at, at + nx * depth), bx1 = horiz ? u + width : Math.max(at, at + nx * depth);
       const bz0 = horiz ? Math.min(at, at + nz * depth) : u - width, bz1 = horiz ? Math.max(at, at + nz * depth) : u + width;

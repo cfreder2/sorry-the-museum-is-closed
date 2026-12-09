@@ -160,7 +160,7 @@ lifeFor(27992, {
     // Every point on the way is below the canvas or outside its sides, and nearer the room than the frame, so
     // seen from the eye height of a look (above them all) nothing ever crosses the picture; from anywhere else the guard
     // sees to it.
-    const cb = art.y - art.h / 2, fw = Math.max(0.05, art.frame || 0.1), rail = cb - fw;      // the foot of the canvas; the bottom of the frame's rail
+    const cb = art.y - art.h / 2, fw = Math.max(0.05, art.reach || art.frame || 0.1), rail = cb - fw;      // the foot of the canvas; the bottom of the frame's rail
     this.src = new Float32Array(N * 3); this.via = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) {
       let u, y, out = 0.09 + rnd() * 0.04, vy;
@@ -412,7 +412,7 @@ lifeFor(27992, {
   // under the frame's bottom rail. Below the picture, never on it.
   perch(k) {
     const a = this.art, S = k.G.secret, R = S && S.clue && S.clue.work.id === a.work.id && S.clue.rect ? S.clue.rect : [0.685, 0.755, 0.805, 0.9], u = (R[0] + R[2]) / 2 - 0.5;
-    return { x: a.x + this.tx * u * a.w + a.nx * 0.14, y: a.y - a.h / 2 - Math.max(0.05, a.frame || 0.1) - 0.06 - TALL, z: a.z + this.tz * u * a.w + a.nz * 0.14 };
+    return { x: a.x + this.tx * u * a.w + a.nx * 0.14, y: a.y - a.h / 2 - Math.max(0.05, a.reach || a.frame || 0.1) - 0.06 - TALL, z: a.z + this.tz * u * a.w + a.nz * 0.14 };
   },
   // Back to its picture: off the bench (or out from under it), across the floor to under where the painted one sits; then the jump.
   toArt(k, seat) {
@@ -654,7 +654,7 @@ lifeFor(27992, {
     }
     m.position.set(x, y, z); m.rotation.set(lean, yaw, roll); m.scale.setScalar(sc);
     // The lead: from its collar back to the foot of the frame.
-    const rail = a.y - a.h / 2 - Math.max(0.05, a.frame || 0.1), A = this.v3 || (this.v3 = new THREE.Vector3()), B = this.v3b || (this.v3b = new THREE.Vector3());
+    const rail = a.y - a.h / 2 - Math.max(0.05, a.reach || a.frame || 0.1), A = this.v3 || (this.v3 = new THREE.Vector3()), B = this.v3b || (this.v3b = new THREE.Vector3());
     A.set(x - Math.sin(yaw) * 0.01 * sc / MK, y + 0.12 * sc, z - Math.cos(yaw) * 0.01 * sc / MK); B.set(F.x - a.nx * 0.08, rail - 0.012, F.z - a.nz * 0.08);
     const L = this.lead, len = A.distanceTo(B); L.visible = sc > 0.3 && len > 0.02; L.position.copy(A); L.lookAt(B); L.scale.set(1, 1, len);
     m.visible = !this.over(k);

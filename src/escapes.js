@@ -251,7 +251,7 @@ const F = {
       if (g && h && (n > 1 || lineClear(g, E.x, E.z, h.x, h.z, 0.3))) { for (let i = 1; i < n; i++) pts.push(new THREE.Vector3(out[i * 2], E.y + 0.014, out[i * 2 + 1])); pts.push(new THREE.Vector3(h.x, E.y + 0.014, h.z)); far = false; }
     }
     if (far) pts.push(new THREE.Vector3(E.x + Math.sin(E.yaw) * 3.2, E.y + 0.014, E.z + Math.cos(E.yaw) * 3.2));      // (no way over this floor: the strokes run out and are gone)
-    else { pts.push(foot); pts.push(new THREE.Vector3(foot.x, a.y - a.h / 2 - (a.frame || 0.08) - 0.05, foot.z)); }
+    else { pts.push(foot); pts.push(new THREE.Vector3(foot.x, a.y - a.h / 2 - (a.reach || a.frame || 0.08) - 0.05, foot.z)); }
     const len = [0]; for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + pts[i].distanceTo(pts[i - 1]));
     const total = len[len.length - 1], R = E.rand, pal = E.pal, hexes = E.spec.colors || [], hues = E.hues && E.hues.length ? E.hues : null;
     // What it comes apart into: its painter's own strokes (spec.mark: whose hand, and no bigger than the strokes on its

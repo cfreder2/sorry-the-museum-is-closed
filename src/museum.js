@@ -22,6 +22,7 @@ import { buildSetPieces } from './setpieces.js';
 import { keepTrue, roomShade, relief, ShadeSet, shadeMaterial } from './finish.js';
 import { LOWMEM } from './budget.js';
 import { cardGeometry, cardMaterial, makeAtlas, WallLabels } from './labels.js';      // the wall labels, printed      // (a phone: the works from the stores at the smaller size, _stream)
+import { FrameGeo, buildFrame as buildFrameGeo, frameFor, frameSize, frameMaterial, frameReach, setReach } from './frames.js';      // the frames' mouldings, and which each work hangs in
 const HOOP_SLACK = 0.3;      // how far outside a hoop's ring the toy's middle may pass and still be through it (the owner, 2026-12-05: kids were missing them)
 const AUDIT = typeof location !== 'undefined' && /[?&]audit\b/.test(location.search);      // a test switch: keep geometry readable so openings can be checked by ray (tools/audit_openings.md)
 
@@ -60,109 +61,30 @@ const FAC = {};
 
 // ------------------------------------------------------------------ frames --
 //
-// A frame is built as rings of moulding, each a different width, depth and
-// tone, so it has a profile that catches the lamp. Which one a picture gets
-// depends on when and where it was painted, as it would in a museum.
-
-const TONE = {
-  gold: [0.8, 0.6, 0.24], pale: [0.9, 0.76, 0.42], deep: [0.56, 0.4, 0.14], cove: [0.34, 0.24, 0.085],
-  ebony: [0.045, 0.04, 0.038], ebony2: [0.1, 0.09, 0.08], walnut: [0.24, 0.13, 0.07], oak: [0.42, 0.28, 0.15],
-  white: [0.86, 0.84, 0.78], linen: [0.72, 0.68, 0.58], red: [0.36, 0.09, 0.06], brass: [0.6, 0.47, 0.2],
-};
-
-function frameStyle(work, mini) {
-  if (mini) return 'box';
-  const year = +(/(\d{4})/.exec(work.d || '') || [])[1] || 1800, h = work.id % 7;
-  if (/pointill/i.test(work.s || '') || /Seurat|Signac/.test(work.a || '')) return 'white';      // as Seurat wanted them
-  if (year < 1520) return h % 2 ? 'tabernacle' : 'gothic';
-  if (year < 1700) return year >= 1600 && h < 3 ? 'ebony' : h === 6 ? 'walnut' : 'baroque';
-  if (year < 1840) return h < 4 ? 'neoclassical' : 'baroque';
-  if (year < 1905) return h === 0 ? 'walnut' : h < 4 ? 'salon' : h === 6 ? 'oak' : 'neoclassical';
-  return h < 3 ? 'modern' : 'oak';
-}
-// How far out from the canvas a picture's moulding reaches (buildFrame's W, by style): for what grows on it (src/framecrystals.js).
-const REACH = { baroque: 1, salon: 1, neoclassical: 0.8, ebony: 0.78, walnut: 0.8, white: 0.92, oak: 0.62, gothic: 0.9, tabernacle: 0.82 };
-export function frameReach(work, f) { const s = frameStyle(work, false); return s === 'modern' ? Math.max(0.022, f * 0.34) : f * (REACH[s] || 1); }
-
-// The frames of a room: one material, each ring of moulding carrying its own colour and glowing in it. The gilt rings are
-// carved (the owner, 2026-12-08, of the photographs' frames: "can these be some type of texture map?"): a scroll of leaves
-// and a run of beads cut into the gold, darker in the hollows and catching the light on the raised parts; worked out in
-// the wall's own plane from where the surface is, so it runs the same way up the stiles as along the rails, and costs no
-// texture. Ebony, walnut, oak, white and the modern strips are left plain.
-const FRAME_CARVE = /* glsl */`
-  #ifdef USE_COLOR
-  {
-    float gilt = smoothstep(0.16, 0.3, vColor.r - vColor.b) * step(0.28, vColor.r);
-    vec3 fn = normalize(vFrN); vec3 tg = abs(fn.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : normalize(vec3(fn.z, 0.0, -fn.x));
-    float u = dot(vFrW, tg), v = vFrW.y + (abs(fn.y) > 0.9 ? dot(vFrW, vec3(fn.z, 0.0, fn.x)) : 0.0);
-    float leaf = sin(u * 118.0 + 2.8 * sin(v * 59.0 + u * 21.0)) * sin(v * 118.0 + 2.8 * sin(u * 59.0 - v * 17.0));
-    float bead = smoothstep(0.35, 0.9, sin(u * 230.0) * sin(v * 230.0));
-    float carve = clamp(0.5 + 0.42 * leaf + 0.25 * bead, 0.0, 1.0);
-    frCarve = mix(1.0, 0.5 + 0.75 * pow(carve, 1.4), gilt);
-    diffuseColor.rgb *= frCarve;
-  }
-  #endif`;
-function frameMaterial() {
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.3, emissive: new THREE.Color(0.62, 0.56, 0.46), emissiveIntensity: 0.03 });
-  mat.onBeforeCompile = sh => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFrW; varying vec3 vFrN;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvFrW = (modelMatrix * vec4(transformed, 1.0)).xyz; vFrN = mat3(modelMatrix) * objectNormal;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFrW; varying vec3 vFrN;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat frCarve = 1.0;' + FRAME_CARVE)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n  totalEmissiveRadiance *= vColor.rgb * frCarve;\n#endif');
-  };
-  mat.customProgramCacheKey = () => 'frame-carved';
-  return mat;
-}
-
-function buildFrame(g, p, style) {
-  const hw = p.w / 2, hh = p.h / 2, f = p.frame;
-  const at = { x: p.x - p.nx * 0.04, y: p.y, z: p.z - p.nz * 0.04 };
-  const box = (u0, u1, y0, y1, d, tone) => { g.col = TONE[tone]; g.wallBox(at, p.nx, p.nz, u0, u1, y0, y1, 0, d); };
-  // A ring of moulding from `a` to `b` out from the picture's edge, standing `d` off the wall.
-  const ring = (a, b, d, tone) => {
-    box(-hw - b, hw + b, hh + a, hh + b, d, tone); box(-hw - b, hw + b, -hh - b, -hh - a, d, tone);
-    box(-hw - b, -hw - a, -hh - a, hh + a, d, tone); box(hw + a, hw + b, -hh - a, hh + a, d, tone);
-  };
-  // Carved lumps at the corners and the middle of each rail.
-  const ornaments = (r, size, d, tone, centres) => {
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) box(sx * (hw + r) - size, sx * (hw + r) + size, sy * (hh + r) - size, sy * (hh + r) + size, d, tone);
-    if (!centres) return;
-    for (const sy of [-1, 1]) box(-size * 1.5, size * 1.5, sy * (hh + r) - size * 0.8, sy * (hh + r) + size * 0.8, d, tone);
-    for (const sx of [-1, 1]) box(sx * (hw + r) - size * 0.8, sx * (hw + r) + size * 0.8, -size * 1.5, size * 1.5, d, tone);
-  };
-  let W = f;
-  switch (style) {
-    case 'baroque':
-      ring(0, 0.12 * W, 0.034, 'pale'); ring(0.12 * W, 0.42 * W, 0.02, 'cove'); ring(0.42 * W, 0.86 * W, 0.066, 'gold'); ring(0.86 * W, W, 0.046, 'deep');
-      ornaments(0.64 * W, 0.3 * W, 0.082, 'pale', true); break;
-    case 'salon':
-      ring(0, 0.1 * W, 0.03, 'pale'); ring(0.1 * W, 0.36 * W, 0.018, 'cove'); ring(0.36 * W, 0.9 * W, 0.058, 'gold'); ring(0.9 * W, W, 0.04, 'deep');
-      ornaments(0.66 * W, 0.24 * W, 0.07, 'pale', p.w > 0.9); break;
-    case 'neoclassical':
-      W *= 0.8; ring(0, 0.15 * W, 0.03, 'pale'); ring(0.15 * W, 0.68 * W, 0.042, 'gold'); ring(0.68 * W, 0.74 * W, 0.064, 'pale'); ring(0.74 * W, W, 0.056, 'deep'); break;
-    case 'ebony':
-      W *= 0.78; ring(0, 0.1 * W, 0.03, 'pale'); ring(0.1 * W, 0.4 * W, 0.044, 'ebony'); ring(0.4 * W, 0.47 * W, 0.054, 'ebony2'); ring(0.47 * W, 0.82 * W, 0.046, 'ebony'); ring(0.82 * W, W, 0.062, 'ebony2'); break;
-    case 'walnut':
-      W *= 0.8; ring(0, 0.14 * W, 0.03, 'pale'); ring(0.14 * W, 0.56 * W, 0.048, 'walnut'); ring(0.56 * W, 0.63 * W, 0.058, 'oak'); ring(0.63 * W, W, 0.05, 'walnut'); break;
-    case 'white':
-      W *= 0.92; ring(0, 0.08 * W, 0.056, 'linen'); ring(0.08 * W, W, 0.05, 'white'); break;
-    case 'modern':
-      W = Math.max(0.022, W * 0.34); ring(0, W, 0.05, p.work.id % 2 ? 'ebony' : 'pale'); break;
-    case 'oak':
-      W *= 0.62; ring(0, 0.2 * W, 0.03, 'linen'); ring(0.2 * W, W, 0.046, 'oak'); break;
-    case 'gothic':
-      W *= 0.9; ring(0, 0.16 * W, 0.026, 'red'); ring(0.16 * W, 0.9 * W, 0.052, 'gold'); ring(0.9 * W, W, 0.064, 'deep'); break;
-    case 'tabernacle': {
-      // An altarpiece's little building: pilasters, a ledge underneath, a cornice on top.
-      W *= 0.82; ring(0, 0.16 * W, 0.026, 'red'); ring(0.16 * W, W, 0.05, 'gold');
-      box(-hw - 1.3 * W, hw + 1.3 * W, -hh - 1.5 * W, -hh - W, 0.085, 'deep'); box(-hw - 1.15 * W, hw + 1.15 * W, -hh - 1.75 * W, -hh - 1.5 * W, 0.06, 'gold');
-      box(-hw - 1.2 * W, hw + 1.2 * W, hh + W, hh + 1.35 * W, 0.075, 'gold'); box(-hw - 1.4 * W, hw + 1.4 * W, hh + 1.35 * W, hh + 1.55 * W, 0.1, 'pale'); break;
+// The frames are src/frames.js's: real mouldings swept round each picture, the one each work hangs in chosen by looking
+// at it (data/frames.json). Here only how far each may reach: the hang (plan.js) spaced the pictures for `frame` each
+// side; a frame may reach a little past that (a small picture's frame is a good fifth of its width) where its
+// neighbours on the wall, the label between them, the floor and the light switches (src/lights.js keeps 1.45 x frame +
+// 8 cm clear of the canvas) leave room.
+export { frameReach };
+const FRAME_SPARE = 0.06;          // the most a frame reaches past the hang's `frame`
+function frameRooms(placements) {
+  const room = new Map(), pics = placements.filter(p => p.kind === 'painting');
+  const walls = new Map(), keyOf = p => `${p.room}|${p.nx}|${p.nz}|${(p.nz !== 0 ? p.z : p.x).toFixed(1)}`;
+  for (const p of pics) { const k = keyOf(p); if (!walls.has(k)) walls.set(k, []); walls.get(k).push(p); }
+  for (const p of pics) {
+    const f = p.frame, u = q => (q.nz !== 0 ? q.x : q.z);
+    let extra = Math.min(FRAME_SPARE, 0.45 * f + 0.03, Math.max(0, p.y - p.h / 2 - f - (p.fy || 0) - 0.55));
+    for (const q of walls.get(keyOf(p))) {
+      if (q === p) continue;
+      const gu = Math.abs(u(p) - u(q)) - (p.w + q.w) / 2 - f - q.frame, gv = Math.abs(p.y - q.y) - (p.h + q.h) / 2 - f - q.frame;
+      if (gu < 0 && gv < 0) continue;
+      const gap = gu >= 0 && gv >= 0 ? Math.max(gu, gv) : gu >= 0 ? gu : gv, need = gu >= 0 && gv < 0 ? 0.4 : 0.3;
+      extra = Math.min(extra, Math.max(0, (gap - need) / 2));
     }
-    default:        // the miniature rooms: a dark box with a brass edge
-      ring(0, 0.25 * f, 0.075, 'brass'); ring(0.25 * f, f, 0.07, 'ebony');
+    room.set(p, f + extra);
   }
-  g.col = null;
+  return room;
 }
 
 // ------------------------------------------------------------- cut-outs ---
@@ -1343,7 +1265,8 @@ export class Museum {
     const unit = new THREE.PlaneGeometry(1, 1);
     const lqLoader = new THREE.TextureLoader();
     const blank = this.blank = TX.flat(40, 36, 32);
-    const frames = {};     // room -> Geo
+    const frames = {};     // room -> FrameGeo
+    const rooms = frameRooms(placements);     // how far each painting's frame may reach
     const arms = new Geo(), plinths = new Geo(), glass = new Geo(), brass = new Geo();
     this.objects = [];
     const paintings = placements.filter(p => p.kind === 'painting').length;
@@ -1399,17 +1322,21 @@ export class Museum {
         if (art.tier === 0) { mat.map = mat.emissiveMap = t; art.tex = t; mat.needsUpdate = true; } else t.dispose();
       });
 
-      // The frame: see buildFrame.
+      // The frame (src/frames.js): how wide, and how far it reaches; built into its room's mesh.
       const f = p.frame, hw = p.w / 2, hh = p.h / 2;
-      if (!obj && p.panel) art.panelFrame = new Geo(), buildFrame(art.panelFrame, p, frameStyle(p.work, mini));      // (the picture on the piece of wall that turns: its frame is its own, to turn with it; and its shadow is the piece's, src/secret.js)
-      else if (!obj) {
-        buildFrame(frames[p.room] || (frames[p.room] = new Geo()), p, frameStyle(p.work, mini));
+      if (!obj) {
+        const spec = frameFor(p.work, mini), size = frameSize(spec, p.w, p.h, mini ? f : rooms.get(p) || f);
+        art.reach = size.reach; setReach(p.work, size.reach);
+        const fg = p.panel ? (art.panelFrame = new FrameGeo()) : frames[p.room] || (frames[p.room] = new FrameGeo());      // (the picture on the piece of wall that turns: its frame is its own, to turn with it; and its shadow is the piece's, src/secret.js)
+        buildFrameGeo(fg, p, spec, size.W, mini ? undefined : p.y + hh + f + 0.17);
+      }
+      if (!obj && !p.panel) {
         // The frame's soft shadow on the wall round it, a little lower than the frame (the lamp is above): never on the canvas,
         // which stands in front of it (src/finish.js).
-        const ff = f * (mini ? 1 : 0.9), m = mini ? 0.12 : Math.min(0.3, 0.12 + 0.06 * Math.max(p.w, p.h));
+        const ff = mini ? f : art.reach * 0.92, m = mini ? 0.12 : Math.min(0.3, 0.12 + 0.06 * Math.max(p.w, p.h));
         this.shade.soft([p.x - p.nx * 0.028, p.y, p.z - p.nz * 0.028], [Math.cos(p.rot), 0, -Math.sin(p.rot)], [0, 1, 0], -hw - ff + 0.02, hw + ff - 0.02, -hh - ff - 0.04, hh + ff - 0.08, m * 1.15, m * 1.15, m * 1.5, m * 0.55, 0.9, false);
       }
-      else {
+      if (obj) {
         // A plinth, and a glass case over whatever stands on it.
         const a = p.half, top = fy + p.plinth + p.h + 0.18;
         plinths.box(p.x - a, p.x + a, fy, fy + p.plinth, p.z - a, p.z + a);
@@ -1466,7 +1393,7 @@ export class Museum {
       else {
         // As the photographs have it: a few centimetres right of the frame's outer edge, its middle a little over the
         // frame's foot (and never far from a reader's eye: 1.0-1.5 m up)
-        const rch = frameReach(p.work, f), cu = hw + rch + 0.06 + cw / 2, cy = Math.min(fy + 1.5, Math.max(fy + 1.0, p.y - hh - rch + 0.22));
+        const rch = art.reach, cu = hw + rch + 0.06 + cw / 2, cy = Math.min(fy + 1.5, Math.max(fy + 1.0, p.y - hh - rch + 0.22));
         V.set(p.x + tx * cu - p.nx * 0.03, cy, p.z + tz * cu - p.nz * 0.03);
       }
       S.set(cw, ch, 1);
@@ -1486,7 +1413,7 @@ export class Museum {
     if (!tracks.empty) this.group.add(tracks.mesh(new THREE.MeshStandardMaterial({ color: 0x2a2826, roughness: 0.5, metalness: 0.5, emissive: 0x1a1816, emissiveIntensity: 1 })));
 
     for (const [room, geo] of Object.entries(frames)) {
-      // One material per room; each ring of moulding carries its own colour, and glows in it.
+      // One material per room (its glow follows the room's wake); each vertex says what it is made of (src/frames.js).
       const mat = frameMaterial();
       if (!geo.empty) this.group.add(geo.mesh(mat));
       this.rooms[room].frameMats = [mat];
@@ -1538,7 +1465,7 @@ export class Museum {
     for (const a of pics) { const k = wallOf(a); if (!walls.has(k)) walls.set(k, []); walls.get(k).push(a); }
     const CW = 0.08 + 0.02, CH = 0.055 + 0.02;                                   // half a card, and a little air
     for (const list of walls.values()) {
-      const rect = a => { const tx = Math.cos(a.rot), tz = -Math.sin(a.rot), f = a.frame || 0; return { u: a.x * tx + a.z * tz, y: a.y, hu: a.w / 2 + f, hy: a.h / 2 + f, d: a.x * a.nx + a.z * a.nz }; };
+      const rect = a => { const tx = Math.cos(a.rot), tz = -Math.sin(a.rot), f = a.reach || a.frame || 0; return { u: a.x * tx + a.z * tz, y: a.y, hu: a.w / 2 + f, hy: a.h / 2 + f, d: a.x * a.nx + a.z * a.nz }; };
       const works = list.map(rect), cards = [];
       // the wall's ends, from the room's box (along the wall, with a hand's width spare)
       const a0 = list[0], R = this.plan && this.plan.byId[a0.room], tx0 = Math.cos(a0.rot), tz0 = -Math.sin(a0.rot);

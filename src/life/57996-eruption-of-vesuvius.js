@@ -230,7 +230,7 @@ lifeFor(57996, {
     for (const a of (mu && mu.arts) || []) {
       if (a.room !== L.art.room || a.nx == null || Math.abs(a.nx - L.nx) + Math.abs(a.nz - L.nz) > 0.01) continue;
       const [au, , ao] = rel(a.x, a.y, a.z); if (Math.abs(ao) > 0.3 || Math.abs(au) > 3.2) continue;
-      let lu = au, lh = a.y - a.h / 2 - (a.frame || 0.1) - 0.2 - L.y, hw = 0.08, hh = 0.055;
+      let lu = au, lh = a.y - a.h / 2 - (a.reach || a.frame || 0.1) - 0.2 - L.y, hw = 0.08, hh = 0.055;
       if (cards && a.i != null) { cards.getMatrixAt(a.i, M); M.decompose(P, Q, S); if (S.x > 0.01) { const r = rel(P.x, P.y, P.z); lu = r[0]; lh = r[1]; hw = S.x / 2; hh = S.y / 2; } }
       // the numeral under it (0.1 m, 2.2 cm below), or over it if the label is low on the wall: one rect holds both
       const nb = lh - hh - 0.022 - 0.1, nt = lh + hh + 0.022 + 0.1, low = nb < 0.3;
