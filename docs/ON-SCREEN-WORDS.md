@@ -199,8 +199,8 @@ the Light Run's `gateAt`).
 | **trophy / secret / file card** (`#trophyToast`, trophies.js `toast()`) | top left | ~4 s each, queued | Covers the loop pill (the twenty). |
 | **stunt line** (`#stunt`) | 60% down | 2.6 s | The trick being done in the air. |
 | **voyage**: `_cap`, `_call`, `_hint`, `_stage` (voyage.js:351–357) | caption 24% down; call big; key line at the foot; stage top left | 3.5–6 s; key line and stage stay | Space and the Moon. The key line stays up until cleared. |
-| **tone panel**: `_say` (finalelaunch.js:1050) | over the console, foot of screen | while playing | Its own state line ("PHRASE 1 OF 3 · LISTEN", "YOUR TURN · 3 NOTES"). On a phone it covers the console. |
-| **in-world screens**: `_screen` (finalelaunch.js:1091) | the control room's monitors | while set | "CRAFT: LISTENING", "PICTURES 20 / 20". In the world: fine, unless a toast repeats them. |
+| **tone panel** (gone, 2026-12-09) | was over the console, foot of screen | was while playing | Taken out: the game is played on the console in the world, nothing over the picture (the owner, 2026-12-09: "I thought we wanted to remove this ux overlay, and do this all in game?"). Its LEAVE button and the keys' captions 1 to 5 went with it. The phrases are dots on the cargo display, no words; on glass the pause button stays (it steps away from the pads). |
+| **in-world screens**: `_screen`, `_board` (finalelaunch.js) | the control room's monitors | while set | "CRAFT: LISTENING", "PICTURES 20 / 20". In the world: fine, unless a toast repeats them. While the call is played the cargo display shows the phrases as dots (no words) in place of PICTURES n / 20. |
 | **minigame panels** (Simon, heist brief and HUD, ice fishing, Light Run HUD, the restoration, repair, poker, arcade, shop, vending) | their own | while open | The player opened them: rules there are acceptable, but short. |
 | **Green Cheese file** (story.js, pause screen) | pause menu | on request | Each page's `line`, and a dim `hint` for the first page not yet found: a direction, but one the player asks for. |
 
@@ -1026,7 +1026,7 @@ SMASHED OPEN. "The service way is open." is "The door is open." (nobody says "se
 | W696 | CRAFT: AWAKE / USE TO CALL IT | finalelaunch.js:207 | in-world screen (control room) | DIRECTION · KEY | _hook: fin.save.state === 'played' |  | In-world screen. The console pads glow; the mouse sits by the first pad (it does now). (world does it: part) | cut | in flux |
 | W697 | Down to the hangar floor, into the beam. | finalelaunch.js:250 | toast, 5 s | DIRECTION · WAY | use: this.run === 'cue' |  | The beam is the brightest thing in the hangar; the guide mouse runs down the stairs to it. (world does it: part) | replace with guide | cut (copy review 12-07, C): the line is gone |
 | W698 | Wake them with the green lamp: hold E at a painting. | finalelaunch.js:276 | toast, 5 s | DIRECTION · KEY | _room: !this.toldLiving |  | The green motes on sleeping works, and the hold-ring on the frame. (world does it: part) | cut | cut (copy review 12-07, C): the line is gone |
-| W699 | Your turn · {P.n} notes | finalelaunch.js:283 | tones panel line | DIRECTION · RULES | _call |  | Rhythm game: the notes coming down the lanes ARE "your turn". (world does it: no) | cut | in flux |
+| W699 | Your turn · {P.n} notes | finalelaunch.js:283 | tones panel line | DIRECTION · RULES | _call |  | Rhythm game: the notes coming down the lanes ARE "your turn". (world does it: no) | cut | gone (2026-12-09: no tone panel; the game is in the world) |
 | W700 | YOUR TURN / {P.n} NOTES | finalelaunch.js:283 | in-world screen (control room) | DIRECTION · RULES | _call |  | Rhythm game: the notes coming down the lanes ARE "your turn". (world does it: no) | cut | in flux |
 | W701 | YOUR TURN | finalelaunch.js:454 | callout (big, mid-screen), 2.2 s | DIRECTION · WAY | _cue | W722 | The beam brightening for you; the mouse waves. (world does it: part) | cut | in flux |
 | W702 | It wants you too. | finalelaunch.js:612 | toast, 7 s | DIRECTION · WAY | _cue |  | As 213. (world does it: part) | replace with guide | done (copy review 12-07, C): was “It wants you too. Down to the hangar floor, into the beam.” |
@@ -1041,13 +1041,13 @@ SMASHED OPEN. "The service way is open." is "The door is open." (nobody says "se
 | W706 | Five pads, dark. Nothing answers. | finalelaunch.js:225 | toast, 5 s | FEEDBACK | use: !this.consoleApi |  |  | keep as feedback | open |
 | W707 | AWAKE ONLY | finalelaunch.js:272 | in-world screen (control room) | FEEDBACK | _room |  |  | keep as feedback | done (copy review 12-07, A): was “PICTURES {n} / {c.want} / LIVING WORKS ONLY” |
 | W708 | The craft wants {WORDS[more] \|\| more} more pictures. | finalelaunch.js:275 | toast, 5 s | FEEDBACK · WAY | _room |  | The console’s PICTURES n / 20 already says it. | cut | done (copy review 12-07, A): was “The craft wants {WORDS[more] \|\| more} more living works.” |
-| W709 | [Again, from where you were. \| Listen.] | finalelaunch.js:251 | tones panel line | FEEDBACK | openTones |  |  | keep as feedback | open |
+| W709 | [Again, from where you were. \| Listen.] | finalelaunch.js:251 | tones panel line | FEEDBACK | openTones |  |  | keep as feedback | gone (2026-12-09: no tone panel; the game is in the world) |
 | W710 | CRAFT: LISTENING / PHRASE {this.phrase}1 OF 3 | finalelaunch.js:252 | in-world screen (control room) | FEEDBACK | openTones |  |  | keep as feedback | open |
-| W711 | Phrase {this.phrase}1 of 3 · listen | finalelaunch.js:277 | tones panel line | FEEDBACK | _call |  |  | keep as feedback | open |
+| W711 | Phrase {this.phrase}1 of 3 · listen | finalelaunch.js:277 | tones panel line | FEEDBACK | _call |  |  | keep as feedback | gone (2026-12-09: no tone panel; the game is in the world) |
 | W712 | CRAFT: CALLING / PHRASE {this.phrase}1 OF 3 | finalelaunch.js:278 | in-world screen (control room) | FEEDBACK | _call |  |  | keep as feedback | open |
-| W713 | Not quite. Again. | finalelaunch.js:293 | tones panel line | FEEDBACK | press: i !== want |  |  | keep as feedback | open |
+| W713 | Not quite. Again. | finalelaunch.js:293 | tones panel line | FEEDBACK | press: i !== want |  |  | keep as feedback | gone (2026-12-09: no tone panel; the game is in the world) |
 | W714 | NOT QUITE / AGAIN | finalelaunch.js:294 | in-world screen (control room) | FEEDBACK | press: i !== want |  |  | keep as feedback | open |
-| W715 | [It knows you. \| Yes.] | finalelaunch.js:309 | tones panel line | FEEDBACK | _answer |  |  | keep as feedback | open |
+| W715 | [It knows you. \| Yes.] | finalelaunch.js:309 | tones panel line | FEEDBACK | _answer |  |  | keep as feedback | gone (2026-12-09: no tone panel; the game is in the world) |
 | W716 | [CRAFT: AWAKE / HELLO \| ANSWERED / PHRASE {this.phrase}2 OF 3] | finalelaunch.js:310 | in-world screen (control room) | FEEDBACK | _answer |  |  | keep as feedback | open |
 | W717 | CRAFT: AWAKE / LOADING | finalelaunch.js:410 | in-world screen (control room) | FEEDBACK | startBeam |  |  | keep as feedback | open |
 | W718 | It wakes. | finalelaunch.js:417 | toast, 5 s | FEEDBACK | startBeam |  |  | keep as feedback | open |
@@ -1057,8 +1057,9 @@ SMASHED OPEN. "The service way is open." is "The door is open." (nobody says "se
 | W722 | [Five pads. You know this tune: the mice, the snow. \| Five pads. The craft has something to say.] | finalelaunch.js:255 | toast once a game, 5 s | STORY | openTones | W701 |  | shorten | in flux |
 | W723 | Books from the reading room. | finalelaunch.js:440 | toast, 5 s | STORY | _cargoIn: books.length |  |  | keep as story | open |
 | W724 | [And the lost thing you handed in. \| And the lost property you handed in.] | finalelaunch.js:441 | toast, 5 s | STORY | _cargoIn: items.length |  |  | keep as story | open |
-| W725 | null | finalelaunch.js:479 | tones panel line | STORY | _take |  |  | keep as story | open |
+| W725 | null | finalelaunch.js:479 | tones panel line | STORY | _take |  |  | keep as story | gone (2026-12-09: no tone panel; the game is in the world) |
 | W726 | SKIP&lt;kbd data-key="Space" data-pad="X">[X \| Space]&lt;/kbd> | finalelaunch.js:902 | panel / HUD text | CONTROL · CTRL | _ui |  | SKIP button with its key: keep. | keep | in flux |
+| W1063 | LEAVE · 1 2 3 4 5 (the keys' captions) | finalelaunch.js (_ui, the tone panel) | tone panel button and key caps | CONTROL | openTones |  | The pads in the world; Esc, a pad's B, or the pause button steps away | cut | gone (2026-12-09: no tone panel; the game is in the world) |
 
 </details>
 

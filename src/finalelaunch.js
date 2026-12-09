@@ -4,14 +4,22 @@
 //   * The five notes, as a little rhythm game (the owner, 2026-12-05: "start slower, 'bum bum' ... like Guitar Hero").
 //     The craft's call is seven of its five notes (src/motif.js), new every game (callPhrases), learnt a phrase at a
 //     time: the first two, slow, then three, four, five, six, then the whole call ending on the held violet, a little
-//     quicker each time (PHRASES). The notes fall down five lanes onto the deck's five keys (and as beads of light down the
-//     columns over the console's pads), a soft beat under them; play each as it lands (keys 1 to 5, the keys on the
-//     screen, the console's pads with a pad's A). The timing is generous. A note let go by or a slip: a soft sour tone,
-//     and the mouse runs to lead the rest of the phrase; then the phrase comes again, a little slower. A phrase right and
+//     quicker each time (PHRASES). It is played in the world, on the console itself, with nothing over the picture (the
+//     owner, 2026-12-09, of the panel that used to cover the foot of the screen: "I thought we wanted to remove this ux
+//     overlay, and do this all in game?"; and before, "let me use the arrow keys to move and press space when the ball
+//     hits"). The camera eases round to face the five pads (framed to the screen's shape: _consoleCam). Each note is a ball
+//     of light that falls down the column over its pad, a soft beat under them, into the ring round the pad: the ring
+//     brightens as the ball comes in and is brightest while it can be played, and a ball played bursts in a ring of its
+//     colour, the pad flashes and the note sounds. A white ring is the selector: the left and right arrows (or A and D)
+//     move it along the five, and Space (or Enter) plays the pad it is on; the keys 1 to 5 play a pad straight off. A pad:
+//     the D-pad or a stick moves it, A (or X) plays. On glass: tap the pad, or anywhere in its column (_lane). Esc, a pad's
+//     B, or pausing (P, Menu, the pause button) steps away. The phrases are on the cargo display over the pads (_board):
+//     a bar of dots for each, lit as they are played. The timing is generous. A note let go by or a slip: a soft sour
+//     tone, and the mouse runs to lead the rest of the phrase; then the phrase comes again, a little slower. A phrase right and
 //     the craft plays it back: the hangar and the saucer's rim answer in the notes' colours, the rim fills phrase by
 //     phrase, and the archive's pictures light up on their easels, a few to a note. Nothing is said and nothing is lost.
 //     The mouse teaches by doing: out of its vent the first time, it stamps each note of the first phrase on its pad as it
-//     lands (and rides it down the lane on the deck); after that it bops to the beat at the end of the console.
+//     lands; after that it bops to the beat at the end of the console.
 //     Done, the finale's state is 'played' (saved): a reload picks up at the beam.
 //   * The beam. The ramp comes up and the saucer lifts off its cradle. A beam reaches out through the archive door
 //     and takes the lit pictures one by one up into the craft; then a few books from the reading room and whatever
@@ -27,8 +35,9 @@
 // Nothing here is built or run until the base is: then only while one of these is going on, and its few meshes are
 // built as each part begins. The music is the game's own (src/motif.js); the call is original.
 //
-// For tests: G.finale.launch = { open(), press(i), skip(), beam(), mode, run, phrase, phrases, done, slow, chart, auto (set: plays
-// every note perfectly), cargo, want (the pad of the next note to play), lt (the launch's clock), flat (her window shown) }.
+// For tests: G.finale.launch = { open(), close(), press(i), skip(), beam(), mode, run, phrase, phrases, done, slow, chart, auto (set:
+// plays every note perfectly), cargo, want (the pad of the next note to play), sel (the pad the selector is on; settable),
+// padAt(i) (where pad i is on the screen, in CSS pixels: to tap it), lt (the launch's clock), flat (her window shown) }.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -39,7 +48,7 @@ import { loadBooks, booksFor } from './books.js';
 import { readingList } from './taste.js';      // (the player's own reading list goes up first)
 import { startVoyage, voyageSaved, voyageFinished } from './voyage.js';
 import * as TX from './textures.js';
-import { glyphSVG, drawGlyph } from './glyphs.js';      // (the keys carry the visitors' numerals, one to five; the cargo display all twenty)
+import { drawGlyph } from './glyphs.js';      // (the cargo display: the twenty slots in the visitors' numerals)
 import { mice, buildMouse, poseTail } from './mice.js';
 import { buildSet, lightRoom } from './openingset.js';      // (her bedroom: the launch is seen for a moment from her window)
 import { EYE as FLAT_EYE } from './opening.js';
@@ -52,12 +61,12 @@ const ORDER = ['locked', 'found', 'played', 'launched', 'landed', 'opened'];
 const past = (s, t) => ORDER.indexOf(s) >= ORDER.indexOf(t);
 // The call, learnt a phrase at a time, as a little rhythm game (the owner, 2026-12-05: "start slower, 'bum bum', then
 // gradually increase ... like Guitar Hero, giving players plenty of time"). The call is five notes (seven before 2026-12-05), new every game; each
-// phrase is the first n of them, so it grows from two notes to the whole call, the last the held violet. Notes fall down
-// five lanes onto the keys (and down the five columns of light over the console's pads) and are played as they land.
+// phrase is the first n of them, so it grows from two notes to the whole call, the last the held violet. Notes fall as balls
+// of light down the five columns over the console's pads, into the rings round them, and are played as they land (_world).
 //   n     notes in the phrase (the first n of the call)
 //   beat  seconds between its notes (it quickens a little each phrase)
-//   win   how near the line a press still counts, either side, in seconds (generous; tighter as it goes)
-// A note takes fallOf(beat) seconds to fall from the top of its lane to the line. A phrase with a miss in it is played
+//   win   how near its landing a press still counts, either side, in seconds (generous; tighter as it goes)
+// A note takes fallOf(beat) seconds to fall from the top of its column (FALL_H) to its pad. A phrase with a miss in it is played
 // again, a little slower each time (SLOW, to SLOW_MAX), the mouse stamping every note of it; nothing is ever lost.
 // The owner, 2026-12-05: "I don't like how large the Guitar Hero game has become; it's now too hard to complete. I need the
 // kids to be able to finish it." So four short phrases (14 notes, was 27 in six), barely quickening, wide windows; a phrase
@@ -88,7 +97,7 @@ function callPhrases() {
 }
 const LIFT = 1.6;
 const CROSS = 9.4;      // seconds from the platform's top to over the lake (3 of them climbing out of the field: seen from her window)
-const PAD_U = i => (i - 2) * 0.72, REST_U = 2.15, PAD_D = 0.12, BESIDE_D = -0.25;      // (BESIDE_D: just behind a pad, towards the window, where the mouse waits by the one to press without hiding it)
+const PAD_U = i => (i - 2) * 0.72, REST_U = 2.15, PAD_D = 0.12, BESIDE_D = -0.25, STAMP_D = -0.1;      // (STAMP_D: leading a phrase it stamps on the back of the pad, so the ball and the ring it falls into stay in sight in front of it)      // (BESIDE_D: just behind a pad, towards the window, where the mouse waits by the one to press without hiding it)
 //      // (where along the console each pad is, and where the mouse sits and watches)                                                  // how far the craft hovers off its cradle while the beam works
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
@@ -97,58 +106,27 @@ const easeOut = t => { t = Math.max(0, Math.min(1, t)); return 1 - (1 - t) * (1 
 const COL = MOTIF.map(n => new THREE.Color(n.colour));
 const VEIL_K = 0.84;                      // how much of the archive's own light goes while the craft is called (_spots)
 const SPOT_K = 0.34;                      // how strong a picture's coloured spot hangs in the dark archive (_spot)
-const AMBER = new THREE.Color(2.6, 1.3, 0.15), WHITE = new THREE.Color(1, 1, 1), HAZE0 = new THREE.Color(0xcfe3ff);
+const AMBER = new THREE.Color(2.6, 1.3, 0.15), WHITE = new THREE.Color(1, 1, 1), HAZE0 = new THREE.Color(0xcfe3ff), BLACK = new THREE.Color(0, 0, 0);
+// The game in the world (_world): how high over its pad a note's ball appears (m), the ball's radius, the ring round a pad it falls into.
+const FALL_H = 1.45, BALL_R = 0.12, RING_R = 0.31;
 
 const CSS = `
 body.fcine #hud > :not(#toast):not(#trick) { display: none !important; }
-body.fflat #toast { visibility: hidden !important; }
-body.ftones #toast { visibility: hidden !important; }      /* the console's game: no words over it (the notes, the lights and the mouse say it) */      /* her window: no words over it (the owner wants it wordless) */
-#tones { position: fixed; left: 0; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 25; display: flex; flex-direction: column; align-items: center; pointer-events: none; padding: 0 10px; user-select: none; -webkit-user-select: none; }
-#tones[hidden], #fskip[hidden] { display: none; }
-#tones .tdeck { pointer-events: auto; position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px clamp(12px, 3vw, 22px) 14px; border-radius: 24px;
-  background: linear-gradient(180deg, rgba(14,22,30,.66), rgba(3,6,9,.88)); border: 1px solid rgba(150,215,255,.2);
-  box-shadow: 0 24px 70px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.07), 0 0 0 1px rgba(0,0,0,.4); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); }
-#tones .tdeck::before { content: ''; position: absolute; left: 18%; right: 18%; top: -1px; height: 1px; background: linear-gradient(90deg, transparent, rgba(160,230,255,.7), transparent); }
-#tones .thead { display: flex; align-items: center; gap: 12px; min-height: 18px; }
-#tones .tphr { display: flex; gap: 5px; }
-#tones .tphr i { width: 18px; height: 3px; border-radius: 2px; background: rgba(170,210,230,.22); transition: background .3s; }
-#tones .tphr i.now { background: rgba(225,245,255,.85); animation: tbreathe 1.6s ease-in-out infinite; }
-@keyframes tbreathe { 50% { opacity: .45; } }
-#tones .tphr i.done { background: #7dffa0; }
-#tones .thwy { display: block; width: min(520px, 86vw); height: clamp(130px, 27vh, 230px); margin-bottom: -6px; }
-#tones .tpads { display: flex; gap: clamp(7px, 2.2vw, 16px); }
-#tones .tpads button { position: relative; width: clamp(52px, 14.5vw, 82px); height: clamp(60px, 12vh, 96px); border-radius: 18px 18px 22px 22px; padding: 0; color: var(--c); font: 700 12px var(--mono, ui-monospace, monospace); touch-action: manipulation; cursor: pointer;
-  background: radial-gradient(130% 80% at 50% 115%, color-mix(in srgb, var(--c) 30%, transparent), rgba(6,10,14,.92) 72%), linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,0) 40%);
-  border: 1.5px solid color-mix(in srgb, var(--c) 55%, transparent);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -14px 26px color-mix(in srgb, var(--c) 16%, transparent), 0 6px 16px rgba(0,0,0,.5);
-  transition: transform .09s ease-out, box-shadow .14s, background .14s, border-color .14s, opacity .2s, filter .2s; }
-#tones .tpads button .gl { width: 58%; height: auto; display: block; margin: 0 auto; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 70%, transparent)); transition: color .12s; }
-#tones .tpads button::after { content: ''; position: absolute; left: 12%; right: 12%; top: 7px; height: 28%; border-radius: 12px 12px 30px 30px; background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0)); pointer-events: none; }
-#tones .tpads button .tring { position: absolute; inset: -2px; border-radius: inherit; border: 2px solid var(--c); opacity: 0; pointer-events: none; }
-#tones .tpads button.lit { color: #fff; transform: translateY(-4px) scale(1.04); border-color: #fff;
-  background: radial-gradient(120% 90% at 50% 90%, var(--c), color-mix(in srgb, var(--c) 40%, #05080b) 80%);
-  box-shadow: 0 0 26px var(--c), 0 0 70px color-mix(in srgb, var(--c) 55%, transparent), inset 0 1px 0 rgba(255,255,255,.5); }
-#tones .tpads button.lit .tring { animation: tring .55s ease-out; }
-@keyframes tring { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.35); } }
-#tones .tpads.wait button:not(.lit) { opacity: .42; filter: saturate(.55); }
-#tones .tpads button kbd { position: absolute; left: 50%; bottom: 7px; transform: translateX(-50%); background: rgba(0,0,0,.45); color: rgba(235,245,255,.8); border: 1px solid rgba(255,255,255,.18); border-radius: 4px; font: 600 10px var(--mono, ui-monospace, monospace); padding: 0 5px; }
-.touch #tones kbd, .pad #tones kbd { display: none; }
-#tones .tpads button.sel { outline: 2px solid #fff; outline-offset: 4px; }
-#tones .tleave, #fskip { position: fixed; pointer-events: auto; height: 38px; padding: 0 16px; border-radius: 19px; border: 1px solid rgba(160,220,255,.32); background: rgba(6,10,14,.62); color: #dff3ff; font: 700 11px var(--mono, ui-monospace, monospace); letter-spacing: .18em; z-index: 26; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
-#tones .tleave { top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); }
+body.fflat #toast { visibility: hidden !important; }      /* her window: no words over it (the owner wants it wordless) */
+body.ftones #toast { visibility: hidden !important; }      /* the console's game: no words over it (the notes, the lights and the mouse say it) */
+/* At the console, the pause button stays (and nothing else): on glass it is the way to step away (pausing leaves the pads). */
+body.fcine.ftones #hud > #topleft:not(#toast):not(#trick) { display: flex !important; }
+body.ftones #topleft > :not([data-act="pause"]) { display: none !important; }
+#fskip[hidden] { display: none; }
+#fskip { position: fixed; pointer-events: auto; height: 38px; padding: 0 16px; border-radius: 19px; border: 1px solid rgba(160,220,255,.32); background: rgba(6,10,14,.62); color: #dff3ff; font: 700 11px var(--mono, ui-monospace, monospace); letter-spacing: .18em; z-index: 26; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
 #fskip { right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); }
 #fskip kbd { margin-left: 6px; font-size: 10px; padding: 1px 5px; }
-.reduce #tones .tpads button, .reduce #tones .tpads button .gl { transition: none; }
-.reduce #tones .tpads button.lit { transform: none; }
-.reduce #tones .tpads button.lit .tring { animation: none; opacity: .6; }
 .touch #fskip kbd { display: none; }
 #ffade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .9s ease; z-index: 24; }
 #ffade.white { background: #f4f7ff; }
 /* Reduce motion: the fade is a slow dip to dark. Never a cut (style.css turns transitions off under .reduce: a hard flash), and never to white. */
 .reduce #ffade { transition: opacity .9s linear !important; }
 .reduce #ffade.white { background: #0a0c12; }
-@media (max-height: 430px) { #tones .tdeck { gap: 4px; padding: 7px 12px 9px; border-radius: 18px; } #tones .thwy { height: clamp(96px, 31vh, 130px); } #tones .tpads button { height: 56px; border-radius: 14px 14px 18px 18px; } #tones .tpads button .gl { width: 46%; } }
-.reduce #tones .tphr i.now { animation: none; }
 `;
 
 feature({
@@ -168,7 +146,9 @@ feature({
     this.hold = (dt, inp) => this._hold(dt, inp);
     const me = this;
     k.G.finale.launch = {
-      open: () => this.use(), press: i => this.press(i), skip: () => this.skip(), beam: () => this.startBeam(),
+      open: () => this.use(), close: () => this.closeTones(), press: i => this.press(i), skip: () => this.skip(), beam: () => this.startBeam(),
+      get sel() { return me.run === 'tones' ? me.sel : null; }, set sel(i) { me._move(i - (me.sel ?? 0)); },
+      padAt: i => this._padAt(i),
       get run() { return me.run; }, get mode() { return me.mode; }, get phrase() { return me.phrase; }, get idx() { return me.idx; },
       get want() { const n = me.mode === 'play' && me.chart && me.chart.notes.find(q => q.st === 0); return n ? n.i : null; },
       // (tests: auto = true plays every note perfectly as it lands; chart: the phrase now, its notes' pads, times and states)
@@ -205,14 +185,14 @@ feature({
     }
     if (!fin.built) return;
     if (!this.hooked) this._hook(k);
-    if (this.frozen) { if (this.run === 'tones') { this._hwyDraw(); this._beads(); } return; }
+    if (this.frozen) { if (this.run === 'tones') this._world(0); return; }
     if (!this.run) {
       if (st === 'played' && !this.autoTried && /^B-(ctrl|hangar|archive)$/.test(G.roomId || '')) { this.autoTried = true; this._after(1.2, () => { if (!this.run && fin.save.state === 'played') this.startBeam(); }); }
       if (past(st, 'launched')) this._artGone();
       if (!this.q.length && !this.padK.some(v => v > 0)) { this.clock += dt; this._consoleIdle(k); this._teachTick(dt); return; }      // (nothing queued, no pad still fading: only the console's mouse and display)
     }
     // The clock, the queue of things to happen, the things in motion.
-    this.clock += dt; this._fNow = performance.now();
+    this.clock += dt; this._fNow = performance.now(); this._dt = dt;
     while (this.q.length && this.q[0].t <= this.clock) this.q.shift().fn();
     if (this.run === 'tones') this._rhythmTick();
     for (let i = this.tw.length - 1; i >= 0; i--) { const w = this.tw[i]; w.t += dt; const u = Math.min(1, w.t / w.dur); w.fn(u, dt); if (u >= 1) { this.tw.splice(i, 1); if (w.done) w.done(); } }
@@ -221,7 +201,7 @@ feature({
     for (let i = 0; i < 5; i++) {
       if (this.holdPad && this.holdPad.i === i) this.padK[i] = 1;      // (the held note: its pad stays lit while it sounds)
       else if (this.padK[i] > 0) { this.padK[i] = Math.max(0, this.padK[i] - dt * 2.2); }
-      const p = this.consoleApi && this.consoleApi.pads[i]; if (p) p.light(Math.max(this.padK[i], this.run === 'tones' && this.mode === 'play' ? 0.2 : 0.04));
+      const p = this.consoleApi && this.consoleApi.pads[i], cl = this.wld ? this.wld.close[i] : 0; if (p) p.light(Math.max(this.padK[i], this.run === 'tones' && this.mode === 'play' ? 0.2 + 0.25 * cl : 0.04));      // (and warming as a ball comes down to it: _world)
     }
     this.rim.k = Math.max(0, this.rim.k - dt * 1.6);
     this._teachTick(dt);
@@ -283,10 +263,13 @@ feature({
     this._ui();
     this.run = 'tones'; this.mode = null; this.idx = 0; this.chart = null;
     if (!this.seq) this.seq = callPhrases();      // (kept until the call has been answered or the game starts again)
+    // The selector starts on the pad of the phrase's first note (the one the mouse waits by): the first note is Space alone.
+    this.sel = this.seq[this.phrase] ? this.seq[this.phrase][0] : 2; this.selX = this.sel;
     this._grip(true);
-    this.tonesEl.hidden = false; document.body.classList.add('fcine', 'ftones'); this._hwyLayout(); this._pips();
+    document.body.classList.add('fcine', 'ftones');
+    this._world(0); this._board();
     this._screenProg('CRAFT: LISTENING');
-    this._consoleCam();
+    this._consoleCam(true);
     this._spots(true);
     this._after(0.8, () => this._startPhrase());
     k.sound.unlock && k.sound.unlock();
@@ -294,17 +277,47 @@ feature({
   closeTones() {
     if (this.run !== 'tones') return;
     this.run = null; this.mode = null; this.q.length = 0; this.chart = null; this.groove = null; this.holdPad = null;
-    this.tonesEl.hidden = true; document.body.classList.remove('fcine', 'ftones'); this._spots(false);
-    this._grip(false); this.cam = null; this.k.G.cineEye = null; this._chair(true);
-    this._beads(); if (this.teach) this._teachRun([{ u: REST_U, at: this.clock + 0.6 }], 0.6);
+    document.body.classList.remove('fcine', 'ftones'); this._spots(false);
+    this._grip(false); this.cam = null; this.camOn = null; this.k.G.cineEye = null; this._chair(true);
+    this._world(0); this._display(); if (this.teach) this._teachRun([{ u: REST_U, at: this.clock + 0.6 }], 0.6);
   },
-  _consoleCam() {
-    const m = this.consoleApi.mark;
-    // From up behind where the toy stands, looking down on the console: all five pads and the notes landing on them sit
-    // above the deck of keys on the screen, the window and the hangar beyond. (The big chair is put away while you play,
-    // as the furniture is while you read a board: it stands right in the way.)
-    const at = V(m.x + m.fx * 3.6, m.y + 2.0, m.z + m.fz * 3.6), look = V(m.x - m.fx * 2.0, m.y - 1.8, m.z - m.fz * 2.0);
-    this.cam = { t: 0, fn: () => ({ at, look, fov: 58 }) };
+  // Facing the five pads from the toy's side, a little above them: the five columns the balls fall down stand across the
+  // middle of the picture, the rings they fall into below, the cargo display (the phrases, _board) behind them and the
+  // window over it. Framed to the screen's shape every frame (a phone turned, a window made narrow): stood back until the
+  // rings at both ends and the chevron over the columns are all inside the picture, a long lens on a wide screen (the
+  // columns stand straighter from further off), a wider one on a tall screen rather than stand right back. glide: eased
+  // round from wherever the camera was (pulling up to play); otherwise straight there (back from a shot of the craft
+  // answering). The big chair is put away while you play, as the furniture is while you read a board: it stands right in
+  // the way.
+  _consoleCam(glide = false) {
+    const c = this.consoleApi, m = c.mark, G = this.k.G, cam = G.camera, P0 = c.pads[0].mesh.position, P4 = c.pads[4].mesh.position;
+    const ux = m.fz, uz = -m.fx, yR = P0.y + 0.07, yTop = P0.y + 0.17 + FALL_H + 0.3, el = 0.42;
+    const look = V((P0.x + P4.x) / 2, (yR + yTop) / 2 - 0.08, (P0.z + P4.z) / 2), at = V(), out = { at, look, fov: 40 };
+    // (what must be in the picture: the outer edge of each end ring, the front of the rings, the chevron at the top)
+    const E = RING_R + 0.12, pts = [V(P0.x - ux * E, yR, P0.z - uz * E), V(P4.x + ux * E, yR, P4.z + uz * E), V(look.x + m.fx * (RING_R + 0.1), yR, look.z + m.fz * (RING_R + 0.1)), V(P0.x, yTop, P0.z), V(P4.x, yTop, P4.z)];
+    const dir = V(m.fx * Math.cos(el), Math.sin(el), m.fz * Math.cos(el)), fw = V(), rt = V(), up = V(), d = V(), Y = V(0, 1, 0);
+    let D = 3.5, asp0 = 0;
+    const frame = () => {
+      const asp = Math.max(0.3, cam.aspect || 16 / 9), fov = asp < 0.8 ? 60 : asp < 1.3 ? 50 : 40, t = Math.tan(fov * Math.PI / 360);
+      if (asp !== asp0 || out.fov !== fov) {      // (worked out again only when the screen changes shape)
+        asp0 = asp; out.fov = fov;
+        for (let n = 0; n < 6; n++) {
+          at.copy(look).addScaledVector(dir, D); fw.copy(look).sub(at).normalize(); rt.crossVectors(fw, Y).normalize(); up.crossVectors(rt, fw);
+          let k2 = 0;
+          for (const q of pts) { d.copy(q).sub(at); const z = d.dot(fw); k2 = Math.max(k2, Math.abs(d.dot(rt)) / (z * t * asp), Math.abs(d.dot(up)) / (z * t)); }
+          D *= k2 / 0.9;
+        }
+      }
+      at.copy(look).addScaledVector(dir, D);
+      return out;
+    };
+    let fn = frame;
+    if (glide && cam) {
+      const a0 = cam.position.clone(), l0 = cam.getWorldDirection(V()).multiplyScalar(3).add(a0), f0 = cam.fov, dur = G.set.reduce ? 0.6 : 1.1;
+      const mix = { at: V(), look: V(), fov: 50 };
+      fn = t => { const to = frame(); if (t >= dur) return to; const u = ease(t / dur); mix.at.lerpVectors(a0, to.at, u); mix.look.lerpVectors(l0, to.look, u); mix.fov = f0 + (to.fov - f0) * u; return mix; };
+    }
+    this.cam = { t: 0, fn }; this.camOn = 'console';
     this._chair(false);
   },
   _chair(on) { if (this.fin.chair) this.fin.chair.visible = on; },
@@ -320,15 +333,15 @@ feature({
     let b = h0; while (b - beat >= this.clock + 0.5 - 1e-6) b -= beat;
     const end = notes[notes.length - 1].at;
     this.chart = { beat, fall, win, notes, h0, beatAt: b, beatEnd: end + 1e-6, guided: this.phrase === 0 || !!this.again, missed: false, slip: false, end };
-    this.mode = 'play'; this.idx = 0; this._padsWait(false); this._pips();
+    this.mode = 'play'; this.idx = 0; this._board();
     this.groove = { beat, at: h0 };
-    this._consoleCam(); this._screenProg('CRAFT: LISTENING');
+    if (this.camOn !== 'console') this._consoleCam(); this._screenProg('CRAFT: LISTENING');
     if (this.chart.guided) this._lead(notes);
     else if (this.teach) this._teachRun([{ u: REST_U, at: this.clock + 0.5 }], 0.5);
   },
   // The mouse leads: on each pad as its note lands, a stamp; then back to the end to watch.
   _lead(notes) {
-    const way = notes.filter(n => n.st === 0).map(n => ({ u: PAD_U(n.i), at: n.at, stamp: true }));
+    const way = notes.filter(n => n.st === 0).map(n => ({ u: PAD_U(n.i), d: STAMP_D, at: n.at, stamp: true }));
     if (!way.length) return;
     way.push({ u: REST_U, at: way[way.length - 1].at + 0.9 });
     this._teachRun(way, 0.6);
@@ -336,17 +349,17 @@ feature({
   // The game's clock now, between frames too: a key pressed half a frame after it was drawn is judged then.
   _now() { return this.clock + Math.max(0, Math.min(0.05, (performance.now() - (this._fNow || 0)) / 1000)); },
   press(i) {
-    if (this.run !== 'tones' || i < 0 || i > 4) return;
+    if (this.run !== 'tones' || !(i >= 0 && i <= 4)) return;
     this.k.sound.unlock && this.k.sound.unlock();
     const C = this.chart;
+    this.sel = i; this.pressT = this.clock;      // (the selector goes to the pad played: a key, a tap, or Space where it already is)
     this.laneK[i] = Math.max(this.laneK[i], 0.5);
-    if (this.mode !== 'play' || !C) { this._key(i, 140); return; }      // (between phrases, or while the craft answers: the key lights, nothing sounds)
+    if (this.mode !== 'play' || !C) return;      // (between phrases, or while the craft answers: the pad's column glows, nothing sounds)
     const t = this._now();
     let best = null;
     for (const n of C.notes) if (n.st === 0 && n.i === i && Math.abs(n.at - t) <= C.win && (!best || Math.abs(n.at - t) < Math.abs(best.at - t))) best = n;
     if (best) { this._hit(best, t); return; }
     // Not a note there: a soft sour tone. If a note was at the line in another lane, it was a slip, and the phrase comes again.
-    this._key(i, 140);
     const near = C.notes.find(n => n.st === 0 && Math.abs(n.at - t) <= C.win);
     if (near) { C.slip = true; this._sour(true); if (this.teach) this.teach.shrugT = this.clock; }
     else this._sour(true, 0.5);
@@ -354,7 +367,8 @@ feature({
   _hit(n, t) {
     const C = this.chart;
     n.st = 1; n.ht = this.clock; n.off = t - n.at;
-    this.idx = C.notes.filter(q => q.st !== 0).length; this._pips();
+    if (this.wld) this.wld.burst[n.i] = this.clock;
+    this.idx = C.notes.filter(q => q.st !== 0).length; this._board();
     this._note(n.i, n.hold ? n.hold + 0.2 : Math.min(0.55, C.beat * 0.85), false);
     if (n.hold) this.holdPad = { i: n.i, until: this.clock + n.hold };
     this.streak = (this.streak || 0) + 1;
@@ -362,7 +376,7 @@ feature({
   _miss(n) {
     const C = this.chart;
     n.st = -1; n.ht = this.clock; C.missed = true; this.streak = 0;
-    this.idx = C.notes.filter(q => q.st !== 0).length; this._pips();
+    this.idx = C.notes.filter(q => q.st !== 0).length; this._board();
     this._sour(true);
     // The mouse to the rescue: it runs to lead what is left of the phrase, stamping each note on its pad as it lands.
     if (!C.guided) { C.guided = true; this._lead(C.notes); }
@@ -375,17 +389,17 @@ feature({
       while (C.beatAt <= now && C.beatAt <= C.beatEnd) { this._pulse(C.beatAt < C.h0 - 1e-6); C.beatAt += C.beat; }
       for (const n of C.notes) {
         if (n.st !== 0) continue;
-        if (this.auto && now >= n.at) { this._hit(n, now); continue; }
+        if (this.auto && now >= n.at) { this.sel = n.i; this._hit(n, now); continue; }
         if (now > n.at + C.win) this._miss(n);
       }
       const last = C.notes[C.notes.length - 1];
       if (C.notes.every(n => n.st !== 0) && now > last.at + Math.max(C.win, last.hold * (last.st > 0 ? 0.85 : 0)) + 0.3) this._phraseDone();
     }
     if (this.holdPad && now > this.holdPad.until) this.holdPad = null;
-    this._hwyDraw(); this._beads();
+    this._world(this._dt || 0);
   },
   _phraseDone() {
-    const C = this.chart; this.mode = 'between'; this._padsWait(true);
+    const C = this.chart; this.mode = 'between';
     if (C.missed && !this.again) {
       // Again, once, a little slower, the mouse leading it. (Nothing said: the notes come again.) A wrong key alone does not
       // send it round again, and a second go counts whatever happens: a child always gets through.
@@ -401,7 +415,7 @@ feature({
     const k = this.k, G = k.G, P = PHRASES[this.phrase], last = this.phrase === PHRASES.length - 1;
     this.mode = 'answer';
     if (this.teach) this.teach.hopT = this.clock;
-    this.done = this.phrase + 1; this._pips();
+    this.done = this.phrase + 1; this._board();
     this._screenProg(last ? 'CRAFT: AWAKE' : 'CRAFT: ANSWERING');
     if (G.lights && G.lights.active && !G.lights.isOn('B-hangar')) G.lights.set('B-hangar', true);
     this._answerCam(last ? 2 : this.phrase % 2);
@@ -415,14 +429,14 @@ feature({
     }
     this.lit += P.n;
     if (!last) {
-      this._after(t + 0.9, () => { if (this.run !== 'tones') return; this.phrase++; this._pips(); this._consoleCam(); this._screenProg('CRAFT: LISTENING'); this._after(0.6, () => this._startPhrase()); });
+      this._after(t + 0.9, () => { if (this.run !== 'tones') return; this.phrase++; this._board(); this._consoleCam(); this._screenProg('CRAFT: LISTENING'); this._after(0.6, () => this._startPhrase()); });
       return;
     }
     // The whole call: it is awake.
     this._after(t + 0.4, () => { this.rim.mode = 'bands'; k.sound.finish && k.sound.finish(); });
     this._after(t + 1.8, () => {
       this.fin.setState('played'); this.autoTried = true;
-      this.tonesEl.hidden = true; document.body.classList.remove('ftones'); this.run = null; this.mode = null; this.groove = null; this._chair(true); this._beads();
+      document.body.classList.remove('ftones'); this.run = null; this.mode = null; this.groove = null; this._chair(true); this._world(0);
       this.startBeam(true);
     });
   },
@@ -434,13 +448,12 @@ feature({
       [V(440, -14.0, 194.5), V(400, -16.4, 176), 46],                // across the hangar: the craft, and the archive through its door
     ];
     const [at, look, fov] = shots[p] || shots[0], at2 = at.clone().add(V(-0.8, 0.1, -0.6));
-    this.cam = { t: 0, fn: t => ({ at: this.k.G.set.reduce ? at : at.clone().lerp(at2, ease(t / 6)), look, fov }) };
+    this.cam = { t: 0, fn: t => ({ at: this.k.G.set.reduce ? at : at.clone().lerp(at2, ease(t / 6)), look, fov }) }; this.camOn = 'answer';
   },
   // One note: its pad, its colour on the rim and in the hangar, its sound. `craft`: the craft's own voice (louder, ringing).
   _note(i, dur, craft, answer = false) {
     const k = this.k;
     this.padK[i] = 1; if (this.laneK) this.laneK[i] = 1;
-    this._key(i, Math.max(160, dur * 800));
     this.rim.mode = 'flash'; this.rim.c.copy(COL[i]); this.rim.k = craft ? 1 : 0.6;
     { const hm = this.fin.hazeMat; if (hm && answer) { hm.uniforms.uCol.value.copy(WHITE).lerp(COL[i], 0.6); hm.uniforms.uK.value = 0.3; } }      // (the light in the hangar's air takes the note's colour, and settles back)
     if (answer) { const t = k.tint('B-hangar'); if (t) { t.set(WHITE.clone().lerp(COL[i], 0.55), 0.08); clearTimeout(this._tintT); this._tintT = setTimeout(() => t.off(0.9), Math.max(250, dur * 900)); } }
@@ -448,11 +461,6 @@ feature({
     const c = this.k.sound.ctx;
     motifVoice(c, out, MOTIF[i].midi, c.currentTime + 0.005, dur, craft ? 0.07 : 0.06);
     if (craft && answer) motifVoice(c, out, MOTIF[i].midi - 12, c.currentTime + 0.005, dur, 0.03);
-  },
-  // A key of the deck lit for a moment.
-  _key(i, ms) {
-    const b = this.tonesEl && this.tonesEl.querySelector(`[data-tone="${i}"]`);
-    if (b) { b.classList.add('lit'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('lit'), ms); }
   },
   // A gentle sour chord: a cluster round the D, soft and low. `soft`: shorter and quieter (a note let go by, a stray key).
   _sour(soft = false, k2 = 1) {
@@ -560,7 +568,7 @@ feature({
     this.run = 'beam'; this.mode = null; this.q.length = 0; this.tw.length = 0;
     this._ui(); this._grip(true);
     this._flatBuild();      // (her room, for the launch: built now and its shaders warmed while the beam works, so the cut does not stall)
-    document.body.classList.add('fcine'); this.tonesEl.hidden = true; this.skipEl.hidden = false;
+    document.body.classList.add('fcine'); this.skipEl.hidden = false;
     if (G.lights && G.lights.active && !G.lights.isOn('B-hangar')) G.lights.set('B-hangar', true);      // (the archive is left to its spots: its own lights on, the beam crossed a flat grey room)
     for (const e of this._easels()) e.light(1);
     this.lit = this._easels().length; this.rim.mode = 'bands';
@@ -1020,23 +1028,28 @@ feature({
     this._pad(inp);
   },
   // A gamepad, while the console or the cinematic has the screen. (Driving, a pad's buttons are actions and never keys, src/input.js,
-  // so the key handler below never hears them.) At the pads: the D-pad or a stick moves along the five, A plays the one it is on,
-  // B leaves. In the cinematic: A or B skips. Menu still pauses.
+  // so the key handler below never hears them.) At the pads: the D-pad or a stick moves the selector along the five, A (or X)
+  // plays the one it is on, B steps away, Menu steps away and pauses. In the cinematic: X or B skips.
   _pad(inp) {
     const I = this.k.G.input; if (!I || !this.run || this.run === 'cue') return;
     if (this.run !== 'tones') { I.took('swap'); if (I.pad && (I.took('look') || I.took('back'))) this.skip(); return; }      // (and no swapping toys while the beam has this one)
-    if (!I.pad) { this._sel(-1); return; }
+    for (const q of ['swap', 'camera', 'info', 'reset', 'map']) I.took(q);      // (B is the view too, the D-pad's sides a label and a stop, its top the map: none of them here)
+    if (I.queue.has('pause')) { this.closeTones(); return; }      // (left in the queue: the game pauses as well)
+    // A, read off the pad itself: driving, A is the jump, which a toy held still never asks for (and a drone's reading has none).
+    const gp = I._first && I._first(), a = !!(gp && gp.buttons[0] && gp.buttons[0].pressed), aNow = a && !this._padA; this._padA = a;
+    if (!I.pad) { I.took('left'); I.took('right'); if (I.took('look')) this.press(this.sel); return; }
     const x = !inp ? 0 : inp.steer != null ? inp.steer : Math.abs(inp.roll) > Math.abs(inp.yaw) ? inp.roll : inp.yaw, lean = x > 0.6 ? 1 : x < -0.6 ? -1 : 0;
     const dir = I.took('right') ? 1 : I.took('left') ? -1 : lean !== this._lean ? lean : 0; this._lean = lean;
-    if (this.sel == null) this.sel = 0;
-    if (dir) this.sel = Math.max(0, Math.min(4, this.sel + dir));
-    this._sel(this.sel);
-    if (I.took('look')) this.press(this.sel);
+    if (dir) this._move(dir);
+    if (I.took('look') || aNow) this.press(this.sel);
     if (I.took('back')) this.closeTones();
   },
-  _sel(i) { if (i === this._selOn || !this.tonesEl) return; this._selOn = i; this.tonesEl.querySelectorAll('.tpads button').forEach((b, n) => b.classList.toggle('sel', n === i)); },
+  // The selector along the pads: a step left or right (it stops at the ends).
+  _move(d) { if (this.run !== 'tones') return; this.sel = Math.max(0, Math.min(4, (this.sel ?? 2) + d)); this.selT = this.clock; },
   _shadow(v, on) { if (v.shadow) v.shadow.visible = on; },
-  // While the console or the cinematic has the screen: keys 1-5 for the pads, Esc to leave; Space, Enter or Esc to skip.
+  // While the console or the cinematic has the screen. At the pads: the arrows (or A and D) move the selector, Space or Enter
+  // plays the pad it is on, the keys 1 to 5 play a pad; Esc steps away; P steps away and pauses. In the cinematic: Space,
+  // Enter, E or Esc skips. And at the pads, a tap or a click on the picture plays the pad under it (_lane).
   _keys(on) {
     if (on && !this._onKey) {
       this._onKey = e => {
@@ -1046,42 +1059,64 @@ feature({
         if (this.run === 'tones') {
           const m = /^(Digit|Numpad)([1-5])$/.exec(code);
           if (m) { if (!e.repeat) this.press(+m[2] - 1); }
+          else if (code === 'ArrowLeft' || code === 'KeyA') this._move(-1);
+          else if (code === 'ArrowRight' || code === 'KeyD') this._move(1);
+          else if (code === 'Space' || code === 'Enter' || code === 'NumpadEnter') { if (!e.repeat) this.press(this.sel); }
           else if (code === 'Escape') this.closeTones();
-          else if (!/^(Arrow|Key[WASD]$)/.test(code)) return;
+          else if (code === 'KeyP') { this.closeTones(); return; }      // (on to the game: it pauses)
+          else if (!/^(Arrow|Key[WS]$)/.test(code)) return;
         } else if (code === 'Escape' || code === 'Space' || code === 'Enter' || code === 'KeyE') { if (!e.repeat) this.skip(); }
         e.preventDefault(); e.stopPropagation();
       };
       addEventListener('keydown', this._onKey, true);
-    } else if (!on && this._onKey) { removeEventListener('keydown', this._onKey, true); this._onKey = null; }
+      // (pointerdown, so a thumb already down on the glass does not stop the tap; passive, and nothing prevented: in itch's
+      // frame a pointerdown's preventDefault keeps the keyboard from the game. The pause button is a button of its own, not
+      // the picture: it pauses, and that steps away from the pads too.)
+      this._onTap = e => {
+        if (this.run !== 'tones' || this.k.G.state !== 'play') return;
+        if (e.target && e.target.closest && e.target.closest('[data-act="pause"]')) { this.closeTones(); return; }
+        if (e.target !== this.k.G.renderer.domElement || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        const i = this._lane(e.clientX, e.clientY); if (i < 0) return;
+        this.k.sound.unlock && this.k.sound.unlock();
+        this.press(i);
+      };
+      addEventListener('pointerdown', this._onTap, { capture: true, passive: true });
+    } else if (!on && this._onKey) {
+      removeEventListener('keydown', this._onKey, true); this._onKey = null;
+      removeEventListener('pointerdown', this._onTap, { capture: true }); this._onTap = null;
+    }
+  },
+  // Where pad i is on the screen (CSS pixels), or a point `up` metres up its column: from the camera as it is.
+  _padAt(i, up = 0) {
+    const c = this.consoleApi, G = this.k.G, cam = G.camera, el = G.renderer && G.renderer.domElement; if (!c || !cam || !el || !c.pads[i]) return null;
+    const r = el.getBoundingClientRect(), p = (this._pp || (this._pp = V())).copy(c.pads[i].mesh.position); p.y += 0.07 + up;
+    p.project(cam);
+    return [r.left + (p.x + 1) / 2 * r.width, r.top + (1 - p.y) / 2 * r.height];
+  },
+  // The pad a tap is on: the nearest column, each column from its pad up to the top of the fall as the camera sees it (they
+  // lean in towards the top). Anywhere across the picture counts, so long as it is nearer one column than half the way to
+  // the next but one; -1 if it is nowhere near.
+  _lane(x, y) {
+    let best = -1, bd = 1e9, gap = 0;
+    for (let i = 0; i < 5; i++) {
+      const a = this._padAt(i), b = this._padAt(i, FALL_H); if (!a || !b) return -1;
+      if (i === 1) gap = Math.abs(a[0] - this._padAt(0)[0]);
+      const u = Math.max(-0.4, Math.min(1.25, (y - a[1]) / ((b[1] - a[1]) || 1))), cx = a[0] + (b[0] - a[0]) * u, d = Math.abs(x - cx);
+      if (d < bd) { bd = d; best = i; }
+    }
+    return bd < Math.max(24, gap * 0.9) ? best : -1;
   },
 
-  // ---------------------------------------------------------------- the screen, the buttons
+  // ---------------------------------------------------------------- the buttons, the fade
   _ui() {
-    if (this.tonesEl) return;
+    if (this.skipEl) return;
     const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
-    const el = this.tonesEl = document.createElement('section'); el.id = 'tones'; el.hidden = true; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'The tone console');
-    // An instrument: a deck of dark glass; at its head the phrases as bars of light (no words: done, now, to come); the
-    // highway, five lanes the notes fall down onto the keys; and five keys of lit glass, each with the visitors' numeral for
-    // it, that light up, rise and ring out as they play.
-    el.innerHTML = `<button class="tleave" data-tone="leave">LEAVE</button><div class="tdeck">
-      <div class="thead"><span class="tphr" aria-hidden="true">${PHRASES.map(() => '<i></i>').join('')}</span></div>
-      <canvas class="thwy" aria-hidden="true"></canvas>
-      <div class="tpads">${MOTIF.map((n, i) => `<button data-tone="${i}" style="--c:${n.colour}" aria-label="Pad ${i + 1}">${glyphSVG(i + 1)}<span class="tring"></span><kbd>${i + 1}</kbd></button>`).join('')}</div></div>`;
-    document.body.append(el);
-    // (pointerdown, so a thumb already down on the glass does not stop the tap; data-tone, so the game's own button handler leaves them alone)
-    el.addEventListener('pointerdown', e => {
-      if (!document.hasFocus()) window.focus();
-      const b = e.target.closest('button'); if (!b || this.k.G.state !== 'play') return;
-      // (No preventDefault on a pointerdown: it would cancel the focus a click gives, and in itch's frame the keys would never arrive. Nothing is lost by it: style.css already stops text being selected and the page being dragged, for every element.)
-      this.k.sound.unlock && this.k.sound.unlock();
-      if (b.dataset.tone === 'leave') this.closeTones();
-      else this.press(+b.dataset.tone);
-    });
     const sk = this.skipEl = document.createElement('button'); sk.id = 'fskip'; sk.hidden = true; sk.dataset.tone = 'skip'; sk.innerHTML = `SKIP<kbd data-key="Space" data-pad="X">${this.k.G.input && this.k.G.input.pad ? 'X' : 'Space'}</kbd>`;      // (data-pad: main.js keycaps() swaps the caption when a pad is picked up)
-    sk.addEventListener('pointerdown', () => { if (!document.hasFocus()) window.focus(); if (this.k.G.state === 'play') this.skip(); });      // (no preventDefault: as the pads, above)
+    // (pointerdown, so a thumb already down on the glass does not stop the tap. No preventDefault on a pointerdown: it would
+    // cancel the focus a click gives, and in itch's frame the keys would never arrive.)
+    sk.addEventListener('pointerdown', () => { if (!document.hasFocus()) window.focus(); if (this.k.G.state === 'play') this.skip(); });
     document.body.append(sk);
     const fd = this.fadeEl = document.createElement('div'); fd.id = 'ffade'; document.body.append(fd);
-    addEventListener('resize', () => { if (this.tonesEl && !this.tonesEl.hidden) this._hwyLayout(); });
   },
   // ---- the mouse on the console: it shows the call. One of the museum's mice, three times life size, on the console's
   // top in front of the pads. In the first phrase (and any phrase played again) it runs to each coloured pad in turn and
@@ -1219,118 +1254,143 @@ feature({
     c.fillStyle = 'rgba(0,0,0,.2)'; for (let y = 0; y < h; y += 3) c.fillRect(0, y, w, 1);
     d.tex.needsUpdate = true;
   },
-  _say() { this._pips(); },      // (nothing is said at the console now: the notes, the lights and the mouse do it)
-  // The phrases as bars of light at the deck's head: done (green), now (white, breathing on the beat), to come (dim).
-  _pips() {
-    const el = this.tonesEl; if (!el) return;
-    el.querySelectorAll('.tphr i').forEach((b, i) => { b.className = i < this.done ? 'done' : i === this.phrase && this.run === 'tones' ? 'now' : ''; });
+  _say() { this._board(); },      // (nothing is said at the console now: the notes, the lights and the mouse do it)
+  // The phrases on the cargo display over the pads while the call is played (it shows the pictures again after): a row of
+  // dots for each phrase, a dot to a note, a bar under it. A phrase answered: its dots in its notes' colours, its bar green.
+  // The phrase now: its bar white, breathing on the beat, a dot lit in its colour as each note is played (grey, let go
+  // by), the rest hollow. To come: hollow and dim. No words, and no colours before they are played: it does not give the
+  // call away.
+  _board() {
+    const d = this.consoleApi && this.consoleApi.display; if (!d || this.run !== 'tones') return;
+    this.boardT = this.clock;
+    const c = d.ctx, w = d.w, h = d.h, calm = !!this.k.G.set.reduce, C = this.mode === 'play' || this.mode === 'between' ? this.chart : null;
+    const bg = c.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#04140c'); bg.addColorStop(1, '#010604'); c.fillStyle = bg; c.fillRect(0, 0, w, h);
+    const gapP = 46, step = 46, R = 15, used = NOTES * step + (PHRASES.length - 1) * gapP - step, y = 74;
+    let x = (w - used) / 2;
+    PHRASES.forEach((P, p) => {
+      const S = this.seq ? this.seq[p] : [], done = p < this.done, now = p === this.phrase && !done, x0 = x;
+      for (let j = 0; j < P.n; j++, x += step) {
+        const n = now && C ? C.notes[j] : null, st = done ? 1 : n ? n.st : 0;
+        c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2);
+        if (st === 1) { c.fillStyle = MOTIF[S[j]].colour; c.shadowColor = MOTIF[S[j]].colour; c.shadowBlur = 14; c.fill(); c.shadowBlur = 0; }
+        else if (st === -1) { c.fillStyle = 'rgba(120,135,150,.55)'; c.fill(); }
+        else { c.lineWidth = 3; c.strokeStyle = now ? 'rgba(215,255,230,.7)' : 'rgba(125,255,160,.22)'; c.stroke(); }
+      }
+      const bx0 = x0 - R, bx1 = x - step + R, breathe = calm ? 0.8 : 0.55 + 0.45 * (this.beatK || 0);
+      c.fillStyle = done ? '#7dffa0' : now ? `rgba(235,255,245,${breathe.toFixed(2)})` : 'rgba(125,255,160,.16)';
+      c.fillRect(bx0, y + R + 18, bx1 - bx0, 6);
+      x += gapP - step + step;
+    });
+    c.fillStyle = 'rgba(0,0,0,.2)'; for (let yy = 0; yy < h; yy += 3) c.fillRect(0, yy, w, 1);
+    d.tex.needsUpdate = true;
   },
-  // Where the five lanes are: over the middle of each key, measured from the keys themselves (they size with the screen).
-  _hwyLayout() {
-    const el = this.tonesEl; if (!el) return;
-    const cv = el.querySelector('.thwy'), pads = el.querySelector('.tpads'); if (!cv || !pads) return;
-    const pw = pads.getBoundingClientRect().width; if (pw > 0) cv.style.width = `${Math.round(pw)}px`;
-    const cr = cv.getBoundingClientRect();
-    this.lanes = [...pads.querySelectorAll('button')].map(b => { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2 - cr.left, w: r.width }; });
-    this.hwyW = 0;      // (the canvas is resized at the next draw)
+  // ---- the game, in the world. Over each pad a column the notes fall down, as balls of light in its colour, and a ring round
+  // the pad they fall into: the ring brightens as a ball comes in and is brightest while it can be played; a ball played
+  // bursts in a ring of its colour (and the pad flashes, _note); one let go by goes grey and sinks into the pad. The held
+  // last note trails a bar of its colour that drains into the pad as it sounds. Faint lines across the columns are the
+  // beats coming down with the notes. The selector, a white ring round a pad and a chevron over the top of its column (its
+  // rail whiter), slides along to the pad it is on. All of it additive (it lights nothing) and in a few instanced meshes, built the first
+  // time the pads are played and drawn only while they are.
+  _worldBuild() {
+    if (this.wld) return this.wld;
+    const c = this.consoleApi; if (!c || !this.fin.baseG || !c.pads[4]) return null;
+    const g = new THREE.Group(); g.name = 'tone game'; g.visible = false;
+    const mat = () => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
+    const inst = (geo, n, order) => { const m = new THREE.InstancedMesh(geo, mat(), n); m.frustumCulled = false; m.renderOrder = order; for (let i = 0; i < n; i++) m.setColorAt(i, BLACK); m.count = 0; g.add(m); return m; };
+    const m = c.mark, yaw = Math.atan2(m.fx, m.fz), q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), yaw);
+    const P0 = c.pads[0].mesh.position.clone(), P4 = c.pads[4].mesh.position.clone(), base = P0.y + 0.05 + BALL_R;
+    const W = this.wld = {
+      g, q, P0, P4, base, yaw,
+      balls: inst(new THREE.SphereGeometry(BALL_R, 20, 14), 12, 9),
+      cores: inst(new THREE.SphereGeometry(BALL_R * 0.5, 12, 8), 12, 10),
+      tails: inst(new THREE.CylinderGeometry(BALL_R * 0.62, BALL_R * 0.2, 1, 12, 1, true).translate(0, 0.5, 0), 12, 8),      // (a unit long, up from its foot: scaled to length)
+      rails: inst(new THREE.BoxGeometry(0.016, 1, 0.016).translate(0, 0.5, 0), 5, 7),
+      rings: inst(new THREE.TorusGeometry(RING_R, 0.022, 8, 48).rotateX(Math.PI / 2), 5, 9),
+      bursts: inst(new THREE.TorusGeometry(RING_R, 0.03, 8, 48).rotateX(Math.PI / 2), 5, 9),
+      beats: inst(new THREE.BoxGeometry(1, 0.01, 0.01), 8, 7),
+      sel: new THREE.Mesh(new THREE.TorusGeometry(RING_R + 0.075, 0.03, 8, 56).rotateX(Math.PI / 2), mat()),
+      chev: null, M: new THREE.Matrix4(), p: V(), s: V(1, 1, 1), col: new THREE.Color(), q0: new THREE.Quaternion(),
+      burst: [-9, -9, -9, -9, -9], close: [0, 0, 0, 0, 0],
+    };
+    W.sel.renderOrder = 9; W.sel.frustumCulled = false; g.add(W.sel);
+    // the chevron: over the top of the column, facing the toy's side, its point down the column at the pad
+    { const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute([0, -0.07, 0, -0.1, 0.06, 0, 0.1, 0.06, 0], 3));
+      const ch = W.chev = new THREE.Mesh(t, mat()); ch.material.side = THREE.DoubleSide; ch.renderOrder = 9; ch.frustumCulled = false; ch.rotation.y = yaw; g.add(ch); }
+    this.fin.baseG.add(g);
+    if (this.k.G.warm) { g.visible = true; const w = this.k.G.warm(g); (w && w.then ? w : Promise.resolve()).then(() => { if (this.run !== 'tones') g.visible = false; }); }
+    return W;
   },
-  // The highway: five lanes falling onto the keys. A note is a gem in its lane's colour, falling at an even speed so it
-  // lands on the line at its time; the held last note trails a bar of its colour. Lines across the lanes mark the beats.
-  // Hit, a ring of the colour at the line (Reduce motion: a glow that fades, no ring growing); let go by, it slides on
-  // past the line, grey, and fades. In a phrase the mouse leads, a small mouse rides the next note down.
-  _hwyDraw() {
-    const el = this.tonesEl; if (!el || el.hidden) return;
-    const cv = el.querySelector('.thwy'); if (!cv) return;
-    if (!this.lanes || !this.lanes.length) this._hwyLayout();
-    const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
-    if (this.hwyW !== W || this.hwyH !== H) { this.hwyW = W; this.hwyH = H; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); this._hwyLayout(); this.hwyW = W; this.hwyH = H; }
-    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
-    const L = this.lanes, C = this.chart, now = this.clock, calm = !!this.k.G.set.reduce, dt = Math.max(0, Math.min(0.1, now - (this.hwyT ?? now))); this.hwyT = now;
-    const hitY = H - 12, top = 4, span = hitY - top, gemR = Math.max(9, Math.min(17, (L[0] ? L[0].w : 60) * 0.24));
-    const yAt = at => hitY - (at - now) / (C ? C.fall : 2) * span;
+  _world(dt) {
+    const W = this.run === 'tones' ? this._worldBuild() : this.wld; if (!W) return;
+    const on = this.run === 'tones'; W.g.visible = on;
+    if (!on) { W.close.fill(0); return; }
+    const C = this.mode === 'play' ? this.chart : null, now = this.clock, calm = !!this.k.G.set.reduce, M = W.M, p = W.p, s = W.s, col = W.col;
     for (let i = 0; i < 5; i++) this.laneK[i] = Math.max(0, this.laneK[i] - dt * 2.6);
     this.beatK = Math.max(0, (this.beatK || 0) - dt * 3.2);
-    // the lanes: a soft column of each colour, brighter as a note of it lands or it is pressed
-    L.forEach((ln, i) => {
-      const col = MOTIF[i].colour, lw = ln.w * 0.62, g = c.createLinearGradient(0, top, 0, hitY);
-      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, col);
-      c.globalAlpha = 0.07 + 0.22 * this.laneK[i]; c.fillStyle = g; c.fillRect(ln.x - lw / 2, top, lw, span);
-      c.globalAlpha = 0.16; c.fillStyle = col; c.fillRect(ln.x - lw / 2, top, 1, span); c.fillRect(ln.x + lw / 2 - 1, top, 1, span);
-    });
-    c.globalAlpha = 1;
-    // the beats: a faint line across the lanes on each, from the first that shows to the last note
-    if (C) {
-      const x0 = L[0].x - L[0].w * 0.36, x1 = L[4].x + L[4].w * 0.36;
-      for (let b = C.h0 - Math.ceil((C.h0 - now + 0.2) / C.beat) * C.beat, k2 = 0; k2 < 40; b += C.beat, k2++) {
-        if (b > C.end + 1e-6) break;
-        const y = yAt(b); if (y < top || y > hitY + 1) continue;
-        c.fillStyle = `rgba(200,235,255,${b < C.h0 - 1e-6 ? 0.08 : 0.14})`; c.fillRect(x0, Math.round(y), x1 - x0, 1);
-      }
+    const at = (u, out) => out.lerpVectors(W.P0, W.P4, u / 4);      // (along the pads: u 0 to 4, the first pad to the last)
+    // How near each column's next ball is to its ring: 1 while it can be played, rising to it over the last moment.
+    W.close.fill(0);
+    if (C) for (const n of C.notes) {
+      if (n.st !== 0) continue;
+      const left = n.at - now, k2 = Math.abs(left) <= C.win ? 1 : left > 0 ? Math.max(0, 1 - (left - C.win) / 0.9) : 0;
+      if (k2 > W.close[n.i]) W.close[n.i] = k2;
     }
-    // the line, and a ring on it for each key
-    c.fillStyle = `rgba(225,245,255,${0.32 + 0.25 * (calm ? 0 : this.beatK)})`; c.fillRect(L[0].x - L[0].w * 0.45, hitY - 1, L[4].x - L[0].x + L[0].w * 0.9, 2);
-    L.forEach((ln, i) => {
-      const col = MOTIF[i].colour; c.lineWidth = 2; c.strokeStyle = col; c.globalAlpha = 0.45 + 0.55 * this.laneK[i];
-      c.beginPath(); c.arc(ln.x, hitY, gemR + 3, 0, TAU2); c.stroke();
-      if (this.laneK[i] > 0.02) { c.globalAlpha = 0.35 * this.laneK[i]; c.fillStyle = col; c.fill(); }
-    });
-    c.globalAlpha = 1;
-    if (!C) return;
-    // the notes
-    let lead = null;
-    for (const n of C.notes) {
-      const ln = L[n.i]; if (!ln) continue;
-      const col = MOTIF[n.i].colour;
-      if (n.st === 1) {      // hit: a ring at the line (or a glow), the held note's bar draining into it
-        const age = now - n.ht;
-        if (n.hold) { const left = Math.max(0, n.hold - age); if (left > 0) { const y1 = hitY - left / C.fall * span; c.globalAlpha = 0.8; c.fillStyle = col; roundBar(c, ln.x, y1, hitY, gemR * 0.55); } }
-        if (age < 0.45) {
-          const q = age / 0.45; c.globalAlpha = (1 - q) * 0.9; c.strokeStyle = col; c.lineWidth = 3;
-          c.beginPath(); c.arc(ln.x, hitY, calm ? gemR + 2 : gemR + 2 + q * gemR * 1.4, 0, TAU2); c.stroke();
-          if (calm) { c.globalAlpha = (1 - q) * 0.4; c.fillStyle = col; c.fill(); }
-        }
+    const playing = !!C, dim = playing ? 1 : 0.45, speed = C ? FALL_H / C.fall : 0;
+    // the rails, the rings, the bursts
+    const sel = this.sel ?? 2;
+    for (let i = 0; i < 5; i++) {
+      const cl = W.close[i], on2 = i === sel ? 1 : 0;      // (the selected column's rail stands out, whiter)
+      at(i, p); p.y = W.base - BALL_R; s.set(1 + on2, FALL_H + BALL_R, 1 + on2);
+      W.rails.setMatrixAt(i, M.compose(p, W.q0, s)); W.rails.setColorAt(i, col.copy(COL[i]).lerp(WHITE, 0.5 * on2).multiplyScalar((0.1 + 0.3 * cl + 0.35 * this.laneK[i] + 0.35 * on2) * dim));
+      at(i, p); p.y = W.P0.y + 0.07; const rs = calm ? 1 : 1 + 0.1 * cl; s.set(rs, 1, rs);
+      W.rings.setMatrixAt(i, M.compose(p, W.q0, s)); W.rings.setColorAt(i, col.copy(COL[i]).lerp(WHITE, 0.35 * cl).multiplyScalar((0.3 + (calm ? 0 : 0.25 * this.beatK) + 1.8 * cl + 1.4 * this.laneK[i]) * dim));
+      const age = now - W.burst[i], b = age < 0.5 ? 1 - age / 0.5 : 0, bs = b > 0 ? (calm ? 1.1 : 1 + age * 2.4) : 0.0001;
+      s.set(bs, 1, bs); W.bursts.setMatrixAt(i, M.compose(p, W.q0, s)); W.bursts.setColorAt(i, col.copy(COL[i]).lerp(WHITE, 0.3).multiplyScalar(2.6 * b));
+    }
+    W.rails.count = W.rings.count = W.bursts.count = 5;
+    // the balls, their tails, the held note's bar
+    let nb = 0, nt = 0;
+    if (C) for (const n of C.notes) {
+      if (nb >= 12) break;
+      const left = n.at - now;
+      if (left > C.fall + 0.05) continue;
+      at(n.i, p);
+      if (n.st === 1) {      // played: only the held note's bar is left, draining into the pad
+        const rest = n.hold ? n.hold - (now - n.ht) : 0; if (rest <= 0) continue;
+        p.y = W.base; s.set(1.15, rest * speed, 1.15); W.tails.setMatrixAt(nt, M.compose(p, W.q0, s)); W.tails.setColorAt(nt++, col.copy(COL[n.i]).multiplyScalar(1.6));
         continue;
       }
-      let y = yAt(n.at), a = 1;
-      if (n.st === -1) { const age = now - n.ht; a = Math.max(0, 1 - age / 0.5); if (a <= 0) continue; }
-      if (y < top - gemR * 2) continue;
-      if (n.hold) { const y1 = yAt(n.at + n.hold); c.globalAlpha = 0.55 * a; c.fillStyle = n.st === -1 ? '#7a8590' : col; roundBar(c, ln.x, Math.max(top, y1), Math.min(y, H), gemR * 0.55); }
-      gem(c, ln.x, Math.min(y, H + gemR), gemR, n.st === -1 ? '#6b7682' : col, a);
-      if (n.st === 0 && !lead) lead = { x: ln.x, y };
+      let h = Math.max(0, left / C.fall) * FALL_H, k2 = 2.2, sc = 1, grey = false;
+      const born = Math.min(1, (C.fall - left) / 0.3);      // (it comes out of the dark at the top of its column)
+      k2 *= born; sc *= 0.45 + 0.55 * born;
+      if (n.st === -1) { const age = now - n.ht; if (age > 0.5) continue; grey = true; k2 = 1.1 * (1 - age / 0.5); h = -age * 0.18; }
+      else if (left < 0) { h = 0; if (!calm) sc *= 1 + Math.min(0.35, -left * 1.6); k2 = 3; }      // (on its pad, waiting: a little bigger, bright)
+      else if (left < C.win) k2 = 2.6 + 0.4 * (1 - left / C.win);
+      p.y = W.base + h; s.set(sc, sc, sc);
+      W.balls.setMatrixAt(nb, M.compose(p, W.q0, s)); W.balls.setColorAt(nb, grey ? col.setRGB(0.42, 0.46, 0.5).multiplyScalar(k2) : col.copy(COL[n.i]).multiplyScalar(k2));
+      W.cores.setMatrixAt(nb, M); W.cores.setColorAt(nb++, grey ? col.setRGB(0.3, 0.32, 0.35).multiplyScalar(k2) : col.copy(COL[n.i]).lerp(WHITE, 0.7).multiplyScalar(k2 * 0.8));
+      if (nt < 12 && !grey && h > 0.02) {      // a short tail of light above it (the held note's: as long as it is held)
+        const len = n.hold ? n.hold * speed : Math.min(0.34, h) * born;
+        if (len > 0.01) { p.y = W.base + h; s.set(sc, len, sc); W.tails.setMatrixAt(nt, M.compose(p, W.q0, s)); W.tails.setColorAt(nt++, col.copy(COL[n.i]).multiplyScalar(n.hold ? 1.2 : 0.7 * born)); }
+      }
     }
-    c.globalAlpha = 1;
-    // the mouse riding the next note down, in a phrase it leads
-    if (C.guided && lead && lead.y > top) drawMouse(c, lead.x, lead.y - gemR - 1, gemR * 0.95, calm ? 0 : Math.abs(Math.sin(Math.PI * (now - C.h0) / C.beat)));
-  },
-  // The same notes in the world: beads of light falling down the columns over the console's pads, landing as they do on the
-  // deck. One instanced mesh (additive: it lights nothing), shown only while a phrase is falling.
-  _beads() {
-    const c = this.consoleApi, C = this.run === 'tones' && this.mode === 'play' ? this.chart : null;
-    if (!c || !this.fin.baseG) return;
-    if (!this.beadM) {
-      if (!C) return;
-      const N = 12, m = this.beadM = new THREE.InstancedMesh(new THREE.SphereGeometry(0.11, 16, 10).scale(1, 1.7, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }), N);
-      m.name = 'tone beads'; m.frustumCulled = false; m.renderOrder = 8; m.count = 0;
-      const k0 = new THREE.Color(0, 0, 0); for (let i = 0; i < N; i++) m.setColorAt(i, k0);
-      this.fin.baseG.add(m); if (this.k.G.warm) this.k.G.warm(m);
-      this._bm = new THREE.Matrix4(); this._bq = new THREE.Quaternion(); this._bs = new THREE.Vector3(1, 1, 1); this._bp = new THREE.Vector3(); this._bc = new THREE.Color();
+    W.balls.count = W.cores.count = nb; W.tails.count = nt;
+    // the beats coming down the columns: a faint line across all five for each, from the first that shows to the last note
+    let nB = 0;
+    if (C) for (let b = C.h0 - Math.ceil((C.h0 - now + 0.2) / C.beat) * C.beat, j = 0; j < 40 && nB < 8; b += C.beat, j++) {
+      if (b > C.end + 1e-6) break;
+      const left = b - now; if (left < 0 || left > C.fall) continue;
+      at(2, p); p.y = W.base - BALL_R * 0.6 + left / C.fall * FALL_H; s.set(4 * 0.72 + 0.5, 1, 1);
+      W.beats.setMatrixAt(nB, M.compose(p, W.q, s)); W.beats.setColorAt(nB++, col.setRGB(1, 1, 1).multiplyScalar(b < C.h0 - 1e-6 ? 0.08 : 0.16));
     }
-    const m = this.beadM; if (!C) { m.count = 0; m.visible = false; return; }
-    m.visible = true;
-    const now = this.clock, top = 0.95, base = c.mark.y + 0.2;
-    let n2 = 0;
-    for (const n of C.notes) {
-      if (n2 >= m.instanceMatrix.count) break;
-      const left = n.at - now, pad = c.pads[n.i] && c.pads[n.i].mesh; if (!pad) continue;
-      if (n.st === 1 || left > C.fall) continue;
-      let h = Math.max(0, left / C.fall) * top, k2 = 2.4, s = 1;
-      if (n.st === -1) { const age = now - n.ht; if (age > 0.4) continue; k2 *= 0.4 * (1 - age / 0.4); h = 0; }
-      else if (left < 0) { h = 0; s = 1 + Math.min(0.5, -left * 2); }
-      else if (left < 0.25) s = 1 + (0.25 - left) * 1.6;      // (it swells a little as it lands)
-      this._bp.set(pad.position.x, base + h, pad.position.z); this._bs.set(s, s, s);
-      m.setMatrixAt(n2, this._bm.compose(this._bp, this._bq, this._bs)); m.setColorAt(n2, this._bc.copy(COL[n.i]).multiplyScalar(k2)); n2++;
-    }
-    m.count = n2; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    W.beats.count = nB;
+    for (const q of [W.rails, W.rings, W.bursts, W.balls, W.cores, W.tails, W.beats]) { q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true; }
+    // the selector this.selX = calm || this.selX == null ? sel : this.selX + (sel - this.selX) * Math.min(1, dt * 20);
+    const ps = now - (this.pressT ?? -9), flash = ps < 0.2 ? 1 - ps / 0.2 : 0, nudge = calm ? 0 : Math.max(0, 1 - (now - (this.selT ?? -9)) / 0.18);
+    at(this.selX, W.sel.position); W.sel.position.y = W.P0.y + 0.07; W.sel.scale.setScalar(1 + 0.06 * nudge + 0.05 * flash);
+    W.sel.material.color.setRGB(1, 1, 1).multiplyScalar((1.5 + 1.5 * flash) * (playing ? 1 : 0.6));
+    at(this.selX, W.chev.position); W.chev.position.y = W.base + FALL_H + 0.2 - (calm ? 0 : 0.03 * (this.beatK || 0)); W.chev.material.color.copy(W.sel.material.color);
+    if (now - (this.boardT ?? -9) > 0.12) this._board();
   },
   // The console's own screen: what the craft is doing, in two words, and under it the phrases as blocks of the call's
   // colours, lit as they are answered (no instructions: the state of the thing).
@@ -1345,7 +1405,6 @@ feature({
     }
     s.tex.needsUpdate = true;
   },
-  _padsWait(w) { const p = this.tonesEl && this.tonesEl.querySelector('.tpads'); if (p) p.classList.toggle('wait', w); },
   _fade(on, white = false) { const f = this.fadeEl; if (!f) return; f.classList.toggle('white', !!white); f.style.opacity = on ? '1' : '0'; },
   _screen(lines) {
     const s = this.consoleApi && this.consoleApi.screen; if (!s) return;
@@ -1546,37 +1605,4 @@ function pickBooks(B, works, n = 8) {
 // Points along curves.
 function bezQ(out, a, b, c, u) { const v = 1 - u; return out.set(v * v * a.x + 2 * v * u * b.x + u * u * c.x, v * v * a.y + 2 * v * u * b.y + u * u * c.y, v * v * a.z + 2 * v * u * b.z + u * u * c.z); }
 function bez(out, a, b, c, u) { return bezQ(out, a, b, c, u); }
-// The highway's pieces, drawn on its canvas.
-const TAU2 = Math.PI * 2;
-// A note: a round gem of its colour, a bright core, a rim of light.
-function gem(c, x, y, r, col, a = 1) {
-  c.globalAlpha = a;
-  const g = c.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
-  g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, col); g.addColorStop(1, col);
-  c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU2); c.fill();
-  c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.75)'; c.stroke();
-  c.globalAlpha = 1;
-}
-// A held note's bar, from y0 down to y1, rounded at its top.
-function roundBar(c, x, y0, y1, w) {
-  if (y1 - y0 < 1) return;
-  const r = w / 2; c.beginPath(); c.moveTo(x - r, y0 + r); c.arc(x, y0 + r, r, Math.PI, 0); c.lineTo(x + r, y1); c.lineTo(x - r, y1); c.closePath(); c.fill();
-}
-// A little glowing mouse, sitting up on the note it is riding down: body, head, two round ears, a curl of tail.
-// `bop` (0 to 1) bobs it on the beat.
-function drawMouse(c, x, y, s, bop = 0) {
-  y -= bop * s * 0.18;
-  c.save(); c.translate(x, y); c.globalAlpha = 1;
-  c.shadowColor = 'rgba(120,255,150,.9)'; c.shadowBlur = 8;
-  c.fillStyle = '#b8f5b0';
-  c.beginPath(); c.ellipse(0, -s * 0.42, s * 0.52, s * 0.46, 0, 0, TAU2); c.fill();                    // body
-  c.beginPath(); c.arc(s * 0.08, -s * 1.02, s * 0.34, 0, TAU2); c.fill();                              // head
-  for (const e of [-1, 1]) { c.beginPath(); c.arc(s * 0.08 + e * s * 0.3, -s * 1.36, s * 0.2, 0, TAU2); c.fill(); }      // ears
-  c.shadowBlur = 0;
-  c.fillStyle = '#ffb0c8'; for (const e of [-1, 1]) { c.beginPath(); c.arc(s * 0.08 + e * s * 0.3, -s * 1.36, s * 0.11, 0, TAU2); c.fill(); }
-  c.fillStyle = '#123018'; for (const e of [-1, 1]) { c.beginPath(); c.arc(s * 0.08 + e * s * 0.12, -s * 1.05, s * 0.05, 0, TAU2); c.fill(); }      // eyes
-  c.fillStyle = '#ff9cb8'; c.beginPath(); c.arc(s * 0.08, -s * 0.9, s * 0.06, 0, TAU2); c.fill();      // nose
-  c.strokeStyle = '#b8f5b0'; c.lineWidth = Math.max(1.5, s * 0.08); c.lineCap = 'round';
-  c.beginPath(); c.moveTo(-s * 0.4, -s * 0.15); c.quadraticCurveTo(-s * 1.0, -s * 0.05, -s * 0.85, -s * 0.6); c.stroke();      // tail
-  c.restore();
-}
+
