@@ -29,7 +29,6 @@ const S = { ph: 0, amp: 0, curl: 0, flare: 1, fin: 0.4, k: SIZE };
 escapeFor(46472, {
   name: 'the goldfish', tag: 'GOLDFISH',
   line: 'A goldfish is out.',
-  back: 'The goldfish is home.',
   count: 1, speed: 0.3, herd: 0.75, radius: 0.4, height: 0.7, need: 0.4, rest: [3, 8], react: 'off', hold: 1.6, shade: 1.3, chips: 20,
   colors: HUES,
   // his tail's strokes: long, wet at the root and dragged out dry

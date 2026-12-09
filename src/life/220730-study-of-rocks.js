@@ -859,7 +859,7 @@ uniform sampler2D tAtlas; uniform vec3 cSun, cShade; uniform float uExpose; vary
     }
     if (!ret && L.phase !== 'after') {
       if (!away) this.band.play(Lt);
-      if (!L.quiet && !this.told && !away && t > T_TOP + 0.6) { this.told = true; L.k.say('The sun is on the stone.', 3); }
+      // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     }
   },
 });

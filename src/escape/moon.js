@@ -77,7 +77,6 @@ ${MOON_GLSL}
 escapeFor(56905, {
   name: 'the moonlight on the water', tag: 'MOONLIGHT',
   line: 'The moonlight is out.',
-  back: 'The moonlight is home.',
   count: 1, speed: 0.4, herd: 1.0, radius: 0.5, height: 0.03, need: 0.45, rest: [3, 8], react: 'still', hold: 1.6, chips: 30,
   colors: ['#3f4a4c', '#4e5a5a', '#5c676b', '#e2a866', '#ad6a3b', '#565950'],
   // his long level sweeps, lying across the way it goes

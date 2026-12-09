@@ -616,7 +616,7 @@ lifeFor(146953, {
   start(L) {
     this.hideAll(); this.lastT = -1; this.lastShow = 0; this.leave = null;
     for (const b of this.beasts) b.lastN.fill(-99);
-    if (!TOLD && !L.quiet) { TOLD = true; L.k.say('The cattle come out. One lies down to chew the cud.', 4.5); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   // The look has ended. The show's clock runs on (she goes on chewing); the dark cow, if she has settled, moves off.
   back(L) {

@@ -846,7 +846,7 @@ lifeFor(46472, {
       if (!this.splash && t > T.land && t < T.land + 0.3) { this.splash = true; noise(v, 0, { d: 0.18, vol: calm ? 0.004 : 0.006, lp: 900 }); }
       if ((this.placeN = ((this.placeN || 0) + 1) % 8) === 1) { this.W(0, 0.8, 0, _p); v.place(_p.x, _p.z, 12); }
     }
-    if (showing && !this.told && !L.quiet && t > 2.2) { this.told = true; L.k.say('The goldfish swim out.', 3); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
 
   // a fish's place and pose at show-time t (r: how far home it is, 0 to 1): into _p, this.yaw/pitch/roll and SWIM

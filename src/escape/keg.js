@@ -28,7 +28,6 @@ function cask() {
 escapeFor(25865, {
   name: 'the keg float', tag: 'KEG FLOAT',
   line: 'A keg float is out.',
-  back: 'The keg float is home.',
   count: 1, speed: 0.42, herd: 1.05, radius: 1.05, height: 0.36, need: 0.6, rest: [3, 8], react: 'none', chips: 25, stroke: 1.15,
   colors: ['#b04a2a', '#cf6a40', '#743423', '#35423b', '#46554d', '#586660', '#28402e', '#cbc5af'],
   // Homer's long wet strokes, laid the way the water runs: no wider or longer than the ones on the keg

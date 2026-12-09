@@ -37,7 +37,6 @@ async function run(gen) { let r; do { const t0 = performance.now(); do r = gen.n
 escapeFor(49702, {
   name: 'the ship', tag: 'SHIP',
   line: 'The ship is out.',
-  back: 'The ship is home.',
   count: 1, speed: 0.14, herd: 0.42, radius: 0.7, height: 0.7, need: 0.55, rest: [3, 8], react: 'still', hold: 1.6, chips: 25,
   colors: ['#4e3d2c', '#6b5a46', '#8a7559', '#c9a052', '#d6c495', '#bfae84', '#56676b', '#7b8986', '#cdb497'],
   // his soft, smooth touches (he blends more than he strokes): short, round-ended, laid along the way she goes

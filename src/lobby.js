@@ -246,7 +246,7 @@ feature({
     return { verb: 'MAP', hint: 'The museum map.', act: () => { if (k.G.nav && k.G.nav.open) k.G.nav.open(); } };
   },
   active(k) { return !!this.board; },
-  update(dt, k) { const b = this.board; if (b && k.close(b, 7, 1.5)) k.once('lobbymap', 'A museum map, by the doors.', 4); },
+  update() { },      // (no line on coming near: the map is seen, and its card says MAP. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   spots() { const out = []; if (this.board) out.push({ kind: 'thing', id: 'lobbymap', name: 'Museum map', x: this.board.x, y: this.board.y, z: this.board.z }); if (this.k && this.k.plan.coatCheck) out.push({ kind: 'thing', id: 'coatcheck', name: 'Coat check', ...this.k.plan.coatCheck }); return out; },
 });
 

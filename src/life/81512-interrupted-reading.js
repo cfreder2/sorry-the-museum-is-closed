@@ -722,7 +722,7 @@ lifeFor(81512, {
     put(0, 0.05, 0.47, 0.29, k); put(1, 0.1, 0.5, 0.44, 0.6 * k); put(2, TABLE.x, TABLE.z, 0.24, 0.95 * kt); put(3, TABLE.x + 0.05, TABLE.z + 0.03, 0.34, 0.5 * kt); put(4, 0.0, 0.62, 0.2, 0.45 * k);
     if (c > 1) this.soften(L, dt);
     voice.level = calm ? 0.8 : 1; voice.place();
-    if (showing && !this.told && !L.quiet && u > 0.5) { this.told = true; L.k.say('She looks up from her book.', 5); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     if (back && L.ret >= 1) this.hide();
   },
 });

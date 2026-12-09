@@ -342,7 +342,7 @@ void main() {
     this.mesh.visible = true; this.storm.visible = true;
     this.su.uDk.value = dk; this.su.uT.value = tt * (1 - 0.5 * ck);
     this.pose(L, h, k, hang, fly, tt, ck);
-    if (!L.quiet && !this.told && !ret && t > T.say && !(this.out && performance.now() - this.out < 500)) { this.told = true; L.k.say('The ribbon ties a bow.', 0, 3); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     if (!ret) this.band.play(Lt);
   },
 });

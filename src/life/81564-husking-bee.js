@@ -507,7 +507,7 @@ lifeFor(81564, {
     C.flush(cam.x, cam.z);
     // ---- what you hear
     if (showing && !L.quiet && this.lastT >= 0) this.sounds(L, this.lastT, t, calm);
-    if (showing && !L.quiet && !TOLD && past(this.lastT, t, SAY)) { TOLD = true; L.k.say('A red ear of corn!', 3); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     L.voice().place();
     this.lastT = showing ? t : this.lastT;
     if (this.whiteOut > 0) this.whiteOut--;

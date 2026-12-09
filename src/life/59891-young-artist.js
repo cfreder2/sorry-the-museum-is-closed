@@ -817,7 +817,7 @@ float gA;`)
     const voice = L.voice(); voice.level = calm ? 0.55 : 1; voice.place();
     this.things.visible = true; this.soft.visible = true;
     if (showing) { const md = this.mode(calm); if (md !== this.snd) { this.snd = md; md.sc.from(t < 0.1 ? 0 : t); } md.sc.play(t); }
-    if (showing && !TOLD && !L.quiet && t > T_SNICK + 0.5) { TOLD = true; L.k.say('His quill is cut, and it draws the hill outside.', 6); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     this.pose(t, calm);
     if (back) this.goBack(L.ret);
     this.commit();

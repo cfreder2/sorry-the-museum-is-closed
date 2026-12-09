@@ -237,7 +237,7 @@ feature({
   },
   _opened(r, k) {
     if (k.synth) { k.synth.note(60, 0.35, { type: 'square', vol: 0.04 }); k.synth.noise(0.12, { vol: 0.05, lp: 400 }); }
-    k.say(`“${SAYS[r.kind].join(' ')}”  — D.`, 0.2, 4);
+    // (no line saying the plate: it is on the plate. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     if (this.list.every(q => q.open) && k.find('eyesonly')) k.callout('EYES ONLY');
     this._free(r, k);
   },

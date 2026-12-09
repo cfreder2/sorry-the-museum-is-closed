@@ -298,7 +298,7 @@ feature({
           if (impact > 2.5) bump = Math.max(bump, impact * 0.4);
           if (impact > 1.5) { this.puffs.emit(S.x, g1 + 0.04, S.z, Math.min(16, 4 + impact * 2), { spread: 0.3, up: 0.4 + impact * 0.08, life: 0.7, out: 0.6 }); k.synth.noise(0.18, { vol: Math.min(0.06, 0.015 + impact * 0.007), lp: 900 }); }
           S.y = g1; S.vy = sx * S.vx + sz * S.vz; S.air = false; this.lastAir = S.airT; this.airs = (this.airs || 0) + 1;
-          if (S.airT > 0.7) { this.bigAirs = (this.bigAirs || 0) + 1; if (!this.finished) k.once('sled-air', 'Big air.', 1.5); }
+          if (S.airT > 0.7) { this.bigAirs = (this.bigAirs || 0) + 1; }      // (no "Big air.": it is felt and seen. The owner, 2026-12-09, of "Fire in the hole!" and the like: alerts purged)
         }
       } else if (yb - g1 > 2 * h * h + 0.0002 && Math.hypot(S.vx, S.vz) > 3) { S.air = true; S.airT = 0; S.y = yb; S.vy -= GRAVITY * h; }
       else { S.vy = (g1 - S.y) / h; S.y = g1; }

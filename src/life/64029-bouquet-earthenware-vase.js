@@ -680,7 +680,7 @@ lifeFor(64029, {
       { const h = this.bpos.y - L.y; if (h < 0.5) sh.set(n++, this.bpos.x, this.bpos.z, 0.03 + h * 0.08, 0.3 * (1 - h / 0.5) * fade); }
     }
     sh.count = n; this.shadowSet = shown;
-    if (showing && !this.told && !L.quiet && !loose && t > T.dance + 0.3) { this.told = true; L.k.say('Two butterflies dance.', 3); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     if (v && (this.placeN = ((this.placeN || 0) + 1) % 8) === 1) v.place(this.danceC0.x, this.danceC0.z, 12);      // (a few times a second is enough)
   },
 

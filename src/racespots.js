@@ -251,7 +251,7 @@ feature({
       const d = Math.hypot(p.x - S.x, p.z - S.z), level = Math.abs(p.y - S.fy) < 2.5;
       if (d > AWAKE || !level) continue;
       if (!this.save.seen.includes(S.id) && d < 30) { this.save.seen.push(S.id); this._store(); }
-      if (d < 16 && !G.racing) k.once('race-hello:' + S.id, S.rivals[0].hello, 6);
+      // (no rival's hello on coming near, "Volt, under the coloured roof...": the car is seen, and its card names it. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
       if (!S.course && !S.building && d < 26 && !G.racing) { S.building = true; setTimeout(() => this.course(S), 0); }      // laid now, so E has nothing to wait for
       if (S.alien) hum = Math.max(hum, Math.max(0, 1 - d / 30));
       // The rivals waiting: lamps blinking, a rev now and then, a little rock on their springs. Solid as drawn.

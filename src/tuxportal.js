@@ -322,7 +322,7 @@ export class TuxPortal {
       if (v.kind === 'drone') v.place(x, z, yaw, y + 0.6); else v.place(x, z, yaw, y + 0.02);
       h.puffs.emit(x, y + 0.2, z, 24, { spread: 0.3, up: 0.9, life: 1.1, out: 0.8, color: 0x9dffb0 });
       k.synth.note(880, 0.1, { type: 'square', vol: 0.014 }); k.synth.noise(0.2, { vol: 0.04, lp: 1200 });
-      if (!this.jumped) { this.jumped = true; k.say('Spat out at the bottom of the hill, like a penguin.', 0.5, 5); }
+      this.jumped = true;      // (no line on landing: the bottom of the hill is seen. The owner, 2026-12-09: alerts purged)
     }
     if (J.t > 0.95 && this.swirl.style.opacity !== '0') this.swirl.style.opacity = '0';      // (once the camera has caught up)
     if (J.t > 1.3) this.jump = null;
@@ -379,7 +379,7 @@ export class TuxPortal {
       if (over > 0.001 || ay > lim) k.camClose = { at: { x: cx, y: Math.max(this.floor + 0.15, Math.min(ay, lim)), z: cz }, look: { x: p.x + Math.sin(v.yaw) * 2.2, y: p.y + (drone ? 0 : 0.36) - over * 0.15, z: p.z + Math.cos(v.yaw) * 2.2 } };
     }
     if (this.cardAt && (Math.hypot(p.x - this.cardAt.x, p.z - this.cardAt.z) > 1.2 || t - this.cardAt.t > 16)) this._showNote(false);
-    if (ins) k.once('tux-portal', 'A hole in the air, behind the tuxedos.', 5);
+    // (no line on coming in: the hole in the air is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   }
   reset() { if (this.cardEl) this._showNote(false); this.jump = null; if (this.swirl) this.swirl.style.opacity = '0'; this.phase = 'open'; this.open = 1; this.pt = 0; }
   spots() { return [{ kind: 'todo', id: 'tux-note', name: 'The groundskeeper’s note (the portal)', ...this.noteAt }]; }

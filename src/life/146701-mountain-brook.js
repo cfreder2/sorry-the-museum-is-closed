@@ -711,7 +711,7 @@ ${GLSL}`)
       }
       // its wings, a soft flutter while it flies
       if ((doing === 'in' || doing === 'out') && ((t * (calm ? 4 : 8)) % 1) < ((t1 * (calm ? 4 : 8)) % 1)) noise(v, 0, { d: 0.06, vol: 0.004, bp: 700, q: 0.7, attack: 0.01 });
-      if (!TOLD && t > T.dive + T.up + 0.3) { TOLD = true; L.k.say('The bird takes a dip.', 3); }
+      // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     }
     L.voice().place();
     this.lastT = showing ? t : this.lastT;

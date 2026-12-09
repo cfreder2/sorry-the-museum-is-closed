@@ -752,7 +752,7 @@ feature({
     if (inside && wd < 0.8 && p.y < FL + 0.6 && sp < 0.6) { this.warmT += dt; if (this.warmT > 1.1 && !this.warmed) {
       this.warmed = true; this.steamT = 3.2;
       const lines = v.kind === 'drone' ? ['Toasty. The frost melts off your rotors.', 'Warm at last. The stove ticks and pops.'] : ['Toasty. The snow on your wheels hisses away.', 'Warm at last. The stove ticks and pops.', 'Thawed out. Your battery thanks you.'];
-      k.say(lines[this.lines++ % lines.length], 3.5); k.synth.noise(1.6, { vol: 0.025, lp: 5000 });
+      void lines; k.synth.noise(1.6, { vol: 0.025, lp: 5000 });      // (no "Toasty. The snow on your wheels hisses away.": the steam is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     } } else { this.warmT = 0; if (wd > 2.2) this.warmed = false; }
     if (this.steamT > 0) { this.steamT -= dt; if ((this._st = (this._st || 0) - dt) < 0) { this._st = 0.07; this.steam.emit(p.x, p.y + 0.15, p.z, 2, { spread: 0.14, up: 0.55, out: 0.12, life: 1.6 }); } }
     // the cat
@@ -760,7 +760,7 @@ feature({
     if (cd < 0.75 && p.y < FL + 0.8 && !this.petted) {
       this.petted = true;
       if (k.find('hutcat')) k.callout('THE HUT CAT');
-      k.say('Asleep by the stove. One eye opens, then shuts.', 3.5);
+      // (no "Asleep by the stove. One eye opens, then shuts.": it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
       for (let i = 0; i < 8; i++) k.synth.noise(0.24, { vol: 0.05, lp: 240, at: i * 0.3 });
     } else if (cd > 2.5) this.petted = false;
   },

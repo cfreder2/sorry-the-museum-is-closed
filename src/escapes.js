@@ -279,8 +279,7 @@ const F = {
     if (E.spec.onHome) E.spec.onHome(E, how, k);
     if (was === 'home') return;
     if (how === 'toy') {
-      const n = E.spec.chips || 20; k.chips(n);
-      k.say(E.spec.back || (cap(E.spec.name) + ' is back in its painting.'), 5);
+      const n = E.spec.chips || 20; k.chips(n);      // (no line: it is seen going in, and spec.back is unsaid. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
       this._log(E.spec.tag + ' brought home by the toy, +' + n + ' chips');
     } else if (how === 'light') this._log(E.spec.tag + ' sent home by ' + (b ? 'BOT-' + String(b.i).padStart(2, '0') : 'a robot') + "'s lamp");
     else if (how === 'far') this._log(E.spec.tag + ' sent home by a lamp, out of sight');
@@ -749,7 +748,6 @@ const F = {
 };
 feature(F);
 
-const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const LAMP_H = 1.08;      // a robot's lamp above its floor (src/guardplan.js's BOT.emitter)
 // The colours a body is painted in, for the strokes it comes apart into: read off its own vertices (the dabs laid on
 // it first, if it has them; a helper's are not its own). Linear, as they are drawn.

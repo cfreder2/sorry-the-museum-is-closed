@@ -1012,10 +1012,10 @@ function addGrounds(plan) {
     { x: G.calder.x, z: G.calder.z, r: 6, text: 'Alexander Calder, Flying Dragon.' },
     { x: 29.5, z: 26, r: 5, text: 'Henry Moore, Large Interior Form.' },
     { x: 42.5, z: 12, r: 5, text: 'David Smith, Cubi VII.' },
-    { x: G.fountain.x, z: G.fountain.z, r: 9, text: 'Lorado Taft, Fountain of the Great Lakes. Off for the winter.' },
-    { x: 141, z: 87, r: 7, text: 'Carl Milles, Fountain of the Tritons. Off for the winter.' },
+    { x: G.fountain.x, z: G.fountain.z, r: 9, text: 'Lorado Taft, Fountain of the Great Lakes.' },      // (its name only: no "Off for the winter.", which is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
+    { x: 141, z: 87, r: 7, text: 'Carl Milles, Fountain of the Tritons.' },
     { x: 266, z: -14, r: 10, text: 'Adler and Sullivan: the entrance arch of the old Chicago Stock Exchange.' },
-    { x: G.tree.x, z: G.tree.z, r: 12, text: 'The courtyard tree. You fit under the lowest branches.' },
+    { x: G.tree.x, z: G.tree.z, r: 12, text: '' },      // (kept for the planting, src/groundsplan.js, but unsaid: "The courtyard tree. You fit under the lowest branches." names no work. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   ];
   // Somebody has been building snowmen.
   G.snowmen = [[13.6, F.cz - 30.4, 1], [14.1, F.cz + 29.6, 0.82], [32.6, 21.6, 1.05], [39.2, 15.2, 0.8], [152.5, 82, 1.1], [166, 93.2, 0.78], [170.5, 79.4, 0.95], [243.5, 136.5, 1], [206.5, 161, 0.85], [41.2, 207.6, 1.1], [30.5, 187.5, 0.8]].map(([x, z, s]) => ({ x, z, s }));
@@ -1048,7 +1048,7 @@ function addGrounds(plan) {
   }
   O.push({ x0: G.fountain.x - 3.2, x1: G.fountain.x + 3, z0: G.fountain.z - 4.4, z1: G.fountain.z + 4.4, y0: 0, y1: 5 });
   O.push({ x0: G.calder.x - 0.5, x1: G.calder.x + 0.5, z0: G.calder.z - 0.5, z1: G.calder.z + 0.5, y0: 0, y1: 4 });
-  { const l = plan.facade; plan.outdoorArt.push({ x: 6.1, z: l.cz - l.lion, r: 6, text: 'Edward Kemeys, the lions. Wreathed for the season.' }, { x: 6.1, z: l.cz + l.lion, r: 6, text: 'Edward Kemeys, the lions. Wreathed for the season.', same: true }); }
+  { const l = plan.facade; plan.outdoorArt.push({ x: 6.1, z: l.cz - l.lion, r: 6, text: 'Edward Kemeys, the lions.' }, { x: 6.1, z: l.cz + l.lion, r: 6, text: 'Edward Kemeys, the lions.', same: true }); }      // (the name only: the wreaths are seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   // A commuter train, stopped for the night in the cutting north of the bridge.
   const bridge = plan.masses.filter(q => q.x0 < G.rail.x1 && q.x1 > G.rail.x0).sort((a, b) => a.z0 - b.z0);
   G.railGaps = [];

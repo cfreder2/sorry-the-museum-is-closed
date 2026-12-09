@@ -152,7 +152,7 @@ export class FieldShow {
     this.second = this.T0 + 5.6; sing(this.second, { beat: BEAT * 0.9, gain: 0.07, transpose: -12 });      // the call again, an octave down, under the held rays
     this.endRays = this.second + 6.2;
     this.ufoAt = this.endRays + 0.6;
-    k.say('The rings in the outfield are lighting up.', 0.4, 4);
+    // (no "The rings in the outfield are lighting up.": they are seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     return true;
   }
 
@@ -183,7 +183,7 @@ export class FieldShow {
       if (u < DOWN) {
         const e = 1 - (1 - u / DOWN) ** 3, sx = this.centre.x, sz = this.centre.z;
         o.position.set(sx + (M.x + Math.cos(a0) * R - sx) * e, 140 + (Y - 140) * e, sz + (M.z + Math.sin(a0) * R - sz) * e);
-        if (u < dt * 1.5) this.k.say('Something small has come down to look.', 0.6, 4);
+        // (no "Something small has come down to look.": it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
       } else if (u < DOWN + ROUND) {
         const a = a0 + ((u - DOWN) / ROUND) * TAU * 2;
         o.position.set(M.x + Math.cos(a) * R, Y + Math.sin(u * 3) * 0.12, M.z + Math.sin(a) * R);

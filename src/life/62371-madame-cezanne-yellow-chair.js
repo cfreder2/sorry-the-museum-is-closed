@@ -425,7 +425,7 @@ lifeFor(62371, {
 
   start(L) {
     this.sc.from(0); this.hold = 0;
-    if (!this.told && !L.quiet) { this.told = true; L.k.say('Perhaps traced from an earlier portrait: the blue outlines show.', 5); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   back(L) { this.hold = L.t; if (!L.quiet) L.k.synth.noise(0.6, { vol: 0.012, lp: 2000 }); },
   end() { this.hide(); },

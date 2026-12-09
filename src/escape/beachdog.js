@@ -24,7 +24,6 @@ const IDLE = [['stand', 2.2, 0], ['sniff', 2.6, 0], ['stand', 1.6, 0.6], ['bow',
 escapeFor(71573, {
   name: 'the little dog', tag: 'DOG',
   line: 'A little dog is out.',
-  back: 'The little dog is home.',
   count: 1, speed: 0.32, herd: 0.5, radius: 0.34, height: 0.42, need: 0.4, rest: [5, 10], react: 'off', hold: 2.6, chips: 30,
   colors: ['#2d1610', '#3e2017', '#4b281c', '#1c0d09', '#583123', '#2b1610'],
   // his short loaded stroke, laid the way it is going

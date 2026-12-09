@@ -661,7 +661,7 @@ lifeFor(49702, {
     for (let i = 0; i < 8; i++) { this.along(sNow - 0.22 * S_SHIP - i * 0.085, S.w); L.floor(S.w.u, S.w.o, S.a); wk[i].set(S.a.x, S.a.z); }
     // ---- sound, and the one line
     if (showing && !L.quiet) this.sound(L, t, calm, reach, v);
-    if (showing && !TOLD && !L.quiet && shipOn && t > reach) { TOLD = true; L.k.say('The sea goes still.', 0, 3.5); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
 
   // The sounds of it: the air and the water at her stem while she sails; the air going; each sail falling in (a soft

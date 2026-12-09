@@ -174,8 +174,7 @@ feature({
       if (now - this.readSince >= 800) clue('note:' + at.text.slice(0, 60), 'note', '', at.text, at.room);
       if (now - this.readSince >= 800 && this.tally.add(at.id)) {
         k.synth.note(700, 0.12, { type: 'triangle', vol: 0.03 });
-        if (this.tally.count === NEED) { k.say(`${NEED} of the guard’s notes read.`, 4); k.find('notes'); }
-        else if (this.tally.count < NEED) k.once('note-first', `A note from the night guard. One of ${this.list.length}.`, 4);
+        if (this.tally.count === NEED) k.find('notes');      // (the secret's card only: no "n of the guard’s notes read.", nor "A note from the night guard. One of n." The owner, 2026-12-09: "Why are we tracking 1 of 5 rings")
       }
     } else this.readingId = null;
   },

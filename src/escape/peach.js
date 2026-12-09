@@ -61,7 +61,6 @@ function pressCards(g) {
 escapeFor(94126, {
   name: 'the peach', tag: 'PEACH',
   line: 'A peach is out.',
-  back: 'The peach is home.',
   count: 1, speed: 0.38, herd: 0.6, radius: 0.2, height: 0.32, need: 0.42, rest: [4, 9], react: 'still', hold: 2.2, chips: 30,
   colors: ['#eab46a', '#dc9a50', '#f0a28c', '#d4705e', '#bd8258', '#74423a', '#f2cc8a'],
   // his soft, broad touch, a little longer than it is wide

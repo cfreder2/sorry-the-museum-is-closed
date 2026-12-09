@@ -47,7 +47,6 @@ float wN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 escapeFor(198905, {
   name: 'the patch of light', tag: 'LIGHT PATCH',
   line: 'A patch of light is loose.',
-  back: 'The patch of light is home.',
   count: 1, speed: 0.85, herd: 1.5, radius: 0.75, height: 0.06, need: 0.4, rest: [2.5, 6.5], react: 'still', hold: 1.8, chips: 30, stroke: 0.9,
   colors: ['#fff1cf', '#f0dfae', '#d9c48c', '#b19b74', '#e8d9b8', '#c9b185'],
   // his small pale touches, the ones he puts where metal gives the window back

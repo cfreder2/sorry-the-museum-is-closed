@@ -282,18 +282,16 @@ lifeFor(27992, {
       this.rest += dt; m.position.y = y0 + Math.abs(Math.sin(tt * 7)) * (calm ? 0.025 : 0.07); m.rotation.x = 0; face(p.x, p.z, 12);
       if (play && level && gap < 2.4) {
         this.state = 'show'; this.rest = 0; this.chatter(k, 0.03);
-        if (k.find('monkey')) k.callout('THE MONKEY');
-        k.say('It chatters, and looks up at the whiteboard.', 0, 5, true);
+        if (k.find('monkey')) k.callout('THE MONKEY');      // (and no line: it is seen chattering at the board. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
       } else this.wait(dt, k, level ? gap : 99);
     } else if (st === 'show') {
       // It turns to the board and looks up at it; one more hop; and then it is off home.
       const bd = this.trail.board; this.rest += dt; face(bd.x, bd.z, 9);
       m.rotation.x += (-0.5 - m.rotation.x) * Math.min(1, dt * 6); m.position.y = y0 + (this.rest > 1.6 && this.rest < 1.95 ? Math.sin((this.rest - 1.6) / 0.35 * Math.PI) * (calm ? 0.03 : 0.09) : 0);
-      if (this.rest > 3.4) { this.state = 'home'; this.then = 'seat'; this.said = false; }
+      if (this.rest > 3.4) { this.state = 'home'; this.then = 'seat'; }
     } else if (st === 'home') {
       const W = this.trail, end = this.then === 'seat' ? W.cum[1] : 0;
       this.s = Math.max(end, this.s - DASH * dt); this.pose(dt, k, -1, W); this.patter(dt, k, gap);
-      if (this.then === 'seat' && !this.said && this.s < W.gone) { this.said = true; k.say('It has gone home to its picture.', 0, 4, true); }
       if (this.s <= end + 1e-3) { if (this.then === 'seat') { this.state = 'up'; this.rest = 0; } else this.hide(true); }
     } else if (st === 'up') {
       // From beside the bench up onto the seat.
@@ -334,21 +332,20 @@ lifeFor(27992, {
       m.scale.setScalar(MK * sc); m.position.set(F.x, F.y + TALL * (1 - sc), F.z);
       if (this.rest > 0.9) {
         this.state = 'back'; m.visible = false; m.scale.setScalar(MK);
-        k.synth.chime([2349, 1976, 1568], { gap: 0.07, dur: 0.3, vol: 0.04 }); k.say('Back on its lead.', 0, 4, true);
+        k.synth.chime([2349, 1976, 1568], { gap: 0.07, dur: 0.3, vol: 0.04 });      // (no line: it is seen going in)
         return;
       }
     }
     m.visible = !this.over(k);
   },
   // Out from under the bench, and away. (No whiteboard to lead to, or no level way there: straight back to its picture.)
-  // What is said about it, here and below, is said at once and not in its turn (k.say's last argument): each line is
-  // about what is on the screen this moment, and behind a few hints in the queue it came up after the monkey had gone.
+  // (Nothing is said about it, here or below: each line said what was on the screen that moment. The owner, 2026-12-09:
+  // "These type of 'alerts' need to be purged".)
   bolt(k) {
     const W = this.chart(k);
     k.synth.chime([1568, 1976, 2349], { gap: 0.07, dur: 0.3, vol: 0.04 });
     if (!W) { if (k.find('monkey')) k.callout('THE MONKEY'); this.toArt(k, false); return; }
-    this.state = 'run'; this.s = 0; this.lost = 0; this.told = false; this.dash();
-    k.say('The monkey bolts from under the bench.', 0, 3.5, true);
+    this.state = 'run'; this.s = 0; this.lost = 0; this.dash();
   },
   // Its next dash: a HOP along the way, or to just through the next doorway if that is about as far; the last one all the way.
   dash() {
@@ -362,8 +359,7 @@ lifeFor(27992, {
   wait(dt, k, gap) {
     this.lost = gap > AWAY ? this.lost + dt : 0;
     if (this.rest > 0.8 && (this.chat -= dt) < 0 && k.G.state === 'play') { this.chat = Math.min(8, 2.4 + this.rest * 0.15); this.chatter(k, 0.03 * Math.max(0.25, 1 - gap / 30)); this.hopT = 0.3; }
-    if (!this.told && this.rest > 2.5 && this.state === 'run') { this.told = true; k.say('The monkey waits for you.', 0, 4, true); }
-    if (this.lost > LOST || this.rest > LOST * 2) { this.state = 'home'; this.then = 'bench'; k.say('The monkey goes back under its bench.', 0, 5, true); }
+    if (this.lost > LOST || this.rest > LOST * 2) { this.state = 'home'; this.then = 'bench'; }
   },
   fidget(dt, calm) { if (!(this.hopT > 0)) return 0; this.hopT -= dt; return Math.sin(Math.max(0, this.hopT) / 0.3 * Math.PI) * (calm ? 0.02 : 0.05); },
   chatter(k, vol) { for (let i = 0; i < 4; i++) k.synth.note(1400 + i * 260, 0.08, { type: 'square', vol, at: i * 0.07 }); },

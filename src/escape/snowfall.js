@@ -77,7 +77,6 @@ uniform float uWarm; varying vec2 vQ; varying float vA; varying float vW;`)
 escapeFor(13954, {
   name: 'the snow', tag: 'SNOW',
   line: 'The snow is out.',
-  back: 'The snow is home.',
   count: 1, speed: 0.4, herd: 1.0, radius: 0.36, height: 0.66, need: 0.4, rest: [3, 7], react: 'still', hold: 1.6, shade: 1.2, chips: 30, stroke: 0.9,
   colors: ['#f4f1e8', '#ebe6d9', '#ddd6c4', '#fbf8f0', '#cfc8b6', '#8f8676'],
   // his flicked snow: small round touches

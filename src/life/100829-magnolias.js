@@ -362,7 +362,7 @@ vec3 gCol; float gA;`)
     U.uLight.value = light; U.uFront.value = front; U.uShow.value = show; this.gu.uDk.value = dk;
     U.uT.value = (ret ? this.k0.t + L.r : t) * (1 - 0.5 * ck);
     // the line, once a night
-    if (!L.quiet && !this.told && !ret && t > T.say * (calm ? 1.25 : 1)) { this.told = true; L.k.say('The magnolia opens.', 3); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     if (!ret) this.band.play(Lt);
   },
 });

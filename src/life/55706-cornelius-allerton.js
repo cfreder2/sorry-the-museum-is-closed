@@ -316,7 +316,7 @@ lifeFor(55706, {
       const hd = Math.max(0, -P.neck); S2.set(o.u + (o.hu >= 0 ? 1 : -1) * 0.2 * k * SC, o.out, 0.06 * k * SC, 0.45 * show * clamp01(hd));
     } else { S.w = 0; S2.w = 0; }
     // ---- the line, once
-    if (!L.quiet && !this.told && showing && !away && t > T_LOOK + 0.5) { this.told = true; L.k.say('The horse is saddled.', 3); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     // ---- sounds, as things happen
     if (showing && !L.quiet && this.lastT >= 0) this.sounds(L, this.lastT, t, away);
     if (ret && !L.quiet && !away) this.retSounds(L);

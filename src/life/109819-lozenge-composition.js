@@ -255,7 +255,7 @@ lifeFor(109819, {
       if (hit(T.piece[BLUE][0] + 0.34)) this.thump(L, 0.8 * vol, 175);
       if (hit(T.piece[RED][0] + 0.2)) noise(v, 0, { d: 0.03, vol: 0.016 * vol, bp: 3200, q: 3 });
       if (hit(T.still)) { v.note(440, 3.2, { vol: 0.034 * vol, type: 'sine', attack: calm ? 0.06 : 0.012 }); v.note(2756, 0.22, { vol: 0.004 * vol, type: 'sine', attack: 0.004 }); }
-      if (!this.told && hit(T.tip + 0.5)) { this.told = true; L.k.say('Mondrian turned a square onto its point.', 5); }
+      // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     } else {
       // Going back: the planes and the lines out over the edges they came in by, last in first out; then it is let
       // down onto its side, and goes back the way it came.

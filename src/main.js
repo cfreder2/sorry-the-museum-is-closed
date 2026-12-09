@@ -434,7 +434,7 @@ async function boot() {
   G.vending = new Vending(G, { museum: G.museum, plan, garage, poker: G.poker, sound, stage, resume: () => act('resume'), callout, secrets, trophies, onBuy: p => tm.event('paint-can', p.id) });
   if (G.vending.list.length) secrets.add('vending', 'The vending machines');
   G.hockey = new Hockey(G.museum, plan, sound);
-  G.hockey.onEvent = (text, kind) => { if (text && /^GOAL|^YOU WIN/.test(text)) trophies.flag('goal'); if (text && /^YOU WIN/.test(text)) trophies.flag('pond'); if (text) { callout(text); tm.event('hockey', null, { you: G.hockey.you, bot: G.hockey.bot }); } else if (kind === 'wake') say('The blue car wakes up. First to five.', 0, 6); else if (kind === 'left') say('The game is off.', 0, 4); };
+  G.hockey.onEvent = (text, kind) => { if (text && /^GOAL|^YOU WIN/.test(text)) trophies.flag('goal'); if (text && /^YOU WIN/.test(text)) trophies.flag('pond'); if (text) { callout(text); tm.event('hockey', null, { you: G.hockey.you, bot: G.hockey.bot }); } else if (kind === 'wake') say('First to five.', 0, 6); else if (kind === 'left') say('The game is off.', 0, 4); };
   G.arcade = new Arcade(G.museum, plan, sound);            // the monitors with games on them (src/arcade.js)
   G.heist = new Heist(G, { say, callout });                // the button in the security control room (src/heist.js)
   // The parcels under the tree can be opened (src/presents.js). The map in one of them leads to a secret not yet found.
@@ -476,7 +476,7 @@ async function boot() {
     sound.poof(sp);
     G.museum.winter.burst(p.pos.x, 0.2, p.pos.z, 60, 2.2 + sp * 0.35);
     const n = G.props.busted, all = G.props.snowmen;
-    callout(n === all ? 'EVERY SNOWMAN' : `SNOWMAN ${n} / ${all}`);
+    if (n === all) callout('EVERY SNOWMAN');      // (no SNOWMAN n / m for each: it is seen going up in snow. The owner, 2026-12-09: "Why are we tracking 1 of 5 rings")
   };
 
   // What never moves, drawn as one batch to a look (src/bake.js): what the features build is batched as each is built (k.ready),
@@ -581,7 +581,7 @@ function useToy(id) {
   endFlyby();
   if (to.kind === 'drone') G.drone.place(x, z, yaw, y + (from.kind === 'drone' ? 0 : 0.5)); else G.car.place(x, z, yaw, y);      // (out of the drone, the car drops to the floor)
   if (G.tm && G.tm.event) G.tm.event('toy', id, { was: from.kind });
-  say(to.name + '.', 0, 2.5, true);
+  // (no line naming the toy: it was picked by name, and it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   sound.tick(0.1, 1200, 0.08);
   return true;
 }
@@ -618,9 +618,7 @@ function start(fresh = false) {
     sound.musicOn = true;
     // Nothing is said on a first night about how to move or where to go (the owner, 2026-12-05): the keys are on the
     // pause screen, and the guide mouse (src/guide.js) runs to the vent if you are lost out in the snow.
-    if (params.has('at')) { /* a jump (src/devstart.js) */ }
-    else if (resumed) say(`Back where you left off. ${G.museum.seenCount} of ${G.museum.arts.length} works seen.`, 1.2, 5);
-    else if (unlocked()) say(`Back at the front. ${G.museum.seenCount} of ${G.museum.arts.length} works seen.`, 1.2, 5);
+    // (and nothing on coming back to a saved night: no "Back where you left off. n of m works seen." The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   }
   G.camYaw = G.vehicle.yaw;
   G.roomId = null;
@@ -885,7 +883,7 @@ function act(a) {
     case 'newgame': if (G.state === 'title' && !garage.ready()) break; if (G.state === 'title') { newGame(); G.toy = pick.toy; start(true); } break;      // no questions: asked for, done
     case 'pause': if (G.state === 'play' || G.state === 'study') pause(); break;
     case 'resume': G.state = G.study ? 'study' : 'play'; show(null); input.endFrame(); break;      // (the Enter that pressed Carry on is not also a press of LOOK: as in start())
-    case 'way': if (G.wayOffer && G.nav) { const ok = G.nav.goTo(G.wayOffer); say(ok ? `The way to the ${G.wayOffer.label} is lit.` : `No way found to the ${G.wayOffer.label}.`, 0, 6); G.wayOffer = null; $('bWay').hidden = true; endStudy(); } break;
+    case 'way': if (G.wayOffer && G.nav) { const ok = G.nav.goTo(G.wayOffer); if (!ok) say(`No way found to the ${G.wayOffer.label}.`, 0, 6); G.wayOffer = null; $('bWay').hidden = true; endStudy(); } break;
     case 'leaveRace': if (G.raceSpots) G.raceSpots.quit(); act('resume'); break;
     case 'quit': quit(); break;
     case 'repairAgain': if (G.repair) G.repair.press('again'); break;
@@ -1287,13 +1285,12 @@ function flight(v, real, racing) {
         if (best) { bestAir = v.landed.air; try { localStorage.setItem('after-hours.air', bestAir.toFixed(2)); } catch { /* fine */ } }
         G.airMsg = { text: `AIR ${v.landed.air.toFixed(2)} S  ${v.landed.dist.toFixed(1)} M${best ? ' *' : ''}`, until: G.t + 3.5 };
       }
-      if (!racing && v.on && !v.on.fixed && !v.on.hill && !v.on.roof && G.roomId && v.pos.y > (G.floorY || 0) + 0.3) once('ontop', 'You are on the furniture. Nobody saw.');
-      if (!racing && v.landed.air > 0.55 && G.roomId === 'G200' && v.landed.dist > 3.5) once('stairs', 'Down the Grand Staircase without touching a step.');
+      // (no "You are on the furniture. Nobody saw." nor "Down the Grand Staircase without touching a step.": the air line says it. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     }
     if (slow.live && !v.air) { slow.live = false; slow.until = G.t + 1.1; }
     if (v.rail) slow.target = v.rail.top && v.rail.th < Math.PI * 1.5 && !calmAir() ? 0.4 : 1;
     else if (!slow.live) slow.target = 1;
-    if (v.looped) { v.looped = false; sound.lap(); if (!racing) once('loop', 'All the way round.'); G.airMsg = { text: 'LOOP', until: G.t + 3 }; }
+    if (v.looped) { v.looped = false; sound.lap(); G.airMsg = { text: 'LOOP', until: G.t + 3 }; }
     if (v.fellOff) { v.fellOff = false; if (!racing) once('fell', 'It wants a longer run at it.'); }
   } else if (slow.live) { slow.live = false; slow.target = 1; }
   slow.k += (slow.target - slow.k) * Math.min(1, real * (slow.target < slow.k ? 12 : 4));
@@ -1676,10 +1673,10 @@ function play(dt, real) {
   if (bots) for (const b of R.bots) { b.px = b.x; b.pz = b.z; }
   G.props.update(dt, movers);
   if (G.loose) G.loose.update(dt, movers, v);
-  if (!racing) { G.hockey.update(dt, v); const rk = G.plan.rink; if (rk && !G.roomId && Math.hypot(v.pos.x - rk.x, v.pos.z - rk.z) < 18) once('pond', 'A frozen pond, two goals and a puck.', 7); }
+  if (!racing) G.hockey.update(dt, v);      // (no line on coming near the pond: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   // Outdoors: tyre tracks, and a word about whatever sculpture you have just come up to.
   G.museum.winter.update(dt, G.t, camera.position, v.kind === 'car' && !v.air && !v.rail && !G.ride && (v.on ? v.on.hill : Math.abs(v.pos.y) < 0.03) ? v : null, set.reduce);
-  if (!racing && !G.roomId) for (const a of G.plan.outdoorArt) if ((v.pos.x - a.x) ** 2 + (v.pos.z - a.z) ** 2 < a.r * a.r) once('out:' + a.text, a.text, 6);
+  if (!racing && !G.roomId) for (const a of G.plan.outdoorArt) if (a.text && (v.pos.x - a.x) ** 2 + (v.pos.z - a.z) ** 2 < a.r * a.r) once('out:' + a.text, a.text, 6);      // (a work's name; an empty text is a place kept clear of planting, and says nothing)
 
   // Hoops.
   here.set(v.pos.x, v.pos.y + (v.kind === 'car' ? 0.12 : 0), v.pos.z);
@@ -1689,8 +1686,7 @@ function play(dt, real) {
       const n = G.museum.hoopsDone, all = G.museum.hoops.length;
       sound.hoop(n);
       score.hoop(G.museum, v, G.roomId);
-      callout(n === all ? 'EVERY HOOP' : `HOOP ${n} / ${all}`);
-      if (n === all) say('Every hoop in the building. Show-off.', 1, 8);
+      if (n === all) callout('EVERY HOOP');      // (no HOOP n / m for each, nor "Every hoop in the building. Show-off.": the hoop's chime is the news. The owner, 2026-12-09: "Why are we tracking 1 of 5 rings")
     }
   }
   prev.copy(here);
@@ -1753,7 +1749,7 @@ function play(dt, real) {
     G.museum.playerIndoors = !!room || ducted;      // no snow falls where the toy is indoors, wherever the camera has got to
     if (!racing && !ducted && G.t - G.startedAt > 2 && !(before && room && before.gallery === room.gallery)) {      // (not for a room of the same name: the goods lift's two cars, src/secretlift.js)
       announce(room); if (room) tm.room(room.id);
-      if (room && room.kind === 'corridor') once('thorne', 'The Thorne Miniature Rooms. Built at one inch to the foot: about your size.', 7);
+      // (no Thorne line in its corridor: the room's name card says where you are. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     }
   }
   G.museum.update(dt, v.pos, G.roomId, camera.position);
@@ -1804,7 +1800,7 @@ function play(dt, real) {
     // A monitor with a game on it, or the button in the security control room, takes the same button.
     G.arcadeNear = G.pokerNear ? null : G.arcade.near(v);
     G.heistNear = G.pokerNear || G.arcadeNear ? null : G.heist.near(v);
-    if (G.arcade.justFound) { const a = G.arcade.justFound; G.arcade.justFound = null; callout(`ARCADE ${G.arcade.found.size} / ${G.arcade.total}`); sound.lap(); }
+    if (G.arcade.justFound) { const a = G.arcade.justFound; G.arcade.justFound = null; if (G.arcade.found.size >= G.arcade.total) callout(`ARCADE ${G.arcade.found.size} / ${G.arcade.total}`); sound.lap(); }      // (the count only when it is the last: The owner, 2026-12-09: "Why are we tracking 1 of 5 rings")
     if (G.arcadeNear) nearCard = [G.arcadeNear.Game && G.arcadeNear.Game.title || 'An old monitor', 'Left running.', 'play'];
     if (G.heistNear) nearCard = ['IN CASE OF HEIST', 'A big red button.', 'press it'];
     // So does the thing on the pedestal, and a whiteboard somebody has left written on.
@@ -1852,15 +1848,13 @@ function play(dt, real) {
       $('bLook').hidden = false; $('bLook').lastElementChild.textContent = 'REPAIR'; actPrompt('The Conservation Line', 'Paintings come down the belt. Mend what you can.', 'clock on');
       if (repairTap) beginRepair();
     } else if (G.switchNear) {
-      if (switchTap) say(G.lights.toggle(G.switchNear) ? 'Lights on.' : 'Lights off.', 0, 1.6);
+      if (switchTap) G.lights.toggle(G.switchNear);      // (no "Lights on.": they are seen, and the card says it. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
       const lit = G.lights.isOn(G.switchNear.room);
       $('bLook').hidden = false; $('bLook').lastElementChild.textContent = 'LIGHTS'; actPrompt('Light switch', `${roomTitle(G.plan.byId[G.switchNear.room])} \u00b7 the lights are ${lit ? 'on' : 'off'}`, lit ? 'lights off' : 'lights on');
     } else actPrompt(...(nearCard || []));
     // A feature's verb is set last, so that nothing else nearby relabels the button it has taken.
     if (featNear) { { const fc = featNear.card || (featNear.hint ? hintCard(featNear.hint, featNear.verb) : null); if (fc) actPrompt(...fc); } $('bLook').hidden = false; $('bLook').classList.toggle('locked', !!featNear.lock); $('bLook').lastElementChild.textContent = featNear.verb || 'LOOK'; if (featTap) featNear.act(); }      // (card: [title, line, verb] for the card at the foot of the screen)
-    if (v.kind === 'car' && v.under) once('bench', 'You fit under the benches. Nobody else in here ever has.');
-    if (v.kind === 'drone' && v.pos.distanceTo(G.museum.balloonAt) < 3) once('balloon', 'A balloon, lost on a field trip.', 7);
-    if (v.kind === 'drone' && !room && v.pos.y > 21) once('roofs', 'The roofs of the museum under snow, and the city all round.', 7);
+    // (no line under the benches, at the balloon, or over the roofs: each is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     // Somewhere high to stop and look from.
     const on = v.kind === 'car' && !v.air ? v.on : null;
     if (on && on.perch && Math.abs(v.speed) < 2.5) {

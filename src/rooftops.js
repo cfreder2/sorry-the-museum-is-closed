@@ -60,7 +60,7 @@ feature({
   active(k) { const p = k.pos; return !!this.box && inBox(p, this.box, 8) && p.y > this.top - 1 && p.y < this.top + 8; },
   update(dt, k) {
     const [b, m, h] = this.balls, p = k.pos, v = k.v;
-    k.once('roofsnowman', 'Three snowballs.', 3);
+    // (no line on coming up: the snowballs are seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     for (const s of this.balls) {
       if (s.hop >= 0) {                                   // going up onto the one below
         s.hop = Math.min(1, s.hop + dt / 0.38); const e = s.hop, ty = s === m ? this.ym : this.yh;
@@ -183,7 +183,7 @@ feature({
   },
   update(dt, k) {
     const p = k.pos;
-    if (near2(p, this.at.x, this.at.z) < 8 * 8) k.once('roofjingle', 'Five vents, five notes.', 3);
+    // (no line on coming near: the vents are seen. The owner, 2026-12-09: alerts purged)
     for (let i = 0; i < this.pads.length; i++) {
       const d = this.pads[i];
       const dd = near2(p, d.x, d.z), up = p.y - d.y;
@@ -289,7 +289,7 @@ feature({
   },
   update(dt, k) {
     const p = k.pos;
-    if (near2(p, this.at.x, this.at.z) < 12 * 12) k.once('roofwave', 'A wave of snow, breaking.', 3);
+    // (no line on coming near: the wave is seen. The owner, 2026-12-09: alerts purged)
     if ((this.spray -= dt) < 0) { this.spray = 0.18; const z = this.zA + Math.random() * (this.zB - this.zA); const s = waveS((z - this.zA) / (this.zB - this.zA)); this.puff.emit(this.xu(2.9, s), this.top + 3.3 * s, z, 3, { spread: 0.3, up: 0.5, out: 0.9, life: 1.6 }); }
     if (!this.inside(p)) this.from = 0;
     else if (!this.from) { if (p.z < this.zA + 1.5) this.from = -1; else if (p.z > this.zB - 1.5) this.from = 1; }
@@ -469,7 +469,7 @@ feature({
       const m = this.parcel(n), put = () => { this.taken[n] = false; this.inSack[n].visible = true; return 'The parcel is back in the sack.'; };
       if (!k.carry.take({ id: 'parcel' + n, mesh: m, name: 'A parcel', put })) return;
       this.taken[n] = true; this.inSack[n].visible = false; k.synth.chime([659, 880], { gap: 0.08, dur: 0.5 });
-      k.once('roofchimney', 'Three chimneys.', 3);
+      // (no "Three chimneys.": the chimneys are seen. The owner, 2026-12-09: alerts purged)
     } };
   },
   update(dt, k) {
@@ -487,7 +487,7 @@ feature({
         const dm = this.drop.mesh = it.mesh; k.group.add(dm); dm.position.set(s.pot.x, p.y - 0.1, s.pot.z); dm.scale.setScalar(1.6); this.drop.t = 0;
         k.synth.chime([784, 659, 523, 392], { gap: 0.07, dur: 0.6 }); this.puff.emit(s.pot.x, s.pot.y, s.pot.z, 16, { spread: 0.1, up: 1.4, out: 0.4 }); this.smoke.emit(s.pot.x, s.pot.y, s.pot.z, 10, { spread: 0.1, up: 0.8, out: 0.3, life: 2.5 });
         this.tally.add(s.id); s.wreath.visible = true;
-        if (this.tally.done) { if (k.find('roofchimney')) k.callout('DOWN THE CHIMNEYS'); } else k.say(`${this.tally.count} of ${this.tally.total} chimneys.`, 3);
+        if (this.tally.done) { if (k.find('roofchimney')) k.callout('DOWN THE CHIMNEYS'); }      // (no "n of 3 chimneys." tally: each wreath shows it. The owner, 2026-12-09: "Why are we tracking 1 of 5 rings")
         break;
       }
     }

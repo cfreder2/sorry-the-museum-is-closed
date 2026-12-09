@@ -354,8 +354,8 @@ lifeFor(218072, {
     if (!back) {
       this.band.play(t);
       if (!L.quiet) {
-        if (this.told < 1 && t > 3.7) { this.told = 1; L.k.say('He holds a stem of pinks: two flowers on one stalk.', 3); }
-        if (this.told < 2 && t > T_SHUT + 1.2) { this.told = 2; L.k.say('Perhaps one of a pair, with his wife’s portrait.', 6); }
+        // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
+        // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
       }
     }
     v.place();

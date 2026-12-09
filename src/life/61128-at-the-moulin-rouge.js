@@ -245,7 +245,7 @@ lifeFor(61128, {
     if (!resumed) this.hideAll();
     this.popped = [];
     this.band.from(L.t);
-    if (!this.told && !L.quiet) { this.told = true; L.k.say('The gas comes up, and the band strikes up Offenbach’s galop.', 4); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   back(L) {
     // where everyone is, to take them home from there

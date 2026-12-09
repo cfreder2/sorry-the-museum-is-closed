@@ -364,7 +364,7 @@ lifeFor(16487, {
   start(L, resumed) {
     this.sc.from(0); this.hold = 0;
     for (const c of this.cards) c.done = false;
-    if (!this.told && !L.quiet) { this.told = true; L.k.say('Red roofs on a blue sea, like a playing card.', 4.5); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   back(L) { this.hold = L.t; if (!L.quiet) L.k.synth.noise(0.7, { vol: 0.014, lp: 2600 }); },
   end() { this.hide(); },

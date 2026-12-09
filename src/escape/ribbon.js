@@ -25,7 +25,6 @@ const _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = ne
 escapeFor(59787, {
   name: 'the ribbon', tag: 'RIBBON',
   line: 'A ribbon is out.',
-  back: 'The ribbon is home.',
   count: 1, speed: 0.36, herd: 0.8, radius: 0.34, height: 0.8, need: 0.45, rest: [3, 7], react: 'still', hold: 1.8, shade: 1.4, chips: 25,
   colors: ['#dcd8c8', '#c2bdab', '#8a8474', '#3e3427', '#f0ede2', '#a39c8a'],
   mark: { cell: CELL.dab, w: [0.012, 0.02], long: [2.2, 3.2], turn: 0, jit: 0.4 },      // (his touch on satin is smooth and long, along the fold)

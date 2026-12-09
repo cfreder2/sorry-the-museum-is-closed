@@ -222,7 +222,6 @@ function blades(E, B, x0) {
 escapeFor(81507, {
   name: 'the rooster', tag: 'ROOSTER',
   line: 'A rooster is out.',
-  back: 'The rooster is home.',
   count: 1, speed: 0.36, herd: 0.8, radius: 0.3, height: 0.42, need: 0.42, rest: [3, 7], react: 'off', hold: 2.2, chips: 30,
   colors: ['#16110c', '#33241a', '#7c3f20', '#cdbd8c', '#8a733f', '#bf3a2a', '#26402f', '#0f1611'],
   // his soft blunt touches, laid the way he is going

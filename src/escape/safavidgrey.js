@@ -23,7 +23,6 @@ const hump = (t, a, b) => (t <= a || t >= b ? 0 : Math.sin(Math.PI * (t - a) / (
 escapeFor(76869, {
   name: 'the grey horse', tag: 'GREY HORSE', tall: true,
   line: 'A grey horse is loose.',
-  back: 'The grey is home.',
   count: 1, speed: 0.42, herd: 1.05, radius: 0.6, height: 0.72, need: 0.5, rest: [4, 9], react: 'off', hold: 2.4, chips: 30,
   colors: ['#a79d8e', '#7d7366', '#e8ddcc', '#5e554a', '#c6ad96', '#4a3626'],
   mark: { cell: CELL.dab, w: [0.014, 0.022], long: [1.3, 1.9], turn: 0, jit: 0.5 },      // his small flat touches, laid the way it goes

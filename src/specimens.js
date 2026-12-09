@@ -184,7 +184,7 @@ feature({
     if (!k.carry.take(item)) return false;
     c.state = 'carried'; c.mesh.visible = c.glint.visible = false; if (c.sticky) c.sticky.visible = true;
     k.synth.note(1320, 0.12, { type: 'sine', vol: 0.04 }); k.synth.note(1760, 0.16, { type: 'sine', vol: 0.03, at: 0.08 });
-    k.say(c.try ? 'A postcard. Somebody tried this one.' : 'A postcard.', 0, 2.5, true);
+    // (no "A postcard." on picking it up: it is seen carried, and a tried one has its sticky note. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     this._chip();
     return true;
   },
@@ -328,9 +328,7 @@ feature({
     const k = this.k, first = !this.st.painted.includes(s.who);
     if (s.next === 'own' && first) { this.st.painted.push(s.who); if (s.who === 'young') { this.st.last = null; if (this.held) for (const c of [...this.held.children]) this.held.remove(c); } this._save(); }
     k.synth.chime([523, 659, 784, 1047].map(f => f * (s.who === 'young' ? 1.12 : 1)), { gap: 0.12, dur: 1.6, vol: 0.022 });
-    if (s.next === 'own') k.say(s.who === 'elder' ? 'It painted you.' : 'Home.', 0, 3, true);
-    else if (s.next === 'card') k.once('visitor-card', 'It paints what it is shown.', 3);
-    if (s.next === 'own' && this.st.painted.length >= 2 && k.find('specimens')) k.say('Two visitors, two pictures.', 3);
+    if (s.next === 'own' && this.st.painted.length >= 2) k.find('specimens');      // (the secret's card only: no "It painted you.", "Home.", "It paints what it is shown." or "Two visitors, two pictures.": the picture is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     s.mode = 'admire'; s.t = 0;
   },
 

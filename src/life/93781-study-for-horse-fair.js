@@ -254,7 +254,7 @@ float gf(vec2 p) { return 0.5 * gn(p) + 0.3 * gn(p * 2.3 + 3.1) + 0.2 * gn(p * 5
       if (this.lastQ < LAND && q0 >= LAND && q0 < LAND + 0.2) this.thud(L, calm);
       if (this.lastQ < LAND + 0.55 && q0 >= LAND + 0.55 && q0 < LAND + 0.75) this.blow(L, calm);
     }
-    if (!L.quiet && !back && !this.told && t > 1.2) { this.told = true; L.k.say('The horses are trotted out.', 4); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     this.lastQ = q0;
     M.end();
     L.voice().place();

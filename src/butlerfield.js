@@ -153,7 +153,7 @@ feature({
   _snowmanDown(k) {
     this.downed++; k.synth.noise(0.3, { vol: 0.06, lp: 900 });
     if (this.downed >= this.snowmen.length) { if (k.find('snowmen')) k.callout('SIX SNOWMEN DOWN'); }
-    else k.say(`Snowman down. ${this.downed} of ${this.snowmen.length}.`, 2);
+    // (no "Snowman down. n of m.": it is seen going over. The owner, 2026-12-09: "Why are we tracking 1 of 5 rings")
   },
 
   // ============================================================ along the paths
@@ -201,7 +201,7 @@ feature({
     if (this.gap) {
       const G = this.gap;
       if (v.air && p.x > G.x0 - 1.2 && p.x < G.x0 + 0.5 && p.z > G.z0 && p.z < G.z1 && p.y > 1.2) this._flying = true;
-      if (this._flying && !v.air) { if (v.on === this.land) { if (k.find('bigair')) k.callout('BIG AIR'); else k.say('Big air!', 1.5); } this._flying = false; }
+      if (this._flying && !v.air) { if (v.on === this.land) { if (k.find('bigair')) k.callout('BIG AIR'); } this._flying = false; }      // (no "Big air!" the times after. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     }
     // Home run: home, first, second, third and home again on one diamond, in under forty seconds
     for (const d of this.diamonds || []) {
@@ -209,11 +209,10 @@ feature({
       if (d.step > 0) d.t += dt;
       if (d.step > 0 && d.t > 40) { d.step = 0; d.t = 0; }
       if (d.step === 0 && Math.hypot(p.x - h.x, p.z - h.z) < 1.3) { d.armed = true; }
-      if (d.armed && d.step === 0 && Math.hypot(p.x - h.x, p.z - h.z) > 1.6 && Math.hypot(p.x - d.bases[1].x, p.z - d.bases[1].z) < 1.4) { d.step = 1; d.t = 0; k.say('First base!', 1.2); continue; }
+      if (d.armed && d.step === 0 && Math.hypot(p.x - h.x, p.z - h.z) > 1.6 && Math.hypot(p.x - d.bases[1].x, p.z - d.bases[1].z) < 1.4) { d.step = 1; d.t = 0; continue; }      // (no "First base!", "Second base!", "Third base!": The owner, 2026-12-09: "Why are we tracking 1 of 5 rings")
       if (d.step > 0 && Math.hypot(p.x - b.x, p.z - b.z) < 1.4) {
         d.step++;
-        if (d.step === 4) { d.step = 0; d.armed = false; if (k.find('homerun')) k.callout('HOME RUN'); else k.say('Home run!', 1.5); k.synth.chime([392, 523, 659, 784], { gap: 0.1, dur: 0.6, vol: 0.05 }); }
-        else k.say(['', 'First base!', 'Second base!', 'Third base!'][d.step], 1.2);
+        if (d.step === 4) { d.step = 0; d.armed = false; if (k.find('homerun')) k.callout('HOME RUN'); k.synth.chime([392, 523, 659, 784], { gap: 0.1, dur: 0.6, vol: 0.05 }); }
       }
     }
     for (const s of this.snowmen || []) s.step(dt);

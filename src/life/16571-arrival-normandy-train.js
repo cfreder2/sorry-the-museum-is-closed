@@ -710,6 +710,6 @@ lifeFor(16571, {
     this.rumble.set(quiet * (calm ? 0.5 : 1) * 0.05 * sstep(sp, 0, 0.5) + quiet * 0.02 * (back ? Math.sin(Math.PI * ramp(Rr, 0.05, 0.72)) : 0), 0.2);
     L.voice().level = calm ? 0.8 : 1; L.voice().place();
     if (!back) this.soften(L, dt, nose);
-    if (showing && !this.told && !L.quiet && t > T_STOP + 0.5) { this.told = true; L.k.say('The Normandy train is in.', 4); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
 });

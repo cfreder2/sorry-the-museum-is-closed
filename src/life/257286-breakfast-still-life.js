@@ -870,7 +870,7 @@ varying vec3 vK, vOP, vLP, vN; varying vec2 vUv2;${NOISE}${LIGHT}${HISKEY(C)}`)
     const voice = L.voice(); voice.level = calm ? 0.6 : 1; voice.place();
     this.things.visible = true; this.soft.visible = true;
     if (showing) this.sc.play(t);
-    if (showing && !TOLD && !L.quiet && t > T_LEFT[0] + 0.2) { TOLD = true; L.k.say('The shutters open.', 3); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
 
     // ---- the table out of the wall, and back in
     let slide = ease.out(ramp(t, 0, T_SLIDE));

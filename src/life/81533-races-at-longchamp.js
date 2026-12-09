@@ -391,7 +391,7 @@ lifeFor(81533, {
     if (!resumed) { this.hideAll(); this.tOff = 0; this.sExtra = 0; this.phExtra = 0; this.vx = 0; this.cheerT = -99; for (const H of this.field) H.ax = 0; for (const f of this.folk) f.ax = f.ao = 0; for (const p of this.pales) p.bend = 0; }
     else this.tOff = Math.max(T_FIN + 2.5, this.tc || 0) - L.t;
     this.band.from(L.t + this.tOff); this.lastT = -1; this.lastPh = null; this.toyWas = null;
-    if (!this.told && !L.quiet) { this.told = true; L.k.say('Longchamp, 1866. Here they come.', 4); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   back(L) {
     if (!this.begun) return;
@@ -470,7 +470,7 @@ lifeFor(81533, {
       // and whoever passes the post is cheered
       if (tl && this.toyWas != null && this.toyWas < POST.out && tl.out >= POST.out && Math.abs(tl.u - U0) < HW + 0.1 && tsp > 0.5) {
         this.cheerT = t;
-        if (!L.quiet) { L.voice().bell(1318.5, 0, calm ? 0.025 : 0.05, 2.2); if (!this.won) { this.won = true; L.k.say('Past the post! The whole of Longchamp is cheering you.', 3.5); } }
+        if (!L.quiet) L.voice().bell(1318.5, 0, calm ? 0.025 : 0.05, 2.2);      // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
       }
       this.toyWas = tl ? tl.out : null;
     }

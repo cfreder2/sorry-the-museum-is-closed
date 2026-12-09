@@ -38,7 +38,6 @@ const IDLE = [[0.6, 2.4, ''], [-0.7, 2.0, ''], [0.2, 1.6, 'rouse'], [1.1, 2.2, '
 escapeFor(76816, {
   name: 'the hawk', tag: 'HAWK', tall: true,
   line: 'The hawk is out.',
-  back: 'The hawk is home.',
   avoid: ['G142'],
   count: 1, speed: 0.55, herd: 1.2, radius: 0.5, height: 0.7, need: 0.45, rest: [5, 11], react: 'off', hold: 2.2, shade: 1.5, chips: 30,
   colors: ['#8c8076', '#74685f', '#a89c90', '#dcd3c9', '#4f4440', '#d8a43c', '#c9bfb2'],

@@ -222,7 +222,7 @@ float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   start(L) {
     this.hideAll(); this.ticked = new Set();
     if (this.cl) for (const c of this.cl) c.from.copy(c.S);
-    if (!TOLD && !L.quiet) { TOLD = true; L.k.say('The clouds bring rain.', 3.5); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   back(L) {
     // where each cloud is now, to take it home from there

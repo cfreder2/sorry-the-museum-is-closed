@@ -33,7 +33,6 @@ const IDLE = [['hunch', 7, 0, ''], ['stand', 2.6, 0.7, ''], ['stand', 2.2, -0.6,
 escapeFor(64724, {
   name: 'the heron', tag: 'HERON', tall: true,
   line: 'The heron is out.',
-  back: 'The heron is home.',
   count: 1, speed: 0.18, herd: 0.42, radius: 0.5, height: 0.75, need: 0.5, rest: [8, 16], react: 'off', hold: 2.6, shade: 1.3, chips: 30,
   rooms: ['G289'],
   colors: ['#24150a', '#33210f', '#2a1a0c', '#3a2814', '#b0722e', '#5a3610'],

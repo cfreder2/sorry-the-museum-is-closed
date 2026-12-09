@@ -784,7 +784,7 @@ float hullFroth(vec4 B, vec2 r, vec2 p) { vec2 d = p - B.xy; vec2 l = vec2(dot(d
     const R = back ? L.ret : 0, t = showing ? L.t : this.bT + R * L.retDur, S = this.S, F = this.F, H = this.H, Tn = this.Tn;
     const calm = L.calm; if (calm !== this.calm) { this.calm = calm; this.band = this.bands[calm ? 1 : 0]; this.band.from(t); }
     const cam = L.k.G.camera, v = this.v, rc = L.cy - L.y;
-    if (showing && !this.told && !L.quiet && t > 1.9) { this.told = true; L.k.say('The buyers row out and call a price across the water.', 4); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
 
     // ---- the sea
     S.t = calm ? t * 0.7 : t;

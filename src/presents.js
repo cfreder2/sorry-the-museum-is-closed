@@ -66,11 +66,12 @@ export class Presents {
     this._unwrap(b, i, false);
     if (this.sound && this.sound.perfect) this.sound.perfect();
     const what = this.what[i];
-    if (what === 'car') { this.callout('A CAR!'); this.say('A red car with candy canes, and a tree in the back. It is yours.', 0.4, 9); if (this.garage && !this.garage.isOpen('xmas')) this.garage.buy('xmas'); }
-    else if (what === 'chips') { this.callout('500 CHIPS'); this.say('Chips, for the card game. Somebody knows what you get up to.', 0.4, 8); if (this.poker) this.poker.spend(-500); }
-    else if (what === 'map') { const to = this.routeTo && this.routeTo(); this.callout('A MAP'); this.say(to ? `A crayon map, to ${to}.` : 'A crayon map of places you know.', 0.4, 8); }
-    else if (what === 'crown') { this.callout('A PAPER CROWN'); this.say('A paper crown, and a joke that is not funny.', 0.4, 8); if (this.score) this.score.add(250); }
-    else { this.callout('COAL'); this.say('A lump of coal. Somebody has seen you driving on the stairs.', 0.4, 8); }
+    // (the callout names what was inside; no line after it describing it: the owner, 2026-12-09, "These type of 'alerts' need to be purged")
+    if (what === 'car') { this.callout('A CAR!'); if (this.garage && !this.garage.isOpen('xmas')) this.garage.buy('xmas'); }
+    else if (what === 'chips') { this.callout('500 CHIPS'); if (this.poker) this.poker.spend(-500); }
+    else if (what === 'map') { const to = this.routeTo && this.routeTo(); this.callout('A MAP'); if (to) this.say(`A crayon map, to ${to}.`, 0.4, 8); }      // (where it goes, which is not seen; no "A crayon map of places you know." without it)
+    else if (what === 'crown') { this.callout('A PAPER CROWN'); if (this.score) this.score.add(250); }
+    else { this.callout('COAL'); }
     if (this.secrets) this.secrets.find('presents');
     return what;
   }

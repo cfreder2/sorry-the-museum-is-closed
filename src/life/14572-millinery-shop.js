@@ -217,7 +217,7 @@ lifeFor(14572, {
   start(L, resumed) {
     if (!resumed) this.hideAll();
     this.band.from(L.t); this.cues = new Set();
-    if (!this.told && !L.quiet) { this.told = true; L.k.say('The bell over the shop door rings.', 3.5); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   back(L) { this.from = this.hats.map(h => ({ x: h.s.x, y: h.s.y, z: h.s.z, yaw: h.s.yaw, vis: h.s.vis })); },
   end() { this.hideAll(); this.flutter.set(0); },

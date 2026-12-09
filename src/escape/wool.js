@@ -107,7 +107,6 @@ function newWool(y) { return { x: new Float32Array(MAXP), z: new Float32Array(MA
 escapeFor(14655, {
   name: 'the ball of wool', tag: 'WOOL',
   line: 'A ball of wool is out.',
-  back: 'The wool is home.',
   count: 1, speed: 0.34, herd: 0.55, radius: 0.2, height: 0.3, need: 0.42, rest: [4, 9], react: 'still', hold: 2.2, chips: 30,
   colors: ['#d24a32', '#e26446', '#f08a66', '#f4a585', '#ee7a58', '#c8423a'],
   // his long, soft, feathery stroke

@@ -553,7 +553,7 @@ uniform sampler2D tNoise;
     this.mesh.visible = true;
     if (showing) {
       this.sc.play(t);
-      if (!this.told && !L.quiet && t > 2.2) { this.told = true; L.k.say('A hanging is hauled up the wall behind it.', 5); }
+      // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     }
     L.voice().place();
   },

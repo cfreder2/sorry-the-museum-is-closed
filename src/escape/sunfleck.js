@@ -173,7 +173,6 @@ uniform sampler2D tCells; uniform float uGone; uniform vec4 uS; varying vec2 vQ;
 escapeFor(220730, {
   name: 'the patch of sun', tag: 'SUNFLECK',
   line: 'A patch of sun is loose.',
-  back: 'The patch of sun is home.',
   count: 1, speed: 0.42, herd: 1.15, radius: 0.5, height: 0.7, need: 0.45, rest: [3, 7], react: 'still', hold: 1.8, chips: 30,
   colors: ['#f3e2b4', '#e7cd8e', '#cdb070', '#8e9a4c', '#efe8d4', '#a7a95a'],
   // his small touches: the warm cream and gold of the lit stone, and the moss

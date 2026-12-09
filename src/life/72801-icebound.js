@@ -769,7 +769,7 @@ uniform sampler2D tAtlas; uniform float uExpose; varying vec4 vK; varying vec3 v
     this.bump = 0;
     if (showing && !away) {
       this.band.play(Lt);
-      if (!L.quiet && !this.told && Lt > T_GO + 0.15) { this.told = true; L.k.say('The ice lets go.', 3); }
+      // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     } else if (showing) this.band.from(Lt + 0.3);
     this.lastT = t;
   },

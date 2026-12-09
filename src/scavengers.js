@@ -722,19 +722,18 @@ feature({
     if (this.gdHold) { this.gdHold.grace = G.t + (quiet ? 20 : 6); this.gdHold = null; }
     if (quiet) return;
     if (G.renderer && G.renderer.domElement) G.renderer.domElement.focus({ preventScroll: true });
-    k.say('They went into the duct.', 0.3, 4, true);
+    // (no "They went into the duct.": it was just seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   _spark(k, n = 5) { const p = this.panel; if (!p) return; this.sparks.emit(p.x, p.y, p.z, n, { spread: 0.05, up: 0.9, life: 0.5, out: 0.7 }); if (k.close({ x: p.x, y: p.y, z: p.z }, 14, 3)) { k.synth.noise(0.04, { vol: 0.03, lp: 8000 }); k.synth.note(2100, 0.03, { type: 'square', vol: 0.012 }); } },
 
   // ---------------------------------------------------------------- what is said at the vent
   _lookWords(k, again = false) {
     const G = k.G, been = !!(G.secret && G.secret.arrived), taken = !!(G.secret && G.secret.taken), dark = !!(G.robots && G.robots.vaultDark), none = G.set.guards === false || G.mode !== 'explore';
-    let a; const b = null;      // (one short line: the owner, 2026-12-03, "the unnecessary, rambling sentences detract from the game")
-    if (taken) a = 'The pedestal is empty.';
-    else if (dark) a = 'The saucer, and the robots dark round it.';
-    else if (none) a = been ? 'Sub-level 9, from above.' : 'So that is where they keep it.';
-    else a = been ? 'Sub-level 9, from above. The robots are still going round it.' : 'So that is where they keep it. This vent does not open.';
-    void again; k.say(a, 0, 6, true);      // (both at once, the first first: a line that waits its turn would wait behind whatever was said on the way down, and be said when it was no longer so)
+    const b = null;
+    // (only that this vent does not open, which nothing shows: no "So that is where they keep it.", "Sub-level 9, from above.",
+    // "The pedestal is empty." or "The saucer, and the robots dark round it.", which are seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
+    const a = been || taken ? null : 'This vent does not open.'; void dark; void none;
+    void again; if (a) k.say(a, 0, 6, true);      // (both at once, the first first: a line that waits its turn would wait behind whatever was said on the way down, and be said when it was no longer so)
     return [a, b];
   },
 
@@ -803,7 +802,7 @@ feature({
         const first = !st.look; st.look = true; save();
         if (first) { story.add('overlook'); if (G.tm && G.tm.event) G.tm.event('overlook', null, { play: Math.round((G.tm && G.tm.play) || 0), toy: v.kind, robots: G.robots && G.robots.vaultDark ? 'dark' : 'on', been: !!(G.secret && G.secret.arrived), taken: !!(G.secret && G.secret.taken) }); try { window.dispatchEvent(new CustomEvent('museum:scav', { detail: { event: 'overlook' } })); } catch { /* fine */ } }
         const key = [!!(G.secret && G.secret.arrived), !!(G.secret && G.secret.taken), !!(G.robots && G.robots.vaultDark)].join();
-        if (this.lookKey !== key) { this.lookKey = key; this._lookWords(k); } else k.say('The vent over Sub-level 9.', 0, 3);
+        if (this.lookKey !== key) { this.lookKey = key; this._lookWords(k); }      // (and nothing the times after: no "The vent over Sub-level 9." The owner, 2026-12-09: "These type of 'alerts' need to be purged")
         if (!this.toldBack) { this.toldBack = true; k.say('Back up to leave.', 6.4, 3, false, { keep: true }); }      // (kept, a direction: the owner could not see the way out of the duct, 2026-12-04)      // (the camera is at the bars, the toy out of sight behind it: the owner could not see how to get out, 2026-12-04)
       }
     }
@@ -838,9 +837,9 @@ feature({
         if (!this.onFan) { this.onFan = true; k.synth.noise(0.4, { vol: 0.05, lp: 900 }); if (v.kind === 'car' && !v.air) { v.vy = 2.3; v.air = true; v.airT = 0; v.pos.y += 0.02; } else if (v.kind === 'drone') v.vel.y = Math.max(v.vel.y, 1.6); }
       } else if (d > F.r + 0.5) this.onFan = false; }
     // ---- the stash
-    if (!st.stash && this.stashAt && Math.hypot(p.x - this.stashAt.x, p.z - this.stashAt.z) < 1.5) { st.stash = true; save(); k.say('A mouse’s stash.', 0.2, 4, true); k.synth.chime([1175, 1568], { gap: 0.1, dur: 0.6, vol: 0.03 }); }
+    if (!st.stash && this.stashAt && Math.hypot(p.x - this.stashAt.x, p.z - this.stashAt.z) < 1.5) { st.stash = true; save(); k.synth.chime([1175, 1568], { gap: 0.1, dur: 0.6, vol: 0.03 }); }      // (no "A mouse’s stash." line: it is seen, and the chime. The owner, 2026-12-09: alerts purged)
     // ---- the grille at the far end gives, from inside
-    if (!st.out) { const m = S.mouths[1]; if (Math.abs(p.z - m.z) < 0.7 && p.x < m.x + 1.5 && Math.abs(p.y - k.plan.byId[m.room].y) < 0.5) { st.out = true; save(); this._grilleSet(1, true); k.synth.noise(0.16, { vol: 0.07, lp: 2600 }); k.synth.note(170, 0.3, { type: 'triangle', vol: 0.04 }); k.say('The grille gives.', 0.3, 4, true); if (G.tm && G.tm.event) G.tm.event('scav-out', null, { play: Math.round((G.tm && G.tm.play) || 0) }); } }
+    if (!st.out) { const m = S.mouths[1]; if (Math.abs(p.z - m.z) < 0.7 && p.x < m.x + 1.5 && Math.abs(p.y - k.plan.byId[m.room].y) < 0.5) { st.out = true; save(); this._grilleSet(1, true); k.synth.noise(0.16, { vol: 0.07, lp: 2600 }); k.synth.note(170, 0.3, { type: 'triangle', vol: 0.04 }); if (G.tm && G.tm.event) G.tm.event('scav-out', null, { play: Math.round((G.tm && G.tm.play) || 0) }); } }      // (no "The grille gives.": it is seen. The owner, 2026-12-09: alerts purged)
     // ---- the hum of the building
     if ((this.humT = (this.humT || 0) - dt) <= 0) { this.humT = 2.3; k.synth.note(55, 2.9, { type: 'sine', vol: 0.03, attack: 0.9 }); k.synth.note(82.4, 2.9, { type: 'sine', vol: 0.012, attack: 1.1 }); }
     // ---- the mice, ahead
@@ -894,7 +893,7 @@ feature({
       this._pose(m, dt);
     }
     if (this.cell) this.cell.visible = true;
-    if (Ld.through && Ld.s >= L + 1.5) { for (const m of t3) { m.show = false; this._pose(m, 0); } this.lead = null; st.led = true; save(); k.say('Between the bars and gone.', 0.2, 4); void G; }
+    if (Ld.through && Ld.s >= L + 1.5) { for (const m of t3) { m.show = false; this._pose(m, 0); } this.lead = null; st.led = true; save(); void G; }      // (no "Between the bars and gone.": it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
 
   // (Not while the things dealt across the building are finding their places, src/placing.js: they keep clear of every

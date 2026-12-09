@@ -611,7 +611,7 @@ lifeFor(58984, {
       const P = S.period, nn = Math.floor(t / P); c = t - nn * P;
       for (let j = 0; j < 3; j++) cb[j] = nn >= 1 && c + P <= S.win[j][1] ? c + P : c;
     } else { c = Math.min(t, S.end); cb[0] = cb[1] = cb[2] = c; }
-    if (showing && !this.told && !L.quiet && !this.alone && !noTug && t > S.tS + 0.3 && t < S.period) { this.told = true; L.k.say('A steamer takes up its tow.', 3.5); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     // (the steamer got out while they were under tow: from then on the barges run on, the water taking their way off)
     if (noTug && !this.alone && this.tq < 0) { this.tq = t; this.cq[0] = cb[0]; this.cq[1] = cb[1]; this.cq[2] = cb[2]; }
     const ct = cb[0], c1 = cb[1], c2 = cb[2];

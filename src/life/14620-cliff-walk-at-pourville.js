@@ -589,7 +589,7 @@ gl_Position = projectionMatrix * mvPosition;`);
     if (!resumed) { this.hideAll(); this.tOff = 0; for (const f of this.figs) { f.ax = f.ao = 0; f.from = null; } }
     else this.tOff = Math.max(T_END, this.tc || 0) - L.t;
     this.band.from(L.t + this.tOff);
-    if (!this.told && !L.quiet) { this.told = true; L.k.say('Hold on to your hat. The wind has got out of the picture.', 4); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   back(L) {
     this.growFrom = this.lu.uGrow.value;

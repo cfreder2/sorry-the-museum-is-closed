@@ -210,7 +210,7 @@ feature({
     const near = !!this.S || k.inRoom(TRACK_ROOM, 1.5) || (k.inRoom(DOORS, 0) && k.inRoom(TRACK_ROOM, 14));      // (B1-north is a long corridor: only its end by the doorway)
     this.g.visible = this.ready && near;
     if (!this.ready || !near) return;
-    if (!this.S && k.inRoom(TRACK_ROOM)) k.once('toytrack', 'A toy race track, the length of the room.', 3);
+    // (no line on coming in: the track is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     // The room's working lights (src/lights.js) come on by themselves, as a gallery wakes, unless its switch has been thrown
     // this game (switched off, it stays off); and what dresses the room shows by them.
     const st = k.museum.rooms[TRACK_ROOM], L = k.G.lights;

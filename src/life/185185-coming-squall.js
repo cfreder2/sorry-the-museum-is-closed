@@ -761,7 +761,7 @@ float rkN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     for (let k = 0; k < 2; k++) { const p = fr(t / WAVE.P + 0.5 * k); crash = Math.max(crash, Math.exp(-(((p - 0.45) / 0.1) ** 2))); swell = Math.max(swell, Math.exp(-(((p - 0.32) / 0.2) ** 2))); }
     S.flush(cam);
     // ---- words, and sound
-    if (showing && !TOLD && !L.quiet && t > 2.4) { TOLD = true; L.k.say('The rain is coming.', 4); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     if (showing) this.band.play(t);
     if (L.quiet) { this.quietAll(); return; }
     const nearCam = Math.max(0, 1 - Math.hypot(cam.position.x - L.cx, cam.position.z - L.cz) / 12);

@@ -884,7 +884,7 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const v = L.voice(), fore = LIMB[key].fore, vol = (fore ? 0.011 : 0.014) * (calm ? 0.7 : 1);
     noise(v, 0, { d: 0.1, vol, lp: 420, attack: 0.012 });
     noise(v, 0.01, { d: 0.22, vol: vol * 0.5, bp: 3200, q: 0.8, attack: 0.03 });
-    if (key === 'ff' && !this.told) { this.told = true; L.k.say('The lifted hand comes down.', 3); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
 
   // A thin round cord through n points (x, y, z each), its ring of sides carried along without twisting.

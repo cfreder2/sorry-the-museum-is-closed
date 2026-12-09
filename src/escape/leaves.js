@@ -24,7 +24,6 @@ const sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 escapeFor(14586, {
   name: 'the gold leaves', tag: 'LEAVES',
   line: 'Gold leaves are loose.',
-  back: 'The leaves are home.',
   count: 1, speed: 0.42, herd: 0.85, radius: 0.42, height: 0.35, need: 0.42, rest: [3, 7], react: 'still', hold: 2.0, shade: 1.2, chips: 30, stroke: 0.8, strokeLong: 1.8,
   colors: ['#c8a038', '#d4ac40', '#b88a2c', '#c87a32', '#d08a3a', '#e0c458', '#a87a2c'],
   // his loaded strokes, each laid its own way

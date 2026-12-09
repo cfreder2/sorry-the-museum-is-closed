@@ -506,7 +506,7 @@ float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k,
         for (let i = 0; i < 4; i++) { const x = c + R_SIP + 0.47 + i * 0.24; if (was < x && t >= x) v.note(1500 + 260 * ((i * 7) % 5), 0.05, { vol: 0.0035 * soft, type: 'sine', to: 900, attack: 0.004 }); }
         if (!aOut && was < c + R_RIGHT + 1.25 && t >= c + R_RIGHT + 1.25) this.honk(L, soft);
       }
-      if (!TOLD && t > C0 + R_TIP + R_OVER) { TOLD = true; L.k.say('A goose upends.', 3.5); }
+      // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     }
     L.voice().place();
     this.lastT = showing ? t : this.lastT;

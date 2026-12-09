@@ -718,7 +718,7 @@ float sN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     const calm = L.calm, t = L.t, v = this.v, M = this.M, tau = back ? L.ret * RET : 0;
     if (showing) this.sc.play(t);
     const voice = L.voice(); voice.level = calm ? 0.55 : 1; voice.place();
-    if (showing && !this.told && !L.quiet && t > T_UP[0]) { this.told = true; L.k.say('He comes round to look at his portrait.', 6); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     this.u.uCalm.value = calm ? 1 : 0;
 
     // ---- the silk

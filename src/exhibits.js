@@ -168,7 +168,7 @@ class Ex {
   win(quiet = false, words = null) {
     const d = this.def, first = learn(d.id, d.title, d.where, d.text);
     if (!quiet) this.k.synth.chime([523, 659, 784, 1047], { gap: 0.12, dur: 1.2 });
-    this.say(words || (first ? 'In your notebook: ' + d.title + '.' : d.done));
+    if (words || first) this.say(words || 'In your notebook: ' + d.title + '.');      // (no def.done line, "It stands.", when it is done again: it is seen. The owner, 2026-12-09: alerts purged)
     this.done = true;
   }
   // The board: a panel on two legs. `u` its middle, `wide` its width; it is two thirds as tall. Its name across the top, its label

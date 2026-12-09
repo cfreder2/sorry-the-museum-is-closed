@@ -376,7 +376,7 @@ ${GLSL_NOISE}`)
       if (!L.quiet) {
         if (this.sfxT < TR2 && T >= TR2) this.knock(L, 'thud', 1, calm);
         if (this.sfxT < TR3 && T >= TR3) this.knock(L, 'thud', 0.4, calm);
-        if (!this.told && !out && T > T_LAUNCH + 0.4) { this.told = true; L.k.say('The orange disc goes round the red one, to Bach.', 5.5); }
+        // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
       }
       this.sfxT = T;
     }
@@ -464,7 +464,7 @@ ${GLSL_NOISE}`)
         if (t.n && moved > 0.5) { t.n = 0; t.S = 0; }                               // (it was lifted and put down somewhere else)
         t.x[t.head] = tl.u; t.z[t.head] = tl.out; t.head = (t.head + 1) % HP; if (t.n) t.S += moved; t.n = Math.min(HP, t.n + 1); t.still = 0;
         const cyc = Math.floor(t.S / W[5]);
-        if (cyc !== t.cyc) { t.cyc = cyc; if (!L.quiet) { noise(L.voice(), 0, { d: 0.07, vol: 0.007, bp: 1500, q: 1.2, attack: 0.012 }); if (!this.told2) { this.told2 = true; L.k.say('Now the white arrows trail you.', 3.5); } } }
+        if (cyc !== t.cyc) { t.cyc = cyc; if (!L.quiet) noise(L.voice(), 0, { d: 0.07, vol: 0.007, bp: 1500, q: 1.2, attack: 0.012 }); }      // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
       } else t.still += dt;
     }
     const fade = Math.max(clamp01((t.still - 1.4) / 1.2), back ? ramp(L.ret, 0, 0.3) : 0);

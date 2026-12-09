@@ -564,7 +564,7 @@ lifeFor(92975, {
     this.stepAt(t, calm);
     this.puffsAt(L, t, calm);
     this.sounds(L, t, ret, calm);
-    if (!ret && !L.quiet && !this.told && t > 4.5) { this.told = true; L.k.say('Two owls are talking.', 3); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     L.voice().place();
   },
 

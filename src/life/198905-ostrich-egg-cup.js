@@ -961,7 +961,7 @@ vec3 gCol, gAdd; float gA;`)
     this.things.visible = true; this.soft.visible = true;
     if (showing) this.sc.play(t);
     if (showing && !L.quiet) { for (const c of this.clicks[calm ? 1 : 0]) if (c.t > this.clkT && c.t <= t + 0.12) noise(voice, c.t - t, c); this.clkT = t + 0.12; }
-    if (showing && !TOLD && !L.quiet && t > T_WIND[0] + 0.25) { TOLD = true; L.k.say('The key winds the watch.', 3); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
 
     // ---- each thing's light
     this.levels(t, calm);

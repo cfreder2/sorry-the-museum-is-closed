@@ -33,7 +33,6 @@ const IDLE = [['still', 2.0, 0], ['push', 1.6, 0], ['still', 2.4, 0.5], ['look',
 escapeFor(92975, {
   name: 'the lizard', tag: 'LIZARD',
   line: 'A lizard is out.',
-  back: 'The lizard is home.',
   count: 1, speed: 0.3, herd: 0.5, radius: 0.42, height: 0.14, need: 0.46, rest: [4, 9], react: 'off', hold: 2.2, chips: 30,
   colors: ['#c9a76c', '#a98654', '#dcc591', '#6d5233', '#4c4440', '#2a1c18'],
   // his small flat touches of colour, laid along the way it goes

@@ -306,7 +306,6 @@ const _o = { x: 0, z: 0, ok: false }, _o2 = { x: 0, z: 0, ok: false };
 escapeFor(869, {
   name: 'the ducks', tag: 'DUCKS',
   line: 'Three ducks are out.',
-  back: 'The ducks are home.',
   avoid: ['G212'],      // (the Resurrection, the Crucifixion and the Calvary hang in 212, next door: they keep out of it)
   count: N, speed: 0.26, herd: 0.5, radius: 1.4, height: 0.3, need: 0.45, rest: [4, 9], react: 'off', hold: 2.6, chips: 35,
   colors: ['#6f6a5c', '#b2ad98', '#1f2a22', '#4f3f2b', '#86724e', '#58462f', '#6b4a36', '#b79a4c', '#ddd7c2'],

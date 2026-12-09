@@ -441,7 +441,7 @@ lifeFor(127644, {
     if (!resumed || !this.sc) { this.sc = this.band(L, false); this.scCalm = this.band(L, true); }
     if (!resumed) { for (const S of this.slips) S.pu = S.po = 0; for (const lf of this.fallers) { const f = lf.fall; f.pu = f.po = f.vu = f.vo = f.ht = 0; f.land = 0; } }
     this.wasCalm = L.calm; (L.calm ? this.scCalm : this.sc).from(resumed ? this.clock : 0);
-    if (!L.quiet) L.k.once('life-127644', 'The leaves fall; the slips stay tied.', 4);      // (once a night, however often it is built again)
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   back(L) { if (!L.quiet && L.voice().ctx) L.k.synth.noise(1.5, { vol: L.calm ? 0.004 : 0.007, lp: 2600 }); },
   end() { this.hide(); if (this.air) this.air.stop(); },

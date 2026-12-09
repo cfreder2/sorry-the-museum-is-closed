@@ -878,7 +878,7 @@ lifeFor(28849, {
     this.ruts.forEach((r, i) => { rig.show(I.ruts[i], r.on && g > 0.02); if (r.on) rig.mat(I.ruts[i], V.f.compose(V.pos.set(VX + (r.x - VX) * g, 0.03, VZ + (r.z - VZ) * g), V.q.setFromAxisAngle(V.up, r.yaw), V.sc.setScalar(Math.max(1e-4, g))).premultiply(B)); });
     if (c > T_SIT[1] && !back) this.soften(L, dt);
     voice.level = calm ? 0.8 : 1; voice.place();
-    if (showing && !this.told && !L.quiet && c > T_SIT[1]) { this.told = true; L.k.say('She shuts her parasol and takes her bench.', 5); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     if (back && L.ret >= 1) this.hide();
   },
 });

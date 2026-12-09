@@ -8,7 +8,7 @@ import { clue } from './cluelog.js';      // the Field-trip notebook's clue log
 import { wallSpots } from './placing.js';
 import { TAU, std, metal, glowMat, canvasTex, lathe, glow, spot, block, rnd, ease } from './level3kit.js';
 
-const once = (k, key, text, hold = 4) => k.once('l3-' + key, text, hold);
+// (no once(k, ...) lines here now: they told what was in view on coming near. The owner, 2026-12-09: alerts purged)
 // Something flat on a wall, low enough for a toy to see: the first clear stretch of wall in the room, turned to face in.
 function onWall(k, id, { w = 1.0, h = 0.8, prefer = null } = {}) {
   const r = k.plan.byId[id]; if (!r) return null;
@@ -148,7 +148,7 @@ feature({
   },
   active(k) { return !!this.candles && k.inRoom('B3-47', 0.5); },
   update(dt, k) {
-    if (k.close(this.at, 3)) once(k, 'cake', 'A birthday cake. Nobody blew the candles out.', 4);
+    // (no line on coming near: the cake and its candles are seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     const p = k.pos, v = k.v, sp = Math.hypot(v.vel.x, v.vel.z), t = performance.now() / 1000;
     this.candles.forEach((c, i) => {
       if (c.lit) {

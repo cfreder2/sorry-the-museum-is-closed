@@ -1332,7 +1332,7 @@ vec3 boat(vec3 c, vec2 m, vec4 S, float hl, float hb, float sp, float on, float 
     this.cards.instanceMatrix.needsUpdate = true; this.aInfo.needsUpdate = true; this.aCol.needsUpdate = true;
 
     // ---- the caption, once a look (the first sailing), as she fills
-    if (showing && !L.quiet && c > C.fill && c < C.fill + 1 && this.told < 0) { this.told = cyc; L.k.say('The ship sets sail.', 3); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     // ---- sound
     // (a tenth of a second at a time is often enough for the sound: the score looks 0.3 s ahead, and the water's lap and
     // the place it comes from change slowly)

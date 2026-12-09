@@ -147,7 +147,7 @@ feature({
         else {
           // (DROP in the inventory, src/inventory.js: it lies where the toy was, in these rooms; anywhere else, back where it was found)
           const put = at => { const here = k.inRoom(['G239', 'B2-125']); this.layLance(k, here ? at : this.lanceAt); return here ? '' : 'The lance is back where you found it.'; };
-          if (k.carry.take({ id: 'lance', mesh: this.toy, name: 'A tilting lance', put })) { this.toy.rotation.set(0, 0, 0); this.lying = null; k.say(L === this.lanceAt ? 'A tilting lance.' : 'The lance again.', 3); }
+          if (k.carry.take({ id: 'lance', mesh: this.toy, name: 'A tilting lance', put })) { this.toy.rotation.set(0, 0, 0); this.lying = null; }      // (no line on picking it up: the toy is seen carrying it. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
         }
       }
     }
@@ -158,7 +158,7 @@ feature({
       // The helmet turns to follow the toy round the room.
       const want = Math.max(-1.1, Math.min(1.1, wrap(Math.atan2(p.x - kn.position.x, p.z - kn.position.z) - kn.rotation.y)));
       this.helm.rotation.y = ease(this.helm.rotation.y, want, 3);
-      if (!k.carry.has('lance') && k.close(this.stand, 3)) k.once('armour-lance', 'The helmet follows you. Its lance is missing.', 4);
+      // (no line on coming near: the helmet turning is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
       return;
     }
     this.helm.rotation.y = ease(this.helm.rotation.y, 0, 4);
@@ -166,7 +166,7 @@ feature({
     if (this.phase === 'mount') { if (glide(this.start, 1.6)) { this.phase = 'wait'; this.t = 0; kn.rotation.y = Math.PI; } }
     else if (this.phase === 'wait') {
       if (this.inLane(p) && p.z < this.north + 2.5) { this.phase = 'count'; this.t = 0; k.callout('LANCE LEVEL'); }
-      else if (this.t > 40) { k.say('The knight goes back to his stand.', 3); this.phase = 'return'; }
+      else if (this.t > 40) { this.phase = 'return'; }      // (no line: he is seen going back. The owner, 2026-12-09: alerts purged)
     } else if (this.phase === 'count') {
       if (this.t > 1.2) { this.phase = 'charge'; this.t = 0; this.sp = 1; k.callout('CHARGE'); [392, 523, 659, 784].forEach((f, i) => k.synth.note(f, i === 3 ? 0.7 : 0.18, { type: 'sawtooth', vol: 0.035, at: i * 0.16 })); }
     } else if (this.phase === 'charge') {
@@ -180,13 +180,13 @@ feature({
           this.phase = 'down'; this.t = 0;
           k.synth.noise(0.35, { vol: 0.12, lp: 5000 }); k.synth.note(1240, 0.6, { type: 'square', vol: 0.04 }); k.synth.note(620, 0.9, { vol: 0.05 });
           if (k.find('joust')) k.chips(60);
-          k.callout('A HIT!'); k.say('A clean hit. Down goes the knight.', 4);
+          k.callout('A HIT!');      // (the callout only: the knight is seen going down. The owner, 2026-12-09: alerts purged)
           k.carry.drop('lance'); this.layLance(k, this.rack, true);
         } else {
           this.phase = 'miss'; this.t = 0;
           k.say(!k.carry.has('lance') ? 'No lance, no joust.' : v.vel.z < 3 ? 'Too slow.' : 'You were in the air.', 3.5);
         }
-      } else if (kn.position.z < this.north) { this.phase = 'miss'; this.t = 0; k.say('He thunders past.', 3.5); }
+      } else if (kn.position.z < this.north) { this.phase = 'miss'; this.t = 0; }      // (no line: he is seen going past. The owner, 2026-12-09: alerts purged)
     } else if (this.phase === 'down') {
       this.tilt.rotation.x = ease(this.tilt.rotation.x, -1.45, 6); kn.position.y = ease(kn.position.y, this.y, 6);
       if (this.t > 3.2) { this.tilt.rotation.x = 0; this.phase = 'return'; }
@@ -194,7 +194,7 @@ feature({
       kn.position.y = ease(kn.position.y, this.y, 6);
       kn.rotation.y = ease(kn.rotation.y, 0, 3);
       this.tilt.rotation.x = this.t > 0.8 && this.t < 2 ? ease(this.tilt.rotation.x, 0.5, 5) : ease(this.tilt.rotation.x, 0, 5);
-      if (this.t > 1 && this.t < 1.1) k.say('He bows.', 3);
+      // (no "He bows.": the bow is seen. The owner, 2026-12-09: alerts purged)
       if (this.t > 2.4) this.phase = 'return';
     } else if (this.phase === 'return') {
       this.barrier.visible = false; this.gate.off = true; this.horse.visible = false; this.lance.visible = false; this.tilt.rotation.x = 0;
@@ -208,7 +208,7 @@ feature({
     return { verb: 'JOUST', hint: 'The knight wants his lance back. E to accept the challenge.', act: () => {
       this.phase = 'mount'; this.t = 0; this.horse.visible = true; this.lance.visible = true; this.barrier.visible = true; this.gate.off = false;
       this.kn.rotation.y = Math.atan2(this.start.x - this.kn.position.x, this.start.z - this.kn.position.z);
-      k.say('A joust!', 3);
+      // (no "A joust!": the card said JOUST, and the knight mounting is seen. The owner, 2026-12-09: alerts purged)
     } };
   },
   spots() { return this.off ? [] : [{ kind: 'secret', id: 'joust', name: 'The joust', x: this.stand.x, y: this.y, z: this.stand.z }, { kind: 'secret', id: 'joust', name: 'The lance', x: this.lanceAt.x, y: this.lanceAt.y, z: this.lanceAt.z }]; },
@@ -260,7 +260,7 @@ feature({
     this.t += dt;
     if (this.phase === 'wake') {             // waits until you step back from the painting
       if (k.G.study) { this.t = 0; return; }
-      if (this.t > 0.5) { this.phase = 'rise'; this.t = 0; this.g.visible = true; this.yaw = Math.atan2(k.pos.x - this.from.x, k.pos.z - this.from.z); this.g.position.set(this.from.x - Math.sin(this.yaw) * 1.1, this.from.y, this.from.z - Math.cos(this.yaw) * 1.1); this.g.rotation.y = this.yaw; k.callout('RUN'); k.say('Something has got out of the painting!', 0, 3, true); k.synth.noise(1.2, { vol: 0.07, lp: 500 }); }
+      if (this.t > 0.5) { this.phase = 'rise'; this.t = 0; this.g.visible = true; this.yaw = Math.atan2(k.pos.x - this.from.x, k.pos.z - this.from.z); this.g.position.set(this.from.x - Math.sin(this.yaw) * 1.1, this.from.y, this.from.z - Math.cos(this.yaw) * 1.1); this.g.rotation.y = this.yaw; k.callout('RUN'); k.synth.noise(1.2, { vol: 0.07, lp: 500 }); }      // (RUN only: the dragon is seen coming out. The owner, 2026-12-09: alerts purged)
       return;
     }
     if (this.phase === 'rise') {             // a moment to spread its wings, and for you to get going
@@ -295,8 +295,7 @@ feature({
       const d = Math.hypot(p.x - hx, p.z - hz) || 1;
       v.vel.x += (p.x - hx) / d * 7 + Math.sin(yaw) * 3; v.vel.z += (p.z - hz) / d * 7 + Math.cos(yaw) * 3;
       k.synth.noise(0.9, { vol: 0.12, lp: 900 });
-      k.say('A gust of dragon breath, and it is gone.', 4);
-      this.phase = 'fade'; return;
+      this.phase = 'fade'; return;      // (no line: the gust and the fade are seen. The owner, 2026-12-09: alerts purged)
     }
     // Lost? Three rooms between it and you...
     const seen = new Set(), here = this.trail[i].room;
@@ -307,11 +306,11 @@ feature({
     const inDoor = room && k.plan.doorsOf(room.id).some(d => p.x > d.x0 - 0.45 && p.x < d.x1 + 0.45 && p.z > d.z0 - 0.45 && p.z < d.z1 + 0.45);
     this.still = inDoor && speed < 0.3 && Math.hypot(p.x - hx, p.z - hz) > 1.6 ? this.still + dt : 0;
     if (rooms >= 3 || this.still > 1.5) {
-      k.say(rooms >= 3 ? 'The shadow sinks back into the floor.' : 'It snuffles past and never sees you.', 4);
+      // (no line: it is seen fading. The owner, 2026-12-09: alerts purged)
       if (k.find('dragon')) { k.callout('LOST THE DRAGON'); k.chips(40); }
       this.phase = 'fade'; return;
     }
-    if (this.t > 90) { k.say('The dragon tires and fades away.', 3); this.phase = 'fade'; }
+    if (this.t > 90) { this.phase = 'fade'; }      // (no line: it is seen fading. The owner, 2026-12-09: alerts purged)
   },
   spots() { return this.off ? [] : [{ kind: 'secret', id: 'dragon', name: 'Lost the dragon', x: this.from.x, y: this.from.y, z: this.from.z }]; },
   reset() { if (this.off) return; this.phase = 'idle'; this.g.visible = false; this.opacity = 0; },
@@ -399,7 +398,7 @@ feature({
       if (c.shown < c.t) c.shown = Math.min(c.t, c.shown + dt * 240);
       c.hour.rotation.z = -(c.shown / 720) * TAU; c.minute.rotation.z = -((c.shown % 60) / 60) * TAU;
     }
-    if (k.inRoom('G231_233')) k.once('clocks', 'Twelve clocks, and no two agree.', 3.5);
+    // (no line on coming in: the clocks are seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     if (this.midT >= 0) {
       this.midT += dt;
       const mc = this.clocks[11];
@@ -407,7 +406,7 @@ feature({
       if (this.midT > 4.6) {
         if (!this.key.visible) { this.key.visible = true; this.kf = 0.3; this.key.position.set(mc.x + mc.nx * 0.2, this.y + 0.3, mc.z); }
         if (this.kf > 0) { this.kf = Math.max(0, this.kf - dt * 1.4); const s = 1 - this.kf / 0.3; this.key.position.set(mc.x + mc.nx * (0.2 + 0.25 * s), this.y + 0.015 + this.kf, mc.z); this.key.rotation.y += dt * 8; }
-        else if (this.midT > 6 && this.midT < 50) { this.midT = 50; if (k.find('midnight')) k.callout('MIDNIGHT'); k.say('Midnight. A small brass key drops out of the tall clock.', 5); }
+        else if (this.midT > 6 && this.midT < 50) { this.midT = 50; if (k.find('midnight')) k.callout('MIDNIGHT'); }      // (no line: the key is seen dropping. The owner, 2026-12-09: alerts purged)
       }
     }
     if (this.key.visible && this.key.parent === k.group && !this.kf && k.close(this.keyAt, 0.4, 1)) {
@@ -415,7 +414,7 @@ feature({
       else {
         // (DROP in the inventory, src/inventory.js: it lies where the toy was, in the clock rooms; anywhere else, back at the tall clock's foot)
         const put = at => { const here = k.inRoom(['G231_233', 'G234e']); this.keyAt = here ? { x: at.x, y: at.y, z: at.z } : this.keyHome; k.group.add(this.key); this.key.position.set(this.keyAt.x, this.keyAt.y + 0.015, this.keyAt.z); return here ? '' : 'The key is back by the tall clock.'; };
-        if (k.carry.take({ id: 'clockkey', mesh: this.key, lift: 0.02, name: 'A small brass key', put })) this.key.rotation.set(0, 0, 0), k.say('A small brass key.', 3);
+        if (k.carry.take({ id: 'clockkey', mesh: this.key, lift: 0.02, name: 'A small brass key', put })) this.key.rotation.set(0, 0, 0);      // (no line on picking it up: it is seen carried. The owner, 2026-12-09: alerts purged)
       }
     }
     const C = this.cab;
@@ -425,10 +424,10 @@ feature({
     if (this.off) return null;
     const C = this.cab;
     if (C && !C.opening && k.close(C.at, 0.9)) {
-      if (!k.carry.has('clockkey')) return { verb: 'LOCKED', hint: 'A little cabinet, locked.', act: () => k.say('Locked.', 2.5) };
+      if (!k.carry.has('clockkey')) return { verb: 'LOCKED', hint: 'A little cabinet, locked.', act: () => {} };      // (no "Locked." when it is tried: the card already says LOCKED. The owner, 2026-12-09: alerts purged)
       return { verb: 'UNLOCK', hint: 'A little cabinet with a brass keyhole. E to try the key.', act: () => {
         C.opening = true; k.carry.drop('clockkey');
-        if (!store.get('feature-clock-cabinet', false)) { store.set('feature-clock-cabinet', true); k.chips(150); k.callout('+150 CHIPS'); k.say('Inside: a little stack of chips.', 4); }
+        if (!store.get('feature-clock-cabinet', false)) { store.set('feature-clock-cabinet', true); k.chips(150); k.callout('+150 CHIPS'); }      // (the callout only: the chips are seen. The owner, 2026-12-09: alerts purged)
         else k.say('Empty. You took the chips on another night.', 3.5);
       } };
     }

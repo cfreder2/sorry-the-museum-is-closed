@@ -577,8 +577,7 @@ export const mice = feature({
     k.synth.noise(0.12, { vol: 0.03, lp: 3000, at: 0.05 });            // the rattle of the grille as it squeezes through
     if (this.tally.add(m.id)) {
       k.synth.chime([1568, 2093, 2637], { vol: 0.045, gap: 0.11, dur: 0.9 });
-      k.callout(`MICE ${this.tally.count} / ${this.tally.total}`);
-      if (this.tally.done) k.find('mice');
+      if (this.tally.done) { k.callout(`MICE ${this.tally.count} / ${this.tally.total}`); k.find('mice'); }      // (the count only when it is the last: The owner, 2026-12-09: "Why are we tracking 1 of 5 rings")
     }
   },
   // Its squeak is two notes of the craft's call (src/motif.js), three octaves up, and the next two at the next stop:

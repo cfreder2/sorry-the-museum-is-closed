@@ -1065,7 +1065,7 @@ vec3 gCol; float gA;`)
     const sy = this.starAt(t, U.uStar.value, calm);
     this.gu.uStarC.value.set(this.starC.x + 0.025 * clamp01((t - T.starGo) / T.starFall), t > T.starLand - 0.1 && !away ? 1 : -1, this.starC.z + 0.049 * clamp01((t - T.starGo) / T.starFall));
     // the line, once a night
-    if (!L.quiet && !this.told && !ret && t > T.land + 0.4) { this.told = true; L.k.say('A ripe pear falls.', 3); }
+    // (no caption over the show: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     if (!ret) this.band.play(Lt);
   },
 });

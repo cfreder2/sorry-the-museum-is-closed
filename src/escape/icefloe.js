@@ -30,7 +30,6 @@ const WET = ['#5e8a85', '#4f7c78', '#6d958f', '#57807c'];
 escapeFor(72801, {
   name: 'the ice floe', tag: 'ICE FLOE',
   line: 'An ice floe is loose.',
-  back: 'The ice floe is home.',
   count: 1, speed: 0.26, herd: 0.8, radius: 0.46, height: 0.1, need: 0.5, rest: [4, 9], react: 'still', hold: 1.8, shade: 1.3, chips: 30,
   colors: ['#f5f3ea', '#e2e9ea', '#a7aed0', '#8ea7a4', '#35524f', '#2f6c68'],
   // his creamy touches, a little longer than wide: the snow's, the ice's and the water's colours
