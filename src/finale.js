@@ -238,7 +238,7 @@ feature({
     if (now) { this._blastAt(1); return; }
     this.blastAnim = 0; this.k.sound.grind(2.6);
     this.k.callout('ACCESS GRANTED');
-    this.k.say('A tunnel runs east.', 0.4, 6);
+    // (ACCESS GRANTED only: no "A tunnel runs east.", which is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     this._build();
   },
   _takeCard() {
@@ -247,7 +247,7 @@ feature({
     if (this.cardMesh) this.cardMesh.visible = this.cardHalo.visible = false;
     k.sound.bell(659.25, 0, 0.06, 1.6); k.sound.bell(987.77, (k.sound.ctx ? k.sound.ctx.currentTime : 0) + 0.12, 0.05, 1.8);      // (bell takes a time on the audio clock)
     k.callout('KEYCARD');
-    k.say('PROJECT GREEN CHEESE, it says.', 0.3, 7);
+    // (KEYCARD only: no "PROJECT GREEN CHEESE, it says." The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     this._blastAt(this.blastK || 0);
     const B = this.F.blast;
     if (B && !this.save.door) { this.cardMark = { x: B.x, y: B.y, z: B.z, colour: '#9fd86a', ring: true }; k.G.mapMarks = [...(k.G.mapMarks || []), this.cardMark]; }
@@ -384,7 +384,7 @@ feature({
     this.tLitAny = any;
     const T = this.k.plan.byId['B-tunnel']; if (T) T.glow = 0.05 + 0.04 * near;
     // (not on the way out: the lockdown starts a few metres in, and a calm line then lands on the chase; said once the run is done)
-    if (inside && !(this.k.G.baserun && (this.k.G.baserun.alarm || (this.k.G.baserun.st && !this.k.G.baserun.st.done))) && !this.told('tunnel')) this.k.say('Under the railway and Columbus Drive.', 0.6, 6);
+    // (no "Under the railway and Columbus Drive." on coming into the tunnel: the base's arrival lines are purged. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   told(id) { if (this.seenRooms.has('told:' + id)) return true; this.seenRooms.add('told:' + id); return false; },
 

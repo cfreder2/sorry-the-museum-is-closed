@@ -577,7 +577,7 @@ feature({
     const k = this.k, was = this.alarm; this.alarm = false;
     for (const c of this.chasers) { c.on = false; c.down = 0; c.dazed = false; c.grp.visible = false; if (c.rum) c.rum.set(0, 0.1); }
     if (this.beacons) for (const b of this.beacons) b.beamM.opacity = 0;
-    if (done && !this.st.done) { this.st.done = true; this._store(); if (was) k.say('The alarm stops.', 0.2, 3); }
+    if (done && !this.st.done) { this.st.done = true; this._store(); }      // (no "The alarm stops.": it is heard, and the beacons go dark. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     if (was && k.G.soundtrack) k.G.soundtrack.calm('lockdown');
   },
 
@@ -1232,7 +1232,7 @@ feature({
     }
     const n = this.st.breakers.filter(Boolean).length;
     if (n >= 3 && !this.st.power) { this.st.power = true; this._applySaved(); k.callout('POWER ON'); k.say('The door is open.', 0.6, 3); k.synth.note(392, 0.3, { vol: 0.03 }); k.synth.note(523, 0.3, { vol: 0.03, at: 0.18 }); k.synth.note(784, 0.5, { vol: 0.03, at: 0.36 }); }
-    else k.say(n === 1 ? 'One.' : 'Two.', 0, 1.5);
+    // (no "One." / "Two." for the breakers: each is seen thrown. The owner, 2026-12-09: "Why are we tracking 1 of 5 rings")
     this._store();
   },
 
@@ -1307,7 +1307,7 @@ feature({
     k.synth.note(880, 1.5, { type: 'sawtooth', vol: 0.02, to: 55, at: 0.05 });      // (the falling whine)
     this.quiet = 2.6; this.downs = (this.downs || 0) + 1;
     const near = G.vehicle && Math.hypot(c.p.x - G.vehicle.pos.x, c.p.z - G.vehicle.pos.z) < 22 && Math.abs(c.p.y - G.vehicle.pos.y) < 3;      // (said only where it is seen: a loader finishing its charge after the toy has gone on said "Flattened!" in the next room)
-    if (near && (!this._sayDown || this.t - this._sayDown > 1)) { this._sayDown = this.t; k.say({ crash: 'Pile-up!', shutter: 'Shut out!', breaker: 'Shorted out!', crates: 'Buried!', loader: 'Flattened!' }[how] || 'Knocked out!', 0, 1.6, true); }
+    void near;      // (no "Pile-up!", "Flattened!" and the rest as a robot goes down: it is seen. The owner, 2026-12-09, of "Fire in the hole!" and the like: alerts purged)
     if (G.tm && G.tm.event) G.tm.event('base-down', null, { how, room: G.roomId || '' });
     return true;
   },

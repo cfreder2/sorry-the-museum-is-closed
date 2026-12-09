@@ -230,7 +230,7 @@ feature({
     if (!this.asked) { this.asked = true; loadBooks().then(d => { this.d = d; this._stock(d); }); }
     else if (this.d && this.slots && this.stocked !== listVersion() && !bookOpen()) this._restock(this.d);
     if (this.slots && k.close(this.at, 7, 2)) this._covers(dt);
-    if (k.close(this.at, 4, 1.5)) k.once('reading', 'A display of books in the reading room: real ones, about what is on the walls tonight.', 5);
+    // (no line on coming near: the books are seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
 
   near(v, k) {

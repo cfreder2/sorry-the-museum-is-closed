@@ -92,7 +92,7 @@ export function buildEastSide(museum, plan) {
         name.position.set(fx + reach + 0.02, 3.53, zc); name.rotation.y = Math.PI / 2; add(name);
         const spill = new THREE.Mesh(new THREE.PlaneGeometry(7, 5), new THREE.MeshBasicMaterial({ map: TX.radial(0, 1), color: new THREE.Color(0.5, 0.36, 0.2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, ...off }));
         spill.rotation.x = -Math.PI / 2; spill.position.set(fx + 2.6, 0.02, zc); spill.renderOrder = 4; add(spill);
-        plan.outdoorArt.push({ x: fx + 3, z: zc, r: 6, text: 'The Columbus Drive entrance. Locked, like the other one.' });
+        plan.outdoorArt.push({ x: fx + 3, z: zc, r: 6, text: '' });      // (kept for the planting, src/groundsplan.js, unsaid: "The Columbus Drive entrance. Locked, like the other one." was said on coming near. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
       }
     }
   }

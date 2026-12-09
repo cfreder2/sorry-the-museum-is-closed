@@ -1028,8 +1028,8 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
       c.beginPath(); if (c.roundRect) c.roundRect(px, py, pw, ph, ph / 2); else c.rect(px, py, pw, ph); c.fill(); c.stroke();
       c.fillStyle = '#14120c'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, R, py + ph / 2 + 1); }
     // A jump on the way, coming up: said once, as it is when the way starts with one.
-    if (state.path && state.path.airs) for (const a of state.path.airs) if (!a.told && Math.hypot(a.x - v.pos.x, a.z - v.pos.z) < 12 && Math.abs(a.y - v.pos.y) < 2.5) { a.told = true; if (say && v.kind === 'car') say(a.hop ? 'Hop ahead: tap jump at the gap, at a good speed.' : 'Jump ahead: the arrows leave the floor. Take it at speed.'); }
-    if (state.target && Math.hypot(state.target.x - v.pos.x, state.target.z - v.pos.z) < 2.6 && Math.abs(state.target.y - v.pos.y) < 1.6) { say(`You are here: ${state.target.label}.`); clear(); }
+    if (state.path && state.path.airs) for (const a of state.path.airs) if (!a.told && Math.hypot(a.x - v.pos.x, a.z - v.pos.z) < 12 && Math.abs(a.y - v.pos.y) < 2.5) a.told = true;      // (no "Jump ahead: the arrows leave the floor.": the arrows show it. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
+    if (state.target && Math.hypot(state.target.x - v.pos.x, state.target.z - v.pos.z) < 2.6 && Math.abs(state.target.y - v.pos.y) < 1.6) clear();      // (no "You are here: ...": arriving is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   }
 
   // ---- the whole building ------------------------------------------------------
@@ -1131,7 +1131,7 @@ export function createMap(G, { radarEl, show, resume, say, THREE, scene, wallAt 
     const v = G.vehicle;
     state.path = state.target ? route({ x: v.pos.x, y: v.pos.y, z: v.pos.z }, state.target) : null;
     layRibbon();
-    if (state.path && state.path.jumpIn != null && state.path.jumpIn < 15 && say) { say(state.path.airs[0] && state.path.airs[0].hop ? 'Hop ahead: tap jump at the gap, at a good speed.' : 'Jump ahead: the arrows leave the floor. Take it at speed.'); if (state.path.airs[0]) state.path.airs[0].told = true; }
+    if (state.path && state.path.jumpIn != null && state.path.jumpIn < 15 && say) { if (state.path.airs[0]) state.path.airs[0].told = true; }      // (no "Hop ahead" / "Jump ahead" line: the arrows show it. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   }
   function clear() { state.target = null; state.path = null; state.pin = null; layRibbon(); }
   // Set a destination from anywhere in the game: { x, y, z, label }.

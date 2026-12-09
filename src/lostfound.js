@@ -121,7 +121,7 @@ feature({
       // (DROP in the inventory, src/inventory.js: it lies where the toy was, and is picked up from there, and goes back there on a new night)
       if (!k.carry.take({ id: it.id, mesh, lost: true, name: it.kind.name, put: at => { it.x = at.x; it.y = at.y; it.z = at.z; it.state = 'floor'; this._matrices(); } })) break;
       it.state = 'carried'; this._matrices(); k.synth.note(1500, 0.08, { type: 'square', vol: 0.03 });
-      k.say(k.find('lostfirst') ? `Picked up ${it.kind.name}. Somebody will want it back.` : `Picked up ${it.kind.name}. ${k.carry.list.length} of ${k.carry.max}.`, 3);
+      k.find('lostfirst');      // (no "Picked up ..., n of m." line: it is seen carried. The owner, 2026-12-09: "Why are we tracking 1 of 5 rings")
       if (k.carry.list.length >= k.carry.max) k.say('Hands full.', 2);
       break;
     }
@@ -130,7 +130,7 @@ feature({
   near(v, k) {
     const at = (this.boxes || []).find(b => k.close(b, b.r || 1.4, 0.8)); if (!at) return null;
     const mine = k.carry.list.filter(i => i.lost);
-    if (!mine.length) { k.once('coatcheck', `Lost & Found: ${this.items.filter(i => i.state === 'home').length} of ${this.items.length} returned.`, 4); return null; }
+    if (!mine.length) return null;      // (no "Lost & Found: n of m returned." on coming near: the owner, 2026-12-09, "Why are we tracking 1 of 5 rings")
     const pay = mine.reduce((n, c) => n + ((this.items.find(i => i.id === c.id) || {}).pay || 40), 0);
     return { verb: 'HAND IN', hint: `Lost & Found: hand in ${mine.length === 1 ? 'what you found' : `all ${mine.length}`} for ${pay} chips.`, act: () => {
       let total = 0; const kinds = new Set();
@@ -142,9 +142,7 @@ feature({
       if (!left) total += ALL_BONUS;
       this._matrices(); k.chips(total); k.synth.chime([880, 1320, 1760], { vol: 0.05 });
       k.callout(`RETURNED · +${total} CHIPS`);
-      const thanks = ['Oh, thank you! Somebody will be so pleased.', 'Wonderful. I will put a note on it.', 'That will make somebody’s morning.', 'Thank you, dear. Into the drawer it goes.'][this.tally.count % 4];
-      const set = sets.length ? ` Every ${sets[0].name.replace(/^(a|an|somebody’s|a pair of) /, '')} is back: +${KIND_BONUS}.` : '';
-      k.say(left ? `${thanks}${set} Returned ${this.items.length - left} of ${this.items.length}.` : `Every lost thing in the building is home. +${ALL_BONUS}!`, 6);
+      if (!left) k.say(`Every lost thing in the building is home. +${ALL_BONUS}!`, 6);      // (the last one only: no thank-you and "Returned n of m." each time; the callout has the chips. The owner, 2026-12-09: "Why are we tracking 1 of 5 rings")
       if (!left) k.find('lostfound');
     } };
   },

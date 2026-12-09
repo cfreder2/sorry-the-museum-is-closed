@@ -310,14 +310,14 @@ feature({
   active(k) { const S = this.S, p = k.pos; return !!S && p.x > S.x0 - 25 && p.x < S.x1 + 25 && p.z > S.z0 - 25 && p.z < S.z1 + 25 && p.y > S.y - 12; },
   update(dt, k) {
     const p = k.pos, drone = k.v.kind === 'drone';
-    if (drone && p.y > this.S.y - 8) k.once('blades', 'Three rings, under the sunshade.', 3);
+    // (no line on coming up: the rings are seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     for (const r of this.rings) {
       const side = Math.sign(p.x - r.x), off = Math.hypot(p.y - r.y, p.z - r.z);
       if (drone && !r.done && r.side && side && side !== r.side && off < this.R - 0.15) {
         r.done = true; r.m.material = this.mOn;
         const n = this.rings.filter(q => q.done).length; k.synth.chime([523 * (1 + n * 0.25)], { dur: 0.8 });
         if (n === 3) { k.synth.chime([523, 659, 784, 1047]); if (k.find('blades')) k.callout('THREADING THE BLADES'); }
-        else k.say(`${n} of 3.`, 1.5);
+        // (no "n of 3.": each ring is seen turning on. The owner, 2026-12-09: "Why are we tracking 1 of 5 rings")
       }
       r.side = off < this.R + 1.5 ? side : 0;
     }
@@ -439,7 +439,7 @@ feature({
   },
   close(k) { if (!this.on) return; this.on = false; this.el.hidden = true; k.resume(); },
   active(k) { return !!this.room && k.inRoom('MW1-ed10', 2); },
-  update(dt, k) { if (k.close(this.at, 4, 1.5)) k.once('restoration', 'A painting on an easel, half under old varnish.', 5); },
+  update() { },      // (no line on coming near: the easel is seen. The owner, 2026-12-09: alerts purged)
   spots() { return this.at ? [{ kind: 'secret', id: 'restoration', name: 'The restoration (Ryan Learning Center)', ...this.at }] : []; },
   reset() { if (this.var) this._varnish(); },
 });

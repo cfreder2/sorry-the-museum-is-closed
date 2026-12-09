@@ -406,7 +406,7 @@ feature({
       if (Math.floor(rk.turned / (Math.PI / 2)) !== before && k.close(rk.at, 8, 3)) k.synth.note(2300 + Math.random() * 200, 0.035, { type: 'square', vol: 0.004 + Math.min(0.008, rk.w * 0.0012) });      // a tick as each face goes by
       if (rk.w < 0.02) {
         rk.w = 0; this.spinning = Math.max(0, this.spinning - 1);
-        if (!rk.told && k.close(rk.at, 2.5, 1.5)) { rk.told = true; const e = this._facing(rk, k); k.say(`Facing you: ${shortTitle(e.b.t)}${e.b.a ? ', by ' + e.b.a : ''}.`, 0, 3.5, true); }
+        rk.told = true;      // (no "Facing you: ..." line when it stops: the card says it, and the cover is seen. The owner, 2026-12-09: alerts purged)
       }
     }
   },

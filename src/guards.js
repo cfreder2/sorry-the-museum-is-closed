@@ -722,14 +722,7 @@ feature({
     }
     // A tick from the beacon of one nearby, so you hear it round a corner before you see it.
     if (!frozen && nearest < 20 && (this.blipT -= dt) <= 0) { this.blipT = nearest < 10 ? 0.8 : 1.25; this.sfx.blip(); }
-    if (!frozen && this.lobbyBot && this.lobbyBot.near && !G.told.has('guards-lobby')) {
-      const b = this.lobbyBot;
-      if ((p.x - b.x) ** 2 + (p.z - b.z) ** 2 < 15 * 15 && sight(b.g, b.x, b.z, p.x, p.z, false)) { G.told.add('guards'); k.once('guards-lobby', 'A security robot!', 6); }
-    }
-    if (!frozen && nearest < 14 && !G.told.has('guards')) {
-      const b = this.bots.find(q => q.near && (p.x - q.x) ** 2 + (p.z - q.z) ** 2 < 196);
-      if (b && sight(b.g, b.x, b.z, p.x, p.z, false)) k.once('guards', 'A security robot.', 4);
-    }
+    // (no "A security robot!" on first seeing one: it is seen, and its beacon ticks. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     this.calm = this.bolt.calm = !!(G.set && G.set.reduce);
     this.bolt.update(dt, cam);
     this.sparks.update(dt, this.sparkFloor);
@@ -794,8 +787,8 @@ feature({
         if (b.sus >= 1) {
           b.mode = 'alert'; b.mt = 0; b.sus = 0; this.sfx.query();
           // The first time one sees you, what is at stake, at once (over any other line): it is a setback, not the end.
-          if (!G.told.has('guards-seen')) k.once('guards-seen', 'A security robot has seen you!', 5, true);
-          else if (lamp) k.once('guards-lamp', 'Lights off: harder to spot.', 3.5);
+          if (G.told.has('guards-seen') && lamp) k.once('guards-lamp', 'Lights off: harder to spot.', 3.5);
+          G.told.add('guards-seen');      // (no "A security robot has seen you!": INTRUDER ALERT and its siren say it. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
         }
       }
     }

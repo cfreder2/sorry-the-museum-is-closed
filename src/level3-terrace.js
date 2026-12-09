@@ -9,7 +9,7 @@ import { feature } from './features.js';
 import { TAU, std, metal, glowMat, canvasTex, lathe, glow, spot, block, rnd, ease } from './level3kit.js';
 
 const T = 'MW3-terrace';
-const once = (k, key, text, hold = 4) => k.once('l3-' + key, text, hold);
+// (no once(k, ...) lines here now: they told what was in view on coming near. The owner, 2026-12-09: alerts purged)
 const snowMat = (o = {}) => new THREE.MeshStandardMaterial({ color: 0xf4f7fb, roughness: 0.95, emissive: 0x9fb2cc, emissiveIntensity: 0.32, ...o });
 
 // ================================================================ the terrace itself: snow, glass, lights, heaters
@@ -90,7 +90,7 @@ feature({
   active(k) { return !!this.heaters && k.inRoom(T, 2); },
   update(dt, k) {
     this.t += dt;
-    once(k, 'terrace', 'Snow has blown in across the terrace.', 4);
+    // (no line on coming out: the snow is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     let near = 9;
     for (const h of this.heaters) { h.gl.material.opacity = 0.45 + Math.sin(this.t * 7 + h.x) * 0.05; near = Math.min(near, Math.hypot(k.pos.x - h.x, k.pos.z - h.z)); }
     this.hum.set(near < 2.5 ? 0.025 * (1 - near / 2.5) : 0);
@@ -164,7 +164,7 @@ feature({
   },
   active(k) { return !!this.balls && k.inRoom(T, 1); },
   update(dt, k) {
-    if (k.close(this.at, 4)) once(k, 'snowman', 'Snowballs. They grow as they roll.', 4);
+    // (no line on coming near: the snowballs are seen. The owner, 2026-12-09: alerts purged)
     const B = this.balls, v = k.v;
     for (const b of B) {
       if (b.role) continue;
@@ -340,8 +340,7 @@ feature({
     this.bell.position.y = 0.33; setTimeout(() => (this.bell.position.y = 0.335), 120);
     const item = { id: 'l3plate', mesh: plateMesh(), lift: 0.02, name: 'A plate', put: () => 'The plate is back on the pass.' };      // (DROP in the inventory, src/inventory.js: update() sees it gone and puts it back)
     if (!k.carry.take(item)) return;
-    this.plate.visible = false; this.carrying = true; this.timer.cancel(); this.timer.state = 'idle';
-    k.say('Table for two.', 3);
+    this.plate.visible = false; this.carrying = true; this.timer.cancel(); this.timer.state = 'idle';      // (no "Table for two.": the one table laid for two, with its candle, is seen. The owner, 2026-12-09: alerts purged)
   },
   deliver(k, t) {
     if (!this.carrying) return;
@@ -355,7 +354,7 @@ feature({
     if (!this.carrying) return;
     if (!k.carry.has('l3plate')) { this.carrying = false; this.plate.visible = true; this.timer.cancel(); return; }
     const was = this.timer.state; this.timer.update(dt);
-    if (was === 'running' && this.timer.state === 'idle' && this.carrying) { k.carry.drop('l3plate'); this.carrying = false; this.plate.visible = true; k.say('Cold. Back to the pass.', 2.5); }
+    if (was === 'running' && this.timer.state === 'idle' && this.carrying) { k.carry.drop('l3plate'); this.carrying = false; this.plate.visible = true; k.say('Cold.', 2.5); }      // (why the plate went: that stays; "Back to the pass." went, a direction. The owner, 2026-12-09: alerts purged)
   },
   reset(k) { if (!this.timer) return; this.timer.cancel(); this.carrying = false; this.plate.visible = true; this.served.visible = false; },
   spots() { return this.at ? [{ kind: 'secret', id: 'l3service', name: 'Service! (ring at the pass, run the plate)', ...this.at }] : []; },

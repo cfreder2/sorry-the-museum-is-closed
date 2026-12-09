@@ -279,7 +279,6 @@ feature({
     if (this.fadeEl) this.fadeEl.style.opacity = '0';
     if (quiet) { if (!c.off && c.act) c.act(); return; }      // (cut short by something else: what was pressed is still done)
     if (G.renderer && G.renderer.domElement) G.renderer.domElement.focus({ preventScroll: true });
-    k.callout(c.callout);
-    k.say(c.line, 0.4, 4, true);
+    k.callout(c.callout);      // (the callout only: no line under it, "They have stopped.", "Back on their beats.": the shots just showed it. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
 });

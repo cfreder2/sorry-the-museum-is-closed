@@ -291,7 +291,7 @@ feature({
     }
   },
   active(k) { this.k = k; return !!this.at && (this.on || k.close(this.at, 40, 6)); },
-  update(dt, k) { if (k.close(this.at, 7, 2)) k.once('icefish', 'Clear ice here.', 3); if (!this.on) this.tick(dt, false); },
+  update(dt, k) { if (!this.on) this.tick(dt, false); },      // (no "Clear ice here." on coming near: the hole is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   tick(dt, playing) {
     const T = (this.clock = (this.clock || 0) + dt), r = this.r;
     this.weedU.uT.value = T;

@@ -278,7 +278,7 @@ feature({
   update(dt, k) {
     this.t += dt;
     const p = k.pos, rm = this._inside(p);
-    if (!this.introduced) { this.introduced = true; k.once('thorne-cases', 'Miniature rooms, big enough to drive into.', 4); }
+    // (no line on coming in: the rooms are seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     // the fires and candles flicker; the finds glint
     const fl = 0.75 + 0.25 * Math.sin(this.t * 13) * Math.sin(this.t * 7.3 + 1);
     for (const r of this.rooms) {
@@ -298,7 +298,7 @@ feature({
       const n = this.rooms.filter(r => this.got.has(r.find.id)).length;
       k.synth.chime([880, 1175, 1568], { gap: 0.09, dur: 0.9, vol: 0.05 });
       if (n >= this.rooms.length) { if (k.find('thorne:all')) k.callout('EVERY ROOM SEARCHED'); else k.callout(`FOUND ${fd.name.toUpperCase()}`); }
-      else { k.callout(`FOUND ${fd.name.toUpperCase()} · ${n} / ${this.rooms.length}`); }
+      else { k.callout(`FOUND ${fd.name.toUpperCase()}`); }      // (what was found, with no "n / m" tally after it: the owner, 2026-12-09, "Why are we tracking 1 of 5 rings")
     }
     // sounds of the room: the fire, and the clock on the mantel
     if (rm.flames && Math.random() < dt * 9) k.synth.noise(0.02 + Math.random() * 0.05, { vol: 0.015 + Math.random() * 0.03, lp: 1400 + Math.random() * 3000 });

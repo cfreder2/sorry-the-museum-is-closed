@@ -905,7 +905,7 @@ feature({
     for (const [id, txt] of [['stickL', 'aim'], ['stickR', 'space: swing']]) { const el = document.getElementById(id); const sp = el && el.lastElementChild; if (sp) { this._labels.push([sp, sp.textContent]); sp.textContent = txt; } }
     if (k.museum && k.museum.winter) k.museum.winter.hush = true;
     const touch = k.G.input && k.G.input.usedTouch;
-    k.say('Ten pitches.', 3);
+    // (no "Ten pitches.": the board over the plate says PITCH 1/10. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     this._hud(); this._board();
     k.synth.chime([392, 523, 659], { gap: 0.12, dur: 0.5, vol: 0.04 });
   },
@@ -956,7 +956,7 @@ feature({
     else {
       // waiting on the mound: he bounces the ball in his hand, now and then
       const b = Math.max(0, Math.sin(t * 1.3)) * 0.25; this._pose(0.35 + b, 0.5, 0); this.pHead.rotation.y = Math.sin(t * 0.4) * 0.3;
-      if (k.close(this.H, 7, 1.2) && !this.on) k.once('derby-intro', 'A snowman on the mound, a ball in his hand.', 4);
+      // (no "A snowman on the mound, a ball in his hand." on coming near: he is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     }
     if (this.callT && t > this.callT) this._call(null);
     if (this.note && this.note.cardAt) this.note.tick(k.pos, t);
@@ -1245,7 +1245,7 @@ feature({
     const n = this.hr, prev = this.best;
     this._stop(k);
     this.phase = 'end'; this.tNext = this.t + 3;
-    k.say(n === 0 ? 'Ten pitches, no home runs. The snowman tips his cap.' : `${n} home run${n === 1 ? '' : 's'} in ten pitches.${n > prev ? ' A new best.' : ` Best ${this.best}.`}`, 4);
+    k.say(n === 0 ? 'Ten pitches, no home runs.' : `${n} home run${n === 1 ? '' : 's'} in ten pitches.${n > prev ? ' A new best.' : ` Best ${this.best}.`}`, 4);
     this._board();
   },
   // The camera stands low behind the plate, a little to the first-base side, looking out over the zone at the mound;

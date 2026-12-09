@@ -224,7 +224,7 @@ feature({
   active(k) { const p = k.pos, z = this.zone; return !!z && p.x > z.x0 && p.x < z.x1 && p.z > z.z0 && p.z < z.z1; },
   update(dt, k) {
     const v = k.v, p = k.pos, car = v.kind === 'car';
-    if (car && k.close(this.at, 3, 1.2)) k.once('bridgeplay', 'Toy track down the east side: a triple loop, and a ramp off the bridge.', 5);
+    // (no "Toy track down the east side: a triple loop, and a ramp off the bridge.": it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     this.t += dt;
     // The loops: each all the way round and down on the wheels, and the three one after another for the secret.
     if (car) {

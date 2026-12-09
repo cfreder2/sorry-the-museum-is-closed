@@ -110,7 +110,7 @@ feature({
         p.s.scale.set(sc, sc, 1); p.s.material.opacity = 0.5 * Math.sin(Math.PI * Math.min(1, u * 1.1)) ** 1.2;
       }
     }
-    if (warned) k.once('boiler-red', 'The needle is in the red.', 3);
+    // (no "The needle is in the red.": it is seen, and the card says it. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   near(v, k) {
     if (!this.group || !k.room || !this.rooms.has(k.room.id)) return null;
@@ -132,7 +132,7 @@ feature({
       k.synth.note(1568, 1.3, { type: 'sine', vol: 0.05, at: 0.25, attack: 0.05 }); k.synth.note(2093, 1.1, { type: 'sine', vol: 0.035, at: 0.3, attack: 0.05 });
       k.synth.noise(2.4, { vol: 0.07, lp: 6500, at: 0.2 });
       b.puffs.forEach((p, i) => { p.t = 0; p.wait = 0.1 + i * 0.045; const a = Math.random() * 6.28; p.dx = Math.cos(a) * 0.4; p.dz = Math.sin(a) * 0.4; p.s.visible = true; p.s.material.opacity = 0; p.s.position.copy(b.top); });
-      if (k.find('boilersteam')) k.say('Letting off steam.', 3);
+      k.find('boilersteam');      // (the secret's card only: no "Letting off steam." The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     } else k.say('Not much pressure yet.', 2);
     try { const G = k.G; if (G.tm && G.tm.event) G.tm.event('boiler', b.room, { P: Math.round(b.P * 100) }); } catch { /* fine */ }
   },

@@ -37,11 +37,10 @@ feature({
   hit(k, s) {
     k.synth.note(150 + Math.random() * 40, 0.25, { type: 'square', vol: 0.05 }); k.synth.noise(0.2, { vol: 0.05, lp: 1200 });
     const up = this.bodies.filter(b => !b.tipped).length;
-    if (!up) { k.synth.chime([523, 659, 784]); k.chips(15); if (k.find('bullseye')) k.callout('BULLSEYE'); else k.say('All six down again.', 2.5); }
-    else if (up === 5) k.say('One down, five to go.', 2.5);
+    if (!up) { k.synth.chime([523, 659, 784]); k.chips(15); if (k.find('bullseye')) k.callout('BULLSEYE'); }      // (no "All six down again." nor "One down, five to go.": the targets are seen falling. The owner, 2026-12-09: "Why are we tracking 1 of 5 rings")
   },
   active(k) { return k.close(this.at, 45, 4); },
-  update(dt, k) { for (const b of this.bodies) b.step(dt); if (k.close(this.at, 32, 3)) k.once('bullseye', 'Targets, for a snowball fight.', 4); },
+  update(dt, k) { for (const b of this.bodies) b.step(dt); },      // (no "Targets, for a snowball fight." on coming near: they are seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   spots() { return this.at ? [{ kind: 'secret', id: 'bullseye', name: 'Bullseye (six targets)', ...this.at }] : []; },
   reset() { for (const b of this.bodies || []) b.reset(); },
 });
@@ -81,13 +80,13 @@ feature({
     this.arms[0].rotation.x = Math.sin(ph) * 0.6; this.arms[1].rotation.x = -Math.sin(ph) * 0.6; this.tail.rotation.y = Math.sin(this.clock * 7) * 0.25;
     // Following: close behind or beside her, all the way round.
     const p = k.pos, gp = this.g.position, dist = Math.hypot(p.x - gp.x, p.z - gp.z);
-    if (dist < 12) k.once('skater', 'Someone is skating on the rink.', 4);
+    // (no "Someone is skating on the rink.": she is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     // Close (within 6.5 m) is what counts; drift a little wide on the ice and the lap so far is kept, but lose her
     // altogether (12 m) and it starts again.
     if (dist < 6.5 && Math.abs(p.y) < 1) {
-      if (!this.lap) k.say('Skating with her.', 1.5);
+      // (no "Skating with her.": it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
       this.lap += d;
-      if (this.lap >= Math.PI * 2) { this.lap = -1e9; k.synth.chime([392, 523, 659, 784]); if (k.find('skater')) k.callout('SKATING PARTNER'); else k.say('Another lap together.', 2); }
+      if (this.lap >= Math.PI * 2) { this.lap = -1e9; k.synth.chime([392, 523, 659, 784]); if (k.find('skater')) k.callout('SKATING PARTNER'); }      // (no "Another lap together." the times after. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     } else if (this.lap > 0 && dist > 12) { k.say(this.lap > Math.PI ? 'So close: she has skated on without you.' : 'She has skated on without you.', 2.5); this.lap = 0; }
     if (this.lap < 0 && dist > 10) this.lap = 0;
     void R;

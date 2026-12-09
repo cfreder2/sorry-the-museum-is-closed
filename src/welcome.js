@@ -506,7 +506,7 @@ feature({
   _readBook(k) {
     if (this.showing === 'book') { this._card(null); return; }
     this._card('book'); clue('party:book', 'book', 'GUEST BOOK', BOOK.map(([t, by]) => `${t}  — ${by}`).join('\n') + '\n(The last signature is in no alphabet at all, in green ink.)', k.pos);
-    if (!this.bookRead) { this.bookRead = true; k.say('The last signature is in no alphabet at all. The ink is green, and still wet.', 0.8, 6); }
+    this.bookRead = true;      // (no line saying what the book says: it is read on its card. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
 
   near(v, k) {
@@ -522,7 +522,7 @@ feature({
     this.t += dt;
     if (this.cakeFlame) { const f = 0.85 + 0.15 * Math.sin(this.t * 11) * Math.sin(this.t * 6.1 + 2); this.cakeFlame.color.setRGB(1.6 * f, 1.0 * f, 0.45 * f); }
     const p = k.pos, N = this.noteAt;
-    if (!story.has('party') && Math.abs(p.y - N.y) < 0.8 && Math.hypot(p.x - N.x, p.z - N.z) < 3) k.once('party-note', 'A welcome party, and a note by the cake.', 4);
+    // (no line on coming near: the party and the note are seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     if (this.cardAt && (Math.hypot(p.x - this.cardAt.x, p.z - this.cardAt.z) > 1.2 || this.t - this.cardAt.t > 16)) this._card(null);
   },
   spots() {

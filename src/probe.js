@@ -687,8 +687,7 @@ feature({
       const pr = this._project(p.x, p.z);
       this.s = Math.min(this.route.len, pr.s + LEAD); this.blend = 1; this.blendFrom = this.pos.clone();
       this.phase = 'herd'; this.pt = 0; this.idleT = 0; this.chimeT = 1.2; this.chimeI = 0; this.awayT = 0;
-      this._whoosh(true, 0.015);
-      k.say('It wants out.', 0.3, 3);
+      this._whoosh(true, 0.015);      // (no "It wants out.": it is seen going. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     }
   },
 
@@ -751,7 +750,7 @@ feature({
       }
       if (t > (this.watched ? 5.2 : 0)) {
         this.phase = 'fly'; if (this.held) { k.hold(null); this.held = null; }
-        if (this.watched) k.say('Off to the lake.', 0.2, 3);
+        // (no "Off to the lake.": it is seen going. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
       }
     }
     if (f >= 1) this._toLake();
@@ -801,8 +800,7 @@ feature({
     if (t > 7.6) {
       this.top = null; k.hold(null); this.held = null; this._hide();
       this.phase = 'idle'; st.stage = 'gone'; save();
-      k.say('Up, and gone. Not a sound.', 0.1, 4);
-      if (!story.has('lighthouse')) k.say('A hut at the foot of the light. Something on the step.', 4.2, 5);
+      // (no "Up, and gone. Not a sound.", which is seen, nor "A hut at the foot of the light. Something on the step.": the guide mouse goes there. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     }
   },
 
@@ -834,7 +832,7 @@ feature({
   _read(k) {
     if (this.showing) { this._showCard(false); return; }
     this._showCard(true); clue('harbour:log', 'log', 'Clarice’s log', LOG.map(([d, t]) => `${d}  ${t}`).join('\n') + '\n\nPinned to the door:\n' + NOTE.join('\n'), 'The harbour light');
-    if (story.add('lighthouse')) k.say('Clarice. She watched the museum from out here.', 0.6, 5);
+    story.add('lighthouse');      // (no "Clarice. She watched the museum from out here." under it: her log, just opened, says so. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
 
   near(v, k) {

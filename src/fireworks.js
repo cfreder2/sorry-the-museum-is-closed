@@ -211,7 +211,7 @@ feature({
       if (R.t > R.end) {
         this.run = null; this.cool = 4; this.pressTo = 0;
         if (k.find('fireworks')) k.callout('FIREWORKS OVER THE PARK');
-        k.say('Welcome to Earth.', 0.6, 4);
+        // (no "Welcome to Earth." The owner, 2026-12-09: "These type of 'alerts' need to be purged")
       }
     }
     // shells on their way up: a bright head and a short trail, then the burst

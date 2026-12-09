@@ -173,7 +173,7 @@ export class Secret {
       this.turnWall(false);
       const wall = { n: 'north', s: 'south', w: 'west', e: 'east' }[this.wallSide] || 'far';
       this.ui.endStudy();
-      this.ui.say('There is a way through, and it goes down.', SWING + 2.5, 7);
+      // (no "There is a way through, and it goes down.": the turned wall and the way down are seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     }
     const mark = this.mark = { x: (d.x0 + d.x1) / 2, y: d.y, z: (d.z0 + d.z1) / 2, colour: '#ff5a4d', ring: true };
     G.mapMarks = [...(G.mapMarks || []), mark];
@@ -286,7 +286,7 @@ export class Secret {
     this.ui.trophies.flag('vault');
     try { window.dispatchEvent(new CustomEvent('museum:secret', { detail: { event: 'arrived' } })); } catch { /* fine */ }
     this.ui.callout('SUB-LEVEL 9'); this.G.sound.roomChord();
-    this.ui.say('Twelve metres down, and on nobody’s drawings.', 1.2, 9);
+    // (the name only: no "Twelve metres down, and on nobody’s drawings." The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   }
 
   // A jar's glass and its green, there (on) or gone (src/freeing.js: the mice break the visitors' two; j.gone keeps it so).
@@ -443,7 +443,7 @@ export class Secret {
       s.group.position.y = u.y + 0.62 + up + Math.sin(t * 1.3) * 0.05;
       s.group.rotation.y = t * 0.5 + (this.rise && this.rise < 1 ? ease(this.rise) * Math.PI * 2 : 0);
       this.ring.material.opacity = this.taken ? 0.12 : 0.35 + 0.25 * Math.sin(t * 3);
-      if (!this.taken && !this.told && !(this.G.vault && this.G.vault.watching) && Math.hypot(v.pos.x - u.x, v.pos.z - u.z) < 7 && room && room.id === 'X-vault') { this.told = true; this.ui.say('A flying saucer, turning on a pedestal.', 0, 8); }
+      if (!this.taken && !this.told && !(this.G.vault && this.G.vault.watching) && Math.hypot(v.pos.x - u.x, v.pos.z - u.z) < 7 && room && room.id === 'X-vault') this.told = true;      // (no "A flying saucer, turning on a pedestal.": it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     }
   }
 }

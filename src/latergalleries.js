@@ -105,7 +105,7 @@ feature({
     const onPad = p.pads.find(q => x > q.s.x0 && x < q.s.x1 && z > q.s.z0 && z < q.s.z1);
     if (inPond && !v.air && !onPad && v.pos.y < p.top - 0.05) this._splash(k);
     else if (onPad && onPad === p.pads[p.pads.length - 1] && !v.air && v.pos.y > p.top - 0.04 && !p.frogGone) {
-      p.frogGone = 1; if (k.find('lilypad')) k.callout('RIBBIT'); else k.say('The frog has seen you before. Plop.');
+      p.frogGone = 1; if (k.find('lilypad')) k.callout('RIBBIT');      // (no line the times after: the frog is seen leaping. The owner, 2026-12-09: alerts purged)
       this._croak(k, 1);
     }
     // the frog sits, croaks now and then, and when visited leaps into the water and comes back later
@@ -118,15 +118,14 @@ feature({
     this.tint.set(S.tint, 1.6);
     this.motes.material.color.set(S.mote); this.motes.material.size = S.size; this.motes.visible = true;
     k.synth.chime(s.season === 'snow' ? [hz(76), hz(83), hz(88)] : s.season === 'autumn' ? [hz(69), hz(72), hz(76)] : [hz(72), hz(76), hz(79)], { vol: 0.03, gap: 0.22 });
-    if (!this.seen.has(s.a)) { this.seen.add(s.a); k.say(S.line); }
+    this.seen.add(s.a);      // (no season's line, SEASONS[].line: the light and the motes are seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     if (this.stacks.length >= 2 && this.seen.size >= this.stacks.length && k.find('wheat')) k.callout('ALL THE SEASONS');
   },
   _open(k) {
     const p = this.pond, r = this.r; p.open = true; p.t = 0; p.group.visible = true; p.frogGone = 0; p.frog.visible = true;
     for (const q of p.pads) k.plan.surfaces.push(q.s);
     const v = k.v; if (v.pos.x > p.x0 - 0.3 && v.pos.x < p.x1 + 0.3 && v.pos.z > p.z0 - 0.3 && v.pos.z < p.z1 + 0.3 && Math.abs(v.pos.y - r.y) < 0.5) v.place(p.x0 - 0.5, p.cz + 0.25, Math.PI / 2, r.y);
-    k.say('Where the floor was, a pond.', 3);
-    k.synth.chime([hz(67), hz(71), hz(74), hz(79)], { vol: 0.03, gap: 0.12 });
+    k.synth.chime([hz(67), hz(71), hz(74), hz(79)], { vol: 0.03, gap: 0.12 });      // (no line: the pond is seen. The owner, 2026-12-09: alerts purged)
   },
   _close(k) {
     const p = this.pond; p.open = false; p.group.visible = false;
@@ -136,8 +135,7 @@ feature({
     const p = this.pond, v = k.v;
     k.synth.noise(0.5, { vol: 0.12, lp: 1400 }); k.synth.note(hz(50), 0.25, { type: 'sine', vol: 0.06 });
     v.place(p.x0 - 0.5, p.cz + 0.25, Math.PI / 2, this.r.y);
-    k.say('Plop. Fished out at the edge of the pond, dripping.');
-    this.dripT = 3; const P = this.drips.geometry.attributes.position.array; for (let i = 0; i < 24; i++) { P[i * 3] = 9999; this.dv[i * 3 + 1] = -1; }
+    this.dripT = 3; const P = this.drips.geometry.attributes.position.array; for (let i = 0; i < 24; i++) { P[i * 3] = 9999; this.dv[i * 3 + 1] = -1; }      // (no line: the splash is heard and the drips seen. The owner, 2026-12-09: alerts purged)
     this.drips.visible = true;
   },
   _drip(dt, k) {
@@ -204,13 +202,13 @@ feature({
     if (D.on && !inside) this._stop(k);
     if (D.on) this._dance(dt, k);
     // ---- the ring
-    if (this.ringWant && k.G.state === 'play') { this.ringWant = false; if (!this.ring.visible) { this.ring.visible = true; this.lap = { acc: 0, last: null, slow: 0, n: 0 }; k.say('Sawdust, and a ring.', 3); k.synth.chime([hz(67), hz(72), hz(76), hz(79)], { vol: 0.035, gap: 0.1 }); } }
+    if (this.ringWant && k.G.state === 'play') { this.ringWant = false; if (!this.ring.visible) { this.ring.visible = true; this.lap = { acc: 0, last: null, slow: 0, n: 0 }; k.synth.chime([hz(67), hz(72), hz(76), hz(79)], { vol: 0.035, gap: 0.1 }); } }      // (no line: the ring is seen. The owner, 2026-12-09: alerts purged)
     if (this.ring && this.ring.visible) { if (!inside) this.ring.visible = false; else this._laps(dt, k); }
   },
   _strike(k) {
     const c = ctxOf(k); if (!c) { k.say('(No sound yet: tap or press a key once, and look again.)'); return; }
     const D = this.dance; D.on = true; D.bus = bus(k); D.next = c.currentTime + 0.15; D.slot = 0; D.t0 = D.next; D.round = null; D.wait = 2; D.done = false;
-    this.floor.visible = true; k.say('The can-can!', 3);
+    this.floor.visible = true;      // (no "The can-can!": the floor and the music say it. The owner, 2026-12-09: alerts purged)
   },
   _stop(k) {
     const D = this.dance; D.on = false; this.floor.visible = false;
@@ -238,7 +236,7 @@ feature({
     if (R.want < 0) { if (now < R.at) return; R.want = this._pick(on); R.left = BAR * (R.n < 4 ? 3 : 2) + 0.15; return; }      // (the time allowed is counted in game time, so a slow frame never costs a step)
     if (on === R.want) {
       R.n++; k.synth.note(hz([72, 76, 79, 84, 79, 76, 79, 84][R.n - 1] || 84), 0.25, { type: 'sine', vol: 0.05 });
-      if (R.n >= ROUND) { D.round = null; D.wait = 6; if (k.find('cancan')) k.callout('CAN-CAN!'); else k.say('Bravo! Encore?'); for (const T of this.tiles) T.m.material.opacity = 1; return; }
+      if (R.n >= ROUND) { D.round = null; D.wait = 6; if (k.find('cancan')) k.callout('CAN-CAN!'); for (const T of this.tiles) T.m.material.opacity = 1; return; }
       R.want = -1; R.at = this._bar(now);
     } else if ((R.left -= dt) < 0) { k.say(`Out of step, after ${R.n} of ${ROUND}.`); k.synth.noise(0.25, { vol: 0.06, lp: 600 }); D.round = null; D.wait = 2.5; }
   },
@@ -260,8 +258,8 @@ feature({
     const n = Math.floor(Math.abs(L.acc) / (2 * Math.PI));
     if (n > L.n) {
       L.n = n; k.synth.noise(0.12, { vol: 0.07, lp: 3000 }); k.synth.noise(0.12, { vol: 0.07, lp: 3000, at: 0.14 });
-      if (n < 3) k.say(n === 1 ? 'One lap!' : 'Two!');
-      else { L.acc = 0; L.n = 0; if (k.find('circus')) k.callout('THREE TIMES ROUND'); else k.say('Three laps! Hup!'); k.synth.chime([hz(72), hz(76), hz(79), hz(84)], { vol: 0.04, gap: 0.09 }); }
+      // (no "One lap!" / "Two!" tally, nor "Three laps! Hup!" once it is found: the claps mark each lap. The owner, 2026-12-09: "Why are we tracking 1 of 5 rings")
+      if (n >= 3) { L.acc = 0; L.n = 0; if (k.find('circus')) k.callout('THREE TIMES ROUND'); k.synth.chime([hz(72), hz(76), hz(79), hz(84)], { vol: 0.04, gap: 0.09 }); }
     }
   },
   spots() {
@@ -323,7 +321,7 @@ feature({
   _raise(k) {
     this.up = 1; for (const b of this.barres) k.plan.obstacles.push(b.box);
     this.course.start(); k.synth.note(hz(57), 0.4, { type: 'sine', vol: 0.04 });
-    k.once('degas226', 'The barres rise.');
+    // (no "The barres rise.": they are seen rising. The owner, 2026-12-09: alerts purged)
   },
   _lower(k) {
     if (!this.up) return; this.up = 0; this.cool = 2;
@@ -363,7 +361,7 @@ feature({
       press(m, who, vel);
       if (pn.cur !== P || !pn.on) return;
       const t = performance.now() / 1000; hits.push([m, t]); while (hits.length && t - hits[0][1] > 0.3) hits.shift();
-      if (pn.held.size >= 3 || new Set(hits.map(h => h[0])).size >= 3) { if (k.find('musicroom')) { hits.length = 0; k.say('A chord in the music room.'); } }
+      if (pn.held.size >= 3 || new Set(hits.map(h => h[0])).size >= 3) { if (k.find('musicroom')) { hits.length = 0; } }      // (the secret's card only, no line under it. The owner, 2026-12-09: alerts purged)
     };
   },
   active(k) { return !!this.P && (k.inRoom('G246', 2) || !!this.osc); },

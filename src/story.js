@@ -200,7 +200,7 @@ feature({
       if (f >= 1) {
         this.trail.visible = this.head.visible = false; this.streak = null;
         this._call(k, { below: false, transpose: 12, gain: 0.018, beat: 0.5, at: 0.4, lp: 2400 });     // far off, the call, thin and high
-        if (S.seen && !k.G.cineEye && story.add('lights')) k.say('A green light, falling towards the park. Not a sound.', 1.2, 6);
+        if (S.seen && !k.G.cineEye) story.add('lights');      // (no "A green light, falling towards the park. Not a sound.": it was just seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
       }
       return;
     }
@@ -236,9 +236,7 @@ feature({
     const fin = features.find(f => f.id === 'finale'); if (fin && fin.F && fin.F.doorsK > 0.02) return;
     this.ringTold = true;
     if (!story.has('ring')) {
-      k.say('Rings melted into the snow. Five marks round them, five colours.', 0.2, 6);
-      this._call(k, { below: true, transpose: -12, gain: 0.05, beat: 0.55, at: 2.6 });
-      k.say('From under the snow: five notes, very faint.', 3.2, 6);
+      this._call(k, { below: true, transpose: -12, gain: 0.05, beat: 0.55, at: 2.6 });      // (no "Rings melted into the snow. Five marks round them, five colours." nor "From under the snow: five notes, very faint.": the rings are seen and the notes heard. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
       this._ringT = setTimeout(() => { this._ringT = 0; story.add('ring'); }, 5600);      // (reset() calls it off: quit and New game inside those seconds, and the new game began with the page in its file)
     }
   },
@@ -279,7 +277,7 @@ feature({
       this.root.add(g);
     }
     this.noteG.visible = true;
-    if (!st.note && Math.hypot(p.x - this.noteAt.x, p.z - this.noteAt.z) < 4) k.once('story-note', 'A note on the floor, under a little saucer.', 4);
+    // (no line on coming near the note: it is seen, and its card says READ. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   _showNote(on) {
     this.cardEl.innerHTML = '';

@@ -11,7 +11,7 @@ import { TAU, std, metal, glowMat, canvasTex, lathe, glow, spot, block, rnd, eas
 import './level3-terrace.js';
 import './level3-back.js';
 
-const once = (k, key, text, hold = 4) => k.once('l3-' + key, text, hold);
+// (no once(k, ...) lines here now: each told what was in view on coming near. The owner, 2026-12-09: alerts purged)
 
 // ================================================================ 391: the guitar, whole
 // A Cubist still life of our own (a guitar, a glass, a newspaper, a table) painted on a canvas and broken into shards,
@@ -113,7 +113,7 @@ feature({
   active(k) { return !!this.E && k.inRoom('G391', 1); },
   update(dt, k) {
     this.uni.uT.value += dt;
-    once(k, 'cubist', 'Shards in the air.', 4);
+    // (no line on coming near: what is here is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     if (k.close(this.at, 0.42, 0.5) && k.v.kind !== 'drone') {
       k.camClose = { at: this.E, look: this.C };
       this.hold += dt;
@@ -179,7 +179,7 @@ feature({
   active(k) { return !!this.shapes && k.inRoom('G392', 1); },
   update(dt, k) {
     this.t += dt;
-    once(k, 'kandinsky', 'Shapes that hum.', 3);
+    // (no line on coming near: what is here is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     const p = k.pos;
     for (const s of this.shapes) {
       s.turn = (s.turn || 0) + s.spin * dt * (1 + s.flash * 8);      // face the toy, swaying, so none is ever seen edge on
@@ -245,7 +245,7 @@ feature({
   active(k) { return !!this.lines && k.inRoom('G393', 1); },
   update(dt, k) {
     const p = k.pos, q = this.local(p), low = p.y < this.y + 0.5, onFloor = q.a > -0.2 && q.a < this.W + 0.2 && q.b > -0.2 && q.b < this.D + 0.2;
-    if (onFloor) once(k, 'mondrian', 'Black lines only.', 3);
+    // (no line on coming near: what is here is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     const inStart = low && this.inBox(this.start, q);
     this.ring.material.opacity = this.state === 'armed' ? 0.55 + Math.sin(performance.now() / 160) * 0.2 : this.state === 'run' ? 0.25 : 0;
     if (this.state === 'idle') { if (inStart) { this.state = 'armed'; k.synth.note(523, 0.2, { type: 'sine', vol: 0.05 }); } return; }
@@ -293,7 +293,7 @@ feature({
   },
   active(k) { return !!this.lemons && k.inRoom('G394', 1); },
   update(dt, k) {
-    if (k.close(this.at, 4)) once(k, 'lemons', 'Three lemons have rolled off the plate.', 4);
+    // (no line on coming near: what is here is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     let home = 0;
     for (const l of this.lemons) {
       l.b.step(dt);
@@ -346,7 +346,7 @@ feature({
   },
   active(k) { return !!this.g && k.inRoom('G395', 1); },
   update(dt, k) {
-    if (k.close(this.at, 3.5)) once(k, 'bird', 'A brass egg.', 4);
+    // (no line on coming near: what is here is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     if (this.phase === 'shut' && k.pos.y < this.at.y + 1.2) {
       const s = this.lap.step(k.pos);
       if (s === 'done') { this.laps++; k.synth.note([392, 494, 587][Math.min(2, this.laps - 1)], 0.5, { type: 'sine', vol: 0.06 }); if (this.laps >= 3) { this.phase = 'open'; this.t = 0; k.synth.chime([587, 784, 988, 1175]); } }
@@ -425,7 +425,7 @@ feature({
   active(k) { return !!this.doors && k.inRoom('G396', 1); },
   update(dt, k) {
     for (const d of this.doors) d.night.uniforms.uT.value += dt;
-    if (k.close(this.at, 4)) once(k, 'doors', 'A door on its own, with the night in it.', 4);
+    // (no line on coming near: what is here is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     this.cool -= dt;
     const p = k.pos, v = k.v;
     for (let i = 0; i < this.doors.length; i++) {
@@ -524,7 +524,7 @@ feature({
   },
   active(k) { return !!this.drums && k.inRoom('G397', 1); },
   update(dt, k) {
-    if (k.close(this.at, 3)) once(k, 'corpse', 'Three drums, three plates.', 3);
+    // (no line on coming near: what is here is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     const p = k.pos;
     this.plates.forEach((pl, i) => {
       const on = (p.x - pl.x) ** 2 + (p.z - pl.z) ** 2 < 0.2 * 0.2 && p.y < this.at.y + 0.3;
@@ -569,7 +569,7 @@ feature({
   active(k) { return !!this.inst && k.inRoom('G397', 1); },
   update(dt, k) {
     this.mat.uniforms.uT.value += dt;
-    if (k.close(this.at, 3)) once(k, 'bubbles', 'A clay pipe, still blowing bubbles.', 4);
+    // (no line on coming near: what is here is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     const r = this.r, p = k.pos;
     if ((this.next -= dt) <= 0 && this.bub.length < this.N) { this.next = 0.8 + Math.random() * 0.6; const a = Math.random() * TAU; this.bub.push({ x: this.src.x, y: this.src.y, z: this.src.z, vx: Math.cos(a) * 0.2, vy: 0.05, vz: Math.sin(a) * 0.2, r: 0, R: 0.06 + Math.random() * 0.06, h: 0.1 + Math.random() * 0.55, life: 14 + Math.random() * 6, ph: Math.random() * TAU }); }
     let n = 0;
@@ -621,7 +621,7 @@ feature({
   active(k) { return !!this.stars && k.inRoom('G398', 1); },
   update(dt, k) {
     this.t += dt;
-    once(k, 'stars', 'Seven stars in the floor.', 3);
+    // (no line on coming near: what is here is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     const p = k.pos, NOTES = [262, 294, 330, 392, 440, 523, 587];
     if (this.next < 7) {
       const s = this.stars[this.next];
@@ -670,7 +670,7 @@ feature({
   },
   active(k) { return !!this.timer && k.inRoom('G389', 1); },
   update(dt, k) {
-    if (k.close(this.at, 2.5)) once(k, 'sprint', `Under ${this.GOAL.toFixed(1)} seconds.`, 3);
+    // (no goal said on coming near: the time and the target come at the finish. The owner, 2026-12-09: alerts purged)
     this.timer.update(dt);
     const v = k.v, sp = Math.hypot(v.vel.x, v.vel.z);
     if (this.timer.state === 'running' && sp > 1.5 && (this.emit -= dt) <= 0) {

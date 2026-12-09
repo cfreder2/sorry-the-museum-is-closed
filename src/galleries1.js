@@ -106,8 +106,7 @@ feature({
   },
   onLook(a, k) {
     const R = this.R; if (!R || a !== R.art || R.done) return;
-    const was = R.lit > 0; R.lit = 75; R.lap.reset();
-    if (!was) k.say('His ring of flames, on the floor.', 0.6, 4);
+    R.lit = 75; R.lap.reset();      // (no line when it lights: the ring of flames is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   active() { return !!this.R && this.R.lit > 0; },
   update(dt, k) {
@@ -179,8 +178,8 @@ feature({
     koto(k, p.hour);
     const now = this.now(p), all = H.prints.every(q => H.seen.has(q.animal.toLowerCase()));
     const s = (p.hour + 23) % 24, from = s === 0 ? 'midnight' : s === 12 ? 'noon' : `${s % 12} ${s < 12 ? 'in the morning' : s < 18 ? 'in the afternoon' : 'in the evening'}`;
-    if (!H.done && (now || all)) { H.done = true; p.g = 2; k.find('hours107'); k.callout(now ? `THE HOUR OF THE ${p.animal.toUpperCase()}` : 'THE TWELVE HOURS'); k.say(now ? `The Hour of the ${p.animal}: this hour, here and now.` : 'Every hour on these walls, seen.', 0.4, 6); }
-    else if (!H.done) k.say(`The Hour of the ${p.animal}, from ${from}. ${H.prints.filter(q => H.seen.has(q.animal.toLowerCase())).length} of ${H.prints.length} hours on view seen.`, 0.4, 6);      // (of tonight's prints: the kept set can hold more than are hung tonight, "4 of 2")
+    if (!H.done && (now || all)) { H.done = true; p.g = 2; k.find('hours107'); k.callout(now ? `THE HOUR OF THE ${p.animal.toUpperCase()}` : 'THE TWELVE HOURS'); }      // (the callout only: no line under it saying it again. The owner, 2026-12-09: alerts purged)
+    else if (!H.done) k.say(`The Hour of the ${p.animal}, from ${from}.`, 0.4, 6);      // (which hour of the clock the print is, the secret's clue; no "n of m hours seen" tally: the owner, 2026-12-09, "Why are we tracking 1 of 5 rings")
   },
   active() { return !!this.H && this.H.prints.some(p => p.g > 0 || p.glow.visible); },
   update(dt) {
@@ -247,7 +246,7 @@ feature({
       // They turn to watch: each mask's face follows the toy, as far as a neck would let it.
       for (const s of M.stands) { if (!s.mask) continue; let want = Math.atan2(p.x - s.x, p.z - s.z) - s.rest; want = Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(want), Math.cos(want)))); const cur = s.head.rotation.y - s.rest;
         s.head.rotation.y = s.rest + cur + (want - cur) * Math.min(1, dt * 2.5); s.head.rotation.x = Math.max(-0.4, Math.min(0.25, Math.atan2(1.24 - (p.y - M.y), Math.hypot(p.x - s.x, p.z - s.z)) * 0.6)); }
-      if (k.G.roomId === M.room.id) k.once('masks103', M.state === 'home' ? 'Four masks, all home.' : 'Four stands, three masks.', 6);
+      // (no line on coming in: the empty stand is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     }
     if (M.state === 'lost') {
       if (k.close(M.lost, 0.45, 0.6)) {
@@ -338,7 +337,7 @@ feature({
         t.set = true; t.x = sl.x; t.z = sl.z; t.vx = t.vz = 0; k.sound.tick(0.1, 700, 0.08); k.synth.note(midi(69 + [0, 4, 7, 12][t.s]), 1.6, { type: 'sine', vol: 0.05 });
         const n = M.tiles.filter(q => q.set).length;
         if (n === 4) { M.done = true; M.g = 1.6; k.callout('THE FOUR SEASONS'); k.find('seasons154'); k.synth.chime([69, 73, 76, 81].map(midi), { gap: 0.2, dur: 2.4, vol: 0.05 }); }
-        else k.say(`${t.name[0].toUpperCase() + t.name.slice(1)}, back in its place. ${n} of 4.`, 0, 3);
+        // (no "Spring, back in its place. n of 4.": the tile is seen settling. The owner, 2026-12-09: "Why are we tracking 1 of 5 rings")
       }
       t.mesh.position.set(t.x, M.y + (t.set ? 0.004 : 0.03), t.z);
     }
@@ -373,8 +372,7 @@ feature({
     F.state = 'jump'; F.t = 0;
     F.from = { x: a.x + a.nx * 0.12, y: a.y - a.h / 2 - (a.reach || a.frame || 0.08) - 0.04, z: a.z + a.nz * 0.12 };      // from under the frame, never across the picture
     F.to = this.spot(k, a.x + a.nx * 1.4, a.z + a.nz * 1.4, 0.2, 1.0) || { x: a.x + a.nx * 1.2, z: a.z + a.nz * 1.2 };
-    F.to.y = F.y + 0.035; F.g.visible = true;
-    k.say('Something silver is flapping on the floor.', 2.2, 6);
+    F.to.y = F.y + 0.035; F.g.visible = true;      // (no line: the herring is seen flapping. The owner, 2026-12-09: alerts purged)
   },
   active(k) { const F = this.F; return !!F && (F.sea > 0 || F.state !== 'net' && F.state !== 'caught' && k.inRoom(F.room.id, 4)); },
   update(dt, k) {
@@ -395,7 +393,7 @@ feature({
     F.g.position.set(F.x, F.y + 0.035 + Math.max(0, Math.sin(this.t * 9)) * 0.03, F.z); F.g.rotation.x = Math.sin(this.t * 13) * 0.6; F.tail.rotation.y = Math.sin(this.t * 20) * 0.5;
     if (Math.random() < dt * 1.2) k.sound.tick(0.03 * gain(k, F.x, F.z, 10), 1500, 0.03);
     if (!k.close({ x: F.x, y: F.y, z: F.z }, F.hops >= 4 ? 0.35 : 0.85, 0.6)) return;
-    if (F.hops >= 4) { F.state = 'caught'; F.g.visible = false; k.synth.noise(0.5, { vol: 0.06, lp: 2500 }); k.callout('CAUGHT IT'); k.find('herring161'); k.say('One herring, back to the North Atlantic.', 0.4, 6); return; }
+    if (F.hops >= 4) { F.state = 'caught'; F.g.visible = false; k.synth.noise(0.5, { vol: 0.06, lp: 2500 }); k.callout('CAUGHT IT'); k.find('herring161'); return; }      // (the callout only. The owner, 2026-12-09: alerts purged)
     const away = Math.atan2(F.z - p.z, F.x - p.x), to = this.spot(k, F.x + Math.cos(away) * 1.8, F.z + Math.sin(away) * 1.8, 0, 0.9) || this.spot(k, F.x, F.z, 1.4, 2.6);
     if (to) { F.hops++; F.state = 'hop'; F.t = 0; F.from = { x: F.x, y: F.y + 0.035, z: F.z }; F.to = { ...to, y: F.y + 0.035 }; k.sound.tick(0.06, 1800, 0.04); }
   },

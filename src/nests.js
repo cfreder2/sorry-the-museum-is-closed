@@ -543,9 +543,9 @@ feature({
     k.synth.chime([1175, 1568, 2349], { vol: 0.045, gap: 0.1, dur: 1 });
     const got = this.list.filter(q => this.state.read[q.n.wing]).length;
     if (c.kind === 'key') k.callout('THE DIRECTOR’S DESK KEY');
-    else k.callout(`NEST ${got} / ${this.list.length}`);
-    k.say(this._line(v), 0, 8, true);      // (at once, not in its turn: it is about the card that has just come up, and behind other lines it was said after the toy had driven off)
-    if (got >= this.list.length && k.find('nests')) k.say('Every nest found.', 6);
+    if (got >= this.list.length) k.find('nests');
+    // (no NEST n / m, no line under the card (what it is, and where the next one is: _line, unsaid), and no "Every nest found."
+    // under the secret's card: the card is read, and the map lights the way. The owner, 2026-12-09: "Why are we tracking 1 of 5 rings")
     this._marks();
     this._way();
   },
@@ -609,7 +609,7 @@ feature({
     D.want = 1; this.state.desk = true; this.save();
     k.synth.note(1400, 0.05, { type: 'square', vol: 0.02 }); k.synth.noise(0.3, { vol: 0.03, lp: 900, at: 0.08 });
     if (k.find('deskkey')) k.callout('THE DIRECTOR’S DESK');
-    k.say('The key turns. There is a folder inside.', 4);
+    // (no "The key turns. There is a folder inside.": the drawer is seen opening. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
   },
   _marks() {
     const G = this.k.G;
@@ -643,7 +643,7 @@ feature({
     // (It was within 1.25 m of a spot behind the drawer, and from the door a toy meets the front: no prompt there at all.)
     if (D && Math.abs(p.y - D.at.y) < 0.8 && Math.hypot(Math.max(D.top.x0 - p.x, 0, p.x - D.top.x1), Math.max(D.top.z0 - p.z, 0, p.z - D.top.z1)) < REACH) {
       if (!this.state.desk) return { verb: 'OPEN', lock: !this.state.key, card: ['The Director’s desk', this.state.key ? 'You have its key.' : 'Locked. It needs the Director’s key.', this.state.key ? 'open it' : 'try it'], hint: this.state.key ? 'The Director’s desk. You have its key.' : null, act: () => this._openDesk() };
-      return { verb: 'READ', card: ['The Director’s desk', 'A folder in the drawer.', 'read it'], act: () => { if (this.showing === DESK) { this._show(null); return; } this._show(DESK, k.pos); if (!this.state.folder) { this.state.folder = true; this.save(); k.say(DESK.say, 5); } } };
+      return { verb: 'READ', card: ['The Director’s desk', 'A folder in the drawer.', 'read it'], act: () => { if (this.showing === DESK) { this._show(null); return; } this._show(DESK, k.pos); if (!this.state.folder) { this.state.folder = true; this.save(); } } };      // (no DESK.say, "The whiteboard, here in this office.": the folder's page says it. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     }
     const E = this._desk2();
     if (E && Math.abs(p.y - E.y) < 0.8 && Math.hypot(Math.max(E.top.x0 - p.x, 0, p.x - E.top.x1), Math.max(E.top.z0 - p.z, 0, p.z - E.top.z1)) < REACH)
@@ -679,7 +679,7 @@ feature({
       if (inside) {
         k.museum.playerIndoors = true; k.G.nestIn = k.G.t;      // (main.js: in here no picture beyond the wall is 'faced')
         if (k.G.view !== 'fpv') { const c = this._cc || (this._cc = { at: null, look: { x: 0, y: 0, z: 0 } }); c.at = v.cam; c.look.x = p.x; c.look.y = p.y + 0.08; c.look.z = p.z; k.camClose = c; }
-        if (!v.inTold) { v.inTold = true; k.once('nest-in', 'A mouse nest. Paper, fluff, and things that glow.', 4); }
+        // (no line on coming into a nest: it is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
       }
     }
     // the desk drawer

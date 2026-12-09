@@ -237,7 +237,7 @@ feature({
       // A voyage flown home before the Moon museum had opened (older builds offered Fly home too soon): the craft is back and
       // still loaded, and nothing else would ever start it again. The console sends it back up.
       const G = k.G, s = voyageSaved();
-      if (s && s.stage === 'home' && !voyageFinished() && !G.voyage) { k.say('The craft is still loaded. Off it goes again.', 3); this._after(1.6, () => { if (!G.voyage && G.state === 'play') startVoyage(G, { cargo: s.cargo, toy: G.vehicle.kind, stage: 'space' }); }); return; }
+      if (s && s.stage === 'home' && !voyageFinished() && !G.voyage) { this._after(1.6, () => { if (!G.voyage && G.state === 'play') startVoyage(G, { cargo: s.cargo, toy: G.vehicle.kind, stage: 'space' }); }); return; }      // (no "The craft is still loaded. Off it goes again.": it is seen going. The owner, 2026-12-09: alerts purged)
       k.say('The pads are dark. The craft is resting.', 4); return;
     }
     if (!this.consoleApi) { k.say('Five pads, dark. Nothing answers.', 4); return; }
@@ -253,7 +253,7 @@ feature({
     this._screen([`PICTURES ${n} / ${c.want}`, 'AWAKE ONLY']);
     // Said in the world: the display's empty slots flash, the mouse runs to it, points, and shakes its head. The line is short.
     this._refuse();
-    k.say(`The craft wants ${WORDS[more] || more} more pictures.`, 0, 5);
+    // (no "The craft wants n more pictures.": its screen says PICTURES n / m. The owner, 2026-12-09: "Why are we tracking 1 of 5 rings")
     k.sound.tick && k.sound.tick(0.05, 520, 0.04);
     return false;
   },
@@ -579,7 +579,7 @@ feature({
     // The craft wakes: the ramp in, the lift off its cradle, a hum.
     const d0 = now ? 0.6 : 0.2;
     this._shot('wake');
-    this._after(d0, () => { h.ramp.raise(); this._hum(1); k.say('It wakes.', 3); });
+    this._after(d0, () => { h.ramp.raise(); this._hum(1); });      // (no "It wakes.": it is seen and heard. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     this._after(d0 + 1.9, () => this.tw.push({ t: 0, dur: 2.2, fn: u => h.craft.set(LIFT * ease(u)) }));
     this._after(d0 + 4.3, () => { this._beamOn(); this._shot('archive'); this._artsUp(); });
   },
@@ -603,8 +603,9 @@ feature({
     const k = this.k, books = this.cargo.books, items = this.cargo.items;
     this._aimAt(V(386, this.fin.F.fl + 0.6, 176));
     let t = 0;
-    if (books.length) { this._after(0, () => k.say('Books from the reading room.', 3)); books.forEach((b, i) => { this._after(t, () => this._liftThing('book', b, i)); t += 0.32; }); t += 1.0; }
-    if (items.length) { this._after(t, () => k.say(items.length === 1 ? 'And the lost thing you handed in.' : 'And the lost property you handed in.', 3.5)); items.forEach((it, i) => { this._after(t, () => this._liftThing('item', it, i)); t += 0.28; }); t += 1.0; }
+    // (no "Books from the reading room." nor "And the lost property you handed in." as they go aboard: they are seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
+    if (books.length) { books.forEach((b, i) => { this._after(t, () => this._liftThing('book', b, i)); t += 0.32; }); t += 1.0; }
+    if (items.length) { items.forEach((it, i) => { this._after(t, () => this._liftThing('item', it, i)); t += 0.28; }); t += 1.0; }
     this._after(t + 1.6, () => this._cue());
   },
   // The cue: the beam turns down under the craft and waits. Your turn.
@@ -618,7 +619,7 @@ feature({
     this._screen(['PASSENGER', 'HANGAR FLOOR']);
     const out = this._out(); if (out) { const c = k.sound.ctx; motifVoice(c, out, MOTIF[3].midi, c.currentTime + 0.05, 0.42, 0.07); motifVoice(c, out, MOTIF[4].midi, c.currentTime + 0.47, 1.4, 0.07); }
     k.callout('YOUR TURN');
-    k.say('It wants you too.', 0.6, 7);
+    // (YOUR TURN only: no "It wants you too." The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     this.mark = { x: F.cx - 6, y: F.fl, z: F.cz, colour: '#d78cff', ring: true };
     G.mapMarks = [...(G.mapMarks || []), this.mark];
   },

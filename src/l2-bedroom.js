@@ -156,7 +156,7 @@ feature({
     if (inGap && !k.plan.byId[ID]) { k.plan.rooms.push(this.room); k.plan.byId[ID] = this.room; }      // through the gap: now it is a room, and on the map
     if (k.G.roomId === ID) {
       k.museum.playerIndoors = true;
-      if (k.find('bedroom')) { k.callout('INSIDE THE BEDROOM'); k.say('His bedroom in Arles, at a toy’s size. The floor runs uphill, just as he painted it.', 6); }
+      if (k.find('bedroom')) { k.callout('INSIDE THE BEDROOM'); }      // (the callout only, no line describing the room. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     }
   },
   spots() { return this.room ? [{ kind: 'secret', id: 'bedroom', name: 'Inside The Bedroom', x: this.inside.x, y: this.inside.y, z: this.inside.z }] : []; },
