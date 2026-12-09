@@ -44,7 +44,7 @@ import { feature, features } from './features.js';
 import { SHELF_ROOMS } from './shelfplan.js';
 import { KEY as SHELVES_KEY } from './shelves.js';
 import { confine, solidsNear, GRAVITY } from './plan.js';
-import { artGuards, KINDS, MOVER_KIND } from './knockables.js';
+import { artGuards, KINDS, MOVER_KIND, LANES } from './knockables.js';
 import { LOWMEM } from './budget.js';
 
 // By kind. m: how heavy (the toy is 1; per: more for each thing it is laden with); wheels: castor (swivel), fixed (along its
@@ -463,8 +463,10 @@ feature({
       this._static(k, b, c.nx, c.nz, c.d, c.x, c.z, o.shelf && !o.fallen ? 0.15 : E_WALL, o);
     }
     // a heavy one: the floor the room keeps clear (its doorways, the aisle and the ways to it, the stairs) is a wall to it, unless
-    // it has been holding the toy down a while (_pin), when it gives way whichever way it can
-    if (b.K.nudge && !(b.pin > 1.5)) for (const o of b.zones || (b.zones = this._zones(k, b))) {
+    // it has been holding the toy down a while (_pin), when it gives way whichever way it can. In a store that is the way through
+    // to somewhere (src/knockables.js LANES), so is it to everything that moves: the pallet truck, shoved, stops at the edge of
+    // the way through and not across it (the owner, 2026-12-09: the north range, to the track room)
+    if ((b.K.nudge || LANES.has(b.R.id)) && !(b.pin > 1.5)) for (const o of b.zones || (b.zones = this._zones(k, b))) {
       if (o.x0 > f.x + rx || o.x1 < f.x - rx || o.z0 > f.z + rz || o.z1 < f.z - rz) continue;
       const c = boxBox(b.fp, o, this._c); if (!c) continue;
       this._static(k, b, c.nx, c.nz, c.d, c.x, c.z, E_WALL, o);

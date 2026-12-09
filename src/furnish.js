@@ -25,8 +25,9 @@
 import { installSecretFit } from './secretfit.js';
 import { assignBoards } from './boardtext.js';
 import { SHELF_ROOMS, SHELF, stockUnit, unitSolids, unitMass, shelfRuns } from './shelfplan.js';      // the shelving a toy can knock over, where it is switched on
-import { knockOf, physRoom, SHELF_STOCK, STUDIOS } from './knockables.js';      // what else is not fixed down: a desk, a plant, a bin (src/carts.js moves them); where the shelving is real and what is on wheels rolls
+import { knockOf, physRoom, SHELF_STOCK, STUDIOS, LANES } from './knockables.js';     // what else is not fixed down: a desk, a plant, a bin (src/carts.js moves them); where the shelving is real and what is on wheels rolls
 import { TRACK_ROOM } from './toytrackplan.js';      // the room the orange track has (nothing of its fit-out is built)
+import { installMemberFit } from './memberfit.js';      // Member Services, fitted out as the members' desk
 
 // --------------------------------------------------------------- the map --
 //
@@ -219,11 +220,7 @@ const RECIPES = {
     R.scatter(['trolley', 'aframe'], 2);
     R.services('lights');
   },
-  memberServices(R) {
-    R.end(['counter', 3.2], R.quietEnd(), 1.5);
-    R.walls(['brochures', 'sofa', 'plant', 'pictureWall', 'brochures', 'sofa', 'plant'], { gap: 0.5 });
-    R.scatter(['stanchions', 'stanchions', 'plant'], 3);
-  },
+  // (memberServices: src/memberfit.js)
 
   stacks(R) {
     const kind = /Archives/i.test(R.name) ? 'archive' : 'books';
@@ -822,7 +819,7 @@ const RECIPES = {
 // down the middle (`side`), or so many metres kept back at the quiet end for a stage or a counter (`keepEnd`).
 const OPTS = {
   serviceCorridor: { aisle: 0.6 }, liftLobby: { aisle: 0.9 }, boardRoom: { side: true }, seminar: { side: true }, loadingDock: { side: true },
-  directorsOffice: { keepEnd: 2.8 }, reception: { keepEnd: 2.4 }, securityControl: { keepEnd: 0.5 }, memberServices: { keepEnd: 2.5 }, coldStore: { keepEnd: 0.6 },
+  directorsOffice: { keepEnd: 2.8 }, reception: { keepEnd: 2.4 }, securityControl: { keepEnd: 0.5 }, coldStore: { keepEnd: 0.6 },
   varnishing: { keepEnd: 2.4 }, paintShop: { keepEnd: 2.4 }, xray: { keepEnd: 4.8 }, projectionBooth: { keepEnd: 2.0 }, coatStore: { keepEnd: 2.6 }, canteen: { keepEnd: 2.6 },
   lectureRoom: { keepEnd: 2.0 }, auditorium: { keepEnd: 3.4 }, auditoriumBalcony: { keepEnd: 0.4 }, stage: { keepEnd: 0.4 }, shop: { keepEnd: 2.6 }, restaurant: { keepEnd: 2.6 }, cafe: { keepEnd: 2.6 }, foyer: { keepEnd: 2.4 },
 };
@@ -833,7 +830,7 @@ const OPTS = {
 // the walls, a shadow gap where it meets them, a skirting, and the lower wall painted a second colour up to a rail.
 // (The lit panels in the ceiling are src/lights.js's; this sits a hair above them.) Everything is kept a few
 // centimetres inside the room, so that every corner of it belongs to this room when the lights are worked out.
-const NO_FINISH = /^(auditorium|auditoriumBalcony|stage|foyer|loadingDock|terrace|x[A-Z])/;
+const NO_FINISH = /^(auditorium|auditoriumBalcony|stage|foyer|loadingDock|terrace|memberServices|x[A-Z])/;      // (Member Services is panelled and corniced by its own recipe: src/memberfit.js)
 const DADO = [0xa3b0bc, 0xaebaa8, 0xc0ae96, 0x98acc2, 0xbcb39a, 0xb4a4b0];
 function cut(rect, holes) {
   let out = [rect];
@@ -1279,8 +1276,9 @@ function physShelf(g, w, r, o, sort, home) {
   const solids = unitSolids(w, bays).map(([u0, u1, y0, y1, d0, d1]) => { const s = { ...box(u0, u1, d0, d1), y0: R.y + y0, y1: R.y + y1, fit: true, shelf: id }; R.out.solids.push(s); return s; });
   // (in the shelving store, nothing it keeps clear; anywhere else, where most shelving stands on a wall and its aisle is in front of
   // it, only its doorways and what joins the levels, a mouse's grille, a duct's mouth: across the aisle it lies low, to be jumped
-  // or driven round, and it is stood up again every session, src/shelves.js)
-  const keep = R.dominoes ? R.clear : (R.doorZones || []).concat(R.kept || []);
+  // or driven round, and it is stood up again every session, src/shelves.js; but in a store that is the way through to
+  // somewhere, src/knockables.js LANES, as in the shelving store: never across the way through)
+  const keep = R.dominoes || LANES.has(rm.id) ? R.clear : (R.doorZones || []).concat(R.kept || []);
   const sweep = (d0, d1) => { const q = box(-w / 2, w / 2, d0, d1); q.x0 = Math.max(q.x0, rm.x0); q.x1 = Math.min(q.x1, rm.x1); q.z0 = Math.max(q.z0, rm.z0); q.z1 = Math.min(q.z1, rm.z1); return !keep.some(c => q.x0 < c.x1 && q.x1 > c.x0 && q.z0 < c.z1 && q.z1 > c.z0); };
   const fall = STUDIOS.has(R.recipe) ? [false, false] : [sweep(-H - 0.15, -0.01), sweep(D + 0.01, D + H + 0.15)];      // (in a conservation studio it only rocks: a work is on the easel)
   let n = 0;
@@ -2458,6 +2456,9 @@ function extraWide(R, kind, width) {
 // What stands in the rooms that are on no drawing has its own file (src/secretfit.js): it adds its
 // items and recipes to the ones above.
 installSecretFit({ def, RECIPES, FITOUT, OPTS, C, pick, LIT });
+// Member Services has its own file too (src/memberfit.js). `hang`: an item drawn at (a, b) facing `face` with no floor of its own
+// (a poster on a wall, a lamp from the ceiling): nothing is kept clear for it, and it keeps nothing clear.
+installMemberFit({ def, RECIPES, OPTS, C, pick, hang: (R, spec, a, b, face) => { const [name, w0, o] = typeof spec === 'string' ? [spec] : spec, it = ITEMS[name], [fx, fz] = R.dir(FACES[face]), [ox, oz] = R.xz(a, b); it.draw(new Pen(R, ox, oz, fx, fz, it.d), w0 || it.w, R.rnd, o || {}); } });
 
 // Hang a whiteboard that says `id` (src/boardtext.js) on a wall of room R: as near the middle of a wall as there is room. It takes none of the room's dice.
 function writtenBoard(R, id) {

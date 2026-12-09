@@ -36,6 +36,9 @@ const pick = (pal, id) => pal[hash(id) % pal.length];
 
 export function look(r) {
   if (!r || r.kind === 'hall' || r.kind === 'corridor' || r.floor === 'LL' || r.floor === 'X') return null;
+  // Member Services: warm limestone over its walnut panelling, a cream ceiling, the stone floor it always had (the owner,
+  // 2026-12-09: "it looks generic, blocky, unfinished"; src/memberfit.js)
+  if (r.id === 'F1-member') return { wall: new THREE.Color(0xdcc49a).multiplyScalar(WALL_K).getHex(), trim: 0xe9e2d0, ceil: 0xf0ebe0, floor: 'stone' };
   const m = /^G(\d+)/.exec(r.id || ''); if (!m) return null;
   const n = +m[1], id = r.id;
   let wall, floor, trim = 0xe2dccd, ceil = 0xeeebe2;

@@ -1389,7 +1389,7 @@ they were. Not listed: code-only strings (ids, CSS, dev readouts) and the files 
 | W978 | A patch of light is loose. | escape/watchlight.js:49 (spec.line) | toast once a game, 6 s | STORY | escapes.js release: it gets out |  |  | keep as story | open (added by the copy review 12-07) |
 | W979 | The patch of light is home. | escape/watchlight.js:50 (spec.back) | toast, 5 s | STORY | escapes.js _arrive: it is back in its painting |  |  | cut (the owner, 2026-12-09: alerts purged) | done |
 
-**Whiteboards: the title and what is written** (27)
+**Whiteboards: the title and what is written** (30)
 
 | id | text | file:line | channel | class | when it fires | collides with | replacement in the world | action | status |
 |---|---|---|---|---|---|---|---|---|---|
@@ -1427,6 +1427,9 @@ they were. Not listed: code-only strings (ids, CSS, dev readouts) and the files 
 | W1058 | {name}. | main.js useToy | toast, 2.5 s | STORY | changing toy (V, or a showroom table) |  |  | keep | done (showroom 12-08): was the garage scene's same line |
 | W1059 | The {name} is yours. | giftshop.js _buy | shop panel note | STORY | a toy bought in the SHOWROOM tab |  |  | keep | done (showroom 12-08): was “…: it is parked in your garage, along the wall.” |
 | W1060 | ★ / RC / TOYS | giftshop.js banner | hanging banner (in the world) | SIGN | always |  |  | keep | done (showroom 12-08): was “THE SHOWROOM →”, pointing at a corner that is gone |
+| W1130 | MEMBER SERVICES | members.js (sign), memberfit.js msBack | sign over the members' desk in Member Services (in the world) | SIGN | always |  |  | keep | done (member services 12-09): the room had no sign |
+| W1131 | [IMPRESSIONISM \| THE THORNE ROOMS \| ANCIENT EGYPT \| ARMS AND ARMOUR \| ARTS OF AFRICA \| THE MODERN WING \| THE CHAGALL WINDOWS] / THE MUSEUM | memberfit.js POSTERS, members.js poster | framed exhibition posters on Member Services' walls (in the world) | SIGN | always |  |  | keep | done (member services 12-09) |
+| W1132 | MEMBERSHIP / MEMBER | members.js join | the poster on the membership stands in Member Services, and the member's card drawn on it (in the world) | SIGN | always |  |  | keep | done (member services 12-09) |
 
 **Elsewhere: toasts, callouts, cards, panels and pages** (47)
 

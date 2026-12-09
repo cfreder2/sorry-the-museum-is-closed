@@ -46,6 +46,7 @@ feature({
       for (const a of G.museum.arts) if (a.room === w.room.id && Math.hypot(p.x - a.x, p.z - a.z) < (a.w || 1) / 2 + 0.8) return false;
       for (const s of plates(w.room.id)) if (Math.hypot(p.x - s.x, p.z - s.z) < 0.45) return false;
       if (w.room === L && coat && p.x < coat.x1 + 0.6 && p.z > coat.z0 - 0.5 && p.z < coat.z1 + 0.5) return false;
+      for (const m of P.marks || []) if ((m.kind === 'msHalo' || (m.kind === 'msPoster' && m.y + m.h / 2 > y + 2.2)) && m.room === w.room.id && Math.abs(m.fx - w.nx) < 0.1 && Math.abs(m.fz - w.nz) < 0.1 && Math.hypot(p.x - m.x, p.z - m.z) < m.w / 2 + 0.4) return false;      // (nor on the panel behind the members' desk, which has its own light, nor on a poster hung as high as they are: src/memberfit.js)
       return true;
     };
     // -- the floor: a band of dark marble 0.9 m in from the walls, and a compass rose in front of the doors

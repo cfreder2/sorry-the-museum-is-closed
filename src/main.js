@@ -81,6 +81,7 @@ import './guards.js';
 import './staffvent.js';        // the bin yard round the back and the vent down to the staff entrance (src/ventplan.js)
 import './lobby.js';
 import './giftshop.js';
+import './members.js';      // Member Services: its name over the desk, its posters, the light under its lamps (src/memberfit.js)
 import './showroom.js';      // the garage in the Museum Shop, the one place toys are changed
 import './bookshop.js';          // the books in the shop's south room, and its revolving racks
 import './butlerfield.js';
