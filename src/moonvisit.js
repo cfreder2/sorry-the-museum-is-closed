@@ -49,13 +49,13 @@ const SAY = {
   gift: 'A gift for you.',                      // W796: it turns to paint
   car: 'For your car.', drone: 'For your drone.',      // W799, W800
   forYou: 'And for you.',                       // W802
-  apartment: 'Your home.', bedroom: 'Your room.', loveCar: 'Love and friendship.', you: 'A galaxy of art lovers.',      // W797, W798, W801, W803
+  bedroom: 'Your room.', loveCar: 'Love and friendship.', you: 'A galaxy of art lovers.',      // W798, W801, W803 (no line for the apartment when it is done: the owner, 2026-12-09, "it shouldn't say 'your home' when she gives you the gift". Its label says what it is.)
   after: 'We love art. And you.',               // W804: every gift given
 };
 // The gifts: the label on the wall under each (W806-W809), who paints it, where it hangs (the angle round the drum: the
 // two short walls either side of each bay by the door), the line when it is done
 const GIFT = {
-  apartment: { title: 'Your Apartment', a: 0.245, done: 'apartment' },
+  apartment: { title: 'Your Apartment', a: 0.245, done: null },
   bedroom: { title: 'Your Bedroom', a: 0.675, done: 'bedroom' },
   car: { title: 'Love and Friendship, for Your Car', titleDrone: 'Love and Friendship, for Your Drone', a: -0.245, done: 'loveCar' },
   you: { title: 'A Galaxy of Art Lovers, for You', a: -0.675, done: 'you' },
@@ -470,7 +470,7 @@ export function moonVisit({ pair, held, parent, voyage, reduce = () => false }) 
       g.obj.position.set(P0.x * k0 + P1.x * k1 + P2.x * k2, P0.y * k0 + P1.y * k1 + P2.y * k2, P0.z * k0 + P1.z * k1 + P2.z * k2);
       g.obj.quaternion.slerpQuaternions(g.from.q, W.q, u);
       if (g.t > 0.6) easelAway();
-      if (g.t >= T) { hang(g); say(SAY[GIFT[g.id].done], 0.2, 3.5); }
+      if (g.t >= T) { hang(g); const w = SAY[GIFT[g.id].done]; if (w) say(w, 0.2, 3.5); }
     }
   }
   // a shimmer: the haze of a thought, from the brow to a point (a picture's foot, the toy, the canvas), passing again and
