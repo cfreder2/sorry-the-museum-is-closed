@@ -95,7 +95,8 @@ feature({
   _busy() {
     const G = this.k.G;
     return G.state !== 'play' || !!G.cutscene || !!G.held || !!G.study || !!G.voyage || !!(G.baserun && G.baserun.alarm && !this.breakers) || !!(G.race && G.race.active) || !!(G.heist && G.heist.active)
-      || !!(G.entry && G.entry.busy && G.entry.stage !== 'wait') || !!(G.finale && G.finale.launch && G.finale.launch.run);
+      || !!(G.entry && G.entry.busy && G.entry.stage !== 'wait') || !!(G.finale && G.finale.launch && G.finale.launch.run)
+      || !!(G.snowball && G.snowball.mode && G.snowball.mode !== 'idle');      // (dancing at the band shell: not a second mouse by the stage while one may be dancing on it, src/bandshell.js VS)
   },
   _chased() { return false; },      // (it used to keep clear of the lockdown's robots: away exactly when a child needed it. It stays now)
   _far(t) { const p = this.k.pos; return Math.hypot(t.x - p.x, t.z - p.z) + Math.abs(t.y - p.y) * 4; },

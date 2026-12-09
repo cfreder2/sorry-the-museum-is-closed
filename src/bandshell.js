@@ -858,7 +858,7 @@ feature({
       const p = sh.pad, sway = calm ? 0 : Math.sin(T * 0.35) * 0.9;
       if (this.rv && this.rv.want && sh.pad2) {
         const mx = (p.x + sh.pad2.x) / 2, half = Math.abs(p.x - sh.pad2.x) / 2 + p.cell * 1.5 + 0.5, th = Math.tan(31 * Math.PI / 180) * Math.max(0.3, innerWidth / Math.max(1, innerHeight));
-        const d = Math.max(6, Math.min(11, half / th + 1.2)), sw = sway * 0.5;      // (higher, looking down more: both pads whole, under the screen)
+        const d = Math.max(6, Math.min(innerWidth < innerHeight * 0.7 ? 14 : 11, half / th + 1.2)), sw = sway * 0.5;      // (higher, looking down more: both pads whole, under the screen)
         k.camClose = { at: { x: mx + sw, y: sh.h + 1.6 + d * 0.18, z: p.z - d }, look: { x: mx + sw * 0.3, y: sh.h + 0.8, z: p.z + 4 }, fov: 62 };
       } else k.camClose = { at: { x: p.x + sway, y: sh.h + 1.55, z: p.z - 4.8 }, look: { x: p.x + sway * 0.3, y: sh.h + 1.85, z: p.z + 4 } };
     }
