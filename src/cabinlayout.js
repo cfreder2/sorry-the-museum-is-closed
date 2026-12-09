@@ -19,7 +19,15 @@ export const CABIN = {
   ART: { y: 0.6, tall: 0.66, gap: 0.13, f: 0.06, keepHelm: 0.56, keepDoor: 0.14 },
   SHELF: { side: 1, r0: 4.35, r1: 5.75, depth: 0.32, h: 0.78 },      // the books: the +z wall of the passage
   BAY: { side: -1, r0: 4.35, r1: 5.35, depth: 0.34, h: 0.62 },       // the lost things: the -z wall
+  // the passage's ceiling: its underside y0 over the floor at the well, falling `fall` a metre out to the door, `skin` thick
+  // (no thinner: a drone under a slab finds it overhead only while the slab's top is a good way over it, src/plan.js headAt)
+  ROOF: { y0: 1.12, fall: 0.055, skin: 0.15 },
 };
+/** The passage's ceiling, its underside's height over the floor at r (the owner, 2026-12-09: "I don't like how there is no
+ * ceiling here": the passage ran along the open slot in the hull, and over its walls was the sky). Under the well's cornice
+ * where it leaves the well, over the door's top at the hinge: a lid over the slot, standing a little proud of the hull
+ * outside. The walls go up to it, the camera stays under it, a drone flies under it (src/craft.js, src/moon.js). */
+export const passRoof = r => CABIN.ROOF.y0 - Math.max(0, r - CABIN.PIT) * CABIN.ROOF.fall;
 const angD = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
 /** Where n pictures hang round the well's wall: in the two runs between the helm and the door, each run's share of them
@@ -46,7 +54,7 @@ export function recessFrame(R, door) {
 }
 
 /** What stands in the cabin, as boxes in its frame ({ x0, x1, z0, z1, y0, y1 }, y off the floor): the well's wall (the door's
- * gap left), the passage's two walls up to the hull over them (`roof(r)`, its height over the floor), and the helm. `sill`
+ * gap left), the passage's two walls up to its ceiling (`roof(r)`, its height over the floor: passRoof), and the helm. `sill`
  * is the wall's height, `door` half the slot's angle, `hinge` how far out the passage runs. */
 export function cabinSolids({ sill, door, hinge, roof }) {
   const out = [], box = (x, z, hx, hz, y0, y1) => out.push({ x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz, y0, y1 });
@@ -64,7 +72,7 @@ export function cabinSolids({ sill, door, hinge, roof }) {
 }
 
 /** Is the point (x, y, z) clear inside the cabin, `pad` from its walls (for the camera): in the well under the glass and not in
- * the helm, or in the passage under the hull. `roof(r)` the hull's height over the floor at r, `glass(r)` the dome's. */
+ * the helm, or in the passage under its ceiling. `roof(r)` the ceiling's height over the floor at r, `glass(r)` the dome's. */
 export function cabinClear(x, y, z, pad, { door, hinge, roof, glass }) {
   if (y < pad) return false;
   const r = Math.hypot(x, z), H = CABIN.HELM;

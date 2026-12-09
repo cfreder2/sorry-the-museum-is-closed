@@ -129,6 +129,7 @@ export class MoonMice {
     this.halo = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glowT, color: new THREE.Color(0.32, 1, 0.42), transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), max);
     this.pool = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowT, color: new THREE.Color(0.32, 1, 0.42).multiplyScalar(0.3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), max);
     this.halo.renderOrder = 6; this.pool.renderOrder = 2;
+    { const c = new THREE.Color(1, 1, 1); for (let i = 0; i < max; i++) this.pool.setColorAt(i, c); }      // (each pool's own strength: dimmer in the dome, _draw)
     this.group = new THREE.Group(); this.group.name = 'moon mice';
     for (const m of [this.body, this.head, this.tail, this.halo, this.pool]) { m.frustumCulled = false; m.count = 0; this.group.add(m); }
     this._m = new THREE.Matrix4(); this._n = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._v = new THREE.Vector3(); this._s = new THREE.Vector3(); this._e = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -427,9 +428,13 @@ export class MoonMice {
       // the halo, a little behind the mouse from wherever the camera is; not in the dome, where the pictures are
       if (this.inDome(m.x, m.z)) this.halo.setMatrixAt(i, hid);
       else { V.set(m.x - cp.x, 0, m.z - cp.z).normalize().multiplyScalar(0.2); V.x += m.x; V.z += m.z; V.y = m.y + 0.12 + (m.bounce || 0); M.compose(V, camQ, S.set(0.55, 0.55, 0.55)); this.halo.setMatrixAt(i, M); }
-      Q.identity(); M.compose(V.set(m.x, this.ground(m.x, m.z, m.y + 0.3) + 0.012, m.z), Q, S.set(0.9, 1, 0.9)); this.pool.setMatrixAt(i, M);
+      // the pool under it: in the dome smaller and fainter, on its marble (the owner, 2026-12-09, "is it too bright in here,
+      // overall?": two dozen of them on a pale floor added up to a wash of white-green; the mouse is to stand out, not the floor)
+      { const inD = this.inDome(m.x, m.z), k = inD ? 0.7 : 0.9; Q.identity(); M.compose(V.set(m.x, this.ground(m.x, m.z, m.y + 0.3) + 0.012, m.z), Q, S.set(k, 1, k)); this.pool.setMatrixAt(i, M);
+        const pc = this._pc || (this._pc = new THREE.Color()); this.pool.setColorAt(i, pc.setScalar(inD ? 0.5 : 1)); }
     }
     for (const q of [this.body, this.head, this.tail, this.halo, this.pool]) q.instanceMatrix.needsUpdate = true;
+    this.pool.instanceColor.needsUpdate = true;
     for (const q of [this.body, this.head, this.tail]) { const a = q.geometry.attributes; a.iA.needsUpdate = true; if (q === this.body) a.iB.needsUpdate = true; }
   }
   /** Set a mouse to work the green magic: to stand at `stand` ({ x, z }), up on its haunches, paws raised to `at` ({ x, y,

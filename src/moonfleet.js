@@ -161,6 +161,23 @@ export function blocked(x, y, z) {
   return y < moonH(x, z) + agl ? 'ground' : null;
 }
 
+// The museum's own solids, for the last word on each move (Fleet.update): the drum but its doorway, and the glass over it,
+// against the saucer as it is (its rim, 0.57 across the middle, and its canopy, narrower, on top). Does a saucer at (x, y, z)
+// touch them? And which side of them is it?
+const RIM = { r: 0.57, lo: -0.16, hi: 0.04 }, CAN = { r: 0.32, lo: 0.04, hi: 0.5 };
+function museumHit(x, y, z) {
+  const D = DOME, r = Math.hypot(x - D.x, z - D.z);
+  if (r > D.OUT + 1 && y < D.WALL + 1) return false;
+  for (const q of [RIM, CAN]) {
+    const lo = y + q.lo, hi = y + q.hi;
+    if (lo < D.WALL && hi > 0 && r > D.IN - q.r && r < D.OUT + q.r && !(Math.abs(x - D.x) < D.DOOR_W / 2 - q.r && z > D.z && hi < D.DOOR_H)) return true;
+    if (hi > D.WALL) { const g = Math.hypot(r, Math.max(lo, D.WALL) - D.WALL); if (g > D.IN - q.r && g < D.OUT + q.r) return true; }
+  }
+  return false;
+}
+const museumIn = (x, y, z) => { const D = DOME, r = Math.hypot(x - D.x, z - D.z), M = (D.IN + D.OUT) / 2; return y < D.WALL ? r < M : Math.hypot(r, y - D.WALL) < M; };
+const inDoorway = (x, y, z) => { const D = DOME; return Math.abs(x - D.x) < D.DOOR_W / 2 - RIM.r && z > D.z && y + CAN.hi < D.DOOR_H; };
+
 // A leg of a flight: a smooth curve through its points, checked along its length (null if anything is in the way), and
 // flown as a craft would: never faster than `speed`, slower through the tighter turns (so hard sideways at most), speeding up
 // and slowing down at most so hard, setting off at v0 and arriving at v1 (m/s). Kept as points about DS metres apart along
@@ -479,6 +496,14 @@ export class Fleet {
           if (pa.hello && !s.said && toy && s.p.distanceTo(tmp.set(toy.x, toy.y, toy.z)) < 5.5) { s.said = true; this._chirp(); }
           if (u >= 1) { const over = pa.dwell ? 0 : pa.t - pa.T; this._end(s, pa); const nx = s.path; if (nx && nx !== pa && !nx.dwell && over > 0 && !nx.t) { begin(nx, s.v.length()); nx.t = over; legAt(nx, nx.t, s.p); } }      // (the time past the end of one leg flown on the next: no hitch between)
         }
+      }
+      // (the last word, whatever moved it: never into the museum's walls or glass, nor across them but by the doorway. The
+      // owner, 2026-12-09: "On the lunar museum of art the mice in the little UFOs can fly through the museum walls." Every
+      // way they fly is checked before it is flown, but a saucer steered after a moving place (a job, a pattern, an escort)
+      // goes where its turn takes it, and a long frame is a long step: such a step is not taken, and it finds another way.)
+      if (s.mode !== 'rest' && !museumHit(prev.x, prev.y, prev.z) && (museumHit(s.p.x, s.p.y, s.p.z) || (museumIn(prev.x, prev.y, prev.z) !== museumIn(s.p.x, s.p.y, s.p.z) && !(inDoorway(prev.x, prev.y, prev.z) && inDoorway(s.p.x, s.p.y, s.p.z))))) {
+        s.p.copy(prev); if (s.fv) s.fv.set(0, 0, 0); this.held = (this.held || 0) + 1;
+        if (s.mode === 'errand') { s.path = null; s.legs = []; s.visit = null; } else { s.path = null; s.joinTo = null; }
       }
       // heading and bank from how it moved (at a window, its nose to the glass)
       s.v.subVectors(s.p, prev).divideScalar(Math.max(dt, 1e-3));

@@ -52,6 +52,48 @@ export const caveCeil = (x, z) => {
   const b = -2.1 - 1.5 * cnoise(x * 0.06 + 3, z * 0.06 + 7, 3), d = Math.hypot((x - PORTAL.x) * 0.8, z - PORTAL.z);
   if (d >= 10) return b; const u = d <= 3.6 ? 1 : 1 - (d - 3.6) / 6.4, k = u * u * (3 - 2 * u); return b + (PORTAL.top - b) * k;
 };
+// The cavern's floor (the owner, 2026-12-09: "The floor is just so flat, mice wouldn't be that neat."): dug out of the cheese,
+// not cut level. A slow roll to it and lumps over that, round pits like the ceiling's holes (a dip with a crumbled lip), worn
+// smoother along the ways the mice go most, and rising rough to the foot of the wall. Level where something stands on it (the
+// plinths, the dais, the desk, the bays, the crates, the pond) and where the tunnel comes in, easing into the rest. Gentle
+// everywhere a toy drives (a tenth or so in slope; a fifth at the steepest, down a pit's side). The plan's floor is this
+// (moonBasePlan), the drawn floor is this, and what stands loose on it is set on it (onFloor). Heights off CAVE.y.
+const fRoll = fbm(311), fLump = fbm(733), fEdge = fbm(929);
+let FK = null;
+function floorKit() {
+  if (FK) return FK;
+  const P = PIECES, flat = [[P.lifter.x, P.lifter.z, 2.4], [P.gothic.x, P.gothic.z, 1.95], [P.sunday.x, P.sunday.z, 1.8], [P.bedroom.x, P.bedroom.z, 2.25], [P.cairn.x, P.cairn.z, 1.0],
+    ...P.lions.map(l => [l.x, l.z, 1.6]), [DAIS.x, DAIS.z, DAIS.r + 0.5], [P.desk.x, P.desk.z, P.desk.r + 0.8], ...P.bays.map(b => [b.x, b.z, 1.6]), ...P.crates.map(([x, z]) => [x, z, 1.1]), [POND.x, POND.z, POND.r + 1.2]];
+  // the ways worn smooth: in from the tunnel to the dais, and from it to the desk, the garden and the hangar
+  const mid = (TUN.z0 + TUN.z1) / 2, ways = [[TUN.bottom - 2, mid, DAIS.x + DAIS.r, DAIS.z], [DAIS.x - DAIS.r, DAIS.z - 1, P.desk.x + P.desk.r, P.desk.z], [DAIS.x - 1, DAIS.z + DAIS.r, POND.x + 1, POND.z - POND.r - 1], [DAIS.x - 1, DAIS.z - DAIS.r, SHAFT.x + 1, SHAFT.z + 9]];
+  const segD = (x, z, [x0, z0, x1, z1]) => { const dx = x1 - x0, dz = z1 - z0, t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - x0 - dx * t, z - z0 - dz * t); };
+  // the pits: their own dice, each clear of where things stand and of the ways
+  const pits = []; let sd = 4242; const rr = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  for (let i = 0, tries = 0; i < 44 && tries < 600; tries++) {
+    const a = rr() * TAU, d = Math.sqrt(rr()) * 0.82, x = CAVE.x + Math.sin(a) * CAVE.rx * d, z = CAVE.z + Math.cos(a) * CAVE.rz * d, r = 0.8 + rr() * 1.0;
+    if (flat.some(([fx, fz, fr]) => Math.hypot(x - fx, z - fz) < fr + r * 1.5 + 1.2) || ways.some(w => segD(x, z, w) < r * 1.5 + 0.8) || x > TUN.bottom - r * 1.5 - 4 || pits.some(([px, pz, pr]) => Math.hypot(x - px, z - pz) < (pr + r) * 1.5)) continue;
+    pits.push([x, z, r, 0.06 + 0.06 * r]); i++;
+  }
+  return (FK = { flat, ways, segD, pits });
+}
+/** How far the floor is off level at (x, z): what caveFloor adds to CAVE.y; and with `parts`, its pieces { pit, way } (for the
+ * floor's colours: the pits darker, the ways a little polished). */
+export function floorRelief(x, z, parts = null) {
+  const F = floorKit(); let keep = 1;
+  for (const [fx, fz, fr] of F.flat) { const d = Math.hypot(x - fx, z - fz) - fr; if (d < 1.6) { if (d <= 0) { keep = 0; break; } const u = d / 1.6; keep = Math.min(keep, u * u * (3 - 2 * u)); } }
+  { const d = TUN.bottom - 1 - x, w = Math.abs(z - (TUN.z0 + TUN.z1) / 2) - 4; if (d < 4 && w < 3) { const u = Math.max(0, Math.min(1, Math.max(d / 4, w / 3))); keep = Math.min(keep, u * u * (3 - 2 * u)); } }      // (where the ramp comes down: level)
+  if (parts) { parts.pit = 0; parts.way = 0; }
+  if (keep <= 0) return 0;
+  let way = 0; for (const w of F.ways) { const d = F.segD(x, z, w); if (d < 1.8) way = Math.max(way, 1 - (d / 1.8) ** 2); }
+  const roll = 0.26 * (fRoll(x * 0.1 + 4, z * 0.1 - 2, 3) - 0.5), lump = 0.08 * (fLump(x * 0.5, z * 0.5, 2) - 0.5);
+  let pit = 0; for (const [px, pz, pr, pd] of F.pits) { const q = Math.hypot(x - px, z - pz) / pr; if (q > 1.5) continue; if (q < 1) pit -= pd * (1 - q * q) ** 2; pit += pd * 0.3 * Math.exp(-(((q - 1.1) / 0.18) ** 2)); }
+  const rho = Math.hypot((x - CAVE.x) / CAVE.rx, (z - CAVE.z) / CAVE.rz), e = Math.max(0, Math.min(1.4, (rho - 0.86) / 0.14));
+  const edge = 0.34 * e * e + 0.16 * e * (fEdge(x * 0.8 + 9, z * 0.8, 2) - 0.5);
+  if (parts) { parts.pit = pit * keep; parts.way = way * keep; }
+  return keep * ((roll + lump) * (1 - 0.6 * way) + pit + edge);
+}
+/** The cavern's floor at (x, z), as drawn and as driven on. */
+export const caveFloor = (x, z) => CAVE.y + floorRelief(x, z);
 /** Where the cavern's wall stands at z, on its east side (where the tunnel comes in). */
 export const ringX = z => CAVE.x + CAVE.rx * Math.sqrt(Math.max(0, 1 - ((z - CAVE.z) / CAVE.rz) ** 2));
 export const inTunnel = (x, z) => x > TUN.x0 - 1 && x < TUN.x1 && z > TUN.z0 && z < TUN.z1;
@@ -71,7 +113,7 @@ export function moonBasePlan(P, opts = {}) {
   O.push({ x0: TUN.open - 0.45, x1: TUN.open + 0.05, z0: TUN.z0 - 0.5, z1: TUN.z1 + 0.5, y0: -1.6, y1: 0.47 });      // the face of the cut over the tunnel's mouth (a toy flying off the top meets it, and drops to the ramp)
   const roof = { x0: TUN.x0, x1: TUN.open, z0: TUN.z0 - 0.5, z1: TUN.z1 + 0.5, axis: null, h0: -1.25, h1: -1.25, thick: 0.3, fixed: true, skin: 'cheese' }; S.push(roof); P.slabs.push(roof);
   // the cavern: its floor, its wall round an ellipse (the tunnel comes in on the east), its ceiling (not over the shaft)
-  S.push({ x0: CAVE.x - CAVE.rx - 2, x1: TUN.bottom, z0: CAVE.z - CAVE.rz - 2, z1: CAVE.z + CAVE.rz + 2, axis: null, h0: Y, h1: Y, thick: 1, fixed: true, skin: 'cheese' });
+  S.push({ x0: CAVE.x - CAVE.rx - 2, x1: TUN.bottom, z0: CAVE.z - CAVE.rz - 2, z1: CAVE.z + CAVE.rz + 2, axis: null, thick: 1, fixed: true, skin: 'cheese', fn: caveFloor });      // (dug, not level: caveFloor)
   const n = 150;
   for (let i = 0; i < n; i++) { const a = i / n * TAU, x = CAVE.x + Math.sin(a) * (CAVE.rx + 0.3), z = CAVE.z + Math.cos(a) * (CAVE.rz + 0.3); if (x > CAVE.x && z > TUN.z0 - 0.2 && z < TUN.z1 + 0.2) continue; O.push({ x0: x - 0.7, x1: x + 0.7, z0: z - 0.7, z1: z + 0.7, y0: Y - 1, y1: -1.3, ring: true }); }
   const ceil = { x0: CAVE.x - CAVE.rx - 1, x1: TUN.x0, z0: CAVE.z - CAVE.rz - 1, z1: CAVE.z + CAVE.rz + 1, axis: null, thick: 0.35, fixed: true, skin: 'cheese', fn: (x, z) => Math.hypot(x - SHAFT.x, z - SHAFT.z) < SHAFT.r ? NOWHERE : caveCeil(x, z) + 0.35 };
@@ -362,6 +404,7 @@ export function buildMoonBase(P, opts = {}) {
   const surface = new THREE.Group(); surface.name = 'mouse base (plain)';
   const cave = new THREE.Group(); cave.name = 'mouse base (under)';
   const r2 = (s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; })(8128);      // (the cavern's dressing: its own dice, so the rest stays where it was)
+  const onFloor = (x, z) => inCave(x, z) ? caveFloor(x, z) - 0.02 : Y;      // (a thing set on the cavern's floor, a little into it)
   // ---- the looks (see surfMat): cheese with its holes and veins of crystal, carved cheese with the chisel's marks, moon rock,
   // polished moon-stone for the plinths; crystal; glows
   const TS = low ? 256 : 512, cheeseT = detailTex('cheese', TS), carvedT = detailTex('carved', TS), DS = THREE.DoubleSide;
@@ -381,9 +424,9 @@ export function buildMoonBase(P, opts = {}) {
   const L = [];
   const cl = (x, y, z, size, tint = 0) => { crystals.push([x, y, z, size, tint]); L.push({ x, y: y + size * 0.6, z, r: 1.6 + size * 1.6, k: 0.55 + size * 0.3, c: tint === 1 ? [0.2, 0.9, 0.85] : [0.25, 1.0, 0.35] }); };
   const nWall = low ? 18 : 30;
-  for (let i = 0; i < nWall; i++) { const a = i / nWall * TAU + 0.1; const x = CAVE.x + Math.sin(a) * (CAVE.rx - 0.8), z = CAVE.z + Math.cos(a) * (CAVE.rz - 0.8); if (x > CAVE.x && Math.abs(z - 7) < 5) continue; cl(x, Y, z, 0.7 + rnd() * 0.9, i % 4 === 0 ? 1 : 0); }
+  for (let i = 0; i < nWall; i++) { const a = i / nWall * TAU + 0.1; const x = CAVE.x + Math.sin(a) * (CAVE.rx - 0.8), z = CAVE.z + Math.cos(a) * (CAVE.rz - 0.8); if (x > CAVE.x && Math.abs(z - 7) < 5) continue; cl(x, onFloor(x, z), z, 0.7 + rnd() * 0.9, i % 4 === 0 ? 1 : 0); }
   for (let x = TUN.x0 + 2; x < TUN.open; x += low ? 5 : 3.2) for (const z of [TUN.z0 + 0.35, TUN.z1 - 0.35]) cl(x, rampH(x), z, 0.35 + rnd() * 0.3);
-  for (const b of PIECES.bays) cl(b.x + Math.sin(b.a) * 1.6, Y, b.z + Math.cos(b.a) * 1.6, 0.5, 1);
+  for (const b of PIECES.bays) cl(b.x + Math.sin(b.a) * 1.6, onFloor(b.x + Math.sin(b.a) * 1.6, b.z + Math.cos(b.a) * 1.6), b.z + Math.cos(b.a) * 1.6, 0.5, 1);
   L.push({ x: POND.x, y: Y + 1.5, z: POND.z, r: 6, k: 1.2, c: [0.25, 0.95, 0.8] });                       // the pond of light
   L.push({ x: SHAFT.x, y: Y + 5, z: SHAFT.z, r: 6, k: 0.8, c: [0.7, 0.85, 1.0] });                      // the sky down the shaft
   L.push({ x: PIECES.desk.x, y: Y + 1.5, z: PIECES.desk.z, r: 4, k: 0.9, c: [0.4, 1.0, 0.8] });          // the screens
@@ -404,14 +447,33 @@ export function buildMoonBase(P, opts = {}) {
     const roll = r2(), kind = roll < 0.48 ? 'cone' : roll < 0.64 ? 'straw' : roll < 0.8 ? 'curtain' : 'cluster';
     const h = kind === 'straw' ? 0.8 + r2() * 1.4 : kind === 'curtain' ? 0.6 + r2() * 0.8 : 0.5 + r2() * 1.5, r = kind === 'straw' ? 0.05 + r2() * 0.04 : 0.14 + r2() * 0.3;
     const s = { x, z, top: caveCeil(x, z), h, r, kind, yaw: r2() * TAU }; stal.push(s);
-    if ((kind === 'cone' || kind === 'straw') && drips.length < (low ? 5 : 12) && r2() < 0.35) { const tip = s.top - h; drips.push({ x, z, tip, fall: Math.sqrt(2 * (tip - Y) / 1.62), grow: 1.6 + r2() * 1.6, wait: r2() * 5, ph: r2() * 9 }); L.push({ x, y: tip, z, r: 1.3, k: 0.45, c: [0.75, 1.0, 0.35] }); }
+    if ((kind === 'cone' || kind === 'straw') && drips.length < (low ? 5 : 12) && r2() < 0.35) { const tip = s.top - h; const fy = caveFloor(x, z); drips.push(s.drip = { x, z, tip, fy, fall: Math.sqrt(2 * (tip - fy) / 1.62), grow: 1.6 + r2() * 1.6, wait: r2() * 5, ph: r2() * 9 }); L.push(s.lit = { x, y: tip, z, r: 1.3, k: 0.45, c: [0.75, 1.0, 0.35] }); }
   }
 
   // ---- the cavern: floor, wall, ceiling
   {
-    const fg = new THREE.PlaneGeometry(CAVE.rx * 2 + 1, CAVE.rz * 2 + 1, 56, 68); fg.rotateX(-Math.PI / 2); fg.translate(CAVE.x, Y + 0.003, CAVE.z);
+    // the floor: caveFloor, on a grid fine enough for its pits (a smooth mesh, indexed: no more to draw than the flat one was)
+    const fg = new THREE.PlaneGeometry(CAVE.rx * 2 + 1, CAVE.rz * 2 + 1, low ? 84 : 140, low ? 102 : 170); fg.rotateX(-Math.PI / 2); fg.translate(CAVE.x, 0, CAVE.z);
+    { const fp = fg.attributes.position; for (let i = 0; i < fp.count; i++) fp.setY(i, caveFloor(fp.getX(i), fp.getZ(i)) + 0.003); }
     { const fp = fg.attributes.position, ix = fg.index.array, keep = []; for (let i = 0; i < ix.length; i += 3) { let mx = 0, mz = 0; for (let k = 0; k < 3; k++) { mx += fp.getX(ix[i + k]) / 3; mz += fp.getZ(ix[i + k]) / 3; } if (Math.hypot(mx - POND.x, mz - POND.z) > POND.r - 0.4) keep.push(ix[i], ix[i + 1], ix[i + 2]); } fg.setIndex(keep); }      // (a hole for the pond: the fish are under the floor's level)
-    cave.add(new THREE.Mesh(bake(fg, 0xcaa553, L, 0.05), M.floor));
+    // its colours: the pits darker towards their bottoms, their lips and the lumps a little lighter, the ways a little darker
+    // and smoother (worn), the foot of the wall darker where it rises
+    const fparts = { pit: 0, way: 0 };
+    const ftint = (x, y, z) => { const rel = floorRelief(x, z, fparts), k = Math.max(0.5, Math.min(1.25, 1 + fparts.pit * 4.5 + (rel - fparts.pit) * 1.6)) * (1 - 0.12 * fparts.way); return [k, k * 0.98, k * 0.94]; };
+    cave.add(new THREE.Mesh(bake(fg, 0xcaa553, L, 0.05, true, ftint, -1), M.floor));
+    // crumbs and rubble here and there: thrown up round the pits' lips and along the foot of the wall, a few loose on the floor
+    // (none on the ways, none where things stand; too small to stop a toy)
+    { const crumbs = [], F = floorKit(), n = low ? 70 : 170;
+      for (let i = 0, tries = 0; i < n && tries < n * 6; tries++) {
+        let x, z; const k = r2();
+        if (k < 0.4 && F.pits.length) { const [px, pz, pr] = F.pits[Math.floor(r2() * F.pits.length)], a = r2() * TAU, d = pr * (1.0 + r2() * 0.45); x = px + Math.sin(a) * d; z = pz + Math.cos(a) * d; }
+        else if (k < 0.75) { const a = r2() * TAU, d = 0.9 + r2() * 0.08; x = CAVE.x + Math.sin(a) * CAVE.rx * d; z = CAVE.z + Math.cos(a) * CAVE.rz * d; }
+        else { const a = r2() * TAU, d = Math.sqrt(r2()) * 0.85; x = CAVE.x + Math.sin(a) * CAVE.rx * d; z = CAVE.z + Math.cos(a) * CAVE.rz * d; }
+        if (!inCave(x, z) || x > TUN.bottom - 3 || F.flat.some(([fx, fz, fr]) => Math.hypot(x - fx, z - fz) < fr + 0.3) || F.ways.some(w => F.segD(x, z, w) < 1.4)) continue;
+        const sz = 0.025 + r2() * r2() * 0.07, g = new THREE.IcosahedronGeometry(sz, 0); g.scale(1 + r2() * 0.5, 0.55 + r2() * 0.3, 1 + r2() * 0.4); g.rotateY(r2() * TAU);
+        crumbs.push(g.translate(x, caveFloor(x, z) + sz * 0.25, z)); i++;
+      }
+      if (crumbs.length) cave.add(new THREE.Mesh(bake(merge(crumbs), 0xd9b864, L, 0.06, true, null, 0), M.floor)); }
     // the wall: an ellipse of cheese from the floor up past the ceiling, bulging and pocked, leaning in at the top. Open where
     // the tunnel comes in, its two edges standing straight on the tunnel's own walls (it ran across the way in, drawn); kept
     // back from the errands board.
@@ -430,30 +492,46 @@ export function buildMoonBase(P, opts = {}) {
     const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); wg.setIndex(idx);
     cave.add(new THREE.Mesh(bake(wg, cheese, L, 0.05, true, null, -1), M.wall));
     // the ceiling: lumpy, hanging lower here and there, a vault over the way in; a round hole for the shaft
-    const cg = new THREE.PlaneGeometry(CAVE.rx * 2 + 2, CAVE.rz * 2 + 2, low ? 56 : 84, low ? 68 : 100); cg.rotateX(Math.PI / 2); cg.translate(CAVE.x, 0, CAVE.z);
+    const CW = CAVE.rx * 2 + 2, CD = CAVE.rz * 2 + 2, CNX = low ? 56 : 84, CNZ = low ? 68 : 100;
+    const cg = new THREE.PlaneGeometry(CW, CD, CNX, CNZ); cg.rotateX(Math.PI / 2); cg.translate(CAVE.x, 0, CAVE.z);
     // (and great bubbles in it, up into the cheese, deeper than the plan's ceiling: nothing reaches up there)
     const bub = []; for (let i = 0, n = low ? 18 : 40; i < n; i++) { const a = r2() * TAU, d = Math.sqrt(r2()) * 0.85, x = CAVE.x + Math.sin(a) * CAVE.rx * d, z = CAVE.z + Math.cos(a) * CAVE.rz * d; if (Math.hypot(x - PORTAL.x, z - PORTAL.z) > 7 && Math.hypot(x - SHAFT.x, z - SHAFT.z) > SHAFT.r + 3) bub.push([x, z, 1.5 + r2() * 2.2, 0.4 + r2() * 1.0]); }
-    const cp = cg.attributes.position; for (let i = 0; i < cp.count; i++) { const x = cp.getX(i), z = cp.getZ(i); let y = caveCeil(x, z) + 0.2 * (cnoise(x * 0.45 + 11, z * 0.45 + 3, 2) - 0.5); for (const [bx, bz, br, bd] of bub) { const q = 1 - ((x - bx) ** 2 + (z - bz) ** 2) / (br * br); if (q > 0) y += bd * Math.sqrt(q); } cp.setY(i, y); }
+    // (the ceiling as drawn: the plan's, a little lumpier, and the bubbles up into it)
+    const ceilY = (x, z) => { let y = caveCeil(x, z) + 0.2 * (cnoise(x * 0.45 + 11, z * 0.45 + 3, 2) - 0.5); for (const [bx, bz, br, bd] of bub) { const q = 1 - ((x - bx) ** 2 + (z - bz) ** 2) / (br * br); if (q > 0) y += bd * Math.sqrt(q); } return y; };
+    const cp = cg.attributes.position; for (let i = 0; i < cp.count; i++) cp.setY(i, ceilY(cp.getX(i), cp.getZ(i)));
+    // The highest the drawn ceiling comes anywhere over a round of radius rad at (x, z): each spot's cell of the grid, its four
+    // corners (a triangle of it lies between its corners, so none of it is higher than they are).
+    const cx0 = CAVE.x - CW / 2, cz0 = CAVE.z - CD / 2, cdx = CW / CNX, cdz = CD / CNZ;
+    const ceilTop = (x, z, rad) => { let m = -Infinity; for (let k = 0; k <= 12; k++) { const a = k / 12 * TAU, px = x + (k ? Math.sin(a) * rad : 0), pz = z + (k ? Math.cos(a) * rad : 0), i = Math.floor((px - cx0) / cdx), j = Math.floor((pz - cz0) / cdz);
+      for (const [di, dj] of [[0, 0], [1, 0], [0, 1], [1, 1]]) m = Math.max(m, ceilY(cx0 + (i + di) * cdx, cz0 + (j + dj) * cdz)); } return m; };
     const cgi = cg.index.array, keep = []; for (let i = 0; i < cgi.length; i += 3) { let mx = 0, mz = 0; for (let k = 0; k < 3; k++) { mx += cp.getX(cgi[i + k]) / 3; mz += cp.getZ(cgi[i + k]) / 3; } if (Math.hypot(mx - SHAFT.x, mz - SHAFT.z) > SHAFT.r - 0.2) keep.push(cgi[i], cgi[i + 1], cgi[i + 2]); }
     cg.setIndex(keep);
     cave.add(new THREE.Mesh(bake(cg, 0xd8b45e, L, 0.035, true, null, -1), M.ceil));
     // the stalactites: cones of cheese, lumpy and ringed where they dripped; thin straws; curtains (a fold of it, flattened);
-    // clusters of three. Each sunk a little into the ceiling, so none hangs off it.
+    // clusters of three. Each hangs from the ceiling as it is drawn, its root carried up into it past the highest the ceiling
+    // comes anywhere over it, and closed there. (They hung from the plan's ceiling, sunk 0.2 into it: under the drawn one's
+    // lumps and bubbles, up to a metre and a half higher, their open tops showed as flat rims under it, with a gap over them.
+    // The owner, 2026-12-09: "stalactites don't touch the ceiling properly.")
     const st = [], seg = low ? 7 : 10, rows = low ? 7 : 11;
     const icicle = (x, z, top, h, r, sx = 1, sz = 1, yaw = 0) => {
-      const pts = []; for (let j = 0; j <= rows; j++) { const t = j / rows; pts.push(new THREE.Vector2(j === rows ? 0 : r * Math.pow(1 - t, 0.85) * (1 + 0.16 * Math.sin(t * 11 + x * 3 + z) * (1 - t)), 0.2 - t * (h + 0.2))); }
+      const root = Math.max(0.2, ceilTop(x, z, r * Math.max(sx, sz) * 1.15) - top + 0.15);      // (how far up into the ceiling)
+      const r0 = r * (1 + 0.16 * Math.sin(x * 3 + z)), pts = [new THREE.Vector2(0, root), new THREE.Vector2(r0, root)]; for (let j = 0; j <= rows; j++) { const t = j / rows; pts.push(new THREE.Vector2(j === rows ? 0 : r * Math.pow(1 - t, 0.85) * (1 + 0.16 * Math.sin(t * 11 + x * 3 + z) * (1 - t)), -t * h)); }
       const g = new THREE.LatheGeometry(pts.reverse(), seg); g.scale(sx, 1, sz); g.rotateY(yaw);
       const p = g.attributes.position; for (let k = 0; k < p.count; k++) { const px = p.getX(k), py = p.getY(k), pz = p.getZ(k); if (px * px + pz * pz < 1e-8) continue; const f = 1 + 0.3 * (cnoise((px + x) * 3 + py * 2, (pz + z) * 3 - py * 2, 2) - 0.5); p.setXYZ(k, px * f, py, pz * f); }
       st.push(g.translate(x, top, z));
     };
     for (const s of stal) {
+      s.top = ceilY(s.x, s.z);      // (hung from the drawn ceiling: its drip, and the drip's glow, with it)
+      if (s.drip) { s.drip.tip = s.top - s.h; s.drip.fall = Math.sqrt(2 * Math.max(0.1, s.drip.tip - s.drip.fy) / 1.62); s.lit.y = s.drip.tip; }
       const { x, z, top, h, r } = s;
       if (s.kind === 'curtain') icicle(x, z, top, h, r, 2.2, 0.35, s.yaw);
-      else if (s.kind === 'cluster') { icicle(x, z, top, h, r); for (let k = 0; k < 2; k++) { const a = s.yaw + k * 2.4, o = r * 0.9; icicle(x + Math.cos(a) * o, z + Math.sin(a) * o, caveCeil(x + Math.cos(a) * o, z + Math.sin(a) * o), h * (0.35 + 0.3 * k), r * 0.55); } }
+      else if (s.kind === 'cluster') { icicle(x, z, top, h, r); for (let k = 0; k < 2; k++) { const a = s.yaw + k * 2.4, o = r * 0.9; icicle(x + Math.cos(a) * o, z + Math.sin(a) * o, ceilY(x + Math.cos(a) * o, z + Math.sin(a) * o), h * (0.35 + 0.3 * k), r * 0.55); } }
       else icicle(x, z, top, h, r);
       const k = r * 0.6 * (s.kind === 'curtain' ? 2.2 : 1); P.obstacles.push({ x0: x - k, x1: x + k, z0: z - k, z1: z + k, y0: top - h + 0.15, y1: top + 0.3 });
     }
     cave.add(new THREE.Mesh(bake(merge(st), 0xe0bb60, L, 0.06, false, null, 1.0), M.drip));
+    // and the crystals hanging from it, up into it as they are (they hung from the plan's ceiling too)
+    for (const c of crystals) if (c[6]) c[1] = ceilTop(c[0], c[2], 0.35 * c[3]) + 0.05;
   }
   // ---- the tunnel: walls, roof, the floor of the ramp drawn; the open cut's sides, a kerb along its top
   {
@@ -536,7 +614,7 @@ export function buildMoonBase(P, opts = {}) {
     cave.add(new THREE.Mesh(mergeGeometries(rings), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.45, 2.0, 0.8) })));
     const wheels = []; for (const [x, z] of PIECES.crates) for (let k = 0; k < 3; k++) wheels.push(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 18).translate(x + (k % 2) * 0.08, Y + 0.15 + k * 0.31, z - (k % 2) * 0.06));      // wheels of cheese, stacked
     cave.add(new THREE.Mesh(bake(merge(wheels), 0xf0cc6a, L, 0.3, false, null, 0.6), M.carved));
-    const s = plaque(['THE HANGAR', 'saucers in for the night'], 1.4, { big: true }); s.position.set(SHAFT.x + 6, Y, SHAFT.z + 7.5); s.rotation.y = Math.PI + 0.6; cave.add(s);
+    const s = plaque(['THE HANGAR', 'saucers in for the night'], 1.4, { big: true }); s.position.set(SHAFT.x + 6, onFloor(SHAFT.x + 6, SHAFT.z + 7.5), SHAFT.z + 7.5); s.rotation.y = Math.PI + 0.6; cave.add(s);
   }
   // ---- the control room: a curved desk of screens, and the board of the day's errands on the wall
   {
@@ -570,7 +648,7 @@ export function buildMoonBase(P, opts = {}) {
     for (let i = 0; i < p.count; i++) { const px = p.getX(i), py = p.getY(i), pz = p.getZ(i), f = 1 + 0.28 * (cnoise(px * 2.3 + x, pz * 2.3 + py * 1.7 + z, 2) - 0.5); p.setXYZ(i, px * rx * f, Math.max(0, Math.min(0.82, py)) * h / 0.82, pz * rz * f); }
     list.push(g.translate(x, y - 0.02, z));
   };
-  const pl = (lines, x, z, yaw) => { const p = plaque(lines, 1.0); p.position.set(x, Y, z); p.rotation.y = yaw; cave.add(p); plaques.push(p); };
+  const pl = (lines, x, z, yaw) => { const p = plaque(lines, 1.0); p.position.set(x, onFloor(x, z), z); p.rotation.y = yaw; cave.add(p); plaques.push(p); };
   {
     const P2 = PIECES;
     // The Lifter: a great mouse, sitting up, holding a saucer over its head
@@ -619,7 +697,7 @@ export function buildMoonBase(P, opts = {}) {
     const top = plaque(['The Toys That Came', 'Every one you drove tonight. The mice made this for you.'], 1.6); top.position.set(DAIS.x + 1.2, Y + 0.3, DAIS.z + 0.6); top.rotation.y = 0.9; cave.add(top);
   }
   // The hall's own sign, where you come in from the tunnel
-  { const s = plaque(['THE SCULPTURE HALL', 'carved by the mice'], 1.5, { big: true }); s.position.set(TUN.x0 - 5.5, Y, TUN.z1 + 2.8); s.rotation.y = Math.PI / 2 + 0.35; cave.add(s); }
+  { const s = plaque(['THE SCULPTURE HALL', 'carved by the mice'], 1.5, { big: true }); s.position.set(TUN.x0 - 5.5, onFloor(TUN.x0 - 5.5, TUN.z1 + 2.8), TUN.z1 + 2.8); s.rotation.y = Math.PI / 2 + 0.35; cave.add(s); }
   // the carved pieces all one mesh, cheese carved with the chisel's marks, round where it is round and crisp at its edges;
   // the moon rock another; the plinths a third, polished moon-stone
   { cave.add(new THREE.Mesh(bake(merge(carved), 0xf3d27c, L, 0.22, false, null, 0.75), M.carved));
@@ -635,7 +713,7 @@ export function buildMoonBase(P, opts = {}) {
     for (let i = 0; i < nP; i++) {
       let x, z, tries = 0; do { const a = rnd() * TAU, d = POND.r + 1.2 + rnd() * 8; x = POND.x + Math.sin(a) * d * 1.5; z = POND.z + Math.cos(a) * d * 0.7; tries++; } while ((!inCave(x, z) || ((x - CAVE.x) / (CAVE.rx - 2)) ** 2 + ((z - CAVE.z) / (CAVE.rz - 2)) ** 2 > 1 || z < 23) && tries < 30);
       const h = 0.5 + rnd() * 1.6, t = tints[i % 4];
-      garden.plants.push({ x, z, h, ph: rnd() * TAU, i }); bulbs.setColorAt(i, c.setRGB(t[0], t[1], t[2]));
+      garden.plants.push({ x, z, y: onFloor(x, z), h, ph: rnd() * TAU, i }); bulbs.setColorAt(i, c.setRGB(t[0], t[1], t[2]));
       if (i % 3 === 0) L.push({ x, y: Y + h, z, r: 2.5, k: 0.6, c: [t[0] * 0.4, t[1] * 0.4, t[2] * 0.4] });
     }
     stems.frustumCulled = bulbs.frustumCulled = false; cave.add(stems, bulbs); garden.stems = stems; garden.bulbs = bulbs;
@@ -653,8 +731,8 @@ export function buildMoonBase(P, opts = {}) {
     const kit = { glow: buildKind('glow') }, r = rnd, nF = low ? 3 : 7;
     for (let i = 0; i < nF; i++) { const f = new Fish(kit, 'glow', r); f.g.scale.multiplyScalar(2.8); f.ring = 0.8 + r() * (POND.r - 1.6); f.ang = r() * TAU; f.sp = (0.25 + r() * 0.25) * (i % 2 ? 1 : -1); f.dep = 0.1 + r() * 0.1; cave.add(f.g); garden.fish.push(f); }
     if (opts.caught > 0 && garden.fish[0]) { const tag = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.035, 0.012), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.8, 0.3, 0.2) })); tag.position.set(-0.03, 0.05, 0); garden.fish[0].g.add(tag); garden.tagged = garden.fish[0]; }      // (one with a little tag: you have caught one of these before)
-    const fp = plaque(['Moonfish', opts.caught > 0 ? 'You have caught one before, on Monroe Harbor.' : 'They glow, like the mice.'], 1.2); fp.position.set(POND.x + POND.r + 1.3, Y, POND.z - 1.4); fp.rotation.y = Math.PI / 2 + 0.4; cave.add(fp);
-    const gs = plaque(['THE MOON GARDEN', 'please do not eat the flowers'], 1.3, { big: true }); gs.position.set(POND.x + 7, Y, POND.z - 7.5); gs.rotation.y = Math.PI * 0.8; cave.add(gs);
+    const fp = plaque(['Moonfish', opts.caught > 0 ? 'You have caught one before, on Monroe Harbor.' : 'They glow, like the mice.'], 1.2); fp.position.set(POND.x + POND.r + 1.3, onFloor(POND.x + POND.r + 1.3, POND.z - 1.4), POND.z - 1.4); fp.rotation.y = Math.PI / 2 + 0.4; cave.add(fp);
+    const gs = plaque(['THE MOON GARDEN', 'please do not eat the flowers'], 1.3, { big: true }); gs.position.set(POND.x + 7, onFloor(POND.x + 7, POND.z - 7.5), POND.z - 7.5); gs.rotation.y = Math.PI * 0.8; cave.add(gs);
   }
 
   // ---- green crystals: in the cavern, along the tunnel, round the garden, a few hanging from the ceiling; a few great ones out
@@ -663,7 +741,7 @@ export function buildMoonBase(P, opts = {}) {
   const fx = {};
   {
     if (!low) for (const [x, z, s] of [[-26, 18, 2.6], [-38, -6, 3.2], [-20, -14, 2.0], [-46, 30, 2.8], [-60, -32, 3.6], [-14, 64, 2.4], [24, -60, 3], [-70, 44, 2.6]]) crystals.push([x, 0, z, s, 0, true]);
-    for (let i = 0; i < (low ? 6 : 14); i++) { const a = rnd() * TAU, d = POND.r + 2 + rnd() * 5; const x = POND.x + Math.sin(a) * d * 1.4, z = POND.z + Math.cos(a) * d * 0.7; if (inCave(x, z) && z > 22) crystals.push([x, Y, z, 0.4 + rnd() * 0.5, 1]); }
+    for (let i = 0; i < (low ? 6 : 14); i++) { const a = rnd() * TAU, d = POND.r + 2 + rnd() * 5; const x = POND.x + Math.sin(a) * d * 1.4, z = POND.z + Math.cos(a) * d * 0.7; if (inCave(x, z) && z > 22) crystals.push([x, onFloor(x, z), z, 0.4 + rnd() * 0.5, 1]); }
     const unit = tf => { const g = mergeGeometries([new THREE.CylinderGeometry(1, 1, 1 - tf, 6, 1, true).translate(0, (1 - tf) / 2, 0), new THREE.ConeGeometry(1, tf, 6, 1, true).translate(0, 1 - tf / 2, 0)].map(q => q.toNonIndexed())); g.computeVertexNormals(); return g; };
     const under = crystals.filter(q => !q[5]), per = low ? 4 : 6, items = [[], []];
     const Mx = new THREE.Matrix4(), Q = new THREE.Quaternion(), T = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), ax = new THREE.Vector3(), c = new THREE.Color();
@@ -693,9 +771,16 @@ export function buildMoonBase(P, opts = {}) {
     for (const d of drips) spots.push([d.x, Y, d.z, 1.6, [0.35, 0.5, 0.12]]);
     spots.push([SHAFT.x, Y, SHAFT.z, SHAFT.r * 3.2, [0.22, 0.27, 0.36]]);
     for (const a of ART) spots.push([a.x, Y, a.z, 5.5, [0.26, 0.2, 0.08]]);
-    const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: pt, color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), spots.length);
-    const zA = new THREE.Vector3(0, 0, 1), slope = Math.atan(-Y / (TUN.x1 - TUN.bottom));      // (on the ramp, a pool lies along its slope: flat, the deck cut it square)
-    spots.forEach(([x, y, z, s, col], i) => { const onRamp = inTunnel(x, z) && x > TUN.bottom; Mx.compose(V.set(x, y + (onRamp ? 0.04 : 0.02), z), onRamp ? Q.setFromAxisAngle(zA, slope) : Q.identity(), S.set(s, 1, s)); pools.setMatrixAt(i, Mx); pools.setColorAt(i, c.setRGB(...col)); });
+    // (each pool laid on the floor as it is, a little grid of it lifted over the dug floor: flat, the floor's lumps cut it)
+    const poolG = [], zA = new THREE.Vector3(0, 0, 1), slope = Math.atan(-Y / (TUN.x1 - TUN.bottom));      // (on the ramp, a pool lies along its slope: flat, the deck cut it square)
+    for (const [x, y, z, s, col] of spots) {
+      const onRamp = inTunnel(x, z) && x > TUN.bottom, cav = !onRamp && inCave(x, z) || Math.hypot((x - CAVE.x) / CAVE.rx, (z - CAVE.z) / CAVE.rz) < 1.15 && x < TUN.bottom, n = cav ? Math.max(2, Math.min(10, Math.ceil(s / 0.7))) : 1;
+      const g = new THREE.PlaneGeometry(s, s, n, n).rotateX(-Math.PI / 2);
+      if (onRamp) g.applyMatrix4(Mx.compose(V.set(x, y + 0.04, z), Q.setFromAxisAngle(zA, slope), S.set(1, 1, 1)));
+      else { g.translate(x, 0, z); const gp = g.attributes.position; for (let k = 0; k < gp.count; k++) gp.setY(k, (cav ? caveFloor(gp.getX(k), gp.getZ(k)) : y) + 0.02); }
+      { const n3 = g.attributes.position.count, ca = new Float32Array(n3 * 3); for (let k = 0; k < n3; k++) ca.set(col, k * 3); g.setAttribute('color', new THREE.BufferAttribute(ca, 3)); poolG.push(g); }
+    }
+    const pools = new THREE.Mesh(mergeGeometries(poolG.map(g => { for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'uv' && k !== 'color') g.deleteAttribute(k); return g; })), new THREE.MeshBasicMaterial({ map: pt, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
     pools.frustumCulled = false; pools.renderOrder = 2; cave.add(pools);
     // the drips: a bead of glowing cheese swells at the tip, lets go, and falls slowly (the Moon's gravity) to a ring on the
     // floor. Placed each frame (update).
@@ -771,14 +856,14 @@ export function buildMoonBase(P, opts = {}) {
           fx.drops.setMatrixAt(i * 2, Mx.compose(V.set(d.x, d.tip - 0.04, d.z), Q, S.setScalar(bead * 2.2)));
           fx.drops.setMatrixAt(i * 2 + 1, Mx.compose(V.set(d.x, y - 0.06, d.z), Q, S.setScalar(drop * 2.2)));
           const k = ring >= 0 && ring < 1 ? 1 - ring : 0;
-          fx.rings.setMatrixAt(i, Mx.compose(V.set(d.x, Y + 0.025, d.z), Q, S.set(0.15 + ring * 1.1, 1, 0.15 + ring * 1.1)));
+          fx.rings.setMatrixAt(i, Mx.compose(V.set(d.x, d.fy + 0.025, d.z), Q, S.set(0.15 + ring * 1.1, 1, 0.15 + ring * 1.1)));
           fx.rings.setColorAt(i, C.setRGB(0.45 * k * k, 0.7 * k * k, 0.2 * k * k));
         });
         fx.drops.instanceMatrix.needsUpdate = fx.rings.instanceMatrix.needsUpdate = fx.rings.instanceColor.needsUpdate = true;
       }
       const g = garden, M = this._m || (this._m = new THREE.Matrix4()), Q = this._q || (this._q = new THREE.Quaternion()), E = this._e || (this._e = new THREE.Euler()), V = this._v || (this._v = new THREE.Vector3()), S = this._s || (this._s = new THREE.Vector3());
       const sway = reduce ? 0.04 : 0.12;
-      for (const p of g.plants) { E.set(Math.sin(t * 0.7 + p.ph) * sway, 0, Math.cos(t * 0.53 + p.ph) * sway); Q.setFromEuler(E); M.compose(V.set(p.x, Y, p.z), Q, S.set(1, p.h, 1)); g.stems.setMatrixAt(p.i, M); V.set(0, p.h, 0).applyQuaternion(Q).add({ x: p.x, y: Y, z: p.z }); M.compose(V, Q, S.setScalar(1 + 0.12 * Math.sin(t * 1.3 + p.ph))); g.bulbs.setMatrixAt(p.i, M); }
+      for (const p of g.plants) { E.set(Math.sin(t * 0.7 + p.ph) * sway, 0, Math.cos(t * 0.53 + p.ph) * sway); Q.setFromEuler(E); M.compose(V.set(p.x, p.y, p.z), Q, S.set(1, p.h, 1)); g.stems.setMatrixAt(p.i, M); V.set(0, p.h, 0).applyQuaternion(Q).add({ x: p.x, y: p.y, z: p.z }); M.compose(V, Q, S.setScalar(1 + 0.12 * Math.sin(t * 1.3 + p.ph))); g.bulbs.setMatrixAt(p.i, M); }
       g.stems.instanceMatrix.needsUpdate = g.bulbs.instanceMatrix.needsUpdate = true;
       g.u.t.value = t * (reduce ? 0.4 : 1);
       for (const f of g.fish) { f.ang += f.sp * dt / f.ring * 1.6; f.g.position.set(POND.x + Math.cos(f.ang) * f.ring, Y - f.dep, POND.z + Math.sin(f.ang) * f.ring); f.g.rotation.set(0, f.ang + Math.sign(f.sp) * Math.PI / 2, 0); f.u.uT.value += dt * 6; f.u.uAmp.value = 0.12; }

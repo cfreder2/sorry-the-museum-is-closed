@@ -28,7 +28,7 @@ import { GRAVITY, confine, groundAt } from './plan.js';
 import { imageUrl } from './collection.js';
 import { loadBooks } from './books.js';
 import { KINDS } from './lostfound.js';
-import { buildCraft, framedArt, CRAFT, cabinPlan, cabinOpen } from './craft.js';
+import { buildCraft, framedArt, CRAFT, cabinPlan, cabinOpen, inPassage, lidUnder } from './craft.js';
 import { CABIN } from './cabinlayout.js';      // (the cabin's well, a show's room aboard: _cabKit)
 import { moonPlan, buildMoon, moonH, Dust, TyreTracks, DOME, SAUCER, MOON_G } from './moon.js';
 import { MoonMice, mouseFigure, NECK as MOUSE_NECK, TAIL_AT as MOUSE_TAIL } from './moonmice.js';
@@ -1045,6 +1045,7 @@ class Voyage {
     const v = this.v, C = this.craft, cam = this.cam, p = v.pos, fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), drone = v.kind === 'drone';
     const want = new V3(p.x - fx * (drone ? 1.25 : 1.4), p.y + (drone ? 0.45 : 0.7), p.z - fz * (drone ? 1.25 : 1.4));
     const pad = 0.14, from = new V3(p.x, Math.max(p.y + 0.3, pad + 0.02), p.z), q = new V3();
+    for (let i = 0; i < 8 && !cabinOpen(from.x, from.y, from.z, pad) && from.y > p.y + 0.02; i++) from.y -= 0.05;      // (a drone up under the passage's ceiling: the camera's start under it too, not in it)
     if (!cabinOpen(want.x, want.y, want.z, pad)) {
       let ok = 0; for (let i = 1; i <= 16; i++) { q.lerpVectors(from, want, i / 16); if (cabinOpen(q.x, q.y, q.z, pad)) ok = i / 16; else break; }
       want.lerpVectors(from, want, ok);
@@ -1182,6 +1183,15 @@ class Voyage {
     }
     const h2 = Math.hypot(p.x - D.x, p.z - D.z), y2 = p.y - D.WALL;
     this._wasIn = y2 <= 0 ? h2 < D.IN : Math.hypot(h2, y2) < D.IN + 0.01;
+  }
+  // with the toy in the craft's passage, the camera under its ceiling (src/cabinlayout.js passRoof: the owner, 2026-12-09, "I
+  // don't like how there is no ceiling here"; on the Moon the camera keeps out of walls, and knows no ceilings)
+  _underLid(q) {
+    const C = this.craft, v = this.v; if (!C || !C.cabin || Math.abs(v.pos.x - SAUCER.x) + Math.abs(v.pos.z - SAUCER.z) > 14) return;
+    const t = this._ul || (this._ul = new V3()); C.cabin.updateWorldMatrix(true, false);
+    C.cabin.worldToLocal(t.copy(v.pos)); if (!inPassage(t.x, t.y + 0.05, t.z)) return;
+    C.cabin.worldToLocal(t.copy(q)); const top = lidUnder(t.x, t.z, 0.12); if (t.y <= top) return;
+    t.y = top; C.cabin.localToWorld(q.copy(t));
   }
   _inShell(q, m) {
     const D = DOME, dx = q.x - D.x, dy = q.y - D.WALL, dz = q.z - D.z, r = Math.hypot(dx, dy, dz), lim = D.IN - m;
@@ -1737,6 +1747,7 @@ class Voyage {
     if (!this._moonCam) { cam.position.copy(want); this._look = look.clone(); this._moonCam = true; }
     cam.position.lerp(want, 1 - Math.exp(-dt * 9)); this._look.lerp(look, 1 - Math.exp(-dt * 14));
     if (this._wasIn) this._inShell(cam.position, 0.3);
+    this._underLid(cam.position);
     cam.up.set(0, 1, 0); cam.lookAt(this._look);
     const fov = 70 + Math.min(14, Math.abs(v.speed || 0) * 1.1); cam.fov += (fov - cam.fov) * Math.min(1, dt * 5);
   }
@@ -1851,7 +1862,11 @@ class Voyage {
       s.pos.set(0, 0, 0).addScaledVector(s.from, a * a).addScaledVector(A1, 2 * a * u).addScaledVector(A2, u * u);
       s.at.lerpVectors(s.look, out, ease(s.t / PORT.IN * 1.6));
       s.f = s.fov + (fT - s.fov) * u;
-      if (s.t >= PORT.IN) { s.ph = 'out'; s.k = 0; }
+      // (through: this frame is drawn as the view alone (_render), with _oq and _ofov, so they are set here, as the glass
+      // showed it. They were left to the next frame, and the one frame drawn between used whatever they last were: on the
+      // first look of a voyage nothing at all, the Earth straight ahead, square in the middle. The owner, 2026-12-09: "for
+      // about 1 frame at the beginning the earth flashes in the wrong spot".)
+      if (s.t >= PORT.IN) { s.ph = 'out'; s.k = 0; this._oq.copy(O.portFrame); this._ofov = fT; }
     } else if (s.ph === 'back') {
       s.k += dt; const u = ease(s.k / PORT.BACK);
       s.pos.lerpVectors(s.b0.pos, s.from, u); s.at.lerpVectors(s.b0.at, s.look, u); s.f = s.b0.f + (s.fov - s.b0.f) * u;

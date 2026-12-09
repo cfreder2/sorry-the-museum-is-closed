@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { heightOf } from './plan.js';
 import { CRAFT, craftSolids } from './craft.js';
+import { CABIN, passRoof } from './cabinlayout.js';
 import { CRAFT as HULL, hullY } from './finaleplan.js';      // (the craft's own shape, as the hangar's plan has it)
 import { fbm, dirAE } from './cosmos.js';
 import { moonBasePlan, buildMoonBase, opening, SHAFT, PAD, TUN, MOUTH } from './moonbase.js';      // (the mice's own base, under the cheese)
@@ -189,6 +190,8 @@ export function moonPlan(nArts = 12, opts = {}) {
   P.surfaces.push(sill); P.slabs.push(sill);
   // the hull's top, from the foot of the dome out to the rim, to land a drone on (not over the slot); and the glass, a roof
   const deck = shell(cx, cz, H.domeR, H.R + 0.1, r => hullY(Math.min(H.R, r)), 0.3); { const f = deck.fn; deck.fn = (x, z) => inSlot(x, z) ? NOWHERE : f(x, z); } P.surfaces.push(deck); P.slabs.push(deck);
+  // the passage's ceiling (src/cabinlayout.js passRoof), over the slot: a drone flies under it, and lands on it from outside
+  const lid = shell(cx, cz, C.PIT - 0.05, C.HINGE + 0.05, r => fy + passRoof(r) + CABIN.ROOF.skin, CABIN.ROOF.skin); { const f = lid.fn; lid.fn = (x, z) => inSlot(x, z) ? f(x, z) : NOWHERE; } P.surfaces.push(lid); P.slabs.push(lid);
   const glassTop = r => H.domeY + (H.top - H.domeY) * Math.sqrt(Math.max(0, 1 - (r / H.domeR) ** 2));
   const glass = shell(cx, cz, 0, H.domeR, glassTop, 0.3); P.surfaces.push(glass); P.slabs.push(glass);
   ring(P.obstacles, cx, cz, H.domeR + 0.05, 0.08, H.domeY - 0.1, H.domeY + 1.0);          // the glass at its foot, where it stands nearly straight up
@@ -732,7 +735,7 @@ export function buildMoon(P, nArts = 12, opts = {}) {
     // the searchlights sweeping (Reduce motion: still, crossed); the galaxy map turning, the armillary (src/moondome.js)
     update(dt, t, calm, cam, pxH) { room.update(dt, t, calm, cam, pxH); grounds.update(dt); beacon.update(dt, calm, cam, pxH); const hu = halo.userData.u; hu.uT.value = t; hu.uCalm.value = calm ? 1 : 0; if (cam) hu.uScale.value = (pxH || 720) / 2 / Math.tan(cam.fov * Math.PI / 360); searchU.t.value += dt * (calm ? 0.1 : 1); for (const B of beams) { const a = calm ? 0.35 : 0.42 * Math.sin(t * 0.23 + B.ph), b = calm ? 0.1 : 0.18 * Math.cos(t * 0.31 + B.ph); B.b.rotation.set(b, 0, (B.ph ? 1 : -1) * 0.18 + a); } },
     // the house lights: 0 the night light, 1 open
-    setLights(k) { outside.setLights(k); grounds.setLights(k); halo.userData.u.uOpen.value = k; if (gala.userData.poolMat) gala.userData.poolMat.color.setRGB(0.1 + 0.5 * k, 0.08 + 0.38 * k, 0.05 + 0.22 * k); if (gala.userData.chM) gala.userData.chM.emissiveIntensity = 0.6 + 1.4 * k; light.intensity = 30 + 170 * k; lampMat.color.setRGB(0.5 + 2.2 * k, 0.45 + 1.8 * k, 0.35 + 1.1 * k); room.lights(k); wallInMat.emissiveIntensity = 0.5 + 0.5 * k; void ceilMat; },
+    setLights(k) { outside.setLights(k); grounds.setLights(k); halo.userData.u.uOpen.value = k; if (gala.userData.poolMat) gala.userData.poolMat.color.setRGB(0.1 + 0.36 * k, 0.08 + 0.27 * k, 0.05 + 0.15 * k); if (gala.userData.chM) gala.userData.chM.emissiveIntensity = 0.6 + 1.4 * k; light.intensity = 30 + 170 * k; lampMat.color.setRGB(0.5 + 2.2 * k, 0.45 + 1.8 * k, 0.35 + 1.1 * k); room.lights(k); wallInMat.emissiveIntensity = 0.5 + 0.5 * k; void ceilMat; },
   };
 }
 
