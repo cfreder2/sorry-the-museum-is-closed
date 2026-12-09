@@ -89,6 +89,7 @@ import './bandshell.js';        // the band shell on Butler Field, and Snow Ball
 import './finale.js';
 import './finalelaunch.js';
 import './baserun.js';          // the run to the ship: the lockdown, the tunnel's jumps and crash-throughs, the loader (src/baserunplan.js)      // the five notes, the tractor beam and the launch (docs/FINALE.md, phase 3)
+import './robotbay.js';          // the robot bay's mouse game: drive a bay robot, zap the wind-up mice let out of their box (after baserun.js)
 import './story.js';             // the Green Cheese file: the hooks that lead to all that, and the file that keeps them (after the finale: it reads it)
 import './guide.js';             // the guide mouse: runs ahead to where the green ? is, when you seem lost (no words telling you where: src/words.js)
 import './racespots.js';         // rival toys waiting about the building and the grounds, each with a course to race them round

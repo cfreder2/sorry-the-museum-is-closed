@@ -160,6 +160,20 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     for (const u of [-0.85, 0.85]) { g.bs(u - 0.08, u + 0.08, 0, 1.1, 0.82, 0.98, X.steel, 'metal'); for (let i = 0; i < 6; i++) g.c(u, 0.3 + i * 0.13, 0.9, 0.11, 0.05, 'y', X.amber, 'metal', 10); g.c(u, 1.16, 0.9, 0.06, 0.12, 'y', X.cyan, 'glow', 10); }
     g.mark('chargepad', 0, 0.9, 0, { r: 0.7 });
   });
+  // The robot bay's mouse game (src/robotbay.js): a dock with a plate for the toy and one for the robot it drives, and a tin box of
+  // wind-up mice with a hatch at its foot. The robot, the hatch's flap, the box's label and the mice are robotbay.js's.
+  def('bPilotDock', 2.4, 1.4, (g) => {
+    for (const u of [-0.6, 0.6]) { g.b(u - 0.5, u + 0.5, 0, 0.025, 0.25, 1.35, X.steelD, 'metal'); hazard(g, u - 0.5, u + 0.5, 0.004, 0.025, 1.35); }
+    g.bs(-0.1, 0.1, 0, 1.2, 0, 0.2, X.steel, 'metal'); g.b(-0.07, 0.07, 0.9, 1.1, 0.2, 0.204, X.green, 'glow'); g.b(-0.6, 0.6, 0.02, 0.06, 0.08, 0.14, X.black);
+    g.mark('pilotdock', -0.6, 0.8, 0.03, {}); g.mark('pilotbot', 0.6, 0.8, 0.03, {});
+  });
+  def('bMouseBox', 1.3, 1.0, (g) => {
+    const tin = 0xb8322a, cream = 0xe8dcc0;
+    g.b(-0.6, 0.6, 0, 0.62, 0.1, 0.5, tin, 'metal'); g.b(-0.26, 0.26, 0, 0.26, 0.49, 0.5, X.black);
+    for (const [u0, u1] of [[-0.6, -0.26], [0.26, 0.6]]) g.b(u0, u1, 0, 0.62, 0.5, 0.9, tin, 'metal'); g.b(-0.26, 0.26, 0.26, 0.62, 0.5, 0.9, tin, 'metal');
+    g.b(-0.61, 0.61, 0.4, 0.5, 0.09, 0.91, cream); g.b(-0.63, 0.63, 0.62, 0.66, 0.07, 0.93, X.steelD, 'metal');
+    g.s(-0.63, 0.63, 0, 0.66, 0.07, 0.93); g.mark('mousebox', 0, 0.9, 0, { w: 0.52, h: 0.26 });
+  });
   // The records room's dominoes: a row of tall filing cabinets standing on their own, nobody knows why. src/baserooms.js
   // draws them (they fall) and makes them solid while they stand; here, only the floor they need.
   def('bDomino', 6.0, 0.9, (g) => { g.mark('domino', 0, 0.45, 0, { n: 7, w: 6.0 }); });
@@ -216,6 +230,7 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
   };
   RECIPES.bBay = R => {
     R.force(['bChargePad', 1.8], R.L / 2, R.W / 2, 'b-', 1.3);      // (the room's one thing: src/baserooms.js)
+    R.force(['bPilotDock', 2.4], R.L * 0.6, R.W * 0.82, 'b-', 1.5); R.force(['bMouseBox', 1.3], R.L * 0.82, R.W / 2, 'a-', 1.0);      // (the mouse game: src/robotbay.js)
     R.walls([['bSign', 1.2, { k: 3 }], 'bDock', 'bDock', 'bDock', 'bDock', 'bDock', 'bDock', 'bDock', 'bDock'], { walls: 'side0', gap: 1.0, once: true });
     R.walls(['toolchest', 'workbench', 'batteryRack', 'serverRack', 'workbench', 'toolchest', 'extinguisher', 'bCrate'], { gap: 0.4, once: true });
     R.scatter(['trolley', 'rollcage'], 2);
