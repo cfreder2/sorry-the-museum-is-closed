@@ -340,7 +340,8 @@ function buildCabin(dark) {
       glowG.push(tint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.012, 5, false), 0.85, 1.1, 1.05));
     }
     // where it meets the well (a header under the cornice) and over the door (the door is 0.74 high: the rest of the way up)
-    darkG.push(new THREE.BoxGeometry(0.05, WH - passRoof(PIT) + 0.01, 2 * PIT * Math.sin(door) + 0.04).translate(-PIT, (WH + passRoof(PIT)) / 2, 0));
+    { const y0 = passRoof(PIT), y1 = Math.max(WH, y0 + RF.skin) + 0.01; darkG.push(new THREE.BoxGeometry(0.05, y1 - y0, 2 * PIT * Math.sin(door) + 0.04).translate(-PIT, (y0 + y1) / 2, 0)); }
+    { const y0 = passRoof(r1); darkG.push(new THREE.BoxGeometry(0.04, RF.skin, 2 * r1 * Math.sin(door) + 0.04).translate(-r1 * Math.cos(door), y0 + RF.skin / 2, 0)); }      // (its front edge, outside)
     { const XD = hinge - 0.12, y0 = 0.68, y1 = passRoof(XD) + RF.skin; darkG.push(new THREE.BoxGeometry(0.1, y1 - y0, 2 * XD * Math.tan(door) + 0.12).translate(-XD - 0.03, (y0 + y1) / 2, 0)); }
   }
 

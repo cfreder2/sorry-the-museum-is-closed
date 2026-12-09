@@ -1037,6 +1037,7 @@ class Voyage {
     const v = this.v, C = this.craft, cam = this.cam, p = v.pos, fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), drone = v.kind === 'drone';
     const want = new V3(p.x - fx * (drone ? 1.25 : 1.4), p.y + (drone ? 0.45 : 0.7), p.z - fz * (drone ? 1.25 : 1.4));
     const pad = 0.14, from = new V3(p.x, Math.max(p.y + 0.3, pad + 0.02), p.z), q = new V3();
+    for (let i = 0; i < 8 && !cabinOpen(from.x, from.y, from.z, pad) && from.y > p.y + 0.02; i++) from.y -= 0.05;      // (a drone up under the passage's ceiling: the camera's start under it too, not in it)
     if (!cabinOpen(want.x, want.y, want.z, pad)) {
       let ok = 0; for (let i = 1; i <= 16; i++) { q.lerpVectors(from, want, i / 16); if (cabinOpen(q.x, q.y, q.z, pad)) ok = i / 16; else break; }
       want.lerpVectors(from, want, ok);

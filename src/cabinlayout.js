@@ -20,7 +20,8 @@ export const CABIN = {
   SHELF: { side: 1, r0: 4.35, r1: 5.75, depth: 0.32, h: 0.78 },      // the books: the +z wall of the passage
   BAY: { side: -1, r0: 4.35, r1: 5.35, depth: 0.34, h: 0.62 },       // the lost things: the -z wall
   // the passage's ceiling: its underside y0 over the floor at the well, falling `fall` a metre out to the door, `skin` thick
-  ROOF: { y0: 1.12, fall: 0.055, skin: 0.05 },
+  // (no thinner: a drone under a slab finds it overhead only while the slab's top is a good way over it, src/plan.js headAt)
+  ROOF: { y0: 1.12, fall: 0.055, skin: 0.15 },
 };
 /** The passage's ceiling, its underside's height over the floor at r (the owner, 2026-12-09: "I don't like how there is no
  * ceiling here": the passage ran along the open slot in the hull, and over its walls was the sky). Under the well's cornice
