@@ -94,7 +94,7 @@ lifeFor(87479, {
     let topL = this.railH, topR = this.railH;
     for (const a of L.k.museum.arts) {
       if (a === L.art || a.room !== L.art.room || a.obj || a.nx !== L.art.nx || a.nz !== L.art.nz) continue;
-      const q = L.local(a.x, a.z), fr = a.frame || 0.1, u0 = q.u - a.w / 2 - fr, u1 = q.u + a.w / 2 + fr, top = a.y + a.h / 2 + fr - L.y;
+      const q = L.local(a.x, a.z), fr = a.reach || a.frame || 0.1, u0 = q.u - a.w / 2 - fr, u1 = q.u + a.w / 2 + fr, top = a.y + a.h / 2 + fr - L.y;
       if (Math.abs(q.out) > 0.3) continue;
       if (u1 > -this.A0 - 1.7 && u0 < -this.A0) topL = Math.max(topL, top);
       if (u0 < this.A0 + 1.7 && u1 > this.A0) topR = Math.max(topR, top);

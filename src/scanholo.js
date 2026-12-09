@@ -212,7 +212,7 @@ export class ScanHolo {
     // Under the frame, in the strip of wall the look leaves. Where the look leaves too little (a tall work in a small room,
     // the label pushing it aside), the look's camera is asked to widen its view just enough (S.zoomFov: main.js studyCam
     // eases into it, and out again when this goes), so that the frame's foot clears the readout.
-    const fw = a.frame || 0.08, tx = a.nz, tz = -a.nx, hw = a.w / 2 + fw, foot = a.y - a.h / 2 - fw;
+    const fw = a.reach || a.frame || 0.08, tx = a.nz, tz = -a.nx, hw = a.w / 2 + fw, foot = a.y - a.h / 2 - fw;
     let yb = Infinity;
     for (const u of [-1, 0, 1]) yb = Math.min(yb, this.q.set(a.x + a.nx * 0.05 + tx * hw * u, foot, a.z + a.nz * 0.05 + tz * hw * u).project(cam).y);
     const ymin = -1 + 2 * (bottom + hpx + 2 * pad) / H;

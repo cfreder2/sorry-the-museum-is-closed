@@ -91,7 +91,7 @@ export const PROFILES = {
   louis14: { name: 'Louis XIV, carved', k: 1.2, reach: 1.12, lip: 0.1, finish: 'aged', ops: [
     R(0.06, 0.06, 0.3, { carve: 'beads' }), C(0.1, -0.03, 0.3), R(0.08, 0.05, 0.3, { carve: 'guilloche' }), L(0.025, -0.012),
     R(0.58, 0.16, 0.16, { carve: 'scroll' }), R(0.09, -0.05, 0.35, { carve: 'rope' }), L(0.04, -0.05)],
-    bosses: [{ at: 'corner', r: 0.64, size: 0.58, h: 0.08, shape: 'cartouche', carve: 'scroll', planar: true }, { at: 'centre', r: 0.66, size: 0.46, h: 0.07, shape: 'cartouche', carve: 'scroll', planar: true, long: 1.6, out: 0.95 }] },
+    bosses: [{ at: 'corner', r: 0.64, size: 0.5, h: 0.05, shape: 'cartouche', carve: 'scroll', planar: true }, { at: 'centre', r: 0.66, size: 0.4, h: 0.04, shape: 'cartouche', carve: 'scroll', planar: true, long: 1.6, out: 0.95 }] },
   // Swept Louis XV: leaf tips at the sight, a deep sanded hollow, a plain burnished torus; shells at the corners and middles.
   louis15: { name: 'Louis XV, swept', k: 1.1, reach: 1.1, lip: 0.08, finish: 'gilt', ops: [
     R(0.06, 0.05, 0.3, { carve: 'leaf' }), C(0.3, 0.1, 0.3, { carve: 'sanded' }), L(0.02, 0.02), S(0.34, 0.08, -0.14), R(0.14, -0.02, 0.3, { carve: 'beads' }),
@@ -470,9 +470,9 @@ float frH(int id, float s, float q, float bw, out float per) {
   if (id == 1) {        // scroll: C-scrolls of acanthus, each cell turning the other way
     per = bw * 1.5; float c = s / per, k = floor(c); float x = (fract(c) - 0.5) * 1.5; if (mod(k, 2.0) > 0.5) x = -x;
     vec2 p = vec2(x, t - 0.5); vec2 cs = p - vec2(0.18, 0.02); float r = length(cs), a = atan(cs.y, cs.x);
-    float spiral = smoothstep(0.42, 0.18, r) * (0.5 + 0.5 * sin(a - r * 30.0));
+    float spiral = smoothstep(0.42, 0.18, r) * mix(1.0 - r * 4.0, 0.5 + 0.5 * sin(a - r * 30.0), smoothstep(0.05, 0.15, r));      // (a domed eye at the centre, where the turns would pinch to a point)
     vec2 lp = p + vec2(0.3, 0.0); float lr = length(lp * vec2(1.0, 1.4)), la = atan(lp.y, lp.x);
-    float leaf = smoothstep(0.5, 0.2, lr) * (0.55 + 0.45 * cos(la * 5.0 + lr * 9.0));
+    float leaf = smoothstep(0.5, 0.2, lr) * mix(0.75, 0.55 + 0.45 * cos(la * 5.0 + lr * 9.0), smoothstep(0.06, 0.2, lr));
     float stem = exp(-frSq((t - 0.5 - 0.18 * sin(c * 6.2832)) / 0.07)) * 0.6;
     return clamp(max(max(spiral, leaf), stem) * e * 1.1, 0.0, 1.0);
   }

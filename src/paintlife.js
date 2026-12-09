@@ -685,7 +685,7 @@ class Life {
     const a = this.art, G = placeGuard(a).uLifeR.value;
     this.cx = G[0].x; this.cy = G[0].y; this.cz = G[0].z;
     this.tx = G[1].x; this.tz = G[1].y; this.nx = G[1].z; this.nz = G[1].w;
-    this.hw = a.w / 2; this.hh = a.h / 2; this.fw = Math.max(0.05, a.frame || 0.1);
+    this.hw = a.w / 2; this.hh = a.h / 2; this.fw = Math.max(0.05, a.reach || a.frame || 0.1);
     this.bottom = this.cy - this.hh; this.top = this.cy + this.hh; this.rail = this.bottom - this.fw; this.crown = this.top + this.fw;
     const R = this.room; let wall = 0.04;
     if (R && !R.virtual) { if (Math.abs(this.nx) > 0.5) wall = Math.abs(this.cx - (this.nx < 0 ? R.x1 : R.x0)); else wall = Math.abs(this.cz - (this.nz < 0 ? R.z1 : R.z0)); }

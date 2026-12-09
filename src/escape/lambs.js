@@ -218,7 +218,7 @@ escapeFor(111559, {
       // (his colours go up the wall to just under the frame as he goes in)
       if (!calm && E.marks && u > 0.25) for (let i = 0; i < 9; i++) {
         const q = (u - 0.25) / 0.75 * 1.5 - i * 0.055; if (q <= 0 || q >= 1) continue;
-        const top = a.y - a.h / 2 - (a.frame || 0.08) - 0.07, y = fl + 0.04 + (top - fl - 0.04) * sm(q), s = Math.min(1, q / 0.1) * Math.min(1, (1 - q) / 0.15), o = (i - 4) * 0.045 + Math.sin(q * 9 + i) * 0.02;
+        const top = a.y - a.h / 2 - (a.reach || a.frame || 0.08) - 0.07, y = fl + 0.04 + (top - fl - 0.04) * sm(q), s = Math.min(1, q / 0.1) * Math.min(1, (1 - q) / 0.15), o = (i - 4) * 0.045 + Math.sin(q * 9 + i) * 0.02;
         E.marks.put(_v.set(a.x + a.nx * 0.012 + a.nz * o, y, a.z + a.nz * 0.012 - a.nx * o), _n.set(a.nx, 0, a.nz), _t, 0.075 * s, 0.17 * s, _c.copy(B.cols[i % B.cols.length]).lerp(_c2, 0.2));
       }
       if (b.k >= 1) { b.state = 'gone'; if (E.d < 16) k.synth.chime([587.33, 739.99, 880], { gap: 0.12, dur: 1.2, vol: 0.03 * (1 - E.d / 16) }); for (const i of B.all) rb.show(i, false); return; }
