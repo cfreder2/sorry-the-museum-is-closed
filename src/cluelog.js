@@ -20,7 +20,7 @@ import { roomAt } from './plan.js';
 const KEY = 'after-hours.clues';
 export const KINDS = {
   note: 'Night guard’s note', staff: 'Staff note', board: 'Whiteboard', file: 'Security computer', mail: 'Office mail', desk: 'Office note',
-  page: 'Chewed file', story: 'Green Cheese file', plate: 'TOP SECRET', letter: 'Note', log: 'Logbook', book: 'Guest book', notice: 'Notice board', fax: 'Fax',
+  page: 'Chewed file', story: 'Green Cheese file', plate: 'TOP SECRET', letter: 'Note', log: 'Logbook', book: 'Guest book', notice: 'Notice board', fax: 'Fax', dfile: 'Director’s file',
 };
 let list = null, plan = () => null, here = () => null;
 const read = () => {

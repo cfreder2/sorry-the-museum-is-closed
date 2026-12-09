@@ -97,6 +97,7 @@ import './probe.js';             // the little saucer, back in the entrance hall
 import './officepc.js';          // the office computers: each office's one desk with a screen, logged in (mail, a note)
 import './boilerroom.js';        // the boiler room at work: firebox, gauge, the pressure valve and its steam
 import './specimens.js';         // the two visitors in their cylinders on Sub-level 9, the pictures they paint, the postcards shown to one
+import './dirfiles.js';          // the Director's files in his office in the base: three drawers, read on the board on top (the owner, 2026-12-09)
 import './topsecret.js';         // TOP SECRET shutters on Sub-level 9 and in the base: E rolls one up, and behind the glass, what the Director studies them with
 import './secdesk.js';           // the computers in the security control rooms: a terminal, the robot tracker, a donut game
 import './shelves.js';           // shelving in a store that can be knocked over, and everything on it (src/shelfplan.js)
