@@ -251,8 +251,10 @@ feature({
         Pp.add(new THREE.PlaneGeometry(w - inset * 2 - 0.08, y1 - y0 - 0.09).rotateY(Math.PI), grille, mx, (y0 + y1) / 2, q.z0 + inset * 0.5 - 0.012);      // (a centimetre proud of the box)
       }
       box(snowM, q.x0 + 0.14, q.x1 - 0.14, q.h - 0.03, q.h, q.z0 + 0.06, q.z1 - 0.06);
-      for (const s of [-1, 1]) { this.cones.push([mx + s * 0.55, 0.5, q.z0 - 0.01, 0.34]); strips.ring(mx + s * 0.55, 0.5, q.z0 - 0.012, 0.36, 0.03, 5, 0); }
-      for (const s of [-1, 1]) { this.cones.push([mx + s * 0.6, 1.36, q.z0 + 0.03, 0.2]); strips.ring(mx + s * 0.6, 1.36, q.z0 + 0.028, 0.22, 0.022, 5, 1); }
+      // (the rings stand off the grille, and the cones' mouths just in front of it: the rings were in the grille's very plane
+      // and the two fought, flickering. The owner, 2026-12-09: "The speakers have some texture pop.")
+      for (const s of [-1, 1]) { this.cones.push([mx + s * 0.55, 0.5, q.z0 - 0.018, 0.34]); strips.ring(mx + s * 0.55, 0.5, q.z0 - 0.024, 0.36, 0.03, 5, 0); }
+      for (const s of [-1, 1]) { this.cones.push([mx + s * 0.6, 1.36, q.z0 + 0.022, 0.2]); strips.ring(mx + s * 0.6, 1.36, q.z0 + 0.016, 0.22, 0.022, 5, 1); }
       box(metal, mx - 0.34, mx + 0.34, 1.97, 2.27, q.z0 + 0.05, q.z0 + 0.09);       // the horn
     }
     // the woofers' cones, their mouths flush with the grille
