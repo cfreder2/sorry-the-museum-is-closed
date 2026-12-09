@@ -29,6 +29,14 @@
 //   mv.drive(i, fig, st, dt)    // each figure, before its live(): where it is, what it looks at, the state it lives
 //   mv.after(dt)                // after both have lived: the shimmers, the easel, the canvases, the label, E
 //   mv.quiet(fig)               // true while its hands are wanted (the young one's mouse stays still on its palm)
+//   mv.kid(j, fig, st, dt)      // each of their children (src/moonfamily.js), before its live(): at its parent's side
+//
+// Their children (the owner, 2026-12-09: "the two artists and their children, who browse and view art"): each keeps to a
+// parent's side, a step back, and looks at what the parent looks at; at a picture it leans in, head on one side, and
+// glows as the picture wakes. Now and then, while its parent stands about, it runs on ahead to a picture still asleep,
+// turns, bounces and looks back, and the parent comes (the tug). Near the gifts' easel it watches the painting. And if
+// the young one painted "Home" for you on Sub-level 9, that picture (the four of them outside a museum: src/livecanvas.js
+// paintHome) stands on an easel inside the door, alive as it was there.
 //   mv.dispose()
 
 import * as THREE from 'three';
@@ -38,6 +46,8 @@ import { thoughtHaze } from './visitor.js';
 import { LOWMEM } from './budget.js';
 import { MOTIF, motifVoice } from './motif.js';
 import { GLYPH_GREEN } from './glyphs.js';
+import { paintHome, livingMaterial } from './livecanvas.js';
+import { paintedHome } from './moonfamily.js';
 
 export const GIFTS_KEY = 'after-hours.moongifts';
 // (kept as { gift: who painted it }: 'elder', 'young', 'both')
@@ -127,7 +137,7 @@ function easelGeo() {
   return g;
 }
 
-export function moonVisit({ pair, held, parent, voyage, reduce = () => false }) {
+export function moonVisit({ pair, held, parent, voyage, reduce = () => false, kids = [] }) {
   const V = voyage, G = V.G;
   // the room: the dome's middle (its group's origin) and the radius of its wall, in parent's frame
   const L = V.moonW.layout;
@@ -149,6 +159,8 @@ export function moonVisit({ pair, held, parent, voyage, reduce = () => false }) 
     woke: new Map(), alive: [], lastWake: -1e9, face: { a: null, t: 0, L: null }, glowOn: new Set(), at: new Map() };
 
   const rims = rimGlow(Math.max(1, L.slots.length)); parent.add(rims.mesh); warm(rims.mesh);
+  // their children: at a parent's side (the elder's daughter, the young one's little one)
+  const K = kids.map((f, j) => ({ f, j, of: j % 2, x: f.g.position.x, z: f.g.position.z, yaw: f.g.rotation.y, v: 0, mode: 'follow', t: 0, wait: 10 + j * 7 + Math.random() * 8, art: null, side: j % 2 ? -1 : 1, lookAt: new THREE.Vector3() }));
 
   // ---- the gifts: one framed canvas each, made when first painted (or, given already, hung at once)
   const gifts = {};
@@ -319,6 +331,63 @@ export function moonVisit({ pair, held, parent, voyage, reduce = () => false }) 
     if (b.v > 0.06) b.head = Math.atan2(mx, mz);
     return d;
   }
+
+  // ---- the children
+  function kid(j, f, st, dt) {
+    const k = K[j], p = B[k.of]; if (!k || !p || S.off) return;
+    dt = Math.min(0.1, Math.max(0, dt || 0));
+    const calm = !!reduce();
+    k.t += dt; k.wait -= dt;
+    const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
+    let tx = p.x + rx * k.side * 0.8 - fx * 0.2, tz = p.z + rz * k.side * 0.8 - fz * 0.2, fast = false, look = null, tilt = 0, lean = 0, think = 0.2, smile = 0.3, idle = true;
+    // the tug: its parent standing about, it runs on to a picture still asleep, and looks back until the parent comes
+    if (k.mode === 'follow' && p.mode === 'rest' && k.wait <= 0 && open()) {
+      const list = arts().filter(a => !S.woke.has(a.work.id) && !B.some(b => b.art === a) && !K.some(q => q !== k && q.art === a));
+      if (list.length) { list.sort((a, b) => Math.hypot(a.x - k.x, a.z - k.z) - Math.hypot(b.x - k.x, b.z - k.z)); k.art = list[Math.floor(Math.random() * Math.min(3, list.length))]; k.spot = spotFor(k.art, k.side); k.mode = 'tug'; k.t = 0; }
+      else k.wait = 12;
+    }
+    if (k.mode === 'tug') {
+      tx = k.spot.x; tz = k.spot.z; fast = true;
+      const d = Math.hypot(tx - k.x, tz - k.z);
+      if (d < 0.3) {
+        look = k.lookAt.set(p.x, FLOOR + p.f.spec.h * 0.9, p.z); smile = 0.8; tilt = 0.3 * k.side;
+        if (!k.called) { k.called = k.t; f.start && f.start('bounce'); }
+        if (k.t - k.called > 1.3 && p.mode === 'rest') { send(p, k.art); }      // (it comes)
+      } else look = k.lookAt.set(k.art.x, k.art.y, k.art.z);
+      if (p.mode === 'go' || p.mode === 'view' || k.t > 25 || p.mode === 'talk' || p.mode === 'toEasel') { k.mode = 'follow'; k.called = 0; k.art = null; k.wait = (calm ? 30 : 18) + Math.random() * 16; }
+    }
+    if (k.mode === 'follow') {
+      if (p.mode === 'view' && p.art) {
+        // at the picture: beside the parent, a little nearer it; it leans in, its head on one side, and glows as it wakes
+        const a = p.art; tx = p.spot.x + a.nz * k.side * -0.9 - a.nx * 0.5; tz = p.spot.z - a.nx * k.side * -0.9 - a.nz * 0.5;
+        look = k.lookAt.set(a.x, a.y - a.h * 0.3, a.z); tilt = ss(1, 2, p.t) * 0.3 * -k.side; lean = ss(1.2, 2.4, p.t) * 0.12; think = 0.25 + 0.5 * p.hz.on; smile = 0.4 + 0.4 * p.hz.on; idle = false;
+      } else if (p.mode === 'paint' || p.mode === 'toEasel' || p.mode === 'present') { look = k.lookAt.copy(easel.position).setY(FLOOR + 1.0); smile = 0.6; idle = false; }
+      else if (p.mode === 'go') fast = Math.hypot(tx - k.x, tz - k.z) > 1.6;
+      else if (Math.sin(S.clock * 0.5 + j * 2) > 0.7) look = k.lookAt.set(p.x, FLOOR + p.f.spec.h * 0.92, p.z);      // (now and then up at its parent)
+    }
+    // moving: as the parents do (round the dais, in the room), and kept a little off the others
+    const d = steer(k, tx, tz, dt, calm, fast);
+    for (const o of [...B, ...K]) { if (o === k) continue; const ox = k.x - o.x, oz = k.z - o.z, od = Math.hypot(ox, oz), r = o.f && o.f.spec.h > 1.2 ? 0.7 : 0.55; if (od < r && od > 1e-3) { k.x += ox / od * (r - od) * Math.min(1, dt * 4); k.z += oz / od * (r - od) * Math.min(1, dt * 4); } }
+    let yawT = k.yaw; if (k.v > 0.1 && k.head != null) yawT = k.head; else if (look) yawT = Math.atan2(look.x - k.x, look.z - k.z); else if (d < 0.3) yawT = p.yaw;
+    k.yaw += clamp(angD(yawT, k.yaw), -2 * dt, 2 * dt);
+    f.g.position.set(k.x, FLOOR, k.z); f.g.rotation.set(0, k.yaw, 0);
+    st.tilt = tilt; st.lean = lean; st.think = think; st.smile = Math.max(st.smile || 0, smile); st.idle = idle; st.roam = 0; st.focus = !!look && !idle;
+    if (look) { _v.copy(look); f.g.updateWorldMatrix(true, false); parent.localToWorld(_v); f.g.worldToLocal(_v); st.lookYaw = clamp(Math.atan2(_v.x, _v.z), -1.4, 1.4); st.lookPitch = clamp(Math.atan2(f.spec.h * 0.9 - _v.y, Math.max(0.2, Math.hypot(_v.x, _v.z))), -0.7, 0.8); }
+  }
+
+  // ---- "Home", on an easel inside the door, if the young one painted it on Sub-level 9
+  let home = null;
+  if (paintedHome()) {
+    try {
+      const pic = paintHome(), a = 0.5, r = RIN - 3.4, p = new THREE.Vector3(C.x + Math.sin(a) * r, FLOOR, C.z + Math.cos(a) * r), yaw = a - 0.35;
+      const e = new THREE.Mesh(easel.geometry, easel.material); e.name = 'Home, on its easel'; e.position.copy(p); e.rotation.set(0, yaw, 0); parent.add(e);
+      const w = 0.9, h = w / pic.aspect, ph = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), livingMat(pic)); ph.scale.set(w, h, 1); ph.position.set(0, 0.72 + 0.02 + h / 2, 0.075); ph.rotation.x = -0.12; e.add(ph);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(w + 0.03, h + 0.03, 0.02), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.34, 0.25, 0.16) })); back.position.set(0, 0.72 + 0.02 + h / 2, 0.06); back.rotation.x = -0.12; e.add(back);
+      const box = { x0: p.x - 0.45, x1: p.x + 0.45, z0: p.z - 0.45, z1: p.z + 0.45, y0: FLOOR, y1: FLOOR + 1.6 }; if (V.P && V.P.obstacles) V.P.obstacles.push(box);
+      home = { e, ph, pic, box }; warm(e);
+    } catch (e) { console.error('moon visit: Home', e); home = null; }
+  }
+  function livingMat(pic) { const m = livingMaterial(); m.uniforms.uMap.value = pic.tex; if (pic.mask) m.uniforms.uMask.value = pic.mask; m.uniforms.uHas.value = 1; m.uniforms.uReveal.value = 1; m.uniforms.uWet.value = 0; m.uniforms.uLife.value = 1; return m; }
 
   // ---- talking, and the gifts
   function nextGift() { return GIFTS.find(id => !given.has(id) && !(gifts[id] && gifts[id].state !== 'blank')); }
@@ -526,6 +595,7 @@ export function moonVisit({ pair, held, parent, voyage, reduce = () => false }) 
     for (const i of S.glowOn) if (!glows.has(i)) rims.set(i, 0, 0);
     S.glowOn.clear();
     for (const [i, g] of glows) { const a = S.at.get(i), q = a.q; rims.place(i, q.obj.position, a.rot, a.nx, a.nz, q.disp.w / 2 + q.disp.f, q.disp.h / 2 + q.disp.f); rims.set(i, g, runs.get(i) || 0); S.glowOn.add(i); }
+    if (home) home.ph.material.uniforms.uT.value = calm ? S.clock * 0.5 : S.clock;      // ("Home" alive, as it was on Sub-level 9)
     // the easel: unfolds, folds away
     EZ.on += (EZ.want - EZ.on) * Math.min(1, dt * 2.5);
     easel.visible = EZ.on > 0.02; easel.scale.set(1, Math.max(0.02, EZ.on), 1);
@@ -597,10 +667,10 @@ export function moonVisit({ pair, held, parent, voyage, reduce = () => false }) 
   warm(B[0].haze);
 
   return {
-    drive, after, gifts, B, S,
+    drive, after, kid, gifts, B, S, K,
     quiet: f => { const b = B.find(q => pair[q.i] === f); return !!b && (b.mode === 'paint' || b.mode === 'toEasel' || b.mode === 'talk' || b.mode === 'view' && b.t > 1); },
     /** tests: what each is doing, and the gifts */
-    state: () => ({ B: B.map(b => ({ id: pair[b.i].id, mode: b.mode, t: +b.t.toFixed(2), x: +b.x.toFixed(2), z: +b.z.toFixed(2), art: b.art && b.art.work.id, shown: b.shown, gift: b.gift })), show: S.show && S.show.L.id, given: Object.fromEntries(given), gifts: Object.fromEntries(Object.entries(gifts).map(([k, g]) => [k, { state: g.state, drawn: g.drawn, n: g.P.n }])), prompt: S.prompt && pair[S.prompt.i].id }),
+    state: () => ({ B: B.map(b => ({ id: pair[b.i].id, mode: b.mode, t: +b.t.toFixed(2), x: +b.x.toFixed(2), z: +b.z.toFixed(2), art: b.art && b.art.work.id, shown: b.shown, gift: b.gift })), K: K.map(k => ({ id: k.f.id, mode: k.mode, x: +k.x.toFixed(2), z: +k.z.toFixed(2), art: k.art && k.art.work.id })), home: !!home, show: S.show && S.show.L.id, given: Object.fromEntries(given), gifts: Object.fromEntries(Object.entries(gifts).map(([k, g]) => [k, { state: g.state, drawn: g.drawn, n: g.P.n }])), prompt: S.prompt && pair[S.prompt.i].id }),
     talk: i => talk(B[i]),
     /** tests: the pictures woken here (work ids), the ones playing now; wake(id) wakes one as a visitor's look does */
     awake: () => ({ woke: [...S.woke.keys()], playing: S.alive.filter(playing).map(L => L.id), keep: KEEP }),
@@ -612,6 +682,7 @@ export function moonVisit({ pair, held, parent, voyage, reduce = () => false }) 
       for (const b of B) { b.haze.removeFromParent(); b.haze.geometry.dispose(); b.haze.material.dispose(); if (S.show && S.show.b === b) endShow(b); }
       for (const L of [...S.alive]) letGo(L);
       rims.dispose();
+      if (home) { home.e.removeFromParent(); home.ph.geometry.dispose(); home.ph.material.dispose(); home.pic.tex.dispose(); if (home.pic.mask) home.pic.mask.dispose(); const i = V.P && V.P.obstacles ? V.P.obstacles.indexOf(home.box) : -1; if (i >= 0) V.P.obstacles.splice(i, 1); }
       for (const g of Object.values(gifts)) { g.obj.removeFromParent(); g.obj.traverse(o => { if (o.geometry) o.geometry.dispose(); }); g.obj.userData.mat && g.obj.userData.mat.dispose(); g.cv.t.dispose(); }
       easel.removeFromParent(); easel.geometry.dispose(); easel.material.dispose(); labMat.dispose(); labels.t.dispose();
     },

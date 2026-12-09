@@ -3,7 +3,9 @@
 // the craft goes: the hangar's craft for the launch, the voyage's out to the Moon (src/voyage.js). The young one has a mouse
 // in its hand. On the Moon the two step out to their places in the dome among the pictures (src/moon.js domeLayout
 // visitors), and the mice aboard join the Moon's own. There they go round the pictures, wake them, come to you, talk and
-// paint you gifts (src/moonvisit.js, given the voyage: tick's moon.voyage).
+// paint you gifts (src/moonvisit.js, given the voyage: tick's moon.voyage). Since 2026-12-09 their children are waiting there:
+// given moon.arrive (the ramp coming down), the two walk down it, meet them and go in together (src/moonfamily.js); the
+// voyage holds its camera on the greeting (g.greeting). Then the four browse the pictures.
 //
 // Cheap: the visitors are unlit (their own colour), the mice one instanced set (src/moonmice.js: three draws, two for their
 // glow), the held mouse one more such set of one (and a berry, a bead, while it is fed). Nothing here lights anything.
@@ -19,6 +21,7 @@ import { buildPair } from './visitor.js';
 import { guestSpots, CABIN } from './cabinlayout.js';
 import { MoonMice, MOUSE_SCALE } from './moonmice.js';
 import { moonVisit, forgetGifts } from './moonvisit.js';
+import { buildKids, arrival, besideParents } from './moonfamily.js';      // (their children, on the Moon, and the coming home)
 
 // Kept between visits: the visitors are free (their cylinders on Sub-level 9 broken and empty). A new game forgets it.
 export const FREED_KEY = 'after-hours.freed';
@@ -271,22 +274,36 @@ export function cabinGuests(parent, { synth = null, reduce = () => false, toy = 
   const proxy = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion() };
   const far = { x: 1e5, y: 0, z: 1e5, yaw: 0, speed: 0, kind: 'none', still: 99, at() { return this; } };
   const T = { x: 0, y: 0, z: 0, yaw: 0, speed: 0, kind: 'car', still: 0, at(d) { return { x: this.x - Math.sin(this.yaw) * d, z: this.z - Math.cos(this.yaw) * d }; } };
-  let t = Math.random() * 10, landed = false, want = null, reachNow = 0.42, spots = S.aliens, mv = null;
+  let t = Math.random() * 10, landed = false, want = null, reachNow = 0.42, spots = S.aliens, mv = null, kids = [], fam = null;
+  // a point to look at (in the world) as the head's turn and nod, for a figure
+  const lookTo = (f, p, st) => { _v.copy(p); f.g.updateWorldMatrix(true, false); f.g.worldToLocal(_v); st.lookYaw = Math.max(-1.4, Math.min(1.4, Math.atan2(_v.x, _v.z))); st.lookPitch = Math.max(-0.6, Math.min(0.8, Math.atan2(f.spec.h * 0.9 - _v.y, Math.max(0.2, Math.hypot(_v.x, _v.z))))); };
   const boxes = S.aliens.map(a => ({ x0: a.x - 0.4, x1: a.x + 0.4, z0: a.z - 0.4, z1: a.z + 0.4, y0: -0.1, y1: 1.6, guest: true }));
   return {
-    group, pair, mice, held, boxes, get moon() { return mv || null; },
+    group, pair, mice, held, boxes, get moon() { return mv || null; }, get kids() { return kids; },
+    /** the coming home, while the voyage should hold its camera on it (the greeting at the ramp's foot): { hold, shot, skip } */
+    get greeting() { return fam && !fam.walking ? fam : null; },
+    get family() { return fam; },
     tick(dt, cam, moon = null) {
       t += dt;
       const calm = !!reduce();
       // landed: the two out to their places in the dome, looking at the pictures; the mice aboard gone to join the Moon's
       if (moon && moon.layout && moon.layout.visitors && !landed) {
         landed = true; mice.group.visible = false;
-        moon.layout.visitors.forEach((sp, i) => { const f = pair[i]; if (!f) return; moon.parent.add(f.g); f.g.position.set(sp.x, moon.ground(sp.x, sp.z), sp.z); f.g.rotation.set(0, sp.face, 0); });
         spots = moon.layout.visitors;
+        for (const f of pair) moon.parent.add(f.g);
+        try { kids = buildKids(moon.parent); } catch (e) { console.error('guests: the children', e); kids = []; }
+        const V = moon.voyage;
+        if (moon.arrive && V && V.P && V.P.ramp && kids.length === 2) { try { fam = arrival({ pair, kids, P: V.P, ground: moon.ground, spots, voyage: V, reduce }); } catch (e) { console.error('guests: the coming home', e); fam = null; } }
+        if (!fam) {
+          moon.layout.visitors.forEach((sp, i) => { const f = pair[i]; if (!f) return; f.g.position.set(sp.x, moon.ground(sp.x, sp.z), sp.z); f.g.rotation.set(0, sp.face, 0); });
+          if (kids.length === 2) besideParents(pair, kids, moon.ground);
+        }
         moon.parent.add(held);
       }
+      // the coming home: down the ramp, the children, in together; then the visit
+      if (fam) { fam.tick(dt, moon ? moon.rampT : Infinity); if (fam.done) fam = null; }
       // on the Moon, given the voyage: round the pictures, to you, painting (src/moonvisit.js)
-      if (landed && !mv && moon && moon.voyage && moon.voyage.moonW) { try { mv = moonVisit({ pair, held, parent: moon.parent, voyage: moon.voyage, reduce }); } catch (e) { console.error('guests: on the Moon', e); mv = false; } }
+      if (landed && !fam && !mv && moon && moon.voyage && moon.voyage.moonW && moon.voyage.phase !== 'ramp') { try { mv = moonVisit({ pair, held, parent: moon.parent, voyage: moon.voyage, reduce, kids }); } catch (e) { console.error('guests: on the Moon', e); mv = false; } }
       if (!landed) {
         const p = toy && toy();
         let q = far;
@@ -315,13 +332,21 @@ export function cabinGuests(parent, { synth = null, reduce = () => false, toy = 
         }
         if (p && Math.hypot(p.x - f.g.position.x, p.z - f.g.position.z) < 2.6 && !(young && want && want.busy)) { ly = angD(Math.atan2(p.x - f.g.position.x, p.z - f.g.position.z), f.g.rotation.y); lp = 0.45; }
         st.lookYaw = Math.max(-1.5, Math.min(1.5, ly)); st.lookPitch = Math.max(-0.6, Math.min(0.8, lp));
-        if (mv) mv.drive(i, f, st, dt);
+        if (fam) { const fs = fam.st[i]; st.roam = 0; st.idle = !!fs.idle; for (const k in fs) if (k !== 'look') st[k] = fs[k]; if (fs.look) lookTo(f, fs.look, st); }
+        else if (mv) mv.drive(i, f, st, dt);
+        f.live(calm ? t * 0.5 : t, st, dt);
+      });
+      // the children: with their parents (the coming home; then at their sides round the pictures, src/moonvisit.js kid)
+      kids.forEach((f, j) => {
+        const st = { wake: 1, think: 0.2 + 0.1 * Math.sin(t * 0.6 + j), calm, idle: true, roam: 0, lookYaw: Math.sin(t * 0.3 + j * 2) * 0.4, lookPitch: 0.1 };
+        if (fam) { const fs = fam.st[2 + j]; st.idle = fs.idle !== false; for (const k in fs) if (k !== 'look') st[k] = fs[k]; if (fs.look) lookTo(f, fs.look, st); }
+        else if (mv && mv.kid) mv.kid(j, f, st, dt);
         f.live(calm ? t * 0.5 : t, st, dt);
       });
       if (mv) mv.after(dt);
       const y = pair.find(f => f.id === 'young');
       if (y) want = held.tick(dt, y, { calm, solo: !!(mv && mv.quiet(y)) });
     },
-    dispose() { if (mv) mv.dispose(); group.parent && group.parent.remove(group); for (const f of pair) { f.g.parent && f.g.parent.remove(f.g); f.dispose(); } held.parent && held.parent.remove(held); held.dispose(); mice.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); },
+    dispose() { if (mv) mv.dispose(); group.parent && group.parent.remove(group); for (const f of [...pair, ...kids]) { f.g.parent && f.g.parent.remove(f.g); f.dispose(); } held.parent && held.parent.remove(held); held.dispose(); mice.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); },
   };
 }

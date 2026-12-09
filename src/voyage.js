@@ -373,7 +373,7 @@ class Voyage {
     else if (a === 'home') { if (!this.opened) return; this._menu(null); this._home(false); }      // (not before the Moon museum has opened: see _menu)
     else if (a === 'new') { this._menu(null); this._home(true); }
     else if (a === 'skip') { if (this.phase === 'credits') this._summary(); }
-    else if (a === 'skipintro') { if (this.phase === 'intro') this._introEnd(); }
+    else if (a === 'skipintro') { if (this.phase === 'intro') this._introEnd(); else if (this.phase === 'ramp') this._famSkip(); }
     else if (a === 'explore') { this.$('.vsum').hidden = true; this.open = null; this._setPhase('explore'); this._stage('The Moon · Lunar Base'); this.$('[data-v="home"]').hidden = false; this._cap('The Moon is yours.', 4); }      // (FLY HOME is on the screen: docs/ON-SCREEN-WORDS.md W727)
   }
   _menu(name) {
@@ -389,6 +389,7 @@ class Voyage {
     if (!this.on() || e.repeat) return;
     if (e.code === 'KeyT' && this.phase === 'space' && !this.open) { e.preventDefault(); this._wheel(!this.helm); }      // (manual control, or the auto pilot back)
     if (this.phase === 'intro' && !this.open && (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE')) { e.preventDefault(); this._introEnd(); }      // (the arrival skipped)
+    if (this.phase === 'ramp' && !this.open && this.guests && this.guests.greeting && (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE')) { e.preventDefault(); this._famSkip(); }      // (the family's greeting skipped)
   }
   on() { return this.G.voyage === this; }
   _stage(text) { const s = this.$('.vstage'); if (s.textContent !== text) s.textContent = text; }
@@ -401,6 +402,10 @@ class Voyage {
   // to black (or white) and back: k 1 covered, 0 clear, over `s` seconds
   _fade(k, white = false, s = 0.7) { const f = this.$('.vfade'); f.classList.toggle('white', white); f.style.transition = `opacity ${s}s ease`; f.style.opacity = k; }
   _setPhase(p) { this.phase = p; this.ph = 0; }
+  // the ramp down (the ramp phase's clock), and the family's greeting at its foot cut short (SKIP, Space, Enter, E) or over
+  _rampDownAt() { return (this.G.set.reduce ? 2 : 2.8) + 3.2; }
+  _famSkip() { const f = this.guests && this.guests.greeting; if (this.phase !== 'ramp' || !f) return; f.skip(); this.ph = Math.max(this.ph, this._rampDownAt() + f.hold); }
+  _famEnd() { if (!this.$('.vintro').hidden && this.phase === 'ramp') { this.$('.vintro').hidden = true; document.body.classList.remove('vcine'); } }
 
   // ---------------------------------------------------------------- space --
   _space(resumed, intro = false) {
@@ -871,7 +876,7 @@ class Voyage {
     const reset = G.input.took('reset');
     const k = this.k, C = this.craft;
     C.animate(this.t, this.lit != null ? this.lit : -1, 1);
-    if (this.guests) this.guests.tick(dt, this.cam, this.where === 'moon' && this.moonW && this.phase !== 'landing' && this.phase !== 'ramp' ? { layout: this.moonW.layout, ground: (x, z) => groundAt(this.P, x, z, 5, 0.3), parent: this.near, voyage: this } : null);      // (voyage: helper F's hook, 2026-12-08: the visitors on the Moon wake the pictures, talk and paint, src/moonvisit.js)
+    if (this.guests) this.guests.tick(dt, this.cam, this.where === 'moon' && this.moonW && this.phase !== 'landing' ? { layout: this.moonW.layout, ground: (x, z) => groundAt(this.P, x, z, 5, 0.3), parent: this.near, voyage: this, arrive: this.phase === 'ramp', rampT: this.phase === 'ramp' ? this.ph - this._rampDownAt() : Infinity } : null);      // (arrive, rampT: the coming home down the ramp, src/moonfamily.js)      // (voyage: helper F's hook, 2026-12-08: the visitors on the Moon wake the pictures, talk and paint, src/moonvisit.js)
     if (this.where === 'space') this._frameSpace(dt, inp);
     else this._frameMoon(dt, inp, reset);
     if (this.where === 'moon' && this.earth.userData.earth) this.earth.userData.earth.rotation.y += dt * 0.012;      // (the Earth over the Moon, turning slowly)
@@ -1092,11 +1097,13 @@ class Voyage {
     } else if (ph === 'ramp') {
       // Earthrise: down, the dust settling, the camera low on the ground holds on the Earth over the horizon a moment; then
       // round to the ramp coming down.
-      const ER = this.G.set.reduce ? 2 : 2.8;
+      const ER = this.G.set.reduce ? 2 : 2.8, DOWN = this._rampDownAt(), fam = this.guests && this.guests.greeting;
       if (this.ph < ER) { if (!this._er) { this._er = 1; this._shot = false; } const at = new V3(SAUCER.x + 6, 1.15, SAUCER.z - 16); this._camShot(at, at.clone().addScaledVector(MOON_EARTH, 100).add(new V3(0, -8, 0)), dt, 0.6); }
+      else if (fam && this.ph > DOWN - 1.2) { const at = this._famAt || (this._famAt = new V3()), lk = this._famLook || (this._famLook = new V3()); fam.shot(this.ph - DOWN, at, lk); this._camShot(at, lk, dt, 1.1); if (this.$('.vintro').hidden) { this.$('.vintro').hidden = false; document.body.classList.add('vcine'); } }
       else { if (this._er === 1) { this._er = 2; this._shot = false; } this._camShot(new V3(SAUCER.x + 14, 3.4, SAUCER.z - 12), new V3(SAUCER.x, 2, SAUCER.z - 6), dt, 1.2); }
       C.setRamp(ease((this.ph - ER) / 3.2));
-      if (this.ph > ER + 3.4) { this.P.rampOn(true); this._outOnTheMoon(false); }
+      // (the two going down it, and their children come to meet them: held on while they greet, src/moonfamily.js; SKIP)
+      if (this.ph > DOWN + (fam ? fam.hold : 0.2)) { this._famEnd(); this.P.rampOn(true); this._outOnTheMoon(false); }
     } else {
       // driving (or flying) on the Moon
       const cine = ph === 'ending' || ph === 'credits' || ph === 'summary';
