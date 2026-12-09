@@ -549,7 +549,8 @@ function BASE(brief, sec, door) {
   const tunnel = room('B-tunnel', 'Tunnel', r2(brief.x1 + 0.4), 299.6, r2(zm - 2.2), r2(zm + 2.2), { ...way, h: 4.6 });
   const check = room('B-check', 'Security checkpoint', 300, 318, 62, 88);
   const conc = room('B-conc', 'Concourse', 318.4, 438, 71.6, 78.6, way);
-  const north = [['B-labA', 'Laboratory', 322, 346], ['B-labB', 'Crystal laboratory', 346.4, 372], ['B-crew', 'Crew quarters', 372.4, 396], ['B-mess', 'Mess hall', 396.4, 416], ['B-power', 'Generator hall', 416.4, 438, { h: 6 }]]
+  // (no crew quarters between the crystal laboratory and the mess hall: the owner, 2026-12-09, "crew quarters can be blocked off")
+  const north = [['B-labA', 'Laboratory', 322, 346], ['B-labB', 'Crystal laboratory', 346.4, 372], ['B-mess', 'Mess hall', 396.4, 416], ['B-power', 'Generator hall', 416.4, 438, { h: 6 }]]
     .map(([id, name, x0, x1, o]) => room(id, name, x0, x1, 48, 71.2, o));
   // (no records room between the bay and the stores: the owner, 2026-12-09, "remove the records room, or seal it". Its TOP
   // SECRET shutter, the scanner, is in the stores now: src/finalefit.js.)
