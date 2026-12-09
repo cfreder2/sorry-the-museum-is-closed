@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // The building's systems (src/systems.js) and the art rule: nothing is ever drawn over a work.
 //
-//   node tools/systems_check.mjs [--port 8857]
+//   node tools/systems_check.mjs [--port 8857] [--zfight]
+//
+// --zfight: then the texture-pop check too (tools/dev/zfight.mjs: faces of two looks drawn in one plane), which fails only on a
+// fight not in its baseline (tools/dev/zfight-baseline.json). On its own: node tools/dev/zfight.mjs --port 8857
 //
 // Serve the game first (any static server on --port, from the repo root, with data/img/ for the pictures). It boots
 // the game headless, opens every sprinkler valve the system allows, runs the fire suppression test in two wings, and
@@ -17,6 +20,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf('--' + n); return i < 0 ? null : args[i + 1]; };
 const port = opt('port') || 8857;
@@ -92,5 +96,9 @@ try {
   await browser.close();
   await wait(500);
   try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch { /* left behind */ }
+}
+if (args.includes('--zfight')) {
+  const z = spawnSync(process.execPath, [path.join(path.dirname(new URL(import.meta.url).pathname), 'dev', 'zfight.mjs'), '--port', String(port)], { stdio: 'inherit' });
+  if (z.status !== 0) failed = true;
 }
 process.exit(failed ? 1 : 0);

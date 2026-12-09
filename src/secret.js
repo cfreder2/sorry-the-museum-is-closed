@@ -215,7 +215,8 @@ export class Secret {
     front.quad(at(lo, y0, PROUD), at(hi, y0, PROUD), at(hi, y0 + H, PROUD), at(lo, y0 + H, PROUD), N, [[lo / 3, 0], [hi / 3, 0], [hi / 3, H / r.h], [lo / 3, H / r.h]]);
     back.quad(at(lo, y0, -T), at(hi, y0, -T), at(hi, y0 + H, -T), at(lo, y0 + H, -T), B, [[lo / 3, 0], [hi / 3, 0], [hi / 3, H / sec.h], [lo / 3, H / sec.h]]);
     const wb = (geo, u0, u1, ya, yb, da, db) => geo.wallBox({ x: w.horiz ? 0 : w.fixed, y: 0, z: w.horiz ? w.fixed : 0 }, w.nx, w.nz, u0, u1, ya, yb, da, db);
-    wb(edge, lo, lo + 0.012, y0, y0 + H, -T, PROUD); wb(edge, hi - 0.012, hi, y0, y0 + H, -T, PROUD); wb(edge, lo, hi, y0 + H - 0.012, y0 + H, -T, PROUD);
+    // (the edges stop 3 mm inside its two faces: out to them, their ends lay in the faces' planes and fought them)
+    wb(edge, lo, lo + 0.012, y0, y0 + H, -T + 0.003, PROUD - 0.003); wb(edge, hi - 0.012, hi, y0, y0 + H, -T + 0.003, PROUD - 0.003); wb(edge, lo, hi, y0 + H - 0.012, y0 + H, -T + 0.003, PROUD - 0.003);
     if (r.kind !== 'corridor' && r.floor !== 'LL') wb(trim, lo, hi, y0, y0 + 0.24, PROUD, PROUD + 0.046);      // (deeper than the room's own, which it hides while shut)
     g.add(front.mesh(st.wallMat), back.mesh(st.wallMat),      // (both faces the room's plaster: turned, it is a piece of the gallery's wall standing out into it)
       edge.mesh(new THREE.MeshStandardMaterial({ color: 0x34383d, roughness: 0.9, emissive: 0x1a1d21, emissiveIntensity: 0.5 })));

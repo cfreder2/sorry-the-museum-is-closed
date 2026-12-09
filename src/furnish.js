@@ -964,7 +964,9 @@ function lampArm(g, u, d, y0, reach = 0.5, dir = 1) {                   // a lam
 }
 function picture(g, axis, c0, c1, y0, y1, at, t, r, plain) {             // a framed canvas: axis 'd' hangs it facing +d (t > 0) at d = at
   const fr = plain ? C.pine : pick(r, [C.gilt, C.gilt, C.woodD, C.black]), f = plain ? 0.02 : 0.06, e = t > 0 ? 0.006 : -0.006;
-  const B = (a0, a1, b0, b1, k, col) => (axis === 'd' ? g.b(a0, a1, b0, b1, Math.min(at, at + t + k * e), Math.max(at, at + t + k * e), col, 'matte', true) : g.b(Math.min(at, at + t + k * e), Math.max(at, at + t + k * e), b0, b1, a0, a1, col, 'matte', true));
+  // (only the frame's back lies on the plane it hangs from: the canvas and what is painted on it start half a step in, so that
+  // their backs are inside the frame. All on that plane, the backs of four colours fought, seen from behind an easel or a rack.)
+  const B = (a0, a1, b0, b1, k, col) => { const p = k ? at + e / 2 : at, q = at + t + k * e; return axis === 'd' ? g.b(a0, a1, b0, b1, Math.min(p, q), Math.max(p, q), col, 'matte', true) : g.b(Math.min(p, q), Math.max(p, q), b0, b1, a0, a1, col, 'matte', true); };
   B(c0, c1, y0, y1, 0, fr);
   const base = pick(r, PAINT), w = c1 - c0 - 2 * f, h = y1 - y0 - 2 * f;
   B(c0 + f, c1 - f, y0 + f, y1 - f, 1, base);
@@ -1883,8 +1885,9 @@ def('beanbag', 0.9, 0.9, (g, w, r) => { const c = pick(r, MERCH); g.c(0, 0.16, 0
 // with the pan in view. `wide`: the accessible one, with a grab rail.
 def('stall', 0.95, 1.5, (g, w, r, o = {}) => {
   const e = w / 2, c = C.greyL, x = r(), door = o.door || (x < 0.58 ? 'shut' : x < 0.8 ? 'ajar' : 'open'), dc = o.wide ? C.blue : r() < 0.25 ? C.steelD : C.blueL, dw = w - 0.2;
-  g.bs(-e, -e + 0.03, 0.15, 2.0, 0, 1.5, c); g.bs(e - 0.03, e, 0.15, 2.0, 0, 1.5, c);
-  for (const u of [-e, e - 0.1]) g.bs(u, u + 0.1, 0, 2.05, 1.46, 1.5, c);
+  // (the partitions stop at the front posts, and the posts under the header: run on into them, their faces lay in one plane and fought)
+  g.bs(-e, -e + 0.03, 0.15, 2.0, 0, 1.46, c); g.bs(e - 0.03, e, 0.15, 2.0, 0, 1.46, c);
+  for (const u of [-e, e - 0.1]) g.bs(u, u + 0.1, 0, 2.0, 1.46, 1.5, c);
   g.b(-e, e, 2.0, 2.05, 1.46, 1.5, C.steelL, 'metal', true);
   if (door === 'shut') { g.bs(-e + 0.1, e - 0.1, 0.15, 1.95, 1.465, 1.495, dc); g.b(e - 0.2, e - 0.16, 1.0, 1.06, 1.495, 1.52, C.steelL, 'metal', true); }
   else if (door === 'ajar') g.bs(-e + 0.1, -e + 0.1 + dw * 0.62, 0.15, 1.95, 1.3, 1.33, dc);
@@ -1958,6 +1961,9 @@ function dice(seed) {
 }
 const LIT = (on, col) => (on ? [col, 'glow'] : [0x8a8e92, 'matte']);
 const AISLE = 0.7, DOOR_DEEP = 1.6, CELL = 32;
+// ?zfight (tools/dev/zfight.mjs): each batch says which room, recipe and item drew each run of its vertices, so that a face drawn
+// over another can be put down to what made it. Kept by the batch's positions array (globalThis.__zfFitTags). Off, nothing is kept.
+const TAGS = typeof location !== 'undefined' && /[?&]zfight\b/.test(location.search) ? (globalThis.__zfFitTags = new WeakMap()) : null;
 const lin = new Map();
 function colour(hex) {
   let c = lin.get(hex);
@@ -1968,6 +1974,7 @@ function colour(hex) {
 // One batch of triangles: what becomes one mesh.
 class Batch {
   constructor(mat, floor) { this.mat = mat; this.floor = floor; this.p = []; this.n = []; this.c = []; this.i = []; this.x0 = this.y0 = this.z0 = Infinity; this.x1 = this.y1 = this.z1 = -Infinity; this.boxes = 0; }
+  tag(t) { if (this.t !== t) { (this.tags || (this.tags = [])).push(this.p.length / 3, t); this.t = t; } }      // (?zfight only)
   grow(x0, x1, y0, y1, z0, z1) { if (x0 < this.x0) this.x0 = x0; if (x1 > this.x1) this.x1 = x1; if (y0 < this.y0) this.y0 = y0; if (y1 > this.y1) this.y1 = y1; if (z0 < this.z0) this.z0 = z0; if (z1 > this.z1) this.z1 = z1; }
   quad(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz, col) {
     const k = this.p.length / 3;
@@ -2173,7 +2180,7 @@ class Room {
     for (const c of this.taken) if (q.x0 < c.x1 + gap && q.x1 > c.x0 - gap && q.z0 < c.z1 + gap && q.z1 > c.z0 - gap) return false;
     return true;
   }
-  batch(mat) { const k = mat + '|' + this.key; return this.out.batches[k] || (this.out.batches[k] = new Batch(mat, this.room.floor)); }
+  batch(mat) { const k = mat + '|' + this.key, b = this.out.batches[k] || (this.out.batches[k] = new Batch(mat, this.room.floor)); if (TAGS) b.tag(this.room.id + ' ' + this.recipe + ':' + (this.item || 'room')); return b; }
   solid(x0, x1, y0, y1, z0, z1) { if (x1 - x0 > 0.005 && z1 - z0 > 0.005 && y1 > y0) this.out.solids.push({ x0, x1, z0, z1, y0: this.y + y0, y1: this.y + y1, fit: true }); }
 
   // Set an item down with its back at (a, b), facing `face`. False if there is no room for it there.
@@ -2205,7 +2212,7 @@ class Room {
   _draw(name, it, ox, oz, fx, fz, d, w, o) {
     const dom = this.dominoes, kt = dom ? null : knockOf(name, o, this.room, this.recipe), knock = dom ? (MOVABLE[name] ? null : undefined) : kt && kt.kind;
     const tidy = !dom && !knock && this.phys && !!(MOVABLE[name] || ROLLS[name]) && !STUDIOS.has(this.recipe);      // (on wheels, or a crate, in any room src/knockables.js physRoom allows: put back every session, as the rest is)
-    if (knock === undefined || (!dom && !knock && !tidy)) return it.draw(new Pen(this, ox, oz, fx, fz, d), w, this.rnd, o);
+    if (knock === undefined || (!dom && !knock && !tidy)) { const was = this.item; this.item = name; try { return it.draw(new Pen(this, ox, oz, fx, fz, d), w, this.rnd, o); } finally { this.item = was; } }
     const R = this, parts = [], cap = Object.create(R), world = new Pen(R, ox, oz, fx, fz, d);
     let cur = null;
     const part = nm => { cur = parts.find(q => q.name === nm) || null; if (!cur) { cur = { name: nm, b: {}, s: [] }; parts.push(cur); } };      // (back to one already begun, by its name)
@@ -2522,7 +2529,7 @@ export function furnish(plan) {
     if (recipe === 'xBrief') { const at = extra(R, 'arcade'); if (at) plan.bonusArcade = at; }           // one more monitor, where nobody was meant to find it
     // A whiteboard with something written on it goes up before the furniture, in the middle of whichever wall has room, so that it is not behind a bookcase.
     if (!room.secret) for (const id of boards[room.id] || []) writtenBoard(R, id);
-    finish(R, recipe);
+    R.item = 'finish'; finish(R, recipe); R.item = undefined;      // (R.item: only for ?zfight's tags)
     RECIPES[recipe](R);
     // A room somebody has left a whiteboard written on gets a board to carry it, if the recipe has not hung one (or enough) already.
     for (const id of boards[room.id] || []) {
@@ -2555,11 +2562,13 @@ export function furnish(plan) {
   plan.homes = out.homes || [];                           // where what can be knocked about stands to begin with: not in the way of anything (plan.obstacles), but nothing is set down there either (src/placing.js)
   plan.marks = out.marks;                                 // spots the fit-out leaves for others to dress: whiteboards (src/whiteboards.js), and what is under the building (src/secret.js)
   plan.arcades = arcades.sort((p, q) => p.slot - q.slot); plan.heistConsoles = consoles; plan.secDesks = desks;      // where src/arcade.js, src/heist.js and src/secdesk.js will find their things
-  const batches = Object.values(out.batches).filter(b => b.i.length).map(b => ({
-    mat: b.mat, floor: b.floor, boxes: b.boxes,
-    position: new Float32Array(b.p), normal: new Int8Array(b.n), color: new Uint8Array(b.c), index: b.p.length / 3 > 65535 ? new Uint32Array(b.i) : new Uint16Array(b.i),
-    bounds: { x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, z0: b.z0, z1: b.z1 },
-  }));
+  const batches = Object.values(out.batches).filter(b => b.i.length).map(b => {
+    const q = { mat: b.mat, floor: b.floor, boxes: b.boxes,
+      position: new Float32Array(b.p), normal: new Int8Array(b.n), color: new Uint8Array(b.c), index: b.p.length / 3 > 65535 ? new Uint32Array(b.i) : new Uint16Array(b.i),
+      bounds: { x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, z0: b.z0, z1: b.z1 } };
+    if (TAGS) TAGS.set(q.position, b.tags || []);
+    return q;
+  });
   return { batches, rooms, items, solids: out.solids.length };
 }
 

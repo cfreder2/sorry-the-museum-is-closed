@@ -4,6 +4,7 @@
 // they flicker as the camera moves: a pattern laid flush on a wall, two buildings' walls in one plane, a stripe flush
 // with a train's side. (Two faces back to back, facing opposite ways, are a thin wall and are fine, unless one of
 // them is drawn double-sided.) The usual fix is to stand one off the other by a centimetre or two, or not draw one.
+// (The fuller check, over the whole map, the fit-out's batches and the dev jumps, with a baseline: tools/dev/zfight.mjs.)
 //
 //   PUPPETEER=/path/to/puppeteer node tools/check_zfight.mjs [x,z ...] [--gap=0.005] [--area=0.05] [--all] [--offset]
 //

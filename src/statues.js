@@ -354,7 +354,7 @@ export function buildStatues(museum, plan) {
       const fz = (x0, y0, y1, z0, z1, nx) => a.quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [nx, 0, 0], [[z0 / U, y0 / U], [z1 / U, y0 / U], [z1 / U, y1 / U], [z0 / U, y1 / U]]);
       for (const [x0, nx] of [[-X, -1], [X, 1]]) { fz(x0, 0, s.h, -s.half, -R, nx); fz(x0, 0, s.h, R, s.half, nx); fz(x0, sp + R, s.h, -R, R, nx); }
       for (const [z0, nz] of [[-s.half, -1], [s.half, 1]]) a.quad([-X, 0, z0], [X, 0, z0], [X, s.h, z0], [-X, s.h, z0], [0, 0, nz], [[0, 0], [2 * X / U, 0], [2 * X / U, s.h / U], [0, s.h / U]]);
-      a.quad([-X, s.h, -s.half], [X, s.h, -s.half], [X, s.h, s.half], [-X, s.h, s.half], [0, 1, 0]);
+      // (no top of its own: the cornice's top, wider all round, is in the same plane, and the two fought)
       for (const z0 of [-R, R]) a.quad([-X, 0, z0], [X, 0, z0], [X, sp, z0], [-X, sp, z0], [0, 0, z0 < 0 ? 1 : -1], [[0, 0], [2 * X / U, 0], [2 * X / U, sp / U], [0, sp / U]]);
       for (let i = 0; i < n; i++) {
         const a0 = Math.PI * i / n, a1 = Math.PI * (i + 1) / n, c0 = Math.cos(a0), c1 = Math.cos(a1), s0 = Math.sin(a0), s1 = Math.sin(a1);

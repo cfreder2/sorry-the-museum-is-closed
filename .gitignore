@@ -13,3 +13,4 @@ dist/
 
 # the room map’s data: made by tools/dev/roommap/dump.mjs, not kept
 tools/dev/roommap/map-data.json
+data/zfight.json

@@ -300,12 +300,12 @@ export function installSecretFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
   def('xSecret', 2.0, 1.0, (g, w, r, o = {}) => {
     const kind = o.kind || 'cell', D = 0.95, Y0 = 0.12, Y1 = 2.05, B = 0.05, cold = 0xd8f4ff;
     // the alcove: its back, the posts (striped up their fronts), the header, the kick plate
-    g.b(-1, 1, 0, 2.4, 0, B, X.steelD, 'metal');
+    g.b(-0.9, 0.9, 0, 2.4, 0, B, X.steelD, 'metal');      // (the back and the header stand between the posts: run on over them, their faces lay on the posts' and fought)
     for (const [a, b] of [[-1, -0.9], [0.9, 1]]) {
       g.b(a, b, 0, 2.4, 0, D, X.steel, 'metal');
       for (let y = 0, i = 0; y < 2.38; y += 0.16, i++) g.b(a, b, y, Math.min(2.4, y + 0.16), D, D + 0.004, i % 2 ? X.black : X.haz);
     }
-    g.b(-1, 1, Y1, 2.4, 0, D, X.steelD, 'metal', true); hazard(g, -0.9, 0.9, 2.14, 2.22, D);
+    g.b(-0.9, 0.9, Y1, 2.4, 0, D, X.steelD, 'metal', true); hazard(g, -0.9, 0.9, 2.14, 2.22, D);
     g.b(-0.9, 0.9, 0, Y0, B, D, X.steelD, 'metal'); hazard(g, -0.9, 0.9, 0.02, 0.1, D);
     g.b(-0.84, 0.84, Y1 - 0.03, Y1, 0.3, 0.4, cold, 'glow');                                   // cold light, under the header
     g.s(-1, 1, 0, 2.4, 0, D + 0.03);
