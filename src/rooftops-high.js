@@ -331,7 +331,7 @@ feature({
     const p = k.pos, v = k.v, K = this.kite.position, t = performance.now() / 1000;
     if (!this.held) {
       this.kite.rotation.z = 0.5 + Math.sin(t * 1.7) * 0.12;
-      if (near2(p, this.home.x, this.home.z) < 14 * 14 && Math.abs(p.y - this.home.y) < 8) k.once('roofkite', 'A kite, caught in the sunshade.', 4);
+      // (no line on coming near it: the kite is seen. The owner, 2026-12-09: "remove 'a kite, caught in the shade'")
       if (v.kind === 'drone' && p.distanceToSquared(K) < 1.0) { this.held = true; k.synth.chime([523, 784], { gap: 0.1 }); k.say('Got it.', 2); }
     } else {
       // On its string: downwind of the toy and above it, tugging and swaying.

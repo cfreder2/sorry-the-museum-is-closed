@@ -580,13 +580,16 @@ export function buildBridgeway(museum, plan) {
       add(steelG.mesh(steel), glowG.mesh(new THREE.MeshBasicMaterial({ color: new THREE.Color(1.15, 0.98, 0.7) })));
       // A sign where the walk turns south round the tower: the lift (and the terrace it goes up to) straight on.
       {
-        const st = tex(512, 128, (c, W, H) => { c.fillStyle = '#20262e'; c.fillRect(0, 0, W, H); c.strokeStyle = '#c9ced6'; c.lineWidth = 4; c.strokeRect(6, 6, W - 12, H - 12); c.fillStyle = '#f3efe2'; c.font = '600 56px system-ui, sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'center'; c.fillText('\u2191  LIFT \u00b7 TERRACE', W / 2, H / 2 + 2); });
-        st.wrapS = st.wrapT = THREE.ClampToEdgeWrapping;
+        const face = text => { const t = tex(512, 128, (c, W, H) => { c.fillStyle = '#20262e'; c.fillRect(0, 0, W, H); c.strokeStyle = '#c9ced6'; c.lineWidth = 4; c.strokeRect(6, 6, W - 12, H - 12); c.fillStyle = '#f3efe2'; c.font = '600 56px system-ui, sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'center'; c.fillText(text, W / 2, H / 2 + 2); }); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; };
+        // (a face each way, each read the right way round: one plane drawn on both sides showed its back mirrored, the owner,
+        // 2026-12-09, "sign in backwards". The arrow is on the face of the way up only: from the other side it would point away.)
+        const st = face('\u2191  LIFT \u00b7 TERRACE'), sb = face('LIFT \u00b7 TERRACE');
         const sx = lx1 - 0.55, sz = top - 0.45, sy = L3 + 0.62, sg = new Geo(), t = 0.012;
         for (const dx of [-0.4, 0.4]) { sg.box(sx + dx - t, sx + dx + t, hAt(sz), sy + 0.25, sz - t, sz + t); O.push({ x0: sx + dx - t, x1: sx + dx + t, z0: sz - t, z1: sz + t, y0: hAt(sz), y1: sy + 0.25 }); }
         add(sg.mesh(steel));
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.22), new THREE.MeshStandardMaterial({ map: st, roughness: 0.6, emissiveMap: st, emissive: 0xffffff, emissiveIntensity: 0.45, side: THREE.DoubleSide }));
-        m.rotation.y = Math.PI; m.position.set(sx, sy + 0.12, sz - t - 0.003); add(m);
+        const sm = map => new THREE.MeshStandardMaterial({ map, roughness: 0.6, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.45 });
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.22), sm(st)); m.rotation.y = Math.PI; m.position.set(sx, sy + 0.12, sz - t - 0.003); add(m);
+        const mb = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.22), sm(sb)); mb.position.set(sx, sy + 0.12, sz + t + 0.003); add(mb);
         O.push({ x0: sx - 0.44, x1: sx + 0.44, z0: sz - 0.02, z1: sz + 0.01, y0: sy, y1: sy + 0.25 });
       }
     }
