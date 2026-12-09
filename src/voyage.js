@@ -351,7 +351,7 @@ class Voyage {
       <div class="vcap" role="status" aria-live="polite"></div><div class="vcall" aria-live="assertive"></div><div class="vhint"></div>
       <section class="vpanel vlook" hidden role="dialog" aria-modal="true" aria-label="A picture" data-v="close"><div class="vbox vart"><img alt=""><h2></h2><p></p><button data-v="close" data-first>BACK<kbd>E</kbd></button></div></section>
       <section class="vpanel vpause" hidden role="dialog" aria-modal="true" aria-label="Paused"><div class="vbox"><div class="over">Paused</div><h2>The voyage</h2><div class="col">
-        <button data-v="resume" data-first><b>Carry on</b></button><button data-v="home"><b>Fly home</b><span>Back to Butler Field. The night carries on.</span></button><button data-v="new"><b>New game</b><span>Start the night over.</span></button></div></div></section>
+        <button data-v="resume" data-first><b>Resume</b></button><button data-v="home"><b>Fly home</b><span>Back to Butler Field. The night carries on.</span></button><button data-v="new"><b>New game</b><span>Start the night over.</span></button></div></div></section>
       <div class="vcredits" hidden><div class="vtitle">The Museum is Open</div><div class="roll"></div><button class="vskip" data-v="skip">SKIP</button></div>
       <button class="vskip vintro" data-v="skipintro" hidden>SKIP<kbd>Space</kbd></button>
       <section class="vpanel vsum" hidden role="dialog" aria-modal="true" aria-label="Your night"><div class="vbox"></div></section>
