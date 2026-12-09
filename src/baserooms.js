@@ -7,7 +7,8 @@
 //
 //   Laboratory          the reaction rig: knock the bench, the blue flask slides into the green vat, and it foams up and
 //                       over: every robot near is knocked out, foam over the floor
-//   Crystal laboratory  the resonance plate: drive onto it, the crystal rings, a ring of light runs out over the floor and
+//   Crystal laboratory  the tuning fork: drive onto its plate and it is struck; its ring sets the crystals ringing, one
+//                       after another, softer each time, a cascade of notes; and
 //                       every robot in the room is stunned
 //   Crew quarters       the alarm clock on the footlocker: bump it and it rings, and every robot about goes to see
 //   Mess hall           the drinks machine: bump it and it spills a fan of cans across the floor; a robot that runs over
@@ -141,29 +142,89 @@ export function buildRooms(run) {
     things.push(T);
   }
 
-  // ================================================================ the Crystal laboratory: the resonance plate
+  // ================================================================ the Crystal laboratory: the tuning fork
+  // Drive onto the plate (or into the fork) and the fork is struck: it sings, and a ring runs out from it over the floor.
+  // Where the ring reaches a crystal in its jar, the crystal rings too, on a note of its own (each one a little out from the
+  // next), lights up and sends out a ring of its own, a little weaker; that one sets off the crystals it reaches, and so on,
+  // softer each time, until it dies away: a cascade of notes running round the room. (The owner, 2026-12-09: "you hit the
+  // fork, and then the waves hit a crystal and they make waves and play a sound and those waves hit crystals, each time a
+  // little less, but each crystal slightly different. so it plays sort of a cascading thing that fades away". The fork was
+  // two flat bars on a block: "the fork looks like crap".) The strike still stuns every robot in the room.
+  const XCOL = { green: [0.4, 2.2, 0.8], violet: [1.4, 0.7, 2.6], amber: [2.4, 1.4, 0.3] };
   for (const m of mk('resonate')) {
-    const g = group('resonance');
-    const ringM = add(0.7, 0.45, 1.8), ring = new THREE.Mesh(new THREE.RingGeometry(0.985, 1.0, 96), ringM); ring.rotation.x = -Math.PI / 2; ring.position.set(m.x, m.y + 0.04, m.z); ring.visible = false; g.add(ring);
-    const ring2 = new THREE.Mesh(new THREE.RingGeometry(0.985, 1.0, 96), add(0.4, 1.4, 0.8)); ring2.rotation.x = -Math.PI / 2; ring2.position.copy(ring.position); ring2.visible = false; g.add(ring2);
+    const g = group('resonance'), fx = m.fx || 0, fz = m.fz == null ? 1 : m.fz;
+    // The fork: a polished steel fork on a dark sound box with a brass top, at the back of the plate, its prongs across.
+    const fork = new THREE.Group(); fork.position.set(m.x - fx * 0.82, m.y, m.z - fz * 0.82); fork.rotation.y = Math.atan2(fx, fz); g.add(fork);
+    const steel = std(0xe8edf3, 0.35, { metalness: 0.85, roughness: 0.2 }), boxM = std(0x23282f, 0.08, { metalness: 0.4, roughness: 0.55 }), brass = std(0xc9a040, 0.3, { metalness: 0.75, roughness: 0.3 });
+    const R = 0.16, TUBE = 0.048, Y0 = 0.66, LEN = 0.9;
+    const sb = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.16, 0.32), boxM); sb.position.y = 0.08; fork.add(sb);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.02, 0.26), brass); top.position.y = 0.17; fork.add(top);
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.05, 18), glow(0.01, 0.01, 0.012)); hole.position.set(0, 0.08, 0.161); fork.add(hole);      // (the sound box's mouth, to the room)
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.036, Y0 - R - 0.18, 14), steel); stem.position.y = 0.18 + (Y0 - R - 0.18) / 2; fork.add(stem);
+    const bend = new THREE.Mesh(new THREE.TorusGeometry(R, TUBE, 10, 22, Math.PI).rotateZ(Math.PI), steel); bend.position.y = Y0; fork.add(bend);
+    flatten(fork);
+    const prongs = [-1, 1].map(s => {
+      const pv = new THREE.Group(); pv.position.set(s * R, Y0, 0); fork.add(pv);
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(TUBE, TUBE, LEN, 14), steel); c.position.y = LEN / 2; pv.add(c);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(TUBE, 12, 8, 0, TAU, 0, Math.PI / 2), steel); cap.position.y = LEN; pv.add(cap);
+      return { pv, s };
+    });
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.radial(0, 1.0), color: new THREE.Color(0.7, 0.75, 1.6), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    halo.position.set(0, Y0 + LEN * 0.6, 0); halo.scale.set(0.9, 1.4, 1); fork.add(halo);
+    const forkAt = new THREE.Vector3(); fork.updateMatrixWorld(true); halo.getWorldPosition(forkAt);
+    // The crystals of the room that can ring (not the one that has been got into), each with its note and its glow.
+    const NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760];
+    const xs = marks.filter(q => q.kind === 'crystal' && q.room === m.room && !q.cracked)
+      .map(q => ({ q, d: Math.hypot(q.x - forkAt.x, q.z - forkAt.z) })).sort((a, b) => a.d - b.d)
+      .map(({ q }, i) => {
+        const c = XCOL[q.col] || XCOL.green, sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.radial(0, 1.0), color: new THREE.Color(c[0] * 0.5, c[1] * 0.5, c[2] * 0.5), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+        const h = q.cracked ? q.h * 0.45 : q.h; sp.position.set(q.x, q.y + h * 0.5, q.z); sp.scale.setScalar(q.r * 4); sp.visible = false; g.add(sp);
+        const f = NOTES[(i * 3 + 7) % NOTES.length] * (q.big ? 0.5 : 1) * (1 + (((i * 37) % 11) / 10 - 0.5) * 0.014);      // (its note: one of the scale, a few cents off true, the big one an octave down)
+        return { q, sp, f, col: c, base: q.r * 4, lit: 0, rung: -1 };
+      });
+    // The rings on the floor: a pool, each running out from where it started, fading as it goes.
+    const WAVES = [], SPEED = 4.2, RMAX = 12, ringG = new THREE.RingGeometry(0.992, 1.0, 128).rotateX(-Math.PI / 2);      // (thin: scaled up, a ring's band widens with it)
+    for (let i = 0; i < 16; i++) { const r = new THREE.Mesh(ringG, add(1, 1, 1)); r.visible = false; g.add(r); WAVES.push({ r, on: false, x: 0, z: 0, t: 0, amp: 0, id: 0 }); }
+    const wave = (x, z, amp, c, id) => { const w = WAVES.find(q => !q.on) || WAVES.reduce((a, q) => (q.t > a.t ? q : a)); w.on = true; w.x = x; w.z = z; w.t = 0; w.amp = amp; w.id = id; w.r.material.color.setRGB(c[0] * 0.45, c[1] * 0.45, c[2] * 0.45); w.r.position.set(x, m.y + 0.035, z); w.r.visible = true; };
     const col = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.9, 3.2, 24, 1, true), new THREE.MeshBasicMaterial({ map: TX.radial(0, 1.2), color: new THREE.Color(0.6, 0.4, 1.6), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     col.position.set(m.x, m.y + 1.6, m.z); g.add(col);
-    const T = { room: m.room, t: 99, cool: 0 };
+    const T = { room: m.room, t: 99, cool: 0, id: 0 };
+    const ring = (x, amp) => { k.synth.note(x.f, 2.6 * amp + 0.8, { type: 'sine', vol: 0.034 * amp, attack: 0.004 }); k.synth.note(x.f * 2.756, 0.5, { type: 'sine', vol: 0.01 * amp, attack: 0.002 }); };
     T.tick = (dt) => {
       T.t += dt; T.cool = Math.max(0, T.cool - dt);
-      if (!T.cool && playing() && near(m.x, m.y, m.z, m.r)) {
-        T.t = 0; T.cool = 7; T.used = true;
-        for (const [f, at] of [[523.25, 0], [659.25, 0.08], [783.99, 0.16], [1046.5, 0.3]]) k.synth.note(f, 2.4, { type: 'sine', vol: 0.03, at });
+      // struck
+      if (T.force || (!T.cool && playing() && (near(m.x, m.y, m.z, m.r) || near(forkAt.x, m.y, forkAt.z, 0.75)))) {
+        T.force = false; T.t = 0; T.cool = 6; T.used = true; T.id++;
+        k.synth.note(523.25, 4.2, { type: 'sine', vol: 0.05, attack: 0.003 }); k.synth.note(523.25 * 6.27, 0.22, { type: 'sine', vol: 0.016, attack: 0.001 }); k.synth.noise(0.04, { vol: 0.03, lp: 5000 });      // (the fork: a pure tone, and the clink of the strike)
+        wave(forkAt.x, forkAt.z, 1, [0.7, 0.75, 1.6], T.id);
         robots(m.x, m.y, m.z, 14, c => { c.stun = Math.max(c.stun || 0, 4.5); c.dazed = true; for (let i = 0; i < 6; i++) run._spark(c.p.x, c.p.y + 0.8, c.p.z, 1); });
       }
-      const on = T.t < 2.2; ring.visible = ring2.visible = on;
-      if (on) {
-        const e = T.t / 2.2, r = 1 + e * 13; ring.scale.setScalar(r); ring2.scale.setScalar(Math.max(1, r - 2.2));
-        ringM.opacity = 0.8 * (1 - e); ring2.material.opacity = 0.5 * Math.max(0, 1 - e * 1.3);      // (a thin band: scaled, its width grows with it)
+      // the fork's prongs, shivering as it sounds, and the light about them
+      const sing = T.t < 4 ? Math.exp(-T.t * 0.9) : 0;
+      for (const p of prongs) p.pv.rotation.z = calm() ? 0 : p.s * 0.03 * sing * Math.sin(T.t * 74);
+      halo.material.opacity = 0.5 * sing;
+      // the rings run out; a crystal a ring reaches rings, if it has not this time, and sends out its own, weaker
+      for (const w of WAVES) {
+        if (!w.on) continue;
+        w.t += dt; const r = 0.3 + w.t * SPEED;
+        if (r > RMAX) { w.on = false; w.r.visible = false; continue; }
+        w.r.scale.setScalar(r); w.r.material.opacity = 0.9 * w.amp * (1 - r / RMAX) ** 1.6;
+        for (const x of xs) if (x.rung !== w.id && Math.hypot(x.q.x - w.x, x.q.z - w.z) <= r && (x.q.x !== w.x || x.q.z !== w.z)) {
+          const amp = w.amp * 0.78; x.rung = w.id;
+          if (amp < 0.1) continue;
+          x.lit = Math.max(x.lit, amp); ring(x, amp);
+          wave(x.q.x, x.q.z, amp, x.col, w.id);
+        }
+      }
+      for (const x of xs) {
+        if (x.lit <= 0.002) { if (x.sp.visible) { x.sp.visible = false; x.lit = 0; } continue; }
+        x.lit *= Math.exp(-dt * 1.1); x.sp.visible = true; x.sp.material.opacity = Math.min(1, x.lit * 1.2);
+        x.sp.scale.setScalar(x.base * (1 + (calm() ? 0 : 0.12 * Math.sin(run.t * 30) * x.lit)));
       }
       col.material.opacity = T.t < 3 ? 0.55 * Math.max(0, 1 - T.t / 3) : 0.06 + 0.04 * Math.sin(run.t * 2);      // (a faint shimmer over the plate, always: something is there)
     };
     T.rearm = () => {}; T.done = () => false;
+    T.test = { strike: () => { T.cool = 0; T.force = true; }, xs, forkAt };
     things.push(T);
   }
 

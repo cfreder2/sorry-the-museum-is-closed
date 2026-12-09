@@ -130,11 +130,11 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     for (const u of [1.75, 2.0]) { g.c(u - 0.2, 0.7, 0.35, 0.12, 1.4, 'y', u > 1.8 ? X.green : X.cyan, 'matte', 10); g.c(u - 0.2, 1.45, 0.35, 0.05, 0.1, 'y', X.steelD, 'metal', 8); }
     g.s(1.4, 1.95, 0, 1.5, 0.2, 0.5);
   });
-  // The Crystal laboratory's resonance plate: a ring on the floor in front of the big jar, a tuning post at its back.
+  // The Crystal laboratory's resonance plate: a ring on the floor in front of the big jar, a tuning fork at its back.
   def('bResonator', 2.0, 2.0, (g) => {
     g.c(0, 0.012, 1.0, 0.92, 0.024, 'y', X.steelD, 'metal', 28); g.c(0, 0.026, 1.0, 0.95, 0.006, 'y', X.violet, 'glow', 28); g.c(0, 0.027, 1.0, 0.55, 0.004, 'y', X.violet, 'glow', 24);
     g.c(0, 0.028, 1.0, 0.5, 0.004, 'y', X.steelD, 'metal', 24);
-    g.bs(-0.06, 0.06, 0, 0.9, 0.02, 0.12, X.alloy, 'metal'); for (const u of [-0.09, 0.09]) g.b(u - 0.025, u + 0.025, 0.9, 1.5, 0.04, 0.1, X.alloy, 'metal');
+    g.s(-0.3, 0.3, 0, 1.5, 0.02, 0.32);      // (the tuning fork on its sound box: drawn, and rung, by src/baserooms.js)
     g.mark('resonate', 0, 1.0, 0, { r: 0.85 });
   });
   // Crew quarters: a footlocker in the middle of the room with a big wind-up alarm clock on it (the clock is src/baserooms.js's).
