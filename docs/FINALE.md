@@ -208,6 +208,21 @@ After the owner finished the game:
   (`after-hours.moonbase`). The cavern is lit only by colours worked into its walls, and drawn only when the camera is
   near or in it.
 
+- **The pictures in their Earth frames** (`src/moonframes.js`, 2026-12-09): each picture wears on the Moon the frame it
+  hangs in at the museum (`src/frames.js`: moulding, finish, width), grown with the picture; and every one, frame and all,
+  fits its bay between the pilasters, over the dado and under the picture rail (made a little smaller only if it must be;
+  one too tall for the line is lifted).
+- **The pictures wake as they are looked at** (`src/moonvisit.js`, 2026-12-09): a visitor stopping at a picture, or the
+  toy pulling up to one or looking at it, wakes it: its show (`src/paintlife.js`), a note of the call, a green light
+  running once round its frame on the wall. It plays on after; the last five woken play at once (two on a phone short of
+  memory), and every one woken keeps a faint breathing green round its frame. `guests.moon.awake()`, `.wake(id)` to test.
+- **The family** (`src/moonfamily.js`, 2026-12-09): the visitors' two children (as the young one paints them in "Home",
+  `src/livecanvas.js`) wait at the foot of the craft's ramp. As it comes down the two walk down it, the children race to
+  them, each parent bends to its child, the call's five notes, and the four go in together (the camera holds on the
+  greeting; SKIP). In the museum each child keeps to a parent's side, leans in to the pictures with it, and now and then
+  runs ahead to one still asleep and looks back until the parent comes. If the young one painted "Home" on Sub-level 9
+  (`after-hours.visitors`), it stands on an easel inside the door, alive as it was there.
+
 ## The hooks: the Green Cheese file (added after the finale)
 
 An audit from a new player's side found the chain sound but hard to start and easy to lose:

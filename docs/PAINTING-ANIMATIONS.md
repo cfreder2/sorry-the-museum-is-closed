@@ -272,6 +272,13 @@ the view and the foot of the work is there above it; the top of a big work may c
 third of the work. Keep fliers inside it for part of their flight. (`cam: false` keeps the old wide view of the whole
 wall.) Check it on the contact sheet: the look camera frames are the ones that matter.
 
+**Since 2026-12-09 the look stands back** (the owner: "When looking at paintings, make sure the camera frames the
+animation so the whole painting is visible too"): a look at a living work, in the museum, the Moon museum and the craft,
+stands where the whole work (its frame and a little over) and the floor its show plays on are in view at once, in what
+the label card leaves of the screen (`src/lookframe.js`, from `stage.out` and `stage.half`); it opens the lens if the
+room is too small to stand that far back. `stage.cam` now says only that the work has a show; its numbers are still
+read by the checks' stand-in camera (`lookCam` in `src/paintlife.js`).
+
 **Where things are.** `L.at(u, v, out)` is a point `u` metres along the wall from the canvas centre (to the viewer's
 right), `v` up from it, `out` from the canvas plane into the room; `L.floor(u, out)` the same on the floor. The frame:
 `L.hw`, `L.hh` (canvas half sizes), `L.fw` (frame width), `L.bottom`, `L.top`, `L.rail` (underside of the frame),
