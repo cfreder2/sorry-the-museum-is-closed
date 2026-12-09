@@ -50,10 +50,17 @@ export function knockOf(name, o, room, recipe) {
 export function physRoom(room, recipe) {
   return !!(room && recipe && !room.shut && !room.secret && room.use !== 'secret' && !room.passage && !QUIET.has(room.id) && !NO_PHYS.has(room.id) && !NO_PHYS_RECIPE.has(recipe));
 }
-// Not these: the railway-side range is to be a toy-track stunt course (its furniture cleared), and the north range is the
-// way into it (kept as it is); the library stacks and the bookshop's rooms are books, not stock. Projection booth B2-213 keeps
-// its amp racks fixed: rolling, one could shove the toy into its north-west corner, where a wall fixture pins it.
-const NO_PHYS = new Set(['B1-rail', 'B1-north', 'B2-213']);
+// Not these: the railway-side range is to be a toy-track stunt course (its furniture cleared); the library stacks and the
+// bookshop's rooms are books, not stock. Projection booth B2-213 keeps its amp racks fixed: rolling, one could shove the toy
+// into its north-west corner, where a wall fixture pins it.
+const NO_PHYS = new Set(['B1-rail', 'B2-213']);
+/** Stores that are also the way through to somewhere (the owner, 2026-12-09: "the north range part of the building doesn't
+ *  have the physics boxes and shelves"; it is the way from Member Services to the track room): their shelving is real, but no
+ *  unit may go over across the aisle or the way from a door to it (src/furnish.js physShelf), as in the shelving store, so
+ *  that however much of it has been knocked down the way through is still there. And nothing that moves there comes to rest
+ *  on that floor either (src/carts.js: it is a wall to all of it, as it is everywhere to a heavy one): a pallet truck shoved at
+ *  the aisle stops at its edge. */
+export const LANES = new Set(['B1-north']);
 const NO_PHYS_RECIPE = new Set(['stacks', 'library', 'liftLobby', 'serviceCorridor']);
 /** The conservation studios: a work is on the easels and the benches there (drawn into the fit-out, not one of the museum's
  *  arts, so artGuards cannot see it). Their shelving rocks and sheds what is on it, but never goes over; nothing there rolls. */
