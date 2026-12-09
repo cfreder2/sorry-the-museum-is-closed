@@ -165,6 +165,12 @@ TRY.label = [TRY.sync === 'always' && 'sync', TRY.sync === 'never' && 'no sync',
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: TRY.msaa != null ? TRY.msaa : 4 }));
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.85, 0.2, 1.0);      // tight: the glow hugs what is bright, no smear
+// A pixel that is not a number (a shader's pow of a hair below zero, an additive pile past half-float's 65504) went into the
+// glow and was blurred out over its smaller levels into a black square, a frame or two at a time (the owner, 2026-12-09:
+// "a black square flickers on the screen for a frame or 2" by the visitors' jars). Nothing that is not a finite number goes
+// in now, and nothing brighter than 64. (Tested by its bits: fast maths may take x != x and isnan away.)
+{ const m = bloom.materialHighPassFilter, at = 'vec4 texel = texture2D( tDiffuse, vUv );';
+  if (m.fragmentShader.includes(at)) { m.fragmentShader = m.fragmentShader.replace(at, at + ' if (any(equal(floatBitsToUint(texel) & 0x7f800000u, uvec4(0x7f800000u)))) texel = vec4(0.0); texel.rgb = min(texel.rgb, vec3(64.0));'); m.needsUpdate = true; } }
 if (TRY.noglow) bloom.enabled = false;
 composer.addPass(bloom);
 const finish = new FinishPass(bloom);

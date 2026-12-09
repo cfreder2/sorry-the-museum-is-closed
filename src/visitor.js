@@ -141,7 +141,7 @@ export function visitorSkin(rim = [0.32, 1.15, 0.55], waveA = [1, 0.6, 0.2], wav
         vec3 col = base * key * 1.1 + uRim * fr * 0.45;
         // cuttlefish: bands rolling up and over, their colour drifting between the two of its own
         float nz = vnoise(vP * 16.0 + vec3(0.0, -uTime * 0.35, 0.0));
-        float band = pow(0.5 + 0.5 * sin(h * 34.0 - uTime * 2.2 + nz * 4.0), 3.0);
+        float band = pow(max(0.0, 0.5 + 0.5 * sin(h * 34.0 - uTime * 2.2 + nz * 4.0)), 3.0);
         vec3 wc = mix(uWaveA, uWaveB, 0.5 + 0.5 * sin(h * 8.0 + uTime * 0.6 + nz * 2.0));
         col = mix(col, wc * (0.45 + 0.75 * key), band * uRoll * (skin * 0.62 + (1.0 - skin) * 0.08));      // (the skin turns that colour: it does not light up)
         // the crest flushes: its colour comes and goes with the feeling, a little even at rest
