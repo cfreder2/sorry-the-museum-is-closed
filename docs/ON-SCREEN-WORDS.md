@@ -863,7 +863,7 @@ Directions are listed first in each area. The other lines are folded away under 
 | W587 | Every nest found. | nests.js:548 | toast, 5 s | STORY | _read: got >= this.list.length && k.find('nests') |  |  | cut (the owner, 2026-12-09: alerts purged) | done |
 | W588 | [The Director’s desk. You have its key. \| null] | nests.js:625 | toast once, on pulling up (feature hint), 6 s | STORY | near: !this.state.desk |  |  | keep as story | open |
 | W589 | A mouse nest. Paper, fluff, and things that glow. | nests.js:662 | toast once a game, 4 s | STORY | update: !v.inTold |  |  | cut (the owner, 2026-12-09: alerts purged) | done |
-| W590 | Something is back in the entrance hall. | probe.js:607 | toast, 5 s | STORY | _due: k.room && !this._near(k) |  |  | keep as story | open |
+| W590 | Something is back in the entrance hall. | probe.js:607 | toast, 5 s | STORY | _due: k.room && !this._near(k) |  |  | cut (the owner, 2026-12-09: alerts purged) | done |
 | W591 | Up, and gone. Not a sound. | probe.js:803 | toast, 4 s | STORY | _finale: t > 7.6 |  |  | cut (the owner, 2026-12-09: alerts purged) | done |
 | W592 | A hut at the foot of the light. Something on the step. | probe.js:804 | toast, 5 s | STORY | _finale: !story.has('lighthouse') |  |  | cut (the owner, 2026-12-09: alerts purged) | done |
 | W593 | Clarice. She watched the museum from out here. | probe.js:836 | toast, 5 s | STORY | _read: story.add('lighthouse') |  |  | cut (the owner, 2026-12-09: alerts purged) | done |
@@ -1576,6 +1576,7 @@ The alerts purge cut these too. None had a row above. All are done.
 | W1093 | [DOCK 1 \| DOCK 2 \| TRACK SECTIONS] | toytrackroom.js atlas() | stencilled on the walls of the orange track's room: over the two roller shutters, over the racking | STORY | always (in the world) |  |  | keep | open (added with the loading dock 12-09) |
 | W1094 | [TRACK SECTIONS \| LOOPS \| CONNECTORS \| FRAGILE] | toytrackroom.js atlas() | printed on the boxes on the racking and by the half-built length of track | STORY | always (in the world) |  |  | keep | open (added with the loading dock 12-09) |
 | W1095 | THIS WAY UP | toytrack.js:99 | printed on the box jump's boxes | STORY | always (in the world) |  |  | keep | open (on the boxes since the track was built, 12-08) |
+| W1133 | [Dock 1 \| Dock 2] / A roller shutter. / [roll it up \| roll it down] | trackdock.js near | action card (foot of screen), while at a dock door's control box in the orange track's room; verb OPEN or CLOSE | CONTROL | near: the toy on the floor within 1.25 m of the box, not on the track |  |  | keep | open (added with the worked shutters 12-09) |
 
 ## The first two minutes of each run
 
