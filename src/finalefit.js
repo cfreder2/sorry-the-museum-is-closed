@@ -132,8 +132,7 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
   });
   // The Crystal laboratory's resonance plate: a ring on the floor in front of the big jar, a tuning fork at its back.
   def('bResonator', 2.0, 2.0, (g) => {
-    g.c(0, 0.012, 1.0, 0.92, 0.024, 'y', X.steelD, 'metal', 28); g.c(0, 0.026, 1.0, 0.95, 0.006, 'y', X.violet, 'glow', 28); g.c(0, 0.027, 1.0, 0.55, 0.004, 'y', X.violet, 'glow', 24);
-    g.c(0, 0.028, 1.0, 0.5, 0.004, 'y', X.steelD, 'metal', 24);
+    g.c(0, 0.012, 1.0, 0.95, 0.024, 'y', X.violet, 'glow', 28); g.c(0, 0.026, 1.0, 0.9, 0.006, 'y', X.steelD, 'metal', 28);      // (a steel plate with a thin violet rim: it was a wide glowing pink ring, loud over the floor)
     g.s(-0.3, 0.3, 0, 1.5, 0.02, 0.32);      // (the tuning fork on its sound box: drawn, and rung, by src/baserooms.js)
     g.mark('resonate', 0, 1.0, 0, { r: 0.85 });
   });

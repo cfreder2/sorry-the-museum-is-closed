@@ -186,8 +186,8 @@ export function buildRooms(run) {
     const WAVES = [], SPEED = 4.2, RMAX = 12, ringG = new THREE.RingGeometry(0.992, 1.0, 128).rotateX(-Math.PI / 2);      // (thin: scaled up, a ring's band widens with it)
     for (let i = 0; i < 16; i++) { const r = new THREE.Mesh(ringG, add(1, 1, 1)); r.visible = false; g.add(r); WAVES.push({ r, on: false, x: 0, z: 0, t: 0, amp: 0, id: 0 }); }
     const wave = (x, z, amp, c, id) => { const w = WAVES.find(q => !q.on) || WAVES.reduce((a, q) => (q.t > a.t ? q : a)); w.on = true; w.x = x; w.z = z; w.t = 0; w.amp = amp; w.id = id; w.r.material.color.setRGB(c[0] * 0.45, c[1] * 0.45, c[2] * 0.45); w.r.position.set(x, m.y + 0.035, z); w.r.visible = true; };
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.9, 3.2, 24, 1, true), new THREE.MeshBasicMaterial({ map: TX.radial(0, 1.2), color: new THREE.Color(0.6, 0.4, 1.6), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    col.position.set(m.x, m.y + 1.6, m.z); g.add(col);
+    // (no column of light over the plate: it stood between the player and the room. The owner, 2026-12-09: "Remove the
+    // overlay, let the game itself be how I play.")
     const T = { room: m.room, t: 99, cool: 0, id: 0 };
     const ring = (x, amp) => { k.synth.note(x.f, 2.6 * amp + 0.8, { type: 'sine', vol: 0.034 * amp, attack: 0.004 }); k.synth.note(x.f * 2.756, 0.5, { type: 'sine', vol: 0.01 * amp, attack: 0.002 }); };
     T.tick = (dt) => {
@@ -221,7 +221,6 @@ export function buildRooms(run) {
         x.lit *= Math.exp(-dt * 1.1); x.sp.visible = true; x.sp.material.opacity = Math.min(1, x.lit * 1.2);
         x.sp.scale.setScalar(x.base * (1 + (calm() ? 0 : 0.12 * Math.sin(run.t * 30) * x.lit)));
       }
-      col.material.opacity = T.t < 3 ? 0.55 * Math.max(0, 1 - T.t / 3) : 0.06 + 0.04 * Math.sin(run.t * 2);      // (a faint shimmer over the plate, always: something is there)
     };
     T.rearm = () => {}; T.done = () => false;
     T.test = { strike: () => { T.cool = 0; T.force = true; }, xs, forkAt };
