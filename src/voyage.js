@@ -1940,7 +1940,7 @@ function bookMesh(b, i) {
   const spine = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.15 });
   // the spine faces +x, so a book stood on a shelf (turned a quarter) shows it
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0), [cloth, cloth, paper, paper, cloth, cloth]);
-  const sp = new THREE.Mesh(new THREE.PlaneGeometry(d, h).rotateY(Math.PI / 2).translate(w / 2 + 0.001, h / 2, 0), spine);
+  const sp = new THREE.Mesh(new THREE.PlaneGeometry(d, h).rotateY(Math.PI / 2).translate(w / 2 + 0.003, h / 2, 0), spine);      // (3 mm off the cloth: at 1 it fought it)
   // (the plane's own +x along the book's depth: turn the texture to run up the spine)
   const uv = sp.geometry.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k), uv.getY(k));
   const g = new THREE.Group(); g.add(m, sp); return g;

@@ -53,7 +53,7 @@ export function installMemberFit({ def, RECIPES, OPTS, C, pick, hang }) {
     F(0.002, u - w + 0.02, u + w - 0.02, y1 - 0.05, y1, 0x9a2a2a);
     F(0.002, u - w + 0.05, u - w + 0.17, y1 - 0.2, y1 - 0.07, pick(r, [0xc8a07a, 0x8a6a52, 0xd8b090]));
     for (let i = 0; i < 6; i++) { const yy = y1 - 0.08 - i * 0.033; F(0.002, u - w + 0.2, u - w + 0.2 + 0.12 + r() * 0.22, yy - 0.012, yy, 0x8fb3d8); }
-    F(0.002, u + w - 0.16, u + w - 0.05, y0 + 0.02, y0 + 0.05, 0x4fae6a);
+    F(0.004, u + w - 0.16, u + w - 0.05, y0 + 0.02, y0 + 0.05, 0x4fae6a);
     g.q(u, d - dir * 0.24, 0.42, 0.14, y, y + 0.015, X.bezel);                       // the keyboard, in front of it
   };
   // The membership-card printer: a grey box with the hopper on top, a card coming out of the front, a green lamp.
@@ -69,7 +69,7 @@ export function installMemberFit({ def, RECIPES, OPTS, C, pick, hang }) {
   def('msCounter', 6.0, 1.1, (g, w, r) => {
     const e = w / 2, H = 1.02, F = 1.0, n = Math.max(3, Math.round(w / 0.78)) | 1, p = w / n;
     // the staff's side: a worktop at desk height, a pedestal of drawers under the middle of it, the ends closed
-    g.b(-e, e, 0.72, 0.75, 0.02, 0.58, X.oak, 'matte', true); g.s(-e, e, 0.72, 0.75, 0.02, 0.58);
+    g.b(-e + 0.04, e - 0.04, 0.72, 0.75, 0.02, 0.578, X.oak, 'matte', true); g.s(-e, e, 0.72, 0.75, 0.02, 0.58);      // (between the ends, short of the body: no face of it in another's plane)
     g.bs(-0.26, 0.26, 0, 0.72, 0.08, 0.58, X.walnut); for (const y of [0.24, 0.48]) { g.b(-0.24, 0.24, y, y + 0.01, 0.075, 0.08, X.walnutD); g.b(-0.06, 0.06, y + 0.1, y + 0.12, 0.06, 0.075, X.brass, 'metal'); }
     for (const s of [-1, 1]) g.bs(s > 0 ? e - 0.04 : -e, s > 0 ? e : -e + 0.04, 0, H, 0.02, F, X.walnut);
     // the body and its front: plinth, brass kick plate, fielded panels between the stiles, a gilt line, the roundel
@@ -132,7 +132,7 @@ export function installMemberFit({ def, RECIPES, OPTS, C, pick, hang }) {
   def('leafletRack', 0.9, 0.36, (g, w, r) => {
     const e = w / 2, H = 1.72;
     g.b(-e, e, 0.06, H, 0.02, 0.05, X.walnut); for (const s of [-1, 1]) g.b(s > 0 ? e - 0.03 : -e, s > 0 ? e : -e + 0.03, 0, H, 0.02, 0.34, X.walnut);
-    g.b(-e, e, 0, 0.08, 0.02, 0.34, X.walnutD); g.b(-e, e, H, H + 0.04, 0.0, 0.08, X.rail, 'matte', true); g.b(-0.12, 0.12, H + 0.04, H + 0.1, 0.03, 0.04, X.brass, 'metal');
+    g.b(-e + 0.03, e - 0.03, 0, 0.08, 0.05, 0.338, X.walnutD); g.b(-e, e, H, H + 0.04, 0.0, 0.08, X.rail, 'matte', true); g.b(-0.12, 0.12, H + 0.04, H + 0.1, 0.03, 0.04, X.brass, 'metal');
     for (let t = 0; t < 5; t++) {
       const y = 0.22 + t * 0.3;
       g.b(-e + 0.03, e - 0.03, y, y + 0.015, 0.05, 0.3, X.walnut, 'matte', true);
@@ -141,7 +141,7 @@ export function installMemberFit({ def, RECIPES, OPTS, C, pick, hang }) {
         for (let k = 0; k < 3; k++) g.b(uc - hw, uc + hw, y0, y1 - k * 0.004, d + k * 0.012, d + 0.01 + k * 0.012, col);      // a few deep
         const f = d + 0.034, P = (u0, u1, a, b, hex) => g.b(u0, u1, a, b, f, f + 0.003, hex);
         P(uc - hw, uc + hw, y1 - 0.075, y1 - 0.02, col === 0xe9e2d0 ? 0xa3201e : 0xf4efe4);                                 // the band across the top
-        P(uc - hw + 0.03, uc + hw - 0.05, y1 - 0.06, y1 - 0.045, 0x1c1c20);                                                  // its title
+        g.b(uc - hw + 0.03, uc + hw - 0.05, y1 - 0.06, y1 - 0.045, f + 0.003, f + 0.005, 0x1c1c20);                          // its title, on the band
         P(uc - hw + 0.03, uc + hw - 0.03, y0 + 0.06, y0 + 0.15, pick(r, [0xd8a418, 0x8fae9c, 0xc87a5a, 0x86a8c8, 0xe9e2d0]));      // a picture
       }
       g.b(-e + 0.03, e - 0.03, y + 0.015, y + 0.1, 0.3, 0.31, X.glass, 'sheen');                                            // the clear front of the pocket
@@ -175,7 +175,7 @@ export function installMemberFit({ def, RECIPES, OPTS, C, pick, hang }) {
     g.b(-e, e, y0, y1, 0.01, 0.03, X.walnutD);                                                  // the backboard
     for (const [a0, a1, b0, b1] of [[-e, e, y0, y0 + f], [-e, e, y1 - f, y1], [-e, -e + f, y0, y1], [e - f, e, y0, y1]]) {
       g.b(a0, a1, b0, b1, 0.03, 0.06, X.gilt, 'metal');                                          // the frame: a gilt moulding,
-      g.b(a0 + (a0 === -e && a1 !== e ? f * 0.35 : 0), a1 - (a1 === e && a0 !== -e ? f * 0.35 : 0), b0 + (b0 === y0 && b1 !== y1 ? f * 0.35 : 0), b1 - (b1 === y1 && b0 !== y0 ? f * 0.35 : 0), 0.06, 0.072, 0xd8b45a, 'metal');      // its raised bead
+      g.b(Math.max(a0, -e + f * 0.2) + (a0 === -e && a1 !== e ? f * 0.15 : 0), Math.min(a1, e - f * 0.2) - (a1 === e && a0 !== -e ? f * 0.15 : 0), Math.max(b0, y0 + f * 0.2) + (b0 === y0 && b1 !== y1 ? f * 0.15 : 0), Math.min(b1, y1 - f * 0.2) - (b1 === y1 && b0 !== y0 ? f * 0.15 : 0), 0.06, 0.072, 0xd8b45a, 'metal');      // its raised bead, in from every outer edge
     }
     g.b(-e + f, e - f, y0 + f, y1 - f, 0.03, 0.04, 0x1a1410);                                    // behind the canvas, in its rebate
     g.b(-0.09, 0.09, y0 - 0.12, y0 - 0.06, 0.01, 0.018, X.brass, 'metal');                       // the label plate under it
@@ -239,7 +239,7 @@ export function installMemberFit({ def, RECIPES, OPTS, C, pick, hang }) {
       const alongX = side === 'n' || side === 's', at = side === 'n' ? z0 : side === 's' ? z1 : side === 'w' ? x0 : x1, sg = side === 'n' || side === 'w' ? 1 : -1, lo = alongX ? x0 : z0, hi = alongX ? x1 : z1;
       const wall = side === 'n' ? r.z0 : side === 's' ? r.z1 : side === 'w' ? r.x0 : r.x1;
       const B = (a, b, ya, yb, d0, d1, hex) => { const p = Math.min(at + sg * d0, at + sg * d1), q = Math.max(at + sg * d0, at + sg * d1); alongX ? m.box(a, b, y + ya, y + yb, p, q, hex, true) : m.box(p, q, y + ya, y + yb, a, b, hex, true); };
-      B(lo, hi, r.h - 0.14, r.h - 0.005, 0, 0.2, X.cream); B(lo, hi, r.h - 0.34, r.h - 0.14, 0, 0.145, X.creamD); B(lo, hi, r.h - 0.5, r.h - 0.34, 0, 0.06, X.cream);      // (each step proud of the building's own moulding, src/museum.js, which it covers: never in the same plane)
+      B(lo, hi, r.h - 0.14, r.h - 0.005, 0, 0.2, X.cream); B(lo, hi, r.h - 0.345, r.h - 0.14, 0, 0.145, X.creamD); B(lo, hi, r.h - 0.5, r.h - 0.345, 0, 0.068, X.cream);      // (each step proud of the building's own moulding, src/museum.js, which it covers: never in the same plane)
       const spans = doors.filter(dd => (alongX ? dd.along !== 'x' : dd.along === 'x') && (alongX ? dd.z0 <= wall + 0.06 && dd.z1 >= wall - 0.06 : dd.x0 <= wall + 0.06 && dd.x1 >= wall - 0.06)).map(dd => (alongX ? [dd.x0 - 0.1, dd.x1 + 0.1] : [dd.z0 - 0.1, dd.z1 + 0.1]));
       for (const [a, b] of runs(lo, hi, spans)) {
         B(a, b, 0, 0.14, 0, 0.075, X.walnutD); B(a, b, 0.14, 0.96, 0, 0.035, X.walnut); B(a, b, 0.96, 1.01, 0, 0.065, X.rail); B(a, b, 0.935, 0.96, 0, 0.045, 0x7a5232);

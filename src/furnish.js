@@ -973,7 +973,7 @@ function picture(g, axis, c0, c1, y0, y1, at, t, r, plain, real) {       // a fr
   if (real) {
     const fm = fr === C.gilt ? 'metal' : 'sheen', bead = fr === C.gilt ? 0xd8b45a : 0x3a2a1a;
     B(c0, c1, y0, y1, 0, fr, fm);
-    for (const [a0, a1, b0, b1] of [[c0, c1, y0, y0 + f], [c0, c1, y1 - f, y1], [c0, c0 + f, y0, y1], [c1 - f, c1, y0, y1]]) B(a0 + (a0 === c0 && a1 !== c1 ? f * 0.4 : 0), a1 - (a1 === c1 && a0 !== c0 ? f * 0.4 : 0), b0 + (b0 === y0 && b1 !== y1 ? f * 0.4 : 0), b1 - (b1 === y1 && b0 !== y0 ? f * 0.4 : 0), 2, bead, fm);
+    { const i = f * 0.2, j = f * 0.55; for (const [a0, a1, b0, b1] of [[c0 + i, c1 - i, y0 + i, y0 + j], [c0 + i, c1 - i, y1 - j, y1 - i], [c0 + i, c0 + j, y0 + j, y1 - j], [c1 - j, c1 - i, y0 + j, y1 - j]]) B(a0, a1, b0, b1, 2, bead, fm); }      // (the bead in from the frame's outer edges, and its four lengths not overlapping: no faces shared)
     B(c0 + f, c1 - f, y0 + f, y1 - f, 0.5, 0x1a1410);
     const uc = (c0 + c1) / 2, yc = (y0 + y1) / 2, dd = at + t + 0.9 * e, [ux, uz] = [g.fz, -g.fx], sg = t > 0 ? 1 : -1;
     if (axis === 'd') g.mark('artPrint', uc, dd, yc, { w: c1 - c0 - 2 * f, h: y1 - y0 - 2 * f, fx: g.fx * sg, fz: g.fz * sg });
@@ -1037,13 +1037,13 @@ function crateBox(g, u0, u1, y0, y1, d0, d1, r) {
   // the braces, corner to corner across the long faces
   if (W > 0.45 && H > 0.4) {
     const cu = (u0 + u1) / 2, cy = (y0 + y1) / 2, L = Math.hypot(W - 2 * t, H - 2 * t) - 0.1, a = Math.atan2(H - 2 * t, W - 2 * t);
-    g.rb(cu, cy, L, 0.06, a, d1 - 0.02, d1 - 0.01, c); g.rb(cu, cy, L, 0.06, -a, d0 + 0.01, d0 + 0.02, c);
+    g.rb(cu, cy, L, 0.06, a, d1 - 0.017, d1 - 0.009, c); g.rb(cu, cy, L, 0.06, -a, d0 + 0.009, d0 + 0.017, c);      // (off the planks and the joints: no face in theirs)
   }
   if (H > 0.5) {
-    const mu = u0 + W * (0.25 + r() * 0.3); g.b(mu, mu + 0.22, y1 - 0.42, y1 - 0.2, d1 - 0.02, d1 - 0.011, r() < 0.5 ? C.red : C.black);
+    const mu = u0 + W * (0.25 + r() * 0.3); g.b(mu, mu + 0.22, y1 - 0.42, y1 - 0.2, d1 - 0.012, d1 - 0.005, r() < 0.5 ? C.red : C.black);      // (proud of the brace it may cross)
     // THIS WAY UP: two arrows, stencilled black on the end
     if (D > 0.35) for (const s of [-0.07, 0.07]) {
-      const d = (d0 + d1) / 2 + s, y = y0 + H * 0.62, fu = u1 - 0.02;
+      const d = (d0 + d1) / 2 + s, y = y0 + H * 0.62, fu = u1 - 0.015;
       g.b(fu, fu + 0.009, y - 0.07, y + 0.03, d - 0.008, d + 0.008, C.black);
       for (const k of [-1, 1]) g.ob(fu + 0.0045, y + 0.035, d + k * 0.018, [0, -0.012, k * 0.02], [0.0045, 0, 0], 0.007, C.black);
       g.b(fu, fu + 0.009, y - 0.1, y - 0.088, d - 0.035, d + 0.035, C.black);
@@ -1075,7 +1075,7 @@ function figure(g, u, d, y, r, wrapped) {                               // someb
 // ---- offices ----
 def('desk', 1.6, 1.5, (g, w, r, o = {}) => {
   const top = o.grand ? C.woodD : pick(r, [C.woodL, C.white, C.woodL]), side = o.grand ? C.woodD : C.white, h = 0.74, e = w / 2;
-  g.b(-e, e, h - 0.035, h, 0, 0.8, top, 'matte', true);
+  if (!o.grand) g.b(-e, e, h - 0.035, h, 0, 0.8, top, 'matte', true);      // (the grand one has its own, moulded: below)
   g.bs(-e, -e + 0.03, 0, h - 0.035, 0.03, 0.77, side); g.bs(e - 0.03, e, 0, h - 0.035, 0.03, 0.77, side);
   const p = r() < 0.5 ? -1 : 1, pu = p * (e - 0.26);
   g.bs(pu - 0.21, pu + 0.21, 0.04, h - 0.035, 0.12, 0.76, o.grand ? C.woodD : C.greyL);
@@ -1085,8 +1085,9 @@ def('desk', 1.6, 1.5, (g, w, r, o = {}) => {
     // a partner's desk: a moulded top a little over all round, a green leather writing surface with a gilt line, fielded
     // panels on its modesty board and its ends, a plinth, and brass handles on the drawers
     const W2 = 0x3a2214, TOP = 0x2e1a0e;
-    g.b(-e - 0.03, e + 0.03, h - 0.045, h - 0.03, -0.03, 0.83, W2, 'sheen', true); g.b(-e - 0.02, e + 0.02, h - 0.03, h - 0.002, -0.02, 0.82, TOP, 'sheen', true);
-    g.b(-e + 0.14, e - 0.14, h - 0.002, h + 0.001, 0.08, 0.72, 0x1e4a30, 'sheen'); g.b(-e + 0.12, e - 0.12, h - 0.002, h + 0.0008, 0.06, 0.74, 0xb8913f, 'metal');
+    g.b(-e - 0.03, e + 0.03, h - 0.05, h - 0.032, -0.03, 0.83, W2, 'sheen', true); g.b(-e - 0.02, e + 0.02, h - 0.032, h, -0.02, 0.82, TOP, 'sheen', true);
+    g.b(-e + 0.14, e - 0.14, h, h + 0.003, 0.08, 0.72, 0x1e4a30, 'sheen');      // the leather, and its gilt line round it (side by side, never one over the other)
+    for (const [a0, a1, b0, b1] of [[-e + 0.12, e - 0.12, 0.06, 0.08], [-e + 0.12, e - 0.12, 0.72, 0.74], [-e + 0.12, -e + 0.14, 0.08, 0.72], [e - 0.14, e - 0.12, 0.08, 0.72]]) g.b(a0, a1, h, h + 0.002, b0, b1, 0xb8913f, 'metal');
     g.b(-e - 0.01, e + 0.01, 0, 0.1, 0.01, 0.79, TOP, 'matte', true);
     const nP = Math.max(2, Math.round(w / 0.55)), pw = (w - 0.1) / nP;
     for (let i = 0; i < nP; i++) { const u0 = -e + 0.05 + i * pw + 0.03, u1 = u0 + pw - 0.06; g.b(u0, u1, 0.18, h - 0.1, 0.012, 0.03, 0x4a2c18); g.b(u0 + 0.04, u1 - 0.04, 0.22, h - 0.14, 0.004, 0.012, 0x5a3620); }
@@ -1192,7 +1193,7 @@ def('whiteboard', 1.8, 0.08, (g, w, r, o = {}) => {
   // (Hung clear of the painted lower wall and its rail, which stand a little proud and would cover the bottom of it.)
   const e = w / 2, y0 = 1.12, y1 = y0 + (w - 0.06) * 2 / 3 + 0.06;
   g.b(-e, e, y0, y1, 0, 0.03, C.steelL, 'metal'); g.b(-e + 0.03, e - 0.03, y0 + 0.03, y1 - 0.03, 0.03, 0.035, C.white); g.b(-e, e, y0 - 0.02, y0, 0, 0.08, C.steelL, 'metal', true);
-  if (!o.text) for (let i = 0; i < 5; i++) { const u = -e + 0.15 + r() * (w - 0.9), y = y0 + 0.2 + r() * 0.8; g.b(u, u + 0.2 + r() * 0.5, y, y + 0.012, 0.035, 0.037, pick(r, [C.blue, C.red, C.black, C.green])); }
+  if (!o.text) for (let i = 0; i < 5; i++) { const u = -e + 0.15 + r() * (w - 0.9), y = y0 + 0.2 + r() * 0.8; g.b(u, u + 0.2 + r() * 0.5, y, y + 0.012, 0.035, 0.037 + i * 0.0016, pick(r, [C.blue, C.red, C.black, C.green])); }      // (each stroke over the last, never in its plane)
   g.c(e * 0.45, y0 + 0.009, 0.05, 0.009, 0.13, 'u', C.black, 'matte', 5); g.c(e * 0.62, y0 + 0.009, 0.045, 0.009, 0.13, 'u', C.red, 'matte', 5); g.b(e * 0.72, e * 0.72 + 0.13, y0, y0 + 0.035, 0.015, 0.065, C.steelD); g.b(e * 0.72, e * 0.72 + 0.13, y0 + 0.035, y0 + 0.04, 0.015, 0.065, 0x6a6a64);      // two pens and the duster, on the ledge
   g.mark('board', 0, 0.04, (y0 + y1) / 2, { w: w - 0.06, h: y1 - y0 - 0.06, ...(o.text ? { text: o.text } : {}) });
 });
@@ -1221,7 +1222,7 @@ function couch(g, w, D, r, seats, chair) {
   const e = w / 2, leather = r() < 0.55, c = leather ? pick(r, LEATHER) : pick(r, FABRIC), dk = darker(c), m = leather ? 'sheen' : 'matte', top = chair ? 0.8 : 0.78;
   if (leather) {
     turnedFeet(g, e, 0.1, D - 0.1, C.woodD);
-    g.cu(-e, e, 0.1, 0.42, 0.04, D - 0.02, 0.05, c, m);
+    g.cu(-e + 0.02, e - 0.02, 0.1, 0.42, 0.04, D - 0.035, 0.05, c, m);
     g.cu(-e, e, 0.1, top, 0.02, 0.24, 0.07, c, m);
     g.c(0, top - 0.02, 0.13, 0.1, w - 0.12, 'u', c, m, 14);
     for (const sg of [-1, 1]) { const u = sg * (e - 0.1); g.cu(u - 0.1, u + 0.1, 0.1, 0.6, 0.04, D - 0.02, 0.05, c, m); g.c(u + sg * 0.015, 0.6, D / 2 + 0.03, 0.105, D - 0.06, 'd', c, m, 14); }
@@ -1230,7 +1231,7 @@ function couch(g, w, D, r, seats, chair) {
     for (let row = 0; row < 3; row++) for (let u = -e + 0.27 + (row % 2) * 0.1; u < e - 0.24; u += 0.2) g.b(u - 0.011, u + 0.011, 0.56 + row * 0.065 - 0.011, 0.56 + row * 0.065 + 0.011, 0.24, 0.251, dk, m);      // the buttons, in diamonds
   } else {
     for (const u of [-e + 0.07, e - 0.07]) for (const d of [0.07, D - 0.07]) g.c(u, 0.04, d, 0.025, 0.08, 'y', C.black, 'matte', 8);      // little black feet
-    g.cu(-e, e, 0.08, 0.4, 0.04, D - 0.02, 0.04, dk, m);
+    g.cu(-e + 0.02, e - 0.02, 0.08, 0.4, 0.04, D - 0.035, 0.04, dk, m);      // (inside the arms' faces)
     g.cu(-e, e, 0.08, top - 0.05, 0.0, 0.2, 0.05, c, m);
     for (const sg of [-1, 1]) { const u = sg * (e - 0.09); g.cu(u - 0.09, u + 0.09, 0.08, 0.64, 0.0, D - 0.02, 0.06, c, m); }
     const cw = (w - 0.36) / seats;
@@ -1757,7 +1758,7 @@ def('workbench', 2.0, 0.75, (g, w, r, o = {}) => {
   for (let i = (o.island ? 0 : 45) + 18; i > 0; i--) r();
   const q = dice(hash(Math.round(g.ox * 100) + ',' + Math.round(g.oz * 100)));
   // the bench: a darker front edge, an apron with a drawer in it
-  g.b(-e, e, 0.82, 0.9, 0.75, 0.762, C.woodD); g.b(-e + 0.13, e - 0.13, 0.72, 0.82, 0.66, 0.7, C.pine, 'matte', true);
+  g.b(-e - 0.004, e + 0.004, 0.818, 0.902, 0.75, 0.764, C.woodD);      // (a little proud of the top's ends: not in their planes) g.b(-e + 0.13, e - 0.13, 0.72, 0.82, 0.66, 0.7, C.pine, 'matte', true);
   g.b(-0.3, 0.3, 0.735, 0.81, 0.7, 0.706, C.woodL); g.b(-0.07, 0.07, 0.765, 0.78, 0.706, 0.722, C.steelL, 'metal', true);
   // the vice, bolted over the front corner: its body, the two jaws and their steel faces, the screw and its tommy bar
   { const vu = e - 0.22, VC = 0x4a6478, J = 0.95, Jt = 1.07;
@@ -1868,7 +1869,7 @@ def('dockDoor', 3.2, 0.3, (g, w, r, o = {}) => {
   const h = Math.min(3.3, g.H - 0.35);
   if (!o.worked) { g.b(-1.5, 1.5, 0, h, 0, 0.06, C.steel, 'metal'); for (let y = 0.15; y < h; y += 0.15) g.b(-1.5, 1.5, y, y + 0.02, 0.06, 0.068, C.steelD, 'metal'); }
   for (const u of [-1.6, 1.5]) g.b(u, u + 0.1, 0, h + 0.2, 0, 0.14, C.yellow, 'matte', true);
-  if (o.worked) { for (const u of [-1.6, 1.5]) g.b(u + 0.03, u + 0.07, 0, h, 0.14, 0.15, C.steelD, 'metal'); g.b(-1.6, 1.6, h + 0.02, h + 0.3, 0.26, 0.3, C.steelD, 'metal'); g.b(-1.6, 1.6, h + 0.28, h + 0.3, 0, 0.26, C.steelD, 'metal'); for (const u of [-1.6, 1.58]) g.b(u, u + 0.02, h, h + 0.3, 0, 0.26, C.steelD, 'metal'); }
+  if (o.worked) { for (const u of [-1.6, 1.5]) g.b(u + 0.03, u + 0.07, 0, h, 0.14, 0.15, C.steelD, 'metal'); g.b(-1.6, 1.6, h + 0.02, h + 0.3, 0.26, 0.3, C.steelD, 'metal'); g.b(-1.6, 1.6, h + 0.28, h + 0.3, 0, 0.26, C.steelD, 'metal'); for (const u of [-1.606, 1.586]) g.b(u, u + 0.02, h, h + 0.3, 0.001, 0.26, C.steelD, 'metal'); }      // (the hood's ends just outside the posts' faces)
   else g.b(-1.6, 1.6, h, h + 0.3, 0, 0.3, C.steelD, 'metal', true);
   if (!o.worked) for (const u of [-1.0, 0.9]) g.b(u, u + 0.12, 0.3, 0.7, 0.06, 0.2, C.rubber, 'matte', true);
 });

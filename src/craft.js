@@ -136,7 +136,7 @@ export function buildCraftBody() {
   const ribs = canvas(64, 64, (c, w, h) => { c.fillStyle = '#20242a'; c.fillRect(0, 0, w, h); c.fillStyle = '#9aa3ab'; c.fillRect(8, 5, 16, h - 10); c.fillStyle = '#0c0e11'; c.fillRect(24, 5, 5, h - 10); }).tex; ribs.wrapS = ribs.wrapT = THREE.RepeatWrapping; ribs.repeat.set(Math.round(Lr / 0.3), 1);
   const top = new THREE.Mesh(new THREE.BoxGeometry(Lr, 0.12, C.rampW), [dark, dark, new THREE.MeshStandardMaterial({ color: 0x8a949c, map: ribs, roughness: 0.6, metalness: 0.4, emissive: 0x2a3036, emissiveIntensity: 0.6 }), dark, dark, dark]);
   top.position.set(-Lr / 2, -0.06, 0); plank.add(top);
-  for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(Lr, 0.06, 0.08), glow(0.95, 0.72, 0.2)); e.position.set(-Lr / 2, 0.01, s * (C.rampW / 2 - 0.04)); plank.add(e); }
+  for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(Lr - 0.006, 0.06, 0.076), glow(0.95, 0.72, 0.2)); e.position.set(-Lr / 2, 0.01, s * (C.rampW / 2 - 0.041)); plank.add(e); }      // (its glowing edges just inside the plank's own faces)
   const setRamp = u => {      // 0: down; 1: stowed
     rampU = u; const a = Math.min(1, u * 2), b = Math.max(0, u * 2 - 1);
     plank.rotation.z = th * (1 - a); plank.position.set(Lr * b, -0.3 * a, 0);
