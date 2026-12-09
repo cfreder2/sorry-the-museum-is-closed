@@ -551,7 +551,9 @@ function BASE(brief, sec, door) {
   const conc = room('B-conc', 'Concourse', 318.4, 438, 71.6, 78.6, way);
   const north = [['B-labA', 'Laboratory', 322, 346], ['B-labB', 'Crystal laboratory', 346.4, 372], ['B-crew', 'Crew quarters', 372.4, 396], ['B-mess', 'Mess hall', 396.4, 416], ['B-power', 'Generator hall', 416.4, 438, { h: 6 }]]
     .map(([id, name, x0, x1, o]) => room(id, name, x0, x1, 48, 71.2, o));
-  const south = [['B-bay', 'Robot bay', 322, 352], ['B-records', 'Records room', 352.4, 384], ['B-stores', 'Stores', 384.4, 421.6]].map(([id, name, x0, x1]) => room(id, name, x0, x1, 79, 112));
+  // (no records room between the bay and the stores: the owner, 2026-12-09, "remove the records room, or seal it". Its TOP
+  // SECRET shutter, the scanner, is in the stores now: src/finalefit.js.)
+  const south = [['B-bay', 'Robot bay', 322, 352], ['B-stores', 'Stores', 384.4, 421.6]].map(([id, name, x0, x1]) => room(id, name, x0, x1, 79, 112));
   const sway = room('B-way', 'Service way', 422, 429, 79, 144.6, way);
   const office = room('B-office', 'Office of the Director, special projects', 429.4, 452, 79, 95.6);
   const sit = room('B-sit', 'Situation room', 429.4, 452, 96, 144.6);

@@ -406,7 +406,7 @@ feature({
       for (let x = conc.x0 + 4; x < xl - 2; x += 8) for (const s of [-1, 1]) line.box(x, x + 0.5, y, y + 0.002, zl + s * 0.2 - 0.04, zl + s * 0.2 + 0.04);
     }
     g.add(lamp.mesh(glow(1.6, 1.7, 1.9)), line.mesh(glow(0.9, 0.7, 0.12)));
-    // The checkpoint: a barrier across the room, the turnstile in its lane, the robot that was on duty.
+    // The checkpoint: a barrier across the room, the turnstile in its lane.
     const C = F.check, ck = P.byId['B-check'];
     if (C && ck) {
       const b = new Geo(), gl = new Geo(), [l0, l1] = C.lane;
@@ -414,7 +414,7 @@ feature({
       for (const z of [l0, l1]) b.box(C.x - 0.16, C.x + 0.16, ck.y, ck.y + 1.12, z - 0.06, z + 0.06);
       b.box(C.x - 0.04, C.x + 0.04, ck.y + 0.84, ck.y + 0.98, l0, l1);
       g.add(b.mesh(this.M.steel), gl.mesh(this.M.glass));
-      const bot = robotMesh(this.M, false); bot.position.set(C.robot.x, ck.y, C.robot.z); bot.rotation.set(0.42, 2.2, 0.15); bot.position.y += 0.05; g.add(bot); this.deadBot = bot;
+      // (no robot lying here: the owner, 2026-12-09, "why is this here, just remove it")
       const sg = plate([['CHECKPOINT', '#e9e2c8', 70], ['SHOW YOUR CARD', '#ffb347', 40]], 1.8, 0.8); sg.position.set(C.x + 0.12, ck.y + 1.6, (l0 + l1) / 2 + 2.2); sg.rotation.y = -Math.PI / 2; g.add(sg);
     }
     // Crystals in their jars, and the one that has been got into. (Not where the glowing mice come from: they are the visitors'
@@ -888,7 +888,7 @@ feature({
   },
   _arrive(id, k) {
     const line = {
-      'B-check': ['PROJECT GREEN CHEESE', 'A base, under Butler Field. The guard on duty has not moved in years.'],
+      'B-check': ['PROJECT GREEN CHEESE', 'A base, under Butler Field.'],
       'B-labB': [null, 'The pets were kept here. Something small chewed out.'],
       'B-labA': [null, 'A laboratory. Somebody left in a hurry.'],
       'B-bay': [null, 'Robots on their chargers. Most of them are asleep.'],

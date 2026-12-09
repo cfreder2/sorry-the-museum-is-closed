@@ -99,6 +99,7 @@ feature({
     const me = this;
     k.G.baserun = {
       get st() { return me.st; }, get alarm() { return me.alarm; }, get chasers() { return me.chasers.map(c => ({ x: c.p.x, z: c.p.z, stun: c.stun, on: c.on, down: !!c.down })); },
+      get fly() { return me.fly ? me.fly.list.filter(f => f.on).map(f => ({ x: f.p.x, y: f.p.y, z: f.p.z, rest: f.rest })) : []; },
       get met() { return me.met || 0; }, get spawned() { return [...me.spawned]; }, get lcut() { return !!me.lcut; },
       get giant() { return me.giant ? { state: me.giant.state, mode: me.giant.mode, wait: me.giant.wait, stun: me.giant.stun, x: me.giant.p.x, z: me.giant.p.z } : null; },
       lead: () => (me.built ? me.lead(k) : null), get beat() { return !!me.beat; },
@@ -161,11 +162,15 @@ feature({
     // rubble: broken concrete fallen from the roof, rebar through it, a hole in the roof above it
     const rng = TX.rng ? TX.rng(901) : Math.random;
     for (const r of R.rubble) {
-      for (let i = 0; i < 30; i++) {
-        const s = 0.16 + rng() * 0.3, c = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), conc); c.scale.set(1 + rng() * 0.8, 0.6 + rng() * 0.5, 1 + rng() * 0.8);
-        c.position.set(r.x0 + 0.2 + rng() * (r.x1 - r.x0 - 0.4), r.y + s * 0.35, r.z0 + 0.2 + rng() * (r.z1 - r.z0 - 0.4)); c.rotation.set(rng() * 0.8, rng() * TAU, rng() * 0.8); g.add(c);
+      // (the top of the pile is the deck the toy drives on, 0.44 m: no chunk higher. They stood up to 0.65 m, and a toy on the
+      // deck was down among them, its wheels hidden: the owner, 2026-12-09, "under the rock?")
+      const top = 0.44;
+      for (let i = 0; i < 34; i++) {
+        const s = 0.16 + rng() * 0.3, sy = 0.6 + rng() * 0.5, c = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), conc); c.scale.set(1 + rng() * 0.8, sy, 1 + rng() * 0.8);
+        const edge = i < 10, x = edge ? (i % 2 ? r.x0 + 0.05 + rng() * 0.25 : r.x1 - 0.05 - rng() * 0.25) : r.x0 + 0.2 + rng() * (r.x1 - r.x0 - 0.4);      // (a few low ones along its two faces: a slope of rubble, not a wall)
+        c.position.set(x, r.y + (edge ? top * 0.55 : top) - s * sy * 1.08 - rng() * 0.08, r.z0 + 0.2 + rng() * (r.z1 - r.z0 - 0.4)); c.rotation.set(rng() * 0.25, rng() * TAU, rng() * 0.25); g.add(c);
       }
-      for (let i = 0; i < 7; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.1, 5), steel); b.position.set(r.x0 + rng() * (r.x1 - r.x0), r.y + 0.4, r.z0 + rng() * (r.z1 - r.z0)); b.rotation.set(rng() * 1.4 - 0.7, 0, rng() * 1.4 - 0.7); g.add(b); }
+      for (let i = 0; i < 7; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.8, 5), steel); b.position.set(r.x0 + rng() * (r.x1 - r.x0), r.y + 0.3, r.z0 + rng() * (r.z1 - r.z0)); b.rotation.set(rng() * 1.6 - 0.8, 0, rng() * 1.6 - 0.8); g.add(b); }
     }
     if (R.cart) { const c = R.cart, grp = new THREE.Group(); grp.position.set((c.x0 + c.x1) / 2, c.y, (c.z0 + c.z1) / 2); const cw = c.x1 - c.x0, cd = c.z1 - c.z0;
       grp.add(box(cw, 0.3, cd, yel, 0, 0.32, 0), box(cw + 0.02, 0.08, cd + 0.02, haz, 0, 0.2, 0), box(cw - 0.1, 0.05, cd - 0.1, dark, 0, 0.5, 0), box(0.06, 0.5, cd, steel, cw / 2, 0.75, 0));
@@ -360,13 +365,18 @@ feature({
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.08, 8, 32), M.steel); fan.add(ring);
       fan.add(new THREE.Mesh(new THREE.CircleGeometry(0.85, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.32, 0.12) })));
       const blades = new THREE.Group(); blades.position.z = 0.05; fan.add(blades);
-      for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.78, 0.02), M.dark); b.geometry.translate(0, 0.42, 0); b.rotation.z = i / 5 * TAU; b.rotation.y = 0.3; blades.add(b); }
+      // (each blade pitched about its own length, so it stays in the fan's plane between the backing and the guard: pitched
+      // about the wall's upright after being turned round the hub, the blades out to the sides swung a quarter of a metre
+      // out through the guard and back through the wall. The owner, 2026-12-09: "fan blade all messed up".)
+      const bladeG = new THREE.BoxGeometry(0.22, 0.74, 0.02).rotateY(0.3).translate(0, 0.44, 0);
+      for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(bladeG, M.dark); b.rotation.z = i / 5 * TAU; blades.add(b); }
       blades.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.08, 12).rotateX(Math.PI / 2), M.steel));
-      for (let i = -3; i <= 3; i++) fan.add(box(1.7, 0.02, 0.02, M.steel, 0, i * 0.22, 0.1));      // its guard
+      for (let i = -3; i <= 3; i++) fan.add(box(2 * Math.sqrt(0.85 * 0.85 - (i * 0.22) ** 2), 0.02, 0.02, M.steel, 0, i * 0.22, 0.1));      // its guard (each bar to the ring)
       this.root.add(fan); this.fanBlades = blades;
     }
   },
   _breakable(b) {
+    if (b.stack) { this._crateStack(b.stack); return null; }      // (a column of a stack: drawn with the stack, below)
     const o = b.o, M = this.M, g = this.root, grp = new THREE.Group();
     const cx = (o.x0 + o.x1) / 2, cz = (o.z0 + o.z1) / 2, W = o.z1 - o.z0, D = o.x1 - o.x0, alongX = D < W;      // (its long side across the way)
     grp.position.set(cx, o.y0, cz); if (!alongX) grp.rotation.y = Math.PI / 2;
@@ -391,6 +401,91 @@ feature({
       for (let i = 0; i < 4; i++) { const c = new THREE.Group(); c.add(new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.34, 14), m)); c.children[0].position.y = 0.17; c.add(box(0.26, 0.03, 0.26, m, 0, 0.015, 0)); const band = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.075, 0.06, 14), w); band.position.y = 0.17; c.add(band); c.position.set((i % 2) * 0.25 - 0.12, 0, -Ln / 2 + Ln * (i + 0.5) / 4); grp.add(c); b.parts.push({ m: c, v: new THREE.Vector3(), w: 0, gone: false }); }
     }
     g.add(grp); return grp;
+  },
+  // A wall or stack of crates (src/baserunplan.js crates()), drawn whole: one instanced crate, two tiers along its long side,
+  // the odd top one missing. Each crate belongs to the column it stands in, and goes when its column is hit (_crateFly).
+  _crateStack(S) {
+    if (S.grp) return;
+    const M = this.M, alongZ = S.x1 - S.x0 < S.z1 - S.z0, Ln = alongZ ? S.z1 - S.z0 : S.x1 - S.x0, n = S.n, U = this._crateUnit();
+    const list = S.list = [];
+    for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) {
+      if ((i + j) % 3 === 2 && j) continue;
+      const s = j ? 0.46 : 0.52, m = new THREE.Matrix4().compose(new THREE.Vector3(i % 2 ? 0.05 : -0.05, j * 0.52 + s / 2, -Ln / 2 + 0.3 + i * (Ln - 0.6) / Math.max(1, n - 1)),
+        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (i * 0.37) % 0.3 - 0.15), new THREE.Vector3().setScalar(s / 0.5));
+      list.push({ ci: i, s, top: !!j, m, off: false });
+    }
+    const grp = S.grp = new THREE.Group(); grp.position.set((S.x0 + S.x1) / 2, S.y, (S.z0 + S.z1) / 2); if (!alongZ) grp.rotation.y = Math.PI / 2;
+    S.core = new THREE.InstancedMesh(U.core, M.crateM, list.length); S.bat = new THREE.InstancedMesh(U.battens, M.batten, list.length);
+    list.forEach((c, i) => { S.core.setMatrixAt(i, c.m); S.bat.setMatrixAt(i, c.m); });
+    for (const q of [S.core, S.bat]) { q.computeBoundingBox(); q.computeBoundingSphere(); grp.add(q); }
+    const cx = (S.x0 + S.x1) / 2, cz = (S.z0 + S.z1) / 2;
+    S.room = (this.k.plan.rooms || []).find(r => /^B-/.test(r.id) && cx > r.x0 && cx < r.x1 && cz > r.z0 && cz < r.z1 && Math.abs(r.y - S.y) < 1.5) || null;
+    this.root.add(grp);
+  },
+  _crateUnit() {
+    return this._cu || (this._cu = L.crateGeos(0.5, 0, -0.25, 0));      // (a crate of 0.5, about its middle)
+  },
+  // The crates that have come off: whole crates, thrown the way they were hit, tumbling, then lying where they land; run into
+  // one lying there and it goes again. One instanced crate for all of them, a pool: the oldest is taken when it is full.
+  _flyers() {
+    if (this.fly) return this.fly;
+    const U = this._crateUnit(), N = 40, F = this.fly = { N, list: [], core: new THREE.InstancedMesh(U.core, this.M.crateM, N), bat: new THREE.InstancedMesh(U.battens, this.M.batten, N), dirty: true };
+    const Z = new THREE.Matrix4().makeScale(0, 0, 0);
+    for (let i = 0; i < N; i++) { F.core.setMatrixAt(i, Z); F.bat.setMatrixAt(i, Z); F.list.push({ on: false, p: new THREE.Vector3(), q: new THREE.Quaternion(), v: new THREE.Vector3(), w: new THREE.Vector3(), s: 0.5, floor: 0, rest: false, t0: 0, room: null }); }
+    for (const q of [F.core, F.bat]) { q.frustumCulled = false; q.userData.moves = true; this.root.add(q); }
+    F.core.userData.moves = F.bat.userData.moves = true;
+    return F;
+  },
+  _crateFly(b, k, loud) {
+    const S = b.stack; if (!S || !S.grp) return;
+    const F = this._flyers(), W = new THREE.Matrix4(), Z = new THREE.Matrix4().makeScale(0, 0, 0), sc = new THREE.Vector3(), v = loud && k.v && k.v.vel;
+    S.grp.updateMatrixWorld(true);
+    S.list.forEach((c, i) => {
+      if (c.ci !== b.ci || c.off) return;
+      c.off = true; S.core.setMatrixAt(i, Z); S.bat.setMatrixAt(i, Z);
+      W.multiplyMatrices(S.grp.matrixWorld, c.m);
+      const f = F.list.find(q => !q.on) || F.list.reduce((a, q) => (q.t0 < a.t0 ? q : a));
+      W.decompose(f.p, f.q, sc);
+      // (now and then one bursts: planks, like the old wall, and nothing left to lie there)
+      if (Math.random() < (c.top ? 0.3 : 0.15)) { for (let j = 0; j < 7; j++) this._debrisAt(f.p.x + (Math.random() - 0.5) * 0.4, f.p.y + (Math.random() - 0.5) * 0.4, f.p.z + (Math.random() - 0.5) * 0.4, 'crates', j % 3 ? this.M.crateM : this.M.batten); return; }
+      f.on = true; f.rest = false; f.s = c.s; f.floor = S.y; f.room = S.room; f.t0 = this.t;
+      const up = (c.top ? 2.2 : 1.2) + Math.random() * 1.6, spread = 1.4;
+      if (v) f.v.set(v.x * (0.55 + Math.random() * 0.3) + (Math.random() - 0.5) * spread, up, v.z * (0.55 + Math.random() * 0.3) + (Math.random() - 0.5) * spread);
+      else f.v.set((Math.random() - 0.5) * 3, up * 0.8, (Math.random() - 0.5) * 3);
+      f.w.set((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 9);
+    });
+    S.core.instanceMatrix.needsUpdate = S.bat.instanceMatrix.needsUpdate = true;
+    F.dirty = true;
+  },
+  _tickFlyers(dt, k) {
+    const F = this.fly; if (!F) return;
+    const p = k.pos, vv = k.v && k.v.vel, sp = vv ? Math.hypot(vv.x, vv.z) : 0, Q = this._fq || (this._fq = new THREE.Quaternion()), A = this._fa || (this._fa = new THREE.Vector3()), M4 = this._fm || (this._fm = new THREE.Matrix4()), S3 = this._fs || (this._fs = new THREE.Vector3());
+    F.list.forEach((f, i) => {
+      if (!f.on) return;
+      const h = f.s / 2;
+      // (run into one lying there: it is knocked aside, off the toy's line and a little on, not pushed on ahead of it: pushed
+      // ahead, the toy caught it up again and again and drove a train of crates down the hall)
+      const dx = f.p.x - p.x, dz = f.p.z - p.z, dd = Math.hypot(dx, dz);
+      if ((f.rest || this.t - f.t0 > 0.5) && sp > 1.5 && Math.abs(p.y - f.floor) < 0.7 && dd < h + 0.3) {
+        const ux = vv.x / sp, uz = vv.z / sp, side = (dx * -uz + dz * ux) >= 0 ? 1 : -1, ax = -uz * side, az = ux * side;
+        f.rest = false; f.t0 = this.t; f.v.set(vv.x * 0.3 + ax * (2 + sp * 0.25), 1 + Math.random(), vv.z * 0.3 + az * (2 + sp * 0.25)); f.w.set((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 7);
+        k.synth.noise(0.08, { vol: 0.03, lp: 700 });
+      }
+      if (f.rest) return;
+      f.v.y -= 9.8 * dt; f.p.addScaledVector(f.v, dt);
+      const wl = f.w.length(); if (wl > 1e-4) { Q.setFromAxisAngle(A.copy(f.w).divideScalar(wl), wl * dt); f.q.premultiply(Q); }
+      const r = f.room; if (r) for (const [ax, a0, a1] of [['x', r.x0, r.x1], ['z', r.z0, r.z1]]) {      // (the room's walls: back off them)
+        if (f.p[ax] < a0 + h) { f.p[ax] = a0 + h; f.v[ax] = Math.abs(f.v[ax]) * 0.3; } else if (f.p[ax] > a1 - h) { f.p[ax] = a1 - h; f.v[ax] = -Math.abs(f.v[ax]) * 0.3; }
+      }
+      if (f.p.y < f.floor + h) {      // (on the floor: bounces, slides, and settles flat on a face, turned whichever way it landed)
+        f.p.y = f.floor + h; f.v.y = Math.abs(f.v.y) * 0.22; f.v.x *= 0.55; f.v.z *= 0.55; f.w.multiplyScalar(0.5);
+        A.set(1, 0, 0).applyQuaternion(f.q); Q.setFromAxisAngle(S3.set(0, 1, 0), Math.atan2(-A.z, A.x));
+        f.q.slerp(Q, Math.min(1, 12 * dt));
+        if (f.v.lengthSq() < 0.09) { f.v.set(0, 0, 0); f.w.set(0, 0, 0); f.q.copy(Q); f.rest = true; }
+      }
+      M4.compose(f.p, f.q, S3.setScalar(f.s / 0.5)); F.core.setMatrixAt(i, M4); F.bat.setMatrixAt(i, M4); F.dirty = true;
+    });
+    if (F.dirty) { F.core.instanceMatrix.needsUpdate = F.bat.instanceMatrix.needsUpdate = true; F.dirty = false; }
   },
   _robot() {
     const R = L.robotModel(this.M); R.group.visible = false; this.root.add(R.group);
@@ -469,6 +564,7 @@ feature({
     this._tickPuffs(dt); this._tickShake(dt, k);
     this._tickDebris(dt);
     this._tickBreakables(dt, k);
+    this._tickFlyers(dt, k);
   },
   _alarmOn() {
     const k = this.k; this.alarm = true; this.hot = false;
@@ -1165,10 +1261,11 @@ feature({
   _break(b, k, loud) {
     if (b.o.gate.off) return;
     b.o.gate.off = true; if (b.mesh) b.mesh.visible = false;
-    const o = b.o, n = b.kind === 'crates' ? 22 : 10, M = b.kind === 'crates' ? (i => (i % 3 ? this.M.crateM : this.M.batten)) : () => this.M.armM;
+    if (b.stack) this._crateFly(b, k, loud);
+    const o = b.o, n = b.stack ? 0 : b.kind === 'crates' ? 22 : 10, M = b.kind === 'crates' ? (i => (i % 3 ? this.M.crateM : this.M.batten)) : () => this.M.armM;
     for (let i = 0; i < n; i++) this._debrisAt(o.x0 + Math.random() * (o.x1 - o.x0), o.y0 + Math.random() * (o.y1 - o.y0), o.z0 + Math.random() * (o.z1 - o.z0), b.kind === 'crates' ? 'crates' : 'arm', M(i));
-    for (let i = 0; i < (b.kind === 'crates' ? 6 : 3); i++) this._puff(o.x0 + Math.random() * (o.x1 - o.x0), o.y0 + 0.3, o.z0 + Math.random() * (o.z1 - o.z0), 0.9, 0x9a948a);
-    if (loud) this._shake(b.kind === 'crates' ? 0.06 : 0.03, 0.35);
+    for (let i = 0; i < (b.stack ? 2 : b.kind === 'crates' ? 6 : 3); i++) this._puff(o.x0 + Math.random() * (o.x1 - o.x0), o.y0 + 0.3, o.z0 + Math.random() * (o.z1 - o.z0), 0.9, 0x9a948a);
+    if (loud) this._shake(b.kind === 'crates' ? 0.05 : 0.03, 0.35);
     // (smashed by the toy with a robot close behind: the crates come down on it)
     if (loud && b.kind === 'crates') for (const c of this.chasers) if (c.on && !c.down && !c.reveal) {
       const qx = Math.max(o.x0, Math.min(o.x1, c.p.x)), qz = Math.max(o.z0, Math.min(o.z1, c.p.z));
@@ -1295,6 +1392,8 @@ feature({
     if (this.alarm) this._alarmOff(false);
     this.spawned.clear();
     for (const b of this.R.breakables) { b.o.gate.off = false; if (b.mesh) b.mesh.visible = true; if (b.parts) for (const c of b.parts) c.gone = false; }
+    for (const b of this.R.breakables) if (b.stack && b.stack.list && b.stack.list.some(c => c.off)) { const S = b.stack; S.list.forEach((c, i) => { c.off = false; S.core.setMatrixAt(i, c.m); S.bat.setMatrixAt(i, c.m); }); S.core.instanceMatrix.needsUpdate = S.bat.instanceMatrix.needsUpdate = true; }
+    if (this.fly) { const Z = new THREE.Matrix4().makeScale(0, 0, 0); this.fly.list.forEach((f, i) => { f.on = false; this.fly.core.setMatrixAt(i, Z); this.fly.bat.setMatrixAt(i, Z); }); this.fly.dirty = true; }
     if (this.fallen) { const i = k.plan.obstacles.indexOf(this.fallen); if (i >= 0) k.plan.obstacles.splice(i, 1); this.fallen = null; }
     this._applySaved();
     if (this.rooms) this.rooms.fresh();

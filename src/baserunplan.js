@@ -65,12 +65,25 @@ export function addRun(plan, F) {
   rt(166, tz1 - 0.42); rt(176, tz1 - 0.42); rt(179, tzm);
   // the gauntlet: things to crash through (solid until hit hard enough, or shot)
   const brk = (kind, x0, x1, z0, z1, h, extra = {}) => { const o = solid({ x0, x1, z0, z1, y0: y, y1: y + h }, { brk: kind }); R.breakables.push({ kind, o, ...extra }); return o; };
+  // A wall or stack of crates: one breakable a crate's width, across its long side, so that what the toy (or a robot) runs
+  // into comes off and the rest stands. The stack is drawn whole (src/baserun.js _crateStack); each column knows its place
+  // in it. (They were one: touched anywhere at speed, the whole wall went at once. The owner, 2026-12-09: "These boxes all
+  // break at once as opposed to being broken and/or scattered".) Returns the columns.
+  const crates = (x0, x1, z0, z1, h, ry = y) => {
+    const alongZ = x1 - x0 < z1 - z0, Ln = alongZ ? z1 - z0 : x1 - x0, n = Math.max(1, Math.round(Ln / 0.62)), stack = { x0, x1, z0, z1, y: ry, h, n }, cols = [];
+    for (let i = 0; i < n; i++) {
+      const a = (alongZ ? z0 : x0) + Ln * i / n, b = (alongZ ? z0 : x0) + Ln * (i + 1) / n;
+      const o = solid(alongZ ? { x0, x1, z0: a, z1: b, y0: ry, y1: ry + h } : { x0: a, x1: b, z0, z1, y0: ry, y1: ry + h }, { brk: 'crates' });
+      R.breakables.push({ kind: 'crates', o, stack, ci: i }); cols.push(o);
+    }
+    return cols;
+  };
   // A barrier arm is drawn 0.72 m up (src/baserunlook.js armGeos): its solid is the arm, not a wall under it, so the toy goes
   // under (the owner, 2026-12-05: "you can't go under the red tape"); a drone flying into it still breaks it.
   const arm = (x0, x1, z0, z1) => { const o = brk('arm', x0, x1, z0, z1, 0.36); o.y0 = y + 0.62; o.y1 = y + 0.8; return o; };
   const soft = (kind, x0, x1, z0, z1, h) => R.breakables.push({ kind, soft: true, o: { x0, x1, z0, z1, y0: y, y1: y + h, gate: { off: false } } });      // (not solid: it flaps or flies)
   arm(184 - 0.08, 184 + 0.08, tz0 + 0.1, tz1 - 0.1);
-  brk('crates', 189.4, 190.6, tz0, tz1, 0.8);
+  crates(189.4, 190.6, tz0, tz1, 0.8);
   soft('curtain', 195.9, 196.1, tz0, tz1, 3.2);
   soft('cones', 200.6, 201.4, tz0 + 1.0, tz1 - 1.0, 0.3);
   // a quicker slalom
@@ -89,7 +102,7 @@ export function addRun(plan, F) {
     return o;
   };
   shutter('t1', 257.85, 258.15, tz0, tz1, y, T.h || 4.6, 'x', { x: 239 }, 4.6);
-  brk('crates', 271.4, 272.6, tz0, tz1, 0.8);
+  crates(271.4, 272.6, tz0, tz1, 0.8);
   arm(285 - 0.08, 285 + 0.08, tz0 + 0.1, tz1 - 0.1);
   soft('curtain', 292.9, 293.1, tz0, tz1, 3.2);
   rt(T.x1 - 0.5, tzm);
@@ -133,9 +146,9 @@ export function addRun(plan, F) {
   rt(s1x - 4, cz1 - 1.5); rt(s1x + 2, cz1 - 1.5);
   // a maze of crate stacks: from one wall or the other, then a full wall of them to shoot or smash through
   const cr = (x, from, len) => {
-    if (from === 'all') return brk('crates', x - 0.6, x + 0.6, cz0, cz1, 1.0);
+    if (from === 'all') return crates(x - 0.6, x + 0.6, cz0, cz1, 1.0);
     const z0 = from === 'n' ? cz0 : cz1 - len, z1 = from === 'n' ? cz0 + len : cz1;
-    const o = brk('crates', x - 0.6, x + 0.6, z0, z1, 1.0); o.stack = true; return o;      // (a stack from one wall: robots go round it)
+    const cols = crates(x - 0.6, x + 0.6, z0, z1, 1.0); for (const o of cols) o.stack = true; return cols;      // (a stack from one wall: robots go round it)
   };
   const mz = s1x + 8;
   cr(mz, 'n', 4.6); rt(mz - 2, czm + 1.6); rt(mz, cz1 - 1.1);
@@ -178,7 +191,7 @@ export function addRun(plan, F) {
   { const o = solid({ x0: wx0, x1: wx1 - 1.0, z0: W.z0 + 32.2, z1: W.z0 + 34.2, y0: wy, y1: wy + 0.42 }); delete o.gate; R.rubble.push({ x0: o.x0, x1: o.x1, z0: o.z0, z1: o.z1, y: wy }); deck(o, wy + 0.44); }
   ramp(wx0, wx1 - 1.0, W.z0 + 34.2, W.z0 + 37.4, 0.5, 'z', -1);
   rt(wx1 - 0.5, W.z0 + 28.5); rt(wx1 - 0.5, W.z0 + 37.5); rt(wxm, W.z0 + 40);
-  { const z = W.z0 + 44; const o = solid({ x0: wx0, x1: wx1, z0: z - 0.6, z1: z + 0.6, y0: wy, y1: wy + 1.0 }, { brk: 'crates' }); R.breakables.push({ kind: 'crates', o }); }
+  { const z = W.z0 + 44; crates(wx0, wx1, z - 0.6, z + 0.6, 1.0, wy); }
   R.breakables.push({ kind: 'curtain', soft: true, o: { x0: wx0, x1: wx1, z0: W.z0 + 52.9, z1: W.z0 + 53.1, y0: wy, y1: wy + 3.2, gate: { off: false } } });
   shutter('t2', wx0, wx1, W.z1 - 6.15, W.z1 - 5.85, wy, W.h || 5, 'z', { z: W.z0 + 38 }, 5.0);
   rt(wxm, W.z1 - 0.6);

@@ -106,7 +106,7 @@ export function addFinale(plan) {
     for (const r of F.ribs) O.push({ ...r, y0, y1, rib: true });
   }
 
-  // ---- the checkpoint: a line of barriers across the room with a turnstile lane, and the robot that was on duty
+  // ---- the checkpoint: a line of barriers across the room with a turnstile lane
   const ck = plan.byId['B-check'];
   if (ck) {
     const bx = ck.x1 - 4, lane = [74.4, 75.8];
@@ -114,7 +114,6 @@ export function addFinale(plan) {
     O.push({ x0: bx - 0.1, x1: bx + 0.1, z0: ck.z0 + 0.05, z1: lane[0], y0: ck.y, y1: ck.y + 1.1, check: true }, { x0: bx - 0.1, x1: bx + 0.1, z0: lane[1], z1: ck.z1 - 0.05, y0: ck.y, y1: ck.y + 1.1, check: true });
     // (the turnstile's arm, over the lane, is above a toy car: it stops only a drone flying low through it)
     O.push({ x0: bx - 0.08, x1: bx + 0.08, z0: lane[0], z1: lane[1], y0: ck.y + 0.82, y1: ck.y + 1.0, check: true });
-    const r = F.check.robot; O.push({ x0: r.x - 0.45, x1: r.x + 0.45, z0: r.z - 0.45, z1: r.z + 0.45, y0: ck.y, y1: ck.y + 0.9 });
   }
 
   // ---- the archive: twenty easels (the craft carries twenty pictures), in four rows facing the hangar, the middle of the

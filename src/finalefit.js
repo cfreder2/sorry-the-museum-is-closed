@@ -52,9 +52,13 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     const big = !!o.big, rad = big ? 0.6 : 0.32, h = big ? 1.8 : 0.9 + r() * 0.3, base = 0.32, d = 0.6;
     g.c(0, base / 2, d, rad + 0.09, base, 'y', X.steelD, 'metal', 14); g.c(0, base - 0.02, d, rad + 0.11, 0.04, 'y', X.steel, 'metal', 14);
     hazard(g, -rad - 0.05, rad + 0.05, 0.04, 0.12, d + rad + 0.09);
-    g.c(0, base + h + 0.06, d, rad + 0.06, 0.12, 'y', X.steelD, 'metal', 14); g.c(0, base + h + 0.15, d, rad * 0.45, 0.07, 'y', X.steel, 'metal', 10);
+    // (the lid: on top; on the one that has been got into, off, stood on its edge against the plinth. Its glass is broken
+    // off low, src/finale.js, and the lid stayed up where the top had been, over nothing. The owner, 2026-12-09: "Not sure
+    // what is up with this?")
+    if (o.cracked) { const u = rad + 0.15; g.c(u, rad + 0.07, d, rad + 0.06, 0.12, 'x', X.steelD, 'metal', 14); g.c(u + 0.09, rad + 0.07, d, rad * 0.45, 0.07, 'x', X.steel, 'metal', 10); }
+    else { g.c(0, base + h + 0.06, d, rad + 0.06, 0.12, 'y', X.steelD, 'metal', 14); g.c(0, base + h + 0.15, d, rad * 0.45, 0.07, 'y', X.steel, 'metal', 10); }
     g.c(0, base + 0.012, d, rad - 0.02, 0.02, 'y', o.col === 'violet' ? X.violet : X.green, 'glow', 14);
-    g.s(-rad - 0.1, rad + 0.1, 0, base + h + 0.2, d - rad - 0.1, d + rad + 0.1);
+    g.s(-rad - 0.1, rad + (o.cracked ? 0.35 : 0.1), 0, base + (o.cracked ? h * 0.45 : h) + 0.2, d - rad - 0.1, d + rad + 0.1);
     g.mark('crystal', 0, d, base, { r: rad, h, big, col: o.col || pick(r, ['green', 'green', 'violet', 'amber']), cracked: !!o.cracked });
   });
   // A crate of something recovered, stencilled; sometimes another on it.
@@ -215,7 +219,6 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     R.services('coldlights', 'tray');
   };
   RECIPES.bRecords = R => {
-    R.walls([['xSecret', 2.0, { kind: 'scanner' }]], { gap: 0.4, once: true });      // (TOP SECRET, the replication scanner: src/topsecret.js)
     R.force(['bDomino', 6.0], R.L / 2, R.W * 0.6, 'b-', 0);      // (the room's one thing: src/baserooms.js)
     R.grid(['stack', 1, { k: 'archive' }], { da: 1.9, db: 0.95, face: 'a+', fit: true, mb: 0.05, ma: 0.9 });
     R.walls(['filing', 'filing', 'filing', ['bSign', 1.2, { k: 0 }], 'filing', 'cardcatalogue', 'filing'], { gap: 0.1, once: true });
@@ -223,6 +226,7 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     R.services('lights', 'pipes');
   };
   RECIPES.bStores = R => {
+    R.walls([['xSecret', 2.0, { kind: 'scanner' }]], { gap: 0.4, once: true });      // (TOP SECRET, the replication scanner: src/topsecret.js. It was in the records room, sealed 2026-12-09)
     R.walls([['xSecret', 2.0, { kind: 'robots' }]], { gap: 0.4, once: true });      // (TOP SECRET, robots on charge: src/topsecret.js)
     R.force(['bBoxTrap', 1.6], R.L * 0.5, R.W * 0.5, 'b-', 1.3);      // (the room's one thing: src/baserooms.js)
     R.walls([['shelf', 1.2, { k: 'boxes' }], 'bCrate', 'crates', ['shelf', 1.2, { k: 'objects' }], 'bCrate', 'gasBottles', 'bCrate', 'crate', 'foldedTables'], { gap: 0.3, skip: 0.2 });
