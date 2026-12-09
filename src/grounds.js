@@ -205,8 +205,9 @@ export function buildGrounds(museum, plan) {
     for (const s of [-1, 1]) { const zc = cz + s * 13.1;
       tr.box(PX - 0.12, PX, 13.3, 15.9, zc - 2.5, zc + 2.5); const m = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.2), mk(reliefT, 1.0)); m.position.set(PX - 0.13, 14.6, zc); m.rotation.y = -Math.PI / 2; add(m);
       tr.box(PX - 0.22, PX, STR, TOP, cz + s * F.half - (s > 0 ? 0.9 : 0), cz + s * F.half + (s < 0 ? 0.9 : 0)); }                                                                    // a pilaster at each corner
-    // Engaged columns, on pedestals, with flared capitals under the entablature.
-    { const R0 = 0.46, colG = lathe([[0.001, 0], [1.3, 0], [1.3, 0.012], [1.18, 0.02], [1.22, 0.03], [1.02, 0.04], [1.0, 0.05], [1.0, 0.3], [0.86, 0.86], [0.9, 0.868], [0.86, 0.876], [0.9, 0.9], [1.12, 0.95], [1.42, 0.985], [1.42, 1], [0.001, 1]].map(([r, y]) => [r * R0, y]), 18);
+    // Engaged columns, on pedestals, with flared capitals under the entablature. (Open underneath: a disc there lay on the
+    // pedestal's top, both drawn both sides, and fought it.)
+    { const R0 = 0.46, colG = lathe([[1.3, 0], [1.3, 0.012], [1.18, 0.02], [1.22, 0.03], [1.02, 0.04], [1.0, 0.05], [1.0, 0.3], [0.86, 0.86], [0.9, 0.868], [0.86, 0.876], [0.9, 0.9], [1.12, 0.95], [1.42, 0.985], [1.42, 1], [0.001, 1]].map(([r, y]) => [r * R0, y]), 18);
       const im = new THREE.InstancedMesh(colG, mk(plainT, 1.02), cols.length), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), y0 = STR + 1.04, hh = TOP - 0.2 - y0;
       cols.forEach((k, i) => { im.setMatrixAt(i, M4.compose(new THREE.Vector3(PX - 0.34, y0, cz + k), Q, new THREE.Vector3(1, hh, 1))); tr.box(PX - 1.02, PX, STR, y0, cz + k - 0.68, cz + k + 0.68); tr.box(PX - 1.08, PX, y0 - 0.14, y0, cz + k - 0.74, cz + k + 0.74); tr.box(PX - 1.04, PX, TOP - 0.2, TOP, cz + k - 0.7, cz + k + 0.7); });
       im.frustumCulled = false; add(im); }
@@ -235,6 +236,12 @@ export function buildGrounds(museum, plan) {
       const palm = mk(palmT, 1.0, { alphaTest: 0.5 });
       for (const [z, y, w2, h2] of [[zl + 0.5, PH + 0.5, 1.8, 2.3], [zr - 0.5, PH + 0.5, 1.8, 2.3], [cz, PH + H + 0.5, 2.3, 2.9]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w2, h2), palm); m.position.set(PX - 0.55, y + h2 / 2 - 0.05, z); m.rotation.y = -Math.PI / 2; add(m); tr.box(PX - 0.95, PX - 0.15, y - 0.25, y + 0.08, z - w2 * 0.4, z + w2 * 0.4); } }
     for (const side of [p0, p1]) { const nz = side === p0 ? -1 : 1; wall.quad([PX, 0, side], [FX, 0, side], [FX, PH, side], [PX, PH, side], [0, 0, nz], [[0, 0], [0.8, 0], [0.8, PH / 2.6], [0, PH / 2.6]]); }
+    // The backs of the trim laid flat on the front (a face at FX or PX looking into the building) are never seen from the avenue,
+    // and from behind (the roofs behind the parapet) they lay in the very plane of the wall's own back, both drawn both sides, and
+    // fought it (tools/dev/zfight.mjs). They are not drawn. (Every quad of a Geo is four corners and six indices, in order.)
+    { const P = tr.p, N = tr.n, on = x => Math.abs(x - FX) < 1e-6 || Math.abs(x - PX) < 1e-6, keep = [];
+      for (let q = 0; q < P.length / 12; q++) { const v = q * 12; if (!(N[v] === 1 && on(P[v]) && on(P[v + 3]) && on(P[v + 6]) && on(P[v + 9]))) keep.push(q); }
+      if (keep.length < P.length / 12) { const p = [], n = [], uv = [], idx = []; keep.forEach((q, i) => { p.push(...P.slice(q * 12, q * 12 + 12)); n.push(...N.slice(q * 12, q * 12 + 12)); uv.push(...tr.uv.slice(q * 8, q * 8 + 8)); idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); }); tr.p = p; tr.n = n; tr.uv = uv; tr.idx = idx; } }
     add(wall.mesh(wallM), rust.mesh(rustM), tr.mesh(trim), shade.mesh(shadeM), deep.mesh(deepM), vouss.mesh(voussM), dent.mesh(dentM), smooth.mesh(smoothM), dark.mesh(night), glow.mesh(warm), bronze.mesh(bronzeM), logg.mesh(loggiaM));
     // The roundels, all at once.
     { const im = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 20), mk(medT, 1.02), med.length), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -Math.PI / 2, 0)); med.forEach(([x, y, z, r], i) => im.setMatrixAt(i, M4.compose(new THREE.Vector3(x, y, z), Q, new THREE.Vector3(r, r, 1)))); im.frustumCulled = false; add(im); }

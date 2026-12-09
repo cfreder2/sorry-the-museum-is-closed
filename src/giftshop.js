@@ -199,10 +199,11 @@ feature({
     const shelfRun = (x, z0, z1, side) => {      // side: +1 the shelf faces +x (west wall), -1 faces -x (east wall)
       const d = 0.42, xb = x, xf = x + side * d;
       kit.span(Math.min(xb, xf), Math.max(xb, xf), 0, 2.5, z0, z0 + 0.05, DARK); kit.span(Math.min(xb, xf), Math.max(xb, xf), 0, 2.5, z1 - 0.05, z1, DARK);
-      kit.span(Math.min(xb, xb + side * 0.04), Math.max(xb, xb + side * 0.04), 0, 2.5, z0, z1, 0x3a2f28);
-      kit.span(Math.min(xb, xf), Math.max(xb, xf), 0, 0.12, z0, z1, DARK);
+      // (the back, the plinth and the shelves fit between the end panels: run on to their outer faces, they fought them)
+      kit.span(Math.min(xb, xb + side * 0.04), Math.max(xb, xb + side * 0.04), 0, 2.5, z0 + 0.05, z1 - 0.05, 0x3a2f28);
+      kit.span(Math.min(xb, xf), Math.max(xb, xf), 0, 0.12, z0 + 0.05, z1 - 0.05, DARK);
       for (let y = 0.12; y < 2.45; y += 0.47) {
-        kit.span(Math.min(xb, xf), Math.max(xb, xf), y, y + 0.025, z0, z1, WOOD);
+        kit.span(Math.min(xb, xf), Math.max(xb, xf), y, y + 0.025, z0 + 0.05, z1 - 0.05, WOOD);
         light.span(Math.min(xb + side * 0.05, xf), Math.max(xb + side * 0.05, xf), y + 0.44, y + 0.447, z0 + 0.06, z1 - 0.06, 0xfff0c8);
         // the stock: books standing, mugs, print tubes, folded scarves, boxed puzzles, little lions
         let z = z0 + 0.08;
