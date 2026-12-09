@@ -1059,7 +1059,7 @@ SMASHED OPEN. "The service way is open." is "The door is open." (nobody says "se
 | W724 | [And the lost thing you handed in. \| And the lost property you handed in.] | finalelaunch.js:441 | toast, 5 s | STORY | _cargoIn: items.length |  |  | keep as story | open |
 | W725 | null | finalelaunch.js:479 | tones panel line | STORY | _take |  |  | keep as story | gone (2026-12-09: no tone panel; the game is in the world) |
 | W726 | SKIP&lt;kbd data-key="Space" data-pad="X">[X \| Space]&lt;/kbd> | finalelaunch.js:902 | panel / HUD text | CONTROL · CTRL | _ui |  | SKIP button with its key: keep. | keep | in flux |
-| W1063 | LEAVE · 1 2 3 4 5 (the keys' captions) | finalelaunch.js (_ui, the tone panel) | tone panel button and key caps | CONTROL | openTones |  | The pads in the world; Esc, a pad's B, or the pause button steps away | cut | gone (2026-12-09: no tone panel; the game is in the world) |
+| W1087 | LEAVE · 1 2 3 4 5 (the keys' captions) | finalelaunch.js (_ui, the tone panel) | tone panel button and key caps | CONTROL | openTones |  | The pads in the world; Esc, a pad's B, or the pause button steps away | cut | gone (2026-12-09: no tone panel; the game is in the world) |
 
 </details>
 
