@@ -69,7 +69,8 @@ const std = (color, k = 0.3, o = {}) => new THREE.MeshStandardMaterial({ color, 
 const glow = (r, g, b) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b) });
 const box = (w, h, d, m, x = 0, y = 0, z = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); return b; };
 const CATCH = 0.75;
-const CHARGE = 9, REV2 = 1.7;  // the loader's charge (m/s) and how long it revs first (s), in its cut
+const CHARGE = 9, REV2 = 1.0;  // the loader's charge (m/s) and how long it revs first (s), in its cut
+const CRASH = 1.5;            // from the loader hitting its shutter to lying still on it (s)
 const GAP = 2.4;              // where there is no room beside the toy, how far back the robots drop in along the run (metres)
 const SIDE = 1.35, BACK = 1.0; // beside the toy: this far to one side, this far back from its middle (metres): in the picture
 const SLOW = 1.6;             // under this speed (m/s) for SLOW_T seconds the toy has stopped, and they close in to catch it
@@ -204,6 +205,7 @@ feature({
       s.slats = slats; s.k = o.gate.off ? 0 : 1; s.state = o.gate.off ? 'up' : 'down'; s.mesh = grp;
       if (s.id === 's1') { const lock = box(0.1, 0.5, 0.4, red, -0.12, 1.0, 0); slats.add(lock); s.lock = lock; }
       this._setShutter(s, s.k);
+      if (s.id === 's1' && this.st.giant) { s.state = 'smashed'; this._s1Fall(s, 1); }
       g.add(grp);
     }
     // The way to the generator hall, shown by the world (the redesign, 2026-12-07): its door wide, and once the loader is
@@ -396,13 +398,13 @@ feature({
   },
   _giant() {
     const Ld = this.R.loader, Mo = L.loaderModel(this.M), grp = Mo.group, body = Mo.body;
-    grp.position.set(Ld.home.x, Ld.home.y, Ld.home.z); grp.rotation.y = Math.PI / 2;      // facing east, down its lane at the shutter
+    grp.position.set(Ld.home.x, Ld.home.y, Ld.home.z); grp.rotation.y = 0;      // facing east, down its lane at the shutter (the model's forward is its +x: turned a quarter, as it was, it faced the north wall and drove down its lane sideways)
     this.root.add(grp);
     const solid = { x0: Ld.home.x - 1.3, x1: Ld.home.x + 1.3, z0: Ld.home.z - 1.3, z1: Ld.home.z + 1.3, y0: Ld.home.y, y1: Ld.home.y + 3.4, gate: { off: !!this.st.giant }, run: true };
     this.k.plan.obstacles.push(solid);
-    const G = { grp, body, forks: Mo.forks, eyes: Mo.eyes, beacon: Mo.beacon, exhaust: Mo.exhaust, p: { x: Ld.home.x, y: Ld.home.y, z: Ld.home.z }, yaw: Math.PI / 2, mode: 'rev', v: 0, wait: 0, dir: 1, t: 0, stun: 0, fall: 0, state: this.st.giant ? 'down' : 'asleep', solid };
+    const G = { grp, body, forks: Mo.forks, eyes: Mo.eyes, beacon: Mo.beacon, exhaust: Mo.exhaust, p: { x: Ld.home.x, y: Ld.home.y, z: Ld.home.z }, yaw: 0, mode: 'rev', v: 0, wait: 0, dir: 1, t: 0, stun: 0, fall: 0, state: this.st.giant ? 'down' : 'asleep', solid };
     G.eye = { material: { color: new THREE.Color() } };      // (the old single eye: kept as a stand-in so nothing that sets it breaks)
-    if (G.state === 'down') { G.p.x = Ld.s1x - 3.5; body.rotation.z = -Math.PI / 2; grp.position.x = G.p.x + 2.5; G.fall = 1; solid.x0 = G.p.x - 1; solid.x1 = G.p.x + 1; }
+    if (G.state === 'down') this._loaderRest(G);
     return G;
   },
 
@@ -766,7 +768,7 @@ feature({
     for (const key of [...this.spawned]) if ((ORDER[key] ?? 0) >= from) this.spawned.delete(key);
     this.pOneAfter = back === 'power' ? this.st.breakers.filter(Boolean).length : 0;
     this.grace = 3.5; this.slowT = 0;
-    const g = this.giant; if (g && g.state === 'awake') { g.state = 'asleep'; g.p.x = this.R.loader.home.x; g.p.z = this.R.loader.home.z; g.stun = 0; g.mode = 'rev'; g.v = 0; g.t = 0; g.solid.gate.off = false; g.grp.position.set(g.p.x, g.p.y, g.p.z); g.body.position.y = 0; }
+    const g = this.giant; if (g && g.state === 'awake') { g.state = 'asleep'; g.p.x = this.R.loader.home.x; g.p.z = this.R.loader.home.z; g.stun = 0; g.mode = 'rev'; g.v = 0; g.t = 0; g.slam = false; g.solid.gate.off = false; g.grp.position.set(g.p.x, g.p.y, g.p.z); this._pitch(g, 0); }
     this.beat = false; this.beatT = 0;
   },
   // Which bin a catch goes into: the last checkpoint's. The generator hall's once the toy has reached the hall (the hall and
@@ -958,46 +960,67 @@ feature({
     if (g.state === 'asleep' && !this.st.giant && !this.reveal && !G.held && !G.cutscene && G.roomId === 'B-conc' && p.x > L.bay.x0 + 0.4 && p.x < L.s1x && G.state === 'play') this._wake(k);
     this._face(g, dt);
     if (this.beatT > 0) this.beatT -= dt;
-    this.beat = g.state === 'awake' || g.state === 'falling' || this.beatT > 0;
+    this.beat = g.state === 'awake' || this.beatT > 0;
     if (this.lcut) this._tickLoaderCut(dt, k);
     if (g.state === 'asleep') return;
-    if (g.state === 'falling') {
-      g.fall = Math.min(1, g.fall + dt / 1.3); const e = g.fall * g.fall;
-      g.body.rotation.z = -e * Math.PI / 2; g.grp.position.x = g.p.x + e * 2.5;
-      if (g.fall >= 1) this._landed(k);
-      return;
-    }
     if (g.state !== 'awake') return;
-    const E = L.s1x - 1.4, H = L.s1x - 3.5;
-    g.body.rotation.x = 0;
+    const E = L.s1x - 1.4;      // (where its mast meets the shutter: its forks are through it by then)
     if (g.mode === 'rev') {
-      g.t += dt; g.body.position.y = Math.abs(Math.sin(this.t * 53)) * 0.05 * Math.min(1, g.t / REV2);
+      // revving on the spot: a shudder that builds, the nose lifting a little as the tracks bite
+      g.t += dt; const q = Math.min(1, g.t / REV2);
+      this._pitch(g, 0.035 * q * q); g.body.position.y += Math.sin(this.t * 70) * 0.012 * q;
       if (Math.random() < dt * 14) this._spark(g.p.x - 1.0, g.p.y + 0.06, g.p.z + (Math.random() - 0.5) * 2.4, 1);      // (its tracks spinning on the spot)
-      if (g.t >= REV2) { g.mode = 'charge'; g.v = 2; k.synth.noise(0.5, { vol: 0.06, lp: 900 }); }
+      if (g.t >= REV2) { g.mode = 'charge'; g.v = 2; g.lean = 0.035; k.synth.noise(0.5, { vol: 0.06, lp: 900 }); }
     } else if (g.mode === 'charge') {
-      g.v = Math.min(CHARGE, g.v + dt * 14); g.p.x += g.v * dt;
-      g.body.position.y = Math.abs(Math.sin(this.t * 47)) * 0.05;
+      const pulling = g.v < CHARGE; g.v = Math.min(CHARGE, g.v + dt * 14); g.p.x += g.v * dt;
+      g.lean += ((pulling ? 0.06 : 0.015) - g.lean) * Math.min(1, dt * 8);      // (squatting back on its counterweight as it pulls away)
+      this._pitch(g, g.lean); g.body.position.y += Math.sin(this.t * 40) * 0.01;
       if (Math.random() < dt * 24) this._spark(g.p.x - 0.9, g.p.y + 0.08, g.p.z + (Math.random() - 0.5) * 2.4, 1);      // (the tracks on the floor)
       if (Math.random() < dt * 10) this._puff(g.p.x - 1.2, g.p.y + 0.2, g.p.z + (Math.random() - 0.5) * 2, 0.7, 0x8a8680);
       for (const c of this.chasers) if (c.on && !c.down && !c.reveal && Math.abs(c.p.x - g.p.x) < 1.6 && Math.abs(c.p.z - g.p.z) < 1.6) { c.p.x = g.p.x + 1.6; this._place(c); this._down(c, k, 'loader'); }
-      if (g.p.x >= E) {      // into the shutter
-        g.p.x = E; g.mode = 'recoil'; g.t = 0; g.v = 0; this._shake(0.2, 0.7);
+      if (g.p.x >= E) {      // into the shutter, forks first
+        g.p.x = E; g.mode = 'crash'; g.t = 0; g.v = 0; this._shake(0.2, 0.7);
         k.synth.noise(0.7, { vol: 0.09, lp: 700 }); k.synth.note(90, 0.6, { type: 'square', vol: 0.03 });
         for (let i = 0; i < 10; i++) this._spark(L.s1x - 0.2, g.p.y + 0.5 + Math.random() * 3, g.p.z + (Math.random() - 0.5) * 3, 1);
-        const s1 = this._shutter('s1'); if (s1 && s1.mesh) s1.mesh.rotation.z = -0.08;
       }
-    } else if (g.mode === 'recoil') {      // rocked back off the shutter, and over
-      g.t += dt; g.p.x = E - (E - H) * Math.min(1, g.t / 0.4); g.body.rotation.z = Math.sin(Math.min(1, g.t / 0.7) * Math.PI) * 0.12;
-      if (g.t > 0.75) {
-        g.state = 'falling'; g.fall = 0; g.p.x = H; g.body.rotation.z = 0; g.grp.position.set(g.p.x, g.p.y, g.p.z); g.grp.rotation.y = Math.PI / 2;      // (it falls east, onto its shutter)
-        this._shake(0.12, 1.4);
-        return;
-      }
+    } else if (g.mode === 'crash') {
+      // The shutter's curtain tears out of its guides and falls flat, away from it (gravity: slow, then fast); the loader
+      // lurches on after it onto the fallen steel, its nose dipping and its back lifting, and rocks back down to rest.
+      g.t += dt; const t = g.t;
+      const f = Math.min(1, Math.max(0, (t - 0.12) / 0.62)); this._s1Fall(this._shutter('s1'), f * f);
+      if (f >= 1 && !g.slam) { g.slam = true; this._slam(k); }
+      const go = Math.min(1, t / 0.9), e = 1 - (1 - go) * (1 - go) * (1 - go);
+      g.p.x = E + 1.4 * e;
+      this._pitch(g, -0.2 * Math.exp(-t * 3.2) * Math.cos(t * 9) + 0.06 * Math.exp(-t * 5));      // (forward at the hit, a damped rock after)
+      if (t >= CRASH) { this._landed(k); return; }
     }
     g.p.z = L.home.z;
     g.grp.position.set(g.p.x, g.p.y, g.p.z); g.grp.rotation.y = g.yaw;
     g.solid.x0 = g.p.x - 1; g.solid.x1 = g.p.x + 1; g.solid.z0 = g.p.z - 1.3; g.solid.z1 = g.p.z + 1.3;
-    g.solid.gate.off = g.mode === 'charge';      // (charging, it is not a wall: the toy is held in the bay)
+    g.solid.gate.off = g.mode === 'charge' || g.mode === 'crash';      // (charging, it is not a wall: the toy is held in the bay)
+  },
+  // The loader's body tipped about the bottom of its front wheels (the model's x 1.18), so it never sinks into the floor:
+  // positive, the nose up; negative, the nose down and the back up.
+  _pitch(g, a) {
+    const px = 1.18; g.body.rotation.set(0, 0, a);
+    g.body.position.set(px - px * Math.cos(a), Math.max(0, -px * Math.sin(a)), 0);
+  },
+  // s1's curtain fallen by f (0 standing in its guides, 1 flat on the floor past them), about its foot. Its drum and guides stay.
+  _s1Fall(s1, f) {
+    if (!s1 || !s1.slats) return;
+    const a = f * (Math.PI / 2 - 0.012); if (f > 0) s1.slats.position.y = 0.035 * Math.sin(a); s1.slats.rotation.z = -a;
+  },
+  // the curtain hits the floor: dust along it, a bang, the camera jolted once
+  _slam(k) {
+    const L = this.R.loader, s1 = this._shutter('s1'), o = s1 && s1.o; this._shake(0.16, 0.6);
+    if (o) for (let i = 0; i < 12; i++) this._puff(L.s1x + 0.6 + Math.random() * (s1.h - 0.8), L.home.y + 0.15, o.z0 + Math.random() * (o.z1 - o.z0), 1.1, 0x8a8680);
+    k.synth.noise(1.2, { vol: 0.09, lp: 260 }); k.synth.noise(0.5, { vol: 0.05, lp: 2400, at: 0.05 });
+  },
+  // lying still on the fallen curtain, where it stopped
+  _loaderRest(g) {
+    const L = this.R.loader; g.p.x = L.s1x; g.p.z = L.home.z; g.fall = 1; g.yaw = 0; g.slam = true;
+    this._pitch(g, 0); g.grp.rotation.y = 0; g.grp.position.set(g.p.x, g.p.y, g.p.z);
+    g.solid.x0 = g.p.x - 1; g.solid.x1 = g.p.x + 1; g.solid.gate.off = true;
   },
   // The cut: the toy held, the camera standing in the bay looking along the concourse at the loader and its shutter.
   _tickLoaderCut(dt, k) {
@@ -1021,7 +1044,7 @@ feature({
   _loaderSkip(k) {
     const g = this.giant; if (!this.lcut || this.lcut.t < 0.3 || !g || g.state === 'down') return;
     for (const c of this.chasers) if (c.guard && c.on && !c.down) this._down(c, k, 'loader');
-    g.state = 'falling'; g.fall = 1; g.p.x = this.R.loader.s1x - 3.5; g.p.z = this.R.loader.home.z; g.body.rotation.set(0, 0, -Math.PI / 2); g.body.position.y = 0; g.grp.rotation.y = Math.PI / 2; g.grp.position.set(g.p.x + 2.5, g.p.y, g.p.z);
+    if (!g.slam) this._slam(k);
     this._landed(k); this._loaderCutEnd(k);
   },
   // Where the guide mouse should be on the run now (src/guide.js): sitting by the loader's shutter, the goal, from the
@@ -1036,7 +1059,7 @@ feature({
   _face(g, dt) {
     const on = g.state === 'awake', st = on && g.stun > 0, shut = !on || st;
     for (const e of g.eyes) { e.material.color.setRGB(on ? (st ? 0.6 : 2.8) : 0.25, on ? (st ? 0.3 : 1.6) : 0.05, on ? (st ? 0.1 : 0.4) : 0.03); const lid = e.userData.lid; if (lid) { const want = shut ? 2.08 : 2.3; lid.position.y += (want - lid.position.y) * Math.min(1, dt * 10); } }
-    const hot = on && (g.mode === 'rev' || g.mode === 'charge');      // (about to charge, or charging: forks down, the beacon racing, black smoke)
+    const hot = on && (g.mode === 'rev' || g.mode === 'charge' || g.mode === 'crash');      // (about to charge, charging, or into the shutter: forks down, the beacon racing, black smoke)
     if (on) { g.forks.position.y = hot ? 0.2 : 0.4 + (st ? 0 : 0.6 + 0.5 * Math.sin(this.t * 2.2)); const f = this.k.G.set && this.k.G.set.reduce ? 1 : (Math.sin(this.t * (hot ? 26 : 9)) > 0 ? 1 : 0.3); g.beacon.material.color.setRGB(2.4 * f, (hot ? 0.3 : 1.2) * f, 0.1 * f);
       this.exT = (this.exT || 0) - dt; if (this.exT <= 0) { this.exT = hot ? 0.07 : st ? 0.12 : 0.35; g.body.updateMatrixWorld(); const w = g.exhaust.clone().applyMatrix4(g.body.matrixWorld); this._puff(w.x, w.y, w.z, st ? 0.5 : 0.35, 0x2e2e30); } }
     else g.beacon.material.color.setRGB(0.4, 0.2, 0.02);
@@ -1063,16 +1086,13 @@ feature({
     document.body.classList.add('cine'); G.hideHud = true;
   },
   _landed(k) {
-    const g = this.giant; g.state = 'down'; g.solid.gate.off = true; this._shake(0.22, 0.8);
+    const g = this.giant; g.state = 'down'; this._loaderRest(g);
     const L = this.R.loader;
-    for (let i = 0; i < 10; i++) this._puff(L.s1x + (Math.random() - 0.5) * 3, L.home.y + 0.4, L.home.z + (Math.random() - 0.5) * 3, 1.2, 0x8a8680);
-    // the shutter torn down on the loader's side, under it; the south half of the way open (the camera went through the whole
-    // width of it, lying tilted across the way, as the toy drove by)
-    const s1 = this._shutter('s1');
-    if (s1) { s1.o.gate.off = true; s1.state = 'smashed'; const o = s1.o, W = o.z1 - o.z0; s1.mesh.scale.z = 0.5; s1.mesh.position.z = o.z0 + W / 4; s1.mesh.rotation.z = -0.6; s1.mesh.position.y -= 0.4; s1.mesh.position.x += 0.8; }
-    k.synth.noise(1.2, { vol: 0.09, lp: 260 }); k.synth.noise(0.5, { vol: 0.05, lp: 2400, at: 0.1 });
-    for (let i = 0; i < 24; i++) this._debrisAt(L.s1x, L.home.y + 1 + Math.random() * 2, L.home.z + (Math.random() - 0.5) * 3, 'arm', this.M.corrug);
-    this.st.giant = true; this._store(); this._applySaved(); this.beatT = 1.6;
+    // the curtain flat on the floor past its guides, the way open over it; the loader stopped on it, along the north wall
+    const s1 = this._shutter('s1'); if (s1) { s1.o.gate.off = true; s1.state = 'smashed'; this._s1Fall(s1, 1); }
+    for (let i = 0; i < 6; i++) this._puff(g.p.x + (Math.random() - 0.5) * 3, L.home.y + 0.4, L.home.z + (Math.random() - 0.5) * 2.4, 1.0, 0x8a8680);
+    for (let i = 0; i < 10; i++) this._debrisAt(L.s1x, L.home.y + 1 + Math.random() * 2, L.home.z + (Math.random() - 0.5) * 3, 'arm', this.M.corrug);
+    this.st.giant = true; this._store(); this._applySaved(); this.beatT = 1.2;
     k.callout('SMASHED OPEN');
   },
 
@@ -1281,9 +1301,9 @@ feature({
     this.hidden = 0; this._hallLit = false; this.met = 0; this.pOneAfter = 0;
     if (this.built) {
       for (const s of this.R.shutters) { if (s.keep) { s.state = 'down'; this._setShutter(s, 1); s.mesh.rotation.z = 0; } else { s.state = 'up'; this._setShutter(s, 0); s.o.gate.off = true; } }
-      const s1 = this._shutter('s1'); if (s1) { const o = s1.o; s1.mesh.position.set((o.x0 + o.x1) / 2, s1.ry, (o.z0 + o.z1) / 2); s1.mesh.scale.z = 1; }
+      const s1 = this._shutter('s1'); if (s1) { const o = s1.o; s1.mesh.position.set((o.x0 + o.x1) / 2, s1.ry, (o.z0 + o.z1) / 2); s1.mesh.scale.z = 1; this._s1Fall(s1, 0); this._setShutter(s1, s1.keep ? 1 : 0); }
       this.breakers.forEach(b => this._setBreaker(b, false));
-      const g = this.giant, L = this.R.loader; if (g) { g.state = 'asleep'; g.mode = 'watch'; g.v = 0; g.stun = 0; g.fall = 0; g.body.rotation.set(0, 0, 0); g.p.x = L.home.x; g.p.z = L.home.z; g.grp.position.set(L.home.x, L.home.y, L.home.z); g.grp.rotation.y = Math.PI / 2; g.yaw = Math.PI / 2; g.solid.gate.off = false; g.solid.x0 = L.home.x - 1; g.solid.x1 = L.home.x + 1; }
+      const g = this.giant, L = this.R.loader; if (g) { g.state = 'asleep'; g.mode = 'watch'; g.v = 0; g.stun = 0; g.fall = 0; g.slam = false; this._pitch(g, 0); g.p.x = L.home.x; g.p.z = L.home.z; g.grp.position.set(L.home.x, L.home.y, L.home.z); g.grp.rotation.y = 0; g.yaw = 0; g.solid.gate.off = false; g.solid.x0 = L.home.x - 1; g.solid.x1 = L.home.x + 1; }
     }
   },
 });
