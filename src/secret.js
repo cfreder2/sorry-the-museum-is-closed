@@ -20,8 +20,11 @@
 // stays a wall. Without a living picture whose show can put it on (src/paintlife.js, a Life that hosts: the Seurat's,
 // src/life/27992-la-grande-jatte.js) there is no show: the touch turns the wall at once.
 //
-// The wall turns back when nobody needs it: the toy away from it in the room for a few seconds, or out of the room, and never
-// on top of the toy. Once found it turns again for whoever comes up in the lift, or touches the monkey again.
+// Looking at the picture is all it takes (the owner, 2026-12-09: "when you view it, its animation should play (you can't
+// interrupt it) and then at the end the characters from the painting open the secret. You can't stop it, and once open it
+// stays. no 'monkey' you have to press"): a moment into the look the picture wakes and its figures put on their show, whether
+// or not the Director's board has been read; nothing steps back out of the look until the wall has turned. And once turned
+// it stays turned, for good (until New game).
 //
 // Kept between visits ('after-hours.secret'): that the way has been found, and that the clue has been read. A new game shuts
 // it again. The trophies and the toy it unlocks are kept for good.
@@ -125,6 +128,8 @@ export class Secret {
   get wants() { return !AUTO && this.live && (!!this.game || this.wantsFor(this.clue.art)); }      // (AUTO: the show plays by itself, and E steps back as from any picture)
   wantsFor(art) { return !AUTO && this.enabled && this.clue.art === art && (this.clueRead || this.found) && !this.busy && !this.game; }      // (the label asks, as a look begins)
   get busy() { return this.k > 0.001 || this.want > 0 || this.endAfter; }
+  // True from the show's start until the wall has turned: the look is not to be left (main.js endStudy asks).
+  get holding() { return !!this.game || !!this.endAfter; }
   // True while a finger is down on the picture and has not moved, or the show is on: main.js does not take that for a push on the stick.
   get tapping() { return !!this.tap || this.t < this.tapUntil || !!this.game; }
   press() { if (!this.wants) return; if (this.game) this.game.press(this.t); else this.touch(); }
@@ -385,12 +390,8 @@ export class Secret {
   _wall(dt, v, room) {
     if (!this.panel) return;
     const G = this.G, p = this.pivot, top = !!room && !!room.secret && Math.abs(room.y - this.pub.y) < 0.5, inPub = room === this.pub, near = inPub && Math.hypot(v.pos.x - p.x, v.pos.z - p.z) < 3.6;
-    if (this.found) {
-      if (top || near || this.t < this.holdOpen) this.seenAt = this.t;
-      if (top) this.want = 1;
-      else if (this.want && !this.endAfter && this.t - this.seenAt > (inPub ? 8 : 1.5)) this.want = 0;
-    } else this.want = 0;
-    if (this.first) { this.first = false; if (this.found && (top || near)) { this.want = 1; this.k = 1; this.seenAt = this.t; this._turn(); } }      // (a saved game come back in the passage, the car or by the wall: open already)
+    this.want = this.found ? 1 : 0;      // (once found, open for good)
+    if (this.first) { this.first = false; if (this.found) { this.k = 1; this.seenAt = this.t; this._turn(); } }      // (a saved game come back: open already)
     const T = SWING * (G.set && G.set.reduce ? 1.5 : 1);
     if (this.k !== this.want) {
       const opening = this.want > this.k;
@@ -409,15 +410,17 @@ export class Secret {
   update(dt, v, roomId, cam) {
     this.t += dt;
     const room = roomId ? this.plan.byId[roomId] : null;
-    // The show starts by itself a moment into a look at the picture, once its board has been read (or the way is known), and
-    // ends in the monkey tugging its lead and the wall turning. Nobody has to find the monkey and touch it (the owner, 2026-12-05).
+    // The show starts by itself a moment into a look at the picture, and ends in the monkey tugging its lead and the wall
+    // turning. Nobody has to find the monkey and touch it (the owner, 2026-12-05), nor have read the board first (2026-12-09).
     if (AUTO) {
       if (!this.live) { this.lookFor = 0; this.autoDone = false; }
-      else if (!this.autoDone && (this.clueRead || this.found) && !this.game && !this.busy && (this.lookFor += dt) > 1.2) { this.autoDone = true; this.touch(); }
+      else if (!this.autoDone && !this.found && !this.game && !this.busy && (this.lookFor += dt) > 1.2) { this.autoDone = true; this.touch(); }
     }
     if (this.game) this.game.update(dt);
     this._wall(dt, v, room);
     { const b = this.bPoke || (this.bPoke = document.getElementById('bPoke')), on = this.wants, w = this.game ? 'NOW' : 'TOUCH'; if (b) { if (b.hidden === on) b.hidden = !on; if (on && b.textContent !== w) b.textContent = w; } }      // (the button on glass, in the bar under a look)
+    { const h = this.holding && this.G.state === 'study', bk = this.bBack || (this.bBack = document.querySelector('#studyBar [data-act="look"]')), kk = this.kBack || (this.kBack = document.getElementById('backKey'));      // (no way back offered while the show is on: there is none)
+      if (bk && bk.hidden !== h) bk.hidden = h; if (kk && (this.kHid || false) !== h) { this.kHid = h; kk.style.visibility = h ? 'hidden' : ''; } }
     if (this.lift.ok) this.lift.update(dt, v, cam);
     if (this.mark && this.k >= 1 && room && room.secret) { this.G.mapMarks = (this.G.mapMarks || []).filter(m => m !== this.mark); this.mark = null; }
         // The picture gives a little when touched in the wrong place.

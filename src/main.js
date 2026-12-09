@@ -224,7 +224,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.12.09.229';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.12.09.230';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
@@ -447,7 +447,7 @@ async function boot() {
   if (plan.lakefront) secrets.add('harbour', 'Fly out to the light at the end of the breakwater');
   G.signs = buildSigns(G.museum, plan);                    // the plaques over the doors of the restroom blocks (src/signs.js)
   G.boards = new Whiteboards(G.museum, plan);              // the whiteboards the staff have left written on (src/whiteboards.js)
-  G.secret = new Secret(G, { say, callout, endStudy, trophies, boards: G.boards, canvas });      // and what one of them is about (src/secret.js)
+  G.secret = new Secret(G, { say, callout, endStudy: () => endStudy(true), trophies, boards: G.boards, canvas });      // and what one of them is about (src/secret.js)
   addEventListener('museum:board', e => { if (e.detail && e.detail.read >= 5) trophies.flag('boards'); });
   // What counts as a secret. (Anything added later, by anything, raises the total.)
   secrets.add('poker', 'The card game on the roof').add('dogs', 'A Friend in Need, on its easel').add('stall', 'The toy stall').add('hockey', 'The hockey pond')
@@ -1418,8 +1418,9 @@ function setLabel(on) {
   $('bInfo').setAttribute('aria-pressed', on);
 }
 
-function endStudy() {
+function endStudy(force) {
   if (!G.study) return;
+  if (!force && G.secret && G.secret.holding) return;      // (the Seurat's show, and the wall turning after it, cannot be stopped: src/secret.js)
   if (G.study.at) { // How long the look was, and for a living work how long it was seen alive (its show past the wake: src/paintlife.js). (Not the dogs' easel: lookAtEasel.)
     const S = G.study, secs = Math.round((performance.now() - S.at) / 100) / 10, w = S.art.work;
     tm.lookSecs = (tm.lookSecs || 0) + secs;

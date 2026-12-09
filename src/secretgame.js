@@ -66,7 +66,7 @@ export class Promenade {
   press() { this.pressed = true; }
   _go(phase) { this.phase = phase; this.pt = 0; if (phase === 'spin') { this.spin = 0; this._swish(); } }
   update(dt) {
-    if (!this.S.live) { this.end(false); return; }
+    if (!this.S.live) { if (this.S.G.state === 'paused') return; this.end(false); return; }      // (paused: it waits; nothing else ends it, src/secret.js holding)
     this.pt += dt;
     const s = this.slow, pressed = this.pressed; this.pressed = false;
     switch (this.phase) {
