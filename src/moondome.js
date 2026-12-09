@@ -458,9 +458,13 @@ export function buildDomeInside(d, D, L, opts) {
   const armM = new THREE.Mesh(merge(rings), gilt); arm.add(armM);
   const chM = new THREE.MeshStandardMaterial({ color: 0x9dffc0, emissive: 0x3dff86, emissiveIntensity: 0.6, roughness: 0.1, metalness: 0.2, flatShading: true });
   const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.17, 0).scale(0.8, 1.35, 0.8), chM); arm.add(core);
-  // the floor
+  // the floor. (Its marble takes a quarter of the light it did: the owner, 2026-12-09, "is it too bright in here, overall?". The
+  // house light hangs over the middle (src/moon.js, 200 when open) and the low Sun comes in too: the walls and the pictures,
+  // stood up to them, took a fair share, but the floor, square on, was all but white, and the mice's glow on it white-green.
+  // Now it is marble under a lamp, the pools before the pictures (a little softer: src/moon.js setLights) and round each
+  // mouse (src/moonmice.js) read on it, and the walls are as they were. A little less polish too: the lamp lay on it as a white sheen across the middle.)
   const floorTex = floorTexture(D, L, lowmem);
-  const floorM = new THREE.Mesh(floorDisc(D, F, DOOR_A), std(0xffffff, { map: floorTex, roughness: 0.3, metalness: 0.15, emissive: 0x0d0b08, emissiveIntensity: 0.6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  const floorM = new THREE.Mesh(floorDisc(D, F, DOOR_A), std(0x85817b, { map: floorTex, roughness: 0.58, metalness: 0.08, emissive: 0x0d0b08, emissiveIntensity: 0.6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   floorM.position.y = 0.004; d.add(floorM);
   // the merged pieces
   d.add(new THREE.Mesh(merge(giltG), gilt), new THREE.Mesh(merge(stoneG), stone), new THREE.Mesh(merge(woodG), wood), new THREE.Mesh(merge(lampG), lampMat));
