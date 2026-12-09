@@ -962,9 +962,21 @@ function lampArm(g, u, d, y0, reach = 0.5, dir = 1) {                   // a lam
   g.c(u, y0 + 0.3, d, 0.012, 0.6, 'y', C.steelD, 'metal'); g.b(u - 0.012, u + 0.012, y0 + 0.58, y0 + 0.605, Math.min(d, d + dir * reach), Math.max(d, d + dir * reach), C.steelD, 'metal', true);
   g.c(u, y0 + 0.55, d + dir * reach, 0.09, 0.1, 'y', C.steelD, 'metal'); g.c(u, y0 + 0.497, d + dir * reach, 0.075, 0.006, 'y', C.lamp, 'glow');
 }
-function picture(g, axis, c0, c1, y0, y1, at, t, r, plain) {             // a framed canvas: axis 'd' hangs it facing +d (t > 0) at d = at
-  const fr = plain ? C.pine : pick(r, [C.gilt, C.gilt, C.woodD, C.black]), f = plain ? 0.02 : 0.06, e = t > 0 ? 0.006 : -0.006;
-  const B = (a0, a1, b0, b1, k, col) => (axis === 'd' ? g.b(a0, a1, b0, b1, Math.min(at, at + t + k * e), Math.max(at, at + t + k * e), col, 'matte', true) : g.b(Math.min(at, at + t + k * e), Math.max(at, at + t + k * e), b0, b1, a0, a1, col, 'matte', true));
+function picture(g, axis, c0, c1, y0, y1, at, t, r, plain, real) {       // a framed canvas: axis 'd' hangs it facing +d (t > 0) at d = at
+  // real: a work from the collection goes in it (src/prints.js, by the mark left here), in a deeper frame with a bead; else
+  // a few patches of paint, as a sketch pinned up or a canvas waiting
+  const fr = plain ? C.pine : real ? pick(r, [C.gilt, C.gilt, C.woodD, 0x1a1a1c]) : pick(r, [C.gilt, C.gilt, C.woodD, C.black]), f = plain ? 0.02 : real ? 0.07 : 0.06, e = t > 0 ? 0.006 : -0.006;
+  const B = (a0, a1, b0, b1, k, col, mat = 'matte') => (axis === 'd' ? g.b(a0, a1, b0, b1, Math.min(at, at + t + k * e), Math.max(at, at + t + k * e), col, mat, true) : g.b(Math.min(at, at + t + k * e), Math.max(at, at + t + k * e), b0, b1, a0, a1, col, mat, true));
+  if (real) {
+    const fm = fr === C.gilt ? 'metal' : 'sheen', bead = fr === C.gilt ? 0xd8b45a : 0x3a2a1a;
+    B(c0, c1, y0, y1, 0, fr, fm);
+    for (const [a0, a1, b0, b1] of [[c0, c1, y0, y0 + f], [c0, c1, y1 - f, y1], [c0, c0 + f, y0, y1], [c1 - f, c1, y0, y1]]) B(a0 + (a0 === c0 && a1 !== c1 ? f * 0.4 : 0), a1 - (a1 === c1 && a0 !== c0 ? f * 0.4 : 0), b0 + (b0 === y0 && b1 !== y1 ? f * 0.4 : 0), b1 - (b1 === y1 && b0 !== y0 ? f * 0.4 : 0), 2, bead, fm);
+    B(c0 + f, c1 - f, y0 + f, y1 - f, 0.5, 0x1a1410);
+    const uc = (c0 + c1) / 2, yc = (y0 + y1) / 2, dd = at + t + 0.9 * e, [ux, uz] = [g.fz, -g.fx], sg = t > 0 ? 1 : -1;
+    if (axis === 'd') g.mark('artPrint', uc, dd, yc, { w: c1 - c0 - 2 * f, h: y1 - y0 - 2 * f, fx: g.fx * sg, fz: g.fz * sg });
+    else g.mark('artPrint', dd, uc, yc, { w: c1 - c0 - 2 * f, h: y1 - y0 - 2 * f, fx: ux * sg, fz: uz * sg });
+    return;
+  }
   B(c0, c1, y0, y1, 0, fr);
   const base = pick(r, PAINT), w = c1 - c0 - 2 * f, h = y1 - y0 - 2 * f;
   B(c0 + f, c1 - f, y0 + f, y1 - f, 1, base);
@@ -1036,7 +1048,19 @@ def('desk', 1.6, 1.5, (g, w, r, o = {}) => {
   const p = r() < 0.5 ? -1 : 1, pu = p * (e - 0.26);
   g.bs(pu - 0.21, pu + 0.21, 0.04, h - 0.035, 0.12, 0.76, o.grand ? C.woodD : C.greyL);
   for (const y of [0.26, 0.48]) g.b(pu - 0.2, pu + 0.2, y, y + 0.012, 0.76, 0.765, C.steelD);
-  if (o.grand) { g.b(-e + 0.03, e - 0.03, 0.12, h - 0.035, 0.03, 0.06, C.woodD); g.s(-e, e, 0, h, 0.02, 0.07); }
+  if (o.grand) {
+    g.b(-e + 0.03, e - 0.03, 0.12, h - 0.035, 0.03, 0.06, C.woodD); g.s(-e, e, 0, h, 0.02, 0.07);
+    // a partner's desk: a moulded top a little over all round, a green leather writing surface with a gilt line, fielded
+    // panels on its modesty board and its ends, a plinth, and brass handles on the drawers
+    const W2 = 0x3a2214, TOP = 0x2e1a0e;
+    g.b(-e - 0.03, e + 0.03, h - 0.045, h - 0.03, -0.03, 0.83, W2, 'sheen', true); g.b(-e - 0.02, e + 0.02, h - 0.03, h - 0.002, -0.02, 0.82, TOP, 'sheen', true);
+    g.b(-e + 0.14, e - 0.14, h - 0.002, h + 0.001, 0.08, 0.72, 0x1e4a30, 'sheen'); g.b(-e + 0.12, e - 0.12, h - 0.002, h + 0.0008, 0.06, 0.74, 0xb8913f, 'metal');
+    g.b(-e - 0.01, e + 0.01, 0, 0.1, 0.01, 0.79, TOP, 'matte', true);
+    const nP = Math.max(2, Math.round(w / 0.55)), pw = (w - 0.1) / nP;
+    for (let i = 0; i < nP; i++) { const u0 = -e + 0.05 + i * pw + 0.03, u1 = u0 + pw - 0.06; g.b(u0, u1, 0.18, h - 0.1, 0.012, 0.03, 0x4a2c18); g.b(u0 + 0.04, u1 - 0.04, 0.22, h - 0.14, 0.004, 0.012, 0x5a3620); }
+    for (const sg of [-1, 1]) { const u = sg * e; g.b(Math.min(u, u + sg * 0.012), Math.max(u, u + sg * 0.012), 0.18, h - 0.1, 0.1, 0.7, 0x4a2c18); g.b(Math.min(u + sg * 0.012, u + sg * 0.02), Math.max(u + sg * 0.012, u + sg * 0.02), 0.22, h - 0.14, 0.14, 0.66, 0x5a3620); }
+    for (const y of [0.17, 0.37, 0.57]) { g.b(pu - 0.19, pu + 0.19, y - 0.002, y + 0.15, 0.765, 0.775, 0x4a2c18); g.c(pu, y + 0.075, 0.79, 0.012, 0.03, 'd', 0xc79a3c, 'metal', 8); g.b(pu - 0.05, pu + 0.05, y + 0.07, y + 0.082, 0.795, 0.805, 0xc79a3c, 'metal'); }
+  }
   // One screen, and only on the desk that has the room's computer (o.pc; the Director's has one too), which can be sat
   // down at (src/officepc.js finds it by its mark). Any other desk has its papers and lamp and nothing to log into.
   const pc = o.pc || o.grand;
@@ -1070,11 +1094,53 @@ def('bookcase', 1.0, 0.34, (g, w, r) => {
   g.s(-e, e, 0, h, 0, 0.34);
   if (rows.length) g.mark('books', 0, 0, 0, { stock: 'books', slots: rows, w: w - 0.07, back: 0.33 });
 });
+// A plant in a pot: a kentia palm, a snake plant or a fiddle-leaf fig, in a glazed or terracotta pot with a rim, soil in it.
+// Its leaves are blades (g.ob): each frond a chain of them, tapering and drooping. (Knocked over, it goes as one: src/carts.js.)
+function blade(g, p0, p1, wid, t, hex, up) {      // a flat leaf from p0 to p1 ([u, y, d]), wid across, facing `up` as near as it can
+  const A = [(p1[0] - p0[0]) / 2, (p1[1] - p0[1]) / 2, (p1[2] - p0[2]) / 2], la = Math.hypot(A[0], A[1], A[2]); if (la < 1e-4) return;
+  const n = up || [0, 1, 0];
+  let B = [A[1] * n[2] - A[2] * n[1], A[2] * n[0] - A[0] * n[2], A[0] * n[1] - A[1] * n[0]], lb = Math.hypot(B[0], B[1], B[2]);
+  if (lb < 1e-4) { B = [A[1] * 0 - A[2] * 1, A[2] * 0 - A[0] * 0, A[0] * 1 - A[1] * 0]; lb = Math.hypot(B[0], B[1], B[2]) || 1; }
+  B = B.map(q => q / lb * wid / 2);
+  g.ob((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2, A, B, t, hex, 'sheen');
+}
 def('plant', 0.6, 0.6, (g, w, r) => {
-  g.c(0, 0.2, 0.3, 0.19, 0.4, 'y', pick(r, [C.terracotta, C.white, C.steelD]), 'matte', 8); g.c(0, 0.6, 0.3, 0.025, 0.5, 'y', C.woodD, 'matte', 5);
-  const h = 0.9 + r() * 0.6;
-  for (let i = 0; i < 4; i++) g.c((r() - 0.5) * 0.22, 0.55 + (h - 0.4) * (i / 3.4) + 0.1, 0.3 + (r() - 0.5) * 0.22, 0.2 + r() * 0.1 - i * 0.02, 0.24, 'y', i % 2 ? C.green : C.greenD, 'matte', 6);
-  g.s(-0.19, 0.19, 0, h + 0.3, 0.11, 0.49);
+  const pot = pick(r, [C.terracotta, 0xe8e4da, 0x2a2e34, 0x2c4a6a, 0x9a8a6a]), cx = 0, cz = 0.3, ph = 0.36 + r() * 0.08;
+  g.k(cx, 0, cz, [[0.13, 0], [0.155, 0.02], [0.2, ph - 0.04], [0.215, ph - 0.03], [0.215, ph], [0.19, ph]], pot, pot === C.terracotta ? 'matte' : 'sheen', 16);
+  g.c(cx, ph - 0.02, cz, 0.188, 0.012, 'y', 0x2a1e14, 'matte', 14);      // the soil
+  const kind = r(), G1 = [0x2f6a34, 0x3a7a3a, 0x285a2c, 0x467f3c], leaf = () => pick(r, G1);
+  let h = 1.0;
+  if (kind < 0.4) {
+    // kentia: stems up from the soil, arching out, leaflets along each
+    const n = 9 + Math.floor(r() * 4); h = 1.5;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + r() * 0.4, out = 0.55 + r() * 0.25, rise = 0.9 + r() * 0.5, ca = Math.cos(a), sa = Math.sin(a), col = leaf();
+      let prev = [cx, ph, cz];
+      for (let k = 1; k <= 5; k++) {
+        const f = k / 5, rad = out * f, y = ph + rise * Math.sin(f * Math.PI * 0.62) - (f > 0.6 ? (f - 0.6) * 0.5 : 0), p = [cx + ca * rad, y, cz + sa * rad];
+        g.ob((prev[0] + p[0]) / 2, (prev[1] + p[1]) / 2, (prev[2] + p[2]) / 2, [(p[0] - prev[0]) / 2, (p[1] - prev[1]) / 2, (p[2] - prev[2]) / 2], [-sa * 0.006, 0, ca * 0.006], 0.006, 0x4a6a2a, 'matte');
+        if (k >= 2) for (const sd of [-1, 1]) for (const o of [0, 0.5]) { const L = 0.22 * (1.1 - f * 0.5), tip = [p[0] - sa * sd * L + ca * (0.07 + o * 0.05), p[1] - 0.08, p[2] + ca * sd * L + sa * (0.07 + o * 0.05)], b0 = [p[0] - ca * o * 0.06, p[1] - o * 0.02, p[2] - sa * o * 0.06]; blade(g, b0, tip, 0.045, 0.003, col); }
+        prev = p;
+      }
+    }
+  } else if (kind < 0.7) {
+    // snake plant: upright swords, banded, a little splayed
+    const n = 9 + Math.floor(r() * 4); h = 0.9 + r() * 0.3;
+    for (let i = 0; i < n; i++) {
+      const a = r() * Math.PI * 2, ro = r() * 0.1, lean = 0.05 + r() * 0.12, hh = h * (0.6 + r() * 0.4), b0 = [cx + Math.cos(a) * ro, ph, cz + Math.sin(a) * ro], b1 = [b0[0] + Math.cos(a) * lean, ph + hh * 0.6, b0[2] + Math.sin(a) * lean], b2 = [b1[0] + Math.cos(a) * lean * 0.8, ph + hh, b1[2] + Math.sin(a) * lean * 0.8], fn = [Math.cos(a + 1.57), 0, Math.sin(a + 1.57)];
+      blade(g, b0, b1, 0.07, 0.004, i % 2 ? 0x2e5a30 : 0x3c6e34, fn); blade(g, b1, b2, 0.045, 0.004, 0x4a7a3a, fn);
+      blade(g, [b0[0], b0[1], b0[2]], [b1[0], b1[1] * 0.98, b1[2]], 0.074, 0.002, 0xb8b45a, fn);      // its yellow edge, just behind
+    }
+  } else {
+    // fiddle-leaf fig: a trunk, and broad leaves held out from it all the way up
+    h = 1.4 + r() * 0.3;
+    g.c(cx, ph + h / 2, cz, 0.022, h, 'y', 0x6a5238, 'matte', 8);
+    for (let i = 0; i < 16; i++) {
+      const f = 0.25 + i / 16 * 0.75, a = i * 2.4 + r() * 0.3, y = ph + h * f, L = 0.2 + r() * 0.06, out = [Math.cos(a), 0.35 - r() * 0.5, Math.sin(a)], b = [cx, y, cz], tip = [cx + out[0] * L * 1.4, y + out[1] * L, cz + out[2] * L * 1.4];
+      blade(g, b, tip, 0.17, 0.004, leaf(), [-out[0] * 0.3, 1, -out[2] * 0.3]);
+    }
+  }
+  g.s(-0.2, 0.2, 0, ph + h * 0.6, 0.1, 0.5);
 });
 def('bin', 0.32, 0.32, g => { g.c(0, 0.17, 0.16, 0.14, 0.34, 'y', C.steelD, 'metal', 8); g.s(-0.14, 0.14, 0, 0.34, 0.02, 0.3); });
 def('printer', 0.7, 0.65, (g, w, r) => {
@@ -1106,19 +1172,38 @@ def('pinboard', 2.0, 0.05, (g, w, r) => {
   const e = w / 2; g.b(-e, e, 0.7, 2.5, 0, 0.03, C.cream);
   for (let u = -e + 0.1; u < e - 0.5; ) { const pw = 0.35 + r() * 0.5, ph = 0.4 + r() * 0.8, y = 0.85 + r() * (1.5 - ph * 0.8); if (u + pw > e - 0.05) break; picture(g, 'd', u, u + pw, y, Math.min(2.45, y + ph), 0.03, 0.012, r, true); u += pw + 0.08 + r() * 0.2; }
 });
-def('pictureWall', 1.6, 0.08, (g, w, r) => { const pw = 0.7 + r() * 0.7, ph = 0.6 + r() * 0.7; picture(g, 'd', -pw / 2, pw / 2, 1.5 - ph / 2, 1.5 + ph / 2, 0, 0.05, r); });
+def('pictureWall', 1.6, 0.08, (g, w, r) => { const pw = 0.7 + r() * 0.7, ph = 0.6 + r() * 0.7; picture(g, 'd', -pw / 2, pw / 2, 1.5 - ph / 2, 1.5 + ph / 2, 0, 0.05, r, false, true); });      // (a real work in it: src/prints.js)
 def('screen', 3.0, 0.1, (g, w) => { const e = w / 2; g.b(-e, e, 2.75, 2.87, 0, 0.1, C.steelD, 'metal', true); g.b(-e + 0.05, e - 0.05, 0.95, 2.75, 0.03, 0.04, C.enamel); g.b(-e + 0.05, e - 0.05, 0.92, 0.95, 0.02, 0.05, C.black, 'matte', true); });
-def('sofa', 1.9, 0.9, (g, w, r) => {
-  const e = w / 2, c = pick(r, [C.leather, C.fabric, C.greenD, C.grey, C.velvet]);
-  g.b(-e, e, 0.1, 0.42, 0.1, 0.9, c, 'matte', true); g.b(-e, e, 0.1, 0.85, 0, 0.22, c, 'matte', true); g.b(-e, -e + 0.18, 0.1, 0.62, 0.22, 0.9, c, 'matte', true); g.b(e - 0.18, e, 0.1, 0.62, 0.22, 0.9, c, 'matte', true);
-  for (const u of [-e + 0.2, 0.01]) g.b(u, u + e - 0.21, 0.42, 0.5, 0.24, 0.88, c, 'matte', true);
-  g.s(-e, e, 0, 0.85, 0, 0.9);
-});
-def('armchair', 0.85, 0.85, (g, w, r) => {
-  const c = pick(r, [C.leather, C.fabric, C.greenD, C.velvet]);
-  g.b(-0.42, 0.42, 0.1, 0.42, 0.08, 0.85, c, 'matte', true); g.b(-0.42, 0.42, 0.1, 0.9, 0, 0.2, c, 'matte', true); g.b(-0.42, -0.27, 0.1, 0.62, 0.2, 0.85, c, 'matte', true); g.b(0.27, 0.42, 0.1, 0.62, 0.2, 0.85, c, 'matte', true);
-  g.s(-0.42, 0.42, 0, 0.9, 0, 0.85);
-});
+// Upholstery (the owner, 2026-12-09: "The low poly, no texture stuff looks bad. We'd have like leather couches, etc. polish up
+// the furniture"). Leather is a buttoned chesterfield, rolled arms and back, on turned feet; fabric a deep-cushioned sofa with
+// a cushion to sit on and one to lean on for each place, and piping. Both rounded (g.cu), in a 'sheen' for leather.
+const LEATHER = [0x6e2618, 0x4a2a1a, 0x2a1d17, 0x7a4a24], FABRIC = [0x3a4a5e, 0x5a5f55, 0x2f4a3a, 0x6a3a44, 0x8a7a62];
+const darker = (hex, k = 0.72) => (((hex >> 16 & 255) * k) << 16) | (((hex >> 8 & 255) * k) << 8) | ((hex & 255) * k);
+function turnedFeet(g, e, d0, d1, wood) { for (const u of [-e + 0.1, e - 0.1]) for (const d of [d0, d1]) g.k(u, 0, d, [[0.034, 0], [0.044, 0.03], [0.028, 0.075], [0.04, 0.1]], wood, 'sheen', 10); }
+function couch(g, w, D, r, seats, chair) {
+  const e = w / 2, leather = r() < 0.55, c = leather ? pick(r, LEATHER) : pick(r, FABRIC), dk = darker(c), m = leather ? 'sheen' : 'matte', top = chair ? 0.8 : 0.78;
+  if (leather) {
+    turnedFeet(g, e, 0.1, D - 0.1, C.woodD);
+    g.cu(-e, e, 0.1, 0.42, 0.04, D - 0.02, 0.05, c, m);
+    g.cu(-e, e, 0.1, top, 0.02, 0.24, 0.07, c, m);
+    g.c(0, top - 0.02, 0.13, 0.1, w - 0.12, 'u', c, m, 14);
+    for (const sg of [-1, 1]) { const u = sg * (e - 0.1); g.cu(u - 0.1, u + 0.1, 0.1, 0.6, 0.04, D - 0.02, 0.05, c, m); g.c(u + sg * 0.015, 0.6, D / 2 + 0.03, 0.105, D - 0.06, 'd', c, m, 14); }
+    const cw = (w - 0.4) / seats;
+    for (let i = 0; i < seats; i++) { const u0 = -e + 0.2 + i * cw; g.cu(u0 + 0.01, u0 + cw - 0.01, 0.42, 0.53, 0.26, D - 0.03, 0.05, c, m); }
+    for (let row = 0; row < 3; row++) for (let u = -e + 0.27 + (row % 2) * 0.1; u < e - 0.24; u += 0.2) g.b(u - 0.011, u + 0.011, 0.56 + row * 0.065 - 0.011, 0.56 + row * 0.065 + 0.011, 0.24, 0.251, dk, m);      // the buttons, in diamonds
+  } else {
+    for (const u of [-e + 0.07, e - 0.07]) for (const d of [0.07, D - 0.07]) g.c(u, 0.04, d, 0.025, 0.08, 'y', C.black, 'matte', 8);      // little black feet
+    g.cu(-e, e, 0.08, 0.4, 0.04, D - 0.02, 0.04, dk, m);
+    g.cu(-e, e, 0.08, top - 0.05, 0.0, 0.2, 0.05, c, m);
+    for (const sg of [-1, 1]) { const u = sg * (e - 0.09); g.cu(u - 0.09, u + 0.09, 0.08, 0.64, 0.0, D - 0.02, 0.06, c, m); }
+    const cw = (w - 0.36) / seats;
+    for (let i = 0; i < seats; i++) { const u0 = -e + 0.18 + i * cw; g.cu(u0 + 0.008, u0 + cw - 0.008, 0.4, 0.53, 0.2, D - 0.02, 0.05, c, m); g.cu(u0 + 0.02, u0 + cw - 0.02, 0.48, top + 0.04, 0.17, 0.36, 0.07, c, m); }
+    if (!chair && r() < 0.7) { const u = (r() < 0.5 ? -1 : 1) * (e - 0.36); g.cu(u - 0.2, u + 0.2, 0.52, 0.86, 0.34, 0.46, 0.06, pick(r, [0xd8c8a0, 0xa8402a, 0x2a4a6a, 0xc89a3a]), 'matte'); }      // a scatter cushion
+  }
+  g.s(-e, e, 0, top + 0.06, 0, D);
+}
+def('sofa', 1.9, 0.9, (g, w, r) => couch(g, w, 0.9, r, w > 1.6 ? 3 : 2, false));
+def('armchair', 0.85, 0.85, (g, w, r) => couch(g, 0.85, 0.85, r, 1, true));
 def('coffeeTable', 1.1, 0.6, (g, w, r) => { table(g, -0.55, 0.55, 0, 0.6, 0.42, C.woodD, C.woodD); if (g.part) g.part('top:book'); g.q(0.1, 0.3, 0.3, 0.22, 0.42, 0.45, pick(r, BOOKS)); if (g.part) g.part('top:sheets'); g.q(-0.25, 0.25, 0.22, 0.3, 0.42, 0.435, C.white); if (g.part) g.part('body'); g.s(-0.55, 0.55, 0.1, g.part ? 0.42 : 0.45, 0, 0.6); });
 def('sideboard', 1.8, 0.5, (g, w, r) => {
   const e = w / 2; g.bs(-e, e, 0.08, 0.85, 0, 0.5, C.woodD); for (const u of [-e / 2, 0, e / 2]) g.b(u - 0.005, u + 0.005, 0.12, 0.8, 0.5, 0.503, C.black);
@@ -2326,7 +2411,8 @@ class Room {
     const { L, W } = this, a = L * fa, b = W * fb; la = Math.min(la, L - 1); lb = Math.min(lb, W - 1);
     const q = this.rect(Math.max(0.4, a - la / 2), Math.min(L - 0.4, a + la / 2), Math.max(0.4, b - lb / 2), Math.min(W - 0.4, b + lb / 2)), m = this.batch('matte'), c = pick(this.rnd, [0x5a1c1c, 0x1c2c4a, 0x4a3c22, 0x2c3c2c]);
     for (const w of this.plan.wells || []) if (Math.abs(w.y - this.y) < 0.1 && q.x0 < w.x1 && q.x1 > w.x0 && q.z0 < w.z1 && q.z1 > w.z0) return;
-    m.box(q.x0, q.x1, this.y, this.y + 0.012, q.z0, q.z1, c, false); m.box(q.x0 + 0.2, q.x1 - 0.2, this.y + 0.012, this.y + 0.014, q.z0 + 0.2, q.z1 - 0.2, 0xa8946a, false);
+    m.box(q.x0, q.x1, this.y, this.y + 0.011, q.z0, q.z1, c, false);      // (its thickness; the rug itself is painted on it, one sheet: src/prints.js, src/rugs.js)
+    this.out.marks.push({ kind: 'rugSheet', room: this.room.id, x0: q.x0, x1: q.x1, z0: q.z0, z1: q.z1, y: this.y + 0.0125, pal: [0x1c2c4a, 0x2c3c2c, 0x5a1c1c, 0x4a3c22].indexOf(c) });
   }
   // A box or a pipe in the room's own frame, for what hangs from the ceiling. No footprint, nothing solid.
   box(a0, a1, y0, y1, b0, b1, hex, mat = 'matte') { const q = this.rect(a0, a1, b0, b1); this.batch(mat).box(q.x0, q.x1, this.y + y0, this.y + Math.min(y1, this.H - 0.005), q.z0, q.z1, hex, true); }
