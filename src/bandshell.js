@@ -14,6 +14,10 @@
 // snowballsongs.js's: the steps are its tunes' own notes. Everything is timed on the audio clock, the arrows and the
 // judging alike, not on frames.
 //
+// VS: in the picker, Q (a pad's Y, VS on the glass) brings on a rival, a mouse or another RC car, onto the second pad
+// beside yours; it dances the same chart to the same windows on the same clock, at EASY, NORMAL, HARD or EXPERT, and its
+// score and combo are on the big screen beside yours. The better score wins, and the winner shows it.
+//
 // The light show keeps time with whatever is playing, and idles gently when nothing is: the moving heads sweep, the
 // arches and the edges chase, the panels are washed, pools of colour lie on the snow. With reduced motion it is slow and
 // nothing strobes. Nothing is done per frame while the toy is far off and no song is playing.
@@ -22,6 +26,9 @@ import { feature, tonight } from './features.js';
 import { shellArch } from './plan.js';
 import { TAU } from './glowkit.js';
 import { DANCES, LEVELS, arrange, chart, Band } from './snowballsongs.js';
+import { buildMouse, furMaterial, poseTail } from './mice.js';
+import { buildVehicle, repaint } from './garage.js';
+import { blobShadow } from './vehicles.js';
 
 const WIN = { PERFECT: 0.045, GREAT: 0.09, GOOD: 0.135, REACH: 0.2 };          // seconds either side of the note
 const JUDGE = [['PERFECT', 1, '#ffe27a'], ['GREAT', 0.7, '#7dffa8'], ['GOOD', 0.35, '#7cc4ff'], ['MISS', 0, '#ff6b6b']];
@@ -32,6 +39,18 @@ const KEYS = { ArrowLeft: 0, KeyA: 0, ArrowDown: 1, KeyS: 1, ArrowUp: 2, KeyW: 2
 const MILESTONES = [25, 50, 100, 150, 200];
 const IDLE_PAL = [[0.3, 0.75, 2.6], [1.5, 0.45, 2.5], [0.45, 2.0, 2.3]];
 const GRADES = [['S', 0.95, '#ffe27a'], ['A', 0.85, '#7dffa8'], ['B', 0.7, '#7cc4ff'], ['C', 0.5, '#c9b8ff'], ['D', 0, '#ff8a8a']];
+// VS: a rival on the second pad (plan.js, sh.pad2) dancing the same chart (the owner, 2026-12-09: "snow ball should allow
+// for vs. you sould be able to play against a mouse, or another rc car. Different difficulty levels in terms of teh AI
+// oppountent in heads up DDR play."). A level is how its feet come down: how far off the note they spread (sd, seconds),
+// how often one is let go altogether (miss), and how likely a miss is to bring another straight after it (slump: a combo
+// is dropped in a stumble, not a note at a time). EXPERT dances HARD's chart, only better. Over a song that comes to about
+// 650-720 thousand at EASY (a C), 810-850 at NORMAL (a B), 910-940 at HARD (an A), 960-980 at EXPERT (an S), the car a
+// little above the mouse.
+const AI = [{ name: 'EASY', sd: 0.07, miss: 0.08, slump: 0.4, chart: 0 }, { name: 'NORMAL', sd: 0.046, miss: 0.04, slump: 0.3, chart: 1 }, { name: 'HARD', sd: 0.03, miss: 0.016, slump: 0.2, chart: 2 }, { name: 'EXPERT', sd: 0.019, miss: 0.005, slump: 0.1, chart: 2 }];
+// Who. The mouse rushes: early, and earlier the longer its combo runs, and its misses come in clumps. The car is steady:
+// a hair late, tight, its misses one at a time. `hop`, how long a step takes them.
+const RIVALS = [null, { id: 'mouse', name: 'MOUSE', css: '#8dffa0', bias: -0.008, rush: 0.0004, jit: 1.05, slump: 1, hop: 0.16 }, { id: 'car', name: 'CAR', css: '#ffb36b', bias: 0.016, rush: 0, jit: 0.9, slump: 0.3, hop: 0.12 }];
+const gauss = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * Math.random()); };
 const FONT = '"Avenir Next", "Futura", "Trebuchet MS", system-ui, sans-serif';
 const SCREEN = { w: 8, h: 4.5, recY: 1.45 };
 const smooth = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
@@ -105,7 +124,7 @@ feature({
   *init(k) {
     const L = k.plan.lakefront; if (!L || !L.shell || !L.shell.rings) return;
     k.G.snowball = this;      // (a test aid)
-    this.k = k; this.sh = L.shell; this.t = 0; this.mode = 'idle'; this.sel = { song: 0, level: 0 }; this.lvl = 0; this.burst = 0; this.far = 999;
+    this.k = k; this.sh = L.shell; this.t = 0; this.mode = 'idle'; this.sel = { song: 0, level: 0, rival: 0 }; this.lvl = 0; this.burst = 0; this.far = 999;
     const g = this.g = new THREE.Group(); g.name = 'bandshell'; g.visible = false; k.group.add(g);      // (hidden until it all stands: features.js builds it a part at a time, and k.ready shows it)
     const pal = IDLE_PAL.map(c => new THREE.Vector3(...c));
     this.U = { uT: { value: 0 }, uKick: { value: 0 }, uLevel: { value: 0 }, uCalm: { value: 0 }, uFlash: { value: 0 }, uRing: { value: 0 }, uPal: { value: pal } };
@@ -430,18 +449,23 @@ feature({
   },
 
   // ============================================================ the pad
-  // Four arrow panels round a middle one, each a pane of dark glass with its arrow in light under it, in a lit frame.
+  // Four arrow panels round a middle one, each a pane of dark glass with its arrow in light under it, in a lit frame. Two
+  // of them: yours, and the rival's beside it (VS), each lit by its own steps.
   _pad(k) {
-    const sh = this.sh, p = sh.pad, c = p.cell, y = p.y, pos = [], uv = [], lane = [], ix = [];
+    this.PU = this._padAt(this.sh.pad);
+    if (this.sh.pad2) this.PU2 = this._padAt(this.sh.pad2);
+  },
+  _padAt(p) {
+    const c = p.cell, y = p.y, pos = [], uv = [], lane = [], ix = [];
     const quad = (x, z, s, l) => { const b = pos.length / 3; pos.push(x + s / 2, y, z - s / 2, x - s / 2, y, z - s / 2, x - s / 2, y, z + s / 2, x + s / 2, y, z + s / 2); uv.push(0, 0, 1, 0, 1, 1, 0, 1); lane.push(l, l, l, l); ix.push(b, b + 1, b + 2, b, b + 2, b + 3); };
     quad(p.x, p.z, c * 3 + 0.24, 5);
     for (let l = 0; l < 4; l++) quad(p.x + DIRS[l][0] * c, p.z + DIRS[l][1] * c, c - 0.06, l);
     quad(p.x, p.z, c - 0.06, 4);
     for (const [dx, dz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) quad(p.x + dx * c, p.z + dz * c, c - 0.06, 6);
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('aL', new THREE.Float32BufferAttribute(lane, 1)); geo.setIndex(ix);
-    this.PU = { uLit: { value: new THREE.Vector4() }, uReady: { value: 0 }, uGlyph: { value: this.glyph }, uLC: this.SU.uLC };
+    const PU = { uLit: { value: new THREE.Vector4() }, uReady: { value: 0 }, uGlyph: { value: this.glyph }, uLC: this.SU.uLC };
     const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
-      uniforms: { ...this.U, ...this.PU }, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      uniforms: { ...this.U, ...PU }, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
       vertexShader: 'attribute float aL; varying vec2 vUv; varying float vL; void main() { vUv = uv; vL = aL; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `uniform float uT, uKick, uLevel, uCalm, uFlash, uReady; uniform vec4 uLit; uniform vec3 uPal[3]; uniform vec3 uLC[4]; uniform sampler2D uGlyph; varying vec2 vUv; varying float vL;\n${PAL}
         void main() {
@@ -459,6 +483,7 @@ feature({
         }`,
     }));
     m.matrixAutoUpdate = false; m.updateMatrix(); this.g.add(m);
+    return PU;
   },
 
   // ============================================================ playing
@@ -489,9 +514,12 @@ feature({
     k.hold((dt, inp) => this._ride(dt, inp));
     this._drawSelect(); this._ui(true); this.notes.visible = true;
     k.synth.chime([523, 784], { gap: 0.08, dur: 0.5, vol: 0.04 });
+    if (this.sel.rival) this._rivalIn();      // (the last rival chosen comes back on for the next dance)
   },
   _leave() {
     const k = this.k, v = this.dancer; this.mode = 'idle'; this.dancer = null; this.band.stop(); this.run = null; this._ui(false);
+    if (this.rv) { this.rv.want = 0; this.rv.cel = null; }      // (the rival hops off its pad)
+    this.auto = null;
     k.hold(null);
     if (v && v === k.v) { const p = v.pos; if (v.kind === 'drone') v.place(p.x, p.z, v.yaw, this.sh.h + 0.4); else v.place(p.x, p.z, v.yaw, this.sh.h); }
     this.SU.uPlay.value = 0; this.hud.m.visible = false; this.jud.m.visible = false; this._setNotes([]); this.notes.visible = false;
@@ -500,27 +528,66 @@ feature({
   _selPress(l) {
     const s = this.sel; this.selT = 0;
     if (l === 0 || l === 3) s.song = (s.song + (l === 3 ? 1 : DANCES.length - 1)) % DANCES.length;
-    else s.level = Math.max(0, Math.min(LEVELS.length - 1, s.level + (l === 2 ? -1 : 1)));
+    else s.level = Math.max(0, Math.min((s.rival ? AI : LEVELS).length - 1, s.level + (l === 2 ? -1 : 1)));
     this.padLit[l] = 1; this._hop(l, true);
     this.k.synth.note(l === 0 || l === 3 ? 660 : 880, 0.12, { type: 'triangle', vol: 0.04 });
     this._drawSelect();
   },
+  // Who comes on to the second pad: nobody, the mouse, the car, in turn (Q, a pad's Y, VS on the glass). It comes on at once,
+  // so the choice is seen on the stage and not only read off the screen.
+  _rivalPick(d = 1) {
+    const s = this.sel; this.selT = 0;
+    s.rival = (s.rival + d + RIVALS.length) % RIVALS.length;
+    if (!s.rival) s.level = Math.min(s.level, LEVELS.length - 1);
+    if (s.rival) this._rivalIn(); else if (this.rv) this.rv.want = 0;
+    this.k.synth.note(s.rival ? 990 : 520, 0.12, { type: 'triangle', vol: 0.04 });
+    this._drawSelect();
+  },
   _start() {
-    const k = this.k, c = k.sound && k.sound.ctx, s = DANCES[this.sel.song], lv = LEVELS[this.sel.level], A = this.arr[this.sel.song];
+    const k = this.k, c = k.sound && k.sound.ctx, s = DANCES[this.sel.song], who = RIVALS[this.sel.rival], ai = who ? AI[Math.min(this.sel.level, AI.length - 1)] : null;
+    const ci = ai ? ai.chart : Math.min(this.sel.level, LEVELS.length - 1), lv = LEVELS[ci], A = this.arr[this.sel.song];
     this.base = c && c.state === 'running' ? 'ctx' : 'page';
     const notes = chart(A, lv).map(n => ({ ...n, done: false }));
     const start = this._clock() + 0.7;
-    this.run = { s, lv, A, notes, start, i0: 0, combo: 0, max: 0, score: 0, raw: 0, n: [0, 0, 0, 0], end: A.beats * A.spb, ms: 0, perf: performance.now() };
+    this.run = { s, lv, ci, name: ai ? ai.name : lv.name, A, notes, start, i0: 0, combo: 0, max: 0, score: 0, raw: 0, n: [0, 0, 0, 0], end: A.beats * A.spb, ms: 0, perf: performance.now() };
+    // the rival's steps, laid down now: when each of its feet comes down (or that one never does)
+    if (who) { this._rivalIn(); this.run.rv = { who, ai, lvl: this.sel.level, plan: this._plan(notes, ai, who), i: 0, h: 0, combo: 0, max: 0, score: 0, raw: 0, n: [0, 0, 0, 0], j: -1 }; }
+    if (this.auto != null) { this.run.auto = this._plan(notes, { sd: this.auto, miss: 0, slump: 0 }, { bias: 0, rush: 0, jit: 1, slump: 0 }); this.run.ai = 0; }      // (a test aid: the toy steps by itself)
+    if (this.tuiVs) this.tuiVs.style.display = 'none';
     if (this.base === 'ctx') { const snd = k.sound, vol = Math.max(0.55, snd.vol && snd.vol.music != null ? snd.vol.music : 0.8); this.band.play(snd, A, start, 0.9 * vol); }      // (the clock is what is being heard: a note laid down for `start` is heard at `start`)
     this._setNotes(notes); this.SU.uSpeed.value = (SCREEN.recY + SCREEN.h / 2 + 0.45) / lv.window; this.SU.uPlay.value = 1;
     this.mode = 'play'; this.over.m.visible = false; this.hud.m.visible = true; this._drawHud();
     tonight(n => { n.dances = (n.dances || 0) + 1; });
   },
   _stop(why) { if (why) this.k.say(why, 2.5); this._leave(); this._drawIdle(); },
+  // A dancer's steps for a whole song, laid down in order (so that a stumble, and a combo's rush, follow from what went
+  // before): for each note, when the foot comes down (at, seconds from the top) and how far off the note that is (e), or
+  // that it never does (miss: judged when the note has gone by, as a player's is).
+  _plan(notes, ai, who) {
+    const out = []; let combo = 0, slump = false;
+    for (let i = 0; i < notes.length; i++) {
+      const n = notes[i], pm = slump ? Math.max(ai.miss, ai.slump * who.slump) : ai.miss;
+      if (Math.random() < pm) { slump = true; combo = 0; out.push({ i, lane: n.lane, at: n.t + WIN.GOOD + 0.002, e: 1, miss: true }); continue; }
+      slump = false;
+      const e = Math.max(-WIN.REACH, Math.min(WIN.REACH, who.bias - Math.min(0.015, combo * who.rush) + gauss() * ai.sd * who.jit));
+      combo = Math.abs(e) > WIN.GOOD ? 0 : combo + 1;
+      out.push({ i, lane: n.lane, at: n.t + e, e, miss: false });
+    }
+    return out.sort((a, b) => a.at - b.at);
+  },
+  // A rival's foot comes down: judged by the very windows a player's step is.
+  _rivalJudge(q) {
+    const R = this.run, V = R.rv, d = Math.abs(q.e), j = q.miss ? 3 : d <= WIN.PERFECT ? 0 : d <= WIN.GREAT ? 1 : d <= WIN.GOOD ? 2 : 3;
+    V.n[j]++; V.raw += JUDGE[j][1]; V.score = Math.round(1e6 * V.raw / R.notes.length); V.j = j;
+    if (j < 3) { V.combo++; V.max = Math.max(V.max, V.combo); } else V.combo = 0;
+    if (!q.miss && this.rv) this.rv.lit[q.lane] = 1;
+    this._drawHud();
+  },
   _key(e, down) {
     if (this.mode !== 'select' && this.mode !== 'play') return;
     if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     if (!down) { this.held.delete(e.code); return; }
+    if (e.code === 'KeyQ') { this.held.add(e.code); if (!e.repeat && this.mode === 'select') this._rivalPick(1); return; }      // (held: Q steers too, src/input.js, and the stick must not read it as a step)
     if (e.code === 'KeyR' || e.code === 'Backspace') { if (this.mode === 'play') this._stop(''); else { this._leave(); this._drawIdle(); } return; }
     const l = KEYS[e.code]; if (l == null || e.repeat) return;
     this.held.add(e.code);
@@ -555,15 +622,23 @@ feature({
   },
   _finish() {
     const k = this.k, R = this.run, frac = R.raw / R.notes.length, fc = R.n[3] === 0, grade = GRADES.find(g => frac >= g[1]);
-    const key = R.s.id + '.' + this.sel.level, best = store.get(key), isBest = !best || R.score > best.score;
+    const key = R.s.id + '.' + R.ci, best = store.get(key), isBest = !best || R.score > best.score;      // (a VS dance counts too: the chart is the same one)
     if (isBest) store.set(key, { score: R.score, grade: grade[0] });
     this.result = { R, grade, fc, isBest, frac };
+    if (R.rv) {      // VS: who won, kept against each rival at each level
+      const V = R.rv, win = Math.sign(R.score - V.score), rk = 'vs.' + V.who.id + '.' + V.lvl, rec = store.get(rk) || { w: 0, l: 0, d: 0 };
+      if (win > 0) rec.w++; else if (win < 0) rec.l++; else rec.d++;
+      store.set(rk, rec);
+      Object.assign(this.result, { win, rec, vgrade: GRADES.find(g => V.raw / R.notes.length >= g[1]) });
+      this._celebrate(win);
+    }
     this.mode = 'results'; this.resT = 0; this.band.stop(1.2);
     this.SU.uPlay.value = 0; this.hud.m.visible = false; this.jud.m.visible = false; this.notes.visible = false; this.over.m.visible = true; this._drawResults();
     if (fc) { this.snowT = 3.5; k.callout('FULL COMBO'); k.find('snowball'); }
-    if (grade[0] === 'S' && this.sel.level === LEVELS.length - 1) k.find('snowstar');
+    if (grade[0] === 'S' && R.ci === LEVELS.length - 1) k.find('snowstar');
     tonight(n => { n.danceBest = Math.max(n.danceBest || 0, R.score); if (!n.danceGrade || 'SABCD'.indexOf(grade[0]) < 'SABCD'.indexOf(n.danceGrade)) n.danceGrade = grade[0]; });
-    k.synth.chime(fc ? [523, 659, 784, 1047, 1319] : [523, 659, 784], { gap: 0.09, dur: 1.1, vol: 0.045 });
+    if (!R.rv || this.result.win > 0) k.synth.chime(fc ? [523, 659, 784, 1047, 1319] : [523, 659, 784], { gap: 0.09, dur: 1.1, vol: 0.045 });
+    else k.synth.chime(this.result.win < 0 ? [523, 440] : [523, 523], { gap: 0.14, dur: 0.8, vol: 0.035 });
   },
   // The toy on the pad: it hops onto each panel as it is stepped, wiggles as it lands, spins at every milestone, and
   // drifts back to the middle when left alone.
@@ -591,6 +666,92 @@ feature({
     else { v.pos.set(x, y, z); v.vel.set(0, 0, 0); v.air = false; v.tilt = -Math.sin(u * Math.PI) * 0.12 * (H.hgt > 0.05 ? 1 : 0); v.roll = rollW + Math.sin(H.t * 26) * H.wig * 0.25 * Math.exp(-H.t * 7); v.speed = 0; v.steer = 0; v.throttle = 0; v.launched = 0; v.landed = null; }
     v.sync(dt);
   },
+  // ============================================================ the rival
+  // Brought on to the second pad: the mouse as the museum's mice are (src/mice.js), or a car out of the garage in another
+  // body and the colour opposite yours (src/garage.js), made the first time it is wanted and kept.
+  _rivalIn() {
+    const k = this.k, who = RIVALS[this.sel.rival], p2 = this.sh.pad2; if (!who || !p2) return;
+    let D = this.rv;
+    if (!D) {
+      D = this.rv = { g: new THREE.Group(), show: 0, want: 0, lit: [0, 0, 0, 0], models: {}, who: null, m: null, t: 0, since: 9, cel: null };
+      D.g.name = 'snow ball rival'; D.g.visible = false; this.g.add(D.g);
+      D.shadow = blobShadow(0.5, 0.62, 0.8); D.shadow.visible = false; this.g.add(D.shadow);
+      D.hop = { t: 1, d: 0.3, x0: p2.x, z0: p2.z, x1: p2.x, z1: p2.z, hgt: 0, wig: 0, back: true, side: 1 };
+    }
+    let m = D.models[who.id];
+    if (who.id === 'car') {      // another body than yours, in the colour opposite yours
+      const mine = (k.G.garage && k.G.garage.on && k.G.garage.on.car) || 'buggy', id = mine === 'rally' ? 'racer' : 'rally';
+      let hue = 0; if (k.v && k.v.group) k.v.group.traverse(o => { if (o.isMesh && o.material && o.material.name === 'paint' && !hue) { const hsl = {}; o.material.color.getHSL(hsl); hue = hsl.h + 1e-4; } });
+      const hex = new THREE.Color().setHSL((hue + 0.5) % 1, 0.85, 0.5).getHex(), key = id + ':' + hex;
+      if (!m || m.key !== key) {
+        if (m) D.g.remove(m.g);
+        const v = buildVehicle(id), g = new THREE.Group(); repaint(v.body || v.group, hex); g.add(v.group);
+        m = D.models.car = { key, g, car: v, wheels: v.wheels || [], scale: 1 };
+        who.css = '#' + new THREE.Color().setHSL((hue + 0.5) % 1, 0.9, 0.68).getHexString();      // (its name on the screen in its own colour)
+      }
+    } else if (!m) { const B = buildMouse(furMaterial()), g = new THREE.Group(); g.add(B.fig); m = D.models.mouse = { g, fig: B.fig, ears: B.ears, legs: B.legs, tail: B.tail, scale: 3 }; }
+    for (const id in D.models) D.models[id].g.visible = id === who.id;
+    if (!m.g.parent) D.g.add(m.g);
+    if (D.who !== who || !D.want) { D.show = Math.min(D.show, 0.001); D.since = 9; D.cel = null; if (who.id === 'mouse') this._squeak(3400); else this._honk(1); }      // (a new face: in from above, with a hello)
+    D.who = who; D.m = m; D.want = 1;
+  },
+  _squeak(f, at = 0) { const s = this.k.synth; s.note(f, 0.07, { type: 'sine', vol: 0.02, at }); s.note(f * 0.84, 0.11, { type: 'sine', vol: 0.017, at: at + 0.09 }); },
+  _honk(n) { const s = this.k.synth; for (let i = 0; i < n; i++) for (const f of [415, 523]) s.note(f, 0.16, { type: 'square', vol: 0.018, at: i * 0.24 }); },
+  // The rival steps onto a panel, as the toy does: off the middle, onto it, a wiggle, back to the middle when left alone.
+  // Its foot leaves a hop's length early, so that it comes down when its step is judged.
+  _rivalHop(l) {
+    const D = this.rv, p = this.sh.pad2; if (!D || !p) return;
+    const H = D.hop, e = smooth(Math.min(1, H.t / H.d)), x = H.x0 + (H.x1 - H.x0) * e, z = H.z0 + (H.z1 - H.z0) * e;
+    Object.assign(H, { t: 0, d: D.who.hop, x0: x, z0: z, x1: p.x + DIRS[l][0] * p.cell * 0.9, z1: p.z + DIRS[l][1] * p.cell * 0.9, hgt: D.who.id === 'mouse' ? 0.2 : 0.11, wig: (H.side = -H.side) * 0.45, back: false });
+    D.since = 0;
+  },
+  // The end of a VS dance: the winner shows it. The mouse turns to the lawn, sits up and cheers, squeaking; the car spins
+  // and honks. Beaten, the mouse's ears go down and the car settles on its springs. (Your toy spins when you win.)
+  _celebrate(win) {
+    const D = this.rv; if (!D) return;
+    D.cel = { t: 0, win: -win, sq: 0 };
+    if (win > 0 && this.hop) { this.hop.spin = TAU; this.hop.spinT = 0; }
+    if (win < 0) { if (D.who.id === 'car') this._honk(2); else { this._squeak(3400); this._squeak(3800, 0.22); } }
+  },
+  _rivalAnim(dt) {
+    const D = this.rv; if (!D || (!D.want && D.show <= 0)) return;
+    const p = this.sh.pad2, calm = this.k.G.set.reduce, m = D.m, H = D.hop, mouse = D.who.id === 'mouse';
+    D.show = Math.max(0, Math.min(1, D.show + (D.want ? 2.2 : -3) * dt));
+    D.g.visible = D.shadow.visible = D.show > 0; if (!D.g.visible) return;
+    D.t += dt; H.t += dt; D.since += dt;
+    if (D.since > 0.6 && !H.back && H.t >= H.d) Object.assign(H, { t: 0, d: 0.35, x0: H.x1, z0: H.z1, x1: p.x, z1: p.z, hgt: 0, wig: 0, back: true });
+    const u = Math.min(1, H.t / H.d), e = smooth(u), air = Math.sin(u * Math.PI) * (H.hgt > 0.05 ? 1 : 0), in_ = smooth(D.show);
+    let x = H.x0 + (H.x1 - H.x0) * e, z = H.z0 + (H.z1 - H.z0) * e, y = p.y + Math.sin(u * Math.PI) * H.hgt * (calm ? 0.4 : 1) + (1 - in_) * (calm ? 0 : 1.2);
+    let yaw = calm ? 0 : Math.sin(H.t * 26) * H.wig * Math.exp(-H.t * 7), pitch = -air * 0.12, roll = 0, sit = 0, droop = 0;
+    // the end: cheering, or downcast
+    const C = D.cel;
+    if (C) {
+      C.t += dt; const t = C.t;
+      if (C.win > 0) {
+        if (mouse) { yaw = Math.PI * smooth(t / 0.35); sit = smooth((t - 0.2) / 0.3); y += calm ? 0 : Math.abs(Math.sin(Math.max(0, t - 0.5) * 7)) * 0.14 * Math.max(0, 1 - (t - 0.5) / 3.5);
+          if (C.sq < 4 && t > 0.5 + C.sq * 0.45) { this._squeak(3300 + C.sq * 220); C.sq++; if (!calm) this.puffs.emit(x, y + 0.35, z, 6, { spread: 0.15, up: 0.9, out: 0.6, life: 1.2, color: 0x9dffb0 }); } }
+        else { yaw = calm ? 0 : TAU * 2 * smooth(t / 1.4); y += calm ? 0 : Math.sin(Math.min(1, t / 0.5) * Math.PI) * 0.18; roll = calm ? 0 : Math.sin(t * 9) * 0.1 * Math.max(0, 1 - t / 1.4); }
+      } else if (C.win < 0) droop = smooth(t / 0.6);
+      else if (!calm) y += Math.abs(Math.sin(t * 6)) * 0.06 * Math.max(0, 1 - t / 1.5);
+    }
+    const sc = m.scale * (calm ? 1 : 0.4 + 0.6 * in_);
+    D.g.position.set(x, y, z); D.g.rotation.set(0, 0, 0); D.g.scale.setScalar(sc);
+    D.shadow.position.set(x, p.y + 0.004, z); D.shadow.scale.set(0.5 * in_, 1, 0.62 * in_);
+    if (mouse) {
+      const f = m.fig; f.rotation.order = 'YXZ'; f.rotation.set(-air * 0.3 - sit * 0.95 + droop * 0.18, yaw, 0);
+      f.position.set(0, sit * 0.028, -sit * 0.02);      // (sat up on its haunches, not on the tip of its tail)
+      m.legs.forEach((l, i) => { l.rotation.x = (i < 2 ? -1 : 1) * air * 0.9 + (i < 2 ? sit * 1.2 : 0) + (i < 2 && sit ? Math.sin(D.t * 14) * 0.5 * sit * (calm ? 0 : 1) : 0); });
+      m.ears.forEach((ea, i) => { const r = ea.userData.rest, s = i ? 1 : -1; ea.rotation.set(r.x - droop * 0.5, r.y, r.z + s * (droop * 0.9 - air * 0.3 - (calm ? 0 : Math.sin(D.t * 3 + i) * 0.04))); });
+      poseTail(m.tail.geometry, D.t * (calm ? 3 : 8), 0.008 + air * 0.02 + sit * 0.015, 0.012, droop ? 0.022 : undefined);
+    } else {
+      const g = m.car.group; g.rotation.order = 'YXZ'; g.rotation.set(pitch + droop * 0.06, yaw, roll + (calm ? 0 : Math.sin(H.t * 26) * H.wig * 0.25 * Math.exp(-H.t * 7)));
+      g.position.y = -droop * 0.02;
+      const roll2 = H.back ? 0 : (1 - u) * 14; for (const w of m.wheels) if (w.spin) w.spin.rotation.x += dt * roll2;
+    }
+    for (let l = 0; l < 4; l++) D.lit[l] = Math.max(0, D.lit[l] - dt * 4);
+    if (this.PU2) this.PU2.uLit.value.set(...D.lit);
+  },
+
   // The stick, a pad's stick and d-pad: a push past half way one of the four ways is a step (and must come back first).
   _stick(inp) {
     if (this.mode !== 'select' && this.mode !== 'play') return;
@@ -606,6 +767,7 @@ feature({
     for (const gp of pads) {
       if (!gp || !gp.connected) continue;
       [[12, 2], [13, 1], [14, 0], [15, 3]].forEach(([b, l]) => { const on = !!(gp.buttons[b] && gp.buttons[b].pressed); if (on && !this.padWas[b]) this._press(l, this._clock()); this.padWas[b] = on; });
+      const y = !!(gp.buttons[3] && gp.buttons[3].pressed); if (y && !this.padWas.y && this.mode === 'select') this._rivalPick(1); this.padWas.y = y;
       const back = !!(gp.buttons[1] && gp.buttons[1].pressed); if (back && !this.padWas.b) { if (this.mode === 'play') this._stop(''); else { this._leave(); this._drawIdle(); } } this.padWas.b = back;
       break;
     }
@@ -621,15 +783,17 @@ feature({
         b.style.cssText = `position:absolute;${side}:calc(max(20px, env(safe-area-inset-${side})) + ${off}px);bottom:calc(max(26px, env(safe-area-inset-bottom)) + ${bottom}px);width:${s}px;height:${s}px;line-height:${s}px;text-align:center;border-radius:16px;border:2px solid ${col};background:rgba(10,14,24,.55);color:${col};font:700 ${Math.round(s * 0.44)}px system-ui,sans-serif;box-shadow:0 0 14px ${col}55;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none`;
         b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); fn(e); b.style.background = 'rgba(255,255,255,.3)'; setTimeout(() => { b.style.background = 'rgba(10,14,24,.55)'; }, 110); }, { passive: false });
         b.addEventListener('mousedown', e => { fn(e); });
-        d.append(b);
+        d.append(b); return b;
       };
       const lane = l => e => this._press(l, this._clock(e.timeStamp || performance.now()));
       mk('\u25C0', 'left', 0, 0, 60, lane(0), LANE_CSS[0]); mk('\u25BC', 'left', 68, 0, 60, lane(1), LANE_CSS[1]);
       mk('\u25B2', 'right', 68, 0, 60, lane(2), LANE_CSS[2]); mk('\u25B6', 'right', 0, 0, 60, lane(3), LANE_CSS[3]);
       mk('\u2715', 'left', 0, 78, 42, () => { if (this.mode === 'play') this._stop(''); else { this._leave(); this._drawIdle(); } }, '#c8d0e0');
+      this.tuiVs = mk('VS', 'right', 0, 78, 42, () => { if (this.mode === 'select') this._rivalPick(1); }, '#ffd98a');      // (over the arrows on the right: the rival, in the picker only)
       document.body.append(d);
     }
     if (this.tui) this.tui.style.display = on && touch ? 'block' : 'none';
+    if (this.tuiVs) this.tuiVs.style.display = this.mode === 'select' ? '' : 'none';
     const jump = document.getElementById('bJump'); if (jump && touch) jump.style.visibility = on ? 'hidden' : '';
   },
 
@@ -650,14 +814,20 @@ feature({
       const now = performance.now(); if (now - R.perf > 700) { this._stop('The music stopped.'); return; } R.perf = now;
       this.band.update();
       const st = this._clock(now) - R.start; this.SU.uSong.value = st;
+      if (R.auto) while (R.ai < R.auto.length && st >= R.auto[R.ai].at) { const q = R.auto[R.ai++]; this._press(q.lane, R.start + q.at); }
       while (R.i0 < R.notes.length && (R.notes[R.i0].done || st > R.notes[R.i0].t + WIN.GOOD)) { if (!R.notes[R.i0].done) this._judge(R.i0, 3); R.i0++; }
+      const V = R.rv;
+      if (V) {      // the rival: off the middle a hop early, judged when its foot comes down
+        while (V.h < V.plan.length && st >= V.plan[V.h].at - V.who.hop * 0.8) { const q = V.plan[V.h++]; if (!q.miss) this._rivalHop(q.lane); }
+        while (V.i < V.plan.length && st >= V.plan[V.i].at) this._rivalJudge(V.plan[V.i++]);
+      }
       this.SU.uProg.value = Math.max(0, Math.min(1, st / R.end));
       spb = R.A.spb; meter = R.s.meter; beat = st / spb; pal = R.s.pal; live = beat < R.A.first ? 0.35 : 1;
       if (st > R.end + 0.4) this._finish();
       if (snd) { snd.duck = 1; if (snd.nextTune !== undefined && snd.ctx) snd.nextTune = Math.max(snd.nextTune, snd.ctx.currentTime + 6); }
     } else beat = T * 0.9;
     if (this.mode === 'select') { this.selT += dt; if (this.selT > 40) { this._leave(); this._drawIdle(); } }
-    if (this.mode === 'results') { this.resT += dt; if (this.resT > 4.5) { this._leave(); this.shown = T; } }
+    if (this.mode === 'results') { this.resT += dt; if (this.resT > (this.result && this.result.R.rv ? 6 : 4.5)) { this._leave(); this.shown = T; } }
     if (this.mode === 'idle' && this.result && (this.far > 30 || T - this.shown > 40)) { this.result = null; this._drawIdle(); }
     // ---- the light show: how lively, the beat, the colours
     const want = this.mode === 'play' ? live : this.mode === 'select' || this.mode === 'results' ? 0.45 : 0.12;
@@ -678,11 +848,19 @@ feature({
     this.PU.uReady.value += ((onPad || this.mode === 'select' ? 1 : 0) - this.PU.uReady.value) * Math.min(1, dt * 4);
     if (this.jud.m.visible) { this.judgeT += dt; const s = 1 + 0.25 * Math.exp(-this.judgeT * 14); this.jud.m.scale.setScalar(s); this.jud.m.material.opacity = Math.max(0, Math.min(1, 1.6 - this.judgeT * 1.6)); }
     if (this.snowT > 0) { this.snowT -= dt; const T2 = sh.truss; for (let q = 0; q < (calm ? 2 : 5); q++) { const P = U.uPal.value[q % 3]; this.puffs.emit(T2.x0 + Math.random() * (T2.x1 - T2.x0), T2.y - 0.3, T2.z - 0.5 + Math.random(), 1, { spread: 0.2, up: -0.3, out: 0.5, life: 3.2, color: q % 2 ? 0xe8f2ff : new THREE.Color(P.x / 2.4, P.y / 2.4, P.z / 2.4) }); } }
+    this._rivalAnim(dt);
+    if (this.PU2) this.PU2.uReady.value += ((this.rv && this.rv.want && this.mode === 'select' ? 1 : 0) - this.PU2.uReady.value) * Math.min(1, dt * 4);
     this.puffs.update(dt);
-    // ---- the camera, while dancing: from the front of the stage, low, the toy and the pad below the screen, the arches round it
+    // ---- the camera, while dancing: from the front of the stage, low, the toy and the pad below the screen, the arches round it.
+    // With a rival on, back between the two pads, as far as it takes to see both across the screen (a phone held upright
+    // as far as it can be without the toys going to nothing).
     if (this.mode !== 'idle' && this.dancer === k.v) {
       const p = sh.pad, sway = calm ? 0 : Math.sin(T * 0.35) * 0.9;
-      k.camClose = { at: { x: p.x + sway, y: sh.h + 1.55, z: p.z - 4.8 }, look: { x: p.x + sway * 0.3, y: sh.h + 1.85, z: p.z + 4 } };
+      if (this.rv && this.rv.want && sh.pad2) {
+        const mx = (p.x + sh.pad2.x) / 2, half = Math.abs(p.x - sh.pad2.x) / 2 + p.cell * 1.5 + 0.5, th = Math.tan(31 * Math.PI / 180) * Math.max(0.3, innerWidth / Math.max(1, innerHeight));
+        const d = Math.max(6, Math.min(11, half / th + 1.2)), sw = sway * 0.5;      // (higher, looking down more: both pads whole, under the screen)
+        k.camClose = { at: { x: mx + sw, y: sh.h + 1.6 + d * 0.18, z: p.z - d }, look: { x: mx + sw * 0.3, y: sh.h + 0.8, z: p.z + 4 }, fov: 62 };
+      } else k.camClose = { at: { x: p.x + sway, y: sh.h + 1.55, z: p.z - 4.8 }, look: { x: p.x + sway * 0.3, y: sh.h + 1.85, z: p.z + 4 } };
     }
     if (this.mode === 'idle' && this.far < 30) k.once('snowball', 'The band shell.', 3);
   },
@@ -754,16 +932,37 @@ feature({
     this._txt(c, '◀', 110, 200, 70, LANE_CSS[0], { glow: 16 }); this._txt(c, '▶', W - 110, 200, 70, LANE_CSS[3], { glow: 16 });
     this._txt(c, s.title, W / 2, 196, 104, '#ffffff', { italic: true, glow: 24, max: W - 300 });
     this._txt(c, s.by, W / 2, 278, 38, '#ffd98a', { weight: 600, glow: 8 });
-    LEVELS.forEach((L, i) => { const x = W / 2 + (i - 1) * 270, on = i === this.sel.level; if (on) { c.strokeStyle = '#ffffff'; c.lineWidth = 4; c.shadowColor = '#fff'; c.shadowBlur = 14; c.strokeRect(x - 118, 350, 236, 72); c.shadowBlur = 0; } this._txt(c, L.name, x, 387, on ? 48 : 40, on ? '#ffffff' : '#7b8aa8', { glow: on ? 16 : 0 }); });
-    const best = store.get(s.id + '.' + this.sel.level);
-    this._txt(c, best ? `BEST  ${best.grade}  ${best.score.toLocaleString()}` : '↑ ↓ LEVEL', W / 2, 470, 34, '#9fb4d8', { weight: 600, glow: 0 });
-    this._txt(c, 'E TO START', W / 2, 530, 34, '#7dffa8', { weight: 700, glow: 10 });
+    // the level (with a rival on, the rival's: four of them), then who is on the other pad, then the best or the tally
+    const who = RIVALS[this.sel.rival], lv = who ? AI : LEVELS, n = lv.length, gap = n > 3 ? 222 : 270, bw = n > 3 ? 204 : 236;
+    lv.forEach((L, i) => { const x = W / 2 + (i - (n - 1) / 2) * gap, on = i === this.sel.level; if (on) { c.strokeStyle = '#ffffff'; c.lineWidth = 4; c.shadowColor = '#fff'; c.shadowBlur = 14; c.strokeRect(x - bw / 2, 334, bw, 66); c.shadowBlur = 0; } this._txt(c, L.name, x, 368, on ? 46 : 38, on ? '#ffffff' : '#7b8aa8', { glow: on ? 16 : 0, max: bw - 16 }); });
+    const rk = this._rivalKey();
+    this._txt(c, rk, 92, 440, rk.length > 1 ? 26 : 34, '#ffd98a', { weight: 800, glow: 8 }); c.strokeStyle = '#ffd98a'; c.lineWidth = 2.5; c.strokeRect(62, 418, 60, 44);
+    RIVALS.forEach((R, i) => { const x = W / 2 + (i - 1) * 250, on = i === this.sel.rival; this._txt(c, R ? 'VS ' + R.name : 'SOLO', x, 440, on ? 36 : 30, on ? (R ? R.css : '#ffffff') : '#5f6d88', { weight: 800, glow: on ? 12 : 0 }); if (on) { c.fillStyle = R ? R.css : '#ffffff'; c.fillRect(x - 60, 466, 120, 3); } });
+    if (who) { const r = store.get('vs.' + who.id + '.' + this.sel.level); if (r) this._txt(c, `YOU ${r.w}  ·  ${who.name} ${r.l}${r.d ? `  ·  DRAWN ${r.d}` : ''}`, W / 2, 500, 30, '#9fb4d8', { weight: 600, glow: 0 }); }
+    else { const best = store.get(s.id + '.' + this.sel.level); this._txt(c, best ? `BEST  ${best.grade}  ${best.score.toLocaleString()}` : '↑ ↓ LEVEL', W / 2, 500, 30, '#9fb4d8', { weight: 600, glow: 0 }); }
+    const ek = this.k.key('START');
+    this._txt(c, ek.length === 1 ? `${ek} TO START` : 'START', W / 2, 548, 32, '#7dffa8', { weight: 700, glow: 10 });
     t.needsUpdate = true; this.over.m.visible = true;
+    if (this.tuiVs) this.tuiVs.style.display = '';
   },
+  // The rival's key, as the hands holding the controls know it: Q, a pad's Y, the VS button on the glass.
+  _rivalKey() { const e = this.k.key('START'); return e === 'E' ? 'Q' : e === 'X' ? 'Y' : 'VS'; },
   _drawHud() {
     const { c, cv, t } = this.hud, W = cv.width, H = cv.height, R = this.run; c.clearRect(0, 0, W, H);
     this._txt(c, R.s.title, 30, 40, 30, '#bfe4ff', { align: 'left', italic: true, glow: 8, max: 300 });
-    this._txt(c, R.lv.name, 30, 78, 24, '#ffd98a', { align: 'left', weight: 700, glow: 6 });
+    this._txt(c, R.name, 30, 78, 24, '#ffd98a', { align: 'left', weight: 700, glow: 6 });
+    if (R.rv) {      // VS: you down the left of the lane, the rival down the right (its pad is on that side), the one ahead brighter
+      const V = R.rv, col = V.who.css, you = R.score >= V.score, them = V.score >= R.score;
+      this._txt(c, V.who.name, W - 30, 40, 30, col, { align: 'right', italic: true, glow: 8 });
+      this._txt(c, 'YOU', 30, H - 120, 26, '#8fa3c8', { align: 'left', weight: 700, glow: 0 });
+      this._txt(c, R.score.toLocaleString(), 30, H - 76, 50, you ? '#ffffff' : '#9aa6bf', { align: 'left', glow: you ? 12 : 0 });
+      this._txt(c, V.who.name, W - 30, H - 120, 26, '#8fa3c8', { align: 'right', weight: 700, glow: 0 });
+      this._txt(c, V.score.toLocaleString(), W - 30, H - 76, 50, them ? col : '#9aa6bf', { align: 'right', glow: them ? 12 : 0 });
+      if (R.combo >= 4) { this._txt(c, String(R.combo), 130, H * 0.47, 96, R.combo >= 50 ? '#ffe27a' : '#ffffff', { italic: true, glow: 20 }); this._txt(c, 'COMBO', 130, H * 0.47 + 62, 28, '#9fd8ff', { weight: 700, glow: 8 }); }
+      if (V.combo >= 4) { this._txt(c, String(V.combo), W - 130, H * 0.47, 96, V.combo >= 50 ? '#ffe27a' : col, { italic: true, glow: 20 }); this._txt(c, 'COMBO', W - 130, H * 0.47 + 62, 28, '#9fd8ff', { weight: 700, glow: 8 }); }
+      if (V.j >= 0) this._txt(c, JUDGE[V.j][0], W - 130, H * 0.47 - 82, 30, JUDGE[V.j][2], { italic: true, glow: 10 });
+      t.needsUpdate = true; return;
+    }
     this._txt(c, 'SCORE', 30, H - 120, 26, '#8fa3c8', { align: 'left', weight: 700, glow: 0 });
     this._txt(c, R.score.toLocaleString(), 30, H - 76, 50, '#ffffff', { align: 'left', glow: 10 });
     if (R.combo >= 4) { this._txt(c, String(R.combo), W - 120, H * 0.5, 120, R.combo >= 50 ? '#ffe27a' : '#ffffff', { italic: true, glow: 22 }); this._txt(c, 'COMBO', W - 120, H * 0.5 + 76, 32, '#9fd8ff', { weight: 700, glow: 8 }); }
@@ -777,7 +976,19 @@ feature({
   _drawResults() {
     const { c, cv, t } = this.over, W = cv.width, H = cv.height, { R, grade, fc, isBest } = this.result; c.clearRect(0, 0, W, H);
     c.fillStyle = 'rgba(2,4,12,0.55)'; c.fillRect(0, 0, W, H);
-    this._txt(c, `${R.s.title}  ·  ${R.lv.name}`, W / 2, 56, 40, '#bfe4ff', { italic: true, glow: 10, max: W - 80 });
+    this._txt(c, `${R.s.title}  ·  ${R.name}`, W / 2, 56, 40, '#bfe4ff', { italic: true, glow: 10, max: W - 80 });
+    if (R.rv) {      // VS: who won, the two of you side by side, and the tally against this rival at this level
+      const V = R.rv, { win, rec, vgrade } = this.result, col = V.who.css;
+      this._txt(c, win > 0 ? 'YOU WIN' : win < 0 ? `${V.who.name} WINS` : 'DRAW', W / 2, 140, 92, win > 0 ? '#7dffa8' : win < 0 ? col : '#ffffff', { italic: true, glow: 28 });
+      [[290, 'YOU', grade, R, '#ffffff'], [W - 290, V.who.name, vgrade, V, col]].forEach(([x, name, g, S, cc]) => {
+        this._txt(c, name, x, 228, 34, cc, { weight: 800, glow: 8 });
+        this._txt(c, g[0], x, 318, 120, g[2], { italic: true, glow: 30 });
+        this._txt(c, S.score.toLocaleString(), x, 408, 52, '#ffffff', { glow: 12 });
+        this._txt(c, `MAX COMBO  ${S.max}`, x, 452, 26, '#9fd8ff', { weight: 700, glow: 4 });
+      });
+      this._txt(c, `YOU ${rec.w}  ·  ${V.who.name} ${rec.l}${rec.d ? `  ·  DRAWN ${rec.d}` : ''}`, W / 2, H - 52, 34, '#ffd98a', { weight: 700, glow: 8 });
+      t.needsUpdate = true; return;
+    }
     this._txt(c, grade[0], 250, 300, 300, grade[2], { italic: true, glow: 40 });
     this._txt(c, R.score.toLocaleString(), 640, 190, 84, '#ffffff', { glow: 16 });
     this._txt(c, `MAX COMBO  ${R.max}`, 640, 262, 36, '#9fd8ff', { weight: 700, glow: 6 });
@@ -787,6 +998,22 @@ feature({
     t.needsUpdate = true;
   },
 
+  // (test aids) G.snowball.play({ song, level, rival: 'mouse' | 'car' | null, auto }): from the pad straight into a dance
+  // (the toy must be on it); auto, the toy steps by itself, its feet that many seconds off the note at a spread (0: dead
+  // on). G.snowball.scores(): where both sides stand, and who won.
+  play(o = {}) {
+    if (this.mode === 'idle') { if (!this._onPad(this.k.v)) return false; this._select(); }
+    if (this.mode !== 'select') return false;
+    if (o.song != null) this.sel.song = o.song;
+    if (o.rival !== undefined) { this.sel.rival = Math.max(0, RIVALS.findIndex(r => (r ? r.id : null) === o.rival)); if (this.sel.rival) this._rivalIn(); else if (this.rv) this.rv.want = 0; }
+    if (o.level != null) this.sel.level = Math.min(o.level, (this.sel.rival ? AI : LEVELS).length - 1);
+    this.auto = o.auto != null ? o.auto : null; this._start(); return true;
+  },
+  scores() {
+    const R = this.run || (this.result && this.result.R); if (!R) return { mode: this.mode };
+    const side = S => ({ score: S.score, combo: S.combo, max: S.max, n: S.n.slice() });
+    return { mode: this.mode, song: R.s.id, level: R.name, notes: R.notes.length, you: side(R), rival: R.rv ? { who: R.rv.who.id, ...side(R.rv) } : null, win: this.result && this.result.R === R ? this.result.win : undefined };
+  },
   spots() { const p = this.sh && this.sh.pad; return p ? [{ kind: 'secret', id: 'snowball', name: 'Snow Ball', x: p.x, y: this.sh.h, z: p.z }] : []; },
   reset(k) { if (this.mode && this.mode !== 'idle') { this._leave(); this._drawIdle(); } },
 });
