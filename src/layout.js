@@ -458,8 +458,8 @@ export default {"made":"2026-12-09","levels":{"1":0,"2":5.2,"3":11.3,"LL":-4.6},
   {"id":"B-ctrl","gallery":"Control room","floor":"X","building":"lower","kind":"room","x0":418,"x1":446,"z0":145,"z1":155.6,"y":-12,"h":5,"use":"secret","secret":true},
   {"id":"B-hangar","gallery":"Hangar","floor":"X","building":"lower","kind":"room","x0":410,"x1":454,"z0":156,"z1":196,"y":-18,"h":12,"use":"secret","secret":true},
   {"id":"B-archive","gallery":"Archive","floor":"X","building":"lower","kind":"room","x0":366,"x1":409.6,"z0":160,"z1":192,"y":-18,"h":5.5,"use":"secret","secret":true},
-  {"id":"X-lift","gallery":"Goods lift","floor":"X","building":"main","kind":"room","x0":89.5,"x1":92,"z0":100.9,"z1":104.7,"y":5.2,"h":3.4,"passage":true,"use":"lift","secret":true},
-  {"id":"X-lift9","gallery":"Goods lift","floor":"X","building":"main","kind":"room","x0":89.5,"x1":92,"z0":100.9,"z1":104.7,"y":-12,"h":3.4,"passage":true,"use":"lift","secret":true}],"doors":[
+  {"id":"X-lift","gallery":"Going Down","floor":"X","building":"main","kind":"room","x0":89.5,"x1":92,"z0":100.9,"z1":104.7,"y":5.2,"h":3.4,"passage":true,"use":"lift","secret":true},
+  {"id":"X-lift9","gallery":"Going Up","floor":"X","building":"main","kind":"room","x0":89.5,"x1":92,"z0":100.9,"z1":104.7,"y":-12,"h":3.4,"passage":true,"use":"lift","secret":true}],"doors":[
   {"a":"MW1-west","b":"hall","along":"x","x0":166.2,"x1":167.2,"z0":18.7,"z1":20.3,"y":0,"h":3.7},
   {"a":"hall","b":"MW1-lobby","along":"x","x0":176,"x1":176.4,"z0":9.9,"z1":12.5,"y":0,"h":3.7},
   {"a":"hall","b":"G288","along":"x","x0":176,"x1":176.7,"z0":23.95,"z1":25.55,"y":5.2,"h":4.2},

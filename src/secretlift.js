@@ -153,9 +153,10 @@ export class SecretLift {
     } else if (this.state === 'ride') {
       this.st += dt;
       const T = RIDE * slow, f = Math.min(1, this.st / T), down = this.from === 0;
-      // The shaft going by: slow, quick, slow; the floor shown over the doors counts the floors passed.
+      // The shaft going by: slow, quick, slow; going down, its lights stream up past the slots (the owner, 2026-12-09: they
+      // ran the wrong way, and it looked as if it went up); the floor shown over the doors counts the floors passed.
       const sp2 = Math.sin(Math.PI * Math.min(1, f * 1.08)) ** 0.6;
-      if (!calm) { this.slotTex.offset.y = (this.slotTex.offset.y + (down ? 1 : -1) * dt * (0.4 + sp2 * 5.2)) % 1; this.M.slot.color.setScalar(0.35 + 1.25 * sp2); }
+      if (!calm) { this.slotTex.offset.y = (this.slotTex.offset.y + (down ? -1 : 1) * dt * (0.4 + sp2 * 5.2)) % 1; this.M.slot.color.setScalar(0.35 + 1.25 * sp2); }
       else this.M.slot.color.setScalar(0.32 + 0.5 * Math.sin(Math.PI * f));
       if (!calm && (this.tk = (this.tk || 0) + dt * (0.4 + sp2 * 5.2) * 2.5) > 1) { this.tk = 0; G.sound.tick(0.025 + 0.02 * sp2, 2600, 0.025); }
       const seq = down ? ['2', '1', 'LL', '·', '9'] : ['9', '·', 'LL', '1', '2'], at = seq[Math.min(seq.length - 2, Math.floor(f * 4.2))];

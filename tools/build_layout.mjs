@@ -529,8 +529,8 @@ const SITES = {
     door({ a: 'X-vault', b: 'X-brief', along: 'x', x0: vault.x1, x1: brief.x0, z0: r2(brief.z0 + 3.6), z1: r2(brief.z0 + 5.4), y: DEEP, h: 3.2 });
     const base = BASE(brief, sec, door);
     // The lift: added last of all (so nothing in the base, nor anything above, is numbered differently for it).
-    const car = (id, y) => sec(add({ id, gallery: 'Goods lift', kind: 'room', use: 'lift', passage: true, building: 'main', floor: 'X', x0: g.x0, x1: r2(g.x0 + 2.5), z0: r2(g.z0 - 6.3), z1: r2(g.z0 - 2.5), y, h: 3.4 }));
-    const top = car('X-lift', g.y), foot = car('X-lift9', DEEP);      // (their doorways 1.3 m, in the middle of the end: the doors slide into the car's own walls)
+    const car = (id, y, name) => sec(add({ id, gallery: name, kind: 'room', use: 'lift', passage: true, building: 'main', floor: 'X', x0: g.x0, x1: r2(g.x0 + 2.5), z0: r2(g.z0 - 6.3), z1: r2(g.z0 - 2.5), y, h: 3.4 }));
+    const top = car('X-lift', g.y, 'Going Down'), foot = car('X-lift9', DEEP, 'Going Up');      // (the owner, 2026-12-09: it says where it goes, not 'Goods lift')      // (their doorways 1.3 m, in the middle of the end: the doors slide into the car's own walls)
     door({ a: 'X-lift9', b: 'X-stair', along: 'z', x0: r2(g.x0 + 0.6), x1: r2(g.x0 + 1.9), z0: shaft.z1, z1: foot.z0, y: DEEP, h: 2.6 });
     return Object.assign([pass, shaft, vault, lab, brief, ...base, top, foot], { lift: { top: top.id, foot: foot.id } });
   },
