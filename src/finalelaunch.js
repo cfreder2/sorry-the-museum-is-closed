@@ -724,7 +724,10 @@ feature({
   _flatBuild() {
     if (this.flat) return;
     const G = this.k.G, F = this.fin.F;
-    try { this.flat = buildSet(G, { eye: V(...FLAT_EYE), aim: V(F.cx + 40, 10, F.cz - 6) }); } catch (e) { console.error('launch: her room', e); this.flat = null; return; }
+    // (aimed a little east of the silo, so that the craft comes up in the glass, left of the middle, and goes off to the right
+    // over the lake: aimed 40 m east, the silo stood behind the snow globe on the sill and the craft came up out of sight. The
+    // owner, 2026-12-09: "You can't see the saucer, it like disappears at the top of the lift?")
+    try { this.flat = buildSet(G, { eye: V(...FLAT_EYE), aim: V(F.cx + 10, 10, F.cz - 2) }); } catch (e) { console.error('launch: her room', e); this.flat = null; return; }
     const f = this.flat; f.out.visible = false; f.rig.visible = false; f.room.visible = false; f.frost.material.opacity = 0.5;
     lightRoom(f.U, { dark: 1 }); f.U.uGain.value = 0.3; f.held.value = 0.3;      // (darker than the opening's night: the house asleep, only the bulbs and the park's colours)
     f.room.visible = true; (G.warm ? G.warm(f.room) : Promise.resolve()).catch(() => {}); f.room.visible = false;
@@ -744,7 +747,7 @@ feature({
     f.twinkle(calm ? 0 : t);
     // the craft, two hundred metres off: its light, so that it reads at that distance (the launch's own flare, small)
     const fl = this.flare, sp = this.hangar.saucer.position;
-    if (fl) { fl.visible = true; fl.position.copy(sp).add(V(0, 1.2, 0)); const q = 11 + (calm ? 0 : 1.5 * Math.sin(t * 5)); fl.scale.set(q, q, 1); }
+    if (fl) { fl.visible = true; fl.position.copy(sp).add(V(0, 1.2, 0)); const q = 18 + (calm ? 0 : 2 * Math.sin(t * 5)); fl.scale.set(q, q, 1); }
   },
   _flatDrop() { document.body.classList.remove('fflat'); if (this.flat) { this.flat.dispose(); this.flat = null; } },
   _flyFree() {
