@@ -34,3 +34,23 @@ The two long benches and the back bench (`src/baserunplan.js`) and the grid of t
 gone. The reaction rig stands in the middle. Round it, things stand alone or in twos at different heights: tables turned
 different ways, a light table, an X-ray table, a lead screen, a microscope bench, stools and trolleys. Along the walls is
 one of each: a fume cupboard, a sink, jars, gas bottles, a fridge, a wash tank and a drying rack, spaced out.
+
+## The Laboratory's kit (2026-12-09)
+
+The owner: "The labratory needs more science experiemnts that work, open the fridge, etc. it should have beakers on
+shelves you can knock over and they break and fize and sparkle". Besides the rig, `src/labkit.js` (what stands still:
+`src/labkitfit.js`):
+
+- **Glass on low shelves** (four along the walls, and the Bunsen bench): drive into one and it all rocks; what is near the
+  knock goes over (more the harder). Each piece that hits the floor breaks: shards, a splash, a puddle glowing in its
+  colour that fizzes up into foam, sparkles. **Two colours spilled close together react**: a bigger fizz, a pop, coloured
+  smoke, sparks; any robot within 3 m is knocked out.
+- **The fridge**: the action button in front of it (or a bump) opens it: the door swings, the light comes on, cold mist
+  spills out; specimen jars, a rack of samples, green cheese, and a violet flask that tips out and breaks. The button
+  again, or driving off, shuts it.
+- **The Tesla coil**: drive into its hazard ring; it winds up and throws lightning at the toy and the floor for 2.4 s (a
+  robot in reach is shorted out), then winds up again.
+- **The Bunsen bench**: bump it and the burner lights; the flask boils, its cork pops and flies, it gushes sparks and foam;
+  the flame goes out after 11 s.
+
+All of it puts itself back with the rest of the room.

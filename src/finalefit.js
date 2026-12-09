@@ -6,6 +6,8 @@
 //
 // No three.js and no DOM in here.
 
+import { installLabKitFit } from './labkitfit.js';
+
 // Lettering, by number: what src/finale.js paints into its own small sheet and sticks on at each 'blabel' mark.
 export const BLABELS = [
   { t: 'AUTHORISED', s: 'PERSONNEL ONLY', kind: 'sign' }, { t: 'DO NOT FEED', s: 'THE MICE', kind: 'sign' }, { t: 'HIGH VOLTAGE', s: 'AND THEN SOME', kind: 'sign' }, { t: 'ROBOTS', s: 'CHARGE HERE', kind: 'sign' },
@@ -17,6 +19,7 @@ export const BLABELS = [
 export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
   const X = { olive: 0x4b5338, oliveD: 0x353b28, haz: 0xd8a418, black: 0x19191b, steel: 0x7c858c, steelD: 0x30353a, alloy: 0xaab4ba, green: 0x4dff8a, violet: 0xb07bff, amber: 0xffb347, red: 0xff4a3a, cyan: 0x6fe8ff, navy: 0x1c2638, cheese: 0x9fd86a };
   const hazard = (g, u0, u1, y0, y1, d) => { const n = Math.max(2, Math.round((u1 - u0) / 0.11)); for (let i = 0; i < n; i++) g.b(u0 + (u1 - u0) * i / n, u0 + (u1 - u0) * (i + 1) / n, y0, y1, d, d + 0.004, i % 2 ? X.black : X.haz); };
+  installLabKitFit({ def, X, C, hazard });      // the Laboratory's shelves of glass, its fridge, coil and burner (src/labkitfit.js)
 
   // The tunnel's map on the wall, and the card on a stand in front of it (src/finale.js draws the map and the card).
   def('bMapStand', 1.8, 0.56, (g) => {
@@ -178,7 +181,8 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     // (the owner, 2026-12-05: "I'm not sure what is the point of the laboratory room, it's giant, and repetitive ... you can
     // combine two beakers to make an explosion". The rig is the room: src/baserooms.js. Round it, things in ones and twos.)
     R.force(['bReactionRig', 3.6], L / 2, W / 2 + 0.6, 'b-', 2.2);
-    R.walls(['fumecupboard', 'sink', 'xShelfJars', 'microscopeBench', 'gasBottles', ['bSign', 1.2, { k: 1 }], 'fridge', 'xShelfJars', 'washTank', 'dryingRack'], { gap: 0.6, once: true });
+    R.walls(['fumecupboard', 'bLabShelf', 'sink', 'xShelfJars', 'bLabShelf', 'microscopeBench', 'gasBottles', ['bSign', 1.2, { k: 1 }], 'bLabFridge', 'bLabShelf', 'washTank', 'dryingRack', 'bLabShelf'], { gap: 0.6, once: true });
+    for (const [a, b, f, it] of [[0.3, 0.62, 'b-', 'bTesla'], [0.68, 0.84, 'b-', 'bBunsenBench']]) R.putC(it, L * a, W * b, f, 0.4);      // (src/labkit.js: glass to knock off, the fridge, the coil, the burner)
     for (const [a, b, f, it] of [[0.22, 0.28, 'a+', ['xTable', 2.0]], [0.8, 0.7, 'a-', ['xTable', 1.6]], [0.3, 0.8, 'b-', 'lightTable'], [0.74, 0.24, 'b+', 'xrayTable'], [0.16, 0.6, 'a+', 'leadScreen'], [0.86, 0.46, 'a-', 'microscopeBench']]) R.putC(it, L * a, W * b, f, 0.3);
     R.scatter(['stool', 'stool', 'xDevice', 'xDevice', 'taboret'], 5);
     R.services('coldlights', 'duct');

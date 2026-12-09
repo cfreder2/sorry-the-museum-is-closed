@@ -26,6 +26,7 @@
 import * as THREE from 'three';
 import * as TX from './textures.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { buildLabKit } from './labkit.js';      // (the Laboratory's glass to knock off, its fridge, coil and burner)
 
 const TAU = Math.PI * 2;
 const std = (color, k = 0.3, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0.2, emissive: color, emissiveIntensity: k, ...o });
@@ -455,6 +456,9 @@ export function buildRooms(run) {
     T.rearm = () => {}; T.done = () => false;
     things.push(T);
   }
+
+  // ================================================================ the Laboratory's kit besides: src/labkit.js
+  try { things.push(...buildLabKit(run, { group, playing, calm, robots })); } catch (e) { console.warn('lab kit', e); }
 
   // warm what was built, so its first frame does not wait for shaders
   if (k.G.warm) { for (const c of root.children) if (c.name && /rig|reson|clock|cans|charge|domino|box trap|plan table|shelves|foam/.test(c.name)) { const p = k.G.warm(c); if (p && p.catch) p.catch(() => {}); } }
