@@ -198,11 +198,15 @@ feature({
       const L = this.loops[1], zM = (P.grounds.monroe.z0 + P.grounds.monroe.z1) / 2, zs = this.spurAt.z;
       const spec = [
         { x: L.x + L.shift, y: L.y + 2 * L.r + 0.7, z: this.loops[0].z + 1.2, axis: 'z', r: 0.5 },      // over the way into the loops
-        { x: cx(zM), y: 4.6, z: zM, axis: 'z', r: 1.2 },
+        { x: cx(zM), y: 4.6, z: zM, axis: 'z', r: 1.2, under: true, snug: true },
         { x: L.x + L.shift / 2, y: L.y + L.r, z: L.z, axis: 'x', r: L.r - 0.18, hidden: true },
         { x: this.spurAt.x, y: h(zs - 10) + 1.9, z: zs - 10, axis: 'z', r: 1.1 },
-        { x: cx(D.z0 + 22), y: 1.0, z: D.z0 + 22, axis: 'z', r: 0.6 },
+        { x: cx(D.z0 + 22), y: 1.0, z: D.z0 + 22, axis: 'z', r: 0.6, under: true },
       ];
+      // The two under the deck hang clear of the girder's curved underside (deepest along the middle, where they are) and of
+      // the ground; the one over Monroe Street hangs just under the span. (At 4.6 m it hung alone in the air three metres under
+      // the bridge, and from the street seemed stuck into the hull: the owner, 2026-12-09, "This ring is not in the right place".)
+      for (const q of spec) if (q.under && D.depth) { const top = h(q.z) - D.depth(q.z) - q.r - 0.45; q.y = Math.max(q.r + 0.35, q.snug ? top : Math.min(q.y, top)); }
       // (the same as the rings under the sunshade, wingplay.js: amber until flown through, then green)
       this.mOff = new THREE.MeshStandardMaterial({ color: 0xffcf6a, emissive: 0xffa63a, emissiveIntensity: 0.9, roughness: 0.4 });
       this.mOn = new THREE.MeshStandardMaterial({ color: 0x8cf0a0, emissive: 0x3fd06a, emissiveIntensity: 1.0, roughness: 0.4 });
@@ -255,7 +259,7 @@ feature({
         const n = this.rings.filter(q => q.done).length;
         k.synth.chime([587 * (1 + n * 0.2)], { dur: 0.7 });
         if (n === this.rings.length) { k.synth.chime([587, 740, 880, 1175]); k.callout('ALL FIVE RINGS'); }
-        else k.say(`${n} of ${this.rings.length} rings.`, 1.5);
+        // (no "n of 5 rings." line: the ring turns green and chimes. The owner, 2026-12-09, of the alerts: purged)
       }
       r.side = Math.abs(d) < 3 && off < r.r + 1.5 ? side || r.side : 0;      // (exactly in the plane counts as still on the side it came from)
     }

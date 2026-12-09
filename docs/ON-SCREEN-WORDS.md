@@ -424,7 +424,7 @@ Directions are listed first in each area. The other lines are folded away under 
 | W178 | TRIPLE LOOP | bridgeplay.js:235 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('bridgeloop') |  |  | keep as feedback | open |
 | W179 | OFF THE BRIDGEWAY | bridgeplay.js:246 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: k.find('bridgegap') |  |  | keep as feedback | open |
 | W180 | ALL FIVE RINGS | bridgeplay.js:257 | callout (big, mid-screen), 2.2 s | FEEDBACK | update: n === this.rings.length |  |  | keep as feedback | open |
-| W181 | {n} of {this.rings.length} rings. | bridgeplay.js:258 | toast, 5 s | FEEDBACK | update: n === this.rings.length |  |  | keep as feedback | open |
+| W181 | {n} of {this.rings.length} rings. | bridgeplay.js:258 | toast, 5 s | FEEDBACK | update: n === this.rings.length |  |  | cut (the owner, 2026-12-09: "Why are we tracking 1 of 5 rings") | done |
 | W182 | [Sound off \| Sound] | cinema.js:521 | panel / HUD text | FEEDBACK | _soundLabel |  |  | keep as feedback | open |
 | W183 | DONUT {this.round} | donut.js:129 | toast, 1.8 s | FEEDBACK | update: this.st > 2.3 |  |  | keep as feedback | open |
 | W184 | [{words} \|\| [In your notebook: {d.title}. \| {d.done}]] | exhibits.js:171 | toast, 5 s | FEEDBACK | win |  |  | keep as feedback | open |
