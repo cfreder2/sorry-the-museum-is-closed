@@ -40,6 +40,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { confine } from './plan.js';
 import { buildCourse, TRACK_ROOM, LANE, RAIL_H, RAIL_W, DECK } from './toytrackplan.js';
 import { dressRoom } from './toytrackroom.js';
+import { buildDock } from './trackdock.js';
 
 const CAR_HALF = 0.13;        // half the toy's width: how far across the lane it can go
 const BOX = 0.36;             // a cardboard box
@@ -263,13 +264,14 @@ feature({
     if (!this.S && v.deckCam) this._camAim(dt);      // (just off the track: the camera comes back level)
     const near = !!this.S || k.inRoom(TRACK_ROOM, 1.5) || (k.inRoom(DOORS, 0) && k.inRoom(TRACK_ROOM, 14));      // (B1-north is a long corridor: only its end by the doorway)
     this.g.visible = this.ready && near;
+    if (this.dock) this.dock.update(dt, this.ready && near);      // (the dock's shutters, src/trackdock.js: they go on rolling, and the wall is whole again while the room is not drawn)
     if (!this.ready || !near) { this._hud(null); return; }
     // (no line on coming in: the track is seen. The owner, 2026-12-09: "These type of 'alerts' need to be purged")
     // The room's working lights (src/lights.js) come on by themselves, as a gallery wakes, unless its switch has been thrown
     // this game (switched off, it stays off); and what dresses the room shows by them.
     const st = k.museum.rooms[TRACK_ROOM], L = k.G.lights;
     if (st && st.sw === undefined && L && L.active && L.set) L.set(TRACK_ROOM, true);
-    if (st && this.room && st.work !== this.lv) { this.lv = st.work; this.room.level(st.work); this.mats.track.emissiveIntensity = 0.1 + 0.16 * st.work; }
+    if (st && this.room && st.work !== this.lv) { this.lv = st.work; this.room.level(st.work); if (this.dock) this.dock.level(st.work); this.mats.track.emissiveIntensity = 0.1 + 0.16 * st.work; }
     // the boosters' tyres turn, the skull's eyes glow, what was knocked flying flies
     this._spin(this.wheelA = (this.wheelA + dt * 34) % (Math.PI * 2));
     const flash = Math.max(0, (this.eyeFlash || 0) - this.t);
@@ -284,7 +286,9 @@ feature({
     if (this.lap) { this.lap.t += dt; if (this.lap.t > 300) this.lap = null; }
     if (this.t > this.show) this._hud(this.lap && this.S ? `Orange track  ${this.lap.t.toFixed(2)} s` + (this.timer.best ? `   best ${this.timer.best.toFixed(2)} s` : '') : null);
   },
-  reset(k) { if (this.S) this._let(); this.lap = null; this._hud(null); if (this.ready) { this._restack(false); this._reglaze(false); } },
+  reset(k) { if (this.S) this._let(); this.lap = null; this._hud(null); if (this.ready) { this._restack(false); this._reglaze(false); } if (this.dock) this.dock.reset(); },
+  // At a dock door's control box: its card (OPEN or CLOSE, as any switch's). Not while riding the track.
+  near(v, k) { return this.dock && this.ready && !this.S && k.inRoom(TRACK_ROOM, 0) ? this.dock.near(v) : null; },
   _hud(text, hold) { if (text === this.hudText && !hold) return; this.hudText = hold ? null : text; this.timer.hud(text, hold); },
 
   // ============================================================ building it
@@ -411,7 +415,7 @@ feature({
       this.glass = { pane, broken: false, at: 0, c, n: f.clone(), u: side.clone(), hw, hh: (y1 - y0) / 2 };
       // the shards it breaks into: an instanced triangle, scaled each its own way
       const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.4, 0, 0.55, -0.3, 0, -0.1, 0.6, 0], 3)); tri.computeVertexNormals();
-      const NS = LOWMEM ? 40 : 72, sm = new THREE.MeshStandardMaterial({ color: 0xdff6ff, transparent: true, opacity: 0.6, roughness: 0.02, metalness: 0.3, envMap: this.env, envMapIntensity: 2, side: THREE.DoubleSide, depthWrite: false });
+      const NS = LOWMEM ? 40 : 72, sm = new THREE.MeshStandardMaterial({ color: 0xdff6ff, transparent: true, opacity: 0.6, roughness: 0.02, metalness: 0.3, envMap: this.env, envMapIntensity: 2, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -6 });      // (lying on the concrete, and over its paint and the lamps' pools: kept in front of them)
       this.shardMesh = new THREE.InstancedMesh(tri, sm, NS); this.shardMesh.visible = false; this.shardMesh.frustumCulled = false; this.g.add(this.shardMesh);
       this.shardList = []; for (let q = 0; q < NS; q++) this.shardList.push({ p: V(0, 0, 0), v: V(0, 0, 0), q: new THREE.Quaternion(), w: V(0, 0, 0), s: 0.06 + rnd() * 0.12, rest: false });
     }
@@ -443,6 +447,7 @@ feature({
     // ---- the room round it (src/toytrackroom.js): its lamps
     this.room = yield* dressRoom(k, { R: this.R, solids, rnd, course: C });
     for (const m of this.room.meshes) this.g.add(m);
+    this.dock = buildDock(k, this.R, this.g);      // its two roller shutters, worked, and what is behind them
     this.lv = -1;
     this.puffs = k.puffs(LOWMEM ? 90 : 160, { color: 0xffaa33, size: 0.08 });
     yield;
@@ -540,6 +545,7 @@ feature({
     const air = v.air, vy = air ? v.vy : 0, g = v.gravity || 9.8;
     const q = tmp.set(p.x + v.vel.x * dt, p.y + (air ? vy * dt - 0.5 * g * dt * dt : 0), p.z + v.vel.z * dt);
     const C = this.C, P = C.p, T = C.t, N = C.nrm, B = C.b, fy = this.R.y;
+    if (air && vy > 0 && this._head(p, q)) { v.bump = Math.max(v.bump || 0, vy); v.vy = -0.2 * vy; return false; }      // (up into the deck from under it: it bumps its roof and drops back)
     let best = -1, bal = 0, bdd = 0, bs = 1e9;
     this._each(q.x, q.z, i => {
       if (C.gap[i]) return;
@@ -564,6 +570,24 @@ feature({
     G.ride = this.ride;
     this._drive(dt, inp);
     return true;
+  },
+  // Does the toy's roof, going up from p to q, meet the deck from underneath? (The owner, 2026-12-09: "I can jump up through
+  // the bottom of the track." Only the top of the deck is driven onto; from below, deck and rails are as solid as a ceiling.)
+  // The deck's underside is the face of it towards the floor: -DECK under its top the right way up, its top upside down.
+  _head(p, q) {
+    const C = this.C, P = C.p, T = C.t, N = C.nrm, B = C.b, HEAD = 0.13;
+    let hit = false;
+    this._each(q.x, q.z, i => {
+      if (hit || C.gap[i]) return;
+      const j = i * 3, ny = N[j + 1]; if (Math.abs(ny) < 0.2) return;
+      const dx = q.x - P[j], dy = q.y + HEAD - P[j + 1], dz = q.z - P[j + 2];
+      if (Math.abs(dx * T[j] + dy * T[j + 1] + dz * T[j + 2]) > 0.06) return;
+      const dd = Math.abs(dx * B[j] + dy * B[j + 1] + dz * B[j + 2]); if (dd > LANE + RAIL_W + CAR_HALF * 0.6) return;
+      const h1 = dx * N[j] + dy * N[j + 1] + dz * N[j + 2], h0 = (p.x - P[j]) * N[j] + (p.y + HEAD - P[j + 1]) * N[j + 1] + (p.z - P[j + 2]) * N[j + 2];
+      if (ny > 0) { if (h0 < -DECK + 0.005 && h1 > -DECK - 0.012) hit = true; }
+      else { const top = dd > LANE - 0.02 ? RAIL_H : 0; if (h0 > top - 0.005 && h1 < top + 0.012) hit = true; }
+    });
+    return hit;
   },
   // Onto the deck at sample i (al along it, dd across), going at vel; out of the air after airT seconds.
   _attach(v, i, al, dd, vel, airT, from) {
@@ -609,9 +633,15 @@ feature({
     // the wheels: the car's own motor, brakes, grip and steering, in its own frame (vf along the way it points, vl across)
     let c = Math.cos(S.psi), s = Math.sin(S.psi), vf = S.ut * c + S.ub * s, vl = -S.ut * s + S.ub * c;
     const vf0 = vf; vf = v.motor(vf, th, h, true);
+    // (The tyres drive it only as hard as the deck presses on them. Backed up the loop's way out, the motor alone held it
+    // still on a wall 70 degrees steep for as long as the key was down.)
+    if ((th < 0 && vf0 <= 0.4) || (th > 0 && vf0 >= 0)) { const dv = vf - vf0, cap = (th < 0 ? 1.0 : 1.8) * Math.max(0, press) * h; if (Math.abs(dv) > cap) vf = vf0 + Math.sign(dv) * cap; }      // (driving, not braking)
     if (th >= 0 && vf0 > 0 && vf < vf0) vf = vf0 - (vf0 - vf) * SLICK;      // (rolling on: only the brakes, the climbs and the rails slow it much)
     S.psi = wrap(S.psi + v.turnRate(vf, clamp(vf / 1.4, -1, 1)) * h);
-    if (vf > 0.5) S.psi *= Math.exp(-ALIGN * (1 - Math.min(1, Math.abs(v.steer) * 1.5)) * h);      // (hands off: it follows the track)
+    // (hands off: it follows the track, whichever way it is going and whichever way round it is. The owner, 2026-12-09: "I'm
+    // trying to drive backwards on the track and I can't." It came round to the track's way only going forwards: backing
+    // round a corner the deck turned under it, it ended up across the lane against the outside rail and stuck there.)
+    if (Math.abs(vf) > 0.5) { const to = Math.cos(S.psi) >= 0 ? 0 : Math.PI * (S.psi < 0 ? -1 : 1); S.psi = wrap(to + wrap(S.psi - to) * Math.exp(-ALIGN * (vf < 0 ? 1.6 : 1) * (1 - Math.min(1, Math.abs(v.steer) * 1.5)) * h)); }
     vl *= Math.exp(-GRIP * v.spec.grip * h);
     c = Math.cos(S.psi); s = Math.sin(S.psi); S.ut = vf * c - vl * s; S.ub = vf * s + vl * c; S.vf = vf;
     // gravity, along the deck and across it; and the deck turning under it (a corner carries it to the outside)
@@ -646,7 +676,10 @@ feature({
     const S = this.S, C = this.C, k = this.k;
     // (Off a lip, the way the lip points: a fast step can carry it a sample into the gap, whose line is near flat, and it
     // flew off the box jump level, under its landing.)
-    let i = S.i, f = S.f; if (kind === 'jump') { for (let q = 0; q < 40 && C.gap[i]; q++) i = (i - 1 + C.n) % C.n; if (i !== S.i || C.gap[(i + 1) % C.n]) f = 0; }
+    // (Backing into a gap, from its landing: off the landing's lip, not the kicker's on the far side of the gap.)
+    let i = S.i, f = S.f;
+    if (kind === 'jump' && S.ut < 0) { for (let q = 0; q < 80 && C.gap[i]; q++) i = (i + 1) % C.n; f = 0; }
+    else if (kind === 'jump') { for (let q = 0; q < 40 && C.gap[i]; q++) i = (i - 1 + C.n) % C.n; if (i !== S.i || C.gap[(i + 1) % C.n]) f = 0; }
     const F = this._frame(i, f, this.fr);
     const p = new THREE.Vector3().copy(F.p).addScaledVector(F.b, S.d), vel = new THREE.Vector3().copy(F.t).multiplyScalar(S.ut).addScaledVector(F.b, S.ub);
     if (kind === 'side' && F.p.y - this.R.y < 0.25 && F.n.y > 0.8) { this._toFloor(p, vel, false); return; }      // (where it is at the floor: just driven off)
@@ -852,7 +885,7 @@ feature({
       if (!s.rest) {
         moving = true; s.v.y -= 9.8 * dt; s.p.addScaledVector(s.v, dt);
         const wl = s.w.length(); if (wl > 1e-3) { Q.setFromAxisAngle(tmp.copy(s.w).divideScalar(wl), wl * dt); s.q.premultiply(Q); }
-        if (s.p.y < R.y + 0.01) { s.p.y = R.y + 0.006; if (Math.abs(s.v.y) > 1.2) { s.v.y *= -0.25; s.v.x *= 0.5; s.v.z *= 0.5; s.w.multiplyScalar(0.4); } else { s.rest = true; s.q.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, rnd() * 6.28)); } }
+        if (s.p.y < R.y + 0.018) { s.p.y = R.y + 0.018; if (Math.abs(s.v.y) > 1.2) { s.v.y *= -0.25; s.v.x *= 0.5; s.v.z *= 0.5; s.w.multiplyScalar(0.4); } else { s.rest = true; s.q.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, rnd() * 6.28)); } }
       }
       M4.compose(s.p, s.q, sc.setScalar(s.s)); this.shardMesh.setMatrixAt(i, M4);
     });
@@ -903,6 +936,12 @@ feature({
     S.at.copy(v.pos); S.placed = true;
     this._camAim(dt);
   },
+  // How firmly the camera is held to the deck at s: 1 through the pretzel, easing to 0 over the metre and a half before it
+  // and the metre after it.
+  _twistHold(s) {
+    const m = this.C.marks, a = m.pretzel.s, b = m.pretzelOut.s, ss = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+    return s < a ? ss(1 - (a - s) / 1.5) : s > b ? ss(1 - (s - b) / 1.0) : 1;
+  },
   // The chase camera's frame on the track (src/main.js chase: v.deckCam): behind the toy along the way it points, and
   // above it by the deck's up, so that round the loop and the twist the room turns about the toy, not the toy in the room.
   // Eased, so it never snaps; falling or off the track, it comes back round to the room's up.
@@ -917,7 +956,22 @@ feature({
       if (!S) f.set(Math.sin(v.yaw), 0, Math.cos(v.yaw));
       M4.makeBasis(tmp2.crossVectors(UP, f), UP, f); Q2.setFromRotationMatrix(M4);
     }
-    D.q.slerp(Q2, 1 - Math.exp(-dt * (S ? 9 : 4)));      // (out of the pretzel at a booster's speed it was still rolled over going through the skull at 6)
+    // Through the pretzel the camera turns over with the deck, in step with it. (The owner, 2026-12-09: "The twist doesn't
+    // seem to properly corkscrew the camera." At a booster's 17 m/s each roll is over in a third of a second, and eased at
+    // the rate that suits the rest of the track the camera was half a turn behind the deck all the way through and came out
+    // still 60 degrees over.) Held to the deck's own frame there (the twist's roll is itself eased in and out, so the camera
+    // starts and stops turning gently), let go of again over the metre either side.
+    const tw = S && !S.air ? this._twistHold(S.s) : 0;
+    // It looks down the twist's axis, not along the deck: the deck winds round the axis steeply (55 degrees off it halfway
+    // through each roll), and a camera stood back along the deck's own way was outside the twist looking at its underside.
+    if (tw > 0) {
+      const F = this._frame(S.i, S.f, this.cfr || (this.cfr = { p: new THREE.Vector3(), t: new THREE.Vector3(), n: new THREE.Vector3(), b: new THREE.Vector3() }));
+      if (!this.twAx) { const j = this.C.marks.pretzel.i * 3, T = this.C.t; this.twAx = new THREE.Vector3(T[j], 0, T[j + 2]).normalize(); }
+      const f = tmp.copy(F.t).lerp(this.twAx, tw); f.addScaledVector(F.n, -f.dot(F.n)).normalize(); if (Math.cos(S.psi) < 0) f.negate();
+      M4.makeBasis(tmp2.crossVectors(F.n, f), F.n, f); Q.setFromRotationMatrix(M4); Q2.slerp(Q, tw);
+    }
+    D.tight = tw;      // (src/main.js chase: the camera's place keeps up with it too)
+    D.q.slerp(Q2, 1 - Math.exp(-dt * (S ? 9 + 51 * tw : 4)));      // (out of the pretzel at a booster's speed it was still rolled over going through the skull at 6)
     { const m = this.C.marks, s = S && !S.air ? S.s : -9, inSkull = s > m.skullIn.s - 1.6 && s < m.skullOut.s + 0.4 ? 1 : 0; D.close = (D.close || 0) + (inSkull - (D.close || 0)) * (1 - Math.exp(-dt * 7)); }
     D.f.copy(FWD).applyQuaternion(D.q); D.u.copy(UP).applyQuaternion(D.q);
     if (!S && D.u.y > 0.995 && Math.abs(D.f.y) < 0.05) v.deckCam = null;

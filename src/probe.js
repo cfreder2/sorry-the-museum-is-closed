@@ -605,7 +605,7 @@ feature({
     if (this.phase === 'idle') {
       if (this.inT < 75 || (seen - this.seenAt < 3 && this.since < 180)) return;
       this.phase = 'armed'; this._warm(k);
-      if (k.room && !this._near(k)) k.say('Something is back in the entrance hall.', 0.5, 5);
+      // (no line to say so: the owner, 2026-12-09, had every alert like it purged)
     }
     if (play && !G.ride && !G.held && !G.study && this._near(k) && Math.hypot(k.pos.x - this.spot.x, k.pos.z - this.spot.z) > 1.4) this._start(k);
   },

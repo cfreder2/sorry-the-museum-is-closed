@@ -1115,7 +1115,7 @@ function chase(dt, snap) {
       want.set(v.pos.x - f.x * dist * cl + u.x * up * cu, v.pos.y - f.y * dist * cl + u.y * up * cu, v.pos.z - f.z * dist * cl + u.z * up * cu);
       const l = drone ? P.dl : P.l; tmp.set(v.pos.x + f.x * 2.2 + u.x * l, v.pos.y + f.y * 2.2 + u.y * l, v.pos.z + f.z * 2.2 + u.z * l);
       if (Math.hypot(f.x, f.z) > 0.3) G.camYaw = Math.atan2(f.x, f.z);
-      rate = 12;
+      rate = 12 + 28 * (DC.tight || 0);      // (through the pretzel, kept in step with the deck as it turns over: src/toytrack.js _camAim)
     } else if (v.rail) {
       // On the loop: stand back and to one side, and watch it go round.
       const L = v.rail.L;
@@ -1184,7 +1184,7 @@ function chase(dt, snap) {
     camera.position.lerp(want, snap || hard || cut ? 1 : 1 - Math.exp(-dt * rate));
     // ...and where it actually is, on its way there, as well as where it is going: it must not cut the corner through a crest.
     if (out && !hard) { const gy = groundRound(camera.position, 0.4, lifted ? v.pos.y + 0.05 : Math.max(camera.position.y, v.pos.y) + 0.3); if (camera.position.y < gy + 0.22) camera.position.y = gy + 0.22; }
-    camLook.lerp(tmp, snap || cut ? 1 : 1 - Math.exp(-dt * 14));
+    camLook.lerp(tmp, snap || cut ? 1 : 1 - Math.exp(-dt * (14 + (DC ? 26 * (DC.tight || 0) : 0))));
     if (DC && !cc) camera.up.copy(DC.u); else camera.up.set(0, 1, 0);
     camera.lookAt(camLook);
   }

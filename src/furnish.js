@@ -411,7 +411,7 @@ const RECIPES = {
       return false;
     };
     const E = R.room.x1, Wx = R.room.x0;
-    for (const z of [64.6, 98.2]) { at('dockDoor', E, z, 'b-', [[0, 0]]); for (const sd of [-1, 1]) at('bollard', E - 0.42, z + sd * 1.95, 'b-', [[0, 0], [0, sd * 0.2]]); }
+    for (const z of [64.6, 98.2]) { at(['dockDoor', 3.2, { worked: true }], E, z, 'b-', [[0, 0]]); for (const sd of [-1, 1]) at('bollard', E - 0.42, z + sd * 1.95, 'b-', [[0, 0], [0, sd * 0.2]]); }
     for (let z = 76.9; z < 86.2; z += 1.25) at(['shelf', 1.2, { k: 'boxes' }], E, z, 'b-', [[0, 0]]);
     at(['shelf', 1.2, { k: 'boxes' }], E, 68.9, 'b-'); at('cableDrums', E, 71.3, 'b-');
     at('workbench', 85.6, 80.2, 'b-');
@@ -1002,16 +1002,45 @@ function fill(g, u0, u1, y, d0, d1, hmax, r, kind, slots) {
     u += w + gap;
   }
 }
+// A crate: ply panels in a frame of battens, darker than the panels; the panels' planks shown by their joints, a brace corner
+// to corner across the two long faces, and (if it is tall enough) its stencils: THIS WAY UP's arrows and a red or black
+// mark. (Nothing flush with anything else: what stands on a face stands 5 mm or more proud of it, so nothing flickers.)
 function crateBox(g, u0, u1, y0, y1, d0, d1, r) {
-  g.b(u0 + 0.02, u1 - 0.02, y0, y1 - 0.01, d0 + 0.02, d1 - 0.02, C.ply);
-  const t = 0.07, c = C.pine;
+  const P = 0xbf9f6c, c = 0x9c7646, J = 0x6e5432;
+  g.b(u0 + 0.02, u1 - 0.02, y0, y1 - 0.01, d0 + 0.02, d1 - 0.02, P);
+  const t = 0.07, W = u1 - u0, D = d1 - d0, H = y1 - y0;
   for (const u of [u0, u1 - t]) for (const d of [d0, d1 - t]) g.b(u, u + t, y0, y1, d, d + t, c);
-  for (const y of [y0, y1 - t]) g.b(u0 + 0.008, u1 - 0.008, y, y + t, d0 + 0.008, d1 - 0.008, c);
-  if (y1 - y0 > 0.5) { const mu = u0 + (u1 - u0) * (0.25 + r() * 0.3); g.b(mu, mu + 0.22, y1 - 0.42, y1 - 0.2, d1 - 0.022, d1 - 0.014, r() < 0.5 ? C.red : C.black); }
+  for (const y of [y0, y1 - t]) g.b(u0 + 0.008, u1 - 0.008, y, y === y0 ? y + t : y1 - 0.005, d0 + 0.008, d1 - 0.008, c);
+  // the planks' joints, between the battens: across the long faces and the ends, and along the top
+  const n = Math.max(1, Math.round((H - 2 * t) / 0.16)), step = (H - 2 * t) / (n + 1);
+  for (let q = 1; q <= n; q++) {
+    const y = y0 + t + q * step;
+    if (W > 0.25) for (const [a, b] of [[d1 - 0.02, d1 - 0.016], [d0 + 0.016, d0 + 0.02]]) g.b(u0 + t, u1 - t, y - 0.004, y + 0.004, a, b, J);
+    if (D > 0.25) for (const [a, b] of [[u1 - 0.02, u1 - 0.016], [u0 + 0.016, u0 + 0.02]]) g.b(a, b, y - 0.004, y + 0.004, d0 + t, d1 - t, J);
+  }
+  if (W > 0.4 && D > 0.3) for (let q = 1; q < 3; q++) { const u = u0 + W * q / 3; g.b(u - 0.004, u + 0.004, y1 - 0.008, y1, d0 + t, d1 - t, J); }
+  // the braces, corner to corner across the long faces
+  if (W > 0.45 && H > 0.4) {
+    const cu = (u0 + u1) / 2, cy = (y0 + y1) / 2, L = Math.hypot(W - 2 * t, H - 2 * t) - 0.1, a = Math.atan2(H - 2 * t, W - 2 * t);
+    g.rb(cu, cy, L, 0.06, a, d1 - 0.02, d1 - 0.01, c); g.rb(cu, cy, L, 0.06, -a, d0 + 0.01, d0 + 0.02, c);
+  }
+  if (H > 0.5) {
+    const mu = u0 + W * (0.25 + r() * 0.3); g.b(mu, mu + 0.22, y1 - 0.42, y1 - 0.2, d1 - 0.02, d1 - 0.011, r() < 0.5 ? C.red : C.black);
+    // THIS WAY UP: two arrows, stencilled black on the end
+    if (D > 0.35) for (const s of [-0.07, 0.07]) {
+      const d = (d0 + d1) / 2 + s, y = y0 + H * 0.62, fu = u1 - 0.02;
+      g.b(fu, fu + 0.009, y - 0.07, y + 0.03, d - 0.008, d + 0.008, C.black);
+      for (const k of [-1, 1]) g.ob(fu + 0.0045, y + 0.035, d + k * 0.018, [0, -0.012, k * 0.02], [0.0045, 0, 0], 0.007, C.black);
+      g.b(fu, fu + 0.009, y - 0.1, y - 0.088, d - 0.035, d + 0.035, C.black);
+    }
+  }
 }
-function pallet(g, u0, u1, d0, d1) {
-  g.b(u0, u1, 0.1, 0.14, d0, d1, C.pine, 'matte', true);
-  for (const f of [0, 0.5, 1]) { const u = u0 + (u1 - u0 - 0.1) * f; g.b(u, u + 0.1, 0, 0.1, d0, d1, C.pine); }
+// A pallet: five deck boards over three stringers, on three bottom boards.
+function pallet(g, u0, u1, d0, d1, y = 0) {
+  const w = (d1 - d0 - 0.04 * 4) / 5;
+  for (let q = 0; q < 5; q++) { const d = d0 + q * (w + 0.04); g.b(u0, u1, y + 0.112, y + 0.14, d, d + w, C.pine, 'matte', true); }
+  for (const f of [0, 0.5, 1]) { const u = u0 + (u1 - u0 - 0.1) * f; g.b(u, u + 0.1, y + 0.028, y + 0.112, d0 + 0.006, d1 - 0.006, 0xb0925e); }
+  for (const f of [0, 0.5, 1]) { const d = d0 + (d1 - d0 - 0.14) * f; g.b(u0 + 0.006, u1 - 0.006, y, y + 0.028, d, d + 0.14, C.pine, 'matte', true); }
 }
 function castors(g, u0, u1, d0, d1, h = 0.1) { for (const u of [u0 + 0.06, u1 - 0.06]) for (const d of [d0 + 0.06, d1 - 0.06]) g.c(u, h / 2, d, h / 2, 0.04, 'u', C.rubber, 'matte', 6); }
 function monitor(g, u, d, y, dir, r, big) {                             // dir: which way along d the screen faces
@@ -1382,12 +1411,29 @@ def('crates', 2.4, 1.3, (g, w, r) => {                                  // a sta
   while (u < 0.9) { const cw = r() < 0.5 ? 0.3 + r() * 0.25 : 0.8 + r() * 0.5, h = 0.9 + r() * 1.2, cd = 0.9 + r() * 0.35; if (u + cw > 1.2) break; crateBox(g, u, u + cw, 0, h, 0.02, 0.02 + cd, r); top = Math.max(top, h); u += cw + 0.03; }
   g.s(-1.2, u, 0, top, 0.02, 1.3);
 });
-def('pallets', 1.25, 1.05, (g, w, r) => { const n = 2 + Math.floor(r() * 6); if (g.meta) g.meta.n = n; for (let i = 0; i < n; i++) { const y = i * 0.15; g.b(-0.6, 0.6, y + 0.1, y + 0.14, 0.02, 1.02, C.pine, 'matte', true); for (const f of [0, 0.5, 1]) { const u = -0.6 + 1.1 * f; g.b(u, u + 0.1, y, y + 0.1, 0.02, 1.02, C.pine); } } g.s(-0.6, 0.6, 0, n * 0.15, 0.02, 1.02); });
+def('pallets', 1.25, 1.05, (g, w, r) => { const n = 2 + Math.floor(r() * 6); if (g.meta) g.meta.n = n; for (let i = 0; i < n; i++) { const j = i % 2 ? 0.012 : -0.008; pallet(g, -0.6 + j, 0.6 + j, 0.02 - j, 1.02 - j, i * 0.145); } g.s(-0.6, 0.6, 0, n * 0.145, 0.02, 1.02); });      // (stacked a little askew)
+// The hand pallet truck: two forks out along d from its pump, each a channel with a rounded nose and a load roller under its
+// tip; the pump's chrome ram, the steer wheels under it, the tiller and its loop handle with the lift lever in it.
 def('pallettruck', 0.7, 1.6, (g, w, r) => {
-  const c = pick(r, [C.yellow, C.red, C.orange]);
-  for (const u of [-0.2, 0.2]) g.bs(u - 0.08, u + 0.08, 0.05, 0.1, 0.4, 1.6, c, 'metal', true);
-  g.bs(-0.27, 0.27, 0.05, 0.42, 0.18, 0.42, c, 'metal', true); g.c(0, 0.09, 0.2, 0.09, 0.14, 'u', C.rubber, 'matte', 8);
-  g.b(-0.02, 0.02, 0.42, 1.15, 0.1, 0.14, C.black, 'matte', true); g.b(-0.18, 0.18, 1.12, 1.16, 0.06, 0.1, C.black, 'matte', true); g.s(-0.18, 0.18, 0.42, 1.16, 0.06, 0.2);
+  const c = pick(r, [C.yellow, C.red, C.orange]), K = 0x232427;
+  for (const u of [-0.2, 0.2]) {
+    g.bs(u - 0.08, u + 0.08, 0.05, 0.095, 0.4, 1.48, c, 'metal', true);      // its top
+    for (const s of [-1, 1]) g.b(u + s * 0.08 - (s > 0 ? 0.008 : 0), u + s * 0.08 + (s > 0 ? 0 : 0.008), 0.03, 0.095, 0.4, 1.48, c, 'metal');      // its sides, the channel's
+    g.kh(u, 0.0625, 1.48, [[0, -0.08], [0.0325, -0.08], [0.0325, 0.08], [0, 0.08]], 'u', c, 'metal', 14);      // the rounded nose
+    g.c(u, 0.035, 1.38, 0.035, 0.1, 'u', 0x2a6ab8, 'matte', 12); g.c(u, 0.035, 1.38, 0.012, 0.13, 'u', C.steelL, 'metal', 8);      // the load roller, blue nylon on its axle
+    g.b(u - 0.04, u + 0.04, 0.06, 0.08, 1.2, 1.36, C.steelD, 'metal');      // the push rod's end, under the fork
+  }
+  // the pump: its housing and the frame the forks hang from; the ram up out of it, chromed; the steer wheels under it
+  g.cu(-0.28, 0.28, 0.05, 0.16, 0.3, 0.46, 0.02, c, 'metal');
+  g.cu(-0.12, 0.12, 0.16, 0.3, 0.2, 0.4, 0.03, c, 'metal');
+  g.c(0, 0.36, 0.3, 0.05, 0.12, 'y', C.steelL, 'metal', 14); g.k(0, 0.42, 0.3, [[0.06, 0, K], [0.06, 0.03], [0.03, 0.05], [0, 0.05]], K, 'metal', 14);
+  for (const u of [-0.09, 0.09]) { g.kh(u, 0.09, 0.22, [[0.05, -0.03], [0.088, -0.03], [0.09, -0.02], [0.09, 0.02], [0.088, 0.03], [0.05, 0.03], [0.05, -0.03]], 'u', C.rubber, 'matte', 16); g.c(u, 0.09, 0.22, 0.05, 0.05, 'u', C.steelL, 'metal', 12); }
+  g.b(-0.14, 0.14, 0.12, 0.18, 0.15, 0.3, c, 'metal');      // the fork over the wheels
+  // the tiller: a tube up and back, a loop at its top, the lever in the loop, and a grip round the loop
+  bar(g, [0, 0.42, 0.28], [0, 1.08, 0.1], 0.018, 0.018, K, 'metal');
+  g.kh(0, 1.16, 0.08, [[0.085, -0.014], [0.11, -0.014], [0.11, 0.014], [0.085, 0.014], [0.085, -0.014]], 'd', K, 'sheen', 18);
+  bar(g, [-0.04, 1.14, 0.08], [0.04, 1.18, 0.08], 0.008, 0.012, C.red, 'sheen');
+  g.s(-0.18, 0.18, 0.4, 1.27, 0.0, 0.2); g.s(-0.28, 0.28, 0.05, 0.42, 0.18, 0.46);
 });
 def('trolley', 0.7, 1.1, (g, w, r) => {
   g.bs(-0.33, 0.33, 0.14, 0.2, 0.05, 1.05, pick(r, [C.blue, C.steel, C.woodL]), 'matte', true); castors(g, -0.33, 0.33, 0.05, 1.05, 0.14);
@@ -1589,10 +1635,12 @@ def('workbench', 2.0, 0.75, (g, w, r, o = {}) => {
   if (!o.island) {
     // the pegboard: painted hardboard in a frame, holes in rows
     const PB = 0xbfb59c, IN = 0x24221f, y0 = 1.1, y1 = 2.0;
-    g.b(-e, e, y0, y1, 0, 0.02, PB); for (const [a, b, c0, c1] of [[-e, e, y0, y0 + 0.03], [-e, e, y1 - 0.03, y1], [-e, -e + 0.03, y0, y1], [e - 0.03, e, y0, y1]]) g.b(a, b, c0, c1, 0, 0.028, C.woodD);
-    for (let u = -e + 0.08; u < e - 0.05; u += 0.1) for (let y = y0 + 0.08; y < y1 - 0.05; y += 0.1) g.f(u - 0.007, u + 0.007, y - 0.007, y + 0.007, 0.0204, 0x5a5242);
+    // (The owner, 2026-12-09: its outline flickered. The board's edges were flush with its frame's, and the holes and the
+    // painted outlines stood less than 2 mm off the board: each layer now 5 mm or more off the one under it.)
+    g.b(-e + 0.012, e - 0.012, y0 + 0.012, y1 - 0.012, 0, 0.02, PB); for (const [a, b, c0, c1] of [[-e, e, y0, y0 + 0.03], [-e, e, y1 - 0.03, y1], [-e, -e + 0.03, y0 + 0.03, y1 - 0.03], [e - 0.03, e, y0 + 0.03, y1 - 0.03]]) g.b(a, b, c0, c1, 0, 0.038, C.woodD);
+    for (let u = -e + 0.08; u < e - 0.05; u += 0.1) for (let y = y0 + 0.08; y < y1 - 0.05; y += 0.1) g.f(u - 0.007, u + 0.007, y - 0.007, y + 0.007, 0.025, 0x5a5242);
     // each tool's outline is painted on, a little bigger than the tool; then the tool hung on a peg over it
-    const D = 0.0206, T = (u0, u1, a, b, c, m = 'metal', th = 0.012) => { g.b(u0, u1, a, b, D + 0.002, D + 0.002 + th, c, m); };
+    const D = 0.0302, T = (u0, u1, a, b, c, m = 'metal', th = 0.012) => { g.b(u0, u1, a, b, D + 0.002, D + 0.002 + th, c, m); };
     const O = (u0, u1, a, b) => g.f(u0 - 0.012, u1 + 0.012, a - 0.012, b + 0.012, D + 0.0012, IN);
     const peg = (u, y) => g.b(u - 0.007, u + 0.007, y, y + 0.014, 0.02, 0.06, C.steelL, 'metal');      // (no thinner than 12.5 mm across, or only its sides are drawn)
     const at = f => f * e;
@@ -1659,13 +1707,119 @@ def('truck', 3.0, 3.4, (g, w, r) => {                                   // the b
   g.b(-1.3, 1.3, 0, 0.03, 3.4 - 0.9, 3.4, C.steelD, 'metal', true); for (let u = -1.3; u < 1.3; u += 0.4) g.b(u, u + 0.2, 0.03, 0.033, 3.3, 3.4, C.yellow);
   g.s(-1.3, 1.3, 0, h, 0.1, 3.3);
 });
-def('dockDoor', 3.2, 0.3, (g, w) => { const h = Math.min(3.3, g.H - 0.35); g.b(-1.5, 1.5, 0, h, 0, 0.06, C.steel, 'metal'); for (let y = 0.15; y < h; y += 0.15) g.b(-1.5, 1.5, y, y + 0.02, 0.06, 0.068, C.steelD, 'metal'); for (const u of [-1.6, 1.5]) g.b(u, u + 0.1, 0, h + 0.2, 0, 0.14, C.yellow, 'matte', true); g.b(-1.6, 1.6, h, h + 0.3, 0, 0.3, C.steelD, 'metal', true); for (const u of [-1.0, 0.9]) g.b(u, u + 0.12, 0.3, 0.7, 0.06, 0.2, C.rubber, 'matte', true); });
-def('bollard', 0.3, 0.3, g => { g.c(0, 0.5, 0.15, 0.08, 1.0, 'y', C.yellow, 'matte', 8); g.c(0, 0.8, 0.15, 0.082, 0.1, 'y', C.black, 'matte', 8); g.s(-0.08, 0.08, 0, 1, 0.07, 0.23); });
+// (o.worked: the orange track's loading dock, src/trackdock.js, rolls its shutters up and down. Here only what does not
+// move: the guides either side and the hood over the top, open underneath so the coil can be seen in it; the curtain, its
+// coil and its bottom rail are drawn and worked there.)
+def('dockDoor', 3.2, 0.3, (g, w, r, o = {}) => {
+  const h = Math.min(3.3, g.H - 0.35);
+  if (!o.worked) { g.b(-1.5, 1.5, 0, h, 0, 0.06, C.steel, 'metal'); for (let y = 0.15; y < h; y += 0.15) g.b(-1.5, 1.5, y, y + 0.02, 0.06, 0.068, C.steelD, 'metal'); }
+  for (const u of [-1.6, 1.5]) g.b(u, u + 0.1, 0, h + 0.2, 0, 0.14, C.yellow, 'matte', true);
+  if (o.worked) { for (const u of [-1.6, 1.5]) g.b(u + 0.03, u + 0.07, 0, h, 0.14, 0.15, C.steelD, 'metal'); g.b(-1.6, 1.6, h + 0.02, h + 0.3, 0.26, 0.3, C.steelD, 'metal'); g.b(-1.6, 1.6, h + 0.28, h + 0.3, 0, 0.26, C.steelD, 'metal'); for (const u of [-1.6, 1.58]) g.b(u, u + 0.02, h, h + 0.3, 0, 0.26, C.steelD, 'metal'); }
+  else g.b(-1.6, 1.6, h, h + 0.3, 0, 0.3, C.steelD, 'metal', true);
+  if (!o.worked) for (const u of [-1.0, 0.9]) g.b(u, u + 0.12, 0.3, 0.7, 0.06, 0.2, C.rubber, 'matte', true);
+});
+def('bollard', 0.3, 0.3, g => { g.c(0, 0.5, 0.15, 0.08, 1.0, 'y', C.yellow, 'matte', 12); g.c(0, 0.8, 0.15, 0.087, 0.1, 'y', C.black, 'matte', 12); g.s(-0.08, 0.08, 0, 1, 0.07, 0.23); });
+// A bar from p0 to p1 ([u, y, d] each), w half its width (kept square to the bar, as near across u as it can be) and t half its
+// thickness: a post that leans, a leg that splays, a brace.
+function bar(g, p0, p1, w, t, hex, mat = 'matte') {
+  const A = [(p1[0] - p0[0]) / 2, (p1[1] - p0[1]) / 2, (p1[2] - p0[2]) / 2], la = Math.hypot(...A) || 1;
+  let ref = Math.abs(A[0]) / la > 0.9 ? [0, 1, 0] : [1, 0, 0];
+  const k = (ref[0] * A[0] + ref[1] * A[1] + ref[2] * A[2]) / (la * la); ref = [ref[0] - A[0] * k, ref[1] - A[1] * k, ref[2] - A[2] * k];
+  const lr = Math.hypot(...ref) || 1;
+  g.ob((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2, A, ref.map(q => q / lr * w), t, hex, mat);
+}
+// A solid tyre on its rim, lying along u at (u, y, d): R its radius, W its width. Tread grooves round it, a rounded shoulder,
+// the rim and its hub with a ring of nuts (on the outer face only: `out`, +1 or -1 along u, is which side that is).
+function wheel(g, u, y, d, R, W, out, rim = C.yellow, seg = 20) {
+  const h = W / 2, rr = R * 0.62, f = out * h;
+  g.kh(u, y, d, [[rr, -h], [R - 0.03, -h], [R - 0.008, -h + 0.025], [R, -h * 0.55], [R - 0.012, -h * 0.5], [R - 0.012, -h * 0.3], [R, -h * 0.25], [R, h * 0.25], [R - 0.012, h * 0.3], [R - 0.012, h * 0.5], [R, h * 0.55], [R - 0.008, h - 0.025], [R - 0.03, h], [rr, h], [rr, -h]], 'u', C.rubber, 'matte', seg);
+  // the rim's face, a little in from the tyre's, dished; its hub standing out of it, and the nuts round the hub
+  g.kh(u + f * 0.9, y, d, out > 0 ? [[0, -0.012], [rr + 0.004, -0.012], [rr + 0.004, 0.012], [rr * 0.55, 0.012], [rr * 0.5, 0.0], [0, 0]] : [[0, 0], [rr * 0.5, 0.0], [rr * 0.55, -0.012], [rr + 0.004, -0.012], [rr + 0.004, 0.012], [0, 0.012]], 'u', rim, 'metal', seg);
+  g.kh(u + f * 0.9 + out * 0.02, y, d, out > 0 ? [[0, -0.02], [rr * 0.32, -0.02], [rr * 0.3, 0.015], [rr * 0.12, 0.03], [0, 0.032]] : [[0, -0.032], [rr * 0.12, -0.03], [rr * 0.3, -0.015], [rr * 0.32, 0.02], [0, 0.02]], 'u', C.steelD, 'metal', 12);
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; g.c(u + f * 0.9 + out * 0.014, y + Math.cos(a) * rr * 0.42, d + Math.sin(a) * rr * 0.42, 0.011, 0.02, 'u', C.steelL, 'metal', 6); }
+}
+// The forklift: a counterbalance truck, parked with its forks down. (The owner, 2026-12-09: "The forklift and props are low
+// poly and look like they don't belong." It was eight boxes and four eight-sided wheels.) Its forks are at d = 0, the
+// counterweight's round back at d = 2.6; the overhead guard on four posts, the front two leaning back; the mast two rails
+// deep with the carriage and its load backrest on it, the lift cylinder up the middle and its chains; a seat, a steering
+// wheel on its column, the gas bottle across the back, an amber beacon on the guard, and the stencils a fleet puts on.
 def('forklift', 1.2, 2.6, (g, w, r) => {
-  g.bs(-0.5, 0.5, 0.15, 0.9, 0.9, 2.5, C.yellow, 'metal'); g.bs(-0.5, 0.5, 0.9, 1.2, 1.9, 2.5, C.steelD, 'metal'); for (const u of [-0.5, 0.5]) for (const d of [1.15, 2.2]) g.c(u, 0.25, d, 0.25, 0.16, 'u', C.rubber, 'matte', 10);
-  for (const u of [-0.45, 0.45]) for (const d of [0.95, 1.85]) g.q(u, d, 0.05, 0.05, 0.9, 2.1, C.steelD, 'metal'); g.b(-0.5, 0.5, 2.1, 2.15, 0.9, 1.9, C.steelD, 'metal', true); g.q(0, 1.6, 0.45, 0.4, 0.9, 1.0, C.black); g.q(0, 1.8, 0.45, 0.08, 1.0, 1.4, C.black); g.c(0, 1.25, 1.15, 0.015, 0.35, 'y', C.black, 'matte', 5);
-  for (const u of [-0.3, 0.3]) { g.bs(u - 0.05, u + 0.05, 0.05, 2.3, 0.75, 0.88, C.steelD, 'metal'); g.bs(u - 0.06, u + 0.06, 0.04, 0.09, 0, 0.75, C.steelD, 'metal', true); } g.b(-0.4, 0.4, 0.1, 0.7, 0.7, 0.76, C.steelD, 'metal', true);
-  g.c(0.35, 2.22, 1.7, 0.06, 0.12, 'y', C.ledA, 'glow', 8); g.s(-0.5, 0.5, 0.9, 2.15, 0.9, 1.9);
+  const Y = C.yellow, K = 0x232427, G = 0x3a3d42;
+  // the chassis, between the wheels, and the step up to the seat
+  g.cu(-0.32, 0.32, 0.14, 0.58, 0.94, 1.5, 0.03, Y, 'metal');      // (narrow between the front wheels)
+  g.cu(-0.46, 0.46, 0.14, 0.58, 1.48, 2.0, 0.03, Y, 'metal');
+  g.b(-0.33, 0.33, 0.14, 0.22, 0.935, 1.49, K, 'matte', true); g.b(-0.47, 0.47, 0.14, 0.22, 1.49, 2.005, K, 'matte', true);      // its skirt, black
+  g.b(-0.3, 0.3, 0.58, 0.6, 1.24, 1.56, K, 'matte');      // the floor plate
+  for (let q = 0; q < 6; q++) g.b(-0.27, 0.27, 0.6, 0.606, 1.27 + q * 0.05, 1.29 + q * 0.05, G, 'metal');      // its treads
+  // the counterweight: a round back in plan, rolled over at its top, a black bumper round its foot
+  // (over the steering wheels, and down between them and behind them to the floor)
+  const back = (e, d0, d1, rc) => { const o = []; o.push([-e, d0], [e, d0]); for (let q = 0; q <= 6; q++) { const a = q / 6 * Math.PI / 2; o.push([e - rc + Math.sin(a) * rc, d1 - rc + Math.cos(a) * rc]); } for (let q = 0; q <= 6; q++) { const a = q / 6 * Math.PI / 2; o.push([-e + rc - Math.cos(a) * rc, d1 - rc + Math.sin(a) * rc]); } return o; };
+  g.pr(back(0.5, 1.98, 2.6, 0.24), 0.42, 1.02, Y, 'metal', 0.04, true);
+  g.pr(back(0.5, 2.36, 2.6, 0.24).filter(([, d]) => d >= 2.36), 0.16, 0.42, Y, 'metal');
+  g.b(-0.3, 0.3, 0.14, 0.42, 1.99, 2.37, Y, 'metal');
+  g.pr(back(0.512, 2.35, 2.612, 0.252).filter(([, d]) => d >= 2.35), 0.16, 0.27, K, 'matte');      // the bumper
+  // its chevrons, across the back: black on the yellow
+  for (let q = 0; q < 5; q++) g.rb(-0.2 + q * 0.1, 0.72, 0.2, 0.035, 1.0, 2.6, 2.606, K);
+  // the hood over the motor, the seat on it, and the cowl in front with the dash
+  g.cu(-0.4, 0.4, 0.58, 0.92, 1.56, 1.99, 0.05, Y, 'metal');
+  g.cu(-0.24, 0.24, 0.92, 1.02, 1.6, 1.92, 0.035, K, 'sheen');
+  g.ob(0, 1.24, 1.92, [0, 0.2, 0.035], [0.22, 0, 0], 0.04, K, 'sheen');      // the back of the seat, leaning back
+  for (const sd of [-1, 1]) g.b(sd * 0.27 - 0.025, sd * 0.27 + 0.025, 1.02, 1.08, 1.62, 1.88, K, 'sheen');      // its arms
+  g.cu(-0.44, 0.44, 0.64, 0.98, 0.94, 1.24, 0.06, Y, 'metal');
+  g.cu(-0.3, 0.3, 0.975, 1.04, 1.04, 1.235, 0.02, K, 'matte');      // the dash
+  for (const [u, c] of [[-0.18, C.led], [-0.12, C.ledA], [0.16, C.ledR]]) g.c(u, 1.042, 1.12, 0.012, 0.006, 'y', c, 'glow', 8);
+  // the steering column, leaning back, and the wheel on it (with its spinner knob); the levers by it
+  bar(g, [0, 1.02, 1.18], [0, 1.27, 1.33], 0.025, 0.025, K);
+  g.k(0, 1.265, 1.335, [[0.13, -0.012], [0.15, -0.012], [0.15, 0.012], [0.13, 0.012], [0.13, -0.012]], K, 'sheen', 18);
+  g.k(0, 1.258, 1.335, [[0.035, 0], [0.035, 0.02], [0, 0.026]], K, 'sheen', 10);
+  for (const a of [0, 2.1, 4.2]) g.ob(Math.cos(a) * 0.085, 1.265, 1.335 + Math.sin(a) * 0.085, [Math.cos(a) * 0.05, 0, Math.sin(a) * 0.05], [-Math.sin(a) * 0.012, 0, Math.cos(a) * 0.012], 0.006, K);
+  g.c(0.1, 1.29, 1.42, 0.012, 0.05, 'y', C.red, 'sheen', 8);
+  for (let q = 0; q < 3; q++) { bar(g, [0.2 + q * 0.045, 1.0, 1.2], [0.2 + q * 0.045, 1.2, 1.26], 0.008, 0.008, G, 'metal'); g.c(0.2 + q * 0.045, 1.215, 1.26, 0.016, 0.03, 'y', q === 1 ? C.red : K, 'sheen', 8); }
+  // the gas bottle across the back, on the counterweight, strapped down
+  g.c(0, 1.04 + 0.15, 2.26, 0.15, 0.62, 'u', 0xd8d8d0, 'metal', 18);
+  for (const sd of [-1, 1]) g.kh(sd * 0.31, 1.19, 2.26, sd > 0 ? [[0.15, 0], [0.13, 0.04], [0.06, 0.06], [0, 0.062]] : [[0, -0.062], [0.06, -0.06], [0.13, -0.04], [0.15, 0]], 'u', 0xd8d8d0, 'metal', 18);
+  for (const u of [-0.18, 0.18]) g.kh(u, 1.19, 2.26, [[0.152, -0.02], [0.158, -0.02], [0.158, 0.02], [0.152, 0.02], [0.152, -0.02]], 'u', K, 'matte', 18);
+  g.c(0.39, 1.22, 2.26, 0.02, 0.06, 'u', C.steelL, 'metal', 8);      // its valve
+  // four wheels: the drive wheels under the mast, big; the steering wheels under the counterweight
+  for (const sd of [-1, 1]) { wheel(g, sd * 0.44, 0.3, 1.16, 0.3, 0.22, sd); wheel(g, sd * 0.42, 0.2, 2.13, 0.2, 0.16, sd); }
+  for (const sd of [-1, 1]) g.cu(sd > 0 ? 0.3 : -0.58, sd > 0 ? 0.58 : -0.3, 0.6, 0.64, 0.84, 1.48, 0.015, K, 'matte');      // the mudguards over the front ones
+  // the overhead guard: the front posts lean back from the cowl, the rear ones stand up off the counterweight
+  for (const sd of [-1, 1]) {
+    bar(g, [sd * 0.42, 0.9, 1.0], [sd * 0.4, 2.12, 1.3], 0.03, 0.03, K, 'metal');
+    bar(g, [sd * 0.42, 1.0, 2.0], [sd * 0.4, 2.12, 1.94], 0.03, 0.03, K, 'metal');
+    g.b(sd * 0.4 - 0.03, sd * 0.4 + 0.03, 2.1, 2.16, 1.26, 1.98, K, 'metal', true);      // the roof's side rails
+    g.c(sd * 0.36, 2.0, 1.24, 0.035, 0.06, 'd', C.steelD, 'metal', 10); g.c(sd * 0.36, 2.0, 1.208, 0.028, 0.004, 'd', C.lamp, 'glow', 10);      // a working lamp each side, at the front
+  }
+  for (let q = 0; q < 6; q++) g.b(-0.39, 0.39, 2.12, 2.15, 1.3 + q * 0.13, 1.34 + q * 0.13, K, 'metal', true);      // the roof's slats
+  // the amber beacon on the back of the roof
+  g.c(0.28, 2.18, 1.88, 0.05, 0.04, 'y', K, 'matte', 12); g.k(0.28, 2.2, 1.88, [[0.045, 0, C.ledA], [0.045, 0.06], [0.03, 0.085], [0, 0.092]], C.ledA, 'glow', 14);
+  // the mast: two rails, each a channel, the inner pair nested in the outer; ties across; the lift cylinder; tilt rams
+  for (const sd of [-1, 1]) {
+    const uo = sd * 0.27; g.b(uo - 0.05, uo + 0.05, 0.06, 2.3, 0.86, 0.9, G, 'metal'); g.b(uo - 0.05, uo - 0.03, 0.06, 2.3, 0.8, 0.86, G, 'metal'); g.b(uo + 0.03, uo + 0.05, 0.06, 2.3, 0.8, 0.86, G, 'metal');
+    const ui = sd * 0.185; g.b(ui - 0.035, ui + 0.035, 0.1, 2.22, 0.79, 0.83, 0x4a4e54, 'metal'); g.b(ui - 0.035, ui + 0.035, 0.1, 2.22, 0.75, 0.79, G, 'metal');
+    g.b(ui - 0.012, ui + 0.012, 0.56, 2.2, 0.835, 0.848, 0x2a2b2e, 'metal');      // its chain
+    bar(g, [sd * 0.27, 1.0, 0.91], [sd * 0.27, 0.76, 1.0], 0.025, 0.025, C.steelL, 'metal');      // the tilt ram
+  }
+  for (const y of [0.14, 1.32, 2.24]) g.b(-0.32, 0.32, y, y + 0.06, 0.9, 0.935, G, 'metal', true);
+  g.c(0, 1.24, 0.86, 0.038, 1.92, 'y', C.steelL, 'metal', 14); g.c(0, 0.62, 0.86, 0.052, 0.9, 'y', G, 'metal', 14);
+  // the carriage, low, and its load backrest; and on it the forks: a shank down the carriage, a blade out along the floor,
+  // thinning to the tip
+  g.b(-0.46, 0.46, 0.1, 0.5, 0.7, 0.75, G, 'metal'); for (const y of [0.14, 0.44]) g.b(-0.47, 0.47, y, y + 0.06, 0.675, 0.7, Y, 'metal', true);
+  g.b(-0.46, 0.46, 1.12, 1.16, 0.7, 0.74, G, 'metal'); for (let q = 0; q < 7; q++) { const u = -0.42 + q * 0.14; g.b(u - 0.012, u + 0.012, 0.5, 1.12, 0.71, 0.73, G, 'metal'); }
+  for (const u of [-0.24, 0.24]) {
+    g.b(u - 0.05, u + 0.05, 0.03, 0.56, 0.62, 0.675, 0x2e3034, 'metal', true);
+    g.b(u - 0.05, u + 0.05, 0.03, 0.075, 0.14, 0.62, 0x2e3034, 'metal', true);
+    g.b(u - 0.044, u + 0.044, 0.075, 0.081, 0.16, 0.6, 0x6a7078, 'metal');      // worn bright on top
+    g.ob(u, 0.045, 0.072, [0, -0.006, -0.07], [0.049, 0, 0], 0.012, 0x2e3034, 'metal');      // the tip, tapered
+  }
+  // stencils: the fleet number on the counterweight's flanks, a black stripe down each side, a load plate by the seat and on the cowl
+  for (const sd of [-1, 1]) {
+    g.b(sd > 0 ? 0.46 : -0.466, sd > 0 ? 0.466 : -0.46, 0.4, 0.43, 1.52, 1.97, K);
+    const fu = sd * 0.508; for (const [a, b, c0, c1] of [[2.08, 2.115, 0.56, 0.84], [2.245, 2.28, 0.56, 0.84], [2.08, 2.28, 0.805, 0.84], [2.08, 2.28, 0.683, 0.717], [2.08, 2.28, 0.56, 0.595]]) g.b(fu - 0.003, fu + 0.003, c0, c1, a, b, K);      // its fleet number, 8 (which reads the same from either side)
+  }
+  g.b(0.22, 0.34, 0.74, 0.84, 1.552, 1.56, 0xe8e8e2); g.b(0.24, 0.32, 0.8, 0.81, 1.55, 1.552, K); g.b(0.24, 0.3, 0.77, 0.78, 1.55, 1.552, K);      // the load chart by the seat
+  g.b(-0.12, 0.12, 0.7, 0.86, 0.932, 0.94, 0xe8e8e2); g.b(-0.1, 0.1, 0.8, 0.82, 0.93, 0.932, K); g.b(-0.1, 0.02, 0.74, 0.76, 0.93, 0.932, K);      // the capacity plate on the cowl
+  g.s(-0.5, 0.5, 0.06, 2.3, 0.6, 2.6); g.s(-0.3, 0.3, 0, 0.1, 0, 0.7);
 });
 def('wrapRack', 1.8, 0.6, (g, w, r) => { for (const u of [-0.85, 0.85]) g.bs(u - 0.03, u + 0.03, 0, 1.9, 0.05, 0.55, C.steel, 'metal'); for (const [y, rr, c] of [[0.45, 0.28, C.foam], [1.05, 0.22, C.card], [1.55, 0.16, C.tissue]]) { g.c(0, y, 0.3, rr, 1.6, 'u', c, 'matte', 10); g.c(0, y, 0.3, 0.03, 1.7, 'u', C.steelD, 'metal', 5); } g.s(-0.85, 0.85, 0, 1.9, 0.05, 0.55); });
 def('foamStack', 1.3, 1.0, (g, w, r) => { let y = 0; for (let i = 0; i < 9; i++) { const h = 0.03 + r() * 0.1; g.q((r() - 0.5) * 0.06, 0.5 + (r() - 0.5) * 0.06, 1.2, 0.9, y, y + h, pick(r, [C.foam, C.white, C.foam, C.blueL, C.rubber]), 'matte', true); y += h; } g.s(-0.6, 0.6, 0, y, 0.05, 0.95); });
@@ -2021,10 +2175,13 @@ class Batch {
   // hex on a point colours the band from it to the next (a bottle's label, its cap). Each band is flat up the profile and smooth
   // round it; the top is closed when the profile ends on a radius, the bottom never (it stands on something). A profile that goes
   // up the outside, in over the top and back down the inside makes a ring.
-  lathe(cx, cy, cz, prof, seg, hex) {
+  // (ax: the world axis it is turned about, 1 upright by default; 0 or 2 lying along x or z: a wheel, a tyre, a drum.)
+  lathe(cx, cy, cz, prof, seg, hex, ax = 1) {
     let c = colour(hex), rm = 0, y0 = Infinity, y1 = -Infinity;
-    const P = this.p, N = this.n, Cc = this.c;
-    const put = (r, y, co, si, nr, ny) => { P.push(cx + co * r, cy + y, cz + si * r); N.push(Math.round(co * nr * 127), Math.round(ny * 127), Math.round(si * nr * 127)); Cc.push(c[0], c[1], c[2]); };
+    const P = this.p, N = this.n, Cc = this.c, i0 = this.i.length;
+    const put = ax === 1 ? (r, y, co, si, nr, ny) => { P.push(cx + co * r, cy + y, cz + si * r); N.push(Math.round(co * nr * 127), Math.round(ny * 127), Math.round(si * nr * 127)); Cc.push(c[0], c[1], c[2]); }
+      : ax === 0 ? (r, y, co, si, nr, ny) => { P.push(cx + y, cy + co * r, cz + si * r); N.push(Math.round(ny * 127), Math.round(co * nr * 127), Math.round(si * nr * 127)); Cc.push(c[0], c[1], c[2]); }
+        : (r, y, co, si, nr, ny) => { P.push(cx + si * r, cy + co * r, cz + y); N.push(Math.round(si * nr * 127), Math.round(co * nr * 127), Math.round(ny * 127)); Cc.push(c[0], c[1], c[2]); };
     for (let j = 0; j < prof.length; j++) {
       const [ra, ya, h] = prof[j]; if (h != null) c = colour(h); rm = Math.max(rm, ra); y0 = Math.min(y0, ya); y1 = Math.max(y1, ya);
       if (j + 1 >= prof.length) break;
@@ -2035,7 +2192,32 @@ class Batch {
     }
     const [rt, yt] = prof[prof.length - 1];
     if (rt > 1e-4) { const k = P.length / 3; for (let s = 0; s < seg; s++) { const t = (s / seg) * Math.PI * 2; put(rt, yt, Math.cos(t), Math.sin(t), 0, 1); } for (let s = 1; s < seg - 1; s++) this.i.push(k, k + s + 1, k + s); }
-    this.grow(cx - rm, cx + rm, cy + y0, cy + y1, cz - rm, cz + rm); this.boxes++;
+    if (ax === 0) for (let q = i0; q < this.i.length; q += 3) { const t = this.i[q + 1]; this.i[q + 1] = this.i[q + 2]; this.i[q + 2] = t; }      // (lying along x the turn runs the other way round: keep its outside facing out)
+    if (ax === 1) this.grow(cx - rm, cx + rm, cy + y0, cy + y1, cz - rm, cz + rm);
+    else if (ax === 0) this.grow(cx + y0, cx + y1, cy - rm, cy + rm, cz - rm, cz + rm);
+    else this.grow(cx - rm, cx + rm, cy - rm, cy + rm, cz + y0, cz + y1);
+    this.boxes++;
+  }
+  // An upright prism over a convex outline pts ([x, z] round it), y0 to y1: its sides shaded smooth round the outline, its
+  // top edge chamfered in by bev, its top a fan. (Pen.pr.)
+  prism(pts, y0, y1, hex, bev = 0, under = false) {
+    const n = pts.length; if (n < 3) return;
+    let cx = 0, cz = 0, area = 0; for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; cx += a[0] / n; cz += a[1] / n; area += a[0] * b[1] - b[0] * a[1]; }
+    if (area > 0) pts = pts.slice().reverse();      // (walked so that edge x up faces out)
+    bev = Math.min(bev, (y1 - y0) * 0.5);
+    const c = colour(hex), P = this.p, N = this.n, Cc = this.c, I = this.i;
+    const en = pts.map((a, i) => { const b = pts[(i + 1) % n], ex = b[0] - a[0], ez = b[1] - a[1], l = Math.hypot(ex, ez) || 1; return [-ez / l, ex / l]; });      // each edge's outward normal
+    const vn = pts.map((a, i) => { const p = en[(i - 1 + n) % n], q = en[i], x = p[0] + q[0], z = p[1] + q[1], l = Math.hypot(x, z) || 1; return [x / l, z / l]; });      // each corner's, between its two edges
+    const put = (x, y, z, nx, ny, nz) => { P.push(x, y, z); N.push(Math.round(nx * 127), Math.round(ny * 127), Math.round(nz * 127)); Cc.push(c[0], c[1], c[2]); };
+    const ring = (y, ins, ny) => { const k = P.length / 3, s = Math.sqrt(1 - ny * ny); for (let i = 0; i < n; i++) { const [x, z] = pts[i], [nx, nz] = vn[i]; put(x - nx * ins, y, z - nz * ins, nx * s, ny, nz * s); } return k; };
+    const band = (k0, k1) => { for (let i = 0; i < n; i++) { const j = (i + 1) % n; I.push(k0 + i, k0 + j, k1 + j, k0 + i, k1 + j, k1 + i); } };
+    const ym = y1 - bev, a = ring(y0, 0, 0), b = ring(ym, 0, 0); band(a, b);
+    let top = b;
+    if (bev > 0) { const b2 = ring(ym, 0, 0.7071), t = ring(y1, bev, 0.7071); band(b2, t); top = ring(y1, bev, 1); }
+    const k = P.length / 3; put(cx, y1, cz, 0, 1, 0); for (let i = 0; i < n; i++) I.push(k, top + i, top + (i + 1) % n);
+    if (under) { const u0 = ring(y0, 0, -1), kc = P.length / 3; put(cx, y0, cz, 0, -1, 0); for (let i = 0; i < n; i++) I.push(kc, u0 + (i + 1) % n, u0 + i); }
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const [x, z] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    this.grow(x0, x1, y0, y1, z0, z1); this.boxes++;
   }
   // A box turned any way: its middle at c, A, B and T its three half-sides as vectors (at right angles, T along A x B).
   obox(c, A, B, T, hex) {
@@ -2088,6 +2270,23 @@ class Pen {
   }
   // Turned, upright, standing at (u, y, d): a bottle, a flask, a lamp's shade (Batch.lathe says what prof is). Few sides on small things.
   k(u, y, d, prof, hex, mat = 'matte', seg = 7) { this.R.batch(mat).lathe(this.X(u, d), this.y + y, this.Z(u, d), prof, seg, hex); }
+  // Turned, lying along u or d (axis 'u' or 'd'), its middle at (u, y, d): a wheel, a tyre, a drum, a hoop. prof as for k, but
+  // its heights are along the axis from the middle (so a wheel is a profile from -width/2 to +width/2), and a closed profile
+  // (out, across, in and back) makes a ring with a hole through it.
+  kh(u, y, d, prof, axis, hex, mat = 'matte', seg = 16) {
+    if (y + Math.max(...prof.map(q => q[0])) > this.H - 0.01) return;
+    const ax = (axis === 'u') === (this.fz !== 0) ? 0 : 2, sg = axis === 'u' ? (ax === 0 ? this.fz : -this.fx) : (ax === 0 ? this.fx : this.fz);
+    // (the item's +u or +d may run down the world's axis: the profile turned end for end, and walked the other way round so
+    // that its outside stays out)
+    if (sg < 0) prof = prof.map(([a, b, h]) => [a, -b, h]).reverse();
+    this.R.batch(mat).lathe(this.X(u, d), this.y + y, this.Z(u, d), prof, seg, hex, ax);
+  }
+  // Stood up off the floor from y0 to y1, its plan the outline pts ([u, d] round it, either way, convex): a counterweight with
+  // a round back, a casting. Its sides smooth round the outline, its top edge rolled over by bev; no underside.
+  pr(pts, y0, y1, hex, mat = 'matte', bev = 0, under = false) {
+    const H = this.H - 0.01; if (y1 > H) y1 = H; if (y1 <= y0) return;
+    this.R.batch(mat).prism(pts.map(([u, d]) => [this.X(u, d), this.Z(u, d)]), this.y + y0, this.y + y1, hex, bev, under);
+  }
   // A bar at an angle: its middle at (u, y, d), A and B two of its half-sides as [du, dy, dd] vectors at right angles, and
   // t half its thickness the third way. (A tool hung aslant, a stool's leg, a lamp's arm.)
   ob(u, y, d, A, B, t, hex, mat = 'matte') {
