@@ -4,8 +4,9 @@
 // through boxes you explode into the room, jump through panes of glass you break, raised corners for speed ... You should
 // obviously go through some type of chrome skull sculpture.")
 //
-// No three.js in here: src/furnish.js reads TRACK_ROOM from it (the room's fit-out is dealt as it always was, then not
-// built: the course has the room), and src/toytrack.js builds, draws and drives what is laid out here.
+// No three.js in here: src/furnish.js reads TRACK_ROOM and trackKeep() from it (the room's own fit-out is dealt as it always
+// was and not built; the loading dock it is fitted out as instead keeps off the course), and src/toytrack.js builds, draws
+// and drives what is laid out here.
 //
 // One lap, a closed circuit round the room (x 73.9-89.4, z 61.2-102.9; both doors are in its north-west corner, so the
 // north end is kept low and clear of them):
@@ -25,10 +26,8 @@ export const RAIL_W = 0.05;         // and its thickness
 export const DECK = 0.04;           // the deck's thickness
 export const DS = 0.05;             // metres between samples
 export const LOOP_R = 2.0;          // the loop's radius: 4 m high, in a room 4.7 m high
-export const BOOST = 15.5;          // what the boosters on the stands and before the pretzel throw the toy on at (m/s)
-export const BOOST_LOOP = 11.5;     // and the one before the loop
-// Where the deck is at the floor, a stretch of it has no rail on one side: a way on (and off) from the floor. side: 1 the
-// right of the way round (b), -1 its left; s0, s1 metres from the start (s0 < 0: before it, round the end of the lap).
+export const BOOST = 15.5;          // the least the boosters on the stands, before the glass and before the pretzel throw the toy on at (m/s)
+export const BOOST_LOOP = 11.5;     // and the one before the loop (each adds to what the toy is doing: src/toytrack.js KICK)
 
 const smooth = u => u * u * (3 - 2 * u);
 // A climb that steepens quickly and then comes over its top gently: its slope rises to its steepest a quarter of the way up
@@ -146,8 +145,10 @@ export function buildCourse() {
   const sOf = i => S[i];
   for (const k of Object.keys(marks)) if (typeof marks[k] === 'number') marks[k] = { i: marks[k], s: sOf(marks[k]) };
   marks.boosters = marks.boosters.map(q => ({ i: q.i, s: sOf(q.i), v: q.v }));
-  // the ways on: by the start gate on its right (the doorways' side), after the loop on its left (the middle of the room),
-  // and at the foot of the way down from the skull, on its left
+  // The ways on: where the deck is at the floor, a stretch of it has no rail on one side, to drive on (and off) from the
+  // floor. By the start gate on its right (the doorways' side), after the loop on its left (the middle of the room), and at
+  // the foot of the way down from the skull, on its left. side: 1 the right of the way round (b), -1 its left; s0, s1 metres
+  // from the start (s0 < 0: before it, round the end of the lap).
   const L = S[N], open = marks.openings = [
     { s0: -0.6, s1: marks.boosters[0].s - 0.4, side: 1 },      // (through the gate, short of the first booster's housing)
     { s0: marks.loopOut.s + 0.4, s1: marks.loopOut.s + 2.6, side: -1 },
@@ -158,4 +159,28 @@ export function buildCourse() {
   // the laps: a lap is the gate to the gate by way of each of these in turn
   marks.checks = [marks.loopOut, marks.south, marks.pretzelOut, marks.north];
   return { n: N, p: P, t: T, nrm: U, b: B, s: S, len: L, gap, tag, marks, railR, railL };
+}
+
+// The floor the course needs kept clear, as rectangles across it ({ x0, x1, z0, z1 }): the deck and what holds it up, a
+// margin round it, and what is about it (the loop's post, the skull on its tyre, the box jump's table, the glass's frame),
+// the way from the doorways to the start, a way out from each of the other two ways on, and the floor the boxes and the
+// glass come down on. For src/furnish.js (the loading dock it is fitted out as keeps off all of it) and src/toytrackroom.js.
+export function trackKeep(margin = 0.45) {
+  const C = buildCourse(), P = C.p, B = C.b, m = C.marks, e = LANE + RAIL_W + margin, out = [];
+  for (let i = 0; i < C.n; i += 10) {
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (let q = i; q <= Math.min(i + 10, C.n - 1); q++) for (const sd of [-1, 1]) { const x = P[q * 3] + B[q * 3] * e * sd, z = P[q * 3 + 2] + B[q * 3 + 2] * e * sd; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    out.push({ x0, x1, z0, z1 });
+  }
+  const at = q => [P[q.i * 3], P[q.i * 3 + 2]], box = (x, z, hx, hz) => out.push({ x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz });
+  { const [x, z] = at(m.loopIn); box(x - 0.8, z + 0.4, 0.5, 1.6); }                                     // the loop's post, on its west side
+  { const [x, z] = at(m.skullIn), [x2, z2] = at(m.skullOut); box(x, (z + z2) / 2, 1.9, 2.4); }           // the skull, its tyre and its pillars
+  { const [x, z] = at(m.boxGap), [, z2] = at(m.boxLand); box(x, (z + z2) / 2, 1.2, 2.2); }              // the box jump's table
+  { const [x, z] = at(m.glassGap), [, z2] = at(m.glassLand); box(x, (z + z2) / 2, 1.2, 2.2); }          // the glass's frame
+  out.push({ x0: 73.9, x1: 77.2, z0: 64.9, z1: 69.6 });                                                  // from the west door onto the start
+  { const [x, z] = at(m.loopOut); out.push({ x0: x, x1: x + 3.2, z0: z, z1: z + 3.2 }); }                // out from the way on after the loop
+  { const [x, z] = at(m.north); out.push({ x0: x - 3.2, x1: x, z0: z - 1.4, z1: z + 1.6 }); }            // and from the one at the foot of the skull's way down
+  out.push({ x0: 75.3, x1: 80.4, z0: 91.8, z1: 102.9 });                                                 // where the boxes come down
+  out.push({ x0: 85.3, x1: 89.4, z0: 87.6, z1: 95.6 });                                                  // and the glass
+  return out;
 }

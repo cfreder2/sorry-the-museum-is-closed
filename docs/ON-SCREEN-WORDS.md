@@ -1455,6 +1455,12 @@ they were. Not listed: code-only strings (ids, CSS, dev readouts) and the files 
 | W1026 | 240: the monkey is out of the painting AGAIN. under the bench. the robots can’t catch it. | notes.js:17 | a night guard's note (opened with E) | STORY | reading the note in Gallery 240 |  |  | keep as story | done (copy review 12-07, F): was “a monkey has come out of the painting in 240 AGAIN. it’s hiding under the bench. we can’t get it. the robots a…” |
 | W1061 | Thank you! | secretmice.js:175 | toast, 2.4 s (once a shutter; dropped in the lockdown, as calm lines are) | STORY | the mice let out of a TOP SECRET alcove sit up round the toy |  | The mice sit up, squeak and a heart goes up over each: the line is their words. | keep as story | open (added with the TOP SECRET mice 12-09) |
 | W1062 | TOP SECRET · Mice behind the glass. · let them out | topsecret.js:222 | action card | CONTROL | a shutter opened in a game from before there were mice in them, its mice still shut in |  |  | keep | open (added with the TOP SECRET mice 12-09) |
+| W1090 | Orange track  {t} s [   best {b} s \| (nothing)] | toytrack.js:284 | timer line (k.timer hud), while on the orange track | FEEDBACK | update: a lap under way (this.lap) and the toy on the deck |  |  | keep as feedback | open (added with the drivable track 12-09) |
+| W1091 | Orange track  {t} s [  BEST \|    best {b} s] | toytrack.js:771 | timer line, held 3 s | FEEDBACK | _gate: over the start line having gone round by the loop, the south corner, the pretzel and the north corner |  |  | keep as feedback | open (added with the drivable track 12-09) |
+| W1092 | ONE LAP | toytrack.js:773 | big callout | FEEDBACK | _gate: the first lap of a game |  |  | keep as feedback | open (added with the drivable track 12-09) |
+| W1093 | [DOCK 1 \| DOCK 2 \| TRACK SECTIONS] | toytrackroom.js atlas() | stencilled on the walls of the orange track's room: over the two roller shutters, over the racking | STORY | always (in the world) |  |  | keep | open (added with the loading dock 12-09) |
+| W1094 | [TRACK SECTIONS \| LOOPS \| CONNECTORS \| FRAGILE] | toytrackroom.js atlas() | printed on the boxes on the racking and by the half-built length of track | STORY | always (in the world) |  |  | keep | open (added with the loading dock 12-09) |
+| W1095 | THIS WAY UP | toytrack.js:99 | printed on the box jump's boxes | STORY | always (in the world) |  |  | keep | open (on the boxes since the track was built, 12-08) |
 
 ## The first two minutes of each run
 

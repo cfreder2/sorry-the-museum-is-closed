@@ -1101,8 +1101,9 @@ function chase(dt, snap) {
     if (DC) {
       // On the orange track: behind along the way it points and up by its up, so round the loop the room turns about it.
       // (G.camYaw kept with it, so that off the track the camera carries on from where it is.)
-      const f = DC.f, u = DC.u;
-      want.set(v.pos.x - f.x * dist + u.x * up, v.pos.y - f.y * dist + u.y * up, v.pos.z - f.z * dist + u.z * up);
+      // (DC.close, 0 to 1: through the chrome skull, in close and low behind it, so the camera is not left inside the skull.)
+      const f = DC.f, u = DC.u, cl = 1 - 0.62 * (DC.close || 0), cu = 1 - 0.8 * (DC.close || 0);
+      want.set(v.pos.x - f.x * dist * cl + u.x * up * cu, v.pos.y - f.y * dist * cl + u.y * up * cu, v.pos.z - f.z * dist * cl + u.z * up * cu);
       const l = drone ? P.dl : P.l; tmp.set(v.pos.x + f.x * 2.2 + u.x * l, v.pos.y + f.y * 2.2 + u.y * l, v.pos.z + f.z * 2.2 + u.z * l);
       if (Math.hypot(f.x, f.z) > 0.3) G.camYaw = Math.atan2(f.x, f.z);
       rate = 12;

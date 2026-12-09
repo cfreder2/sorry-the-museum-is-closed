@@ -26,7 +26,7 @@ import { installSecretFit } from './secretfit.js';
 import { assignBoards } from './boardtext.js';
 import { SHELF_ROOMS, SHELF, stockUnit, unitSolids, unitMass, shelfRuns } from './shelfplan.js';      // the shelving a toy can knock over, where it is switched on
 import { knockOf, physRoom, SHELF_STOCK, STUDIOS } from './knockables.js';      // what else is not fixed down: a desk, a plant, a bin (src/carts.js moves them); where the shelving is real and what is on wheels rolls
-import { TRACK_ROOM } from './toytrackplan.js';      // the room the orange track has (nothing of its fit-out is built)
+import { TRACK_ROOM, trackKeep } from './toytrackplan.js';      // the room the orange track has (its own fit-out is dealt and not built: it is a loading dock, trackDock below, kept off the course)
 
 // --------------------------------------------------------------- the map --
 //
@@ -401,6 +401,28 @@ const RECIPES = {
     R.scatter(['forklift', 'pallettruck', 'bollard', 'crate', 'bollard', 'rollcage', 'pallets', 'pallettruck'], 8);
     R.looseScatter(['cone', 'cone', 'box', 'bin'], 4);
     R.services('lights', 'pipes', 'tray');
+  },
+  // The orange track's room (src/toytrack.js), as the loading dock the track was put together in. (The owner, 2026-12-09:
+  // "it needs to be like a loading dock, where they assembled the orange track. So more of that 'warehouse vibe'.") Built
+  // after everything else is dealt (furnish, below), off the floor the course needs (trackKeep), everything where it is
+  // put: two roller shutters on the railway side, bollards by them, shelving along the east wall behind the pretzel, a
+  // workbench, the forklift and a pallet truck parked out of the way, pallets, crates and cable drums. The racking and the
+  // track's own boxes and spare pieces are src/toytrackroom.js's.
+  trackDock(R) {
+    const at = (spec, x, z, face, tries = [[0, 0], [0, 0.4], [0, -0.4], [0.3, 0], [-0.3, 0], [0, 0.8], [0, -0.8], [0.6, 0], [-0.6, 0]]) => {
+      for (const [dx, dz] of tries) { const [a, b] = R.ab(x + dx, z + dz); if (R.put(spec, a, b, face, 0.05)) return true; }
+      return false;
+    };
+    const E = R.room.x1, Wx = R.room.x0;
+    for (const z of [64.6, 98.2]) { at('dockDoor', E, z, 'b-', [[0, 0]]); for (const sd of [-1, 1]) at('bollard', E - 0.42, z + sd * 1.95, 'b-', [[0, 0], [0, sd * 0.2]]); }
+    for (let z = 76.9; z < 86.2; z += 1.25) at(['shelf', 1.2, { k: 'boxes' }], E, z, 'b-', [[0, 0]]);
+    at(['shelf', 1.2, { k: 'boxes' }], E, 68.9, 'b-'); at('cableDrums', E, 71.3, 'b-');
+    at('workbench', 85.6, 80.2, 'b-');
+    at('forklift', 84.4, 94.2, 'a-');
+    at('pallettruck', 83.0, 93.6, 'a-');
+    at('pallets', 85.4, 86.0, 'b-'); at('crates', 79.0, 77.6, 'b+'); at('pallets', 78.6, 79.6, 'b+');
+    at('cableDrums', Wx, 70.6, 'b+'); at('cableDrums', 83.2, 70.6, 'a+');
+    at('crate', 85.4, 67.3, 'b-');
   },
   packing(R) {
     R.grid(['worktable', 2.8, { k: 'packing' }], { da: 4.2, db: 2.5, face: 'a+', rows: 1 });
@@ -2515,6 +2537,18 @@ export function furnish(plan) {
   }
   for (const s of out.solids) plan.obstacles.push(s);
   for (const s of ghost.solids) { s.shut = true; plan.obstacles.push(s); }
+  // The orange track's room, fitted out as a loading dock (trackDock, above), now that everything else is dealt: its own
+  // dice, its triangles drawn with the rest, but what is solid of it kept back (plan.trackSolids) until the dealing round the
+  // building is done and the room's dealt fit-out is taken away (plan.js stripShut; src/toytrack.js adds them then), so
+  // that nothing anywhere comes out differently for it. plan.trackDock: where each thing stands.
+  { const room = plan.byId[TRACK_ROOM];
+    if (room && !room.shut) {
+      const dock = { batches: out.batches, solids: [], marks: [] }, R = new Room(plan, room, dock, {});
+      R.recipe = 'trackDock'; R.rnd = dice(hash(room.id + ':dock')); R.phys = false;
+      for (const q of trackKeep()) R.clear.push(q);
+      RECIPES.trackDock(R);
+      plan.trackSolids = dock.solids; plan.trackDock = R.taken;
+    } }
   plan.fitout = rooms;
   plan.wc = out.wc || [];                                 // how each restroom block was divided, and what is in each part of it
   plan.homes = out.homes || [];                           // where what can be knocked about stands to begin with: not in the way of anything (plan.obstacles), but nothing is set down there either (src/placing.js)

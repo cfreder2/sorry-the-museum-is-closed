@@ -3,23 +3,29 @@
 // car go extra fast, with loops, upside down pretzel twists, jumps through boxes you explode into the room, jump through
 // panes of glass you break, raised corners for speed ... You should obviously go through some type of chrome skull
 // sculpture." And then: "my car can't drive on it. It should be physics based, so I need speed to hit the loops and the
-// twist without falling off the track.")
+// twist without falling off the track." And 2026-12-09: "There is no way on the track. The car can't drive on it. The
+// 'shooter' things don't actually move you faster, etc. You are supposed to be able to have fun on the track!!")
 //
-// Where it runs and the shape of every piece: src/toytrackplan.js. The room is a back-of-house store with the track laid
-// through it (src/furnish.js deals its racking, pallets, tyres, forklifts and boxes; src/toytrackroom.js hangs its lamps).
+// Where it runs and the shape of every piece: src/toytrackplan.js. The room is the loading dock the track was put
+// together in (src/furnish.js trackDock: the shutters, the shelving, the forklift, the workbench; src/toytrackroom.js: the
+// concrete and its paint, the racking and the track's boxes, the half-built length, the tyres, the high-bay lamps).
 //
-// Nothing to press: the toy drives onto the track wherever it comes down to the floor without a rail on that side (by the
-// start gate, after the loop, at the foot of the way down from the skull), or lands on it from a jump. On the deck the toy
-// is driven exactly as on the floor (src/vehicles.js hands, motor, turnRate: the same throttle, top speed, brakes and
+// Nothing to press: the toy drives onto the track where it is at the floor without a rail on that side (by the start gate,
+// in from the west door; after the loop; at the foot of the way down from the skull), or lands on it from a jump. On the
+// deck the toy is driven as on the floor (src/vehicles.js hands, motor, turnRate: the same throttle, top speed, brakes and
 // steering), on a surface that can stand on end and turn upside down: one number for how far round the course it is, one
-// for how far across the lane, its speed along and across, and which way it points on the deck. Gravity pulls along the
-// deck (a climb slows it, a drop speeds it up); the rails bounce it back into the lane and scrape speed off it; a corner
-// it is too fast for puts it against the outside rail. The deck holds it only while it is pressed onto it: round the
-// loop and the twist that is the speed (v squared over the radius against gravity), and too slow it lets go and falls,
-// turning over as it goes, onto the track below or to the floor (the floor car takes it from there: a crash, and it
-// rights itself). Off a kicker it flies (the boxes and the glass are in the way) and lands on the track if it flies far
-// enough. The boosters (a spinning tyre each side) throw it on faster than it can drive. Every lap through the start gate
-// that went round by the loop, the south corner, the twist and the north corner is timed.
+// for how far across the lane, its speed along and across, and which way it points on the deck. The orange plastic is
+// slick (it keeps a fifth of the floor's drag: a booster's speed lasts), and with the steering let go the toy comes round to
+// run along the track, as a toy does in its track. Gravity pulls along the deck (a climb slows it, a drop speeds it up);
+// the rails bounce it back into the lane; a corner it is too fast for puts it against the outside rail, which carries it
+// round. The deck holds it only while it is pressed onto it: round the loop and the twist that is the speed (v squared
+// over the radius against gravity), and too slow it lets go and falls, turning over as it goes, onto the track below or to
+// the floor (the floor car takes it from there: a crash, and it rights itself). Off a kicker it flies (the boxes and the
+// glass are in the way) and lands on the track if it flies far enough. Four boosters (a spinning tyre each side) each throw
+// it on 4 m/s faster than it was going, at least their own speed: before the loop, the box jump, the glass jump and the
+// pretzel. Space hops, off the deck as anywhere; and it is driven off where it was driven on. Every lap through the start
+// gate that went round by the loop, the south corner, the twist and the north corner is timed. The drone and anything
+// towing do not ride it: the drone flies over it, the track's stands and posts as solid to it as any furniture.
 //
 // Drawn cheaply: the track is one mesh, everything that holds it up one more per material (k.parts), the skull one mesh
 // (an SDF meshed here once, skullGeometry below), the boxes, the boosters' wheels and the glass's shards an instanced mesh
@@ -249,6 +255,9 @@ feature({
       for (const t0 = performance.now(); performance.now() - t0 < (LOWMEM ? 4 : 6);) { const r = this.building.next(); if (r.done) { this.building = null; this.built = true; this._done(k); break; } }
     }
     if (this.built && !this.solid && k.plan.stripped) this._solidify(k);
+    // (the loading dock's fit-out, src/furnish.js trackDock, is drawn with the building's but held back from plan.obstacles until
+    // the dealing round the building is done: in as soon as it is, built or not)
+    if (!this.dockSolid && k.plan.stripped) { this.dockSolid = true; for (const o of k.plan.trackSolids || []) k.plan.obstacles.push(o); }
     const v = k.v;
     if (v.kind === 'car') v.deckCatch = this.ready && this.solid ? this.catch : null;      // (src/vehicles.js asks this every step: onto the deck?)
     if (!this.S && v.deckCam) this._camAim(dt);      // (just off the track: the camera comes back level)
@@ -907,7 +916,8 @@ feature({
       if (!S) f.set(Math.sin(v.yaw), 0, Math.cos(v.yaw));
       M4.makeBasis(tmp2.crossVectors(UP, f), UP, f); Q2.setFromRotationMatrix(M4);
     }
-    D.q.slerp(Q2, 1 - Math.exp(-dt * (S ? 6 : 4)));
+    D.q.slerp(Q2, 1 - Math.exp(-dt * (S ? 9 : 4)));      // (out of the pretzel at a booster's speed it was still rolled over going through the skull at 6)
+    { const m = this.C.marks, s = S && !S.air ? S.s : -9, inSkull = s > m.skullIn.s - 1.6 && s < m.skullOut.s + 0.4 ? 1 : 0; D.close = (D.close || 0) + (inSkull - (D.close || 0)) * (1 - Math.exp(-dt * 7)); }
     D.f.copy(FWD).applyQuaternion(D.q); D.u.copy(UP).applyQuaternion(D.q);
     if (!S && D.u.y > 0.995 && Math.abs(D.f.y) < 0.05) v.deckCam = null;
   },
