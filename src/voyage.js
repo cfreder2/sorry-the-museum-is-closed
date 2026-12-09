@@ -1832,7 +1832,11 @@ class Voyage {
       s.pos.set(0, 0, 0).addScaledVector(s.from, a * a).addScaledVector(A1, 2 * a * u).addScaledVector(A2, u * u);
       s.at.lerpVectors(s.look, out, ease(s.t / PORT.IN * 1.6));
       s.f = s.fov + (fT - s.fov) * u;
-      if (s.t >= PORT.IN) { s.ph = 'out'; s.k = 0; }
+      // (through: this frame is drawn as the view alone (_render), with _oq and _ofov, so they are set here, as the glass
+      // showed it. They were left to the next frame, and the one frame drawn between used whatever they last were: on the
+      // first look of a voyage nothing at all, the Earth straight ahead, square in the middle. The owner, 2026-12-09: "for
+      // about 1 frame at the beginning the earth flashes in the wrong spot".)
+      if (s.t >= PORT.IN) { s.ph = 'out'; s.k = 0; this._oq.copy(O.portFrame); this._ofov = fT; }
     } else if (s.ph === 'back') {
       s.k += dt; const u = ease(s.k / PORT.BACK);
       s.pos.lerpVectors(s.b0.pos, s.from, u); s.at.lerpVectors(s.b0.at, s.look, u); s.f = s.b0.f + (s.fov - s.b0.f) * u;
