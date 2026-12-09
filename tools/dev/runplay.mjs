@@ -9,7 +9,7 @@
 const PUP = process.env.PUPPETEER || '/Users/cfreder2/.nvm/versions/node/v24.10.0/lib/node_modules/@mermaid-js/mermaid-cli/node_modules/puppeteer/lib/esm/puppeteer/puppeteer.js';
 const puppeteer = (await import(PUP)).default;
 const [port, at = 'lab', SECS = '40', W = '1440', H = '900', DPR = '2', SPEED = '6'] = process.argv.slice(2);
-const b = await puppeteer.launch({ headless: 'new', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
+const b = await puppeteer.launch({ headless: 'new', protocolTimeout: 600000, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
 const p = await b.newPage(); await p.setViewport({ width: +W, height: +H, deviceScaleFactor: +DPR });
 const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 200)));
 await p.evaluateOnNewDocument(() => {

@@ -120,7 +120,7 @@ feature({
     const s1 = this._shutter('s1'), s2 = this._shutter('s2');
     if (s1) s1.o.gate.off = !!this.st.giant;
     if (s2) s2.o.gate.off = !!this.st.power;
-    if (this.st.giant && !this.fallen) { const f = this.R.loader.fall; this.fallen = { x0: f.x0, x1: f.x1, z0: f.z0, z1: f.z1, y0: this.R.loader.home.y, y1: this.R.loader.home.y + 1.1 }; this.k.plan.obstacles.push(this.fallen); }
+    if (this.st.giant && !this.fallen) { const f = this.R.loader.fall; this.fallen = { x0: f.x0, x1: f.x1, z0: f.z0, z1: f.z1, y0: this.R.loader.home.y, y1: this.R.loader.home.y + 2.9 }; this.k.plan.obstacles.push(this.fallen); }      // (y1: as tall as its cab)
   },
   // The run is on while the blast door has been opened and the craft has not yet been played to, and it is not done.
   _armed() {

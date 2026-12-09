@@ -121,7 +121,10 @@ export function addRun(plan, F) {
   // the bay and, ahead of you and in sight, it wakes, revs and charges down its lane into the shutter, and falls on it,
   // smashing it open (src/baserun.js). The way on is along the south side, past where it lies.
   const lz = cz0 + 1.55;
-  R.loader = { home: { x: C.x0 + 11.1, z: lz, y: cy }, fall: { x0: s1x - 5.5, x1: s1x + 1.5, z0: cz0, z1: lz + 1.5 }, s1x,
+  // (fall: what it fills lying where it stops, on the shutter's fallen curtain, its middle on the shutter's line: from its
+  // counterweight to the tips of its forks, as wide as its wheels. It was the box of the old fall, 4 m back from there: with
+  // the loader stopped at the line, an invisible wall across its lane behind it. The owner, 2026-12-09.)
+  R.loader = { home: { x: C.x0 + 11.1, z: lz, y: cy }, fall: { x0: s1x - 1.6, x1: s1x + 2.65, z0: cz0, z1: lz + 1.25 }, s1x,
     lane: { x0: C.x0 + 12.5, x1: s1x - 0.2, z0: cz0 + 0.15, z1: lz + 1.35 },
     bay: { x0: C.x0 + 4, x1: C.x0 + 8.8, z0: czm + 1.75, z1: cz1 - 0.05 } };
   rt(C.x0 + 6.4, cz1 - 1.5);      // (through the bay)
