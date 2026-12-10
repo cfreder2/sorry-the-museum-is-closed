@@ -505,16 +505,20 @@ function domeOutside(d, D, lampMat, P, halos) {
     new THREE.BoxGeometry(9.4, 0.36, 0.9).translate(0, 3.44, cz));
   { const sh = new THREE.Shape(); sh.moveTo(-4.8, 0); sh.lineTo(4.8, 0); sh.lineTo(0, 1.55); sh.closePath();
     stoneParts.push(new THREE.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: false }).translate(0, 5.25, cz - 0.45));
-    ribs.push(new THREE.BoxGeometry(9.7, 0.08, 0.6).translate(0, 5.25, cz - 0.15), new THREE.TorusGeometry(0.38, 0.06, 6, 24).translate(0, 5.8, cz + 0.08)); }
+    ribs.push(new THREE.BoxGeometry(9.7, 0.08, 0.606).translate(0, 5.25, cz - 0.153), new THREE.TorusGeometry(0.38, 0.06, 6, 24).translate(0, 5.8, cz + 0.08)); }      // (the brass strip's back 6 mm proud of the pediment's: they were one plane, brass and stone in turn)
   for (const sx of [-1, 1]) for (const cx of [3.25, 4.2]) { const x = sx * cx;
     stoneParts.push(new THREE.CylinderGeometry(0.2, 0.24, 2.86, 16).translate(x, 0.26 + 1.43, cz), new THREE.BoxGeometry(0.62, 0.26, 0.62).translate(x, 0.13, cz), new THREE.BoxGeometry(0.6, 0.16, 0.6).translate(x, 3.22, cz));
-    ribs.push(new THREE.CylinderGeometry(0.3, 0.22, 0.1, 16).translate(x, 3.09, cz));
+    ribs.push(new THREE.CylinderGeometry(0.3, 0.22, 0.1, 16).translate(x, 3.094, cz));      // (its top 4 mm up in the capital: they were one plane, brass and two-sided stone)
     P.obstacles.push({ x0: D.x + x - 0.32, x1: D.x + x + 0.32, z0: D.z + cz - 0.32, z1: D.z + cz + 0.32, y0: -1, y1: 3.4 }); }
   for (const sx of [-1, 1]) { fixtures.push(new THREE.SphereGeometry(0.17, 12, 8).translate(sx * 4.2, 3.95, cz + 0.1)); ribs.push(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 6).translate(sx * 4.2, 3.72, cz + 0.1)); halos.push([D.x + sx * 4.2, 3.95, D.z + cz + 0.15, 2.6, 0.9, 0.66, 0.36, 1]); }
   fixtures.push(new THREE.SphereGeometry(0.16, 12, 8).translate(0, 5.8, cz + 0.08));      // (a lamp in the pediment's brass ring)
   halos.push([D.x, 5.8, D.z + cz + 0.2, 1.8, 0.7, 0.5, 0.26, 1], [D.x, 1.7, D.z + pz1 - 0.6, 5.0, 0.32, 0.2, 0.1, 1]);      // (and the warm of the open door)
   // (no steps drawn before the door: the porch is paved with the forecourt, flush, as the toy drives it: src/moongrounds.js)
-  d.add(new THREE.Mesh(mergeGeometries(stoneParts.map(q => q.index ? q.toNonIndexed() : q)), stone));
+  // (no underside on what stands on the ground, the plinth, the cheeks, the columns' bases: under the paving, never seen, and
+  // the stone being two-sided, they showed through the regolith they lay on as a flicker)
+  const noFoot = geo => { const p = geo.attributes.position, keep = []; for (let t = 0; t < p.count; t += 3) if (Math.max(Math.abs(p.getY(t)), Math.abs(p.getY(t + 1)), Math.abs(p.getY(t + 2))) > 1e-4) keep.push(t);
+    const out = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(geo.attributes)) { const s = a.itemSize, arr = new a.array.constructor(keep.length * 3 * s); keep.forEach((t, i) => arr.set(a.array.subarray(t * s, (t + 3) * s), i * 3 * s)); out.setAttribute(k, new THREE.BufferAttribute(arr, s)); } return out; };
+  d.add(new THREE.Mesh(noFoot(mergeGeometries(stoneParts.map(q => q.index ? q.toNonIndexed() : q))), stone));
   d.add(new THREE.Mesh(mergeGeometries(ribs.map(q => q.index ? q.toNonIndexed() : q)), brass));
   d.add(new THREE.Mesh(mergeGeometries(fixtures.map(q => q.index ? q.toNonIndexed() : q)), lampMat));
   const poolMat = new THREE.MeshBasicMaterial({ map: canvasTex(64, 64, (x, w, h) => { const gr = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, w, h); }), color: new THREE.Color(0.2, 0.13, 0.06), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); mats.push(poolMat);
@@ -541,7 +545,10 @@ export function buildMoon(P, nArts = 12, opts = {}) {
   const tex = regolith(), extraMats = [];
   // (the cut: a triangle whose box meets a hole's, grown by a margin the collars laid round them cover, src/moonbase.js)
   const hole = m => (x0, x1, z0, z1) => (x1 > TUN.open - m && x0 < TUN.x1 + m && z1 > TUN.z0 - m && z0 < TUN.z1 + m) || (Math.max(Math.abs(Math.max(x0, Math.min(SHAFT.x, x1)) - SHAFT.x), 0) ** 2 + (Math.max(z0, Math.min(SHAFT.z, z1)) - SHAFT.z) ** 2 < (SHAFT.r + m) ** 2);
-  const ground = terrain(600, 240, null, 70, tex, (x0, x1, z0, z1) => hole(1.0)((x0 + x1) / 2, (x0 + x1) / 2, (z0 + z1) / 2, (z0 + z1) / 2)); g.add(ground);
+  // (and any triangle under the kerbs either side of the way down: their undersides, two-sided, lay in the ground's plane and
+  // flickered through it. What that takes away, 2.5 m at most past a kerb, is all under the collar, below)
+  const kerbs = (x0, x1, z0, z1) => x1 > TUN.open - 0.6 && x0 < TUN.x1 + 0.02 && ((z1 > TUN.z0 - 0.5 && z0 < TUN.z0) || (z1 > TUN.z1 && z0 < TUN.z1 + 0.5));
+  const ground = terrain(600, 240, null, 70, tex, (x0, x1, z0, z1) => hole(1.0)((x0 + x1) / 2, (x0 + x1) / 2, (z0 + z1) / 2, (z0 + z1) / 2) || kerbs(x0, x1, z0, z1)); g.add(ground);
   const far = terrain(3000, 75, 300, 300, tex, hole(2)); far.position.y = -0.02; g.add(far);
   const hills = mountains(opts.lowmem, tex); g.add(hills);
   for (const m of [ground.material, far.material]) detailed(m);

@@ -274,7 +274,7 @@ function bookBay(nBooks, lowmem) {
   if (loN) { shelfRun(lo, -C.w / 2 + 0.07, -loW / 2 - 0.05); shelfRun(lo, loW / 2 + 0.05, C.w / 2 - 0.07); } else shelfRun(lo, -C.w / 2 + 0.07, C.w / 2 - 0.07);
   // on top: a crystal, a brass telescope on its stand
   fill.push(tint(new THREE.OctahedronGeometry(0.09, 0).scale(0.8, 1.6, 0.8).translate(C.w / 2 - 0.3, C.h + 0.19, zc), crystal));
-  gilt.push(new THREE.CylinderGeometry(0.03, 0.045, 0.5, 10).rotateZ(1.2).translate(-C.w / 2 + 0.55, C.h + 0.36, zc), new THREE.CylinderGeometry(0.008, 0.008, 0.34, 6).translate(-C.w / 2 + 0.55, C.h + 0.17, zc), new THREE.CylinderGeometry(0.06, 0.07, 0.02, 10).translate(-C.w / 2 + 0.55, C.h + 0.01, zc));
+  gilt.push(new THREE.CylinderGeometry(0.03, 0.045, 0.5, 10).rotateZ(1.2).translate(-C.w / 2 + 0.55, C.h + 0.36, zc), new THREE.CylinderGeometry(0.008, 0.008, 0.336, 6).translate(-C.w / 2 + 0.55, C.h + 0.172, zc), new THREE.CylinderGeometry(0.06, 0.07, 0.016, 10).translate(-C.w / 2 + 0.55, C.h + 0.012, zc));      // (their feet 4 mm up in the case's top: they were in the plane of its underside)
   // the lectern, out in front, the mice's star atlas open on it
   const lz = 1.4;
   wood.push(box(0.08, 1.0, 0.08, 0, 0.5, lz), box(0.5, 0.03, 0.36, 0, 0.012, lz));
@@ -305,8 +305,8 @@ export const CABINET = { w: 2.2, h: 1.86, d: 0.56, z: 0.12, base: 0.32, shelves:
 function cabinetBay(nItems) {
   const C = CABINET, wood = [], gilt = [], glass = [], back = [], fill = [], lamp = [], zc = C.z + C.d / 2, y1 = C.base + C.h;
   wood.push(box(C.w + 0.1, C.base, C.d + 0.1, 0, C.base / 2, zc));
-  back.push(box(C.w, C.h, 0.02, 0, C.base + C.h / 2, C.z + 0.01));
-  for (const s of [-1, 1]) for (const zz of [C.z + 0.02, C.z + C.d]) gilt.push(box(0.04, C.h, 0.04, s * C.w / 2, C.base + C.h / 2, zz));
+  back.push(box(C.w, C.h - 0.004, 0.02, 0, C.base + C.h / 2, C.z + 0.01));      // (2 mm short of the base and the crown: its ends were in the plane of the posts')
+  for (const s of [-1, 1]) for (const zz of [C.z + 0.02, C.z + C.d]) { const rear = zz < zc; gilt.push(box(0.04, C.h, rear ? 0.036 : 0.04, s * C.w / 2, C.base + C.h / 2, rear ? zz + 0.002 : zz)); }      // (the rear posts' backs inside the back board: they were in its plane)
   gilt.push(box(C.w + 0.12, 0.08, C.d + 0.12, 0, y1 + 0.04, zc), box(C.w + 0.04, 0.03, 0.04, 0, C.base + 0.015, C.z + C.d));
   glass.push(new THREE.PlaneGeometry(C.w, C.h).translate(0, C.base + C.h / 2, C.z + C.d));
   for (const s of [-1, 1]) glass.push(new THREE.PlaneGeometry(C.d, C.h).rotateY(s * Math.PI / 2).translate(s * C.w / 2, C.base + C.h / 2, zc));
@@ -390,7 +390,7 @@ export function buildDomeInside(d, D, L, opts) {
   const ring = pts => F ? [lathe(pts, roundN(DOOR_A, F.A0), DOOR_A, F.A0), lathe(pts, F.N, F.A0, F.A1, 1 / F.cf), lathe(pts, roundN(F.A1, TAU - DOOR_A), F.A1, TAU - DOOR_A)] : [lathe(pts, 120, DOOR_A, TAU - DOOR_A)];
   const I = D.IN - 0.002;
   giltG.push(...ring([[I, WALLS.dado - 0.03], [I - 0.035, WALLS.dado - 0.02], [I - 0.04, WALLS.dado + 0.02], [I, WALLS.dado + 0.035]]), ...ring([[I, WALLS.rail - 0.025], [I - 0.04, WALLS.rail - 0.015], [I - 0.045, WALLS.rail + 0.02], [I, WALLS.rail + 0.035]]));
-  woodG.push(...ring([[I, 0], [I - 0.03, 0], [I - 0.03, WALLS.skirt], [I, WALLS.skirt + 0.02]]));
+  woodG.push(...ring([[I, -0.01], [I - 0.03, -0.01], [I - 0.03, WALLS.skirt], [I, WALLS.skirt + 0.02]]));      // (its foot a centimetre under the ground: in the ground's own plane, it flickered through)
   stoneG.push(...ring([[I, WALLS.frieze], [I - 0.06, WALLS.frieze + 0.04], [I - 0.08, WALLS.frieze + 0.12], [I - 0.2, D.WALL - 0.1], [I - 0.32, D.WALL - 0.04], [I - 0.32, D.WALL]]));
   // the cove: a line of warm light along the top of the cornice, washing up into the dome's rim
   lampG.push(...ring([[I - 0.3, D.WALL + 0.005], [I - 0.05, D.WALL + 0.005]]));
@@ -400,8 +400,8 @@ export function buildDomeInside(d, D, L, opts) {
   L.pilasters.forEach((a, j) => {
     const end = F && (j === 0 || j === L.pilasters.length - 1), back = RP + 0.03, front = end ? D.IN - 0.06 : RP - 0.06, dep = back - front, mid = (back + front) / 2;
     P.makeRotationY(a + Math.PI); P.setPosition(Math.sin(a) * mid, 0, Math.cos(a) * mid);
-    const h = WALLS.rail - WALLS.dado - 0.06;
-    stoneG.push(new THREE.BoxGeometry(0.3, h, dep).translate(0, WALLS.dado + 0.03 + h / 2, 0).applyMatrix4(P));
+    const h = WALLS.rail - WALLS.dado - 0.07;      // (its ends 5 mm inside the gilt base and cap: they were in one plane, top and bottom)
+    stoneG.push(new THREE.BoxGeometry(0.3, h, dep).translate(0, WALLS.dado + 0.035 + h / 2, 0).applyMatrix4(P));
     giltG.push(new THREE.BoxGeometry(0.36, 0.08, dep + 0.02).translate(0, WALLS.rail - 0.07, 0).applyMatrix4(P), new THREE.BoxGeometry(0.34, 0.06, dep + 0.02).translate(0, WALLS.dado + 0.06, 0).applyMatrix4(P));
     if (end) {      // (the step from the round wall out to the corner, papered, floor to cornice)
       const g = box(0.02, D.WALL, RP - D.IN + 0.04, 0, D.WALL / 2, 0), p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
@@ -415,7 +415,7 @@ export function buildDomeInside(d, D, L, opts) {
     const M = bayM(D, b), half = D.IN * Math.sin(b.half), h = Math.min(b.h, D.WALL);
     for (const s of [-1, 1]) {
       // (its faces papered as the drum is: u in the drum's own measure, so the damask and the dado run on round the corner)
-      const g = box(0.3, h, b.depth, s * half, h / 2, b.depth / 2 + 0.05), p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
+      const g = box(0.3, h - 0.01, b.depth, s * half, (h - 0.01) / 2, b.depth / 2 + 0.05), p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
       for (let i = 0; i < p.count; i++) { const along = Math.abs(n.getX(i)) > 0.5 ? p.getZ(i) : p.getX(i); uv.setXY(i, along / CIRC, p.getY(i) / D.WALL); }
       wingG.push(g.applyMatrix4(M));
       giltG.push(box(0.36, 0.08, b.depth + 0.04, s * half, h - 0.04, b.depth / 2 + 0.05).applyMatrix4(M));

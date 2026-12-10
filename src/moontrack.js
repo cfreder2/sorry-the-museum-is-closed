@@ -136,7 +136,12 @@ export function buildTrack(P, height) {
       const k = Math.round((a + 1.6) / 0.075);
       for (const r of [T.r - LANE - 0.25, T.r + LANE + 0.25]) {
         const x = T.x + Math.sin(a + Math.PI / 2) * r, z = T.z + Math.cos(a + Math.PI / 2) * r;
-        const b = new THREE.BoxGeometry(0.5, 0.14, 1.1); b.rotateY(a + Math.PI / 2 + Math.PI / 2); b.translate(x, H(x, z) + 0.08, z); parts.push(paint(b, k % 2 ? 0xf2f2ee : MOUSE_COLS[Math.floor(k / 2) % MOUSE_COLS.length]));
+        const b = new THREE.BoxGeometry(0.5, 0.14, 1.1);
+        // (on the inside of the turn, 0.075 rad is less than a block's length: each overlapped the next, two colours in one
+        // plane, top and bottom, flickering. There each is cut to its own wedge of the turn, its ends on the radii between
+        // them, so the blocks meet and do not overlap; the outside's, shorter than their spacing, are as they were)
+        if (r < T.r) { const p = b.attributes.position, t = Math.tan(0.075 / 2); for (let i = 0; i < p.count; i++) p.setZ(i, Math.sign(p.getZ(i)) * (r - p.getX(i)) * t); b.computeVertexNormals(); }      // (the box's +x is in, toward the turn's middle, once turned)
+        b.rotateY(a + Math.PI / 2 + Math.PI / 2); b.translate(x, H(x, z) + 0.08, z); parts.push(paint(b, k % 2 ? 0xf2f2ee : MOUSE_COLS[Math.floor(k / 2) % MOUSE_COLS.length]));
       }
     }
     g.add(new THREE.Mesh(mergeGeometries(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0.12 }))); }
