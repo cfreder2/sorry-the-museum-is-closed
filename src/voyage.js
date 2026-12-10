@@ -795,7 +795,7 @@ class Voyage {
     const a = this.cargo.arts.length, b = this.cargo.books.length, it = this.cargo.items.length;
     const box = this.$('.vsum .vbox');
     box.innerHTML = `<div class="over">The Lunar Museum of Art</div><h2>Your night</h2><dl>
-      ${m ? row('Works seen', `${m.seenCount.toLocaleString()} of ${m.arts.length.toLocaleString()}`) : ''}
+      ${m ? row('Works seen', `${Math.max(m.seenCount, m.arts.filter(x => x.seen || (G.score && x.work && G.score.viewsOf(x.work.id) > 0)).length).toLocaleString()} of ${m.arts.length.toLocaleString()}`) : ''}
       ${G.score ? row('Looked at closely', G.score.looked.toLocaleString()) : ''}
       ${sc ? row('Secrets found', `${sc.count} of ${sc.total}`) : ''}
       ${row('Time', time)}${row('Ornaments', orn)}${row('Home runs', hr)}
