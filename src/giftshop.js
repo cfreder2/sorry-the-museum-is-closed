@@ -274,7 +274,7 @@ feature({
     for (const tz of [Z0 + 11.4, Z0 + 14.6]) {
       const w = 1.9, d = 0.95; kit.span(CX - w / 2, CX + w / 2, 0.68, 0.74, tz - d / 2, tz + d / 2, WOOD);
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) kit.span(CX + sx * (w / 2 - 0.08) - 0.03, CX + sx * (w / 2 - 0.08) + 0.03, 0, 0.68, tz + sz * (d / 2 - 0.08) - 0.03, tz + sz * (d / 2 - 0.08) + 0.03, DARK);
-      kit.span(CX - w / 2 + 0.05, CX + w / 2 - 0.05, 0.12, 0.14, tz - d / 2 + 0.05, tz + d / 2 - 0.05, WOOD);
+      kit.span(CX - w / 2 + 0.054, CX + w / 2 - 0.054, 0.12, 0.14, tz - d / 2 + 0.054, tz + d / 2 - 0.054, WOOD);      // (the shelf's ends just inside the legs' outer faces: at them, they fought)
       // on top: stacks of books, a pyramid of mugs, scarves folded, puzzles; underneath, tote bags
       for (let i = 0; i < 4; i++) { const x = CX - 0.7 + i * 0.47; const n = 3 + Math.floor(rnd() * 4); for (let j = 0; j < n; j++) kit.box(0.3, 0.035, 0.22, [0x8a2a22, 0x1f3a5c, 0xe8dfca, 0x2a2a30, 0xc9b46a][Math.floor(rnd() * 5)], x, 0.76 + j * 0.036, tz - 0.2, (rnd() - 0.5) * 0.2); }
       for (let i = 0; i < 6; i++) { const row = i < 3 ? 0 : i < 5 ? 1 : 2, x = CX - 0.5 + (i < 3 ? i : i < 5 ? i - 2.5 : 0.5) * 0.1 + (row ? 0 : 0); kit.cyl(0.035, 0.032, 0.09, 0xf4f0e6, x + 0.3, 0.785 + row * 0.09, tz + 0.18); }

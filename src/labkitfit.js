@@ -12,9 +12,9 @@ export function installLabKitFit({ def, X, C, hazard }) {
   // on the bottom board, what is too heavy to: big jugs and a box.
   def('bLabShelf', 1.6, 0.4, (g, w, r) => {
     const e = w / 2, H = 1.08, T = [0.1, 0.42, 0.74, 1.06];      // (no lid over the top board: the tall glass stands up out of it)
-    for (const u of [-e + 0.02, e - 0.02]) for (const d of [0.03, 0.37]) g.b(u - 0.02, u + 0.02, 0, H, d - 0.02, d + 0.02, X.steelD, 'metal');
+    for (const u of [-e + 0.02, e - 0.02]) for (const d of [0.03, 0.37]) g.b(u - 0.022, u + 0.022, 0, H, d - 0.022, d + 0.022, X.steelD, 'metal');      // (2 mm proud of the boards' ends: flush, they fought)
     g.b(-e + 0.04, e - 0.04, 0.1, H + 0.22, 0.0, 0.015, WHITE);
-    for (const y of T) { g.b(-e, e, y - 0.025, y, 0.015, 0.4, C.steelL, 'metal', true); g.b(-e, e, y - 0.045, y, 0.395, 0.4, X.steelD, 'metal'); }
+    for (const y of T) { g.b(-e, e, y - 0.025, y, 0.015, 0.395, C.steelL, 'metal', true); g.b(-e, e, y - 0.045, y, 0.395, 0.4, X.steelD, 'metal'); }      // (each board up to its lip's back: on to its front, their fronts and tops were one)
     // the bottom board's jugs: a big carboy or two and a box of something
     for (let u = -e + 0.18, n = 0; u < e - 0.2 && n < 4; u += 0.36 + r() * 0.12, n++) {
       if (r() < 0.35) { g.b(u - 0.12, u + 0.12, 0.1, 0.27, 0.08, 0.34, C.card); continue; }
