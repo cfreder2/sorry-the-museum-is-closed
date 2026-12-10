@@ -124,7 +124,7 @@ export function buildGrounds(museum, plan) {
     // ---- the two wings: a rusticated storey with big windows; a blind arcade on pilasters; the frieze of names; a cornice on blocks
     const LOW = 7.6, STR = 8.0, IMP = 13.5, ARC = 15.5, FRZ = 17.0, CORN = 17.9;
     const names = ['PHIDIAS  ·  PRAXITELES  ·  GIOTTO  ·  DONATELLO  ·  BOTTICELLI  ·  LEONARDO', 'MICHELANGELO  ·  RAPHAEL  ·  TITIAN  ·  DÜRER  ·  REMBRANDT  ·  VELÁZQUEZ'];
-    [[F.z0, p0], [p1, F.z1]].forEach(([a, b], wi) => {
+    [[F.z0, p0 + 0.003], [p1 - 0.003, F.z1]].forEach(([a, b], wi) => {      // (their ends 3 mm into the pavilion: in its sides' plane, the ends of their trim fought them)
       const n = Math.max(3, Math.round((b - a) / 5.0)), step = (b - a) / n, PW = 0.62, ar = (step - 2 * PW) / 2 - 0.3;
       tr.box(FX - 0.16, FX, 0, 0.9, a, b);                                                                // the plinth
       // The lower storey, with a window to each bay: dark glass, a sill, and a flat arch of voussoirs over it.
@@ -197,7 +197,8 @@ export function buildGrounds(museum, plan) {
       deep.quad([PX, STR + 0.01, o.zc - o.r], [RX, STR + 0.01, o.zc - o.r], [RX, STR + 0.01, o.zc + o.r], [PX, STR + 0.01, o.zc + o.r], [0, 1, 0]);
       ring(tr, PX, 0.14, o.zc, o.r + 0.012, o.r + 0.34, o.spring); ring(tr, PX, 0.07, o.zc, o.r + 0.34, o.r + 0.48, o.spring);
       tr.box(PX - 0.26, PX, o.spring + o.r - 0.05, o.spring + o.r + 0.7, o.zc - 0.24, o.zc + 0.24);
-      for (const s of [-1, 1]) { const za = Math.min(o.zc + s * o.r, o.zc + s * (o.r + 0.5)), zb = Math.max(o.zc + s * o.r, o.zc + s * (o.r + 0.5)); tr.box(PX - 0.12, PX + 0.3, o.spring - 0.34, o.spring, za, zb); tr.box(PX - 0.06, PX, STR, o.spring - 0.34, za, zb); }
+      for (const s of [-1, 1]) { const za = Math.min(o.zc + s * o.r, o.zc + s * (o.r + 0.5)), zb = Math.max(o.zc + s * o.r, o.zc + s * (o.r + 0.5)), ip = 0.004; tr.box(PX - 0.12, PX + 0.3, o.spring - 0.34, o.spring, s < 0 ? za : za - ip, s < 0 ? zb + ip : zb);      // (the impost 4 mm proud of the reveal it runs into, not in its plane)
+        tr.box(PX - 0.06, PX, STR, o.spring - 0.34, za, zb); }
       // the balustrade across its foot
       tr.box(PX - 0.08, PX + 0.3, STR, STR + 0.16, o.zc - o.r, o.zc + o.r); tr.box(PX - 0.1, PX + 0.32, STR + 0.9, STR + 1.04, o.zc - o.r, o.zc + o.r);
       for (let z = o.zc - o.r + 0.2; z < o.zc + o.r - 0.1; z += 0.32) balAt.push([PX + 0.11, STR + 0.16, z, 0.74, 0.085]);
@@ -224,7 +225,7 @@ export function buildGrounds(museum, plan) {
       yb = Math.max(5, ...plan.masses.filter(q => q.room && q.x0 < FX + 3 && q.x1 > FX && q.z0 < p1 && q.z1 > p0).map(q => q.top)), L = Math.hypot(hw, H), ang = Math.atan2(H, hw), rakeM = mk(plainT, 1.0);
       wall.quad([PX - 0.05, PH, p1], [PX - 0.05, PH, p0], [PX - 0.05, PH + H * F.half / hw, cz], [PX - 0.05, PH + H * F.half / hw, cz], W, [[p1 / 2.6, 0], [p0 / 2.6, 0], [cz / 2.6, H / 2.6], [cz / 2.6, H / 2.6]]);
       for (const sg of [-1, 1]) {
-        for (const [dp, th, off] of [[1.15, 0.34, 0.34], [0.8, 0.3, 0.02], [0.45, 0.22, -0.24]]) { const rk = new THREE.Mesh(new THREE.BoxGeometry(dp, th, L + 0.2), rakeM); rk.position.set(PX - dp / 2 + 0.02, PH + H / 2 + off, cz + sg * hw / 2); rk.rotation.x = sg * ang; add(rk); }
+        for (const [dp, th, off, bk] of [[1.15, 0.34, 0.34, 0.02], [0.8, 0.3, 0.02, 0.015], [0.45, 0.22, -0.24, 0.01]]) { const rk = new THREE.Mesh(new THREE.BoxGeometry(dp, th, L + 0.2), rakeM); rk.position.set(PX - dp / 2 + bk, PH + H / 2 + off, cz + sg * hw / 2); rk.rotation.x = sg * ang; add(rk); }
         const ze = sg < 0 ? zl : zr, nn = [0, Math.cos(ang), sg * Math.sin(ang)];
         roof.quad([PX - 1.1, PH + 0.5, ze], [back, PH + 0.5, ze], [back, PH + H + 0.5, cz], [PX - 1.1, PH + H + 0.5, cz], nn, [[0, 0], [1, 0], [1, 5], [0, 5]]);
         // its side, closed down to the roofs behind
@@ -360,7 +361,7 @@ export function buildGrounds(museum, plan) {
           for (const t of [0.02, 0.5, 0.98]) posts.box(xa + g.run * t - 0.02, xa + g.run * t + 0.02, SY * (1 - t), SY * (1 - t) + 0.62, zr - 0.02, zr + 0.02);
           // The rail is solid: a run of short lengths following the slope, from the lower of ramp and step up to the handrail.
           for (let i = 0; i < 8; i++) { const t0 = i / 8, t1 = (i + 1) / 8, yl = SY * (1 - t0); plan.obstacles.push({ x0: xa + g.run * t0, x1: xa + g.run * t1, z0: zr - 0.04, z1: zr + 0.04, y0: yl - 0.35, y1: SY * (1 - t1) + 0.66, rail: true }); } } };
-      for (const [za, zb] of between(w)) for (let i = 0; i < n; i++) { const x0 = SX + (i < 4 ? i * tread : w.land[1] + (i - 4) * tread), top = SY + (i + 1) * rise; stepG.box(x0, x9, top - rise, top, za, zb); nosing.box(x0 - 0.03, x0 + 0.05, top - 0.035, top + 0.004, za, zb); }
+      for (const [za, zb] of between(w)) for (let i = 0; i < n; i++) { const x0 = SX + (i < 4 ? i * tread : w.land[1] + (i - 4) * tread), top = SY + (i + 1) * rise; stepG.box(x0, x9, top - rise, top, za, zb); nosing.box(x0 - 0.03, x0 + 0.05, top - 0.035, top + 0.004, za + 0.003, zb - 0.003); }      // (the nosing's ends a hair in from the step's)
       for (const [za, zb] of w.ramps || []) ramp(w, za, zb);
       // Its stone cheeks, stepping up with it, each carrying an urn of flowers on the landing and at the head.
       for (const sg of [-1, 1]) { const z0 = F.cz + sg * F.steps - (sg < 0 ? 1.0 : 0), z1 = z0 + 1.0;
@@ -368,7 +369,7 @@ export function buildGrounds(museum, plan) {
         cope.box(SX - 0.16, SX + 2.66, SY / 2 + 0.55, SY / 2 + 0.67, z0 - 0.06, z1 + 0.06); cope.box(SX + 2.56, SX + 5.96, 0.6, 0.72, z0 - 0.06, z1 + 0.06);
         urns.push([SX + 1.3, SY / 2 + 0.67, (z0 + z1) / 2], [SX + 4.3, 0.72, (z0 + z1) / 2]); }
       const tr2 = way('north').run / n;
-      for (const id of ['north', 'south']) { const g = way(id); for (const [za, zb] of g.ramps || []) ramp(g, za, zb); for (const [gz0, gz1] of between(g)) for (let i = 0; i < n; i++) { const x0 = SX + i * tr2, top = SY + (i + 1) * rise; stepG.box(x0, SX + g.run + 0.45, top - rise, top, gz0, gz1); nosing.box(x0 - 0.03, x0 + 0.05, top - 0.035, top + 0.004, gz0, gz1); }
+      for (const id of ['north', 'south']) { const g = way(id); for (const [za, zb] of g.ramps || []) ramp(g, za, zb); for (const [gz0, gz1] of between(g)) for (let i = 0; i < n; i++) { const x0 = SX + i * tr2, top = SY + (i + 1) * rise; stepG.box(x0, SX + g.run + 0.45, top - rise, top, gz0, gz1); nosing.box(x0 - 0.03, x0 + 0.05, top - 0.035, top + 0.004, gz0 + 0.003, gz1 - 0.003); }      // (the nosing's ends a hair in from the step's)
         for (const zz of [g.z0, g.z1]) { cheek.box(SX - 0.15, SX + g.run + 0.3, SY, 0.5, zz - 0.22, zz + 0.22); cope.box(SX - 0.2, SX + g.run + 0.35, 0.5, 0.6, zz - 0.28, zz + 0.28); } } }
     // The wall that holds the terrace up, with its coping; and along the museum's own front a balustrade on top of it.
     for (const [a, b2] of S.walls) {

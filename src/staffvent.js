@@ -74,9 +74,9 @@ feature({
     // ---- the hood: a kerb, three sheet sides (the two long ones louvred), a lid with ribs and the snow on it
     const kx0 = hood.x0 - 0.2, kz0 = hood.z0 - 0.08, kz1 = hood.z1 + 0.08;
     P.push(box(kx0, x1, 0, 0.13, kz0, hood.z0 + 0.02, CONC), box(kx0, x1, 0, 0.13, hood.z1 - 0.02, kz1, CONC), box(kx0, hood.x0 - 0.04, 0, 0.13, kz0, kz1, CONC));
-    for (const [za, zb] of [[kz0, hood.z0 + 0.02], [hood.z1 - 0.02, kz1]]) P.push(box(x1 - 0.02, x1 + 0.03, 0, 0.13, za, zb, CONC2));              // the kerb's worn ends, at the mouth
+    for (const [za, zb] of [[kz0, hood.z0 + 0.02], [hood.z1 - 0.02, kz1]]) P.push(box(x1 - 0.02, x1 + 0.03, 0, 0.127, za - 0.003, zb + 0.003, CONC2));      // the kerb's worn ends, at the mouth (a hair proud of its sides, a hair under its top: not in their planes)
     P.push(box(hood.x0 - 0.1, hood.x0 - 0.06, 0.13, HOOD - 0.06, hood.z0, hood.z1, GALV2));                                                    // the back sheet
-    for (const zz of [hood.z0 + 0.03, hood.z1 - 0.03]) P.push(box(hood.x0 - 0.1, hood.x0 - 0.05, 0.13, HOOD - 0.06, zz - 0.03, zz + 0.03, DARK));  // its corner posts
+    for (const zz of [hood.z0 + 0.03, hood.z1 - 0.03]) P.push(box(hood.x0 - 0.104, hood.x0 - 0.05, 0.13, HOOD - 0.06, zz - 0.034, zz + 0.034, DARK));  // its corner posts (4 mm proud of the sheet's back and ends)
     for (const sz of [-1, 1]) {
       const zf = sz < 0 ? hood.z0 : hood.z1, len = x1 - hood.x0 - 0.06, lv = louvre(len, HOOD - 0.06 - 0.13, 7);
       if (sz < 0) lv.rotateY(Math.PI);
@@ -122,7 +122,7 @@ feature({
     P.push(box(lp.x - 0.03, lp.x + 0.03, SC, lp.y, lp.z - 0.03, lp.z + 0.03, DARK), box(lp.x - 0.62, lp.x + 0.03, lp.y - 0.03, lp.y + 0.02, lp.z - 0.02 - 0.3, lp.z + 0.02 - 0.3, DARK), box(lp.x - 0.03, lp.x + 0.03, lp.y - 0.03, lp.y + 0.02, lp.z - 0.32, lp.z + 0.03, DARK));
     { const sh = new THREE.CylinderGeometry(0.07, 0.2, 0.13, 18, 1, true); sh.translate(lp.x - 0.6, lp.y - 0.08, lp.z - 0.3); P.push(paint(sh, IRON)); const top = new THREE.CylinderGeometry(0.03, 0.07, 0.04, 14); top.translate(lp.x - 0.6, lp.y, lp.z - 0.3); P.push(paint(top, IRON)); }
     // ---- where it comes out, in the staff entrance: a frame of angle round the hole, and a kick plate in front of it
-    P.push(box(x0 - 0.035, x0 + 0.01, y, y + H + 0.05, z0 - 0.05, z0, DARK), box(x0 - 0.035, x0 + 0.01, y, y + H + 0.05, z1, z1 + 0.05, DARK), box(x0 - 0.035, x0 + 0.01, y + H, y + H + 0.05, z0 - 0.05, z1 + 0.05, DARK));
+    P.push(box(x0 - 0.035, x0 - 0.001, y, y + H + 0.05, z0 - 0.05, z0, DARK), box(x0 - 0.035, x0 - 0.001, y, y + H + 0.05, z1, z1 + 0.05, DARK), box(x0 - 0.035, x0 - 0.001, y + H, y + H + 0.05, z0 - 0.05, z1 + 0.05, DARK));      // (stopping short of the duct: its sides are in the same planes as the frame's inner faces)
     for (const zz of [z0 - 0.025, z1 + 0.025]) for (const hh of [0.12, H - 0.08]) { const b = new THREE.CylinderGeometry(0.013, 0.013, 0.02, 8); b.rotateZ(Math.PI / 2); b.translate(x0 - 0.04, y + hh, zz); P.push(paint(b, GALV)); }
     // ---- inside: the flanges where the sections of duct meet, and the fittings that light it
     const lights = [];

@@ -312,7 +312,7 @@ export function buildStreets(museum, plan) {
   const PK = new ParkedCars(plan);
   const parked = (x, z, fx, fz, opts) => PK.add(x, streetY(plan, x, z), z, fx, fz, opts);
   // A rack of hoops, and bikes.
-  const wheel = []; const bike = (x, y, z, q) => { for (const d of [-0.52, 0.52]) { const t = new THREE.TorusGeometry(0.31, 0.022, 5, 14); t.rotateY(Math.PI / 2); t.translate(x, y + 0.33, z + d); wheel.push(t); } q.box(x - 0.025, x + 0.025, y + 0.5, y + 0.58, z - 0.5, z + 0.5); q.box(x - 0.025, x + 0.025, y + 0.33, y + 0.9, z - 0.16, z - 0.1); q.box(x - 0.025, x + 0.025, y + 0.33, y + 1.0, z + 0.44, z + 0.5); g.black.box(x - 0.22, x + 0.22, y + 0.98, y + 1.02, z + 0.44, z + 0.5); g.black.box(x - 0.07, x + 0.07, y + 0.9, y + 0.95, z - 0.26, z - 0.02); };
+  const wheel = []; const bike = (x, y, z, q) => { for (const d of [-0.52, 0.52]) { const t = new THREE.TorusGeometry(0.31, 0.022, 5, 14); t.rotateY(Math.PI / 2); t.translate(x, y + 0.33, z + d); wheel.push(t); } q.box(x - 0.025, x + 0.025, y + 0.5, y + 0.58, z - 0.5, z + 0.5); q.box(x - 0.025, x + 0.025, y + 0.33, y + 0.9, z - 0.16, z - 0.1); q.box(x - 0.025, x + 0.025, y + 0.33, y + 1.0, z + 0.44, z + 0.5); g.black.box(x - 0.22, x + 0.22, y + 0.98, y + 1.02, z + 0.437, z + 0.503); g.black.box(x - 0.07, x + 0.07, y + 0.9, y + 0.95, z - 0.26, z - 0.02); };      // (the bars 3 mm proud of the stem's faces, not in them)
 
   // A bus shelter: four black posts and a flat roof with a strip light under it; toughened glass in aluminium frames
   // across the back (at x = `back`) and both ends, open along the kerb. The end at z = `ad` is a lit advertising case,

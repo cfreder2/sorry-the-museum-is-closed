@@ -594,7 +594,7 @@ feature({
       for (const sd of [-1, 1]) { const sm = new THREE.Mesh(new THREE.PlaneGeometry(BD - 0.1, H - 0.1), glassM); sm.position.set(SX + BX + sd * (BW / 2 - 0.03), fy + (BY0 + BY1) / 2, SZ + D / 2 + BD / 2); sm.rotation.y = sd * Math.PI / 2; sm.matrixAutoUpdate = false; sm.updateMatrix(); sm.renderOrder = 5; this.g.add(sm); } }
     // its frame: posts at the corners, sill and head, mullions, and the hood with snow on it
     for (const sd of [-1, 1]) P.box(0.06, BY1 - BY0 + 0.06, 0.06, green, at(BX + sd * (BW / 2 - 0.03), (BY0 + BY1) / 2, D / 2 + BD - 0.03));
-    P.box(BW + 0.12, 0.06, BD + 0.08, green, at(BX, BY0 - 0.02, D / 2 + BD / 2)); P.box(BW + 0.08, 0.07, BD + 0.04, green, at(BX, BY1 + 0.035, D / 2 + BD / 2));
+    P.box(BW + 0.12, 0.06, BD + 0.08, green, at(BX, BY0 - 0.02, D / 2 + BD / 2)); P.box(BW + 0.08, 0.07, BD + 0.04, green, at(BX, BY1 + 0.032, D / 2 + BD / 2));      // (the head 3 mm down, its underside off the log course's over the opening)
     for (const dx of [-BW / 6, BW / 6]) P.box(0.035, BY1 - BY0, 0.03, green, at(BX + dx, (BY0 + BY1) / 2, D / 2 + BD - 0.015));
     P.box(BW - 0.08, 0.03, 0.03, green, at(BX, BY0 + (BY1 - BY0) * 0.62, D / 2 + BD - 0.015));
     P.box(BW + 0.3, 0.06, BD + 0.3, dark, at(BX, BY1 + 0.12, D / 2 + BD / 2 + 0.02, 0, 0.12)); P.box(BW + 0.34, 0.1, BD + 0.3, SNOW, at(BX, BY1 + 0.2, D / 2 + BD / 2 + 0.02, 0, 0.12));
@@ -680,7 +680,7 @@ feature({
     for (let i = 0; i < n; i++) {
       const z = st.z0 + (i + 0.5) * run, y = (i + 1) * rise;
       P.box(1.7, 0.07, run + 0.04, tread, M4(x, y - 0.035, z), 0.6);                       // the tread, snow on it
-      P.box(1.7, rise + 0.07, 0.05, col(0x5a3d24), M4(x, y - (rise + 0.07) / 2, z - run / 2 + 0.025));       // the riser (its foot a little into the snow, which is cut to the line of the risers' feet: sledland.js)
+      P.box(1.694, rise + 0.07, 0.05, col(0x5a3d24), M4(x, y - (rise + 0.07) / 2 - 0.004, z - run / 2 + 0.025));       // the riser (its foot a little into the snow, which is cut to the line of the risers' feet: sledland.js; its top 4 mm under the tread's, its ends 3 mm in from the tread's, so their faces do not share a plane)
     }
     for (const s of [-1, 1]) {
       const xs = x + s * 0.9;

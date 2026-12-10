@@ -176,8 +176,11 @@ function barrierGeo(len, seed) {
     const [xa, ya] = prof[i], [xb, yb] = prof[i + 1], l = Math.hypot(xb - xa, yb - ya), nrm = [(yb - ya) / l, -(xb - xa) / l, 0];
     for (let j = 0; j < n; j++) { const za = z0 + len * j / n, zb = z0 + len * (j + 1) / n; quad([xa, ya, za], [xa, ya, zb], [xb, yb, zb], [xb, yb, za], nrm, tone(i, j, ya), tone(i, j + 1, ya), tone(i + 1, j + 1, yb), tone(i + 1, j, yb)); }
   }
-  for (const [z, d] of [[z0, -1], [z0 + len, 1]]) for (let i = 1; i < prof.length - 2; i++) {          // its two ends
-    const a = prof[0], b = prof[i], c = prof[i + 1], tri = d < 0 ? [a, c, b] : [a, b, c]; for (const q of tri) { P.push(q[0], q[1], z); N.push(0, 0, d); C.push(...tone(i, d + 3, q[1])); }
+  // its two ends: a fan from a point in the middle of the section, which sees every edge of it. (From a corner of the foot, as
+  // they were, the fan's triangles overlapped where the slope meets the stem, the section not being convex there, and fought.)
+  const mid = [0, 0.3];
+  for (const [z, d] of [[z0, -1], [z0 + len, 1]]) for (let i = 0; i < prof.length; i++) {
+    const b = prof[i], c = prof[(i + 1) % prof.length], tri = d < 0 ? [mid, c, b] : [mid, b, c]; for (const q of tri) { P.push(q[0], q[1], z); N.push(0, 0, d); C.push(...tone(i, d + 3, q[1])); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   const parts = [g];

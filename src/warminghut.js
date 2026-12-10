@@ -359,7 +359,8 @@ feature({
     this.S.push({ skin: 'wall', fixed: true, x0: HX - DOOR, x1: HX + DOOR, z0: HZ - D2, z1: HZ - IZ + 0.01, axis: null, h0: FL, h1: FL, base: 0 });
     for (const s of [-1, 1]) {
       // a ledged-and-braced door, green, swung right back: it stands out square from the wall
-      const x0 = s * DOOR, x1 = s * (DOOR + 0.045), z0 = -D2 - 0.68, z1 = -D2 - 0.005, lo = Math.min(x0, x1), hi = Math.max(x0, x1);
+      const x0 = s * (DOOR + 0.003), x1 = s * (DOOR + 0.048), z0 = -D2 - 0.68, z1 = -D2 - 0.005,      // (3 mm off the casing's edge: on it, the two faces were one plane)
+            lo = Math.min(x0, x1), hi = Math.max(x0, x1);
       box(out, M.ext, lo, hi, FL + 0.01, DH - 0.02, z0, z1, 0x24503a);
       const fx = s > 0 ? lo - 0.012 : hi;               // its inside face, ledges and brace, turned to the doorway
       for (const y of [0.35, 1.05, 1.75]) box(out, M.ext, fx, fx + 0.012, y, y + 0.12, z0 + 0.05, z1 - 0.05, 0x2d5e45);
@@ -541,7 +542,7 @@ feature({
         rod(ins, I, [x, 1.61, zc], [x, 1.38, z], 0.004, 0xe8e2d0);
         box(ins, I, x - 0.035, x + 0.035, 1.12, 1.38, z - 0.03, z + 0.03, col);                 // the boot, hung by its laces, toe down
         box(ins, I, x - 0.035, x + 0.035, 1.05, 1.16, z - 0.03, z + 0.09, col);
-        box(ins, I, x - 0.003, x + 0.003, 1.0, 1.36, z + (i === 1 ? 0.05 : 0.07), z + (i === 1 ? 0.07 : 0.09), 0xc9ced6);      // the blade
+        box(ins, I, x - 0.003, x + 0.003, 1.0, 1.36, z + (i === 1 ? 0.05 : 0.07), z + (i === 1 ? 0.07 : 0.087), 0xc9ced6);      // the blade (its end a hair short of the toe's face)
       }
     }
     this._ob(-IX, -IX + 0.15, 0.98, 1.67, -2.4, -1.0);
@@ -550,7 +551,7 @@ feature({
       for (let i = 0; i <= 6; i++) { const t = i / 6; pts.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t - Math.sin(t * Math.PI) * 0.12, A[2] + (B[2] - A[2]) * t]); }
       for (let i = 0; i < 6; i++) rod(ins, I, pts[i], pts[i + 1], 0.004, 0xd8d2c0);
       const ry = Math.atan2(B[0] - A[0], B[2] - A[2]) + Math.PI / 2, at = t => { const i = Math.min(5, Math.floor(t * 6)), f = t * 6 - i, a = pts[i], b = pts[i + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; };
-      const mitten = (t, col, flip) => { const [x, y, z] = at(t), m = MX(x, y, z, 0, ry, 0); ins.put(I, boxG(0.13, 0.2, 0.04), new THREE.Matrix4().multiplyMatrices(m, MX(0, -0.14, 0)), col); ins.put(I, boxG(0.045, 0.09, 0.036), new THREE.Matrix4().multiplyMatrices(m, MX(flip * 0.08, -0.16, 0, 0, 0, flip * 0.35)), col); ins.put(I, boxG(0.13, 0.045, 0.044), new THREE.Matrix4().multiplyMatrices(m, MX(0, -0.04, 0)), 0xf2ede2); ins.put(I, boxG(0.012, 0.04, 0.045), new THREE.Matrix4().multiplyMatrices(m, MX(0, 0.005, 0)), 0xb08a5a); };
+      const mitten = (t, col, flip) => { const [x, y, z] = at(t), m = MX(x, y, z, 0, ry, 0); ins.put(I, boxG(0.13, 0.2, 0.04), new THREE.Matrix4().multiplyMatrices(m, MX(0, -0.14, 0)), col); ins.put(I, boxG(0.045, 0.09, 0.036), new THREE.Matrix4().multiplyMatrices(m, MX(flip * 0.08, -0.16, 0, 0, 0, flip * 0.35)), col); ins.put(I, boxG(0.136, 0.045, 0.044), new THREE.Matrix4().multiplyMatrices(m, MX(0, -0.04, 0)), 0xf2ede2); ins.put(I, boxG(0.012, 0.04, 0.045), new THREE.Matrix4().multiplyMatrices(m, MX(0, 0.005, 0)), 0xb08a5a); };
       mitten(0.08, 0xc0262c, 1); mitten(0.17, 0xc0262c, -1); mitten(0.64, 0x2a5aa8, 1); mitten(0.74, 0x2a5aa8, -1); mitten(0.88, 0x2f7a3a, 1);
       { const [x, y, z] = at(0.42), m = MX(x, y, z, 0, ry, 0), stripes = [0x2f7a3a, 0xf2ede2, 0xc0262c, 0xf2ede2];      // the scarf, over the line, a stripe at a time
         for (let i = 0; i < 9; i++) for (const s of [-1, 1]) ins.put(I, boxG(0.14, 0.06, 0.015), new THREE.Matrix4().multiplyMatrices(m, MX(0, -0.03 - i * 0.06 - (s > 0 ? 0.08 : 0), s * 0.012)), stripes[i % 4]);

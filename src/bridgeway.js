@@ -553,7 +553,7 @@ export function buildBridgeway(museum, plan) {
         snow.quad(at(0, 0.003, -0.12), at(1, 0.003, -0.12), at(1, 0.06, -0.005), at(0, 0.06, -0.005), [nx * 0.5, 0.87, nz * 0.5]);
         const n = Math.max(1, Math.round(L / 1.5));
         for (let i = 0; i <= n; i++) {
-          const t = i / n, p = at(t, 0.05, -0.012), ph = RH - 0.095, along = Math.abs(ux) > 0.5;
+          const t = i / n, p = at(t, 0.05, -0.012), ph = RH - 0.091, along = Math.abs(ux) > 0.5;      // (the post's head 4 mm up into the handrail: drawn both sides, flush under it, it fought the rail's underside)
           rails.box(p[0] - (along ? 0.025 : 0.01), p[0] + (along ? 0.025 : 0.01), p[1], p[1] + ph, p[2] - (along ? 0.01 : 0.025), p[2] + (along ? 0.01 : 0.025));
         }
       };
