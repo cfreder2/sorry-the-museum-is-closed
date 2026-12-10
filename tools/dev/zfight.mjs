@@ -374,6 +374,9 @@ try {
     await page.goto(`http://127.0.0.1:${port}/${q}`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction('window.__ah && /^(play|voyage)$/.test(window.__ah.state)', { timeout: 240000, polling: 500 });
     await wait(at ? 6000 : 2500);
+    // (the voyage builds the Moon a while after it says it is up: scanned at a fixed moment, a run once saw only the craft and
+    // missed every overlap on the Moon. Wait until what it draws has stopped growing: the same count three looks running.)
+    if (at) { let last = -1, same = 0; for (let i = 0; i < 90 && same < 3; i++) { const n = await page.evaluate(() => { const G = window.__ah; let k = 0; for (const r of [G.scene, G.voyage && G.voyage.near, G.voyage && G.voyage.sky]) if (r) r.traverse(o => { if (o.isMesh) k++; }); return k; }); same = n === last ? same + 1 : 0; last = n; await wait(1000); } }
     const r = await page.evaluate(scan, P);
     const label = at || 'explore';
     stats.push({ at: label, meshes: r.meshes, triangles: r.triangles, small: r.small, pairs: r.pairs, sameLook: r.sameLook, near: r.near, buried: r.buried, hits: r.hits.length, ms: r.ms, skipped: r.skipped });
