@@ -827,7 +827,7 @@ feature({
     if (!changed && h.frames) return;
     // the gilt frames behind the pictures, merged (hangar.frames: the beam takes them with their pictures, src/finalelaunch.js)
     const frames = new Geo();
-    for (const E of h.easels) { const a = E.art; if (!a.work) continue; const p = E.position; frames.box(p.x - 0.04, p.x - 0.005, p.y - a.h / 2 - 0.06, p.y + a.h / 2 + 0.06, p.z - a.w / 2 - 0.06, p.z + a.w / 2 + 0.06); }
+    for (const E of h.easels) { const a = E.art; if (!a.work) continue; const p = E.position; frames.box(p.x - 0.04, p.x - 0.005, p.y - a.h / 2 - 0.056, p.y + a.h / 2 + 0.06, p.z - a.w / 2 - 0.06, p.z + a.w / 2 + 0.06); }      // (its foot 4 mm up inside the easel's ledge: level with the ledge's underside, the two flickered)
     const vis = h.frames ? h.frames.visible : true;
     if (h.frames) { this.baseG.remove(h.frames); h.frames.geometry.dispose(); }
     h.frames = frames.mesh(this.frameMat || (this.frameMat = self(0xa8843a, 0.35, { metalness: 0.6, roughness: 0.4 }))); h.frames.visible = vis; this.baseG.add(h.frames);

@@ -51,7 +51,7 @@ const P3 = (x, y, z) => [x, y, z];
 // ([how far out, how deep]) and its footing, the colour of that trim, and how it shows at night.
 const STYLES = {
   beaux: { u: 5.12, v: 5.12, cap: [0.22, 0.45], base: [0.07, 0.62], trim: 0xbdb6a6, glow: [0.34, 0.38, 0.5] },
-  bridge: { u: 5.12, v: 5.12, cap: [0.12, 0.3], base: [0.1, 0.3], trim: 0x1a2224, glow: [0.6, 0.62, 0.66] },
+  bridge: { u: 5.12, v: 5.12, cap: [0.12, 0.3], base: [0.1, 0.296], trim: 0x1a2224, glow: [0.6, 0.62, 0.66] },      // (its footing's top 4 mm under the court's own plinth, src/eastside.js, laid along the same wall: level, the two flickered)
   columbus: { u: 5.12, v: 5.12, cap: [0.08, 0.3], base: [0.04, 0.5], trim: 0xa9a59a, glow: [0.34, 0.38, 0.5] },
   modern: { u: 5.12, v: 5.12, cap: [0.34, 0.12], base: [0, 0], trim: 0xe9edf2, glow: [0.4, 0.44, 0.56] },
   brick: { u: 5.12, v: 5.12, cap: [0.12, 0.26], base: [0.05, 0.4], trim: 0xb3ab9c, glow: [0.52, 0.5, 0.52] },
@@ -556,6 +556,8 @@ export class Museum {
       return segs;
     };
 
+    // A way in through the stone front (plan.facade): its surround starts behind the front's face (Doorways, below).
+    const facadeDoor = d => d.out && plan.masses.some(m => m.facade && d.x0 > m.x0 - 0.05 && d.x0 < m.x1 && d.z0 < m.z1 && d.z1 > m.z0);
     // Each room is built from its own floor up, as if that were the ground, and then lifted to its level.
     const lift = (m, y) => { m.position.y = y; m.updateMatrix(); return m; };
     plan.rooms.forEach((r, ri) => {
@@ -693,7 +695,10 @@ export class Museum {
       for (const sd of sides) {
         if (sd.name === r.glass) continue;
         // Mouldings: a cap along the top of the wall, a footing along the bottom.
-        const band = (u0, u1, y0, y1, d) => { if (d <= 0 || u1 - u0 < 0.02) return; if (sd.n[0]) { const a = sd.at, b = sd.at + sd.n[0] * d; skin.trim.box(Math.min(a, b), Math.max(a, b), y0, y1, u0, u1); } else { const a = sd.at, b = sd.at + sd.n[2] * d; skin.trim.box(u0, u1, y0, y1, Math.min(a, b), Math.max(a, b)); } };
+        // (none deeper than the gap to a block standing just off this side: run on into it, a cap's end lay in that block's wall)
+        const band = (u0, u1, y0, y1, d) => {
+          for (const o of plan.masses) { if (o === m || o.top <= y0 + 0.01) continue; const [s0, s1] = sd.span(o); if (s1 <= u0 + 0.01 || s0 >= u1 - 0.01) continue; const gap = sd.n[0] ? (sd.n[0] < 0 ? sd.at - o.x1 : o.x0 - sd.at) : (sd.n[2] < 0 ? sd.at - o.z1 : o.z0 - sd.at); if (gap > 0.01) d = Math.min(d, gap - 0.004); }
+          if (d <= 0 || u1 - u0 < 0.02) return; if (sd.n[0]) { const a = sd.at, b = sd.at + sd.n[0] * d; skin.trim.box(Math.min(a, b), Math.max(a, b), y0, y1, u0, u1); } else { const a = sd.at, b = sd.at + sd.n[2] * d; skin.trim.box(u0, u1, y0, y1, Math.min(a, b), Math.max(a, b)); } };
         const next = plan.masses.filter(o => o !== m && sd.beyond(o)), cuts = next.map(sd.span);
         const face = (u0, u1, y0, y1) => skin.wall.quad(sd.P(u0, y0), sd.P(u1, y0), sd.P(u1, y1), sd.P(u0, y1), sd.n, [[u0 / SK.u, y0 / SK.v], [u1 / SK.u, y0 / SK.v], [u1 / SK.u, y1 / SK.v], [u0 / SK.u, y1 / SK.v]]);
         // What goes through this wall: this room's own doorways on this side, and any doorway at all whose passage crosses the
@@ -701,7 +706,21 @@ export class Museum {
         // stands in the same place as this one, or out in the thickness of the wall between two rooms, and would close the doorway.)
         const crosses = dd => { if (dd.hidden || (dd.along === 'x') !== !!sd.n[0]) return null; let t0 = sd.n[0] ? dd.x0 : dd.z0, t1 = sd.n[0] ? dd.x1 : dd.z1; if (dd.out) { const ra = plan.byId[dd.a], c = ra && (sd.n[0] ? (ra.x0 + ra.x1) / 2 : (ra.z0 + ra.z1) / 2); if (ra) { if ((t0 + t1) / 2 < c) t0 -= 0.7; else t1 += 0.7; } }      /* a way in must be open to the air beyond its own wall, too */
           return t0 <= sd.at + 0.02 && t1 >= sd.at - 0.02 ? (sd.n[0] ? [dd.z0, dd.z1] : [dd.x0, dd.x1]) : null; };
-        const openings = plan.doors.map(dd => ({ span: (outs.includes(dd) && sd.door(dd)) || crosses(dd), y: dd.y, h: dd.h })).filter(o => o.span && o.span[1] > sd.lo && o.span[0] < sd.hi && o.y < top - 0.05);
+        const openings = plan.doors.map(dd => ({ dd, span: (outs.includes(dd) && sd.door(dd)) || crosses(dd), y: dd.y, h: dd.h })).filter(o => o.span && o.span[1] > sd.lo && o.span[0] < sd.hi && o.y < top - 0.05);
+        // How far along the wall the frame of a way in at the foot of it reaches past its edge: a doorway's stone jamb (0.3 m,
+        // standing 7 cm out past its passage: Doorways, below), a hole's frame (src: the other ways in, below). The footing stops
+        // there: run on under the frame, its face lay in the frame's own and the two flickered.
+        const frameW = o => {
+          const dd = o.dd; if (dd.gone || dd.hidden || o.y >= SK.base[1]) return 0;
+          if (dd.vent) {
+            const end = sd.name === 'e' ? dd.x1 : sd.name === 'w' ? dd.x0 : sd.name === 's' ? dd.z1 : dd.z0;
+            if (dd.side !== sd.name || Math.abs(end - sd.at) > 0.05 || !dd.kind || dd.kind === 'dock' || dd.kind === 'inner') return 0;
+            return Math.max(0, (dd.kind === 'flap' ? 0.57 - (o.span[1] - o.span[0]) / 2 : 0.05) - 0.004);      // (4 mm inside it: on its outer face, the duct's frame drawn both sides, the two met back to back)
+          }
+          const [j0, j1] = dd.along === 'z' ? [dd.z0 - 0.07, dd.z1 + 0.07] : [facadeDoor(dd) ? dd.x0 + 0.05 : dd.x0 - 0.07, dd.x1 + 0.07];
+          const f0 = Math.min(sd.at, sd.at + (sd.n[0] || sd.n[2]) * SK.base[0]), f1 = Math.max(sd.at, sd.at + (sd.n[0] || sd.n[2]) * SK.base[0]);
+          return j0 < f1 - 0.001 && j1 > f0 + 0.001 ? 0.3 : 0;
+        };
         // A stretch of wall from y0 up to the top, less every opening in it: openings can stand one above another.
         const column = (lo, hi, y0, base) => {
           const us = [...new Set([lo, hi, ...openings.flatMap(o => o.span).filter(u => u > lo + 0.02 && u < hi - 0.02)])].sort((p, q) => p - q);
@@ -709,7 +728,7 @@ export class Museum {
             const p = us[i], qq = us[i + 1], mid = (p + qq) / 2; if (qq - p < 0.02) continue;
             const holes = openings.filter(o => o.span[0] < mid && o.span[1] > mid).map(o => [o.y, o.y + o.h]).sort((u, w) => u[0] - w[0]);
             let y = y0; for (const [h0, h1] of holes) { if (h0 - y > 0.05) face(p, qq, y, Math.min(h0, top)); y = Math.max(y, h1); } if (top - y > 0.02) face(p, qq, y, top);
-            if (base && !holes.some(([h0]) => h0 < SK.base[1])) band(p, qq, 0, SK.base[1], SK.base[0]);
+            if (base && !holes.some(([h0]) => h0 < SK.base[1])) band(p + Math.max(0, ...openings.filter(o => Math.abs(o.span[1] - p) < 0.02).map(frameW)), qq - Math.max(0, ...openings.filter(o => Math.abs(o.span[0] - qq) < 0.02).map(frameW)), 0, SK.base[1], SK.base[0]);
           }
         };
         // A room stacked over (or beside) another whose wall is in this same plane: that wall is drawn from the street up too, and
@@ -723,13 +742,16 @@ export class Museum {
         });
         // A stretch of wall from y0 up (base: with its footing), less whatever a lower room's wall in this plane already covers.
         const rise = (lo, hi, y0, base) => {
-          const us = [...new Set([lo, hi, ...below.flatMap(s => [s[0], s[1]]).filter(u => u > lo + 0.02 && u < hi - 0.02)])].sort((p, q) => p - q);
+          const us = [...new Set([lo, hi, ...below.flatMap(s => [s[0], s[1]]).filter(u => u > lo + 0.02 && u < hi - 0.02)])].sort((p, q) => p - q), caps = [];
           for (let i = 0; i < us.length - 1; i++) {
             const p = us[i], qq = us[i + 1], mid = (p + qq) / 2, y = Math.max(y0, ...below.filter(s => s[0] < mid && s[1] > mid).map(s => s[2]));
             if (qq - p < 0.02 || y > top - 0.02) continue;
             column(p, qq, y, base && y === y0);
-            if (base) band(p, qq, top - SK.cap[1], top, SK.cap[0]);      // flush with the roof: a cap standing proud of it looked like a kerb to be got over
+            if (base) { const c = caps[caps.length - 1]; if (c && Math.abs(c[1] - p) < 0.001) c[1] = qq; else caps.push([p, qq]); }
           }
+          // flush with the roof: a cap standing proud of it looked like a kerb to be got over. (One along the whole run, not one a
+          // stretch: where it rode over a lower room's wall, the lower room's cap ended in the plane of two of this one's ends.)
+          for (const [a, bb] of caps) band(a, bb, top - SK.cap[1], top, SK.cap[0]);
         };
         for (const [a, bb] of minus(sd.lo, sd.hi, cuts)) rise(a, bb, 0, true);
         // Where this room stands taller than whatever is against it, its wall shows above that roof. Blocks
@@ -759,7 +781,7 @@ export class Museum {
       } else {
         // Through the stone front (plan.facade), the front's own arch is the surround: this one starts behind its face, or its dark
         // jambs and lintel stand out over the stonework either side of the arch.
-        const fac = d.out && plan.masses.some(m => m.facade && d.x0 > m.x0 - 0.05 && d.x0 < m.x1 && d.z0 < m.z1 && d.z1 > m.z0);
+        const fac = facadeDoor(d);
         const xa = fac ? d.x0 + 0.05 : d.x0 - p, xl = fac ? d.x0 + 0.05 : d.x0 - p - 0.03;
         portals.box(xa, d.x1 + p, Y, Y + d.h, d.z0 - j, d.z0);
         portals.box(xa, d.x1 + p, Y, Y + d.h, d.z1, d.z1 + j);
@@ -1073,7 +1095,7 @@ export class Museum {
           const m = d.mouth; if (m) {
             const g = new THREE.Group(); g.position.set(m.x, 0, m.z); g.rotation.y = Math.atan2(m.nx, m.nz);
             const bx = (mat, bw, bh, bd, px, py, pz) => { const o = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), mat); o.position.set(px, py, pz); g.add(o); return o; };
-            for (const sx of [-1, 1]) bx(alu, 0.05, d.h + 0.05, 0.06, sx * (m.w / 2 + 0.025), (d.h + 0.05) / 2, 0.03); bx(alu, m.w + 0.1, 0.05, 0.06, 0, d.h + 0.025, 0.03);
+            for (const sx of [-1, 1]) bx(alu, 0.05, d.h, 0.06, sx * (m.w / 2 + 0.025), d.h / 2, 0.03); bx(alu, m.w + 0.1, 0.05, 0.06, 0, d.h + 0.025, 0.03);      // (the sides up to the head, not into it: a corner of each in the other's faces flickered)
             const gr = new THREE.Group(); for (let i = 0; i < 6; i++) { const sl = new THREE.Mesh(new THREE.BoxGeometry(m.w - 0.04, 0.02, 0.05), steel); sl.position.y = 0.06 + i * 0.09; sl.rotation.x = 0.7; gr.add(sl); }
             gr.position.set(-m.w / 2, 0, 0.06); gr.rotation.y = -1.9; g.add(gr);                    // the grille, hinged at one side and swung back against the wall
             bx(cyan, m.w, 0.02, 0.02, 0, d.h - 0.03, 0.05);
@@ -1102,7 +1124,7 @@ export class Museum {
           for (const sx of [-1, 1]) { bx(steel, 0.1, 2.7, 0.12, sx * (w / 2 + 0.2), 1.35, 0.06); const p = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.9, 10), yellow); p.position.set(sx * (w / 2 + 0.6), 0.45, 1.0); g.add(p); }
           // (no notice over it: "Deliveries, ring bell" over a shutter left open at the foot made no sense, the owner, 2026-12-04)
         } else if (d.kind === 'duct') {
-          for (const sx of [-1, 1]) bx(alu, 0.05, d.h + 0.05, 0.3, sx * (w / 2 + 0.025), (d.h + 0.05) / 2, 0.15); bx(alu, w + 0.1, 0.05, 0.3, 0, d.h + 0.025, 0.15);
+          for (const sx of [-1, 1]) bx(alu, 0.05, d.h, 0.3, sx * (w / 2 + 0.025), d.h / 2, 0.15); bx(alu, w + 0.1, 0.05, 0.3, 0, d.h + 0.025, 0.15);
           const gr = new THREE.Group(); for (let i = 0; i < 6; i++) { const sl = new THREE.Mesh(new THREE.BoxGeometry(w, 0.02, 0.05), steel); sl.position.y = 0.06 + i * 0.09; sl.rotation.x = 0.7; gr.add(sl); } gr.position.set(w / 2 + 0.75, 0, 0.16); gr.rotation.x = -0.3; g.add(gr);
         } else if (d.kind === 'flap') {
           bx(paint, 1.0, 2.1 - d.h, 0.06, 0, d.h + (2.1 - d.h) / 2, 0.03); for (const sx of [-1, 1]) bx(paint, (1.0 - w) / 2, d.h, 0.06, sx * (w / 2 + (1.0 - w) / 4), d.h / 2, 0.03);
@@ -1185,8 +1207,10 @@ export class Museum {
       const top = SPRING + Math.sqrt(Math.max(0, R * R - z * z));
       steel.box(LEN - 0.08, LEN + 0.08, 0, top, z - 0.06, z + 0.06);
     }
-    for (const y of [...Array.from({ length: Math.floor((SPRING - 0.5) / 2.9) + 1 }, (_, i) => 0.5 + i * 2.9), SPRING]) steel.box(LEN - 0.07, LEN + 0.07, y - 0.06, y + 0.06, -HW, HW);
-    for (let x = 0; x <= LEN; x += LEN / 63) white.box(x - 0.04, x + 0.04, SPRING - 0.42, SPRING - 0.06, -HW, HW);
+    // (the rails and the beams stop 5 mm short of the side walls, inside the cornice: to the wall, each end lay in the plane of the
+    // cornice's back and flickered against it)
+    for (const y of [...Array.from({ length: Math.floor((SPRING - 0.5) / 2.9) + 1 }, (_, i) => 0.5 + i * 2.9), SPRING]) steel.box(LEN - 0.07, LEN + 0.07, y - 0.06, y + 0.06, -HW + 0.005, HW - 0.005);
+    for (let x = 0; x <= LEN; x += LEN / 63) white.box(x - 0.04, x + 0.04, SPRING - 0.42, SPRING - 0.06, -HW + 0.005, HW - 0.005);
     white.box(0, LEN, SPRING - 0.5, SPRING - 0.06, -0.06, 0.06);            // the spine between the two rows       // a beam under each joint of the glass
     hg.add(steel.mesh(new THREE.MeshStandardMaterial({ color: 0x0c0d10, roughness: 0.6 })));
     hg.add(white.mesh(new THREE.MeshBasicMaterial({ color: 0x6f716e })));
@@ -1646,7 +1670,9 @@ export class Museum {
     for (const o of plan.obstacles) {
       if (!o.rail || o.kit || o.gate) continue;
       steel.box(o.x0, o.x1, o.y1 - 0.05, o.y1, o.z0, o.z1); steel.box(o.x0, o.x1, (o.y0 + o.y1) / 2 - 0.02, (o.y0 + o.y1) / 2 + 0.02, o.z0, o.z1);
-      steel.box(o.x0, Math.min(o.x1, o.x0 + 0.05), o.y0 - 0.03, o.y1, o.z0, Math.min(o.z1, o.z0 + 0.05));
+      // (the post 4 mm in from the rail's edges: it goes down past the floor, and there its faces lay in the edge of the floor's
+      // slab round a stairwell, or in a catwalk's toe plate, and flickered)
+      steel.box(o.x0 + 0.004, Math.min(o.x1, o.x0 + 0.05) - 0.004, o.y0 - 0.03, o.y1, o.z0 + 0.004, Math.min(o.z1, o.z0 + 0.05) - 0.004);
     }
     this._buildLifts(g);
     const put = (geo, mat) => { if (!geo.empty) { const m = geo.mesh(mat); g.add(m); return m; } };
@@ -1739,7 +1765,7 @@ export class Museum {
         if (open.has(s)) {
           // A way in: a return either side, a head over, and a striped edge to the floor with a toe guard under it.
           F.box(cs, a + e, a + J, 0.012, CAB, -0.055, -e); F.box(cs, b - J, b - e, 0.012, CAB, -0.055, -e); F.box(cs, a + J, b - J, 2.15, CAB, -0.055, -e);
-          F.box(ch, a + e, b - e, -0.2, 0.022, -0.12, -0.005, 0.3); F.box(ch, a + e, b - e, -0.75, -0.2, -0.03, -0.005, 0.3);
+          F.box(ch, a + e + 0.003, b - e - 0.003, -0.2, 0.022, -0.12, -0.005, 0.3); F.box(ch, a + e + 0.003, b - e - 0.003, -0.75, -0.2, -0.03, -0.005, 0.3);      // (3 mm in from the floor's sides: their ends lay in those and flickered)
         } else {
           // A wall: steel to rail height, glass over, a handrail along it.
           F.box(cs, a + e, b - e, 0.012, 1.0, -0.055, -e); F.box(cs, a + e, b - e, 1.0, 1.03, -0.065, -e);
