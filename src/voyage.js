@@ -174,6 +174,8 @@ body.vcine #hud, body.vcine #voyage .vhint { display: none !important; }
 #voyage .vpanel { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(4,5,9,.72); pointer-events: auto; padding: 16px; }
 #voyage .vpanel[hidden] { display: none; }
 #voyage .vbox { width: min(560px, 100%); max-height: 100%; overflow: auto; background: rgba(10,12,18,.94); border: 1px solid rgba(226,205,148,.45); border-radius: 6px; padding: 22px 22px 18px; box-shadow: 0 10px 60px rgba(0,0,0,.6); }
+#voyage .vsum { background: radial-gradient(ellipse at center, rgba(4,5,9,.9) 0%, rgba(4,5,9,.8) 55%, rgba(4,5,9,.66) 100%); }
+#voyage .vsum .vbox { background: none; border: 0; box-shadow: none; }      /* (the night's summary: no frame round it, the owner 2026-12-09; the dimmed scene behind is its ground) */
 #voyage .vbox h2 { margin: 0 0 4px; font-weight: 400; font-size: 24px; letter-spacing: .16em; text-transform: uppercase; color: var(--gilt); }
 #voyage .vbox .over { font: 11px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--gilt-dim); margin-bottom: 14px; }
 #voyage .vbox .col { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
