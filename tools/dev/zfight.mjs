@@ -99,6 +99,7 @@ async function scan(P) {
   let cap = 1 << 20, n = 0;
   let X = new Float32Array(cap * 9), NN = new Float32Array(cap * 3), D = new Float64Array(cap), AR = new Float32Array(cap), MI = new Int32Array(cap), TI = new Int32Array(cap), LK = new Int32Array(cap), SD = new Uint8Array(cap), MT = new Int32Array(cap);
   const grow = () => { cap *= 2; const r = (A, C) => { const b = new C(cap * (A.length / (cap / 2))); b.set(A); return b; }; X = r(X, Float32Array); NN = r(NN, Float32Array); D = r(D, Float64Array); AR = r(AR, Float32Array); MI = r(MI, Int32Array); TI = r(TI, Int32Array); LK = r(LK, Int32Array); SD = r(SD, Uint8Array); MT = r(MT, Int32Array); };
+  const VKB = new Map(), VCP = new Map();      // (triangles with vertex colour: their look without it, and the colour, for the near-enough test below)
   const mats = [], matIx = new Map(); const matId = m => { let i = matIx.get(m); if (i == null) { matIx.set(m, i = mats.length); mats.push(m); } return i; };
   const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), E1 = new THREE.Vector3(), E2 = new THREE.Vector3(), Nv = new THREE.Vector3(), M = new THREE.Matrix4(), IM = new THREE.Matrix4();
   const insts = [];      // [mesh index, instance] for each (mesh, instance) looked at
@@ -127,7 +128,7 @@ async function scan(P) {
           NN[n * 3] = Nv.x; NN[n * 3 + 1] = Nv.y; NN[n * 3 + 2] = Nv.z; D[n] = Nv.x * A.x + Nv.y * A.y + Nv.z * A.z; AR[n] = ar;
           MI[n] = ii; TI[n] = i; SD[n] = sides; MT[n] = mid;
           let ck = '';
-          if (vc) { const r = (col.getX(a) + col.getX(b) + col.getX(c)) / 3, gg = (col.getY(a) + col.getY(b) + col.getY(c)) / 3, bb = (col.getZ(a) + col.getZ(b) + col.getZ(c)) / 3; ck = '|v' + Math.round(r * 255) + ',' + Math.round(gg * 255) + ',' + Math.round(bb * 255); }
+          if (vc) { const r = (col.getX(a) + col.getX(b) + col.getX(c)) / 3, gg = (col.getY(a) + col.getY(b) + col.getY(c)) / 3, bb = (col.getZ(a) + col.getZ(b) + col.getZ(c)) / 3; ck = '|v' + Math.round(r * 255) + ',' + Math.round(gg * 255) + ',' + Math.round(bb * 255); VKB.set(n, lookId(mk)); VCP.set(n, [Math.round(r * 255), Math.round(gg * 255), Math.round(bb * 255)]); }
           LK[n] = lookId(mk + ck); n++;
         }
       }
@@ -202,6 +203,8 @@ async function scan(P) {
         // a little apart (over --flat): the depth buffer tells them apart up to a distance; listed only if the overlap is still 3 pixels across there
         if (gap > P.flat && Math.sqrt(ov) < 3 * pxAt(Math.sqrt(gap / dz1))) { near++; continue; }
         const c3 = [0, 0, 0]; c3[iu] = cu; c3[iv] = cv; c3[iw] = hAt(ta);
+        // (one look but for its colour baked in a shade or two apart, as where light is baked into a carving: no fight can be seen at 3/255 or less)
+        if (LK[ta] !== LK[tb] && VKB.has(ta) && VKB.get(ta) === VKB.get(tb)) { const p = VCP.get(ta), q = VCP.get(tb); if (Math.max(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1]), Math.abs(p[2] - q[2])) <= 3) { sameLook++; continue; } }
         if (LK[ta] === LK[tb]) {      // the same look: only if a texture is laid on differently
           const m = mats[MT[ta]]; let diff = false;
           if (m.map || mats[MT[tb]].map) { const u1 = uvOf(ta, c3), u2 = uvOf(tb, c3); diff = !u1 || !u2 || Math.abs(u1[0] - u2[0]) > 0.02 || Math.abs(u1[1] - u2[1]) > 0.02; }
@@ -369,6 +372,7 @@ try {
     await page.setViewport({ width: 1280, height: 720 });
     page.on('pageerror', e => errors.push(String(e)));
     if (has('verbose')) page.on('console', m => { if (m.text().startsWith('zfight:')) console.log('  ' + m.text()); });
+    { const c = await page.createCDPSession(); await c.send('Storage.clearDataForOrigin', { origin: `http://127.0.0.1:${port}`, storageTypes: 'local_storage,session_storage,indexeddb' }).catch(() => {}); await c.detach().catch(() => {}); }      // (each view from nothing: the last one's saved game, a voyage left in space, kept the next from reaching the Moon)
     await page.evaluateOnNewDocument(hook);
     const q = `?mode=explore&saved&noopen&audit&zfight${at ? '&at=' + at + (at === 'space' ? '&intro=0' : '') : ''}${has('nobake') ? '&nobake' : ''}`;
     await page.goto(`http://127.0.0.1:${port}/${q}`, { waitUntil: 'domcontentloaded' });
@@ -376,6 +380,7 @@ try {
     await wait(at ? 6000 : 2500);
     // (the voyage builds the Moon a while after it says it is up: scanned at a fixed moment, a run once saw only the craft and
     // missed every overlap on the Moon. Wait until what it draws has stopped growing: the same count three looks running.)
+    if (at === 'landed' || at === 'opened') await page.waitForFunction('window.__ah && window.__ah.voyage && window.__ah.voyage.moonW', { timeout: 240000, polling: 500 });      // (the Moon itself, built only when the voyage gets there: src/voyage.js _toMoon)
     if (at) { let last = -1, same = 0; for (let i = 0; i < 90 && same < 3; i++) { const n = await page.evaluate(() => { const G = window.__ah; let k = 0; for (const r of [G.scene, G.voyage && G.voyage.near, G.voyage && G.voyage.sky]) if (r) r.traverse(o => { if (o.isMesh) k++; }); return k; }); same = n === last ? same + 1 : 0; last = n; await wait(1000); } }
     const r = await page.evaluate(scan, P);
     const label = at || 'explore';
