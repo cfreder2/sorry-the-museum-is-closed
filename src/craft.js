@@ -85,7 +85,7 @@ export function buildCraftBody() {
   // (toned down, the owner, 2026-12-05: at the rim the edges and the lamps were one blown-out band. Each is a thin line of
   // light now, under the bloom's threshold but for the lamps themselves.)
   const edgeLit = glow(0.45, 0.72, 0.85), greenLit = glow(0.16, 0.95, 0.45), greenDim = glow(0.08, 0.45, 0.25);
-  body.add(ringOf(C.R + 0.1, C.rimLow + 0.07, 0.025, edgeLit), ringOf(C.R + 0.1, C.rim - 0.07, 0.025, edgeLit));
+  body.add(ringOf(C.R + 0.105, C.rimLow + 0.07, 0.025, edgeLit), ringOf(C.R + 0.105, C.rim - 0.07, 0.025, edgeLit));      // (5 mm clear of the band: at R + 0.1 the tube's inner face lay in the band's)
   body.add(ringOf(C.bellyR + 0.55, C.belly + 0.16, 0.06, greenLit, false), ringOf(C.skirtR - 0.15, C.skirtY - 0.03, 0.045, greenDim, false), ringOf(7.6, 2.31, 0.03, greenDim));
   const up = []; for (let i = 0; i <= 14; i++) { const r = C.R - (C.R - C.domeR) * i / 14; up.push([r, hullY(r)]); }
   lathe(up, hull);
@@ -298,9 +298,11 @@ function buildCabin(dark) {
     const f = recessFrame(R, door), grp = new THREE.Group(); grp.position.set(f.x, 0, f.z); grp.rotation.y = f.rotY; cabin.add(grp); grp.updateMatrix();
     const M = grp.matrix, L = f.len, D = R.depth, put = (list, geo) => list.push(plain(geo).applyMatrix4(M));
     put(nookG, new THREE.BoxGeometry(L, R.h, 0.02).translate(0, R.h / 2, -D));                                    // its back
-    put(nookG, new THREE.BoxGeometry(L, 0.02, D).translate(0, R.h, -D / 2));                                       // its top
-    for (const e of [-1, 1]) put(nookG, new THREE.BoxGeometry(0.02, R.h, D).translate(e * L / 2, R.h / 2, -D / 2));     // its ends
-    put(darkG, new THREE.BoxGeometry(L, 0.02, D).translate(0, 0.01, -D / 2));                                      // its floor
+    put(nookG, new THREE.BoxGeometry(L, 0.02, D - 0.004).translate(0, R.h, -D / 2 - 0.002));                       // its top
+    for (const e of [-1, 1]) put(nookG, new THREE.BoxGeometry(0.02, R.h, D - 0.004).translate(e * L / 2, R.h / 2, -D / 2 - 0.002));     // its ends
+    put(darkG, new THREE.BoxGeometry(L, 0.024, D).translate(0, 0.008, -D / 2));                                    // its floor
+    // (the lining's front edges 4 mm back from the wall's face, and the floor's underside 4 mm below the lining's: in one
+    // plane each, the wall and the wood flickered through each other along the opening)
     glowG.push(tint(new THREE.BoxGeometry(L - 0.06, 0.012, 0.025).translate(0, R.h - 0.02, -0.035).applyMatrix4(M), 1.7, 1.35, 0.9));      // a lamp along its top
     recess[R === CABIN.SHELF ? 'shelf' : 'bay'] = grp;
   }
@@ -369,7 +371,7 @@ function buildCabin(dark) {
   holo.position.copy(holoAt); holo.rotation.set(-0.2, H.a + Math.PI, 0, 'YXZ'); holo.renderOrder = 6; cabin.add(holo); holo.updateMatrix();
   glowG.push(tint(new THREE.TorusGeometry(holoR + 0.015, 0.008, 5, 48).applyMatrix4(holo.matrix), 0.3, 1.6, 0.9));
   const proj = new THREE.Vector3(hx * 3.3, H.top, hz * 3.3);
-  darkG.push(new THREE.CylinderGeometry(0.08, 0.1, 0.05, 16).translate(proj.x, proj.y + 0.025, proj.z));
+  darkG.push(new THREE.CylinderGeometry(0.08, 0.1, 0.053, 16).translate(proj.x, proj.y + 0.0235, proj.z));      // (its foot 3 mm down into the desk's top, not in its plane)
   glowG.push(tint(new THREE.CircleGeometry(0.06, 16).rotateX(-Math.PI / 2).translate(proj.x, proj.y + 0.052, proj.z), 0.5, 2.2, 1.2));
   // where a mouse stands at the helm (src/voyage.js): on the ledge in the middle, and aside, at its end
   const ledgeR = (H.r0 + H.ledge) / 2, pilot = { at: new THREE.Vector3(hx * ledgeR, H.lip, hz * ledgeR), yaw: H.a, aside: new THREE.Vector3(Math.sin(H.a - 0.36) * ledgeR, H.lip, Math.cos(H.a - 0.36) * ledgeR), asideYaw: H.a - 0.36 + Math.PI };

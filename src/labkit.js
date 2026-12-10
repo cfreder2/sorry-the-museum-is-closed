@@ -206,9 +206,9 @@ export function buildLabKit(run, kit) {
       // its body, in its own frame (x along it, z out of its front, y up; the middle of its foot at the origin)
       const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
       const frame = [], boards = [];
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) frame.push(box(0.04, H, 0.04, sx * (W / 2 - 0.02), H / 2, sz * (D / 2 - 0.02)));
-      for (const y of m.tiers) { boards.push(box(W, 0.024, D, 0, y - 0.012, 0)); frame.push(box(W, 0.03, 0.012, 0, y - 0.02, D / 2 - 0.006), box(W, 0.03, 0.012, 0, y - 0.02, -D / 2 + 0.006)); }
-      boards.push(box(W, 0.03, D, 0, H - 0.015, 0));
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) frame.push(box(0.04, H - 0.004, 0.04, sx * (W / 2 - 0.02), (H - 0.004) / 2, sz * (D / 2 - 0.02)));      // (their tops 4 mm under the top board's)
+      for (const y of m.tiers) { boards.push(box(W - 0.008, 0.024, D - 0.008, 0, y - 0.012, 0)); frame.push(box(W, 0.03, 0.012, 0, y - 0.02, D / 2 - 0.006), box(W, 0.03, 0.012, 0, y - 0.02, -D / 2 + 0.006)); }
+      boards.push(box(W - 0.008, 0.03, D, 0, H - 0.015, 0));      // (the boards 4 mm in from the posts' and the rails' outer faces: in one plane, the white and the steel flickered)
       const pivot = new THREE.Group(); pivot.position.set(cx, Y, cz); pivot.rotation.y = Math.atan2(nx, nz); g.add(pivot);
       const hinge = new THREE.Group(), body = new THREE.Group(); pivot.add(hinge); hinge.add(body);
       body.add(new THREE.Mesh(mergeGeometries(frame), steelM), new THREE.Mesh(mergeGeometries(boards), boardM), new THREE.Mesh(box(W - 0.08, H - 0.14, 0.012, 0, 0.07 + (H - 0.14) / 2, 0), backM));

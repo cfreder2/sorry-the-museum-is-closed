@@ -152,8 +152,8 @@ feature({
     for (const r of R.ramps) {
       const ax = r.axis === 'x', Lr = ax ? r.x1 - r.x0 : r.z1 - r.z0, W = ax ? r.z1 - r.z0 : r.x1 - r.x0, a = Math.atan2(r.h, Lr), up = r.dir > 0;
       const grp = new THREE.Group(); grp.position.set((r.x0 + r.x1) / 2, Math.min(r.h0, r.h1), (r.z0 + r.z1) / 2); if (!ax) grp.rotation.y = -Math.PI / 2; if (!up) grp.rotation.y += Math.PI;
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(Lr, r.h), 0.05, W), grate); plate.rotation.z = a; plate.position.y = r.h / 2; grp.add(plate);
-      grp.add(box(0.14, 0.07, W, haz, Lr / 2 - 0.07, r.h + 0.01, 0));
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(Lr, r.h), 0.05, W - 0.008), grate); plate.rotation.z = a; plate.position.y = r.h / 2; grp.add(plate);
+      grp.add(box(0.14, 0.07, W + 0.006, haz, Lr / 2 - 0.07, r.h + 0.01, 0));      // (the plate's edges 4 mm in from the side rails' faces, the lip's 3 mm out: in one plane, the grate flickered through the yellow)
       for (const s of [-1, 1]) { const side = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(Lr, r.h), 0.14, 0.06), yel); side.rotation.z = a; side.position.set(0, r.h / 2 - 0.05, s * (W / 2 - 0.03)); grp.add(side);
         for (const f of [0.2, 0.5, 0.8]) grp.add(box(0.08, r.h * f, 0.08, dark, -Lr / 2 + Lr * f, r.h * f / 2, s * (W / 2 - 0.1))); }
       if (!up) grp.add(box(Lr * 0.9, r.h * 0.5, W - 0.3, conc, -Lr * 0.05, r.h * 0.2, 0));      // what the down-ramp lies on
