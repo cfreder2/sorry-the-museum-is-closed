@@ -178,6 +178,10 @@ const basic = new THREE.MeshBasicMaterial({ vertexColors: true });
 // (pieces to be merged and baked: positions only, the rest worked out after)
 const P0 = g => { const t = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(t.attributes)) if (k !== 'position') t.deleteAttribute(k); return t; };
 const merge = list => mergeGeometries(list.map(P0));
+// A box without the faces named ('px' 'nx' 'py' 'ny' 'pz' 'nz', BoxGeometry's own order): a face that lies on another (a
+// kerb's against the cut's wall, a top under a steel cap, a foot on the floor) is never seen, and the two would fight.
+const BOXF = ['px', 'nx', 'py', 'ny', 'pz', 'nz'];
+const boxLess = (g, ...drop) => { const ix = g.index.array, keep = []; for (const q of g.groups) if (!drop.includes(BOXF[q.materialIndex])) for (let i = q.start; i < q.start + q.count; i++) keep.push(ix[i]); g.setIndex(keep); g.clearGroups(); return g; };
 const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 
 // ---- the cavern's looks (the owner, 2026-12-08: "less than impressive. The models are just flat polygons. No texture.")
@@ -514,7 +518,7 @@ export function buildMoonBase(P, opts = {}) {
     // The owner, 2026-12-09: "stalactites don't touch the ceiling properly.")
     const st = [], seg = low ? 7 : 10, rows = low ? 7 : 11;
     const icicle = (x, z, top, h, r, sx = 1, sz = 1, yaw = 0) => {
-      const root = Math.max(0.2, ceilTop(x, z, r * Math.max(sx, sz) * 1.15) - top + 0.15);      // (how far up into the ceiling)
+      const root = Math.max(0.2, ceilTop(x, z, r * Math.max(sx, sz) * 1.15) - top + 0.15) + 0.004 * (st.length % 4);      // (how far up into the ceiling; its closed top a few millimetres off its neighbours', up in the cheese where a cluster's meet)
       const r0 = r * (1 + 0.16 * Math.sin(x * 3 + z)), pts = [new THREE.Vector2(0, root), new THREE.Vector2(r0, root)]; for (let j = 0; j <= rows; j++) { const t = j / rows; pts.push(new THREE.Vector2(j === rows ? 0 : r * Math.pow(1 - t, 0.85) * (1 + 0.16 * Math.sin(t * 11 + x * 3 + z) * (1 - t)), -t * h)); }
       const g = new THREE.LatheGeometry(pts.reverse(), seg); g.scale(sx, 1, sz); g.rotateY(yaw);
       const p = g.attributes.position; for (let k = 0; k < p.count; k++) { const px = p.getX(k), py = p.getY(k), pz = p.getZ(k); if (px * px + pz * pz < 1e-8) continue; const f = 1 + 0.3 * (cnoise((px + x) * 3 + py * 2, (pz + z) * 3 - py * 2, 2) - 0.5); p.setXYZ(k, px * f, py, pz * f); }
@@ -555,10 +559,15 @@ export function buildMoonBase(P, opts = {}) {
     const lit = L.concat([{ x: TUN.x1, y: 4, z: 7, r: 14, k: 1.6, c: [1, 0.95, 0.85] }]);
     // the face of the cut over the tunnel's mouth: cheese below the rind, the bands above it, crisp (it was one box, one
     // smear from dust grey down to orange)
-    wallsG.push(new THREE.BoxGeometry(0.4, 1.52, TUN.z1 - TUN.z0 + 1, 1, 6, 8).translate(TUN.open - 0.2, (-1.6 + RIND) / 2, (TUN.z0 + TUN.z1) / 2));
+    // (its top is the bands' bottom, its ends in the cheese past the tunnel's walls: not drawn)
+    wallsG.push(boxLess(new THREE.BoxGeometry(0.4, 1.52, TUN.z1 - TUN.z0 + 1, 1, 6, 8), 'py', 'pz', 'nz').translate(TUN.open - 0.2, (-1.6 + RIND) / 2, (TUN.z0 + TUN.z1) / 2));
     surface.add(new THREE.Mesh(bake(merge(wallsG), cheese, lit, 0.18, true), M.cut));      // (the cheese's own look, its holes, veins and sheen: surfMat)
-    const lips = [new THREE.BoxGeometry(0.4, 0.42 - RIND, TUN.z1 - TUN.z0 + 1, 1, 12, 1).translate(TUN.open - 0.2, (0.42 + RIND) / 2, (TUN.z0 + TUN.z1) / 2)];      // the face over the mouth
-    for (const [z0, z1] of [[TUN.z0 - 0.5, TUN.z0], [TUN.z1, TUN.z1 + 0.5]]) lips.push(new THREE.BoxGeometry(TUN.x1 - TUN.open + 0.6, 0.42, z1 - z0, 8, 3, 1).translate((TUN.x1 + TUN.open) / 2 - 0.3, 0.21, (z0 + z1) / 2));      // the kerb on the plain
+    // (without the faces that lie on another, unseen: the tops under the steel caps, the face's foot on the cheese below it
+    // and its ends inside the kerbs. Each kerb stands 4 mm back from the cut's wall, its inner side behind the wall's bands
+    // (it shows only where they slope off over the tunnel's mouth), and reaches a little under the plain, its rows where they
+    // were, so its foot is not drawn on it.)
+    const lips = [boxLess(new THREE.BoxGeometry(0.4, 0.42 - RIND, TUN.z1 - TUN.z0 + 1, 1, 12, 1), 'py', 'ny', 'pz', 'nz').translate(TUN.open - 0.2, (0.42 + RIND) / 2, (TUN.z0 + TUN.z1) / 2)];      // the face over the mouth
+    for (const [z0, z1] of [[TUN.z0 - 0.5, TUN.z0], [TUN.z1, TUN.z1 + 0.5]]) lips.push(boxLess(new THREE.BoxGeometry(TUN.x1 - TUN.open + 0.6, 0.56, z1 - z0, 8, 4, 1), 'py').translate((TUN.x1 + TUN.open) / 2 - 0.3, 0.14, (z0 + z1) / 2 + (z0 < TUN.z0 ? -0.004 : 0.004)));      // the kerb on the plain
     surface.add(new THREE.Mesh(bake(merge([...bandG, ...lips]), 0xffffff, lit, 0.35, false, (x, y) => band(x, y)), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
     const rf = new THREE.PlaneGeometry(TUN.open - TUN.x0, TUN.z1 - TUN.z0 + 1, 24, 4); rf.rotateX(Math.PI / 2); rf.translate((TUN.open + TUN.x0) / 2, -1.25, (TUN.z0 + TUN.z1) / 2);
     cave.add(new THREE.Mesh(bake(rf, 0xd0ad5a, L.concat([{ x: TUN.open, y: -1, z: 7, r: 6, k: 0.9, c: [1, 0.95, 0.85] }]), 0.06), M.ceil));      // (the roof, meeting the cavern's vault at the far end: caveCeil)
@@ -580,12 +589,12 @@ export function buildMoonBase(P, opts = {}) {
     { const steel = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: 0.7, roughness: 0.32, emissive: 0x1a2026, emissiveIntensity: 1 }), st = [], studs = [], len = TUN.x1 - TUN.open + 0.6;
       for (const [z0, z1] of [[TUN.z0 - 0.5, TUN.z0], [TUN.z1, TUN.z1 + 0.5]]) {
         st.push(new THREE.BoxGeometry(len + 0.04, 0.05, z1 - z0 + 0.06).translate((TUN.x1 + TUN.open) / 2 - 0.3, 0.445, (z0 + z1) / 2));
-        const inner = z0 < TUN.z0 ? z1 : z0; st.push(new THREE.BoxGeometry(len, 0.16, 0.04).translate((TUN.x1 + TUN.open) / 2 - 0.3, 0.36, inner + (z0 < TUN.z0 ? 0.02 : -0.02)));
+        const inner = z0 < TUN.z0 ? z1 : z0; st.push(boxLess(new THREE.BoxGeometry(len, 0.16, 0.04), z0 < TUN.z0 ? 'nz' : 'pz').translate((TUN.x1 + TUN.open) / 2 - 0.3, 0.36, inner + (z0 < TUN.z0 ? 0.02 : -0.02)));      // (its back on the cut's wall: not drawn)
         for (let x = TUN.open + 0.6; x < TUN.x1 - 0.3; x += 1.5) studs.push(new THREE.BoxGeometry(0.22, 0.03, 0.1).translate(x, 0.475, (z0 + z1) / 2));
       }
       st.push(new THREE.BoxGeometry(0.5, 0.05, TUN.z1 - TUN.z0 + 1.06).translate(TUN.open - 0.2, 0.445, (TUN.z0 + TUN.z1) / 2));
-      st.push(new THREE.BoxGeometry(0.06, 0.16, TUN.z1 - TUN.z0 + 1.0).translate(TUN.open + 0.02, 0.36, (TUN.z0 + TUN.z1) / 2));
-      st.push(new THREE.BoxGeometry(0.36, 0.03, TUN.z1 - TUN.z0).translate(TUN.x1 - 0.18, 0.012, (TUN.z0 + TUN.z1) / 2));
+      st.push(new THREE.BoxGeometry(0.06, 0.16, TUN.z1 - TUN.z0 + 0.992).translate(TUN.open + 0.02, 0.36, (TUN.z0 + TUN.z1) / 2));      // (its ends just inside the kerbs, not on their outer faces)
+      st.push(boxLess(new THREE.BoxGeometry(0.36, 0.03, TUN.z1 - TUN.z0), 'pz', 'nz').translate(TUN.x1 - 0.18, 0.012, (TUN.z0 + TUN.z1) / 2));      // (its ends on the cut's walls: not drawn)
       surface.add(new THREE.Mesh(mergeGeometries(st), steel), new THREE.Mesh(mergeGeometries(studs), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 1.0, 0.55) }))); }
     // a sign at the head of the ramp, in the mice's own hand
     const sign = plaque(['THE WAY DOWN', 'mice only (and friends)'], 1.6, { big: true, lit: true }); sign.position.set(TUN.x1 + 1.4, 0, TUN.z1 + 1.6); sign.rotation.y = Math.PI / 2 - 0.5; surface.add(sign);
@@ -619,7 +628,7 @@ export function buildMoonBase(P, opts = {}) {
   // ---- the control room: a curved desk of screens, and the board of the day's errands on the wall
   {
     const D = PIECES.desk, parts = [], scr = [];
-    for (let i = 0; i < 7; i++) { const a = -0.75 + i * 0.25, x = D.x + Math.sin(a + Math.PI / 2) * -1.3 + 1.9, z = D.z + Math.sin(a) * 3.2; parts.push(new THREE.BoxGeometry(0.8, 0.8, 0.9).rotateY(-a * 0.6).translate(x, Y + 0.4, z)); scr.push(new THREE.PlaneGeometry(0.62, 0.36).rotateY(Math.PI / 2 - a * 0.6).rotateZ(0).translate(x - 0.35, Y + 1.02, z)); }
+    for (let i = 0; i < 7; i++) { const a = -0.75 + i * 0.25, x = D.x + Math.sin(a + Math.PI / 2) * -1.3 + 1.9, z = D.z + Math.sin(a) * 3.2; const e = (i % 2) * 0.005; parts.push(boxLess(new THREE.BoxGeometry(0.8, 0.8 + e, 0.9), 'ny').rotateY(-a * 0.6).translate(x, Y + 0.4 + e / 2, z)); scr.push(new THREE.PlaneGeometry(0.62, 0.36).rotateY(Math.PI / 2 - a * 0.6).rotateZ(0).translate(x - 0.35, Y + 1.02, z)); }      // (where two blocks meet, their tops not in one plane: every other a few millimetres higher; their feet on the floor, not drawn)
     cave.add(new THREE.Mesh(bake(merge(parts), 0x4a5058, L, 0.3, false), basic));
     const scrT = canvasTex(256, 160, (x, w, h) => { x.fillStyle = '#041a10'; x.fillRect(0, 0, w, h); x.strokeStyle = '#3cff8a'; x.lineWidth = 2; for (let i = 0; i < 5; i++) { x.beginPath(); x.arc(w * 0.5, h * 0.55, 14 + i * 14, 0, TAU); x.globalAlpha = 0.4; x.stroke(); } x.globalAlpha = 1; x.fillStyle = '#9fffc4'; for (let i = 0; i < 9; i++) { x.beginPath(); x.arc(30 + (i * 73) % 200, 30 + (i * 41) % 110, 3, 0, TAU); x.fill(); } x.font = 'bold 16px ui-monospace, Menlo, monospace'; x.fillText('ERRANDS 14', 10, 18); });
     cave.add(new THREE.Mesh(mergeGeometries(scr), new THREE.MeshBasicMaterial({ map: scrT, color: new THREE.Color(1.3, 1.3, 1.3), side: THREE.DoubleSide })));
@@ -636,10 +645,11 @@ export function buildMoonBase(P, opts = {}) {
   };
   const carved = [], rock = [], stone = [], plaques = [];
   // A plinth of polished moon-stone with its mouldings (it was a plain box): a base, a cyma up to the die, a cornice under
-  // the top. Four-sided, its edges crisp (a lathe of four, turned square).
+  // the top. Four-sided, its edges crisp (a lathe of four, turned square). No underside: it stands on the floor (drawn a
+  // hair over its foot), and on the dais its foot lay on the dais's own.
   const plinth = (x, z, w, h) => {
     const s = w / 2 * Math.SQRT2, b = Math.min(0.12, h * 0.24), c = Math.min(0.1, h * 0.2);
-    const prof = [[0, 0], [1.14, 0], [1.14, b * 0.55], [1.08, b * 0.72], [1.04, b], [0.97, b * 1.25], [0.95, b * 1.45], [0.95, h - c * 1.5], [0.99, h - c * 1.2], [1.05, h - c * 0.85], [1.1, h - c * 0.55], [1.1, h], [0, h]];
+    const prof = [[1.14, 0], [1.14, b * 0.55], [1.08, b * 0.72], [1.04, b], [0.97, b * 1.25], [0.95, b * 1.45], [0.95, h - c * 1.5], [0.99, h - c * 1.2], [1.05, h - c * 0.85], [1.1, h - c * 0.55], [1.1, h], [0, h]];
     stone.push(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r * s, y)), 4, Math.PI / 4).translate(x, Y, z));
   };
   // The rough of the block a statue was cut from, left round its feet: a lump, chiselled flat on top (it reads as carved).
@@ -668,8 +678,9 @@ export function buildMoonBase(P, opts = {}) {
     // A Sunday, after Seurat: a mouse in profile, upright, under a parasol, and a small one beside it
     { const s = P2.sunday; plinth(s.x, s.z, 1.8, 0.3); hewn(carved, s.x + 0.2, s.z - 0.1, Y + 0.3, 0.75, 0.18); carved.push(...mouse(-1.4, 13, s.x, Y + 0.3, s.z, Math.PI, 0.05), ...mouse(-0.9, 7, s.x + 0.6, Y + 0.3, s.z - 0.3, Math.PI, 0.3)); carved.push(new THREE.ConeGeometry(0.75, 0.3, 14, 1, true).translate(s.x - 0.2, Y + 2.35, s.z + 0.1), new THREE.CylinderGeometry(0.02, 0.02, 1.4, 5).translate(s.x - 0.2, Y + 1.6, s.z + 0.1));
       pl(['A Sunday', 'After Georges Seurat, on the island of La Grande Jatte. Cheese.'], s.x + 1.5, s.z - 1.3, Math.PI * 0.75); }
-    // The Bedroom, after van Gogh: a little bed and a chair, and a mouse asleep in the bed
-    { const b = P2.bedroom; plinth(b.x, b.z, 2.4, 0.25); carved.push(new THREE.BoxGeometry(0.9, 0.3, 1.6).translate(b.x, Y + 0.5, b.z), new THREE.BoxGeometry(0.9, 0.7, 0.08).translate(b.x, Y + 0.6, b.z - 0.8), new THREE.BoxGeometry(0.9, 0.45, 0.08).translate(b.x, Y + 0.5, b.z + 0.8), new THREE.BoxGeometry(0.4, 0.06, 0.4).translate(b.x + 0.85, Y + 0.6, b.z + 0.2), new THREE.BoxGeometry(0.4, 0.5, 0.05).translate(b.x + 0.85, Y + 0.85, b.z + 0.0)); for (const [dx, dz] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]]) carved.push(new THREE.CylinderGeometry(0.025, 0.025, 0.35, 5).translate(b.x + 0.85 + dx, Y + 0.42, b.z + 0.2 + dz));
+    // The Bedroom, after van Gogh: a little bed and a chair, and a mouse asleep in the bed (its head and foot boards, and the
+    // chair's back, 5 mm wider than the bed and the seat: their sides were in one plane, and fought)
+    { const b = P2.bedroom; plinth(b.x, b.z, 2.4, 0.25); carved.push(new THREE.BoxGeometry(0.9, 0.3, 1.6).translate(b.x, Y + 0.5, b.z), new THREE.BoxGeometry(0.91, 0.7, 0.08).translate(b.x, Y + 0.6, b.z - 0.8), new THREE.BoxGeometry(0.91, 0.45, 0.08).translate(b.x, Y + 0.5, b.z + 0.8), new THREE.BoxGeometry(0.4, 0.06, 0.4).translate(b.x + 0.85, Y + 0.6, b.z + 0.2), new THREE.BoxGeometry(0.41, 0.5, 0.05).translate(b.x + 0.85, Y + 0.85, b.z + 0.0)); for (const [dx, dz] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]]) carved.push(new THREE.CylinderGeometry(0.025, 0.025, 0.35, 5).translate(b.x + 0.85 + dx, Y + 0.42, b.z + 0.2 + dz));
       carved.push(...mouse(0, 6, b.x, Y + 0.64, b.z - 0.2, 0, 0)); pl(['The Bedroom', 'After Vincent van Gogh. Somebody is asleep in it. Cheese.'], b.x + 1.6, b.z - 1.0, Math.PI / 2 + 0.3); }
     // Moon Mouse: a cairn of moon rocks in the shape of a mouse sitting up
     { const c = P2.cairn; for (const [r, y, z] of [[0.62, 0.55, 0], [0.48, 1.35, 0.05], [0.34, 1.95, 0.18], [0.14, 2.28, 0.08], [0.14, 2.28, 0.28]]) rock.push(new THREE.IcosahedronGeometry(r, 1).scale(1, 0.85, 1).translate(c.x + (y > 2.2 ? (z > 0.2 ? 0.16 : -0.16) : 0), Y + y, c.z + (y > 2.2 ? 0.1 : z)));
@@ -680,7 +691,7 @@ export function buildMoonBase(P, opts = {}) {
   {
     const ids = (opts.driven && opts.driven.length ? opts.driven : ['buggy', 'quad']).filter(id => VEHICLES.some(v => v.id === id)).slice(0, 12);
     monument.ids = ids;
-    stone.push(new THREE.LatheGeometry([[0, 0], [DAIS.r + 0.1, 0], [DAIS.r + 0.1, 0.035], [DAIS.r + 0.03, 0.065], [DAIS.r - 0.02, 0.08], [0, 0.08]].map(([r, y]) => new THREE.Vector2(r, y)), 64).translate(DAIS.x, Y, DAIS.z));      // (the dais: a disc of moon-stone, its edge rounded)
+    stone.push(new THREE.LatheGeometry([[DAIS.r + 0.1, 0], [DAIS.r + 0.1, 0.035], [DAIS.r + 0.03, 0.065], [DAIS.r - 0.02, 0.08], [0, 0.08]].map(([r, y]) => new THREE.Vector2(r, y)), 64).translate(DAIS.x, Y, DAIS.z));      // (the dais: a disc of moon-stone, its edge rounded; no underside, on the floor)
     ids.forEach((id, i) => {
       const a = i / ids.length * TAU + 0.4, x = DAIS.x + Math.sin(a) * (DAIS.r - 0.4), z = DAIS.z + Math.cos(a) * (DAIS.r - 0.4);
       plinth(x, z, 1.1, 0.9);
