@@ -494,10 +494,14 @@ function domeOutside(d, D, lampMat, P, halos) {
     halos.push([D.x + sx * (R + 0.75), 0.3, D.z + sz * (R + 0.75), 1.1, 0.9, 0.62, 0.34, 1]); }
   // ---- the portico: four columns, an entablature under the sign, a pediment over it
   const pw = D.DOOR_W / 2, pz0 = R - 0.2, pz1 = R + D.PORCH, cz = pz1 - 0.35;
+  // (the doorway's cheeks and lintel run in through the drum's whole thickness, to just inside the inner wall's cut ends, and
+  // the cheeks' faces stand just inside those ends: the owner, 2026-12-09, saw the stars through a slit where the inner wall
+  // stopped short of a cheek that began only 0.2 m in from the outer face)
+  const zi = D.IN * Math.cos(DOOR_A) - 0.04, xi = D.IN * Math.sin(DOOR_A) - 0.006, cw = pw + 0.3 - xi;
   stoneParts.push(
-    new THREE.BoxGeometry(0.3, D.DOOR_H + 0.3, pz1 - pz0).translate(-pw - 0.15, (D.DOOR_H + 0.3) / 2, (pz0 + pz1) / 2),
-    new THREE.BoxGeometry(0.3, D.DOOR_H + 0.3, pz1 - pz0).translate(pw + 0.15, (D.DOOR_H + 0.3) / 2, (pz0 + pz1) / 2),
-    new THREE.BoxGeometry(D.DOOR_W + 0.7, 0.3, pz1 - pz0 + 0.1).translate(0, D.DOOR_H + 0.15, (pz0 + pz1) / 2 + 0.05),
+    new THREE.BoxGeometry(cw, D.DOOR_H + 0.3, pz1 - zi).translate(-(xi + cw / 2), (D.DOOR_H + 0.3) / 2, (zi + pz1) / 2),
+    new THREE.BoxGeometry(cw, D.DOOR_H + 0.3, pz1 - zi).translate(xi + cw / 2, (D.DOOR_H + 0.3) / 2, (zi + pz1) / 2),
+    new THREE.BoxGeometry(D.DOOR_W + 0.7, 0.3, pz1 - zi + 0.1).translate(0, D.DOOR_H + 0.15, (zi + pz1) / 2 + 0.05),
     new THREE.BoxGeometry(9.4, 0.36, 0.9).translate(0, 3.44, cz));
   { const sh = new THREE.Shape(); sh.moveTo(-4.8, 0); sh.lineTo(4.8, 0); sh.lineTo(0, 1.55); sh.closePath();
     stoneParts.push(new THREE.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: false }).translate(0, 5.25, cz - 0.45));
