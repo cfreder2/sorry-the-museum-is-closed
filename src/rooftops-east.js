@@ -28,7 +28,7 @@ feature({
       for (const x of [x0 - 0.25, x1 + 0.25]) P.add(new THREE.CylinderGeometry(0.026, 0.026, 0.95, 8), M.steel, x, y + 0.47, z);
       O.push({ x0: x0 - 0.3, x1: x1 + 0.3, z0: z - 0.04, z1: z + 0.04, y0: y, y1: y + 0.92 });
     }
-    P.add(new THREE.BoxGeometry(x1 - x0, 0.05, 0.14), M.snow, (x0 + x1) / 2, y + 0.0, z0 + 0.07);
+    P.add(new THREE.BoxGeometry(x1 - x0 - 0.006, 0.05, 0.14), M.snow, (x0 + x1) / 2, y + 0.0, z0 + 0.07);
     P.done(k.group);
   },
 });

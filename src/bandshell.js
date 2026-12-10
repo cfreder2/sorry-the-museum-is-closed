@@ -347,7 +347,7 @@ feature({
     const sh = this.sh, T = sh.truss, g = this.g, s2 = T.s / 2;
     this.heads = [];
     for (const dx of [-8.5, -5.1, -1.7, 1.7, 5.1, 8.5]) this.heads.push({ p: new THREE.Vector3(sh.cx + dx, T.y - s2 - 0.06, T.z), hang: true, spread: 0.075, len: 22, dir: new THREE.Vector3(0, -1, -0.3).normalize(), i: this.heads.length });
-    for (const q of sh.speakers) this.heads.push({ p: new THREE.Vector3((q.x0 + q.x1) / 2, q.h + 0.02, (q.z0 + q.z1) / 2 + 0.3), hang: false, spread: 0.028, len: 60, dir: new THREE.Vector3(0, 1, -0.2).normalize(), i: this.heads.length, sky: true });
+    for (const q of sh.speakers) this.heads.push({ p: new THREE.Vector3((q.x0 + q.x1) / 2, q.h + 0.023, (q.z0 + q.z1) / 2 + 0.3), hang: false, spread: 0.028, len: 60, dir: new THREE.Vector3(0, 1, -0.2).normalize(), i: this.heads.length, sky: true });
     const n = this.heads.length, dark = new THREE.MeshStandardMaterial({ color: 0x1a1c22, roughness: 0.4, metalness: 0.5, emissive: 0x0c0d12, emissiveIntensity: 1 });
     { const y = new THREE.BufferGeometry(), parts = [new THREE.BoxGeometry(0.06, 0.34, 0.1).translate(-0.2, -0.17, 0), new THREE.BoxGeometry(0.06, 0.34, 0.1).translate(0.2, -0.17, 0), new THREE.BoxGeometry(0.46, 0.06, 0.14).translate(0, 0.0, 0), new THREE.CylinderGeometry(0.12, 0.14, 0.08, 12).translate(0, 0.06, 0)];
       const flat = parts.map(p => p.toNonIndexed()); let cnt = 0; for (const p of flat) cnt += p.attributes.position.count; const pos = new Float32Array(cnt * 3), nor = new Float32Array(cnt * 3); let o = 0; for (const p of flat) { pos.set(p.attributes.position.array, o * 3); nor.set(p.attributes.normal.array, o * 3); o += p.attributes.position.count; }
