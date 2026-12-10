@@ -78,7 +78,7 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
   // A crystal in a jar: the plinth it stands on and the lid; the glass and what glows in it are src/finale.js's.
   def('bCrystalJar', 1.2, 1.2, (g, w, r, o = {}) => {
     const big = !!o.big, rad = big ? 0.6 : 0.32, h = big ? 1.8 : 0.9 + r() * 0.3, base = 0.32, d = 0.6;
-    g.c(0, base / 2, d, rad + 0.09, base, 'y', X.steelD, 'metal', 14); g.c(0, base - 0.02, d, rad + 0.11, 0.04, 'y', X.steel, 'metal', 14);
+    g.c(0, base / 2, d, rad + 0.09, base, 'y', X.steelD, 'metal', 14); g.c(0, base - 0.024, d, rad + 0.11, 0.04, 'y', X.steel, 'metal', 14);      // (the collar's top a little under the plinth's, not in it)
     hazard(g, -rad - 0.05, rad + 0.05, 0.04, 0.12, d + rad + 0.09);
     // (the lid: on top; on the one that has been got into, off, stood on its edge against the plinth. Its glass is broken
     // off low, src/finale.js, and the lid stayed up where the top had been, over nothing. The owner, 2026-12-09: "Not sure
@@ -134,7 +134,7 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     g.mark('plantable', 0, 1.3, 0.885, { w: 4.0, d: 2.4 });
   });
   // A wheel of cheese on a little table. It is green.
-  def('bCheese', 0.9, 0.9, (g) => { g.bs(-0.4, 0.4, 0, 0.5, 0.05, 0.85, C.woodL); g.c(0, 0.6, 0.45, 0.3, 0.2, 'y', X.cheese, 'glow', 16); g.b(0.05, 0.3, 0.5, 0.7, 0.4, 0.42, X.steelD); });
+  def('bCheese', 0.9, 0.9, (g) => { g.bs(-0.4, 0.4, 0, 0.5, 0.05, 0.85, C.woodL); g.c(0, 0.6, 0.45, 0.3, 0.2, 'y', X.cheese, 'glow', 16); g.b(0.05, 0.3, 0.5, 0.706, 0.4, 0.42, X.steelD); });      // (the knife's back a little proud of the cheese's top, not in it)
 
   // ---- each room's one thing (the owner, 2026-12-05: "every room must do SOMETHING"; docs/BASE-ROOMS.md). What stands still
   // is drawn here; what moves is src/baserooms.js's, at the marks.
@@ -179,7 +179,7 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
   });
   // The robot bay's charging plate: a big plate with a lightning stripe, two coil posts at its sides.
   def('bChargePad', 1.8, 1.8, (g) => {
-    g.b(-0.8, 0.8, 0, 0.03, 0.1, 1.7, X.steelD, 'metal'); hazard(g, -0.8, 0.8, 0.005, 0.03, 1.7); hazard(g, -0.8, 0.8, 0.005, 0.03, 0.1);
+    g.b(-0.8, 0.8, 0, 0.03, 0.1, 1.7, X.steelD, 'metal'); hazard(g, -0.8, 0.8, 0.005, 0.03, 1.7); hazard(g, -0.8, 0.8, 0.005, 0.03, 0.096);      // (the near stripes on the plate's edge, as the far ones are: laid inside it, their top and back were the plate's)
     const bolt = [[-0.1, 0.35, 0.18, 0.8], [-0.18, 0.18, 0.78, 0.98], [-0.12, 0.12, 0.96, 1.45]];
     for (const [u0, u1, d0, d1] of bolt) g.b(u0, u1, 0.03, 0.035, d0, d1, X.cyan, 'glow');
     for (const u of [-0.85, 0.85]) { g.bs(u - 0.08, u + 0.08, 0, 1.1, 0.82, 0.98, X.steel, 'metal'); for (let i = 0; i < 6; i++) g.c(u, 0.3 + i * 0.13, 0.9, 0.11, 0.05, 'y', X.amber, 'metal', 10); g.c(u, 1.16, 0.9, 0.06, 0.12, 'y', X.cyan, 'glow', 10); }
@@ -194,7 +194,7 @@ export function installFinaleFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
   });
   def('bMouseBox', 1.3, 1.0, (g) => {
     const tin = 0xb8322a, cream = 0xe8dcc0;
-    g.b(-0.6, 0.6, 0, 0.62, 0.1, 0.5, tin, 'metal'); g.b(-0.26, 0.26, 0, 0.26, 0.49, 0.5, X.black);
+    g.b(-0.6, 0.6, 0, 0.62, 0.1, 0.5, tin, 'metal'); g.b(-0.26, 0.26, 0, 0.26, 0.494, 0.504, X.black);      // (the hatch a little proud of the tin's face, not in it)
     for (const [u0, u1] of [[-0.6, -0.26], [0.26, 0.6]]) g.b(u0, u1, 0, 0.62, 0.5, 0.9, tin, 'metal'); g.b(-0.26, 0.26, 0.26, 0.62, 0.5, 0.9, tin, 'metal');
     g.b(-0.61, 0.61, 0.4, 0.5, 0.09, 0.91, cream); g.b(-0.63, 0.63, 0.62, 0.66, 0.07, 0.93, X.steelD, 'metal');
     g.s(-0.63, 0.63, 0, 0.66, 0.07, 0.93); g.mark('mousebox', 0, 0.9, 0, { w: 0.52, h: 0.26 });

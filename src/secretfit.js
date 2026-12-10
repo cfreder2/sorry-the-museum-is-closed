@@ -64,7 +64,7 @@ export function installSecretFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
   def('xCardStand', 0.7, 0.6, (g) => {
     for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.5, c = Math.cos(a), s = Math.sin(a); g.ob(c * 0.11, 0.018, 0.3 + s * 0.11, [c * 0.11, 0, s * 0.11], [0, 0.014, 0], 0.012, X.steelD, 'metal'); g.c(c * 0.215, 0.012, 0.3 + s * 0.215, 0.022, 0.024, 'y', X.black, 'matte', 6); }
     g.c(0, 0.045, 0.3, 0.036, 0.09, 'y', X.steelD, 'metal', 8);
-    g.c(0, 0.31, 0.3, 0.025, 0.52, 'y', X.steel, 'metal', 6); g.c(0, 0.77, 0.3, 0.018, 0.46, 'y', X.alloy, 'metal', 6);
+    g.c(0, 0.31, 0.3, 0.025, 0.52, 'y', X.steel, 'metal', 6); g.c(0, 0.755, 0.3, 0.018, 0.43, 'y', X.alloy, 'metal', 6);      // (the tube's top inside the bracket: up to the ledge's top, it lay in it)
     g.c(0, 0.57, 0.3, 0.034, 0.05, 'y', X.steelD, 'metal', 8); g.c(0.055, 0.57, 0.3, 0.007, 0.05, 'u', X.steelD, 'metal', 5); g.c(0.088, 0.57, 0.3, 0.017, 0.022, 'u', X.black, 'matte', 6);
     g.b(-0.03, 0.03, 0.94, 0.98, 0.27, 0.36, X.steelD, 'metal', true);
     g.b(-0.24, 0.24, 0.98, 1.0, 0.24, 0.44, X.steelD, 'metal', true); g.b(-0.24, 0.24, 1.0, 1.04, 0.42, 0.45, X.steelD, 'metal', true);
@@ -75,15 +75,15 @@ export function installSecretFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
   // look, the booth beyond: a console with its dials lit, the back of an empty chair. Over it, a red lamp in a cage for when
   // they are recording, and its plate; beside it, the intercom. (Nothing in it is a light: the lamp and the dials only glow.)
   def('xObsWindow', 2.6, 0.12, (g) => {
-    const Y0 = 0.95, Y1 = 2.25, F = X.steel, panes = [[-1.25, -0.025], [0.025, 1.25]];
+    const Y0 = 0.95, Y1 = 2.25, F = X.steel, panes = [[-1.25, -0.025], [0.025, 1.25]], L1 = 0.033, L2 = 0.0355;      // (the booth beyond the glass in layers 2.5 mm or more apart: at half a millimetre, they fought the glass and each other)
     // the glass, darker at the foot; the booth on the far side of it, dim
     for (const [a, b] of panes) { g.b(a, b, Y0, 1.4, 0, 0.03, 0x090d12, 'sheen'); g.b(a, b, 1.4, 1.86, 0, 0.03, 0x0c131a, 'sheen'); g.b(a, b, 1.86, Y1, 0, 0.03, 0x111b24, 'sheen'); }
-    g.b(-1.25, 1.25, Y0, 1.16, 0.03, 0.0305, 0x141c23); g.b(-1.25, 1.25, 1.16, 1.18, 0.03, 0.031, 0x1f2b34);
-    [[-0.95, 0x2f5a35], [-0.75, 0x6b4a16], [-0.5, 0x2f5a35], [0.3, 0x5a1c16], [0.85, 0x2a4a5a], [1.05, 0x6b4a16]].forEach(([u, c]) => g.c(u, 1.075, 0.032, 0.024, 0.003, 'd', c, 'glow', 8));
-    for (let i = 0; i < 6; i++) g.b(-0.2 + i * 0.07, -0.17 + i * 0.07, 1.02, 1.04, 0.03, 0.0315, i === 2 ? 0x5a1c16 : 0x22303a, i === 2 ? 'glow' : 'matte');
-    g.b(0.32, 0.72, 1.18, 1.6, 0.03, 0.0305, 0x1e2a35); g.b(0.36, 0.68, 1.6, 1.64, 0.03, 0.0305, 0x1e2a35); g.b(0.44, 0.6, 1.64, 1.66, 0.03, 0.0305, 0x1e2a35); g.b(0.36, 0.68, 1.22, 1.56, 0.0305, 0.031, 0x22303c);      // the chair's back
+    g.b(-1.25, 1.25, Y0, 1.16, 0.03, L1, 0x141c23); g.b(-1.25, 1.25, 1.16, 1.18, 0.03, L1, 0x1f2b34);
+    [[-0.95, 0x2f5a35], [-0.75, 0x6b4a16], [-0.5, 0x2f5a35], [0.3, 0x5a1c16], [0.85, 0x2a4a5a], [1.05, 0x6b4a16]].forEach(([u, c]) => g.c(u, 1.075, L1 + 0.0015, 0.024, 0.003, 'd', c, 'glow', 8));
+    for (let i = 0; i < 6; i++) g.b(-0.2 + i * 0.07, -0.17 + i * 0.07, 1.02, 1.04, L1, L2, i === 2 ? 0x5a1c16 : 0x22303a, i === 2 ? 'glow' : 'matte');
+    g.b(0.32, 0.72, 1.18, 1.6, 0.03, L1, 0x1e2a35); g.b(0.36, 0.68, 1.6, 1.64, 0.03, L1, 0x1e2a35); g.b(0.44, 0.6, 1.64, 1.66, 0.03, L1, 0x1e2a35); g.b(0.36, 0.68, 1.22, 1.56, L1, L2, 0x22303c);      // the chair's back
     // the sheen: two cold streaks across each pane
-    for (const [a, b] of panes) { const m = (a + b) / 2; g.rb(m - 0.1, 1.68, 0.8, 0.13, 0.95, 0.031, 0.0315, 0x131c24, 'sheen'); g.rb(m + 0.14, 1.6, 0.6, 0.03, 0.95, 0.031, 0.0315, 0x18232c, 'sheen'); }
+    for (const [a, b] of panes) { const m = (a + b) / 2; g.rb(m - 0.1, 1.68, 0.8, 0.13, 0.95, 0.038, 0.0385, 0x131c24, 'sheen'); g.rb(m + 0.14, 1.6, 0.6, 0.03, 0.95, 0.038, 0.0385, 0x18232c, 'sheen'); }
     // the frame: deep, a sill below, a rubber seal round each pane
     g.b(-1.3, 1.3, 0.88, Y0, 0, 0.16, F, 'metal', true); g.b(-1.3, 1.3, Y1, 2.31, 0, 0.1, F, 'metal', true);
     for (const [a, b] of [[-1.3, -1.25], [-0.025, 0.025], [1.25, 1.3]]) g.b(a, b, Y0, Y1, 0, 0.1, F, 'metal');
@@ -201,7 +201,8 @@ export function installSecretFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     const e = w / 2, q = seeded(g.ox, g.oz), POST = 0x5e666a, SH = X.steel, LV = [0.3, 0.75, 1.2, 1.65];
     for (let k = 0; k < 4; k++) for (let u = -e + 0.14; u < e - 0.1; u += 0.17 + r() * 0.1) { if (r() < 0.3) { const bw = 0.14 + r() * 0.12; r(); r(); u += bw * 0.4; continue; } r(); r(); r(); }      // (the old dice)
     // the shelving: four angle posts on their feet, the trays with a lip along the front and a few cards on it, a cross brace behind
-    for (const u of [-e + 0.0175, e - 0.0175]) for (const d of [0.0375, 0.3825]) { g.b(u - 0.0175, u + 0.0175, 0, 1.9, d - 0.0175, d + 0.0175, POST, 'metal'); g.b(u - 0.025, u + 0.025, 0, 0.008, d - 0.025, d + 0.025, X.steelD, 'metal'); }
+    for (const u of [-e + 0.0175, e - 0.0175]) for (const d of [0.0375, 0.3825]) { g.b(u - 0.0195, u + 0.0195, 0, 1.9, d - 0.0195, d + 0.0195, POST, 'metal');      // (2 mm proud of the trays' ends and edges all round: flush, they fought)
+      g.b(u - 0.025, u + 0.025, 0, 0.008, d - 0.025, d + 0.025, X.steelD, 'metal'); }
     for (const s of [-1, 1]) g.rb(0, 1.0, Math.hypot(2 * e - 0.07, 1.7), 0.02, s * Math.atan2(1.7, 2 * e - 0.07), 0.02, 0.026, POST, 'metal');
     for (const y of LV) { g.b(-e, e, y - 0.025, y, 0.02, 0.4, SH, 'metal', true); g.b(-e, e, y - 0.05, y + 0.012, 0.4, 0.408, SH, 'metal', true); for (const f of [-0.6, 0.15]) g.b(f * e, f * e + 0.08, y - 0.04, y - 0.01, 0.408, 0.4095, 0xeeeae0); }
     // what is on them: each shelf starts with something of its own, then takes its chances
@@ -248,7 +249,7 @@ export function installSecretFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     for (const u of [-e + 0.025, e - 0.025]) g.bs(u - 0.025, u + 0.025, 0, 1.75, 0.02, 0.46, X.steelD, 'metal');
     g.b(-e, e, 0.1, 1.7, 0.02, 0.05, X.steelD, 'metal');
     for (const y of [0.32, 0.8, 1.28]) {
-      g.b(-e, e, y - 0.03, y, 0.02, 0.46, X.steel, 'metal', true);
+      g.b(-e + 0.05, e - 0.05, y - 0.03, y, 0.05, 0.46, X.steel, 'metal', true);      // (between the uprights and in front of the back: run on through them, their ends lay in the uprights' faces)
       for (let u = -e + 0.3; u < e - 0.22; u += 0.46) {
         const c = pick(r, [X.alloy, 0xb9383a, 0x2f6f8a, X.oliveD]), dd = 0.26;
         g.c(u, y + 0.1, dd, 0.13, 0.18, 'y', c, 'metal', 12); g.c(u, y + 0.015, dd, 0.135, 0.03, 'y', X.black, 'matte', 12);         // the helmet
@@ -267,7 +268,7 @@ export function installSecretFit({ def, RECIPES, FITOUT, OPTS, C, pick }) {
     for (const u of [-e + 0.025, e - 0.025]) g.bs(u - 0.025, u + 0.025, 0, 1.75, 0.02, 0.46, X.steelD, 'metal');
     g.b(-e, e, 0.1, 1.7, 0.02, 0.05, X.steelD, 'metal');
     for (const y of [0.32, 0.8, 1.28]) {
-      g.b(-e, e, y - 0.03, y, 0.02, 0.46, X.steel, 'metal', true);
+      g.b(-e + 0.05, e - 0.05, y - 0.03, y, 0.05, 0.46, X.steel, 'metal', true);      // (between the uprights and in front of the back: run on through them, their ends lay in the uprights' faces)
       for (let u = -e + 0.08; u < e - 0.3;) {
         const bw = 0.24 + r() * 0.2, bh = 0.16 + r() * 0.2, kind = r();
         if (kind < 0.6) {          // a sealed box, a red seal over its lid, a tag on its front

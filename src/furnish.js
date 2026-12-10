@@ -702,7 +702,7 @@ const RECIPES = {
       if (shut) {
         const [p, q] = span(0.03, 0.07); R.box(o0, o1, 0, 2.1, p, q, 0x5a626b);
         { const [p2, q2] = span(0.02, 0.08); R.box(o0, o1, 0, 0.25, p2, q2, C.steelL, 'metal'); }
-        { const [p2, q2] = span(-0.03, 0.07); R.box(o1 - 0.18, o1 - 0.12, 0.98, 1.06, p2, q2, C.steelL, 'metal'); }
+        { const [p2, q2] = span(-0.03, 0.076); R.box(o1 - 0.18, o1 - 0.12, 0.98, 1.06, p2, q2, C.steelL, 'metal'); }      // (a little proud of the door's far face, not in it)
         const k = R.rect(o0, o1, p, q); R.solid(k.x0, k.x1, 0, 2.1, k.z0, k.z1);
       }
       // its name over the way in, on the corridor side
@@ -1282,7 +1282,7 @@ def('keyCabinet', 0.8, 0.15, (g, w, r) => { g.b(-0.4, 0.4, 1.1, 1.9, 0, 0.12, C.
 def('radios', 0.9, 0.4, (g, w, r) => { table(g, -0.45, 0.45, 0, 0.4, 0.9, C.grey, C.steelD); for (let u = -0.36; u < 0.4; u += 0.14) { g.q(u, 0.2, 0.07, 0.05, 0.9, 1.08, C.black); g.q(u, 0.23, 0.02, 0.006, 1.02, 1.035, r() < 0.7 ? C.led : C.ledR, 'glow'); } });
 def('turnstile', 1.8, 1.2, g => { for (const u of [-0.7, 0, 0.7]) { g.bs(u - 0.1, u + 0.1, 0, 1.0, 0.1, 1.1, C.steel, 'metal'); g.q(u, 1.0, 0.1, 0.01, 0.7, 0.76, C.led, 'glow'); } for (const u of [-0.35, 0.35]) g.b(u - 0.25, u + 0.25, 0.82, 0.86, 0.58, 0.62, C.steelL, 'metal', true); g.s(-0.7, 0.7, 0.8, 0.88, 0.56, 0.64); });
 def('pigeonholes', 1.2, 0.35, (g, w, r) => {
-  g.b(-0.6, 0.6, 0.8, 2.0, 0, 0.02, C.woodL); for (let i = 0; i <= 6; i++) g.b(-0.6 + i * 0.197, -0.582 + i * 0.197, 0.8, 2.0, 0, 0.35, C.woodL, 'matte', true); for (let y = 0.8; y < 2.01; y += 0.2) g.b(-0.6, 0.6, y, y + 0.015, 0, 0.35, C.woodL, 'matte', true);
+  g.b(-0.6, 0.6, 0.8, 2.0, 0, 0.02, C.woodL); for (let i = 0; i <= 6; i++) g.b(-0.6 + i * 0.197, -0.582 + i * 0.197, 0.8, 2.0, 0, 0.35, C.woodL, 'matte', true); for (let y = 0.8; y < 2.01; y += 0.2) g.b(-0.6, 0.6, y - 0.004, y + 0.015, 0, 0.35, C.woodL, 'matte', true);      // (the 1 m one's underside was the dado rail's)
   for (let i = 0; i < 6; i++) for (let y = 0.8; y < 1.9; y += 0.2) if (r() < 0.55) g.b(-0.57 + i * 0.197, -0.43 + i * 0.197, y + 0.015, y + 0.03 + r() * 0.08, 0.04, 0.3, pick(r, [C.white, C.card, C.cream]), 'matte', true);
   g.bs(-0.6, 0.6, 0, 0.8, 0, 0.35, C.woodL); g.s(-0.6, 0.6, 0.8, 2.0, 0, 0.35);
 });
@@ -1308,7 +1308,8 @@ def('vending', 0.95, 0.85, (g, w, r) => {
   for (const u of [-0.4, 0.4]) for (const d of [0.08, 0.72]) g.b(u - 0.04, u + 0.04, 0, 0.06, d - 0.04, d + 0.04, C.black);       // feet
   g.b(-0.42, 0.18, 0.52, 1.7, d0, d0 + 0.006, 0x333a44, 'glow');                                                               // the lit back of the case
   for (const u of [-0.415, 0.172]) g.b(u, u + 0.008, 0.54, 1.68, d0 + 0.02, d1 - 0.03, 0xaab6c4, 'glow');                       // a tube up each side
-  for (const y of [0.6, 0.97, 1.34]) { g.b(-0.42, 0.18, y - 0.02, y, d0, d1 - 0.05, C.steelL, 'metal', true); g.b(-0.42, 0.18, y - 0.05, y - 0.02, d1 - 0.06, d1 - 0.05, C.steelD, 'metal'); }
+  for (const y of [0.6, 0.97, 1.34]) { g.b(-0.42, 0.18, y - 0.02, y, d0 + 0.006, d1 - 0.05, C.steelL, 'metal', true);      // (from the lit back's face: from its back, they shared it)
+    g.b(-0.42, 0.18, y - 0.05, y - 0.02, d1 - 0.06, d1 - 0.05, C.steelD, 'metal'); }
   g.b(-0.36, 0.12, 0.18, 0.4, d1, d1 + 0.004, C.black); g.b(-0.37, 0.13, 0.4, 0.43, d1, d1 + 0.02, C.steelL, 'metal', true);       // the flap it comes out of
   g.b(-0.3, 0.06, 0.2, 0.23, d1 + 0.004, d1 + 0.008, C.steelD, 'metal');
   g.b(0.22, 0.43, 1.42, 1.54, d1, d1 + 0.005, 0x1c5a3a, 'glow');                                                               // the little screen
@@ -1570,7 +1571,8 @@ def('trolley', 0.7, 1.1, (g, w, r) => {
 });
 def('slimTrolley', 1.0, 0.34, (g, w, r) => {
   for (const u of [-0.48, 0.48]) g.b(u - 0.015, u + 0.015, 0.1, 1.2, 0.02, 0.32, C.steel, 'metal', true);
-  for (const y of [0.16, 0.6, 1.02]) { g.b(-0.48, 0.48, y - 0.02, y, 0.02, 0.32, C.steel, 'metal', true); if (r() < 0.8) fill(g, -0.46, 0.46, y, 0.02, 0.32, 0.36, r, pick(r, ['boxes', 'supplies', 'linen', 'archive'])); }
+  for (const y of [0.16, 0.6, 1.02]) { g.b(-0.48, 0.48, y - 0.016, y, 0.02, 0.32, C.steel, 'metal', true);      // (the top one's underside was the dado rail's, at 1 m)
+    if (r() < 0.8) fill(g, -0.46, 0.46, y, 0.02, 0.32, 0.36, r, pick(r, ['boxes', 'supplies', 'linen', 'archive'])); }
   castors(g, -0.48, 0.48, 0.02, 0.32); g.s(-0.5, 0.5, 0, 1.3, 0.02, 0.32);
 });
 def('aframe', 1.5, 0.8, (g, w, r) => {                                  // the trolley paintings travel on
@@ -1669,13 +1671,13 @@ def('easel', 1.2, 1.3, (g, w, r, o = {}) => {
 });
 def('armlamp', 0.5, 0.5, g => { g.c(0, 0.02, 0.25, 0.18, 0.04, 'y', C.steelD, 'metal', 8); g.c(0, 0.85, 0.25, 0.015, 1.7, 'y', C.steelD, 'metal', 5); g.b(-0.3, 0.01, 1.68, 1.7, 0.24, 0.26, C.steelD, 'metal', true); g.c(-0.3, 1.62, 0.25, 0.1, 0.14, 'y', C.steelD, 'metal', 8); g.c(-0.3, 1.548, 0.25, 0.085, 0.006, 'y', C.lamp, 'glow', 8); g.s(-0.1, 0.1, 0, 1.7, 0.15, 0.35); });
 def('stool', 0.4, 0.4, g => stool(g, 0, 0.2));
-def('taboret', 0.6, 0.45, (g, w, r) => { g.bs(-0.28, 0.28, 0.1, 0.8, 0.02, 0.43, pick(r, [C.wood, C.greyL, C.white])); castors(g, -0.28, 0.28, 0.02, 0.43); for (let i = 0; i < 5; i++) { if (g.part) g.part('top:tin#' + i); g.c(-0.2 + r() * 0.4, 0.86, 0.1 + r() * 0.25, 0.03, 0.12, 'y', pick(r, TINS), 'matte', 6); } if (g.part) g.part('body'); g.q(0, 0.22, 0.3, 0.2, 0.8, 0.81, C.white); });      // (knocked about, src/knockables.js: its tins ride it)
+def('taboret', 0.6, 0.45, (g, w, r) => { g.bs(-0.28, 0.28, 0.1, 0.8, 0.02, 0.43, pick(r, [C.wood, C.greyL, C.white])); castors(g, -0.28, 0.28, 0.02, 0.43); for (let i = 0; i < 5; i++) { if (g.part) g.part('top:tin#' + i); g.c(-0.2 + r() * 0.4, 0.86 + i * 0.002, 0.1 + r() * 0.25, 0.03, 0.12 + i * 0.004, 'y', pick(r, TINS), 'matte', 6); } if (g.part) g.part('body'); g.q(0, 0.22, 0.3, 0.2, 0.8, 0.81, C.white); });      // (knocked about, src/knockables.js: its tins ride it)
 def('worktable', 2.4, 1.2, (g, w, r, o = {}) => {
   const e = w / 2, h = o.k === 'inking' ? 0.9 : 0.86, top = o.k === 'packing' ? C.fabric : o.k === 'inking' ? C.glass : o.k === 'mounts' || o.k === 'parcels' ? C.woodL : C.white;
   table(g, -e, e, 0.05, 1.15, h, top, C.steel, { shelf: r() < 0.6 });
   const on = (u, d, a, b, hh, c, m) => g.q(u, d, a, b, h, h + hh, c, m || 'matte');
   switch (o.k) {
-    case 'painting': case 'conservation': if (r() < 0.8) { const pw = 0.7 + r() * 0.6, pd = 0.5 + r() * 0.4, u = (r() - 0.5) * (w - pw - 0.4); on(u, 0.6, pw, pd, 0.04, C.pine); on(u, 0.6, pw - 0.1, pd - 0.1, 0.045, pick(r, PAINT)); on(u + pw * 0.15, 0.55, pw * 0.3, pd * 0.4, 0.05, pick(r, PAINT)); } for (let i = 0; i < 5; i++) g.c(-e + 0.15 + r() * 0.3, h + 0.06, 0.2 + r() * 0.8, 0.035, 0.12, 'y', pick(r, [C.glass, C.white, C.cream, C.blueL]), 'matte', 6); break;
+    case 'painting': case 'conservation': if (r() < 0.8) { const pw = 0.7 + r() * 0.6, pd = 0.5 + r() * 0.4, u = (r() - 0.5) * (w - pw - 0.4); on(u, 0.6, pw, pd, 0.04, C.pine); on(u, 0.6, pw - 0.1, pd - 0.1, 0.045, pick(r, PAINT)); on(u + pw * 0.15, 0.55, pw * 0.3, pd * 0.4, 0.05, pick(r, PAINT)); } for (let i = 0; i < 5; i++) g.c(-e + 0.15 + r() * 0.3, h + 0.06 + i * 0.002, 0.2 + r() * 0.8, 0.035, 0.12 + i * 0.004, 'y', pick(r, [C.glass, C.white, C.cream, C.blueL]), 'matte', 6); break;      // (each jar a few mm taller than the last: two that overlapped had their lids in one plane)
     case 'sheets': for (let i = 0; i < 3; i++) on(-e + 0.5 + r() * (w - 1), 0.4 + r() * 0.4, 0.5 + r() * 0.4, 0.4 + r() * 0.3, 0.006 + i * 0.004, pick(r, [C.cream, C.white, C.canvas, C.tissue])); on(e - 0.3, 0.3, 0.3, 0.2, 0.1, C.archive); break;
     case 'objects': for (let i = 0; i < 4; i++) { const u = -e + 0.3 + r() * (w - 0.6), d = 0.3 + r() * 0.6, c = pick(r, [C.terracotta, C.bronze, C.celadon, C.plaster]); r() < 0.5 ? g.c(u, h + 0.12, d, 0.08 + r() * 0.05, 0.24, 'y', c, 'matte', 8) : on(u, d, 0.16, 0.16, 0.1 + r() * 0.2, c); } on(0, 0.6, 0.6, 0.4, 0.02, C.foam); break;
     case 'packing': on(-e + 0.5, 0.6, 0.7, 0.6, 0.3 + r() * 0.3, C.card); on(0.2, 0.6, 0.9, 0.7, 0.03, C.foam); on(0.2, 0.6, 0.5, 0.4, 0.12, C.tissue); g.c(e - 0.25, h + 0.06, 0.3, 0.06, 0.05, 'y', C.cardD, 'matte', 8); break;
@@ -1792,7 +1794,8 @@ def('workbench', 2.0, 0.75, (g, w, r, o = {}) => {
     const PB = 0xbfb59c, IN = 0x24221f, y0 = 1.1, y1 = 2.0;
     // (The owner, 2026-12-09: its outline flickered. The board's edges were flush with its frame's, and the holes and the
     // painted outlines stood less than 2 mm off the board: each layer now 5 mm or more off the one under it.)
-    g.b(-e + 0.012, e - 0.012, y0 + 0.012, y1 - 0.012, 0, 0.02, PB); for (const [a, b, c0, c1] of [[-e, e, y0, y0 + 0.03], [-e, e, y1 - 0.03, y1], [-e, -e + 0.03, y0 + 0.03, y1 - 0.03], [e - 0.03, e, y0 + 0.03, y1 - 0.03]]) g.b(a, b, c0, c1, 0, 0.038, C.woodD);
+    g.b(-e + 0.012, e - 0.012, y0 + 0.012, y1 - 0.012, 0.004, 0.02, PB);      // (its back a little in from the frame's, seen from behind)
+    for (const [a, b, c0, c1] of [[-e, e, y0, y0 + 0.03], [-e, e, y1 - 0.03, y1], [-e, -e + 0.03, y0 + 0.03, y1 - 0.03], [e - 0.03, e, y0 + 0.03, y1 - 0.03]]) g.b(a, b, c0, c1, 0, 0.038, C.woodD);
     for (let u = -e + 0.08; u < e - 0.05; u += 0.1) for (let y = y0 + 0.08; y < y1 - 0.05; y += 0.1) g.f(u - 0.007, u + 0.007, y - 0.007, y + 0.007, 0.025, 0x5a5242);
     // each tool's outline is painted on, a little bigger than the tool; then the tool hung on a peg over it
     const D = 0.0302, T = (u0, u1, a, b, c, m = 'metal', th = 0.012) => { g.b(u0, u1, a, b, D + 0.002, D + 0.002 + th, c, m); };
@@ -1868,7 +1871,7 @@ def('truck', 3.0, 3.4, (g, w, r) => {                                   // the b
 def('dockDoor', 3.2, 0.3, (g, w, r, o = {}) => {
   const h = Math.min(3.3, g.H - 0.35);
   if (!o.worked) { g.b(-1.5, 1.5, 0, h, 0, 0.06, C.steel, 'metal'); for (let y = 0.15; y < h; y += 0.15) g.b(-1.5, 1.5, y, y + 0.02, 0.06, 0.068, C.steelD, 'metal'); }
-  for (const u of [-1.6, 1.5]) g.b(u, u + 0.1, 0, h + 0.2, 0, 0.14, C.yellow, 'matte', true);
+  for (const u of [-1.6, 1.5]) g.b(u, u + 0.1, 0, o.worked ? h + 0.2 : h, 0, 0.14, C.yellow, 'matte', true);      // (shut, up to the hood and not on into it: their outer faces lay in its ends')
   if (o.worked) { for (const u of [-1.6, 1.5]) g.b(u + 0.03, u + 0.07, 0, h, 0.14, 0.15, C.steelD, 'metal'); g.b(-1.6, 1.6, h + 0.02, h + 0.3, 0.26, 0.3, C.steelD, 'metal'); g.b(-1.6, 1.6, h + 0.28, h + 0.3, 0, 0.26, C.steelD, 'metal'); for (const u of [-1.606, 1.586]) g.b(u, u + 0.02, h, h + 0.3, 0.001, 0.26, C.steelD, 'metal'); }      // (the hood's ends just outside the posts' faces)
   else g.b(-1.6, 1.6, h, h + 0.3, 0, 0.3, C.steelD, 'metal', true);
   if (!o.worked) for (const u of [-1.0, 0.9]) g.b(u, u + 0.12, 0.3, 0.7, 0.06, 0.2, C.rubber, 'matte', true);
@@ -1980,7 +1983,7 @@ def('wrapRack', 1.8, 0.6, (g, w, r) => { for (const u of [-0.85, 0.85]) g.bs(u -
 def('foamStack', 1.3, 1.0, (g, w, r) => { let y = 0; for (let i = 0; i < 9; i++) { const h = 0.03 + r() * 0.1; g.q((r() - 0.5) * 0.06, 0.5 + (r() - 0.5) * 0.06, 1.2, 0.9, y, y + h, pick(r, [C.foam, C.white, C.foam, C.blueL, C.rubber]), 'matte', true); y += h; } g.s(-0.6, 0.6, 0, y, 0.05, 0.95); });
 def('scales', 1.0, 1.0, g => { g.bs(-0.45, 0.45, 0, 0.1, 0.1, 1.0, C.steelL, 'metal'); g.bs(-0.04, 0.04, 0.1, 1.2, 0.02, 0.1, C.steelD, 'metal'); g.b(-0.15, 0.15, 1.2, 1.4, 0.02, 0.1, C.steelD, 'metal', true); g.b(-0.1, 0.1, 1.25, 1.34, 0.1, 0.103, C.led, 'glow'); });
 def('dumpster', 1.9, 1.2, (g, w, r) => { const c = pick(r, [C.green, C.blue, C.grey]); g.bs(-0.9, 0.9, 0.15, 1.2, 0.05, 1.15, c, 'metal'); g.b(-0.93, 0.93, 1.2, 1.26, 0.02, 1.18, C.black, 'matte', true); castors(g, -0.9, 0.9, 0.05, 1.15, 0.15); for (const u of [-0.95, 0.9]) g.b(u, u + 0.05, 0.8, 0.86, 0.3, 0.9, C.steelD, 'metal', true); });
-def('wheelieBins', 1.9, 0.75, (g, w, r) => { for (const u of [-0.63, 0, 0.63]) { const c = pick(r, [C.green, C.blue, C.grey, C.yellow, C.red]); g.bs(u - 0.27, u + 0.27, 0.05, 1.0, 0.05, 0.68, c); g.b(u - 0.29, u + 0.29, 1.0, 1.06, 0.03, 0.72, c, 'matte', true); g.c(u, 0.1, 0.12, 0.1, 0.5, 'u', C.rubber, 'matte', 8); } });
+def('wheelieBins', 1.9, 0.75, (g, w, r) => { for (const u of [-0.63, 0, 0.63]) { const c = pick(r, [C.green, C.blue, C.grey, C.yellow, C.red]); g.bs(u - 0.27, u + 0.27, 0.05, 1.0, 0.05, 0.68, c); g.b(u - 0.29, u + 0.29, 0.996, 1.06, 0.03, 0.72, c, 'matte', true);      /* (the lid's underside off the dado rail's, at 1 m) */ g.c(u, 0.1, 0.12, 0.1, 0.5, 'u', C.rubber, 'matte', 8); } });
 def('baler', 1.4, 1.1, g => { g.bs(-0.6, 0.6, 0, 2.2, 0.05, 1.0, C.blue, 'metal'); g.b(-0.5, 0.5, 0.3, 1.2, 1.0, 1.02, C.steelD, 'metal'); g.b(-0.5, 0.5, 1.3, 1.7, 1.0, 1.02, C.yellow); g.b(0.3, 0.45, 1.85, 2.0, 1.0, 1.01, C.led, 'glow'); });
 def('bales', 1.3, 0.9, (g, w, r) => { let y = 0; for (let i = 0; i < 1 + Math.floor(r() * 3); i++) { g.q(0, 0.45, 1.1, 0.75, y, y + 0.7, i % 2 ? C.cardD : C.card); for (const u of [-0.3, 0.3]) g.q(u, 0.45, 0.02, 0.77, y, y + 0.71, C.steelD); y += 0.72; } g.s(-0.56, 0.56, 0, y, 0.07, 0.83); });
 
@@ -2021,7 +2024,7 @@ def('switchgear', 2.4, 0.75, (g, w, r) => {
   for (let i = 0; i < n; i++) { const u = -e + i * p; g.b(u + 0.005, u + 0.012, 0.1, 2.13, 0.7, 0.703, C.steelD); g.b(u + p - 0.12, u + p - 0.09, 1.0, 1.25, 0.7, 0.72, C.steelD, 'metal', true); g.b(u + 0.15, u + 0.4, 1.65, 1.85, 0.7, 0.704, C.black); for (let k = 0; k < 3; k++) g.b(u + 0.16 + k * 0.1, u + 0.2 + k * 0.1, 1.5, 1.54, 0.7, 0.705, pick(r, [C.led, C.led, C.ledR, C.ledA]), 'glow'); g.b(u + 0.15, u + 0.45, 0.4, 0.8, 0.7, 0.703, C.steelD); if (r() < 0.5) g.b(u + 0.5, u + 0.62, 1.7, 1.86, 0.7, 0.703, C.yellow); }
   g.b(-e + 0.1, e - 0.1, 2.15, g.H, 0.25, 0.45, C.galv, 'metal');
 });
-def('transformer', 1.8, 1.5, (g, w, r) => { g.bs(-0.6, 0.6, 0.1, 1.5, 0.3, 1.2, C.grey, 'metal'); for (let u = -0.56; u < 0.58; u += 0.1) { g.b(u, u + 0.03, 0.3, 1.3, 0.12, 0.3, C.grey, 'metal', true); g.b(u, u + 0.03, 0.3, 1.3, 1.2, 1.38, C.grey, 'metal', true); } for (const u of [-0.35, 0, 0.35]) { g.c(u, 1.68, 0.75, 0.06, 0.36, 'y', C.terracotta, 'matte', 8); g.c(u, 1.88, 0.75, 0.02, 0.06, 'y', C.copper, 'metal', 5); } g.b(-0.2, 0.2, 0.7, 0.9, 1.2, 1.203, C.yellow); for (const u of [-0.9, 0.9]) for (const d of [0.02, 1.48]) g.q(u, d, 0.04, 0.04, 0, 1.9, C.yellow); for (const y of [0.6, 1.2, 1.86]) { g.b(-0.9, 0.9, y, y + 0.03, 1.46, 1.5, C.yellow, 'matte', true); for (const u of [-0.9, 0.9]) g.b(u - 0.02, u + 0.02, y, y + 0.03, 0.02, 1.48, C.yellow, 'matte', true); } g.s(-0.9, 0.9, 0, 1.9, 0, 1.5); });
+def('transformer', 1.8, 1.5, (g, w, r) => { g.bs(-0.6, 0.6, 0.1, 1.5, 0.3, 1.2, C.grey, 'metal'); for (let u = -0.56; u < 0.58; u += 0.1) { g.b(u, u + 0.03, 0.3, 1.3, 0.12, 0.3, C.grey, 'metal', true); g.b(u, u + 0.03, 0.3, 1.3, 1.2, 1.38, C.grey, 'metal', true); } for (const u of [-0.35, 0, 0.35]) { g.c(u, 1.68, 0.75, 0.06, 0.36, 'y', C.terracotta, 'matte', 8); g.c(u, 1.88, 0.75, 0.02, 0.06, 'y', C.copper, 'metal', 5); } g.b(-0.2, 0.2, 0.7, 0.9, 1.197, 1.203, C.yellow);      /* (the plate's back inside the tank: at its face, it lay in the fins' backs) */ for (const u of [-0.9, 0.9]) for (const d of [0.02, 1.48]) g.q(u, d, 0.04, 0.04, 0, 1.9, C.yellow); for (const y of [0.6, 1.2, 1.86]) { g.b(-0.9, 0.9, y, y + 0.03, 1.46, 1.5, C.yellow, 'matte', true); for (const u of [-0.9, 0.9]) g.b(u - 0.02, u + 0.02, y, y + 0.03, 0.02, 1.48, C.yellow, 'matte', true); } g.s(-0.9, 0.9, 0, 1.9, 0, 1.5); });
 def('batteryRack', 1.6, 0.6, (g, w, r) => { for (const u of [-0.78, 0.78]) g.bs(u - 0.02, u + 0.02, 0, 1.6, 0, 0.6, C.steelD, 'metal'); for (const y of [0.1, 0.6, 1.1]) { g.b(-0.78, 0.78, y - 0.03, y, 0, 0.6, C.steelD, 'metal', true); for (let u = -0.72; u < 0.6; u += 0.24) { g.b(u, u + 0.2, y, y + 0.32, 0.08, 0.52, C.black, 'matte', true); g.b(u + 0.03, u + 0.07, y + 0.32, y + 0.35, 0.2, 0.24, C.red, 'matte', true); g.b(u + 0.13, u + 0.17, y + 0.32, y + 0.35, 0.2, 0.24, C.blue, 'matte', true); } } g.s(-0.8, 0.8, 0, 1.6, 0, 0.6); });
 def('serverRack', 0.6, 1.1, (g, w, r) => {
   g.bs(-0.3, 0.3, 0, 2.05, 0.02, 1.08, C.black, 'metal');
@@ -2070,8 +2073,8 @@ def('aidCabinet', 0.8, 0.3, g => {
 });
 def('wheelchair', 1.0, 0.35, g => {
   for (const d of [0.06, 0.26]) { g.c(-0.12, 0.3, d, 0.3, 0.035, 'd', C.rubber, 'matte', 14); g.c(-0.12, 0.3, d, 0.24, 0.04, 'd', C.steelL, 'metal', 10); g.c(0.36, 0.09, d, 0.09, 0.035, 'd', C.rubber, 'matte', 8); }
-  g.b(-0.3, -0.26, 0.3, 0.95, 0.07, 0.25, C.steelL, 'metal', true); g.b(-0.3, -0.24, 0.5, 0.92, 0.09, 0.23, 0x24385a, 'matte', true);      // the back, folded in
-  g.b(-0.28, 0.3, 0.48, 0.52, 0.09, 0.23, 0x24385a, 'matte', true); g.b(-0.4, -0.26, 0.9, 0.94, 0.07, 0.25, C.black, 'matte', true);      // the seat sling, the handles
+  g.b(-0.3, -0.26, 0.3, 0.95, 0.07, 0.25, C.steelL, 'metal', true); g.b(-0.296, -0.24, 0.5, 0.92, 0.09, 0.23, 0x24385a, 'matte', true);      // the back, folded in (the sling's edge just inside the frame's face)
+  g.b(-0.28, 0.3, 0.48, 0.52, 0.09, 0.23, 0x24385a, 'matte', true); g.b(-0.4, -0.264, 0.9, 0.94, 0.075, 0.245, C.black, 'matte', true);      // the seat sling, the handles (their ends inside the frame they grip, not in its faces)
   g.b(0.28, 0.32, 0.12, 0.5, 0.08, 0.24, C.steelL, 'metal', true); g.b(0.3, 0.46, 0.12, 0.15, 0.08, 0.24, C.black, 'matte', true);         // the footplates
   g.s(-0.42, 0.46, 0, 0.95, 0.03, 0.3);
 });
@@ -2101,7 +2104,7 @@ def('piano', 1.6, 3.1, (g, w, r) => {
 def('curtain', 1.2, 0.3, (g, w, r) => { const e = w / 2, h = g.H - 0.3; for (let u = -e; u < e - 0.01; u += 0.2) g.b(u, u + 0.2, 0.03, h, 0.05, 0.15 + (Math.round(u * 5) % 2 ? 0.08 : 0), C.velvet, 'matte', true); g.b(-e, e, h, h + 0.06, 0.05, 0.25, C.steelD, 'metal'); g.s(-e, e, 0, h, 0.05, 0.25); });
 def('ropeRail', 2.0, 0.4, (g, w, r) => { g.b(-1, 1, 1.1, 1.2, 0.05, 0.25, C.woodD, 'matte', true); for (const u of [-0.95, 0.95]) g.bs(u - 0.04, u + 0.04, 0, 1.1, 0.1, 0.2, C.woodD); for (let u = -0.8; u < 0.85; u += 0.2) { g.c(u, 1.25, 0.15, 0.02, 0.3, 'y', C.woodL, 'matte', 5); g.c(u + 0.02, (1.4 + g.H) / 2, 0.15, 0.012, g.H - 1.4, 'y', C.canvas, 'matte', 4); } g.s(-1, 1, 1, 1.4, 0.05, 0.25); });
 def('propsTable', 1.8, 0.7, (g, w, r) => { table(g, -0.9, 0.9, 0, 0.7, 0.76, C.ply, C.steelD); for (let i = 0; i < 6; i++) { const u = -0.75 + i * 0.3; r() < 0.5 ? g.c(u, 0.86, 0.3 + r() * 0.2, 0.05 + r() * 0.04, 0.2, 'y', pick(r, MERCH), 'matte', 7) : g.q(u, 0.35, 0.18, 0.2, 0.76, 0.82 + r() * 0.15, pick(r, MERCH)); } });
-def('dressingTable', 1.3, 1.2, (g, w, r) => { table(g, -0.65, 0.65, 0, 0.5, 0.76, C.white, C.steelD); g.b(-0.55, 0.55, 0.9, 1.8, 0, 0.03, C.steelD); g.b(-0.5, 0.5, 0.95, 1.75, 0.03, 0.035, C.glass); for (let u = -0.52; u < 0.55; u += 0.26) for (const y of [0.92, 1.77]) g.c(u, y, 0.05, 0.03, 0.03, 'd', C.lamp, 'glow', 6); chair(g, 0, 0.85, -1, C.velvet); });
+def('dressingTable', 1.3, 1.2, (g, w, r) => { table(g, -0.65, 0.65, 0, 0.5, 0.76, C.white, C.steelD); g.b(-0.55, 0.55, 0.9, 1.8, 0, 0.03, C.steelD); g.b(-0.5, 0.5, 0.95, 1.75, 0.03, 0.035, C.glass); for (let u = -0.52; u < 0.55; u += 0.26) for (const y of [0.92, 1.77]) g.c(u, y, 0.056, 0.03, 0.03, 'd', C.lamp, 'glow', 6);      /* (the low row's fronts were the lower wall's face) */ chair(g, 0, 0.85, -1, C.velvet); });
 def('filmBench', 1.8, 0.7, (g, w, r) => { table(g, -0.9, 0.9, 0, 0.7, 0.9, C.grey, C.steelD); for (const u of [-0.5, 0.5]) { g.c(u, 1.25, 0.25, 0.012, 0.7, 'y', C.steelL, 'metal', 5); g.c(u, 1.5, 0.3, 0.2, 0.03, 'd', C.steel, 'metal', 12); } g.q(0, 0.35, 0.25, 0.3, 0.9, 1.0, C.steelD, 'metal'); g.b(-0.1, 0.1, 1.0, 1.003, 0.25, 0.45, C.tube, 'glow', true); });
 def('mixingDesk', 1.6, 1.4, (g, w, r) => { table(g, -0.8, 0.8, 0, 0.8, 0.74, C.black, C.steelD); g.b(-0.7, 0.7, 0.74, 0.86, 0.1, 0.7, C.steelD, 'metal', true); for (let u = -0.64; u < 0.66; u += 0.08) { g.b(u, u + 0.02, 0.86, 0.875, 0.2 + r() * 0.3, 0.26 + r() * 0.3, C.white, 'matte', true); if (r() < 0.5) g.b(u, u + 0.02, 0.86, 0.864, 0.62, 0.64, pick(r, [C.led, C.ledR, C.ledA]), 'glow', true); } chair(g, 0, 1.12, -1, C.black); });
 def('projector', 1.2, 1.9, (g, w, r) => {                               // throws through a port in the wall behind it
@@ -2136,7 +2139,7 @@ ITEMS.range.d = 1.0;
 def('fryer', 0.8, 0.85, (g, w, r) => { g.bs(-0.38, 0.38, 0, 0.9, 0, 0.8, C.steelL, 'metal'); for (const u of [-0.19, 0.19]) { g.q(u, 0.4, 0.3, 0.5, 0.9, 0.91, C.steelD, 'metal'); g.b(u - 0.02, u + 0.02, 0.91, 1.15, 0.05, 0.08, C.steel, 'metal', true); } g.b(-0.3, -0.2, 0.7, 0.74, 0.8, 0.803, C.ledA, 'glow'); });
 def('prep', 2.0, 0.75, (g, w, r, o = {}) => {
   const e = w / 2; table(g, -e, e, 0, 0.75, 0.9, C.steelL, C.steel, { metal: true, shelf: true }); fill(g, -e + 0.1, e - 0.1, 0.23, 0.08, 0.67, 0.5, r, 'pots');
-  for (let i = 0; i < 3; i++) { const u = -e + 0.3 + r() * (w - 0.6); r() < 0.5 ? g.q(u, 0.4, 0.4, 0.28, 0.9, 0.925, pick(r, [C.white, C.green, C.red, C.woodL])) : g.c(u, 0.97, 0.35, 0.12, 0.14, 'y', C.steel, 'metal', 8); }
+  for (let i = 0; i < 3; i++) { const u = -e + 0.3 + r() * (w - 0.6); r() < 0.5 ? g.q(u, 0.4 + i * 0.004, 0.4, 0.28, 0.9, 0.925 + i * 0.004, pick(r, [C.white, C.green, C.red, C.woodL])) : g.c(u, 0.97 + i * 0.002, 0.35, 0.12, 0.14 + i * 0.004, 'y', C.steel, 'metal', 8); }      // (each a few mm off the last: two boards that overlapped had their tops and fronts in one plane)
   if (!o.island) { g.b(-e, e, 1.5, 1.53, 0, 0.35, C.steelL, 'metal', true); fill(g, -e + 0.05, e - 0.05, 1.53, 0, 0.35, 0.35, r, 'crockery'); g.s(-e, e, 1.5, 1.8, 0, 0.35); }
   else { for (const u of [-e + 0.05, e - 0.05]) g.c(u, 1.4, 0.37, 0.015, 1.0, 'y', C.steel, 'metal', 5); g.b(-e, e, 1.88, 1.9, 0.3, 0.44, C.steel, 'metal', true); for (let u = -e + 0.2; u < e - 0.1; u += 0.28) { g.c(u, 1.68, 0.37, 0.1, 0.1, 'y', pick(r, [C.steelL, C.copper, C.black]), 'metal', 8); } g.s(-e, e, 1.55, 1.9, 0.3, 0.44); }
 });
@@ -2151,7 +2154,7 @@ def('cafeTable', 1.9, 1.9, (g, w, r, o = {}) => {
 });
 def('servery', 5.0, 2.4, (g, w, r) => {                                 // the counter you queue along, and what is behind it
   const e = w / 2; g.bs(-e, e, 0, 0.9, 1.5, 2.2, C.woodD); g.b(-e, e, 0.9, 0.94, 1.45, 2.3, C.steelL, 'metal', true); g.b(-e, e, 0.86, 0.88, 2.3, 2.42, C.steelL, 'metal', true);
-  g.b(-e + 0.2, -0.2, 0.94, 1.4, 1.6, 2.15, C.glass, 'matte', true); for (let u = -e + 0.3; u < -0.4; u += 0.3) g.q(u, 1.88, 0.2, 0.3, 0.96, 1.04 + r() * 0.1, pick(r, [C.cream, C.terracotta, C.pink, C.woodL, C.green]));
+  g.b(-e + 0.2, -0.2, 0.94, 1.4, 1.6, 2.15, C.glass, 'matte', true); for (let u = -e + 0.3; u < -0.4; u += 0.3) g.q(u, 1.88, 0.19, 0.3, 0.96, 1.04 + r() * 0.1, pick(r, [C.cream, C.terracotta, C.pink, C.woodL, C.green]));
   g.q(0.5, 1.85, 0.6, 0.45, 0.94, 1.4, C.steelL, 'metal'); g.q(0.5, 1.85, 0.5, 0.3, 1.4, 1.5, C.steelD, 'metal'); g.q(e - 0.5, 1.85, 0.35, 0.35, 0.94, 1.1, C.black); g.b(e - 0.62, e - 0.38, 1.1, 1.3, 1.8, 1.83, C.off, 'metal', true);
   g.bs(-e, e, 0, 0.9, 0, 0.65, C.steelL, 'metal'); g.b(-e, e, 1.5, 1.53, 0, 0.35, C.steelL, 'metal', true); fill(g, -e + 0.05, e - 0.05, 1.53, 0, 0.35, 0.35, r, 'crockery'); fill(g, -e + 0.05, e - 0.05, 0.9, 0, 0.6, 0.4, r, 'pots');
   g.b(-e, e, 2.2, 2.6, 0, 0.06, C.black); for (let u = -e + 0.2; u < e - 0.8; u += 1.1) g.b(u, u + 0.9, 2.25, 2.55, 0.06, 0.064, 0x3a3830, 'glow'); g.s(-e, e, 0.9, 1.9, 0, 0.4);
@@ -2162,7 +2165,7 @@ def('bar', 5.0, 2.2, (g, w, r) => {
 });
 ITEMS.bar.d = 2.45;
 def('banquette', 2.2, 0.75, (g, w, r) => { const e = w / 2, c = pick(r, [C.leather, C.velvet, C.greenD]); g.bs(-e, e, 0, 0.45, 0, 0.6, c); g.b(-e, e, 0.45, 1.05, 0, 0.14, c, 'matte', true); g.s(-e, e, 0.45, 1.05, 0, 0.14); });
-def('planter', 2.0, 0.7, (g, w, r) => { g.bs(-1, 1, 0, 0.6, 0.05, 0.65, C.steelD, 'metal'); for (let u = -0.8; u < 0.85; u += 0.4) g.c(u, 0.85 + r() * 0.2, 0.35, 0.22 + r() * 0.08, 0.6, 'y', r() < 0.5 ? C.greenD : 0x3a4a34, 'matte', 7); g.b(-0.98, 0.98, 0.6, 0.66, 0.07, 0.63, C.enamel, 'matte', true); g.s(-1, 1, 0.6, 1.3, 0.1, 0.6); });
+def('planter', 2.0, 0.7, (g, w, r) => { g.bs(-1, 1, 0, 0.6, 0.05, 0.65, C.steelD, 'metal'); for (let u = -0.8; u < 0.85; u += 0.4) g.c(u, 0.85 + r() * 0.2, 0.35, 0.22 + r() * 0.08, 0.6, 'y', r() < 0.5 ? C.greenD : 0x3a4a34, 'matte', 7); g.b(-0.98, 0.98, 0.6, 0.66, 0.07, 0.63, C.enamel, 'matte'); g.s(-1, 1, 0.6, 1.3, 0.1, 0.6); });      // (the rim's underside is on the box's top, never seen: not drawn)
 
 // ---- teaching ----
 def('drawingHorse', 1.3, 1.4, (g, w, r) => {                            // a donkey: you sit astride it, the board leans on the far end
@@ -2219,7 +2222,7 @@ def('basinRun', 0.7, 0.5, (g, w, r) => {
   g.s(-e, e, 0.5, 0.9, 0, 0.5);
   for (let i = 0; i < n; i++) { const u = -e + (i + 0.5) * w / n;
     g.q(u, 0.28, 0.42, 0.3, 0.855, 0.864, C.steelL, 'metal'); g.c(u, 0.93, 0.07, 0.014, 0.14, 'y', C.steelL, 'metal', 5); g.b(u - 0.012, u + 0.012, 0.98, 1.0, 0.06, 0.2, C.steelL, 'metal', true);
-    g.c(u, 0.6, 0.26, 0.03, 0.4, 'y', C.steelL, 'metal', 5); g.b(u + 0.2, u + 0.28, 1.1, 1.26, 0.02, 0.09, C.white, 'matte', true); g.b(u + 0.225, u + 0.255, 1.06, 1.1, 0.05, 0.08, C.steelD, 'matte', true); }
+    g.c(u, 0.6, 0.26, 0.03, 0.4, 'y', C.steelL, 'metal', 5); g.b(u + 0.2, u + 0.28, 1.104, 1.235, 0.02, 0.096, C.white, 'matte', true); g.b(u + 0.225, u + 0.255, 1.06, 1.104, 0.05, 0.08, C.steelD, 'matte', true); }      // (the soap: under the shelf, not up to its top, and its front, top and foot off the tiled band's)
   const y0 = 1.34, y1 = 2.0, k = Math.max(4, Math.round(w / 0.3));
   g.b(-e, e, y0 - 0.04, y1 + 0.04, 0, 0.018, C.steelD);
   for (let i = 0; i < k; i++) { const t = i / (k - 1 || 1), v = 0.5 + 0.5 * Math.cos((t - 0.3) * 3.4), c = (Math.round(0xb4 + 0x22 * v) << 16) | (Math.round(0xc3 + 0x1e * v) << 8) | Math.round(0xca + 0x1c * v);
@@ -2228,13 +2231,13 @@ def('basinRun', 0.7, 0.5, (g, w, r) => {
   g.b(-e + 0.03, e - 0.03, y0 + 0.4, y0 + 0.425, 0.024, 0.0255, 0xa9b8bf, 'metal');
   { const u = -e + w * 0.22; for (let j = 0; j < 5; j++) g.b(u + j * 0.05, u + j * 0.05 + 0.07, y0 + 0.06 + j * 0.11, y0 + 0.2 + j * 0.11, 0.0265, 0.0275, 0xf1f6f7, 'metal'); }
   g.b(-e, e, y0 - 0.1, y0 - 0.08, 0, 0.12, C.steelL, 'metal', true);
-  g.b(-e + 0.08, e - 0.08, y1 + 0.1, y1 + 0.17, 0, 0.09, C.steelD, 'matte', true); g.b(-e + 0.1, e - 0.1, y1 + 0.085, y1 + 0.1, 0.01, 0.08, C.tube, 'glow', true);
+  g.b(-e + 0.08, e - 0.08, y1 + 0.096, y1 + 0.17, 0, 0.09, C.steelD, 'matte', true); g.b(-e + 0.1, e - 0.1, y1 + 0.085, y1 + 0.1, 0.01, 0.08, C.tube, 'glow', true);      // (the housing's foot a little below the top of the tiles, not in it)
 });
 def('towels', 0.4, 0.16, g => { g.b(-0.15, 0.15, 1.3, 1.7, 0, 0.14, C.steelL, 'metal', true); g.b(-0.1, 0.1, 1.25, 1.3, 0.03, 0.11, C.white, 'matte', true); });
 def('changeTable', 1.0, 0.6, g => { g.b(-0.47, 0.47, 0.9, 1.5, 0, 0.05, C.cream, 'matte', true); g.b(-0.45, 0.45, 0.86, 0.9, 0, 0.58, C.cream, 'matte', true); g.b(-0.4, 0.4, 0.9, 0.93, 0.05, 0.54, C.blueL, 'matte', true); g.s(-0.45, 0.45, 0.82, 0.95, 0, 0.58); });
 def('pan', 0.9, 0.7, g => { g.q(0, 0.42, 0.36, 0.5, 0, 0.4, C.enamel); g.q(0, 0.42, 0.38, 0.52, 0.4, 0.43, C.enamel); g.bs(-0.22, 0.22, 0, 0.8, 0, 0.17, C.enamel); g.s(-0.19, 0.19, 0, 0.43, 0.16, 0.68);
   for (const u of [-0.42, 0.42]) { g.c(u, 0.8, 0.3, 0.02, 0.6, 'd', C.steelL, 'metal', 6); g.c(u, 0.4, 0.02, 0.02, 0.8, 'y', C.steelL, 'metal', 6); } });
-def('handDryer', 0.4, 0.25, g => { g.b(-0.15, 0.15, 1.05, 1.5, 0, 0.2, C.steelL, 'metal', true); g.b(-0.1, 0.1, 1.05, 1.06, 0.05, 0.2, C.black, 'matte', true); });
+def('handDryer', 0.4, 0.25, g => { g.b(-0.15, 0.15, 1.05, 1.5, 0, 0.2, C.steelL, 'metal', true); g.b(-0.1, 0.1, 1.044, 1.06, 0.05, 0.204, C.black, 'matte', true); });      // (the nozzle a little below and in front of the case: their undersides and fronts lay in one plane)
 def('babyChange', 1.0, 0.15, g => { g.b(-0.45, 0.45, 0.9, 1.45, 0, 0.12, C.cream, 'matte', true); });
 // A shop's table: a pile of books here and there (src/bookshop.js lays the books: here they are only noted, [u, d, width, how many]),
 // a mug or two, and a riser in the middle with a book stood up on each side of it.
@@ -2247,7 +2250,7 @@ def('displayTable', 2.0, 1.2, (g, w, r) => {
 });
 // A shop's shelving: what stands on it is only noted here (slots, as fill() leaves them), and src/bookshop.js puts books there:
 // spines in rows on the 'books' ones; on the 'merch' ones, a book stood face out or a pile, between the mugs.
-def('shopShelf', 1.2, 0.4, (g, w, r, o = {}) => { const e = w / 2, slots = []; g.b(-e, e, 0, 2.2, 0, 0.02, C.woodL); for (const u of [-e, e - 0.025]) g.b(u, u + 0.025, 0, 2.2, 0, 0.4, C.woodL, 'matte', true); for (let y = 0.1; y < 2.0; y += 0.4) { g.b(-e, e, y - 0.025, y, 0, 0.4, C.woodL, 'matte', true); fill(g, -e + 0.03, e - 0.03, y, 0.02, 0.38, 0.34, r, o.k || 'merch', slots); } g.b(-e, e, 2.17, 2.2, 0, 0.4, C.woodL, 'matte', true); g.s(-e, e, 0, 2.2, 0, 0.4); g.mark('books', 0, 0, 0, { stock: o.k || 'merch', slots, w: w - 0.05, back: 0.38 }); });
+def('shopShelf', 1.2, 0.4, (g, w, r, o = {}) => { const e = w / 2, f = e - 0.003, slots = []; g.b(-f, f, 0, 2.2, 0, 0.02, C.woodL); for (const u of [-f, f - 0.025]) g.b(u, u + 0.025, 0, 2.2, 0, 0.4, C.woodL, 'matte', true); for (let y = 0.1; y < 2.0; y += 0.4) { g.b(-f, f, y - 0.025, y, 0, 0.4, C.woodL, 'matte', true); fill(g, -e + 0.03, e - 0.03, y, 0.02, 0.38, 0.34, r, o.k || 'merch', slots); } g.b(-f, f, 2.17, 2.2, 0, 0.4, C.woodL, 'matte', true); g.s(-e, e, 0, 2.2, 0, 0.4); g.mark('books', 0, 0, 0, { stock: o.k || 'merch', slots, w: w - 0.05, back: 0.38 }); });
 def('posterBin', 0.8, 0.6, (g, w, r) => { g.bs(-0.38, 0.38, 0, 0.7, 0.03, 0.57, C.woodL); for (let i = 0; i < 12; i++) g.c(-0.3 + (i % 4) * 0.2, 0.75, 0.13 + Math.floor(i / 4) * 0.17, 0.04, 0.7 + r() * 0.3, 'y', r() < 0.6 ? C.white : pick(r, MERCH), 'matte', 6); g.s(-0.38, 0.38, 0.7, 1.25, 0.03, 0.57); });
 // A revolving book rack: the foot and the pole are drawn here; the rack that turns on it, and its books, are src/bookshop.js's.
 // (The dice for the cards it used to hold are still thrown, so the room furnishes as it did.)
@@ -2753,7 +2756,8 @@ const EXTRA_W = 1.2;
 const EXTRAS = {
   arcade(g) {                                             // a low AV trolley; the monitor itself is drawn by src/arcade.js
     g.b(-0.36, 0.36, 0.27, 0.3, 0.1, 0.62, C.black, 'matte', true); g.b(-0.36, 0.36, 0.08, 0.1, 0.1, 0.62, C.black, 'matte', true);
-    for (const u of [-0.34, 0.34]) for (const d of [0.12, 0.6]) { g.b(u - 0.015, u + 0.015, 0.06, 0.3, d - 0.015, d + 0.015, C.steelD, 'matte'); g.c(u, 0.035, d, 0.035, 0.03, 'u', C.rubber, 'matte', 6); }
+    for (const u of [-0.34, 0.34]) for (const d of [0.12, 0.6]) { g.b(u - 0.015, u + 0.015, 0.06, 0.27, d - 0.015, d + 0.015, C.steelD, 'matte');      // (up to the top shelf's underside: run on to its top, their tops lay in it)
+      g.c(u, 0.035, d, 0.035, 0.03, 'u', C.rubber, 'matte', 6); }
     g.q(0.12, 0.36, 0.3, 0.2, 0.1, 0.16, C.grey); g.q(-0.2, 0.36, 0.12, 0.16, 0.1, 0.2, C.black);                 // an old computer and a box of leads on the shelf
     g.q(0, 0.88, 0.34, 0.12, 0, 0.018, C.steelD); g.q(0.3, 0.86, 0.1, 0.1, 0, 0.03, C.redD);                      // the keyboard and a joystick, on the floor in front
     g.s(-0.37, 0.37, 0, 0.74, 0.08, 0.64);
@@ -2815,7 +2819,7 @@ EXTRAS.repair = (g, r) => {
   g.s(-1.4, 1.4, 0, 0.36, 0.06, 1.28);
 };
 EXTRAS.repairNote = g => {
-  g.b(-0.26, 0.26, 0, 0.03, 0.1, 0.44, C.steelD, 'metal', true); g.b(-0.025, 0.025, 0.03, 0.22, 0.22, 0.27, C.steelD, 'metal');
+  g.b(-0.26, 0.26, 0, 0.03, 0.1, 0.44, C.steelD, 'metal', true); g.b(-0.025, 0.025, 0.03, 0.22, 0.22, 0.265, C.steelD, 'metal');      // (its front inside the board's: in its plane, they fought)
   g.b(-0.3, 0.3, 0.2, 0.66, 0.24, 0.27, C.white, 'matte', true);
   g.s(-0.3, 0.3, 0, 0.66, 0.1, 0.44);
 };
