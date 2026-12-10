@@ -86,7 +86,7 @@ class RoomBuild {
   }
   // A fire in a hearth: logs, flames that flicker, and a glow thrown on the floor.
   fire(u, d) {
-    this.B(u - 0.1, u + 0.1, 0, 0.025, d - 0.03, d + 0.03, 0x3a2416); this.B(u - 0.08, u + 0.08, 0.02, 0.045, d - 0.05, d + 0.01, 0x4a2c18);
+    this.B(Math.max(0.01, u - 0.1), u + 0.1, 0, 0.025, d - 0.03, d + 0.03, 0x3a2416); this.B(u - 0.08, u + 0.08, 0.02, 0.045, d - 0.05, d + 0.01, 0x4a2c18);      // (the lower log kept off the side wall's outside)
     const fm = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.1, 0.3), transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
     const flames = new THREE.Group();
     for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.12, 6), fm); c.position.set(this.X(d), this.Y(0.09), this.Z(u - 0.06 + i * 0.04)); flames.add(c); }
@@ -105,13 +105,13 @@ const ROOMS = [
     build(R) {
       R.panel('floor', 0, W, 0, D, planks('#b5814e', '#a87444'));
       R.B(0, W, 0, H, D, D + 0.04, 0xe9e2d0); R.B(-0.04, 0, 0, H, 0, D, 0xe9e2d0); R.B(W, W + 0.04, 0, H, 0, D, 0xe9e2d0); R.B(0, W, H, H + 0.04, 0, D, 0xe4dccb);
-      for (let d = 0.2; d < D; d += 0.36) R.B(0, W, H - 0.05, H, d - 0.03, d + 0.03, 0x5a3a22);                       // beams across the ceiling
+      for (let d = 0.2; d < D; d += 0.36) R.B(0, W, H - 0.05, H, d - 0.03, Math.min(D, d + 0.03), 0x5a3a22);          // beams across the ceiling (the last stops at the back wall: its ends not in the wall's)
       R.B(0, W, 0.3, 0.32, D - 0.012, D, 0x8a6a48); R.B(0, W, 0, 0.05, D - 0.01, D, 0x5a3a22);                    // chair rail, skirting
       // four-poster with a white tester and a patchwork quilt
       R.B(0.08, 0.62, 0.08, 0.2, 0.45, 1.22, 0x6a4a2c, true); R.B(0.1, 0.6, 0.2, 0.24, 0.47, 1.2, 0xf2ede0);
       R.panel('floor', 0.1, 0.6, 0.47, 1.12, quilt(), { lift: 0.245 }); R.B(0.14, 0.56, 0.24, 0.29, 1.08, 1.19, 0xffffff);
       for (const [u, d] of [[0.09, 0.46], [0.61, 0.46], [0.09, 1.21], [0.61, 1.21]]) R.C(u, d, 0, 0.72, 0.016, 0x5a3a22);
-      R.B(0.07, 0.63, 0.7, 0.72, 0.45, 1.22, 0xf6f2e6); for (const d of [0.45, 1.22]) R.B(0.07, 0.63, 0.6, 0.7, d - 0.005, d + 0.005, 0xf6f2e6);
+      R.B(0.07, 0.63, 0.7, 0.72, 0.45, 1.22, 0xf6f2e6); for (const d of [0.45, 1.22]) R.B(0.07, 0.63, 0.6, 0.7, d - 0.008, d + 0.008, 0xf6f2e6);      // (valances: a little proud of the posts' flats)
       R.B(0.12, 0.56, 0, 0.15, 0.28, 0.42, 0x6d4a2c, true);                                                        // blanket chest at the foot
       // brick fireplace with a fire
       R.B(1.35, 1.88, 0, 0.5, D - 0.12, D, 0x8e4a36, true); R.B(1.45, 1.78, 0.01, 0.32, D - 0.125, D - 0.03, 0x1a1210); R.B(1.32, 1.91, 0.5, 0.53, D - 0.15, D, 0x5a3a22);
@@ -158,7 +158,7 @@ const ROOMS = [
       // a carved four-poster in deep blue, its head to the back wall
       R.B(0.62, 1.28, 0.08, 0.22, 0.58, 1.27, 0x3a2416, true); R.B(0.64, 1.26, 0.22, 0.27, 0.6, 1.25, 0x23345e);
       for (const [u, d] of [[0.63, 0.59], [1.27, 0.59], [0.63, 1.26], [1.27, 1.26]]) R.C(u, d, 0, 0.9, 0.022, 0x3a2416, 0.018);
-      R.B(0.6, 1.3, 0.86, 0.94, 0.57, 1.28, 0x23345e); R.B(0.6, 1.3, 0.86, 0.88, 0.57, 0.58, 0xc8a24a);
+      R.B(0.6, 1.3, 0.86, 0.94, 0.57, 1.28, 0x23345e); R.B(0.6, 1.3, 0.857, 0.88, 0.566, 0.58, 0xc8a24a);      // (the gilt band a hair proud of the canopy, front and foot)
       R.B(0.6, 0.66, 0.27, 0.86, 0.57, 0.64, 0x1c2a4c); R.B(1.24, 1.3, 0.27, 0.86, 0.57, 0.64, 0x1c2a4c); R.B(0.7, 1.2, 0.27, 0.32, 1.12, 1.24, 0xe8e0d0);
       R.B(0.7, 1.2, 0, 0.14, 0.42, 0.54, 0x3a2416, true); R.B(0.7, 1.2, 0.14, 0.15, 0.42, 0.54, 0x4a2c18);                        // a carved coffer at the foot
       // a tall stone fireplace with a hood, on the left wall
@@ -174,7 +174,7 @@ const ROOMS = [
     build(R) {
       R.panel('floor', 0, W, 0, D, flags());
       R.B(0, W, 0, H, D, D + 0.04, 0xb8b0a0); R.B(-0.04, 0, 0, H, 0, D, 0xb8b0a0); R.B(W, W + 0.04, 0, H, 0, D, 0xb8b0a0); R.B(0, W, H, H + 0.04, 0, D, 0x6a5a48);
-      for (let d = 0.15; d < D; d += 0.38) { R.B(0, W, H - 0.07, H, d - 0.025, d + 0.025, 0x5a4a38); R.C(0.03, d, 0, H - 0.07, 0.025, 0xa8a090); R.C(W - 0.03, d, 0, H - 0.07, 0.025, 0xa8a090); }      // roof timbers on wall shafts
+      for (let d = 0.15; d < D; d += 0.38) { R.B(0, W, H - 0.07, H, d - 0.025, Math.min(D, d + 0.025), 0x5a4a38); R.C(0.03, d, 0, H - 0.07, 0.025, 0xa8a090); R.C(W - 0.03, d, 0, H - 0.07, 0.025, 0xa8a090); }      // roof timbers on wall shafts
       // three lancets in the east wall, glowing
       for (const [i, u] of [[0, 0.62], [1, 1.02], [2, 1.42]]) { const hgt = i === 1 ? 0.78 : 0.66; R.panel('back', u - 0.09, u + 0.09, 0.28, 0.28 + hgt, lancet(31 + i), { basic: true, tint: 0xd8d8e8 }); R.B(u - 0.11, u - 0.09, 0.28, 0.28 + hgt, D - 0.01, D, 0x9a9282); R.B(u + 0.09, u + 0.11, 0.28, 0.28 + hgt, D - 0.01, D, 0x9a9282); }
       // the altar, its cloth and candles, and a small gilt cross

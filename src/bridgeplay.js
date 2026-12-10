@@ -97,9 +97,10 @@ feature({
     // climb above reaches a trestle's line before its axle does (and a frame or two before the car has risen to
     // where it is), and must not be stopped by what holds it up.
     const trestle = (xc, z, yTop, o = {}) => {
-      const hw = (o.w || TW) / 2 + RW, y1 = yTop - TH, y0 = o.ground ? 0 : h(z), t = 0.012, legs = o.single ? [xc] : [xc - hw + t, xc + hw - t], cap = Math.max(y0 + 0.01, yTop - 0.28);
+      const hw = (o.w || TW) / 2 + RW, y1 = yTop - TH, y0 = o.ground ? 0 : h(z), t = 0.012, legs = o.single ? [xc] : [xc - hw + t + 0.003, xc + hw - t - 0.003], cap = Math.max(y0 + 0.01, yTop - 0.28);
       for (const x of legs) { box(GRAPHITE, x - t, x + t, y0, y1 - 0.02, z - t, z + t); box(GRAPHITE, x - 0.035, x + 0.035, y0, y0 + 0.012, z - 0.035, z + 0.035); O.push({ x0: x - t, x1: x + t, z0: z - t, z1: z + t, y0, y1: Math.min(y1, cap) }); }
-      box(GRAPHITE, xc - hw, xc + hw, y1 - 0.02, y1, z - t, z + t); const yb = Math.min(cap, y1 - 0.02); O.push({ x0: xc - hw, x1: xc + hw, z0: z - t, z1: z + t, y0: yb, y1: yb });
+      box(GRAPHITE, xc - hw + 0.003, xc + hw - 0.003, y1 - 0.02, y1, z - t, z + t);      // (legs and bar 3 mm in from the plank's edge: where the plank climbs past a leg's head, the two outer faces were one plane)
+      const yb = Math.min(cap, y1 - 0.02); O.push({ x0: xc - hw, x1: xc + hw, z0: z - t, z1: z + t, y0: yb, y1: yb });
     };
     const flat = () => FLAT;
 

@@ -371,10 +371,10 @@ feature({
         const P3 = (u, w, up) => { const x = alongX ? u : w, z = alongX ? w : u; return [x, f(q, x, z) + up, z]; };
         const open = (side, u) => S.joins.some(j => (j.a === id || j.b === id) && j.ax === (alongX ? 'z' : 'x') && Math.abs(j.at - side) < 0.02 && u > j.lo - 0.05 && u < j.hi + 0.05);      // (no rib across the mouth of another piece)
         for (let u = a0 + 0.75; u < a1 - 0.4; u += 1.5) {
-          const p = P3(u, c0, 0), e = 0.02;
-          if (!open(c0, u)) parts.push(alongX ? box(u - e, u + e, p[1], p[1] + H, c0, c0 + 0.025, GALV2) : box(c0, c0 + 0.025, p[1], p[1] + H, u - e, u + e, GALV2));
-          if (!open(c1, u)) parts.push(alongX ? box(u - e, u + e, p[1], p[1] + H, c1 - 0.025, c1, GALV2) : box(c1 - 0.025, c1, p[1], p[1] + H, u - e, u + e, GALV2));
-          parts.push(alongX ? box(u - e, u + e, p[1] + H - 0.025, p[1] + H, c0, c1, GALV2) : box(c0, c1, p[1] + H - 0.025, p[1] + H, u - e, u + e, GALV2));
+          const p = P3(u, c0, 0), e = 0.02, i = 0.003;      // (i: 3 mm in off the sheet, so a flange's back is not in the lining's plane, seen from outside the duct)
+          if (!open(c0, u)) parts.push(alongX ? box(u - e, u + e, p[1], p[1] + H - i, c0 + i, c0 + 0.025 + i, GALV2) : box(c0 + i, c0 + 0.025 + i, p[1], p[1] + H - i, u - e, u + e, GALV2));
+          if (!open(c1, u)) parts.push(alongX ? box(u - e, u + e, p[1], p[1] + H - i, c1 - 0.025 - i, c1 - i, GALV2) : box(c1 - 0.025 - i, c1 - i, p[1], p[1] + H - i, u - e, u + e, GALV2));
+          parts.push(alongX ? box(u - e, u + e, p[1] + H - 0.025 - i, p[1] + H - i, c0 + i, c1 - i, GALV2) : box(c0 + i, c1 - i, p[1] + H - 0.025 - i, p[1] + H - i, u - e, u + e, GALV2));
         }
         const green = id === 'chamber' || id === 'slide5' || id === 'corner2' || id === 'stash', every = id === 'east' || id === 'north' ? 5.5 : 3.2, col = green ? GREEN : WARM, kq = id === 'out' ? 1.5 : id === 'east' ? 0.75 : 1;
         for (let u = a0 + Math.min(1.4, len / 2); u < a1 - 0.3; u += every) {
@@ -445,8 +445,8 @@ feature({
     this.leaves = S.mouths.map((m, i) => {
       const r = k.plan.byId[m.room], y = r.y, w = m.hi - m.lo, g = louvre(w, m.h, 9);
       // a frame of angle round the hole, on the room's side
-      const e = 0.05, x = m.x + m.nx * 0.012;
-      P.push(box(x - 0.02, x + 0.02, y, y + m.h + e, m.lo - e, m.lo, DARK), box(x - 0.02, x + 0.02, y, y + m.h + e, m.hi, m.hi + e, DARK), box(x - 0.02, x + 0.02, y + m.h, y + m.h + e, m.lo - e, m.hi + e, DARK));
+      const e = 0.05, x = m.x + m.nx * 0.0165;      // (its back a millimetre short of the wall's line: not into the duct's mouth, whose sides are in the same planes as its ends)
+      P.push(box(x - 0.0155, x + 0.0155, y, y + m.h + e, m.lo - e, m.lo, DARK), box(x - 0.0155, x + 0.0155, y, y + m.h + e, m.hi, m.hi + e, DARK), box(x - 0.0155, x + 0.0155, y + m.h, y + m.h + e, m.lo - e, m.hi + e, DARK));
       const leaf = new THREE.Mesh(g, this.mat), pivot = new THREE.Group(); leaf.rotation.y = -Math.PI / 2; pivot.add(leaf);      // (its face to the room, its foot on the pivot)
       pivot.position.set(m.x + m.nx * 0.03, y + 0.006, m.z); pivot.userData.always = true; this.root.add(pivot);
       return { m, pivot, k: 0, want: 0, i };

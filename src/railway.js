@@ -124,7 +124,7 @@ export function buildRailway(museum, plan) {
     }
     // Balustrades along the top of both walls: the east one stands open at the head of the ramp.
     balustrade('z', z0, z1, (R.x0 + x0) / 2); balustrade('z', z0, lo, (x1 + R.x1) / 2); balustrade('z', hi, z1, (x1 + R.x1) / 2);
-    cope.box(R.x0 - 0.04, x0 + 0.04, -0.06, 0.02, z0, z1); cope.box(x1 - 0.04, R.x1 + 0.04, -0.06, 0.02, z0, z1);
+    cope.box(R.x0 - 0.04, x0 + 0.04, -0.06, 0.02, z0 + 0.003, z1 - 0.003); cope.box(x1 - 0.04, R.x1 + 0.04, -0.06, 0.02, z0 + 0.003, z1 - 0.003);      // (their ends 3 mm short of the edge beams' faces, not in them)
     // The service ramp up the east wall: a concrete lane on a solid wedge, a kerb on the side of the drop.
     {
       const L = C.lane, a = s.land, b = s.foot, n = 12;
@@ -217,9 +217,9 @@ export function buildRailway(museum, plan) {
         }
         // a number board over it, lit; handrails up the nose; marker lamps low on the front; a horn on the cab roof
         lit.quad(on(X - 0.4, 0.83, 0.03), on(X + 0.4, 0.83, 0.03), on(X + 0.4, 0.93, 0.03), on(X - 0.4, 0.93, 0.03), NS);
-        for (const sx of [-1, 1]) { steelBits.box(X + sx * 1.32 - 0.02, X + sx * 1.32 + 0.02, 1.4, 2.9, la - 0.1, la - 0.06); steelBits.box(X + sx * 1.32 - 0.02, X + sx * 1.32 + 0.02, 1.4, 1.44, la - 0.1, la); steelBits.box(X + sx * 1.32 - 0.02, X + sx * 1.32 + 0.02, 2.86, 2.9, la - 0.1, la);
-          red.box(X + sx * 1.0 - 0.07, X + sx * 1.0 + 0.07, 1.62, 1.74, la - 0.02, la); lit.box(X + sx * 0.72 - 0.07, X + sx * 0.72 + 0.07, 1.62, 1.74, la - 0.02, la);
-          frame.box(X + sx * 0.5 - 0.17, X + sx * 0.5 + 0.17, 2.6, 2.95, la - 0.05, la); }      // the headlamps' bezels
+        for (const sx of [-1, 1]) { steelBits.box(X + sx * 1.32 - 0.02, X + sx * 1.32 + 0.02, 1.4, 2.9, la - 0.1, la - 0.06); steelBits.box(X + sx * 1.32 - 0.02, X + sx * 1.32 + 0.02, 1.4, 1.44, la - 0.1, la + 0.003); steelBits.box(X + sx * 1.32 - 0.02, X + sx * 1.32 + 0.02, 2.86, 2.9, la - 0.1, la + 0.003);
+          red.box(X + sx * 1.0 - 0.07, X + sx * 1.0 + 0.07, 1.62, 1.74, la - 0.02, la + 0.003); lit.box(X + sx * 0.72 - 0.07, X + sx * 0.72 + 0.07, 1.62, 1.74, la - 0.02, la + 0.003);
+          frame.box(X + sx * 0.5 - 0.17, X + sx * 0.5 + 0.17, 2.6, 2.95, la - 0.05, la + 0.003); }      // the headlamps' bezels (these on the front all 3 mm into it: their backs not in its plane)
         steelBits.box(X - 0.3, X + 0.3, 4.3, 4.42, la + 2.75, la + 2.95); }
       for (const sx of [-1, 1]) glass.box(X + sx * hw - 0.012, X + sx * hw + 0.012, 3.3, 4.0, la + 2.8, la + 4.2);                                              // cab side windows
       orange.box(X - hw - 0.012, X + hw + 0.012, 2.1, 2.55, la + 0.3, lb - 0.2); orange.box(X - hw - 0.012, X + hw + 0.012, 1.088, 1.3, la - 0.012, lb + 0.012);      // (proud of the body all round: their faces never coincide)

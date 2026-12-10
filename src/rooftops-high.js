@@ -308,7 +308,7 @@ feature({
     s1.position.set(0, -0.1, 0.02); s2.position.set(0, 0.1, 0.02); kite.add(s1, s2);
     // The tail: bows on a line, each following the one before.
     this.tail = []; const bowG = new THREE.BoxGeometry(0.16, 0.05, 0.01);
-    for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(bowG, lit(cols[i % 3], { glow: 0.6 })); k.group.add(m); this.tail.push({ m, p: new THREE.Vector3(hx, hy - 0.8 - i * 0.3, hz) }); }
+    for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(bowG, lit(cols[i % 3], { glow: 0.6 })), p = new THREE.Vector3(hx, hy - 0.8 - i * 0.3, hz); m.position.copy(p); k.group.add(m); this.tail.push({ m, p }); }      // (hung where they belong from the first: left at the origin until the toy came near, the eight lay in one plane there, and fought)
     this.lineG = new THREE.BufferGeometry(); this.lineP = new Float32Array(17 * 3); this.lineG.setAttribute('position', new THREE.BufferAttribute(this.lineP, 3));
     this.line = new THREE.Line(this.lineG, new THREE.LineBasicMaterial({ color: 0xe8e4d8, transparent: true, opacity: 0.8 })); this.line.frustumCulled = false; k.group.add(this.line);
     this.vel = new THREE.Vector3(); this.tmp = new THREE.Vector3(); this.want = new THREE.Vector3();

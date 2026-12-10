@@ -227,8 +227,8 @@ feature({
     const RH = 1.27, T = 0.06;
     const dug = (x0, x1, z0, z1, back) => {          // back: which side the wall is on ('x0' or 'z0')
       const wall = (a0, a1, b0, b1) => { const q = new THREE.BoxGeometry(a1 - a0, RH - T, b1 - b0); q.translate((a0 + a1) / 2, (RH - T) / 2, (b0 + b1) / 2); walls.push(q); O.push({ x0: a0, x1: a1, z0: b0, z1: b1, y0: 0, y1: RH - T }); };
-      if (back === 'x0') { wall(x0, x0 + 0.12, z0, z1); wall(x0, x1, z0, z0 + 0.12); wall(x0, x1, z1 - 0.12, z1); }
-      else { wall(x0, x1, z0, z0 + 0.12); wall(x0, x0 + 0.12, z0, z1); wall(x1 - 0.12, x1, z0, z1); }
+      if (back === 'x0') { wall(x0, x0 + 0.12, z0, z1); wall(x0 + 0.12, x1, z0, z0 + 0.12); wall(x0 + 0.12, x1, z1 - 0.12, z1); }      // (the ends butt against the back: run through it, their faces lay in its own)
+      else { wall(x0, x1, z0, z0 + 0.12); wall(x0, x0 + 0.12, z0 + 0.12, z1); wall(x1 - 0.12, x1, z0 + 0.12, z1); }
       const roof = new THREE.BoxGeometry(x1 - x0 + 0.2, T, z1 - z0 + 0.2); roof.translate((x0 + x1) / 2, RH - T / 2, (z0 + z1) / 2); roofs.push(roof);
       S.push({ skin: 'wall', fixed: true, x0: x0 - 0.1, x1: x1 + 0.1, z0: z0 - 0.1, z1: z1 + 0.1, axis: null, h0: RH, h1: RH, thick: T });
       const bx0 = back === 'x0' ? x0 + 0.14 : x0 + 0.3, bx1 = back === 'x0' ? x0 + 0.5 : x1 - 0.3, bz0 = back === 'x0' ? z0 + 0.3 : z0 + 0.14, bz1 = back === 'x0' ? z1 - 0.3 : z0 + 0.5;
@@ -268,7 +268,7 @@ feature({
       // the frame: posts front and back every two metres, a bearer under the boards on each pair
       for (let zz = z0 + 0.1; zz <= z1 - 0.05; zz += (z1 - z0 - 0.2) / 4) {
         for (const px of [x0 + 0.05, x1 - 0.05]) { const q = new THREE.BoxGeometry(0.05, top - 0.035, 0.05); q.translate(px, (top - 0.035) / 2, zz); steel.push(q); }
-        const q = new THREE.BoxGeometry(1, 0.05, 0.05); q.translate((x0 + x1) / 2, top - 0.06, zz); steel.push(q);
+        const q = new THREE.BoxGeometry(0.96, 0.05, 0.05); q.translate((x0 + x1) / 2, top - 0.06, zz); steel.push(q);      // (between the risers, not through them: its ends lay in their faces)
       }
       // the riser in front of the step (the first one down to the ground), the steel ends, the back of the top tier
       { const h = top - 0.035 - 0.4 * i, q = new THREE.BoxGeometry(0.02, h, 8); q.translate(x1 - 0.01, 0.4 * i + h / 2, zm); risers.push(q); }

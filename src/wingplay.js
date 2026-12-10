@@ -151,7 +151,7 @@ feature({
     // A step across from the car to the roof, railed both sides over the gap to the terrace. It stops just over the
     // roof's edge, a centimetre proud of it, so the two tops never lie in one plane.
     const deck = mat(0xd8dadb), steel = mat(0x8d969e, { metalness: 0.7, roughness: 0.3 });
-    k.solid({ skin: 'deck', x0: a0 - 0.1, x1: a1 + 0.1, z0: z1 - 0.1, z1: wz + 0.08, axis: null, h0: roof + 0.012, h1: roof + 0.012, thick: 0.2 }, deck);
+    k.solid({ skin: 'deck', x0: a0 - 0.1, x1: a1 + 0.1, z0: z1 - 0.1, z1: wz + 0.08, axis: null, h0: roof + 0.015, h1: roof + 0.015, thick: 0.2 }, deck);      // (3 mm over the shaft's sill, which is a centimetre proud of the landing too: at the same height their tops fought)
     for (const x of [a0 - 0.1, a1 + 0.1]) { O.push({ x0: x - 0.03, x1: x + 0.03, z0: z1 + 0.1, z1: wz + 0.05, y0: roof - 0.2, y1: roof + 0.6 }); const L = wz + 0.05 - z1 - 0.1, mz = (z1 + 0.1 + wz + 0.05) / 2; k.group.add(box(0.05, 0.05, L, steel, x, roof + 0.58, mz), box(0.03, 0.03, L, steel, x, roof + 0.3, mz)); for (const z of [z1 + 0.12, wz + 0.03]) k.group.add(box(0.05, 0.6, 0.05, steel, x, roof + 0.3, z)); }
 
     // ---- drawn: the shaft. Steel corner posts, mullions at the door jambs and down the middle of each side, a

@@ -98,7 +98,8 @@ export function buildWorldEdge(museum, plan) {
         for (const x of [x0, x1]) { const pts = prof.map(([d, y]) => [x, y0 + y, zl + side * (d + 0.03)]); for (let k = 1; k + 1 < pts.length; k++) barrier.quad(pts[0], pts[k], pts[k + 1], pts[k + 1], [x === x0 ? -1 : 1, 0, 0]); }
         barrier.col = [0.12, 0.12, 0.13];                         // the fill cap and the moulded handle slot
         barrier.box((x0 + x1) / 2 - 0.07, (x0 + x1) / 2 + 0.07, y0 + 0.8, y0 + 0.83, zl + side * 0.22 - 0.05, zl + side * 0.22 + 0.05);
-        cap.box(x0 + 0.04, x1 - 0.04, y0 + 0.8, y0 + 0.86 + 0.03 * Math.sin(i * 2.1), Math.min(zl + side * 0.16, zl + side * 0.36), Math.max(zl + side * 0.16, zl + side * 0.36));
+        cap.box(x0 + 0.04, x1 - 0.04, y0 + 0.797, y0 + 0.86 + 0.03 * Math.sin(i * 2.1), Math.min(zl + side * 0.16, zl + side * 0.36), Math.max(zl + side * 0.16, zl + side * 0.36));
+        // (the snow's foot 3 mm down into the top: on it, its underside lay in the plane of the fill cap's, and fought it)
         if (i % 3 === 1) { const lx = (x0 + x1) / 2, lz = zl + side * 0.26; post.box(lx - 0.02, lx + 0.02, y0 + 0.83, y0 + 1.02, lz - 0.02, lz + 0.02); lamps.push([lx, y0 + 1.07, lz]); }
       }
     }
