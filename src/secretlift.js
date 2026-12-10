@@ -74,7 +74,7 @@ export class SecretLift {
     }
     for (const e of [0, 1]) {
       box(steel, e, lo + I, uc - half - 0.05, 0, H, I, I + 0.02); box(steel, e, uc + half + 0.05, hi - I, 0, H, I, I + 0.02); box(steel, e, uc - half - 0.05, uc + half + 0.05, DOOR + 0.02, H, I, I + 0.02);
-      box(dark, e, uc - half - 0.08, uc - half - 0.03, 0, DOOR + 0.05, I + 0.02, I + 0.05); box(dark, e, uc + half + 0.03, uc + half + 0.08, 0, DOOR + 0.05, I + 0.02, I + 0.05); box(dark, e, uc - half - 0.08, uc + half + 0.08, DOOR, DOOR + 0.06, I + 0.02, I + 0.05);
+      box(dark, e, uc - half - 0.08, uc - half - 0.03, 0, DOOR + 0.05, I + 0.02, I + 0.05); box(dark, e, uc + half + 0.03, uc + half + 0.08, 0, DOOR + 0.05, I + 0.02, I + 0.05); box(dark, e, uc - half - 0.08, uc + half + 0.08, DOOR + (land && e === landEnd ? 0.004 : 0), DOOR + 0.06, I + 0.02, I + 0.05);      // (at the landing, 4 mm up into the doorway's stone lintel, src/museum.js, as the jambs are inside its jambs: level with its underside, the two flickered)
       box(dark, e, uc - half - 0.1, uc + half + 0.1, 0, 0.02, I, 0.16);               // the sill
       box(dark, e, uc - 0.22, uc + 0.22, DOOR + 0.12, DOOR + 0.36, I + 0.02, I + 0.045);   // the floor over the doors: a dark box, and its figures (below)
       // Beside the doors, a plate with the two buttons this lift has.
@@ -82,7 +82,8 @@ export class SecretLift {
       box(brass, e, uc + half + 0.18, uc + half + 0.26, 1.2, 1.28, I + 0.032, I + 0.042); box(brass, e, uc + half + 0.18, uc + half + 0.26, 1.02, 1.1, I + 0.032, I + 0.042);
     }
     // The floor plate, a handrail along each side, the panel of light overhead and the dark round it.
-    { const a = P3(0, lo + I, 0.004, I), b = P3(1, hi - I, 0.014, I); plate.box(Math.min(a[0], b[0]), Math.max(a[0], b[0]), a[1], b[1], Math.min(a[2], b[2]), Math.max(a[2], b[2])); }
+    { const a = P3(0, lo + I, 0.004, I + 0.004), b = P3(1, hi - I, 0.014, I + 0.004); plate.box(      // (its ends 4 mm in, inside the sills: in the plane of the sills' backs, they flickered)
+      Math.min(a[0], b[0]), Math.max(a[0], b[0]), a[1], b[1], Math.min(a[2], b[2]), Math.max(a[2], b[2])); }
     for (const u of [lo + 0.09, hi - 0.09]) { const a = P3(0, u - 0.02, 0.88, 0.45), b = P3(1, u + 0.02, 0.92, 0.45); brass.box(Math.min(a[0], b[0]), Math.max(a[0], b[0]), a[1], b[1], Math.min(a[2], b[2]), Math.max(a[2], b[2])); }
     { const m = Math.min(0.5, len * 0.18), a = P3(0, lo + 0.45, H - 0.025, m), b = P3(1, hi - 0.45, H - 0.012, m); panel.box(Math.min(a[0], b[0]), Math.max(a[0], b[0]), a[1], b[1], Math.min(a[2], b[2]), Math.max(a[2], b[2]));
       const c = P3(0, lo + I, H - 0.01, I), d = P3(1, hi - I, H, I); dark.box(Math.min(c[0], d[0]), Math.max(c[0], d[0]), c[1], d[1], Math.min(c[2], d[2]), Math.max(c[2], d[2])); }
