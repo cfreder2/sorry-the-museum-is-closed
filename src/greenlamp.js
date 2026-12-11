@@ -223,6 +223,7 @@ feature({
   //   'entry'    the saucer's scene in the entrance hall is still to come or playing (src/entry.js)
   //   'scavengers'  in Gallery 227 with the mice's scene there still to play, or playing (src/scavengers.js)
   //   'visitor'  the little saucer back in the hall, being herded out to the vent, or flying off (src/probe.js)
+  //   'guide'    the guide mouse out, leading the way or waiting for the toy (src/guide.js)
   //   'mouse'    on a glowing mouse's tail, or it waiting for the toy, or going in at its grille with the toy there (src/mice.js)
   //   'monkey'   the Seurat's monkey out of its picture, leading the toy to the whiteboard or home (src/life/27992-*.js)
   //   'herding'  an escapee being led home by the toy (src/escapes.js)
@@ -233,6 +234,7 @@ feature({
     if (E && E.busy) return 'entry';
     if (G.scav && (G.scav.due || G.scav.busy)) return 'scavengers';      // (the mice at the wreck in Gallery 227, still to be seen or being seen: src/scavengers.js goes first)
     if (P && ['rise', 'come', 'pass', 'look', 'herd', 'takeoff', 'fly', 'finale'].includes(P.phase)) return 'visitor';
+    { const gu = G.guide; if (gu && gu.state && gu.state !== 'away') return 'guide'; }      // (the guide mouse out and leading, or sat waiting for the toy: src/guide.js)
     for (const m of (mice && mice.list) || []) if ((m.state === 'run' || m.state === 'sit' || m.state === 'wait' || m.state === 'duck' || m.state === 'home') && !m.alone) return 'mouse';      // (gone on alone: given up)
     for (const L of this.lives) if (L.abroad) return 'monkey';
     const esc = this.esc || (this.esc = features.find(f => f.id === 'escapes'));

@@ -607,7 +607,10 @@ feature({
       this.phase = 'armed'; this._warm(k);
       // (no line to say so: the owner, 2026-12-09, had every alert like it purged)
     }
-    if (play && !G.ride && !G.held && !G.study && this._near(k) && Math.hypot(k.pos.x - this.spot.x, k.pos.z - this.spot.z) > 1.4) this._start(k);
+    // (and never in the middle of something else: on a mouse's tail, the guide's, an escapee led home, a robot after the toy,
+    // something carried. The owner, 2026-12-11: it swooped in while a mouse was being followed. src/greenlamp.js _errand)
+    const busy = G.greenlamp && G.greenlamp.errand;
+    if (play && !busy && !G.ride && !G.held && !G.study && this._near(k) && Math.hypot(k.pos.x - this.spot.x, k.pos.z - this.spot.z) > 1.4) this._start(k);
   },
 
   // Its shaders, compiled in the background once it is due, so it does not catch on the frame it first shows.
