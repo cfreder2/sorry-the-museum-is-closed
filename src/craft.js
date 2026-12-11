@@ -422,11 +422,13 @@ function buildCabin(dark) {
       }
       bars.instanceMatrix.needsUpdate = backs.instanceMatrix.needsUpdate = true;
     },
-    /** Hang a picture in slot i (tex, its size in metres): a framed picture in place of the empty frame. Returns it. */
-    hang(i, tex, w0, h0) {
+    /** Hang a picture in slot i (tex, its size in metres): a framed picture in place of the empty frame. Returns it. `reach`:
+     * how far its own frame stands out round the canvas at that size (src/moonframes.js earthFrame), so that the picture,
+     * frame and all, keeps inside the empty frame's outline, under its lamp and over its plate. */
+    hang(i, tex, w0, h0, reach = 0) {
       const q = slots[i]; if (!q) return null;
       if (hung[i]) hung[i].removeFromParent();
-      const k = fitIn(q.s, w0, h0), obj = framedArt(tex, w0 * k, h0 * k);
+      const k = Math.min(fitIn(q.s, w0, h0), reach > 0 ? Math.min((q.w + 2 * q.f) / (w0 + 2 * reach), (q.h + 2 * q.f) / (h0 + 2 * reach)) : 1), obj = framedArt(tex, w0 * k, h0 * k);
       obj.position.set(q.s.x, q.s.y, q.s.z); obj.rotation.y = q.s.rot; cabin.add(obj);
       obj.userData.size = { w: w0 * k, h: h0 * k };      // (as shown: for a look at it, src/voyage.js _cabArts)
       hung[i] = obj; this.empty(i, false); return obj;

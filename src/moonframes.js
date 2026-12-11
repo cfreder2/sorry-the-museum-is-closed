@@ -15,6 +15,7 @@
 //   const F = earthFrame(a)                    // a: the cargo's picture ({ work, w, h }, metres at home) -> { spec, W, reach }
 //   const k = fitBay(slot, a, F, k)            // the scale it may hang at in that slot (k at most); slot.y set to fit
 //   wearEarthFrame(obj, a, F, scaleTo)        // obj: src/craft.js framedArt; its plain frame taken off, this one put on
+//                                             // (aboard the craft too: src/voyage.js _cargoAboard, and again on the Moon)
 
 import * as THREE from 'three';
 import { FrameGeo, buildFrame, frameFor, frameSize, frameReach, frameMaterial, PROFILES } from './frames.js';
@@ -47,9 +48,10 @@ export function fitBay(s, a, F, k) {
 let MAT = null;
 /** Take obj's plain frame off and put the Earth one on (built in obj's own frame: its canvas userData.w x userData.h). */
 export function wearEarthFrame(obj, a, F, scaleTo = 1) {
-  if (!obj || obj.userData.earthFrame) return;
+  if (!obj || (obj.userData.earthFrame && obj.userData.earthK === scaleTo)) return;
   const w = obj.userData.w, h = obj.userData.h, kl = w / a.w, W = F.W * kl;
-  const old = obj.children.find(o => o.isMesh && o.material && o.material !== obj.userData.mat);
+  // (the plain frame; or the Earth one it wore aboard, built again for the lamp over it on the Moon)
+  const old = obj.userData.earthFrame || obj.children.find(o => o.isMesh && o.material && o.material !== obj.userData.mat);
   // (built facing +z, the canvas's face where framedArt has it: 3.5 cm out from obj's back; the lamp over it as it hangs)
   const G = new FrameGeo();
   buildFrame(G, { x: 0, y: 0, z: 0.035, nx: 0, nz: 1, w, h }, F.spec, W, h / 2 + F.reach * kl + 0.17 / Math.max(0.05, scaleTo));
@@ -57,5 +59,5 @@ export function wearEarthFrame(obj, a, F, scaleTo = 1) {
   const m = G.mesh(MAT); m.matrixAutoUpdate = true; m.name = 'its frame, from home';
   obj.add(m);
   if (old) { old.removeFromParent(); old.geometry.dispose(); }      // (its material is the craft's, shared: kept)
-  obj.userData.earthFrame = m;
+  obj.userData.earthFrame = m; obj.userData.earthK = scaleTo;
 }

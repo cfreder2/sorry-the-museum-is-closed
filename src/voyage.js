@@ -277,7 +277,8 @@ class Voyage {
     // the pictures in the cabin's frames (src/craft.js gallery: laid out for these, each its lamp and its plate)
     C.gallery.lay(Math.max(1, arts.length), arts.map(a => [a.w, a.h]));
     arts.forEach((a, i) => {
-      const obj = C.gallery.hang(i, a.tex, a.w, a.h);
+      // (in the frame it wears at home, as it will on the Moon: src/moonframes.js)
+      const F = earthFrame(a), obj = C.gallery.hang(i, a.tex, a.w, a.h, F.reach); wearEarthFrame(obj, a, F);
       this.items.push({ kind: 'art', a, obj, state: 'aboard', home: { obj: C.cabin, pos: obj.position.clone(), rot: obj.rotation.y }, i });
     });
     // the books on the shelves let into the passage's wall; the lost things strapped in the bay across from them
