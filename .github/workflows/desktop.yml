@@ -1,0 +1,236 @@
+# The desktop builds (desktop/): Mac, Windows and Linux, each built, signed when its secrets are set, launched and
+# checked to reach the title screen, and kept as artifacts with a screenshot. Runs only by hand (Actions > desktop >
+# Run workflow) or for a tag desktop-v*, never on a push to main: that is the itch.yml workflow, the browser build.
+#
+# Pushing to itch.io (channels mac, windows and linux) happens only when the run is started by hand with "Push to
+# itch.io" ticked, all three builds passed, and the secret BUTLER_API_KEY is set. See desktop/README.md for the secrets.
+name: desktop
+
+on:
+  workflow_dispatch:
+    inputs:
+      push_itch:
+        description: Push the three builds to itch.io (channels mac, windows, linux)
+        type: boolean
+        default: false
+  push:
+    tags: ['desktop-v*']
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: dist/ (the web build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build dist/
+        run: node tools/build.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          retention-days: 3
+
+  build:
+    name: ${{ matrix.label }}
+    needs: web
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            label: mac
+            app: out/mac-universal
+            # A Mac runner has a (virtual) GPU; SwiftShader does not start on macOS.
+            smoke: ''
+          - os: windows-latest
+            label: windows
+            app: out/win-unpacked
+            smoke: --software-gl --timeout 600
+          - os: ubuntu-latest
+            label: linux
+            app: out/linux-unpacked
+            smoke: --software-gl --timeout 600
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Install
+        run: npm ci
+
+      # ------------------------------------------------------------------------------------------------- build --
+      - name: Build (Mac)
+        if: runner.os == 'macOS'
+        env:
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          # notarytool and @electron/notarize want the App Store Connect key as a file.
+          if [ -n "$APPLE_API_KEY_P8" ]; then
+            printf '%s\n' "$APPLE_API_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
+            export APPLE_API_KEY="$RUNNER_TEMP/AuthKey.p8"
+          fi
+          [ -n "$CSC_LINK" ] || echo "::warning::MAC_CSC_LINK is not set: the Mac build is ad-hoc signed, not notarized. Gatekeeper will refuse it on other Macs."
+          npm run build:mac
+          rm -f "$RUNNER_TEMP/AuthKey.p8"
+
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        env:
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_SIGNING_ENDPOINT: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          AZURE_SIGNING_ACCOUNT: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          AZURE_CERT_PROFILE: ${{ secrets.AZURE_CERT_PROFILE }}
+          AZURE_PUBLISHER_NAME: ${{ secrets.AZURE_PUBLISHER_NAME }}
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: |
+          [ -n "$AZURE_CLIENT_ID$WIN_CSC_LINK" ] || echo "::warning::No Windows signing secrets: the Windows build is unsigned. SmartScreen will warn players."
+          npm run build:win
+
+      - name: Build (Linux)
+        if: runner.os == 'Linux'
+        run: npm run build:linux
+
+      # ------------------------------------------------------------------------------------------ smoke tests --
+      - name: Smoke test (Mac)
+        if: runner.os == 'macOS'
+        run: node scripts/smoke.mjs --label mac ${{ matrix.smoke }}
+
+      - name: Smoke test (Windows, unpacked, as itch installs it)
+        if: runner.os == 'Windows'
+        run: node scripts/smoke.mjs --label windows ${{ matrix.smoke }}
+      - name: Smoke test (Windows, from the installer)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem out -Filter '*-windows-setup.exe' | Select-Object -First 1
+          Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\sorry-the-museum-is-closed\Sorry, the Museum is Closed.exe'
+          if (-not (Test-Path $exe)) { Write-Error "the installer did not put the game at $exe"; exit 1 }
+          node scripts/smoke.mjs --label windows-installed --app "$exe" ${{ matrix.smoke }}
+          exit $LASTEXITCODE
+
+      - name: Smoke test (Linux, unpacked and AppImage, under Xvfb)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q xvfb
+          # No sysctl changes: the runner shuts off unprivileged user namespaces as Ubuntu 24.04 does, so this also
+          # tests the launcher that falls back from Chromium's sandbox (scripts/after-pack.cjs).
+          xvfb-run -a -s '-screen 0 1920x1080x24' node scripts/smoke.mjs --label linux ${{ matrix.smoke }}
+          xvfb-run -a -s '-screen 0 1920x1080x24' node scripts/smoke.mjs --label linux-appimage --app "$(ls out/*.AppImage | grep -v arm64 | head -1)" ${{ matrix.smoke }}
+
+      # ---------------------------------------------------------------------------------- checksums, upload --
+      - name: Import the GPG key (Linux)
+        if: runner.os == 'Linux'
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          if [ -z "$GPG_PRIVATE_KEY" ]; then echo "GPG_PRIVATE_KEY is not set: SHA256SUMS is not signed."; exit 0; fi
+          printf '%s\n' "$GPG_PRIVATE_KEY" | gpg --batch --import
+          echo "GPG_KEY_ID=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ { print $10; exit }')" >> "$GITHUB_ENV"
+      - name: Checksums, and the folders for butler
+        env:
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: node scripts/stage.mjs
+
+      - name: Upload the builds
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.label }}
+          retention-days: 14
+          compression-level: 0
+          path: |
+            desktop/out/*.dmg
+            desktop/out/*.zip
+            desktop/out/*.exe
+            desktop/out/*.AppImage
+            desktop/out/*.tar.gz
+            desktop/out/SHA256SUMS*
+      - name: Upload the screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-${{ matrix.label }}
+          retention-days: 14
+          path: desktop/out/smoke/
+
+      # The folder butler pushes, kept as a tar so the .app's symlinks and the executables' modes survive the trip.
+      - name: Pack the folder for itch.io
+        if: github.event_name == 'workflow_dispatch' && inputs.push_itch
+        run: tar -C "${{ matrix.app }}" -cf "out/itch-${{ matrix.label }}.tar" .
+      - name: Upload the folder for itch.io
+        if: github.event_name == 'workflow_dispatch' && inputs.push_itch
+        uses: actions/upload-artifact@v4
+        with:
+          name: itch-${{ matrix.label }}
+          retention-days: 3
+          path: desktop/out/itch-${{ matrix.label }}.tar
+
+  itch:
+    name: push to itch.io
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.push_itch
+    runs-on: ubuntu-latest
+    concurrency:
+      group: itch-desktop
+      cancel-in-progress: false
+    env:
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+      TARGET: cfreder2/sorry-the-museum-is-closed
+    steps:
+      - name: Check for the key
+        run: |
+          if [ -z "$BUTLER_API_KEY" ]; then echo "::error::BUTLER_API_KEY is not set: nothing pushed."; exit 1; fi
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: itch-*
+          path: itch
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Install butler
+        run: |
+          cd "$RUNNER_TEMP"
+          for host in broth.itch.zone broth.itch.ovh; do
+            curl -fsSL -o butler.zip "https://$host/butler/linux-amd64/LATEST/archive/default" && test -s butler.zip && break
+          done
+          test -s butler.zip
+          unzip -q butler.zip -d butler-bin && chmod +x butler-bin/butler
+          echo "$RUNNER_TEMP/butler-bin" >> "$GITHUB_PATH"
+      - name: Push mac, windows, linux
+        run: |
+          stamp=$(sed -n "s/.*const BUILD = '\([^']*\)'.*/\1/p" dist/src/main.js | head -1)
+          for ch in mac windows linux; do
+            mkdir -p "push/$ch" && tar -C "push/$ch" -xf "itch/itch-$ch.tar"
+            butler push "push/$ch" "$TARGET:$ch" --if-changed --userversion "${stamp:-unknown}"
+          done
