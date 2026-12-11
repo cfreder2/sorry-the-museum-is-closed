@@ -45,11 +45,18 @@ function framedBy() {
   try { if (window.top !== window && document.referrer) return document.referrer; } catch { /* not told */ }
   return '';
 }
-export function where(h = (typeof location !== 'undefined' && location.hostname) || '', framer = framedBy()) {
+// The desktop builds (desktop/, Electron) serve the same files from their own scheme, app://museum/, and are told apart by
+// the computer they run on: app-mac, app-win or app-linux (the column takes 12 characters).
+export function where(h = (typeof location !== 'undefined' && location.hostname) || '', framer = framedBy(), proto = (typeof location !== 'undefined' && location.protocol) || '') {
+  if (proto === 'app:') return 'app-' + desktopOs();
   if (/(^|\.)itch\.(zone|io)$|hwcdn\.net$/.test(h) || /\bitch\.io\b/.test(framer)) return 'itch';
   if (h.endsWith('github.io')) return 'pages';
   if (h === 'localhost' || h === '127.0.0.1' || h === '') return 'local';
   return 'other';
+}
+function desktopOs() {
+  const p = String((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '').toLowerCase();
+  return p.startsWith('mac') ? 'mac' : p.startsWith('win') ? 'win' : p.includes('linux') ? 'linux' : 'other';
 }
 function device() {
   const touchOnly = navigator.maxTouchPoints > 0 && typeof matchMedia === 'function' && !matchMedia('(any-pointer: fine)').matches;
