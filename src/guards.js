@@ -452,9 +452,22 @@ feature({
       const L = k.plan.byId[k.plan.front && k.plan.front.a];
       const p = L && beat(k.plan, [L.id], 'bot-lobby');
       if (p) { const b = this._makeBot(p, this.bots.length); b.lobby = true; this._home(b, 0); this.bots.push(b); this.lobbyBot = b; }
+      // Its part is the opening scene (src/entry.js): once that has been, or been missed, it is not in the lobby any more.
+      const E = k.G.entry; if (this.lobbyBot && E && !E.busy && E.stage !== 'wait') this._retire(this.lobbyBot);
     }
     return this.lobbyBot || null;
   },
+  // The lobby's robot, done with: out of the list every other part of the game goes round, and not drawn. (The owner,
+  // 2026-12-11: it should leave the lobby so you can explore; patrolling round you, blind until the quiet rule, it was odd.)
+  _retire(b) {
+    const i = this.bots ? this.bots.indexOf(b) : -1; if (i >= 0) this.bots.splice(i, 1);
+    b.gone = true; b.cut = false; b.mode = 'patrol'; b.v = 0; b.pn = 0; b.sus = 0; b.seen = false; b.near = false;
+    b.group.visible = false; b.pool.visible = false; b.mark.visible = false; b.markOn = '';
+  },
+  // A new game: it is back, for the opening scene.
+  _restore(b) { if (b && b.gone) { b.gone = false; this.bots.push(b); } },
+  // Sent away: it drives off to (x, z), out of sight, sees nobody on the way, and is retired there.
+  _leave(b, x, z) { b.cut = false; b.mode = 'leave'; b.mt = 0; b.sus = 0; b.seen = false; this._plan(b, x, z); if (!b.pn) this._retire(b); },
 
   // Put a robot back on its beat, at point i.
   _home(b, i = 0) {
@@ -770,6 +783,7 @@ feature({
   _step(b, dt, k, watch, lamp, drone, now) {
     const p = k.v.pos, G = k.G;
     b.mt += dt; b.cool = Math.max(0, b.cool - dt);
+    if (b.mode === 'leave') { b.seen = false; if (this._follow(b, BOT.run * 0.7, dt) || b.mt > 40) this._retire(b); else b.look = turn(b.look, b.yaw, 3 * dt); return; }
     // Looking: a few times a second (more often when it is after you).
     if ((b.chk -= dt) <= 0) {
       const hunting = b.mode === 'chase' || b.mode === 'charge';

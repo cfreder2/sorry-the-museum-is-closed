@@ -202,7 +202,7 @@ export class MoonMice {
     const reduce = this.reduce(), G = 1.63, T = this.t, R = Math.random, ease = k => Math.min(1, dt * k);
     for (const m of this.list) {
       if (m.hidden) continue;
-      if (m.ride) { const g = m.ride, a = g.rotation.y; m.yaw = a; m.x = g.position.x + Math.sin(a) * 0.55; m.z = g.position.z + Math.cos(a) * 0.55; m.y = g.position.y + 0.1; m.sit += (0.45 - m.sit) * ease(4); m.pitch = -0.85 * m.sit; m.fore = -0.7; m.amp = 0; m.bound = 0; m.up = 0.2; this._face(m, dt, reduce, false, toy, 99); m.look = Math.sin(T * 0.6 + m.ph) * 0.3; m.moving = false; continue; }      // (driving a hover cart, src/voyage.js: at the front of it, sitting up, paws on the rail)
+      if (m.ride) { const g = m.ride, a = g.rotation.y; m.yaw = a + Math.PI / 2; m.x = g.position.x - Math.cos(a) * 0.6; m.z = g.position.z + Math.sin(a) * 0.6;      /* at the back of its cart, facing the way it goes: a cart goes nose first, its +x (src/voyage.js _unloadTick) */ m.y = g.position.y + 0.1; m.sit += (0.45 - m.sit) * ease(4); m.pitch = -0.85 * m.sit; m.fore = -0.7; m.amp = 0; m.bound = 0; m.up = 0.2; this._face(m, dt, reduce, false, toy, 99); m.look = Math.sin(T * 0.6 + m.ph) * 0.3; m.moving = false; continue; }      // (driving a hover cart, src/voyage.js: at the front of it, sitting up, paws on the rail)
       let tx = m.x, tz = m.z, sp = 0, face = null, sitW = 0, unhurried = false;
       const dT = Math.hypot(toy.x - m.x, toy.z - m.z), near = dT < 7 && Math.abs(toy.y - m.y) < 3;
       if (m.wait > 0) m.wait -= dt;

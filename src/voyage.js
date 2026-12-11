@@ -1676,9 +1676,13 @@ class Voyage {
     for (const c of this.carts) {
       const g = c.g, hov = 0.36 + 0.04 * Math.sin(this.t * 2.2 + c.i);
       if (c.state === 'parked' && this.delivered && this.items.every(q => q.state === 'placed' || q.kind !== 'art')) this._cartPark(c, false);
-      if ((c.state === 'go' || c.state === 'out') && c.path.length) {
+      // In single file: one waits while the cart ahead of it (the higher number: those start nearer the dome, and nothing waits
+      // on a lower one, so no two wait on each other) is within 2 m. Side by side, 0.9 m apart, they drove through each other.
+      const queued = (c.state === 'go' || c.state === 'out') && this.carts.some(o => o.i > c.i && o.state === c.state && Math.hypot(o.g.position.x - g.position.x, o.g.position.z - g.position.z) < 2);
+      if ((c.state === 'go' || c.state === 'out') && c.path.length && !queued) {
         const p = c.path[0], dx = p.x - g.position.x, dz = p.z - g.position.z, d = Math.hypot(dx, dz), st = Math.min(d, (calm ? 1.4 : 2.4) * dt);
-        if (d < 0.15) c.path.shift(); else { g.position.x += dx / d * st; g.position.z += dz / d * st; const a = Math.atan2(dx, dz); g.rotation.y += Math.atan2(Math.sin(a - g.rotation.y), Math.cos(a - g.rotation.y)) * Math.min(1, dt * 3); }
+        // nose first: its lamps are at its +x (src/moonfleet.js makeCart); it went broadside, all 1.5 m of it across the way
+        if (d < 0.15) c.path.shift(); else { g.position.x += dx / d * st; g.position.z += dz / d * st; const a = Math.atan2(dx, dz) - Math.PI / 2; g.rotation.y += Math.atan2(Math.sin(a - g.rotation.y), Math.cos(a - g.rotation.y)) * Math.min(1, dt * 3); }
         if (!c.path.length) c.state = c.state === 'out' ? 'away' : 'parked';
       }
       g.position.y = groundAt(this.P, g.position.x, g.position.z, g.position.y + 0.5, 0.3) + hov;

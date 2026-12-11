@@ -1585,8 +1585,8 @@ export class Museum {
       if (w < 0.25 || d < 0.25 || h < 0.3 || w > 5 || d > 5) continue;
       const r = roomAt(plan, (o.x0 + o.x1) / 2, (o.z0 + o.z1) / 2, o.y0 + 0.1);
       if (!r || Math.abs(o.y0 - r.y) > 0.05) continue;
-      const m = Math.min(0.32, 0.1 + h * 0.08);
-      this.shade.soft([(o.x0 + o.x1) / 2, o.y0 + 0.012, (o.z0 + o.z1) / 2], [1, 0, 0], [0, 0, 1], -w / 2 + 0.03, w / 2 - 0.03, -d / 2 + 0.03, d / 2 - 0.03, m, m, m, m, 0.42);
+      const m = Math.min(0.4, 0.14 + h * 0.1);      // (darker and a little wider than it was: at 0.42 a chair hardly stood on the floor. The owner, 2026-12-11: "These objects have no shadows")
+      this.shade.soft([(o.x0 + o.x1) / 2, o.y0 + 0.012, (o.z0 + o.z1) / 2], [1, 0, 0], [0, 0, 1], -w / 2 + 0.03, w / 2 - 0.03, -d / 2 + 0.03, d / 2 - 0.03, m, m, m, m, 0.62);
     }
     this.setpieces = buildSetPieces(this, this.plan);
   }
@@ -1600,7 +1600,10 @@ export class Museum {
       if (m.unlit) { mats[k] = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(m.gain, m.gain, m.gain) }); continue; }
       // Everything in the building glows a little with its own colour, or the back rooms would be black: here the colour is the vertex's.
       mats[k] = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: m.roughness, metalness: m.metalness, emissive: 0xffffff, emissiveIntensity: m.glow });
-      mats[k].onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= vColor.rgb;'); };
+      // The glow is shaded by which way the face looks (in the world: the view's normal turned back by the view): tops the
+      // brightest, the sides less and not all alike, undersides least. Flat, an oxblood chesterfield in a dim room was one red
+      // shape with no sides to it (the owner, 2026-12-11: "These objects have no shadows, you can't see anything").
+      mats[k].onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\tvec3 faceN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);\n\ttotalEmissiveRadiance *= vColor.rgb * (0.74 + 0.5 * faceN.y + 0.26 * dot(faceN.xz, vec2(0.6, -0.8)));'); };
       withDetail(mats[k], k === 'metal' ? 'steel' : k);      // brushed steel on the metal; paint, card or wood grain on the matte (src/fitdetail.js)
     }
     this.fitMats = mats;      // (src/carts.js draws what can be pushed about in a shelving store with these)

@@ -210,7 +210,7 @@ feature({
     const f = pn.floor, on = this._floorOff(G, f);
     // the shot: a robot of that floor on its beat (the lobby's, if it is about; else the one that patrols nearest the front doors)
     const shots = [], sp = k.plan.spawn, free = (gd.bots || []).filter(b => !b.cut && b.floor === f);
-    const b = (f === 1 && gd.lobbyBot && !gd.lobbyBot.cut && gd.lobbyBot) || free.slice().sort((p, q) => Math.hypot(p.x - sp.x, p.z - sp.z) - Math.hypot(q.x - sp.x, q.z - sp.z))[0];
+    const b = (f === 1 && gd.lobbyBot && !gd.lobbyBot.cut && !gd.lobbyBot.gone && gd.lobbyBot) || free.slice().sort((p, q) => Math.hypot(p.x - sp.x, p.z - sp.z) - Math.hypot(q.x - sp.x, q.z - sp.z))[0];
     if (b && G.set.guards !== false) { const at = this._eyeOn(k, b); shots.push({ at, look: new THREE.Vector3(b.x, b.fy + 0.6, b.z), fov: 46, cap: b.lobby ? 'MICHIGAN AVENUE LOBBY' : FLOOR_NAME[f], b }); }
     const name = FLOOR_NAME[f];
     this._start(k, shots, () => G.robots.setFloor(f, on), on ? `${name} ONLINE` : `${name} OFFLINE`, on ? 'Back on their beats.' : 'They have stopped.');

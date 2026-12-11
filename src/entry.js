@@ -17,7 +17,8 @@
 //     voice and bolt; none of them fly, so it rolls in at the speed it chases at), warms its prong and puts a bolt into it
 //     (as the Turner's own thunder breaks);
 //   * the saucer bolts for the front doors, which have just unlocked, and is gone over the avenue. The robot goes after
-//     it as far as the doors, gives up, and goes back to its beat. The toy is yours again.
+//     it as far as the doors, gives up, and goes back out the way it came, for good (src/guards.js _leave). The toy is
+//     yours again, and the lobby with it.
 // SKIP (the button; Esc or P; a pad's B or Menu) ends it at once, behind a quick dip to black, with everything where the
 // end would have left it. Nothing is written across the screen while it plays: the lines that were waiting wait (main.js
 // runToasts), and YOU'RE IN, which main.js had just put up, is said when it is over.
@@ -35,7 +36,7 @@
 // Once, in a new game. Saved in 'after-hours.entry': 'wait' until then; 'done' from the moment it starts (leave in the
 // middle and it does not play again); 'missed' if you first got in some other way (a skylight, a duct: it had gone by the
 // time you reached the hall, and the label is green as it left it). A game from before this was made, that has been
-// indoors already, counts as done. While it waits the lobby's robot is kept off its beat (it is the one that comes in).
+// indoors already, counts as done. While it waits the lobby's robot is kept off its beat (it is the one that comes in); after, it is gone.
 // Nothing is done per frame once it is over.
 //
 // For tests: G.entry = { stage, busy, T, beat, begin(), skip(), sample(), check(), onFrame, rate }.
@@ -190,7 +191,7 @@ feature({
   _miss(k) {
     st = { stage: 'missed' }; save();
     this._hideAll(); this._hush(); this.pl.expose(this.art, true);
-    const b = this.bot; if (b) { b.cut = false; this.gd._home(b, 0); }
+    const b = this.bot; if (b) this.gd._retire(b);      // (it had nothing to come in for: the lobby is left clear)
   },
 
   // ---------------------------------------------------------------- the saucer, drawn where it is
@@ -399,9 +400,10 @@ feature({
     if (!gd.wasOn) { gd.sparks.live = 0; gd.sparks.mesh.visible = false; }      // (nobody else is running them)
     if (b) {
       b.cut = false; b.v = 0; b.sus = 0; b.seen = false; b.lost = 0; b.cool = 0;
-      if (G.set && G.set.guards === false) { b.group.visible = false; b.pool.visible = false; gd._home(b, 0); }
-      else if (quiet) gd._home(b, 0);
-      else gd._return(b);                       // from wherever it had got to (still out of sight, if it had not come in yet), back to its beat
+      // Off, the way it came in, and gone: the lobby is the toy's to look round (the owner, 2026-12-11). From wherever it
+      // had got to (still out of sight beyond the doorway, if it had not come in yet: retired there at once).
+      if (quiet || (G.set && G.set.guards === false)) gd._retire(b);
+      else gd._leave(b, this.RS.x, this.RS.z);
     }
     gd.grace = G.t + (quiet ? 20 : 10);          // a moment to get your bearings before it can see you (a new night: as long as guards.js gives one)
     if (quiet) return;
@@ -419,10 +421,10 @@ feature({
   },
   // A new game: it has not been seen.
   fresh(k) {
-    if (this.off) { st = { stage: 'wait' }; save(); return; }      // (not on tonight, but it has still not been seen: a new game begun on such a night kept 'done', and no later night played it)
+    if (this.off) { st = { stage: 'wait' }; save(); if (this.gd && this.gd.lobbyBot) this.gd._restore(this.gd.lobbyBot); return; }      // (not on tonight, but it has still not been seen: a new game begun on such a night kept 'done', and no later night played it)
     if (this.run) this._end(k, true);
     st = { stage: 'wait' }; save();
-    this._hideAll(); this.pl.expose(this.art, false); this._park(); this.probe.m.U.uScar.value = 0;
+    this._hideAll(); this.pl.expose(this.art, false); if (this.bot) this.gd._restore(this.bot); this._park(); this.probe.m.U.uScar.value = 0;
   },
 
   // ---------------------------------------------------------------- the proofs (test aids)
