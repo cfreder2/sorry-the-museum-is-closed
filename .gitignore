@@ -14,3 +14,7 @@ dist/
 # the room map’s data: made by tools/dev/roommap/dump.mjs, not kept
 tools/dev/roommap/map-data.json
 data/zfight.json
+
+# the desktop builds (desktop/): their own dependencies, and what electron-builder makes
+desktop/node_modules/
+desktop/out/

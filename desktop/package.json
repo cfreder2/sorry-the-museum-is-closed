@@ -1,0 +1,26 @@
+{
+  "name": "sorry-the-museum-is-closed",
+  "productName": "Sorry, the Museum is Closed",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Desktop builds of Sorry, the Museum is Closed: the web game in dist/, in an Electron window.",
+  "author": "Chris Frederick",
+  "license": "UNLICENSED",
+  "main": "main.cjs",
+  "scripts": {
+    "dist": "node ../tools/build.mjs",
+    "start": "electron .",
+    "build": "electron-builder --config electron-builder.config.cjs --publish never",
+    "build:mac": "electron-builder --config electron-builder.config.cjs --publish never --mac",
+    "build:win": "electron-builder --config electron-builder.config.cjs --publish never --win",
+    "build:linux": "electron-builder --config electron-builder.config.cjs --publish never --linux",
+    "stage": "node scripts/stage.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "icon": "electron scripts/make-icon.cjs"
+  },
+  "devDependencies": {
+    "@electron/fuses": "1.8.0",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  }
+}
