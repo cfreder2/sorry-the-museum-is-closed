@@ -23,7 +23,7 @@
 //     and the saucer, and chosen so that no picture lies behind the saucer on the screen. The row is then drawn out again
 //     in the corner of the screen, where it stays (src/hud.js settle(), src/twenty.js); the Green Cheese file gets its page
 //     ('greenlamp', src/story.js). Kept with the game ('after-hours.greenlamp'); a new game takes it away again.
-//   * From then on, in a look at any picture (not one already awake), a line says "Hold E · scan" (on glass a
+//   * From then on, in a look at any picture (not one already awake), a bar says "Hold E to scan for anomaly" (on glass a
 //     SCAN button in the look's bar, held). E there does two things (main.js hands the press here: lookPress()). Tapped
 //     (let go within HOLD seconds), a step back, as ever. Held: the scan, every picture alike: the very light the saucer
 //     green line sweeps the frame down, up and down again on the charge (SCAN seconds; only while the button is held), and
@@ -88,6 +88,27 @@ let st = load();
 function load() { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') return { given: !!s.given, at: s.at ?? null }; } catch { /* fresh */ } return { given: false, at: null }; }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* a private window: it lasts the visit */ } }
 
+const CUE_CSS = `
+/* In a look, how to scan: a bar of its own, never in the label's card (the owner, 2026-12-11: "Hold E to scan for anomaly",
+   more obvious; "the banner can't take away from the art"; "the banner better not be in that damn card"). It stands at the
+   foot of the label's column, apart from the card: a look puts its picture to the right of that column, so the bar is never
+   over a picture or its frame (a bar in the middle of the screen sat on the frame, and on a phone on the canvas). Dark glass,
+   the visitors' green; at a work with crystals on its frame it breathes, inside its own edge only. */
+#scanCue { position: fixed; left: max(28px, env(safe-area-inset-left)); bottom: max(22px, env(safe-area-inset-bottom)); width: min(340px, 40vw); box-sizing: border-box; text-align: center; transform: translateY(6px); z-index: 6; pointer-events: none; font: 700 clamp(13px, 1.2vw, 15px) var(--mono, monospace); letter-spacing: .05em; line-height: 1.4; color: #8dffab; background: rgba(8,18,12,.85); padding: 9px 12px; border-radius: 6px; box-shadow: 0 0 0 1px #2c7a45 inset; opacity: 0; transition: opacity .4s ease, transform .4s ease; }
+#scanCue.on { opacity: 1; transform: none; }
+#scanCue kbd { font: inherit; color: #0c1a10; background: #9cf5b0; border: 0; border-radius: 3px; padding: 0 .45em; margin: 0 .15em; }
+#scanCue.crys { animation: scanCue 1.8s ease-in-out infinite; }
+@keyframes scanCue { 0%, 100% { box-shadow: 0 0 0 1px #2c7a45 inset; background: rgba(8,18,12,.85); } 50% { box-shadow: 0 0 0 1px #6dff98 inset; background: rgba(20,52,32,.92); } }
+.bigtext #scanCue { width: min(430px, 46vw); font-size: clamp(15px, 1.4vw, 18px); }
+@media (max-width: 720px) {      /* (the label across the foot of the screen: the bar under it, over the look's buttons) */
+  #scanCue { left: 50%; width: calc(100vw - 32px); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 58px); transform: translate(-50%, 6px); }
+  #scanCue.on { transform: translate(-50%, 0); }
+}
+@media (max-height: 520px) {     /* (the label down the left from the top: the bar at the column's foot, the card kept clear of it) */
+  #scanCue { left: max(12px, env(safe-area-inset-left)); width: min(300px, 38vw); bottom: max(12px, env(safe-area-inset-bottom)); padding: 7px 10px; }
+  body:has(#scanCue.on) #label { max-height: calc(100vh - 24px - 58px); }
+}
+`;
 const CSS = `
 body.gcine #hud > :not(#gskip) { display: none !important; }
 #gskip { position: absolute; right: max(18px, env(safe-area-inset-right)); top: max(18px, env(safe-area-inset-top)); z-index: 3; pointer-events: auto; cursor: pointer; font: clamp(12px, 1.1vw, 14px) var(--mono, monospace); letter-spacing: .14em; text-transform: uppercase; color: var(--gilt-dim, #a8966a); background: rgba(10,11,16,.5); border: 1px solid rgba(168,150,106,.4); border-radius: 3px; padding: 11px 16px; min-height: 40px; }
@@ -162,7 +183,9 @@ feature({
     this.ring = this.wl.wall; this.beam = this.wl.beam;      // (for the cost and the checks: what is drawn)
     this.hum = k.loop({ type: 'sine', freq: 146.8 });
     this.v1 = new THREE.Vector3(); this.v2 = new THREE.Vector3(); this.v3 = new THREE.Vector3(); this.v4 = new THREE.Vector3();
-    this.hintEl = document.querySelector('#label .z'); this.scanBtn = document.getElementById('bScan');
+    { const c = document.createElement('style'); c.textContent = CUE_CSS; document.head.append(c);
+      const q = this.hintEl = document.createElement('div'); q.id = 'scanCue'; q.setAttribute('role', 'status'); q.setAttribute('aria-live', 'polite'); (document.getElementById('hud') || document.body).append(q); }
+    this.scanBtn = document.getElementById('bScan');
     this.holo = new ScanHolo(k);      // what the scan says, as a readout in the room (src/scanholo.js), not on the label
   },
 
@@ -194,7 +217,7 @@ feature({
     this._meldStep(dt, k);
   },
 
-  // In a look at a picture that can be scanned, once the saucer has been: "Hold E · scan", a line of the label (never on
+  // In a look at a picture that can be scanned, once the saucer has been: "Hold E to scan for anomaly", a bar of its own (never on
   // the screen over the picture; on glass also the SCAN button in the look's bar, held). Not while it scans, nor at a work
   // already awake. After a scan that found nothing (the readout says so, src/scanholo.js), it is not offered again in that
   // look.
@@ -203,8 +226,10 @@ feature({
     const L = can && this.pl.lifeOf(a), open = can && !(L && L.awake);
     if (this.missed && (!S || a !== this.missed)) this.missed = null;      // (a new look, a new chance)
     let html = '';
-    if (open && !this.scan && a !== this.missed && S.t > 0.6) { const key = this._key(true); html = key === 'SCAN' ? 'Hold <kbd>SCAN</kbd>' : `Hold <kbd>${key}</kbd> · scan`; }      // (what a scan finds is said by its readout, src/scanholo.js)
-    if (html !== this.shown || (S && S.art !== this.shownFor)) { this.shown = html; this.shownFor = S ? S.art : null; const el = this.hintEl; if (el && S) el.innerHTML = html; }
+    // (the owner, 2026-12-11: "Hold E to scan for anomaly", and more obvious than the line in the label it was: #scanCue, a
+    // bar of its own at the foot of the screen, breathing at a work with crystals on its frame, the ones a scan wakes)
+    if (open && !this.scan && a !== this.missed && S.t > 0.6) { const key = this._key(true); html = key === 'SCAN' ? 'Hold <kbd>SCAN</kbd> to search for anomaly' : `Hold <kbd>${key}</kbd> to scan for anomaly`; }      // (what a scan finds is said by its readout, src/scanholo.js)
+    if (html !== this.shown || (S && S.art !== this.shownFor)) { this.shown = html; this.shownFor = S ? S.art : null; const el = this.hintEl; if (el) { if (html) el.innerHTML = html; el.classList.toggle('on', !!html); el.classList.toggle('crys', !!(html && L && !L.awake)); } }
     const btn = open && !!(G.input && G.input.usedTouch);
     if (btn !== this.btnOn) { this.btnOn = btn; if (this.scanBtn) this.scanBtn.hidden = !btn; }
   },
@@ -440,7 +465,7 @@ feature({
   // the scene, skipped or not, and for a few seconds after it, over the toy facing the picture with the prompt up.)
   _card(on) {
     const el = this.cardEl; if (!el) return;
-    if (on) { const key = this._key(); el.querySelector('.s').innerHTML = `<kbd>${key}</kbd> held · scan`; el.classList.add('on'); clearTimeout(this.cardT); this.cardT = setTimeout(() => el.classList.remove('on'), 4200); }
+    if (on) { const key = this._key(); el.querySelector('.s').innerHTML = `Hold <kbd>${key}</kbd> to scan for anomaly`; el.classList.add('on'); clearTimeout(this.cardT); this.cardT = setTimeout(() => el.classList.remove('on'), 4200); }
     else { clearTimeout(this.cardT); el.classList.remove('on'); }
   },
   // (a test aid: given at once, with no scene)

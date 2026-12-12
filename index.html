@@ -127,7 +127,7 @@
 "./src/giftshop.js":"./src/giftshop.js?h=35c73413",
 "./src/glowkit.js":"./src/glowkit.js?h=93937445",
 "./src/glyphs.js":"./src/glyphs.js?h=cdc1e0db",
-"./src/greenlamp.js":"./src/greenlamp.js?h=43db20f5",
+"./src/greenlamp.js":"./src/greenlamp.js?h=097333f3",
 "./src/grille.js":"./src/grille.js?h=57ba0df8",
 "./src/grounds.js":"./src/grounds.js?h=1d11da43",
 "./src/groundsdata.js":"./src/groundsdata.js?h=6311d3b8",
@@ -330,7 +330,7 @@
 "./src/lookframe.js":"./src/lookframe.js?h=3ee345d9",
 "./src/loose.js":"./src/loose.js?h=435df48d",
 "./src/lostfound.js":"./src/lostfound.js?h=41768560",
-"./src/main.js":"./src/main.js?h=e59acce8",
+"./src/main.js":"./src/main.js?h=eacc813c",
 "./src/map.js":"./src/map.js?h=ebf7483f",
 "./src/memberfit.js":"./src/memberfit.js?h=86c23610",
 "./src/members.js":"./src/members.js?h=d6343f81",
@@ -368,7 +368,7 @@
 "./src/perfpanel.js":"./src/perfpanel.js?h=5c818bc1",
 "./src/piano.js":"./src/piano.js?h=185ca638",
 "./src/placing.js":"./src/placing.js?h=0fa9fda4",
-"./src/plan.js":"./src/plan.js?h=a84d6ea1",
+"./src/plan.js":"./src/plan.js?h=31cb0b9a",
 "./src/poker.js":"./src/poker.js?h=85fc6805",
 "./src/porthole.js":"./src/porthole.js?h=215dc2b1",
 "./src/presents.js":"./src/presents.js?h=f051a7b2",
@@ -610,9 +610,7 @@
 
 <main id="title" class="screen">
   <div class="panel">
-    <div class="over">The Art Institute of Chicago</div>
     <h1><span>Sorry, the Museum</span> <span>is Closed<i id="titleMoon" hidden role="img" aria-label="Finished: the Museum is Open on the Moon" title="The Museum is Open"></i></span></h1>
-    <p class="lede" id="goal" hidden>The museum is shut for the night, and you have a toy car. Find a way in, see the art, and uncover its secrets.</p>
     <div class="choose">
       <div class="sel" role="group" aria-labelledby="toyLab" data-sel="toy">
         <span class="lab" id="toyLab">Vehicle:</span>
@@ -625,7 +623,7 @@
       <div><b id="gName"></b><span id="gNote"></span><span id="gCount"></span></div>
     </div>
     <div class="startrow">
-      <button class="big" data-act="start" data-first><b id="startLabel">Start</b><span id="startSub"></span></button>
+      <button class="big" data-act="start" data-first><b id="startLabel">Start</b></button>
       <button class="big second" data-act="newgame" id="bNew" hidden><b>New game</b></button>
     </div>
     <div class="row2">
@@ -785,6 +783,26 @@
   <p>Turn your phone sideways</p>
 </div>
 
+<script>
+// The loading bar while the game's files come (the first part of the wait, and on a phone most of it): how many of the
+// modules in the import map above have arrived, of all of them, takes the bar from empty to BOOT_SHARE; src/main.js
+// takes it on from there to full (its loading()). One bar from empty to full, not a light running along an empty one (the
+// owner, 2026-12-11: "a bunch of smaller parts, that flash about to 100% then start over, why not just one longer one?").
+(function () {
+  try {
+    var map = JSON.parse(document.querySelector('script[type=importmap]').textContent).imports || {}, all = 0, n = 0, seen = {}, SRC = /\/src\/.*\.js/;
+    for (var k in map) if (SRC.test(map[k])) all++;
+    var fill = document.getElementById('lfill');
+    if (!all || !fill || !window.PerformanceObserver) return;
+    var po = new PerformanceObserver(function (list) {
+      list.getEntries().forEach(function (e) { if (SRC.test(e.name) && !seen[e.name]) { seen[e.name] = 1; n++; } });
+      fill.style.transform = 'scaleX(' + (0.4 * Math.min(1, n / all)).toFixed(4) + ')';      // (0.4: BOOT_SHARE in src/main.js)
+    });
+    po.observe({ type: 'resource', buffered: true });
+    window.__bootBar = po;      // (src/main.js stops it when it takes the bar over)
+  } catch (e) { /* no count: the bar waits for src/main.js */ }
+})();
+</script>
 <script type="module">import('./src/main.js').then(() => { try { sessionStorage.removeItem('ah.reloaded'); } catch { /* fine */ } }, e => { console.error('start', e); try { if (!sessionStorage.getItem('ah.reloaded')) { sessionStorage.setItem('ah.reloaded', '1'); location.reload(); } } catch { /* a private window: no second try */ } });</script>
 </body>
 </html>

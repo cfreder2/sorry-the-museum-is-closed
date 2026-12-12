@@ -227,7 +227,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.12.11.244';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.12.11.245';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
@@ -281,12 +281,17 @@ const tmp = new THREE.Vector3();
 const angDiff = (a, b) => { const d = a - b; return Math.atan2(Math.sin(d), Math.cos(d)); };
 
 // The loading screen's bar. Each step is shown before the work behind it starts, so the screen gets a frame in between.
-// While a step's work runs, the bar creeps on towards `to` (short of the next step) by itself, and a light runs along
-// it: both are animations the browser keeps playing off the main thread, so the bar never stands still even while a
-// long step holds the page.
+// While a step's work runs, the bar creeps on towards `to` (short of the next step) by itself: an animation the browser
+// keeps playing off the main thread, so the bar never stands still even while a long step holds the page. (There was a
+// light running along it as well, the length of the bar again and again: it read as a bar filling up and starting over.)
+// The first BOOT_SHARE of the bar is the game's files arriving (index.html counts them in before this file runs); the steps
+// here fill the rest, each step's per cent taken as a share of what is left, so it is one bar from empty to full.
+const BOOT_SHARE = 40;
 let barAt = 0, barAnim = null;
 function loading(pct, step, to = pct) {
   const el = $('loading'); if (!el) return Promise.resolve();
+  if (window.__bootBar) { try { window.__bootBar.disconnect(); } catch { /* gone */ } window.__bootBar = null; }
+  const share = p => (p >= 100 ? 100 : BOOT_SHARE + p * (100 - BOOT_SHARE) / 100); pct = share(pct); to = share(to);
   const fill = $('lfill');
   let now = barAt; try { const m = new DOMMatrixReadOnly(getComputedStyle(fill).transform).a; if (m >= 0 && m <= 1) now = m; } catch { /* not read: from the last step */ }
   const a = Math.max(barAt, now, pct / 100), b = Math.max(a, Math.min(to, 99.5) / 100), end = pct >= 100 ? 1 : b;
@@ -714,11 +719,12 @@ function newGame() {
 function titleButtons() {
   const game = hasGame(), m = G.museum;
   $('startLabel').textContent = game ? 'Continue' : 'Start';
-  // Your own tally lives here and nowhere else on this screen: how many works you have stopped to look at.
-  $('startSub').textContent = game ? `Art viewed: ${score.looked.toLocaleString()}` : `${m.arts.length.toLocaleString()} works on view tonight`;
-  $('bNew').hidden = !game;
-  // A first visit: the goal in a line and one big Start (the vehicle, the trophies and the secrets wait for a game to exist).
-  $('title').classList.toggle('first', !game); $('goal').hidden = game;
+  // (No line under it, nor the museum's name over the title, nor the goal in a sentence: the owner, 2026-12-11, "We can't
+  // mention the Art Institute of Chicago because it's not sponsored by this in any way ... all that subtext doesn't need to
+  // be there or the color picker. Also, put the thing in a beautiful frame." The frame: style.css, #title .panel.)
+  $('bNew').hidden = !game; void m;
+  // A first visit: one big Start (the vehicle, the trophies and the secrets wait for a game to exist).
+  $('title').classList.toggle('first', !game);
 }
 
 // A count short enough to sit in a sentence: 1, 10, 999, 1.5k, 12k, 999k, 1.2M.

@@ -187,6 +187,11 @@ export function buildPlan() {
   pierce([['G142', 'n'], ['G142', 's'], ['G141', 'n'], ['G141', 's'], ['G140', 'n']], 'flap', 0.8, 0.45);    // a service door by the railway with its bottom panel kicked in
   pierce([['G134', 's'], ['G134', 'w'], ['G108', 's'], ['G108', 'w'], ['G133', 's']], 'window', 1.0, 0.5);   // a cellar window propped open, by the South Garden
   pierce([['G161', 'w'], ['G161', 'e'], ['G153', 'e'], ['G153', 's'], ['G151', 'n'], ['G151', 'e']], 'window', 1.0, 0.5);
+  // The courtyard with the hockey pond in it (addLand: plan.rink), walled in on every side by the blocks round it: a toy that
+  // dropped in off the roofs had no way out, and none from inside to it (the owner, 2026-12-11: "There needs to be a way
+  // into the ice rink ... from inside the building as well as falling in"). A delivery shutter not quite pulled down, in
+  // G152's west wall, halfway along: out onto the snow facing the pond's east goal.
+  pierce([['G152', 'w']], 'dock', 2.2, 0.7);
   // And more of them, all the way round: any street-level room with an outside wall on open ground will do, each at least
   // forty metres from the next way in, so that you are never far from one whichever side of the building you are on.
   // (Not the Michigan Avenue front or the Modern Wing's glass, whose faces are built separately; nor into the railway cutting.)
@@ -1760,6 +1765,15 @@ function addRoofs(plan) {
       if (Math.min(w, d) >= 8.5 && !(plan.terrace && plan.terrace.room === r.id) && !taller.some(o => o.x0 < g.x1 + 0.5 && o.x1 > g.x0 - 0.5 && o.z0 < g.z1 + 0.5 && o.z1 > g.z0 - 0.5)) { m.glass = g; roof(g.x0, g.x1, g.z0, g.z1, m.top + 0.32, { skin: 'roofglass', thick: 0.32 }); }
     }
   }
+  // The slot between the north lobby's block and Gallery 101's: 0.6 m wide, open to the sky and shut in at the foot on every
+  // side. A toy off the lobby's roof fell 5 m into it and could not get out (the owner, 2026-12-11: a way out of every hole
+  // the roofs have, "as well as falling in"; this one is no hole, only a crack between two blocks). Roofed over level with
+  // the lower roof, where no other block already stands over it.
+  { const a = plan.massOf['lobby-n'], b = plan.massOf.G101;
+    if (a && b && b.x0 - a.x1 > 0.02 && b.x0 - a.x1 < 1) {
+      const gap = { x0: a.x1, x1: b.x0, z0: Math.max(a.z0, b.z0), z1: Math.min(a.z1, b.z1) };
+      for (const q of carve(gap, plan.masses.filter(o => o.top > 0.5 && o.x0 < gap.x1 && o.x1 > gap.x0 && o.z0 < gap.z1 && o.z1 > gap.z0))) roof(q.x0, q.x1, q.z0, q.z1, Math.min(a.top, b.top));
+    } }
   // The scaffold: flights of planking up the south wall of Gallery 211, turn and turn about, and a
   // landing level with its roof. The roof is two storeys up, so there are four flights, in two lanes.
   const g = plan.terrace && plan.massOf[plan.terrace.room];

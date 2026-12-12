@@ -645,8 +645,7 @@ body:not(.touch) #arcade .pad, body:not(.touch) #arcA, body:not(.touch) #arcB { 
 #loading .lbar { position: relative; height: 6px; border-radius: 3px; background: rgba(226,205,148,.16); overflow: hidden; }
 #loading .lbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; transform-origin: 0 50%; transform: scaleX(0); background: var(--gilt); transition: transform .5s ease; }
 #loading .lbar i, #loading .lbar b { will-change: transform; }
-#loading .lbar b { position: absolute; top: 0; bottom: 0; left: 0; width: 30%; background: linear-gradient(90deg, transparent, rgba(255,246,214,.55), transparent); animation: lsweep 1.5s linear infinite; }
-@keyframes lsweep { from { transform: translateX(-110%); } to { transform: translateX(440%); } }
+#loading .lbar b { display: none; }      /* (the light that ran along the bar, end to end over and over, read as a bar filling and starting again: the owner, 2026-12-11, "why not just one longer one?") */
 #loading .lstep { margin-top: 14px; font: 12px var(--mono); letter-spacing: .1em; color: var(--gilt-dim); min-height: 1.4em; }
 #loading.failed .lbar b { display: none; } #loading.failed .lstep { color: #e0a090; }
 /* (with reduced motion the light does not run along the bar: the whole bar breathes instead, so it still shows life) */
@@ -709,4 +708,27 @@ body.menu #keeperCard, body.menu #storyCard, body.menu #portalCard, body.menu #n
 @media (max-width: 560px), (max-height: 460px) {
   .panel.framed, #ctlCard .panel.framed { border-width: 14px; border-image-width: 14px; }
   #pause .panel.framed { padding: 14px 14px 10px; }
+}
+
+/* The title in a gilt frame (the owner, 2026-12-11: "put the thing in a beautiful frame"): a carved moulding, lit from the
+   upper left, with a bead row and a rosette at each corner (assets/ui/title-frame.svg, nine-sliced), round a dark mount
+   with a fine gilt liner inside the sight edge. No paint swatches here: paint goes on from the inventory or the machine. */
+#title .panel { position: relative; padding: 46px 52px 34px; background: radial-gradient(ellipse at 50% 35%, rgba(22,20,26,.9), rgba(7,7,11,.92)); box-shadow: 0 24px 60px rgba(0,0,0,.65), 0 0 0 1px rgba(0,0,0,.6); }
+#title .panel::before { content: ''; position: absolute; inset: -30px; border: 30px solid transparent; border-image: url(assets/ui/title-frame.svg) 36 round; pointer-events: none; }
+#title .panel::after { content: ''; position: absolute; inset: 9px; border: 1px solid rgba(226,205,148,.38); box-shadow: inset 0 0 0 3px rgba(0,0,0,.35); pointer-events: none; }
+#title.screen { padding: 50px max(6vw, calc(env(safe-area-inset-left) + 54px)); }
+#title h1 { margin-top: 0; margin-bottom: 26px; }
+#title #gPaint { display: none !important; }
+#title .fine:empty { display: none; }
+@media (max-height: 520px) {
+  #title .panel { padding: 22px 26px 16px; }
+  #title .panel::before { inset: -16px; border-width: 16px; }
+  #title .panel::after { inset: 6px; }
+  #title h1 { margin-bottom: 12px; }
+  #title.screen { padding-left: max(34px, calc(env(safe-area-inset-left) + 22px)); }
+}
+@media (max-width: 560px) {
+  #title .panel { padding: 30px 26px 22px; }
+  #title .panel::before { inset: -20px; border-width: 20px; }
+  #title.screen { padding-left: 30px; padding-right: 30px; }
 }
