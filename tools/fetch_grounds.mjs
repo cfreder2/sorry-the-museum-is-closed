@@ -11,7 +11,7 @@
 
 import { writeFileSync } from 'node:fs';
 
-const AGENT = 'grounds-survey-script/1.0 (hobby game research)';
+const AGENT = 'grounds-survey-script/1.0 (Snabbles Games; dev@snabblesgames.com)';
 const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const S = 41.8770, W = -87.6262, N = 41.8832, E = -87.6120;
 const KX = 111320 * Math.cos(41.879 * Math.PI / 180), KZ = 110950;

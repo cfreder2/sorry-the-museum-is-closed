@@ -229,7 +229,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.12.12.251';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.12.12.252';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
@@ -376,8 +376,10 @@ G.warm = o => {
 async function boot() {
   await loading(8, 'Seeing the last visitors out');
   // The hang is always the saved copy (src/collection.js); ?remote ignores any offline image copy, which is only looked for when run locally.
-  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || params.has('local');
-  const [collection] = await Promise.all([loadCollection(), local && !params.has('remote') ? loadLocalImages() : null, loadFrames()]);      // (loadFrames: which frame each work hangs in, data/frames.json)
+  // The desktop builds (app://museum/) carry every picture and never go to the museum's server for one.
+  const app = location.protocol === 'app:';
+  const local = app || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || params.has('local');
+  const [collection] = await Promise.all([loadCollection(), local && (app || !params.has('remote')) ? loadLocalImages(app) : null, loadFrames()]);      // (loadFrames: which frame each work hangs in, data/frames.json)
   await loading(30, 'Walking the galleries', 40);
   const plan = G.plan = buildPlan();
   await loading(42, 'Pulling down the blinds', 46);

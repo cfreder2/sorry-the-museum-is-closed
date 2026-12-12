@@ -1,8 +1,10 @@
 # The desktop builds (desktop/): Mac, Windows and Linux, each built, signed when its secrets are set, launched and
-# checked to reach the title screen, and kept as artifacts with a screenshot. Runs on every push to main (beside
-# itch.yml, which pushes the browser build), by hand (Actions > desktop > Run workflow), or for a tag desktop-v*.
+# checked to reach the title screen, and kept as artifacts with a screenshot. Runs for a tag desktop-v* (e.g.
+# desktop-v2026.12.12.252), or by hand (Actions > desktop > Run workflow). Not on every push to main: the repo is
+# private since build .252, so its runs count against GitHub Pro's Actions minutes, macOS at ten times; itch.yml still
+# pushes the browser build on every push.
 #
-# Pushing to itch.io happens on a push to main, or by hand with "Push to itch.io" ticked, when BUTLER_API_KEY is set.
+# Pushing to itch.io happens for a tag, or by hand with "Push to itch.io" ticked, when BUTLER_API_KEY is set.
 # Each channel goes up only if its own build passed its smoke test:
 #   all three, signed or not (the owner's call, 2026-12-11: launch unsigned). Unsigned, Windows shows SmartScreen's
 #   "Windows protected your PC" (More info > Run anyway) and macOS says it can't check the app (System Settings >
@@ -18,7 +20,6 @@ on:
         type: boolean
         default: false
   push:
-    branches: [main]
     tags: ['desktop-v*']
 
 # A newer push to main replaces a run still building: only the latest build is worth uploading.
@@ -45,6 +46,21 @@ jobs:
           name: dist
           path: dist/
           retention-days: 3
+      # The offline copy of every picture (about 400 MB), which the desktop builds carry so they never need the museum's
+      # server. Not in git: fetched from the museum once per hang (data/collection.json) and kept in the Actions cache.
+      - uses: actions/cache@v4
+        with:
+          path: data/img
+          key: img-843-${{ hashFiles('data/collection.json') }}
+          restore-keys: img-843-
+      - name: Fetch the pictures
+        run: node tools/fetch_images.mjs --prune
+      - uses: actions/upload-artifact@v4
+        with:
+          name: img
+          path: data/img/
+          retention-days: 3
+          compression-level: 0
 
   build:
     name: ${{ matrix.label }}
@@ -83,6 +99,10 @@ jobs:
         with:
           name: dist
           path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: img
+          path: data/img
       - name: Install
         run: npm ci
 
@@ -194,10 +214,10 @@ jobs:
 
       # The folder butler pushes, kept as a tar so the .app's symlinks and the executables' modes survive the trip.
       - name: Pack the folder for itch.io
-        if: (github.event_name == 'workflow_dispatch' && inputs.push_itch) || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        if: (github.event_name == 'workflow_dispatch' && inputs.push_itch) || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/desktop-v'))
         run: tar -C "${{ matrix.app }}" -cf "out/itch-${{ matrix.label }}.tar" .
       - name: Upload the folder for itch.io
-        if: (github.event_name == 'workflow_dispatch' && inputs.push_itch) || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        if: (github.event_name == 'workflow_dispatch' && inputs.push_itch) || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/desktop-v'))
         uses: actions/upload-artifact@v4
         with:
           name: itch-${{ matrix.label }}
@@ -208,7 +228,7 @@ jobs:
     name: push to itch.io
     needs: build
     # always(): one platform failing its smoke test doesn't hold back the others (only builds that passed are packed)
-    if: always() && needs.build.result != 'cancelled' && ((github.event_name == 'workflow_dispatch' && inputs.push_itch) || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+    if: always() && needs.build.result != 'cancelled' && ((github.event_name == 'workflow_dispatch' && inputs.push_itch) || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/desktop-v')))
     runs-on: ubuntu-latest
     concurrency:
       group: itch-desktop

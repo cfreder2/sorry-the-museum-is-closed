@@ -327,14 +327,11 @@ export function buildBridgeway(museum, plan) {
     landable(plan, wf.apron.x0, wf.apron.x1, wf.apron.z0, wf.apron.z1, 0.07);      // drawn a step proud of the snow, so the wheels go up onto it rather than into it
     add(apron.mesh(new THREE.MeshStandardMaterial({ map: st, roughness: 0.85, emissiveMap: st, emissive: new THREE.Color(0.5, 0.46, 0.4), emissiveIntensity: 0.6 })));
 
-    // The wall with the name on it, before the west pavilion.
+    // The low wall before the west pavilion (the museum's name was on it; see below).
     const wz = Math.min(...mod.map(m => m.z0)) - 9.2, wx0 = wp.x0 - 3.5, wx1 = wp.x1 - 3.4, wh = 1.5;
     if (clear(wx0, wx1, wz - 0.3, wz + 0.3)) {
       stone.box(wx0, wx1, 0, wh, wz - 0.28, wz + 0.28, 3.2); fascia.box(wx0 - 0.05, wx1 + 0.05, wh, wh + 0.07, wz - 0.32, wz + 0.32);
-      const name = tex(2048, 128, (c, w, hh) => { c.clearRect(0, 0, w, hh); c.fillStyle = '#f4f1e6'; c.font = '600 74px "Helvetica Neue", Arial, sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'left'; const t = 'THE ART INSTITVTE OF CHICAGO'; let tw = 0; for (const ch of t) tw += c.measureText(ch).width + 9; let x = (w - tw) / 2; for (const ch of t) { c.fillText(ch, x, hh / 2 + 4); x += c.measureText(ch).width + 9; } });
-      name.wrapS = name.wrapT = THREE.ClampToEdgeWrapping;
-      const nm = new THREE.Mesh(new THREE.PlaneGeometry(wx1 - wx0 - 1.2, (wx1 - wx0 - 1.2) / 16), new THREE.MeshBasicMaterial({ map: name, transparent: true, depthWrite: false, color: new THREE.Color(0.9, 0.9, 0.95) }));
-      nm.position.set((wx0 + wx1) / 2, wh * 0.56, wz - 0.3); nm.rotation.y = Math.PI; add(nm);
+      // (its name taken off: the game is not the Art Institute's, and must not read as theirs. The owner, 2026-12-12)
       landable(plan, wx0 - 0.05, wx1 + 0.05, wz - 0.32, wz + 0.32, wh + 0.07);      // its coping is a top to land on
     }
     // The hedge: unbroken wherever the ground is free, clipped round only where something stands in its way.

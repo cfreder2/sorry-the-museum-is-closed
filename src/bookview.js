@@ -7,7 +7,7 @@
 // Nothing is asked of the network until a book is opened: then its cover (covers.openlibrary.org) and its reader (archive.org).
 
 import * as THREE from 'three';
-import { coverUrl, bookUrl, previewUrl, loadNotes } from './books.js';
+import { coverUrl, bookUrl, previewUrl, readUrl, loadNotes } from './books.js';
 
 const CSS = `
 #bookView { position: fixed; inset: 0; z-index: 41; display: flex; align-items: center; justify-content: center; background: rgba(4,5,9,.84); padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); font-family: var(--serif, Georgia, serif); color: var(--cream, #f1ead8); touch-action: manipulation; }
@@ -121,16 +121,16 @@ function show(i) {
   q('.kick').textContent = it.why || v.opts.where || 'A book';
   q('h2').textContent = b.t;
   q('.by').textContent = [b.a, b.y || '', b.p ? `${b.p} pages` : ''].filter(Boolean).join(' · ');
-  const pv = previewUrl(b), can = q('.can');
-  can.textContent = b.ac === 'public' ? 'Free to read, the whole book' : pv ? 'A preview to read: borrow the rest, free' : 'No preview: see it on Open Library';
-  can.className = pv ? 'can' : 'can no';
+  const pv = previewUrl(b), out = !pv && readUrl(b), can = q('.can');
+  can.textContent = pv ? 'Free to read, the whole book' : out ? 'Free to read, the whole book, on the Internet Archive' : 'No copy to read here: see it on Open Library';
+  can.className = pv || out ? 'can' : 'can no';
   const ol = q('a.ol'); ol.href = bookUrl(b);
   q('.n').textContent = n > 1 ? `${v.i + 1} / ${n}${v.opts.count ? ' ' + v.opts.count : ''}` : '';
   q('.p').hidden = q('.nx').hidden = n < 2;
   q('.spin').hidden = !v.opts.spin;
   // the cover: its cloth at once, the picture over it when it comes
   const cv = q('.cv'); cv.textContent = ''; cv.append(clothCover(b));
-  const img = b.c ? new Image() : null;
+  const img = coverUrl(b, 'L') ? new Image() : null;
   if (img) { img.alt = ''; img.decoding = 'async'; img.referrerPolicy = 'no-referrer'; img.onload = () => { if (v.on && v.i === want && img.naturalWidth > 8) cv.append(img); }; img.src = coverUrl(b, 'L'); }
   // what it is about
   const about = q('.about'); about.hidden = true; about.textContent = '';
@@ -144,8 +144,13 @@ function show(i) {
   } else {
     const box = document.createElement('div'); box.className = 'none';
     const pic = clothCover(b, 300, 450); box.append(pic);
-    if (b.c) { const big = new Image(); big.alt = ''; big.referrerPolicy = 'no-referrer'; big.onload = () => { if (v.on && v.i === want && big.naturalWidth > 8) pic.replaceWith(big); }; big.src = coverUrl(b, 'L'); }
-    const p = document.createElement('div'); p.textContent = 'There is no copy of this one to read here. Open Library has where to find it: a library near you, or a shop.'; box.append(p);
+    if (coverUrl(b, 'L')) { const big = new Image(); big.alt = ''; big.referrerPolicy = 'no-referrer'; big.onload = () => { if (v.on && v.i === want && big.naturalWidth > 8) pic.replaceWith(big); }; big.src = coverUrl(b, 'L'); }
+    const p = document.createElement('div');
+    if (out) {      // (the desktop builds: the public-domain copy opens in the player's browser, not in the game)
+      const a = document.createElement('a'); a.href = out; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'READ IT ON THE INTERNET ARCHIVE ↗';
+      p.append('The whole book is free to read on the Internet Archive. ', a);
+    } else p.textContent = 'There is no copy of this one to read here. Open Library has where to find it: a library near you, or a shop.';
+    box.append(p);
     read.append(box);
   }
 }

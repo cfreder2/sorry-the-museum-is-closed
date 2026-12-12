@@ -1,0 +1,24 @@
+Sorry, the Museum is Closed
+Copyright (c) 2026 Snabbles Games, LLC. All rights reserved.
+
+This software, including its source code, compiled builds, game design, text, music, sound, 3D models, textures and
+other original content (the "Game"), is the property of Snabbles Games, LLC and is protected by copyright law.
+
+No licence is granted to copy, modify, publish, distribute, sublicense, sell, or create derivative works from the Game
+or any part of it, except:
+
+  1. Players may install and play a copy they obtained from Snabbles Games, LLC or an authorized store (such as
+     itch.io or Steam) for their personal, non-commercial use, under that store's terms.
+  2. Anyone may make short videos, streams and screenshots of themselves playing the Game, including monetized ones.
+
+Third-party material included in or shown by the Game (public-domain artworks and their images, open data, openly
+licensed films, and open-source software) is not owned by Snabbles Games, LLC and remains under its own terms, listed in
+THIRD-PARTY-NOTICES.md. Nothing here restricts what those terms allow.
+
+THE GAME IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL SNABBLES GAMES, LLC
+BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE GAME OR ITS USE.
+
+Not affiliated with or endorsed by the Art Institute of Chicago.
+
+Contact: dev@snabblesgames.com · https://snabblesgames.com

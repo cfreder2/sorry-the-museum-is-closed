@@ -44,7 +44,7 @@ const GLOWS = [[241, 9, 8, 15], [238, 14, 22, 12], [224, 14, -10, 14], [206, 16,
 // What is said. who: me (the child), mom, dad, tv. A card is a click's worth.
 const CARDS = [
   { view: 'room', pre: 1.5, lines: [
-    { who: 'tv', text: '…and the Art Institute stays closed tonight for renovations. Now, the weather…' },
+    { who: 'tv', text: '…and the museum stays closed tonight for renovations. Now, the weather…' },
     { who: 'me', text: 'Hey, Mom, there are lights.', view: 'lights' },
     { who: 'mom', text: 'Don’t be silly, honey. There are no lights.' }] },
   { view: 'show', lines: [

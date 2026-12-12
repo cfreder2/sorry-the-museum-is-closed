@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Desktop builds of Sorry, the Museum is Closed: the web game in dist/, in an Electron window.",
-  "author": "Chris Frederick",
+  "author": "Snabbles Games, LLC",
   "license": "UNLICENSED",
   "main": "main.cjs",
   "scripts": {

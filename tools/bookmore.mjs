@@ -18,7 +18,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-const UA = 'SorryTheMuseumIsClosed-books/1.0 (a hobby browser game; build-time reading list)';
+const UA = 'SorryTheMuseumIsClosed-books/1.0 (Snabbles Games; dev@snabblesgames.com; build-time reading list)';
 const FRESH = process.argv.includes('--fresh');
 const CACHE = fileURLToPath(new URL('./.cache/books/', import.meta.url));
 const OUT = fileURLToPath(new URL('../data/books.json', import.meta.url));

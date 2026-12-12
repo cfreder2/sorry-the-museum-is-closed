@@ -24,7 +24,7 @@ import { buildPlan, hang } from '../src/plan.js';
 import { TOPICS, surname, nameKey, makerOf, keepBook as keep, bookScore as score, bookRow, titleKey, OL_FIELDS } from '../src/books.js';
 import { enrich, writeNotes } from './bookmore.mjs';      // (what can be read, how long, what it is about: for the open book and the shop's spines)
 
-const UA = 'SorryTheMuseumIsClosed-books/1.0 (a hobby browser game; build-time reading list)';
+const UA = 'SorryTheMuseumIsClosed-books/1.0 (Snabbles Games; dev@snabblesgames.com; build-time reading list)';
 const FRESH = process.argv.includes('--fresh');
 const CACHE = fileURLToPath(new URL('./.cache/books/', import.meta.url));
 const OUT = fileURLToPath(new URL('../data/books.json', import.meta.url));

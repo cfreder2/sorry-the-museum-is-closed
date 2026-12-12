@@ -61,7 +61,7 @@ function cloth(b, i, W = 128, H = 192) {
 // Each cover is fetched once.
 const covers = new Map();      // key -> Promise<HTMLImageElement | null>
 function cover(b) {
-  if (!b || !b.c) return Promise.resolve(null);
+  if (!b || !coverUrl(b, 'M')) return Promise.resolve(null);      // (none in the desktop builds: src/books.js)
   if (!covers.has(b.k)) covers.set(b.k, new Promise(res => {
     const img = new Image(); img.crossOrigin = 'anonymous'; img.decoding = 'async';
     img.onload = () => res(img.naturalWidth > 8 ? img : null); img.onerror = () => res(null);
@@ -313,7 +313,7 @@ export function readingPage(grid) {
   list.forEach((b, i) => {
     const a = el('a', 'book'); a.href = bookUrl(b); a.target = '_blank'; a.rel = 'noopener'; a.addEventListener('click', () => opened(b.k));
     const cv = el('span', 'cv'); cv.style.background = CLOTH[i % CLOTH.length];
-    if (b.c) { const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer'; img.onerror = () => img.remove(); img.src = coverUrl(b, 'M'); cv.append(img); }
+    if (coverUrl(b, 'M')) { const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer'; img.onerror = () => img.remove(); img.src = coverUrl(b, 'M'); cv.append(img); }
     const tx = el('span', 'tx');
     tx.append(el('b', '', b.t), el('small', '', [b.a, b.y || ''].filter(Boolean).join(', ')), el('em', '', b.why || ''), el('span', 'ol', 'Open Library ↗'));
     a.append(cv, tx); grid.append(a);

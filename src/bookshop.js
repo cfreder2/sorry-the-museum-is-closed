@@ -416,7 +416,7 @@ feature({
     if (this.queue.length && k.room && this.coverRooms.has(k.room.id)) {
       this.inflight = this.inflight || 0;
       while (this.inflight < 4 && this.queue.length) {
-        const cd = this.queue.shift(); if (!cd.b.c) continue;
+        const cd = this.queue.shift(); if (!coverUrl(cd.b, 'M')) continue;
         this.inflight++;
         const img = new Image(); img.crossOrigin = 'anonymous'; img.decoding = 'async';
         const fin = ok => {

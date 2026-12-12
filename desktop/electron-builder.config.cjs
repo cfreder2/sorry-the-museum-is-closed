@@ -49,7 +49,7 @@ async function afterAllArtifactBuild(result) {
 module.exports = {
   appId: 'io.itch.cfreder2.sorry-the-museum-is-closed',
   productName: 'Sorry, the Museum is Closed',
-  copyright: 'Chris Frederick',
+  copyright: 'Copyright © 2026 Snabbles Games, LLC',
   buildVersion,
   extraMetadata: { version },
   directories: { output: 'out', buildResources: 'build' },
@@ -57,7 +57,13 @@ module.exports = {
   files: ['main.cjs', 'package.json', { from: '../assets', to: 'build', filter: ['icon-512.png'] }],
   // data/pvs.json, the table of what can be seen from where (src/visible.js), is fetched by the game at the end of boot
   // but tools/build.mjs does not copy it to dist/ (as of build .240), so it is added here; without it nothing is culled.
-  extraResources: [{ from: '../dist', to: 'game', filter: ['**/*'] }, { from: '../data', to: 'game/data', filter: ['pvs.json'] }],
+  // data/img: the offline copy of every picture (tools/fetch_images.mjs), so the app never needs the museum's server; it is
+  // not in git, so CI fetches it first (.github/workflows/desktop.yml). LICENSE.txt and THIRD-PARTY-NOTICES.md go beside the game.
+  extraResources: [
+    { from: '../dist', to: 'game', filter: ['**/*'] }, { from: '../data', to: 'game/data', filter: ['pvs.json'] },
+    { from: '../data/img', to: 'game/data/img', filter: ['*.jpg', 'index.json'] },
+    { from: '../LICENSE.txt', to: 'LICENSE.txt' }, { from: '../THIRD-PARTY-NOTICES.md', to: 'THIRD-PARTY-NOTICES.md' },
+  ],
   asar: true,
   afterPack: './scripts/after-pack.cjs',
   afterAllArtifactBuild,

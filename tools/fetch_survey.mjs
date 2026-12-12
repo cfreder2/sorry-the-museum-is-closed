@@ -15,7 +15,7 @@
 
 import { writeFileSync, readFileSync } from 'node:fs';
 
-const AGENT = 'Sorry, the Museum is Closed (hobby browser game)';
+const AGENT = 'Sorry, the Museum is Closed (Snabbles Games; dev@snabblesgames.com)';
 const get = async (u, json = true) => { const r = await fetch(u, { headers: { 'User-Agent': AGENT, 'AIC-User-Agent': AGENT } }); if (!r.ok) throw new Error(r.status + ' ' + u); return json ? r.json() : r.text(); };
 const BOX = [-87.6250, 41.8765, -87.6195, 41.8815];           // west, south, east, north
 const KX = 111320 * Math.cos(41.879 * Math.PI / 180), KZ = 110950;

@@ -759,12 +759,14 @@ class Voyage {
     // is Open' and then roll credits").
     roll.innerHTML = `<h3>The collection on the Moon</h3>${arts || '<p>The walls are waiting.</p>'}
       ${books ? `<h3>On the shelves</h3>${books}` : ''}${items ? `<h3>Curiosities from Earth</h3>${items}` : ''}
-      <h3>The art</h3><p>The Art Institute of Chicago, from its open API.</p><p><i>Images are public domain; data is CC0.</i></p>
-      <h3>The books</h3><p>Open Library</p>
-      <h3>The city</h3><p><i>Streets and gardens</i> © OpenStreetMap contributors</p>
+      <h3>The art</h3><p>The Art Institute of Chicago's open-access collection.</p><p><i>Images are public domain; data is CC0.</i></p>
+      <h3>The books</h3><p>Book data from Open Library</p>
+      <h3>The city</h3><p><i>Streets, gardens and trees</i> © OpenStreetMap contributors, ODbL</p>
+      <h3>The films</h3><p>Wikimedia Commons. Each is credited on its screen.</p>
+      <h3>The engine</h3><p>three.js, MIT licence</p>
       <h3>The music</h3><p>Synthesised in the game, note by note.</p><p><i>The craft's five-note call is our own.</i></p>
       <h3>The mice</h3><p>Themselves</p>
-      <h3>&nbsp;</h3><p><i>A fan project, not affiliated with the museum.</i></p><p>Thank you for visiting.</p><p style="height:40vh"></p>`;
+      <h3>&nbsp;</h3><p>© 2026 Snabbles Games, LLC</p><p><i>Not affiliated with or endorsed by the Art Institute of Chicago.</i></p><p>Thank you for visiting.</p><p style="height:40vh"></p>`;
     c.hidden = false;
     const dur = this.G.set.reduce ? 60 : 44, TITLE = 5.5, title = this.$('.vtitle');
     roll.style.transition = 'none'; roll.style.transform = 'translateY(0)';

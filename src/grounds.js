@@ -212,11 +212,12 @@ export function buildGrounds(museum, plan) {
       const im = new THREE.InstancedMesh(colG, mk(plainT, 1.02), cols.length), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), y0 = STR + 1.04, hh = TOP - 0.2 - y0;
       cols.forEach((k, i) => { im.setMatrixAt(i, M4.compose(new THREE.Vector3(PX - 0.34, y0, cz + k), Q, new THREE.Vector3(1, hh, 1))); tr.box(PX - 1.02, PX, STR, y0, cz + k - 0.68, cz + k + 0.68); tr.box(PX - 1.08, PX, y0 - 0.14, y0, cz + k - 0.74, cz + k + 0.74); tr.box(PX - 1.04, PX, TOP - 0.2, TOP, cz + k - 0.7, cz + k + 0.7); });
       im.frustumCulled = false; add(im); }
-    // The entablature: architrave, the frieze with the building's name cut in it, dentils, and a cornice standing well out.
+    // The entablature: architrave, the frieze with the year cut in it, dentils, and a cornice standing well out. (No museum's
+    // name: the game is not the Art Institute's, and must not read as theirs. The owner, 2026-12-12.)
     const AR = TOP + 0.7, FZ = 19.0;
     tr.box(PX - 0.1, PX, TOP, TOP + 0.34, p0, p1); tr.box(PX - 0.17, PX, TOP + 0.34, AR - 0.12, p0, p1); tr.box(PX - 0.26, PX, AR - 0.12, AR, p0 - 0.05, p1 + 0.05);
     rect(smooth, PX - 0.04, p0, p1, AR, FZ); tr.box(PX - 0.04, PX, AR, FZ, p0 - 0.04, p0); tr.box(PX - 0.04, PX, AR, FZ, p1, p1 + 0.04);
-    incised('ANNO  DOMINI     ·     THE   ART   INSTITVTE   OF   CHICAGO     ·     MDCCCXCII', 30.5, 1.0, PX - 0.07, (AR + FZ) / 2, cz, 52);
+    incised('ANNO  DOMINI     ·     MDCCCXCII', 30.5, 1.0, PX - 0.07, (AR + FZ) / 2, cz, 52);
     cornice(PX, FZ, PH, p0, p1, 0.95, 0.42);
     // The pediment: a low gable on the cornice, its raking cornices as deep as the level one, a palmette at each corner and at the apex.
     { const H = 6.5, e = 1.05, hw = F.half + e, zl = cz - hw, zr = cz + hw, back = FX + 3,

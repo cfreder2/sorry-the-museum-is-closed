@@ -150,7 +150,11 @@ export function bestBooks(docs, n, maker, must, title = null) {
 }
 
 // ---------------------------------------------------------------- in the browser
-export const coverUrl = (b, size = 'M') => (b && b.c ? `https://covers.openlibrary.org/b/id/${b.c}-${size}.jpg?default=false` : '');
+// The desktop builds (app://museum/, the ones that are sold) show no covers from Open Library: the art on a cover is its
+// publisher's, and Open Library lets websites show it, which is not a licence (docs/OPEN-LIBRARY.md). Each book keeps its
+// cloth binding there. Nor do they ask Open Library for books while playing (src/bookslive.js).
+export const APP = typeof location !== 'undefined' && location.protocol === 'app:';
+export const coverUrl = (b, size = 'M') => (!APP && b && b.c ? `https://covers.openlibrary.org/b/id/${b.c}-${size}.jpg?default=false` : '');
 export const bookUrl = b => `https://openlibrary.org/works/${b.k}`;
 
 let data = null, asked = null;
@@ -175,8 +179,11 @@ export function loadNotes() {
   if (!notes) notes = fetch(new URL('../data/booknotes.json', import.meta.url)).then(r => (r.ok ? r.json() : null)).then(d => new Map(Object.entries((d && d.notes) || {}))).catch(() => new Map());
   return notes;
 }
-/** The Internet Archive's reader for a book's copy, to embed (a whole book if it is public, a preview if it is lent), or ''. */
-export const previewUrl = b => (b && b.ia && (b.ac === 'public' || b.ac === 'borrowable') ? `https://archive.org/embed/${encodeURIComponent(b.ia)}` : '');
+/** The Internet Archive's reader for a public-domain book's copy, to embed in the free web build, or ''. A lent copy is never
+ *  offered (it is an in-copyright scan: Hachette v. Internet Archive, 2024), and the desktop builds link out instead (readUrl). */
+export const previewUrl = b => (!APP && b && b.ia && b.ac === 'public' ? `https://archive.org/embed/${encodeURIComponent(b.ia)}` : '');
+/** The same public-domain copy on the Internet Archive's own site, opened in the player's browser, or ''. */
+export const readUrl = b => (b && b.ia && b.ac === 'public' ? `https://archive.org/details/${encodeURIComponent(b.ia)}` : '');
 /** Has data/books.json come? */
 export const booksReady = () => !!data;
 /** Books found live for a maker ('a:' + nameKey) or a topic ('t:' + id) (src/bookslive.js keeps them). */

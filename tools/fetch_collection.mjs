@@ -16,7 +16,7 @@
 
 import { writeFileSync, readFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { fetchLive, fetchStores, trim, curate, remoteUrl, AGENT, CASE } from '../src/collection.js';
+import { fetchLive, fetchStores, trim, curate, remoteUrl, AGENT, CASE, PUBLIC_ANYWAY } from '../src/collection.js';
 import { RESERVE_IDS } from '../src/reserve.js';
 import { buildPlan, hang } from '../src/plan.js';
 
@@ -47,6 +47,7 @@ if (process.argv.includes('--images')) {
   const size = 843;                      // the size the museum asks apps to use, and keeps cached
   let got = 0, had = 0, bad = 0;
   for (const p of placed) {
+    if (PUBLIC_ANYWAY[p.work.id]) continue;      // (the game carries its own picture of an exception: assets/art/)
     const file = `${dir}${p.work.img}-${size}.jpg`;
     if (existsSync(file)) { had++; continue; }
     const res = await fetch(remoteUrl(p.work, size), { headers: { 'User-Agent': AGENT } });

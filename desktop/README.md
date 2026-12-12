@@ -59,7 +59,7 @@ Join at developer.apple.com/programs as an individual. Approval usually takes a 
 ones already in your keychain won't do):
 1. Keychain Access → Certificate Assistant → Request a Certificate From a Certificate Authority → saved to disk.
 2. developer.apple.com → Certificates → + → **Developer ID Application** → upload the request → download, double-click.
-3. In Keychain Access, find "Developer ID Application: Chris Frederick (TEAMID)", right-click → Export → `.p12`, with a
+3. In Keychain Access, find "Developer ID Application: Snabbles Games, LLC (TEAMID)", right-click → Export → `.p12`, with a
    password.
 4. Secrets: `MAC_CSC_LINK` = `base64 -i cert.p12 | pbcopy`, and `MAC_CSC_KEY_PASSWORD` = that password.
 
@@ -71,7 +71,7 @@ ones already in your keychain won't do):
 
 With those, CI signs with the hardened runtime, notarizes the app, staples it, then notarizes and staples the dmg.
 To do the same locally, the certificate can stay in your keychain:
-`CSC_NAME="Developer ID Application: Chris Frederick (TEAMID)" APPLE_API_KEY=~/keys/AuthKey_XXXX.p8 APPLE_API_KEY_ID=… APPLE_API_ISSUER=… npm run build:mac`.
+`CSC_NAME="Developer ID Application: Snabbles Games, LLC (TEAMID)" APPLE_API_KEY=~/keys/AuthKey_XXXX.p8 APPLE_API_KEY_ID=… APPLE_API_ISSUER=… npm run build:mac`.
 You can also run `xcrun notarytool store-credentials museum` once and set `APPLE_KEYCHAIN_PROFILE=museum` instead of
 the three `APPLE_API_*` variables.
 Check a result with `spctl -a -vv "out/mac-universal/Sorry, the Museum is Closed.app"` (it should say "Notarized
@@ -112,7 +112,7 @@ downloads over time, with both kinds.
 Linux has no OS-level signing gate. Players who care check `SHA256SUMS` and its signature.
 
 ```sh
-gpg --quick-generate-key "Chris Frederick <you@example.com>" ed25519 sign 3y
+gpg --quick-generate-key "Snabbles Games, LLC <dev@snabblesgames.com>" ed25519 sign 3y
 gpg --armor --export-secret-keys <fingerprint>   # → secret GPG_PRIVATE_KEY
 gpg --armor --export <fingerprint>               # publish: keys.openpgp.org, and/or the itch page
 ```

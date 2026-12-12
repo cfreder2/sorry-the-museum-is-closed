@@ -1,9 +1,16 @@
 # Sorry, the Museum is Closed
 
-The Art Institute of Chicago after closing, driven through by a toy RC car or
-flown through by a toy RC drone. Every work is real: public domain, on view
-today, pulled from the museum's open API, shown at its true size in the gallery
-the museum lists it in. The aim is to see as much of it as you can.
+A great art museum after closing, driven through by a toy RC car or flown
+through by a toy RC drone. The building is modelled on the Art Institute of
+Chicago, and every work is real: public domain, on view today, pulled from the
+museum's open API, shown at its true size in the gallery the museum lists it in.
+The aim is to see as much of it as you can.
+
+© 2026 Snabbles Games, LLC. All rights reserved: this is closed source, sold on
+Steam and itch.io (LICENSE.txt). Third-party material keeps its own terms
+(THIRD-PARTY-NOTICES.md). The game is not affiliated with or endorsed by the Art
+Institute of Chicago, and never names it on screen; only the credits and the
+About page say where the art comes from (docs/COMMERCIAL-RELEASE.md).
 
 Play it: <https://cfreder2.github.io/sorry-the-museum-is-closed/>
 
@@ -1098,8 +1105,9 @@ in copyright, hangs in Gallery 263 as a public-domain work (`PUBLIC_ANYWAY` in
 `src/collection.js`, which gives the reasons). Its US copyright renewal was filed
 in 1980, long after the window closed at the end of 1958. The museum's own library
 said in 2009 that it is in the public domain. The Figge Art Museum still claims
-the copyright, and no court has ruled. The museum serves its picture at the
-standard 843 px only, so it is never asked for larger.
+the copyright, and no court has ruled. Its picture is not the museum's: the game
+carries its own, the Google Art Project photograph from Wikimedia Commons (public
+domain there), saved at 400, 843 and 1686 px wide in `assets/art/`.
 
 `src/collection.js` asks `api.artic.edu` for public-domain works on view: all
 the paintings, sculpture and armour, vessels, ceramics, metalwork, glass,
@@ -1231,8 +1239,12 @@ generated for this game with OpenAI's Codex image generation. Everything else in
 Artwork images and data: the Art Institute of Chicago, <https://api.artic.edu>.
 Positions of streets, gardens and the railway, and of the trees, benches, hedges and planted beds in the
 grounds (`src/groundsdata.js`, `tools/survey/grounds-osm.json`): © OpenStreetMap contributors, ODbL.
-Data is CC0; images used are those the museum marks public domain, and *American Gothic* (see The museum's API). This is a
+Data is CC0; images used are those the museum marks public domain. This is a
 fan project and is not affiliated with or endorsed by the museum.
+
+*American Gothic* (1930), Grant Wood (`assets/art/american-gothic-*.jpg`): the Google Art Project's photograph,
+from Wikimedia Commons, <https://commons.wikimedia.org/wiki/File:Grant_Wood_-_American_Gothic_-_Google_Art_Project.jpg>.
+Public domain there (PD-Art, PD-old-auto-expired). Why it hangs: see The museum's API.
 
 Films on the screens in the auditoriums and lecture rooms (`FILMS` in
 `src/cinema.js`) are streamed from Wikimedia Commons, not kept here. Each is

@@ -8,7 +8,7 @@
 // of GAP seconds between, no more than MAX in a visit, and never while the browser says it is offline. A question that fails
 // (offline, blocked, slow) is let go without a word, and may be asked again on a later look.
 
-import { addFound, bestBooks, surname, OL_FIELDS } from './books.js';
+import { addFound, bestBooks, surname, OL_FIELDS, APP } from './books.js';
 
 const KEY = 'after-hours.olcache';
 const GAP = 20;                 // seconds between two questions, at least
@@ -43,7 +43,7 @@ export function known(key) { return !!load()[key]; }
  */
 export async function ask(want) {
   load();
-  if (!want || cache[want.key]) return null;
+  if (!want || cache[want.key] || APP) return null;      // (the desktop builds ask Open Library nothing while playing: docs/OPEN-LIBRARY.md)
   const now = performance.now() / 1000;
   if (busy || now - last < GAP || asked >= MAX || (typeof navigator !== 'undefined' && navigator.onLine === false)) { stats.skipped++; return null; }
   busy = true; last = now; asked++; stats.asked++;

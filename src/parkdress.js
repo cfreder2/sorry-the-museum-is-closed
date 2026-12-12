@@ -39,7 +39,7 @@ function signAtlas() {
   board('salt', '#c9a21a', null, (w) => { lines(['SALT'], w / 2, 62, 0, SF(40), '#1a1a18'); lines(['and grit'], w / 2, 112, 0, SF(20, 500), '#1a1a18'); });
   board('plaque', '#4a3a22', '#8a7040', (w) => { lines(['IN MEMORY OF THE ELMS'], w / 2, 48, 0, F(17), '#d8c28a'); lines(['that stood on this field', 'from 1909 to 1978', 'and of all who sat', 'under them'], w / 2, 82, 26, F(16, 400), '#d8c28a'); });
   board('kiosk', '#e9e2cc', '#7a2a22', (w) => { lines(['CLOSED FOR THE SEASON'], w / 2, 48, 0, F(34), '#7a2a22'); lines(['Back with the boats in May'], w / 2, 94, 0, F(22, 400), '#3a2a22'); });
-  [['b0', 'Harbour'], ['b1', 'Band shell'], ['b2', 'Art Institute'], ['b3', 'Sled hill']].forEach(([k, t]) => board(k, '#1f4a36', null, (w, h) => { c.strokeStyle = '#d9d2b8'; c.lineWidth = 3; c.strokeRect(3, 3, w - 6, h - 6); lines([t], w / 2 - 12, h / 2 + 1, 0, F(30), '#efe8cf'); c.fillStyle = '#efe8cf'; c.beginPath(); c.moveTo(w - 14, h / 2); c.lineTo(w - 36, h / 2 - 12); c.lineTo(w - 36, h / 2 + 12); c.fill(); }));
+  [['b0', 'Harbour'], ['b1', 'Band shell'], ['b2', 'Museum'], ['b3', 'Sled hill']].forEach(([k, t]) => board(k, '#1f4a36', null, (w, h) => { c.strokeStyle = '#d9d2b8'; c.lineWidth = 3; c.strokeRect(3, 3, w - 6, h - 6); lines([t], w / 2 - 12, h / 2 + 1, 0, F(30), '#efe8cf'); c.fillStyle = '#efe8cf'; c.beginPath(); c.moveTo(w - 14, h / 2); c.lineTo(w - 36, h / 2 - 12); c.lineTo(w - 36, h / 2 + 12); c.fill(); }));
   const t = new THREE.CanvasTexture(once(cv)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 

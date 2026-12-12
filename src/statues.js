@@ -12,6 +12,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from './textures.js';
 import { Geo } from './geo.js';
 import { Clay, cast } from './sculpt.js';
+import { readGLB } from './glb.js';
 
 const VERD = { hi: 0x7cc2ac, lo: 0x173d36 }, BRONZE = { hi: 0xb08a52, lo: 0x2a1c10 };
 
@@ -102,67 +103,24 @@ export function buildStatues(museum, plan) {
   };
 
   // ------------------------------------------------------------------ the lions
-  // Kemeys made them a pair but not twins: the one to the south stands with its head up, "in an
-  // attitude of defiance"; the one to the north is "on the prowl", head lower and turned, one paw forward.
-  const lion = (prowl) => {
-    const c = new Clay([-0.85, 0, -1.9], [0.85, 2.55, 2.25], 0.03); c.k = 0.1;
-    const turn = prowl ? 0.42 : -0.12, drop = prowl ? -0.14 : 0.04, reach = prowl ? 0.12 : 0;
-    // Everything from the neck forward swings about the shoulders.
-    const hd = (x, y, z) => { const px = x, pz = z - 0.9, cs = Math.cos(turn), sn = Math.sin(turn); return [px * cs + pz * sn, y + drop * Math.min(1, pz / 0.9), 0.9 - px * sn + pz * cs + reach * Math.min(1, pz / 0.9)]; };
-    // trunk: deep through the chest, drawn up behind the ribs, strong over the haunch
-    c.blob([0, 1.3, 0.55], [0.4, 0.5, 0.56]); c.blob([0, 1.3, -0.05], [0.36, 0.4, 0.6]); c.blob([0, 1.28, -0.68], [0.39, 0.46, 0.5]);
-    c.limb([0, 1.6, 0.6], [0, 1.58, -0.8], 0.2, 0.2); c.blob([0, 0.98, 0.5], [0.3, 0.2, 0.4]);
-    for (const sx of [-1, 1]) {
-      const fwd = prowl && sx > 0 ? 0.24 : 0;
-      // foreleg: shoulder, elbow, a straight cannon, a broad paw with toes
-      c.blob([sx * 0.3, 1.32, 0.66], [0.2, 0.34, 0.3]);
-      c.limb([sx * 0.31, 1.15, 0.64], [sx * 0.31, 0.74, 0.56 + fwd * 0.5], 0.17, 0.12); c.limb([sx * 0.31, 0.74, 0.56 + fwd * 0.5], [sx * 0.31, 0.24, 0.62 + fwd], 0.115, 0.09);
-      c.blob([sx * 0.31, 0.1, 0.74 + fwd], [0.14, 0.1, 0.21], { k: 0.05 });
-      for (let t = -1; t <= 1; t++) c.blob([sx * 0.31 + t * 0.075, 0.07, 0.9 + fwd], [0.04, 0.05, 0.06], { k: 0.025 });
-      // hind leg: thigh, stifle, hock well back, paw under
-      c.blob([sx * 0.27, 1.2, -0.72], [0.22, 0.42, 0.36]);
-      c.limb([sx * 0.29, 1.05, -0.62], [sx * 0.3, 0.7, -0.46], 0.2, 0.14); c.limb([sx * 0.3, 0.7, -0.46], [sx * 0.29, 0.42, -0.94], 0.12, 0.075); c.limb([sx * 0.29, 0.42, -0.94], [sx * 0.29, 0.13, -0.84], 0.07, 0.075);
-      c.blob([sx * 0.29, 0.1, -0.74], [0.13, 0.1, 0.2], { k: 0.05 });
-      for (let t = -1; t <= 1; t++) c.blob([sx * 0.29 + t * 0.07, 0.07, -0.58], [0.038, 0.05, 0.055], { k: 0.025 });
-    }
-    // neck, and the mane, which is most of a lion: a great mass over the shoulders and down the chest, built in locks
-    // that fall back and down from a ruff framing the face
-    c.limb(hd(0, 1.62, 0.92), hd(0, 2.0, 1.36), 0.3, 0.25);
-    c.blob(hd(0, 1.84, 1.04), [0.52, 0.58, 0.5]); c.blob(hd(0, 1.4, 1.14), [0.42, 0.46, 0.36]); c.blob(hd(0, 2.1, 1.22), [0.42, 0.36, 0.38]); c.blob([0, 1.74, 0.58], [0.42, 0.36, 0.36]);
-    c.blob(hd(0, 1.2, 1.2), [0.3, 0.26, 0.26], { k: 0.12 });                                                // the chest mane hanging between the forelegs
-    for (let i = 0; i < 120; i++) {
-      const a = i * 2.399, v = ((i * 0.618) % 1), y = 1.15 + v * 1.12, rr = 0.38 + 0.18 * Math.sin(v * Math.PI), z = 0.7 + 0.62 * ((i * 0.381) % 1);
-      const p = hd(Math.cos(a) * rr * 1.1, y + Math.sin(a) * 0.05, z), q = hd(Math.cos(a) * rr * 1.18, y - 0.26, z - 0.12);
-      if (p[2] > 1.4 && Math.abs(p[0]) < 0.22 && p[1] > 1.72) continue;                 // keep the face clear
-      c.limb(p, q, 0.07, 0.028, { k: 0.03 });
-    }
-    for (let i = 0; i < 22; i++) {                                                           // the ruff round the face
-      const a = (i / 22) * Math.PI * 2, rx = 0.34, ry = 0.36, cy = 2.02;
-      const p = hd(Math.cos(a) * rx, cy + Math.sin(a) * ry, 1.5), q = hd(Math.cos(a) * rx * 1.28, cy + Math.sin(a) * ry * 1.25 - 0.06, 1.36);
-      if (Math.sin(a) < -0.6) continue;                                                     // (not under the chin)
-      c.limb(p, q, 0.075, 0.04, { k: 0.035 });
-    }
-    // head: broad across the brow, a long square muzzle with a heavy chin, small ears set back in the mane
-    c.blob(hd(0, 2.1, 1.56), [0.25, 0.24, 0.26], { k: 0.06 });
-    c.slab(hd(0, 1.99, 1.84), [0.15, 0.125, 0.17], 0.07, { k: 0.06, rot: [0.1, -turn, 0] });                 // the muzzle, square
-    c.slab(hd(0, 2.1, 1.74), [0.085, 0.06, 0.2], 0.04, { k: 0.05, rot: [0.28, -turn, 0] });                  // the bridge of the nose
-    c.blob(hd(0, 1.85, 1.79), [0.12, 0.07, 0.14], { k: 0.04 });                                             // chin
-    c.blob(hd(0, 2.04, 2.0), [0.08, 0.055, 0.06], { k: 0.03 });                                             // the nose pad
-    for (const sx of [-1, 1]) {
-      c.blob(hd(sx * 0.115, 2.21, 1.7), [0.08, 0.05, 0.085], { k: 0.04 });                // brow
-      c.blob(hd(sx * 0.105, 1.95, 1.92), [0.08, 0.075, 0.09], { k: 0.035 });              // the pads the whiskers grow from
-      c.blob(hd(sx * 0.2, 2.06, 1.62), [0.07, 0.08, 0.1], { k: 0.04 });                   // cheekbone
-      c.blob(hd(sx * 0.21, 2.32, 1.42), [0.07, 0.085, 0.045], { k: 0.03 });               // ear
-      c.blob(hd(sx * 0.105, 2.13, 1.79), 0.032, { cut: true, k: 0.02 });                  // eye
-      c.blob(hd(sx * 0.03, 2.03, 2.06), 0.014, { cut: true, k: 0.01 });                   // nostril
-    }
-    c.slab(hd(0, 1.915, 1.92), [0.13, 0.012, 0.13], 0.01, { cut: true, k: 0.02, rot: [0.12, -turn, 0] });   // the mouth, a little open
-    // tail: out, down, and curling up at the tuft
-    const tp = [[0, 1.5, -1.08], [0, 1.22, -1.46], [0, 0.82, -1.62], [0.03, 0.56, -1.56], [0.08, 0.5, -1.4]];
-    for (let i = 0; i < tp.length - 1; i++) c.limb(tp[i], tp[i + 1], 0.075 - i * 0.008, 0.067 - i * 0.008, { k: 0.04 });
-    c.blob([0.1, 0.5, -1.33], [0.09, 0.1, 0.14], { k: 0.04 });
-    return c.mesh({ ...VERD, snow: 0.42, reach: 0.3 });       // a dusting on the back, the mane, the head and the top of every limb
-  };
+  // Kemeys's pair, from a photograph of the north one: Tripo's model of it, baked down to 20,000 triangles by
+  // tools/dev/lionbake. The south one is the same bronze mirrored, so one file and one set of textures serve both.
+  // The blocks and wreaths stand from the start; the bronzes are put on them when the file is in.
+  const LION = { url: 'assets/models/lion_north.glb', s: 3.3, z: 0.16 };      // model units to metres (2.3 m tall); its base's middle over the block's
+  const lions = readGLB(LION.url).then(({ geometry, maps }) => {
+    const m = new THREE.MeshStandardMaterial({ map: maps.base, normalMap: maps.normal, normalMapType: THREE.ObjectSpaceNormalMap,
+      roughness: 0.55, metalness: 0.25, emissive: 0xffffff, emissiveMap: maps.base, emissiveIntensity: 0.5 });      // lit like the clay bronzes (sculpt.js cast(): 0.62, but this texture is paler)
+    // a dusting of snow on whatever faces up: the back, the mane, the head, the top of the base
+    m.onBeforeCompile = sh => {
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+	float snowK = 0.85 * smoothstep( 0.55, 0.85, dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) );
+	diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.93, 0.95, 1.0 ), snowK );`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+	totalEmissiveRadiance = mix( totalEmissiveRadiance, vec3( 0.35, 0.42, 0.55 ), snowK );`);
+    };
+    return { geometry, m };
+  }).catch(e => { console.warn('lions:', e); return null; });
   const block = std({ color: 0xbdb3a0, roughness: 0.9, emissive: 0x5c5040, emissiveIntensity: 0.6 });       // the same limestone as the front
   const ash = TX.ashlar(), ashlar = std({ map: ash, roughness: 0.9, emissiveMap: ash, emissive: new THREE.Color(0.78, 0.66, 0.5), emissiveIntensity: 0.5 });      // (and laid in courses, as the front is: grounds.js)
   const needles = (() => { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 32; const g = cv.getContext('2d'), r = TX.rng(61); g.fillStyle = '#1f5a30'; g.fillRect(0, 0, 128, 32);
@@ -170,23 +128,25 @@ export function buildStatues(museum, plan) {
     for (let i = 0; i < 90; i++) { g.fillStyle = 'rgba(240,246,255,.75)'; g.fillRect(r() * 128, r() * 10, 1 + r() * 2, 1); }      // snow caught on the top of it
     const t = new THREE.CanvasTexture(once(cv)); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10, 1); return t; })();
   const fir = std({ map: needles, roughness: 0.9, emissiveMap: needles, emissive: 0x4a6a50, emissiveIntensity: 0.55 }), bow = std({ color: 0xc8261c, roughness: 0.7, emissive: 0x6a100a, emissiveIntensity: 0.8 });
-  plan.lions.forEach((l, i) => {
-    const g = new THREE.Group(), B = l.h || 1.1, prowl = l.z < plan.facade.cz;          // north of the door
+  // The wreath it is given every December, round the neck over the mane: its back on the shoulders behind the head, its
+  // front hanging on the chest, the bow under the chin. Where, on the north lion (the south one has it mirrored):
+  const WREATH = { x: 0.15, y: 1.5, z: 1.05, tilt: -0.62, turn: 0.25 };
+  plan.lions.forEach(l => {
+    const g = new THREE.Group(), B = l.h || 1.1, north = l.z < plan.facade.cz;
     { const pg = new Geo(), bx = (x, y, z, w, h, d) => pg.box(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z - d / 2, z + d / 2, 3.6);      // (UVs a unit to 3.6 m: the ashlar's eight courses)
       bx(0, B / 2, 0.1, 1.75, B, 4.2); bx(0, B + 0.04, 0.1, 1.5, 0.1, 3.95); bx(0, 0.09, 0.1, 1.95, 0.18, 4.4); bx(0, B - 0.12, 0.1, 1.9, 0.14, 4.34);
       g.add(pg.mesh(ashlar)); }
-    put(g, lion(prowl), metal, 0, B + 0.08, 0);
-    // The wreath it is given every December, hung round its neck.
-    const w = new THREE.Group(), t = prowl ? 0.42 : -0.12, drop = prowl ? -0.14 : 0.04, R = 0.6;
+    const bz = new THREE.Group(); bz.position.y = B + 0.09; if (!north) bz.scale.x = -1;      // on the block's top course; the south one mirrored
+    const w = new THREE.Group(), R = 0.6;
     put(w, new THREE.TorusGeometry(R, 0.13, 12, 40), fir);
     for (let k = 0; k < 9; k++) { const a = k * 0.7 + 0.3; put(w, ball, bow, Math.cos(a) * R, Math.sin(a) * R, 0.12, 0.045); }
     put(w, box, bow, 0, -R, 0.15, 0.4, 0.18, 0.07); for (const sx of [-1, 1]) put(w, box, bow, sx * 0.12, -R - 0.28, 0.15, 0.12, 0.4, 0.05).rotation.z = sx * 0.25;
-    // round the neck, over the mane: its back on the shoulders behind the head, its front hanging on the chest, the bow
-    // under the chin (where the head turns, so does it)
-    { const pz = 0.3, y = 1.74 + drop * Math.min(1, pz / 0.9); w.position.set(pz * Math.sin(t), B + 0.08 + y, 0.9 + pz * Math.cos(t)); w.rotation.order = 'YXZ'; w.rotation.set(-0.62, t, 0); }
-    g.add(w);
+    w.position.set(WREATH.x, WREATH.y, WREATH.z); w.rotation.order = 'YXZ'; w.rotation.set(WREATH.tilt, WREATH.turn, 0);
+    bz.add(w);
+    lions.then(L => { if (L) put(bz, L.geometry, L.m, 0, 0, LION.z, LION.s); });
+    g.add(bz);
     g.position.set(l.x, l.y || 0, l.z); g.rotation.y = -Math.PI / 2;        // facing the avenue
-    group.add(g); void i;
+    group.add(g);
   });
 
   // ------------------------------------------------------- the Fountain of the Great Lakes

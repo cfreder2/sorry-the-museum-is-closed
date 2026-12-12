@@ -170,7 +170,7 @@ function galaxyMap(lowmem) {
   const nm = rng(77);
   marks.filter(m => m.kind === 'museum').slice(0, 9).forEach(m => { const [px, py] = P(m.rho, m.phi), n = 3 + Math.floor(nm() * 2), s = 22 * k; for (let j = 0; j < n; j++) drawGlyph(x, 1 + Math.floor(nm() * 20), px + 30 * k + j * s * 1.1 + s / 2, py + 22 * k, s, { colour: 'rgba(125,255,160,0.8)', rim: 'rgba(2,10,5,0.7)' }); });
   { const e = marks[0], [px, py] = P(e.rho, e.phi); x.font = `600 ${Math.round(30 * k)}px "Iowan Old Style", Palatino, Georgia, serif`; x.textAlign = 'right'; x.textBaseline = 'middle';
-    x.lineWidth = 5 * k; x.strokeStyle = 'rgba(3,4,10,0.85)'; x.strokeText('Art Institute', px - 30 * k, py); x.fillStyle = '#f1dfa8'; x.fillText('Art Institute', px - 30 * k, py); }
+    x.lineWidth = 5 * k; x.strokeStyle = 'rgba(3,4,10,0.85)'; x.strokeText('The museum', px - 30 * k, py); x.fillStyle = '#f1dfa8'; x.fillText('The museum', px - 30 * k, py); }
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   return { tex, marks };
 }
