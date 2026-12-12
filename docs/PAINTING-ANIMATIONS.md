@@ -231,7 +231,15 @@ hand-made recipes replace the archetypes one by one.
 ## How to make one
 
 The kit is `src/paintlife.js` (its header is the full reference). One work is one file, `src/life/<id>-<slug>.js`,
-imported from `src/life/index.js`. Copy whichever of the three reference works is nearest to yours: the
+named in `src/life/index.js` with a line of its own:
+
+```js
+lifeLater(111436, () => import('./111436-basket-of-apples.js'), /^The Basket of Apples/);   // its id, its file, and its title: pattern if it has one
+```
+
+The file is fetched only when its show is wanted (its work scanned, or, once woken, the toy near it), not with the rest of
+the game before the title. The id must be the one the file gives `lifeFor`. Only a file whose `secrets` the secrets list
+needs from the start is imported whole (`import './<file>.js';`). Copy whichever of the three reference works is nearest to yours: the
 **Caillebotte** for figures that walk out and back, weather and water on the floor; the **Cézanne** for things that fall,
 roll and can be pushed about by the toy; the **Breton** for something that flies, and light.
 

@@ -696,6 +696,9 @@ feature({
     s.phase = 'scan'; s.t = 0;
     this.drain = null; this.after = null; this.wl.place(a, k.museum.cards); this.wl.aim(null, null, 0);
     this.holo.scan(0);
+    // A living work's show is fetched and built now: the scan is the time it takes to come (src/paintlife.js lifeLater; the
+    // owner, 2026-12-11). Let go early and it is ready for the next scan; done before it has come, the show begins once it has.
+    if (s.L && !s.L.made) s.L.prepare(true);
     if (G.tm) G.tm.event('scan', a.work.id, { t: String(a.work.t || '').slice(0, 80), alive: s.L ? 1 : 0 });
   },
   _scanEnd(k, s, done) {

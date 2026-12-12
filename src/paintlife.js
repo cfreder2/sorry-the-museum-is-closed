@@ -639,32 +639,62 @@ const nextBuildFrame = f => { BUILD.wait.push(f); buildLoop(); };
 // ------------------------------------------------------------------ a life --
 const LIVES = [], SPECS = [];
 let FREEZE = false;
-export function lifeFor(id, spec) { SPECS.push({ id, ...spec }); }
+// A show's file is fetched only when it is wanted (the owner, 2026-12-11: the painting animations were 42% of what a
+// first visit downloads before the title, all of them, every time): src/life/index.js names each with lifeLater(id, load,
+// title), and the file comes the first time its show is to be built (prepare): when its work is scanned (src/greenlamp.js
+// _scanBegin, so the scan is the time it takes to come), or, for a work already woken, when the toy comes near it or looks
+// at it. Until then its Life has a stand-in spec ({ id, title, __load }). A file named with lifeFor at the start (one
+// whose secrets the secrets list needs from the first, src/life/index.js) is whole from the first.
+const LATER = new Map(), REAL = new Map();
+export function lifeFor(id, spec) { const s = { id, ...spec }; if (LATER.has(id)) REAL.set(id, s); else SPECS.push(s); }
+export function lifeLater(id, load, title = null) {
+  LATER.set(id, load);
+  SPECS.push({ id, ...(title ? { title } : {}), __load: () => load().then(() => { const r = REAL.get(id); if (!r) throw new Error('paintlife ' + id + ': its file did not call lifeFor(' + id + ')'); return r; }) });
+}
 
 class Life {
   constructor(spec, art, k) {
-    this.spec = spec; this.id = spec.id; this.word = spec.word || ''; this.art = art; this.k = k; this.THREE = THREE;
+    this.spec = spec; this.id = spec.id; this.art = art; this.k = k; this.THREE = THREE;
     this.room = k.plan.byId[art.room]; this.y = this.room ? this.room.y : art.fy || 0;
     this.rand = rng(spec.id * 7 + 13);
     this.state = 'off'; this.made = false; this.t = 0; this.r = 0; this.wake = 0; this.ret = 0; this.phase = 'off'; this.looking = false; this.lingerT = 0; this.night = 0;
-    this.wakeDur = spec.wake || 2; this.retDur = spec.ret || 1.5; this.settle = spec.settle || SETTLE;
+    this.loaded = !spec.__load;
     this.measure();
+    this.applySpec();
+    this.ms = 0;
+  }
+  // Its file, fetched (once: lifeLater, above), and its spec filled in from it. A promise; null if it was whole already.
+  load() {
+    const s = this.spec; if (!s.__load) return null;
+    return this._loading || (this._loading = s.__load().then(real => {
+      for (const key of Object.keys(real)) if (key !== 'id') s[key] = real[key];
+      delete s.__load; this.loaded = true; this.applySpec();
+    }, e => { this._loading = null; throw e; }));
+  }
+  // What the spec says of the work before its show is built: its word, its timings, and how its look is framed. Again
+  // once its file has come (a stand-in spec frames it as any living work is, till then).
+  applySpec() {
+    const spec = this.spec, art = this.art;
+    this.word = spec.word || ''; this.wakeDur = spec.wake || 2; this.retDur = spec.ret || 1.5; this.settle = spec.settle || SETTLE;
     // The look frames the work with its floor in front (main.js, studyCam): set now, so the very first look has it.
+    // (Set aside for a look at it asleep, paintlife.stage: the new one is put aside in its place.)
     const st = spec.stage || {};
-    if (st !== false) {
-      art.floorFrame = { y: this.y, out: st.out || 1.8, half: st.half || Math.max(this.hw + 0.4, 1.2), above: st.above || 0.12 };
+    if (st === false) { if (this.ffAside) this.ffAside = null; else art.floorFrame = null; return; }
+    {
+      const ff = { y: this.y, out: st.out || 1.8, half: st.half || Math.max(this.hw + 0.4, 1.2), above: st.above || 0.12 };
+      if (this.ffAside) this.ffAside = ff; else art.floorFrame = ff;
+      this.cam = undefined;
       // The look camera for a life: low (a child's eye, or a toy's on a box), near, a little to one side, looking at the
       // floor in front and the foot of the work, so what comes out fills the view; the top of a big work may crop.
       // stage.cam = { dist, side, height, lookU, lookOut, lookH } overrides any of it; cam: false keeps the wide view.
       // A work under 1.2 m high is kept whole in view (cam.floorOut: how far out the floor must show below it).
       if (st.cam !== false) {
         const c = st.cam || {}, foot = this.bottom - this.y;
-        art.floorFrame.cam = { dist: c.dist || 2.2, side: c.side == null ? 0.4 : c.side, height: c.height || 0.8, fov: c.fov || 48,
+        ff.cam = { dist: c.dist || 2.2, side: c.side == null ? 0.4 : c.side, height: c.height || 0.8, fov: c.fov || 48,
           lookU: c.lookU == null ? 0.05 : c.lookU, lookOut: c.lookOut == null ? 0.4 : c.lookOut, lookH: c.lookH == null ? Math.max(0.5, Math.min(0.9, foot * 0.85)) : c.lookH };
-        if (this.art.h < 1.2 && c.whole !== false) this.wholeWork(art.floorFrame.cam, c.floorOut == null ? 1.0 : c.floorOut);
+        if (this.art.h < 1.2 && c.whole !== false) this.wholeWork(ff.cam, c.floorOut == null ? 1.0 : c.floorOut);
       }
     }
-    this.ms = 0;
   }
   // A small work is never cropped: the look camera keeps the whole of it in view (the top of its frame, and a little
   // over), with the floor in front out to floorOut below it. If the camera as asked cannot, it is tilted, and then
@@ -785,6 +815,7 @@ class Life {
     if (this.made) { if (first && this.made === 'pending') buildFirst(this); return this._ready; }
     this.made = 'pending';
     this._ready = (async () => {
+      if (!this.loaded) { try { await this.load(); } catch (e) { console.error('paintlife ' + this.id + ': ' + (e && e.message || e)); this.made = false; return; } }      // (its file first: lifeLater)
       this.pal = await palette(this.art);
       await buildTurn(this, first);      // (one show's build a drawn frame, and one show building at a time: BUILD, above)
       const t0 = performance.now();
@@ -996,11 +1027,11 @@ feature({
     if (rid !== this.rid) {
       this.rid = rid;
       const near = rid ? [rid, ...k.plan.doorsOf(rid).map(d => (d.a === rid ? d.b : d.a))] : [];
-      for (const r of near) for (const L of this.byRoom.get(r) || []) if (!L.made) L.prepare(r === rid);
+      for (const r of near) for (const L of this.byRoom.get(r) || []) if (!L.made && (L.loaded || L.awake)) L.prepare(r === rid);      // (asleep and not yet fetched: its scan fetches it)
       this.around = new Set(near);      // (not this.near: that is a feature's hook, features.js)
     }
     const look = k.looking, seen = look && this.byArt.get(look);
-    if (seen && (!seen.made || seen.made === 'pending')) seen.prepare(true);      // (looked at: its build first)
+    if (seen && (!seen.made || seen.made === 'pending') && (seen.loaded || seen.awake)) seen.prepare(true);      // (looked at: its build first; asleep and not yet fetched, its scan fetches it)
     // The near, low look camera crops the top of a big work. Not while the work is the Director's clue (src/secret.js):
     // the part to touch must be on the screen, so then the look keeps the whole work in view.
     if (look !== this.lookArt) {
