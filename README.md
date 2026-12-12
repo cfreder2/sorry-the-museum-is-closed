@@ -1093,6 +1093,14 @@ before them moves (`fromStore` and `storeCases` in `src/plan.js`).
 would be loaded live from the museum's own server, never saved, each with its
 copyright notice.
 
+One exception: Grant Wood's *American Gothic* (1930), which the museum lists as
+in copyright, hangs in Gallery 263 as a public-domain work (`PUBLIC_ANYWAY` in
+`src/collection.js`, which gives the reasons). Its US copyright renewal was filed
+in 1980, long after the window closed at the end of 1958. The museum's own library
+said in 2009 that it is in the public domain. The Figge Art Museum still claims
+the copyright, and no court has ruled. The museum serves its picture at the
+standard 843 px only, so it is never asked for larger.
+
 `src/collection.js` asks `api.artic.edu` for public-domain works on view: all
 the paintings, sculpture and armour, vessels, ceramics, metalwork, glass,
 furniture, prints, textiles and miniature rooms (about twenty-five requests, answer cached for twelve hours, well
@@ -1223,7 +1231,7 @@ generated for this game with OpenAI's Codex image generation. Everything else in
 Artwork images and data: the Art Institute of Chicago, <https://api.artic.edu>.
 Positions of streets, gardens and the railway, and of the trees, benches, hedges and planted beds in the
 grounds (`src/groundsdata.js`, `tools/survey/grounds-osm.json`): © OpenStreetMap contributors, ODbL.
-Data is CC0; images used are those the museum marks public domain. This is a
+Data is CC0; images used are those the museum marks public domain, and *American Gothic* (see The museum's API). This is a
 fan project and is not affiliated with or endorsed by the museum.
 
 Films on the screens in the auditoriums and lecture rooms (`FILMS` in

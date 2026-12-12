@@ -1,6 +1,6 @@
 // Build dist/ and push it to itch.io as the browser build, with butler.
 //
-// The itch page is cfreder2/sorry-the-museum-is-closed (its slug, which need not match the repo's
+// The itch page is snabbles/sorry-the-museum-is-closed (its slug, which need not match the repo's
 // name), channel `html`. Butler only knows win, linux and mac, so the channel name does not make
 // the upload playable in the browser: that is the tick box "This file will be played in the
 // browser" on the itch Edit game page, set once by hand after the first push.
@@ -9,7 +9,7 @@
 //   node tools/push_itch.mjs              build, push
 //   node tools/push_itch.mjs --dry-run    everything but the upload
 //   node tools/push_itch.mjs --no-build   push dist/ as it stands (what CI does)
-//   node tools/push_itch.mjs --target cfreder2/some-other-page:html
+//   node tools/push_itch.mjs --target snabbles/some-other-page:html
 import path from 'node:path';
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -18,7 +18,7 @@ const ROOT = path.dirname(path.dirname(new URL(import.meta.url).pathname));
 const DIST = path.join(ROOT, 'dist');
 const arg = n => process.argv.includes(n);
 const ti = process.argv.indexOf('--target');
-const TARGET = ti > 0 ? process.argv[ti + 1] : 'cfreder2/sorry-the-museum-is-closed:html';
+const TARGET = ti > 0 ? process.argv[ti + 1] : 'snabbles/sorry-the-museum-is-closed:html';
 
 const fail = msg => { console.error(`\npush stopped: ${msg}`); process.exit(1); };
 const run = (cmd, args) => spawnSync(cmd, args, { stdio: 'inherit', cwd: ROOT }).status;

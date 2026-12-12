@@ -14,6 +14,14 @@ import { RESERVE, FILL, CASES, RESERVE_IDS } from './reserve.js';
 // they hung in have paintings from the museum's stores instead (src/reserve.js). Set this to true to ask for
 // them again, live from the museum, each with its notice on its label (never saved with the game).
 export const SHOW_IN_COPYRIGHT = false;
+// The exceptions: works the museum lists as in copyright that the owner judges public domain in the US, and hangs as if
+// the museum had said so (no notice on the label; acted on like any other public-domain work). The museum still serves
+// their pictures at its standard size only, so they are never asked for larger (remoteUrl).
+//   6565  Grant Wood, American Gothic (1930). Published 1930; the renewal was filed in 1980, long after its window closed
+//         at the end of 1958, so it fell into the US public domain in 1958 (the museum's own library said so, in a 2009
+//         exhibition: archive.artic.edu/ryerson/3110). The Figge Art Museum, heir to Nan Wood Graham, still claims it and
+//         licenses it through VAGA, and no court has ruled. Hung on the owner's word, 2026-12-12.
+export const PUBLIC_ANYWAY = new Set([6565]);
 
 const API = 'https://api.artic.edu/api/v1/artworks/search';
 export const IIIF = 'https://www.artic.edu/iiif/2';
@@ -29,7 +37,7 @@ export function useLocalImages(index, base) {
   local.ids = new Set(index.ids || []);
   local.base = base;
 }
-export const remoteUrl = (work, width) => `${IIIF}/${work.img}/full/${work.c ? Math.min(width, 843) : width},/0/default.jpg`;      // a work in copyright is never asked for larger than the museum's standard size
+export const remoteUrl = (work, width) => `${IIIF}/${work.img}/full/${work.c || PUBLIC_ANYWAY.has(work.id) ? Math.min(width, 843) : width},/0/default.jpg`;      // a work in copyright (or one of the exceptions) is never asked for larger than the museum's standard size
 export function imageUrl(work, width) {
   if (local.ids.has(work.img)) {
     const fit = local.sizes.find(s => s >= width) || local.sizes[local.sizes.length - 1];
@@ -81,7 +89,7 @@ function slim(d) {
     // 1 when the museum names a maker; 0 when all it gives is where the thing came from.
     ar: d.artist_title ? 1 : 0,
     // The copyright notice, for a work that is not in the public domain. Empty for one that is.
-    c: d.is_public_domain === false ? (d.copyright_notice || 'Not in the public domain') : '',
+    c: d.is_public_domain === false && !PUBLIC_ANYWAY.has(d.id) ? (d.copyright_notice || 'Not in the public domain') : '',
   };
 }
 
@@ -93,7 +101,8 @@ export async function fetchLive(signal, { inCopyright = SHOW_IN_COPYRIGHT } = {}
   const base = [{ term: { is_public_domain: true } }, { term: { is_on_view: true } }, { exists: { field: 'image_id' } }];
   const of = types => all([...base, { terms: { 'artwork_type_title.keyword': types } }], signal);
   const groups = await Promise.all([of(['Painting']), of(['Sculpture', 'Armor']), of(['Vessel', 'Mask', 'Funerary Object', 'Print', 'Textile', 'Drawing and Watercolor', 'Miniature room']),
-    of(['Ceramics', 'Metalwork', 'Glass']), of(['Arms', 'Architectural fragment', 'Decorative Arts', 'Religious/Ritual Object', 'Furniture']), stores(signal)]);
+    of(['Ceramics', 'Metalwork', 'Glass']), of(['Arms', 'Architectural fragment', 'Decorative Arts', 'Religious/Ritual Object', 'Furniture']), stores(signal),
+    all([{ term: { is_on_view: true } }, { exists: { field: 'image_id' } }, { terms: { id: [...PUBLIC_ANYWAY] } }], signal, 1)]);      // (the exceptions, above)
   // And what is on view but still in copyright. If that question fails the building opens without them.
   if (inCopyright) {
     const kinds = [...WALL, ...CASE];

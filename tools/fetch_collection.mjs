@@ -20,7 +20,7 @@ import { fetchLive, fetchStores, trim, curate, remoteUrl, AGENT, CASE } from '..
 import { RESERVE_IDS } from '../src/reserve.js';
 import { buildPlan, hang } from '../src/plan.js';
 
-// The saved copy holds public-domain works only. Works in copyright are shown live from the museum or not at all.
+// The saved copy holds public-domain works only (and the exceptions in src/collection.js, PUBLIC_ANYWAY). Works in copyright are shown live from the museum or not at all.
 const out = fileURLToPath(new URL('../data/collection.json', import.meta.url));
 let raw;
 if (process.argv.includes('--stores')) {

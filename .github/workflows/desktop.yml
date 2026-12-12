@@ -216,7 +216,7 @@ jobs:
     env:
       BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
       MAC_SIGNED: ${{ secrets.MAC_CSC_LINK != '' && secrets.APPLE_API_KEY_P8 != '' }}
-      TARGET: cfreder2/sorry-the-museum-is-closed
+      TARGET: snabbles/sorry-the-museum-is-closed
     steps:
       - name: Check for the key
         run: |
