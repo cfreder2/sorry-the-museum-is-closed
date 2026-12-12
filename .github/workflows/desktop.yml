@@ -4,9 +4,9 @@
 #
 # Pushing to itch.io happens on a push to main, or by hand with "Push to itch.io" ticked, when BUTLER_API_KEY is set.
 # Each channel goes up only if its own build passed its smoke test:
-#   windows, linux: always (unsigned Windows builds get a SmartScreen warning until the Azure secrets are set);
-#   mac: only when signed and notarized (MAC_CSC_LINK set). An ad-hoc signed app is refused by Gatekeeper on every
-#        other Mac ("is damaged"), so it is never offered to players.
+#   all three, signed or not (the owner's call, 2026-12-11: launch unsigned). Unsigned, Windows shows SmartScreen's
+#   "Windows protected your PC" (More info > Run anyway) and macOS says it can't check the app (System Settings >
+#   Privacy & Security > Open Anyway); the itch page tells players. Signing turns on by itself once its secrets are set.
 # See desktop/README.md for the secrets.
 name: desktop
 
@@ -96,6 +96,9 @@ jobs:
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: |
+          # A secret that isn't set arrives as an empty variable, and electron-builder takes an empty CSC_LINK for a
+          # certificate path ("desktop not a file"). Drop the empty ones so it builds ad-hoc instead.
+          for v in CSC_LINK CSC_KEY_PASSWORD APPLE_API_KEY_P8 APPLE_API_KEY_ID APPLE_API_ISSUER; do [ -n "${!v}" ] || unset "$v"; done
           # notarytool and @electron/notarize want the App Store Connect key as a file.
           if [ -n "$APPLE_API_KEY_P8" ]; then
             printf '%s\n' "$APPLE_API_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
@@ -118,6 +121,7 @@ jobs:
           WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
           WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
         run: |
+          for v in AZURE_TENANT_ID AZURE_CLIENT_ID AZURE_CLIENT_SECRET AZURE_SIGNING_ENDPOINT AZURE_SIGNING_ACCOUNT AZURE_CERT_PROFILE AZURE_PUBLISHER_NAME WIN_CSC_LINK WIN_CSC_KEY_PASSWORD; do [ -n "${!v}" ] || unset "$v"; done
           [ -n "$AZURE_CLIENT_ID$WIN_CSC_LINK" ] || echo "::warning::No Windows signing secrets: the Windows build is unsigned. SmartScreen will warn players."
           npm run build:win
 
@@ -242,10 +246,7 @@ jobs:
           pushed=0
           for ch in mac windows linux; do
             if [ ! -f "itch/itch-$ch.tar" ]; then echo "::warning::$ch: no build that passed its smoke test; not pushed."; continue; fi
-            if [ "$ch" = mac ] && [ "$MAC_SIGNED" != true ]; then
-              echo "::warning::mac: not signed and notarized (MAC_CSC_LINK / APPLE_API_KEY_P8 not set); not pushed. Gatekeeper refuses ad-hoc builds."
-              continue
-            fi
+            if [ "$ch" = mac ] && [ "$MAC_SIGNED" != true ]; then echo "::warning::mac: pushed unsigned (ad-hoc): Gatekeeper asks players to Open Anyway."; fi
             mkdir -p "push/$ch" && tar -C "push/$ch" -xf "itch/itch-$ch.tar"
             butler push "push/$ch" "$TARGET:$ch" --if-changed --userversion "${stamp:-unknown}"
             pushed=$((pushed + 1))

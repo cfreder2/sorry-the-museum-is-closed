@@ -124,8 +124,8 @@ Set `GPG_PASSPHRASE` too if the key has one. Players check with
 
 This is the same secret `itch.yml` already uses. The desktop workflow pushes on every push to main (a newer push
 cancels a run still building), or when you start it by hand with **Push to itch.io** ticked. Each build goes up only
-if it passed its own smoke test, and the Mac build only once it is signed and notarized: an ad-hoc signed app is
-refused by Gatekeeper on every other Mac. Windows goes up unsigned until the Azure secrets are set (SmartScreen warns).
+if it passed its own smoke test, signed or not (the owner launches unsigned: Gatekeeper and SmartScreen
+each ask once, and the itch page says how to get past them). Signing turns on by itself once its secrets are set.
 Each folder goes to its channel: `out/mac-universal` → `mac`, `out/win-unpacked` → `windows`, `out/linux-unpacked` → `linux` (x64). The
 `html` channel is not touched. After the first push, set each upload's platform on the itch Edit game page if itch
 didn't detect it.
