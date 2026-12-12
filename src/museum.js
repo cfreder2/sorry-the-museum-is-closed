@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import * as TX from './textures.js';
 import { look as roomLook, floorTex, FLOOR_TILE } from './interiors.js';      // what a gallery looks like inside, from the photographs
-import { T, HW, SPRING, VAULT_R, SLAB, LIFT, wallPoint, hang, heightOf, roomAt, ceilingAt, carve, streetY, groundOpenings } from './plan.js';
+import { T, HW, SPRING, VAULT_R, COURT_PANE, SLAB, LIFT, wallPoint, hang, heightOf, roomAt, ceilingAt, carve, streetY, groundOpenings } from './plan.js';
 import { imageUrl } from './collection.js';
 import { Geo } from './geo.js';
 import { louvre as louvreGeo } from './grille.js';
@@ -1209,11 +1209,41 @@ export class Museum {
     }
     // (the rails and the beams stop 5 mm short of the side walls, inside the cornice: to the wall, each end lay in the plane of the
     // cornice's back and flickered against it)
-    for (const y of [...Array.from({ length: Math.floor((SPRING - 0.5) / 2.9) + 1 }, (_, i) => 0.5 + i * 2.9), SPRING]) steel.box(LEN - 0.07, LEN + 0.07, y - 0.06, y + 0.06, -HW + 0.005, HW - 0.005);
+    // One bay's bottom pane is a door, swung out onto the apron (plan.js COURT_PANE, the doorway 'courtpane'): no rail across it.
+    const pz0 = -HW + COURT_PANE.u0, pz1 = -HW + COURT_PANE.u1, rails = [...Array.from({ length: Math.floor((SPRING - 0.5) / 2.9) + 1 }, (_, i) => 0.5 + i * 2.9), SPRING];
+    for (const y of rails) for (const [a, b] of y < COURT_PANE.h ? [[-HW + 0.005, pz0], [pz1, HW - 0.005]] : [[-HW + 0.005, HW - 0.005]]) steel.box(LEN - 0.07, LEN + 0.07, y - 0.06, y + 0.06, a, b);
     for (let x = 0; x <= LEN; x += LEN / 63) white.box(x - 0.04, x + 0.04, SPRING - 0.42, SPRING - 0.06, -HW + 0.005, HW - 0.005);
     white.box(0, LEN, SPRING - 0.5, SPRING - 0.06, -0.06, 0.06);            // the spine between the two rows       // a beam under each joint of the glass
-    hg.add(steel.mesh(new THREE.MeshStandardMaterial({ color: 0x0c0d10, roughness: 0.6 })));
+    const steelM = new THREE.MeshStandardMaterial({ color: 0x0c0d10, roughness: 0.6 });
+    hg.add(steel.mesh(steelM));
     hg.add(white.mesh(new THREE.MeshBasicMaterial({ color: 0x6f716e })));
+    // The glass in it (there was none: only the steel, and the night straight through): faint, with a long pale sheen across
+    // each pane, added on, so it reads as glass from inside and out and hides nothing beyond it.
+    const sheen = (() => {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
+      g.fillStyle = 'rgb(22,28,36)'; g.fillRect(0, 0, 128, 128);
+      for (const [o, w, a] of [[0.18, 0.16, 0.36], [0.46, 0.06, 0.24], [0.78, 0.1, 0.18]]) {
+        const gr = g.createLinearGradient(0, 128, 128, 0); gr.addColorStop(Math.max(0, o - w), 'rgba(160,190,220,0)'); gr.addColorStop(o, `rgba(160,190,220,${a})`); gr.addColorStop(Math.min(1, o + w), 'rgba(160,190,220,0)');
+        g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+      }
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+    })();
+    const glassM = new THREE.MeshBasicMaterial({ map: sheen, color: new THREE.Color(0.8, 0.9, 1), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
+    const pane = new Geo(), uvAt = (z, y) => [(z + HW) / 2, y / 2.9];
+    const sheet = (G, x, z0, z1, y0, y1) => G.quad([x, y0, z1], [x, y0, z0], [x, y1, z0], [x, y1, z1], [-1, 0, 0], [uvAt(z1, y0), uvAt(z0, y0), uvAt(z0, y1), uvAt(z1, y1)]);
+    sheet(pane, LEN, -HW, pz0, 0, SPRING); sheet(pane, LEN, pz1, HW, 0, SPRING); sheet(pane, LEN, pz0, pz1, COURT_PANE.h + 0.04, SPRING);
+    const gm = pane.mesh(glassM); gm.renderOrder = 3; hg.add(gm);
+    {
+      // The door: hinged on the east mullion and swung out square to the end, a steel frame, a kick plate, a push bar inside.
+      const W = pz1 - pz0 - 0.12, H = COURT_PANE.h - 0.02, leaf = new THREE.Group(), fr = new Geo(), gl = new Geo();
+      fr.box(-0.03, 0.03, 0, H, -0.07, 0); fr.box(-0.03, 0.03, 0, H, -W, -W + 0.07);          // the stiles
+      fr.box(-0.03, 0.03, H - 0.08, H, -W, 0); fr.box(-0.03, 0.03, 0.02, 0.24, -W, 0);       // the head, the kick plate
+      fr.box(-0.09, -0.06, 0.98, 1.03, -W + 0.12, -0.12); for (const z of [-W + 0.16, -0.16]) fr.box(-0.07, -0.03, 0.96, 1.05, z - 0.02, z + 0.02);      // the push bar on its two stays
+      gl.quad([0, 0.24, 0], [0, 0.24, -W], [0, H - 0.08, -W], [0, H - 0.08, 0], [1, 0, 0], [[0, 0], [1, 0], [1, 1.1], [0, 1.1]]);
+      leaf.add(fr.mesh(steelM)); const lg = gl.mesh(glassM); lg.renderOrder = 3; leaf.add(lg);
+      leaf.position.set(LEN, 0, pz1 - 0.06); leaf.rotation.y = -1.53; hg.add(leaf);
+      const sill = new Geo(); sill.box(LEN - 0.02, LEN + 0.97, -0.02, 0.015, pz0 + 0.06, pz1 - 0.06); hg.add(sill.mesh(steelM));      // the threshold, out through the wall to the apron
+    }
 
     // Snow beyond the window.
     const n = 500;

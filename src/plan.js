@@ -32,6 +32,8 @@ export const HW = HALL_HW();    // Griffin Court's half-width
 const HALL = LAYOUT.rooms.find(r => r.kind === 'hall');
 export const SPRING = (HALL.y || 0) + HALL.h;      // where its vault starts
 export const VAULT_R = 0.5;   // its roof is flat glass: this is only the depth of the roof over the ceiling
+// The pane left open at the foot of its glass end: across the end from its west wall (u0..u1, on the 2 m mullions), and how high.
+export const COURT_PANE = { u0: 6, u1: 8, h: 3.3 };
 function HALL_HW() { const h = LAYOUT.rooms.find(r => r.kind === 'hall'); return (h.x1 - h.x0) / 2; }
 export const GRAVITY = 9.8;
 export const STEP = 0.09;      // the tallest lip a toy wheel will climb
@@ -212,6 +214,13 @@ export function buildPlan() {
     }
   }
   const hall = rooms.find(r => r.kind === 'hall');
+  // Griffin Court's glass end: the bottom pane of one bay (the second from the east wall, between mullions 2 m apart) is a
+  // door swung out onto the apron (the owner, 2026-12-12: "make one of the bottom glass windows 'open' so you can get out").
+  // museum.js _buildHall draws the leaf, bridgeway.js leaves the gap in the lit doors outside; COURT_PANE says which bay.
+  if (hall && hall.glass === 'n') {
+    const x0 = hall.x0 + COURT_PANE.u0 + 0.07, x1 = hall.x0 + COURT_PANE.u1 - 0.2;      // (the leaf stands against the east mullion)
+    doors.push({ id: 'courtpane', a: hall.id, b: 'out', along: 'z', x0, x1, z0: hall.z0 - T, z1: hall.z0, y: 0, h: COURT_PANE.h, out: true, vent: true, kind: 'pane', side: 'n' });
+  }
 
   // Outdoors is everywhere that is not a building. Each room that stands above the ground, with its
   // walls, is a solid block from the street to its roof when seen from outside: rooms stacked one

@@ -151,8 +151,10 @@ export function buildSetPieces(museum, plan) {
       const sill = new THREE.Mesh(new THREE.BoxGeometry(W + 0.5, 0.16, 0.28), stoneMat); sill.position.set(cx, y0 - 0.08, z + 0.14); fix(sill);
       pool(cx, fy + 0.03, hall.z0 + 1.5, W + 2.5, 3.2, new THREE.Color(0.55, 0.46, 0.2));
       pool(cx - 1.4, fy + 0.035, hall.z0 + 1.2, 2.4, 2.0, new THREE.Color(0.1, 0.3, 0.5)); pool(cx + 1.5, fy + 0.035, hall.z0 + 1.3, 2.4, 2.0, new THREE.Color(0.45, 0.22, 0.05));
+      // (Looked at from its own gallery, or the top of the stairs: from the floor of the hall under that gallery, E flew the
+      // camera up a storey to it, the owner, 2026-12-12.)
       const art = { setpiece: 'window', room: null, x: cx, y: y0 + H / 2, z: z + 0.08, fy, nx: 0, nz: 1, rot: 0, w: W, h: H, seen: true, wakeAt: 0, focus: false,
-        zone: v => v.pos.y > hall.y - 0.5 && v.pos.x > hall.x0 && v.pos.x < hall.x1 && v.pos.z > hall.z0 + 1.2 && v.pos.z < hall.z1 && Math.hypot(v.pos.x - cx, v.pos.z - z) < 15 && Math.cos(v.yaw) < -0.55,
+        zone: v => v.pos.y > fy - 1.2 && v.pos.x > hall.x0 && v.pos.x < hall.x1 && v.pos.z > hall.z0 + 1.2 && v.pos.z < hall.z1 && Math.hypot(v.pos.x - cx, v.pos.z - z) < 15 && Math.cos(v.yaw) < -0.55,
         work: { id: 0, t: 'The stair window', a: 'Made for this game, in the manner of American leaded glass', d: 'about 1917, in spirit', m: 'Painted piece by piece: several hundred small panes and their leading.', g: 'The Grand Staircase', c: '',
           alt: 'A tall stone window of five lancets under a pointed arch. An autumn valley in glass: woods in gold and green, blue hills, and a waterfall coming down the middle into a pool so bright it is almost white.',
           note: 'Not a work in the collection, and not a copy of one: an original picture, drawn for the stair hall.', url: '' } };

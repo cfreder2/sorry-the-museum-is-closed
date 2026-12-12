@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { Geo } from './geo.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { landable } from './plan.js';
+import { landable, COURT_PANE } from './plan.js';
 import { wingFoot } from './groundsplan.js';
 import { frostHedges, hedgeMaterial } from './frost.js';
 
@@ -310,8 +310,11 @@ export function buildBridgeway(museum, plan) {
   // the museum's name on it; a clipped hedge along the pavement before the gallery pavilion.
   {
     const hm = plan.massOf[h.id] || { x0: h.x0 - 1, x1: h.x1 + 1, z0: h.z0 - 1 }, zf = hm.z0 - 0.09, x0 = hm.x0 + 0.6, x1 = hm.x1 - 0.6;
-    warm.quad([x1, 0.1, zf], [x0, 0.1, zf], [x0, 3.1, zf], [x1, 3.1, zf], [0, 0, -1], [[0, 0], [1, 0], [1, 1], [0, 1]]);
-    for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / 6) fascia.box(x - 0.04, x + 0.04, 0, 3.1, zf - 0.07, zf);
+    // (Where the court's open pane is, plan.js COURT_PANE, the lit doors leave a gap, white reveals either side of it: the court beyond.)
+    const g0 = h.x0 + COURT_PANE.u0, g1 = h.x0 + COURT_PANE.u1, uAt = x => (x1 - x) / (x1 - x0);
+    for (const [a, b] of [[g1, x1], [x0, g0]]) warm.quad([b, 0.1, zf], [a, 0.1, zf], [a, 3.1, zf], [b, 3.1, zf], [0, 0, -1], [[uAt(b), 0], [uAt(a), 0], [uAt(a), 1], [uAt(b), 1]]);
+    for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / 6) if (x < g0 - 0.1 || x > g1 + 0.1) fascia.box(x - 0.04, x + 0.04, 0, 3.1, zf - 0.07, zf);
+    fascia.box(g0 - 0.12, g0, 0, 3.1, zf - 0.07, zf + 0.9); fascia.box(g1, g1 + 0.12, 0, 3.1, zf - 0.07, zf + 0.9);      // the reveals, back to the court's own mullions
     fascia.box(x0 - 0.1, x1 + 0.1, 3.1, 3.3, zf - 0.1, zf);
     const c0 = hm.x0 - 0.8, c1 = hm.x1 + 0.8, cz0 = hm.z0 - 4.2;
     fascia.box(c0, c1, 3.5, 3.58, cz0, cz0 + 0.1); fascia.box(c0, c0 + 0.1, 3.5, 3.58, cz0, hm.z0); fascia.box(c1 - 0.1, c1, 3.5, 3.58, cz0, hm.z0);
