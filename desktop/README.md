@@ -11,7 +11,7 @@ Sorry, the Museum is Closed for macOS, Windows and Linux: the same files the bro
 | `scripts/smoke.mjs` | Launches a packaged build, waits for the title screen, takes a screenshot. Fails if the game doesn't get there. |
 | `scripts/stage.mjs` | Writes `.itch.toml` into each app folder for butler, and `SHA256SUMS` (GPG-signed when there's a key). |
 | `scripts/make-icon.cjs` | Makes `build/icon-mac.png` from `assets/icon-512.png`. |
-| `../.github/workflows/desktop.yml` | CI: builds, signs and smoke-tests all three, uploads them, and pushes to itch only when asked. |
+| `../.github/workflows/desktop.yml` | CI: on every push to main, builds, signs and smoke-tests all three and pushes the ones that pass to itch. |
 
 The game itself doesn't change for the desktop, with one exception. Telemetry reports desktop sessions with the host
 `app-mac`, `app-win` or `app-linux` instead of `pages`/`itch`, so `node tools/telemetry.mjs` lists them separately.
@@ -122,25 +122,25 @@ Set `GPG_PASSPHRASE` too if the key has one. Players check with
 
 ### 4. itch.io: `BUTLER_API_KEY`
 
-This is the same secret `itch.yml` already uses. The desktop workflow pushes only when you start it by hand with
-**Push to itch.io** ticked, and only after all three builds have passed their smoke tests. Each folder goes to its
-channel: `out/mac-universal` → `mac`, `out/win-unpacked` → `windows`, `out/linux-unpacked` → `linux` (x64). The
+This is the same secret `itch.yml` already uses. The desktop workflow pushes on every push to main (a newer push
+cancels a run still building), or when you start it by hand with **Push to itch.io** ticked. Each build goes up only
+if it passed its own smoke test, and the Mac build only once it is signed and notarized: an ad-hoc signed app is
+refused by Gatekeeper on every other Mac. Windows goes up unsigned until the Azure secrets are set (SmartScreen warns).
+Each folder goes to its channel: `out/mac-universal` → `mac`, `out/win-unpacked` → `windows`, `out/linux-unpacked` → `linux` (x64). The
 `html` channel is not touched. After the first push, set each upload's platform on the itch Edit game page if itch
 didn't detect it.
 
 ## Testing Windows and Linux in CI
 
-`desktop.yml` runs only by hand or for a `desktop-v*` tag. Before the branch is merged, the Run workflow button won't
-show it, because GitHub lists manual workflows from the default branch only. Push a tag on the branch instead. Tags
-deploy nothing: Pages and `itch.yml` follow `main` only.
+`desktop.yml` runs on every push to main, by hand, or for a `desktop-v*` tag. A tag or a run by hand without
+**Push to itch.io** builds and tests without uploading anything.
 
 ```sh
 git tag desktop-v2026.12.9-test1 && git push origin desktop-v2026.12.9-test1
 ~/bin/gh run watch $(~/bin/gh run list -w desktop -L 1 --json databaseId -q '.[0].databaseId')
 ```
 
-After the merge: Actions → desktop → Run workflow. Or run
-`~/bin/gh workflow run desktop.yml -f push_itch=false`.
+Or Actions → desktop → Run workflow, or `~/bin/gh workflow run desktop.yml -f push_itch=false`.
 
 Each OS job builds the app, then launches it and waits for the title screen:
 - **mac**: the universal app, on the runner's GPU.

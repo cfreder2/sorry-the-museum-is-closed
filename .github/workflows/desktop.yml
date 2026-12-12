@@ -1,9 +1,13 @@
 # The desktop builds (desktop/): Mac, Windows and Linux, each built, signed when its secrets are set, launched and
-# checked to reach the title screen, and kept as artifacts with a screenshot. Runs only by hand (Actions > desktop >
-# Run workflow) or for a tag desktop-v*, never on a push to main: that is the itch.yml workflow, the browser build.
+# checked to reach the title screen, and kept as artifacts with a screenshot. Runs on every push to main (beside
+# itch.yml, which pushes the browser build), by hand (Actions > desktop > Run workflow), or for a tag desktop-v*.
 #
-# Pushing to itch.io (channels mac, windows and linux) happens only when the run is started by hand with "Push to
-# itch.io" ticked, all three builds passed, and the secret BUTLER_API_KEY is set. See desktop/README.md for the secrets.
+# Pushing to itch.io happens on a push to main, or by hand with "Push to itch.io" ticked, when BUTLER_API_KEY is set.
+# Each channel goes up only if its own build passed its smoke test:
+#   windows, linux: always (unsigned Windows builds get a SmartScreen warning until the Azure secrets are set);
+#   mac: only when signed and notarized (MAC_CSC_LINK set). An ad-hoc signed app is refused by Gatekeeper on every
+#        other Mac ("is damaged"), so it is never offered to players.
+# See desktop/README.md for the secrets.
 name: desktop
 
 on:
@@ -14,11 +18,13 @@ on:
         type: boolean
         default: false
   push:
+    branches: [main]
     tags: ['desktop-v*']
 
+# A newer push to main replaces a run still building: only the latest build is worth uploading.
 concurrency:
   group: desktop-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -184,10 +190,10 @@ jobs:
 
       # The folder butler pushes, kept as a tar so the .app's symlinks and the executables' modes survive the trip.
       - name: Pack the folder for itch.io
-        if: github.event_name == 'workflow_dispatch' && inputs.push_itch
+        if: (github.event_name == 'workflow_dispatch' && inputs.push_itch) || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         run: tar -C "${{ matrix.app }}" -cf "out/itch-${{ matrix.label }}.tar" .
       - name: Upload the folder for itch.io
-        if: github.event_name == 'workflow_dispatch' && inputs.push_itch
+        if: (github.event_name == 'workflow_dispatch' && inputs.push_itch) || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         uses: actions/upload-artifact@v4
         with:
           name: itch-${{ matrix.label }}
@@ -197,19 +203,22 @@ jobs:
   itch:
     name: push to itch.io
     needs: build
-    if: github.event_name == 'workflow_dispatch' && inputs.push_itch
+    # always(): one platform failing its smoke test doesn't hold back the others (only builds that passed are packed)
+    if: always() && needs.build.result != 'cancelled' && ((github.event_name == 'workflow_dispatch' && inputs.push_itch) || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-latest
     concurrency:
       group: itch-desktop
       cancel-in-progress: false
     env:
       BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+      MAC_SIGNED: ${{ secrets.MAC_CSC_LINK != '' && secrets.APPLE_API_KEY_P8 != '' }}
       TARGET: cfreder2/sorry-the-museum-is-closed
     steps:
       - name: Check for the key
         run: |
           if [ -z "$BUTLER_API_KEY" ]; then echo "::error::BUTLER_API_KEY is not set: nothing pushed."; exit 1; fi
       - uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           pattern: itch-*
           path: itch
@@ -230,7 +239,15 @@ jobs:
       - name: Push mac, windows, linux
         run: |
           stamp=$(sed -n "s/.*const BUILD = '\([^']*\)'.*/\1/p" dist/src/main.js | head -1)
+          pushed=0
           for ch in mac windows linux; do
+            if [ ! -f "itch/itch-$ch.tar" ]; then echo "::warning::$ch: no build that passed its smoke test; not pushed."; continue; fi
+            if [ "$ch" = mac ] && [ "$MAC_SIGNED" != true ]; then
+              echo "::warning::mac: not signed and notarized (MAC_CSC_LINK / APPLE_API_KEY_P8 not set); not pushed. Gatekeeper refuses ad-hoc builds."
+              continue
+            fi
             mkdir -p "push/$ch" && tar -C "push/$ch" -xf "itch/itch-$ch.tar"
             butler push "push/$ch" "$TARGET:$ch" --if-changed --userversion "${stamp:-unknown}"
+            pushed=$((pushed + 1))
           done
+          [ "$pushed" -gt 0 ] || { echo "::error::nothing was pushed"; exit 1; }
