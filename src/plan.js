@@ -25,7 +25,8 @@ import { dressGrounds } from './groundsplan.js';   // what grows and stands in t
 import { SHUT_ROOMS } from './shut.js';      // the rooms whose doors do not open
 import { CLUES, isClue } from './secretclue.js';      // which picture turns with its piece of wall (secretPicture)
 import { KEEP } from './reserve.js';      // where a painting from the stores must leave room for something built after the hang (fromStore)
-import { SPOTS } from './racecourses.js';      // the races, whose lines a case from the stores keeps clear of (storeCases)
+import { SPOTS } from './racecourses.js';
+import { GRAND, grandPlan } from './grandplan.js';      // the Grand Staircase's arcade, balustrades and skylight, on paper (src/grandstair.js builds them)      // the races, whose lines a case from the stores keeps clear of (storeCases)
 
 export const T = 1;            // wall thickness, for the outside of a building
 export const HW = HALL_HW();    // Griffin Court's half-width
@@ -462,22 +463,29 @@ function addLevels(plan) {
 
   // Guard rails, so that stairs and balconies can be taken at speed. A rail is a run of short level
   // lengths, each a thin obstacle a hand's height above what it guards.
-  const rail = (x0, x1, z0, z1, lo, hi) => O.push({ x0, x1, z0, z1, y0: lo + 0.03, y1: hi + 0.5, rail: true });
+  // (In the Grand Staircase, src/grandplan.js, a rail is a balustrade: as thick as one, and as high. Each run of it is kept in
+  // plan.balus for src/grandstair.js to build: which edge, which way is in, the stretches, and the height at each end.)
+  let GR = false;
+  const rail = (x0, x1, z0, z1, lo, hi) => O.push({ x0, x1, z0, z1, y0: lo + 0.03, y1: hi + (GR ? 0.98 : 0.5), rail: true, grand: GR || undefined });
+  plan.balus = [];
   const TH = 0.06;
   // Along one edge of a rectangle from u0 to u1, at a height that may slope, leaving out the stretches in `gaps`.
   const run = (side, r, u0, u1, hA, hB, gaps = []) => {
+    GR = r.room === GRAND; const th = GR ? 0.3 : TH;
     let segs = [[u0, u1]];
     for (const [a, b] of gaps) segs = segs.flatMap(([p, q]) => (b <= p || a >= q ? [[p, q]] : [[p, Math.min(q, a)], [Math.max(p, b), q]].filter(([m, n]) => n - m > 0.25)));
+    if (GR) plan.balus.push({ side, ax: side === 'n' || side === 's' ? 'x' : 'z', fixed: side === 'n' ? r.z0 : side === 's' ? r.z1 : side === 'w' ? r.x0 : r.x1, dir: side === 'n' || side === 'w' ? 1 : -1, segs, u0, u1, hA, hB, src: r });
     for (const [p, q] of segs) {
       const n = Math.max(1, Math.ceil((q - p) / 1.1));
       for (let i = 0; i < n; i++) {
         const a = p + (q - p) * i / n, b = p + (q - p) * (i + 1) / n, ha = hA + (hB - hA) * (a - u0) / (u1 - u0 || 1), hb = hA + (hB - hA) * (b - u0) / (u1 - u0 || 1);
-        if (side === 'n') rail(a, b, r.z0, r.z0 + TH, Math.min(ha, hb), Math.max(ha, hb));
-        else if (side === 's') rail(a, b, r.z1 - TH, r.z1, Math.min(ha, hb), Math.max(ha, hb));
-        else if (side === 'w') rail(r.x0, r.x0 + TH, a, b, Math.min(ha, hb), Math.max(ha, hb));
-        else rail(r.x1 - TH, r.x1, a, b, Math.min(ha, hb), Math.max(ha, hb));
+        if (side === 'n') rail(a, b, r.z0, r.z0 + th, Math.min(ha, hb), Math.max(ha, hb));
+        else if (side === 's') rail(a, b, r.z1 - th, r.z1, Math.min(ha, hb), Math.max(ha, hb));
+        else if (side === 'w') rail(r.x0, r.x0 + th, a, b, Math.min(ha, hb), Math.max(ha, hb));
+        else rail(r.x1 - th, r.x1, a, b, Math.min(ha, hb), Math.max(ha, hb));
       }
     }
+    GR = false;
   };
   const span = (side, r) => (side === 'n' || side === 's' ? [r.x0, r.x1] : [r.z0, r.z1]);
   // Does `o` come up against this side of `r`, at height y? Then the rail leaves a gap for it.
@@ -508,7 +516,7 @@ function addLevels(plan) {
   for (const l of plan.lifts) liftShaft(plan, l);
   // Round a well: along both sides of the stair and across its low end, at the level of the floor it is cut in.
   for (const w of wells) {
-    const q = w.ramp, r = { x0: w.x0 - TH, x1: w.x1 + TH, z0: w.z0 - TH, z1: w.z1 + TH }, room = rooms.find(o => same(o.y, w.y) && lap2(o, w));
+    const q = w.ramp, room = rooms.find(o => same(o.y, w.y) && lap2(o, w)), r = { x0: w.x0 - TH, x1: w.x1 + TH, z0: w.z0 - TH, z1: w.z1 + TH };
     if (!q) continue;
     for (const side of q.axis === 'x' ? ['n', 's', q.y1 > q.y0 ? 'w' : 'e'] : ['w', 'e', q.y1 > q.y0 ? 'n' : 's']) {
       if (room && (side === 'n' ? w.z0 <= room.z0 + 0.3 : side === 's' ? w.z1 >= room.z1 - 0.3 : side === 'w' ? w.x0 <= room.x0 + 0.3 : w.x1 >= room.x1 - 0.3)) continue;
@@ -516,6 +524,7 @@ function addLevels(plan) {
       run(side, r, u0, u1, w.y, w.y);
     }
   }
+  plan.grand = grandPlan(plan);      // (after the rails: its piers stand in the balcony's)
 }
 const lap2 = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.z0 < b.z1 && a.z1 > b.z0;
 

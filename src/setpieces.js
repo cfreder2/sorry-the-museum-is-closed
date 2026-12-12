@@ -186,14 +186,7 @@ export function buildSetPieces(museum, plan) {
         m.position.set(0, B, 0); g.add(m); }
       g.position.set(x, y, zc); g.rotation.y = Math.PI / 2; g.updateMatrixWorld(true); group.add(g);
       O.push({ x0: x - 0.45, x1: x + 0.45, z0: zc - 0.45, z1: zc + 0.45, y0: y, y1: y + 3.2 });
-      // the columns either side of it, carrying a beam
-      const ch = Math.min(4.6, hall.y + hall.h - y - 0.6);
-      for (const sg of [-1, 1]) { const z = zc + sg * 1.35;
-        const sh = new THREE.Mesh(cyl(0.2, 0.23, ch - 0.5), stoneMat); sh.position.set(x, y + 0.2 + (ch - 0.5) / 2, z); fix(sh);
-        const base = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.2, 0.6), stoneMat); base.position.set(x, y + 0.1, z); fix(base);
-        const cap = new THREE.Mesh(cyl(0.34, 0.2, 0.3), stoneMat); cap.position.set(x, y + ch - 0.15, z); fix(cap);
-        O.push({ x0: x - 0.3, x1: x + 0.3, z0: z - 0.3, z1: z + 0.3, y0: y, y1: y + ch }); }
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.36, 3.5), stoneMat); beam.position.set(x, y + ch + 0.18, zc); fix(beam);
+      // (Its own two columns and the beam over them are gone: the arcade over the balcony frames it now, src/grandstair.js.)
       out.statue = { x, y, z: zc }; out.built.push('statue');
     }
   }

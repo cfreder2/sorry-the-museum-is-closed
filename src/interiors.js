@@ -42,7 +42,8 @@ export function look(r) {
   const m = /^G(\d+)/.exec(r.id || ''); if (!m) return null;
   const n = +m[1], id = r.id;
   let wall, floor, trim = 0xe2dccd, ceil = 0xeeebe2;
-  if (n === 243) { wall = 0x26324a; floor = 'basket'; trim = 0xf0ede4; }                         // the Monet room: navy, a white cornice
+  if (n === 200) { wall = 0xf4ecdb; floor = 'stone'; trim = 0xe9e3d4; ceil = 0xf0ece2; }                   // the Grand Staircase: pale limestone (src/grandstair.js)
+  else if (n === 243) { wall = 0x26324a; floor = 'basket'; trim = 0xf0ede4; }                         // the Monet room: navy, a white cornice
   else if (n === 240) { wall = 0x6f7b88; floor = 'basket'; }                                         // the Seurat
   else if (n === 201) { wall = 0x4c5a6b; floor = 'herring'; }                                        // the Caillebotte
   else if (n === 246) { wall = 0x7a8794; floor = 'basket'; }                                         // Arts and Crafts

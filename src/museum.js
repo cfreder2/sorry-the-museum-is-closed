@@ -19,6 +19,8 @@ import { buildStatues } from './statues.js';
 import { furnish, MATERIALS } from './furnish.js';
 import { withDetail } from './fitdetail.js';
 import { buildSetPieces } from './setpieces.js';
+import { buildGrandStair, stepMaterials } from './grandstair.js';
+import { GRAND } from './grandplan.js';
 import { keepTrue, roomShade, relief, ShadeSet, shadeMaterial } from './finish.js';
 import { LOWMEM } from './budget.js';
 import { cardGeometry, cardMaterial, makeAtlas, WallLabels } from './labels.js';      // the wall labels, printed      // (a phone: the works from the stores at the smaller size, _stream)
@@ -1661,11 +1663,12 @@ export class Museum {
   // lifts, and the guard rails round all of them. They are part of the building, so they stay when
   // the stunt kit is cleared away for a race.
   _buildLevels() {
-    const { plan } = this, stone = new Geo(), dress = new Geo(), steel = new Geo(), planks = [];
+    const { plan } = this, stoneG = new Geo(), dressG = new Geo(), steel = new Geo(), planks = [];
     const g = this.levels = new THREE.Group(); this.group.add(g);
     // A block of stone: its top is floor (the marble, inlays and all); its sides and underside are dressed stone, plain.
     // `under`: whether its underside can be seen (a deck's can; a tread standing on the floor's cannot).
-    const slab = (x0, x1, y0, y1, z0, z1, under, s = 1.3) => {
+    const gTop = new Geo(), gSide = new Geo();      // (the Grand Staircase's steps: src/grandstair.js stepMaterials)
+    const slab = (x0, x1, y0, y1, z0, z1, under, s = 1.3, stone = stoneG, dress = dressG) => {
       const dx = (x1 - x0) / s, dy = (y1 - y0) / s, dz = (z1 - z0) / s;
       dress.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], [[0, 0], [dx, 0], [dx, dy], [0, dy]]);
       dress.quad([x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [0, 0, -1], [[0, 0], [dx, 0], [dx, dy], [0, dy]]);
@@ -1681,12 +1684,16 @@ export class Museum {
         // The steps, counted from the low end: each tread comes just under the plank where the plank passes its edge.
         // (Each a centimetre and a half in from the flight's sides: a flight built against a wall comes to the face of its
         // skirting, and the two faces in one plane flickered.)
-        const n = Math.max(2, Math.round(rise / 0.17)), IN = 0.015;
+        // (A flight of the Grand Staircase that turns back from the landing floats: each step a block of its own, the stone
+        // string and the soffit under it src/grandstair.js's.)
+        const n = Math.max(2, Math.round(rise / 0.17)), IN = 0.015, room = plan.byId[q.room], floats = q.room === GRAND && room && lo > room.y + 0.5;
         for (let k = 1; k < n; k++) {
-          const i = up ? k : n - 1 - k, u0 = a + (b - a) * i / n, u1 = a + (b - a) * (i + 1) / n, top = lo + rise * k / n;
-          if (alongX) slab(u0, u1, lo, top, q.z0 + IN, q.z1 - IN, false); else slab(q.x0 + IN, q.x1 - IN, lo, top, u0, u1, false);
+          const i = up ? k : n - 1 - k, u0 = a + (b - a) * i / n, u1 = a + (b - a) * (i + 1) / n, top = lo + rise * k / n, bot = floats ? Math.max(lo, top - 0.5) : lo;
+          const [sT, sS] = q.room === GRAND ? [gTop, gSide] : [stoneG, dressG];
+          if (alongX) slab(u0, u1, bot, top, q.z0 + IN, q.z1 - IN, false, 1.3, sT, sS); else slab(q.x0 + IN, q.x1 - IN, bot, top, u0, u1, false, 1.3, sT, sS);
         }
       }
+      if (q.stairs && q.room === GRAND) continue;      // (no plank up the Grand Staircase: its own stone steps)
       // The plank: plywood, a hand narrower than the flight each side. One of the kit's own pieces (kitlook.js): a sheet
       // with a steel angle down each edge and a sill plate at the foot, a painted line inside each edge and hazard
       // stripes under the head. Nothing on it points: the only arrows on a stair are the lit route's (map.js).
@@ -1694,6 +1701,8 @@ export class Museum {
       planks.push({ skin: 'ply', axis: q.axis, x0: q.x0 + (alongX ? 0 : m), x1: q.x1 - (alongX ? 0 : m), z0: q.z0 + (alongX ? m : 0), z1: q.z1 - (alongX ? m : 0), h0: q.y0 + e, h1: q.y1 + e, thick: th, sill: true });
     }
     // The edge of the slab, wherever a floor has been cut for a stair or a lift.
+    { const GM = stepMaterials(); if (!gTop.empty) g.add(gTop.mesh(GM.tread)); if (!gSide.empty) g.add(gSide.mesh(GM.riser)); }
+    const stone = stoneG, dress = dressG;
     for (const w of plan.wells) {
       const y1 = w.y, y0 = w.y - SLAB;
       dress.quad([w.x0, y0, w.z0], [w.x1, y0, w.z0], [w.x1, y1, w.z0], [w.x0, y1, w.z0], [0, 0, 1]); dress.quad([w.x0, y0, w.z1], [w.x1, y0, w.z1], [w.x1, y1, w.z1], [w.x0, y1, w.z1], [0, 0, -1]);
@@ -1701,13 +1710,14 @@ export class Museum {
     }
     // Guard rails: a top bar, a bar half way down, and a post to each length.
     for (const o of plan.obstacles) {
-      if (!o.rail || o.kit || o.gate) continue;
+      if (!o.rail || o.kit || o.gate || o.grand) continue;      // (the Grand Staircase's are balustrades: src/grandstair.js)
       steel.box(o.x0, o.x1, o.y1 - 0.05, o.y1, o.z0, o.z1); steel.box(o.x0, o.x1, (o.y0 + o.y1) / 2 - 0.02, (o.y0 + o.y1) / 2 + 0.02, o.z0, o.z1);
       // (the post 4 mm in from the rail's edges: it goes down past the floor, and there its faces lay in the edge of the floor's
       // slab round a stairwell, or in a catwalk's toe plate, and flickered)
       steel.box(o.x0 + 0.004, Math.min(o.x1, o.x0 + 0.05) - 0.004, o.y0 - 0.03, o.y1, o.z0 + 0.004, Math.min(o.z1, o.z0 + 0.05) - 0.004);
     }
     this._buildLifts(g);
+    if (plan.grand) buildGrandStair(g, plan);      // the Grand Staircase: its arcade, loggia, balustrades, strings, skylight
     const put = (geo, mat) => { if (!geo.empty) { const m = geo.mesh(mat); g.add(m); return m; } };
     { const KM = KL.kitMaterials(), kg = { top: new KL.KGeo(), frame: new KL.KGeo(), steel: new KL.KGeo(), stencil: new Geo() }; KL.plyPieces(plan, planks, kg); put(kg.top, KM.ply); put(kg.frame, KM.frame); put(kg.steel, KM.steel); const sm = put(kg.stencil, KM.stencil); if (sm) sm.renderOrder = 6; }
     const marble = TX.marble();
