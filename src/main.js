@@ -142,9 +142,11 @@ const CULL = !params.has('nocull');      // what cannot be seen from where the c
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 keepOnCard(renderer);      // (a phone lets go of a canvas painted once when it is on the graphics card; with ?onecopy, of fixed vertices too. budget.js)
-// What a phone holds only on the graphics card is gone if the card is lost; when it is given back the page is loaded again,
-// from where it was saved (every few seconds of play). (Before, every frame after it threw.)
-if (LOWMEM) canvas.addEventListener('webglcontextrestored', () => location.reload());
+// If the graphics card is lost (a phone letting go, a driver reset, a GPU process killed), the page is loaded again when it
+// is given back, from where it was saved (every few seconds of play). What a phone holds only on the card is gone with it
+// (before, every frame after it threw), and elsewhere three's own restore left a black screen: its shaders no longer
+// validated and its textures would not refill (the linux desktop build, .250).
+canvas.addEventListener('webglcontextrestored', () => location.reload());
 renderer.toneMappingExposure = 1.15;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x03040a);
@@ -227,7 +229,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.12.12.250';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.12.12.251';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at

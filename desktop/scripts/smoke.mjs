@@ -63,7 +63,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const port = await freePort();
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'museum-smoke-'));
 const args = [`--remote-debugging-port=${port}`, '--remote-allow-origins=*', `--profile-dir=${profile}`, '--windowed', '--enable-automation'];
-if (flag('software-gl')) args.push('--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist');
+// No GPU watchdog with SwiftShader: a title frame there takes 3 s on a fast machine and more on a CI runner, and the
+// watchdog took that for a hang and killed the GPU process (exit code 2), leaving a flat screenshot (build .250, linux).
+if (flag('software-gl')) args.push('--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog');
 log(`launching ${exe}`);
 log(`  ${args.join(' ')}`);
 const t0 = Date.now();
