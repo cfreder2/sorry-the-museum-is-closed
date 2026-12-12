@@ -56,6 +56,16 @@ const FLAGS = [
   { id: 'palette', name: 'Palette', price: 150, line: 'Six dabs of paint on a painter’s palette.', draw(c, w, h) { c.fillStyle = '#2b2b33'; c.fillRect(0, 0, w, h); c.fillStyle = '#c99a5b'; c.beginPath(); c.ellipse(w / 2, h / 2, w * 0.36, h * 0.36, 0, 0, 7); c.fill(); c.fillStyle = '#2b2b33'; c.beginPath(); c.arc(w * 0.62, h * 0.62, h * 0.08, 0, 7); c.fill(); ['#d8232a', '#f2c450', '#2c5fb0', '#3a9a4a', '#f4f4f0', '#8a3aa0'].forEach((col, i) => { const a = -2.6 + i * 0.75; c.fillStyle = col; c.beginPath(); c.arc(w / 2 + Math.cos(a) * w * 0.24, h / 2 + Math.sin(a) * h * 0.24, h * 0.07, 0, 7); c.fill(); });
     // and a brush across it, its tip in the red
     c.save(); c.translate(w * 0.5, h * 0.5); c.rotate(-0.6); c.fillStyle = '#6b3d1f'; c.fillRect(-w * 0.05, -h * 0.025, w * 0.42, h * 0.05); c.fillStyle = '#b8bec6'; c.fillRect(-w * 0.1, -h * 0.03, w * 0.06, h * 0.06); c.fillStyle = '#d8232a'; c.beginPath(); c.moveTo(-w * 0.1, -h * 0.03); c.quadraticCurveTo(-w * 0.17, 0, -w * 0.1, h * 0.03); c.fill(); c.restore(); } },
+  // Not sold: the present under the tree in the yard has it (src/presents.js, give() below). Shown at the till once it is yours.
+  { id: 'tree', name: 'Christmas Tree', price: 0, gift: true, line: 'From a present under the tree in the yard.', draw(c, w, h) {
+    c.fillStyle = '#123a6b'; c.fillRect(0, 0, w, h);
+    const cx = w / 2, top = h * 0.16, foot = h * 0.78;
+    c.fillStyle = '#1f7a3a';
+    for (const [y0, y1, half] of [[top, h * 0.44, 0.13], [h * 0.3, h * 0.6, 0.19], [h * 0.46, foot, 0.25]]) { c.beginPath(); c.moveTo(cx, y0); c.lineTo(cx + w * half, y1); c.lineTo(cx - w * half, y1); c.closePath(); c.fill(); }
+    c.fillStyle = '#6b3d1f'; c.fillRect(cx - w * 0.035, foot, w * 0.07, h * 0.1);
+    for (const [bx, by, col] of [[-0.06, 0.38, '#d8232a'], [0.07, 0.5, '#f4f0e6'], [-0.1, 0.62, '#f2c450'], [0.12, 0.7, '#d8232a'], [-0.02, 0.69, '#f4f0e6']]) { c.fillStyle = col; c.beginPath(); c.arc(cx + w * bx, h * by, h * 0.035, 0, 7); c.fill(); }
+    c.fillStyle = '#f2c450'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = (i % 2 ? 0.035 : 0.085) * h; c.lineTo(cx + Math.cos(a) * r, top + Math.sin(a) * r); } c.closePath(); c.fill();
+  } },
 ];
 // Things for your shelf behind the till.
 const SHELF = [
@@ -185,6 +195,7 @@ feature({
     Object.assign(k.G.giftshop, {
       flags: () => FLAGS.filter(f => this.state.flags.includes(f.id)).map(f => ({ id: f.id, name: f.name, draw: f.draw })),
       flag: () => this.state.flag,
+      give: id => { if (!FLAGS.some(f => f.id === id)) return false; if (!this.state.flags.includes(id)) this.state.flags.push(id); this.state.flag = id; this._save(); try { this._flag(0, k); } catch { /* on at the next frame */ } return true; },
       fly: id => { this.state.flag = id && this.state.flags.includes(id) ? id : null; this._save(); try { this._flag(0, k); } catch { /* on at the next frame */ } },
       shelf: () => SHELF.filter(it => this.state.shelf.includes(it.id)).map(it => ({ id: it.id, name: it.name, icon: it.icon })),
       shelfAll: SHELF.length,
@@ -474,7 +485,7 @@ feature({
     };
     const price = (n, owned, use) => owned ? use : chips >= n ? `BUY · ${n.toLocaleString()}` : `${(n - chips).toLocaleString()} MORE`;
     if (this.tab === 'flags') {
-      for (const f of FLAGS) { const cv = flagArt(f); const own = this.state.flags.includes(f.id), wearing = this.state.flag === f.id; card('flag:' + f.id, f.name, f.line, cv, wearing ? 'FLYING · TAKE OFF' : own ? 'FLY IT' : price(f.price, false), !own && chips < f.price, wearing); }
+      for (const f of FLAGS) { if (f.gift && !this.state.flags.includes(f.id)) continue; const cv = flagArt(f); const own = this.state.flags.includes(f.id), wearing = this.state.flag === f.id; card('flag:' + f.id, f.name, f.line, cv, wearing ? 'FLYING · TAKE OFF' : own ? 'FLY IT' : price(f.price, false), !own && chips < f.price, wearing); }
     } else if (this.tab === 'treats') {
       for (const t of TREATS) { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 84; const c = cv.getContext('2d'); c.fillStyle = '#e8dfca'; c.fillRect(44, 22, 40, 50); c.fillStyle = '#5a3420'; c.fillRect(46, 24, 36, 10); c.fillStyle = '#fff'; for (const [x, y] of [[52, 22], [62, 20], [72, 23]]) c.fillRect(x, y, 8, 7); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 2; for (const x of [56, 70]) { c.beginPath(); c.moveTo(x, 18); c.quadraticCurveTo(x - 6, 10, x, 2); c.stroke(); }
         card('treat:' + t.id, t.name, t.line + (this.boost ? ' (Drinking one now.)' : ''), cv, chips >= t.price ? `BUY · ${t.price}` : `${t.price - chips} MORE`, chips < t.price || !!this.boost || this.k.G.vehicle.kind !== 'car'); }
@@ -489,7 +500,7 @@ feature({
   buy(code) {
     const k = this.k, [kind, id] = code.split(':');
     if (kind === 'flag') {
-      const f = FLAGS.find(q => q.id === id); if (!f) return;
+      const f = FLAGS.find(q => q.id === id); if (!f || (f.gift && !this.state.flags.includes(id))) return;
       if (this.state.flags.includes(id)) { this.state.flag = this.state.flag === id ? null : id; this._save(); return this._draw(this.state.flag ? `The ${f.name} flag is on your aerial.` : 'Flag taken down.'); }
       if (!k.chips(-f.price)) return this._draw('Not enough chips.');
       this.state.flags.push(id); this.state.flag = id; this._save(); k.synth.chime([660, 990], { gap: 0.07, dur: 0.4, vol: 0.04 });

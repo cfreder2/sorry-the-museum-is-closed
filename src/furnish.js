@@ -1058,12 +1058,23 @@ function pallet(g, u0, u1, d0, d1, y = 0) {
   for (const f of [0, 0.5, 1]) { const d = d0 + (d1 - d0 - 0.14) * f; g.b(u0 + 0.006, u1 - 0.006, y, y + 0.028, d, d + 0.14, C.pine, 'matte', true); }
 }
 function castors(g, u0, u1, d0, d1, h = 0.1) { for (const u of [u0 + 0.06, u1 - 0.06]) for (const d of [d0 + 0.06, d1 - 0.06]) g.c(u, h / 2, d, h / 2, 0.04, 'u', C.rubber, 'matte', 6); }
-function monitor(g, u, d, y, dir, r, big) {                             // dir: which way along d the screen faces
+function monitor(g, u, d, y, dir, r, big, lit) {                        // dir: which way along d the screen faces
   const w = big ? 0.42 : 0.27, h = big ? 0.5 : 0.33;
   g.b(u - 0.03, u + 0.03, y, y + 0.14, d - 0.02, d + 0.02, C.black, 'matte', true); g.q(u, d, 0.2, 0.16, y, y + 0.012, C.black);
   g.b(u - w, u + w, y + 0.12, y + 0.12 + h, d - 0.015, d + 0.015, C.black, 'matte', true);
-  r();                                                                   // switched off for the night: dark glass (the draw is kept so the rooms furnish as they did)
-  g.b(u - w + 0.02, u + w - 0.02, y + 0.14, y + 0.1 + h, Math.min(d + dir * 0.016, d + dir * 0.019), Math.max(d + dir * 0.016, d + dir * 0.019), C.off, 'metal', true);
+  r();                                                                   // (the draw is kept so the rooms furnish as they did)
+  const at = (a, b) => [Math.min(d + dir * a, d + dir * b), Math.max(d + dir * a, d + dir * b)];
+  const u0 = u - w + 0.02, u1 = u + w - 0.02, y0 = y + 0.14, y1 = y + 0.1 + h;
+  if (!lit) { g.b(u0, u1, y0, y1, ...at(0.016, 0.019), C.off, 'metal', true); return; }   // switched off for the night: dark glass
+  // Left logged in (an office's computer, src/officepc.js): its desktop lit, as it comes up when sat down at: the teal
+  // glass, the navy bar along the top, the mail and note icons down the left, and the yellow note open on the right.
+  const sw = u1 - u0, sh = y1 - y0, U = f => u0 + sw * f, Y = f => y1 - sh * f;
+  g.b(u0, u1, y0, y1, ...at(0.016, 0.019), 0x174650, 'glow', true);
+  g.b(u0, u1, Y(0.09), y1, ...at(0.019, 0.021), 0x1d2a44, 'glow');
+  for (const f of [0.22, 0.44]) g.b(U(0.05), U(0.15), Y(f + 0.1), Y(f), ...at(0.019, 0.021), f < 0.3 ? 0xa9a496 : 0xb3a44c, 'glow');
+  g.b(U(0.24), U(0.95), Y(0.92), Y(0.16), ...at(0.019, 0.021), 0x9d988b, 'glow');
+  g.b(U(0.62), U(0.92), Y(0.6), Y(0.2), ...at(0.021, 0.023), 0xb3a44c, 'glow');
+  for (let k = 0; k < 4; k++) g.b(U(0.28), U(k % 2 ? 0.48 : 0.56), Y(0.26 + k * 0.13), Y(0.24 + k * 0.13), ...at(0.021, 0.023), 0x4a463e, 'glow');
 }
 function figure(g, u, d, y, r, wrapped) {                               // somebody's statue, under tissue and polythene if `wrapped`
   const c = wrapped ? pick(r, [C.tissue, C.tissue, C.foam, C.white]) : pick(r, [C.plaster, C.bronze, C.terracotta, C.plaster, C.greyL]), h = 1.0 + r() * 0.7;
@@ -1097,7 +1108,7 @@ def('desk', 1.6, 1.5, (g, w, r, o = {}) => {
   // One screen, and only on the desk that has the room's computer (o.pc; the Director's has one too), which can be sat
   // down at (src/officepc.js finds it by its mark). Any other desk has its papers and lamp and nothing to log into.
   const pc = o.pc || o.grand;
-  if (pc) { monitor(g, -p * 0.12, 0.24, h, 1, r, o.grand); g.q(-p * 0.12, 0.56, 0.42, 0.14, h, h + 0.015, C.black); g.mark('officePC', -p * 0.12, 0.24, h, { grand: !!o.grand }); }
+  if (pc) { monitor(g, -p * 0.12, 0.24, h, 1, r, o.grand, true); g.q(-p * 0.12, 0.56, 0.42, 0.14, h, h + 0.015, C.black); g.mark('officePC', -p * 0.12, 0.24, h, { grand: !!o.grand }); }
   // (A desk that can be knocked about, src/knockables.js, has what is on it drawn as parts of their own, g.part: they ride it, and come off.)
   else { r(); if (g.part) g.part('top:papers'); g.q(-p * 0.12, 0.5, 0.5, 0.34, h, h + 0.02 + r() * 0.04, C.white); g.q(-p * 0.12 + 0.05, 0.48, 0.46, 0.3, h + 0.03, h + 0.034, C.card); }
   if (g.part) g.part('top:sheets'); g.q(pu, 0.36, 0.22, 0.3, h, h + 0.008 + r() * 0.05, C.white); if (r() < 0.6) { if (g.part) g.part('top:mug'); g.c(-p * (e - 0.14), h + 0.05, 0.62, 0.04, 0.1, 'y', pick(r, MERCH), 'matte', 6); }

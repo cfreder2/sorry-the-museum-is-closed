@@ -6,7 +6,8 @@
 //   * the toy you are driving, and what it is fitted with: the flag on the car's aerial (any you have bought at the Museum
 //     Shop's till, or none: src/giftshop.js) and its paint (any can you own from the vending machines, or its own: garage.js);
 //   * what it is carrying, a slot each (src/features.js Carry), with DROP for anything whose feature can put it down;
-//   * your things: what is on your shelf behind the till, and the toys you own.
+//   * your things: what is on your shelf behind the till, and the toys you own: pick one to switch to it, as V does (main.js
+//     G.toyFromInv), and swap the flag on the aerial the same way.
 // The hot chocolate and the pop are drunk as they are bought, so they are not here. Nothing is bought or sold here.
 import { PAINTS } from './garage.js';
 
@@ -38,6 +39,9 @@ const CSS = `
 #inv .flags button { width: 54px; height: 40px; display: grid; place-items: center; font: 600 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
 #inv .flags canvas { width: 42px; height: 28px; display: block; border-radius: 2px; }
 #inv .paints button { width: 28px; height: 28px; border-radius: 50%; }
+#inv .toys button { display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; font-size: 14px; color: var(--cream); }
+#inv .toys button[aria-pressed=true] { color: var(--gilt); }
+#inv .toys img { width: 44px; height: 28px; object-fit: contain; }
 #inv .paints button.own { background: repeating-linear-gradient(45deg, #2a2620 0 4px, #4a4234 4px 8px); }
 #inv ul { list-style: none; margin: 0; padding: 0; }
 #inv .slots li { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 3px 3px 3px 10px; margin-bottom: 5px; border: 1px solid rgba(226,205,148,.3); border-radius: 4px; background: rgba(12,13,19,.7); font-size: 15px; color: var(--cream); }
@@ -73,7 +77,7 @@ body.inv-open #rotate { display: none !important; }      /* (it reads either way
   #inv .slots li { min-height: 30px; margin-bottom: 4px; padding-top: 1px; padding-bottom: 1px; }
   #inv .slots button { height: 26px; }
   #inv .flags button { height: 34px; } #inv .flags canvas { height: 24px; width: 36px; }
-  #inv .things img { width: 32px; height: 20px; }
+  #inv .things img, #inv .toys img { width: 32px; height: 20px; }
   #inv .things { gap: 3px 14px; }
   #inv .note { margin-top: 4px; min-height: 0; }
   /* (Close up in the corner by the title: at the foot it was off the bottom of a phone on its side) */
@@ -92,6 +96,7 @@ export class Inventory {
       const k = b.dataset.k, at = k.indexOf(':'), kind = k.slice(0, at), id = k.slice(at + 1);
       let note = '';
       if (kind === 'flag') { const S = G.giftshop; if (S && S.fly) S.fly(id || null); }
+      else if (kind === 'toy') { if (G.toyFromInv) G.toyFromInv(id); }      // (already in it, in a race, or held: nothing happens)
       else if (kind === 'paint') { const t = this._toy(); if (t) garage.setCoat(t.id, id || null); }
       else if (kind === 'drop') { const C = this._carry(); if (C && C.letGo) note = C.letGo(id) || ''; }
       this.draw(note, b.dataset.k);
@@ -163,9 +168,9 @@ export class Inventory {
     else right.append(el('div', 'none', 'Nothing yet.'));
     const owned = garage.owned();
     const ht = el('h3', '', 'Toys'); ht.append(el('small', '', String(owned.length))); right.append(ht);
-    const ul = el('ul', 'things');
-    for (const v of owned) { const li = el('li', toy && v.id === toy.id ? 'on' : ''), src = garage.thumbs && garage.thumbs[v.id]; if (src) { const img = el('img'); img.alt = ''; img.src = src; li.append(img); } li.append(document.createTextNode(v.name)); ul.append(li); }
-    right.append(ul);
+    const pickT = el('div', 'pick toys'); pickT.setAttribute('role', 'group'); pickT.setAttribute('aria-label', 'Switch toy');
+    for (const v of owned) { const b = btn('toy:' + v.id, v.name, toy && v.id === toy.id), src = garage.thumbs && garage.thumbs[v.id]; if (src) { const img = el('img'); img.alt = ''; img.src = src; b.append(img); } b.append(document.createTextNode(v.name)); pickT.append(b); }
+    right.append(pickT);
 
     $('invNote').textContent = note;
     // the focus back where it was, or on the next DROP, or on Close

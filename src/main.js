@@ -227,7 +227,7 @@ const G = {
   seen: [], told: new Set(), allLit: false, perched: new Set(), perchTotal: 0,
   input, sound, camera, renderer, scene, mirror, settled,
 };
-const BUILD = '2026.12.12.246';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
+const BUILD = '2026.12.12.247';          // the version: kept on every session and event recorded, so the numbers can be told apart. Bump it with every publish.
 const tm = G.tm = new Telemetry({ build: BUILD });
 tm.allowed = set.stats !== false; tm.open();      // a page opened: counted from the loading screen on, so leaving before Start is seen too
 $('build').textContent = 'Version ' + BUILD;                 // on the title screen, so anybody can say which one they are looking at
@@ -253,7 +253,7 @@ const secrets = G.secrets = new Secrets({ onFind: f => { toast({ head: `Secret $
 const garage = G.garage = new Garage();
 const inv = new Inventory(G, garage);
 trophies.onEarn = t => { toast({ tier: t.tier, head: t.tier === 'platinum' ? 'Platinum trophy earned' : 'Trophy earned', name: t.name, sound: () => (t.tier === 'platinum' ? sound.finish() : sound.perfect()), hold: t.tier === 'platinum' ? 6500 : 4200 }); tm.event('trophy', t.id, { tier: t.tier }); };
-garage.onUnlock = v => { toast({ head: 'New toy · in the shop’s garage', name: v.name, sound: () => sound.lap() }); tm.event('unlock', v.id); };      // (it waits parked there: src/showroom.js)
+garage.onUnlock = v => { toast({ head: 'New toy', name: v.name, sound: () => sound.lap() }); tm.event('unlock', v.id); };      // (V or the inventory switches to it anywhere; it is parked in the shop's garage too: src/showroom.js)
 function stuntCall(c, big) {
   const el = $('stunt');
   el.querySelector('.h').textContent = c.head + (c.tags ? '  \u00b7  ' + c.tags : '');
@@ -446,10 +446,8 @@ async function boot() {
   G.hockey.onEvent = (text, kind) => { if (text && /^GOAL|^YOU WIN/.test(text)) trophies.flag('goal'); if (text && /^YOU WIN/.test(text)) trophies.flag('pond'); if (text) { callout(text); tm.event('hockey', null, { you: G.hockey.you, bot: G.hockey.bot }); } else if (kind === 'wake') say('First to five.', 0, 6); else if (kind === 'left') say('The game is off.', 0, 4); };
   G.arcade = new Arcade(G.museum, plan, sound);            // the monitors with games on them (src/arcade.js)
   G.heist = new Heist(G, { say, callout });                // the button in the security control room (src/heist.js)
-  // The parcels under the tree can be opened (src/presents.js). The map in one of them leads to a secret not yet found.
-  G.presents = new Presents(G, { museum: G.museum, plan, garage, poker: G.poker, score, sound, say, callout, secrets,
-    routeTo: () => { const spots = [['simon', G.simon && G.simon.at, 'a pedestal under a coloured roof'], ['easel', G.paint && G.paint.studioSpot, 'an easel in a studio'], ['stall', G.shop && G.shop.front && { ...G.shop.front, y: G.shop.at.y }, 'a stall on a roof']];
-      for (const [id, at, name] of spots) if (at && !secrets.has(id) && G.nav && G.nav.goTo({ x: at.x, y: at.y, z: at.z, label: name })) return name; return null; } });
+  // The parcels under the tree can be opened (src/presents.js): the Candy Cane Express, a flag, chips, and coal.
+  G.presents = new Presents(G, { museum: G.museum, plan, garage, poker: G.poker, score, sound, say, callout, secrets });
   secrets.add('presents', 'The parcels under the tree');
   G.traffic = new Traffic(G.museum, plan);                 // cars, a bus, and the lights they stop at (src/traffic.js)
   if (plan.lakefront) secrets.add('harbour', 'Fly out to the light at the end of the breakwater');
@@ -578,6 +576,8 @@ function setVehicle(kind) {
 }
 
 // Into a toy you own, where you are: V (above, in the frame), or a table in the showroom (src/showroom.js). False if it is not yours or you are in it.
+// From the inventory (src/inventory.js), which the game waits behind: the same, as if in play for the moment it takes.
+G.toyFromInv = id => { if (G.state !== 'paused') return false; G.state = 'play'; try { return useToy(id); } finally { G.state = 'paused'; } };
 function useToy(id) {
   const to = garage.get(id), from = G.vehicle;
   if (!to || !garage.isOpen(id) || G.state !== 'play' || G.racing || G.held) return false;

@@ -25,6 +25,7 @@ import { feature } from './features.js';
 import { buildMouse, furMaterial, poseTail, TAIL_ROOT } from './mice.js';
 import * as TX from './textures.js';
 import { MOTIF, hz } from './motif.js';
+import { groundAt } from './plan.js';
 
 const SCALE = 2.2;
 const GREEN = new THREE.Color(0.45, 1, 0.55);
@@ -167,7 +168,12 @@ feature({
     return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f, i, hx: b.x - a.x, hz: b.z - a.z };
   },
   _head() { const q = this._at(Math.min(this.len, this.s + 0.3)); return Math.atan2(q.hx, q.hz); },
-  _place() { const q = this._at(this.s); this.g.position.set(q.x, q.y + 0.002, q.z); },
+  // On the ground under it, not on the straight line between the route's points: the route knows floors and steps, not
+  // the lie of the land, so outdoors it would run through a snow pile or a bank (src/winter.js) instead of over it.
+  _place() {
+    const q = this._at(this.s), gy = groundAt(this.k.plan, q.x, q.z, q.y + 0.25);
+    this.g.position.set(q.x, (Number.isFinite(gy) && gy > q.y - 0.5 && gy < q.y + 3 ? gy : q.y) + 0.002, q.z);
+  },
   // how far along the way the toy is (near where it was last), and how far off the way
   _project() {
     const P = this.P, C = this.C, p = this.k.pos; let best = Infinity, bs = this.sToy;

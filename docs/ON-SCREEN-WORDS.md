@@ -550,11 +550,11 @@ Directions are listed first in each area. The other lines are folded away under 
 | W304 | Hung, in the Michigan Avenue lobby. | paint.js:261 | toast, 5 s | FEEDBACK | hang: this.say |  |  | keep as feedback | done (copy review 12-07, F): was “Hung. It is in the big frame in the Michigan Avenue lobby.” |
 | W305 | [Bet \| Raise to] {money(Math.min(this.raiseTo, L} | poker.js:257 | panel / HUD text | FEEDBACK | _show: L |  |  | keep as feedback | open |
 | W306 | A CAR! | presents.js:69 | callout (big, mid-screen), 2.2 s | FEEDBACK | open: what === 'car' |  |  | keep as feedback | open |
-| W307 | 500 CHIPS | presents.js:70 | callout (big, mid-screen), 2.2 s | FEEDBACK | open: what === 'chips' |  |  | keep as feedback | open |
+| W307 | [500 CHIPS \| 250 CHIPS] | presents.js (open) | callout (big, mid-screen), 2.2 s | FEEDBACK | open: what === 'chips' or 'chips250' |  |  | keep as feedback | open |
 | W308 | Chips, for the card game. Somebody knows what you get up to. | presents.js:70 | toast, 8 s | FEEDBACK | open: what === 'chips' |  |  | cut (the owner, 2026-12-09: alerts purged) | done |
-| W309 | A MAP | presents.js:71 | callout (big, mid-screen), 2.2 s | FEEDBACK · WAY | open: what === 'map' |  | The map itself shows it. | shorten | open |
-| W310 | [A crayon map, to {to}. \| A crayon map of places you know.] | presents.js:71 | toast, 8 s | FEEDBACK · WAY | open: what === 'map' |  | The map itself shows it. | cut in part (the owner, 2026-12-09: alerts purged) | done: “A crayon map, to {to}.” only (where it goes is not seen) |
-| W311 | A PAPER CROWN | presents.js:72 | callout (big, mid-screen), 2.2 s | FEEDBACK | open: what === 'crown' |  |  | keep as feedback | open |
+| W309 | A CHRISTMAS TREE FLAG | presents.js (open) | callout (big, mid-screen), 2.2 s | FEEDBACK | open: what === 'flag' (was A MAP: the owner, 2026-12-12, “How the hell do those work?”) |  |  | keep as feedback | open |
+| W310 | Press [V \| LB \| SWAP] to switch cars. | presents.js (open) | toast, 7 s | FEEDBACK · HOW | open: what === 'car' (the owner, 2026-12-12, asked for it; was the crayon map's line) |  |  | keep (the owner's own) | open |
+| W311 | Visit the museum gift shop. | presents.js (open) | toast, 6 s | FEEDBACK · WAY | open: chips (the owner, 2026-12-12, asked for it; was A PAPER CROWN) |  |  | keep (the owner's own) | open |
 | W312 | COAL | presents.js:73 | callout (big, mid-screen), 2.2 s | FEEDBACK | open: what === 'crown' |  |  | keep as feedback | open |
 | W313 | A lump of coal. Somebody has seen you driving on the stairs. | presents.js:73 | toast, 8 s | FEEDBACK | open: what === 'crown' |  |  | cut (the owner, 2026-12-09: alerts purged) | done |
 | W314 | [{s.why} (W813) \| About {s.why} \| From Open Library] | reading.js (Card.show) | panel / HUD text | FEEDBACK | show: a book from the player's reading list says why it is there (2026-12-07) |  |  | keep as feedback | open |
